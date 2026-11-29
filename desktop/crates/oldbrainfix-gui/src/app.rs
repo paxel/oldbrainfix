@@ -3493,6 +3493,12 @@ impl App {
         self.sync.joiner = Some(joiner);
     }
 
+    /// Waits `waits` between the tries of a join that broke off instead
+    /// of 2 s and 4 s; tests hand in none to wait.
+    pub fn set_join_waits(&mut self, waits: Vec<std::time::Duration>) {
+        self.sync.join_waits = Some(waits);
+    }
+
     /// Asks `picker` for a Profile picture file instead of the system's
     /// dialog; tests hand one in.
     pub fn set_picture_picker(&mut self, picker: FolderPicker) {
@@ -4502,7 +4508,9 @@ impl App {
     }
 
     /// Announces that joining a typed code failed, as `failure` says: the
-    /// cause, the fix and the full text (UI laws, "Announcements").
+    /// cause, the fix and the full text (UI laws, "Announcements"). One
+    /// that broke off says what to do at the top, with no report for the
+    /// developer behind it (obf-1170).
     fn announce_join_failed(&mut self, failure: JoinFailure) {
         let t = self.t;
         let JoinFailure {
@@ -4510,6 +4518,11 @@ impl App {
             fix,
             details,
         } = failure;
+        let Some(details) = details else {
+            self.notice = Some(format!("{cause} {fix}"));
+            self.notice_dialog = None;
+            return;
+        };
         self.announce_failure(
             t.sync_not_done(),
             t.sync_not_done_title(),

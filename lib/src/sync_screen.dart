@@ -54,12 +54,17 @@ class SyncScreen extends StatefulWidget {
   final StartHosting? host;
   final bool firstStart;
 
+  /// The waits between the tries of a join that broke off
+  /// ([joinRetryWaits]); tests hand in none to wait.
+  final List<Duration> retryWaits;
+
   const SyncScreen({
     super.key,
     required this.store,
     this.join,
     this.host,
     this.firstStart = false,
+    this.retryWaits = joinRetryWaits,
   });
 
   @override
@@ -235,6 +240,23 @@ class _SyncScreenState extends State<SyncScreen> {
     await _sync();
   }
 
+  /// Runs [attempt], and again after each of [SyncScreen.retryWaits]
+  /// while it breaks off ([brokeOff], obf-1170); anything else, or the
+  /// last break-off, is thrown at once.
+  Future<SyncResult> _joinTrying(Future<SyncResult> Function() attempt) async {
+    final waits = widget.retryWaits.iterator;
+    while (true) {
+      try {
+        return await attempt();
+      } on Object catch (e) {
+        if (!brokeOff(e) || !waits.moveNext()) rethrow;
+        await Future<void>.delayed(waits.current);
+        // Left meanwhile: no new session for a page that is gone.
+        if (!mounted) rethrow;
+      }
+    }
+  }
+
   Future<void> _sync() async {
     final t = context.t;
     final info = decodePairCode(_code.text);
@@ -252,9 +274,15 @@ class _SyncScreenState extends State<SyncScreen> {
       _busy = true;
     });
     var synced = false;
+    // Whether the join itself is what threw, its tries used up.
+    var joining = false;
     try {
       final name = await pairing.deviceName();
-      final result = await join(widget.store, info, name: name);
+      joining = true;
+      final result = await _joinTrying(
+        () => join(widget.store, info, name: name),
+      );
+      joining = false;
       if (!mounted) return;
       // The root navigator outlives this screen: an announcement may be
       // tapped after leaving it.
@@ -304,12 +332,19 @@ class _SyncScreenState extends State<SyncScreen> {
     } on Object catch (e) {
       // Whatever else broke on the way: nothing half-taken stays.
       if (!mounted) return;
-      announceSyncFailed(
-        context,
-        e,
-        text: t.syncNotDone,
-        title: t.syncNotDoneTitle,
-      );
+      if (joining && brokeOff(e)) {
+        // Tried again already: what to do, and no report for the
+        // developer, who could do nothing with it (obf-1170).
+        AnnouncementsScope.of(context)
+            ?.announce('${t.syncStopped} ${t.syncStoppedFix}');
+      } else {
+        announceSyncFailed(
+          context,
+          e,
+          text: t.syncNotDone,
+          title: t.syncNotDoneTitle,
+        );
+      }
     } finally {
       if (mounted) {
         setState(() {
@@ -775,6 +810,17 @@ String updateNoticeText(
     UpdateNeeded.there => t.syncFailUpdateThere,
   };
 }
+
+/// The waits between the three tries of a joined sync that broke off
+/// (obf-1170).
+const joinRetryWaits = [Duration(seconds: 2), Duration(seconds: 4)];
+
+/// Whether [error] is a sync that broke off on the way (obf-1170): the
+/// catch-all [SyncFailure.failed], or anything that is no
+/// [SyncException]. Tried again before anything is said; a refusal, a
+/// wrong host, a lockout, a no or an update needed is said at once.
+bool brokeOff(Object error) =>
+    error is! SyncException || error.failure == SyncFailure.failed;
 
 /// Why a sync did not happen and what to do, one sentence each; null
 /// for [SyncFailure.cancelled], which the user chose here.

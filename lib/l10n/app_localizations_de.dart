@@ -4911,6 +4911,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Verbindung brach ab, bevor die Synchronisierung fertig war.';
 
   @override
+  String get syncStopped => 'Die Synchronisierung hat vor dem Ende aufgehört.';
+
+  @override
+  String get syncStoppedFix =>
+      'Beide Geräte im selben WLAN? Versuch es noch einmal.';
+
+  @override
   String get updateFix =>
       'Installiere auf dem genannten Gerät das neueste Old Brain Fix und synchronisiere dann noch einmal.';
 

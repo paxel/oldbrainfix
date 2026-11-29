@@ -16,6 +16,7 @@ use std::net::IpAddr;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
+use std::time::Duration;
 
 use egui::{Color32, Rect, RichText, Ui, Vec2};
 use oldbrainfix_core::bundle::{BundleResult, import_bundle};
@@ -86,6 +87,21 @@ pub enum SyncAction {
 pub type Joiner =
     Arc<dyn Fn(&Store, &PairInfo, &str) -> oldbrainfix_core::Result<JoinResult> + Send + Sync>;
 
+/// The waits between the three tries of a joined sync that broke off
+/// (obf-1170), as the phone's `joinRetryWaits`.
+pub const JOIN_RETRY_WAITS: [Duration; 2] = [Duration::from_secs(2), Duration::from_secs(4)];
+
+/// Whether `error` is a sync that broke off on the way (obf-1170): the
+/// catch-all [`SyncFailure::Failed`], or anything that is no
+/// [`Error::Sync`]. Tried again before anything is said; a refusal, a
+/// wrong host, a lockout, a no or an update needed is said at once.
+pub fn broke_off(error: &Error) -> bool {
+    match error {
+        Error::Sync(failure) => *failure == SyncFailure::Failed,
+        _ => true,
+    }
+}
+
 /// The desktop's hosting state.
 #[derive(Default)]
 pub struct SyncHost {
@@ -131,6 +147,9 @@ pub struct SyncHost {
     joining: Option<Receiver<oldbrainfix_core::Result<JoinResult>>>,
     /// How a typed code is joined; [`lan_sync`] when none.
     pub joiner: Option<Joiner>,
+    /// The waits between the tries of a join that broke off;
+    /// [`JOIN_RETRY_WAITS`] when none. Tests hand in shorter ones.
+    pub join_waits: Option<Vec<Duration>>,
     /// Whether a session, hosted or joined, went through since hosting
     /// started.
     synced: bool,
@@ -330,13 +349,26 @@ impl SyncHost {
         self.code_error = None;
         self.join_failure = None;
         let joiner = self.joiner.clone();
+        let waits = self
+            .join_waits
+            .clone()
+            .unwrap_or_else(|| JOIN_RETRY_WAITS.to_vec());
         let name = name.to_string();
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
-            let joined = match joiner {
+            let attempt = || match &joiner {
                 Some(joiner) => joiner(&store, &info, &name),
                 None => lan_sync(&store, &info, &name),
             };
+            // A break-off is tried again after each wait (obf-1170).
+            let mut joined = attempt();
+            for wait in waits {
+                if !joined.as_ref().is_err_and(broke_off) {
+                    break;
+                }
+                std::thread::sleep(wait);
+                joined = attempt();
+            }
             // A window gone meanwhile is nobody's problem.
             drop(tx.send(joined));
         });
@@ -754,26 +786,33 @@ impl SyncHost {
 }
 
 /// Why joining a typed code failed: why and what to do, one sentence
-/// each, and the full text.
+/// each, and the full text; none for a sync that broke off, which
+/// carries no report for the developer (obf-1170).
 #[derive(Debug, Clone, PartialEq)]
 pub struct JoinFailure {
     pub cause: &'static str,
     pub fix: &'static str,
-    pub details: String,
+    pub details: Option<String>,
 }
 
 /// Why joining a typed code failed as `error` says: each
-/// [`SyncFailure`] as the phone says it, anything else as broken off.
+/// [`SyncFailure`] as the phone says it, a break-off ([`broke_off`]),
+/// tried again already, as stopped with what to do.
 pub fn join_failure(t: &L10n, error: &Error) -> JoinFailure {
-    let (failure, details) = match error {
-        Error::Sync(failure) => (*failure, format!("sync: {failure:?}")),
-        e => (SyncFailure::Failed, format!("sync: {e}")),
-    };
-    let (cause, fix) = sync_failure_why(t, failure);
-    JoinFailure {
-        cause,
-        fix,
-        details,
+    match error {
+        Error::Sync(failure) if !broke_off(error) => {
+            let (cause, fix) = sync_failure_why(t, *failure);
+            JoinFailure {
+                cause,
+                fix,
+                details: Some(format!("sync: {failure:?}")),
+            }
+        }
+        _ => JoinFailure {
+            cause: t.sync_stopped(),
+            fix: t.sync_stopped_fix(),
+            details: None,
+        },
     }
 }
 

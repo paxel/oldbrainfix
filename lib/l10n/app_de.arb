@@ -1269,6 +1269,8 @@
   "syncLockedFix": "Lass auf dem anderen Gerät einen neuen Code zeigen und versuch es dann noch einmal.",
   "syncDeclinedFix": "Versuch es noch einmal und sag auf dem anderen Gerät Ja, wenn es fragt.",
   "syncBrokeOffCause": "Die Verbindung brach ab, bevor die Synchronisierung fertig war.",
+  "syncStopped": "Die Synchronisierung hat vor dem Ende aufgehört.",
+  "syncStoppedFix": "Beide Geräte im selben WLAN? Versuch es noch einmal.",
   "updateFix": "Installiere auf dem genannten Gerät das neueste Old Brain Fix und synchronisiere dann noch einmal.",
   "updateNeeded": "Zum Synchronisieren ist ein Update nötig.",
   "updateNeededTitle": "Update nötig",

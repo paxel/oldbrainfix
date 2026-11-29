@@ -7658,6 +7658,18 @@ abstract class AppLocalizations {
   /// **'The connection broke off before the sync finished.'**
   String get syncBrokeOffCause;
 
+  /// At the top, and under the code field on the desktop, once a joined sync broke off three times in a row (obf-1170); followed by syncStoppedFix.
+  ///
+  /// In en, this message translates to:
+  /// **'The sync stopped before it finished.'**
+  String get syncStopped;
+
+  /// What to do after syncStopped, in plain words.
+  ///
+  /// In en, this message translates to:
+  /// **'Both Devices on the same Wi-Fi? Try again.'**
+  String get syncStoppedFix;
+
   /// The fix when Old Brain Fix on one Device needs an update to sync.
   ///
   /// In en, this message translates to:

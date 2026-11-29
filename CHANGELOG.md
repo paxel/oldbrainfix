@@ -11,6 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Fixed
 - Desktop: the AI review offers Accept all and Reject all while the port is still open; both close it first ([obf-1168](https://github.com/paxel/oldbrainfix/issues/490)).
+- A pairing sync that breaks off tries again twice, then says "The sync stopped before it finished" and what to do ([obf-1170](https://github.com/paxel/oldbrainfix/issues/492)).
 
 ---
 

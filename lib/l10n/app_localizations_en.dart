@@ -4858,6 +4858,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'The connection broke off before the sync finished.';
 
   @override
+  String get syncStopped => 'The sync stopped before it finished.';
+
+  @override
+  String get syncStoppedFix => 'Both Devices on the same Wi-Fi? Try again.';
+
+  @override
   String get updateFix =>
       'Install the latest Old Brain Fix on the Device named, then sync again.';
 

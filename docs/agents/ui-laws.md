@@ -284,6 +284,10 @@ There are three kinds, and an action takes the first that fits.
 - A failure's tap opens a dialog with cause, fix and the full text,
   Close and Report; the page it belongs to is a line inside, not a
   third button.
+  The one exception is a join by pair code that broke off (obf-1170):
+  tried three times, it says "The sync stopped before it finished. Both
+  Devices on the same Wi-Fi? Try again." on one line, with no dialog
+  and no Report: the user can act on it, a developer could not.
 - An answer to a form field (name taken, not a code) is that field's
   own error text, red, under the field.
 - **The playing bar is no announcement** (obf-1155): while a recording

@@ -12,6 +12,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 ### Behoben
 
 - Desktop: Die Prüfung der KI-Aufgabe bietet „Alle annehmen“ und „Alle ablehnen“ auch bei offenem Port; beide schließen ihn zuerst. ([obf-1168](https://github.com/paxel/oldbrainfix/issues/490))
+- Eine Synchronisierung beim Koppeln, die abbricht, versucht es noch zweimal und sagt dann „Die Synchronisierung hat vor dem Ende aufgehört“ und was zu tun ist. ([obf-1170](https://github.com/paxel/oldbrainfix/issues/492))
 
 ## [0.10.0] - 2026-11-29
 

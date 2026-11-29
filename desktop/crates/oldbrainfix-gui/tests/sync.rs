@@ -15,14 +15,14 @@
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use oldbrainfix_core::join::{SyncFailure, lan_sync};
+use oldbrainfix_core::join::{JoinResult, SyncFailure, lan_sync};
 use oldbrainfix_core::lan::{
     DEVICE_HEADER, FORMAT_HEADER, Host, OWN_FORMATS, PIN_HEADER, PairInfo, apply_answer,
     decode_pair_code, encode_pair_code, sync_request,
@@ -1271,6 +1271,8 @@ fn a_code_of_a_later_version_says_an_update_is_needed() -> TestResult {
 #[test]
 fn every_failure_of_a_join_is_said_under_the_field() -> TestResult {
     let mut harness = pair_view(store(1)?)?;
+    // A break-off is tried again, here without waiting.
+    harness.state_mut().set_join_waits(vec![Duration::ZERO; 2]);
     let code = encode_pair_code(
         Ipv4Addr::new(192, 168, 1, 20),
         4000,
@@ -1310,10 +1312,10 @@ fn every_failure_of_a_join_is_said_under_the_field() -> TestResult {
         ),
         (
             SyncFailure::Failed,
-            "The connection broke off before the sync finished. Nothing was lost; try again.",
+            "The sync stopped before it finished. Both Devices on the same Wi-Fi? Try again.",
         ),
     ];
-    // Whatever else broke is said as broken off.
+    // Whatever else broke is said as stopped.
     harness
         .state_mut()
         .set_joiner(Arc::new(|_: &Store, _: &PairInfo, _: &str| {
@@ -1324,7 +1326,7 @@ fn every_failure_of_a_join_is_said_under_the_field() -> TestResult {
     harness.step();
     assert!(shows(
         &harness,
-        "The connection broke off before the sync finished."
+        "The sync stopped before it finished. Both Devices on the same Wi-Fi? Try again."
     ));
     for (failure, text) in said {
         harness
@@ -1342,6 +1344,124 @@ fn every_failure_of_a_join_is_said_under_the_field() -> TestResult {
         assert!(shows(&harness, text), "{failure:?}");
     }
     Ok(())
+}
+
+/// Joins as a Device holding a Note would answer, after breaking off
+/// `breaks` times, then failing with `then` if any; counts its tries.
+fn breaking_joiner(
+    breaks: usize,
+    then: Option<SyncFailure>,
+    tries: &Arc<AtomicUsize>,
+) -> oldbrainfix_gui::sync_view::Joiner {
+    let tries = tries.clone();
+    Arc::new(move |desk: &Store, _: &PairInfo, _: &str| {
+        let tried = tries.fetch_add(1, Ordering::SeqCst);
+        if tried < breaks {
+            return Err(Error::Sync(SyncFailure::Failed));
+        }
+        if let Some(failure) = then {
+            return Err(Error::Sync(failure));
+        }
+        use oldbrainfix_core::lan::answer_sync;
+        let other = store(3).map_err(|e| Error::Invalid(e.to_string()))?;
+        Notes::new(&other).capture("From the other", None, None)?;
+        let request = sync_request(desk, &other.version_vector()?, "Desk", "", "")?;
+        let (answer, _) = answer_sync(&other, &request, "Other")?
+            .ok_or_else(|| Error::Invalid("no answer".into()))?;
+        Ok(JoinResult {
+            session: apply_answer(desk, &answer)?,
+            entries_sent: 0,
+            blobs_sent: 0,
+            blobs_received: 0,
+        })
+    })
+}
+
+/// A code for a Device at a private address.
+fn private_code() -> String {
+    encode_pair_code(
+        Ipv4Addr::new(192, 168, 1, 20),
+        4000,
+        "123456",
+        &[7; 8],
+        true,
+    )
+}
+
+#[test]
+fn a_join_that_broke_off_twice_goes_through_on_the_third_try() -> TestResult {
+    let mut harness = pair_view(store(1)?)?;
+    let tries = Arc::new(AtomicUsize::new(0));
+    harness.state_mut().set_join_waits(vec![Duration::ZERO; 2]);
+    harness
+        .state_mut()
+        .set_joiner(breaking_joiner(2, None, &tries));
+    type_code(&mut harness, &private_code());
+    step_until(&mut harness, |app| !app.sync_host().joining())?;
+    harness.step();
+    assert_eq!(tries.load(Ordering::SeqCst), 3);
+    assert!(harness.state().sync_host().synced());
+    assert!(!shows(&harness, "The sync stopped before it finished."));
+    Ok(())
+}
+
+#[test]
+fn a_join_that_keeps_breaking_off_tries_three_times_then_says_what_to_do() -> TestResult {
+    let mut harness = pair_view(store(1)?)?;
+    let tries = Arc::new(AtomicUsize::new(0));
+    harness.state_mut().set_join_waits(vec![Duration::ZERO; 2]);
+    harness
+        .state_mut()
+        .set_joiner(breaking_joiner(usize::MAX, None, &tries));
+    type_code(&mut harness, &private_code());
+    step_until(&mut harness, |app| !app.sync_host().joining())?;
+    harness.step();
+    assert_eq!(tries.load(Ordering::SeqCst), 3);
+    assert!(!harness.state().sync_host().synced());
+    assert!(shows(
+        &harness,
+        "The sync stopped before it finished. Both Devices on the same Wi-Fi? Try again."
+    ));
+    assert!(!shows(&harness, "sync: Failed"));
+    Ok(())
+}
+
+#[test]
+fn a_refused_join_is_not_tried_again_nor_a_break_off_after_it() -> TestResult {
+    let mut harness = pair_view(store(1)?)?;
+    harness.state_mut().set_join_waits(vec![Duration::ZERO; 2]);
+    // Refused at once: one try.
+    let tries = Arc::new(AtomicUsize::new(0));
+    harness
+        .state_mut()
+        .set_joiner(breaking_joiner(0, Some(SyncFailure::WrongPin), &tries));
+    type_code(&mut harness, &private_code());
+    step_until(&mut harness, |app| !app.sync_host().joining())?;
+    harness.step();
+    assert_eq!(tries.load(Ordering::SeqCst), 1);
+    assert!(shows(&harness, "The PIN does not match."));
+    // Broken off once, then refused: the refusal is said, no third try.
+    let tries = Arc::new(AtomicUsize::new(0));
+    harness
+        .state_mut()
+        .set_joiner(breaking_joiner(1, Some(SyncFailure::Locked), &tries));
+    harness
+        .get_by_label("Sync with this code")
+        .click_accesskit();
+    harness.step();
+    step_until(&mut harness, |app| !app.sync_host().joining())?;
+    harness.step();
+    assert_eq!(tries.load(Ordering::SeqCst), 2);
+    assert!(shows(&harness, "There were too many wrong tries."));
+    Ok(())
+}
+
+#[test]
+fn a_join_waits_2_s_then_4_s_between_its_tries() {
+    assert_eq!(
+        oldbrainfix_gui::sync_view::JOIN_RETRY_WAITS,
+        [Duration::from_secs(2), Duration::from_secs(4)]
+    );
 }
 
 #[test]
