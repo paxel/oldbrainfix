@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ### Fixed
 - Opening a list after an edit or a sync no longer freezes the phone for a second or more; the "Linked from" rows of a card show a moment later ([obf-1161](https://github.com/paxel/oldbrainfix/issues/482)).
 - Opening an Area, a search and the Note editor are faster on the phone ([obf-1162](https://github.com/paxel/oldbrainfix/issues/483)).
+- The first sync after pairing two Devices no longer makes the phone stop answering ("wait or close the app") ([obf-1163](https://github.com/paxel/oldbrainfix/issues/484)).
 
 ### Internal
 - Flutter 3.47.9 → 3.50.1, with Material from the new material_ui 1.11.1 and cupertino_ui 1.1.7 in the tests; qr 4.0.0 → 4.0.1 and the other packages to their newest compatible releases ([obf-1164](https://github.com/paxel/oldbrainfix/issues/485)).

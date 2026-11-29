@@ -541,6 +541,27 @@ void main() {
     expect(find.byType(SyncScreen), findsOneWidget);
   });
 
+  testWidgets('opened from the Profile page, Sync joins as the app was '
+      'handed, in an isolate there (obf-1163)', (tester) async {
+    await tester.pumpWidget(
+      OldBrainFixApp(store: phone, alarms: FakeAlarms(), join: join),
+    );
+    await tester.pumpAndSettle();
+    await openProfilePage(tester);
+    final entry = find.byKey(const ValueKey('sync'));
+    await tester.scrollUntilVisible(
+      entry,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(entry);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('code')), code);
+    await tester.tap(find.byKey(const ValueKey('join')));
+    await tester.pumpAndSettle();
+    expect(joined, hasLength(1));
+  });
+
   testWidgets('the Starter Set is not offered once Areas arrived by sync', (
     tester,
   ) async {

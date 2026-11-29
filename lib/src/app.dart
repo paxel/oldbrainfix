@@ -549,9 +549,14 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
   /// are on (obf-1143).
   Widget _marked(Widget child) => LinkedFromScope(
     linkedFrom: _linkedFrom,
-    child: widget.tapMarks
-        ? TapMarkLayer(marks: _tapMarks, child: child)
-        : child,
+    // Every way to the Sync page pairs as the app was handed (obf-1163).
+    child: SyncWaysScope(
+      join: widget.join,
+      host: widget.hosting,
+      child: widget.tapMarks
+          ? TapMarkLayer(marks: _tapMarks, child: child)
+          : child,
+    ),
   );
 
   /// The links between Notes the lists and the editor show (obf-1161).

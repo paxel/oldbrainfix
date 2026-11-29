@@ -27,6 +27,7 @@ import 'src/file_platform.dart';
 import 'src/folder_platform.dart';
 import 'src/help_notes.dart';
 import 'src/home_shortcuts.dart';
+import 'src/host_screen.dart';
 import 'src/import_run.dart';
 import 'src/linked_from_reader.dart';
 import 'src/location.dart';
@@ -164,6 +165,31 @@ Future<void> _openAndRun(Directory dir) async {
       // The Agenda's reads and the alarms' plan there too, so the app
       // draws on while they read (#207).
       agendaReader: IsolateAgendaReader(path),
+      // The first sync of a pairing there too, both ways, so the app does
+      // not stop answering while it merges (obf-1163).
+      join: (store, info, {required name}) =>
+          isolatedPairJoin(store, path, info, name: name),
+      hosting:
+          (
+            store, {
+            required name,
+            required ask,
+            inviting,
+            required onSession,
+          }) => startPairingHost(
+            store,
+            name: name,
+            ask: ask,
+            inviting: inviting,
+            onSession: onSession,
+            merging: (request) => isolatedPairingServe(
+              store,
+              path,
+              request,
+              name: name,
+              inviting: inviting,
+            ),
+          ),
       // The links between Notes there too, so a list draws on while they
       // are worked out (obf-1161).
       linkedFromReader: IsolateLinkedFromReader(path),

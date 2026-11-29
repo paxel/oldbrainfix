@@ -47,15 +47,18 @@ typedef Join = Future<SyncResult> Function(
 /// user turned the Device asking away.
 class SyncScreen extends StatefulWidget {
   final Store store;
-  final Join join;
-  final StartHosting host;
+
+  /// How a pair code is joined and this Device's code hosted; without
+  /// them, the app's ([SyncWaysScope]), else on the store here.
+  final Join? join;
+  final StartHosting? host;
   final bool firstStart;
 
   const SyncScreen({
     super.key,
     required this.store,
-    this.join = lanSync,
-    this.host = startPairingHost,
+    this.join,
+    this.host,
     this.firstStart = false,
   });
 
@@ -183,6 +186,8 @@ class _SyncScreenState extends State<SyncScreen> {
     final store = widget.store;
     final navigator = Navigator.of(context);
     final first = widget.firstStart;
+    final start =
+        widget.host ?? SyncWaysScope.of(context)?.host ?? startPairingHost;
     var synced = false;
     var declined = false;
     late final Route<void> route;
@@ -190,7 +195,7 @@ class _SyncScreenState extends State<SyncScreen> {
       builder: (context) => HostScreen(
         store: store,
         title: context.t.hostTitle,
-        start: widget.host,
+        start: start,
         onSession: first ? (_) => synced = true : null,
         onContinue: first ? navigator.pop : null,
         onDeclined: first
@@ -238,6 +243,7 @@ class _SyncScreenState extends State<SyncScreen> {
       return;
     }
     final pairing = PairingScope.of(context);
+    final join = widget.join ?? SyncWaysScope.of(context)?.join ?? lanSync;
     // Syncing by hand ends a pause Abort began on the page Running
     // (obf-1078), as on the desktop.
     AutoSyncScope.of(context)?.goOn();
@@ -248,7 +254,7 @@ class _SyncScreenState extends State<SyncScreen> {
     var synced = false;
     try {
       final name = await pairing.deviceName();
-      final result = await widget.join(widget.store, info, name: name);
+      final result = await join(widget.store, info, name: name);
       if (!mounted) return;
       // The root navigator outlives this screen: an announcement may be
       // tapped after leaving it.
@@ -831,4 +837,27 @@ void announceCodeNotRead(BuildContext context) {
     fix: t.syncNoCodeFix,
     details: 'pair code: none in the photo',
   );
+}
+
+/// How the app joins a pair code and hosts this Device's code: in an
+/// isolate of their own (obf-1163), for every way to the Sync page.
+class SyncWaysScope extends InheritedWidget {
+  final Join join;
+  final StartHosting host;
+
+  const SyncWaysScope({
+    super.key,
+    required this.join,
+    required this.host,
+    required super.child,
+  });
+
+  /// The app's ways, or null where there are none; read once, so it
+  /// does not listen.
+  static SyncWaysScope? of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<SyncWaysScope>();
+
+  @override
+  bool updateShouldNotify(SyncWaysScope oldWidget) =>
+      join != oldWidget.join || host != oldWidget.host;
 }

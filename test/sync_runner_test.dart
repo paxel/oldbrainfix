@@ -249,6 +249,55 @@ void main() {
     expect(ticks, greaterThan(10));
   });
 
+  group('the first sync of a pairing runs there too, both ways (obf-1163)', () {
+    setUp(() {
+      Notes(desk).capture('From the desk');
+      told = 0;
+    });
+
+    test('joining the Device a pair code names', () async {
+      final host = await PairingHost.start(
+        desk,
+        name: 'Desk',
+        bind: InternetAddress.loopbackIPv4,
+        ask: (_, _) async => true,
+      );
+      addTearDown(host.stop);
+      final result = await isolatedPairJoin(
+        phone,
+        phonePath,
+        decodePairCode(host.pairCode(typed: true))!,
+        name: 'Pixel',
+      );
+      expect(result.session.peer, desk.deviceId);
+      expect(told, 1, reason: 'once, as after a sync of its own');
+      expect([for (final n in Notes(phone).all()) n.text], ['From the desk']);
+      expect(phone.pairedDevice(desk.deviceId), isNotNull);
+    });
+
+    test('hosting the Device that scans this one\'s code', () async {
+      final sessions = <SyncSession>[];
+      final host = await PairingHost.start(
+        phone,
+        name: 'Pixel',
+        bind: InternetAddress.loopbackIPv4,
+        ask: (_, _) async => true,
+        onSession: sessions.add,
+        merging: (request) =>
+            isolatedPairingServe(phone, phonePath, request, name: 'Pixel'),
+      );
+      addTearDown(host.stop);
+      await lanSync(
+        desk,
+        decodePairCode(host.pairCode(typed: true))!,
+        name: 'Desk',
+      );
+      expect(sessions.single.peer, desk.deviceId);
+      expect(told, 1, reason: 'once, as after a sync of its own');
+      expect([for (final n in Notes(phone).all()) n.text], ['From the desk']);
+    });
+  });
+
   group('a job on a connection of its own (#207, #225)', () {
     var profiles = 0;
     setUp(() {

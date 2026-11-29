@@ -278,6 +278,30 @@ void main() {
       expect(sessions, hasLength(1));
     });
 
+    test('the pairing host hands a joiner\'s /sync to merging and answers '
+        'the rest itself (obf-1163)', () async {
+      Notes(b).capture('From B');
+      final merged = <String>[];
+      final sessions = <SyncSession>[];
+      final host = await PairingHost.start(
+        a,
+        name: 'Phone A',
+        bind: InternetAddress.loopbackIPv4,
+        ask: (ask, _) async => true,
+        onSession: sessions.add,
+        merging: (request) async {
+          merged.add('${request.method} ${request.path}');
+          return a.serve(request, name: 'Phone A');
+        },
+      );
+      addTearDown(host.stop);
+      await join(host, b);
+      expect(merged, ['POST /sync']);
+      expect(texts(a), ['From B']);
+      expect([for (final s in sessions) s.peer], [b.deviceId]);
+      expect(a.pairedDevice(b.deviceId), isNotNull);
+    });
+
     test('the paired host answers paired Devices only', () async {
       final stranger = Store.inMemory(clock: clock.call);
       addTearDown(stranger.close);
