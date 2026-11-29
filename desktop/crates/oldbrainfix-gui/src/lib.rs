@@ -107,6 +107,7 @@ pub mod tag_tree_view;
 pub mod tally_page;
 pub mod tally_unit_match;
 pub mod tally_view;
+pub mod text_diff;
 pub mod text_marks_view;
 pub mod text_menu;
 pub mod theme;

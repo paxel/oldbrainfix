@@ -175,6 +175,7 @@
   "aiRejected": "Die Änderungen der KI-Aufgabe wurden abgelehnt; nichts wurde behalten.",
   "aiBefore": "Vorher: {value}",
   "aiAfter": "Nachher: {value}",
+  "aiDiffFolded": "{count, plural, =1{⋯ 1 unveränderte Zeile} other{⋯ {count} unveränderte Zeilen}}",
   "aiYourEditStays": "Deine Änderung bleibt",
   "aiSyncedMineStays": "Der neuere Wert deines anderen Geräts bleibt",
   "aiSyncedOverwritten": "Inzwischen von einer anderen Person geändert; Annehmen schreibt den Wert der KI darüber",

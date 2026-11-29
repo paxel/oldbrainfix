@@ -303,6 +303,8 @@
   "@aiBefore": {"description": "A change on the review page: what is kept now.", "placeholders": {"value": {"type": "String"}}},
   "aiAfter": "After: {value}",
   "@aiAfter": {"description": "A change on the review page: what the AI Task wrote.", "placeholders": {"value": {"type": "String"}}},
+  "aiDiffFolded": "{count, plural, =1{⋯ 1 unchanged line} other{⋯ {count} unchanged lines}}",
+  "@aiDiffFolded": {"description": "On the review page, in a text's diff: so many unchanged lines folded away (obf-1166).", "placeholders": {"count": {"type": "int"}}},
   "aiYourEditStays": "Your edit stays",
   "@aiYourEditStays": {"description": "On the review page under a change the user edited themselves after the AI did: Accept keeps the user's value."},
   "aiSyncedMineStays": "Your other Device's newer value stays",

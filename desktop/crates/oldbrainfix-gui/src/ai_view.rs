@@ -104,6 +104,9 @@ pub struct ReviewChange {
     pub after: Option<String>,
     pub mine_wins: bool,
     pub synced: bool,
+    /// A text (a Note's, a Section's, a Transcript): shown as a diff of
+    /// its lines (obf-1166), not before and after whole.
+    pub diff: bool,
 }
 
 /// What a group of the review is called.
@@ -170,6 +173,7 @@ fn review_item(
             after: Some(text(after)),
             mine_wins: item.changes.iter().filter(schedule).any(|c| c.mine_wins),
             synced: item.changes.iter().filter(schedule).any(|c| c.synced),
+            diff: false,
         });
     }
     for change in &item.changes {
@@ -241,6 +245,7 @@ fn change_line(
             after: None,
             mine_wins: change.mine_wins,
             synced: change.synced,
+            diff: false,
         })
     };
     let words = |label: String, text: &dyn Fn(Option<&str>) -> String| {
@@ -250,6 +255,7 @@ fn change_line(
             after: Some(text(change.after.as_deref())),
             mine_wins: change.mine_wins,
             synced: change.synced,
+            diff: false,
         })
     };
     if ty == note_keys::TYPE_NOTE
@@ -298,6 +304,7 @@ fn change_line(
                 after: Some(after.to_string()),
                 mine_wins: change.mine_wins,
                 synced: change.synced,
+                diff: false,
             }));
         }
         (line_keys::TYPE_LINE, line_keys::INDENT) => {
@@ -369,6 +376,7 @@ fn change_line(
                 after: Some(pool(change.after.as_deref())?),
                 mine_wins: change.mine_wins,
                 synced: change.synced,
+                diff: false,
             }));
         }
         (routine_keys::TYPE_ROUTINE | note_keys::TYPE_NOTE, session_keys::RULE) => {
@@ -430,6 +438,7 @@ fn change_line(
                 after: None,
                 mine_wins: change.mine_wins,
                 synced: change.synced,
+                diff: false,
             }),
         );
     }
@@ -455,12 +464,21 @@ fn change_line(
         (place_keys::TYPE_TOPIC, place_keys::AREA) => t.ai_field_area(),
         _ => t.conflict_other(),
     };
+    // A Note's or Section's text, or a Transcript, as a diff (obf-1166).
+    let diff = matches!(
+        (ty, field),
+        (
+            note_keys::TYPE_NOTE | note_keys::TYPE_SECTION,
+            note_keys::TEXT
+        )
+    ) || field.starts_with(note_keys::TRANSCRIPT_PREFIX);
     Ok(Some(ReviewChange {
         label: label.to_string(),
         before: Some(value_text(store, t, ty, field, change.before.as_deref())?),
         after: Some(value_text(store, t, ty, field, change.after.as_deref())?),
         mine_wins: change.mine_wins,
         synced: change.synced,
+        diff,
     }))
 }
 
@@ -582,6 +600,7 @@ fn tally_change(
         after: None,
         mine_wins: change.mine_wins,
         synced: change.synced,
+        diff: false,
     };
     let text = |value: Option<&str>| -> String {
         match (part, value) {
@@ -624,6 +643,7 @@ fn tally_change(
         after: Some(text(change.after.as_deref())),
         mine_wins: change.mine_wins,
         synced: change.synced,
+        diff: false,
     }))
 }
 
@@ -810,11 +830,16 @@ fn change_rows(ui: &mut Ui, t: &L10n, change: &ReviewChange) {
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
     ui.label(RichText::new(&change.label).small().color(weak));
-    if let Some(before) = &change.before {
-        ui.label(RichText::new(t.ai_before(before)).color(weak));
-    }
-    if let Some(after) = &change.after {
-        ui.label(RichText::new(t.ai_after(after)).color(text));
+    match (&change.before, &change.after) {
+        (Some(before), Some(after)) if change.diff => diff_rows(ui, t, before, after),
+        _ => {
+            if let Some(before) = &change.before {
+                ui.label(RichText::new(t.ai_before(before)).color(weak));
+            }
+            if let Some(after) = &change.after {
+                ui.label(RichText::new(t.ai_after(after)).color(text));
+            }
+        }
     }
     let mark = match (change.synced, change.mine_wins) {
         (true, true) => Some((t.ai_synced_mine_stays(), ui.visuals().hyperlink_color)),
@@ -824,5 +849,69 @@ fn change_rows(ui: &mut Ui, t: &L10n, change: &ReviewChange) {
     };
     if let Some((said, colour)) = mark {
         ui.label(RichText::new(said).small().color(colour));
+    }
+}
+
+/// A text's change as `git diff` shows it (obf-1166): removed lines on
+/// red with "−", added ones on green with "+", the words that changed
+/// brighter, unchanged lines around them and the rest folded.
+fn diff_rows(ui: &mut Ui, t: &L10n, before: &str, after: &str) {
+    use crate::text_diff::{CONTEXT, DiffLine, unified};
+    use egui::text::{LayoutJob, TextFormat};
+    let text = ui.visuals().text_color();
+    let weak = ui.visuals().weak_text_color();
+    let red = ui.visuals().error_fg_color;
+    let green = ui.visuals().hyperlink_color;
+    let mono = egui::TextStyle::Monospace.resolve(ui.style());
+    let line = |sign: &str, words: &[(String, bool)], tint: egui::Color32| {
+        let mut job = LayoutJob::default();
+        let plain = TextFormat {
+            font_id: mono.clone(),
+            color: text,
+            background: tint.gamma_multiply(0.12),
+            ..Default::default()
+        };
+        let marked = TextFormat {
+            background: tint.gamma_multiply(0.35),
+            ..plain.clone()
+        };
+        job.append(sign, 0.0, plain.clone());
+        for (word, changed) in words {
+            job.append(
+                word,
+                0.0,
+                if *changed {
+                    marked.clone()
+                } else {
+                    plain.clone()
+                },
+            );
+        }
+        job
+    };
+    ui.spacing_mut().item_spacing.y = 0.0;
+    for row in unified(before, after, CONTEXT) {
+        match row {
+            DiffLine::Same(same) => {
+                ui.label(
+                    RichText::new(format!("  {same}"))
+                        .font(mono.clone())
+                        .color(weak),
+                );
+            }
+            DiffLine::Removed(words) => {
+                ui.label(line("− ", &words, red));
+            }
+            DiffLine::Added(words) => {
+                ui.label(line("+ ", &words, green));
+            }
+            DiffLine::Fold(n) => {
+                ui.label(
+                    RichText::new(t.ai_diff_folded(i64::try_from(n).unwrap_or(i64::MAX)))
+                        .small()
+                        .color(weak),
+                );
+            }
+        }
     }
 }

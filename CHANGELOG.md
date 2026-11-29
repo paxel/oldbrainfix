@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Changed
 - The phone's Agenda bar has no ⋮ any more: Running and Quiet today are icons of their own, the Profile picture is last ([obf-1172](https://github.com/paxel/oldbrainfix/issues/494)).
+- Desktop: the AI review shows a text's changes as a line diff, removed lines red, added green, changed words marked ([obf-1166](https://github.com/paxel/oldbrainfix/issues/488)).
 
 ### Fixed
 - Desktop: the AI review offers Accept all and Reject all while the port is still open; both close it first ([obf-1168](https://github.com/paxel/oldbrainfix/issues/490)).

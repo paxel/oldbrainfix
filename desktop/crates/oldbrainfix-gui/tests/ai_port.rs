@@ -306,8 +306,9 @@ fn reject_all_asks_once_and_keeps_nothing() -> TestResult {
 
     click(&mut harness, t.ai_port_done());
     assert!(shows(&harness, t.ai_kind_note_text()));
-    assert!(shows(&harness, &t.ai_before("Milk")));
-    assert!(shows(&harness, &t.ai_after("Milk and eggs")));
+    // The Note's text as a diff of its lines (obf-1166).
+    assert!(shows(&harness, "− Milk"));
+    assert!(shows(&harness, "+ Milk and eggs"));
     assert!(!shows(&harness, t.ai_your_edit_stays()));
 
     click(&mut harness, t.ai_reject_all());
@@ -550,6 +551,7 @@ fn review_with(mine_wins: bool, synced: bool) -> Harness<'static, ()> {
                     after: Some("Milk and eggs".into()),
                     mine_wins,
                     synced,
+                    diff: false,
                 }],
             }],
         )],
@@ -821,7 +823,7 @@ fn the_ai_menu_reviews_the_task_and_is_never_greyed() -> TestResult {
     harness.run_steps(4);
     assert!(ai_entry_enabled(&mut harness, t.ai_review_title()));
     click(&mut harness, t.ai_review_title());
-    assert!(shows(&harness, &t.ai_after("Milk and eggs")));
+    assert!(shows(&harness, "+ Milk and eggs"));
     assert!(!shows(&harness, t.ai_review_no_changes()));
     // Accept all at once, beside "Close the port" (obf-1168).
     assert!(shows(&harness, t.ai_accept_all()));
@@ -831,14 +833,14 @@ fn the_ai_menu_reviews_the_task_and_is_never_greyed() -> TestResult {
     assert!(harness.state().ai_port().is_none());
     assert_eq!(harness.state().selection(), &Selection::AiReview);
     assert!(shows(&harness, t.ai_accept_all()));
-    assert!(shows(&harness, &t.ai_after("Milk and eggs")));
+    assert!(shows(&harness, "+ Milk and eggs"));
 
     harness.state_mut().select(Selection::Agenda);
     harness.run_steps(4);
     assert!(ai_entry_enabled(&mut harness, t.ai_review_title()));
     click(&mut harness, t.ai_review_title());
     assert_eq!(harness.state().selection(), &Selection::AiReview);
-    assert!(shows(&harness, &t.ai_after("Milk and eggs")));
+    assert!(shows(&harness, "+ Milk and eggs"));
     // The menu closed with the pick.
     assert!(!shows(&harness, t.menu_ai_settings()));
     Ok(())
@@ -924,7 +926,7 @@ fn the_top_line_offers_review_with_the_count_or_closes_the_port() -> TestResult 
     assert!(!harness.state().note_open());
     assert_eq!(harness.state().selection(), &Selection::AiReview);
     assert!(harness.state().ai_port().is_some());
-    assert!(shows(&harness, &t.ai_after("Rye bread")));
+    assert!(shows(&harness, "+ Rye bread"));
 
     // Closed from the review page, the line still offers it; over a
     // page dialog too, which closes for the review.
@@ -989,7 +991,7 @@ fn review_from_the_top_line_over_the_quick_note_keeps_what_was_typed() -> TestRe
     click(&mut harness, &t.ai_review_changes(1));
     assert!(!harness.state().quick_note_open());
     assert_eq!(harness.state().selection(), &Selection::AiReview);
-    assert!(shows(&harness, &t.ai_after("Milk and eggs")));
+    assert!(shows(&harness, "+ Milk and eggs"));
     let kept = Notes::new(&store).all()?;
     assert!(kept.iter().any(|n| n.text == "Buy stamps"));
     Ok(())

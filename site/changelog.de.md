@@ -7,6 +7,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 ### Geändert
 
 - Die Leiste der Agenda auf dem Handy hat kein ⋮ mehr: „Im Hintergrund“ und „Heute ruhig“ sind eigene Symbole, das Profilbild steht zuletzt. ([obf-1172](https://github.com/paxel/oldbrainfix/issues/494))
+- Desktop: Die Prüfung der KI-Aufgabe zeigt die Änderung eines Textes als Zeilen-Diff, entfernte Zeilen rot, neue grün, geänderte Wörter markiert. ([obf-1166](https://github.com/paxel/oldbrainfix/issues/488))
 
 ### Behoben
 
