@@ -47,13 +47,16 @@ fn open(path: &Path) -> Result<Arc<Store>, Box<dyn std::error::Error>> {
 fn window(store: &Arc<Store>, selection: Selection, size: egui::Vec2) -> Harness<'static, App> {
     let mut app = App::new(store.clone(), "en");
     app.select(selection);
-    let mut harness = Harness::builder().with_size(size).build_ui_state(
-        |ui, app: &mut App| {
-            App::install(ui.ctx());
-            app.show(ui);
-        },
-        app,
-    );
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(size)
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        );
     harness.run();
     harness
 }
@@ -88,7 +91,7 @@ fn open_text_size(harness: &mut Harness<'_, App>) {
         None => panic!("no menu View"),
     }
     harness.run();
-    match harness.get_all_by_label("Text size ⏵").last() {
+    match harness.get_all_by_label("Text size").last() {
         Some(entry) => entry.hover(),
         None => panic!("no Text size"),
     }

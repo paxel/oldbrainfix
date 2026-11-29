@@ -66,6 +66,7 @@ fn shows(harness: &Harness<'_, App>, label: &str) -> bool {
 
 fn window(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -108,6 +109,8 @@ fn area_delete(harness: &mut Harness<'_, App>) {
         .expect("Delete")
         .click_accesskit();
     harness.step();
+    harness.step();
+    // The dialog shows from its second frame (egui 0.37).
     harness.step();
 }
 

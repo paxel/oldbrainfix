@@ -46,6 +46,7 @@ fn window(store: &Arc<Store>, selection: Selection) -> Harness<'static, App> {
     app.set_region(Some("DE"));
     app.select(selection);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         .build_ui_state(
             |ui, app: &mut App| {

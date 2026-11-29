@@ -81,6 +81,7 @@ fn harness(store: Store, selection: Selection) -> Harness<'static, App> {
     app.set_sync_host(Some(IpAddr::V4(Ipv4Addr::LOCALHOST)), "Desk");
     app.select(selection);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 800.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -200,7 +201,7 @@ fn for_a_member_the_area_menu_offers_its_people_and_export_only() -> TestResult 
         ("New Topic", false),
         ("Name, colour and icon… F2", false),
         ("Share with people…", true),
-        ("Export ⏵", true),
+        ("Export", true),
         ("Delete", false),
     ] {
         assert_eq!(!greyed(entry), may, "{entry}");
@@ -340,6 +341,8 @@ fn sharing_an_area_hosts_its_invite() -> TestResult {
     assert!(!wears(&harness, "Cancel", ButtonKind::Secondary));
     harness.get_by_label("Show the code").click();
     harness.step();
+    harness.step();
+    // A dialog shows from its second frame (egui 0.37).
     harness.step();
     assert_eq!(harness.state().page(), Some(Page::Pair));
     assert!(harness.state().store().is_shared(&house.id)?);

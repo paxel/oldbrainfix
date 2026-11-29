@@ -17,47 +17,47 @@ name = "oldbrainfix"
 path = "src/bin/oldbrainfix.rs"
 
 [dependencies]
-oldbrainfix-core = { path = "../oldbrainfix-core", version = "0.9.0" }
-oldbrainfix-l10n = { path = "../oldbrainfix-l10n", version = "0.9.0" }
-oldbrainfix-whisper = { path = "../oldbrainfix-whisper", version = "0.9.0" }
-eframe = "0.35"
-egui = "0.35"
+oldbrainfix-core = { path = "../oldbrainfix-core", version = "0.10.0" }
+oldbrainfix-l10n = { path = "../oldbrainfix-l10n", version = "0.10.0" }
+oldbrainfix-whisper = { path = "../oldbrainfix-whisper", version = "0.10.0" }
+eframe = "0.37"
+# The emoji fonts egui bundled by default before 0.37.
+egui = { version = "0.37", features = ["monochrome_emoji_fonts"] }
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 directories = "6"
 sys-locale = "0.3"
 # Desktop notifications, as Catlog's desktop shows them.
 notify-rust = "4"
 # The capture hotkey on X11, Windows and macOS.
-global-hotkey = "0.9"
-parking_lot = "0.12"
+global-hotkey = "0.10"
+parking_lot = "0.13"
 # Voice Notes: the microphone and the speakers, as Catlog plays its
 # sounds; WAV as the desktop records, AAC in .m4a as the phone does,
 # and MP3 and Ogg Vorbis from sound files (Ogg Opus plays through
 # oldbrainfix-whisper's decoder).
-rodio = { version = "0.22", default-features = false, features = ["playback", "recording", "wav", "mp4", "mp3", "vorbis"] }
+rodio = { version = "0.23", default-features = false, features = ["playback", "recording", "wav", "mp4", "mp3", "vorbis"] }
 # Pictures pasted in.
 arboard = "3.6"
 # Photos pasted or dropped in, kept as the phone keeps them, and shown;
 # GIF too, as an Import from Google Keep keeps them.
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
 # Photo Texts with the phone's engine and models (ADR 0007), as
-# android/ocr builds them: RustO without its UniFFI bindings, and rten,
-# rten-tensor and ndarray at RustO's own versions to load the models
-# from bytes.
-rusto-rs = { version = "0.3.2", default-features = false }
-rten = { version = "0.27.0", default-features = false, features = ["rten_format"] }
-rten-tensor = "0.27.0"
-ndarray = { version = "0.16.1", default-features = false }
+# android/ocr builds them: RustO without its UniFFI bindings, and rten
+# and rten-tensor to run the .rten models from bytes for it (RustO 0.4
+# no longer brings rten or ndarray itself).
+rusto-rs = { version = "0.4.1", default-features = false }
+rten = { version = "0.28.0", default-features = false, features = ["rten_format"] }
+rten-tensor = "0.28.0"
 # The pair code as a QR in the Sync view.
-qrcode = { version = "0.14", default-features = false }
+qrcode = { version = "0.15", default-features = false }
 # The shared folder, the Backup folder and every file picked with the
 # system's own dialog, as Catlog's desktop picks them: the file chooser
 # portal on Linux.
-rfd = "0.17"
+rfd = "0.18"
 # The Google Takeout zip an Import from Google Keep reads (ADR 0036):
 # the core's zip, which also reads Deflate here, through the flate2 the
 # PNG decoder brings already.
-zip = { version = "=9.1.2", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # Whether the app running already is older than this start (#290).
 semver = "1"
 # A Markdown file opened from outside drawn in full (obf-1056): all of
@@ -71,14 +71,14 @@ pulldown-cmark = { version = "0.13", default-features = false }
 ksni = { version = "0.3", default-features = false, features = ["async-io", "blocking"] }
 # The capture hotkey on Wayland, through the GlobalShortcuts portal, and
 # the system's light or dark, through the Settings portal.
-ashpd = { version = "0.13", default-features = false, features = ["async-io", "global_shortcuts", "settings"] }
+ashpd = { version = "0.14", default-features = false, features = ["async-io", "global_shortcuts", "settings"] }
 async-io = "2"
 futures-lite = "2"
 
 # The tray in the notification area on Windows and in the menu bar on
 # macOS, without GTK.
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
-tray-icon = { version = "0.26", default-features = false }
+tray-icon = { version = "0.27", default-features = false }
 
 # The login's full name for the own Profile (`getpwuid_r`).
 [target.'cfg(unix)'.dependencies]
@@ -93,7 +93,9 @@ windows-sys = { version = "0.61", features = ["Win32_Security_Authentication_Ide
 
 # Closing a notification once its Occurrence is Done.
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
-zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+# zbus 6 has no blocking API: the call runs inside `zbus::block_on`, on
+# its own runtime (`default-rt`).
+zbus = { version = "6", default-features = false, features = ["default-rt"] }
 
 # A macOS notification that waits for its click (obf-1039), which
 # notify-rust 4.18 does not ask for without buttons; the version
@@ -110,17 +112,17 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["std", 
 objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSAppleEventDescriptor", "NSAppleEventManager", "NSNotification", "NSString", "NSURL"] }
 
 [build-dependencies]
-oldbrainfix-l10n = { path = "../oldbrainfix-l10n", version = "0.9.0" }
+oldbrainfix-l10n = { path = "../oldbrainfix-l10n", version = "0.10.0" }
 
 [dev-dependencies]
 # wgpu draws the desktop screenshots (tests/screenshots.rs).
-egui_kittest = { version = "0.35", features = ["wgpu"] }
+egui_kittest = { version = "0.37", features = ["wgpu"] }
 # A phone joining the Sync view in the tests.
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 chrono-tz = "0.10"
 serde_json = "1.0"
 # Profile cards forged by hand in the tests, as the core writes them.
-base64 = "0.22"
+base64 = "0.23"
 tempfile = "3.10"
 # Reads which font of the text's fallback chain has a glyph (icons.rs).
 ttf-parser = "0.25"

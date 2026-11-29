@@ -12,7 +12,7 @@
 
 use egui::text::{CCursor, CCursorRange};
 use egui::widgets::text_edit::TextEditState;
-use egui::{Color32, Id, Sense, Ui, WidgetInfo, WidgetType};
+use egui::{Color32, Id, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::BoxState;
 use oldbrainfix_core::markdown::{self, BlockKind, Change, Span, SpanKind};
 
@@ -307,9 +307,9 @@ fn button(
         || matches!(format, Format::Link | Format::Table);
     resp.widget_info(|| {
         if toggles {
-            WidgetInfo::selected(WidgetType::Button, true, holds, label)
+            WidgetInfo::selected(Role::Button, true, holds, label)
         } else {
-            WidgetInfo::labeled(WidgetType::Button, true, label)
+            WidgetInfo::labeled(Role::Button, true, label)
         }
     });
     if ui.is_rect_visible(rect) {

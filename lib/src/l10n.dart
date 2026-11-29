@@ -1,7 +1,15 @@
 import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
+
+/// The app's localizations delegates and material_ui's, whose own
+/// MaterialLocalizations cover only English without them.
+const List<LocalizationsDelegate<dynamic>> appLocalizationsDelegates = [
+  ...AppLocalizations.localizationsDelegates,
+  ...GlobalMaterialLocalizations.delegates,
+];
 
 extension L10nContext on BuildContext {
   /// The app's strings for the current locale.

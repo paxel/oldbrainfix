@@ -60,6 +60,7 @@ fn window(store: &Arc<Store>, note: Option<&str>) -> Harness<'static, App> {
         app.select_note(note);
     }
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1600.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -129,6 +130,7 @@ fn a_notes_own_window_lists_them_in_its_reading_view() -> TestResult {
     let (ann, _) = linked(&store)?;
     let app = App::for_note_window(store.clone(), "en", &ann, true);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(800.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {

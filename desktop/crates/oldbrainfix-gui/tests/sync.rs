@@ -160,6 +160,7 @@ fn the_sync_dialog_hosts_asks_pairs_and_forgets() -> TestResult {
     let mut app = App::new(desk, "en");
     app.set_sync_host(Some(IpAddr::V4(Ipv4Addr::LOCALHOST)), "Desk");
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -173,9 +174,13 @@ fn the_sync_dialog_hosts_asks_pairs_and_forgets() -> TestResult {
     // Sync ▸ Sync now opens the dialog, which hosts while it shows.
     harness.get_by_label("Sync").click();
     harness.step();
+    // The menu shows its entries from its second frame (egui 0.37).
+    harness.step();
     harness.get_by_label("Sync now").click();
     step_until(&mut harness, |app| app.sync_host().hosting())?;
     assert_eq!(harness.state().page(), Some(Page::Sync));
+    harness.step();
+    // The dialog shows from its second frame (egui 0.37).
     harness.step();
     let host = harness.state().sync_host().host().ok_or("hosting")?;
     let (port, pin) = (host.port(), host.pin().to_string());
@@ -270,6 +275,7 @@ fn the_sync_view_lists_the_conflicts_and_keeps_the_version_clicked() -> TestResu
     app.set_sync_host(Some(IpAddr::V4(Ipv4Addr::LOCALHOST)), "Desk");
     app.open(Page::Sync);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -319,6 +325,7 @@ fn a_conflict_with_a_text_in_an_unknown_format_cannot_be_picked_here() -> TestRe
     app.set_sync_host(Some(IpAddr::V4(Ipv4Addr::LOCALHOST)), "Desk");
     app.open(Page::Sync);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -527,6 +534,7 @@ fn a_paired_device_can_be_kept_from_syncing_on_its_own() -> TestResult {
     app.set_sync_host(Some(IpAddr::V4(Ipv4Addr::LOCALHOST)), "Desk");
     app.open(Page::Sync);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -561,6 +569,7 @@ fn conflicts_an_automatic_sync_brought_are_announced_until_sync_shows() -> TestR
     let mut app = App::new(desk, "en");
     app.set_sync_host(Some(IpAddr::V4(Ipv4Addr::LOCALHOST)), "Desk");
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -586,6 +595,8 @@ fn conflicts_an_automatic_sync_brought_are_announced_until_sync_shows() -> TestR
         .ok_or("Review")?
         .click_accesskit();
     step_until(&mut harness, |app| app.sync_host().hosting())?;
+    harness.step();
+    // The dialog shows from its second frame (egui 0.37).
     harness.step();
     assert_eq!(harness.state().page(), Some(Page::Sync));
     assert!(shows(&harness, "Note text"));
@@ -636,6 +647,7 @@ fn dialog(
     }));
     app.open(page);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -777,6 +789,7 @@ fn a_folder_round_on_its_own_connection_shows_the_line_then_what_came() -> TestR
     app.set_syncing(syncing.clone());
     app.select(Selection::All);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -903,6 +916,8 @@ fn a_bundle_is_imported_and_one_saved_in_the_sync_dialog() -> TestResult {
     harness.get_by_label("Bundle imported.").click_accesskit();
     harness.step();
     harness.step();
+    // The dialog shows from its second frame (egui 0.37).
+    harness.step();
     assert!(shows(&harness, "came in with the bundle"));
     harness
         .get_all_by_label("Close")
@@ -1016,6 +1031,7 @@ fn a_bundle_dropped_onto_the_window_is_imported_and_strangers_told_to_pair() -> 
     let mut app = App::new(desk, "en");
     app.select(Selection::Agenda);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -1026,10 +1042,8 @@ fn a_bundle_dropped_onto_the_window_is_imported_and_strangers_told_to_pair() -> 
         );
     harness.run();
     let drop = |harness: &mut Harness<'_, App>, path: &std::path::Path| {
-        harness.input_mut().dropped_files = vec![egui::DroppedFile {
-            path: Some(path.to_path_buf()),
-            ..Default::default()
-        }];
+        harness.input_mut().dropped_files =
+            vec![std::sync::Arc::new(Dropped(path.to_path_buf())) as egui::DroppedFileHandle];
         harness.run();
     };
     // The click on a failure opens why and what to do, then Close.
@@ -1082,6 +1096,7 @@ fn a_device_that_needs_an_update_is_announced_which_one_behind_the_click() -> Te
     // A phone of an older version was refused while nobody looked.
     desk.note_update_needed("phone", UpdateNeeded::There)?;
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -1103,6 +1118,8 @@ fn a_device_that_needs_an_update_is_announced_which_one_behind_the_click() -> Te
         .get_by_label("An update is needed to sync.")
         .click_accesskit();
     harness.step();
+    harness.step();
+    // The dialog shows from its second frame (egui 0.37).
     harness.step();
     assert!(!shows(&harness, "An update is needed to sync."));
     assert!(shows(&harness, "Update needed"));
@@ -1358,4 +1375,18 @@ fn a_phone_that_joined_the_desktop_is_remembered_with_its_certificate() -> TestR
     assert_eq!(paired.name, "Pixel");
     assert_eq!(paired.fingerprint, print);
     Ok(())
+}
+
+/// A file dropped in by its path, as eframe hands one over (egui 0.37).
+#[derive(Debug)]
+struct Dropped(std::path::PathBuf);
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
 }

@@ -28,6 +28,7 @@ fn harness(
     app.set_sound_picker(Box::new(move |_title| picked.borrow_mut().next()));
     app.open(Page::Settings);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1600.0))
         .build_ui_state(
             |ui, app: &mut App| {

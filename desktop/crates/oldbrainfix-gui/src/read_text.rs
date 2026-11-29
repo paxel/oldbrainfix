@@ -336,7 +336,7 @@ pub fn menu(ctx: &Context, t: &L10n) {
     let cells = crate::cell_pick::read_pick(ctx);
     let words = crate::text_menu::search_words(cells.as_deref().unwrap_or(&open.selected));
     let copies = cells.is_some() || !open.selected.is_empty();
-    let shown = egui::Area::new(Id::new("read text menu"))
+    let shown = egui::Area::new(Id::unique("read text menu"))
         .order(egui::Order::Foreground)
         .fixed_pos(open.at)
         .show(ctx, |ui| {
@@ -416,7 +416,7 @@ pub fn label(ui: &mut Ui, label: egui::Label) -> egui::Response {
     }
     let (pos, galley, response) = label.layout_in_ui(ui);
     response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Label, ui.is_enabled(), galley.text())
+        egui::WidgetInfo::labeled(egui::Role::Label, ui.is_enabled(), galley.text())
     });
     let colour = ui.visuals().text_color();
     egui::text_selection::LabelSelectionState::label_text_selection(

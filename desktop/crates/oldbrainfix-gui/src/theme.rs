@@ -169,6 +169,10 @@ pub const BUTTON_RADIUS: u8 = 8;
 /// The room between a button's words and its outline.
 const BUTTON_PADDING: egui::Vec2 = egui::vec2(10.0, 4.0);
 
+/// The least height of a widget and of a row of them: egui's before
+/// 0.37, which made it 20, so every row keeps its room.
+const INTERACT_HEIGHT: f32 = 18.0;
+
 /// The room left and right of a field's text (obf-1128).
 const FIELD_SIDE: i8 = 8;
 
@@ -442,7 +446,10 @@ pub fn install(ctx: &Context) {
     ctx.set_visuals_of(Theme::Light, visuals(false));
     ctx.set_visuals_of(Theme::Dark, visuals(true));
     for theme in [Theme::Light, Theme::Dark] {
-        ctx.style_mut_of(theme, |s| s.spacing.button_padding = BUTTON_PADDING);
+        ctx.style_mut_of(theme, |s| {
+            s.spacing.button_padding = BUTTON_PADDING;
+            s.spacing.interact_size.y = INTERACT_HEIGHT;
+        });
     }
     text_styles(ctx);
 }
@@ -487,7 +494,7 @@ fn text_styles(ctx: &Context) {
 
 /// Where the context keeps the factor of this Device's text size.
 fn text_size_id() -> egui::Id {
-    egui::Id::new("oldbrainfix-text-size")
+    egui::Id::unique("oldbrainfix-text-size")
 }
 
 /// Shows the text of Notes, Lines, Sections, the Agenda's rows and Ask's

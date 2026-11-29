@@ -83,7 +83,7 @@ fn secret(ui: &mut Ui, t: &L10n, id: &str, hint: &str, value: &mut String) {
     let text = ui.visuals().text_color();
     let field = ui.add(
         crate::theme::field(ui, value)
-            .id(Id::new(id))
+            .id(Id::unique(id))
             .password(true)
             .hint_text(hint)
             .text_color(text)
@@ -376,7 +376,7 @@ pub fn welcome(
     ui.label(RichText::new(t.restore_or()).color(weak));
     let code = ui.add(
         crate::theme::field(ui, &mut state.code)
-            .id(Id::new("restore code"))
+            .id(Id::unique("restore code"))
             .hint_text(t.restore_code_label())
             .text_color(text)
             .desired_width(f32::INFINITY),
@@ -557,7 +557,7 @@ pub fn notes_page(
         ui.label(RichText::new(t.restore_or()).color(weak));
         let code = ui.add(
             crate::theme::field(ui, &mut state.code)
-                .id(Id::new("backup notes code"))
+                .id(Id::unique("backup notes code"))
                 .hint_text(t.restore_code_label())
                 .text_color(text)
                 .desired_width(f32::INFINITY),

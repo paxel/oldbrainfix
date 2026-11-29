@@ -279,7 +279,7 @@ fn field_rows(
     let error = ui.visuals().error_fg_color;
     let unready = provider.unready();
     let asking = panel.asking.is_some();
-    let id = Id::new("ask question");
+    let id = Id::unique("ask question");
     // Laid out from the bottom up: the line under the field comes first.
     // The field says what the provider lacks, and Ask waits (#317).
     if let Some(why) = unready {
@@ -445,7 +445,7 @@ fn answer_rows(
         (None, text),
         false,
     );
-    text_marks_view::link_clicks(ui, Id::new(("ask answer", at)), &spots.links);
+    text_marks_view::link_clicks(ui, Id::unique(("ask answer", at)), &spots.links);
     if answer.cut {
         ui.label(RichText::new(t.ask_cut()).small().color(weak));
     }
@@ -622,7 +622,7 @@ pub fn settings_card(
             ui.label(RichText::new(label).color(text));
             let edit = ui.add(
                 crate::theme::field(ui, value)
-                    .id(Id::new(("ask setting", id)))
+                    .id(Id::unique(("ask setting", id)))
                     .hint_text(hint)
                     .password(password)
                     .text_color(text)

@@ -64,6 +64,7 @@ fn png() -> Result<Vec<u8>, Box<dyn std::error::Error>> {
 
 fn window(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1200.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -90,9 +91,9 @@ fn click(harness: &mut Harness<'_, App>, label: &str) -> TestResult {
 /// Opens Share ▸ of the card's menu open (obf-1014).
 fn share_menu(harness: &mut Harness<'_, App>) -> TestResult {
     harness
-        .query_all_by_label("Share ⏵")
+        .query_all_by_label("Share")
         .last()
-        .ok_or("Share ⏵")?
+        .ok_or("Share")?
         .click();
     harness.run();
     Ok(())

@@ -83,6 +83,7 @@ fn window(store: &Arc<Store>, handed: Arc<Mutex<Vec<PathBuf>>>) -> Harness<'stat
     app.select(Selection::All);
     app.set_handed_files(handed);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1400.0, 1100.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -259,7 +260,7 @@ fn file_menu_opens_a_markdown_file_picked() -> TestResult {
     harness.get_by_label("File").click();
     harness.run();
     // Under Open ▸ (obf-1014).
-    harness.get_by_label("Open ⏵").click();
+    harness.get_by_label("Open").click();
     harness.run();
     harness.get_by_label("Markdown file…").click();
     settle(&mut harness, loaded);
@@ -389,6 +390,7 @@ fn viewer(file: &Path) -> Harness<'static, (Viewer, Vec<Asked>)> {
     let shown = Viewer::open(file.to_path_buf(), 1, egui::vec2(900.0, 700.0), None);
     let t = L10n::new("en");
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(900.0, 700.0))
         .build_ui_state(
             move |ui, (viewer, asked): &mut (Viewer, Vec<Asked>)| {

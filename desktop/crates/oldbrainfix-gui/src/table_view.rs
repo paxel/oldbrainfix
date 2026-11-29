@@ -39,7 +39,7 @@
 use egui::{Color32, Frame, Id, Key, Margin, Modifiers, Rect, RichText, Sense, TextEdit, Ui};
 use std::collections::BTreeSet;
 
-use egui::{FontId, Popup, Vec2, WidgetInfo, WidgetType};
+use egui::{FontId, Popup, Role, Vec2, WidgetInfo};
 use oldbrainfix_core::markdown::Change;
 use oldbrainfix_core::markdown::table::{self, Align, Table};
 use oldbrainfix_core::{BoxState, text_boxes, text_format};
@@ -416,7 +416,7 @@ impl TableView {
         {
             self.editing = None;
         }
-        let modal = egui::Modal::new(Id::new("table view"))
+        let modal = egui::Modal::new(Id::unique("table view"))
             .frame(Frame::NONE.fill(tones.background))
             .show(ctx, |ui| {
                 let screen = ui.ctx().content_rect();
@@ -436,7 +436,7 @@ impl TableView {
                             // table drawn (obf-1050): Copy.
                             let side = egui::vec2(TABLE_MENU, TABLE_MENU);
                             let (at, _) = ui.allocate_exact_size(side, Sense::hover());
-                            let menu = (Id::new("table view menu"), at);
+                            let menu = (Id::unique("table view menu"), at);
                             let (_, act) =
                                 text_marks_view::table_menu(ui, t, menu, (false, false, false));
                             let copy = ui.button(RichText::new(t.table_copy()).color(text));
@@ -495,7 +495,7 @@ impl TableView {
         asked: &mut Vec<Asked>,
     ) {
         // Tab and Shift+Tab in a cell: on to the next one, or back.
-        let field = Id::new("table cell");
+        let field = Id::unique("table cell");
         if self.editing.is_some() && ui.memory(|m| m.has_focus(field)) {
             let (on, back) = ui.input_mut(|i| {
                 (
@@ -647,7 +647,7 @@ impl TableView {
                 .find(|&&(r, c)| rect_of(r, c).contains(pos))
                 .and_then(|&(r, c)| Some((*shown_at.get(r)?, c)))
         };
-        let pick_id = Id::new("table view pick");
+        let pick_id = Id::unique("table view pick");
         let before = self.pick;
         cell_pick::follow(ui, pick_id, &mut self.pick, bounds, cell_at);
         self.pick = self.pick.filter(|s| s.within((rows, columns)));
@@ -663,7 +663,7 @@ impl TableView {
         let picked = self.pick.map(Span::cells);
         let mut copy = picked.is_some() && cell_pick::copy_asked(ui);
         let tint = ui.visuals().selection.bg_fill;
-        let of = Id::new("table view cells");
+        let of = Id::unique("table view cells");
         let (stroke, header) = text_marks_view::table_tones(colour);
         for (r, c) in cells {
             let rect = rect_of(r, c);
@@ -722,11 +722,7 @@ impl TableView {
             } else {
                 words
             };
-            let typ = if edits {
-                WidgetType::Button
-            } else {
-                WidgetType::Label
-            };
+            let typ = if edits { Role::Button } else { Role::Label };
             if sorts {
                 let now = sort.filter(|s| s.column == c).map(|s| s.descending);
                 resp.widget_info(|| text_marks_view::sort_info(t, &label, now));
@@ -844,7 +840,7 @@ impl TableView {
                 ui,
                 rect,
                 (&shown, &label),
-                Id::new(("table row", r)),
+                Id::unique(("table row", r)),
                 (tones, colour),
             );
             if r >= rows {
@@ -884,7 +880,7 @@ impl TableView {
                 ui,
                 rect,
                 (&shown, &label),
-                Id::new(("table column", c)),
+                Id::unique(("table column", c)),
                 (tones, colour),
             );
             if c >= columns {
@@ -962,7 +958,7 @@ impl TableView {
                 .lock_focus(true)
                 .frame(Frame::NONE)
                 .desired_width(f32::INFINITY)
-                .vertical_align(egui::Align::Center),
+                .align(egui::Align2::LEFT_CENTER),
         );
         crate::text_menu::show(ui, t, &response, &editing.typed);
         text_marks_view::guard_cursor(ui, id, &mut editing.typed);
@@ -1010,7 +1006,7 @@ pub(crate) fn question(
         .corner_radius(theme::CARD_RADIUS)
         .inner_margin(Margin::same(20));
     let mut answer = None;
-    let modal = egui::Modal::new(Id::new("table delete"))
+    let modal = egui::Modal::new(Id::unique("table delete"))
         .frame(frame)
         .show(ctx, |ui| {
             ui.set_width(360.0);
@@ -1064,7 +1060,7 @@ pub(crate) fn heading(
     (tones, colour): (Tones, Color32),
 ) -> egui::Response {
     let resp = ui.interact(rect, id, Sense::click());
-    resp.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, label));
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     if ui.is_rect_visible(rect) {
         ui.painter().rect_filled(rect, 0.0, tones.background);
         if resp.hovered() {

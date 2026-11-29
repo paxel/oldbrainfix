@@ -5,14 +5,14 @@
 //! signing key.
 
 use curve25519_dalek::montgomery::MontgomeryPoint;
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 
 pub const BOX_KEY_BYTES: usize = 32;
 
 fn hmac(key: &[u8], parts: &[&[u8]]) -> Vec<u8> {
     // HMAC takes a key of any length, so this never fails.
-    let mut mac = match <Hmac<Sha256> as Mac>::new_from_slice(key) {
+    let mut mac = match <Hmac<Sha256> as KeyInit>::new_from_slice(key) {
         Ok(mac) => mac,
         Err(_) => return Vec::new(),
     };

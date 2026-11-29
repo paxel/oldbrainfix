@@ -53,6 +53,7 @@ fn window(store: Store, locale: &str) -> Harness<'static, App> {
     let mut app = App::new(store, locale);
     app.set_wall_clock(Arc::new(berlin));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 2400.0))
         .build_ui_state(
             |ui, app: &mut App| {

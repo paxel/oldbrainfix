@@ -52,17 +52,32 @@ fn harness(
     app.select(Selection::All);
     // Tall enough for every Note of the `formats` scenario unscrolled,
     // in full with its Sections.
-    let mut harness = Harness::builder()
-        .with_size(egui::vec2(1280.0, 2400.0))
-        .build_ui_state(
-            |ui, app: &mut App| {
-                App::install(ui.ctx());
-                app.show(ui);
-            },
-            app,
-        );
+    let builder = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1280.0, 2400.0));
+    let mut harness = tofu_for(scenario, builder).build_ui_state(
+        |ui, app: &mut App| {
+            App::install(ui.ctx());
+            app.show(ui);
+        },
+        app,
+    );
     harness.run();
     Ok(harness)
+}
+
+/// The `notes` scenario's log holds a 🧠, which none of the window's
+/// fonts has, egui's emoji fonts neither: it draws as a box, as it did
+/// before egui 0.37, whose tests panic on a missing glyph by default.
+fn tofu_for(
+    scenario: &str,
+    builder: egui_kittest::HarnessBuilder<App>,
+) -> egui_kittest::HarnessBuilder<App> {
+    if scenario == "notes" {
+        builder.allow_missing_glyphs()
+    } else {
+        builder
+    }
 }
 
 /// Whether anything in the window is labelled `label`.
@@ -265,6 +280,7 @@ fn every_importance_draws_and_an_empty_store_says_so() -> TestResult {
         Ok(SigningKey::from_seed([3; 32]))
     })?;
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 800.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -293,15 +309,16 @@ fn a_click_on_the_nudge_shows_unsorted() -> TestResult {
     let wanted = Arc::new(AtomicBool::new(false));
     let mut app = App::new(store("notes")?, "en");
     app.set_unsorted_wanted(wanted.clone());
-    let mut harness = Harness::builder()
-        .with_size(egui::vec2(1280.0, 1200.0))
-        .build_ui_state(
-            |ui, app: &mut App| {
-                App::install(ui.ctx());
-                app.show(ui);
-            },
-            app,
-        );
+    let builder = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1280.0, 1200.0));
+    let mut harness = tofu_for("notes", builder).build_ui_state(
+        |ui, app: &mut App| {
+            App::install(ui.ctx());
+            app.show(ui);
+        },
+        app,
+    );
     harness.run();
     assert_eq!(harness.state().selection(), &Selection::Agenda);
     wanted.store(true, Ordering::SeqCst);

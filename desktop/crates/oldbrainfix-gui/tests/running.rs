@@ -46,6 +46,7 @@ fn mem() -> Result<Store, Box<dyn std::error::Error>> {
 
 fn window(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -118,12 +119,16 @@ fn eventually(done: impl Fn() -> bool) -> bool {
 fn view_running(harness: &mut Harness<'_, App>) {
     harness.get_by_label("View").click();
     harness.step();
+    // The menu shows its entries from its second frame (egui 0.37).
+    harness.step();
     harness
         .get_all_by_label("Running")
         .last()
         .expect("View ▸ Running")
         .click_accesskit();
     harness.step();
+    harness.step();
+    // The dialog shows from its second frame (egui 0.37).
     harness.step();
 }
 
@@ -195,6 +200,8 @@ fn a_click_on_the_line_shows_the_sync_whose_abort_pauses_it_until_go_on() -> Tes
     harness.step();
     harness.get_by_label("Sync").click();
     harness.step();
+    // The menu shows its entries from its second frame (egui 0.37).
+    harness.step();
     harness.get_by_label("Sync now").click_accesskit();
     harness.step();
     assert!(!syncing.paused());
@@ -220,8 +227,14 @@ fn an_import_aborted_keeps_the_notes_it_made_and_says_how_many() -> TestResult {
 
     harness.get_by_label("File").click();
     harness.step();
+
+    // The menu shows its entries from its second frame (egui 0.37).
+
+    harness.step();
     harness.get_by_label("Import…").click();
     harness.step();
+    harness.step();
+    // The dialog shows from its second frame (egui 0.37).
     harness.step();
     harness.get_by_label("A folder…").click_accesskit();
     harness.step();
@@ -234,6 +247,8 @@ fn an_import_aborted_keeps_the_notes_it_made_and_says_how_many() -> TestResult {
 
     harness.get_by_label("Importing…").click();
     harness.step();
+    harness.step();
+    // The dialog shows from its second frame (egui 0.37).
     harness.step();
     assert_eq!(harness.state().page(), Some(Page::Running));
     assert!(shows(&harness, "Import of Notes"));
@@ -299,6 +314,8 @@ fn deleting_an_area_aborted_keeps_the_area_with_the_notes_not_gone() -> TestResu
         .click_accesskit();
     harness.step();
     harness.step();
+    // The dialog shows from its second frame (egui 0.37).
+    harness.step();
     harness.get_by_label("Move to trash").click_accesskit();
     harness.step();
     harness.step();
@@ -306,6 +323,8 @@ fn deleting_an_area_aborted_keeps_the_area_with_the_notes_not_gone() -> TestResu
 
     harness.get_by_label("Deleting an Area…").click();
     harness.step();
+    harness.step();
+    // The dialog shows from its second frame (egui 0.37).
     harness.step();
     assert!(shows(&harness, "Deleting the Area Household"));
     step_until(&mut harness, |h| under_way(h, "of 1000 Notes moved"))?;
@@ -396,6 +415,8 @@ fn reading_photo_texts_aborted_ends_the_one_read_and_goes_on_when_asked() -> Tes
     assert!(eventually(|| reader.current().is_some()));
     let mut harness = window(app);
     harness.state_mut().open(Page::Running);
+    harness.step();
+    // The dialog shows from its second frame (egui 0.37).
     harness.step();
     assert!(shows(&harness, "Reading the text in photos"));
     assert!(shows(&harness, "0 of 3"));

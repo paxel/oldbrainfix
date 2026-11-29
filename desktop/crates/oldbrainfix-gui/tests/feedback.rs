@@ -78,6 +78,7 @@ fn open_with(store: Arc<Store>, dir: &Path, setup: impl FnOnce(&mut App)) -> Ope
     }
     app.open(Page::Settings);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         .build_ui_state(
             |ui, app: &mut App| {

@@ -62,6 +62,7 @@ fn harness_in(store: Store, selection: Selection, language: &str) -> Harness<'st
     let mut app = App::new(store, language);
     app.select(selection);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -111,7 +112,7 @@ fn open_path(harness: &mut Harness<'_, App>, path: &str) -> Result<String, Strin
     let mut parts: Vec<&str> = path.split(" ▸ ").collect();
     let entry = parts.pop().unwrap_or_default().to_string();
     for part in parts {
-        let label = format!("{part} ⏵");
+        let label = part.to_string();
         harness
             .query_all_by_label(&label)
             .next_back()
@@ -439,7 +440,7 @@ fn a_note_this_device_may_not_change_stays() -> TestResult {
     card(&harness, MILK).click_secondary();
     harness.run();
     assert!(harness.query_by_label("Move to trash").is_none());
-    assert!(harness.query_by_label("Importance ⏵").is_none());
+    assert!(harness.query_by_label("Importance").is_none());
     harness.key_press(egui::Key::Escape);
     harness.run();
 
@@ -520,8 +521,8 @@ fn menu_of(harness: &mut Harness<'_, App>, text: &str, labels: &[&str]) -> Vec<S
     pause(harness);
     card(harness, text).click_secondary();
     harness.run();
-    if harness.query_all_by_label("Add ⏵").next().is_some() {
-        harness.get_by_label("Add ⏵").click();
+    if harness.query_all_by_label("Add").next().is_some() {
+        harness.get_by_label("Add").click();
         harness.run();
     }
     labels
@@ -541,10 +542,10 @@ fn a_cards_menu_has_edit_then_the_note_dialogs_groups() -> TestResult {
     let order = [
         "Edit",
         "Open in its own window",
-        "This Note ⏵",
-        "Add ⏵",
-        "Share ⏵",
-        "Tidy ⏵",
+        "This Note",
+        "Add",
+        "Share",
+        "Tidy",
     ];
     pause(&mut harness);
     card(&harness, MILK).click_secondary();

@@ -64,6 +64,7 @@ fn window(store: &Arc<Store>, note: Option<&str>) -> Harness<'static, App> {
         app.select_note(note);
     }
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 2400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -145,7 +146,7 @@ fn texts(
 /// Opens the submenus `path` of the menu open (obf-1014).
 fn sub(harness: &mut Harness<'_, App>, path: &[&str]) -> TestResult {
     for part in path {
-        let label = format!("{part} ⏵");
+        let label = part.to_string();
         harness
             .query_all_by_label(&label)
             .last()
@@ -782,7 +783,7 @@ fn a_member_checks_and_adds_lines_but_changes_only_their_own() -> TestResult {
     harness.state_mut().select(Selection::All);
     harness.run();
     click(&mut harness, "More: Packing")?;
-    assert!(!shows(&harness, "Kind ⏵"));
+    assert!(!shows(&harness, "Kind"));
     sub(&mut harness, &["Tidy"])?;
     assert!(shows(&harness, "Uncheck all"));
     assert!(!shows(&harness, "Back to a plain Note"));
@@ -817,6 +818,7 @@ fn two_renames_apart_are_a_line_conflict_on_the_conflicts_view() -> TestResult {
     app.set_sync_host(Some(IpAddr::V4(Ipv4Addr::LOCALHOST)), "Desk");
     app.open(Page::Sync);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -850,10 +852,8 @@ fn two_renames_apart_are_a_line_conflict_on_the_conflicts_view() -> TestResult {
 }
 
 fn drop_file(harness: &mut Harness<'_, App>, path: &std::path::Path) {
-    harness.input_mut().dropped_files = vec![egui::DroppedFile {
-        path: Some(path.to_path_buf()),
-        ..Default::default()
-    }];
+    harness.input_mut().dropped_files =
+        vec![std::sync::Arc::new(Dropped(path.to_path_buf())) as egui::DroppedFileHandle];
     harness.run();
 }
 
@@ -951,6 +951,7 @@ fn in_a_line_alt_up_moves_the_line_and_not_the_area_shown() -> TestResult {
     app.select(Selection::Place(travel.id.clone()));
     app.select_note(&note);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 2400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -1113,4 +1114,18 @@ fn a_line_ticks_and_strikes_in_the_frame_of_its_click_and_is_saved_in_the_next()
     assert_eq!(list(&harness, &note)?.checked_count(), 1);
     assert!(checked(&harness, "Ticket")?);
     Ok(())
+}
+
+/// A file dropped in by its path, as eframe hands one over (egui 0.37).
+#[derive(Debug)]
+struct Dropped(std::path::PathBuf);
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
 }

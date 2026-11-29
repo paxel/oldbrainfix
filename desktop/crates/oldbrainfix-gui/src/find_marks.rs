@@ -40,18 +40,18 @@ pub struct Current {
 
 /// What [`Current::text`] names a source text by.
 pub fn text_key(text: &str) -> u64 {
-    Id::new(text).value()
+    Id::unique(text).value()
 }
 
 /// Where the marks set lie in the context's data.
 fn scope_id() -> Id {
-    Id::new("find marks")
+    Id::unique("find marks")
 }
 
 /// Where whether the current place of the find bar `bar` came into view
 /// lies.
 fn revealed_id(bar: u64) -> Id {
-    Id::new(("find revealed", bar))
+    Id::unique(("find revealed", bar))
 }
 
 /// Sets `marks` for what is drawn from now on and gives those set

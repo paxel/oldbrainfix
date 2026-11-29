@@ -52,14 +52,13 @@ fn every_line_of_a_curved_page_is_read() {
     assert!(text.contains("queue full"), "{text}");
 }
 
-/// The box threshold must sit at the top level: RustO 0.3.2 ignores
-/// `detection.postprocess`.
+/// The box threshold sits in `post_detection`, RustO 0.4's place for it.
 #[test]
 fn spatial_text_with_the_lower_box_threshold() {
     let options = ocr_options();
     assert_eq!(options.output, rusto::OutputGranularity::Spatial);
     assert!(options.detection.is_none());
-    let box_threshold = options.postprocess.and_then(|p| p.box_threshold);
+    let box_threshold = options.post_detection.and_then(|p| p.box_threshold);
     assert_eq!(box_threshold, Some(0.3));
 }
 

@@ -1174,7 +1174,7 @@ pub(crate) fn qr(
     let colors = code.to_colors();
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(size), egui::Sense::hover());
     if let Some(label) = label {
-        response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Image, true, label));
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, label));
     }
     if !ui.is_rect_visible(rect) {
         return true;

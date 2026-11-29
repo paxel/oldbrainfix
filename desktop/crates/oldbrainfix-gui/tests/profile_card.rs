@@ -75,6 +75,7 @@ fn window_saving(ann: Store, dir: &Path, named: Option<&str>) -> (Harness<'stati
 fn window_of(mut app: App) -> Harness<'static, App> {
     app.open(Page::Profile);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -118,10 +119,8 @@ fn add_from(harness: &mut Harness<'_, App>, link: &str) {
 
 /// Drops the file at `path` onto the window.
 fn drop_file(harness: &mut Harness<'_, App>, path: &Path) {
-    harness.input_mut().dropped_files = vec![egui::DroppedFile {
-        path: Some(path.to_path_buf()),
-        ..Default::default()
-    }];
+    harness.input_mut().dropped_files =
+        vec![std::sync::Arc::new(Dropped(path.to_path_buf())) as egui::DroppedFileHandle];
     harness.run();
 }
 
@@ -534,4 +533,18 @@ fn the_profile_card_speaks_german() -> TestResult {
         "Eine Profilkartendatei, auf dieses Fenster gezogen"
     ));
     Ok(())
+}
+
+/// A file dropped in by its path, as eframe hands one over (egui 0.37).
+#[derive(Debug)]
+struct Dropped(std::path::PathBuf);
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
 }

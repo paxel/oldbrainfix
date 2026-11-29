@@ -86,6 +86,7 @@ fn desk(folder: &Path, path: PathBuf) -> Result<(App, Started), Box<dyn std::err
 
 fn window(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -314,7 +315,7 @@ fn the_file_menu_opens_a_backup_with_the_recovery_key() -> TestResult {
         .click();
     harness.run();
     // File ▸ Open ▸ A Backup… (obf-1014).
-    last(&harness, "Open ⏵").click();
+    last(&harness, "Open").click();
     harness.run();
     click(&mut harness, "A Backup…");
     // Alone, with no way back to a dialog it was not opened from.

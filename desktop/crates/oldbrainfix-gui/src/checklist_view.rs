@@ -655,7 +655,7 @@ pub fn step_button(ui: &mut Ui, t: &L10n, step: LineStep) -> bool {
 fn drag_handle(ui: &mut Ui, t: &L10n, line: &ShownLine, colour: egui::Color32) {
     let label = t.line_drag(&line.text);
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(24.0, 24.0), Sense::drag());
-    resp.widget_info(|| WidgetInfo::labeled(egui::WidgetType::Other, true, &label));
+    resp.widget_info(|| WidgetInfo::labeled(egui::Role::Unknown, true, &label));
     theme::icon_button_back(ui, &resp, rect);
     icons::paint(ui.painter(), rect.shrink(2.0), icons::DRAG_HANDLE, colour);
     if resp.drag_started() {
@@ -1046,15 +1046,10 @@ pub fn card_checks(
         Sense::hover()
     };
     for b in boxes {
-        let id = Id::new(("card line", note, &b.line.id));
+        let id = Id::unique(("card line", note, &b.line.id));
         let resp = ui.interact(b.rect, id, sense);
         resp.widget_info(|| {
-            WidgetInfo::selected(
-                egui::WidgetType::Checkbox,
-                checks,
-                b.line.checked,
-                &b.line.text,
-            )
+            WidgetInfo::selected(egui::Role::CheckBox, checks, b.line.checked, &b.line.text)
         });
         if checks && resp.hovered() && ui.is_rect_visible(b.rect) {
             paint_box(ui, tones, b.rect, b.line.checked, true);

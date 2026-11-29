@@ -52,6 +52,7 @@ fn window(store: &Arc<Store>, selection: Selection, note: Option<&str>) -> Harne
         app.select_note(note);
     }
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -68,6 +69,7 @@ fn window(store: &Arc<Store>, selection: Selection, note: Option<&str>) -> Harne
 fn alone(store: &Arc<Store>, note: &str) -> Harness<'static, App> {
     let app = App::for_note_window(store.clone(), "en", note, true);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(800.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {

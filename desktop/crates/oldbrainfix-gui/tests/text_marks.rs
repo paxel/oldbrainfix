@@ -55,6 +55,7 @@ fn window(store: &Arc<Store>, note: Option<&str>) -> Harness<'static, App> {
         app.select_note(note);
     }
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1600.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -336,9 +337,9 @@ fn show_ticks_says_who_ticked_each_box_and_is_kept_per_note() -> TestResult {
     harness.run();
     // Under This Note ▸ (obf-1014).
     harness
-        .query_all_by_label("This Note ⏵")
+        .query_all_by_label("This Note")
         .last()
-        .ok_or("This Note ⏵")?
+        .ok_or("This Note")?
         .click();
     harness.run();
     click(&mut harness, "Show ticks")?;

@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
+import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/spotlight.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -211,7 +212,7 @@ void main() {
     /// A page with four of the Agenda's anchors; the Unsorted count only
     /// while [unsorted] says so, Quiet today never.
     Widget host({bool scope = true, bool held = false}) => MaterialApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       navigatorObservers: [spotlightRoutes],
       builder: scope
@@ -417,7 +418,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             locale: const Locale('de'),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context)

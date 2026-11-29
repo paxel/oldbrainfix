@@ -40,8 +40,8 @@ use std::sync::Arc;
 use egui::text::{CCursor, CCursorRange, LayoutJob, LayoutSection};
 use egui::widgets::text_edit::{TextEditOutput, TextEditState};
 use egui::{
-    Color32, FontId, Frame, Id, Key, Modifiers, Popup, Rect, Sense, Stroke, TextEdit, TextFormat,
-    Ui, Vec2, WidgetInfo, WidgetType,
+    Color32, FontId, Frame, Id, Key, Modifiers, Popup, Rect, Role, Sense, Stroke, TextEdit,
+    TextFormat, Ui, Vec2, WidgetInfo,
 };
 use oldbrainfix_core::markdown::Change;
 use oldbrainfix_core::markdown::table::{self, Align, Table, TableCopy};
@@ -940,7 +940,7 @@ impl Grids {
                 } else {
                     format!("{named}: {words}")
                 };
-                resp.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, &label));
+                resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, &label));
                 if resp
                     .clone()
                     .on_hover_cursor(egui::CursorIcon::Text)
@@ -1141,7 +1141,7 @@ impl Grids {
         let focused = ui.memory(|m| m.has_focus(id));
         let had = ui.memory(|m| m.had_focus_last_frame(id));
         if focused {
-            ui.data_mut(|d| d.insert_temp(Id::new("table grid cell"), id));
+            ui.data_mut(|d| d.insert_temp(Id::unique("table grid cell"), id));
         }
         // Esc drops the keyboard before this frame: back into the field.
         if (focused || had) && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
@@ -1210,7 +1210,7 @@ impl Grids {
                 .return_key(None)
                 .frame(Frame::NONE)
                 .desired_width(f32::INFINITY)
-                .vertical_align(egui::Align::Center),
+                .align(egui::Align2::LEFT_CENTER),
         );
         crate::text_menu::show(ui, t, &response, &editing.draft);
         text_marks_view::guard_cursor(ui, id, &mut editing.draft);
@@ -1581,7 +1581,7 @@ fn fresh_cell(ui: &Ui, cell: Id, draft: &str) {
 /// Whether the field of a cell of a grid had the keyboard in the last
 /// frame: Esc there leaves the cell, not the dialog around it.
 pub fn cell_had_keyboard(ctx: &egui::Context) -> bool {
-    let cell: Option<Id> = ctx.data(|d| d.get_temp(Id::new("table grid cell")));
+    let cell: Option<Id> = ctx.data(|d| d.get_temp(Id::unique("table grid cell")));
     cell.is_some_and(|cell| ctx.memory(|m| m.had_focus_last_frame(cell) || m.has_focus(cell)))
 }
 

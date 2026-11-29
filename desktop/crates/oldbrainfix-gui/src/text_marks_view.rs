@@ -59,8 +59,8 @@ use chrono::{DateTime, Local, Utc};
 use egui::cache::{CacheTrait, ComputerMut, FrameCache};
 use egui::text::{CCursor, CharIndex, Galley, LayoutJob, TextFormat};
 use egui::{
-    Color32, FontId, FontSelection, Id, Modifiers, Popup, Pos2, Rect, RichText, Sense, Stroke,
-    TextStyle, TextWrapMode, Ui, Vec2, WidgetInfo, WidgetText, WidgetType,
+    Color32, FontId, FontSelection, Id, Modifiers, Popup, Pos2, Rect, RichText, Role, Sense,
+    Stroke, TextStyle, TextWrapMode, Ui, Vec2, WidgetInfo, WidgetText,
 };
 use oldbrainfix_core::app_link::{self, AppLink};
 use oldbrainfix_core::highlight::{CodeSpan, Grammar, Grammars};
@@ -386,7 +386,7 @@ pub(crate) fn sort_info(t: &L10n, words: &str, descending: Option<bool>) -> Widg
     } else {
         format!("{}: {}", words.trim(), t.table_sort())
     };
-    let mut info = WidgetInfo::labeled(WidgetType::Button, true, label);
+    let mut info = WidgetInfo::labeled(Role::Button, true, label);
     info.current_text_value = descending.map(|down| {
         if down {
             t.table_sorted_down().to_string()
@@ -811,7 +811,7 @@ pub fn code_text_label(
             let size = Vec2::new(ui.available_width(), galley.size().y);
             let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
             let said = galley.text().to_string();
-            response.widget_info(|| WidgetInfo::labeled(WidgetType::Label, true, &said));
+            response.widget_info(|| WidgetInfo::labeled(Role::Label, true, &said));
             ui.painter()
                 .with_clip_rect(rect.intersect(ui.clip_rect()))
                 .galley(rect.min, galley, look.colour);
@@ -995,7 +995,7 @@ struct Held {
 
 /// Where the context keeps the [`Held`] grammars.
 fn grammars_id() -> Id {
-    Id::new("oldbrainfix-grammars")
+    Id::unique("oldbrainfix-grammars")
 }
 
 /// The built-in grammars alone, as the person's grammars before any are
@@ -1371,7 +1371,7 @@ fn parsed(ctx: &egui::Context, text: &str, markdown: bool) -> Arc<Parsed> {
         let parsed = cache.get((text, markdown)).clone();
         if CacheTrait::len(cache) > held {
             *m.data
-                .get_temp_mut_or_default::<usize>(egui::Id::new(PARSES)) += 1;
+                .get_temp_mut_or_default::<usize>(egui::Id::unique(PARSES)) += 1;
         }
         parsed
     })
@@ -1380,7 +1380,7 @@ fn parsed(ctx: &egui::Context, text: &str, markdown: bool) -> Arc<Parsed> {
 /// How often a text drawn was parsed in `ctx`: what a test counts by
 /// (obf-1069).
 pub fn parses(ctx: &egui::Context) -> usize {
-    ctx.data(|d| d.get_temp::<usize>(egui::Id::new(PARSES)))
+    ctx.data(|d| d.get_temp::<usize>(egui::Id::unique(PARSES)))
         .unwrap_or_default()
 }
 
@@ -2093,7 +2093,7 @@ fn table_label(
     (found, look): (&Found, &Look),
     room: TableRoom,
 ) -> Spots {
-    let key = table_key(room.card.unwrap_or_else(|| ui.id()), table.start);
+    let key = table_key(room.card.unwrap_or_else(|| ui.scope_id()), table.start);
     let mut state: TableState = ui.data(|d| d.get_temp(key)).unwrap_or_default();
     // A sort goes with the view it was made in, which drew the table in
     // the frame before, and with the column it was by (obf-1052).
@@ -2502,7 +2502,7 @@ pub fn table_clicks(
                 && (ui.input(|i| i.modifiers.shift) || cell_pick::end_read(ui.ctx(), spot.key))
         };
         let resp = ui.interact(spot.rect, of.with(("table", spot.at)), Sense::click());
-        resp.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, t.table_open()));
+        resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, t.table_open()));
         if resp
             .on_hover_cursor(egui::CursorIcon::PointingHand)
             .on_hover_text(t.table_open())
@@ -2578,7 +2578,7 @@ pub(crate) fn table_menu(
 ) -> (egui::Response, Option<TableAct>) {
     let resp = ui.interact(rect, id, Sense::click());
     let label = t.desk_table_more();
-    resp.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, label));
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     if ui.is_rect_visible(rect) {
         if resp.hovered() {
             let fill = ui.visuals().widgets.hovered.weak_bg_fill;
@@ -2713,7 +2713,7 @@ pub(crate) fn row_rects(galley: &Galley, (start, end): (usize, usize)) -> Vec<Re
 
 /// Where a clicked app link waits for the window to follow it (#261).
 fn app_link_id() -> Id {
-    Id::new("app link clicked")
+    Id::unique("app link clicked")
 }
 
 /// The app link clicked this frame, which the window follows once;
@@ -2739,7 +2739,7 @@ pub fn link_clicks(ui: &mut Ui, of: Id, spots: &[LinkSpot]) {
     for spot in spots {
         for (i, rect) in spot.rects.iter().enumerate() {
             let resp = ui.interact(*rect, of.with(("link", spot.start, i)), Sense::click());
-            resp.widget_info(|| WidgetInfo::labeled(WidgetType::Link, true, &spot.label));
+            resp.widget_info(|| WidgetInfo::labeled(Role::Link, true, &spot.label));
             if resp
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
                 .on_hover_text(&spot.url)
@@ -2991,7 +2991,7 @@ pub fn tag_clicks(ui: &mut Ui, t: &L10n, of: Id, spots: &[TagSpot]) -> Option<St
     for spot in spots {
         let resp = ui.interact(spot.rect, of.with(("tag", spot.start)), Sense::click());
         let label = t.search_for_tag(&spot.written);
-        resp.widget_info(|| WidgetInfo::labeled(WidgetType::Link, true, &label));
+        resp.widget_info(|| WidgetInfo::labeled(Role::Link, true, &label));
         if resp.hovered() && ui.is_rect_visible(spot.rect) {
             let stroke = egui::Stroke::new(1.0, ui.visuals().hyperlink_color);
             let y = spot.rect.bottom();
@@ -3184,11 +3184,7 @@ pub fn box_clicks(
         };
         let resp = ui.interact(spot.rect, of.with(("box", &spot.id)), sense);
         let label = box_label(t, spot.state);
-        let typ = if opens {
-            WidgetType::Button
-        } else {
-            WidgetType::Label
-        };
+        let typ = if opens { Role::Button } else { Role::Label };
         resp.widget_info(|| WidgetInfo::labeled(typ, true, label));
         if !opens {
             continue;

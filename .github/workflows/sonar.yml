@@ -74,7 +74,7 @@ jobs:
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.47.9
+          flutter-version: 3.50.1
           cache: true
       - name: Dart packages of the core and the app
         run: |
@@ -112,7 +112,7 @@ jobs:
 
       # The scanner reads the pull request from the event. On one it
       # waits for the quality gate and fails with it.
-      - uses: SonarSource/sonarqube-scan-action@e805d875275f728fac1885b413934be6d7c63f65 # v8.4.1
+      - uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SQ_TOKEN }}
         with:

@@ -22,8 +22,8 @@ use std::sync::Arc;
 use egui::text::LayoutJob;
 use egui::{
     Align, Color32, FontId, FontSelection, Frame, Id, Key, Margin, Modifiers, PointerButton,
-    RichText, Sense, Stroke, TextFormat, TextWrapMode, TextureHandle, Ui, Vec2, ViewportId,
-    WidgetInfo, WidgetText, WidgetType,
+    RichText, Role, Sense, Stroke, TextFormat, TextWrapMode, TextureHandle, Ui, Vec2, ViewportId,
+    WidgetInfo, WidgetText,
 };
 use oldbrainfix_core::findings::{self, Finding, FindingPart};
 use oldbrainfix_core::markdown::table::{self, TableCopy};
@@ -699,7 +699,7 @@ impl Viewer {
             self.goal = None;
         }
         self.scrolled = Scrolled {
-            offset: output.state.offset.y,
+            offset: output.state.clamped_offset().y,
             page: output.inner_rect.height(),
             height: output.content_size.y,
         };
@@ -727,34 +727,36 @@ impl Viewer {
             return;
         };
         let count = read.linked.len();
-        let modal = egui::Modal::new(Id::new(("markdown import", self.viewport))).show(ctx, |ui| {
-            ui.set_max_width(420.0);
-            let text = ui.visuals().text_color();
-            let weak = ui.visuals().weak_text_color();
-            crate::design::dialog_title(ui, t.desk_markdown_import_title());
-            ui.add_space(8.0);
-            ui.label(RichText::new(t.desk_markdown_ask_links(count as i64)).color(text));
-            ui.label(
-                RichText::new(t.desk_markdown_ask_detail())
-                    .small()
-                    .color(weak),
-            );
-            ui.add_space(12.0);
-            let mut picked = None;
-            ui.horizontal(|ui| {
-                if theme::primary(ui, true, t.desk_markdown_with_links()).clicked() {
-                    picked = Some(true);
-                }
-                let alone = egui::Button::new(RichText::new(t.desk_markdown_alone()).color(text));
-                if ui.add(alone).clicked() {
-                    picked = Some(false);
-                }
-                if design::row_button(ui, t.cancel()).clicked() {
-                    self.asking = false;
-                }
+        let modal =
+            egui::Modal::new(Id::unique(("markdown import", self.viewport))).show(ctx, |ui| {
+                ui.set_max_width(420.0);
+                let text = ui.visuals().text_color();
+                let weak = ui.visuals().weak_text_color();
+                crate::design::dialog_title(ui, t.desk_markdown_import_title());
+                ui.add_space(8.0);
+                ui.label(RichText::new(t.desk_markdown_ask_links(count as i64)).color(text));
+                ui.label(
+                    RichText::new(t.desk_markdown_ask_detail())
+                        .small()
+                        .color(weak),
+                );
+                ui.add_space(12.0);
+                let mut picked = None;
+                ui.horizontal(|ui| {
+                    if theme::primary(ui, true, t.desk_markdown_with_links()).clicked() {
+                        picked = Some(true);
+                    }
+                    let alone =
+                        egui::Button::new(RichText::new(t.desk_markdown_alone()).color(text));
+                    if ui.add(alone).clicked() {
+                        picked = Some(false);
+                    }
+                    if design::row_button(ui, t.cancel()).clicked() {
+                        self.asking = false;
+                    }
+                });
+                picked
             });
-            picked
-        });
         if let Some(with_links) = modal.inner {
             self.asking = false;
             asked.push(Asked::Import {
@@ -1057,7 +1059,7 @@ impl Draw<'_> {
         let look = (Some(self.size / theme::text_factor(ui.ctx())), colour);
         let spots =
             text_marks_view::room_label(ui, text, None, (0, source.len()), look, false, room);
-        let id = Id::new(("markdown source", find_marks::text_key(source)));
+        let id = Id::unique(("markdown source", find_marks::text_key(source)));
         // Its sideways bar is taken there; full screen it does not open.
         // Its ⋮ copies it (obf-1050).
         if let Some((at, TableAct::Copy)) =
@@ -1214,7 +1216,7 @@ impl Draw<'_> {
             for (j, rect) in rects.iter().enumerate() {
                 let id = response.id.with(("link", i, j));
                 let link = ui.interact(rect.translate(origin.to_vec2()), id, Sense::click());
-                link.widget_info(|| WidgetInfo::labeled(WidgetType::Link, true, label));
+                link.widget_info(|| WidgetInfo::labeled(Role::Link, true, label));
                 let hint = match target {
                     Target::Web(url) => Some(url.clone()),
                     Target::Note { name, .. }

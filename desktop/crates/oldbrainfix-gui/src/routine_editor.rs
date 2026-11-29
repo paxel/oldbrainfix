@@ -940,7 +940,7 @@ impl RoutineEditor {
                             let field = ui
                                 .add(
                                     crate::theme::field(ui, &mut self.text)
-                                        .id(Id::new("routine text"))
+                                        .id(Id::unique("routine text"))
                                         .text_color(text)
                                         .desired_width(f32::INFINITY),
                                 )
@@ -959,7 +959,7 @@ impl RoutineEditor {
                         if !self.from_note {
                             let field = ui.add(
                                 TextEdit::multiline(&mut self.text)
-                                    .id(Id::new("routine text"))
+                                    .id(Id::unique("routine text"))
                                     .hint_text(t.routine_what_hint())
                                     .text_color(text)
                                     .desired_rows(1)
@@ -1175,7 +1175,7 @@ impl RoutineEditor {
         let text = ui.visuals().text_color();
         let weak = ui.visuals().weak_text_color();
         let error = ui.visuals().error_fg_color;
-        let id = Id::new("schedule sentence");
+        let id = Id::unique("schedule sentence");
         // A click takes the keyboard from the line as it begins; one on a
         // suggestion ends a frame later.
         let clicking = ui.input(|i| i.pointer.any_down() || i.pointer.any_released());
@@ -1513,7 +1513,7 @@ impl RoutineEditor {
         ui.label(RichText::new(t.rrule_label()).color(text));
         let field = ui.add(
             crate::theme::field(ui, &mut self.rule)
-                .id(Id::new("rrule"))
+                .id(Id::unique("rrule"))
                 .hint_text(t.rrule_label())
                 .text_color(text)
                 .desired_width(f32::INFINITY),
@@ -1575,7 +1575,7 @@ impl RoutineEditor {
             ui.horizontal(|ui| {
                 let field = ui.add(
                     crate::theme::field(ui, &mut self.time_text)
-                        .id(Id::new("new time"))
+                        .id(Id::unique("new time"))
                         .hint_text(t.time_hint())
                         .text_color(text)
                         .desired_width(70.0),
@@ -1716,7 +1716,7 @@ fn day_stepper(ui: &mut Ui, t: &L10n, day: &mut Day, text: &mut String, id: &str
     }
     let field = ui.add(
         crate::theme::field(ui, text)
-            .id(Id::new(id))
+            .id(Id::unique(id))
             .hint_text(t.date_hint())
             .text_color(colour)
             .desired_width(110.0),

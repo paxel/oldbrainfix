@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use egui::{Id, RichText, Sense, Ui, WidgetInfo, WidgetType};
+use egui::{Id, RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::file_text::{self, FileKind};
 use oldbrainfix_core::notes::MAX_FILE_BYTES;
 use oldbrainfix_core::{Attachment, NewFile, pdf};
@@ -195,7 +195,7 @@ pub fn row(ui: &mut Ui, t: &L10n, file: &Attachment, large: bool) -> egui::Rect 
 pub fn open_click(ui: &mut Ui, t: &L10n, file: &Attachment, rect: egui::Rect, id: Id) -> bool {
     let said = t.open_file(title(t, file));
     let resp = ui.interact(rect, id, Sense::click());
-    resp.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, &said));
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, &said));
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
         .on_hover_text(said)
         .clicked()
@@ -287,7 +287,7 @@ pub fn editor_files(
     for file in files {
         let offered = offers(&file.hash);
         let rect = row(ui, t, file, false);
-        if open_click(ui, t, file, rect, Id::new(("file", of, &file.hash))) {
+        if open_click(ui, t, file, rect, Id::unique(("file", of, &file.hash))) {
             asked = Some(Asked::Open(file.hash.clone()));
         }
         let said = texts.get(&file.hash);

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -562,7 +562,7 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
   Widget build(BuildContext context) => MaterialApp(
     navigatorKey: widget.navigatorKey,
     onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     theme: _light,
     darkTheme: _dark,

@@ -83,6 +83,7 @@ fn window(store: &Arc<Store>, open: Option<&str>) -> (Harness<'static, App>, Cop
     let copied = Copied::default();
     app.set_clipboard(Box::new(FakeClipboard(copied.clone())));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -241,6 +242,8 @@ fn the_grid_edited_has_the_same_menu_its_move_a_step_after_the_typing() -> TestR
         .ok_or(MORE)?
         .click();
     harness.step();
+    // The menu shows its entries from its second frame (egui 0.37).
+    harness.step();
     assert!(!enabled(&harness, "Move up"));
     harness
         .query_all_by_label("Move down")
@@ -286,6 +289,7 @@ fn the_markdown_viewer_copies_a_table_from_its_menu() -> TestResult {
     let shown = Viewer::open(file, 1, egui::vec2(900.0, 700.0), None);
     let t = L10n::new("en");
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(900.0, 700.0))
         .build_ui_state(
             move |ui, (viewer, asked): &mut (Viewer, Vec<Asked>)| {

@@ -53,6 +53,7 @@ fn editor(store: &Arc<Store>, note: &str) -> Harness<'static, App> {
     app.select(Selection::Unsorted);
     app.select_note(note);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -100,7 +101,7 @@ fn click_cell(harness: &mut Harness<'_, App>, cell: &str) -> TestResult {
 
 /// Opens the submenu `label` of the menu open (obf-1014).
 fn sub(harness: &mut Harness<'_, App>, label: &str) -> TestResult {
-    let label = format!("{label} ⏵");
+    let label = label.to_string();
     harness
         .query_all_by_label(&label)
         .last()

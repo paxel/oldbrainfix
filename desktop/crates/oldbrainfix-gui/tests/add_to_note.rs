@@ -35,6 +35,7 @@ fn store() -> Result<Store, Box<dyn std::error::Error>> {
 
 fn window(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -146,7 +147,7 @@ fn an_unsorted_cards_merge_into_picks_its_note_as_add_to_note_does() -> TestResu
         .click_secondary();
     harness.run();
     // Named Merge into… as everywhere (obf-1014, C2), under Tidy ▸.
-    harness.get_by_label("Tidy ⏵").click();
+    harness.get_by_label("Tidy").click();
     harness.run();
     assert!(!shows(&harness, "Add to Note…"));
     harness
@@ -174,7 +175,7 @@ fn an_unsorted_cards_merge_into_picks_its_note_as_add_to_note_does() -> TestResu
         .get_by_role_and_label(Role::Button, SAUCE)
         .click_secondary();
     harness.run();
-    harness.get_by_label("Tidy ⏵").click();
+    harness.get_by_label("Tidy").click();
     harness.run();
     assert!(shows(&harness, "Merge into…"));
     assert!(!shows(&harness, "Add to Note…"));

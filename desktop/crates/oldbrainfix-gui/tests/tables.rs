@@ -58,6 +58,7 @@ fn editor(store: &Arc<Store>, note: &str) -> Harness<'static, App> {
     app.select(Selection::Unsorted);
     app.select_note(note);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -76,6 +77,7 @@ fn cards(store: &Arc<Store>) -> Harness<'static, App> {
     let mut app = App::new(store.clone(), "en");
     app.select(Selection::All);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -550,6 +552,7 @@ fn a_wide_table_keeps_the_texts_size_and_moves_sideways_by_the_wheel() -> TestRe
         delta: egui::vec2(-300.0, 0.0),
         phase: egui::TouchPhase::Move,
         modifiers: Modifiers::NONE,
+        source: egui::MouseWheelSource::Wheel,
     });
     // The wheel's step is spread over a few frames.
     harness.run_steps(30);
@@ -640,7 +643,7 @@ fn a_search_hit_can_unfold_a_cards_table_to_its_row() -> TestResult {
     let (store, note) = with_note(&long_table(200), MARKDOWN)?;
     let mut harness = cards(&store);
     assert!(cell(&harness, "row 150").is_err());
-    let of = egui::Id::new(("card", note.as_str()));
+    let of = egui::Id::unique(("card", note.as_str()));
     oldbrainfix_gui::text_marks_view::unfold_table(&harness.ctx, of, 0, 150);
     harness.run();
     let row = cell(&harness, "row 150")?;

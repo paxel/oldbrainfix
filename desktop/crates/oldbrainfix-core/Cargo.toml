@@ -12,43 +12,43 @@ publish = false
 name = "oldbrainfix_core"
 
 [dependencies]
-rusqlite = { version = "0.42", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2.0"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
-sha2 = "0.10"
+sha2 = "0.11"
 hex = "0.4"
-getrandom = "0.3"
-ed25519-dalek = "2"
-base64 = "0.22"
+getrandom = "0.4"
+ed25519-dalek = "3"
+base64 = "0.23"
 # Shares one store between the window and the alerts, one writer at a time.
-parking_lot = "0.12"
+parking_lot = "0.13"
 # LAN sync: the desktop hosts over TLS with its own self-signed
 # certificate, as Catlog's desk does.
-rcgen = "0.13"
+rcgen = "0.14"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
 # Paired Devices find the desktop's host on the network (mDNS/DNS-SD);
 # no async runtime, no logging.
-mdns-sd = { version = "0.21", default-features = false }
+mdns-sd = { version = "0.22", default-features = false }
 # End-to-end encryption per Area (ADR 0003, 0012), as the Dart core's
 # `cryptography` seals: XChaCha20-Poly1305, nonces from getrandom above.
-chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc"] }
 # Blob names in the shared folder, and HKDF for Sent Items.
-hmac = "0.12"
+hmac = "0.13"
 # Sent Items (ADR 0015) are encrypted to X25519 keys, as the Dart core's
 # `cryptography` computes them; already under ed25519-dalek.
-curve25519-dalek = { version = "4.1", default-features = false }
+curve25519-dalek = { version = "5", default-features = false }
 # The bundle file (ADR 0003): a zip of stored files only, as the Dart
 # core's `archive` writes it; no compression, no encryption of its own.
 # Deflate reads the attached office files (ADR 0047), as the gui's zip
 # already does.
-zip = { version = "=9.1.2", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # Backups (ADR 0016): the passphrase's key by Argon2id, as the Dart
 # core's `cryptography` derives it.
-argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
+argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
 # The recovery key as a QR on the Recovery Sheet.
-qrcode = { version = "0.14", default-features = false }
+qrcode = { version = "0.15", default-features = false }
 # Profile pictures (ADR 0017): decoded, cropped and re-encoded as JPEG,
 # the same code for a picture chosen here and one received.
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }

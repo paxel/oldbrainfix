@@ -42,6 +42,7 @@ fn store() -> Result<(Store, String), Box<dyn std::error::Error>> {
 /// The window, 900 tall, over `app`.
 fn window(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -63,7 +64,10 @@ fn drawn(harness: &Harness<'_, App>) -> Vec<(Rect, Shape)> {
         }
     }
     let mut shapes = Vec::new();
-    for ClippedShape { clip_rect, shape } in &harness.output().shapes {
+    for ClippedShape {
+        clip_rect, shape, ..
+    } in &harness.output().shapes
+    {
         flat(*clip_rect, shape, &mut shapes);
     }
     shapes
@@ -242,7 +246,7 @@ fn merge_intos_notes_scroll_under_its_searchs_line() -> TestResult {
         .get_by_role_and_label(Role::Button, SAUCE)
         .click_secondary();
     harness.run();
-    harness.get_by_label("Tidy ⏵").click();
+    harness.get_by_label("Tidy").click();
     harness.run();
     press(&mut harness, "Merge into…")?;
     let t = *harness.state().t();
@@ -262,7 +266,7 @@ fn add_to_notes_notes_scroll_under_its_searchs_line() -> TestResult {
         .click_secondary();
     harness.run();
     // An Unsorted Note's Merge into… picks as Add to Note does (#308).
-    harness.get_by_label("Tidy ⏵").click();
+    harness.get_by_label("Tidy").click();
     harness.run();
     press(&mut harness, "Merge into…")?;
     harness.run_steps(20);

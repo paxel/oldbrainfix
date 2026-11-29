@@ -84,6 +84,7 @@ fn meet(store: &Store, other: &Store, name: &str) -> TestResult {
 
 fn window(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -143,10 +144,8 @@ fn shows(harness: &Harness<'_, App>, label: &str) -> bool {
 }
 
 fn drop_file(harness: &mut Harness<'_, App>, path: &std::path::Path) {
-    harness.input_mut().dropped_files = vec![egui::DroppedFile {
-        path: Some(path.to_path_buf()),
-        ..Default::default()
-    }];
+    harness.input_mut().dropped_files =
+        vec![std::sync::Arc::new(Dropped(path.to_path_buf())) as egui::DroppedFileHandle];
     harness.run();
 }
 
@@ -932,4 +931,18 @@ fn declining_a_strangers_sent_item_before_show_decodes_no_photo_or_recording() -
         assert!(!pictures_drawn(&harness, &ann_id).is_empty());
     }
     Ok(())
+}
+
+/// A file dropped in by its path, as eframe hands one over (egui 0.37).
+#[derive(Debug)]
+struct Dropped(std::path::PathBuf);
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
 }

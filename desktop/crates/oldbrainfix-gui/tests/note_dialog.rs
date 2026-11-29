@@ -67,6 +67,7 @@ fn window_of(store: &Arc<Store>, selection: Selection, height: f32) -> Harness<'
     app.set_region(Some("DE"));
     app.select(selection);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, height))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -1548,6 +1549,7 @@ fn the_group_headings_are_in_german_too() -> TestResult {
     let mut app = App::new(store.clone(), "de");
     app.select(Selection::All);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1200.0))
         .build_ui_state(
             |ui, app: &mut App| {

@@ -96,6 +96,7 @@ fn entries(
     let id = response.id;
     follow(ui, response.dragged());
     keep_selection(ui, response);
+    keep_under_menu(ui, response);
     let (start, end) = format_bar::selection(ui, id, text);
     let selected = start < end;
     // As the find bar finds: a formatted text as it reads, without the
@@ -163,12 +164,12 @@ fn entries(
 /// Where the fields and texts drawn offer Search, in the window drawn
 /// now.
 fn searches_id(ctx: &Context) -> Id {
-    Id::new(("text menu searches", ctx.viewport_id()))
+    Id::unique(("text menu searches", ctx.viewport_id()))
 }
 
 /// The words Search asked in the window drawn now.
 fn searched_id(ctx: &Context) -> Id {
-    Id::new(("text menu searched", ctx.viewport_id()))
+    Id::unique(("text menu searched", ctx.viewport_id()))
 }
 
 /// Whether the menus of the fields and texts drawn from now on offer
@@ -191,7 +192,7 @@ pub(crate) fn offers_search(ctx: &Context) -> bool {
 
 /// Where the Search drawn now finds in a file, not a Note.
 fn files_id(ctx: &Context) -> Id {
-    Id::new(("text menu finds in a file", ctx.viewport_id()))
+    Id::unique(("text menu finds in a file", ctx.viewport_id()))
 }
 
 /// Marks the window drawn now as a Markdown file's viewer, whose Search
@@ -303,6 +304,7 @@ pub fn read_clipboard_by(ctx: &Context, read: ReadClipboard) {
 /// and the keyboard now. A Paste where the clipboard's text cannot be
 /// read asks the window for it.
 pub fn clip_into(ctx: &Context, id: Id, clip: Clip) {
+    give_selection_back(ctx, id);
     ctx.memory_mut(|m| m.request_focus(id));
     let plugin = ctx.plugin_or_default::<Clips>();
     let mut clips = plugin.lock();
@@ -321,6 +323,45 @@ pub fn clip_into(ctx: &Context, id: Id, clip: Clip) {
     clips.asked.push((ctx.viewport_id(), event));
     drop(clips);
     ctx.request_repaint();
+}
+
+/// Where the selection of the field the keyboard was in last is kept.
+fn kept_field_id() -> Id {
+    Id::unique("text menu field selection")
+}
+
+/// Keeps the selection of the field the keyboard is in, for Cut, Copy
+/// and Paste of the menus, which take the keyboard out of it: since
+/// egui 0.37 a field without the keyboard drops its selection to the
+/// cursor. Called every frame the keyboard is in a field.
+pub fn keep_field_selection(ctx: &Context) {
+    let Some(id) = ctx.memory(|m| m.focused()) else {
+        return;
+    };
+    if let Some(range) = TextEditState::load(ctx, id).and_then(|s| s.cursor.char_range()) {
+        ctx.data_mut(|d| d.insert_temp(kept_field_id(), (id, range)));
+    }
+}
+
+/// Gives the field `id` back the selection it had when the keyboard
+/// left it, where it has dropped it since.
+fn give_selection_back(ctx: &Context, id: Id) {
+    let kept: Option<(Id, CCursorRange)> = ctx.data(|d| d.get_temp(kept_field_id()));
+    let Some((of, range)) = kept else {
+        return;
+    };
+    if of != id || range.primary == range.secondary {
+        return;
+    }
+    if let Some(mut state) = TextEditState::load(ctx, id)
+        && state
+            .cursor
+            .char_range()
+            .is_none_or(|now| now.primary == now.secondary)
+    {
+        state.cursor.set_char_range(Some(range));
+        state.store(ctx, id);
+    }
 }
 
 /// A press of the right button in the field `response` puts its cursor
@@ -347,6 +388,44 @@ fn keep_selection(ui: &Ui, response: &Response) {
     }
     if let Some(range) = range {
         ui.data_mut(|d| d.insert_temp(kept, range));
+    }
+}
+
+/// While the menu of the field `response` is open, its selection stays
+/// for the menu's entries: a click on the menu takes the keyboard from
+/// the field for a frame, and since egui 0.37 a field without the
+/// keyboard drops its selection, Cut and Copy greyed before the click
+/// lands. The click is given the selection back; a click elsewhere is
+/// not.
+fn keep_under_menu(ui: &Ui, response: &Response) {
+    let id = response.id;
+    let kept = id.with("selection under the menu");
+    let menu = Popup::default_response_id(response);
+    if !Popup::is_id_open(ui.ctx(), menu) {
+        ui.data_mut(|d| d.remove::<CCursorRange>(kept));
+        return;
+    }
+    let Some(mut state) = TextEditState::load(ui.ctx(), id) else {
+        return;
+    };
+    if let Some(range) = state.cursor.char_range()
+        && range.primary != range.secondary
+    {
+        ui.data_mut(|d| d.insert_temp(kept, range));
+        return;
+    }
+    let on_menu = ui.ctx().memory(|m| m.area_rect(menu)).is_some_and(|rect| {
+        ui.input(|i| i.pointer.interact_pos().is_some_and(|at| rect.contains(at)))
+    });
+    if !on_menu {
+        // The selection went where the menu is not: it is not kept.
+        ui.data_mut(|d| d.remove::<CCursorRange>(kept));
+        return;
+    }
+    let before: Option<CCursorRange> = ui.data(|d| d.get_temp(kept));
+    if let Some(before) = before {
+        state.cursor.set_char_range(Some(before));
+        state.store(ui.ctx(), id);
     }
 }
 

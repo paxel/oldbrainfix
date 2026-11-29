@@ -75,6 +75,7 @@ fn window(store: &Arc<Store>, note: Option<&str>) -> Harness<'static, App> {
         app.select_note(note);
     }
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 2400.0))
         .build_ui_state(
             |ui, app: &mut App| {

@@ -7,7 +7,7 @@
 //! dialog's action row, which are [`row_button`]s, and the
 //! [`framed_icon_button`] takes that frame for an icon alone.
 
-use egui::{Color32, CornerRadius, Id, Response, Sense, Ui, WidgetInfo, WidgetType};
+use egui::{Color32, CornerRadius, Id, Response, Role, Sense, Ui, WidgetInfo};
 
 use crate::icons;
 use crate::theme;
@@ -37,7 +37,7 @@ pub struct Chip<'a> {
     /// Whether it is picked, for a chip that is picked or not; `None`
     /// for one that acts, such as a tag's.
     on: Option<bool>,
-    typ: WidgetType,
+    typ: Role,
     said: Option<&'a str>,
     closes: bool,
     height: Option<f32>,
@@ -50,7 +50,7 @@ impl<'a> Chip<'a> {
         Self {
             words,
             on: None,
-            typ: WidgetType::Button,
+            typ: Role::Button,
             said: None,
             closes: false,
             height: None,
@@ -69,7 +69,7 @@ impl<'a> Chip<'a> {
     /// A radio button to a screen reader: one of a choice chip row.
     pub fn radio(self) -> Self {
         Self {
-            typ: WidgetType::RadioButton,
+            typ: Role::RadioButton,
             ..self
         }
     }
@@ -294,7 +294,7 @@ pub fn framed_icon_button(ui: &mut Ui, icon: char, label: &str) -> Response {
     let side = glyph + ui.spacing().button_padding.y * 2.0;
     let side = side.max(ui.spacing().interact_size.y);
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(side, side), Sense::click());
-    resp.widget_info(|| WidgetInfo::labeled(WidgetType::Button, ui.is_enabled(), label));
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), label));
     if ui.is_rect_visible(rect) {
         // The frame egui's button paints, for this state.
         let look = *ui.style().visuals.widgets.state(resp.widget_state());
@@ -383,7 +383,7 @@ fn lay(ui: &mut Ui, icon: Option<char>, words: &str, placing: Placing) -> (Under
         Placing::At(rect, id) => (rect, ui.interact(rect, id, Sense::click())),
     };
     if resp.sense.senses_click() {
-        resp.widget_info(|| WidgetInfo::labeled(WidgetType::Button, ui.is_enabled(), words));
+        resp.widget_info(|| WidgetInfo::labeled(Role::Button, ui.is_enabled(), words));
     }
     if ui.is_rect_visible(rect) {
         let painter = ui.painter();
@@ -445,7 +445,7 @@ struct TapMarks(Vec<(egui::Pos2, f64)>);
 /// Whether the clicks of buttons show their mark (obf-1143), for every
 /// viewport: the window keeps it as this Device's setting says.
 pub fn set_tap_marks_on(ctx: &egui::Context, on: bool) {
-    ctx.data_mut(|d| d.insert_temp(Id::new("tap marks off"), !on));
+    ctx.data_mut(|d| d.insert_temp(Id::unique("tap marks off"), !on));
 }
 
 /// Whether the widget clicked in this pass lies in a menu, a context
@@ -459,7 +459,7 @@ fn in_a_menu(ctx: &egui::Context) -> bool {
         return false;
     };
     layer.order == egui::Order::Foreground
-        && layer.id != Id::new(NOTE_DIALOG)
+        && layer.id != Id::unique(NOTE_DIALOG)
         && ctx.memory(|m| m.top_modal_layer()) != Some(layer)
 }
 
@@ -472,7 +472,7 @@ pub const NOTE_DIALOG: &str = "note dialog";
 /// click shows no mark, as on the phone.
 pub fn no_tap_mark(ctx: &egui::Context) {
     let pass = ctx.cumulative_pass_nr();
-    ctx.data_mut(|d| d.insert_temp(Id::new("no tap mark"), pass));
+    ctx.data_mut(|d| d.insert_temp(Id::unique("no tap mark"), pass));
 }
 
 /// Whether this Device's setting has the marks on (obf-1143).
@@ -503,12 +503,12 @@ pub fn set_tap_marks_setting(
 /// animations" setting, so it always grows and fades.
 pub fn tap_marks(ui: &Ui) {
     let ctx = ui.ctx();
-    let key = Id::new(("tap marks", ctx.viewport_id()));
+    let key = Id::unique(("tap marks", ctx.viewport_id()));
     let now = ctx.input(|i| i.time);
     let mut marks: TapMarks = ctx.data(|d| d.get_temp(key)).unwrap_or_default();
     marks.0.retain(|(_, born)| now - born < TAP_MARK_SHOWS);
     let off = ctx
-        .data(|d| d.get_temp::<bool>(Id::new("tap marks off")))
+        .data(|d| d.get_temp::<bool>(Id::unique("tap marks off")))
         .unwrap_or(false);
     if off {
         marks.0.clear();
@@ -516,13 +516,13 @@ pub fn tap_marks(ui: &Ui) {
         .input(|i| i.pointer.any_click().then(|| i.pointer.interact_pos()))
         .flatten()
     {
-        let card = ctx.data(|d| d.get_temp::<u64>(Id::new("no tap mark")))
+        let card = ctx.data(|d| d.get_temp::<u64>(Id::unique("no tap mark")))
             == Some(ctx.cumulative_pass_nr());
         let clicked = !card
             && !in_a_menu(ctx)
             && ctx.output(|o| {
                 o.events.iter().any(|e| match e {
-                    egui::output::OutputEvent::Clicked(info) => info.typ == WidgetType::Button,
+                    egui::output::OutputEvent::Clicked(info) => info.role == Role::Button,
                     _ => false,
                 })
             });
@@ -534,7 +534,7 @@ pub fn tap_marks(ui: &Ui) {
         let screen = ctx.content_rect();
         let painter = ctx.layer_painter(egui::LayerId::new(
             egui::Order::Tooltip,
-            Id::new("tap marks"),
+            Id::unique("tap marks"),
         ));
         for (at, born) in &marks.0 {
             let t = (((now - born) / TAP_MARK_SHOWS) as f32).clamp(0.0, 1.0);

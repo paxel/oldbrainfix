@@ -10,7 +10,7 @@
 
 use std::time::Duration;
 
-use egui::{Color32, CursorIcon, Id, Rect, Response, Sense, Ui, WidgetInfo, WidgetType, pos2};
+use egui::{Color32, CursorIcon, Id, Rect, Response, Role, Sense, Ui, WidgetInfo, pos2};
 
 /// How thick the line is, in points.
 pub const HEIGHT: f32 = 3.0;
@@ -60,10 +60,14 @@ pub fn show(ui: &Ui, bar: Rect, accent: Color32, label: &str) -> Response {
     );
     // Clicked, not a stop for Tab, which View ▸ Running stands in for: the
     // line comes and goes with the jobs.
-    let around = ui.interact(reach, Id::new("sync line reach"), Sense::CLICK);
-    let named = ui.interact(line, Id::new("sync line"), Sense::CLICK);
-    named.widget_info(|| WidgetInfo::labeled(WidgetType::ProgressIndicator, true, label));
-    ui.ctx().request_repaint_after(FRAME);
+    let around = ui.interact(reach, Id::unique("sync line reach"), Sense::CLICK);
+    let named = ui.interact(line, Id::unique("sync line"), Sense::CLICK);
+    named.widget_info(|| WidgetInfo::labeled(Role::ProgressIndicator, true, label));
+    // The frame's own drawing taken off, as egui did itself before 0.37,
+    // so the frames still come FRAME apart.
+    let drawing = Duration::try_from_secs_f32(ui.input(|i| i.predicted_dt)).unwrap_or_default();
+    ui.ctx()
+        .request_repaint_after(FRAME.saturating_sub(drawing));
     named
         .union(around)
         .on_hover_cursor(CursorIcon::PointingHand)

@@ -221,7 +221,7 @@ impl CapturePopup {
             return;
         }
         let mut closed = false;
-        let modal = egui::Modal::new(Id::new("popup failure")).show(ctx, |ui| {
+        let modal = egui::Modal::new(Id::unique("popup failure")).show(ctx, |ui| {
             ui.set_width(360.0);
             closed = match failure.cause {
                 Some(cause) => failure_form(
@@ -331,7 +331,7 @@ impl CapturePopup {
         let tones = theme::tones(ui.visuals());
         let text = ui.visuals().text_color();
         let weak = ui.visuals().weak_text_color();
-        let id = Id::new("capture popup");
+        let id = Id::unique("capture popup");
         let typed = note_text(&self.text).is_some() || !self.photos.is_empty();
         // Enter on a focused button is that button's.
         let in_field = ui.memory(|m| m.has_focus(id));

@@ -10,7 +10,7 @@
 
 use std::collections::HashSet;
 
-use egui::{RichText, Sense, Ui, WidgetInfo, WidgetType};
+use egui::{RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::tag_tree::TagNode;
 
 use crate::design::Chip;
@@ -92,7 +92,7 @@ fn rows(
         let (rect, arrow) = ui.allocate_exact_size(egui::vec2(28.0, 28.0), sense);
         if !node.children.is_empty() {
             let said = if open { t.tag_fold() } else { t.tag_unfold() };
-            arrow.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, said));
+            arrow.widget_info(|| WidgetInfo::labeled(Role::Button, true, said));
             theme::icon_button_back(ui, &arrow, rect);
             let icon = if open {
                 icons::EXPAND_MORE
@@ -143,7 +143,7 @@ pub fn suggestions(ui: &mut Ui, t: &L10n, found: &[String], height: f32) -> Opti
         }
     });
     row.response
-        .widget_info(|| WidgetInfo::labeled(WidgetType::Other, true, t.tag_suggestions_label()));
+        .widget_info(|| WidgetInfo::labeled(Role::Unknown, true, t.tag_suggestions_label()));
     picked
 }
 
@@ -210,7 +210,7 @@ pub fn most_used_row(ui: &mut Ui, t: &L10n, tags: &[String], height: f32) -> Opt
         }
     });
     row.response
-        .widget_info(|| WidgetInfo::labeled(WidgetType::Other, true, t.most_used_tags_label()));
+        .widget_info(|| WidgetInfo::labeled(Role::Unknown, true, t.most_used_tags_label()));
     asked
 }
 

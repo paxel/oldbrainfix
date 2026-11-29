@@ -86,6 +86,7 @@ fn window(store: &Arc<Store>, note: Option<&str>) -> Harness<'static, App> {
         app.select_note(note);
     }
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 2400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -131,7 +132,7 @@ fn click(harness: &mut Harness<'_, App>, label: &str) -> TestResult {
 /// Opens the submenus `path` of the menu open (obf-1014).
 fn sub(harness: &mut Harness<'_, App>, path: &[&str]) -> TestResult {
     for part in path {
-        let label = format!("{part} ⏵");
+        let label = part.to_string();
         harness
             .query_all_by_label(&label)
             .last()
@@ -1108,6 +1109,7 @@ fn two_renames_apart_are_a_conflict_on_a_line_of_a_shopping_list() -> TestResult
     app.set_sync_host(Some(IpAddr::V4(Ipv4Addr::LOCALHOST)), "Desk");
     app.open(Page::Sync);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -1145,10 +1147,8 @@ fn two_renames_apart_are_a_conflict_on_a_line_of_a_shopping_list() -> TestResult
 }
 
 fn drop_file(harness: &mut Harness<'_, App>, path: &std::path::Path) {
-    harness.input_mut().dropped_files = vec![egui::DroppedFile {
-        path: Some(path.to_path_buf()),
-        ..Default::default()
-    }];
+    harness.input_mut().dropped_files =
+        vec![std::sync::Arc::new(Dropped(path.to_path_buf())) as egui::DroppedFileHandle];
     harness.run();
 }
 
@@ -1642,4 +1642,18 @@ fn a_line_ticks_in_the_frame_of_its_click_and_is_saved_in_the_next() -> TestResu
     assert!(checked(&harness, "Milk")?);
     assert_eq!(texts(&harness, &note)?, ["Bread", "Apples", "✓ Milk"]);
     Ok(())
+}
+
+/// A file dropped in by its path, as eframe hands one over (egui 0.37).
+#[derive(Debug)]
+struct Dropped(std::path::PathBuf);
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
 }

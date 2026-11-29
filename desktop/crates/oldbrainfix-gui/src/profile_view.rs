@@ -6,8 +6,8 @@
 //! from theirs (#107, #144).
 
 use egui::{
-    Color32, ColorImage, FontId, Id, Rect, RichText, Sense, Stroke, StrokeKind, TextureHandle,
-    TextureOptions, Ui, WidgetInfo, WidgetType,
+    Color32, ColorImage, FontId, Id, Rect, RichText, Role, Sense, Stroke, StrokeKind,
+    TextureHandle, TextureOptions, Ui, WidgetInfo,
 };
 use oldbrainfix_core::CardTaken;
 use oldbrainfix_core::profile::{self, Profile, ProfileChoice};
@@ -189,7 +189,7 @@ pub fn person_picture(
     label: &str,
 ) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(egui::vec2(size, size), Sense::hover());
-    response.widget_info(|| WidgetInfo::labeled(WidgetType::Image, true, label));
+    response.widget_info(|| WidgetInfo::labeled(Role::Image, true, label));
     let texture = pictures.texture(ui, profile);
     paint(ui, rect, texture, Some(profile));
     response.on_hover_text(label)
@@ -206,7 +206,7 @@ pub fn person_button(
     label: &str,
 ) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(egui::vec2(size, size), Sense::click());
-    response.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, label));
+    response.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     let texture = pictures.texture(ui, profile);
     paint(ui, rect, texture, Some(profile));
     hover_ring(ui, rect, &response);
@@ -287,7 +287,7 @@ pub fn avatar(
     label: &str,
 ) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(egui::vec2(size, size), Sense::click());
-    response.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, label));
+    response.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     let texture = profile.and_then(|p| view.texture(ui, p));
     paint(ui, rect, texture, profile);
     hover_ring(ui, rect, &response);
@@ -348,12 +348,12 @@ pub fn header(
     ui.label(RichText::new(t.profile_name()).strong());
     let field = ui.add(
         crate::theme::field(ui, &mut view.name)
-            .id(Id::new("profile name"))
+            .id(Id::unique("profile name"))
             .hint_text(t.profile_no_name())
             .desired_width(320.0),
     );
     crate::text_menu::show(ui, t, &field, &view.name);
-    field.widget_info(|| WidgetInfo::labeled(WidgetType::TextEdit, true, t.profile_name()));
+    field.widget_info(|| WidgetInfo::labeled(Role::TextInput, true, t.profile_name()));
     if profile.is_some() && field.lost_focus() {
         actions.push(ProfileAction::Rename(view.name.clone()));
     }
@@ -408,11 +408,11 @@ pub fn add_person(ui: &mut Ui, t: &L10n, form: &mut CardForm, actions: &mut Vec<
     ui.label(RichText::new(t.person_add_link()).color(text));
     let field = ui.add(
         crate::theme::field(ui, &mut form.link)
-            .id(Id::new("profile card link"))
+            .id(Id::unique("profile card link"))
             .desired_width(320.0),
     );
     crate::text_menu::show(ui, t, &field, &form.link);
-    field.widget_info(|| WidgetInfo::labeled(WidgetType::TextEdit, true, t.person_add_link()));
+    field.widget_info(|| WidgetInfo::labeled(Role::TextInput, true, t.person_add_link()));
     let typed = !form.link.trim().is_empty();
     if typed && field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
         actions.push(ProfileAction::OpenCard);

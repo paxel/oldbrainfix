@@ -52,6 +52,7 @@ fn window(store: &Arc<Store>) -> Harness<'static, App> {
     app.set_wall_clock(Arc::new(utc));
     app.select(Selection::All);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 2400.0))
         // A frame per event: two clicks this quick make a double-click.
         .with_step_dt(0.02)

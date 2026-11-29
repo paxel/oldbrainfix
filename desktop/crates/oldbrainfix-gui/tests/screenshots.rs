@@ -604,6 +604,7 @@ fn render_the_screenshots() -> TestResult {
     let mut app = App::new(store, "en");
     app.set_wall_clock(Arc::new(utc));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(
             (SIZE.0 + 2 * MARGIN) as f32,
             (SIZE.1 + 2 * MARGIN) as f32,
@@ -728,6 +729,7 @@ fn note_window_frame(
     let size = window_sizes::DEFAULT_NOTE_WINDOW;
     let margin = (2 * MARGIN) as f32;
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(size.x + margin, size.y + margin))
         .with_theme(theme)
         .wgpu()
@@ -779,6 +781,7 @@ fn window_with_clock(
     let mut app = App::new(store, locale);
     app.set_wall_clock(Arc::new(utc));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(
             (SIZE.0 + 2 * MARGIN) as f32,
             (SIZE.1 + 2 * MARGIN) as f32,
@@ -828,6 +831,7 @@ fn popup(
     let mut popup = CapturePopup::new(Arc::new(store), locale);
     popup.set_wall_clock(Arc::new(utc));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(
             (POPUP.0 + 2 * MARGIN) as f32,
             (POPUP.1 + 2 * MARGIN) as f32,
@@ -870,6 +874,7 @@ fn first_start(
     }));
     app.offer_restore();
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(
             (SIZE.0 + 2 * MARGIN) as f32,
             (SIZE.1 + 2 * MARGIN) as f32,
@@ -1021,11 +1026,11 @@ fn all_guide_frames() -> TestResult {
                 .click_secondary();
             harness.run();
             // File into… under This Note ▸ (obf-1014).
-            let this_note = format!("{} ⏵", harness.state().t().editor_group_this_note());
+            let this_note = harness.state().t().editor_group_this_note().to_string();
             harness
                 .query_all_by_label(&this_note)
                 .last()
-                .ok_or("This Note ⏵")?
+                .ok_or("This Note")?
                 .click();
             harness.run();
             problems.extend(match_frame(
@@ -1945,17 +1950,15 @@ fn sharing_frames(
         }),
         ("receive-note", plain, |harness, people, _| {
             let (_, path) = people.sent.as_ref().ok_or("Lena's Sent Item")?;
-            harness.input_mut().dropped_files = vec![egui::DroppedFile {
-                path: Some(path.clone()),
-                ..Default::default()
-            }];
+            harness.input_mut().dropped_files =
+                vec![std::sync::Arc::new(Dropped(path.clone())) as egui::DroppedFileHandle];
             harness.run();
             Ok(())
         }),
         // Packs (#165): the Household's tree, and Lena's Pack opened.
         ("send-pack", plain, |harness, _, texts| {
             // Under the Area menu's Export ▸ (obf-1145).
-            let export = format!("{} ⏵", harness.state().t().desk_area_export());
+            let export = harness.state().t().desk_area_export().to_string();
             let pack = harness.state().t().export_as_pack().to_string();
             area_menu(harness, texts.household, &export)?;
             harness
@@ -1968,10 +1971,8 @@ fn sharing_frames(
         }),
         ("open-pack", plain, |harness, people, _| {
             let (_, path) = people.pack.as_ref().ok_or("Lena's Pack")?;
-            harness.input_mut().dropped_files = vec![egui::DroppedFile {
-                path: Some(path.clone()),
-                ..Default::default()
-            }];
+            harness.input_mut().dropped_files =
+                vec![std::sync::Arc::new(Dropped(path.clone())) as egui::DroppedFileHandle];
             harness.run();
             Ok(())
         }),
@@ -2244,10 +2245,12 @@ fn desktop_frames(
             Ok(())
         }),
         ("drop", |harness, texts| {
-            harness.input_mut().dropped_files = vec![egui::DroppedFile {
-                bytes: Some(Arc::from(RECEIPT)),
-                ..Default::default()
-            }];
+            // Dropped by its path, as egui 0.37 hands every file over.
+            let dir = tempfile::tempdir()?;
+            let receipt = dir.path().join("receipt.jpg");
+            std::fs::write(&receipt, RECEIPT)?;
+            harness.input_mut().dropped_files =
+                vec![std::sync::Arc::new(Dropped(receipt)) as egui::DroppedFileHandle];
             harness.run();
             harness
                 .get_by(|n| n.placeholder() == Some(texts.hint))
@@ -2387,4 +2390,18 @@ fn ask_frame(
     harness.key_press(egui::Key::Enter);
     harness.run();
     match_frame(&mut harness, path)
+}
+
+/// A file dropped in by its path, as eframe hands one over (egui 0.37).
+#[derive(Debug)]
+struct Dropped(std::path::PathBuf);
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
 }

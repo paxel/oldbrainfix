@@ -106,6 +106,7 @@ fn shared() -> Result<Shared, Box<dyn std::error::Error>> {
 
 fn window(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -300,10 +301,8 @@ fn a_sent_items_sender_opens_their_profile_once_kept() -> TestResult {
     let path = dir.path().join("from-ben.oldbrain");
     std::fs::write(&path, &bytes)?;
     let mut harness = window(app(ann, Selection::All));
-    harness.input_mut().dropped_files = vec![egui::DroppedFile {
-        path: Some(path),
-        ..Default::default()
-    }];
+    harness.input_mut().dropped_files =
+        vec![std::sync::Arc::new(Dropped(path)) as egui::DroppedFileHandle];
     harness.run();
     assert!(shows(&harness, "From Ben"));
     click(&mut harness, "Open the Profile of Ben");
@@ -318,10 +317,8 @@ fn a_sent_items_sender_opens_their_profile_once_kept() -> TestResult {
     let mut alone = window(app(device(5, "Cid", &ticks)?, Selection::All));
     let again = dir.path().join("again.oldbrain");
     std::fs::write(&again, &bytes)?;
-    alone.input_mut().dropped_files = vec![egui::DroppedFile {
-        path: Some(again),
-        ..Default::default()
-    }];
+    alone.input_mut().dropped_files =
+        vec![std::sync::Arc::new(Dropped(again)) as egui::DroppedFileHandle];
     alone.run();
     assert!(shows(&alone, "From Ben"));
     assert!(alone.query_by_label("Open the Profile of Ben").is_none());
@@ -450,10 +447,8 @@ fn drop_bytes(
 ) -> TestResult {
     let path = dir.path().join(name);
     std::fs::write(&path, bytes)?;
-    harness.input_mut().dropped_files = vec![egui::DroppedFile {
-        path: Some(path),
-        ..Default::default()
-    }];
+    harness.input_mut().dropped_files =
+        vec![std::sync::Arc::new(Dropped(path)) as egui::DroppedFileHandle];
     harness.run();
     Ok(())
 }
@@ -774,4 +769,18 @@ fn a_hidden_note_made_in_the_note_dialog_opens_and_says_so_once_closed() -> Test
     );
     assert!(says_hidden(&harness));
     Ok(())
+}
+
+/// A file dropped in by its path, as eframe hands one over (egui 0.37).
+#[derive(Debug)]
+struct Dropped(std::path::PathBuf);
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
 }

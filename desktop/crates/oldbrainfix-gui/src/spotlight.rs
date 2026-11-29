@@ -478,11 +478,11 @@ struct Drawn {
 type Anchors = HashMap<&'static str, Drawn>;
 
 fn anchors_id(ctx: &Context) -> Id {
-    Id::new("spotlight anchors").with(ctx.viewport_id())
+    Id::unique("spotlight anchors").with(ctx.viewport_id())
 }
 
 fn scroll_id(ctx: &Context) -> Id {
-    Id::new("spotlight scroll").with(ctx.viewport_id())
+    Id::unique("spotlight scroll").with(ctx.viewport_id())
 }
 
 /// Says that the element `name` names was drawn at `rect` this frame,
@@ -799,7 +799,7 @@ impl Spotlights {
         let screen = ctx.content_rect();
         let lit = element.shown.expand(HALO).intersect(screen);
         let dim = Color32::from_black_alpha(DIM);
-        let beside = egui::Area::new(Id::new("spotlight dim"))
+        let beside = egui::Area::new(Id::unique("spotlight dim"))
             .order(Order::Tooltip)
             .fixed_pos(screen.min)
             .constrain(false)
@@ -816,7 +816,7 @@ impl Spotlights {
         // Not before its element is in view: it scrolls there first.
         if lit.is_positive() {
             let place = card_rect(lit, screen, card_size);
-            let card_id = Id::new("spotlight card");
+            let card_id = Id::unique("spotlight card");
             let shown = egui::Area::new(card_id)
                 .order(Order::Tooltip)
                 .fixed_pos(place.min)

@@ -933,7 +933,7 @@ pub fn add_line(ui: &mut Ui, t: &L10n, lines: &mut TypedLines, listed: Listed) {
 
 /// The id of the field of the row `key`.
 pub fn field_id(key: u64) -> Id {
-    Id::new(("typed line", key))
+    Id::unique(("typed line", key))
 }
 
 /// The field of the row `key` of `lines`, `width` wide, struck through

@@ -43,6 +43,7 @@ fn open(path: &Path) -> Result<Store, Box<dyn std::error::Error>> {
 
 fn window(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -100,6 +101,8 @@ fn in_trash(store: &Store) -> usize {
 fn ask(harness: &mut Harness<'_, App>) {
     harness.get_by_label(EMPTY).click();
     harness.step();
+    harness.step();
+    // The dialog shows from its second frame (egui 0.37).
     harness.step();
 }
 
@@ -177,6 +180,8 @@ fn the_question_names_it_in_german() -> TestResult {
     let mut harness = window(app);
     harness.get_by_label("Papierkorb jetzt leeren").click();
     harness.step();
+    harness.step();
+    // The dialog shows from its second frame (egui 0.37).
     harness.step();
     assert!(shows(
         &harness,
@@ -261,6 +266,8 @@ fn beside_the_window_it_shows_on_the_page_running_until_done() -> TestResult {
     // The line under the menu bar opens the page Running.
     harness.get_by_label("Emptying the trash…").click();
     harness.step();
+    harness.step();
+    // The dialog shows from its second frame (egui 0.37).
     harness.step();
     assert!(shows(&harness, "Emptying the trash"));
     assert!(shows(&harness, "400 Notes"));

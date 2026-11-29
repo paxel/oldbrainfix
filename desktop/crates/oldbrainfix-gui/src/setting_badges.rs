@@ -9,9 +9,7 @@
 //! New Tally and New Session pages (#161) draw their settings the same
 //! way.
 
-use egui::{
-    Align2, Color32, FontId, Frame, Id, Margin, RichText, Sense, Ui, WidgetInfo, WidgetType,
-};
+use egui::{Align2, Color32, FontId, Frame, Id, Margin, RichText, Role, Sense, Ui, WidgetInfo};
 
 use crate::design;
 use crate::icons;
@@ -110,9 +108,9 @@ pub fn badge(
     };
     resp.widget_info(|| {
         if active {
-            WidgetInfo::labeled(WidgetType::Button, true, &label)
+            WidgetInfo::labeled(Role::Button, true, &label)
         } else {
-            WidgetInfo::labeled(WidgetType::Label, true, &label)
+            WidgetInfo::labeled(Role::Label, true, &label)
         }
     });
     if ui.is_rect_visible(rect) {
@@ -177,7 +175,7 @@ pub fn badge_dialog(
         .corner_radius(theme::CARD_RADIUS)
         .inner_margin(Margin::same(20));
     let mut closed = false;
-    let modal = egui::Modal::new(Id::new("badge dialog"))
+    let modal = egui::Modal::new(Id::unique("badge dialog"))
         .frame(frame)
         .show(ctx, |ui| {
             ui.set_width(340.0);
@@ -231,7 +229,7 @@ pub fn menu_entry(ui: &mut Ui, (icon, colour): (char, Color32), label: &str) -> 
         galley.size().y.max(20.0) + pad.y * 2.0,
     );
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-    resp.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, label));
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     if ui.is_rect_visible(rect) {
         if resp.hovered() {
             ui.painter()

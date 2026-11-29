@@ -8,7 +8,7 @@
 //! changes to Ann" saves a bundle for all of their Devices (#108); once
 //! saved, the Changes Nudge no longer waits for them (#109).
 
-use egui::{Id, RichText, Ui, WidgetInfo, WidgetType};
+use egui::{Id, RichText, Role, Ui, WidgetInfo};
 use oldbrainfix_core::{Profile, Store};
 
 use crate::l10n::L10n;
@@ -274,7 +274,7 @@ fn for_me(
     ui.label(RichText::new(t.person_for_me_name()).color(text));
     let field = ui.add(
         crate::theme::field(ui, name)
-            .id(Id::new("person name"))
+            .id(Id::unique("person name"))
             .hint_text(theirs)
             .desired_width(320.0),
     );
@@ -282,7 +282,7 @@ fn for_me(
     if focus {
         field.request_focus();
     }
-    field.widget_info(|| WidgetInfo::labeled(WidgetType::TextEdit, true, t.person_for_me_name()));
+    field.widget_info(|| WidgetInfo::labeled(Role::TextInput, true, t.person_for_me_name()));
     if field.lost_focus() {
         actions.push(PersonAction::Rename(name.clone()));
     }

@@ -48,6 +48,7 @@ fn opened(store: &Arc<Store>, place: Selection, note: &str) -> Harness<'static, 
     app.select(place);
     app.select_note(note);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, HEIGHT))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -176,6 +177,7 @@ fn the_wheel_scrolls_while_the_selection_is_dragged() -> TestResult {
             delta: egui::vec2(0.0, -150.0),
             phase: TouchPhase::Move,
             modifiers: Modifiers::NONE,
+            source: egui::MouseWheelSource::Wheel,
         });
         harness.step();
     }

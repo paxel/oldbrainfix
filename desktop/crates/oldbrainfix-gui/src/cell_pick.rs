@@ -305,11 +305,11 @@ struct Read {
 }
 
 fn read_id(ctx: &Context) -> Id {
-    Id::new(("read cell pick", ctx.viewport_id()))
+    Id::unique(("read cell pick", ctx.viewport_id()))
 }
 
 fn copy_id() -> Id {
-    Id::new("cell pick copy")
+    Id::unique("cell pick copy")
 }
 
 /// The pick of a table being read in the window drawn now, while the

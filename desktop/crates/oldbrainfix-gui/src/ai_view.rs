@@ -786,7 +786,7 @@ pub fn review_page(
                 };
                 match &item.note {
                     Some(note) => {
-                        let id = Id::new(("ai review", *kind, &item.entity));
+                        let id = Id::unique(("ai review", *kind, &item.entity));
                         if clickable_card(ui, tones, (id, &item.title), content) {
                             open = Some(note.clone());
                         }

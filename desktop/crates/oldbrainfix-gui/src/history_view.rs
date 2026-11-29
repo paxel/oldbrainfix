@@ -10,7 +10,7 @@
 use std::collections::BTreeSet;
 
 use chrono::{DateTime, Utc};
-use egui::{Color32, RichText, Sense, Ui, WidgetInfo, WidgetType};
+use egui::{Color32, RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::schedule::WallClock;
 use oldbrainfix_core::{
     Adherence, ClockTime, Day, DayTally, DoneTiming, HistoryEntry, OccurrenceStatus, RoutineHistory,
@@ -145,7 +145,7 @@ fn day_dot(ui: &mut Ui, t: &L10n, tones: Tones, tally: &DayTally) {
     shown
         .response
         .interact(Sense::hover())
-        .widget_info(|| WidgetInfo::labeled(WidgetType::Label, true, &label));
+        .widget_info(|| WidgetInfo::labeled(Role::Label, true, &label));
 }
 
 /// The phone's `tertiary`: the colour of a day partly Done, partly

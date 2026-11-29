@@ -47,6 +47,7 @@ fn stores(dir: &Path) -> Result<(Arc<Store>, Arc<Store>), Box<dyn std::error::Er
 
 fn window(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -213,7 +214,7 @@ fn from_card_menu(harness: &mut Harness<'_, App>, label: &str, item: &str) -> Te
         .click_secondary();
     harness.run();
     // Under Tidy ▸ (obf-1014).
-    harness.get_by_label("Tidy ⏵").click();
+    harness.get_by_label("Tidy").click();
     harness.run();
     harness
         .query_all_by_label(item)

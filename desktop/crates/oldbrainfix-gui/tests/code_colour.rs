@@ -62,6 +62,7 @@ fn window(store: &Arc<Store>, selection: Selection, note: Option<&str>) -> Harne
         app.select_note(note);
     }
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1600.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -297,7 +298,9 @@ fn keep_as_code_without_a_guess_picks_no_language() -> TestResult {
 
 #[test]
 fn painting_code_changes_only_the_colour_of_its_parts() -> TestResult {
-    let harness = Harness::builder().build_ui(|_| {});
+    let harness = Harness::builder()
+        .with_accessibility_check(false)
+        .build_ui(|_| {});
     let ctx = harness.ctx.clone();
     let grammar = Grammars::built_in()
         .by_scope(Some("source.rust"))

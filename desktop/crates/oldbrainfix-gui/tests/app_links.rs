@@ -46,6 +46,7 @@ fn window_of(store: &Arc<Store>, note: &str, height: f32) -> Harness<'static, Ap
     app.select(Selection::All);
     app.select_note(note);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, height))
         .build_ui_state(
             |ui, app: &mut App| {

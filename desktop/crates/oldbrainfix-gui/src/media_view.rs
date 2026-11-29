@@ -11,9 +11,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
 
-use egui::{
-    ColorImage, RichText, Sense, TextureHandle, TextureOptions, Ui, WidgetInfo, WidgetType,
-};
+use egui::{ColorImage, RichText, Role, Sense, TextureHandle, TextureOptions, Ui, WidgetInfo};
 use oldbrainfix_core::Store;
 use oldbrainfix_core::settings::PLAYBACK_SPEEDS;
 use oldbrainfix_whisper::model::{Outcome, WhisperModel};
@@ -196,7 +194,7 @@ pub fn card_photo(
 /// selecting the card.
 pub fn photo_click(ui: &mut Ui, t: &L10n, rect: egui::Rect, id: egui::Id) -> egui::Response {
     let resp = ui.interact(rect, id, Sense::click());
-    resp.widget_info(|| WidgetInfo::labeled(WidgetType::Image, true, t.photo()));
+    resp.widget_info(|| WidgetInfo::labeled(Role::Image, true, t.photo()));
     resp.on_hover_cursor(egui::CursorIcon::ZoomIn)
 }
 
@@ -233,13 +231,13 @@ pub fn photo_viewer(
     (cache, store): (&mut PhotoCache, &Store),
     viewer: &mut Viewer,
 ) -> Option<Viewed> {
-    let modal = egui::Modal::new(egui::Id::new("photo viewer"))
+    let modal = egui::Modal::new(egui::Id::unique("photo viewer"))
         .frame(egui::Frame::NONE)
         .backdrop_color(egui::Color32::from_black_alpha(235))
         .show(ctx, |ui| {
             let screen = ui.ctx().content_rect();
             let (rect, resp) = ui.allocate_exact_size(screen.size(), Sense::click_and_drag());
-            resp.widget_info(|| WidgetInfo::labeled(WidgetType::Image, true, t.photo()));
+            resp.widget_info(|| WidgetInfo::labeled(Role::Image, true, t.photo()));
             let texture = cache.large(ui, store, &viewer.hash);
             // Its own proportions, not those it was decoded at.
             let size = cache

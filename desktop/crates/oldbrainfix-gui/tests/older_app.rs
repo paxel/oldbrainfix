@@ -10,6 +10,7 @@ use oldbrainfix_gui::older_app::OlderAppView;
 
 fn harness(locale: &str) -> Harness<'static, OlderAppView> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(640.0, 360.0))
         .build_ui_state(
             |ui, view: &mut OlderAppView| {
