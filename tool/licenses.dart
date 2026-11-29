@@ -35,9 +35,10 @@ const _placeholder = 'Copyright (c) <year> <copyright holders>';
 /// Crates whose licence file with a copyright line is neither in their
 /// package nor in a repository cargo-about can read it from (dasp_sample
 /// names its repository with `.git`, which cargo-about cannot fetch
-/// from): their standard MIT text names their authors in general.
+/// from; nanoserde-derive names none): their standard MIT text names
+/// their authors in general.
 final _withoutFile = RegExp(
-  r'^(block2|cesu8|dasp_sample|dispatch|dispatch2|objc2|objc2-[a-z-]+|siphasher)$',
+  r'^(block2|cesu8|dasp_sample|dispatch|dispatch2|nanoserde-derive|objc2|objc2-[a-z-]+|siphasher)$',
 );
 
 Future<void> main(List<String> args) async {
