@@ -148,12 +148,31 @@ void main() {
       await tester.pump();
     }
 
+    // On the Agenda, Running is an icon of its own in the bar
+    // (obf-1172); elsewhere it stands in ⋮.
     Future<void> openFromMenu(WidgetTester tester) async {
-      await tester.tap(find.byKey(const ValueKey('bar-more')));
-      await frames(tester);
+      if (find.byKey(const ValueKey('running')).evaluate().isEmpty) {
+        await tester.tap(find.byKey(const ValueKey('bar-more')));
+        await frames(tester);
+      }
       await tester.tap(find.byKey(const ValueKey('running')));
       await frames(tester);
     }
+
+    testWidgets('the Agenda\'s bar has Running as an icon of its own, the '
+        'Profile picture last and no ⋮ (obf-1172)', (tester) async {
+      await tester.pumpWidget(
+        OldBrainFixApp(store: store, alarms: FakeAlarms()),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('bar-more')), findsNothing);
+      final running = tester.getCenter(find.byKey(const ValueKey('running')));
+      final profile = tester.getCenter(find.byKey(const ValueKey('profile')));
+      expect(running.dx, lessThan(profile.dx));
+      await tester.tap(find.byKey(const ValueKey('running')));
+      await frames(tester);
+      expect(find.byType(RunningScreen), findsOneWidget);
+    });
 
     testWidgets('opens from the Agenda\'s ⋮ and the Areas list\'s, and says '
         'when nothing runs', (tester) async {

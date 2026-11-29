@@ -1668,6 +1668,16 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                 onPressed: _quietToday,
                 icon: Icons.notifications_off_outlined,
               ),
+            // What runs in the background, an icon of its own also when
+            // nothing runs, so a finished or failed job can be read
+            // afterwards; no ⋮ on the Agenda (obf-1172).
+            if (RunningScope.of(context) != null)
+              BarAction(
+                key: const ValueKey('running'),
+                label: t.jobsTitle,
+                onPressed: () => openRunning(context),
+                icon: Icons.timelapse,
+              ),
             // The Profile picture, where the settings gear was: Settings,
             // Sync and Backups are reached through the Profile page.
             Spotlight(
@@ -1679,15 +1689,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                 icon: OwnProfileAvatar(model: widget.profile),
               ),
             ),
-            // What runs in the background, always in ⋮ (obf-1078).
-            if (RunningScope.of(context) != null)
-              BarAction(
-                key: const ValueKey('running'),
-                label: t.jobsTitle,
-                onPressed: () => openRunning(context),
-                icon: Icons.timelapse,
-                inMenu: true,
-              ),
           ],
         ),
         // Where the list is, for a notification tap to scroll it.

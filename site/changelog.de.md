@@ -4,6 +4,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [0.11.0]
 
+### Geändert
+
+- Die Leiste der Agenda auf dem Handy hat kein ⋮ mehr: „Im Hintergrund“ und „Heute ruhig“ sind eigene Symbole, das Profilbild steht zuletzt. ([obf-1172](https://github.com/paxel/oldbrainfix/issues/494))
+
 ## [0.10.0] - 2026-11-29
 
 ### Behoben

@@ -365,7 +365,7 @@ void main() {
       await start(tester);
       await tester.enterText(find.byKey(const ValueKey('lockPin')), pin);
       await tap(tester, find.byKey(const ValueKey('unlockPin')));
-      await tap(tester, find.byKey(const ValueKey('bar-more')));
+      // Running is an icon of its own on the Agenda's bar (obf-1172).
       await tap(tester, find.byKey(const ValueKey('running')));
       expect(find.byType(RunningScreen), findsOneWidget);
 

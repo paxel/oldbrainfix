@@ -2105,9 +2105,10 @@ There are three kinds, and an action takes the first that fits.
   (obf-1089, obf-1096), which stands whenever nothing is searched, also
   with fewer than two Areas, and gives way to Done while rearranging:
   Rearrange with two Areas or more, Import… where a folder can be
-  picked, Running last; and the
-  Agenda's ⋮, which always holds Running last (obf-1078,
-  `BarAction.inMenu`) and so always stands, on a wide screen too.
+  picked, Running last. The Agenda has no ⋮ of its own (obf-1172):
+  Running and Quiet today are icons in its bar, Running also when
+  nothing runs, and the Profile picture is last; only a screen too
+  narrow for all of them still folds the rest into ⋮.
   Nothing adapts to use. Settings, Backups and
   Sync never go into ⋮; they stay behind the Profile picture. A page
   gives such an action as a `BarAction`; the bar counts a button 48
