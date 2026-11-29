@@ -52,3 +52,11 @@ macro, run at compile time only. It comes only through rusto-rs 0.3.2 -> \
 nalgebra 0.33 -> simba 0.9 (Photo Texts). rusto-rs 0.3.2, the latest, requires \
 nalgebra ^0.33, which requires simba ^0.9, and simba 0.9.1 requires paste; only \
 simba 0.10 drops it."""
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+ignoreUntil = 2027-05-29
+reason = """chrono is unmaintained; no vulnerability is described and no fixed release \
+exists. oldbrainfix-core and oldbrainfix-gui use it for dates and times on the device; \
+it reads no outside input over the network. Replace it with jiff or time, or move \
+the date."""
