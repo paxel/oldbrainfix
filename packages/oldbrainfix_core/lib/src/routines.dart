@@ -913,11 +913,17 @@ class Routines {
     return into == null ? note : notes.byId(into);
   }
 
-  /// Every Routine and Reminder not in the trash.
-  List<Routine> all() => [
-    for (final id in store.entitiesOfType(RoutineKeys.typeRoutine))
-      if (byId(id) case final routine? when !routine.isTrashed) routine,
-  ];
+  /// Every Routine and Reminder not in the trash, read once and kept
+  /// until the log changes (obf-1162): every list, search and the Note
+  /// editor ask for them, and each read replays every Routine's log.
+  /// The list is shared by every caller, so nobody changes it.
+  List<Routine> all() => store.workedOut(
+    _AllRoutines,
+    () => List<Routine>.unmodifiable([
+      for (final id in store.entitiesOfType(RoutineKeys.typeRoutine))
+        if (byId(id) case final routine? when !routine.isTrashed) routine,
+    ]),
+  );
 
   /// The Note [routine] links back to: the Note it was spawned from, or
   /// the one that Note was merged into; it may be in the trash. Null when
@@ -1025,3 +1031,6 @@ class Routines {
     return trimmed;
   }
 }
+
+/// The key [Routines.all] keeps its list under ([Store.workedOut]).
+abstract final class _AllRoutines {}
