@@ -467,3 +467,96 @@ fn a_read_sees_what_another_connection_wrote_after_it() -> Result<()> {
     assert_eq!(first.current_seq()?, seq + 1);
     Ok(())
 }
+
+/// The store on `dir` and a second connection to it, as the phone's
+/// sync on its thread (obf-1165).
+fn two_on(dir: &Path) -> Result<(Store, Store)> {
+    let path = dir.join("oldbrainfix.db");
+    let here = Store::open(&path, ticking(), || Ok(SigningKey::from_seed([1; 32])))?;
+    let there = Store::open(&path, ticking(), || {
+        Err(Error::Invalid("no new key on reopen".into()))
+    })?;
+    Ok((here, there))
+}
+
+fn entry_reads(store: &Store) -> usize {
+    store.entry_reads.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+#[test]
+fn read_again_an_entitys_entries_come_from_what_is_held() -> Result<()> {
+    let store = store();
+    store.append("note:a", "text", Some("a"), None)?;
+    store.append("note:b", "text", Some("b"), None)?;
+    store.current_fields("note:a")?;
+    store.current_fields_of(["note:b"])?;
+    let before = entry_reads(&store);
+    assert_eq!(store.current("note:a", "text")?.as_deref(), Some("a"));
+    assert_eq!(store.current_fields_of(["note:b"])?.len(), 1);
+    assert_eq!(store.logged_history("note:a")?.len(), 1);
+    assert_eq!(entry_reads(&store), before);
+    Ok(())
+}
+
+#[test]
+fn an_entry_written_lets_only_its_entity_go() -> Result<()> {
+    let store = store();
+    store.append("note:a", "text", Some("a"), None)?;
+    store.append("note:b", "text", Some("b"), None)?;
+    store.current_fields_of(["note:a", "note:b"])?;
+    store.append("note:a", "text", Some("a2"), None)?;
+    let before = entry_reads(&store);
+    assert_eq!(store.current("note:b", "text")?.as_deref(), Some("b"));
+    assert_eq!(entry_reads(&store), before);
+    assert_eq!(store.current("note:a", "text")?.as_deref(), Some("a2"));
+    assert_eq!(entry_reads(&store), before + 1);
+    Ok(())
+}
+
+#[test]
+fn what_another_connection_wrote_is_read_without_being_told() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let (here, there) = two_on(dir.path())?;
+    here.append("note:a", "text", Some("a"), None)?;
+    assert_eq!(here.current("note:a", "text")?.as_deref(), Some("a"));
+    there.append("note:a", "text", Some("from there"), None)?;
+    assert_eq!(
+        here.current("note:a", "text")?.as_deref(),
+        Some("from there")
+    );
+    Ok(())
+}
+
+#[test]
+fn entries_another_connection_deleted_are_gone_here_too() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let (here, there) = two_on(dir.path())?;
+    here.append("note:a", "text", Some("a"), None)?;
+    let gone = here.append("note:b", "text", Some("b"), None)?;
+    // Not the newest: the log's mark stays where it is.
+    here.append("note:c", "text", Some("c"), None)?;
+    here.current_fields_of(["note:a", "note:b"])?;
+    there.delete_entries(&gone.device, &[gone.dseq])?;
+    assert_eq!(here.current("note:b", "text")?, None);
+    assert_eq!(here.current("note:a", "text")?.as_deref(), Some("a"));
+    Ok(())
+}
+
+#[test]
+fn a_batch_rolled_back_leaves_nothing_held_of_it() -> Result<()> {
+    let store = store();
+    store.append("note:a", "text", Some("a"), None)?;
+    let out: Result<()> = store.batch(|| {
+        store.append("note:a", "text", Some("in the batch"), None)?;
+        assert_eq!(
+            store.current("note:a", "text")?.as_deref(),
+            Some("in the batch")
+        );
+        Err(Error::Invalid("rolled back".into()))
+    });
+    assert!(out.is_err());
+    assert_eq!(store.current("note:a", "text")?.as_deref(), Some("a"));
+    store.append("note:a", "text", Some("after"), None)?;
+    assert_eq!(store.current("note:a", "text")?.as_deref(), Some("after"));
+    Ok(())
+}

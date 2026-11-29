@@ -682,6 +682,7 @@ class Store {
       _db.execute('ROLLBACK');
       _judgement = null;
       _forgetWorkedOut();
+      _dropHeld();
       rethrow;
     } finally {
       _inBatch = false;
@@ -1022,7 +1023,15 @@ class Store {
       ]);
       deleted += _db.updatedRows;
     }
-    if (deleted > 0) _changed();
+    if (deleted == 0) return;
+    // Every connection lets go of the entries it held (obf-1165).
+    _db.execute(
+      'INSERT INTO local_settings (key, value) VALUES (?, ?) '
+      "ON CONFLICT(key) DO UPDATE SET value = CAST(value AS INTEGER) + 1",
+      [_deletionsKey, '1'],
+    );
+    _dropHeld();
+    _changed();
   }
 
   /// The entities whose id starts with [prefix], sorted.
@@ -1053,6 +1062,73 @@ class Store {
   @visibleForTesting
   var loggedReads = 0;
 
+  /// How often an entity's entries were read from the database, not
+  /// from what is held ([_entriesHeld]): what a test counts the cache by
+  /// (obf-1165).
+  @visibleForTesting
+  var entryReads = 0;
+
+  /// The entries of each entity in the log that apply, in log order, as
+  /// last read (obf-1165, ADR 0057): the judgement of the roles and the
+  /// shown pending sets are applied on each read, so only new and
+  /// deleted entries make an entity's go. Held until the log's
+  /// high-water mark moves, then only the entities written since go;
+  /// all of them when entries were deleted ([deleteEntries]) or the
+  /// mark went back, as after a rollback.
+  final _entriesHeld = <String, List<Entry>>{};
+  var _heldMark = -1;
+  String? _heldDeletions;
+
+  /// The local setting a deletion from the log counts up in the same
+  /// transaction, so every connection to the database sees it.
+  static const _deletionsKey = 'log:deletions';
+
+  /// Lets go of what [_entriesHeld] keeps that the log no longer is.
+  void _checkHeld() {
+    final row = _select(
+      'SELECT (SELECT COALESCE(MAX(seq), 0) FROM entries) AS n, '
+      '(SELECT value FROM local_settings WHERE key = ?) AS d',
+      [_deletionsKey],
+    ).first;
+    final mark = row['n'] as int;
+    final deletions = row['d'] as String?;
+    if (mark == _heldMark && deletions == _heldDeletions) return;
+    if (_heldMark < 0 || mark < _heldMark || deletions != _heldDeletions) {
+      _entriesHeld.clear();
+    } else {
+      for (final r in _select(
+        'SELECT DISTINCT entity FROM entries WHERE seq > ?',
+        [_heldMark],
+      )) {
+        _entriesHeld.remove(r['entity'] as String);
+      }
+    }
+    _heldMark = mark;
+    _heldDeletions = deletions;
+  }
+
+  /// Forgets every entity's entries held: after a rollback, whose
+  /// numbers the log hands out again.
+  void _dropHeld() {
+    _entriesHeld.clear();
+    _heldMark = -1;
+  }
+
+  /// The entries of [entity] in the log that apply, in log order, the
+  /// judgement not applied: held, or read and then held.
+  List<Entry> _loggedEntries(String entity) {
+    _checkHeld();
+    return _entriesHeld[entity] ??= () {
+      entryReads++;
+      return List<Entry>.unmodifiable(
+        _entries(
+          'SELECT * FROM entries WHERE $_applied AND entity = ? ORDER BY seq',
+          [entity],
+        ),
+      );
+    }();
+  }
+
   /// Every entry of [entity] that counts, in log order, then those of
   /// the shown pending sets: what no role in a Shared Area allows is left
   /// out, judged with those sets too.
@@ -1061,10 +1137,7 @@ class Store {
     final shown = _shown;
     if (shown.isEmpty) return loggedHistory(entity);
     final all = [
-      ..._entries(
-        'SELECT * FROM entries WHERE $_applied AND entity = ? ORDER BY seq',
-        [entity],
-      ),
+      ..._loggedEntries(entity),
       for (final e in shown)
         if (e.entity == entity) e,
     ];
@@ -1081,12 +1154,10 @@ class Store {
   /// and what the user's own Devices wrote.
   List<Entry> loggedHistory(String entity) {
     loggedReads++;
-    final all = _entries(
-      'SELECT * FROM entries WHERE $_applied AND entity = ? ORDER BY seq',
-      [entity],
-    );
+    final all = _loggedEntries(entity);
     final ignored = judged.ignored;
-    if (ignored.isEmpty) return all;
+    // A list of its own: the caller may change it.
+    if (ignored.isEmpty) return [...all];
     return [
       for (final e in all)
         if (!ignored.contains(e.id)) e,
@@ -1349,34 +1420,60 @@ class Store {
   }
 
   /// The entries of [fields] of [ids] in the log, each entity's in log
-  /// order.
+  /// order: from what is held, and for the rest read without holding
+  /// them, since only some fields are read.
   List<Entry> _loggedFields(Set<String> ids, Set<String> fields) {
-    final list = ids.toList();
+    _checkHeld();
+    final out = <Entry>[];
+    final rest = <String>[];
+    for (final id in ids) {
+      if (_entriesHeld[id] case final held?) {
+        out.addAll(held.where((e) => fields.contains(e.field)));
+      } else {
+        rest.add(id);
+      }
+    }
     final names = List.filled(fields.length, '?').join(', ');
-    return [
-      for (var i = 0; i < list.length; i += _inChunk)
-        ..._entriesOnce(
+    for (var i = 0; i < rest.length; i += _inChunk) {
+      out.addAll(
+        _entriesOnce(
           'SELECT * FROM entries WHERE $_applied AND field IN ($names) '
           'AND entity IN '
-          '(${List.filled(min(_inChunk, list.length - i), '?').join(', ')}) '
+          '(${List.filled(min(_inChunk, rest.length - i), '?').join(', ')}) '
           'ORDER BY seq',
-          [...fields, ...list.sublist(i, min(i + _inChunk, list.length))],
+          [...fields, ...rest.sublist(i, min(i + _inChunk, rest.length))],
         ),
-    ];
+      );
+    }
+    return out;
   }
 
-  /// The entries of [ids] in the log, in log order.
+  /// The entries of [ids] in the log, each entity's in log order: from
+  /// what is held, the rest read in a query per few hundred and held.
   List<Entry> _loggedOf(Set<String> ids) {
-    final list = ids.toList();
-    return [
-      for (var i = 0; i < list.length; i += _inChunk)
-        ..._entriesOnce(
-          'SELECT * FROM entries WHERE $_applied AND entity IN '
-          '(${List.filled(min(_inChunk, list.length - i), '?').join(', ')}) '
-          'ORDER BY seq',
-          list.sublist(i, min(i + _inChunk, list.length)),
-        ),
+    _checkHeld();
+    final rest = [
+      for (final id in ids)
+        if (!_entriesHeld.containsKey(id)) id,
     ];
+    if (rest.isNotEmpty) {
+      entryReads++;
+      final read = <String, List<Entry>>{for (final id in rest) id: []};
+      for (var i = 0; i < rest.length; i += _inChunk) {
+        for (final e in _entriesOnce(
+          'SELECT * FROM entries WHERE $_applied AND entity IN '
+          '(${List.filled(min(_inChunk, rest.length - i), '?').join(', ')}) '
+          'ORDER BY seq',
+          rest.sublist(i, min(i + _inChunk, rest.length)),
+        )) {
+          read[e.entity]?.add(e);
+        }
+      }
+      for (final MapEntry(:key, :value) in read.entries) {
+        _entriesHeld[key] = List<Entry>.unmodifiable(value);
+      }
+    }
+    return [for (final id in ids) ...?_entriesHeld[id]];
   }
 
   /// [all] by entity, in their order, but those [ignored].
