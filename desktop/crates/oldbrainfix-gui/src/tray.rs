@@ -244,11 +244,11 @@ pub fn spawn(
     });
     {
         let send = send.clone();
-        MenuEvent::set_event_handler(Some(move |event: MenuEvent| {
+        MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
             if let Some(command) = command_of(event.id.as_ref()) {
                 send(command);
             }
-        }));
+        })));
     }
     // On Windows a left click opens the window and the right click the
     // menu; on macOS either click opens the menu, as menu bar icons do.
