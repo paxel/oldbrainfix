@@ -175,6 +175,9 @@ pub struct RoutineEditor {
     /// A new Reminder's chips as last shown (#271): drawn a frame on, so
     /// a click lands on the chip it was aimed at though one went since.
     quick_shown: Vec<QuickReminder>,
+    /// Opened on a day of the month calendar, which the chips would
+    /// move away from: none are offered.
+    on_day: bool,
     /// A new Session's part.
     session: Option<SessionDraft>,
     /// Whether it makes its plain Note a Session, its setup alone,
@@ -286,6 +289,7 @@ impl RoutineEditor {
             sentence_typing: false,
             focus_first: true,
             quick_shown: Vec::new(),
+            on_day: false,
             session: None,
             makes: false,
             history: false,
@@ -384,6 +388,18 @@ impl RoutineEditor {
         self.opened_now()
     }
 
+    /// Makes it a new Reminder on `day`, all day, as "+" on a day of the
+    /// month calendar opens it; left so, it makes nothing.
+    pub fn on_day(mut self, day: Day) -> RoutineEditor {
+        self.kind = RepeatKind::Once;
+        self.start = day;
+        self.start_text = day.to_string();
+        self.times.clear();
+        self.on_day = true;
+        self.update();
+        self.opened_now()
+    }
+
     /// The Session's part, when it is one.
     pub fn session(&self) -> Option<&SessionDraft> {
         self.session.as_ref()
@@ -439,6 +455,7 @@ impl RoutineEditor {
             sentence_typing: false,
             focus_first: true,
             quick_shown: Vec::new(),
+            on_day: false,
             session: None,
             makes: false,
             history: !routine.is_reminder(),
@@ -690,6 +707,7 @@ impl RoutineEditor {
             && self.session.is_none()
             && !self.makes
             && !self.advanced
+            && !self.on_day
             && self.kind == RepeatKind::Once
     }
 

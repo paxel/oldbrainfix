@@ -53,6 +53,7 @@ import 'package:oldbrainfix/src/help_notes.dart';
 import 'package:oldbrainfix/src/lock_settings.dart';
 import 'package:oldbrainfix/src/look.dart';
 import 'package:oldbrainfix/src/missed_summary_card.dart';
+import 'package:oldbrainfix/src/month_screen.dart';
 import 'package:oldbrainfix/src/note_card.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/note_history_screen.dart';
@@ -1827,6 +1828,12 @@ void main() {
             expect(find.byType(AllRoutinesScreen), findsOneWidget);
           });
 
+          boxFrame('routines-and-agenda', 'month', (tester) async {
+            await start(tester, seed());
+            await _tap(tester, find.byKey(const ValueKey('monthCalendar')));
+            expect(find.byType(MonthScreen), findsOneWidget);
+          });
+
           boxFrame('routines-and-agenda', 'calendar', (tester) async {
             await _start(
               tester,
@@ -1836,6 +1843,7 @@ void main() {
               _guideDpr,
               appointments: FakeAppointments(),
             );
+            await _tap(tester, find.byKey(const ValueKey('monthCalendar')));
             await _tap(tester, find.byKey(const ValueKey('calendarPage')));
             expect(find.byType(CalendarScreen), findsOneWidget);
           });
@@ -3064,6 +3072,7 @@ void main() {
               _guideDpr,
               appointments: FakeAppointments(),
             );
+            await _tap(tester, find.byKey(const ValueKey('monthCalendar')));
             await _tap(tester, find.byKey(const ValueKey('calendarPage')));
             expect(find.byType(CalendarScreen), findsOneWidget);
           });

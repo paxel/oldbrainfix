@@ -1228,6 +1228,12 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame("routines-and-agenda", "all-routines"),
             )?);
+            harness.state_mut().select(Selection::Month);
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("routines-and-agenda", "month"),
+            )?);
             // A calendar file of them all from Export (obf-1014: the
             // Occurrence's menu has no Share).
             let mut harness = window(texts, language, theme)?;

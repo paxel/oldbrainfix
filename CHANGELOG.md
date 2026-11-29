@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [0.11.0]
 
+### Added
+- A month calendar on the phone and the desktop: days with something planned are marked, a day shows its list, and "+" plans on it ([obf-1167](https://github.com/paxel/oldbrainfix/issues/489)).
+
 ### Changed
 - The phone's Agenda bar has no ⋮ any more: Running and Quiet today are icons of their own, the Profile picture is last ([obf-1172](https://github.com/paxel/oldbrainfix/issues/494)).
 - Desktop: the AI review shows a text's changes as a line diff, removed lines red, added green, changed words marked ([obf-1166](https://github.com/paxel/oldbrainfix/issues/488)).

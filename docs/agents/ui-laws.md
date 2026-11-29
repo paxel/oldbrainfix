@@ -1710,16 +1710,29 @@ There are three kinds, and an action takes the first that fits.
 ### Agenda
 
 - **The Agenda's bar**, in this order: All Routines and Reminders,
-  Calendar, new Routine, New Session (only in Advanced, #246), then the
+  Month calendar (obf-1167), new Routine, New Session (only in Advanced,
+  #246), then the
   Profile picture in the corner; the desktop's has the same without
-  Calendar, and a ⋮ last with Quiet today while today is not quiet
+  Month calendar, which is in its sidebar, and a ⋮ last with Quiet today while today is not quiet
   (#354). When the phone's bar is full, the last of All Routines,
-  Calendar, new Routine and New Session go into ⋮, after the Profile
+  Month calendar, new Routine and New Session go into ⋮, after the Profile
   picture (see The bar); the folder and the Profile picture never do. All
   Routines and Reminders lists every one alphabetically by name, also
   those beyond the week, and a tap opens its editor; its bar's New
   Session opens the editor of a new Session whose Note is the text typed
-  there, and its Export writes one calendar file of all of them. Calendar opens the Calendar
+  there, and its Export writes one calendar file of all of them. **Month
+  calendar** (obf-1167) opens a month's grid, Monday first, today in a
+  ring, a dot under each day with a Reminder, a Routine due once a week
+  or rarer (`Routines.monthMarks`, on the desktop `month_marks`: more
+  than 52 Occurrences in the 52 weeks from its start, COUNT and UNTIL
+  aside, is more often and left out) or an appointment of the calendars
+  the Agenda shows; the arrows beside the month's name go a month back
+  and on. The day tapped, today at first, lists under the grid in the
+  Agenda's form and order, its boxes checking off as there, a tap
+  opening the Note, and "+" at the end of its heading opens the
+  editor of a new Reminder on that day, all day. The desktop's is a page
+  of the sidebar, without appointments. Its bar holds Calendar where the
+  phone has a calendar page, which opens the Calendar
   page: "Read from your calendar" (the appointment running at Capture,
   and the switch that shows the calendar's appointments on the Agenda,
   whose calendars are picked on a page of checkboxes, none at first) and
@@ -2296,7 +2309,8 @@ There are three kinds, and an action takes the first that fits.
 
 - The desktop window is a classic desktop window (#145): **the menu
   bar** on top (File, Edit, View, AI, Sync, Help); **the
-  sidebar** on the left with the Agenda, Unsorted, All Notes, Frogs, the
+  sidebar** on the left with the Agenda, the Month calendar (obf-1167),
+  Unsorted, All Notes, Frogs, the
   Areas with their Topics and the Trash, marking the place shown (the
   tag tree opens from All Notes, obf-1074); **the list** in
   the middle. **A Note opens as a dialog over the window** (#146), one at

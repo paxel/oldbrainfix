@@ -1224,6 +1224,39 @@ impl<'a> Routines<'a> {
         })
     }
 
+    /// What lies on each day of `month` in `year` for the month calendar:
+    /// the Occurrences of the Routines and Reminders not due more than
+    /// once a week ([`Schedule::more_than_weekly`]), those Tomorrow added
+    /// among them, by day, each day's in the Agenda's order. A day with
+    /// nothing on it is left out. Each Routine's Occurrences are read once
+    /// for the month.
+    pub fn month_marks(&self, year: i64, month: i64) -> Result<BTreeMap<Day, Vec<AgendaRow>>> {
+        let first = Day::new(year, month, 1);
+        let last = Day::new(year, month + 1, 1).add_days(-1);
+        let mut by_day: BTreeMap<Day, Vec<AgendaRow>> = BTreeMap::new();
+        for routine in self.all()? {
+            if routine.schedule.more_than_weekly() {
+                continue;
+            }
+            let occurrences = routine.between(first, last);
+            if occurrences.is_empty() {
+                continue;
+            }
+            let note = self.note(&routine)?;
+            for occurrence in occurrences {
+                by_day.entry(occurrence.day).or_default().push(AgendaRow {
+                    routine: routine.clone(),
+                    occurrence,
+                    note: note.clone(),
+                });
+            }
+        }
+        for rows in by_day.values_mut() {
+            rows.sort_by(agenda_order);
+        }
+        Ok(by_day)
+    }
+
     /// What the cards tick today (#215), by the id of the Note each
     /// Routine and Reminder shows under, with days as `wall` shows them:
     /// of each with an Occurrence today, in the order of today's Agenda,

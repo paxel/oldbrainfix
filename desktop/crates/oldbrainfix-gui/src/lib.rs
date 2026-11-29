@@ -66,6 +66,7 @@ pub mod md_source;
 pub mod md_view;
 pub mod media;
 pub mod media_view;
+pub mod month_view;
 pub mod names;
 pub mod navigation;
 pub mod note_history_view;

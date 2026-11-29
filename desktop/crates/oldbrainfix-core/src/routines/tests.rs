@@ -693,3 +693,101 @@ fn the_editor_offers_a_list_per_schedule_and_a_custom_length() {
     assert_eq!(all_day(1440, Minutes), None);
     assert_eq!(all_day(24, Hours), None);
 }
+
+/// The month calendar's fixture, written by the Dart core.
+fn month_fixture() -> Result<serde_json::Value> {
+    serde_json::from_str(include_str!("../../../../fixtures/month_marks.json"))
+        .map_err(|e| Error::Invalid(e.to_string()))
+}
+
+fn fixture_schedule(case: &serde_json::Value) -> Result<Schedule> {
+    let bad = |what: &str| Error::Invalid(format!("{what} in {case}"));
+    let start = case["start"]
+        .as_str()
+        .and_then(Day::parse)
+        .ok_or_else(|| bad("start"))?;
+    let mut times = Vec::new();
+    for time in case["times"].as_array().ok_or_else(|| bad("times"))? {
+        times.push(
+            time.as_str()
+                .and_then(ClockTime::parse)
+                .ok_or_else(|| bad("time"))?,
+        );
+    }
+    let rule = match case["rule"].as_str() {
+        Some(rule) => Some(Recurrence::parse(rule).map_err(|_| bad("rule"))?),
+        None => None,
+    };
+    Schedule::new(start, &times, rule).ok_or_else(|| bad("schedule"))
+}
+
+#[test]
+fn what_is_due_more_than_once_a_week_is_as_the_fixture_says() -> Result<()> {
+    let fixture = month_fixture()?;
+    let cases = fixture["moreThanWeekly"]
+        .as_array()
+        .ok_or_else(|| Error::Invalid("cases".into()))?;
+    assert!(!cases.is_empty());
+    for case in cases {
+        let more = fixture_schedule(case)?.more_than_weekly();
+        assert_eq!(Some(more), case["more"].as_bool(), "{}", case["name"]);
+    }
+    Ok(())
+}
+
+#[test]
+fn a_month_marks_the_days_of_what_is_due_once_a_week_or_rarer() -> Result<()> {
+    let fixture = month_fixture()?;
+    let month = &fixture["month"];
+    let store = store_at("2026-11-29T08:00:00.000Z")?;
+    let routines = Routines::new(&store);
+    for routine in month["routines"]
+        .as_array()
+        .ok_or_else(|| Error::Invalid("routines".into()))?
+    {
+        let text = routine["text"].as_str().unwrap_or_default();
+        routines.create(text, &fixture_schedule(routine)?)?;
+    }
+    let (year, of) = (month["year"].as_i64(), month["month"].as_i64());
+    let marks = routines.month_marks(year.unwrap_or_default(), of.unwrap_or_default())?;
+    let shown: serde_json::Map<String, serde_json::Value> = marks
+        .iter()
+        .map(|(day, rows)| {
+            let texts = rows
+                .iter()
+                .map(|r| serde_json::Value::from(r.note.as_ref().map(|n| n.text.clone())))
+                .collect();
+            (day.to_string(), serde_json::Value::Array(texts))
+        })
+        .collect();
+    assert_eq!(serde_json::Value::Object(shown), month["days"]);
+    Ok(())
+}
+
+#[test]
+fn an_occurrence_tomorrow_added_lies_on_its_new_day_in_the_month() -> Result<()> {
+    let store = store_at("2026-11-29T08:00:00.000Z")?;
+    let routines = Routines::new(&store);
+    let weekly = Schedule::new(
+        Day::new(2026, 11, 3),
+        &[],
+        Some(Recurrence::every(Frequency::Weekly, 1)),
+    )
+    .ok_or_else(|| Error::Invalid("a schedule".into()))?;
+    let bins = routines.create("Bins", &weekly)?;
+    routines.tomorrow(
+        &bins.id,
+        &Occurrence::new(Day::new(2026, 11, 10), None),
+        None,
+    )?;
+    let marks = routines.month_marks(2026, 11)?;
+    let moved = marks
+        .get(&Day::new(2026, 11, 11))
+        .map(|rows| rows.iter().map(AgendaRow::moved).collect::<Vec<_>>());
+    assert_eq!(moved, Some(vec![true]));
+    let skipped = marks
+        .get(&Day::new(2026, 11, 10))
+        .map(|rows| rows.iter().all(|r| r.skipped().is_some()));
+    assert_eq!(skipped, Some(true));
+    Ok(())
+}

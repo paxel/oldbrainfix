@@ -1171,6 +1171,23 @@
   "allRoutinesTitle": "All Routines and Reminders",
   "allRoutinesEmpty": "No Routines or Reminders yet.",
   "calendarPageTitle": "Calendar",
+  "monthCalendarTitle": "Month calendar",
+  "@monthCalendarTitle": {
+    "description": "Title of the month calendar and its button in the Agenda's bar: a month's days, each marked when a Reminder, a Routine due once a week or rarer, or an appointment lies on it."
+  },
+  "monthPrevious": "Previous month",
+  "monthNext": "Next month",
+  "monthDayPlanned": "{day}, something planned",
+  "@monthDayPlanned": {
+    "description": "What a screen reader says of a day of the month calendar with something on it.",
+    "placeholders": {
+      "day": {
+        "type": "DateTime",
+        "format": "EEEE, d MMMM",
+        "isCustomDateFormat": "true"
+      }
+    }
+  },
   "calendarReadHeading": "Read from your calendar",
   "calendarWriteHeading": "Write to your calendar",
   "settingsCalendarDetail": "What is read from your calendar and what is written to it.",

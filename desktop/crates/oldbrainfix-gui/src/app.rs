@@ -160,6 +160,7 @@ use crate::media::{
 use crate::media_view::{
     self, Generated, Made, Offers, Out, Photo, PhotoCache, Recording, Speech, Viewed, Viewer,
 };
+use crate::month_view::{self, MonthAction};
 use crate::names::{area_name, offered_area_name, topic_name};
 use crate::navigation::Navigation;
 use crate::note_history_view;
@@ -240,6 +241,10 @@ pub enum Selection {
     /// The Occurrences of today and the six days after, the Missed
     /// Summary and the Unsorted count.
     Agenda,
+    /// The month calendar: a month's days, each marked when a Reminder or
+    /// a Routine due once a week or rarer lies on it, and the day picked
+    /// in the Agenda's form.
+    Month,
     /// The strangers' Sent Items waiting for "Show", Accept or Decline
     /// (#91), reached from the Agenda's "x Sent Items waiting" line.
     SentItemsWaiting,
@@ -371,6 +376,19 @@ struct Row {
     lines: Option<(Checklist, bool)>,
     /// What its menu offers to answer it with (#269), as read.
     answers: Answers,
+}
+
+/// The month calendar as read for its page: the month and the day
+/// picked, the days with something on them, and the rows of the day
+/// picked, as the Agenda draws them.
+#[derive(Debug, Clone)]
+struct MonthView {
+    shown: month_view::Shown,
+    marked: BTreeSet<Day>,
+    rows: Vec<Row>,
+    /// Whether this Device hides what is checked (#217): those rows are
+    /// left out already.
+    hides_checked: bool,
 }
 
 /// A Shopping List's group on today's Agenda (#123, #186, #208): its
@@ -1016,6 +1034,8 @@ struct View {
     history: Option<HistoryShown>,
     /// While the Agenda shows.
     agenda: Option<AgendaView>,
+    /// While the month calendar shows.
+    month: Option<MonthView>,
     /// The strangers' Sent Items waiting, while their list shows.
     held: Vec<HeldSentItem>,
     /// The Areas shared from afar waiting, while their list shows.
@@ -1948,6 +1968,9 @@ enum Action {
     /// A new Session from the Note with this id (#104), or with its Note
     /// made behind the scenes.
     NewSession(Option<String>),
+    /// Something asked of the month calendar: another month, a day, or a
+    /// new Reminder on a day.
+    Month(MonthAction),
     /// Something asked of a Session's row on the Agenda, or of the picks
     /// on a Session Note's card (#191).
     Session(SessionAction),
@@ -2269,6 +2292,9 @@ pub struct App {
     /// Where back and forward lead through the places the list showed
     /// (#145), each as it was left (#278).
     nav: Navigation<Selection, Left>,
+    /// The first day of the month the month calendar shows and the day
+    /// picked in it; `None` for today's, as it opens.
+    month_at: Option<(Day, Day)>,
     /// How far the list of the place shown is scrolled, as it was drawn
     /// last, for back and forward to bring again (#278).
     list_offset: f32,
@@ -3098,6 +3124,7 @@ impl App {
             viewer: None,
             table: None,
             nav: Navigation::default(),
+            month_at: None,
             list_offset: 0.0,
             scroll_restore: None,
             sidebar_kept: sidebar,
@@ -8502,6 +8529,10 @@ impl App {
             },
             _ => None,
         };
+        let month = match self.selection {
+            Selection::Month => Some(self.month_shown()?),
+            _ => None,
+        };
         let ai_task = self.store.ai_task()?;
         let ai_review = match &ai_task {
             Some(task) if self.selection == Selection::AiReview => {
@@ -8696,6 +8727,7 @@ impl App {
             frogs_done,
             frogs_done_open: self.store.local_setting(FROGS_DONE_OPEN)?.as_deref() == Some("true"),
             agenda,
+            month,
             // Each read checks every held file again: only while listed.
             held: if self.selection == Selection::SentItemsWaiting {
                 self.store.held_sent_items()?
@@ -9965,6 +9997,7 @@ impl App {
                 self.editor = Some(editor.with_session(draft));
             }
             Action::Session(asked) => self.session_action(asked)?,
+            Action::Month(asked) => self.month_action(asked)?,
             Action::MakeSession(id) => {
                 self.save_text()?;
                 let Some(note) = Notes::new(&self.store).by_id(&id)? else {
@@ -13341,6 +13374,10 @@ impl App {
             self.ask_left();
         }
         if to != self.selection {
+            // The month calendar opens on today's month (UI laws).
+            if to == Selection::Month {
+                self.month_at = None;
+            }
             self.searching.set_searched(&left.query);
             self.query = left.query;
             self.people = left.people;
@@ -13363,6 +13400,7 @@ impl App {
         let here = |name: &str| (name.to_string(), None);
         match &self.selection {
             Selection::Agenda => vec![here(t.agenda_title())],
+            Selection::Month => vec![here(t.month_calendar_title())],
             Selection::All => vec![here(t.all_notes_title())],
             Selection::Unsorted => vec![here(t.unsorted())],
             Selection::Frogs => vec![here(t.frogs_title())],
@@ -14921,6 +14959,7 @@ impl App {
                 };
                 let rows = [
                     (Selection::Agenda, icons::AGENDA, t.agenda_title()),
+                    (Selection::Month, icons::MONTH, t.month_calendar_title()),
                     (Selection::Unsorted, icons::UNSORTED, unsorted.as_str()),
                     (Selection::All, icons::ALL_NOTES, t.all_notes_title()),
                     (Selection::Frogs, icons::FROG, t.frogs_title()),
@@ -17337,6 +17376,7 @@ impl App {
     fn notes_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         match self.selection {
             Selection::Agenda => return self.agenda_pane(ui, tones, actions),
+            Selection::Month => return self.month_pane(ui, tones, actions),
             Selection::SentItemsWaiting => return self.held_pane(ui, tones, actions),
             Selection::AreaOffersWaiting => return self.offers_pane(ui, tones, actions),
             Selection::AiReview => return self.ai_review_pane(ui, tones, actions),
@@ -19734,6 +19774,110 @@ impl App {
     /// Routines and Reminders, to a new Routine, in Advanced to a new
     /// Session (#246), and holds Quiet today, End quiet day while today
     /// is quiet (obf-1066).
+    /// The month calendar: the grid, then the day picked as the Agenda
+    /// lists a day, under its heading with "+".
+    fn month_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        let t = self.t;
+        let Some(month) = self.view.month.clone() else {
+            return;
+        };
+        let mut asked = Vec::new();
+        list_scroll(ui, "month", |ui| {
+            ui.add_space(4.0);
+            month_view::grid(ui, &t, tones, month.shown, &month.marked, &mut asked);
+            ui.add_space(16.0);
+            month_view::day_heading(ui, &t, month.shown.picked, &mut asked);
+            ui.spacing_mut().item_spacing.y = 6.0;
+            if month.rows.is_empty() {
+                ui.label(RichText::new(t.nothing_planned()).color(ui.visuals().weak_text_color()));
+            }
+            for row in &month.rows {
+                agenda_row(ui, &t, tones, (row, month.hides_checked, false), actions);
+            }
+        });
+        actions.extend(asked.into_iter().map(Action::Month));
+    }
+
+    /// The month calendar as it shows: the month and day of
+    /// [`App::month_at`], today's at first, its days marked and the rows of
+    /// the day picked, read as the Agenda reads a day's.
+    fn month_shown(&self) -> oldbrainfix_core::Result<MonthView> {
+        let wall: &oldbrainfix_core::WallClock = &*self.wall;
+        let today = Day::today(self.store.now(), wall);
+        let (first, picked) = self
+            .month_at
+            .unwrap_or((Day::new(today.year, i64::from(today.month), 1), today));
+        let store = &self.store;
+        let places = Places::new(store);
+        let marks = Routines::new(store).month_marks(first.year, i64::from(first.month))?;
+        let hides_checked = DeviceSettings::new(store).agenda_hides_checked()?;
+        // A Session's box only shows Done (#208); its picks are made on
+        // the Agenda, so here it says how many it picks.
+        let sessions: HashMap<String, _> = Sessions::new(store)
+            .all()?
+            .into_iter()
+            .map(|s| (s.id().to_string(), s))
+            .collect();
+        let mut rows = Vec::new();
+        for row in marks.get(&picked).cloned().unwrap_or_default() {
+            let area = match &row.note {
+                Some(note) => place_note(store, &places, note.clone())?.area,
+                None => None,
+            };
+            let answers = occurrence_answers::answers(store, &row.routine, &row.occurrence, wall)?;
+            let session = sessions
+                .get(&row.routine.id)
+                .map(|s| SessionPart::Later(s.count_on(row.occurrence.day)));
+            let placed = Row {
+                row,
+                area,
+                session,
+                lines: None,
+                answers,
+            };
+            if !hides_checked || !shown_done(&placed) {
+                rows.push(placed);
+            }
+        }
+        Ok(MonthView {
+            shown: month_view::Shown {
+                first,
+                picked,
+                today,
+            },
+            marked: marks.into_keys().collect(),
+            rows,
+            hides_checked,
+        })
+    }
+
+    fn month_action(&mut self, asked: MonthAction) -> oldbrainfix_core::Result<()> {
+        let today = Day::today(self.store.now(), &*self.wall);
+        match asked {
+            MonthAction::Show(first) => {
+                // Today in today's month, else the month's first day.
+                let picked = if (first.year, first.month) == (today.year, today.month) {
+                    today
+                } else {
+                    first
+                };
+                self.month_at = Some((first, picked));
+            }
+            MonthAction::Pick(day) => {
+                let first = Day::new(day.year, i64::from(day.month), 1);
+                self.month_at = Some((first, day));
+            }
+            MonthAction::Add(day) => {
+                self.save_text()?;
+                let renag = DeviceSettings::new(&self.store).renag_interval()?;
+                self.tally_form = None;
+                let editor = RoutineEditor::new(None, false, self.store.now(), &*self.wall, renag);
+                self.editor = Some(editor.on_day(day));
+            }
+        }
+        Ok(())
+    }
+
     fn agenda_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         let t = self.t;
         let text = ui.visuals().text_color();
@@ -22032,6 +22176,7 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         // A Note window shows its Note alone (#287).
         _ if ask.alone => Vec::new(),
         Selection::Agenda
+        | Selection::Month
         | Selection::SentItemsWaiting
         | Selection::AreaOffersWaiting
         | Selection::AiReview

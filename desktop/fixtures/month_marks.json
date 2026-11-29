@@ -1,0 +1,215 @@
+{
+  "moreThanWeekly": [
+    {
+      "name": "daily",
+      "start": "2026-11-02",
+      "times": [],
+      "rule": "FREQ=DAILY",
+      "more": true
+    },
+    {
+      "name": "Monday to Friday",
+      "start": "2026-11-02",
+      "times": [
+        "08:00"
+      ],
+      "rule": "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR",
+      "more": true
+    },
+    {
+      "name": "Monday, Wednesday and Friday",
+      "start": "2026-11-02",
+      "times": [],
+      "rule": "FREQ=WEEKLY;BYDAY=MO,WE,FR",
+      "more": true
+    },
+    {
+      "name": "twice a day",
+      "start": "2026-11-02",
+      "times": [
+        "08:00",
+        "20:00"
+      ],
+      "rule": "FREQ=DAILY",
+      "more": true
+    },
+    {
+      "name": "twice a day by the rule",
+      "start": "2026-11-02",
+      "times": [],
+      "rule": "FREQ=DAILY;BYHOUR=8,12",
+      "more": true
+    },
+    {
+      "name": "every other day",
+      "start": "2026-11-02",
+      "times": [],
+      "rule": "FREQ=DAILY;INTERVAL=2",
+      "more": true
+    },
+    {
+      "name": "daily for three days",
+      "start": "2026-11-02",
+      "times": [],
+      "rule": "FREQ=DAILY;COUNT=3",
+      "more": true
+    },
+    {
+      "name": "Monday to Friday for a week",
+      "start": "2026-11-02",
+      "times": [],
+      "rule": "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;UNTIL=20261106",
+      "more": true
+    },
+    {
+      "name": "weekly at two times",
+      "start": "2026-11-02",
+      "times": [
+        "08:00",
+        "18:00"
+      ],
+      "rule": "FREQ=WEEKLY",
+      "more": true
+    },
+    {
+      "name": "every weekday of the month",
+      "start": "2026-11-02",
+      "times": [],
+      "rule": "FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR",
+      "more": true
+    },
+    {
+      "name": "weekly",
+      "start": "2026-11-02",
+      "times": [
+        "10:00"
+      ],
+      "rule": "FREQ=WEEKLY",
+      "more": false
+    },
+    {
+      "name": "every 7 days",
+      "start": "2026-11-02",
+      "times": [],
+      "rule": "FREQ=DAILY;INTERVAL=7",
+      "more": false
+    },
+    {
+      "name": "daily on Mondays only",
+      "start": "2026-11-02",
+      "times": [],
+      "rule": "FREQ=DAILY;BYDAY=MO",
+      "more": false
+    },
+    {
+      "name": "every Monday of the month",
+      "start": "2026-11-02",
+      "times": [],
+      "rule": "FREQ=MONTHLY;BYDAY=MO",
+      "more": false
+    },
+    {
+      "name": "Monday and Thursday every other week",
+      "start": "2026-11-05",
+      "times": [],
+      "rule": "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH",
+      "more": false
+    },
+    {
+      "name": "the 1st and the 15th",
+      "start": "2026-11-01",
+      "times": [],
+      "rule": "FREQ=MONTHLY;BYMONTHDAY=1,15",
+      "more": false
+    },
+    {
+      "name": "monthly",
+      "start": "2026-11-02",
+      "times": [],
+      "rule": "FREQ=MONTHLY",
+      "more": false
+    },
+    {
+      "name": "yearly",
+      "start": "2026-11-02",
+      "times": [],
+      "rule": "FREQ=YEARLY",
+      "more": false
+    },
+    {
+      "name": "a Reminder",
+      "start": "2026-11-02",
+      "times": [
+        "09:00"
+      ],
+      "rule": null,
+      "more": false
+    }
+  ],
+  "month": {
+    "year": 2026,
+    "month": 11,
+    "routines": [
+      {
+        "text": "Dentist",
+        "start": "2026-11-17",
+        "times": [
+          "10:00"
+        ],
+        "rule": null
+      },
+      {
+        "text": "Pills",
+        "start": "2026-11-01",
+        "times": [
+          "08:00"
+        ],
+        "rule": "FREQ=DAILY"
+      },
+      {
+        "text": "Bins",
+        "start": "2026-10-06",
+        "times": [],
+        "rule": "FREQ=WEEKLY;BYDAY=TU"
+      },
+      {
+        "text": "Rent",
+        "start": "2026-01-01",
+        "times": [],
+        "rule": "FREQ=MONTHLY;BYMONTHDAY=1"
+      },
+      {
+        "text": "Last year",
+        "start": "2025-11-10",
+        "times": [],
+        "rule": null
+      },
+      {
+        "text": "Choir",
+        "start": "2026-12-02",
+        "times": [
+          "19:00"
+        ],
+        "rule": "FREQ=WEEKLY"
+      }
+    ],
+    "days": {
+      "2026-11-01": [
+        "Rent"
+      ],
+      "2026-11-03": [
+        "Bins"
+      ],
+      "2026-11-10": [
+        "Bins"
+      ],
+      "2026-11-17": [
+        "Bins",
+        "Dentist"
+      ],
+      "2026-11-24": [
+        "Bins"
+      ]
+    }
+  }
+}

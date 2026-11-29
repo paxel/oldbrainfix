@@ -947,27 +947,45 @@ class Routines {
   Agenda agenda(WallClock wallClock, {int days = 2}) {
     final today = Day.today(store.clock(), wallClock);
     final routines = [for (final r in all()) (r, note(r))];
-    List<AgendaRow> rowsOn(Day day) {
-      final rows = [
-        for (final (routine, note) in routines)
-          for (final occurrence in routine.on(day))
-            AgendaRow(routine: routine, occurrence: occurrence, note: note),
-      ];
-      rows.sort((a, b) {
-        final byTime = a.occurrence.compareTo(b.occurrence);
-        if (byTime != 0) return byTime;
-        final byText = (a.note?.text ?? '').compareTo(b.note?.text ?? '');
-        if (byText != 0) return byText;
-        return a.routine.id.compareTo(b.routine.id);
-      });
-      return rows;
-    }
+    List<AgendaRow> rowsOn(Day day) => [
+      for (final (routine, note) in routines)
+        for (final occurrence in routine.on(day))
+          AgendaRow(routine: routine, occurrence: occurrence, note: note),
+    ]..sort(_agendaOrder);
 
     return Agenda(
       today: today,
       todayRows: rowsOn(today),
       tomorrowRows: rowsOn(today.addDays(1)),
       laterRows: [for (var i = 2; i < days; i++) rowsOn(today.addDays(i))],
+    );
+  }
+
+  /// What lies on each day of [month] in [year] for the month calendar:
+  /// the Occurrences of the Routines and Reminders not due more than once
+  /// a week ([Schedule.moreThanWeekly]), those Tomorrow added among them,
+  /// by day, each day's in the Agenda's order. A day with nothing on it
+  /// is left out. Each Routine's Occurrences are read once for the month.
+  Map<Day, List<AgendaRow>> monthMarks(int year, int month) {
+    final first = Day(year, month, 1);
+    final last = Day(year, month + 1, 1).addDays(-1);
+    final byDay = <Day, List<AgendaRow>>{};
+    for (final routine in all()) {
+      if (routine.schedule.moreThanWeekly) continue;
+      final occurrences = routine.between(first, last);
+      if (occurrences.isEmpty) continue;
+      final note = this.note(routine);
+      for (final occurrence in occurrences) {
+        (byDay[occurrence.day] ??= []).add(
+          AgendaRow(routine: routine, occurrence: occurrence, note: note),
+        );
+      }
+    }
+    for (final rows in byDay.values) {
+      rows.sort(_agendaOrder);
+    }
+    return Map.fromEntries(
+      byDay.entries.toList()..sort((a, b) => a.key.compareTo(b.key)),
     );
   }
 
@@ -1030,6 +1048,16 @@ class Routines {
     }
     return trimmed;
   }
+}
+
+/// The order of a day's rows on the Agenda: by Occurrence, all-day
+/// first, then by the Note's text, then by the Routine's id.
+int _agendaOrder(AgendaRow a, AgendaRow b) {
+  final byTime = a.occurrence.compareTo(b.occurrence);
+  if (byTime != 0) return byTime;
+  final byText = (a.note?.text ?? '').compareTo(b.note?.text ?? '');
+  if (byText != 0) return byText;
+  return a.routine.id.compareTo(b.routine.id);
 }
 
 /// The key [Routines.all] keeps its list under ([Store.workedOut]).

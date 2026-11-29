@@ -619,6 +619,40 @@ class Schedule {
   /// Whether [occurrence] is one of this Schedule's.
   bool has(Occurrence occurrence) => on(occurrence.day).contains(occurrence);
 
+  /// The weeks [moreThanWeekly] counts over.
+  static const weeklyWeeks = 52;
+
+  /// Whether it is due more than once a week, so the month calendar
+  /// leaves it out: more than [weeklyWeeks] Occurrences in the
+  /// [weeklyWeeks] weeks from its start, its COUNT and UNTIL left aside,
+  /// each time of day counted on its own. Daily, Monday to Friday, twice
+  /// a week and several times a day are; weekly, a month's 1st and 15th,
+  /// monthly and yearly are not. A Reminder never is.
+  bool get moreThanWeekly {
+    final rule = this.rule;
+    if (rule == null) return false;
+    final open = Schedule(
+      start: start,
+      times: times,
+      rule: Recurrence(
+        frequency: rule.frequency,
+        interval: rule.interval,
+        byDay: rule.byDay,
+        byMonthDay: rule.byMonthDay,
+        byMonth: rule.byMonth,
+        byHour: rule.byHour,
+        byMinute: rule.byMinute,
+        weekStart: rule.weekStart,
+      ),
+    );
+    final last = start.addDays(7 * weeklyWeeks - 1);
+    return open
+            ._occurrences(from: start, to: last)
+            .take(weeklyWeeks + 1)
+            .length >
+        weeklyWeeks;
+  }
+
   Iterable<Occurrence> _occurrences({
     required Day from,
     required Day to,

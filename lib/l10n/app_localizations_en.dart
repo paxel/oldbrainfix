@@ -1765,6 +1765,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get calendarPageTitle => 'Calendar';
 
   @override
+  String get monthCalendarTitle => 'Month calendar';
+
+  @override
+  String get monthPrevious => 'Previous month';
+
+  @override
+  String get monthNext => 'Next month';
+
+  @override
+  String monthDayPlanned(DateTime day) {
+    final intl.DateFormat dayDateFormat = intl.DateFormat(
+      'EEEE, d MMMM',
+      localeName,
+    );
+    final String dayString = dayDateFormat.format(day);
+
+    return '$dayString, something planned';
+  }
+
+  @override
   String get calendarReadHeading => 'Read from your calendar';
 
   @override

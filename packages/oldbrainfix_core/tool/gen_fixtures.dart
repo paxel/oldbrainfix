@@ -10616,6 +10616,138 @@ Map<String, Object?> _backlinks() {
 /// schedule, the units a custom one is given in and the most of each,
 /// and the minutes a number of a unit makes or none, at the edges; then
 /// offsets as stored, read and written back.
+/// The month calendar: which schedules are due more than once a week,
+/// and what lies on which day of November 2026.
+Map<String, Object?> _monthMarks() {
+  Map<String, Object?> shown(
+    String name,
+    String start,
+    List<String> times,
+    String? rule,
+  ) => {'name': name, 'start': start, 'times': times, 'rule': rule};
+  Schedule schedule(Map<String, Object?> c) => Schedule(
+    start: Day.tryParse(c['start'] as String) ?? Day(2026, 11, 2),
+    times: [
+      for (final t in c['times'] as List<String>)
+        ClockTime.tryParse(t) ?? ClockTime(0, 0),
+    ],
+    rule: switch (c['rule']) {
+      final String rule => Recurrence.parse(rule),
+      _ => null,
+    },
+  );
+  final cases = [
+    shown('daily', '2026-11-02', [], 'FREQ=DAILY'),
+    shown('Monday to Friday', '2026-11-02', [
+      '08:00',
+    ], 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR'),
+    shown(
+      'Monday, Wednesday and Friday',
+      '2026-11-02',
+      [],
+      'FREQ=WEEKLY;BYDAY=MO,WE,FR',
+    ),
+    shown('twice a day', '2026-11-02', ['08:00', '20:00'], 'FREQ=DAILY'),
+    shown(
+      'twice a day by the rule',
+      '2026-11-02',
+      [],
+      'FREQ=DAILY;BYHOUR=8,12',
+    ),
+    shown('every other day', '2026-11-02', [], 'FREQ=DAILY;INTERVAL=2'),
+    shown('daily for three days', '2026-11-02', [], 'FREQ=DAILY;COUNT=3'),
+    shown(
+      'Monday to Friday for a week',
+      '2026-11-02',
+      [],
+      'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;UNTIL=20261106',
+    ),
+    shown('weekly at two times', '2026-11-02', [
+      '08:00',
+      '18:00',
+    ], 'FREQ=WEEKLY'),
+    shown(
+      'every weekday of the month',
+      '2026-11-02',
+      [],
+      'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR',
+    ),
+    shown('weekly', '2026-11-02', ['10:00'], 'FREQ=WEEKLY'),
+    shown('every 7 days', '2026-11-02', [], 'FREQ=DAILY;INTERVAL=7'),
+    shown('daily on Mondays only', '2026-11-02', [], 'FREQ=DAILY;BYDAY=MO'),
+    shown(
+      'every Monday of the month',
+      '2026-11-02',
+      [],
+      'FREQ=MONTHLY;BYDAY=MO',
+    ),
+    shown(
+      'Monday and Thursday every other week',
+      '2026-11-05',
+      [],
+      'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH',
+    ),
+    shown(
+      'the 1st and the 15th',
+      '2026-11-01',
+      [],
+      'FREQ=MONTHLY;BYMONTHDAY=1,15',
+    ),
+    shown('monthly', '2026-11-02', [], 'FREQ=MONTHLY'),
+    shown('yearly', '2026-11-02', [], 'FREQ=YEARLY'),
+    shown('a Reminder', '2026-11-02', ['09:00'], null),
+  ];
+  final routines = [
+    {
+      ...shown('', '2026-11-17', ['10:00'], null),
+      'text': 'Dentist',
+    },
+    {
+      ...shown('', '2026-11-01', ['08:00'], 'FREQ=DAILY'),
+      'text': 'Pills',
+    },
+    {...shown('', '2026-10-06', [], 'FREQ=WEEKLY;BYDAY=TU'), 'text': 'Bins'},
+    {
+      ...shown('', '2026-01-01', [], 'FREQ=MONTHLY;BYMONTHDAY=1'),
+      'text': 'Rent',
+    },
+    {...shown('', '2025-11-10', [], null), 'text': 'Last year'},
+    {
+      ...shown('', '2026-12-02', ['19:00'], 'FREQ=WEEKLY'),
+      'text': 'Choir',
+    },
+  ];
+  final store = Store.inMemory(clock: () => DateTime.utc(2026, 11, 29, 8));
+  final marks = Routines(store);
+  for (final r in routines) {
+    marks.create(r['text'] as String, schedule(r));
+  }
+  final days = {
+    for (final MapEntry(:key, :value) in marks.monthMarks(2026, 11).entries)
+      '$key': [for (final row in value) row.note?.text],
+  };
+  store.close();
+  return {
+    'moreThanWeekly': [
+      for (final c in cases) {...c, 'more': schedule(c).moreThanWeekly},
+    ],
+    'month': {
+      'year': 2026,
+      'month': 11,
+      'routines': [
+        for (final r in routines)
+          {
+            'text': r['text'],
+            'start': r['start'],
+            'times': r['times'],
+            'rule': r['rule'],
+          },
+      ],
+      'days': days,
+    },
+  };
+}
+
 Map<String, Object?> _headsUps() {
   const counts = [
     -1,
@@ -13445,6 +13577,13 @@ Future<void> main(List<String> args) async {
     'a custom one is given in for each and the most of every unit, and '
     'the minutes a number of a unit makes, or none, at the edges; then '
     'offsets as stored, read and written back.\n'
+    '- `month_marks.json`: the month calendar: schedules with whether '
+    'each is due more than once a week (more than 52 Occurrences in the '
+    '52 weeks from its start, COUNT and UNTIL left aside), daily, weekdays, '
+    'twice a day and every other day among them, weekly, every seventh '
+    'day, the 1st and the 15th, monthly, yearly and a Reminder not; then '
+    'Routines and Reminders and what lies on each day of November 2026, '
+    'in the Agenda\'s order, the daily one left out.\n'
     '- `markdown.json`: formatted text: for each text its lines with their '
     'kind, level, number and parts, as read, what it reads as without its '
     'marks, whether it uses a format, the text escaped, as HTML, its '
@@ -13778,6 +13917,10 @@ Future<void> main(List<String> args) async {
   _write(
     File('${root.path}/heads_ups.json'),
     '${_json.convert(_headsUps())}\n',
+  );
+  _write(
+    File('${root.path}/month_marks.json'),
+    '${_json.convert(_monthMarks())}\n',
   );
   _sync(root);
   _conflictsFixture(root);

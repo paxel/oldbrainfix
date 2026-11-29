@@ -2756,6 +2756,30 @@ abstract class AppLocalizations {
   /// **'Calendar'**
   String get calendarPageTitle;
 
+  /// Title of the month calendar and its button in the Agenda's bar: a month's days, each marked when a Reminder, a Routine due once a week or rarer, or an appointment lies on it.
+  ///
+  /// In en, this message translates to:
+  /// **'Month calendar'**
+  String get monthCalendarTitle;
+
+  /// No description provided for @monthPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous month'**
+  String get monthPrevious;
+
+  /// No description provided for @monthNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next month'**
+  String get monthNext;
+
+  /// What a screen reader says of a day of the month calendar with something on it.
+  ///
+  /// In en, this message translates to:
+  /// **'{day}, something planned'**
+  String monthDayPlanned(DateTime day);
+
   /// No description provided for @calendarReadHeading.
   ///
   /// In en, this message translates to:
