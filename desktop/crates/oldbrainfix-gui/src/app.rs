@@ -7005,6 +7005,16 @@ impl App {
         Ok(())
     }
 
+    /// Closes the AI port, when open: what its client asked before still
+    /// counts.
+    fn close_ai_port(&mut self) {
+        if let Some(mut port) = self.ai_port.take() {
+            port.answer_waiting(&self.store, &*self.wall);
+            port.close();
+        }
+        self.ai_copied = None;
+    }
+
     /// What was asked of the AI port's card or of the review (#112).
     fn ai_action(&mut self, asked: AiAction) -> oldbrainfix_core::Result<()> {
         let t = self.t;
@@ -7040,12 +7050,7 @@ impl App {
                 }
             }
             AiAction::Done => {
-                if let Some(mut port) = self.ai_port.take() {
-                    // What the client asked before "Done" still counts.
-                    port.answer_waiting(&self.store, &*self.wall);
-                    port.close();
-                }
-                self.ai_copied = None;
+                self.close_ai_port();
                 self.review_ai()?;
             }
             AiAction::Review => {
@@ -7063,9 +7068,8 @@ impl App {
                 self.go(Selection::AiReview);
             }
             AiAction::Accept => {
-                if self.ai_port.is_some() {
-                    return Ok(());
-                }
+                // Accept closes the port first (obf-1168).
+                self.close_ai_port();
                 if let Some(task) = self.store.ai_task()? {
                     self.store.accept_pending(&task)?;
                     self.notice = Some(t.ai_accepted().to_string());
@@ -7075,9 +7079,8 @@ impl App {
             AiAction::AskReject => self.dialog = Some(Dialog::RejectAi),
             AiAction::Reject => {
                 self.dialog = None;
-                if self.ai_port.is_some() {
-                    return Ok(());
-                }
+                // Reject closes the port first (obf-1168).
+                self.close_ai_port();
                 if let Some(task) = self.store.ai_task()? {
                     self.store.decline_pending(&task)?;
                     self.notice = Some(t.ai_rejected().to_string());

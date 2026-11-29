@@ -8,6 +8,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 - Die Leiste der Agenda auf dem Handy hat kein ⋮ mehr: „Im Hintergrund“ und „Heute ruhig“ sind eigene Symbole, das Profilbild steht zuletzt. ([obf-1172](https://github.com/paxel/oldbrainfix/issues/494))
 
+### Behoben
+
+- Desktop: Die Prüfung der KI-Aufgabe bietet „Alle annehmen“ und „Alle ablehnen“ auch bei offenem Port; beide schließen ihn zuerst. ([obf-1168](https://github.com/paxel/oldbrainfix/issues/490))
+
 ## [0.10.0] - 2026-11-29
 
 ### Behoben

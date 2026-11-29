@@ -823,7 +823,9 @@ fn the_ai_menu_reviews_the_task_and_is_never_greyed() -> TestResult {
     click(&mut harness, t.ai_review_title());
     assert!(shows(&harness, &t.ai_after("Milk and eggs")));
     assert!(!shows(&harness, t.ai_review_no_changes()));
-    assert!(!shows(&harness, t.ai_accept_all()));
+    // Accept all at once, beside "Close the port" (obf-1168).
+    assert!(shows(&harness, t.ai_accept_all()));
+    assert!(shows(&harness, t.ai_port_close()));
     // Closed from the page, the review to accept or reject.
     click(&mut harness, t.ai_port_close());
     assert!(harness.state().ai_port().is_none());
@@ -839,6 +841,31 @@ fn the_ai_menu_reviews_the_task_and_is_never_greyed() -> TestResult {
     assert!(shows(&harness, &t.ai_after("Milk and eggs")));
     // The menu closed with the pick.
     assert!(!shows(&harness, t.menu_ai_settings()));
+    Ok(())
+}
+
+#[test]
+fn accept_all_while_the_port_is_open_closes_it_and_accepts() -> TestResult {
+    let store = device()?;
+    let t = L10n::new("en");
+    let milk = Notes::new(&store).capture("Milk", None, None)?;
+    let mut harness = settings(&store);
+    click(&mut harness, t.ai_port_open());
+    harness.state_mut().close_page();
+    harness.run_steps(4);
+    let task = task(&harness)?;
+    store.drafting(&task, || Notes::new(&store).edit(&milk.id, "Milk and eggs"))?;
+    harness.run_steps(4);
+    assert!(ai_entry_enabled(&mut harness, t.ai_review_title()));
+    click(&mut harness, t.ai_review_title());
+    assert!(harness.state().ai_port().is_some());
+    click(&mut harness, t.ai_accept_all());
+    assert!(harness.state().ai_port().is_none());
+    assert!(store.ai_task()?.is_none());
+    assert_eq!(
+        Notes::new(&store).by_id(&milk.id)?.map(|n| n.text),
+        Some("Milk and eggs".to_string())
+    );
     Ok(())
 }
 

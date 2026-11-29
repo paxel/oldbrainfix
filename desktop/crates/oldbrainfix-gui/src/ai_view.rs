@@ -736,8 +736,8 @@ pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> O
 /// changes, before and after, the user's own later edits marked as
 /// staying. A click on an item with a Note opens that Note in the Note dialog,
 /// as the task leaves it. With no change yet it says so (obf-1077).
-/// While the port is `open`, "Close the port" stands in for Accept all
-/// and Reject all, which wait until it is closed. Whether a Note was
+/// While the port is `open`, "Close the port" stands beside Accept all
+/// and Reject all, which close it first (obf-1168). Whether a Note was
 /// asked for, by its id.
 pub fn review_page(
     ui: &mut Ui,
@@ -757,17 +757,16 @@ pub fn review_page(
     }
     ui.add_space(4.0);
     ui.horizontal(|ui| {
-        if open {
-            if theme::primary(ui, true, t.ai_port_close()).clicked() {
-                *asked = Some(AiAction::Done);
-            }
-        } else if !shown.groups.is_empty() {
+        if !shown.groups.is_empty() {
             if theme::primary(ui, true, t.ai_accept_all()).clicked() {
                 *asked = Some(AiAction::Accept);
             }
             if theme::destructive(ui, true, t.ai_reject_all()).clicked() {
                 *asked = Some(AiAction::AskReject);
             }
+        }
+        if open && ui.button(t.ai_port_close()).clicked() {
+            *asked = Some(AiAction::Done);
         }
     });
     ui.add_space(8.0);
