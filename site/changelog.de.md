@@ -4,6 +4,13 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [0.10.0]
 
+### Behoben
+
+- Eine Liste öffnet sich nach einer Änderung oder einem Sync ohne Hänger; die Zeilen „Verlinkt von“ einer Karte folgen kurz danach. ([obf-1161](https://github.com/paxel/oldbrainfix/issues/482))
+- Ein Bereich, eine Suche und der Notiz-Editor öffnen sich auf dem Handy schneller. ([obf-1162](https://github.com/paxel/oldbrainfix/issues/483))
+- Der erste Sync nach dem Koppeln zweier Geräte lässt das Handy nicht mehr hängen („Warten oder App schließen“). ([obf-1163](https://github.com/paxel/oldbrainfix/issues/484))
+- Jede Seite öffnet sich nach einer Änderung oder einem Sync schneller, auf dem Handy und am Desktop. ([obf-1165](https://github.com/paxel/oldbrainfix/issues/486))
+
 ## [0.9.0] - 2026-11-28
 
 ### Neu
