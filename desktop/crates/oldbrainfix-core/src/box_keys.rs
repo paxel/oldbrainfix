@@ -25,8 +25,9 @@ fn hmac(key: &[u8], parts: &[&[u8]]) -> Vec<u8> {
 /// HKDF with HMAC-SHA256 (RFC 5869): `length` bytes from `ikm`, bound to
 /// `salt` and `info`.
 pub fn hkdf_sha256(ikm: &[u8], salt: &[u8], info: &[u8], length: usize) -> Vec<u8> {
-    let zeros = [0u8; 32];
-    let prk = hmac(if salt.is_empty() { &zeros } else { salt }, &[ikm]);
+    // An empty salt is the RFC's HashLen zeros: HMAC pads every key with
+    // zeros to its block, so both give the same bytes.
+    let prk = hmac(salt, &[ikm]);
     let mut out = Vec::with_capacity(length + 32);
     let mut block = Vec::new();
     let mut i: u8 = 1;

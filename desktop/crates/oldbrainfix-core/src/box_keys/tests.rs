@@ -20,6 +20,16 @@ fn hkdf_gives_rfc_5869_test_case_1() {
     );
 }
 
+/// No salt is the RFC's HashLen zeros, as `box_secret_of` uses it.
+#[test]
+fn hkdf_gives_rfc_5869_test_case_3() {
+    let okm = hkdf_sha256(&[0x0b; 22], &[], &[], 42);
+    assert_eq!(
+        hex::encode(okm),
+        "8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8"
+    );
+}
+
 #[test]
 fn x25519_gives_the_rfc_7748_shared_secret() {
     let alice = bytes32("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a");
