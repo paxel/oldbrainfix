@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [0.10.0]
 
 ### Fixed
+- Opening a list after an edit or a sync no longer freezes the phone for a second or more; the "Linked from" rows of a card show a moment later ([obf-1161](https://github.com/paxel/oldbrainfix/issues/482)).
 - Opening an Area, a search and the Note editor are faster on the phone ([obf-1162](https://github.com/paxel/oldbrainfix/issues/483)).
 
 ### Internal

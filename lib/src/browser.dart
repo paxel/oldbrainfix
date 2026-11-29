@@ -12,6 +12,7 @@ import 'big_screen.dart';
 import 'card_glance.dart';
 import 'found_marks.dart';
 import 'l10n.dart';
+import 'linked_from_reader.dart';
 import 'look.dart';
 import 'note_card.dart';
 import 'note_editor_screen.dart';
@@ -1140,11 +1141,28 @@ List<Widget> diaryCards(
   // core keeps until the log changes; a closed locked Area's left out.
   final backlinks = Backlinks(notes.store);
   final lock = LockScope.of(context);
-  List<Note> linkedFrom(Note note) => reads.linked[note.id] ??= backlinks.to(
-    note.id,
-    closed: reads.closed ??= lock?.closedAreas ?? const <String>{},
-  );
+  Set<String> closed() =>
+      reads.closed ??= lock?.closedAreas ?? const <String>{};
+  // Worked out in an isolate where the app hands one in (obf-1161): a
+  // card shows what was read last and draws again once a newer read
+  // arrives; elsewhere at once, as the list is built.
+  final shared = LinkedFromScope.of(context);
+  List<Note> linkedFrom(Note note) =>
+      reads.linked[note.id] ??= backlinks.to(note.id, closed: closed());
+
   bool full(Note note) => compact == switched.contains(note.id);
+  Widget linkedCard(Note note, Widget Function(List<Note> linking) card) {
+    if (!full(note)) return card(const []);
+    if (shared == null) return card(linkedFrom(note));
+    return LinkedFromListener(
+      key: ValueKey(('linkedFrom', note.id)),
+      linkedFrom: shared,
+      read: () => shared.to(note.id, closed: closed()),
+      held: () => shared.held(note.id, closed: closed()),
+      builder: card,
+    );
+  }
+
   // The places found, with the Sections the list read or else the
   // Note's own: a search with many hits reads only those built.
   final query = find.trim();
@@ -1174,62 +1192,66 @@ List<Widget> diaryCards(
         _FoundCard(
           read: query.isEmpty || onFind == null ? null : () => findingsOf(note),
           noteId: note.id,
-          card: (found) => NoteCard(
-            note: note,
-            when: when,
-            area: area,
-            topic: topic,
-            author: author,
-            showPlace: showPlace(placed),
-            // What a Member may not do to it is not offered (ADR 0013).
-            onFile: changes ? () => onFile(note) : null,
-            onMerge: changes ? () => onMerge(note) : null,
-            onSchedule: onSchedule == null || !schedules
-                ? null
-                : (spawn) => onSchedule(note, spawn),
-            actions: noteActions(
-              context,
-              notes,
-              placed,
-              onChanged,
+          card: (found) => linkedCard(
+            note,
+            (linking) => NoteCard(
+              note: note,
+              when: when,
+              area: area,
+              topic: topic,
+              author: author,
+              showPlace: showPlace(placed),
+              // What a Member may not do to it is not offered (ADR 0013).
+              onFile: changes ? () => onFile(note) : null,
+              onMerge: changes ? () => onMerge(note) : null,
+              onSchedule: onSchedule == null || !schedules
+                  ? null
+                  : (spawn) => onSchedule(note, spawn),
+              actions: noteActions(
+                context,
+                notes,
+                placed,
+                onChanged,
+                onEdit: switch ((found.firstOrNull, onFind)) {
+                  (final at?, final find?) => () => find(note, at),
+                  _ => () => onOpen(note),
+                },
+                // Read once for the list, not for every card (obf-1069),
+                // the Pack badges of all its Notes in one query (obf-1068).
+                advanced: reads.advanced ??= notes.store.advanced,
+                packFrom: () => (reads.packFrom ??= notes.store.packFromsOf(
+                  ids(),
+                ))[note.id],
+              ),
+              full: full(note),
+              sections: () => sectionsOf(note),
+              linkedFrom: linking,
+              checklist: (read: () => checklistOf(note), lists: lists),
+              shopping: (read: () => shoppingOf(note), lists: shopping),
+              tally: notes,
+              session: notes,
+              kind: () =>
+                  reads.kinds[note.id] ??= NoteKinds(notes.store).of(note.id),
+              glance: () => reads.glances[note.id] ??= glances.of(note.id),
+              boxes: boxTicks(notes, placed, onChanged),
+              onTable: tableEdit(notes, placed, onChanged),
+              occurrences: (read: () => todayOf(note), routines: routines),
+              onTap: switch ((found.firstOrNull, onFind)) {
+                (final at?, final find?) => () => find(note, at),
+                _ => onSwitch == null ? null : () => onSwitch(note),
+              },
               onEdit: switch ((found.firstOrNull, onFind)) {
                 (final at?, final find?) => () => find(note, at),
                 _ => () => onOpen(note),
               },
-              // Read once for the list, not for every card (obf-1069),
-              // the Pack badges of all its Notes in one query (obf-1068).
-              advanced: reads.advanced ??= notes.store.advanced,
-              packFrom: () =>
-                  (reads.packFrom ??= notes.store.packFromsOf(ids()))[note.id],
+              hiddenFromAi: hiddenFromAi(note),
+              onSelect: selected == null || onSelect == null || !changes
+                  ? null
+                  : (on) => onSelect(note, on),
+              selected: selected?.contains(note.id) ?? false,
+              findings: found,
+              onFinding: onFind == null ? null : (at) => onFind(note, at),
             ),
-            full: full(note),
-            sections: () => sectionsOf(note),
-            linkedFrom: full(note) ? linkedFrom(note) : const [],
-            checklist: (read: () => checklistOf(note), lists: lists),
-            shopping: (read: () => shoppingOf(note), lists: shopping),
-            tally: notes,
-            session: notes,
-            kind: () =>
-                reads.kinds[note.id] ??= NoteKinds(notes.store).of(note.id),
-            glance: () => reads.glances[note.id] ??= glances.of(note.id),
-            boxes: boxTicks(notes, placed, onChanged),
-            onTable: tableEdit(notes, placed, onChanged),
-            occurrences: (read: () => todayOf(note), routines: routines),
-            onTap: switch ((found.firstOrNull, onFind)) {
-              (final at?, final find?) => () => find(note, at),
-              _ => onSwitch == null ? null : () => onSwitch(note),
-            },
-            onEdit: switch ((found.firstOrNull, onFind)) {
-              (final at?, final find?) => () => find(note, at),
-              _ => () => onOpen(note),
-            },
-            hiddenFromAi: hiddenFromAi(note),
-            onSelect: selected == null || onSelect == null || !changes
-                ? null
-                : (on) => onSelect(note, on),
-            selected: selected?.contains(note.id) ?? false,
-            findings: found,
-            onFinding: onFind == null ? null : (at) => onFind(note, at),
           ),
         ),
   ];

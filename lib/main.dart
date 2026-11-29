@@ -28,6 +28,7 @@ import 'src/folder_platform.dart';
 import 'src/help_notes.dart';
 import 'src/home_shortcuts.dart';
 import 'src/import_run.dart';
+import 'src/linked_from_reader.dart';
 import 'src/location.dart';
 import 'src/lock_platform.dart';
 import 'src/notification_taps.dart';
@@ -163,6 +164,9 @@ Future<void> _openAndRun(Directory dir) async {
       // The Agenda's reads and the alarms' plan there too, so the app
       // draws on while they read (#207).
       agendaReader: IsolateAgendaReader(path),
+      // The links between Notes there too, so a list draws on while they
+      // are worked out (obf-1161).
+      linkedFromReader: IsolateLinkedFromReader(path),
       // An Import there too, and deleting an Area, so the app stays
       // usable while they write (obf-1061, obf-1093).
       jobRunner: IsolateJobRunner(
