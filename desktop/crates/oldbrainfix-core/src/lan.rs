@@ -47,6 +47,7 @@ use crate::profile::{OwnProfile, ProfileChoice, ProfileTaken};
 use crate::shared::Invite;
 use crate::signing::{ImportReport, KeyRecord};
 use crate::store::Store;
+use crate::successor::{SUCCESSOR_HEADER, SUCCESSOR_PATH, SuccessorStatement};
 use crate::sync::{Moment, UpdateNeeded, cause, split_blob_ref, wire};
 use crate::{Error, Result};
 
@@ -604,6 +605,14 @@ impl Store {
         };
         if !request.challenged {
             return Ok(None);
+        }
+        // A restored Device names the one it succeeds (obf-1169): taken
+        // once, while that one is still paired here.
+        if self.paired_device(device)?.is_none() {
+            let statement = SuccessorStatement::from_header(request.header(SUCCESSOR_HEADER));
+            if let Some(statement) = statement.filter(|s| s.device() == device) {
+                self.take_successor(Some(&statement))?;
+            }
         }
         Ok(self
             .trusts_paired_joiner(device, nonce, request.header(PROOF_HEADER))?
@@ -1828,6 +1837,14 @@ impl Store {
         request: &Request,
         name: &str,
     ) -> Result<(Response, Option<Session>)> {
+        // Anyone past the nonce may read that this Device succeeds
+        // another (obf-1169): the old Device's signature is what counts.
+        if request.method == "GET" && request.path == SUCCESSOR_PATH {
+            return Ok(match self.successor_statement()? {
+                Some(statement) => (Response::json(200, &statement.to_json()), None),
+                None => (Response::status(404), None),
+            });
+        }
         let Some(device) = self.paired_joiner(request)? else {
             return Ok((Response::declined(), None));
         };

@@ -1,0 +1,353 @@
+{
+  "oldSeed": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+  "newSeed": "4142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60",
+  "fingerprint": "abababababababababababababababababababababababababababababababab",
+  "bytes": "[\"successor\",\"65b60673d6ed884bf01c2c222d82ada0\",\"ba8112fa4ba3d6f934b2ad2aa0696602\",\"rcFAEfgtHFbZVqpPnXPYhYNhpgYEhSXg0Ixjjcdd2Mc=\",\"abababababababababababababababababababababababababababababababab\"]",
+  "statement": {
+    "fingerprint": "abababababababababababababababababababababababababababababababab",
+    "key": {
+      "box": "Slc6Ggse3jhL/S/j9KtL38lmnyKbhqSdlYnDPCW1dyU=",
+      "boxSig": "P0NR/UxLmIFERJanUKFEI8qXb8IHV8sNaO6Kr1i+wCikOkx84ojW09siUBZpirY2b75pzF0BAg1OaAHLz2pRCQ==",
+      "device": "ba8112fa4ba3d6f934b2ad2aa0696602",
+      "key": "rcFAEfgtHFbZVqpPnXPYhYNhpgYEhSXg0Ixjjcdd2Mc=",
+      "sig": "eM4GTZzY+38U2kPLn5zsL1pmu1AQJbZ3+BIc2BLeJXWDZZ7/l3r7z5+ZT70FUhGd5GDX7gE3NtbKV5ufPXSjAA=="
+    },
+    "old": "65b60673d6ed884bf01c2c222d82ada0",
+    "sig": "U43lSEnJc61TJQJzY9Dzi+ptvd4A6hPKMILZ2orP6t5MNzSKV2LSyr9tD8hgxhC0gDvhEjDzDcWd812T7TBPBA=="
+  },
+  "header": "eyJmaW5nZXJwcmludCI6ImFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIiLCJrZXkiOnsiYm94IjoiU2xjNkdnc2UzamhML1MvajlLdEwzOGxtbnlLYmhxU2RsWW5EUENXMWR5VT0iLCJib3hTaWciOiJQME5SL1V4TG1JRkVSSmFuVUtGRUk4cVhiOElIVjhzTmFPNktyMWkrd0Npa09reDg0b2pXMDlzaVVCWnBpclkyYjc1cHpGMEJBZzFPYUFITHoycFJDUT09IiwiZGV2aWNlIjoiYmE4MTEyZmE0YmEzZDZmOTM0YjJhZDJhYTA2OTY2MDIiLCJrZXkiOiJyY0ZBRWZndEhGYlpWcXBQblhQWWhZTmhwZ1lFaFNYZzBJeGpqY2RkMk1jPSIsInNpZyI6ImVNNEdUWnpZKzM4VTJrUExuNXpzTDFwbXUxQVFKYlozK0JJYzJCTGVKWFdEWlo3L2wzcjd6NStaVDcwRlVoR2Q1R0RYN2dFM050YktWNXVmUFhTakFBPT0ifSwib2xkIjoiNjViNjA2NzNkNmVkODg0YmYwMWMyYzIyMmQ4MmFkYTAiLCJzaWciOiJVNDNsU0VuSmM2MVRKUUp6WTlEemkrcHR2ZDRBNmhQS01JTFoyb3JQNnQ1TU56U0tWMkxTeXI5dEQ4aGd4aEMwZ0R2aEVqRHpEY1dkODEyVDdUQlBCQT09In0=",
+  "settings": [
+    [
+      "address:22222222222222222222222222222222",
+      "[fd00::1]:47112"
+    ],
+    [
+      "appLock",
+      "true"
+    ],
+    [
+      "autosync:33333333333333333333333333333333",
+      "off"
+    ],
+    [
+      "backup:folder",
+      "/home/ada/backups"
+    ],
+    [
+      "backup:weekly",
+      "off"
+    ],
+    [
+      "folder",
+      "/home/ada/sync"
+    ],
+    [
+      "folderRead:11111111111111111111111111111111",
+      "7"
+    ],
+    [
+      "held:22222222222222222222222222222222",
+      "{\"22222222222222222222222222222222\":3}"
+    ],
+    [
+      "lan:port",
+      "47110"
+    ],
+    [
+      "lockBiometrics",
+      "false"
+    ],
+    [
+      "lockPin",
+      "pbkdf2-sha256$20000$00112233445566778899aabbccddeeff$0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"
+    ],
+    [
+      "lockedAreas",
+      "area:a,area:b"
+    ],
+    [
+      "lockedAreasFull",
+      "area:b"
+    ],
+    [
+      "paired:22222222222222222222222222222222",
+      "{\"id\":\"22222222222222222222222222222222\",\"name\":\"Phone\",\"fingerprint\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\",\"host\":\"192.168.1.20\",\"port\":47111,\"lastSync\":\"2026-01-05T09:00:00.000Z\"}"
+    ],
+    [
+      "paired:33333333333333333333333333333333",
+      "{\"id\":\"33333333333333333333333333333333\",\"name\":\"Ben\",\"fingerprint\":\"\",\"host\":null,\"port\":null,\"lastSync\":\"2026-01-06T09:00:00.000Z\",\"shared\":true}"
+    ],
+    [
+      "relockMinutes",
+      "0"
+    ],
+    [
+      "theme",
+      "dark"
+    ],
+    [
+      "tls:cert",
+      "AAAA"
+    ]
+  ],
+  "written": {
+    "phone": {
+      "app": "phone",
+      "settings": {
+        "address:22222222222222222222222222222222": "[fd00::1]:47112",
+        "appLock": "true",
+        "autosync:33333333333333333333333333333333": "off",
+        "backup:folder": "/home/ada/backups",
+        "backup:weekly": "off",
+        "folder": "/home/ada/sync",
+        "lan:port": "47110",
+        "lockBiometrics": "false",
+        "lockPin": "pbkdf2-sha256$20000$00112233445566778899aabbccddeeff$0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+        "lockedAreas": "area:a,area:b",
+        "lockedAreasFull": "area:b",
+        "paired:22222222222222222222222222222222": "{\"fingerprint\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\",\"host\":\"192.168.1.20\",\"id\":\"22222222222222222222222222222222\",\"lastSync\":\"2026-01-05T09:00:00.000Z\",\"name\":\"Phone\",\"port\":47111}",
+        "paired:33333333333333333333333333333333": "{\"fingerprint\":\"\",\"host\":null,\"id\":\"33333333333333333333333333333333\",\"lastSync\":\"2026-01-06T09:00:00.000Z\",\"name\":\"Ben\",\"port\":null,\"shared\":true}",
+        "relockMinutes": "0"
+      }
+    },
+    "desktop": {
+      "app": "desktop",
+      "settings": {
+        "address:22222222222222222222222222222222": "[fd00::1]:47112",
+        "appLock": "true",
+        "autosync:33333333333333333333333333333333": "off",
+        "backup:folder": "/home/ada/backups",
+        "backup:weekly": "off",
+        "folder": "/home/ada/sync",
+        "lan:port": "47110",
+        "lockBiometrics": "false",
+        "lockPin": "pbkdf2-sha256$20000$00112233445566778899aabbccddeeff$0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+        "lockedAreas": "area:a,area:b",
+        "lockedAreasFull": "area:b",
+        "paired:22222222222222222222222222222222": "{\"fingerprint\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\",\"host\":\"192.168.1.20\",\"id\":\"22222222222222222222222222222222\",\"lastSync\":\"2026-01-05T09:00:00.000Z\",\"name\":\"Phone\",\"port\":47111}",
+        "paired:33333333333333333333333333333333": "{\"fingerprint\":\"\",\"host\":null,\"id\":\"33333333333333333333333333333333\",\"lastSync\":\"2026-01-06T09:00:00.000Z\",\"name\":\"Ben\",\"port\":null,\"shared\":true}",
+        "relockMinutes": "0"
+      }
+    }
+  },
+  "crafted": {
+    "app": "phone",
+    "settings": {
+      "appLock": "true",
+      "lockPin": "pbkdf2-sha256$0$aa$bb",
+      "lockedAreas": "area:a;drop",
+      "relockMinutes": "07",
+      "folder": "content://tree/x",
+      "backup:folder": "line\nbreak",
+      "lan:port": "65536",
+      "paired:44444444444444444444444444444444": "{\"fingerprint\":\"\",\"id\":\"44444444444444444444444444444444\",\"lastSync\":\"2026-01-05T09:00:00.000Z\",\"name\":\"Tab\"}",
+      "paired:55555555555555555555555555555555": "{\"fingerprint\":\"\",\"id\":\"66666666666666666666666666666666\",\"lastSync\":\"2026-01-05T09:00:00.000Z\",\"name\":\"Posing\"}",
+      "paired:99999999999999999999999999999999": "{\"fingerprint\":\"\",\"id\":\"99999999999999999999999999999999\",\"lastSync\":\"2026-01-05T09:00:00.000Z\",\"name\":\"Far\",\"port\":70000}",
+      "paired:77777777777777777777777777777777": "{\"fingerprint\":\"short\",\"id\":\"77777777777777777777777777777777\",\"lastSync\":\"2026-01-05T09:00:00.000Z\",\"name\":\"Bad\"}",
+      "autosync:44444444444444444444444444444444": "off",
+      "autosync:88888888888888888888888888888888": "off",
+      "address:44444444444444444444444444444444": "Tab.Local:80",
+      "signseed": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "backup:key": "AAAA",
+      "tls:key": "AAAA"
+    }
+  },
+  "taken": {
+    "phone": {
+      "written": [
+        [
+          "address:22222222222222222222222222222222",
+          "[fd00::1]:47112"
+        ],
+        [
+          "appLock",
+          "true"
+        ],
+        [
+          "autosync:33333333333333333333333333333333",
+          "off"
+        ],
+        [
+          "backup:folder",
+          "/home/ada/backups"
+        ],
+        [
+          "backup:weekly",
+          "off"
+        ],
+        [
+          "folder",
+          "/home/ada/sync"
+        ],
+        [
+          "lan:port",
+          "47110"
+        ],
+        [
+          "lockBiometrics",
+          "false"
+        ],
+        [
+          "lockPin",
+          "pbkdf2-sha256$20000$00112233445566778899aabbccddeeff$0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"
+        ],
+        [
+          "lockedAreas",
+          "area:a,area:b"
+        ],
+        [
+          "lockedAreasFull",
+          "area:b"
+        ],
+        [
+          "paired:22222222222222222222222222222222",
+          "{\"fingerprint\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\",\"host\":\"192.168.1.20\",\"id\":\"22222222222222222222222222222222\",\"lastSync\":\"2026-01-05T09:00:00.000Z\",\"name\":\"Phone\",\"port\":47111}"
+        ],
+        [
+          "paired:33333333333333333333333333333333",
+          "{\"fingerprint\":\"\",\"host\":null,\"id\":\"33333333333333333333333333333333\",\"lastSync\":\"2026-01-06T09:00:00.000Z\",\"name\":\"Ben\",\"port\":null,\"shared\":true}"
+        ],
+        [
+          "relockMinutes",
+          "0"
+        ]
+      ],
+      "fromOther": [
+        [
+          "address:22222222222222222222222222222222",
+          "[fd00::1]:47112"
+        ],
+        [
+          "appLock",
+          "true"
+        ],
+        [
+          "autosync:33333333333333333333333333333333",
+          "off"
+        ],
+        [
+          "lockBiometrics",
+          "false"
+        ],
+        [
+          "lockPin",
+          "pbkdf2-sha256$20000$00112233445566778899aabbccddeeff$0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"
+        ],
+        [
+          "lockedAreas",
+          "area:a,area:b"
+        ],
+        [
+          "lockedAreasFull",
+          "area:b"
+        ],
+        [
+          "paired:22222222222222222222222222222222",
+          "{\"fingerprint\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\",\"host\":\"192.168.1.20\",\"id\":\"22222222222222222222222222222222\",\"lastSync\":\"2026-01-05T09:00:00.000Z\",\"name\":\"Phone\",\"port\":47111}"
+        ],
+        [
+          "paired:33333333333333333333333333333333",
+          "{\"fingerprint\":\"\",\"host\":null,\"id\":\"33333333333333333333333333333333\",\"lastSync\":\"2026-01-06T09:00:00.000Z\",\"name\":\"Ben\",\"port\":null,\"shared\":true}"
+        ],
+        [
+          "relockMinutes",
+          "0"
+        ]
+      ],
+      "crafted": [
+        [
+          "address:44444444444444444444444444444444",
+          "tab.local:80"
+        ],
+        [
+          "autosync:44444444444444444444444444444444",
+          "off"
+        ],
+        [
+          "folder",
+          "content://tree/x"
+        ],
+        [
+          "paired:44444444444444444444444444444444",
+          "{\"fingerprint\":\"\",\"host\":null,\"id\":\"44444444444444444444444444444444\",\"lastSync\":\"2026-01-05T09:00:00.000Z\",\"name\":\"Tab\",\"port\":null}"
+        ],
+        [
+          "paired:99999999999999999999999999999999",
+          "{\"fingerprint\":\"\",\"host\":null,\"id\":\"99999999999999999999999999999999\",\"lastSync\":\"2026-01-05T09:00:00.000Z\",\"name\":\"Far\",\"port\":null}"
+        ]
+      ]
+    },
+    "desktop": {
+      "written": [
+        [
+          "address:22222222222222222222222222222222",
+          "[fd00::1]:47112"
+        ],
+        [
+          "autosync:33333333333333333333333333333333",
+          "off"
+        ],
+        [
+          "backup:folder",
+          "/home/ada/backups"
+        ],
+        [
+          "backup:weekly",
+          "off"
+        ],
+        [
+          "folder",
+          "/home/ada/sync"
+        ],
+        [
+          "lan:port",
+          "47110"
+        ],
+        [
+          "paired:22222222222222222222222222222222",
+          "{\"fingerprint\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\",\"host\":\"192.168.1.20\",\"id\":\"22222222222222222222222222222222\",\"lastSync\":\"2026-01-05T09:00:00.000Z\",\"name\":\"Phone\",\"port\":47111}"
+        ],
+        [
+          "paired:33333333333333333333333333333333",
+          "{\"fingerprint\":\"\",\"host\":null,\"id\":\"33333333333333333333333333333333\",\"lastSync\":\"2026-01-06T09:00:00.000Z\",\"name\":\"Ben\",\"port\":null,\"shared\":true}"
+        ]
+      ],
+      "fromOther": [
+        [
+          "address:22222222222222222222222222222222",
+          "[fd00::1]:47112"
+        ],
+        [
+          "autosync:33333333333333333333333333333333",
+          "off"
+        ],
+        [
+          "paired:22222222222222222222222222222222",
+          "{\"fingerprint\":\"cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd\",\"host\":\"192.168.1.20\",\"id\":\"22222222222222222222222222222222\",\"lastSync\":\"2026-01-05T09:00:00.000Z\",\"name\":\"Phone\",\"port\":47111}"
+        ],
+        [
+          "paired:33333333333333333333333333333333",
+          "{\"fingerprint\":\"\",\"host\":null,\"id\":\"33333333333333333333333333333333\",\"lastSync\":\"2026-01-06T09:00:00.000Z\",\"name\":\"Ben\",\"port\":null,\"shared\":true}"
+        ]
+      ],
+      "crafted": [
+        [
+          "address:44444444444444444444444444444444",
+          "tab.local:80"
+        ],
+        [
+          "autosync:44444444444444444444444444444444",
+          "off"
+        ],
+        [
+          "paired:44444444444444444444444444444444",
+          "{\"fingerprint\":\"\",\"host\":null,\"id\":\"44444444444444444444444444444444\",\"lastSync\":\"2026-01-05T09:00:00.000Z\",\"name\":\"Tab\",\"port\":null}"
+        ],
+        [
+          "paired:99999999999999999999999999999999",
+          "{\"fingerprint\":\"\",\"host\":null,\"id\":\"99999999999999999999999999999999\",\"lastSync\":\"2026-01-05T09:00:00.000Z\",\"name\":\"Far\",\"port\":null}"
+        ]
+      ]
+    }
+  }
+}

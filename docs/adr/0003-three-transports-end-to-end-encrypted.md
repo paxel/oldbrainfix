@@ -41,3 +41,7 @@ Amended by #267 (Q640, Q641, ADR 0051): the phone asks the user's own desktop ab
 - Asking without the auto-sync proof, by PIN (rejected: anyone on the network holding a PIN could read the Notes through the user's provider).
 - A relay or remote access built into the app (rejected, Q641): a VPN the user runs outside the app carries the paired connection, and the app builds no server to secure.
 - Trying the address by hand only after the address found last (rejected: away from home the old address costs a connection timeout before every sync).
+
+## A restored Device's successor (obf-1169)
+
+Amended by obf-1169 (ADR 0016): a Device restored from a folder Backup takes over the old one's pairings as its successor, by a statement the old Device's key signed. It sends it in `x-oldbrainfix-successor` on every paired request, and its paired host answers it on `GET /successor` to a request carrying nothing but a nonce; a joiner that met another certificate than the one pinned asks for it there, sending no device id and no proof, and takes it only for the certificate shown. The certificate itself is still never in a Backup. The sync format stays 4: an older host ignores the header and declines the successor, an older joiner never asks.

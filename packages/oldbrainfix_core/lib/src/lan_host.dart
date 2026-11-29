@@ -12,6 +12,7 @@ import 'profiles.dart';
 import 'shared_areas.dart';
 import 'signing.dart';
 import 'store.dart';
+import 'successor.dart';
 import 'sync.dart';
 
 /// The LAN host as every Device runs it (ADR 0003), the twin of the
@@ -425,6 +426,14 @@ extension LanServing on Store {
     final device = request.header(deviceHeader);
     final nonce = request.header(nonceHeader);
     if (device == null || nonce == null || !request.challenged) return null;
+    // A restored Device names the one it succeeds (obf-1169): taken once,
+    // while that one is still paired here.
+    if (pairedDevice(device) == null) {
+      final statement = SuccessorStatement.fromHeader(
+        request.header(successorHeader),
+      );
+      if (statement?.device == device) takeSuccessor(statement);
+    }
     final trusted = trustsPairedJoiner(
       this,
       device: device,
@@ -452,6 +461,14 @@ extension LanServing on Store {
     HostRequest request, {
     required String name,
   }) {
+    // Anyone past the nonce may read that this Device succeeds another
+    // (obf-1169): the old Device's signature is what counts.
+    if (request.method == 'GET' && request.path == successorPath) {
+      return switch (successorStatement) {
+        final statement? => (HostResponse.json(200, statement.toJson()), null),
+        null => (const HostResponse.status(404), null),
+      };
+    }
     final device = pairedJoiner(request);
     if (device == null) return (HostResponse.declined(), null);
     if (request.joinAsk case final ask? when ask.device != device) {

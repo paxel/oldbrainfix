@@ -3841,10 +3841,21 @@ impl App {
                 match backup::restore(&self.store, path, &key) {
                     Ok(restored) => {
                         self.welcomed()?;
-                        self.announce_done(
-                            t.restore_done_short(),
-                            t.restore_done(restored.entries as i64),
-                        );
+                        // What came back: completely from a Backup that
+                        // carries the folders and pairings (obf-1169).
+                        let details = if restored.complete {
+                            let mut parts = vec![t.restore_done_complete(restored.entries as i64)];
+                            if restored.sync_folder.is_some() || restored.backup_folder.is_some() {
+                                parts.push(t.restore_done_folders().to_string());
+                            }
+                            if restored.paired > 0 {
+                                parts.push(t.restore_done_paired(restored.paired as i64));
+                            }
+                            parts.join(" ")
+                        } else {
+                            t.restore_done(restored.entries as i64)
+                        };
+                        self.announce_done(t.restore_done_short(), details);
                         self.restored_settings();
                     }
                     Err(e) => {

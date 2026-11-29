@@ -68,7 +68,7 @@ class FakeImportFolders implements FolderPlatform {
   bool get available => true;
 
   @override
-  Future<String?> pick() async => picks;
+  Future<String?> pick({String? start}) async => picks;
 
   @override
   Future<String> displayName(String folder) async => name;

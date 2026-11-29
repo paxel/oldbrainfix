@@ -90,8 +90,7 @@ fn is(result: Result<Restored>, want: Problem) -> bool {
 }
 
 #[test]
-fn a_backup_restores_everything_but_the_settings_bound_to_the_old_device_onto_a_new_identity()
--> Result<()> {
+fn a_backup_restores_everything_onto_a_new_identity_its_folders_too() -> Result<()> {
     let dir = tempfile::tempdir()?;
     let (old, code, path) = backed_up(dir.path())?;
     let header = read_header(&path)?.ok_or(damaged_err())?;
@@ -127,17 +126,28 @@ fn a_backup_restores_everything_but_the_settings_bound_to_the_old_device_onto_a_
     assert_eq!(
         kept,
         vec![
+            "backup:folder",
             "backup:key",
             "backup:pass",
             "backup:version",
+            "folder",
             "playbackSpeed",
             "theme"
         ]
     );
     assert_eq!(DeviceSettings::new(&store).playback_speed()?, 1.5);
     assert_eq!(store.recovery_code()?, Some(code));
-    assert_eq!(store.backup_folder()?, None);
-    assert_eq!(store.sync_folder()?, None);
+    // The folders, a path each on the desktop (obf-1169); no pairing, so
+    // no successor.
+    assert!(got.complete);
+    assert_eq!(got.paired, 0);
+    assert_eq!(
+        store.backup_folder()?.as_deref(),
+        Some("/somewhere/backups")
+    );
+    assert_eq!(store.sync_folder()?.as_deref(), Some("/somewhere/sync"));
+    assert_eq!(got.sync_folder.as_deref(), Some("/somewhere/sync"));
+    assert_eq!(store.successor_statement()?, None);
     Ok(())
 }
 
@@ -326,6 +336,8 @@ fn a_backup_brings_back_the_settings_the_desktop_has_and_its_speech_model_as_an_
         plain(&store)?,
         owned(&[
             ("alertsOff", "true"),
+            // The shared folder comes back as well (obf-1169).
+            ("folder", "/somewhere/sync"),
             ("playbackSpeed", "1.5"),
             ("quietHours", "21:30-07:00"),
             ("recordingPauseSeconds", "3"),

@@ -6776,6 +6776,130 @@ Future<void> _backupFixture(Directory root) async {
   }
 }
 
+/// A restored Device's statement that it succeeds the old one (obf-1169),
+/// signed by the old Device of [_seed] for the new one of [_restoredSeed]
+/// and a fixed certificate fingerprint, with its header; and the `local`
+/// record of a folder Backup (locks, folders, paired Devices) a Device
+/// with fixed settings writes as either app, and what each app takes of
+/// a record holding things to pass over.
+void _successorFixture(Directory root) {
+  final out = Directory('${root.path}/successor')..createSync(recursive: true);
+  final old = SigningKey.fromSeed(_seed);
+  final next = SigningKey.fromSeed(_restoredSeed);
+  final statement = SuccessorStatement.make(
+    old,
+    KeyRecord.make(next),
+    'ab' * 32,
+  );
+  final store = Store.inMemory(
+    clock: _clock,
+    newKey: () => SigningKey.fromSeed(_joinerSeed),
+  );
+  try {
+    final settings = [
+      ('appLock', 'true'),
+      (
+        'lockPin',
+        r'pbkdf2-sha256$20000$00112233445566778899aabbccddeeff$'
+            '${'0f' * 32}',
+      ),
+      ('lockBiometrics', 'false'),
+      ('relockMinutes', '0'),
+      ('lockedAreas', 'area:a,area:b'),
+      ('lockedAreasFull', 'area:b'),
+      ('folder', '/home/ada/sync'),
+      ('backup:folder', '/home/ada/backups'),
+      ('backup:weekly', 'off'),
+      ('lan:port', '47110'),
+      ('theme', 'dark'),
+      ('folderRead:${'1' * 32}', '7'),
+      ('tls:cert', 'AAAA'),
+    ];
+    for (final (key, value) in settings) {
+      store.setLocalSetting(key, value);
+    }
+    store
+      ..rememberDevice(
+        PairedDevice(
+          id: '2' * 32,
+          name: 'Phone',
+          fingerprint: 'cd' * 32,
+          host: '192.168.1.20',
+          port: 47111,
+          lastSync: DateTime.utc(2026, 1, 5, 9),
+        ),
+      )
+      ..rememberDevice(
+        PairedDevice(
+          id: '3' * 32,
+          name: 'Ben',
+          fingerprint: '',
+          host: null,
+          port: null,
+          lastSync: DateTime.utc(2026, 1, 6, 9),
+          shared: true,
+        ),
+      )
+      ..setAutoSync('3' * 32, false)
+      ..setHandAddress('2' * 32, '[FD00::1]:47112')
+      ..noteHeldBy('2' * 32, {'2' * 32: 3});
+    final crafted = {
+      'app': 'phone',
+      'settings': {
+        'appLock': 'true',
+        'lockPin': r'pbkdf2-sha256$0$aa$bb',
+        'lockedAreas': 'area:a;drop',
+        'relockMinutes': '07',
+        'folder': 'content://tree/x',
+        'backup:folder': 'line\nbreak',
+        'lan:port': '65536',
+        'paired:${'4' * 32}':
+            '{"fingerprint":"","id":"${'4' * 32}","lastSync":"2026-01-05T09:00:00.000Z","name":"Tab"}',
+        'paired:${'5' * 32}':
+            '{"fingerprint":"","id":"${'6' * 32}","lastSync":"2026-01-05T09:00:00.000Z","name":"Posing"}',
+        'paired:${'9' * 32}':
+            '{"fingerprint":"","id":"${'9' * 32}","lastSync":"2026-01-05T09:00:00.000Z","name":"Far","port":70000}',
+        'paired:${'7' * 32}':
+            '{"fingerprint":"short","id":"${'7' * 32}","lastSync":"2026-01-05T09:00:00.000Z","name":"Bad"}',
+        'autosync:${'4' * 32}': 'off',
+        'autosync:${'8' * 32}': 'off',
+        'address:${'4' * 32}': 'Tab.Local:80',
+        'signseed': 'ff' * 32,
+        'backup:key': 'AAAA',
+        'tls:key': 'AAAA',
+      },
+    };
+    List<List<String>> taken(Object? record, SettingsApp app) => [
+      for (final (key, value) in takenLocal(record, app)) [key, value],
+    ];
+    final written = {
+      for (final app in SettingsApp.values) app.name: localRecord(store, app),
+    };
+    _write(
+      File('${out.path}/expected.json'),
+      '${_json.convert({
+        'oldSeed': hex(_seed),
+        'newSeed': hex(_restoredSeed),
+        'fingerprint': statement.fingerprint,
+        'bytes': utf8.decode(successorBytes(old: statement.old, device: statement.device, publicKey: statement.key.publicKey, fingerprint: statement.fingerprint)),
+        'statement': statement.toJson(),
+        'header': statement.header,
+        'settings': [
+          for (final (key, value) in store.localSettingsWithPrefix(''))
+            if (key != 'device' && key != 'signseed') [key, value],
+        ],
+        'written': written,
+        'crafted': crafted,
+        'taken': {
+          for (final app in SettingsApp.values) app.name: {'written': taken(written[app.name], app), 'fromOther': taken(written[SettingsApp.values.firstWhere((a) => a != app).name], app), 'crafted': taken(crafted, app)},
+        },
+      })}\n',
+    );
+  } finally {
+    store.close();
+  }
+}
+
 /// Ada sends a Note with a Section, a Routine and a Reminder to Ben,
 /// once signed only and once encrypted to his X25519 key, with counted
 /// random bytes; Ben opens both and accepts. The send and the accept
@@ -13931,6 +14055,7 @@ Future<void> main(List<String> args) async {
   _sentChecklistFixture(root);
   _sentShoppingFixture(root);
   await _backupFixture(root);
+  _successorFixture(root);
   final later = Directory.systemTemp.createTempSync('oldbrainfix_later_');
   try {
     final backup = File('${root.path}/backup/backup.$backupExtension');

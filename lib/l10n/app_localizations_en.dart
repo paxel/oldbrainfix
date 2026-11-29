@@ -3004,7 +3004,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get restoreIntro =>
-      'Choose the Backup file, then open it with your passphrase or with the recovery key from the Recovery Sheet. Settings are not in a Backup: set them again afterwards, and pair your other Devices again.';
+      'Choose the Backup file, then open it with your passphrase or with the recovery key from the Recovery Sheet. The settings, the locks, the folders and the paired Devices come back with it.';
 
   @override
   String get restorePick => 'Choose the Backup file';
@@ -3067,6 +3067,48 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String restoreDoneComplete(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes',
+      one: '1 change',
+    );
+    return 'Restored: $_temp0, with the settings. Set the alarm sound again.';
+  }
+
+  @override
+  String get restoreDoneLocks =>
+      'The App Lock and the Area Locks came back with their PIN.';
+
+  @override
+  String get restoreDoneFolders => 'The folders came back.';
+
+  @override
+  String restoreDonePaired(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count paired Devices came back',
+      one: '1 paired Device came back',
+    );
+    return '$_temp0: your other Devices take this one in the old one\'s place at their next sync.';
+  }
+
+  @override
+  String get restoreFoldersTitle => 'Choose the folders again';
+
+  @override
+  String get restoreFoldersText =>
+      'The phone lets the app into the shared folder and the Backup folder only once you chose them here. The picker opens at each one; choose it there. A folder you back out of is forgotten and can be chosen later on its page.';
+
+  @override
+  String get restoreFoldersChoose => 'Choose the folders';
+
+  @override
+  String get restoreFoldersLater => 'Later';
+
+  @override
   String get recoverySheetPdfTitle => 'Old Brain Fix: Recovery Sheet';
 
   @override
@@ -3092,7 +3134,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recoverySheetStepSettings =>
-      'Settings such as alarms, Quiet Hours and locks are not in a Backup. Set them again on the new Device, and pair it again with your other Devices.';
+      'A Backup file brings the settings, the locks, the folders and the paired Devices back. A few, such as the alarm sound, are set again on the new Device.';
 
   @override
   String get backupAutoTitle => 'Google backup';

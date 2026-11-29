@@ -4733,7 +4733,7 @@ abstract class AppLocalizations {
   /// No description provided for @restoreIntro.
   ///
   /// In en, this message translates to:
-  /// **'Choose the Backup file, then open it with your passphrase or with the recovery key from the Recovery Sheet. Settings are not in a Backup: set them again afterwards, and pair your other Devices again.'**
+  /// **'Choose the Backup file, then open it with your passphrase or with the recovery key from the Recovery Sheet. The settings, the locks, the folders and the paired Devices come back with it.'**
   String get restoreIntro;
 
   /// No description provided for @restorePick.
@@ -4820,11 +4820,59 @@ abstract class AppLocalizations {
   /// **'The Backup could not be restored. Nothing was changed.'**
   String get restoreFailed;
 
-  /// No description provided for @restoreDone.
+  /// Behind the tap on Backup restored, after Google's copy or a Backup made before obf-1169, which carry no locks, folders or pairings.
   ///
   /// In en, this message translates to:
   /// **'Restored: {count, plural, =1{1 change} other{{count} changes}}. Set the App Lock, the Area Locks and the alarm sound again, choose the Backup folder again, and pair your other Devices again.'**
   String restoreDone(int count);
+
+  /// Behind the tap on Backup restored, after a Backup file that restored the Device completely (obf-1169).
+  ///
+  /// In en, this message translates to:
+  /// **'Restored: {count, plural, =1{1 change} other{{count} changes}}, with the settings. Set the alarm sound again.'**
+  String restoreDoneComplete(int count);
+
+  /// Behind the tap on Backup restored, when the locks came back (obf-1169).
+  ///
+  /// In en, this message translates to:
+  /// **'The App Lock and the Area Locks came back with their PIN.'**
+  String get restoreDoneLocks;
+
+  /// Behind the tap on Backup restored, when a folder came back and was chosen again (obf-1169).
+  ///
+  /// In en, this message translates to:
+  /// **'The folders came back.'**
+  String get restoreDoneFolders;
+
+  /// Behind the tap on Backup restored, when paired Devices came back (obf-1169).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 paired Device came back} other{{count} paired Devices came back}}: your other Devices take this one in the old one\'s place at their next sync.'**
+  String restoreDonePaired(int count);
+
+  /// Title of the step after a restore that brought the shared folder or the Backup folder back (obf-1169).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the folders again'**
+  String get restoreFoldersTitle;
+
+  /// Why the folders are chosen again after a restore: the system does not bring the app's access back (obf-1169).
+  ///
+  /// In en, this message translates to:
+  /// **'The phone lets the app into the shared folder and the Backup folder only once you chose them here. The picker opens at each one; choose it there. A folder you back out of is forgotten and can be chosen later on its page.'**
+  String get restoreFoldersText;
+
+  /// Opens the system's folder picker at each folder that came back with the Backup (obf-1169).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the folders'**
+  String get restoreFoldersChoose;
+
+  /// Leaves the folders that came back with the Backup for later: they are forgotten and chosen anew on their pages (obf-1169).
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get restoreFoldersLater;
 
   /// No description provided for @recoverySheetPdfTitle.
   ///
@@ -4865,7 +4913,7 @@ abstract class AppLocalizations {
   /// No description provided for @recoverySheetStepSettings.
   ///
   /// In en, this message translates to:
-  /// **'Settings such as alarms, Quiet Hours and locks are not in a Backup. Set them again on the new Device, and pair it again with your other Devices.'**
+  /// **'A Backup file brings the settings, the locks, the folders and the paired Devices back. A few, such as the alarm sound, are set again on the new Device.'**
   String get recoverySheetStepSettings;
 
   /// No description provided for @backupAutoTitle.

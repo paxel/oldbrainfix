@@ -1554,6 +1554,16 @@ There are three kinds, and an action takes the first that fits.
   before what waits, takes the place of the offer before, a screen
   reader hears "Show" as the tap's hint, and left alone it goes by
   itself after 10 seconds. With "Me" in the filter nothing is said.
+- **A restore that brought folders back asks for them once more**
+  (obf-1169): before "Backup restored.", one page "Choose the folders
+  again" says why, with **Choose the folders** (filled), which opens the
+  system's folder picker at the shared folder and then at the Backup
+  folder when it is another, and **Later** (outlined); Back is Later.
+  A folder chosen is kept, one backed out of or left for later is
+  forgotten. "Backup restored." then says, behind the tap, what came
+  back: the settings, the locks with their PIN, the folders still
+  there and the paired Devices, each only when it did. Google's copy
+  brings none of them and has no such page.
 - **A restored Backup's speech model is offered** (obf-1098): right
   after the restore, "Transcribe voice Notes on the phone?" offers the
   model the Backup names, with **Download** and its size, or **Pick the
@@ -2498,6 +2508,9 @@ There are three kinds, and an action takes the first that fits.
   showed, or once the list shows another place or its filter changes.
   With "Me" in the filter nothing is said, nor for a Note the quick
   note's choices filed elsewhere, which this list would not show.
+- **"Backup restored." says what came back** (obf-1169): behind the
+  click, the settings, the folders and the paired Devices, each only
+  when it did; the desktop needs no folder step, its folders are paths.
 - **A restored Backup's speech model is offered at the top** (obf-1098):
   once "Backup restored." is clicked away, in the main window, the top
   says the speech model used before is not on this computer yet, with

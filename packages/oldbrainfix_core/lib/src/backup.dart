@@ -9,10 +9,13 @@ import 'package:cryptography/cryptography.dart' show SecretKey;
 import 'package:cryptography/dart.dart' show DartArgon2id;
 
 import 'area_keys.dart';
+import 'backup_local.dart';
 import 'backup_settings.dart';
 import 'device_settings.dart';
 import 'entry.dart';
+import 'host_identity.dart';
 import 'packs.dart';
+import 'pairing.dart';
 import 'places.dart';
 import 'profiles.dart';
 import 'recovery_sheet.dart';
@@ -20,6 +23,7 @@ import 'schedule.dart';
 import 'shared_areas.dart';
 import 'signing.dart';
 import 'store.dart';
+import 'successor.dart';
 import 'sync.dart';
 
 /// Backups (ADR 0010, 0016): an encrypted file holding everything on
@@ -610,8 +614,8 @@ List<int> _line(String json) => utf8.encode('$json\n');
 /// Writes a Backup of [store] to [path]: this Device's identity, the
 /// own Profile with its binding and the backup key's version, the
 /// playback speed chosen here, the settings carried ([carriedSettings]),
-/// every entry, Moment, Area key, pinned key and blob; none of its other
-/// settings. Backups must be set up. Keys and nonces come from
+/// the locks, folders and paired Devices ([localRecord]), every entry,
+/// Moment, Area key, pinned key and blob; none of its other settings. Backups must be set up. Keys and nonces come from
 /// [secretBytes].
 Future<BackupCounts> writeBackup(Store store, String path) async {
   final backupKey = store.backupKey;
@@ -661,6 +665,9 @@ Future<BackupCounts> writeBackup(Store store, String path) async {
     final carried = carriedSettings(store);
     if (carried.isNotEmpty) {
       await out.add(_line(jsonEncode({'settings': carried})));
+    }
+    if (localRecord(store, SettingsApp.phone) case final local?) {
+      await out.add(_line(jsonEncode({'local': local})));
     }
     final entries = store.allEntries();
     for (final e in entries) {
@@ -755,6 +762,22 @@ class RestoreResult {
   /// The Shared Areas whose role the old Device handed to this one.
   final int roles;
 
+  /// Whether the locks, folders and paired Devices were taken too: from
+  /// a folder Backup that carries them (obf-1169).
+  final bool complete;
+
+  /// The paired Devices that came back, which this Device succeeds the
+  /// old one with.
+  final int paired;
+
+  /// Whether the App Lock or an Area Lock came back with the PIN.
+  final bool locks;
+
+  /// The shared folder and the Backup folder that came back, as the
+  /// platform kept them; the phone asks for each one again.
+  final String? syncFolder;
+  final String? backupFolder;
+
   const RestoreResult({
     required this.from,
     required this.entries,
@@ -763,6 +786,11 @@ class RestoreResult {
     required this.pinned,
     required this.blobs,
     required this.roles,
+    this.complete = false,
+    this.paired = 0,
+    this.locks = false,
+    this.syncFolder,
+    this.backupFolder,
   });
 }
 
@@ -863,6 +891,10 @@ class _Payload {
 
   /// The settings this app takes of the Backup's ([takenSettings]).
   final List<(String, String)> settings;
+
+  /// The locks, folders and paired Devices this app takes of the
+  /// Backup's ([takenLocal]); empty in a Backup without them.
+  final List<(String, String)> local;
   final int blobs;
 
   const _Payload({
@@ -875,6 +907,7 @@ class _Payload {
     required this.version,
     required this.speed,
     required this.settings,
+    required this.local,
     required this.blobs,
   });
 }
@@ -924,6 +957,7 @@ Future<_Payload> _readPayload(
   int? version;
   double? speed;
   List<(String, String)> settings = const [];
+  List<(String, String)> local = const [];
   var blobs = 0;
   try {
     raf.setPositionSync(header.line.length + 1);
@@ -980,6 +1014,10 @@ Future<_Payload> _readPayload(
           // Only those carried with a value offered, and only those the
           // phone has.
           settings = takenSettings(s, SettingsApp.phone);
+        case {'local': final Map<String, dynamic> l}:
+          // The locks, folders and paired Devices (obf-1169), only those
+          // listed with a value a Device could have kept.
+          local = takenLocal(l, SettingsApp.phone);
         case {'blob': final String ref, 'size': final int size}:
           if (size < 0 || size > _maxBlobBytes) throw damaged;
           final bytes = await payload.bytes(size);
@@ -1009,6 +1047,7 @@ Future<_Payload> _readPayload(
     version: version,
     speed: speed,
     settings: settings,
+    local: local,
     blobs: blobs,
   );
 }
@@ -1023,13 +1062,21 @@ Future<_Payload> _readPayload(
 /// for itself as the old Device. Of the old Device's settings the
 /// playback speed and those carried come along, each only with a value
 /// offered here and only those the phone has ([takenSettings]); its
-/// speech model as an offer ([DeviceSettings.speechModelOffer]). The log
-/// is written in one transaction, once the whole file proved sound.
+/// speech model as an offer ([DeviceSettings.speechModelOffer]). When
+/// [complete], a folder Backup's, also the App Lock with its PIN, the
+/// Area Locks, the folders and the paired Devices ([takenLocal],
+/// obf-1169); with any paired Device, this Device keeps the statement,
+/// signed as the old Device, that it succeeds it
+/// ([SuccessorStatement]), so the paired Devices take it in the old
+/// one's place. Google's copy is restored with [complete] false, as
+/// before. The log is written in one transaction, once the whole file
+/// proved sound.
 Future<RestoreResult> restoreBackup(
   Store store,
   String path,
-  Uint8List backupKey,
-) async {
+  Uint8List backupKey, {
+  bool complete = true,
+}) async {
   if (store.currentSeq() != 0) {
     throw const BackupException(BackupProblem.notEmpty);
   }
@@ -1079,9 +1126,32 @@ Future<RestoreResult> restoreBackup(
     for (final (key, value) in payload.settings) {
       store.setLocalSetting(key, value);
     }
+    if (complete) {
+      for (final (key, value) in payload.local) {
+        store.setLocalSetting(key, value);
+      }
+    }
     return _handRoles(store, from);
   });
+  final local = complete ? payload.local : const <(String, String)>[];
+  final paired = store.pairedDevices().length;
+  if (paired > 0) {
+    // The certificate it hosts with is made now, so the statement names
+    // it.
+    final identity = store.hostIdentity();
+    store.keepSuccessorStatement(
+      SuccessorStatement.make(
+        from,
+        store.ownKeyRecord,
+        hex(identity.fingerprint),
+      ),
+    );
+  }
   store.profileChanged();
+  String? folder(String key) => [
+    for (final (k, v) in local)
+      if (k == key) v,
+  ].firstOrNull;
   return RestoreResult(
     from: deviceIdFromKey(from.publicKey),
     entries: entries.length,
@@ -1090,6 +1160,11 @@ Future<RestoreResult> restoreBackup(
     pinned: payload.pinned.length,
     blobs: payload.blobs,
     roles: roles,
+    complete: local.isNotEmpty,
+    paired: paired,
+    locks: local.any((l) => l.$1 == 'lockPin'),
+    syncFolder: folder('folder'),
+    backupFolder: folder('backup:folder'),
   );
 }
 

@@ -16,6 +16,7 @@ import 'profiles.dart';
 import 'shared_areas.dart';
 import 'signing.dart';
 import 'store.dart';
+import 'successor.dart';
 import 'sync.dart';
 
 /// LAN sync (ADR 0003), Catlog's in-person sync copied and adapted: a
@@ -719,6 +720,12 @@ Future<SyncResult> lanSync(
 /// hosted, `declined` when the host does not sync automatically with
 /// this Device. A Device that needs an update to sync is kept as an
 /// update notice ([UpdateNotices]) until a sync with it goes through.
+///
+/// A host showing another certificate may be the successor of [device],
+/// restored from its Backup (obf-1169): asked with nothing but a nonce,
+/// its statement is taken when the old Device's pinned key signed it for
+/// the very certificate shown ([Successors.takeSuccessor]), and the sync
+/// goes on with the successor, its certificate pinned.
 Future<SyncResult> pairedSync(
   Store store,
   PairedDevice device, {
@@ -735,16 +742,32 @@ Future<SyncResult> pairedSync(
     throw const SyncException(SyncFailure.wrongHost);
   }
   try {
-    return await _sync(
-      store,
-      host: host,
-      port: port,
-      fingerprint: pinned,
-      paired: device.id,
-      byHand: store.isHandAddress(device, host),
-      name: name,
-      timeout: timeout,
-    );
+    try {
+      return await _sync(
+        store,
+        host: host,
+        port: port,
+        fingerprint: pinned,
+        paired: device.id,
+        byHand: store.isHandAddress(device, host),
+        name: name,
+        timeout: timeout,
+      );
+    } on SyncException catch (e) {
+      if (e.failure != SyncFailure.wrongHost) rethrow;
+      final successor = await _successorAt(store, device, host, port, timeout);
+      if (successor == null) rethrow;
+      return await _sync(
+        store,
+        host: host,
+        port: port,
+        fingerprint: fromHex(successor.fingerprint),
+        paired: successor.id,
+        byHand: store.isHandAddress(successor, host),
+        name: name,
+        timeout: timeout,
+      );
+    }
   } on SyncException catch (e) {
     // Kept to be announced once, not at every try (ADR 0019).
     if (e.needsUpdate) {
@@ -761,6 +784,63 @@ Future<SyncResult> pairedSync(
 
 /// The bytes of a whole certificate fingerprint, SHA-256.
 const certificateFingerprintBytes = 32;
+
+/// The successor of the paired [device] hosting at [host] and [port]
+/// with another certificate than the one pinned, once its statement is
+/// taken: asked for with a nonce and nothing else, no device id, no
+/// proof, as the certificate is not known yet; taken only for the very
+/// certificate shown. Null when the host is none.
+Future<PairedDevice?> _successorAt(
+  Store store,
+  PairedDevice device,
+  String host,
+  int port,
+  Duration timeout,
+) async {
+  List<int>? seen;
+  final client = HttpClient(context: SecurityContext(withTrustedRoots: false))
+    ..connectionTimeout = timeout
+    ..badCertificateCallback = (cert, _, _) {
+      seen = certificateFingerprint(cert.der);
+      return true;
+    };
+  try {
+    Future<Object?> get(String path, Map<String, String> headers) async {
+      final req = await client.getUrl(
+        Uri(scheme: 'https', host: host, port: port, path: path),
+      );
+      headers.forEach(req.headers.set);
+      final res = await req.close().timeout(timeout);
+      final bytes = BytesBuilder(copy: false);
+      await for (final chunk in res.timeout(timeout)) {
+        bytes.add(chunk);
+        if (bytes.length > 65536) return null;
+      }
+      if (res.statusCode != HttpStatus.ok) return null;
+      return jsonDecode(utf8.decode(bytes.takeBytes()));
+    }
+
+    final challenge = await get('/challenge', const {});
+    final nonce = challenge is Map ? challenge['nonce'] : null;
+    if (nonce is! String || nonce.isEmpty) return null;
+    final statement = SuccessorStatement.fromJson(
+      await get(successorPath, {nonceHeader: nonce}),
+    );
+    final shown = seen;
+    if (statement == null ||
+        shown == null ||
+        statement.old != device.id ||
+        statement.fingerprint != hex(shown)) {
+      return null;
+    }
+    final taken = store.takeSuccessor(statement);
+    return taken == null ? null : store.pairedDevice(taken);
+  } on Object {
+    return null;
+  } finally {
+    client.close(force: true);
+  }
+}
 
 /// One session with the host at [host] and [port] whose certificate
 /// matches [fingerprint]: with the [pin] of a pair code, or as the
@@ -886,6 +966,9 @@ Future<SyncResult> _sync(
         deviceHeader: store.deviceId,
         nonceHeader: nonce,
         proofHeader: store.signingKey.sign(pairedProofBytes(paired, nonce)),
+        // A restored Device is taken as its predecessor's successor on
+        // its first request (obf-1169).
+        ...store.successorHeaders,
       };
     }
     final vectorCall = await call('GET', '/vector');

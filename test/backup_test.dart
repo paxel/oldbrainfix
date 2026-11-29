@@ -59,7 +59,7 @@ class DirFolders implements FolderPlatform {
   bool get available => true;
 
   @override
-  Future<String?> pick() async {
+  Future<String?> pick({String? start}) async {
     picked++;
     return path;
   }
@@ -118,6 +118,21 @@ class DirFolders implements FolderPlatform {
 
   @override
   Future<bool> openFile(String folder, String path) async => false;
+}
+
+/// The picker answers each pick with the next of [answers], and notes
+/// where it was asked to start.
+class StartFolders extends DirFolders {
+  final List<String?> answers;
+  final starts = <String?>[];
+
+  StartFolders(super.path, this.answers);
+
+  @override
+  Future<String?> pick({String? start}) async {
+    starts.add(start);
+    return answers.isEmpty ? null : answers.removeAt(0);
+  }
 }
 
 /// Reads the QR the test says is in the photo.
@@ -497,6 +512,124 @@ void main() {
       expect(Notes(store).all().single.text, 'Pills at eight');
       // The Profile came back with it.
       expect(store.ownProfile?.name, 'Ada');
+    });
+
+    /// Restores [path] on a [RestoreScreen] picking with [folders], up to
+    /// the step after it; returns the store and what was popped.
+    Future<(Store, RestoreResult? Function())> restoreWith(
+      WidgetTester tester,
+      String path,
+      FolderPlatform folders,
+    ) async {
+      final store = Store.inMemory(clock: () => now);
+      addTearDown(store.close);
+      RestoreResult? popped;
+      await page(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              popped = await Navigator.of(context).push<RestoreResult>(
+                MaterialPageRoute(
+                  builder: (_) => RestoreScreen(
+                    store: store,
+                    folders: folders,
+                    derive: quickKey,
+                  ),
+                ),
+              );
+            },
+            child: const Text('open'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      bundles.picks = copy(path);
+      await tester.tap(find.byKey(const ValueKey('restore-pick')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('restore-passphrase')),
+        'correct horse',
+      );
+      await tester.tap(find.byKey(const ValueKey('restore')));
+      await tester.pumpAndSettle();
+      return (store, () => popped);
+    }
+
+    void folders(Store old) {
+      old
+        ..chooseSyncFolder('content://tree/sync')
+        ..backupFolder = 'content://tree/backups'
+        ..setPin('1234', iterations: 1)
+        ..appLockOn = true;
+    }
+
+    testWidgets('a Backup file that brought the folders back asks for them '
+        'again, the picker at each one; one backed out of is forgotten '
+        '(obf-1169)', (tester) async {
+      final (path, _) = await backup(settings: folders);
+      final picker = StartFolders(dir.path, ['content://tree/sync', null]);
+      final (store, popped) = await restoreWith(tester, path, picker);
+
+      expect(find.text('Choose the folders again'), findsOneWidget);
+      expect(popped(), isNull);
+      // The rest came back already, the locks among it.
+      expect(store.appLockOn, isTrue);
+      expect(store.checkPin('1234'), isTrue);
+      await tester.tap(find.byKey(const ValueKey('restore-folders-choose')));
+      await tester.pumpAndSettle();
+      expect(picker.starts, ['content://tree/sync', 'content://tree/backups']);
+      expect(store.syncFolder, 'content://tree/sync');
+      expect(store.backupFolder, isNull);
+      expect(popped()?.complete, isTrue);
+      await expectDoneAnnounced(
+        tester,
+        announcements,
+        'Backup restored.',
+        'The App Lock and the Area Locks came back with their PIN. The '
+            'folders came back.',
+      );
+    });
+
+    testWidgets('one folder for both is asked for once, and Later forgets '
+        'the folders', (tester) async {
+      final (path, _) = await backup(
+        settings: (old) {
+          folders(old);
+          old.backupFolder = 'content://tree/sync';
+        },
+      );
+      final picker = StartFolders(dir.path, ['content://tree/other']);
+      var (store, popped) = await restoreWith(tester, path, picker);
+      await tester.tap(find.byKey(const ValueKey('restore-folders-choose')));
+      await tester.pumpAndSettle();
+      expect(picker.starts, ['content://tree/sync']);
+      expect(store.syncFolder, 'content://tree/other');
+      expect(store.backupFolder, 'content://tree/other');
+      expect(popped(), isNotNull);
+      await expectDoneAnnounced(
+        tester,
+        announcements,
+        'Backup restored.',
+        'The folders came back.',
+      );
+
+      await tester.pumpWidget(const SizedBox());
+      (store, popped) = await restoreWith(tester, path, picker);
+      await tester.tap(find.byKey(const ValueKey('restore-folders-later')));
+      await tester.pumpAndSettle();
+      // Forgotten, the folders are not said to be back.
+      expect(announcements.visible, 'Backup restored.');
+      await tapVisible(tester, announcements);
+      expect(find.textContaining('with the settings'), findsOneWidget);
+      expect(find.textContaining('The folders came back.'), findsNothing);
+      await tester.tap(find.text('Close'));
+      await tester.pumpAndSettle();
+      expect(picker.starts, hasLength(1));
+      expect(store.syncFolder, isNull);
+      expect(store.backupFolder, isNull);
+      expect(popped()?.complete, isTrue);
     });
 
     testWidgets('on first start, before the Starter Set, with the recovery '

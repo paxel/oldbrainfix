@@ -6,7 +6,7 @@ Notes, Areas, Routines and their history sync; settings do not. Each Device deci
 
 Two Devices with alerts on both fire the same Occurrence until a sync tells one of them it is Done (see ADR 0003 for the delay).
 
-A Backup carries the playback speed of voice recordings (ADR 0016, #86) and, amended by obf-1098, every other setting that makes sense on a new Device, which a restored Device takes over; the locks, the paired Devices and the folders stay behind (ADR 0016).
+A Backup carries the playback speed of voice recordings (ADR 0016, #86) and, amended by obf-1098, every other setting that makes sense on a new Device, which a restored Device takes over; amended by obf-1169, a Backup from a folder brings the locks, the paired Devices and the folders back too, while Google's copy leaves them behind (ADR 0016).
 
 ## Shopping Lists on the Agenda (ADR 0030)
 

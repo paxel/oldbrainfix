@@ -67,10 +67,10 @@ bool _speechModelOffered(String value) => const [
   'small:file',
 ].contains(value);
 
-/// Every setting a Backup carries, by key. Left behind, and asked for
-/// again: the App Lock with its PIN, biometrics and relock time, the
-/// Area Locks, the paired Devices, the shared folder and the Backup
-/// folder (with Google's copy), the alarm sound and the calendars picked
+/// Every setting a Backup carries, by key. The App Lock with its PIN,
+/// the Area Locks, the paired Devices and the folders go in a record of
+/// their own (`backup_local.dart`, obf-1169). Left behind, and asked for
+/// again: the opt-in to Google's copy, the alarm sound and the calendars picked
 /// (named as only that Device names them), the switches that need a
 /// permission granted there, the AI with its provider, keys and the
 /// questions allowed, the autostart and the capture key chord, the

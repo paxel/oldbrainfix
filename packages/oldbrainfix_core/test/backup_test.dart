@@ -55,7 +55,8 @@ Store fullDevice(Directory dir) {
   final other = Store.inMemory();
   store.learnKeys([other.ownKeyRecord], verifiedDevice: other.deviceId);
   other.close();
-  // Device settings bound to this Device, none of which may travel.
+  // Device settings bound to this Device, which only a folder Backup
+  // restores (obf-1169).
   store
     ..chooseSyncFolder('/somewhere/sync')
     ..backupFolder = '/somewhere/backups'
@@ -175,8 +176,8 @@ void main() {
   });
 
   group('a Backup', () {
-    test('restores everything but the settings bound to the old Device '
-        'onto a new identity, with the passphrase', () async {
+    test('from Google\'s copy restores everything but the settings bound '
+        'to the old Device onto a new identity, with the passphrase', () async {
       final (old, code, path) = await backedUp();
       addTearDown(old.close);
       final header = readBackupHeader(path)!;
@@ -184,9 +185,10 @@ void main() {
       expect(key, isNotNull);
       final store = fresh('a');
       addTearDown(store.close);
-      final result = await restoreBackup(store, path, key!);
+      final result = await restoreBackup(store, path, key!, complete: false);
 
       expect(result.from, old.deviceId);
+      expect(result.complete, isFalse);
       expect(store.deviceId, isNot(old.deviceId));
       expect(store.signingKey.seedHex, isNot(old.signingKey.seedHex));
       // The log, entry for entry, and what it reads as.
@@ -254,6 +256,122 @@ void main() {
       // What the new Device writes signs under its own key.
       Notes(store).capture('After the restore');
       expect(store.versionVector()[store.deviceId], greaterThan(0));
+    });
+
+    test('from a folder restores the Device completely: the locks, the '
+        'folders and the paired Devices, which it succeeds the old one '
+        'with (obf-1169)', () async {
+      final (old, _, path) = await backedUp();
+      addTearDown(old.close);
+      final peer = old.pairedDevice('d' * 32)!;
+      old
+        ..setAreaLocked('area:x', true)
+        ..setAreaMasked('area:x', false)
+        ..biometricsOn = true
+        ..relockAfter = Duration.zero
+        ..backupsWeekly = false
+        ..setLocalSetting(LanServing.pairedPortKey, '4711')
+        ..setAutoSync(peer.id, false)
+        ..setHandAddress(peer.id, 'desk.tail:4712');
+      await writeBackup(old, path);
+      final store = fresh('a');
+      addTearDown(store.close);
+      final result = await restoreBackup(store, path, old.backupKey!);
+
+      expect(result.complete, isTrue);
+      expect(result.paired, 1);
+      expect(result.locks, isTrue);
+      expect(result.syncFolder, '/somewhere/sync');
+      expect(result.backupFolder, '/somewhere/backups');
+      expect(store.deviceId, isNot(old.deviceId));
+      expect(store.hasPin, isTrue);
+      expect(store.checkPin('1234'), isTrue);
+      expect(store.appLockOn, isTrue);
+      expect(store.biometricsOn, isTrue);
+      expect(store.relockAfter, Duration.zero);
+      expect(store.lockedAreas, {'area:x'});
+      expect(store.isAreaMasked('area:x'), isFalse);
+      expect(store.syncFolder, '/somewhere/sync');
+      expect(store.backupFolder, '/somewhere/backups');
+      expect(store.backupsWeekly, isFalse);
+      expect(store.localSetting(LanServing.pairedPortKey), '4711');
+      expect(store.pairedDevice(peer.id)?.toJson(), peer.toJson());
+      expect(store.autoSyncOn(peer.id), isFalse);
+      expect(store.handAddress(peer.id)?.text, 'desk.tail:4712');
+      // Nothing the old Device only noted for itself, nor its certificate.
+      expect(
+        settings(store).keys
+            .where((k) => k.startsWith('folderRead:') || k.startsWith('held:')),
+        isEmpty,
+      );
+      expect(
+        store.localSetting(HostIdentities.certKey),
+        isNot(old.localSetting(HostIdentities.certKey)),
+      );
+      // The statement that it succeeds the old Device, signed by its key
+      // for the certificate this one hosts with.
+      final statement = store.successorStatement!;
+      expect(statement.old, old.deviceId);
+      expect(statement.device, store.deviceId);
+      expect(statement.fingerprint, hex(store.hostIdentity().fingerprint));
+      expect(statement.signedBy(old.signingKey.publicKey), isTrue);
+      // Opening it to take Notes back takes none of it.
+      final looking = fresh('b');
+      addTearDown(looking.close);
+      await openBackupNotes(looking, path, old.backupKey!);
+      expect(looking.pairedDevices(), isEmpty);
+      expect(looking.hasPin, isFalse);
+      expect(looking.syncFolder, isNull);
+    });
+
+    test('takes of the locks, folders and paired Devices only what a Device '
+        'could have kept, the folders only from the same app', () {
+      final record = {
+        'app': 'desktop',
+        'settings': {
+          'appLock': 'true',
+          'backup:folder': '/home/me/backups',
+          'folder': '/home/me/sync',
+          'lan:port': '4711',
+          'lockPin': r'pbkdf2-sha256$99999999$aa$bb',
+          'lockedAreas': 'area:x',
+          'paired:${'a' * 32}':
+              '{"id":"${'b' * 32}","name":"Posing",'
+              '"fingerprint":"","lastSync":"2026-01-01T00:00:00.000Z"}',
+          'paired:${'c' * 32}':
+              '{"id":"${'c' * 32}","name":"Desk",'
+              '"fingerprint":"${'f' * 64}","lastSync":"2026-01-01T00:00:00.000Z"}',
+          'autosync:${'c' * 32}': 'off',
+          'address:${'c' * 32}': 'not an address at all',
+          'signseed': 'ff' * 32,
+          'backup:key': 'AAAA',
+          'tls:key': 'AAAA',
+          'folderRead:x': '1',
+        },
+      };
+      final phone = {
+        for (final (k, v) in takenLocal(record, SettingsApp.phone)) k: v,
+      };
+      // The PIN of too many rounds is none, and without it no App Lock;
+      // a desktop's folders and port stay behind on the phone; a pairing
+      // under another id is none; the rest is not on the list.
+      expect(phone.keys.toSet(), {
+        'autosync:${'c' * 32}',
+        'lockedAreas',
+        'paired:${'c' * 32}',
+      });
+      final desk = {
+        for (final (k, v) in takenLocal(record, SettingsApp.desktop)) k: v,
+      };
+      // The desktop has no locks, and takes its own folders and port.
+      expect(desk.keys.toSet(), {
+        'autosync:${'c' * 32}',
+        'backup:folder',
+        'folder',
+        'lan:port',
+        'paired:${'c' * 32}',
+      });
+      expect(takenLocal('nonsense', SettingsApp.phone), isEmpty);
     });
 
     test('restores with the recovery key as well', () async {

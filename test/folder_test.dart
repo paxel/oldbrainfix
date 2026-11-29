@@ -28,7 +28,7 @@ class FakeFolders implements FolderPlatform {
   bool get available => true;
 
   @override
-  Future<String?> pick() async {
+  Future<String?> pick({String? start}) async {
     picked++;
     return picks;
   }

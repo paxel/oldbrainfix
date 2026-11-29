@@ -8,6 +8,7 @@ import 'pairing.dart';
 import 'shared_areas.dart';
 import 'signing.dart';
 import 'store.dart';
+import 'successor.dart';
 
 /// The phone's question through the desktop (#267, ADR 0003, ADR 0051):
 /// the phone runs no model and talks to no provider, so it asks the
@@ -583,6 +584,9 @@ Future<Uint8List> _askCall(
           proofHeader: store.signingKey.sign(
             pairedProofBytes(device.id, nonce),
           ),
+          // A restored Device is taken as its predecessor's successor
+          // on its first request (obf-1169).
+          ...store.successorHeaders,
         },
         body,
         wait,
