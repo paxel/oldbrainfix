@@ -831,6 +831,19 @@ There are three kinds, and an action takes the first that fits.
 - A dialog has one question and at most two actions plus Cancel. More
   than that is a page. A list to choose from (Areas, Topics, People) is
   a menu at the finger or a page, never a sheet.
+- **A question another Device waits on is a modal popup** (obf-1171),
+  never a card built into a page: "Let {name} join?" (on the desktop
+  "… wants to sync with this computer. Trust it?") and the Profile to
+  confirm when inviting to a Shared Area, and any later question of
+  that kind, in both apps. It comes in front of everything, whichever
+  page or dialog is open, and stays there until answered; leaving it
+  (Back, a tap or click beside it, Esc) refuses. On the desktop, while
+  the window is behind others or minimised, a new question asks for
+  attention (the taskbar entry flashes, the Dock icon bounces) and
+  never takes the focus. The joining Device says "Confirm on {Device}…",
+  by the name it knows from pairing before, else "Confirm on the other
+  Device…", and waits for as long as the question is open; it gives up
+  only when the other Device refuses or stops hosting.
 - **File into…** (#272), from a card, the browser or capture alike, is
   a filter field over the Areas and Topics (focused on the desktop, not
   on the phone), then "Filed into recently" with the last three places

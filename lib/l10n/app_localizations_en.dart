@@ -2262,6 +2262,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncSyncing => 'Syncing…';
 
   @override
+  String syncConfirmOn(String name) {
+    return 'Confirm on $name…';
+  }
+
+  @override
+  String get syncConfirmOnOther => 'Confirm on the other Device…';
+
+  @override
   String get syncInvalidCode =>
       'That is not a pair code. Check it against the other Device\'s screen.';
 

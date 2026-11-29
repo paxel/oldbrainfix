@@ -593,6 +593,8 @@
   "hostAskText": "Es bekommt alles auf diesem Gerät und synchronisiert sich von da an mit ihm. Sag nur bei einem eigenen Gerät Ja.",
   "hostAllow": "Beitreten lassen",
   "syncSyncing": "Wird synchronisiert …",
+  "syncConfirmOn": "Auf {name} bestätigen …",
+  "syncConfirmOnOther": "Auf dem anderen Gerät bestätigen …",
   "syncInvalidCode": "Das ist kein Kopplungscode. Vergleiche ihn mit dem Bildschirm des anderen Geräts.",
   "syncNoCode": "Auf dem Foto wurde kein Kopplungscode gefunden.",
   "syncCameIn": "Mit {name} synchronisiert: {count, plural, =0{nichts Neues angekommen} =1{1 Änderung angekommen} other{{count} Änderungen angekommen}}.",

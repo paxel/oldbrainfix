@@ -67,7 +67,9 @@ pub struct JoinResult {
 /// How long connecting may take.
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 
-/// How long an answer may take: the host may ask its user first.
+/// How long an answer may take. `POST /sync` has no limit: the host
+/// holds it while its user is asked, and the join waits as long as that
+/// question is open (obf-1171); it ends when the host refuses or stops.
 pub const ANSWER_TIMEOUT: Duration = Duration::from_secs(300);
 
 fn failed(failure: SyncFailure) -> Error {
@@ -258,6 +260,8 @@ impl Answer {
 struct Client {
     address: SocketAddr,
     pin: String,
+    /// How long an answer other than to `POST /sync` may take.
+    answer_timeout: Duration,
     config: Arc<rustls::ClientConfig>,
     seen: Arc<Mutex<Option<Vec<u8>>>>,
 }
@@ -280,6 +284,7 @@ impl Client {
         Ok(Client {
             address,
             pin: pin.to_string(),
+            answer_timeout: ANSWER_TIMEOUT,
             config: Arc::new(config),
             seen,
         })
@@ -343,7 +348,9 @@ impl Client {
                 .is_some_and(|inner| inner.downcast_ref::<rustls::Error>().is_some());
             if tls { Broken::Tls } else { Broken::Io }
         };
-        sock.set_read_timeout(Some(ANSWER_TIMEOUT))
+        // The one request the host's question holds waits for it.
+        let held = method == "POST" && path == "/sync";
+        sock.set_read_timeout((!held).then_some(self.answer_timeout))
             .map_err(broken)?;
         sock.set_write_timeout(Some(CONNECT_TIMEOUT))
             .map_err(broken)?;

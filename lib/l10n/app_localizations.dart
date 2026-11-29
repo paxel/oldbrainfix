@@ -3602,6 +3602,18 @@ abstract class AppLocalizations {
   /// **'Syncing…'**
   String get syncSyncing;
 
+  /// While this Device joins another by its code and waits for that Device's user to let it in (obf-1171).
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm on {name}…'**
+  String syncConfirmOn(String name);
+
+  /// syncConfirmOn when this Device does not know the other one's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm on the other Device…'**
+  String get syncConfirmOnOther;
+
   /// No description provided for @syncInvalidCode.
   ///
   /// In en, this message translates to:

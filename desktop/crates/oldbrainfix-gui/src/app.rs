@@ -13517,6 +13517,10 @@ impl App {
         ) {
             self.dialog(ui.ctx(), tones, &mut closed);
         }
+        // The question another Device waits on, over all of it (obf-1171).
+        if let Some(asked) = self.sync.question(ui.ctx(), &self.t, tones, &self.store) {
+            closed.push(Action::Sync(asked));
+        }
         let all: Vec<Action> = actions
             .chain(synced)
             .chain(asked.into_iter().map(Action::Welcome))
@@ -13598,6 +13602,16 @@ impl App {
             }
             if asked != self.sync.asking().is_some() {
                 ui.ctx().request_repaint();
+            }
+            // A new question behind other windows or minimised: the taskbar
+            // entry flashes, the Dock icon bounces, the focus stays where
+            // it is (obf-1171).
+            let focused = ui.ctx().input(|i| i.focused) && self.drawn(ui.ctx());
+            if !asked && self.sync.asking().is_some() && !focused {
+                ui.ctx()
+                    .send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(
+                        egui::UserAttentionType::Informational,
+                    ));
             }
             // Hidden, a phone pairing still gets its answer, only slower.
             let pace = if self.drawn(ui.ctx()) { 100 } else { 1000 };
@@ -14165,6 +14179,10 @@ impl App {
                 Some(Viewed::Out(out)) => actions.push(Action::PhotoOut(viewer.hash.clone(), out)),
                 None => {}
             }
+        }
+        // The question another Device waits on, over all of it (obf-1171).
+        if let Some(asked) = self.sync.question(ui.ctx(), &self.t, tones, &self.store) {
+            actions.push(Action::Sync(asked));
         }
         self.dragged(ui.ctx(), tones);
         // The menu of a text only shown, over everything (#255).

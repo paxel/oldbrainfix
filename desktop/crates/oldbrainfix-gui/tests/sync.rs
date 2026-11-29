@@ -249,6 +249,117 @@ fn the_sync_dialog_hosts_asks_pairs_and_forgets() -> TestResult {
     Ok(())
 }
 
+#[test]
+fn the_trust_question_comes_over_whatever_dialog_is_open_and_is_answered_there() -> TestResult {
+    let mut harness = pair_view(store(1)?)?;
+    // The Agenda behind the Pair a Device dialog, the quick note over it.
+    harness.state_mut().select(Selection::Agenda);
+    harness.state_mut().new_note();
+    harness.step();
+    harness.step();
+    assert!(harness.state().quick_note_open());
+    let host = harness.state().sync_host().host().ok_or("hosting")?;
+    let (port, pin) = (host.port(), host.pin().to_string());
+    let trusted = join(port, pin, 2, None);
+    step_until(&mut harness, |app| app.sync_host().asking().is_some())?;
+    harness.step();
+    harness.step();
+    assert!(shows(&harness, "Pixel wants to sync with this computer"));
+    // A click of the pointer reaches it: it lies over the quick note
+    // (obf-1171).
+    harness.get_by_label("Trust").click();
+    step_until(&mut harness, |app| app.sync_host().asking().is_none())?;
+    harness.step();
+    assert!(trusted.join().map_err(|_| "joiner")?.is_ok());
+    assert_eq!(harness.state().store().paired_devices()?.len(), 1);
+    Ok(())
+}
+
+/// Whether the window asked for attention in its last frame, and whether
+/// it took the focus.
+fn attention(harness: &Harness<'_, App>) -> (bool, bool) {
+    let commands = harness
+        .output()
+        .viewport_output
+        .get(&egui::ViewportId::ROOT)
+        .map(|v| v.commands.clone())
+        .unwrap_or_default();
+    (
+        commands.contains(&egui::ViewportCommand::RequestUserAttention(
+            egui::UserAttentionType::Informational,
+        )),
+        commands.contains(&egui::ViewportCommand::Focus),
+    )
+}
+
+#[test]
+fn a_question_while_the_window_is_behind_asks_for_attention_and_leaves_the_focus() -> TestResult {
+    let mut harness = pair_view(store(1)?)?;
+    let host = harness.state().sync_host().host().ok_or("hosting")?;
+    let (port, pin) = (host.port(), host.pin().to_string());
+
+    // In front, the question just shows.
+    let refused = join(port, pin.clone(), 2, None);
+    step_until(&mut harness, |app| app.sync_host().asking().is_some())?;
+    assert_eq!(attention(&harness), (false, false));
+    harness.step();
+    harness.get_by_label("Refuse").click_accesskit();
+    harness.step();
+    assert!(refused.join().map_err(|_| "joiner")?.is_err());
+
+    // Behind another window, the taskbar entry flashes; the focus stays
+    // where it is (obf-1171).
+    harness.input_mut().focused = false;
+    harness.step();
+    let refused = join(port, pin, 2, None);
+    step_until(&mut harness, |app| app.sync_host().asking().is_some())?;
+    assert_eq!(attention(&harness), (true, false));
+    // Once, not every frame it waits.
+    harness.step();
+    assert_eq!(attention(&harness), (false, false));
+    harness.get_by_label("Refuse").click_accesskit();
+    harness.step();
+    assert!(refused.join().map_err(|_| "joiner")?.is_err());
+    Ok(())
+}
+
+#[test]
+fn esc_beside_the_trust_question_refuses_and_leaves_the_dialogs_under_it_open() -> TestResult {
+    let mut harness = pair_view(store(1)?)?;
+    // The quick note over the Pair a Device dialog: Esc is the question's.
+    harness.state_mut().new_note();
+    harness.step();
+    harness.step();
+    let host = harness.state().sync_host().host().ok_or("hosting")?;
+    let (port, pin) = (host.port(), host.pin().to_string());
+    let refused = join(port, pin, 2, None);
+    step_until(&mut harness, |app| app.sync_host().asking().is_some())?;
+    harness.step();
+    // A dialog's heading (obf-1125).
+    let strong = harness.ctx.global_style().visuals.strong_text_color();
+    let drawn = drawn_as(
+        &harness,
+        "Pixel wants to sync with this computer. Trust it?",
+    );
+    assert!(
+        !drawn.is_empty()
+            && drawn
+                .iter()
+                .all(|(size, colour)| (size - 18.0).abs() < 0.01 && *colour == strong),
+        "drawn as {drawn:?}"
+    );
+    harness.key_press(egui::Key::Escape);
+    harness.step();
+    assert_eq!(
+        refused.join().map_err(|_| "joiner")?,
+        Err("403 declined".to_string())
+    );
+    assert_eq!(harness.state().page(), Some(Page::Pair));
+    assert!(harness.state().quick_note_open());
+    assert!(harness.state().sync_host().hosting());
+    Ok(())
+}
+
 /// Everything `from` holds that `to` lacks, taken in as a session would.
 fn send(from: &Store, to: &Store) -> TestResult {
     to.apply_entries(
@@ -1195,7 +1306,8 @@ fn the_desktop_joins_a_phone_by_its_code_and_waits_while_the_phone_asks() -> Tes
     type_code(&mut harness, &code);
     assert!(harness.state().sync_host().joining());
     harness.step();
-    assert!(shows(&harness, "Syncing… The other Device may first ask"));
+    // The phone may ask its user first: confirmed there (obf-1171).
+    assert!(shows(&harness, "Confirm on the other Device…"));
     assert!(harness.query_by_label("Sync with this code").is_none());
 
     yes.send(())?;

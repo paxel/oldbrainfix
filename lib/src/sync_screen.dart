@@ -78,6 +78,10 @@ class _SyncScreenState extends State<SyncScreen> {
   /// said under the field until it changes.
   var _codeInvalid = false;
   var _busy = false;
+
+  /// What the busy row says while a code is joined: confirm on the
+  /// other Device, which may ask its user first (obf-1171).
+  String? _waitingOn;
   late var _paired = widget.store.pairedDevices();
 
   /// Whether Ask is switched on (#333), which alone shows the addresses
@@ -272,6 +276,7 @@ class _SyncScreenState extends State<SyncScreen> {
     setState(() {
       _codeInvalid = false;
       _busy = true;
+      _waitingOn = confirmOnText(t, widget.store, info);
     });
     var synced = false;
     // Whether the join itself is what threw, its tries used up.
@@ -349,6 +354,7 @@ class _SyncScreenState extends State<SyncScreen> {
       if (mounted) {
         setState(() {
           _busy = false;
+          _waitingOn = null;
           _paired = widget.store.pairedDevices();
           _countConflicts();
         });
@@ -595,7 +601,7 @@ class _SyncScreenState extends State<SyncScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       ),
                       const SizedBox(width: 12),
-                      Text(t.syncSyncing),
+                      Text(_waitingOn ?? t.syncSyncing),
                     ],
                   )
                 : OutlinedButton(
@@ -809,6 +815,21 @@ String updateNoticeText(
     UpdateNeeded.here => t.syncFailUpdateHere,
     UpdateNeeded.there => t.syncFailUpdateThere,
   };
+}
+
+/// What a joiner says while the Device [info] names may ask its user
+/// first (obf-1171): "Confirm on" that Device, by the name it had when
+/// paired before, or else the other Device.
+String confirmOnText(AppLocalizations t, Store store, PairInfo info) {
+  final print = hex(info.fingerprint);
+  for (final device in store.pairedDevices()) {
+    if (device.name.isNotEmpty &&
+        print.isNotEmpty &&
+        device.fingerprint.startsWith(print)) {
+      return t.syncConfirmOn(device.name);
+    }
+  }
+  return t.syncConfirmOnOther;
 }
 
 /// The waits between the three tries of a joined sync that broke off

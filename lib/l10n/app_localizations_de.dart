@@ -2278,6 +2278,14 @@ class AppLocalizationsDe extends AppLocalizations {
   String get syncSyncing => 'Wird synchronisiert …';
 
   @override
+  String syncConfirmOn(String name) {
+    return 'Auf $name bestätigen …';
+  }
+
+  @override
+  String get syncConfirmOnOther => 'Auf dem anderen Gerät bestätigen …';
+
+  @override
   String get syncInvalidCode =>
       'Das ist kein Kopplungscode. Vergleiche ihn mit dem Bildschirm des anderen Geräts.';
 

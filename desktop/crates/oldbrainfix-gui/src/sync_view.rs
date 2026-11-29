@@ -143,6 +143,9 @@ pub struct SyncHost {
     /// Why the last join failed, for the first start to announce once it
     /// is back at its choices.
     join_failure: Option<JoinFailure>,
+    /// What shows while a typed code is joined: confirm on the other
+    /// Device, which may ask its user first (obf-1171).
+    waiting_on: String,
     /// The join running off the window's thread, until it answers.
     joining: Option<Receiver<oldbrainfix_core::Result<JoinResult>>>,
     /// How a typed code is joined; [`lan_sync`] when none.
@@ -348,6 +351,7 @@ impl SyncHost {
         };
         self.code_error = None;
         self.join_failure = None;
+        self.waiting_on = confirm_on_text(t, &store, &info);
         let joiner = self.joiner.clone();
         let waits = self
             .join_waits
@@ -429,8 +433,8 @@ impl SyncHost {
     }
 
     /// Draws the Sync dialog, or with `pair` the Pair a Device dialog
-    /// (#145): both with the question about a Device asking, the invite
-    /// to a Shared Area and this Device's code while it hosts, and what
+    /// (#145): both with the invite to a Shared Area and this Device's
+    /// code while it hosts, and what
     /// the last session brought; Pair a Device with the field for the
     /// other Device's code, Sync with the Conflicts, the shared folder,
     /// the bundles and the paired Devices.
@@ -455,52 +459,6 @@ impl SyncHost {
             .auto_shrink([false, false])
             .show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 12.0;
-                if let (Some(choice), Some(invite)) =
-                    (self.asking_profile().cloned(), self.inviting.clone())
-                {
-                    let area = Places::new(store)
-                        .area_by_id(&invite.area)
-                        .ok()
-                        .flatten()
-                        .map(|a| area_name(t, &a))
-                        .unwrap_or_default();
-                    let name = display_name(t, &choice.profile.name).to_string();
-                    embossed(ui, tones, true, None, |ui| {
-                        ui.label(RichText::new(t.invite_confirm_title(&area)).strong());
-                        ui.horizontal(|ui| {
-                            person_picture(ui, &mut self.pictures, &choice.profile, 56.0, &name);
-                            ui.vertical(|ui| {
-                                ui.label(RichText::new(&name).strong());
-                                ui.label(
-                                    RichText::new(format!(
-                                        "{}: {}",
-                                        t.profile_their_code(),
-                                        choice.code
-                                    ))
-                                    .monospace()
-                                    .color(text),
-                                );
-                            });
-                        });
-                        ui.label(RichText::new(t.invite_confirm_text()).color(weak));
-                        ui.horizontal(|ui| {
-                            if ui
-                                .button(RichText::new(t.invite_confirm_share()).color(text))
-                                .clicked()
-                            {
-                                action = Some(SyncAction::Trust(true));
-                            }
-                            if ui
-                                .button(RichText::new(t.sync_refuse()).color(text))
-                                .clicked()
-                            {
-                                action = Some(SyncAction::Trust(false));
-                            }
-                        });
-                    });
-                } else if let Some(asked) = self.trust_card(ui, t, tones) {
-                    action = Some(asked);
-                }
                 if let Some(invite) = &self.inviting {
                     let area = Places::new(store)
                         .area_by_id(&invite.area)
@@ -656,14 +614,12 @@ impl SyncHost {
 
 impl SyncHost {
     /// The ways to pair either way round, as the first start's adding of
-    /// a Device of one's own shows them: the question about a Device
-    /// asking, this Device's code, and the field for the other's.
+    /// a Device of one's own shows them: this Device's code and the
+    /// field for the other's; a Device asking is asked about in
+    /// [`SyncHost::question`].
     pub fn pairing(&mut self, ui: &mut Ui, t: &L10n, tones: Tones) -> Option<SyncAction> {
         let mut action = None;
         ui.spacing_mut().item_spacing.y = 12.0;
-        if let Some(asked) = self.trust_card(ui, t, tones) {
-            action = Some(asked);
-        }
         self.host_card(ui, t, tones);
         if self.join_section(ui, t, tones) {
             action = Some(SyncAction::Join);
@@ -671,34 +627,78 @@ impl SyncHost {
         action
     }
 
-    /// The question about a Device not paired yet that asks to sync,
-    /// with Trust and Refuse.
-    fn trust_card(&self, ui: &mut Ui, t: &L10n, tones: Tones) -> Option<SyncAction> {
-        let text = ui.visuals().text_color();
-        let ask = self.asking()?;
-        let who = if ask.name.is_empty() {
-            t.unnamed_device().to_string()
-        } else {
-            ask.name.clone()
-        };
+    /// The question another Device waits on (UI laws, "Dialogs and
+    /// pages", obf-1171), as a modal dialog in front of everything else
+    /// in the window, whichever page or dialog is open: whether to trust a
+    /// Device not paired yet that asks to sync, or while inviting, whether
+    /// the Profile its person sent is the one to share with. Esc and a
+    /// click beside it refuse, as the phone's dialog does.
+    pub fn question(
+        &mut self,
+        ctx: &egui::Context,
+        t: &L10n,
+        tones: Tones,
+        store: &Store,
+    ) -> Option<SyncAction> {
+        let ask = self.asking()?.clone();
+        let confirming = self.asking_profile().cloned().zip(self.inviting.clone());
+        let id = egui::Id::unique("sync question");
+        // Over every dialog, also one opened after it.
+        ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, id));
+        let frame = egui::Frame::NONE
+            .fill(tones.card)
+            .corner_radius(theme::CARD_RADIUS)
+            .inner_margin(egui::Margin::same(20));
+        let pictures = &mut self.pictures;
         let mut action = None;
-        embossed(ui, tones, true, None, |ui| {
-            ui.label(RichText::new(t.sync_trust_question(&who)).strong());
-            ui.horizontal(|ui| {
-                if ui
-                    .button(RichText::new(t.sync_trust()).color(text))
-                    .clicked()
-                {
-                    action = Some(SyncAction::Trust(true));
-                }
-                if ui
-                    .button(RichText::new(t.sync_refuse()).color(text))
-                    .clicked()
-                {
+        let modal = egui::Modal::new(id).frame(frame).show(ctx, |ui| {
+            ui.set_width(400.0);
+            ui.spacing_mut().item_spacing.y = 10.0;
+            let text = ui.visuals().text_color();
+            let weak = ui.visuals().weak_text_color();
+            let yes = if let Some((choice, invite)) = &confirming {
+                let area = Places::new(store)
+                    .area_by_id(&invite.area)
+                    .ok()
+                    .flatten()
+                    .map(|a| area_name(t, &a))
+                    .unwrap_or_default();
+                let name = display_name(t, &choice.profile.name).to_string();
+                crate::design::dialog_title(ui, &t.invite_confirm_title(&area));
+                ui.horizontal(|ui| {
+                    person_picture(ui, pictures, &choice.profile, 56.0, &name);
+                    ui.vertical(|ui| {
+                        ui.label(RichText::new(&name).strong());
+                        ui.label(
+                            RichText::new(format!("{}: {}", t.profile_their_code(), choice.code))
+                                .monospace()
+                                .color(text),
+                        );
+                    });
+                });
+                ui.label(RichText::new(t.invite_confirm_text()).color(weak));
+                t.invite_confirm_share()
+            } else {
+                let who = if ask.name.is_empty() {
+                    t.unnamed_device().to_string()
+                } else {
+                    ask.name.clone()
+                };
+                crate::design::dialog_title(ui, &t.sync_trust_question(&who));
+                t.sync_trust()
+            };
+            ui.horizontal_wrapped(|ui| {
+                if crate::design::row_button(ui, t.sync_refuse()).clicked() {
                     action = Some(SyncAction::Trust(false));
+                }
+                if theme::primary(ui, true, yes).clicked() {
+                    action = Some(SyncAction::Trust(true));
                 }
             });
         });
+        if action.is_none() && modal.should_close() {
+            action = Some(SyncAction::Trust(false));
+        }
         action
     }
 
@@ -771,7 +771,7 @@ impl SyncHost {
             if joining {
                 ui.horizontal(|ui| {
                     ui.spinner();
-                    ui.label(RichText::new(t.sync_join_waiting()).color(text));
+                    ui.label(RichText::new(&self.waiting_on).color(text));
                 });
             } else {
                 let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
@@ -783,6 +783,27 @@ impl SyncHost {
         });
         asked
     }
+}
+
+/// What a joiner says while the Device `info` names may ask its user
+/// first (obf-1171), as the phone's `confirmOnText`: "Confirm on" that
+/// Device, by the name it had when paired before, or else the other
+/// Device.
+pub fn confirm_on_text(t: &L10n, store: &Store, info: &PairInfo) -> String {
+    let print: String = info
+        .fingerprint
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    store
+        .paired_devices()
+        .unwrap_or_default()
+        .into_iter()
+        .find(|d| !d.name.is_empty() && !print.is_empty() && d.fingerprint.starts_with(&print))
+        .map_or_else(
+            || t.sync_confirm_on_other().to_string(),
+            |d| t.sync_confirm_on(&d.name),
+        )
 }
 
 /// Why joining a typed code failed: why and what to do, one sentence

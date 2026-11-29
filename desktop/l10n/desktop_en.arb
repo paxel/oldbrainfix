@@ -149,8 +149,6 @@
   "syncTypeCodeIntro": "When a phone or tablet shows its code, type or paste it here.",
   "syncJoinButton": "Sync with this code",
   "@syncJoinButton": {"description": "Button under the pair code field: this computer joins the Device that shows the code."},
-  "syncJoinWaiting": "Syncing… The other Device may first ask whether to let this computer join.",
-  "@syncJoinWaiting": {"description": "Under the pair code field while this computer joins another Device, which may ask its user first."},
   "unnamedDevice": "Unnamed Device",
   "@unnamedDevice": {"description": "A paired Device that did not say its name."},
   "syncAutoIntro": "Paired Devices on the same network sync on their own for as long as this app runs, also in the tray.",

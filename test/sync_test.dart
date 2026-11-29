@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -57,6 +58,9 @@ void main() {
   /// How many joins in a row break off before one goes through.
   var breaksOff = 0;
 
+  /// Held while the other Device's user is asked: the join waits for it.
+  Completer<void>? asked;
+
   setUp(() {
     phone = Store.inMemory()
       ..starterSetOffered = true
@@ -70,6 +74,7 @@ void main() {
     failure = null;
     broken = null;
     breaksOff = 0;
+    asked = null;
   });
   tearDown(() {
     phone.close();
@@ -83,6 +88,7 @@ void main() {
     required String name,
   }) async {
     joined.add((info, name));
+    if (asked case final question?) await question.future;
     if (breaksOff > 0) {
       breaksOff--;
       throw const SyncException(SyncFailure.failed);
@@ -188,6 +194,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(phone.pairedDevices(), isEmpty);
     expect(find.text('No paired Devices yet.'), findsOneWidget);
+  });
+
+  testWidgets('while the other Device asks, the joiner says to confirm '
+      'there and waits for the answer', (tester) async {
+    asked = Completer<void>();
+    await open(tester);
+    await tester.enterText(find.byKey(const ValueKey('code')), code);
+    await tester.tap(find.byKey(const ValueKey('join')));
+    await tester.pump();
+    // Never seen before: the other Device by no name (obf-1171).
+    expect(find.text('Confirm on the other Device…'), findsOneWidget);
+    expect(find.byKey(const ValueKey('join')), findsNothing);
+    // As long as the question is open, on and on.
+    await tester.pump(const Duration(minutes: 10));
+    expect(find.text('Confirm on the other Device…'), findsOneWidget);
+    asked?.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm on the other Device…'), findsNothing);
+    expect(find.text('Sync finished.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('join')), findsOneWidget);
+  });
+
+  testWidgets('a Device paired before is named in "Confirm on"', (
+    tester,
+  ) async {
+    phone.rememberDevice(
+      PairedDevice(
+        id: desk.deviceId,
+        name: 'Desk',
+        fingerprint: hex(List.filled(32, 7)),
+        host: '192.168.1.23',
+        port: 45231,
+        lastSync: DateTime.utc(2026, 3, 1, 9),
+      ),
+    );
+    asked = Completer<void>();
+    await open(tester);
+    await tester.enterText(find.byKey(const ValueKey('code')), code);
+    await tester.tap(find.byKey(const ValueKey('join')));
+    await tester.pump();
+    expect(find.text('Confirm on Desk…'), findsOneWidget);
+    asked?.complete();
+    await tester.pumpAndSettle();
   });
 
   group('"Which one is you?"', () {

@@ -1444,6 +1444,19 @@
   "hostAskText": "It gets everything on this Device and syncs with it from then on. Say yes only to a Device of your own.",
   "hostAllow": "Let it join",
   "syncSyncing": "Syncing…",
+  "syncConfirmOn": "Confirm on {name}…",
+  "@syncConfirmOn": {
+    "description": "While this Device joins another by its code and waits for that Device's user to let it in (obf-1171).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "syncConfirmOnOther": "Confirm on the other Device…",
+  "@syncConfirmOnOther": {
+    "description": "syncConfirmOn when this Device does not know the other one's name."
+  },
   "syncInvalidCode": "That is not a pair code. Check it against the other Device's screen.",
   "syncNoCode": "No pair code was found in the photo.",
   "syncCameIn": "Synced with {name}: {count, plural, =0{nothing new came in} =1{1 change came in} other{{count} changes came in}}.",

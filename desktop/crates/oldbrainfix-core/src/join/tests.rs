@@ -117,6 +117,44 @@ fn the_desktop_joins_a_phone_by_the_code_it_types() -> TestResult {
 }
 
 #[test]
+fn a_held_post_sync_waits_past_the_answer_limit_and_nothing_else_does() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let identity = open(&dir.path().join("phone.db"), 1)?.tls_identity()?;
+    let host = Host::start(&identity, "246810", Some(IpAddr::V4(Ipv4Addr::LOCALHOST)))?;
+    let info = decode_pair_code(&host.pair_code(true)).ok_or("a code")?;
+    let stop = Arc::new(AtomicBool::new(false));
+    // Every request held three times the joiner's answer limit, as the
+    // host's question holds `POST /sync` (obf-1171).
+    let held = {
+        let stop = stop.clone();
+        std::thread::spawn(move || {
+            while !stop.load(Ordering::Relaxed) {
+                let Some(request) = host.wait_request(Duration::from_millis(20)) else {
+                    continue;
+                };
+                std::thread::sleep(Duration::from_millis(600));
+                request.reply(crate::lan::Response::status(200));
+            }
+        })
+    };
+    let address = SocketAddr::new(info.host.parse()?, info.port);
+    let mut client = Client::new(address, &info.fingerprint, &info.pin)?;
+    client.answer_timeout = Duration::from_millis(200);
+    let vector = client.call("GET", "/vector", None).map(|_| ());
+    let sync = client
+        .call("POST", "/sync", Some(b"{}".to_vec()))
+        .map(|_| ());
+    stop.store(true, Ordering::Relaxed);
+    held.join().map_err(|_| "host thread")?;
+    assert!(
+        matches!(vector, Err(Error::Sync(SyncFailure::Failed))),
+        "{vector:?}"
+    );
+    assert!(sync.is_ok(), "{sync:?}");
+    Ok(())
+}
+
+#[test]
 fn another_certificate_a_wrong_pin_and_other_networks_are_refused() -> TestResult {
     let dir = tempfile::tempdir()?;
     let phone_path = dir.path().join("phone.db");
