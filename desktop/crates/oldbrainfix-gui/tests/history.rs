@@ -78,6 +78,7 @@ fn store() -> Result<(Store, Routine), Box<dyn std::error::Error>> {
 fn window(mut app: App) -> Harness<'static, App> {
     app.set_wall_clock(Arc::new(berlin));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 2400.0))
         .build_ui_state(
             |ui, app: &mut App| {

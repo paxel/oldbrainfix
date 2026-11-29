@@ -60,3 +60,6 @@ key.properties
 .claude/agent-memory/obf-phone-ui
 .claude/agent-memory
 desktop/.claude/agent-memory/obf-desk-ui
+
+# Local working notes, never committed
+/.scratch/

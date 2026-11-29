@@ -2223,16 +2223,25 @@ class Notes {
   ];
 
   /// The Notes filed in the Area or Topic [placeId], newest capture
-  /// first; an Area holds its Topics' Notes too.
+  /// first; an Area holds its Topics' Notes too. Only those Notes are
+  /// made, told from their fields first (obf-1162), not every Note of
+  /// the store as [all] would.
   List<Note> inside(String placeId) {
     final ids = {
       placeId,
       for (final topic in Places(store).topics(placeId)) topic.id,
     };
-    return [
-      for (final note in all())
-        if (ids.contains(note.place)) note,
+    final pass = _Pass(store);
+    final notes = [
+      for (final id in pass.ever)
+        if (pass.notes[id] case final held?
+            when ids.contains(held[NoteKeys.place]) && _listed(id, held, pass))
+          if (_note(id, held, pass) case final note?
+              when ids.contains(note.place))
+            note,
     ];
+    notes.sort((a, b) => b.captured.compareTo(a.captured));
+    return notes;
   }
 
   /// How many Notes [inside] lists for [placeId]: worked out from the

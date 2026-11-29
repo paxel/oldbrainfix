@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
@@ -43,13 +43,16 @@ typedef StartHosting = Future<Hosting> Function(
   required void Function(SyncSession session) onSession,
 });
 
-/// The core's [PairingHost] on this Device's LAN address.
+/// The core's [PairingHost] on this Device's LAN address; with
+/// [merging], a joiner's sync is merged there, as in an isolate of its
+/// own (obf-1163).
 Future<Hosting> startPairingHost(
   Store store, {
   required String name,
   required Future<bool> Function(JoinAsk ask, ProfileChoice? profile) ask,
   Invite? inviting,
   required void Function(SyncSession session) onSession,
+  PairedMerge? merging,
 }) async => _PairingHosting(
   await PairingHost.start(
     store,
@@ -57,6 +60,7 @@ Future<Hosting> startPairingHost(
     ask: ask,
     inviting: inviting,
     onSession: onSession,
+    merging: merging,
   ),
 );
 

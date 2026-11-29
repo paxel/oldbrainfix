@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/semantics.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -43,6 +43,7 @@ import 'home_pages.dart';
 import 'host_screen.dart';
 import 'import_run.dart';
 import 'l10n.dart';
+import 'linked_from_reader.dart';
 import 'location.dart';
 import 'lock_platform.dart';
 import 'lock_screen.dart';
@@ -193,6 +194,10 @@ class OldBrainFixApp extends StatefulWidget {
   /// an isolate of their own (#207); without one, on [store] at once.
   final AgendaReader agendaReader;
 
+  /// Where the links between Notes are worked out: the app hands in an
+  /// isolate of their own (obf-1161); without one, on [store] at once.
+  final LinkedFromReader linkedFromReader;
+
   /// Where an Import and deleting an Area run: the app hands in an
   /// isolate of its own (obf-1061, obf-1093); without one, on [store]
   /// with [folders].
@@ -270,6 +275,7 @@ class OldBrainFixApp extends StatefulWidget {
     this.autoJoin = quickPairedSync,
     this.syncRunner,
     this.agendaReader = const InlineAgendaReader(),
+    this.linkedFromReader = const InlineLinkedFromReader(),
     this.jobRunner,
     this.pairedHost,
     this.join = lanSync,
@@ -470,6 +476,7 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
     _pager.dispose();
     _scroll.dispose();
     _tapMarks.dispose();
+    _linkedFrom.dispose();
     if (widget.announcements == null) _announcements.dispose();
     super.dispose();
   }
@@ -540,8 +547,23 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
 
   /// [child] with the green "!" of the button taps over it while they
   /// are on (obf-1143).
-  Widget _marked(Widget child) =>
-      widget.tapMarks ? TapMarkLayer(marks: _tapMarks, child: child) : child;
+  Widget _marked(Widget child) => LinkedFromScope(
+    linkedFrom: _linkedFrom,
+    // Every way to the Sync page pairs as the app was handed (obf-1163).
+    child: SyncWaysScope(
+      join: widget.join,
+      host: widget.hosting,
+      child: widget.tapMarks
+          ? TapMarkLayer(marks: _tapMarks, child: child)
+          : child,
+    ),
+  );
+
+  /// The links between Notes the lists and the editor show (obf-1161).
+  late final _linkedFrom = LinkedFromCache(
+    widget.store,
+    widget.linkedFromReader,
+  );
 
   /// [child], the navigator, under the big screen's layout (obf-1148).
   Widget _big(Widget child) => BigScreenScope(
@@ -562,7 +584,7 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
   Widget build(BuildContext context) => MaterialApp(
     navigatorKey: widget.navigatorKey,
     onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     theme: _light,
     darkTheme: _dark,

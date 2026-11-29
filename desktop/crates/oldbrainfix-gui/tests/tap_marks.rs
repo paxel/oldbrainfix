@@ -37,6 +37,7 @@ fn window(store: &Arc<Store>, selection: Selection) -> Harness<'static, App> {
     app.set_region(Some("DE"));
     app.select(selection);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -153,6 +154,7 @@ fn show_button_clicks_switches_the_mark_off_and_on_again() -> TestResult {
     let mut app = App::new(store.clone(), "en");
     app.open(Page::Settings);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         .build_ui_state(
             |ui, app: &mut App| {

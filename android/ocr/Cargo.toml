@@ -11,14 +11,13 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-# RustO without its UniFFI bindings. It builds rten with the ONNX parser
-# too; the bundled models are .rten. rten, rten-tensor and ndarray at
-# RustO's own versions load the models from bytes.
-rusto-rs = { version = "0.3.2", default-features = false }
-rten = { version = "0.27.0", default-features = false, features = ["rten_format"] }
-rten-tensor = "0.27.0"
-ndarray = { version = "0.16.1", default-features = false }
-jni = "0.21.1"
+# RustO without its UniFFI bindings; the bundled models are .rten, run
+# from bytes for it by rten and rten-tensor (RustO 0.4 no longer brings
+# rten or ndarray itself).
+rusto-rs = { version = "0.4.1", default-features = false }
+rten = { version = "0.28.0", default-features = false, features = ["rten_format"] }
+rten-tensor = "0.28.0"
+jni = "0.22.4"
 # The desktop's PDF reader for Attachment Texts (ADR 0047), pure Rust,
 # so a PDF reads the same on the phone and on the computer.
 oldbrainfix-pdf = { path = "../../desktop/crates/oldbrainfix-pdf" }

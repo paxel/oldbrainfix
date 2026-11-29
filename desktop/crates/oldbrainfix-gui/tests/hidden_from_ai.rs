@@ -42,6 +42,7 @@ fn harness(store: Store) -> Harness<'static, App> {
     let mut app = App::new(store, "en");
     app.select(Selection::All);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -74,7 +75,7 @@ fn card_menu(harness: &mut Harness<'_, App>) {
 
 /// Opens the submenu `label` of the menu open (obf-1014).
 fn sub(harness: &mut Harness<'_, App>, label: &str) {
-    harness.get_by_label(&format!("{label} ⏵")).click();
+    harness.get_by_label(label).click();
     harness.run();
 }
 

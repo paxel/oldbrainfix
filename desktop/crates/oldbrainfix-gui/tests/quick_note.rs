@@ -131,6 +131,7 @@ struct Popup {
 fn popup(store: &Arc<Store>) -> Harness<'static, Popup> {
     let popup = CapturePopup::new(store.clone(), "en");
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(560.0, 900.0))
         .build_ui_state(
             |ui, state: &mut Popup| {
@@ -159,6 +160,7 @@ fn window(store: &Arc<Store>, selection: Selection) -> Harness<'static, App> {
     app.set_region(Some("DE"));
     app.select(selection);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -305,10 +307,8 @@ fn a_filed_capture_shows_save_instead_of_the_nudge_buttons() -> TestResult {
     let list = dir.path().join("list.txt");
     std::fs::write(&list, "Washers")?;
     let mut harness = window(&store, Selection::Place(household.clone()));
-    harness.input_mut().dropped_files = vec![egui::DroppedFile {
-        path: Some(list),
-        ..Default::default()
-    }];
+    harness.input_mut().dropped_files =
+        vec![std::sync::Arc::new(Dropped(list)) as egui::DroppedFileHandle];
     harness.run();
     assert!(harness.state().quick_note_open());
     type_in_window(&mut harness, "Fix the tap");
@@ -397,6 +397,7 @@ fn open_in_the_editor_in_the_popup_hands_the_note_to_the_window() -> TestResult 
     let mut app = App::new(store.clone(), "en");
     app.edit_note(&plumber.id);
     let mut window = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -410,4 +411,18 @@ fn open_in_the_editor_in_the_popup_hands_the_note_to_the_window() -> TestResult 
     let focused = window.get_by(|n| n.is_focused());
     assert_eq!(focused.value().as_deref(), Some("Call the plumber"));
     Ok(())
+}
+
+/// A file dropped in by its path, as eframe hands one over (egui 0.37).
+#[derive(Debug)]
+struct Dropped(std::path::PathBuf);
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
 }

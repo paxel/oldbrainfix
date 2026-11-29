@@ -50,6 +50,7 @@ fn harness(store: Store) -> Harness<'static, App> {
     let mut app = App::new(store, "en");
     app.select(Selection::All);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -272,6 +273,7 @@ fn the_cards_in_view_move_only_as_far_as_the_list_is_scrolled() -> TestResult {
             delta: egui::vec2(0.0, 150.0),
             phase: TouchPhase::Move,
             modifiers: Modifiers::NONE,
+            source: egui::MouseWheelSource::Wheel,
         });
         // The wheel scrolls smoothly, over some frames.
         harness.run_steps(30);

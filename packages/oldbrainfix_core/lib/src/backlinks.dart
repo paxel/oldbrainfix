@@ -35,6 +35,18 @@ class Backlinks {
     ];
   }
 
+  /// What [to] reads from for every Note at once, as plain data that may
+  /// cross into another isolate (obf-1161): by the id linked to, the ids
+  /// of the Notes linking to it with the Area each is filed into, in the
+  /// order [to] gives them, whatever is closed.
+  Map<String, List<(String, String?)>> linking() => {
+    for (final MapEntry(:key, :value)
+        in store
+            .workedOut<Map<String, List<_Linking>>>(Backlinks, _read)
+            .entries)
+      key: [for (final l in value) (l.note.id, l.area)],
+  };
+
   /// The ids of the Notes [text] in [format] links to, as it is drawn:
   /// only a formatted text has links; in it every link whose destination
   /// [AppLink.parse] reads as a Note's, in a line, a table's cell, bold,

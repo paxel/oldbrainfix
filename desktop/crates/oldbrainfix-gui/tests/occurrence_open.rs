@@ -55,6 +55,7 @@ fn window(store: &Arc<Store>, wanted: &OccurrenceWanted) -> Harness<'static, App
     app.set_occurrence_wanted(wanted.clone());
     app.select(Selection::Agenda);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1800.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -279,6 +280,7 @@ fn the_marked_occurrence_is_scrolled_into_view() -> TestResult {
     app.set_occurrence_wanted(wanted.clone());
     app.select(Selection::Agenda);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1000.0, 600.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -516,6 +518,7 @@ fn with_the_agenda_read_on_its_thread_the_occurrence_is_placed_once_read() -> Te
     let aside = store.clone();
     app.set_agenda_store(move || aside.clone());
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1800.0))
         .build_ui_state(
             |ui, app: &mut App| {

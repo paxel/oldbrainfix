@@ -13,7 +13,7 @@ use std::ptr;
 
 use jni::objects::{JObject, JString};
 use jni::sys::{jbyteArray, jint};
-use jni::JNIEnv;
+use jni::{EnvUnowned, Outcome};
 use oldbrainfix_pdf::{Page, Pdf};
 
 /// How many pages the PDF `bytes` has; none when it reads as no PDF.
@@ -66,15 +66,21 @@ pub fn page_at(path: &str, index: usize) -> Option<Vec<u8>> {
 #[allow(unsafe_code)]
 #[no_mangle]
 pub extern "system" fn Java_io_github_paxel_oldbrainfix_PdfNative_pages<'local>(
-    mut env: JNIEnv<'local>,
+    mut env: EnvUnowned<'local>,
     _this: JObject<'local>,
     path: JString<'local>,
 ) -> jint {
-    let path: Option<String> = env.get_string(&path).ok().map(Into::into);
-    let pages = std::panic::catch_unwind(|| path.map_or(-1, |p| pages_at(&p)));
+    // jni 0.22 hands out the environment in a closure that also catches
+    // a panic.
+    let pages = env
+        .with_env(|env| -> jni::errors::Result<i64> {
+            let path = path.try_to_string(env).ok();
+            Ok(path.map_or(-1, |p| pages_at(&p)))
+        })
+        .into_outcome();
     match pages {
-        Ok(n) => jint::try_from(n).unwrap_or(jint::MAX),
-        Err(_) => -1,
+        Outcome::Ok(n) => jint::try_from(n).unwrap_or(jint::MAX),
+        _ => -1,
     }
 }
 
@@ -84,21 +90,26 @@ pub extern "system" fn Java_io_github_paxel_oldbrainfix_PdfNative_pages<'local>(
 #[allow(unsafe_code)]
 #[no_mangle]
 pub extern "system" fn Java_io_github_paxel_oldbrainfix_PdfNative_page<'local>(
-    mut env: JNIEnv<'local>,
+    mut env: EnvUnowned<'local>,
     _this: JObject<'local>,
     path: JString<'local>,
     index: jint,
 ) -> jbyteArray {
-    let path: Option<String> = env.get_string(&path).ok().map(Into::into);
-    let page = std::panic::catch_unwind(|| {
-        let index = usize::try_from(index).ok()?;
-        page_at(&path?, index)
-    });
+    let page = env
+        .with_env(|env| -> jni::errors::Result<jbyteArray> {
+            let path = path.try_to_string(env).ok();
+            let read = || page_at(&path?, usize::try_from(index).ok()?);
+            Ok(match read() {
+                Some(bytes) => env
+                    .byte_array_from_slice(&bytes)
+                    .map(|array| array.into_raw())
+                    .unwrap_or(ptr::null_mut()),
+                None => ptr::null_mut(),
+            })
+        })
+        .into_outcome();
     match page {
-        Ok(Some(bytes)) => env
-            .byte_array_from_slice(&bytes)
-            .map(|array| array.into_raw())
-            .unwrap_or(ptr::null_mut()),
+        Outcome::Ok(page) => page,
         _ => ptr::null_mut(),
     }
 }

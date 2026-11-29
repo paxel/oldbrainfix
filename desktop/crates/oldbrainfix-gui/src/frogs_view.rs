@@ -5,7 +5,7 @@
 //! and its Area's colour and icon; a click opens its Note, a right-click
 //! offers Delete to who may manage it.
 
-use egui::{Id, RichText, Sense, Ui, WidgetInfo, WidgetType};
+use egui::{Id, RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::{Area, Day, Frog, Frogs, Note, Store, WallClock};
 
 use crate::app::{agenda_card, area_colour, check, list_scroll, row_title};
@@ -115,9 +115,13 @@ pub fn heading(ui: &mut Ui, t: &L10n, actions: &mut Vec<FrogAction>) {
         icons::show(ui, icons::NEXT, 20.0, text);
     });
     let open = ui
-        .interact(line.response.rect, Id::new("frogs heading"), Sense::click())
+        .interact(
+            line.response.rect,
+            Id::unique("frogs heading"),
+            Sense::click(),
+        )
         .on_hover_cursor(egui::CursorIcon::PointingHand);
-    open.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, label));
+    open.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     // A row, no button to mark (obf-1143).
     if open.clicked() {
         crate::design::no_tap_mark(ui.ctx());
@@ -179,11 +183,11 @@ pub fn frog_row(
             let open = ui
                 .interact(
                     body.response.rect,
-                    Id::new(("frog", &frog.id)),
+                    Id::unique(("frog", &frog.id)),
                     Sense::click(),
                 )
                 .on_hover_cursor(egui::CursorIcon::PointingHand);
-            open.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, &title));
+            open.widget_info(|| WidgetInfo::labeled(Role::Button, true, &title));
             // A row, no button to mark (obf-1143).
             if open.clicked() {
                 crate::design::no_tap_mark(ui.ctx());

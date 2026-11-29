@@ -16,7 +16,7 @@ fn xchacha20_poly1305_gives_the_draft_standards_vector() -> TestResult {
     let plain = b"Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it.";
     let sealed = XChaCha20Poly1305::new((&key).into())
         .encrypt(
-            XNonce::from_slice(&nonce),
+            &XNonce::from(nonce),
             Payload {
                 msg: plain,
                 aad: &hex::decode("50515253c0c1c2c3c4c5c6c7")?,

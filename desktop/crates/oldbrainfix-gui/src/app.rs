@@ -70,7 +70,7 @@ use chrono::{DateTime, Duration, Local, NaiveDateTime, Utc};
 use egui::containers::menu::{MenuButton, MenuConfig};
 use egui::{
     Color32, FontId, Frame, Id, Key, Margin, Modifiers, PointerButton, PopupCloseBehavior,
-    RichText, Sense, TextEdit, Ui, WidgetInfo, WidgetType,
+    RichText, Role, Sense, TextEdit, Ui, WidgetInfo,
 };
 use oldbrainfix_core::ai_port::{AiPort, Reach, Wake, docker_bridge};
 use oldbrainfix_core::ai_tools::ToolOutput;
@@ -12321,24 +12321,27 @@ impl App {
         let dropped = ui.input(|i| i.raw.dropped_files.clone());
         let mut own = Vec::new();
         let mut read = attachment_view::ReadFiles::default();
+        // egui 0.37 hands every dropped file over by its path, read
+        // here, by its size first, as before.
         for file in &dropped {
-            let path = file.path.as_deref();
-            let ours = path.and_then(|p| p.extension()).is_some_and(|e| {
+            let path = file.path();
+            // No path, nothing to read, as a file without one was before.
+            if path.as_os_str().is_empty() {
+                continue;
+            }
+            let ours = path.extension().is_some_and(|e| {
                 e == bundle::EXTENSION
                     || e == sent::EXTENSION
                     || e == cards::EXTENSION
                     || e == packs::EXTENSION
-            }) || path.is_some_and(axt_view::looks_like_axt);
-            match (&file.bytes, path) {
-                (_, Some(path)) if ours => own.push(path.to_path_buf()),
-                (Some(bytes), _) => read.files.push((file.name.clone(), bytes.to_vec())),
-                (None, Some(path)) => {
-                    let one = attachment_view::read_paths([(file_name(path), path)]);
-                    read.files.extend(one.files);
-                    read.refused.extend(one.refused);
-                    read.too_large |= one.too_large;
-                }
-                (None, None) => {}
+            }) || axt_view::looks_like_axt(path);
+            if ours {
+                own.push(path.to_path_buf());
+            } else {
+                let one = attachment_view::read_paths([(file_name(path), path)]);
+                read.files.extend(one.files);
+                read.refused.extend(one.refused);
+                read.too_large |= one.too_large;
             }
         }
         self.announce_not_attached(&read);
@@ -14000,6 +14003,7 @@ impl App {
         // which take the cursor out of it.
         if ui.ctx().text_edit_focused() {
             self.last_field = ui.ctx().memory(|m| m.focused());
+            text_menu::keep_field_selection(ui.ctx());
         }
         background::paint(
             ui.painter(),
@@ -14082,10 +14086,11 @@ impl App {
             .show(ui, |ui| self.places_pane(ui, tones, &mut actions));
         self.sidebar_shown = sidebar.response.rect.width();
         spotlight::anchor(ui, "sidebar", sidebar.response.rect);
-        // Kept once its border is let go, as egui names the border.
+        // Kept once its border is let go, as egui names the border:
+        // since 0.37 under the Ui the panel is shown in.
         let border = ui
             .ctx()
-            .read_response(Id::new("places").with("__resize"))
+            .read_response(ui.scope_id().with("places").with("__resize"))
             .is_some_and(|r| r.drag_stopped());
         if border && (self.sidebar_shown - self.sidebar_kept).abs() >= 1.0 {
             self.sidebar_kept = self.sidebar_shown;
@@ -14095,7 +14100,7 @@ impl App {
         }
         // The place just reached scrolls to where it was left (#278).
         if let Some(offset) = self.scroll_restore.take() {
-            ui.data_mut(|d| d.insert_temp(Id::new(LIST_RESTORE), (offset, RESTORE_FRAMES)));
+            ui.data_mut(|d| d.insert_temp(Id::unique(LIST_RESTORE), (offset, RESTORE_FRAMES)));
         }
         egui::CentralPanel::default()
             .frame(Frame::NONE.inner_margin(Margin::same(12)))
@@ -14106,7 +14111,7 @@ impl App {
                 }
                 self.notes_pane(ui, tones, &mut actions);
             });
-        if let Some(offset) = ui.data_mut(|d| d.remove_temp::<f32>(Id::new(LIST_OFFSET))) {
+        if let Some(offset) = ui.data_mut(|d| d.remove_temp::<f32>(Id::unique(LIST_OFFSET))) {
             self.list_offset = offset;
         }
         // The dialogs of what were views, under the dialogs they open.
@@ -14861,7 +14866,7 @@ impl App {
             });
         });
         alone.scrolled = note_window::Scrolled {
-            offset: output.state.offset.y,
+            offset: output.state.clamped_offset().y,
             page: output.inner_rect.height(),
             height: output.content_size.y,
         };
@@ -14949,7 +14954,7 @@ impl App {
                             egui::pos2(resp.rect.right() - room, resp.rect.center().y),
                             egui::vec2(18.0, 18.0),
                         );
-                        hidden_mark(ui, &t, shield, Id::new(("hidden", &area.id)));
+                        hidden_mark(ui, &t, shield, Id::unique(("hidden", &area.id)));
                     }
                     if resp.drag_started() {
                         egui::DragAndDrop::set_payload(ui.ctx(), DraggedArea(area.id.clone()));
@@ -15558,7 +15563,7 @@ impl App {
         {
             return;
         }
-        let search = Id::new("search");
+        let search = Id::unique("search");
         if ctx.memory(|m| m.has_focus(search)) {
             if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowDown)) {
                 ctx.memory_mut(|m| m.surrender_focus(search));
@@ -16399,7 +16404,7 @@ impl App {
             .fill(tones.background)
             .corner_radius(theme::CARD_RADIUS)
             .inner_margin(Margin::same(16));
-        let modal = egui::Modal::new(Id::new("page"))
+        let modal = egui::Modal::new(Id::unique("page"))
             .frame(frame)
             .show(ctx, |ui| {
                 ui.set_width(size.x);
@@ -16530,7 +16535,7 @@ impl App {
             .corner_radius(theme::CARD_RADIUS)
             .inner_margin(Margin::same(16));
         let mut resized = None;
-        egui::Area::new(Id::new(design::NOTE_DIALOG))
+        egui::Area::new(Id::unique(design::NOTE_DIALOG))
             .order(egui::Order::Foreground)
             .fixed_pos(under.min)
             .constrain(false)
@@ -16619,13 +16624,16 @@ impl App {
         let Some(note) = &self.text_of else {
             return;
         };
-        let fields = [Id::new(("note text", note)), Id::new(("note name", note))]
-            .into_iter()
-            .chain(
-                self.section_texts
-                    .keys()
-                    .map(|id| Id::new(("section text", id))),
-            );
+        let fields = [
+            Id::unique(("note text", note)),
+            Id::unique(("note name", note)),
+        ]
+        .into_iter()
+        .chain(
+            self.section_texts
+                .keys()
+                .map(|id| Id::unique(("section text", id))),
+        );
         for id in fields {
             if let Some(mut state) = egui::widgets::text_edit::TextEditState::load(ctx, id) {
                 state.clear_undoer();
@@ -16998,7 +17006,7 @@ impl App {
             .corner_radius(theme::CARD_RADIUS)
             .inner_margin(Margin::same(16));
         // Its top stays put as it grows with what is typed and set up.
-        let id = Id::new("quick note");
+        let id = Id::unique("quick note");
         let area = egui::Modal::default_area(id).anchor(egui::Align2::CENTER_TOP, [0.0, 80.0]);
         let modal = egui::Modal::new(id)
             .area(area)
@@ -17051,7 +17059,7 @@ impl App {
         let shown_now = (self.wall)(self.store.now());
         let now = crate::routine_editor::sentence_now(&self.store, &*self.wall);
         let mut asked = None;
-        let modal = egui::Modal::new(Id::new("editor"))
+        let modal = egui::Modal::new(Id::unique("editor"))
             .frame(frame)
             .show(ctx, |ui| {
                 ui.set_width(size.x);
@@ -17092,7 +17100,7 @@ impl App {
             .corner_radius(theme::CARD_RADIUS)
             .inner_margin(Margin::same(16));
         let mut asked = None;
-        let modal = egui::Modal::new(Id::new("new tally"))
+        let modal = egui::Modal::new(Id::unique("new tally"))
             .frame(frame)
             .show(ctx, |ui| {
                 ui.set_width(size.x);
@@ -17179,7 +17187,7 @@ impl App {
         let quick = self.view.capture_quick;
         let text = ui.visuals().text_color();
         let weak = ui.visuals().weak_text_color();
-        let id = Id::new("capture");
+        let id = Id::unique("capture");
         let has_clipboard = self.clipboard.is_some();
         embossed(ui, tones, false, None, |ui| {
             // Ctrl+Enter saves, and Ctrl+1 to 3 with the Nudge buttons'
@@ -17546,7 +17554,7 @@ impl App {
                     },
                 };
                 // Its own id, however many cards above were laid out.
-                let card = egui::UiBuilder::new().id(Id::new(("list card", id)));
+                let card = egui::UiBuilder::new().scope_id(Id::unique(("list card", id)));
                 let drawn = ui.scope_builder(card, |ui| {
                     let mut clicks = note_card(
                         ui,
@@ -17672,9 +17680,9 @@ impl App {
             }
         });
         find_marks::set(ui.ctx(), before);
-        if output.state.offset.y != self.scrolled {
+        if output.state.clamped_offset().y != self.scrolled {
             // The marks follow on the next pass.
-            self.scrolled = output.state.offset.y;
+            self.scrolled = output.state.clamped_offset().y;
             ui.ctx().request_repaint();
         }
     }
@@ -17723,7 +17731,7 @@ impl App {
                 // The cursor after it, to type on.
                 let end = tag.chars().count();
                 self.query = tag;
-                let id = Id::new("search");
+                let id = Id::unique("search");
                 let mut state =
                     egui::text_edit::TextEditState::load(ui.ctx(), id).unwrap_or_default();
                 let at = egui::text::CCursor::new(end);
@@ -17806,7 +17814,7 @@ impl App {
             } else {
                 ui.available_width()
             };
-            let search = (Id::new("search"), hint);
+            let search = (Id::unique("search"), hint);
             let (field, cleared) = band_search(ui, &t, &mut self.query, search, width, sizes);
             spotlight::anchor(ui, "search", field.rect);
             // Edit ▸ Find: after the field, so the menu's click does
@@ -18343,7 +18351,7 @@ impl App {
                                     // Edited in place as the Note's text is, by the
                                     // same people (#183).
                                     let shown = EditedText {
-                                        id: Id::new(("section text", &section.id)),
+                                        id: Id::unique(("section text", &section.id)),
                                         of: &section.id,
                                         section: true,
                                         stored: &section.text,
@@ -18381,7 +18389,7 @@ impl App {
                                             false,
                                         )
                                     });
-                                    let of = Id::new(("text", &section.id));
+                                    let of = Id::unique(("text", &section.id));
                                     if let Some((at, act)) = text_marks_view::table_clicks(
                                         ui,
                                         &t,
@@ -18520,7 +18528,7 @@ impl App {
                                     false,
                                 )
                             });
-                            let of = Id::new(("text", &note.id));
+                            let of = Id::unique(("text", &note.id));
                             // Its tables open to read (#128).
                             if let Some((at, act)) =
                                 text_marks_view::table_clicks(ui, &t, of, &spots.tables, false)
@@ -18559,7 +18567,7 @@ impl App {
                         let field = EditedText {
                             // By its Note: another may show in a window of
                             // its own meanwhile (#287).
-                            id: Id::new(("note text", &note.id)),
+                            id: Id::unique(("note text", &note.id)),
                             of: &note.id,
                             section: false,
                             stored: &note.text,
@@ -18727,7 +18735,7 @@ impl App {
                         // The format bar goes with the field (UI laws), as on
                         // the phone's "Add to Note": without ☐, which the
                         // Note's text puts in.
-                        let id = Id::new(("amend", &note.id));
+                        let id = Id::unique(("amend", &note.id));
                         let focused = ui.memory(|m| m.has_focus(id));
                         // Its tables as grids, as in the Note's text (#257).
                         let unticked = BoxLook::default();
@@ -19009,7 +19017,7 @@ impl App {
             .fill(tones.card)
             .corner_radius(theme::CARD_RADIUS)
             .inner_margin(Margin::same(20));
-        let modal = egui::Modal::new(Id::new("dialog"))
+        let modal = egui::Modal::new(Id::unique("dialog"))
             .frame(frame)
             .show(ctx, |ui| {
                 sizing = ui.is_sizing_pass();
@@ -19834,21 +19842,21 @@ impl App {
             }
             if agenda.unsorted > 0 {
                 let said = t.unsorted_banner(agenda.unsorted as i64);
-                let id = Id::new("unsorted banner");
+                let id = Id::unique("unsorted banner");
                 if count_banner(ui, tones, (id, icons::INBOX), &said) {
                     actions.push(Action::Select(Selection::Unsorted));
                 }
             }
             if agenda.waiting > 0 {
                 let said = t.sent_items_waiting(agenda.waiting as i64);
-                let id = Id::new("sent items waiting");
+                let id = Id::unique("sent items waiting");
                 if count_banner(ui, tones, (id, icons::MAIL_UNREAD), &said) {
                     actions.push(Action::Select(Selection::SentItemsWaiting));
                 }
             }
             if agenda.offers > 0 {
                 let said = t.area_offers_waiting(agenda.offers as i64);
-                let id = Id::new("shared areas waiting");
+                let id = Id::unique("shared areas waiting");
                 if count_banner(ui, tones, (id, icons::GROUP_ADD), &said) {
                     actions.push(Action::Select(Selection::AreaOffersWaiting));
                 }
@@ -19928,8 +19936,8 @@ impl App {
                 });
             }
         });
-        if output.state.offset.y != self.scrolled {
-            self.scrolled = output.state.offset.y;
+        if output.state.clamped_offset().y != self.scrolled {
+            self.scrolled = output.state.clamped_offset().y;
             ui.ctx().request_repaint();
         }
     }
@@ -20438,7 +20446,7 @@ impl App {
             ui.add_space(4.0);
             for held in &self.view.held {
                 let from = t.sent_item_from(profile_view::display_name(&t, &held.sender.name));
-                let id = Id::new(("held", &held.id));
+                let id = Id::unique(("held", &held.id));
                 let clicked = clickable_card(ui, tones, (id, &from), |ui| {
                     ui.horizontal(|ui| {
                         icons::show(ui, icons::MAIL_UNREAD, 20.0, tones.accent);
@@ -20474,7 +20482,7 @@ impl App {
             ui.add_space(4.0);
             for held in &self.view.offers {
                 let line = offer_line(&t, held);
-                let id = Id::new(("offer", &held.id));
+                let id = Id::unique(("offer", &held.id));
                 let clicked = clickable_card(ui, tones, (id, &line), |ui| {
                     ui.horizontal(|ui| {
                         icons::show(ui, icons::GROUP_ADD, 20.0, tones.accent);
@@ -20611,7 +20619,7 @@ impl App {
         // The list band's field (obf-1127), across the band.
         theme::search_band(ui, |ui| {
             let sizes = BandSizes::of(ui);
-            let search = (Id::new("settings search"), t.settings_search_hint());
+            let search = (Id::unique("settings search"), t.settings_search_hint());
             let width = ui.available_width();
             let query = &mut self.settings_query;
             let (field, cleared) = band_search(ui, &t, query, search, width, sizes);
@@ -20951,7 +20959,7 @@ impl App {
                             ui.label(RichText::new(t.all_day_from()).color(text));
                             let field = ui.add(
                                 crate::theme::field(ui, all_day_text)
-                                    .id(Id::new("all day from"))
+                                    .id(Id::unique("all day from"))
                                     .hint_text(t.time_hint())
                                     .text_color(text)
                                     .desired_width(60.0),
@@ -21265,7 +21273,7 @@ impl App {
         };
         let count = dragged.0.len();
         ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
-        egui::Area::new(Id::new("dragged"))
+        egui::Area::new(Id::unique("dragged"))
             .order(egui::Order::Tooltip)
             .fixed_pos(pos + egui::vec2(14.0, 14.0))
             .interactable(false)
@@ -21294,7 +21302,7 @@ impl App {
         };
         let name = area_name(&self.t, area);
         ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
-        egui::Area::new(Id::new("dragged"))
+        egui::Area::new(Id::unique("dragged"))
             .order(egui::Order::Tooltip)
             .fixed_pos(pos + egui::vec2(14.0, 14.0))
             .interactable(false)
@@ -21329,8 +21337,8 @@ fn area_fold(ui: &mut Ui, t: &L10n, rect: egui::Rect, area: (&str, &str), folded
         egui::pos2(rect.right() - 18.0, rect.center().y),
         egui::vec2(24.0, 24.0),
     );
-    let resp = ui.interact(chevron, Id::new(("area fold", id)), Sense::click());
-    resp.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, &said));
+    let resp = ui.interact(chevron, Id::unique(("area fold", id)), Sense::click());
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, &said));
     if ui.is_rect_visible(chevron) {
         theme::icon_button_back(ui, &resp, chevron);
         let icon = if folded {
@@ -21358,7 +21366,7 @@ fn hidden_mark(ui: &mut Ui, t: &L10n, rect: egui::Rect, id: Id) {
         ui.visuals().weak_text_color(),
     );
     let mark = ui.interact(rect, id, Sense::hover());
-    mark.widget_info(|| WidgetInfo::labeled(WidgetType::Label, true, t.hidden_from_ai()));
+    mark.widget_info(|| WidgetInfo::labeled(Role::Label, true, t.hidden_from_ai()));
     mark.on_hover_text(t.hidden_from_ai());
 }
 
@@ -21545,7 +21553,7 @@ fn crumb(ui: &mut Ui, name: &str, (size, colour): (f32, Color32), up: Option<&st
     };
     let (rect, resp) = ui.allocate_exact_size(galley.size(), sense);
     if let Some(label) = up {
-        resp.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, label));
+        resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     }
     if ui.is_rect_visible(rect) {
         ui.painter().galley(rect.min, galley, colour);
@@ -21627,7 +21635,7 @@ fn sized_icon_button(
     (side, glyph): (f32, f32),
 ) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(side, side), Sense::click());
-    resp.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, label));
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     theme::icon_button_back(ui, &resp, rect);
     let at = egui::Rect::from_center_size(rect.center(), egui::vec2(glyph, glyph));
     icons::paint(ui.painter(), at, icon, colour);
@@ -21645,7 +21653,7 @@ fn step_button(
 ) -> egui::Response {
     let sense = if on { Sense::click() } else { Sense::hover() };
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(24.0, 24.0), sense);
-    resp.widget_info(|| WidgetInfo::labeled(WidgetType::Button, on, label));
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, on, label));
     let colour = if on {
         theme::icon_button_back(ui, &resp, rect);
         colour
@@ -21725,7 +21733,7 @@ fn focused_field(
     let text = ui.visuals().text_color();
     let field = ui.add(
         crate::theme::field(ui, value)
-            .id(Id::new(id))
+            .id(Id::unique(id))
             .hint_text(hint)
             .text_color(text)
             .desired_width(f32::INFINITY),
@@ -22346,7 +22354,7 @@ fn custom_heads_up_form(
     let field = ui
         .add(
             crate::theme::field(ui, count)
-                .id(Id::new("custom heads-up"))
+                .id(Id::unique("custom heads-up"))
                 .char_limit(5)
                 .text_color(text)
                 .desired_width(120.0),
@@ -22458,7 +22466,7 @@ fn share_person_form(
         .show(ui, |ui| {
             for person in people {
                 let name = profile_view::display_name(t, &person.shown.name);
-                let id = Id::new(("share to", &person.id));
+                let id = Id::unique(("share to", &person.id));
                 let clicked = clickable_card(ui, tones, (id, name), |ui| {
                     ui.horizontal(|ui| {
                         profile_view::person_picture(ui, pictures, &person.shown, 40.0, name);
@@ -22956,7 +22964,7 @@ fn sent_item_form(
                 (None, text),
                 false,
             );
-            let of = Id::new("sent text");
+            let of = Id::unique("sent text");
             if let Some((at, act)) = text_marks_view::table_clicks(ui, t, of, &spots.tables, false)
             {
                 actions.extend(table_action(
@@ -22997,7 +23005,7 @@ fn sent_item_form(
                     (None, text),
                     false,
                 );
-                let of = Id::new(("sent section", i));
+                let of = Id::unique(("sent section", i));
                 if let Some((at, act)) =
                     text_marks_view::table_clicks(ui, t, of, &spots.tables, false)
                 {
@@ -23074,7 +23082,7 @@ pub(crate) fn banded_clickable_card(
 ) -> bool {
     let card = embossed(ui, tones, false, band, content);
     let card = ui.interact(card.rect, id, Sense::click());
-    card.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, label));
+    card.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
     card.on_hover_cursor(egui::CursorIcon::PointingHand)
         .clicked()
 }
@@ -23322,7 +23330,7 @@ fn swatch(
     paint: impl FnOnce(&egui::Painter, egui::Rect),
 ) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(32.0, 32.0), Sense::click());
-    resp.widget_info(|| WidgetInfo::selected(WidgetType::Button, true, on, label));
+    resp.widget_info(|| WidgetInfo::selected(Role::Button, true, on, label));
     paint(ui.painter(), rect);
     if on || resp.hovered() {
         let ring = if on {
@@ -23474,7 +23482,7 @@ fn quick_capture_card(
         ui.label(RichText::new(t.hotkey_label()).color(text));
         let field = ui.add(
             crate::theme::field(ui, typed)
-                .id(Id::new("hotkey"))
+                .id(Id::unique("hotkey"))
                 .hint_text(oldbrainfix_core::settings::DEFAULT_CAPTURE_HOTKEY)
                 .text_color(text)
                 .desired_width(180.0),
@@ -23620,7 +23628,7 @@ fn quiet_hours(
             ui.label(RichText::new(label).color(text));
             let field = ui.add(
                 crate::theme::field(ui, value)
-                    .id(Id::new(id))
+                    .id(Id::unique(id))
                     .hint_text(t.time_hint())
                     .text_color(text)
                     .desired_width(60.0),
@@ -23771,7 +23779,7 @@ pub(crate) fn chip_row<T: PartialEq + Copy>(
 /// The box that checks an Occurrence off, called `label`.
 pub(crate) fn check(ui: &mut Ui, tones: Tones, done: bool, label: &str) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(28.0, 28.0), Sense::click());
-    resp.widget_info(|| WidgetInfo::selected(WidgetType::Checkbox, true, done, label));
+    resp.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, done, label));
     if resp.hovered() {
         ui.painter()
             .rect_filled(rect, 6.0, ui.visuals().widgets.hovered.weak_bg_fill);
@@ -24159,7 +24167,7 @@ const AGENDA_INSIDE: i8 = 6;
 /// it.
 fn shown_check(ui: &mut Ui, tones: Tones, done: bool, label: &str) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(28.0, 28.0), Sense::hover());
-    resp.widget_info(|| WidgetInfo::selected(WidgetType::Checkbox, false, done, label));
+    resp.widget_info(|| WidgetInfo::selected(Role::CheckBox, false, done, label));
     let (icon, colour) = if done {
         (icons::CHECKED, tones.accent)
     } else {
@@ -24250,7 +24258,7 @@ fn entry_row(
             Sense::hover()
         };
         let mut open = ui.interact(label.rect, id, sense);
-        open.widget_info(|| WidgetInfo::labeled(WidgetType::Button, opens, words));
+        open.widget_info(|| WidgetInfo::labeled(Role::Button, opens, words));
         if opens {
             open = open.on_hover_cursor(egui::CursorIcon::PointingHand);
         }
@@ -24369,7 +24377,7 @@ fn agenda_row(
                 .on_hover_cursor(egui::CursorIcon::PointingHand);
             open.widget_info(|| WidgetInfo {
                 selected: marked.then_some(true),
-                ..WidgetInfo::labeled(WidgetType::Button, true, &title)
+                ..WidgetInfo::labeled(Role::Button, true, &title)
             });
             if open.clicked() {
                 actions.push(occurrence_opens(&row.row));
@@ -24420,7 +24428,7 @@ fn agenda_row(
         } else if let Some((list, checks)) = &row.lines {
             // The Lines go there too, checked for this Occurrence.
             for line in agenda_lines(list, hides_checked, None) {
-                let id = Id::new(("row line", &routine.id, occurrence.key(), &line.id));
+                let id = Id::unique(("row line", &routine.id, occurrence.key(), &line.id));
                 let shown = (id, line.text.as_str(), usize::from(line.in_group));
                 let key = tick_saves::line_key(&line.id, list.on.as_ref());
                 let checked = tick_saves::done(ui.ctx(), &key, line.checked);
@@ -24472,7 +24480,7 @@ fn session_picks(
         }
         let words = shown.texts.get(i).map(String::as_str).unwrap_or_default();
         let opens = shown.opens.get(i).copied().unwrap_or(false);
-        let id = Id::new(("session pick", session, occurrence.key(), &pick.note_id));
+        let id = Id::unique(("session pick", session, occurrence.key(), &pick.note_id));
         let clicks = agenda_pick(
             ui,
             tones,
@@ -24529,9 +24537,13 @@ fn list_heading(
             ui.add(egui::Label::new(words).truncate());
         });
         let open = ui
-            .interact(body.response.rect, Id::new((salt, note_id)), Sense::click())
+            .interact(
+                body.response.rect,
+                Id::unique((salt, note_id)),
+                Sense::click(),
+            )
             .on_hover_cursor(egui::CursorIcon::PointingHand);
-        open.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, words));
+        open.widget_info(|| WidgetInfo::labeled(Role::Button, true, words));
         if open.clicked() {
             actions.push(Action::StartLine(note_id.to_string()));
         }
@@ -24558,7 +24570,7 @@ fn shopping_row(ui: &mut Ui, tones: Tones, row: &ShoppingRow, actions: &mut Vec<
         let icon = (icons::SHOPPING_CART, row.area.as_ref(), colour);
         list_heading(ui, icon, (&row.note_id, &row.text, "shopping row"), actions);
         for line in &row.lines {
-            let id = Id::new(("shopping line", line.id.as_str()));
+            let id = Id::unique(("shopping line", line.id.as_str()));
             let key = tick_saves::line_key(&line.id, None);
             let struck = tick_saves::done(ui.ctx(), &key, row.struck.contains(&line.id));
             let clicks = agenda_entry(
@@ -24598,7 +24610,7 @@ fn checklist_row(ui: &mut Ui, tones: Tones, row: &ChecklistRow, actions: &mut Ve
             actions,
         );
         for line in &row.lines {
-            let id = Id::new(("checklist line", line.id.as_str()));
+            let id = Id::unique(("checklist line", line.id.as_str()));
             let shown = (id, line.text.as_str(), usize::from(line.in_group));
             let key = tick_saves::line_key(&line.id, None);
             let checked = tick_saves::done(ui.ctx(), &key, line.checked);
@@ -24891,7 +24903,7 @@ fn capture_context(
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
                 let remove = theme::destructive(ui, true, t.remove());
                 let label = t.remove_captured_label(detail.name());
-                remove.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, &label));
+                remove.widget_info(|| WidgetInfo::labeled(Role::Button, true, &label));
                 if remove.clicked() {
                     asked = Some(detail);
                 }
@@ -24951,7 +24963,7 @@ fn capture_meta(ui: &mut Ui, t: &L10n, line: &str, edited: Option<&str>, clickab
                 .add(label.sense(Sense::click()))
                 .on_hover_cursor(egui::CursorIcon::PointingHand);
             let name = t.setting_badge_label(t.captured_heading(), line);
-            shown.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, &name));
+            shown.widget_info(|| WidgetInfo::labeled(Role::Button, true, &name));
             shown.clicked()
         } else {
             ui.add(label);
@@ -25012,7 +25024,7 @@ fn row(
     let height = 30.0;
     let width = ui.available_width();
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, height), Sense::click());
-    resp.widget_info(|| WidgetInfo::selected(WidgetType::SelectableLabel, true, on, label));
+    resp.widget_info(|| WidgetInfo::selected(Role::Button, true, on, label));
     if ui.is_rect_visible(rect) {
         let fg = ui.visuals().text_color();
         if droppable && resp.dnd_hover_payload::<DraggedNotes>().is_some() {
@@ -25069,7 +25081,7 @@ pub(crate) fn merge_row(ui: &mut Ui, tones: Tones, label: &str) -> egui::Respons
     let height = 30.0;
     let width = ui.available_width();
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, height), Sense::click());
-    resp.widget_info(|| WidgetInfo::selected(WidgetType::SelectableLabel, true, false, label));
+    resp.widget_info(|| WidgetInfo::selected(Role::Button, true, false, label));
     if ui.is_rect_visible(rect) {
         if resp.hovered() {
             ui.painter()
@@ -25347,7 +25359,7 @@ fn action_groups(ui: &mut Ui, of: &str, groups: Vec<ActionGroup<'_>>, actions: &
     let mut rows: Vec<Vec<(Id, ActionGroup<'_>)>> = Vec::new();
     let mut used = 0.0;
     for group in groups {
-        let id = Id::new(("note group", of, group.key));
+        let id = Id::unique(("note group", of, group.key));
         let wide = ui.data(|d| d.get_temp::<f32>(id)).unwrap_or(room);
         match rows.last_mut() {
             Some(row) if used + GROUP_GAP + wide <= room => {
@@ -25398,7 +25410,7 @@ fn group_button(ui: &mut Ui, icon: Option<char>, label: &str) -> egui::Response 
     let Some(icon) = icon else {
         return ui.button(words);
     };
-    let at = Id::new(("group button icon", label));
+    let at = egui::IdSalt::new(("group button icon", label));
     let shown =
         egui::Button::new((egui::Atom::custom(at, egui::Vec2::splat(18.0)), words)).atom_ui(ui);
     if let Some(rect) = shown.rect(at) {
@@ -26075,7 +26087,7 @@ fn note_dialog_edges(
     let mut resized = None;
     for (name, rect, grows, cursor) in edges {
         // Not a stop for Tab: the keyboard has nothing to do there.
-        let edge = ui.interact(rect, Id::new("note dialog edge").with(name), Sense::DRAG);
+        let edge = ui.interact(rect, Id::unique("note dialog edge").with(name), Sense::DRAG);
         if edge.hovered() || edge.dragged() {
             ui.ctx().set_cursor_icon(cursor);
         }
@@ -26116,7 +26128,7 @@ pub(crate) fn list_scroll<R>(
     id: impl egui::AsIdSalt,
     content: impl FnOnce(&mut Ui) -> R,
 ) -> egui::scroll_area::ScrollAreaOutput<R> {
-    let restore_id = Id::new(LIST_RESTORE);
+    let restore_id = Id::unique(LIST_RESTORE);
     let restore: Option<(f32, u8)> = ui.data_mut(|d| d.remove_temp(restore_id));
     let mut area = egui::ScrollArea::vertical()
         .id_salt(id)
@@ -26129,7 +26141,7 @@ pub(crate) fn list_scroll<R>(
         ui.add_space(LIST_END);
         shown
     });
-    let at = output.state.offset.y;
+    let at = output.state.clamped_offset().y;
     // Not as far as it was: tried again while its cards grow.
     if let Some((offset, frames)) = restore
         && at + 0.5 < offset
@@ -26137,7 +26149,7 @@ pub(crate) fn list_scroll<R>(
     {
         ui.data_mut(|d| d.insert_temp(restore_id, (offset, frames - 1)));
     }
-    ui.data_mut(|d| d.insert_temp(Id::new(LIST_OFFSET), at));
+    ui.data_mut(|d| d.insert_temp(Id::unique(LIST_OFFSET), at));
     output
 }
 
@@ -26197,7 +26209,10 @@ fn band_search(
         ((sizes.row - sizes.glyph) / 2.0).round() as i8,
         ((sizes.row - inner) / 2.0).round() as i8,
     );
-    let (glass, cross) = (id.with("glass"), id.with("cross"));
+    let (glass, cross) = (
+        egui::IdSalt::new(id.with("glass")),
+        egui::IdSalt::new(id.with("cross")),
+    );
     let icon = egui::Vec2::splat(sizes.glyph);
     let output = TextEdit::singleline(query)
         .id(id)
@@ -26236,7 +26251,7 @@ fn band_search(
         .shrink(2.0);
         let label = t.clear_search();
         let clear = ui.interact(target, id.with("clear"), Sense::click());
-        clear.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, label));
+        clear.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
         theme::icon_button_back(ui, &clear, target);
         icons::paint(ui.painter(), at, icons::CLOSE, text);
         if clear.on_hover_text(label).clicked() {
@@ -26346,8 +26361,8 @@ fn band_button(
     // Greyed where the ui is, to a screen reader too.
     let enabled = ui.is_enabled();
     resp.widget_info(|| match selected {
-        Some((on, _)) => WidgetInfo::selected(WidgetType::Button, enabled, on, label),
-        None => WidgetInfo::labeled(WidgetType::Button, enabled, label),
+        Some((on, _)) => WidgetInfo::selected(Role::Button, enabled, on, label),
+        None => WidgetInfo::labeled(Role::Button, enabled, label),
     });
     if ui.is_rect_visible(rect) {
         // The frame egui's button paints, for this state.
@@ -26501,15 +26516,15 @@ fn edited_text(
                 false,
             )
         });
-        let read = Id::new(("read", of));
+        let read = Id::unique(("read", of));
         let open = ui.interact(shown.response.rect, read, Sense::click());
-        open.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, t.edit()));
+        open.widget_info(|| WidgetInfo::labeled(Role::Button, true, t.edit()));
         if open.on_hover_cursor(egui::CursorIcon::Text).clicked() {
             *editing = true;
             *focus = true;
         }
         let spots = shown.inner;
-        let marked = Id::new(("field", of));
+        let marked = Id::unique(("field", of));
         // A click on a table edits the cell clicked in its
         // grid (#257).
         // Its ⋮ copies it, or deletes or moves it in the grids, a step
@@ -26823,7 +26838,7 @@ fn edited_text(
                 ui.ctx().request_repaint();
             }
         }
-        let marked = Id::new(("field", of));
+        let marked = Id::unique(("field", of));
         if let Some(asked) = text_marks_view::box_clicks(ui, &t, marked, &spots, edit.ticks) {
             actions.push(box_action(of.to_string(), asked));
         }
@@ -26986,7 +27001,7 @@ fn kinded_text(
         let description = note_kinds::description(whole);
         let start = whole.len() - description.len();
         if let Some((from, to)) = first_line(description) {
-            let id = Id::new(("description open", &note.id));
+            let id = Id::unique(("description open", &note.id));
             let open = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
             let range = if open {
                 (start, whole.len())
@@ -27004,7 +27019,7 @@ fn kinded_text(
             }
             spots.extend(drawn.inner);
         }
-        let of = Id::new(("text", &note.id));
+        let of = Id::unique(("text", &note.id));
         // Its tables open to read (#128).
         if let Some((at, act)) = text_marks_view::table_clicks(ui, &t, of, &spots.tables, false) {
             actions.extend(table_action(
@@ -27036,7 +27051,7 @@ fn kinded_text(
         *focus = true;
         *select = Some((0, 0));
     }
-    let id = Id::new(("note text", &note.id));
+    let id = Id::unique(("note text", &note.id));
     let open = *editing || ui.memory(|m| m.has_focus(id));
     if open {
         let field = EditedText {
@@ -27100,14 +27115,14 @@ fn kinded_text(
         let drawn = folded_row(ui, false, |ui| {
             text_marks_view::formatted_label(ui, look, range, small, true)
         });
-        let fold = Id::new(("description open", &note.id));
+        let fold = Id::unique(("description open", &note.id));
         if description_fold(ui, &t, (drawn.response.rect, fold), false) {
             *editing = true;
             *focus = true;
         }
         // Its boxes tick and its tags and links open, folded too.
         let spots = drawn.inner;
-        let marked = Id::new(("field", &note.id));
+        let marked = Id::unique(("field", &note.id));
         if let Some(asked) = text_marks_view::box_clicks(ui, &t, marked, &spots.boxes, shown.ticks)
         {
             actions.push(box_action(note.id.clone(), asked));
@@ -27131,7 +27146,7 @@ fn name_edit(
     (formatted, boxes): (bool, &BoxLook),
     actions: &mut Vec<Action>,
 ) -> bool {
-    let id = Id::new(("note name", of));
+    let id = Id::unique(("note name", of));
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
     let accent = ui.visuals().hyperlink_color;
@@ -27227,7 +27242,7 @@ fn description_fold(ui: &mut Ui, t: &L10n, (rect, id): (egui::Rect, Id), open: b
         t.note_description_unfold()
     };
     let fold = ui.interact(rect, id.with("fold"), Sense::click());
-    fold.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, said));
+    fold.widget_info(|| WidgetInfo::labeled(Role::Button, true, said));
     fold.on_hover_cursor(egui::CursorIcon::PointingHand)
         .on_hover_text(said)
         .clicked()
@@ -27267,7 +27282,7 @@ fn found_in(note: &Note, sections: &[Section], texts: bool) -> u64 {
         files.iter().map(|f| f.name.clone()).collect()
     };
     let part = |text: &str, media: [&BTreeMap<String, String>; 3], files: Vec<String>| {
-        Id::new((text, media, files)).value()
+        Id::unique((text, media, files)).value()
     };
     let mut keys = vec![
         u64::from(texts),
@@ -27281,7 +27296,7 @@ fn found_in(note: &Note, sections: &[Section], texts: bool) -> u64 {
         let media = [&s.transcripts, &s.photo_texts, &s.attachment_texts];
         keys.push(part(&s.text, media, names(&s.attachments)));
     }
-    Id::new(keys).value()
+    Id::unique(keys).value()
 }
 
 /// Where `finding` lies as [`find_marks::Current`] names it: in the text
@@ -27388,7 +27403,7 @@ fn read_part(
             let text = (text, format, boxes);
             text_marks_view::room_label(ui, text, None, range, look, false, tables)
         });
-        let id = Id::new(("reading", of));
+        let id = Id::unique(("reading", of));
         if let Some((at, act)) = text_marks_view::table_clicks(ui, t, id, &spots.tables, false) {
             actions.extend(table_action(
                 act,
@@ -27428,7 +27443,7 @@ fn read_photos(
         let Some(rect) = media_view::card_photo(ui, t, (&mut *cache, store), hash) else {
             continue;
         };
-        let id = Id::new(("reading photo", of, at));
+        let id = Id::unique(("reading photo", of, at));
         if media_view::photo_click(ui, t, rect, id).clicked() {
             actions.push(Action::ViewPhoto(hash.clone()));
         }
@@ -27565,7 +27580,7 @@ fn named_by_photo(note: &Note) -> bool {
 /// their clicks with.
 fn card_tables(id: &str) -> TableRoom {
     TableRoom {
-        card: Some(Id::new(("card", id))),
+        card: Some(Id::unique(("card", id))),
         wide: None,
     }
 }
@@ -27625,8 +27640,8 @@ fn finding_clicks(ui: &mut Ui, id: &str, found: &[Finding], drawn: &FoundRows) -
     let open =
         |finding: &Finding| Action::OpenFinding(id.to_string(), Some(Box::new(finding.clone())));
     for (at, ((rect, said), finding)) in drawn.rows.iter().zip(found).enumerate() {
-        let click = ui.interact(*rect, Id::new(("finding", id, at)), Sense::click());
-        click.widget_info(|| WidgetInfo::labeled(WidgetType::Link, true, said));
+        let click = ui.interact(*rect, Id::unique(("finding", id, at)), Sense::click());
+        click.widget_info(|| WidgetInfo::labeled(Role::Link, true, said));
         if click.hovered() {
             let accent = ui.visuals().hyperlink_color;
             ui.painter().hline(
@@ -27643,8 +27658,12 @@ fn finding_clicks(ui: &mut Ui, id: &str, found: &[Finding], drawn: &FoundRows) -
         }
     }
     if let (Some((button, words)), Some(next)) = (&drawn.more, found.get(CARD_FINDINGS)) {
-        let click = ui.interact(button.rect, Id::new(("findings more", id)), Sense::click());
-        click.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, words));
+        let click = ui.interact(
+            button.rect,
+            Id::unique(("findings more", id)),
+            Sense::click(),
+        );
+        click.widget_info(|| WidgetInfo::labeled(Role::Button, true, words));
         button.answer(ui, &click);
         if click
             .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -27707,7 +27726,7 @@ fn show_found_rows(ctx: &egui::Context, note: &Note, sections: &[Section], found
         };
         let (_, cuts) = find_marks::shown_of(text);
         let at = find_marks::source_at(&cuts, cell.table_start);
-        text_marks_view::show_all_rows(ctx, Id::new(("card", of)), at);
+        text_marks_view::show_all_rows(ctx, Id::unique(("card", of)), at);
     }
 }
 
@@ -27805,12 +27824,12 @@ fn note_card(
     let mut hidden_rect = None;
     // Where the fold of a Shopping List's struck Lines shows in the
     // detailed view, how many, and whether it is open (#189).
-    let struck_id = Id::new(("card struck", &note.id));
+    let struck_id = Id::unique(("card struck", &note.id));
     let struck_open = look.folds.struck;
     let mut struck_rect = None;
     // Where the description of a Note of a kind shows on a full card, and
     // whether it is unfolded (#188).
-    let fold_id = Id::new(("card description", &note.id));
+    let fold_id = Id::unique(("card description", &note.id));
     let unfolded = look.folds.description;
     let mut description_rect = None;
     // The photos shown in full, where they lie, the checkboxes of its
@@ -28221,13 +28240,13 @@ fn note_card(
         Some(hole) => {
             let above = egui::Rect::from_min_max(rect.min, egui::pos2(rect.max.x, hole.min.y));
             let below = egui::Rect::from_min_max(egui::pos2(rect.min.x, hole.max.y), rect.max);
-            let top = ui.interact(above, Id::new(("card", &note.id)), sense);
-            top.union(ui.interact(below, Id::new(("card below", &note.id)), sense))
+            let top = ui.interact(above, Id::unique(("card", &note.id)), sense);
+            top.union(ui.interact(below, Id::unique(("card below", &note.id)), sense))
         }
-        None => ui.interact(rect, Id::new(("card", &note.id)), sense),
+        None => ui.interact(rect, Id::unique(("card", &note.id)), sense),
     };
     let label = note.shown_name();
-    resp.widget_info(|| WidgetInfo::selected(WidgetType::Button, true, chosen, &label));
+    resp.widget_info(|| WidgetInfo::selected(Role::Button, true, chosen, &label));
     // A card is no button to mark (obf-1143).
     if resp.clicked() {
         design::no_tap_mark(ui.ctx());
@@ -28238,17 +28257,17 @@ fn note_card(
         .zip(placed.author.as_ref())
         .map(|(rect, author)| {
             let label = t.person_open(profile_view::display_name(t, &author.name));
-            let picture = ui.interact(rect, Id::new(("author", &note.id)), Sense::click());
-            picture.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, &label));
+            let picture = ui.interact(rect, Id::unique(("author", &note.id)), Sense::click());
+            picture.widget_info(|| WidgetInfo::labeled(Role::Button, true, &label));
             picture
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
                 .on_hover_text(label)
         });
-    let edit = ui.interact(edit_rect, Id::new(("edit", &note.id)), Sense::click());
+    let edit = ui.interact(edit_rect, Id::unique(("edit", &note.id)), Sense::click());
     if let Some(rect) = hidden_rect {
-        hidden_mark(ui, t, rect.shrink(2.0), Id::new(("hidden", &note.id)));
+        hidden_mark(ui, t, rect.shrink(2.0), Id::unique(("hidden", &note.id)));
     }
-    edit.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, t.edit()));
+    edit.widget_info(|| WidgetInfo::labeled(Role::Button, true, t.edit()));
     // A fold clicked open or closed, kept per Note on this Device (#189).
     let mut folded = None;
     // The view button over the card, switching its view (#189).
@@ -28259,11 +28278,11 @@ fn note_card(
     };
     let view = ui.interact(
         view_rect.unwrap_or(egui::Rect::NOTHING),
-        Id::new(("view", &note.id)),
+        Id::unique(("view", &note.id)),
         Sense::click(),
     );
     if let Some(view_rect) = view_rect {
-        view.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, view_said));
+        view.widget_info(|| WidgetInfo::labeled(Role::Button, true, view_said));
         if ui.is_rect_visible(view_rect) {
             if view.hovered() {
                 let fill = ui.visuals().widgets.hovered.weak_bg_fill;
@@ -28285,7 +28304,7 @@ fn note_card(
     // A click on the struck Lines' fold shows or hides them (#189).
     if let Some((drawn, said)) = &struck_rect {
         let fold = ui.interact(drawn.rect, struck_id.with("fold"), Sense::click());
-        fold.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, said));
+        fold.widget_info(|| WidgetInfo::labeled(Role::Button, true, said));
         drawn.answer(ui, &fold);
         if fold
             .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -28510,8 +28529,8 @@ fn note_card(
     if let Some(more_rect) = more_rect {
         let title = row_title(t, Some(note));
         let label = checklist_view::menu_label(t, title.lines().next().unwrap_or_default());
-        let more = ui.interact(more_rect, Id::new(("more", &note.id)), Sense::click());
-        more.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, &label));
+        let more = ui.interact(more_rect, Id::unique(("more", &note.id)), Sense::click());
+        more.widget_info(|| WidgetInfo::labeled(Role::Button, true, &label));
         if ui.is_rect_visible(more_rect) {
             if more.hovered() {
                 let fill = ui.visuals().widgets.hovered.weak_bg_fill;
@@ -28541,7 +28560,7 @@ fn note_card(
     // A click on a photo opens it full screen (UI laws, "Cards").
     let mut photo = None;
     for (i, (hash, rect)) in shown.into_iter().enumerate() {
-        let id = Id::new(("photo", &note.id, i));
+        let id = Id::unique(("photo", &note.id, i));
         if media_view::photo_click(ui, t, rect, id).clicked() {
             photo = Some(hash);
         }
@@ -28549,7 +28568,7 @@ fn note_card(
     // A click on a file opens it with the system's program (#267).
     let mut attachment = None;
     for (of, file, rect) in files_shown {
-        let id = Id::new(("card file", &of, &file.hash));
+        let id = Id::unique(("card file", &of, &file.hash));
         if attachment_view::open_click(ui, t, &file, rect, id) {
             attachment = Some((of, file.hash));
         }
@@ -28562,7 +28581,7 @@ fn note_card(
     // Sections have no edit of their text: their marks only show. A
     // table opens full screen, to edit where its marks may change (#128);
     // taken first, its marks, tags and links keep their clicks.
-    let of = Id::new(("card", &note.id));
+    let of = Id::unique(("card", &note.id));
     let mut table =
         text_marks_view::table_clicks(ui, t, of, &marks.tables, false).and_then(|(at, act)| {
             let opening = Opening {
@@ -28576,7 +28595,7 @@ fn note_card(
             table_action(act, opening, look.boxes.look(&note.id))
         });
     for (section, spots) in &section_marks {
-        let of = Id::new(("card", &section.id));
+        let of = Id::unique(("card", &section.id));
         if let Some((at, act)) = text_marks_view::table_clicks(ui, t, of, &spots.tables, false) {
             let opening = Opening {
                 note: None,
@@ -28600,7 +28619,7 @@ fn note_card(
     // A click on a link opens it, and no card (#127).
     text_marks_view::link_clicks(ui, of, &marks.links);
     for (section, spots) in &section_marks {
-        let of = Id::new(("card", &section.id));
+        let of = Id::unique(("card", &section.id));
         let ticks = look.boxes.ticks.contains(&section.id);
         let ticked = ticked_in(&section.boxes);
         if let Some(asked) = text_marks_view::box_clicks(ui, t, of, &spots.boxes, (ticks, &ticked))

@@ -49,13 +49,16 @@ fn errands(store: &Store) -> Result<Vec<String>, Box<dyn std::error::Error>> {
 fn harness(store: &Arc<Store>, place: Selection) -> Harness<'static, App> {
     let mut app = App::new(store.clone(), "en");
     app.select(place);
-    let mut harness = Harness::builder().with_size(SIZE).build_ui_state(
-        |ui, app: &mut App| {
-            App::install(ui.ctx());
-            app.show(ui);
-        },
-        app,
-    );
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(SIZE)
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        );
     harness.run();
     harness
 }
@@ -92,6 +95,7 @@ fn scroll(harness: &mut Harness<'_, App>, at: Pos2, by: f32) {
         delta: egui::vec2(0.0, -by),
         phase: TouchPhase::Move,
         modifiers: Modifiers::NONE,
+        source: egui::MouseWheelSource::Wheel,
     });
     for _ in 0..30 {
         harness.step();

@@ -256,7 +256,7 @@ pub fn form(
             ui.heading(RichText::new(t.feedback_title()).color(text));
             let field = ui.add(
                 TextEdit::multiline(&mut form.text)
-                    .id(egui::Id::new("feedback-text"))
+                    .id(egui::Id::unique("feedback-text"))
                     .hint_text(t.feedback_text_label())
                     .text_color(text)
                     .desired_rows(4)

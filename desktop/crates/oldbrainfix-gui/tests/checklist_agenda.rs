@@ -79,6 +79,7 @@ fn window(store: &Arc<Store>, selection: Selection, note: Option<&str>) -> Harne
         app.select_note(note);
     }
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 2400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -118,7 +119,7 @@ fn click(harness: &mut Harness<'_, App>, label: &str) -> TestResult {
 fn open_menu(harness: &mut Harness<'_, App>, menu: &str, path: &[&str]) -> TestResult {
     click(harness, menu)?;
     for part in path {
-        let label = format!("{part} ⏵");
+        let label = part.to_string();
         harness
             .query_all_by_label(&label)
             .last()

@@ -19,7 +19,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use chrono::{DateTime, Duration, Utc};
-use egui::{Id, RichText, Sense, Ui, WidgetInfo, WidgetType};
+use egui::{Id, RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::tally_units::{self, KnownUnit};
 use oldbrainfix_core::{
     Day, Error, Occurrence, PersonFilter, Profile, Sessions, Store, Tallies, Tally, TallyBucket,
@@ -645,11 +645,11 @@ fn entry_row(
     let open = ui
         .interact(
             body.response.rect,
-            Id::new(("tally entry", &entry.id)),
+            Id::unique(("tally entry", &entry.id)),
             Sense::click(),
         )
         .on_hover_cursor(egui::CursorIcon::PointingHand);
-    open.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, &label));
+    open.widget_info(|| WidgetInfo::labeled(Role::Button, true, &label));
     // A row, no button to mark (obf-1143).
     if open.clicked() {
         crate::design::no_tap_mark(ui.ctx());
@@ -707,7 +707,7 @@ fn chart(
         .unwrap_or(buckets);
     let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, CHART_HEIGHT), Sense::hover());
     let label = t.tally_chart_label(&field.name, shown.len() as i64);
-    resp.widget_info(|| WidgetInfo::labeled(WidgetType::Image, true, &label));
+    resp.widget_info(|| WidgetInfo::labeled(Role::Image, true, &label));
     let values: Vec<f64> = shown.iter().filter_map(|b| b.value).collect();
     let highest = values.iter().copied().reduce(f64::max);
     if ui.is_rect_visible(rect) {
@@ -1126,7 +1126,7 @@ impl FieldForm {
                     let field = ui
                         .add(
                             crate::theme::field(ui, &mut self.name)
-                                .id(Id::new(NAME_FIELD))
+                                .id(Id::unique(NAME_FIELD))
                                 .hint_text(t.tally_field_name_hint())
                                 .text_color(text)
                                 .desired_width(f32::INFINITY),
@@ -1169,7 +1169,7 @@ impl FieldForm {
                         let field = ui
                             .add(
                                 crate::theme::field(ui, &mut self.unit_text)
-                                    .id(Id::new(UNIT_FIELD))
+                                    .id(Id::unique(UNIT_FIELD))
                                     .hint_text(t.tally_unit_hint())
                                     .text_color(text)
                                     .desired_width(f32::INFINITY),
@@ -1227,7 +1227,7 @@ impl FieldForm {
                             let field = ui
                                 .add(
                                     crate::theme::field(ui, &mut self.target)
-                                        .id(Id::new(TARGET_FIELD))
+                                        .id(Id::unique(TARGET_FIELD))
                                         .text_color(text)
                                         .desired_width(120.0),
                                 )
@@ -1696,9 +1696,9 @@ impl EntryForm {
                             let label = ui.label(RichText::new(&field.name).strong());
                             ui.horizontal(|ui| {
                                 let id = if i == 0 {
-                                    Id::new(("tally value", &field.id))
+                                    Id::unique(("tally value", &field.id))
                                 } else {
-                                    Id::new(("tally value", i, &field.id))
+                                    Id::unique(("tally value", i, &field.id))
                                 };
                                 let edit = ui
                                     .add(
@@ -1763,7 +1763,7 @@ impl EntryForm {
                     let field = ui
                         .add(
                             crate::theme::field(ui, &mut self.line)
-                                .id(Id::new(LINE_FIELD))
+                                .id(Id::unique(LINE_FIELD))
                                 .text_color(text)
                                 .desired_width(f32::INFINITY),
                         )
@@ -1800,7 +1800,7 @@ impl EntryForm {
             let field = ui
                 .add(
                     crate::theme::field(ui, &mut self.day_text)
-                        .id(Id::new(DAY_FIELD))
+                        .id(Id::unique(DAY_FIELD))
                         .hint_text(t.date_hint())
                         .text_color(text)
                         .desired_width(110.0),

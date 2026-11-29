@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
@@ -185,7 +185,9 @@ void main() {
 
     test('loads the Agenda in an isolate of its own while this one keeps '
         'running, and hands back the rows a load here reads', () async {
-      _halfYear(store);
+      // A year, so the read takes long enough for a stall to show, also
+      // with each entity's entries held (obf-1165).
+      _halfYear(store, days: 365);
       // This isolate's event loop, as the app's frames ride on it.
       var longest = Duration.zero;
       var ticks = 0;

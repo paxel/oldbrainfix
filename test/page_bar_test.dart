@@ -1,10 +1,11 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
+import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/look.dart';
 import 'package:oldbrainfix/src/page_bar.dart';
 
@@ -118,7 +119,7 @@ Future<void> _open(
       navigatorKey: navigator,
       theme: lookTheme(Brightness.light),
       locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: appLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: const Scaffold(),
     ),

@@ -9,7 +9,7 @@
 
 use std::collections::HashMap;
 
-use egui::{Id, RichText, Sense, Ui, WidgetInfo, WidgetType};
+use egui::{Id, RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::{
     AgendaRow, Checklists, Day, Occurrence, OpenOccurrence, Result, RoutineOccurrence, Sessions,
     Store,
@@ -115,7 +115,7 @@ pub fn card_clicks(
     let mut clicked = None;
     for (o, rect) in shown.iter().zip(rects) {
         let key = o.row.occurrence.key();
-        let id = Id::new(("card occurrence", note, &o.row.routine.id, &key));
+        let id = Id::unique(("card occurrence", note, &o.row.routine.id, &key));
         let sense = if o.checks {
             Sense::click()
         } else {
@@ -128,7 +128,7 @@ pub fn card_clicks(
             t.mark_done(),
             occurrence_time(t, &o.row.occurrence)
         );
-        resp.widget_info(|| WidgetInfo::selected(WidgetType::Checkbox, o.checks, done, &label));
+        resp.widget_info(|| WidgetInfo::selected(Role::CheckBox, o.checks, done, &label));
         if o.checks && resp.hovered() && ui.is_rect_visible(*rect) {
             paint_box(ui, tones, *rect, done, true);
         }

@@ -26,7 +26,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use chrono::Duration;
-use egui::{Atom, Button, Id, Key, Modifiers, Response, RichText, Ui, Vec2};
+use egui::{Atom, Button, Key, Modifiers, Response, RichText, Ui, Vec2};
 use oldbrainfix_core::{
     Checklists, DeviceSettings, Error, Frogs, Importance, NewFile, Note, Notes, Routines, Schedule,
     SessionRule, Sessions, ShoppingLists, Store, Tallies, TallyRule, WallClock, markdown,
@@ -528,7 +528,7 @@ pub fn nudge_key(ui: &Ui, nudges: bool) -> Option<Duration> {
 /// the Note and opens it in the Note dialog.
 pub fn open_in_editor(ui: &mut Ui, t: &L10n, enabled: bool) -> Response {
     let text = ui.visuals().text_color();
-    let pencil = Id::new("open in the editor pencil");
+    let pencil = egui::IdSalt::new("open in the editor pencil");
     ui.add_enabled_ui(enabled, |ui| {
         // The pencil and the words in the middle of the width.
         let atoms = (

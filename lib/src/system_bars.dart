@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// [padding] for a page's list, with room for the system bars added. A
 /// list given its own padding no longer leaves that room by itself, and

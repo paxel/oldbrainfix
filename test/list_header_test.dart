@@ -2,7 +2,7 @@
 // as soon as the list is scrolled up a little (#336, Q749), on a band of
 // the top bar's colour, set off from the page, with one line under it
 // (#351, obf-1041).
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/app.dart';

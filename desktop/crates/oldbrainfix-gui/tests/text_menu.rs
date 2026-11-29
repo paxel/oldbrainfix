@@ -49,6 +49,7 @@ fn window(store: &Arc<Store>, selection: Selection, note: Option<&str>) -> Harne
         app.select_note(note);
     }
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -243,12 +244,17 @@ fn frame_of(viewport: ViewportId) -> RawInput {
     input
 }
 
+/// A frame's output nothing paints: its font atlas dropped on purpose.
+fn unpainted(mut output: egui::FullOutput) {
+    output.textures_delta.clear();
+}
+
 /// The events the frame of the window `viewport` brings.
 fn events_in(ctx: &egui::Context, viewport: ViewportId) -> Vec<Event> {
     let mut events = Vec::new();
-    let _ = ctx.run_ui(frame_of(viewport), |ui| {
+    unpainted(ctx.run_ui(frame_of(viewport), |ui| {
         events = ui.input(|i| i.events.clone());
-    });
+    }));
     events
 }
 
@@ -256,10 +262,10 @@ fn events_in(ctx: &egui::Context, viewport: ViewportId) -> Vec<Event> {
 fn a_clip_comes_to_the_window_it_was_asked_in_once() {
     let ctx = egui::Context::default();
     let note_window = ViewportId::from_hash_of(NOTE_WINDOW);
-    let _ = ctx.run_ui(frame_of(note_window), |ui| {
-        text_menu::clip_into(ui.ctx(), Id::new("field"), Clip::Copy);
-        text_menu::clip_into(ui.ctx(), Id::new("field"), Clip::Cut);
-    });
+    unpainted(ctx.run_ui(frame_of(note_window), |ui| {
+        text_menu::clip_into(ui.ctx(), Id::unique("field"), Clip::Copy);
+        text_menu::clip_into(ui.ctx(), Id::unique("field"), Clip::Cut);
+    }));
     // Not in the main window's frame; in the Note window's next, once.
     assert!(!events_in(&ctx, ViewportId::ROOT).contains(&Event::Copy));
     assert_eq!(events_in(&ctx, note_window), [Event::Copy, Event::Cut]);

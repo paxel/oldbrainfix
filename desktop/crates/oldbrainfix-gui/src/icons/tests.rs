@@ -23,7 +23,7 @@ fn chain<'a>(
         .iter()
         .map(|name| {
             let data = &defs.font_data[name];
-            let face = ttf_parser::Face::parse(&data.font, data.index).expect(name);
+            let face = ttf_parser::Face::parse((*data.font).as_ref(), data.index).expect(name);
             (name.as_str(), face)
         })
         .collect()

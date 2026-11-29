@@ -51,6 +51,7 @@ fn window(store: Arc<Store>, locale: &str, picked: Vec<PathBuf>) -> Harness<'sta
     app.set_files_picker(Box::new(move |_| picked.clone()));
     app.select(Selection::All);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -68,10 +69,7 @@ fn window(store: Arc<Store>, locale: &str, picked: Vec<PathBuf>) -> Harness<'sta
 fn attach<S>(harness: &mut Harness<'_, S>, paths: &[PathBuf]) {
     harness.input_mut().dropped_files = paths
         .iter()
-        .map(|path| egui::DroppedFile {
-            path: Some(path.clone()),
-            ..Default::default()
-        })
+        .map(|path| std::sync::Arc::new(Dropped(path.clone())) as egui::DroppedFileHandle)
         .collect();
     harness.run();
 }
@@ -161,10 +159,8 @@ fn a_dropped_voice_message_becomes_a_voice_note_and_is_transcribed() -> TestResu
     harness
         .state_mut()
         .set_enrichers(Some(transcriber), None, None);
-    harness.input_mut().dropped_files = vec![egui::DroppedFile {
-        path: Some(voice),
-        ..Default::default()
-    }];
+    harness.input_mut().dropped_files =
+        vec![std::sync::Arc::new(Dropped(voice)) as egui::DroppedFileHandle];
     harness.run();
     assert!(notes(&store)?.is_empty());
     assert!(shows(&harness, "Voice recording"));
@@ -194,18 +190,15 @@ fn a_dropped_voice_message_becomes_a_voice_note_and_is_transcribed() -> TestResu
 fn a_dropped_sound_file_that_does_not_decode_is_kept_and_says_why() -> TestResult {
     let store = store()?;
     let mut harness = window(store.clone(), "en", Vec::new());
+    // Dropped by their paths, as egui 0.37 hands every file over.
+    let dir = tempfile::tempdir()?;
+    let (voice, text) = (dir.path().join("voice.ogg"), dir.path().join("notes.txt"));
+    std::fs::write(&voice, b"not a recording")?;
+    std::fs::write(&text, b"plain text")?;
     harness.input_mut().dropped_files = vec![
-        egui::DroppedFile {
-            name: "voice.ogg".into(),
-            bytes: Some(Arc::from(&b"not a recording"[..])),
-            ..Default::default()
-        },
+        std::sync::Arc::new(Dropped(voice)) as egui::DroppedFileHandle,
         // Neither a picture nor a sound file: left alone.
-        egui::DroppedFile {
-            name: "notes.txt".into(),
-            bytes: Some(Arc::from(&b"plain text"[..])),
-            ..Default::default()
-        },
+        std::sync::Arc::new(Dropped(text)) as egui::DroppedFileHandle,
     ];
     harness.run();
     // Said once the Note is saved, not while it is held.
@@ -266,4 +259,18 @@ fn a_dropped_file_and_its_announcement_speak_german() -> TestResult {
     assert!(shows(&harness, "Aufnahme nicht transkribiert"));
     assert!(shows(&harness, "Schließen"));
     Ok(())
+}
+
+/// A file dropped in by its path, as eframe hands one over (egui 0.37).
+#[derive(Debug)]
+struct Dropped(std::path::PathBuf);
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
 }

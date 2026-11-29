@@ -33,6 +33,7 @@ fn device() -> Result<Arc<Store>, Box<dyn std::error::Error>> {
 
 fn harness(app: App) -> Harness<'static, App> {
     Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 800.0))
         .build_ui_state(
             |ui, app: &mut App| {

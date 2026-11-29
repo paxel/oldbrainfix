@@ -171,6 +171,7 @@ fn window_in(store: Arc<Store>, devices: &Shared, locale: &str) -> Harness<'stat
     app.set_clipboard(Box::new(FakeClipboard(devices.clone())));
     app.select(Selection::All);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -364,20 +365,15 @@ fn pictures_dropped_onto_the_window_become_one_photo_note() -> TestResult {
     let dir = tempfile::tempdir()?;
     let path = dir.path().join("receipt.png");
     std::fs::write(&path, png(3000, 1000))?;
+    // Dropped by their paths, as egui 0.37 hands every file over.
+    let (small, text) = (dir.path().join("small.png"), dir.path().join("notes.txt"));
+    std::fs::write(&small, png(10, 10))?;
+    std::fs::write(&text, b"plain text")?;
     harness.input_mut().dropped_files = vec![
-        egui::DroppedFile {
-            path: Some(path),
-            ..Default::default()
-        },
-        egui::DroppedFile {
-            bytes: Some(Arc::from(png(10, 10))),
-            ..Default::default()
-        },
+        std::sync::Arc::new(Dropped(path)) as egui::DroppedFileHandle,
+        std::sync::Arc::new(Dropped(small)) as egui::DroppedFileHandle,
         // Not a picture: an Attachment of the same Note (#267).
-        egui::DroppedFile {
-            bytes: Some(Arc::from(&b"plain text"[..])),
-            ..Default::default()
-        },
+        std::sync::Arc::new(Dropped(text)) as egui::DroppedFileHandle,
     ];
     harness.run();
     // Both pictures wait on the empty field until the capture is saved.
@@ -586,6 +582,7 @@ fn transcripts_wait_for_the_speech_model_and_the_settings_fetch_it() -> TestResu
 /// The Settings of `app`, tall enough for the speech model's card.
 fn settings(app: App) -> Harness<'static, App> {
     Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1600.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -1444,6 +1441,7 @@ fn a_removed_text_shows_only_again_and_comes_back_from_its_file() -> TestResult 
     app.set_enrichers(None, Some(reader), None);
     app.select(Selection::All);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -1493,6 +1491,7 @@ fn transcribing_again_without_a_text_is_announced_at_the_top() -> TestResult {
     app.set_enrichers(Some(transcriber), None, None);
     app.select(Selection::All);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -1757,4 +1756,18 @@ fn a_pause_ending_the_recording_keeps_what_is_being_typed_and_the_cursor() -> Te
     assert!(note.text.contains("in the loft too"), "{:?}", note.text);
     assert_eq!(note.recordings.len(), 1);
     Ok(())
+}
+
+/// A file dropped in by its path, as eframe hands one over (egui 0.37).
+#[derive(Debug)]
+struct Dropped(std::path::PathBuf);
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
 }

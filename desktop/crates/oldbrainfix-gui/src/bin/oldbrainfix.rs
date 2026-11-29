@@ -380,6 +380,8 @@ impl Shell {
     ) -> Result<(), String> {
         let options = eframe::NativeOptions {
             viewport,
+            // The app's own fonts only, as before eframe 0.37.
+            system_font_fallback: false,
             ..Default::default()
         };
         let window = self.window.clone();
@@ -602,6 +604,8 @@ fn older_stays(locale: &'static str, launch: &Launch) -> Result<i32, String> {
         .with_inner_size([640.0, 360.0]);
     let options = eframe::NativeOptions {
         viewport,
+        // The app's own fonts only, as before eframe 0.37.
+        system_font_fallback: false,
         ..Default::default()
     };
     eframe::run_native(
@@ -677,6 +681,8 @@ fn refuse(locale: &'static str) -> Result<i32, String> {
         .with_inner_size([640.0, 360.0]);
     let options = eframe::NativeOptions {
         viewport,
+        // The app's own fonts only, as before eframe 0.37.
+        system_font_fallback: false,
         ..Default::default()
     };
     eframe::run_native(

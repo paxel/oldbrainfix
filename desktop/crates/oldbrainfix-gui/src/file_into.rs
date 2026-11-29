@@ -193,7 +193,7 @@ impl FileIntoPicker {
         let field = theme::search_band(ui, |ui| {
             let field = ui.add(
                 crate::theme::field(ui, &mut self.query)
-                    .id(Id::new("file into filter"))
+                    .id(Id::unique("file into filter"))
                     .hint_text(t.file_into_filter_hint())
                     .text_color(text)
                     .desired_width(f32::INFINITY),
@@ -333,7 +333,7 @@ impl FileIntoPicker {
         ui.label(RichText::new(heading).strong());
         let field = ui.add(
             crate::theme::field(ui, &mut naming.name)
-                .id(Id::new("file into name"))
+                .id(Id::unique("file into name"))
                 .hint_text(t.name_hint())
                 .text_color(text)
                 .desired_width(f32::INFINITY),

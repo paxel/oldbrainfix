@@ -19,6 +19,7 @@ fn harness(locale: &str) -> Result<Harness<'static, App>, Box<dyn std::error::Er
     let mut app = App::new(store, locale);
     app.open(Page::About);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 800.0))
         .build_ui_state(
             |ui, app: &mut App| {

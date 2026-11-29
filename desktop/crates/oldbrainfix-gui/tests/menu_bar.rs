@@ -15,7 +15,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use egui::accesskit::Toggled;
+use egui::accesskit::{Role, Toggled};
 use egui::{Key, Modifiers};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, Node};
@@ -43,6 +43,7 @@ fn store() -> Result<(Store, String, String), Box<dyn std::error::Error>> {
 
 fn window(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -60,10 +61,23 @@ fn shows(harness: &Harness<'_, App>, label: &str) -> bool {
 }
 
 /// The last widget labelled `label`: a menu's entry, drawn over the
-/// window's buttons of the same name.
+/// window's buttons of the same name. Since egui 0.37 a menu lies in
+/// the tree under the button that opened it, ahead of the window's
+/// buttons, so an entry of a menu open goes first.
 fn last<'a>(harness: &'a Harness<'_, App>, label: &'a str) -> Node<'a> {
-    match harness.get_all_by_label(label).last() {
-        Some(node) => node,
+    let in_menu = |node: &Node<'_>| {
+        let mut up = node.accesskit_node().parent();
+        while let Some(node) = up {
+            if node.role() == Role::Menu {
+                return true;
+            }
+            up = node.parent();
+        }
+        false
+    };
+    let all: Vec<Node<'a>> = harness.get_all_by_label(label).collect();
+    match all.iter().rev().find(|n| in_menu(n)).or(all.last()) {
+        Some(node) => *node,
         None => panic!("no {label}"),
     }
 }
@@ -88,7 +102,7 @@ fn open_path(harness: &mut Harness<'_, App>, path: &str) -> String {
     let mut parts: Vec<&str> = path.split(" ▸ ").collect();
     let entry = parts.pop().unwrap_or_default().to_string();
     for part in parts {
-        last(harness, &format!("{part} ⏵")).click();
+        last(harness, part).click();
         harness.run();
     }
     entry
@@ -180,7 +194,7 @@ fn the_file_menu_reaches_new_note_quick_note_import_and_quit() -> TestResult {
                 "New Note Ctrl+N",
                 "Quick note",
                 "Import…",
-                "Open ⏵",
+                "Open",
                 "Export as vault…",
                 "Quit",
                 "Attach a file…",
@@ -195,7 +209,7 @@ fn the_file_menu_reaches_new_note_quick_note_import_and_quit() -> TestResult {
             "New Note Ctrl+N",
             "Quick note",
             "Import…",
-            "Open ⏵",
+            "Open",
             "Export as vault…",
             "Quit"
         ]
@@ -292,7 +306,7 @@ fn the_view_menu_shows_the_places_and_switches_the_cards() -> TestResult {
     assert!(!harness.state().compact());
     // The theme: the system's, light or dark (#147).
     open(&mut harness, "View");
-    last(&harness, "Theme ⏵").hover();
+    last(&harness, "Theme").hover();
     harness.run();
     for entry in ["System", "Light", "Dark"] {
         assert!(shows(&harness, entry), "{entry}");

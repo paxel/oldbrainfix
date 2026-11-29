@@ -76,6 +76,7 @@ fn window(store: &Arc<Store>, place: Selection) -> (Harness<'static, App>, Copie
     let copied = Copied::default();
     app.set_clipboard(Box::new(FakeClipboard(copied.clone())));
     let harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -117,7 +118,7 @@ fn at(harness: &Harness<'_, App>, words: &str) -> Pos2 {
 }
 
 fn press<S>(harness: &mut Harness<'_, S>, pos: Pos2, button: PointerButton, pressed: bool) {
-    let modifiers = harness.input().modifiers;
+    let modifiers = harness.ctx.input(|i| i.modifiers);
     harness.event(Event::PointerButton {
         pos,
         button,
@@ -147,9 +148,10 @@ fn click<S>(harness: &mut Harness<'_, S>, at: Pos2) {
 }
 
 fn shift_click<S>(harness: &mut Harness<'_, S>, at: Pos2) {
-    harness.input_mut().modifiers = Modifiers::SHIFT;
+    // egui 0.37 takes the modifiers from events only.
+    harness.event(Event::ModifiersChanged(Modifiers::SHIFT));
     click(harness, at);
-    harness.input_mut().modifiers = Modifiers::NONE;
+    harness.event(Event::ModifiersChanged(Modifiers::NONE));
     harness.run();
 }
 
@@ -457,6 +459,7 @@ fn the_markdown_viewer_picks_cells_and_asks_the_window_to_copy_them() -> TestRes
     let shown = Viewer::open(file.clone(), 1, egui::vec2(900.0, 700.0), None);
     let t = L10n::new("en");
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(900.0, 700.0))
         .build_ui_state(
             move |ui, (viewer, asked): &mut (Viewer, Vec<Asked>)| {
@@ -524,6 +527,7 @@ fn the_reading_view_picks_the_cells_of_a_sections_table() -> TestResult {
     let copied = Copied::default();
     app.set_clipboard(Box::new(FakeClipboard(copied.clone())));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(800.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {

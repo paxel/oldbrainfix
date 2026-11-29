@@ -25,7 +25,7 @@ pub enum Shown {
 struct Waiting(BTreeMap<String, Shown>);
 
 fn id() -> Id {
-    Id::new("tick saves waiting")
+    Id::unique("tick saves waiting")
 }
 
 /// The key a box is ticked under, the same wherever it is drawn: a

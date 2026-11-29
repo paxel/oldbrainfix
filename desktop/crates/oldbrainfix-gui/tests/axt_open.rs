@@ -67,6 +67,7 @@ fn catalog() -> PathBuf {
 
 fn window(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1100.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -100,10 +101,8 @@ fn click(harness: &mut Harness<'_, App>, label: &str) {
 }
 
 fn drop_file(harness: &mut Harness<'_, App>, path: &Path) {
-    harness.input_mut().dropped_files = vec![egui::DroppedFile {
-        path: Some(path.to_path_buf()),
-        ..Default::default()
-    }];
+    harness.input_mut().dropped_files =
+        vec![std::sync::Arc::new(Dropped(path.to_path_buf())) as egui::DroppedFileHandle];
     harness.run();
 }
 
@@ -180,7 +179,7 @@ fn file_open_takes_the_ticked_records_into_the_place_picked() -> TestResult {
     let mut harness = window(app);
     last(&harness, "File").click();
     harness.run();
-    last(&harness, "Open ⏵").click();
+    last(&harness, "Open").click();
     harness.run();
     click(&mut harness, "AXT file…");
     assert_eq!(asked.lock().unwrap().as_slice(), ["Open an AXT file"]);
@@ -266,4 +265,18 @@ fn a_file_that_is_no_axt_file_is_announced() -> TestResult {
         assert!(!shows(&harness, "Take it"));
     }
     Ok(())
+}
+
+/// A file dropped in by its path, as eframe hands one over (egui 0.37).
+#[derive(Debug)]
+struct Dropped(std::path::PathBuf);
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
 }

@@ -113,6 +113,22 @@ const SCHEMA: &str = "
         ON entries (value) WHERE field = '$type';
     ";
 
+/// The entries of each entity in the log that apply, in log order, as
+/// last read (obf-1165, ADR 0057), as the Dart core's `_entriesHeld`:
+/// held until the log's high-water mark moves, then only the entities
+/// written since go; all of them when entries were deleted or the mark
+/// went back. The judgement and the shown pending sets are applied on
+/// each read.
+struct EntriesHeld {
+    mark: i64,
+    deletions: Option<String>,
+    by: HashMap<String, Arc<Vec<Entry>>>,
+}
+
+/// The local setting a deletion from the log counts up in the same
+/// transaction, so every connection to the database sees it.
+const DELETIONS_KEY: &str = "log:deletions";
+
 /// What [`Store::worked_out`] keeps, by key, and the log's high-water
 /// mark it was worked out at.
 #[derive(Default)]
@@ -281,6 +297,12 @@ pub struct Store {
     generation: std::sync::atomic::AtomicU64,
     /// What [`Store::worked_out`] keeps until the next change, by key.
     worked_out: Mutex<WorkedOut>,
+    /// The entries of each entity as last read (obf-1165).
+    entries_held: Mutex<EntriesHeld>,
+    /// How often an entity's entries were read from the database, not
+    /// from what is held: what a test counts the cache by (obf-1165).
+    #[cfg(test)]
+    pub(crate) entry_reads: std::sync::atomic::AtomicUsize,
     /// How often [`Store::history`] was read: what a test counts reads
     /// by.
     #[cfg(test)]
@@ -376,6 +398,13 @@ impl Store {
             judged: Mutex::new(None),
             generation: std::sync::atomic::AtomicU64::new(0),
             worked_out: Mutex::new(WorkedOut::default()),
+            entries_held: Mutex::new(EntriesHeld {
+                mark: -1,
+                deletions: None,
+                by: HashMap::new(),
+            }),
+            #[cfg(test)]
+            entry_reads: std::sync::atomic::AtomicUsize::new(0),
             #[cfg(test)]
             history_reads: std::sync::atomic::AtomicUsize::new(0),
             #[cfg(test)]
@@ -431,8 +460,18 @@ impl Store {
         let out = body();
         // Rolled back or not, what was worked out from inside is stale.
         self.changed();
-        let out = out?;
-        tx.commit()?;
+        let out = match out {
+            Ok(out) => out,
+            Err(e) => {
+                // The log hands out the numbers rolled back again.
+                self.drop_held();
+                return Err(e);
+            }
+        };
+        if let Err(e) = tx.commit() {
+            self.drop_held();
+            return Err(e.into());
+        }
         Ok(out)
     }
 
@@ -1424,6 +1463,13 @@ impl Store {
             }
         }
         if deleted > 0 {
+            // Every connection lets go of the entries it held (obf-1165).
+            self.db.lock().execute(
+                "INSERT INTO local_settings (key, value) VALUES (?, '1') \
+                 ON CONFLICT(key) DO UPDATE SET value = CAST(value AS INTEGER) + 1",
+                params![DELETIONS_KEY],
+            )?;
+            self.drop_held();
             self.changed();
         }
         Ok(())
@@ -1489,10 +1535,7 @@ impl Store {
         if shown.is_empty() {
             return self.logged_history(entity);
         }
-        let mut all = self.entries(
-            &format!("SELECT * FROM entries WHERE {APPLIED} AND entity = ? ORDER BY seq"),
-            params![entity],
-        )?;
+        let mut all = (*self.logged_entries(entity)?).clone();
         all.extend(shown.iter().filter(|e| e.entity == entity).cloned());
         let judged = self.display_judged(&shown)?;
         if judged.ignored.is_empty() {
@@ -1514,10 +1557,7 @@ impl Store {
         if self.ai_hides(entity)? {
             return Ok(Vec::new());
         }
-        let all = self.entries(
-            &format!("SELECT * FROM entries WHERE {APPLIED} AND entity = ? ORDER BY seq"),
-            params![entity],
-        )?;
+        let all = (*self.logged_entries(entity)?).clone();
         let judged = self.judged()?;
         if judged.ignored.is_empty() {
             return Ok(all);
@@ -1712,11 +1752,28 @@ impl Store {
     }
 
     /// The entries of `fields` of `ids` in the log, each entity's in log
-    /// order.
+    /// order: from what is held, and for the rest read without holding
+    /// them, since only some fields are read.
     fn logged_fields(&self, ids: &[&str], fields: &[&str]) -> Result<Vec<Entry>> {
-        let names = vec!["?"; fields.len()].join(", ");
+        self.check_held()?;
         let mut all = Vec::new();
-        for chunk in ids.chunks(IN_CHUNK) {
+        let mut rest = Vec::new();
+        {
+            let held = self.entries_held.lock();
+            for id in ids {
+                match held.by.get(*id) {
+                    Some(entries) => all.extend(
+                        entries
+                            .iter()
+                            .filter(|e| fields.contains(&e.field.as_str()))
+                            .cloned(),
+                    ),
+                    None => rest.push(*id),
+                }
+            }
+        }
+        let names = vec!["?"; fields.len()].join(", ");
+        for chunk in rest.chunks(IN_CHUNK) {
             let marks = vec!["?"; chunk.len()].join(", ");
             all.extend(self.entries_once(
                 &format!(
@@ -1745,19 +1802,125 @@ impl Store {
         Ok((ids, wanted))
     }
 
-    /// The entries of `ids` in the log, in log order.
+    /// The entries of `ids` in the log, each entity's in log order: from
+    /// what is held, the rest read in a query per few hundred and held.
     fn logged_of(&self, ids: &[&str]) -> Result<Vec<Entry>> {
+        self.check_held()?;
+        let rest: Vec<&str> = {
+            let held = self.entries_held.lock();
+            ids.iter()
+                .copied()
+                .filter(|id| !held.by.contains_key(*id))
+                .collect()
+        };
+        if !rest.is_empty() {
+            #[cfg(test)]
+            self.entry_reads
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let mut read: HashMap<String, Vec<Entry>> = rest
+                .iter()
+                .map(|id| ((*id).to_string(), Vec::new()))
+                .collect();
+            for chunk in rest.chunks(IN_CHUNK) {
+                let marks = vec!["?"; chunk.len()].join(", ");
+                for e in self.entries_once(
+                    &format!(
+                        "SELECT * FROM entries WHERE {APPLIED} AND entity IN ({marks}) ORDER BY seq"
+                    ),
+                    rusqlite::params_from_iter(chunk.iter()),
+                )? {
+                    if let Some(list) = read.get_mut(&e.entity) {
+                        list.push(e);
+                    }
+                }
+            }
+            let mut held = self.entries_held.lock();
+            for (id, entries) in read {
+                held.by.insert(id, Arc::new(entries));
+            }
+        }
+        let held = self.entries_held.lock();
         let mut all = Vec::new();
-        for chunk in ids.chunks(IN_CHUNK) {
-            let marks = vec!["?"; chunk.len()].join(", ");
-            all.extend(self.entries_once(
-                &format!(
-                    "SELECT * FROM entries WHERE {APPLIED} AND entity IN ({marks}) ORDER BY seq"
-                ),
-                rusqlite::params_from_iter(chunk.iter()),
-            )?);
+        for id in ids {
+            if let Some(entries) = held.by.get(*id) {
+                all.extend(entries.iter().cloned());
+            }
         }
         Ok(all)
+    }
+
+    /// Lets go of what is held of the log that the log no longer is, as
+    /// the Dart core's `_checkHeld`. No lock is held across a query.
+    fn check_held(&self) -> Result<()> {
+        let (mark, deletions): (i64, Option<String>) = self
+            .db
+            .lock()
+            .prepare_cached(
+                "SELECT (SELECT COALESCE(MAX(seq), 0) FROM entries), \
+                 (SELECT value FROM local_settings WHERE key = ?)",
+            )?
+            .query_row(params![DELETIONS_KEY], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        let since = {
+            let mut held = self.entries_held.lock();
+            if held.mark == mark && held.deletions == deletions {
+                return Ok(());
+            }
+            if held.mark < 0 || mark < held.mark || held.deletions != deletions {
+                held.by.clear();
+                held.mark = mark;
+                held.deletions = deletions;
+                return Ok(());
+            }
+            held.mark
+        };
+        let touched: Vec<String> = {
+            let db = self.db.lock();
+            let mut stmt =
+                db.prepare_cached("SELECT DISTINCT entity FROM entries WHERE seq > ?")?;
+            let rows = stmt.query_map(params![since], |r| r.get(0))?;
+            rows.collect::<rusqlite::Result<_>>()?
+        };
+        let mut held = self.entries_held.lock();
+        if held.mark == since {
+            for entity in touched {
+                held.by.remove(&entity);
+            }
+            held.mark = mark;
+            held.deletions = deletions;
+        } else {
+            // Another thread moved it meanwhile: start again.
+            held.by.clear();
+            held.mark = -1;
+        }
+        Ok(())
+    }
+
+    /// Forgets every entity's entries held.
+    fn drop_held(&self) {
+        let mut held = self.entries_held.lock();
+        held.by.clear();
+        held.mark = -1;
+    }
+
+    /// The entries of `entity` in the log that apply, in log order, the
+    /// judgement not applied: held, or read and then held.
+    fn logged_entries(&self, entity: &str) -> Result<Arc<Vec<Entry>>> {
+        self.check_held()?;
+        if let Some(entries) = self.entries_held.lock().by.get(entity) {
+            return Ok(entries.clone());
+        }
+        #[cfg(test)]
+        self.entry_reads
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let read = Arc::new(self.entries(
+            &format!("SELECT * FROM entries WHERE {APPLIED} AND entity = ? ORDER BY seq"),
+            params![entity],
+        )?);
+        self.entries_held
+            .lock()
+            .by
+            .insert(entity.to_string(), read.clone());
+        Ok(read)
     }
 
     /// The entities [`Store::entities_of_type`] gives that are among

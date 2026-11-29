@@ -84,6 +84,7 @@ fn window(store: &Arc<Store>, selection: Selection) -> Harness<'static, App> {
     app.set_region(Some("DE"));
     app.select(selection);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -104,6 +105,7 @@ struct Popup {
 fn popup(store: &Arc<Store>) -> Harness<'static, Popup> {
     let popup = CapturePopup::new(store.clone(), "en");
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(560.0, 900.0))
         .build_ui_state(
             |ui, state: &mut Popup| {
@@ -534,6 +536,7 @@ fn send_goes_by_ctrl_enter_from_the_note_dialog() -> TestResult {
         app.set_item_saver(Box::new(move |_, _| Some(save.clone())));
     }
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         .build_ui_state(
             |ui, app: &mut App| {

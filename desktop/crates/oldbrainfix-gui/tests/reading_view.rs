@@ -79,13 +79,16 @@ fn png(width: u32, height: u32) -> Vec<u8> {
 /// the window's root, as the guide's frames draw it.
 fn alone(store: &Arc<Store>, note: &str, size: egui::Vec2) -> Harness<'static, App> {
     let app = App::for_note_window(store.clone(), "en", note, true);
-    let mut harness = Harness::builder().with_size(size).build_ui_state(
-        |ui, app: &mut App| {
-            App::install(ui.ctx());
-            app.show_note_window(ui);
-        },
-        app,
-    );
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(size)
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show_note_window(ui);
+            },
+            app,
+        );
     harness.run();
     harness
 }
@@ -348,6 +351,7 @@ fn a_note_window_opened_from_the_main_window_reads_and_can_be_maximized() -> Tes
     let mut app = App::new(store.clone(), "en");
     app.select(Selection::All);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut App| {

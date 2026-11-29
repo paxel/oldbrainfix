@@ -54,6 +54,7 @@ fn window(store: &Arc<Store>, locale: &str) -> Harness<'static, App> {
     let mut app = App::new(store.clone(), locale);
     app.set_wall_clock(Arc::new(berlin));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1600.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -100,9 +101,23 @@ fn checked(harness: &Harness<'_, App>, job: &str) -> bool {
 /// Clicks the last widget labelled `label`: a dialog's, over the
 /// window.
 fn click(harness: &mut Harness<'_, App>, label: &str) -> TestResult {
-    harness
-        .query_all_by_label(label)
-        .last()
+    let all: Vec<_> = harness.query_all_by_label(label).collect();
+    // Since egui 0.37 a menu lies in the tree under what opened it,
+    // ahead of the window's buttons: an entry of a menu open goes first.
+    let in_menu = |node: &egui_kittest::Node<'_>| {
+        let mut up = node.accesskit_node().parent();
+        while let Some(node) = up {
+            if node.role() == Role::Menu {
+                return true;
+            }
+            up = node.parent();
+        }
+        false
+    };
+    all.iter()
+        .rev()
+        .find(|n| in_menu(n))
+        .or(all.last())
         .ok_or(format!("{label:?}"))?
         .click();
     harness.run();

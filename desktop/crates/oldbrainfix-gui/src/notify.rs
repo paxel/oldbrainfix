@@ -102,14 +102,17 @@ impl Notifier for DesktopNotifier {
         let Some((id, _)) = self.ids.remove(key) else {
             return;
         };
-        let closed = zbus::blocking::Connection::session().and_then(|bus| {
-            bus.call_method(
-                Some("org.freedesktop.Notifications"),
-                "/org/freedesktop/Notifications",
-                Some("org.freedesktop.Notifications"),
-                "CloseNotification",
-                &(id,),
-            )
+        let closed = zbus::block_on(async {
+            zbus::Connection::session()
+                .await?
+                .call_method(
+                    Some("org.freedesktop.Notifications"),
+                    "/org/freedesktop/Notifications",
+                    Some("org.freedesktop.Notifications"),
+                    "CloseNotification",
+                    &(id,),
+                )
+                .await
         });
         if let Err(e) = closed {
             eprintln!("oldbrainfix: closing a notification: {e}");

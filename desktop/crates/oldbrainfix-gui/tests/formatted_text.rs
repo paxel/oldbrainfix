@@ -59,6 +59,7 @@ fn window(store: &Arc<Store>, selection: Selection, note: Option<&str>) -> Harne
         app.select_note(note);
     }
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1600.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -602,6 +603,7 @@ const SIZE: f32 = 16.0;
 /// its own.
 fn reading(text: &'static str, width: f32) -> Harness<'static> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(width, 600.0))
         .build_ui(move |ui| {
             text_marks_view::formatted_label(
@@ -721,7 +723,9 @@ fn spread_source(
 
 #[test]
 fn spread_rows_keep_every_characters_place() {
-    let harness = Harness::builder().build_ui(|_| {});
+    let harness = Harness::builder()
+        .with_accessibility_check(false)
+        .build_ui(|_| {});
     let ctx = harness.ctx.clone();
     let font = FontId::proportional(SIZE);
     let mut job = LayoutJob::single_section(
@@ -762,7 +766,9 @@ fn spread_rows_keep_every_characters_place() {
 
 #[test]
 fn a_fields_code_block_rows_lie_together_and_a_tables_rows_keep_their_place() {
-    let harness = Harness::builder().build_ui(|_| {});
+    let harness = Harness::builder()
+        .with_accessibility_check(false)
+        .build_ui(|_| {});
     let text = "intro\n```\nlet a = 1;\nlet b = 2;\n```\n| a | b |\n|---|---|\n| 1 | 2 |\n\nend";
     let (laid, lines) = spread_source(&harness.ctx, text, 400.0);
     assert_eq!(lines.get(2), Some(&SourceLine::Code));
@@ -786,6 +792,7 @@ fn a_fields_code_block_rows_lie_together_and_a_tables_rows_keep_their_place() {
 #[test]
 fn a_click_in_the_field_finds_the_line_it_lands_on() {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(400.0, 300.0))
         .build_ui_state(
             |ui, text: &mut String| {

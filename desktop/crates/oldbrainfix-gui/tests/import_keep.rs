@@ -66,6 +66,7 @@ fn window(
         folder.clone()
     }));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1600.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -82,8 +83,12 @@ fn window(
 fn import_dialog(harness: &mut Harness<'_, App>) {
     harness.get_by_label("File").click();
     harness.step();
+    // The menu shows its entries from its second frame (egui 0.37).
+    harness.step();
     harness.get_by_label("Import…").click();
     harness.step();
+    harness.step();
+    // The dialog shows from its second frame (egui 0.37).
     harness.step();
 }
 

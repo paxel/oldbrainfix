@@ -6,7 +6,7 @@
 //! Done and skipped in each of the last four weeks, and its latest past
 //! runs (#264), which its page in the Note dialog lists all of.
 
-use egui::{Id, RichText, Sense, Ui, WidgetInfo, WidgetType};
+use egui::{Id, RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::{
     Day, Note, Notes, Occurrence, Routines, Session, SessionOccurrence, SessionPick, SessionRule,
     SessionSetup, Sessions, Store, UnitSystem, WallClock, note_kinds, tag_tree, text_format,
@@ -416,14 +416,14 @@ fn picks(ui: &mut Ui, t: &L10n, shown: &PicksShown, actions: &mut Vec<SessionAct
             }
             ui.add(egui::Label::new(shown).wrap());
         });
-        let id = Id::new(("session pick", session, occurrence.key(), &pick.note_id));
+        let id = Id::unique(("session pick", session, occurrence.key(), &pick.note_id));
         let sense = if opens {
             Sense::click()
         } else {
             Sense::hover()
         };
         let mut open = ui.interact(line.response.rect, id, sense);
-        open.widget_info(|| WidgetInfo::labeled(WidgetType::Button, opens, words));
+        open.widget_info(|| WidgetInfo::labeled(Role::Button, opens, words));
         // A row, no button to mark (obf-1143).
         if open.clicked() {
             crate::design::no_tap_mark(ui.ctx());

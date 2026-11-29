@@ -129,7 +129,7 @@ impl NotePicker {
         let field = theme::search_band(ui, |ui| {
             let field = ui.add(
                 crate::theme::field(ui, &mut self.query)
-                    .id(Id::new("add to note filter"))
+                    .id(Id::unique("add to note filter"))
                     .hint_text(t.search_all_hint())
                     .text_color(text)
                     .desired_width(f32::INFINITY),

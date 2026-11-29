@@ -46,13 +46,16 @@ fn store(size: TextSize) -> Result<(Arc<Store>, String), Box<dyn std::error::Err
 fn window(store: &Arc<Store>, selection: Selection, size: egui::Vec2) -> Harness<'static, App> {
     let mut app = App::new(store.clone(), "en");
     app.select(selection);
-    let mut harness = Harness::builder().with_size(size).build_ui_state(
-        |ui, app: &mut App| {
-            App::install(ui.ctx());
-            app.show(ui);
-        },
-        app,
-    );
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(size)
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        );
     harness.run_steps(20);
     harness
 }
@@ -106,22 +109,13 @@ fn band(harness: &Harness<'_, App>) -> (Rect, bool) {
 /// Where the widget of `role` labelled `label` lies; any of the role
 /// without a label.
 fn rect(harness: &Harness<'_, App>, role: Role, label: Option<&str>) -> Rect {
-    let at = harness
+    // In the points the shapes are drawn in: since egui_kittest 0.37 a
+    // node's rect is given in points, no longer in pixels.
+    harness
         .query_all_by(|n| n.role() == role && label.is_none_or(|l| n.label().as_deref() == Some(l)))
         .next()
         .unwrap_or_else(|| panic!("no {role:?} {label:?}"))
-        .rect();
-    points(harness, at)
-}
-
-/// `rect`, as a screen reader is given it in pixels, in the points the
-/// shapes are drawn in.
-fn points(harness: &Harness<'_, App>, rect: Rect) -> Rect {
-    let scale = harness.ctx.pixels_per_point();
-    Rect::from_min_max(
-        (rect.min.to_vec2() / scale).to_pos2(),
-        (rect.max.to_vec2() / scale).to_pos2(),
-    )
+        .rect()
 }
 
 fn button(harness: &Harness<'_, App>, label: &str) -> Rect {
@@ -134,7 +128,7 @@ fn title(harness: &Harness<'_, App>, name: &str) -> Rect {
     let (band, _) = band(harness);
     harness
         .query_all_by(|n| n.role() == Role::Label && n.value().as_deref() == Some(name))
-        .map(|n| points(harness, n.rect()))
+        .map(|n| n.rect())
         .find(|r| band.contains_rect(*r))
         .unwrap_or_else(|| panic!("no title {name:?} on the band"))
 }

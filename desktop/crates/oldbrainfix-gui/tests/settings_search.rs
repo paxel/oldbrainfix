@@ -34,6 +34,7 @@ fn settings(language: &str) -> Result<Harness<'static, App>, Box<dyn std::error:
     app.select(Selection::Unsorted);
     app.open(Page::Settings);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 2400.0))
         .build_ui_state(
             |ui, app: &mut App| {

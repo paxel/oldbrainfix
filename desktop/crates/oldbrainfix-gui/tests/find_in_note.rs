@@ -59,6 +59,7 @@ fn window(store: &Arc<Store>) -> Harness<'static, App> {
     let mut app = App::new(store.clone(), "en");
     app.select(Selection::All);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -75,6 +76,7 @@ fn window(store: &Arc<Store>) -> Harness<'static, App> {
 fn alone(store: &Arc<Store>, note: &str) -> Harness<'static, App> {
     let app = App::for_note_window(store.clone(), "en", note, true);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(800.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -498,13 +500,16 @@ fn the_bars_buttons_fit_beside_words_found_nowhere_in_german() -> TestResult {
     let (store, ids) = store(&[("Milch", PLAIN)])?;
     let app = App::for_note_window(store.clone(), "de", &ids[0], true);
     let size = oldbrainfix_gui::window_sizes::MIN_NOTE_DIALOG;
-    let mut harness = Harness::builder().with_size(size).build_ui_state(
-        |ui, app: &mut App| {
-            App::install(ui.ctx());
-            app.show_note_window(ui);
-        },
-        app,
-    );
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(size)
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show_note_window(ui);
+            },
+            app,
+        );
     harness.run();
     press(&mut harness, Modifiers::COMMAND, Key::F);
     harness

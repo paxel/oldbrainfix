@@ -49,6 +49,7 @@ fn first_start() -> Result<Harness<'static, App>, Box<dyn std::error::Error>> {
     }));
     app.offer_restore();
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -68,6 +69,8 @@ fn shows(harness: &Harness<'_, App>, label: &str) -> bool {
 fn click(harness: &mut Harness<'_, App>, label: &str) {
     harness.get_by_label(label).click_accesskit();
     harness.step();
+    harness.step();
+    // A dialog shows from its second frame (egui 0.37).
     harness.step();
 }
 

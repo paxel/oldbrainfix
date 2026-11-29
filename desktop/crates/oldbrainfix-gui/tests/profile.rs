@@ -27,6 +27,7 @@ fn store() -> Result<Store, Box<dyn std::error::Error>> {
 
 fn window(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1600.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -47,6 +48,8 @@ fn click(harness: &mut Harness<'_, App>, label: &str) {
     harness.get_by_label(label).click_accesskit();
     // The Sync view keeps drawing while it hosts.
     harness.step();
+    harness.step();
+    // A dialog shows from its second frame (egui 0.37).
     harness.step();
 }
 
@@ -70,6 +73,8 @@ fn menu(harness: &mut Harness<'_, App>, menu: &str, entry: &str) {
     harness.run();
     harness.get_by_label(entry).click();
     harness.step();
+    harness.step();
+    // A dialog shows from its second frame (egui 0.37).
     harness.step();
 }
 

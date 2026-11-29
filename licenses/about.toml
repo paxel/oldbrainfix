@@ -114,6 +114,8 @@ checksum = "e353f37b12aefbb9f9b29490e837cfee05d9bda70804b3562839a3285c1df1e5"
 
 [ecolor.clarify]
 license = "MIT OR Apache-2.0"
+# 0.37.0 names a commit that is not on GitHub; its tag is.
+override-git-commit = "0.37.0"
 [[ecolor.clarify.git]]
 path = "LICENSE-MIT"
 license = "MIT"
@@ -128,6 +130,8 @@ checksum = "95ca92f5f8ea5231f1580b3a2a799e8260af3114b900e1def5355a7f44bcf60c"
 
 [egui.clarify]
 license = "MIT OR Apache-2.0"
+# 0.37.0 names a commit that is not on GitHub; its tag is.
+override-git-commit = "0.37.0"
 [[egui.clarify.git]]
 path = "LICENSE-MIT"
 license = "MIT"
@@ -135,6 +139,8 @@ checksum = "95ca92f5f8ea5231f1580b3a2a799e8260af3114b900e1def5355a7f44bcf60c"
 
 [egui-wgpu.clarify]
 license = "MIT OR Apache-2.0"
+# 0.37.0 names a commit that is not on GitHub; its tag is.
+override-git-commit = "0.37.0"
 [[egui-wgpu.clarify.git]]
 path = "LICENSE-MIT"
 license = "MIT"
@@ -142,6 +148,8 @@ checksum = "95ca92f5f8ea5231f1580b3a2a799e8260af3114b900e1def5355a7f44bcf60c"
 
 [egui-winit.clarify]
 license = "MIT OR Apache-2.0"
+# 0.37.0 names a commit that is not on GitHub; its tag is.
+override-git-commit = "0.37.0"
 [[egui-winit.clarify.git]]
 path = "LICENSE-MIT"
 license = "MIT"
@@ -149,6 +157,8 @@ checksum = "95ca92f5f8ea5231f1580b3a2a799e8260af3114b900e1def5355a7f44bcf60c"
 
 [emath.clarify]
 license = "MIT OR Apache-2.0"
+# 0.37.0 names a commit that is not on GitHub; its tag is.
+override-git-commit = "0.37.0"
 [[emath.clarify.git]]
 path = "LICENSE-MIT"
 license = "MIT"
@@ -156,7 +166,16 @@ checksum = "95ca92f5f8ea5231f1580b3a2a799e8260af3114b900e1def5355a7f44bcf60c"
 
 [epaint.clarify]
 license = "MIT OR Apache-2.0"
+# 0.37.0 names a commit that is not on GitHub; its tag is.
+override-git-commit = "0.37.0"
 [[epaint.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "95ca92f5f8ea5231f1580b3a2a799e8260af3114b900e1def5355a7f44bcf60c"
+
+[egui_system_font_provider.clarify]
+license = "MIT OR Apache-2.0"
+[[egui_system_font_provider.clarify.git]]
 path = "LICENSE-MIT"
 license = "MIT"
 checksum = "95ca92f5f8ea5231f1580b3a2a799e8260af3114b900e1def5355a7f44bcf60c"
@@ -181,6 +200,20 @@ license = "MIT"
 path = "LICENSE"
 license = "MIT"
 checksum = "3a7c3f0b887abb7c638faf022d29257418458614c6724b120ceeffb279f9c7d2"
+
+[jni.clarify]
+license = "MIT OR Apache-2.0"
+[[jni.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "fea1d5bf3dd71605ce5d7d2ff695c1837e914c77195e523a86b5391716477960"
+
+[jni-macros.clarify]
+license = "MIT OR Apache-2.0"
+[[jni-macros.clarify.git]]
+path = "LICENSE-MIT"
+license = "MIT"
+checksum = "fea1d5bf3dd71605ce5d7d2ff695c1837e914c77195e523a86b5391716477960"
 
 [jni-sys-macros.clarify]
 license = "MIT OR Apache-2.0"
@@ -250,7 +283,21 @@ license = "MIT OR Apache-2.0"
 [[rcgen.clarify.git]]
 path = "rcgen/LICENSE"
 license = "MIT"
-checksum = "2ff0e21d54b189664c884c142f7a608aae1515524b72e6b1ca251577760d44cf"
+checksum = "debe6fed7ac143217c7f533759c54b14f18cd01d5fe195c51d83c2ae2d136cb4"
+
+[rusto-core.clarify]
+license = "MIT"
+[[rusto-core.clarify.git]]
+path = "LICENSE"
+license = "MIT"
+checksum = "4e2c6a2ba5557c3864f29ff7bb68be0904e34b17c469f715968ad4ae7723e942"
+
+[rusto-nn.clarify]
+license = "MIT OR Apache-2.0"
+[[rusto-nn.clarify.git]]
+path = "LICENSE"
+license = "MIT"
+checksum = "4e2c6a2ba5557c3864f29ff7bb68be0904e34b17c469f715968ad4ae7723e942"
 
 [rten.clarify]
 license = "MIT OR Apache-2.0"

@@ -43,6 +43,7 @@ fn store() -> Result<(Arc<Store>, String, String), Box<dyn std::error::Error>> {
 
 fn window(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -111,8 +112,8 @@ const ENTRIES: [&str; 6] = [
     "New Topic",
     "Name, colour and icon… F2",
     "Share with people…",
-    "Move ⏵",
-    "Export ⏵",
+    "Move",
+    "Export",
     "Delete",
 ];
 
@@ -214,7 +215,7 @@ fn a_topics_menu_renames_exports_and_deletes() -> TestResult {
         [true, true, true, true]
     );
     open(&mut harness, TOPIC);
-    for gone in ["Name, colour and icon… F2", "Share with people…", "Move ⏵"] {
+    for gone in ["Name, colour and icon… F2", "Share with people…", "Move"] {
         assert!(!shows(&harness, gone), "{gone}");
     }
     bar(&harness, TOPIC).click();

@@ -972,6 +972,7 @@ fn shoot_panel(url: &str, model: &str, question: &str, name: &str) -> TestResult
     app.set_wall_clock(Arc::new(wall));
     app.set_ask_transport(Arc::new(transport.clone()));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .with_theme(egui::Theme::Light)
         .wgpu()
@@ -1057,6 +1058,7 @@ fn the_ai_settings_name_the_models_tried_with_ask() -> TestResult {
     let mut app = App::new(store, "en");
     app.open(oldbrainfix_gui::Page::AiSettings);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1100.0))
         .with_theme(egui::Theme::Light)
         .wgpu()
@@ -1107,6 +1109,7 @@ fn the_panel_holds_two_questions_of_a_session_in_its_thread() -> TestResult {
     app.set_wall_clock(Arc::new(wall));
     app.set_ask_transport(Arc::new(transport.clone()));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .with_theme(egui::Theme::Light)
         .wgpu()
@@ -1223,6 +1226,7 @@ fn the_panel_copies_a_real_answer_and_adds_it_to_a_note() -> TestResult {
     let copied = Copied::default();
     app.set_clipboard(Box::new(FakeClipboard(copied.clone())));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .with_theme(egui::Theme::Light)
         .wgpu()

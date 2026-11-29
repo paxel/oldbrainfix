@@ -41,6 +41,7 @@ fn window(store: Store, selection: Selection, width: f32) -> Harness<'static, Ap
     let mut app = App::new(store, "en");
     app.select(selection);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(width, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -281,6 +282,7 @@ fn with_the_agendas_opener_the_row_is_read_on_a_thread() -> TestResult {
     let aside = store.clone();
     app.set_agenda_store(move || aside.clone());
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -327,6 +329,7 @@ fn a_connection_of_its_own_reads_what_the_window_wrote() -> TestResult {
     app.select(Selection::All);
     app.set_agenda_store(move || own.clone());
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {

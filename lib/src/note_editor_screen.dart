@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -28,6 +28,7 @@ import 'frogs_screen.dart';
 import 'hidden_from_ai_view.dart';
 import 'home_shortcuts.dart';
 import 'l10n.dart';
+import 'linked_from_reader.dart';
 import 'line_editing.dart';
 import 'location.dart';
 import 'look.dart';
@@ -943,6 +944,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// The app's announcements, whose undos this editor follows (#268).
   Announcements? _announcements;
 
+  /// The app's links between Notes, worked out in an isolate where the
+  /// app hands one in (obf-1161): a newer read shows when it arrives.
+  LinkedFromCache? _linkedFromCache;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -950,6 +955,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (lock != _lock) {
       _lock = lock;
       _readShopping();
+    }
+    final linked = LinkedFromScope.of(context);
+    if (linked != _linkedFromCache) {
+      _linkedFromCache?.removeListener(_linkedFromRead);
+      _linkedFromCache = linked?..addListener(_linkedFromRead);
     }
     final announcements = AnnouncementsScope.of(context);
     if (announcements == _announcements) return;
@@ -967,6 +977,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   @override
   void dispose() {
+    _linkedFromCache?.removeListener(_linkedFromRead);
     _announcements?.undone.removeListener(_undone);
     _history.dispose();
     _draftTimer?.cancel();
@@ -1727,11 +1738,32 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   void _readLinkedFrom() {
     _linkedFromAsked = false;
     if (!mounted) return;
-    final linking = Backlinks(widget.notes.store).to(
-      widget.noteId,
-      closed: LockScope.of(context)?.closedAreas ?? const <String>{},
-    );
+    final closed = LockScope.of(context)?.closedAreas ?? const <String>{};
+    final linking =
+        _linkedFromCache?.to(widget.noteId, closed: closed) ??
+        Backlinks(widget.notes.store).to(widget.noteId, closed: closed);
+    _showLinkedFrom(linking);
+  }
+
+  /// A newer read of the links arrived: shown once the page has asked
+  /// for them.
+  void _linkedFromRead() {
+    if (!mounted || _linkedFromAsked) return;
+    final closed = LockScope.of(context)?.closedAreas ?? const <String>{};
+    final linking = _linkedFromCache?.held(widget.noteId, closed: closed);
+    if (linking != null) _showLinkedFrom(linking);
+  }
+
+  void _showLinkedFrom(List<Note> linking) {
     if (linking.isEmpty && _linkedFrom.isEmpty) return;
+    if (linking.length == _linkedFrom.length &&
+        [
+          for (var i = 0; i < linking.length; i++)
+            linking[i].id == _linkedFrom[i].id &&
+                linking[i].text == _linkedFrom[i].text,
+        ].every((same) => same)) {
+      return;
+    }
     setState(() => _linkedFrom = linking);
   }
 

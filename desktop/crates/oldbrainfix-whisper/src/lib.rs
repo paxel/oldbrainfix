@@ -18,13 +18,13 @@ use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::path::Path;
 
 use opus_decoder::OpusDecoder;
-use symphonia::core::audio::SampleBuffer;
-use symphonia::core::codecs::{CODEC_TYPE_NULL, CODEC_TYPE_OPUS, Decoder, DecoderOptions};
+use symphonia::core::codecs::audio::well_known::CODEC_ID_OPUS;
+use symphonia::core::codecs::audio::{AudioDecoder, AudioDecoderOptions, CODEC_ID_NULL_AUDIO};
 use symphonia::core::errors::Error as DecodeError;
+use symphonia::core::formats::probe::Hint;
 use symphonia::core::formats::{FormatOptions, FormatReader};
 use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
-use symphonia::core::probe::Hint;
 
 #[deny(unsafe_code)]
 pub mod model;
@@ -169,7 +169,7 @@ const OPUS_RATE: u32 = 48_000;
 /// What decodes a sound file's track: symphonia, or the Opus decoder
 /// for Ogg Opus, which symphonia only unpacks.
 enum Sound {
-    Symphonia(Box<dyn Decoder>),
+    Symphonia(Box<dyn AudioDecoder>),
     Opus {
         decoder: Box<OpusDecoder>,
         channels: usize,
@@ -192,27 +192,28 @@ struct Opened {
 /// decode; why not when it cannot be. Decodes nothing yet.
 fn open(bytes: Vec<u8>) -> Result<Opened, Problem> {
     let source = MediaSourceStream::new(Box::new(std::io::Cursor::new(bytes)), Default::default());
-    let probed = symphonia::default::get_probe()
-        .format(
+    let format = symphonia::default::get_probe()
+        .probe(
             &Hint::new(),
             source,
-            &FormatOptions::default(),
-            &MetadataOptions::default(),
+            FormatOptions::default(),
+            MetadataOptions::default(),
         )
         .map_err(|_| Problem::Unreadable)?;
-    let format = probed.format;
-    let track = format
+    let (track, params) = format
         .tracks()
         .iter()
-        .find(|t| t.codec_params.codec != CODEC_TYPE_NULL)
+        .find_map(|t| {
+            let params = t.codec_params.as_ref()?.audio()?;
+            (params.codec != CODEC_ID_NULL_AUDIO).then_some((t, params))
+        })
         .ok_or(Problem::Unreadable)?;
-    let params = &track.codec_params;
     let track_id = track.id;
-    let (sound, rate, channels) = if params.codec == CODEC_TYPE_OPUS {
+    let (sound, rate, channels) = if params.codec == CODEC_ID_OPUS {
         let channels = opus_channels(params.extra_data.as_deref()).ok_or(Problem::Unsupported)?;
         let decoder = OpusDecoder::new(OPUS_RATE, channels).map_err(|_| Problem::Unsupported)?;
         let decoder = Box::new(decoder);
-        let skip = params.delay.unwrap_or(0) as usize * channels;
+        let skip = track.delay.unwrap_or(0) as usize * channels;
         let sound = Sound::Opus {
             decoder,
             channels,
@@ -220,10 +221,12 @@ fn open(bytes: Vec<u8>) -> Result<Opened, Problem> {
         };
         (sound, Some(OPUS_RATE), Some(channels))
     } else {
+        // Every sample as it was decoded, the encoder's delay and padding
+        // too, as symphonia 0.5 gave them: 0.6 trims them by default.
         let decoder = symphonia::default::get_codecs()
-            .make(params, &DecoderOptions::default())
+            .make_audio_decoder(params, &AudioDecoderOptions::default().gapless(false))
             .map_err(|_| Problem::Unsupported)?;
-        let channels = params.channels.map(|c| c.count());
+        let channels = params.channels.as_ref().map(|c| c.count());
         (Sound::Symphonia(decoder), params.sample_rate, channels)
     };
     Ok(Opened {
@@ -268,23 +271,24 @@ pub fn pcm(bytes: Vec<u8>) -> Option<Pcm> {
     let mut opus = Vec::new();
     loop {
         let packet = match format.next_packet() {
-            Ok(packet) => packet,
+            Ok(Some(packet)) => packet,
+            Ok(None) => break,
             Err(DecodeError::IoError(e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => break,
             Err(_) => return None,
         };
-        if packet.track_id() != track_id {
+        if packet.track_id != track_id {
             continue;
         }
         match &mut sound {
             Sound::Symphonia(decoder) => match decoder.decode(&packet) {
                 Ok(decoded) => {
                     // What comes out may differ from what went in.
-                    let spec = *decoded.spec();
-                    rate = Some(spec.rate);
-                    channels = Some(spec.channels.count());
-                    let mut buffer = SampleBuffer::<f32>::new(decoded.capacity() as u64, spec);
-                    buffer.copy_interleaved_ref(decoded);
-                    samples.extend_from_slice(buffer.samples());
+                    let spec = decoded.spec();
+                    rate = Some(spec.rate());
+                    channels = Some(spec.channels().count());
+                    let mut buffer: Vec<f32> = Vec::new();
+                    decoded.copy_to_vec_interleaved(&mut buffer);
+                    samples.extend_from_slice(&buffer);
                 }
                 Err(DecodeError::DecodeError(_)) => continue,
                 Err(_) => return None,

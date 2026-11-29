@@ -41,6 +41,7 @@ fn daily(days: i64) -> Result<Schedule, Box<dyn std::error::Error>> {
 
 fn window(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 2400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -204,13 +205,15 @@ fn the_window_draws_on_while_its_thread_reads_a_long_agenda() -> TestResult {
     let db = tempfile::tempdir()?;
     let path = db.path().join("oldbrainfix.db");
     let shown = Arc::new(open(&path)?);
-    // Months of use: daily Routines checked off most days.
-    let schedule = daily(120)?;
+    // A year of use: daily Routines checked off most days, so the read
+    // stays long next to a frame also with each entity's entries held
+    // (obf-1165).
+    let schedule = daily(365)?;
     shown.batch(|| {
         let routines = Routines::new(&shown);
         for i in 0..20 {
             let routine = routines.create(&format!("Routine {i}"), &schedule)?;
-            for k in 1..120 {
+            for k in 1..365 {
                 if (k + i) % 5 != 0 {
                     let day = today().add_days(-k);
                     let occurrence = Occurrence::new(day, ClockTime::new(20, 0));

@@ -62,6 +62,7 @@ fn window(store: Store, language: &str, selection: Selection) -> Harness<'static
     let mut app = App::new(store, language);
     app.select(selection);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -182,7 +183,7 @@ fn moves(harness: &mut Harness<'_, App>) -> [bool; 2] {
     open_area_menu(harness);
     // Under Move ▸ (obf-1014), greyed with neither, a Topic's has none.
     let opens = harness
-        .query_all_by_label("Move ⏵")
+        .query_all_by_label("Move")
         .last()
         .is_some_and(|n| !n.accesskit_node().is_disabled());
     let on = if opens {
@@ -199,7 +200,7 @@ fn moves(harness: &mut Harness<'_, App>) -> [bool; 2] {
 
 /// Opens Move ▸ of the Area's menu open.
 fn open_move(harness: &mut Harness<'_, App>) {
-    last(harness, "Move ⏵").click();
+    last(harness, "Move").click();
     harness.run();
 }
 

@@ -13,16 +13,23 @@ fn it_goes_back_and_forth() {
 fn it_asks_for_the_next_frame_at_its_pace_not_at_once() {
     let ctx = egui::Context::default();
     let frame = || {
-        ctx.run_ui(egui::RawInput::default(), |ui| {
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
             let bar = Rect::from_min_max(pos2(0.0, 0.0), pos2(400.0, 30.0));
             show(ui, bar, Color32::RED, "Syncing…");
-        })
+        });
+        // Nothing paints here: the font atlas is dropped on purpose.
+        output.textures_delta.clear();
+        output
     };
-    // egui's first pass always asks for another; the second is the line's own.
+    // egui's first pass always asks for another, and since 0.37 its
+    // second too: it hands the window its theme (`SetTheme`) once. The
+    // third is the line's own.
+    frame();
     frame();
     let output = frame();
-    // egui waits the delay after drawing the frame, so it takes the
-    // frame's own predicted time off what was asked for.
+    // egui waits the delay after drawing the frame, so the line takes the
+    // frame's own predicted time off what it asks for (egui did so itself
+    // before 0.37).
     let drawing = Duration::from_secs_f32(1.0 / 60.0);
     let delay = output.viewport_output[&egui::ViewportId::ROOT].repaint_delay + drawing;
     assert!(

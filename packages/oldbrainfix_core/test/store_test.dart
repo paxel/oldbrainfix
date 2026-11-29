@@ -465,4 +465,91 @@ void main() {
     addTearDown(store.close);
     expect(Notes(store).capture('x').id, 'note:id1');
   });
+
+  group('the entries of each entity, held until the log changes '
+      '(obf-1165)', () {
+    late Directory dir;
+    late String path;
+    late Store store;
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('store_held_test_');
+      path = '${dir.path}/oldbrainfix.db';
+      store = Store.open(path);
+    });
+    tearDown(() {
+      store.close();
+      dir.deleteSync(recursive: true);
+    });
+
+    test('read again, an entity\'s entries come from what is held', () {
+      store.append('note:a', 'text', 'a');
+      store.append('note:b', 'text', 'b');
+      store.currentFields('note:a');
+      store.currentFieldsOf(['note:b']);
+      final before = store.entryReads;
+      expect(store.currentFields('note:a'), {'text': 'a'});
+      expect(store.currentFieldsOf(['note:b']), {
+        'note:b': {'text': 'b'},
+      });
+      expect(store.loggedHistory('note:a'), hasLength(1));
+      expect(store.entryReads, before);
+    });
+
+    test('an entry written lets only its entity go', () {
+      store.append('note:a', 'text', 'a');
+      store.append('note:b', 'text', 'b');
+      store.currentFieldsOf(['note:a', 'note:b']);
+      store.append('note:a', 'text', 'a2');
+      final before = store.entryReads;
+      expect(store.currentFields('note:b'), {'text': 'b'});
+      expect(store.entryReads, before);
+      expect(store.currentFields('note:a'), {'text': 'a2'});
+      expect(store.entryReads, before + 1);
+    });
+
+    test('what another connection wrote is read, without being told', () {
+      store.append('note:a', 'text', 'a');
+      expect(store.currentFields('note:a'), {'text': 'a'});
+      final other = Store.open(path);
+      addTearDown(other.close);
+      other.append('note:a', 'text', 'from there');
+      expect(store.currentFields('note:a'), {'text': 'from there'});
+    });
+
+    test('entries another connection deleted are gone here too', () {
+      final kept = store.append('note:a', 'text', 'a');
+      final gone = store.append('note:b', 'text', 'b');
+      // Not the newest: the log's mark stays where it is.
+      store.append('note:c', 'text', 'c');
+      store.currentFieldsOf(['note:a', 'note:b']);
+      final other = Store.open(path);
+      addTearDown(other.close);
+      other.deleteEntries(gone.device, [gone.dseq]);
+      expect(store.currentFields('note:b'), isEmpty);
+      expect(store.currentFields('note:a'), {'text': kept.value});
+    });
+
+    test('a batch rolled back leaves nothing held of it', () {
+      store.append('note:a', 'text', 'a');
+      expect(
+        () => store.batch(() {
+          store.append('note:a', 'text', 'in the batch');
+          expect(store.currentFields('note:a'), {'text': 'in the batch'});
+          throw StateError('rolled back');
+        }),
+        throwsStateError,
+      );
+      expect(store.currentFields('note:a'), {'text': 'a'});
+      store.append('note:a', 'text', 'after');
+      expect(store.currentFields('note:a'), {'text': 'after'});
+    });
+
+    test('a history handed out can be changed without changing what is '
+        'held', () {
+      store.append('note:a', 'text', 'a');
+      store.loggedHistory('note:a').clear();
+      store.history('note:a').clear();
+      expect(store.currentFields('note:a'), {'text': 'a'});
+    });
+  });
 }

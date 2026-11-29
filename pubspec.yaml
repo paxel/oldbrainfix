@@ -3,7 +3,7 @@ description: "Old Brain Fix — capture a thought in one tap, get nagged until i
 publish_to: 'none'
 
 # App version. Keep in sync with CHANGELOG.md.
-version: 0.9.0+16
+version: 0.10.0+17
 
 environment:
   sdk: ^3.13.4
@@ -23,11 +23,13 @@ dependencies:
   # The Profile card's QR (#107) at error correction L, which the core's
   # Recovery Sheet QR does not use; already the core's. BSD-3-Clause.
   qr: ^4.0.0
+  material_ui: ^1.11.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  cupertino_ui: ^1.1.7
 
 flutter:
   uses-material-design: true

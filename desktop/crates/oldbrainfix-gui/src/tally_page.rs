@@ -153,7 +153,7 @@ pub struct TallyPage {
 const NAME_FIELD: &str = "new tally name";
 
 fn field_id(key: u64) -> Id {
-    Id::new(("new tally field", key))
+    Id::unique(("new tally field", key))
 }
 
 impl TallyPage {
@@ -170,7 +170,7 @@ impl TallyPage {
             system,
             unit_names: tally_unit_match::unit_names(system),
             editing: None,
-            focus: Some(Id::new(NAME_FIELD)),
+            focus: Some(Id::unique(NAME_FIELD)),
             next: 1,
         }
     }
@@ -212,7 +212,7 @@ impl TallyPage {
             field.target_invalid = field.target_wrong(system);
         }
         self.focus = if self.name_missing {
-            Some(Id::new(NAME_FIELD))
+            Some(Id::unique(NAME_FIELD))
         } else if self.fields_missing {
             self.fields.first().map(|f| field_id(f.key))
         } else {
@@ -298,7 +298,7 @@ impl TallyPage {
                     let field = ui
                         .add(
                             crate::theme::field(ui, &mut self.name)
-                                .id(Id::new(NAME_FIELD))
+                                .id(Id::unique(NAME_FIELD))
                                 .text_color(text)
                                 .desired_width(f32::INFINITY),
                         )
@@ -472,7 +472,7 @@ impl TallyPage {
                 |ui| {
                     let text = ui.visuals().text_color();
                     let weak = ui.visuals().weak_text_color();
-                    let id = Id::new("new tally unit");
+                    let id = Id::unique("new tally unit");
                     let typed = ui.add(
                         crate::theme::field(ui, &mut field.unit_text)
                             .id(id)
@@ -533,7 +533,7 @@ impl TallyPage {
                         let typed = ui
                             .add(
                                 crate::theme::field(ui, &mut field.target)
-                                    .id(Id::new("new tally target"))
+                                    .id(Id::unique("new tally target"))
                                     .text_color(text)
                                     .desired_width(120.0),
                             )

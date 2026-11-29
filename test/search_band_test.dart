@@ -3,7 +3,7 @@
 // of the list pages (#351, obf-1041), the page's top bar of its colour,
 // with one line under it, so what scrolls under it goes under a line and
 // not under an edge in the page's own colour (obf-1088).
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/app.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import 'l10n.dart';
@@ -27,7 +27,7 @@ class _StoreNeedsUpdateAppState extends State<StoreNeedsUpdateApp> {
   @override
   Widget build(BuildContext context) => MaterialApp(
     onGenerateTitle: (context) => context.t.appTitle,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     theme: lookTheme(Brightness.light),
     darkTheme: lookTheme(Brightness.dark),

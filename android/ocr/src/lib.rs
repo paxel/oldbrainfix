@@ -15,20 +15,19 @@
 pub mod pdf;
 
 use std::collections::HashMap;
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::panic::catch_unwind;
 use std::ptr;
 
 use jni::objects::{JByteArray, JObject};
 use jni::sys::{jint, jlong, jstring};
-use jni::JNIEnv;
-use ndarray::ArrayD;
+use jni::{EnvUnowned, Outcome};
 use rten::{Model, Value};
 use rten_tensor::prelude::*;
 use rten_tensor::Tensor;
-use rusto::engine::{EngineError, InferenceSession};
+use rusto::engine::{CoreError, InferenceSession};
 use rusto::{
-    DetectTextResult, InitializeConfig, OcrRunOptions, OutputGranularity, PostprocessRunOptions,
-    RustO,
+    ArrayD, DetectTextResult, InitializeConfig, OcrRunOptions, OutputGranularity,
+    PostDetectionOptions, RustO,
 };
 
 /// RustO with both models loaded, ready to read photos.
@@ -47,9 +46,16 @@ impl Reader {
     ) -> Result<Reader, String> {
         let detection = Session::new(detection, None)?;
         let recognition = Session::new(recognition, Some(character_list(characters)))?;
-        // The PP-OCRv6 settings; the paths are not read, the sessions
-        // hold the models.
-        let config = InitializeConfig::ppv6("det.rten", "rec.rten", "dict.txt");
+        // The PP-OCRv6 settings; the model paths are not read, the
+        // sessions hold the models. No dictionary file: RustO 0.4 would
+        // read it, the recognition session holds the characters. The
+        // detection's side, score mode and recognition batch as RustO
+        // 0.3.2 read with them, so a photo reads as before.
+        let mut config = InitializeConfig::ppv6("det.rten", "rec.rten", "dict.txt");
+        config.rec.rec_keys_path = None;
+        config.det.limit_side_len = 736;
+        config.det.score_mode = "fast".to_string();
+        config.rec.rec_batch_num = 6;
         let engine = RustO::with_custom_engines(config, detection, recognition)
             .map_err(|e| e.to_string())?;
         Ok(Reader { engine })
@@ -82,13 +88,12 @@ impl Reader {
 
 /// How RustO reads (ADR 0007): the text laid out as on the picture, and
 /// a box kept from a probability of 0.3 instead of 0.6, so the lines of
-/// a curved page are not dropped. The threshold is the top-level
-/// `postprocess`; RustO 0.3.2 ignores `detection.postprocess`
-/// (https://github.com/byrizki/rusto-rs/issues/21).
+/// a curved page are not dropped. The threshold is RustO 0.4's
+/// `post_detection`, where 0.3.2's top-level `postprocess` went.
 pub fn options() -> OcrRunOptions {
     OcrRunOptions {
         output: OutputGranularity::Spatial,
-        postprocess: Some(PostprocessRunOptions {
+        post_detection: Some(PostDetectionOptions {
             box_threshold: Some(BOX_THRESHOLD),
             ..Default::default()
         }),
@@ -120,43 +125,40 @@ impl Session {
 }
 
 impl InferenceSession for Session {
-    fn run(&mut self, input: ArrayD<f32>) -> Result<ArrayD<f32>, EngineError> {
+    fn run(&mut self, input: ArrayD<f32>) -> Result<ArrayD<f32>, CoreError> {
         let shape = input.shape().to_vec();
         let tensor = Tensor::<f32>::from_data(&shape, input.iter().copied().collect::<Vec<_>>());
         let input_id = *self
             .model
             .input_ids()
             .first()
-            .ok_or_else(|| EngineError::OutputError("Model has no inputs".into()))?;
-        let outputs = self.model.run(
-            vec![(input_id, tensor.view().into())],
-            self.model.output_ids(),
-            None,
-        )?;
+            .ok_or_else(|| CoreError::Model("Model has no inputs".into()))?;
+        let outputs = self
+            .model
+            .run(
+                vec![(input_id, tensor.view().into())],
+                self.model.output_ids(),
+                None,
+            )
+            .map_err(|e| CoreError::Model(e.to_string()))?;
         match outputs.first() {
-            Some(Value::FloatTensor(output)) => Ok(ArrayD::from_shape_vec(
-                output.shape().to_vec(),
-                output.iter().copied().collect(),
-            )?),
-            Some(_) => Err(EngineError::OutputError(
-                "Unsupported output tensor type".into(),
-            )),
-            None => Err(EngineError::OutputError("Model produced no outputs".into())),
+            Some(Value::FloatTensor(output)) => {
+                ArrayD::from_shape_vec(output.shape().to_vec(), output.iter().copied().collect())
+            }
+            Some(_) => Err(CoreError::Model("Unsupported output tensor type".into())),
+            None => Err(CoreError::Model("Model produced no outputs".into())),
         }
     }
 
-    fn run_all(
-        &mut self,
-        _input: ArrayD<f32>,
-    ) -> Result<HashMap<String, ArrayD<f32>>, EngineError> {
-        Err(EngineError::Engine("not used for text".into()))
+    fn run_all(&mut self, _input: ArrayD<f32>) -> Result<HashMap<String, ArrayD<f32>>, CoreError> {
+        Err(CoreError::Model("not used for text".into()))
     }
 
     fn run_with_inputs(
         &mut self,
         _inputs: HashMap<String, ArrayD<f32>>,
-    ) -> Result<HashMap<String, ArrayD<f32>>, EngineError> {
-        Err(EngineError::Engine("not used for text".into()))
+    ) -> Result<HashMap<String, ArrayD<f32>>, CoreError> {
+        Err(CoreError::Model("not used for text".into()))
     }
 
     fn get_character_list(&self, key: &str) -> Option<Vec<String>> {
@@ -209,20 +211,28 @@ fn dimension(value: jint) -> Option<u32> {
 #[allow(unsafe_code)]
 #[no_mangle]
 pub extern "system" fn Java_io_github_paxel_oldbrainfix_OcrNative_open<'local>(
-    env: JNIEnv<'local>,
+    mut env: EnvUnowned<'local>,
     _this: JObject<'local>,
     detection: JByteArray<'local>,
     recognition: JByteArray<'local>,
     characters: JByteArray<'local>,
 ) -> jlong {
-    let reader = catch_unwind(AssertUnwindSafe(|| {
-        let detection = env.convert_byte_array(&detection).ok()?;
-        let recognition = env.convert_byte_array(&recognition).ok()?;
-        let characters = String::from_utf8(env.convert_byte_array(&characters).ok()?).ok()?;
-        Reader::new(detection, recognition, &characters).ok()
-    }));
+    // jni 0.22 hands out the environment in a closure that also catches
+    // a panic.
+    let reader = env
+        .with_env(|env| -> jni::errors::Result<Option<Reader>> {
+            let open = || {
+                let detection = env.convert_byte_array(&detection).ok()?;
+                let recognition = env.convert_byte_array(&recognition).ok()?;
+                let characters =
+                    String::from_utf8(env.convert_byte_array(&characters).ok()?).ok()?;
+                Reader::new(detection, recognition, &characters).ok()
+            };
+            Ok(open())
+        })
+        .into_outcome();
     match reader {
-        Ok(Some(reader)) => Box::into_raw(Box::new(reader)) as jlong,
+        Outcome::Ok(Some(reader)) => Box::into_raw(Box::new(reader)) as jlong,
         _ => 0,
     }
 }
@@ -233,7 +243,7 @@ pub extern "system" fn Java_io_github_paxel_oldbrainfix_OcrNative_open<'local>(
 #[allow(unsafe_code)]
 #[no_mangle]
 pub extern "system" fn Java_io_github_paxel_oldbrainfix_OcrNative_read<'local>(
-    env: JNIEnv<'local>,
+    mut env: EnvUnowned<'local>,
     _this: JObject<'local>,
     reader: jlong,
     rgba: JByteArray<'local>,
@@ -247,17 +257,25 @@ pub extern "system" fn Java_io_github_paxel_oldbrainfix_OcrNative_read<'local>(
     // `close`; the app uses it from one thread only, so this is the only
     // reference to the Reader while it reads.
     let reader = unsafe { &mut *(reader as *mut Reader) };
-    let text = catch_unwind(AssertUnwindSafe(|| {
-        let pixels = env.convert_byte_array(&rgba).ok()?;
-        reader
-            .read(&pixels, dimension(width)?, dimension(height)?)
-            .ok()
-    }));
+    let text = env
+        .with_env(|env| -> jni::errors::Result<jstring> {
+            let mut read = || {
+                let pixels = env.convert_byte_array(&rgba).ok()?;
+                reader
+                    .read(&pixels, dimension(width)?, dimension(height)?)
+                    .ok()
+            };
+            Ok(match read() {
+                Some(text) => env
+                    .new_string(text)
+                    .map(|text| text.into_raw())
+                    .unwrap_or(ptr::null_mut()),
+                None => ptr::null_mut(),
+            })
+        })
+        .into_outcome();
     match text {
-        Ok(Some(text)) => env
-            .new_string(text)
-            .map(|text| text.into_raw())
-            .unwrap_or(ptr::null_mut()),
+        Outcome::Ok(text) => text,
         _ => ptr::null_mut(),
     }
 }
@@ -267,7 +285,7 @@ pub extern "system" fn Java_io_github_paxel_oldbrainfix_OcrNative_read<'local>(
 #[allow(unsafe_code)]
 #[no_mangle]
 pub extern "system" fn Java_io_github_paxel_oldbrainfix_OcrNative_close<'local>(
-    _env: JNIEnv<'local>,
+    _env: EnvUnowned<'local>,
     _this: JObject<'local>,
     reader: jlong,
 ) {
@@ -461,14 +479,13 @@ mod tests {
         assert_eq!(character_list("a\nß\r\n€\n"), ["a", "ß", "€"]);
     }
 
-    /// The box threshold must sit at the top level: RustO 0.3.2 ignores
-    /// `detection.postprocess`.
+    /// The box threshold sits in `post_detection`, RustO 0.4's place for it.
     #[test]
     fn spatial_text_with_the_lower_box_threshold() {
         let options = options();
         assert_eq!(options.output, OutputGranularity::Spatial);
         assert!(options.detection.is_none());
-        let postprocess = options.postprocess.unwrap();
+        let postprocess = options.post_detection.unwrap();
         assert_eq!(postprocess.box_threshold, Some(0.3));
         assert_eq!(postprocess.threshold, None);
     }

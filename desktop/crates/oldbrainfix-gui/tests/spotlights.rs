@@ -69,6 +69,7 @@ fn window(
 /// `app` in a window of 1280 by 800, drawn.
 fn shown(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 800.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -262,6 +263,7 @@ fn the_window_shows_no_tip_unless_they_are_switched_on() -> TestResult {
     let mut app = App::new(store.clone(), "en");
     app.set_wall_clock(Arc::new(utc));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 800.0))
         .build_ui_state(
             |ui, app: &mut App| {

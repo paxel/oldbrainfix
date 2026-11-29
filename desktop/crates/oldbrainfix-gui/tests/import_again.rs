@@ -45,6 +45,7 @@ fn window(
     app.set_import_picker(Box::new(move |_| folder.clone()));
     app.set_import_zip_picker(Box::new(move |_| zip.clone()));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1600.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -77,8 +78,12 @@ fn step_until(
 fn pick_folder(harness: &mut Harness<'_, App>) {
     harness.get_by_label("File").click();
     harness.step();
+    // The menu shows its entries from its second frame (egui 0.37).
+    harness.step();
     harness.get_by_label("Import…").click();
     harness.step();
+    harness.step();
+    // The dialog shows from its second frame (egui 0.37).
     harness.step();
     harness.get_by_label("A folder…").click_accesskit();
     harness.step();
@@ -88,8 +93,12 @@ fn pick_folder(harness: &mut Harness<'_, App>) {
 fn pick_keep_zip(harness: &mut Harness<'_, App>) {
     harness.get_by_label("File").click();
     harness.step();
+    // The menu shows its entries from its second frame (egui 0.37).
+    harness.step();
     harness.get_by_label("Import…").click();
     harness.step();
+    harness.step();
+    // The dialog shows from its second frame (egui 0.37).
     harness.step();
     harness.get_by_label("Google Keep…").click_accesskit();
     harness.step();

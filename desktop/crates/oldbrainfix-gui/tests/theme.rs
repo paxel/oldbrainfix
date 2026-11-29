@@ -33,6 +33,7 @@ fn store() -> Result<Arc<Store>, Box<dyn std::error::Error>> {
 /// The window over `store`, on a system that reports `system`.
 fn window(store: &Arc<Store>, system: Theme) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -67,7 +68,7 @@ fn open_theme(harness: &mut Harness<'_, App>) {
         None => panic!("no menu View"),
     }
     harness.run();
-    last(harness, "Theme ⏵").hover();
+    last(harness, "Theme").hover();
     harness.run();
 }
 

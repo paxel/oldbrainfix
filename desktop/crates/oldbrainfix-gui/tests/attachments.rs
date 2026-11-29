@@ -134,6 +134,7 @@ fn window(store: Arc<Store>, picked: Vec<PathBuf>, opened: &Opened) -> Harness<'
     );
     app.select(Selection::All);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -169,10 +170,7 @@ fn eventually(done: impl Fn() -> bool) -> bool {
 fn drop_paths(harness: &mut Harness<'_, App>, paths: &[PathBuf]) {
     harness.input_mut().dropped_files = paths
         .iter()
-        .map(|path| egui::DroppedFile {
-            path: Some(path.clone()),
-            ..Default::default()
-        })
+        .map(|path| std::sync::Arc::new(Dropped(path.clone())) as egui::DroppedFileHandle)
         .collect();
     harness.run();
 }
@@ -263,7 +261,7 @@ fn attach_a_file_picks_files_for_the_note_open_or_a_cards_note() -> TestResult {
         .get_by_role_and_label(egui::accesskit::Role::Button, "Lease")
         .click_secondary();
     harness.run();
-    harness.get_by_label("Add ⏵").click();
+    harness.get_by_label("Add").click();
     harness.run();
     harness.get_by_label("Attach a file…").click_accesskit();
     harness.run();
@@ -656,4 +654,18 @@ fn a_files_text_is_read_again_and_taken_into_the_notes_text() -> TestResult {
     let shown = notes.by_id(&note.id)?.ok_or("the Note")?;
     assert_eq!(shown.text, "Milk\neggs");
     Ok(())
+}
+
+/// A file dropped in by its path, as eframe hands one over (egui 0.37).
+#[derive(Debug)]
+struct Dropped(std::path::PathBuf);
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
 }

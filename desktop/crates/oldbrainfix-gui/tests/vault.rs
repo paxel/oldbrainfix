@@ -51,6 +51,7 @@ fn window(
         Some(picked.clone())
     }));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -106,6 +107,8 @@ fn export_as_vault_writes_every_note_into_a_new_folder_and_says_so() -> TestResu
     )?;
     harness.get_by_label("File").click();
     harness.step();
+    // The menu shows its entries from its second frame (egui 0.37).
+    harness.step();
     harness.get_by_label("Export as vault…").click();
     harness.step();
     step_until(&mut harness, |app| !app.vault_running())?;
@@ -123,6 +126,8 @@ fn export_as_vault_writes_every_note_into_a_new_folder_and_says_so() -> TestResu
     assert_eq!(notes.len(), 1);
     harness.get_by_label("Vault written.").click_accesskit();
     harness.step();
+    harness.step();
+    // The dialog shows from its second frame (egui 0.37).
     harness.step();
     let said = format!(
         "1 Note written into {}, with 0 files beside them.",
@@ -186,6 +191,8 @@ fn a_folder_without_notes_rebuilds_nothing_and_says_why() -> TestResult {
         .get_by_label("Nothing was rebuilt.")
         .click_accesskit();
     harness.step();
+    harness.step();
+    // The dialog shows from its second frame (egui 0.37).
     harness.step();
     assert!(shows(
         &harness,

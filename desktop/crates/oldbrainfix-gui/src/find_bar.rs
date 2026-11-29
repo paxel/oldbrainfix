@@ -90,7 +90,7 @@ impl FindBar {
 
     /// The id of its field.
     pub fn field_id(&self) -> Id {
-        Id::new(("find bar", self.id))
+        Id::unique(("find bar", self.id))
     }
 
     /// Finds its words anew with `find` where they or what it finds in,

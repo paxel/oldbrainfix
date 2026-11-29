@@ -135,7 +135,7 @@ pub fn picker(ui: &mut Ui, t: &L10n, picker: &mut Picker, focus: bool) -> Option
     let field = theme::search_band(ui, |ui| {
         ui.add(
             crate::theme::field(ui, &mut picker.search)
-                .id(Id::new("link to search"))
+                .id(Id::unique("link to search"))
                 .hint_text(t.link_to_search())
                 .text_color(text)
                 .desired_width(f32::INFINITY),
@@ -247,9 +247,9 @@ pub fn linked_from_rows(ui: &mut Ui, t: &L10n, linking: &[Note]) -> Vec<LinkedRo
 /// Its id holds the layer it lies on, so the card behind a dialog and the
 /// dialog showing the same Note never share one.
 pub fn linked_row_clicks(ui: &mut Ui, of: &str, row: &LinkedRow) {
-    let id = Id::new(("linked from", ui.layer_id(), of, row.link.url()));
+    let id = Id::unique(("linked from", ui.layer_id(), of, row.link.url()));
     let click = ui.interact(row.rect, id, egui::Sense::click());
-    click.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Link, true, &row.name));
+    click.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Link, true, &row.name));
     if click
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .clicked()

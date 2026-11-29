@@ -74,6 +74,7 @@ fn window(store: Arc<Store>, selection: Selection) -> Harness<'static, App> {
     let mut app = App::new(store, "en");
     app.select(selection);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         // A frame per event: two clicks this quick make a double-click.
         .with_step_dt(0.02)
@@ -537,6 +538,7 @@ fn a_click_on_a_photo_shows_it_full_screen_to_zoom_until_closed() -> TestResult 
         delta: egui::vec2(0.0, 120.0),
         phase: egui::TouchPhase::Move,
         modifiers: egui::Modifiers::NONE,
+        source: egui::MouseWheelSource::Wheel,
     });
     // The wheel's step is spread over a few frames.
     harness.run_steps(30);

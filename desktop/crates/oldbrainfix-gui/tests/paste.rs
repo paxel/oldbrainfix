@@ -74,6 +74,7 @@ fn window(store: Arc<Store>, board: &Shared) -> Harness<'static, App> {
     // The quick note's dialog, as File ▸ New Note opens it (#146).
     app.new_note();
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -217,6 +218,7 @@ fn note_dialog(store: Arc<Store>, board: &Shared, note: &str) -> Harness<'static
     app.select(Selection::All);
     app.select_note(note);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -331,6 +333,7 @@ fn popup(store: Arc<Store>, board: &Shared) -> Harness<'static, Popup> {
     let mut popup = CapturePopup::new(store, "en");
     popup.set_clipboard(Box::new(FakeClipboard(board.clone())));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(480.0, 340.0))
         .build_ui_state(
             |ui, state: &mut Popup| {

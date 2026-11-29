@@ -24,6 +24,7 @@ use oldbrainfix_gui::{App, capture_choices, icons};
 fn harness<'a>(size: TextSize, add: impl FnMut(&mut egui::Ui) + 'a) -> Harness<'a> {
     let mut add = add;
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(600.0, 300.0))
         .build_ui(move |ui| {
             App::install(ui.ctx());

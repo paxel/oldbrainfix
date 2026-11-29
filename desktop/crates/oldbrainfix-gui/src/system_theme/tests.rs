@@ -7,7 +7,9 @@ fn shown(ctx: &Context, reported: Option<Theme>) -> Theme {
         system_theme: reported,
         ..egui::RawInput::default()
     };
-    drop(ctx.run_ui(input, |_| {}));
+    let mut output = ctx.run_ui(input, |_| {});
+    // Nothing paints here: the font atlas is dropped on purpose.
+    output.textures_delta.clear();
     ctx.theme()
 }
 

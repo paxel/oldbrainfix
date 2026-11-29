@@ -72,6 +72,7 @@ fn window_of(mut app: App) -> Harness<'static, App> {
     app.set_region(Some("DE"));
     app.select(Selection::All);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1200.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -296,6 +297,7 @@ fn a_note_in_the_trash_reads_its_sections_and_they_select_to_be_copied() -> Test
     app.set_region(Some("DE"));
     app.select(Selection::Trash);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1200.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -374,7 +376,7 @@ fn copy_text_copies_the_note_and_its_edited_sections_as_they_show() -> TestResul
         .click_accesskit();
     harness.run();
     // Under Share ▸ (obf-1014).
-    harness.get_by_label("Share ⏵").click();
+    harness.get_by_label("Share").click();
     harness.run();
     harness
         .query_all_by_label("Copy text")

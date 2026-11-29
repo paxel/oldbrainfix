@@ -10,7 +10,7 @@ members = [
 
 # The version equals the pubspec's (a test in oldbrainfix-core checks it).
 [workspace.package]
-version = "0.9.0"
+version = "0.10.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/paxel/oldbrainfix"
@@ -36,9 +36,9 @@ indexing_slicing = "deny"
 # RustO is far too slow unoptimised, also in `cargo test`.
 [profile.dev.package.rusto-rs]
 opt-level = 3
-[profile.dev.package.clipper2-rust]
+[profile.dev.package.rusto-core]
 opt-level = 3
-[profile.dev.package.ndarray]
+[profile.dev.package.rusto-nn]
 opt-level = 3
 [profile.dev.package.rten]
 opt-level = 3

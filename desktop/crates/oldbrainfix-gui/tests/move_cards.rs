@@ -54,6 +54,7 @@ fn harness(store: Store, selection: Selection) -> Harness<'static, App> {
     let mut app = App::new(store, "en");
     app.select(selection);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -310,7 +311,7 @@ fn file_into_from_the_right_click_files_the_cards_selected() -> TestResult {
     card(&harness, PLUMBER).click_secondary();
     harness.run();
     // Under This Note ▸ (obf-1014).
-    harness.get_by_label("This Note ⏵").click();
+    harness.get_by_label("This Note").click();
     harness.run();
     harness.get_by_label("File into…").click();
     harness.run_steps(8);

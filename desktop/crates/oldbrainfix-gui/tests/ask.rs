@@ -95,6 +95,7 @@ fn harness(store: Store, fake: &Fake) -> Harness<'static, App> {
     let mut app = App::new(store, "en");
     app.set_ask_transport(Arc::new(fake.clone()));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -651,6 +652,7 @@ fn a_question_not_answered_stays_under_it_with_its_cause_and_fix_until_asked_aga
         let mut app = App::new(store, "en");
         app.set_ask_transport(Arc::new(Replies::new(replies)));
         let mut harness = Harness::builder()
+            .with_accessibility_check(false)
             .with_size(egui::vec2(1280.0, 900.0))
             .build_ui_state(
                 |ui, app: &mut App| {
@@ -706,6 +708,7 @@ fn a_question_not_answered_stays_under_it_with_its_cause_and_fix_until_asked_aga
         reply(200, &end_turn("In the blue folder.").to_string()),
     ])));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -954,6 +957,7 @@ fn while_it_asks_the_status_line_says_whom_and_how_many_notes_were_read_with_sto
     }));
     app.set_redraw(Arc::new(|| {}));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -997,6 +1001,7 @@ fn stop_puts_the_question_back_and_drops_what_comes_after() -> TestResult {
     app.set_ask_transport(Arc::new(Slow(fake.clone())));
     app.set_redraw(Arc::new(|| {}));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -1187,6 +1192,7 @@ fn while_a_question_is_asked_edit_waits() -> TestResult {
     app.set_ask_transport(Arc::new(Slow(fake)));
     app.set_redraw(Arc::new(|| {}));
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -1232,6 +1238,7 @@ fn a_question_asked_scrolls_the_thread_to_it() -> TestResult {
     app.set_ask_transport(Arc::new(fake.clone()));
     let height = 600.0;
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, height))
         .build_ui_state(
             |ui, app: &mut App| {

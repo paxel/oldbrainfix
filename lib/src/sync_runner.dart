@@ -260,3 +260,44 @@ Future<_IsolatedRun<T>> _inIsolate<T>(
     store.close();
   }
 }
+
+/// The Sync page's join of the Device a pair code names ([lanSync]), in
+/// an isolate of its own on a connection of its own to the database at
+/// [path], so the app keeps drawing while the first sync merges
+/// (obf-1163).
+Future<SyncResult> isolatedPairJoin(
+  Store store,
+  String path,
+  PairInfo info, {
+  required String name,
+}) => runIsolated(store, path, (s) => lanSync(s, info, name: name));
+
+/// The pairing host's answer to a joiner's `POST /sync`
+/// ([LanServing.serve]) in an isolate of its own, as [isolatedPairJoin]:
+/// the request crosses as its parts.
+Future<(HostResponse, SyncSession?)> isolatedPairingServe(
+  Store store,
+  String path,
+  HostRequest request, {
+  required String name,
+  Invite? inviting,
+}) {
+  final HostRequest(:method, path: at, :headers, :body, :from, :challenged) =
+      request;
+  return runIsolated(
+    store,
+    path,
+    (s) => s.serve(
+      HostRequest(
+        method: method,
+        path: at,
+        headers: headers,
+        body: body,
+        from: from,
+        challenged: challenged,
+      ),
+      name: name,
+      inviting: inviting,
+    ),
+  );
+}

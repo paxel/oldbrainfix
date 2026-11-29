@@ -112,7 +112,7 @@ pub fn seal(
     let cipher = XChaCha20Poly1305::new(key.into());
     let sealed = cipher
         .encrypt(
-            XNonce::from_slice(nonce),
+            &XNonce::from(*nonce),
             Payload {
                 msg: plain,
                 aad: aad.as_bytes(),
@@ -131,9 +131,10 @@ pub fn unseal(key: &[u8; AREA_KEY_BYTES], sealed: &[u8], aad: &str) -> Option<Ve
         return None;
     }
     let (nonce, rest) = sealed.split_at(SEAL_NONCE_BYTES);
+    let nonce = XNonce::try_from(nonce).ok()?;
     XChaCha20Poly1305::new(key.into())
         .decrypt(
-            XNonce::from_slice(nonce),
+            &nonce,
             Payload {
                 msg: rest,
                 aad: aad.as_bytes(),
@@ -145,7 +146,7 @@ pub fn unseal(key: &[u8; AREA_KEY_BYTES], sealed: &[u8], aad: &str) -> Option<Ve
 /// The name a blob `reference` goes by in the shared folder when sealed
 /// with `key`: an HMAC-SHA256 of the reference, hex.
 pub fn blob_name(key: &[u8], reference: &str) -> String {
-    match <Hmac<Sha256> as Mac>::new_from_slice(key) {
+    match <Hmac<Sha256> as hmac::KeyInit>::new_from_slice(key) {
         Ok(mut mac) => {
             mac.update(reference.as_bytes());
             hex::encode(mac.finalize().into_bytes())

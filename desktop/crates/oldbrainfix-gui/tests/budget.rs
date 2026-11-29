@@ -346,6 +346,7 @@ fn all_notes_a_card_and_the_search_on_5000_notes_keep_the_budget() -> TestResult
     let aside = store.clone();
     app.set_agenda_store(move || aside.clone());
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .with_max_steps(200)
         .build_ui_state(
@@ -516,6 +517,7 @@ fn all_notes(store: &Arc<Store>) -> Harness<'static, App> {
     let mut app = App::new(store.clone(), "en");
     app.select(Selection::All);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .with_max_steps(200)
         .build_ui_state(
@@ -703,6 +705,7 @@ fn the_first_frame_comes_before_the_agenda_is_read_on_5000_notes() -> TestResult
         app.set_spotlights(true)?;
         app.set_help(env!("CARGO_PKG_VERSION"))?;
         let mut harness = Harness::builder()
+            .with_accessibility_check(false)
             .with_size(egui::vec2(1280.0, 900.0))
             .with_max_steps(200)
             .build_ui_state(

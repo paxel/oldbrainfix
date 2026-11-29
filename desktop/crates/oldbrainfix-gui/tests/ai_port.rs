@@ -62,6 +62,7 @@ fn device() -> Result<Arc<Store>, Box<dyn std::error::Error>> {
 
 fn window(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -488,10 +489,8 @@ fn bundles_come_in_and_go_out_while_a_task_waits_and_the_review_marks_what_came_
     assert!(shows(&harness, t.ai_review_banner()));
     assert!(!shows(&harness, t.ai_synced_mine_stays()));
 
-    harness.input_mut().dropped_files = vec![egui::DroppedFile {
-        path: Some(bundle),
-        ..Default::default()
-    }];
+    harness.input_mut().dropped_files =
+        vec![std::sync::Arc::new(Dropped(bundle)) as egui::DroppedFileHandle];
     harness.run_steps(4);
     // Taken in, not refused; the task waits on.
     let in_log = store.log_only(|| Notes::new(&store).by_id(&milk.id))?;
@@ -556,6 +555,7 @@ fn review_with(mine_wins: bool, synced: bool) -> Harness<'static, ()> {
         )],
     };
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(800.0, 600.0))
         .build_ui(move |ui| {
             oldbrainfix_gui::theme::install(ui.ctx());
@@ -629,6 +629,7 @@ fn who_may_connect_is_chosen_on_the_card_and_kept() -> TestResult {
 fn the_docker_choice_without_a_bridge_says_so_and_does_not_open() {
     let t = L10n::new("en");
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(800.0, 600.0))
         .build_ui_state(
             |ui, asked: &mut Option<AiAction>| {
@@ -750,6 +751,7 @@ fn the_open_ports_announcement_opens_the_ai_settings_at_its_card() -> TestResult
     store.set_ask_protocol(oldbrainfix_core::ask::Protocol::OpenAi)?;
     let t = L10n::new("en");
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 520.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -975,6 +977,7 @@ fn a_note_window_shows_the_line_without_its_offer() -> TestResult {
     store.drafting(&task, || Notes::new(&store).edit(&milk.id, "Milk and eggs"))?;
     let app = App::for_note_window(store.clone(), "en", &milk.id, true);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(800.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -988,4 +991,18 @@ fn a_note_window_shows_the_line_without_its_offer() -> TestResult {
     assert!(!shows(&harness, &t.ai_review_changes(1)));
     assert!(!shows(&harness, t.ai_port_close()));
     Ok(())
+}
+
+/// A file dropped in by its path, as eframe hands one over (egui 0.37).
+#[derive(Debug)]
+struct Dropped(std::path::PathBuf);
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
 }

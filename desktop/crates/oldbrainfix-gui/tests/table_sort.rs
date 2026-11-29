@@ -65,6 +65,7 @@ fn window(store: &Arc<Store>, open: Option<&str>) -> Harness<'static, App> {
         app.select_note(note);
     }
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1400.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -102,13 +103,15 @@ fn press(harness: &mut Harness<'_, App>, label: &str) -> TestResult {
 /// Opens the submenu `label` of the menu open with the pointer
 /// (obf-1014), two frames.
 fn sub(harness: &mut Harness<'_, App>, label: &str) -> TestResult {
-    let label = format!("{label} ⏵");
+    let label = label.to_string();
     harness
         .query_all_by_label(&label)
         .last()
         .ok_or(format!("{label:?}"))?
         .click();
     harness.step();
+    harness.step();
+    // The menu shows its entries from its second frame (egui 0.37).
     harness.step();
     Ok(())
 }
@@ -387,6 +390,8 @@ fn the_grids_column_sorts_the_rows_in_the_text_a_step_of_undo() -> TestResult {
         .ok_or("Column B")?
         .click();
     harness.step();
+    // The menu shows its entries from its second frame (egui 0.37).
+    harness.step();
     sub(&mut harness, "Sort rows")?;
     harness
         .query_all_by_label("Sort rows by this column, descending")
@@ -404,6 +409,8 @@ fn the_grids_column_sorts_the_rows_in_the_text_a_step_of_undo() -> TestResult {
         .last()
         .ok_or("Column B")?
         .click();
+    harness.step();
+    // The menu shows its entries from its second frame (egui 0.37).
     harness.step();
     sub(&mut harness, "Sort rows")?;
     harness
@@ -435,6 +442,8 @@ fn rows_already_sorted_are_no_step_of_undo() -> TestResult {
         .ok_or("Column B")?
         .click();
     harness.step();
+    // The menu shows its entries from its second frame (egui 0.37).
+    harness.step();
     sub(&mut harness, "Sort rows")?;
     harness
         .query_all_by_label("Sort rows by this column")
@@ -457,6 +466,7 @@ fn the_markdown_viewer_sorts_a_table_by_its_heading() -> TestResult {
     let shown = Viewer::open(file, 1, egui::vec2(900.0, 700.0), None);
     let t = L10n::new("en");
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(900.0, 700.0))
         .build_ui_state(
             move |ui, (viewer, asked): &mut (Viewer, Vec<Asked>)| {

@@ -54,6 +54,7 @@ fn window(store: &Arc<Store>, pin_works: bool) -> Harness<'static, App> {
     app.set_pin_works(pin_works);
     app.select(Selection::All);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut App| {

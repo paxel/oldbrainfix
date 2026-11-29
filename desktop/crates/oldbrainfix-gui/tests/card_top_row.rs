@@ -53,6 +53,7 @@ fn harness(store: Store, selection: Selection) -> Harness<'static, App> {
     let mut app = App::new(store, "en");
     app.select(selection);
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 900.0))
         .build_ui_state(
             |ui, app: &mut App| {

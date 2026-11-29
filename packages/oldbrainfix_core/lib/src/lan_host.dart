@@ -652,6 +652,11 @@ class PairingHost {
 
   final void Function(SyncSession session)? onSession;
 
+  /// Where a joiner's `POST /sync` is answered when not on [store]: the
+  /// app merges what it brought in an isolate of its own, as the paired
+  /// host does (obf-1163).
+  final PairedMerge? merging;
+
   HostRequest? _held;
   late final StreamSubscription<HostRequest> _subscription;
 
@@ -662,6 +667,7 @@ class PairingHost {
     required this.inviting,
     required this.ask,
     required this.onSession,
+    this.merging,
   }) {
     _subscription = host.requests.listen((r) => unawaited(_take(r)));
   }
@@ -674,6 +680,7 @@ class PairingHost {
     required Future<bool> Function(JoinAsk ask, ProfileChoice? profile) ask,
     Invite? inviting,
     void Function(SyncSession session)? onSession,
+    PairedMerge? merging,
     InternetAddress? bind,
     String? pin,
   }) async {
@@ -690,6 +697,7 @@ class PairingHost {
       inviting: inviting,
       ask: ask,
       onSession: onSession,
+      merging: merging,
     );
   }
 
@@ -736,13 +744,17 @@ class PairingHost {
         }
       }
     }
-    _serve(request);
+    await _serve(request);
   }
 
-  void _serve(HostRequest request) {
+  Future<void> _serve(HostRequest request) async {
     final (HostResponse, SyncSession?) done;
     try {
-      done = store.serve(request, name: name, inviting: inviting);
+      done = switch (merging) {
+        final merge? when request.method == 'POST' && request.path == '/sync' =>
+          await merge(request),
+        _ => store.serve(request, name: name, inviting: inviting),
+      };
     } on Object {
       request.reply(const HostResponse.status(500));
       return;

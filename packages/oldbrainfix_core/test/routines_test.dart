@@ -450,6 +450,31 @@ void main() {
     });
   });
 
+  group('every Routine, kept until the log changes (obf-1162)', () {
+    test('asked again, nothing is read from the log', () {
+      routines.create('pills', daily([at(8)]));
+      routines.create('walk', daily([at(18)]));
+      routines.all();
+      final before = (store.historyReads, store.loggedReads);
+      expect(routines.all().map((r) => r.noteId), hasLength(2));
+      expect((store.historyReads, store.loggedReads), before);
+    });
+
+    test('a change to the log is read again', () {
+      final pills = routines.create('pills', daily([at(8)]));
+      expect(routines.all().map((r) => r.id), [pills.id]);
+      routines.trash(pills.id);
+      expect(routines.all(), isEmpty);
+      final walk = routines.create('walk', daily([at(18)]));
+      expect(routines.all().map((r) => r.id), [walk.id]);
+    });
+
+    test('the list it hands out cannot be changed', () {
+      routines.create('pills', daily([at(8)]));
+      expect(() => routines.all().clear(), throwsUnsupportedError);
+    });
+  });
+
   group('trash', () {
     late Alarms alarms;
     setUp(() => alarms = Alarms(store));

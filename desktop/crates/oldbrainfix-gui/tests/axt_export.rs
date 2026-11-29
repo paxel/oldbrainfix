@@ -46,6 +46,7 @@ fn store() -> Result<(Arc<Store>, String), Box<dyn std::error::Error>> {
 
 fn window(app: App) -> Harness<'static, App> {
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -90,7 +91,7 @@ fn pick(harness: &mut Harness<'_, App>, path: &str) {
     let mut parts: Vec<&str> = path.split(" ▸ ").collect();
     let entry = parts.pop().unwrap_or_default();
     for part in parts {
-        last(harness, &format!("{part} ⏵")).click();
+        last(harness, part).click();
         harness.run();
     }
     last(harness, entry).click_accesskit();
@@ -149,7 +150,7 @@ fn a_cards_share_menu_saves_its_note_as_an_axt_file() -> TestResult {
     // Its ⋮ offers the same, after Export as Pack….
     last(&harness, "More: Laps").click();
     harness.run();
-    last(&harness, "Share ⏵").click();
+    last(&harness, "Share").click();
     harness.run();
     let pack = last(&harness, "Export as Pack…").rect();
     let axt = last(&harness, "Export as AXT file…").rect();
@@ -234,7 +235,7 @@ fn an_area_saves_its_notes_and_its_topics_from_its_export_menu() -> TestResult {
     harness.run();
     last(&harness, "More for this Area").click();
     harness.run();
-    last(&harness, "Export ⏵").click();
+    last(&harness, "Export").click();
     harness.run();
     assert!(
         harness

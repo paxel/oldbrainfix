@@ -71,6 +71,7 @@ fn the_bar_draws_beside_the_cards_not_over_them() -> TestResult {
     app.select(Selection::Trash);
     // Low enough that the editor scrolls.
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 800.0))
         .build_ui_state(
             |ui, app: &mut App| {
@@ -126,6 +127,7 @@ fn the_dialogs_groups_share_one_card() -> TestResult {
     app.select(Selection::Trash);
     // Tall enough that nothing scrolls.
     let mut harness = Harness::builder()
+        .with_accessibility_check(false)
         .with_size(egui::vec2(1280.0, 2400.0))
         .build_ui_state(
             |ui, app: &mut App| {
