@@ -85,11 +85,14 @@ class Backlinks {
       final by = b.captured.compareTo(a.captured);
       return by != 0 ? by : a.id.compareTo(b.id);
     });
+    // Their Sections in one pass, not each Note's on its own: a log with
+    // many linking Notes held up every write (obf-1173).
+    final sectionsOf = notes.sectionsOf([for (final note in listed) note.id]);
     final out = <String, List<_Linking>>{};
     for (final note in listed) {
       final targets = {
         ...linksIn(note.textFormat, note.shownText),
-        for (final section in notes.sections(note.id))
+        for (final section in sectionsOf[note.id] ?? const <Section>[])
           ...linksIn(section.textFormat, section.shownText),
       }..remove(note.id);
       if (targets.isEmpty) continue;

@@ -137,4 +137,28 @@ void main() {
     expect(Backlinks.linksIn(TextFormats.markdown, text), {'a', 'b'});
     expect(Backlinks.linksIn(TextFormats.plain, text), isEmpty);
   });
+  test('many linking Notes with Sections are read again in a moment after '
+      'a write (obf-1173)', () {
+    final ann = capture('Ann');
+    store.batch(() {
+      for (var i = 0; i < 600; i++) {
+        final note = capture(
+          'Call [Ann](${link(ann.id)}) $i',
+          format: TextFormats.markdown,
+        );
+        notes.amend(note.id, 'Later $i');
+        // Merged Notes as a real log has them, each read for every
+        // linking Note before.
+        if (i.isEven) notes.merge(capture('Merged $i').id, note.id);
+      }
+    });
+    expect(linking(ann.id), hasLength(600));
+    // A write anywhere, and they are read again.
+    capture('Milk');
+    final took = Stopwatch()..start();
+    expect(linking(ann.id), hasLength(600));
+    took.stop();
+    // Each Note's Sections on its own took seconds here.
+    expect(took.elapsed, lessThan(const Duration(milliseconds: 500)));
+  });
 }

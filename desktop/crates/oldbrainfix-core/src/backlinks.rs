@@ -58,10 +58,15 @@ impl<'a> Backlinks<'a> {
                 .cmp(&a.captured)
                 .then_with(|| utf16_cmp(&a.id, &b.id))
         });
+        // Their Sections in one pass, not each Note's on its own: a log
+        // with many linking Notes froze the desktop at every write
+        // (obf-1173).
+        let ids: Vec<String> = listed.iter().map(|n| n.id.clone()).collect();
+        let mut sections_of = notes.sections_of(&ids)?;
         let mut out: HashMap<String, Vec<Linking>> = HashMap::new();
         for note in listed {
             let mut targets = links_in(&note.text_format, &note.shown_text());
-            for section in notes.sections(&note.id)? {
+            for section in sections_of.remove(&note.id).unwrap_or_default() {
                 targets.extend(links_in(&section.text_format, &section.shown_text()));
             }
             targets.remove(&note.id);

@@ -19,6 +19,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Desktop: Die Prüfung der KI-Aufgabe bietet „Alle annehmen“ und „Alle ablehnen“ auch bei offenem Port; beide schließen ihn zuerst. ([obf-1168](https://github.com/paxel/oldbrainfix/issues/490))
 - Eine Synchronisierung beim Koppeln, die abbricht, versucht es noch zweimal und sagt dann „Die Synchronisierung hat vor dem Ende aufgehört“ und was zu tun ist. ([obf-1170](https://github.com/paxel/oldbrainfix/issues/492))
 - Desktop: „Vertraust du …?“ und die Prüfung des Profils bei einer Einladung kommen als Dialog über allem, und das beitretende Gerät wartet auf die Antwort. ([obf-1171](https://github.com/paxel/oldbrainfix/issues/493))
+- Bei vielen Notizen mit Links auf andere hält eine Änderung die App nicht mehr sekundenlang auf, auf dem Desktop bei jedem Enter in einer Zeile. ([obf-1173](https://github.com/paxel/oldbrainfix/issues/495))
 
 ## [0.10.0] - 2026-11-29
 
