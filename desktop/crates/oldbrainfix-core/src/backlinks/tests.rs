@@ -166,3 +166,36 @@ fn many_linking_notes_with_sections_are_read_again_in_a_moment_after_a_write() -
     assert!(took < std::time::Duration::from_millis(500), "{took:?}");
     Ok(())
 }
+
+#[test]
+fn each_listed_note_gets_what_it_alone_would_from_one_read() -> Result<()> {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let places = Places::new(&store);
+    let locked = places.add_area("Locked")?;
+    let ann = notes.capture("Ann", None, None)?;
+    let bob = notes.capture("Bob", None, None)?;
+    let nobody = notes.capture("Nobody", None, None)?;
+    let both = format!("[Ann]({}) [Bob]({})", link(&ann.id), link(&bob.id));
+    notes.capture_as(&both, MARKDOWN, None, None)?;
+    let shut = format!("[Ann]({})", link(&ann.id));
+    notes.capture_as(&shut, MARKDOWN, Some(&locked.id), None)?;
+    let ids = [ann.id.clone(), bob.id.clone(), nobody.id.clone()];
+    let backlinks = Backlinks::new(&store);
+    for closed in [HashSet::new(), HashSet::from([locked.id.clone()])] {
+        let each = backlinks.to_each(&ids, &closed)?;
+        for id in &ids {
+            let alone = backlinks.to(id, &closed)?;
+            let texts = |list: &[Note]| list.iter().map(|n| n.text.clone()).collect::<Vec<_>>();
+            assert_eq!(
+                each.get(id).map(|l| texts(l)).unwrap_or_default(),
+                texts(&alone)
+            );
+        }
+        assert!(
+            !each.contains_key(&nobody.id),
+            "none for a Note nobody links to"
+        );
+    }
+    Ok(())
+}

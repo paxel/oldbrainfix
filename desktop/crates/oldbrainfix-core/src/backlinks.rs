@@ -34,13 +34,27 @@ impl<'a> Backlinks<'a> {
     /// itself. Those filed into an Area of `closed` are left out.
     pub fn to(&self, note_id: &str, closed: &HashSet<String>) -> Result<Vec<Note>> {
         let read = self.store.worked_out("backlinks", || self.read())?;
-        Ok(read
-            .get(note_id)
-            .into_iter()
-            .flatten()
-            .filter(|l| l.area.as_ref().is_none_or(|a| !closed.contains(a)))
-            .map(|l| l.note.clone())
-            .collect())
+        Ok(open_linking(&read, note_id, closed))
+    }
+
+    /// [`Backlinks::to`] for each of `note_ids` with a Note linking to
+    /// it, by its id, from one read: a list asking card by card read
+    /// them all again at each card while another connection wrote, such
+    /// as an Area deleted beside the window.
+    pub fn to_each(
+        &self,
+        note_ids: &[String],
+        closed: &HashSet<String>,
+    ) -> Result<HashMap<String, Vec<Note>>> {
+        let read = self.store.worked_out("backlinks", || self.read())?;
+        let mut out = HashMap::new();
+        for id in note_ids {
+            let linking = open_linking(&read, id, closed);
+            if !linking.is_empty() {
+                out.insert(id.clone(), linking);
+            }
+        }
+        Ok(out)
     }
 
     /// The Notes linking to each Note, by the id linked to, with the Area
@@ -166,6 +180,21 @@ pub fn links_in(format: &str, text: &str) -> HashSet<String> {
 struct Linking {
     note: Note,
     area: Option<String>,
+}
+
+/// The Notes in `read` linking to `note_id`, those filed into an Area of
+/// `closed` left out.
+fn open_linking(
+    read: &HashMap<String, Vec<Linking>>,
+    note_id: &str,
+    closed: &HashSet<String>,
+) -> Vec<Note> {
+    read.get(note_id)
+        .into_iter()
+        .flatten()
+        .filter(|l| l.area.as_ref().is_none_or(|a| !closed.contains(a)))
+        .map(|l| l.note.clone())
+        .collect()
 }
 
 #[cfg(test)]

@@ -22241,15 +22241,16 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
     // From what the core keeps until the log changes (obf-1035); the
     // desktop has no Area Locks, so nothing is closed. A card in the
     // trash shows none, as on the phone.
-    let backlinks = Backlinks::new(store);
-    let mut linked_from = BTreeMap::new();
-    let linked = listed.iter().filter(|_| ask.selection != Selection::Trash);
-    for id in linked {
-        let linking = backlinks.to(id, &HashSet::new())?;
-        if !linking.is_empty() {
-            linked_from.insert(id.clone(), linking);
-        }
-    }
+    // Read once for every card: asked card by card, each read all of
+    // them again while another connection wrote.
+    let linked_from: BTreeMap<String, Vec<Note>> = if ask.selection == Selection::Trash {
+        BTreeMap::new()
+    } else {
+        Backlinks::new(store)
+            .to_each(&listed, &HashSet::new())?
+            .into_iter()
+            .collect()
+    };
     // A Note in the trash ticks nothing.
     let card_today = if listed.is_empty() || ask.selection == Selection::Trash {
         HashMap::new()

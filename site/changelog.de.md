@@ -20,6 +20,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Eine Synchronisierung beim Koppeln, die abbricht, versucht es noch zweimal und sagt dann „Die Synchronisierung hat vor dem Ende aufgehört“ und was zu tun ist. ([obf-1170](https://github.com/paxel/oldbrainfix/issues/492))
 - Desktop: „Vertraust du …?“ und die Prüfung des Profils bei einer Einladung kommen als Dialog über allem, und das beitretende Gerät wartet auf die Antwort. ([obf-1171](https://github.com/paxel/oldbrainfix/issues/493))
 - Bei vielen Notizen mit Links auf andere hält eine Änderung die App nicht mehr sekundenlang auf, auf dem Desktop bei jedem Enter in einer Zeile. ([obf-1173](https://github.com/paxel/oldbrainfix/issues/495))
+- Desktop: Der Wechsel zu „Alle Notizen“, während ein Bereich gelöscht wird, hält das Fenster nicht mehr sekundenlang auf. ([obf-1093](https://github.com/paxel/oldbrainfix/issues/406))
 
 ## [0.10.0] - 2026-11-29
 

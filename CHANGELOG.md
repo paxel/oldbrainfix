@@ -18,6 +18,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - A pairing sync that breaks off tries again twice, then says "The sync stopped before it finished" and what to do ([obf-1170](https://github.com/paxel/oldbrainfix/issues/492)).
 - Desktop: "Do you trust …?" and an invite's Profile check come as a dialog over everything; the joining Device waits for the answer ([obf-1171](https://github.com/paxel/oldbrainfix/issues/493)).
 - With many Notes linking to others, a change no longer holds the app up for seconds, on the desktop at every Enter in a Line ([obf-1173](https://github.com/paxel/oldbrainfix/issues/495)).
+- Desktop: going to All Notes while an Area is being deleted no longer holds the window up for seconds ([obf-1093](https://github.com/paxel/oldbrainfix/issues/406)).
 
 ---
 
