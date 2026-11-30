@@ -164,6 +164,17 @@ fn device_id(text: &str) -> bool {
     text.len() == 32 && lower_hex(text)
 }
 
+/// `device` as the record keeps it, its keys sorted as the Dart core
+/// writes them, whatever order serde_json keeps in this build.
+fn paired_text(device: &PairedDevice) -> String {
+    let json = device.to_json();
+    let Some(object) = json.as_object() else {
+        return json.to_string();
+    };
+    let sorted: BTreeMap<&String, &Value> = object.iter().collect();
+    serde_json::to_string(&sorted).unwrap_or_else(|_| json.to_string())
+}
+
 /// The paired Device kept as `value` under the id `id`, when it is one.
 fn paired_in(id: &str, value: &str) -> Option<PairedDevice> {
     if !device_id(id) {
@@ -191,8 +202,7 @@ pub fn local_record(store: &Store, app: SettingsApp) -> Result<Option<Value>> {
     }
     for device in store.paired_devices()? {
         let id = device.id.clone();
-        // Keys sorted, as serde writes them.
-        let value = device.to_json().to_string();
+        let value = paired_text(&device);
         if paired_in(&id, &value).is_none() {
             continue;
         }
@@ -243,7 +253,7 @@ pub fn taken_local(record: &Value, app: SettingsApp) -> Vec<(String, String)> {
         let Some(device) = value.as_str().and_then(|v| paired_in(id, v)) else {
             continue;
         };
-        taken.push((key.clone(), device.to_json().to_string()));
+        taken.push((key.clone(), paired_text(&device)));
         if text(&format!("{AUTO}{id}")) == Some("off") {
             taken.push((format!("{AUTO}{id}"), "off".to_string()));
         }
