@@ -1,3 +1,9 @@
-Old Brain Fix ist schneller. Eine Liste öffnet sich nach einer Änderung oder Synchronisierung ohne Pause von einer Sekunde oder mehr; die Zeilen „Verlinkt von“ einer Karte folgen kurz danach. Bereiche, die Suche und der Notiz-Editor öffnen sich schneller, und jede Seite ist nach einer Änderung früher da.
+Ein Monatskalender zeigt die Tage mit Geplantem, markiert mit einem Punkt. Ein Tipp auf einen Tag zeigt seine Routinen und Erinnerungen, und „+“ plant etwas an ihm. Er öffnet sich über das Kalendersymbol in der Leiste der Agenda.
 
-Die erste Synchronisierung nach dem Koppeln zweier Geräte lässt die App nicht mehr hängen, während sie aufnimmt, was das andere Gerät gebracht hat.
+Die Leiste der Agenda hat kein ⋮ mehr: Im Hintergrund und Heute ruhig sind eigene Symbole, das Profilbild steht zuletzt.
+
+Eine Sicherung in einen Ordner stellt das Gerät jetzt vollständig wieder her: die App-Sperre mit ihrer PIN, die Bereichssperren, den geteilten Ordner, den Ordner der Sicherungen und die gekoppelten Geräte, die das neue Gerät als das alte nehmen.
+
+Old Brain Fix ist schneller. Listen und Seiten öffnen sich nach einer Änderung oder Synchronisierung ohne Pause, und Bereiche, die Suche und der Notiz-Editor sind früher da. Bei vielen Notizen mit Links auf andere hält eine Änderung die App nicht mehr auf.
+
+Die erste Synchronisierung nach dem Koppeln zweier Geräte lässt die App nicht mehr hängen. Eine Synchronisierung, die abbricht, versucht es noch zweimal und sagt dann, dass sie vor dem Ende aufgehört hat, und was zu tun ist.
