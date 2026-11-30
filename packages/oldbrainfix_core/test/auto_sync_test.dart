@@ -167,10 +167,11 @@ void main() {
       expect(Notes(desk).all(), isEmpty);
     });
 
-    test('another certificate than the pinned one gets nothing, not even '
-        'a request', () async {
+    test('another certificate than the pinned one gets nothing but the '
+        'question for a successor, with a nonce only (obf-1169)', () async {
       final device = await pair();
-      final before = host.requests;
+      final before = host.paths.length;
+      final sent = host.bodies.length;
       final other = PairedDevice(
         id: device.id,
         name: device.name,
@@ -189,7 +190,8 @@ void main() {
         ),
         failsWith(SyncFailure.wrongHost),
       );
-      expect(host.requests, before);
+      expect(host.paths.skip(before), ['GET /challenge', 'GET $successorPath']);
+      expect(host.bodies, hasLength(sent));
     });
 
     test('a Device that never hosted, or a public address, is not '

@@ -30,6 +30,7 @@ Map<String, String> plain(Store store) => {
         !key.startsWith('key:') &&
         !key.startsWith('backup:') &&
         !key.startsWith('profile') &&
+        !key.startsWith('tls:') &&
         key != 'device' &&
         key != 'signseed')
       key: value,
@@ -150,13 +151,21 @@ void main() {
   }
 
   group('a Backup carries the settings', () {
-    test('that make sense on a new phone, and its speech model as an offer, '
-        'none bound to the old Device', () async {
+    test('that make sense on a new phone, its speech model as an offer, '
+        'and from a folder Backup the locks, folders and pairings too '
+        '(obf-1169)', () async {
       final store = await restored(everything());
-      expect(plain(store), {
+      final kept = plain(store)
+        ..remove('lockPin')
+        ..remove('successor')
+        ..removeWhere((key, _) => key.startsWith('paired:'));
+      expect(kept, {
         'agendaHideChecked': 'true',
         'allDayFrom': '09:05',
+        'appLock': 'true',
         'fatFingers': 'true',
+        'folder': '/somewhere/sync',
+        'lockBiometrics': 'true',
         'nudgeRepeatMinutes': '30',
         'playbackSpeed': '2.0',
         'quickNoteNudgeButtonsOff': 'true',
@@ -181,12 +190,13 @@ void main() {
         name: 'small',
         source: SpeechModelSource.file,
       ));
-      expect(store.hasPin, isFalse);
-      expect(store.appLockOn, isFalse);
-      expect(store.syncFolder, isNull);
-      expect(store.backupFolder, isNull);
+      expect(store.hasPin, isTrue);
+      expect(store.appLockOn, isTrue);
+      expect(store.syncFolder, '/somewhere/sync');
+      expect(store.backupFolder, '/somewhere/backups');
       expect(store.autoBackupOn, isFalse);
-      expect(store.pairedDevices(), isEmpty);
+      expect([for (final d in store.pairedDevices()) d.name], ['Desk']);
+      expect(store.localSetting('successor'), isNotNull);
       expect(store.alarmSound, isNull);
       expect(store.askOn, isFalse);
     });
