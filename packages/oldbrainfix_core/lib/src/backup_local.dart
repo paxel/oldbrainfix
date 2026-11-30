@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert';
 
 import 'backup_settings.dart';
@@ -47,8 +48,9 @@ bool _pinHash(String value) {
   final match = RegExp(
     r'^pbkdf2-sha256\$([1-9][0-9]{0,6})\$([0-9a-f]{2,128})\$([0-9a-f]{2,128})$',
   ).firstMatch(value);
-  if (match == null) return false;
-  return int.parse(match.group(1)!) <= 1000000;
+  final rounds = match?.group(1);
+  if (rounds == null) return false;
+  return int.parse(rounds) <= 1000000;
 }
 
 /// Area ids, joined by commas, as the Area Locks keep them.
@@ -122,7 +124,7 @@ PairedDevice? _pairedIn(String id, String value) {
 /// The `local` record of a Backup of [store], written by [app]; null when
 /// it holds none of these settings.
 Map<String, Object>? localRecord(Store store, SettingsApp app) {
-  final settings = <String, String>{};
+  final settings = SplayTreeMap<String, String>();
   for (final setting in _local) {
     final value = store.localSetting(setting.key);
     if (value != null && setting.offered(value)) settings[setting.key] = value;
@@ -138,11 +140,7 @@ Map<String, Object>? localRecord(Store store, SettingsApp app) {
     }
   }
   if (settings.isEmpty) return null;
-  final keys = settings.keys.toList()..sort();
-  return {
-    'app': _appName(app),
-    'settings': {for (final k in keys) k: settings[k]!},
-  };
+  return {'app': _appName(app), 'settings': Map<String, String>.of(settings)};
 }
 
 /// What [app] takes of a Backup's `local` [record], as the local settings
