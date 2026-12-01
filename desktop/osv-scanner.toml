@@ -60,3 +60,11 @@ reason = """chrono is unmaintained; no vulnerability is described and no fixed r
 exists. oldbrainfix-core and oldbrainfix-gui use it for dates and times on the device; \
 it reads no outside input over the network. Replace it with jiff or time, or move \
 the date."""
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0555"
+ignoreUntil = 2027-05-29
+reason = """chrono-tz is unmaintained; no vulnerability is described and no fixed \
+release exists. It is a dev-dependency of oldbrainfix-core and oldbrainfix-gui only: \
+the tests pin Europe/Berlin with it, and no build of the app contains it. Replace it \
+with jiff, or move the date."""
