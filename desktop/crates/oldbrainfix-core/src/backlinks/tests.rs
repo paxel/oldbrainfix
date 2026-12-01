@@ -137,3 +137,65 @@ fn links_are_read_from_spans_at_any_depth() {
     assert_eq!(found, HashSet::from(["a".to_string(), "b".to_string()]));
     assert!(links_in("plain", text).is_empty());
 }
+
+#[test]
+fn many_linking_notes_with_sections_are_read_again_in_a_moment_after_a_write() -> Result<()> {
+    // obf-1173: each Note's Sections read on its own, every merged Note
+    // with them, froze the desktop at every write.
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let ann = notes.capture("Ann", None, None)?;
+    store.batch(|| {
+        for i in 0..600 {
+            let text = format!("Call [Ann]({}) {i}", link(&ann.id));
+            let note = notes.capture_as(&text, MARKDOWN, None, None)?;
+            notes.amend(&note.id, &format!("Later {i}"))?;
+            if i % 2 == 0 {
+                let merged = notes.capture(&format!("Merged {i}"), None, None)?;
+                notes.merge(&merged.id, &note.id)?;
+            }
+        }
+        Ok(())
+    })?;
+    assert_eq!(linking(&store, &ann.id)?.len(), 600);
+    // A write anywhere, and they are read again.
+    notes.capture("Milk", None, None)?;
+    let took = std::time::Instant::now();
+    assert_eq!(linking(&store, &ann.id)?.len(), 600);
+    let took = took.elapsed();
+    assert!(took < std::time::Duration::from_millis(500), "{took:?}");
+    Ok(())
+}
+
+#[test]
+fn each_listed_note_gets_what_it_alone_would_from_one_read() -> Result<()> {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let places = Places::new(&store);
+    let locked = places.add_area("Locked")?;
+    let ann = notes.capture("Ann", None, None)?;
+    let bob = notes.capture("Bob", None, None)?;
+    let nobody = notes.capture("Nobody", None, None)?;
+    let both = format!("[Ann]({}) [Bob]({})", link(&ann.id), link(&bob.id));
+    notes.capture_as(&both, MARKDOWN, None, None)?;
+    let shut = format!("[Ann]({})", link(&ann.id));
+    notes.capture_as(&shut, MARKDOWN, Some(&locked.id), None)?;
+    let ids = [ann.id.clone(), bob.id.clone(), nobody.id.clone()];
+    let backlinks = Backlinks::new(&store);
+    for closed in [HashSet::new(), HashSet::from([locked.id.clone()])] {
+        let each = backlinks.to_each(&ids, &closed)?;
+        for id in &ids {
+            let alone = backlinks.to(id, &closed)?;
+            let texts = |list: &[Note]| list.iter().map(|n| n.text.clone()).collect::<Vec<_>>();
+            assert_eq!(
+                each.get(id).map(|l| texts(l)).unwrap_or_default(),
+                texts(&alone)
+            );
+        }
+        assert!(
+            !each.contains_key(&nobody.id),
+            "none for a Note nobody links to"
+        );
+    }
+    Ok(())
+}

@@ -135,6 +135,10 @@ impl Drop for Running<'_> {
 pub struct PairedHosting {
     host: Option<Host>,
     advertiser: Option<Advertiser>,
+    /// The record under the id of the Device this one succeeds, after a
+    /// restore (obf-1169): a paired phone looks for that id, finds this
+    /// host there and takes it in the old one's place by its statement.
+    predecessor: Option<Advertiser>,
     /// Where the host binds; tests use the loopback.
     bind: IpAddr,
     /// Whether the record goes out; not in tests.
@@ -157,6 +161,7 @@ impl PairedHosting {
         PairedHosting {
             host: None,
             advertiser: None,
+            predecessor: None,
             bind,
             advertise,
             checked: None,
@@ -190,6 +195,7 @@ impl PairedHosting {
         };
         if !wanted {
             self.advertiser = None;
+            self.predecessor = None;
             self.host = None;
             return;
         }
@@ -211,6 +217,19 @@ impl PairedHosting {
                 .and_then(|id| Advertiser::start(&id, port))
             {
                 Ok(advertiser) => self.advertiser = Some(advertiser),
+                Err(e) => self.error = Some(e.to_string()),
+            }
+        }
+        if self.advertise
+            && self.predecessor.is_none()
+            && let Some(port) = self.port()
+        {
+            match store.successor_statement() {
+                Ok(Some(statement)) => match Advertiser::start(&statement.old, port) {
+                    Ok(advertiser) => self.predecessor = Some(advertiser),
+                    Err(e) => self.error = Some(e.to_string()),
+                },
+                Ok(None) => {}
                 Err(e) => self.error = Some(e.to_string()),
             }
         }

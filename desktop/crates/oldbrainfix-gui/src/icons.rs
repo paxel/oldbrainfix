@@ -135,6 +135,12 @@ pub const TABLE: char = '\u{f41d}';
 pub const ARROW_BACK: char = '\u{e092}';
 /// Forward through the places the list showed (#145), beside `arrow_back`.
 pub const ARROW_FORWARD: char = '\u{e09b}';
+/// The month before and after, on the month calendar.
+pub const CHEVRON_LEFT: char = '\u{e15e}';
+pub const CHEVRON_RIGHT: char = '\u{e15f}';
+/// The month calendar, in the sidebar, as the phone's Agenda bar shows
+/// it.
+pub const MONTH: char = '\u{f051f}';
 /// The frog that marks Frogs, from the emoji font, as there is none
 /// among the Material icons ([`crate::frogs_view::FROG`]).
 pub const FROG: char = '\u{1F438}';

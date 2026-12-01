@@ -69,6 +69,10 @@ class _ShareAreaScreenState extends State<ShareAreaScreen> {
   var _codeInvalid = false;
   var _role = AreaRole.member;
   var _busy = false;
+
+  /// What the busy row says while the code is joined: confirm on the
+  /// other Device, which asks its user first (obf-1171).
+  String? _waitingOn;
   late final _advanced = widget.store.advanced;
   late String _areaId = widget.areaId;
   late final Area? _area = Places(widget.store).areaById(widget.areaId);
@@ -192,6 +196,7 @@ class _ShareAreaScreenState extends State<ShareAreaScreen> {
     setState(() {
       _codeInvalid = false;
       _busy = true;
+      _waitingOn = confirmOnText(t, widget.store, info);
     });
     ProfileChoice? confirmed;
     try {
@@ -227,7 +232,10 @@ class _ShareAreaScreenState extends State<ShareAreaScreen> {
       );
     } finally {
       if (mounted) {
-        setState(() => _busy = false);
+        setState(() {
+          _busy = false;
+          _waitingOn = null;
+        });
         AutoSyncScope.of(context)?.devicesChanged();
       }
     }
@@ -413,7 +421,7 @@ class _ShareAreaScreenState extends State<ShareAreaScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       ),
                       const SizedBox(width: 12),
-                      Text(t.syncSyncing),
+                      Text(_waitingOn ?? t.syncSyncing),
                     ],
                   )
                 : OutlinedButton(

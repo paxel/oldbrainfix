@@ -1678,6 +1678,7 @@ class _HomeState extends State<_Home> {
         builder: (_) => RestoreScreen(
           store: widget.store,
           found: found != null && File(found).existsSync() ? found : null,
+          folders: widget.autoSync.folders,
         ),
       ),
     );

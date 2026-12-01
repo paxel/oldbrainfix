@@ -400,7 +400,8 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, FolderChannel.CHANNEL)
             .setMethodCallHandler { call, result ->
                 when {
-                    call.method == "pickTree" -> pickFolder(result)
+                    call.method == "pickTree" ->
+                        pickFolder(result, (call.arguments as? Map<*, *>)?.get("start") as? String)
                     call.method == "pickZip" -> pickZip(result)
                     !FolderChannel.handle(this, call, result) -> result.notImplemented()
                 }
@@ -882,8 +883,13 @@ class MainActivity : FlutterActivity() {
         bundleAnswer = result
     }
 
-    /** Opens the system's folder picker for the shared folder; the answer comes in [onActivityResult]. */
-    private fun pickFolder(result: MethodChannel.Result) {
+    /**
+     * Opens the system's folder picker for the shared folder or the Backup
+     * folder, at the tree [start] where there is one (Android 8 and later),
+     * as after a restore, whose grants Android does not bring back
+     * (obf-1169); the answer comes in [onActivityResult].
+     */
+    private fun pickFolder(result: MethodChannel.Result, start: String?) {
         folderAnswer?.success(null)
         folderAnswer = result
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(
@@ -891,6 +897,19 @@ class MainActivity : FlutterActivity() {
                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
                 Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
         )
+        if (start != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                // The picker starts at a document: the tree's own.
+                val tree = Uri.parse(start)
+                val document = DocumentsContract.buildDocumentUriUsingTree(
+                    tree,
+                    DocumentsContract.getTreeDocumentId(tree),
+                )
+                intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, document)
+            } catch (_: IllegalArgumentException) {
+                // No tree: the picker opens where it likes.
+            }
+        }
         try {
             @Suppress("DEPRECATION")
             startActivityForResult(intent, REQUEST_FOLDER)

@@ -1778,6 +1778,26 @@ class AppLocalizationsDe extends AppLocalizations {
   String get calendarPageTitle => 'Kalender';
 
   @override
+  String get monthCalendarTitle => 'Monatskalender';
+
+  @override
+  String get monthPrevious => 'Vorheriger Monat';
+
+  @override
+  String get monthNext => 'Nächster Monat';
+
+  @override
+  String monthDayPlanned(DateTime day) {
+    final intl.DateFormat dayDateFormat = intl.DateFormat(
+      'EEEE, d MMMM',
+      localeName,
+    );
+    final String dayString = dayDateFormat.format(day);
+
+    return '$dayString, etwas geplant';
+  }
+
+  @override
   String get calendarReadHeading => 'Aus deinem Kalender lesen';
 
   @override
@@ -2276,6 +2296,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get syncSyncing => 'Wird synchronisiert …';
+
+  @override
+  String syncConfirmOn(String name) {
+    return 'Auf $name bestätigen …';
+  }
+
+  @override
+  String get syncConfirmOnOther => 'Auf dem anderen Gerät bestätigen …';
 
   @override
   String get syncInvalidCode =>
@@ -3004,7 +3032,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get restoreIntro =>
-      'Wähle die Sicherungsdatei und öffne sie mit deiner Passphrase oder mit dem Wiederherstellungsschlüssel vom Wiederherstellungsblatt. Einstellungen sind nicht in einer Sicherung: Stell sie danach neu ein und kopple deine anderen Geräte noch einmal.';
+      'Wähle die Sicherungsdatei und öffne sie mit deiner Passphrase oder mit dem Wiederherstellungsschlüssel vom Wiederherstellungsblatt. Die Einstellungen, die Sperren, die Ordner und die gekoppelten Geräte kommen mit.';
 
   @override
   String get restorePick => 'Sicherungsdatei wählen';
@@ -3070,6 +3098,48 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String restoreDoneComplete(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Änderungen',
+      one: '1 Änderung',
+    );
+    return 'Wiederhergestellt: $_temp0, mit den Einstellungen. Stell den Alarmton neu ein.';
+  }
+
+  @override
+  String get restoreDoneLocks =>
+      'Die App-Sperre und die Bereichssperren kamen mit ihrer PIN zurück.';
+
+  @override
+  String get restoreDoneFolders => 'Die Ordner kamen zurück.';
+
+  @override
+  String restoreDonePaired(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gekoppelte Geräte kamen zurück',
+      one: '1 gekoppeltes Gerät kam zurück',
+    );
+    return '$_temp0: Deine anderen Geräte nehmen dieses beim nächsten Synchronisieren an die Stelle des alten.';
+  }
+
+  @override
+  String get restoreFoldersTitle => 'Ordner noch einmal wählen';
+
+  @override
+  String get restoreFoldersText =>
+      'Das Handy lässt die App erst in den geteilten Ordner und den Ordner für Sicherungen, wenn du sie hier gewählt hast. Die Auswahl öffnet sich bei jedem Ordner; wähl ihn dort. Ein Ordner, den du abbrichst, wird vergessen und lässt sich später auf seiner Seite wählen.';
+
+  @override
+  String get restoreFoldersChoose => 'Ordner wählen';
+
+  @override
+  String get restoreFoldersLater => 'Später';
+
+  @override
   String get recoverySheetPdfTitle => 'Old Brain Fix: Wiederherstellungsblatt';
 
   @override
@@ -3095,7 +3165,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get recoverySheetStepSettings =>
-      'Einstellungen wie Alarme, Ruhezeiten und Sperren sind nicht in einer Sicherung. Stell sie auf dem neuen Gerät neu ein und kopple es noch einmal mit deinen anderen Geräten.';
+      'Eine Sicherungsdatei bringt die Einstellungen, die Sperren, die Ordner und die gekoppelten Geräte zurück. Einige, etwa den Alarmton, stellst du auf dem neuen Gerät neu ein.';
 
   @override
   String get backupAutoTitle => 'Google-Sicherung';
@@ -4909,6 +4979,13 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get syncBrokeOffCause =>
       'Die Verbindung brach ab, bevor die Synchronisierung fertig war.';
+
+  @override
+  String get syncStopped => 'Die Synchronisierung hat vor dem Ende aufgehört.';
+
+  @override
+  String get syncStoppedFix =>
+      'Beide Geräte im selben WLAN? Versuch es noch einmal.';
 
   @override
   String get updateFix =>

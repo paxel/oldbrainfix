@@ -363,7 +363,10 @@ Eine Markierung, die du auf einen Bereich oder eine einzelne Notiz setzt, auf de
 _Avoid_: privat, geheim, ausgeschlossen, gesperrt (eine Bereichssperre ist etwas anderes)
 
 **Sicherung** [Backup]:
-Eine verschlüsselte Datei mit allem, was auf einem Gerät ist, geöffnet mit einer Passphrase.
+Eine verschlüsselte Datei mit allem, was auf einem Gerät ist, geöffnet mit einer Passphrase. Eine aus einem Ordner stellt das Gerät ganz wieder her, mit seinen Sperren, Ordnern und gekoppelten Geräten; die Kopie bei Google lässt diese zurück.
+
+**Nachfolger** [Successor]:
+Das Gerät, auf dem eine Sicherung wiederhergestellt wurde, so wie die gekoppelten Geräte des alten es sehen: Es behält eine eigene Identität, und sie nehmen es an die Stelle des alten, durch eine Erklärung, die der Schlüssel des alten Geräts unterschrieben hat.
 
 **Wiederherstellungsblatt** [Recovery Sheet]:
 Eine druckbare Seite mit dem Wiederherstellungsschlüssel für die Sicherungen all deiner Geräte, für eine Schublade oder einen Passwortmanager. Eine pro Profil.

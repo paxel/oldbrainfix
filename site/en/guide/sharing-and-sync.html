@@ -515,7 +515,8 @@
 <p>
   The Device showing the code asks "Let {name} join?": "It gets everything on this Device and syncs
   with it from then on. Say yes only to a Device of your own." <strong>Let it join</strong> pairs
-  them. A code that points outside your home network is refused. When both Devices had a Profile of
+  them. Meanwhile the Device that scanned says "Confirm on the other Device…" and waits until the
+  question is answered or the code is closed. A code that points outside your home network is refused. When both Devices had a Profile of
   their own, the app asks "Which one is you?"; the one you pick is kept on all of your Devices.
 </p>
 <p>
@@ -529,7 +530,7 @@
   While this Device syncs, through the network or the shared folder, a thin line moves back and
   forth under the top bar; the app stays usable meanwhile. With "remove animations" on the phone the
   line stands still, and a screen reader says "Syncing…" once each time the app comes into view.
-  On the phone a tap on the line, or <strong>⋮ ▸ Running</strong> on the Agenda,
+  On the phone a tap on the line, or <strong>Running</strong> (the clock icon) on the Agenda,
   opens the page Running: what runs in the background, since when, and <strong>Abort</strong>. Abort
   on the sync lets the sync under way end; then this Device does not sync on its own until
   <strong>Sync now</strong>, <strong>Go on</strong> on that page or the next start.
@@ -537,7 +538,9 @@
 <p>
   On the desktop, <strong>Sync now</strong> and <strong>Pair a Device</strong> in the Sync menu show
   this computer's code, as a QR code and as text with its PIN, while their dialog is open; a phone
-  that is not paired yet is asked about first, <strong>Trust</strong> or <strong>Refuse</strong>. In
+  that is not paired yet is asked about first, <strong>Trust</strong> or <strong>Refuse</strong>, in
+  a dialog over whatever is open. Behind other windows, the computer's taskbar entry flashes, or its
+  Dock icon bounces. In
   Pair a Device a phone's code is typed into <strong>Pair code</strong> and joined with <strong>Sync
   with this code</strong>. "Paired Devices on the same network sync on their own for as long as this
   app runs, also in the tray." While one syncs, the thin line moves under the menu bar. Only on Linux
@@ -730,7 +733,9 @@
 <p>
   <strong>Done, review</strong> closes the port and opens "Review the AI Task": every change, grouped
   by kind, such as Notes filed, Texts changed, Tallies changed, Checklists and Shopping Lists changed,
-  Frogs changed and Sessions changed, each with its before and after. "Nothing of this is
+  Frogs changed and Sessions changed, each with its before and after; a text's change shows its
+  lines as <code>git diff</code> does, removed ones red with "−", added ones green with "+", the
+  words that changed brighter and unchanged lines folded. "Nothing of this is
   kept until you accept it." <strong>Accept all</strong> keeps every change; <strong>Reject
   all</strong> asks once and keeps none. Where you changed something yourself after the AI did, your
   edit stays, marked "Your edit stays". Where an edit made since on another of your Devices came in

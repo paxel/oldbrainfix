@@ -24,6 +24,7 @@ use chrono::{DateTime, Duration, Utc};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
+use crate::backup_local::{local_record, taken_local};
 use crate::backup_settings::{SettingsApp, carried_settings, taken_settings};
 use crate::entry::{WireEntry, dart_iso, parse_time};
 use crate::keys::{AREA_KEY_BYTES, AreaKey, SEAL_NONCE_BYTES, SEAL_TAG_BYTES, seal, unseal};
@@ -38,6 +39,7 @@ use crate::signing::{
     ImportReport, KeyRecord, KeyTrust, PinnedKey, SigningKey, device_id_from_key, entry_bytes,
 };
 use crate::store::Store;
+use crate::successor::SuccessorStatement;
 use crate::sync::{BLOB_KINDS, split_blob_ref};
 use crate::{Error, Result};
 
@@ -591,9 +593,10 @@ pub fn held_blobs(store: &Store) -> Result<Vec<String>> {
 
 /// Writes a Backup of `store` to `path`: this Device's identity, the own
 /// Profile with its binding and the backup key's version, the playback
-/// speed chosen here, the settings carried ([`carried_settings`]), every
-/// entry, Moment, Area key, pinned key and blob; none of its other
-/// settings. Backups must be set up.
+/// speed chosen here, the settings carried ([`carried_settings`]), the
+/// folders and paired Devices ([`local_record`]), every entry, Moment,
+/// Area key, pinned key and blob; none of its other settings. Backups
+/// must be set up.
 pub fn write_backup(store: &Store, path: &Path, random: Random) -> Result<Counts> {
     let (Some(backup_key), Some(pass)) = (store.backup_key()?, store.backup_pass()?) else {
         return Err(Error::Invalid("Backups are not set up".into()));
@@ -637,6 +640,9 @@ pub fn write_backup(store: &Store, path: &Path, random: Random) -> Result<Counts
     let carried = carried_settings(store)?;
     if !carried.is_empty() {
         out.line(&json!({ "settings": carried }).to_string())?;
+    }
+    if let Some(local) = local_record(store, SettingsApp::Desktop)? {
+        out.line(&json!({ "local": local }).to_string())?;
     }
     let entries = store.all_entries()?;
     for e in &entries {
@@ -699,6 +705,15 @@ pub struct Restored {
     pub blobs: usize,
     /// The Shared Areas whose role the old Device handed to this one.
     pub roles: usize,
+    /// Whether the folders and paired Devices were taken too, from a
+    /// Backup that carries them (obf-1169).
+    pub complete: bool,
+    /// The paired Devices that came back, which this Device succeeds
+    /// the old one with.
+    pub paired: usize,
+    /// The shared folder and the Backup folder that came back.
+    pub sync_folder: Option<String>,
+    pub backup_folder: Option<String>,
 }
 
 /// Opens the chunks one after the other and hands out the payload.
@@ -856,6 +871,9 @@ struct Payload {
     speed: Option<f64>,
     /// The settings this app takes of the Backup's ([`taken_settings`]).
     settings: Vec<(String, String)>,
+    /// The folders and paired Devices this app takes of the Backup's
+    /// ([`taken_local`]); empty in a Backup without them.
+    local: Vec<(String, String)>,
     blobs: usize,
 }
 
@@ -912,6 +930,7 @@ fn read_payload(
     let mut profile: Option<(Value, i64)> = None;
     let mut speed: Option<f64> = None;
     let mut settings: Vec<(String, String)> = Vec::new();
+    let mut local: Vec<(String, String)> = Vec::new();
     let mut blobs = 0;
     while let Some(text) = payload.line()? {
         let json: Value = serde_json::from_str(&text).map_err(|_| damaged())?;
@@ -973,6 +992,10 @@ fn read_payload(
             // Only those carried with a value offered, and only those the
             // desktop has.
             settings = taken_settings(record, SettingsApp::Desktop);
+        } else if let Some(record) = json.get("local").filter(|l| l.is_object()) {
+            // The folders and paired Devices (obf-1169), only those listed
+            // with a value a Device could have kept.
+            local = taken_local(record, SettingsApp::Desktop);
         } else if let Some(reference) = json.get("blob").and_then(Value::as_str) {
             let bytes = payload.bytes(size_of(&json)?)?;
             let (kind, hash) = split_blob_ref(reference);
@@ -996,6 +1019,7 @@ fn read_payload(
         profile,
         speed,
         settings,
+        local,
         blobs,
     })
 }
@@ -1009,8 +1033,11 @@ fn read_payload(
 /// Areas for itself. Of the old Device's settings the playback speed and
 /// those carried come along, each only with a value offered here and
 /// only those the desktop has ([`taken_settings`]); its speech model as
-/// an offer ([`DeviceSettings::speech_model_offer`]). The log is written
-/// in one transaction, once the whole file proved sound.
+/// an offer ([`DeviceSettings::speech_model_offer`]); the folders, the
+/// port and the paired Devices ([`taken_local`], obf-1169), and with any
+/// paired Device the statement, signed as the old Device, that this one
+/// succeeds it ([`SuccessorStatement`]). The log is written in one
+/// transaction, once the whole file proved sound.
 pub fn restore(store: &Store, path: &Path, backup_key: &[u8; KEY_BYTES]) -> Result<Restored> {
     if store.current_seq()? != 0 {
         return Err(problem(Problem::NotEmpty));
@@ -1032,6 +1059,7 @@ pub fn restore(store: &Store, path: &Path, backup_key: &[u8; KEY_BYTES]) -> Resu
         profile,
         speed,
         settings,
+        local,
         blobs,
     } = payload;
     let roles = store.batch(|| {
@@ -1075,12 +1103,28 @@ pub fn restore(store: &Store, path: &Path, backup_key: &[u8; KEY_BYTES]) -> Resu
         if let Some(speed) = speed {
             DeviceSettings::new(store).set_playback_speed(speed)?;
         }
-        for (key, value) in &settings {
+        for (key, value) in settings.iter().chain(&local) {
             store.set_local_setting(key, value)?;
         }
         hand_roles(store, &old)
     })?;
+    let paired = store.paired_devices()?.len();
+    if paired > 0 {
+        // The certificate it hosts with is made now, so the statement
+        // names it.
+        let identity = store.tls_identity()?;
+        store.keep_successor_statement(&SuccessorStatement::make(
+            &old,
+            store.own_key_record()?,
+            &hex::encode(&identity.fingerprint),
+        ))?;
+    }
+    let kept = |key: &str| local.iter().find(|(k, _)| k == key).map(|(_, v)| v.clone());
     Ok(Restored {
+        complete: !local.is_empty(),
+        paired,
+        sync_folder: kept("folder"),
+        backup_folder: kept("backup:folder"),
         from: device_id_from_key(&old.public_key()),
         entries: entries.len(),
         moments: moments.len(),

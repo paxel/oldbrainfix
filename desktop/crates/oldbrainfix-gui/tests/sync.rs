@@ -15,14 +15,14 @@
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
 use egui::accesskit::{Role, Toggled};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use oldbrainfix_core::join::{SyncFailure, lan_sync};
+use oldbrainfix_core::join::{JoinResult, SyncFailure, lan_sync};
 use oldbrainfix_core::lan::{
     DEVICE_HEADER, FORMAT_HEADER, Host, OWN_FORMATS, PIN_HEADER, PairInfo, apply_answer,
     decode_pair_code, encode_pair_code, sync_request,
@@ -246,6 +246,117 @@ fn the_sync_dialog_hosts_asks_pairs_and_forgets() -> TestResult {
     harness.step();
     assert_eq!(harness.state().page(), None);
     assert!(!harness.state().sync_host().hosting());
+    Ok(())
+}
+
+#[test]
+fn the_trust_question_comes_over_whatever_dialog_is_open_and_is_answered_there() -> TestResult {
+    let mut harness = pair_view(store(1)?)?;
+    // The Agenda behind the Pair a Device dialog, the quick note over it.
+    harness.state_mut().select(Selection::Agenda);
+    harness.state_mut().new_note();
+    harness.step();
+    harness.step();
+    assert!(harness.state().quick_note_open());
+    let host = harness.state().sync_host().host().ok_or("hosting")?;
+    let (port, pin) = (host.port(), host.pin().to_string());
+    let trusted = join(port, pin, 2, None);
+    step_until(&mut harness, |app| app.sync_host().asking().is_some())?;
+    harness.step();
+    harness.step();
+    assert!(shows(&harness, "Pixel wants to sync with this computer"));
+    // A click of the pointer reaches it: it lies over the quick note
+    // (obf-1171).
+    harness.get_by_label("Trust").click();
+    step_until(&mut harness, |app| app.sync_host().asking().is_none())?;
+    harness.step();
+    assert!(trusted.join().map_err(|_| "joiner")?.is_ok());
+    assert_eq!(harness.state().store().paired_devices()?.len(), 1);
+    Ok(())
+}
+
+/// Whether the window asked for attention in its last frame, and whether
+/// it took the focus.
+fn attention(harness: &Harness<'_, App>) -> (bool, bool) {
+    let commands = harness
+        .output()
+        .viewport_output
+        .get(&egui::ViewportId::ROOT)
+        .map(|v| v.commands.clone())
+        .unwrap_or_default();
+    (
+        commands.contains(&egui::ViewportCommand::RequestUserAttention(
+            egui::UserAttentionType::Informational,
+        )),
+        commands.contains(&egui::ViewportCommand::Focus),
+    )
+}
+
+#[test]
+fn a_question_while_the_window_is_behind_asks_for_attention_and_leaves_the_focus() -> TestResult {
+    let mut harness = pair_view(store(1)?)?;
+    let host = harness.state().sync_host().host().ok_or("hosting")?;
+    let (port, pin) = (host.port(), host.pin().to_string());
+
+    // In front, the question just shows.
+    let refused = join(port, pin.clone(), 2, None);
+    step_until(&mut harness, |app| app.sync_host().asking().is_some())?;
+    assert_eq!(attention(&harness), (false, false));
+    harness.step();
+    harness.get_by_label("Refuse").click_accesskit();
+    harness.step();
+    assert!(refused.join().map_err(|_| "joiner")?.is_err());
+
+    // Behind another window, the taskbar entry flashes; the focus stays
+    // where it is (obf-1171).
+    harness.input_mut().focused = false;
+    harness.step();
+    let refused = join(port, pin, 2, None);
+    step_until(&mut harness, |app| app.sync_host().asking().is_some())?;
+    assert_eq!(attention(&harness), (true, false));
+    // Once, not every frame it waits.
+    harness.step();
+    assert_eq!(attention(&harness), (false, false));
+    harness.get_by_label("Refuse").click_accesskit();
+    harness.step();
+    assert!(refused.join().map_err(|_| "joiner")?.is_err());
+    Ok(())
+}
+
+#[test]
+fn esc_beside_the_trust_question_refuses_and_leaves_the_dialogs_under_it_open() -> TestResult {
+    let mut harness = pair_view(store(1)?)?;
+    // The quick note over the Pair a Device dialog: Esc is the question's.
+    harness.state_mut().new_note();
+    harness.step();
+    harness.step();
+    let host = harness.state().sync_host().host().ok_or("hosting")?;
+    let (port, pin) = (host.port(), host.pin().to_string());
+    let refused = join(port, pin, 2, None);
+    step_until(&mut harness, |app| app.sync_host().asking().is_some())?;
+    harness.step();
+    // A dialog's heading (obf-1125).
+    let strong = harness.ctx.global_style().visuals.strong_text_color();
+    let drawn = drawn_as(
+        &harness,
+        "Pixel wants to sync with this computer. Trust it?",
+    );
+    assert!(
+        !drawn.is_empty()
+            && drawn
+                .iter()
+                .all(|(size, colour)| (size - 18.0).abs() < 0.01 && *colour == strong),
+        "drawn as {drawn:?}"
+    );
+    harness.key_press(egui::Key::Escape);
+    harness.step();
+    assert_eq!(
+        refused.join().map_err(|_| "joiner")?,
+        Err("403 declined".to_string())
+    );
+    assert_eq!(harness.state().page(), Some(Page::Pair));
+    assert!(harness.state().quick_note_open());
+    assert!(harness.state().sync_host().hosting());
     Ok(())
 }
 
@@ -1195,7 +1306,8 @@ fn the_desktop_joins_a_phone_by_its_code_and_waits_while_the_phone_asks() -> Tes
     type_code(&mut harness, &code);
     assert!(harness.state().sync_host().joining());
     harness.step();
-    assert!(shows(&harness, "Syncing… The other Device may first ask"));
+    // The phone may ask its user first: confirmed there (obf-1171).
+    assert!(shows(&harness, "Confirm on the other Device…"));
     assert!(harness.query_by_label("Sync with this code").is_none());
 
     yes.send(())?;
@@ -1271,6 +1383,8 @@ fn a_code_of_a_later_version_says_an_update_is_needed() -> TestResult {
 #[test]
 fn every_failure_of_a_join_is_said_under_the_field() -> TestResult {
     let mut harness = pair_view(store(1)?)?;
+    // A break-off is tried again, here without waiting.
+    harness.state_mut().set_join_waits(vec![Duration::ZERO; 2]);
     let code = encode_pair_code(
         Ipv4Addr::new(192, 168, 1, 20),
         4000,
@@ -1310,10 +1424,10 @@ fn every_failure_of_a_join_is_said_under_the_field() -> TestResult {
         ),
         (
             SyncFailure::Failed,
-            "The connection broke off before the sync finished. Nothing was lost; try again.",
+            "The sync stopped before it finished. Both Devices on the same Wi-Fi? Try again.",
         ),
     ];
-    // Whatever else broke is said as broken off.
+    // Whatever else broke is said as stopped.
     harness
         .state_mut()
         .set_joiner(Arc::new(|_: &Store, _: &PairInfo, _: &str| {
@@ -1324,7 +1438,7 @@ fn every_failure_of_a_join_is_said_under_the_field() -> TestResult {
     harness.step();
     assert!(shows(
         &harness,
-        "The connection broke off before the sync finished."
+        "The sync stopped before it finished. Both Devices on the same Wi-Fi? Try again."
     ));
     for (failure, text) in said {
         harness
@@ -1342,6 +1456,124 @@ fn every_failure_of_a_join_is_said_under_the_field() -> TestResult {
         assert!(shows(&harness, text), "{failure:?}");
     }
     Ok(())
+}
+
+/// Joins as a Device holding a Note would answer, after breaking off
+/// `breaks` times, then failing with `then` if any; counts its tries.
+fn breaking_joiner(
+    breaks: usize,
+    then: Option<SyncFailure>,
+    tries: &Arc<AtomicUsize>,
+) -> oldbrainfix_gui::sync_view::Joiner {
+    let tries = tries.clone();
+    Arc::new(move |desk: &Store, _: &PairInfo, _: &str| {
+        let tried = tries.fetch_add(1, Ordering::SeqCst);
+        if tried < breaks {
+            return Err(Error::Sync(SyncFailure::Failed));
+        }
+        if let Some(failure) = then {
+            return Err(Error::Sync(failure));
+        }
+        use oldbrainfix_core::lan::answer_sync;
+        let other = store(3).map_err(|e| Error::Invalid(e.to_string()))?;
+        Notes::new(&other).capture("From the other", None, None)?;
+        let request = sync_request(desk, &other.version_vector()?, "Desk", "", "")?;
+        let (answer, _) = answer_sync(&other, &request, "Other")?
+            .ok_or_else(|| Error::Invalid("no answer".into()))?;
+        Ok(JoinResult {
+            session: apply_answer(desk, &answer)?,
+            entries_sent: 0,
+            blobs_sent: 0,
+            blobs_received: 0,
+        })
+    })
+}
+
+/// A code for a Device at a private address.
+fn private_code() -> String {
+    encode_pair_code(
+        Ipv4Addr::new(192, 168, 1, 20),
+        4000,
+        "123456",
+        &[7; 8],
+        true,
+    )
+}
+
+#[test]
+fn a_join_that_broke_off_twice_goes_through_on_the_third_try() -> TestResult {
+    let mut harness = pair_view(store(1)?)?;
+    let tries = Arc::new(AtomicUsize::new(0));
+    harness.state_mut().set_join_waits(vec![Duration::ZERO; 2]);
+    harness
+        .state_mut()
+        .set_joiner(breaking_joiner(2, None, &tries));
+    type_code(&mut harness, &private_code());
+    step_until(&mut harness, |app| !app.sync_host().joining())?;
+    harness.step();
+    assert_eq!(tries.load(Ordering::SeqCst), 3);
+    assert!(harness.state().sync_host().synced());
+    assert!(!shows(&harness, "The sync stopped before it finished."));
+    Ok(())
+}
+
+#[test]
+fn a_join_that_keeps_breaking_off_tries_three_times_then_says_what_to_do() -> TestResult {
+    let mut harness = pair_view(store(1)?)?;
+    let tries = Arc::new(AtomicUsize::new(0));
+    harness.state_mut().set_join_waits(vec![Duration::ZERO; 2]);
+    harness
+        .state_mut()
+        .set_joiner(breaking_joiner(usize::MAX, None, &tries));
+    type_code(&mut harness, &private_code());
+    step_until(&mut harness, |app| !app.sync_host().joining())?;
+    harness.step();
+    assert_eq!(tries.load(Ordering::SeqCst), 3);
+    assert!(!harness.state().sync_host().synced());
+    assert!(shows(
+        &harness,
+        "The sync stopped before it finished. Both Devices on the same Wi-Fi? Try again."
+    ));
+    assert!(!shows(&harness, "sync: Failed"));
+    Ok(())
+}
+
+#[test]
+fn a_refused_join_is_not_tried_again_nor_a_break_off_after_it() -> TestResult {
+    let mut harness = pair_view(store(1)?)?;
+    harness.state_mut().set_join_waits(vec![Duration::ZERO; 2]);
+    // Refused at once: one try.
+    let tries = Arc::new(AtomicUsize::new(0));
+    harness
+        .state_mut()
+        .set_joiner(breaking_joiner(0, Some(SyncFailure::WrongPin), &tries));
+    type_code(&mut harness, &private_code());
+    step_until(&mut harness, |app| !app.sync_host().joining())?;
+    harness.step();
+    assert_eq!(tries.load(Ordering::SeqCst), 1);
+    assert!(shows(&harness, "The PIN does not match."));
+    // Broken off once, then refused: the refusal is said, no third try.
+    let tries = Arc::new(AtomicUsize::new(0));
+    harness
+        .state_mut()
+        .set_joiner(breaking_joiner(1, Some(SyncFailure::Locked), &tries));
+    harness
+        .get_by_label("Sync with this code")
+        .click_accesskit();
+    harness.step();
+    step_until(&mut harness, |app| !app.sync_host().joining())?;
+    harness.step();
+    assert_eq!(tries.load(Ordering::SeqCst), 2);
+    assert!(shows(&harness, "There were too many wrong tries."));
+    Ok(())
+}
+
+#[test]
+fn a_join_waits_2_s_then_4_s_between_its_tries() {
+    assert_eq!(
+        oldbrainfix_gui::sync_view::JOIN_RETRY_WAITS,
+        [Duration::from_secs(2), Duration::from_secs(4)]
+    );
 }
 
 #[test]

@@ -90,12 +90,10 @@ void main() {
         matching: find.byType(Scaffold),
       );
       expect(tester.widget<Scaffold>(agenda.first).drawer, isNull);
-      // ⋮ holds Running alone (obf-1078), never Settings.
-      await tap(tester, find.byKey(const ValueKey('bar-more')));
-      expect(find.byType(PopupMenuItem<VoidCallback>), findsOneWidget);
-      expect(find.text('Running'), findsOneWidget);
-      await tester.tapAt(Offset.zero);
-      await tester.pumpAndSettle();
+      // No ⋮ on the Agenda: Running is an icon of its own (obf-1172),
+      // and Settings is never in the bar.
+      expect(find.byKey(const ValueKey('bar-more')), findsNothing);
+      expect(find.byKey(const ValueKey('running')), findsOneWidget);
 
       await openDeviceSettings(tester);
       expect(find.byType(SettingsScreen), findsOneWidget);

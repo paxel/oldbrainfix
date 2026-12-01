@@ -199,7 +199,7 @@ void main() {
     germanPhone(tester);
     await start(tester, context: FakeContext());
     expectBarClear(tester);
-    for (final key in ['calendarPage', 'newRoutine']) {
+    for (final key in ['monthCalendar', 'newRoutine']) {
       expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
     }
     expect(find.byKey(const ValueKey('newSession')), findsNothing);
@@ -221,7 +221,7 @@ void main() {
       await start(tester, context: FakeContext());
       expectBarClear(tester);
       expect(find.byKey(const ValueKey('profile')), findsOneWidget);
-      expect(find.byKey(const ValueKey('calendarPage')), findsOneWidget);
+      expect(find.byKey(const ValueKey('monthCalendar')), findsOneWidget);
       expect(find.byKey(const ValueKey('newSession')), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.tap(find.byKey(const ValueKey('bar-more')));

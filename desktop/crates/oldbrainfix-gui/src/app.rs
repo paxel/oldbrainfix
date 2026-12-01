@@ -160,6 +160,7 @@ use crate::media::{
 use crate::media_view::{
     self, Generated, Made, Offers, Out, Photo, PhotoCache, Recording, Speech, Viewed, Viewer,
 };
+use crate::month_view::{self, MonthAction};
 use crate::names::{area_name, offered_area_name, topic_name};
 use crate::navigation::Navigation;
 use crate::note_history_view;
@@ -240,6 +241,10 @@ pub enum Selection {
     /// The Occurrences of today and the six days after, the Missed
     /// Summary and the Unsorted count.
     Agenda,
+    /// The month calendar: a month's days, each marked when a Reminder or
+    /// a Routine due once a week or rarer lies on it, and the day picked
+    /// in the Agenda's form.
+    Month,
     /// The strangers' Sent Items waiting for "Show", Accept or Decline
     /// (#91), reached from the Agenda's "x Sent Items waiting" line.
     SentItemsWaiting,
@@ -371,6 +376,19 @@ struct Row {
     lines: Option<(Checklist, bool)>,
     /// What its menu offers to answer it with (#269), as read.
     answers: Answers,
+}
+
+/// The month calendar as read for its page: the month and the day
+/// picked, the days with something on them, and the rows of the day
+/// picked, as the Agenda draws them.
+#[derive(Debug, Clone)]
+struct MonthView {
+    shown: month_view::Shown,
+    marked: BTreeSet<Day>,
+    rows: Vec<Row>,
+    /// Whether this Device hides what is checked (#217): those rows are
+    /// left out already.
+    hides_checked: bool,
 }
 
 /// A Shopping List's group on today's Agenda (#123, #186, #208): its
@@ -1016,6 +1034,8 @@ struct View {
     history: Option<HistoryShown>,
     /// While the Agenda shows.
     agenda: Option<AgendaView>,
+    /// While the month calendar shows.
+    month: Option<MonthView>,
     /// The strangers' Sent Items waiting, while their list shows.
     held: Vec<HeldSentItem>,
     /// The Areas shared from afar waiting, while their list shows.
@@ -1948,6 +1968,9 @@ enum Action {
     /// A new Session from the Note with this id (#104), or with its Note
     /// made behind the scenes.
     NewSession(Option<String>),
+    /// Something asked of the month calendar: another month, a day, or a
+    /// new Reminder on a day.
+    Month(MonthAction),
     /// Something asked of a Session's row on the Agenda, or of the picks
     /// on a Session Note's card (#191).
     Session(SessionAction),
@@ -2269,6 +2292,9 @@ pub struct App {
     /// Where back and forward lead through the places the list showed
     /// (#145), each as it was left (#278).
     nav: Navigation<Selection, Left>,
+    /// The first day of the month the month calendar shows and the day
+    /// picked in it; `None` for today's, as it opens.
+    month_at: Option<(Day, Day)>,
     /// How far the list of the place shown is scrolled, as it was drawn
     /// last, for back and forward to bring again (#278).
     list_offset: f32,
@@ -3098,6 +3124,7 @@ impl App {
             viewer: None,
             table: None,
             nav: Navigation::default(),
+            month_at: None,
             list_offset: 0.0,
             scroll_restore: None,
             sidebar_kept: sidebar,
@@ -3493,6 +3520,12 @@ impl App {
         self.sync.joiner = Some(joiner);
     }
 
+    /// Waits `waits` between the tries of a join that broke off instead
+    /// of 2 s and 4 s; tests hand in none to wait.
+    pub fn set_join_waits(&mut self, waits: Vec<std::time::Duration>) {
+        self.sync.join_waits = Some(waits);
+    }
+
     /// Asks `picker` for a Profile picture file instead of the system's
     /// dialog; tests hand one in.
     pub fn set_picture_picker(&mut self, picker: FolderPicker) {
@@ -3808,10 +3841,21 @@ impl App {
                 match backup::restore(&self.store, path, &key) {
                     Ok(restored) => {
                         self.welcomed()?;
-                        self.announce_done(
-                            t.restore_done_short(),
-                            t.restore_done(restored.entries as i64),
-                        );
+                        // What came back: completely from a Backup that
+                        // carries the folders and pairings (obf-1169).
+                        let details = if restored.complete {
+                            let mut parts = vec![t.restore_done_complete(restored.entries as i64)];
+                            if restored.sync_folder.is_some() || restored.backup_folder.is_some() {
+                                parts.push(t.restore_done_folders().to_string());
+                            }
+                            if restored.paired > 0 {
+                                parts.push(t.restore_done_paired(restored.paired as i64));
+                            }
+                            parts.join(" ")
+                        } else {
+                            t.restore_done(restored.entries as i64)
+                        };
+                        self.announce_done(t.restore_done_short(), details);
                         self.restored_settings();
                     }
                     Err(e) => {
@@ -4502,7 +4546,9 @@ impl App {
     }
 
     /// Announces that joining a typed code failed, as `failure` says: the
-    /// cause, the fix and the full text (UI laws, "Announcements").
+    /// cause, the fix and the full text (UI laws, "Announcements"). One
+    /// that broke off says what to do at the top, with no report for the
+    /// developer behind it (obf-1170).
     fn announce_join_failed(&mut self, failure: JoinFailure) {
         let t = self.t;
         let JoinFailure {
@@ -4510,6 +4556,11 @@ impl App {
             fix,
             details,
         } = failure;
+        let Some(details) = details else {
+            self.notice = Some(format!("{cause} {fix}"));
+            self.notice_dialog = None;
+            return;
+        };
         self.announce_failure(
             t.sync_not_done(),
             t.sync_not_done_title(),
@@ -7005,6 +7056,16 @@ impl App {
         Ok(())
     }
 
+    /// Closes the AI port, when open: what its client asked before still
+    /// counts.
+    fn close_ai_port(&mut self) {
+        if let Some(mut port) = self.ai_port.take() {
+            port.answer_waiting(&self.store, &*self.wall);
+            port.close();
+        }
+        self.ai_copied = None;
+    }
+
     /// What was asked of the AI port's card or of the review (#112).
     fn ai_action(&mut self, asked: AiAction) -> oldbrainfix_core::Result<()> {
         let t = self.t;
@@ -7040,12 +7101,7 @@ impl App {
                 }
             }
             AiAction::Done => {
-                if let Some(mut port) = self.ai_port.take() {
-                    // What the client asked before "Done" still counts.
-                    port.answer_waiting(&self.store, &*self.wall);
-                    port.close();
-                }
-                self.ai_copied = None;
+                self.close_ai_port();
                 self.review_ai()?;
             }
             AiAction::Review => {
@@ -7063,9 +7119,8 @@ impl App {
                 self.go(Selection::AiReview);
             }
             AiAction::Accept => {
-                if self.ai_port.is_some() {
-                    return Ok(());
-                }
+                // Accept closes the port first (obf-1168).
+                self.close_ai_port();
                 if let Some(task) = self.store.ai_task()? {
                     self.store.accept_pending(&task)?;
                     self.notice = Some(t.ai_accepted().to_string());
@@ -7075,9 +7130,8 @@ impl App {
             AiAction::AskReject => self.dialog = Some(Dialog::RejectAi),
             AiAction::Reject => {
                 self.dialog = None;
-                if self.ai_port.is_some() {
-                    return Ok(());
-                }
+                // Reject closes the port first (obf-1168).
+                self.close_ai_port();
                 if let Some(task) = self.store.ai_task()? {
                     self.store.decline_pending(&task)?;
                     self.notice = Some(t.ai_rejected().to_string());
@@ -8486,6 +8540,10 @@ impl App {
             },
             _ => None,
         };
+        let month = match self.selection {
+            Selection::Month => Some(self.month_shown()?),
+            _ => None,
+        };
         let ai_task = self.store.ai_task()?;
         let ai_review = match &ai_task {
             Some(task) if self.selection == Selection::AiReview => {
@@ -8680,6 +8738,7 @@ impl App {
             frogs_done,
             frogs_done_open: self.store.local_setting(FROGS_DONE_OPEN)?.as_deref() == Some("true"),
             agenda,
+            month,
             // Each read checks every held file again: only while listed.
             held: if self.selection == Selection::SentItemsWaiting {
                 self.store.held_sent_items()?
@@ -9949,6 +10008,7 @@ impl App {
                 self.editor = Some(editor.with_session(draft));
             }
             Action::Session(asked) => self.session_action(asked)?,
+            Action::Month(asked) => self.month_action(asked)?,
             Action::MakeSession(id) => {
                 self.save_text()?;
                 let Some(note) = Notes::new(&self.store).by_id(&id)? else {
@@ -13325,6 +13385,10 @@ impl App {
             self.ask_left();
         }
         if to != self.selection {
+            // The month calendar opens on today's month (UI laws).
+            if to == Selection::Month {
+                self.month_at = None;
+            }
             self.searching.set_searched(&left.query);
             self.query = left.query;
             self.people = left.people;
@@ -13347,6 +13411,7 @@ impl App {
         let here = |name: &str| (name.to_string(), None);
         match &self.selection {
             Selection::Agenda => vec![here(t.agenda_title())],
+            Selection::Month => vec![here(t.month_calendar_title())],
             Selection::All => vec![here(t.all_notes_title())],
             Selection::Unsorted => vec![here(t.unsorted())],
             Selection::Frogs => vec![here(t.frogs_title())],
@@ -13501,6 +13566,10 @@ impl App {
         ) {
             self.dialog(ui.ctx(), tones, &mut closed);
         }
+        // The question another Device waits on, over all of it (obf-1171).
+        if let Some(asked) = self.sync.question(ui.ctx(), &self.t, tones, &self.store) {
+            closed.push(Action::Sync(asked));
+        }
         let all: Vec<Action> = actions
             .chain(synced)
             .chain(asked.into_iter().map(Action::Welcome))
@@ -13582,6 +13651,16 @@ impl App {
             }
             if asked != self.sync.asking().is_some() {
                 ui.ctx().request_repaint();
+            }
+            // A new question behind other windows or minimised: the taskbar
+            // entry flashes, the Dock icon bounces, the focus stays where
+            // it is (obf-1171).
+            let focused = ui.ctx().input(|i| i.focused) && self.drawn(ui.ctx());
+            if !asked && self.sync.asking().is_some() && !focused {
+                ui.ctx()
+                    .send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(
+                        egui::UserAttentionType::Informational,
+                    ));
             }
             // Hidden, a phone pairing still gets its answer, only slower.
             let pace = if self.drawn(ui.ctx()) { 100 } else { 1000 };
@@ -14149,6 +14228,10 @@ impl App {
                 Some(Viewed::Out(out)) => actions.push(Action::PhotoOut(viewer.hash.clone(), out)),
                 None => {}
             }
+        }
+        // The question another Device waits on, over all of it (obf-1171).
+        if let Some(asked) = self.sync.question(ui.ctx(), &self.t, tones, &self.store) {
+            actions.push(Action::Sync(asked));
         }
         self.dragged(ui.ctx(), tones);
         // The menu of a text only shown, over everything (#255).
@@ -14887,6 +14970,7 @@ impl App {
                 };
                 let rows = [
                     (Selection::Agenda, icons::AGENDA, t.agenda_title()),
+                    (Selection::Month, icons::MONTH, t.month_calendar_title()),
                     (Selection::Unsorted, icons::UNSORTED, unsorted.as_str()),
                     (Selection::All, icons::ALL_NOTES, t.all_notes_title()),
                     (Selection::Frogs, icons::FROG, t.frogs_title()),
@@ -17303,6 +17387,7 @@ impl App {
     fn notes_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         match self.selection {
             Selection::Agenda => return self.agenda_pane(ui, tones, actions),
+            Selection::Month => return self.month_pane(ui, tones, actions),
             Selection::SentItemsWaiting => return self.held_pane(ui, tones, actions),
             Selection::AreaOffersWaiting => return self.offers_pane(ui, tones, actions),
             Selection::AiReview => return self.ai_review_pane(ui, tones, actions),
@@ -19700,6 +19785,110 @@ impl App {
     /// Routines and Reminders, to a new Routine, in Advanced to a new
     /// Session (#246), and holds Quiet today, End quiet day while today
     /// is quiet (obf-1066).
+    /// The month calendar: the grid, then the day picked as the Agenda
+    /// lists a day, under its heading with "+".
+    fn month_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        let t = self.t;
+        let Some(month) = self.view.month.clone() else {
+            return;
+        };
+        let mut asked = Vec::new();
+        list_scroll(ui, "month", |ui| {
+            ui.add_space(4.0);
+            month_view::grid(ui, &t, tones, month.shown, &month.marked, &mut asked);
+            ui.add_space(16.0);
+            month_view::day_heading(ui, &t, month.shown.picked, &mut asked);
+            ui.spacing_mut().item_spacing.y = 6.0;
+            if month.rows.is_empty() {
+                ui.label(RichText::new(t.nothing_planned()).color(ui.visuals().weak_text_color()));
+            }
+            for row in &month.rows {
+                agenda_row(ui, &t, tones, (row, month.hides_checked, false), actions);
+            }
+        });
+        actions.extend(asked.into_iter().map(Action::Month));
+    }
+
+    /// The month calendar as it shows: the month and day of
+    /// [`App::month_at`], today's at first, its days marked and the rows of
+    /// the day picked, read as the Agenda reads a day's.
+    fn month_shown(&self) -> oldbrainfix_core::Result<MonthView> {
+        let wall: &oldbrainfix_core::WallClock = &*self.wall;
+        let today = Day::today(self.store.now(), wall);
+        let (first, picked) = self
+            .month_at
+            .unwrap_or((Day::new(today.year, i64::from(today.month), 1), today));
+        let store = &self.store;
+        let places = Places::new(store);
+        let marks = Routines::new(store).month_marks(first.year, i64::from(first.month))?;
+        let hides_checked = DeviceSettings::new(store).agenda_hides_checked()?;
+        // A Session's box only shows Done (#208); its picks are made on
+        // the Agenda, so here it says how many it picks.
+        let sessions: HashMap<String, _> = Sessions::new(store)
+            .all()?
+            .into_iter()
+            .map(|s| (s.id().to_string(), s))
+            .collect();
+        let mut rows = Vec::new();
+        for row in marks.get(&picked).cloned().unwrap_or_default() {
+            let area = match &row.note {
+                Some(note) => place_note(store, &places, note.clone())?.area,
+                None => None,
+            };
+            let answers = occurrence_answers::answers(store, &row.routine, &row.occurrence, wall)?;
+            let session = sessions
+                .get(&row.routine.id)
+                .map(|s| SessionPart::Later(s.count_on(row.occurrence.day)));
+            let placed = Row {
+                row,
+                area,
+                session,
+                lines: None,
+                answers,
+            };
+            if !hides_checked || !shown_done(&placed) {
+                rows.push(placed);
+            }
+        }
+        Ok(MonthView {
+            shown: month_view::Shown {
+                first,
+                picked,
+                today,
+            },
+            marked: marks.into_keys().collect(),
+            rows,
+            hides_checked,
+        })
+    }
+
+    fn month_action(&mut self, asked: MonthAction) -> oldbrainfix_core::Result<()> {
+        let today = Day::today(self.store.now(), &*self.wall);
+        match asked {
+            MonthAction::Show(first) => {
+                // Today in today's month, else the month's first day.
+                let picked = if (first.year, first.month) == (today.year, today.month) {
+                    today
+                } else {
+                    first
+                };
+                self.month_at = Some((first, picked));
+            }
+            MonthAction::Pick(day) => {
+                let first = Day::new(day.year, i64::from(day.month), 1);
+                self.month_at = Some((first, day));
+            }
+            MonthAction::Add(day) => {
+                self.save_text()?;
+                let renag = DeviceSettings::new(&self.store).renag_interval()?;
+                self.tally_form = None;
+                let editor = RoutineEditor::new(None, false, self.store.now(), &*self.wall, renag);
+                self.editor = Some(editor.on_day(day));
+            }
+        }
+        Ok(())
+    }
+
     fn agenda_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         let t = self.t;
         let text = ui.visuals().text_color();
@@ -21998,6 +22187,7 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         // A Note window shows its Note alone (#287).
         _ if ask.alone => Vec::new(),
         Selection::Agenda
+        | Selection::Month
         | Selection::SentItemsWaiting
         | Selection::AreaOffersWaiting
         | Selection::AiReview
@@ -22051,15 +22241,16 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
     // From what the core keeps until the log changes (obf-1035); the
     // desktop has no Area Locks, so nothing is closed. A card in the
     // trash shows none, as on the phone.
-    let backlinks = Backlinks::new(store);
-    let mut linked_from = BTreeMap::new();
-    let linked = listed.iter().filter(|_| ask.selection != Selection::Trash);
-    for id in linked {
-        let linking = backlinks.to(id, &HashSet::new())?;
-        if !linking.is_empty() {
-            linked_from.insert(id.clone(), linking);
-        }
-    }
+    // Read once for every card: asked card by card, each read all of
+    // them again while another connection wrote.
+    let linked_from: BTreeMap<String, Vec<Note>> = if ask.selection == Selection::Trash {
+        BTreeMap::new()
+    } else {
+        Backlinks::new(store)
+            .to_each(&listed, &HashSet::new())?
+            .into_iter()
+            .collect()
+    };
     // A Note in the trash ticks nothing.
     let card_today = if listed.is_empty() || ask.selection == Selection::Trash {
         HashMap::new()

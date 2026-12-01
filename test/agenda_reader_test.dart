@@ -185,9 +185,9 @@ void main() {
 
     test('loads the Agenda in an isolate of its own while this one keeps '
         'running, and hands back the rows a load here reads', () async {
-      // A year, so the read takes long enough for a stall to show, also
-      // with each entity's entries held (obf-1165).
-      _halfYear(store, days: 365);
+      // 160 Routines, so the read takes long enough for a stall to show,
+      // also with each entity's entries held (obf-1165) on a fast runner.
+      _halfYear(store, routines: 160, days: 30);
       // This isolate's event loop, as the app's frames ride on it.
       var longest = Duration.zero;
       var ticks = 0;
@@ -213,7 +213,7 @@ void main() {
       final here = loadAgenda(store, deviceWallClock, UnitSystem.metric);
       expect(here.seq, load.seq, reason: 'nothing more written');
       expect(shown(load), shown(here));
-      expect(load.days.todayRows, hasLength(23));
+      expect(load.days.todayRows, hasLength(163));
       // Drawing goes on: no stall here near the time the read took.
       expect(took.elapsed, greaterThan(const Duration(milliseconds: 200)));
       expect(longest, lessThan(took.elapsed ~/ 3));

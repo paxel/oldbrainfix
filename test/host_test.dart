@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -194,6 +195,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
     expect(hosts.last.stopped, isFalse, reason: 'stays for the photos');
+  });
+
+  testWidgets('the question comes as a dialog over whatever page is open', (
+    tester,
+  ) async {
+    await showCode(tester);
+    // Another page over the code, as a Conflicts announcement opens one.
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('Another page')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(HostScreen), findsNothing);
+
+    const tablet = JoinAsk(device: 'tablet', name: 'Tablet');
+    final allowed = hosts.ask(tablet, null);
+    await tester.pumpAndSettle();
+    // Modal, in front of that page (obf-1171).
+    expect(find.text('Another page'), findsOneWidget);
+    expect(find.byType(JoinAskDialog), findsOneWidget);
+    expect(find.byType(ModalBarrier), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('host-allow')));
+    await tester.pumpAndSettle();
+    expect(await allowed, isTrue);
   });
 
   testWidgets('refused changes are announced without their count, the fix '

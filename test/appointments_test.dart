@@ -78,6 +78,8 @@ void main() {
       ..agendaCalendars = {'1'};
   }
 
+  // The Calendar page is on the month calendar's bar.
+  final monthButton = find.byKey(const ValueKey('monthCalendar'));
   final calendarButton = find.byKey(const ValueKey('calendarPage'));
   final agendaSwitch = find.byKey(const ValueKey('agendaCalendar'));
   Finder row(String key) => find.byKey(ValueKey('appointment-$key'));
@@ -89,6 +91,7 @@ void main() {
       tester,
     ) async {
       await start(tester);
+      await tap(tester, monthButton);
       await tap(tester, calendarButton);
       expect(find.text('Read from your calendar'), findsOneWidget);
       expect(tester.widget<Switch>(agendaSwitch).value, isFalse);
@@ -130,6 +133,7 @@ void main() {
     ) async {
       showPersonal();
       await start(tester);
+      await tap(tester, monthButton);
       await tap(tester, calendarButton);
       expect(
         find.text('From Personal. Tap to pick other calendars.'),
@@ -155,6 +159,7 @@ void main() {
     ) async {
       source = FakeAppointments(allowOnRequest: true, calendars: const []);
       await start(tester);
+      await tap(tester, monthButton);
       await tap(tester, calendarButton);
       await tap(tester, agendaSwitch);
       await tap(tester, find.text('Allow'));
@@ -177,6 +182,7 @@ void main() {
     testWidgets('refused access leaves it off and says so', (tester) async {
       source.allowOnRequest = false;
       await start(tester);
+      await tap(tester, monthButton);
       await tap(tester, calendarButton);
       await tap(tester, agendaSwitch);
       await tap(tester, find.text('Allow'));

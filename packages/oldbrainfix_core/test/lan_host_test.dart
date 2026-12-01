@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -180,6 +181,52 @@ void main() {
       final next = await pairing(a);
       await join(next, b);
       expect(asked, hasLength(1));
+    });
+
+    test('the joiner waits for as long as the question is open, past its '
+        'timeout, and hears a host that stops', () async {
+      Notes(a).capture('From A');
+      Notes(b).capture('From B');
+      final question = Completer<bool>();
+      final host = await PairingHost.start(
+        a,
+        name: 'Phone A',
+        bind: InternetAddress.loopbackIPv4,
+        ask: (_, _) => question.future,
+      );
+      addTearDown(host.stop);
+      final info = decodePairCode(host.pairCode(typed: true))!;
+      // Four times the joiner's timeout before the user says yes (obf-1171).
+      final joined = lanSync(
+        b,
+        info,
+        name: 'Phone B',
+        timeout: const Duration(milliseconds: 250),
+      );
+      await Future<void>.delayed(const Duration(seconds: 1));
+      question.complete(true);
+      expect((await joined).session.name, 'Phone A');
+      expect(texts(b), ['From A', 'From B']);
+
+      // Stopped while asking, the joiner still waiting gives up: the
+      // refusal, or the connection the stop closes under it.
+      final again = Completer<bool>();
+      final next = await PairingHost.start(
+        a,
+        name: 'Phone A',
+        bind: InternetAddress.loopbackIPv4,
+        ask: (_, _) => again.future,
+      );
+      final c = Store.inMemory(clock: clock.call);
+      addTearDown(c.close);
+      final waiting = lanSync(
+        c,
+        decodePairCode(next.pairCode(typed: true))!,
+        name: 'Phone C',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      await next.stop();
+      await expectLater(waiting, throwsA(isA<SyncException>()));
     });
 
     test('the user saying no sends nothing back and takes nothing', () async {

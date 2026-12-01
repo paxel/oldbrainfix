@@ -9,6 +9,7 @@ import '../l10n/app_localizations.dart';
 import 'backup_screen.dart';
 import 'bundle_platform.dart';
 import 'failure_dialog.dart';
+import 'folder_platform.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'page_bar.dart';
@@ -56,12 +57,20 @@ String? newestBackupIn(String dir) {
 /// With [found], the Backup Android's Auto Backup brought back from the
 /// user's Google account (ADR 0010) is open at once, asking for the
 /// passphrase or the recovery key; it is never removed here, and
-/// "Start without it" pops with nothing.
+/// "Start without it" pops with nothing. That one restores as before;
+/// a Backup file picked restores the Device completely, its locks,
+/// folders and paired Devices too (obf-1169), and when folders came
+/// back, one step asks for them again through [folders]' picker, at each
+/// folder as it was: the platform does not bring its grants back. A
+/// folder not chosen again is forgotten.
 class RestoreScreen extends StatefulWidget {
   final Store store;
 
   /// The Backup that came back with the app, if one did.
   final String? found;
+
+  /// The folder picker the folders that came back are chosen again in.
+  final FolderPlatform folders;
 
   /// How the passphrase's key is derived; in an isolate by default.
   final PassKeyDeriver derive;
@@ -70,6 +79,7 @@ class RestoreScreen extends StatefulWidget {
     super.key,
     required this.store,
     this.found,
+    this.folders = const NoFolders(),
     this.derive = isolatePassKey,
   });
 
@@ -81,6 +91,9 @@ class _RestoreScreenState extends State<RestoreScreen> {
   String? _path;
   BackupHeader? _header;
   var _busy = false;
+
+  /// What was restored, while the folders are asked for again.
+  RestoreResult? _folders;
 
   @override
   void initState() {
@@ -188,7 +201,13 @@ class _RestoreScreenState extends State<RestoreScreen> {
           'backup: the passphrase or recovery key does not open it',
         );
       } else {
-        result = await restoreBackup(widget.store, path, key);
+        // Google's copy restores as before (obf-1169).
+        result = await restoreBackup(
+          widget.store,
+          path,
+          key,
+          complete: path != widget.found,
+        );
       }
     } on BackupException catch (e) {
       final (cause, fix) = backupRefusal(
@@ -209,13 +228,75 @@ class _RestoreScreenState extends State<RestoreScreen> {
       _notRestored(cause, fix, details);
       return;
     }
-    announceDone(context, t.restoreDoneShort, t.restoreDone(result.entries));
+    if (widget.folders.available &&
+        (result.syncFolder != null || result.backupFolder != null)) {
+      setState(() => _folders = result);
+      return;
+    }
+    _done(result);
+  }
+
+  /// Says what came back, the folders as they are now, and pops with
+  /// what was restored.
+  void _done(RestoreResult result) {
+    final t = context.t;
+    final store = widget.store;
+    final folders = store.syncFolder != null || store.backupFolder != null;
+    announceDone(
+      context,
+      t.restoreDoneShort,
+      result.complete
+          ? [
+              t.restoreDoneComplete(result.entries),
+              if (result.locks) t.restoreDoneLocks,
+              if (folders) t.restoreDoneFolders,
+              if (result.paired > 0) t.restoreDonePaired(result.paired),
+            ].join(' ')
+          : t.restoreDone(result.entries),
+    );
     Navigator.of(context).pop(result);
+  }
+
+  /// Opens the picker at the shared folder that came back, then at the
+  /// Backup folder when it is another; each one chosen is kept, each one
+  /// backed out of forgotten.
+  Future<void> _chooseFolders(RestoreResult result) async {
+    final store = widget.store;
+    final shared = result.syncFolder;
+    final backups = result.backupFolder;
+    setState(() => _busy = true);
+    String? picked;
+    if (shared != null) {
+      picked = await widget.folders.pick(start: shared);
+      if (picked != null) {
+        store.chooseSyncFolder(picked);
+      } else {
+        store.forgetSyncFolder();
+      }
+    }
+    if (backups != null) {
+      store.backupFolder = backups == shared
+          ? picked
+          : await widget.folders.pick(start: backups);
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _done(result);
+  }
+
+  /// Leaves the folders for later: forgotten, they are chosen anew on
+  /// their pages.
+  void _foldersLater(RestoreResult result) {
+    widget.store
+      ..forgetSyncFolder()
+      ..backupFolder = null;
+    _done(result);
   }
 
   @override
   Widget build(BuildContext context) {
     final t = context.t;
+    if (_folders case final result?) return _folderStep(context, result);
     final header = _header;
     final found = _path != null && _path == widget.found;
     final pick = FilledButton.icon(
@@ -265,6 +346,55 @@ class _RestoreScreenState extends State<RestoreScreen> {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+extension on _RestoreScreenState {
+  /// The step after a restore that brought folders back: they are chosen
+  /// again, the picker at each one, or later.
+  Widget _folderStep(BuildContext context, RestoreResult result) {
+    final t = context.t;
+    // Back is Later: the restore is done either way.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_busy) _foldersLater(result);
+      },
+      child: Scaffold(
+        appBar: pageBar(
+          context,
+          title: t.restoreFoldersTitle,
+          onBack: _busy ? null : () => _foldersLater(result),
+        ),
+        body: ListView(
+          padding: clearOfSystemBars(
+            context,
+            const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          ),
+          children: [
+            Text(t.restoreFoldersText),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  key: const ValueKey('restore-folders-choose'),
+                  onPressed: _busy ? null : () => _chooseFolders(result),
+                  icon: const Icon(Icons.folder_open_outlined),
+                  label: Text(t.restoreFoldersChoose),
+                ),
+                OutlinedButton(
+                  key: const ValueKey('restore-folders-later'),
+                  onPressed: _busy ? null : () => _foldersLater(result),
+                  child: Text(t.restoreFoldersLater),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

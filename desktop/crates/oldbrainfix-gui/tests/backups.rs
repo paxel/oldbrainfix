@@ -369,6 +369,42 @@ fn the_first_start_restores_a_backup_with_the_passphrase() -> TestResult {
 }
 
 #[test]
+fn a_backup_with_folders_and_paired_devices_says_they_came_back() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let old = store(7)?;
+    old.choose_sync_folder("/home/ada/sync")?;
+    old.remember_device(&oldbrainfix_core::pairing::PairedDevice {
+        id: "2".repeat(32),
+        name: "Phone".into(),
+        fingerprint: "cd".repeat(32),
+        host: Some("192.168.1.20".into()),
+        port: Some(47111),
+        last_sync: old.now(),
+        shared: false,
+    })?;
+    backup::set_up(&old, "correct horse", CHEAP, &mut system_random)?;
+    let path = dir.path().join(format!("old.{EXTENSION}"));
+    backup::write_backup(&old, &path, &mut system_random)?;
+    let mut harness = first_start(path)?;
+    click(&mut harness, "Restore from a Backup");
+    type_into(&mut harness, "Passphrase", "correct horse");
+    click(&mut harness, "Restore");
+    assert_eq!(harness.state().notice(), Some("Backup restored."));
+    click(&mut harness, "Backup restored.");
+    assert!(shows(&harness, "The settings came with it."));
+    assert!(shows(&harness, "The folders came back."));
+    assert!(shows(&harness, "1 paired Device came back"));
+    let store = harness.state().store();
+    assert_eq!(store.sync_folder()?.as_deref(), Some("/home/ada/sync"));
+    assert!(store.paired_device(&"2".repeat(32))?.is_some());
+    assert_eq!(
+        store.successor_statement()?.map(|s| s.old),
+        Some(old.device_id()?)
+    );
+    Ok(())
+}
+
+#[test]
 fn the_first_start_restores_with_the_recovery_key_or_starts_new() -> TestResult {
     let dir = tempfile::tempdir()?;
     let (path, code) = old_backup(dir.path())?;

@@ -365,7 +365,11 @@ A mark the user sets on an Area or a single Note, on the phone or the desktop, f
 _Avoid_: private, secret, excluded, locked (an Area Lock is another thing)
 
 **Backup**:
-An encrypted file holding everything on a Device, opened with a passphrase.
+An encrypted file holding everything on a Device, opened with a passphrase. One from a folder restores the Device completely, its locks, folders and paired Devices with it (obf-1169); Google's copy leaves those behind.
+
+**Successor**:
+The Device a Backup was restored on, as the old Device's paired Devices see it: it keeps an identity of its own, and they take it in the old one's place by a statement the old Device's key signed (ADR 0016). German: Nachfolger.
+_Avoid_: clone, the same Device
 
 **Recovery Sheet**:
 A printable page with the recovery key for the Backups of all of a person's Devices, for a drawer or a password manager. One per Profile.

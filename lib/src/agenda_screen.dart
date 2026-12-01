@@ -24,7 +24,6 @@ import 'ask_screen.dart';
 import 'big_screen.dart';
 import 'browser.dart';
 import 'all_routines_screen.dart';
-import 'calendar_screen.dart';
 import 'card_glance.dart';
 import 'browser_add.dart';
 import 'capture_fan.dart';
@@ -37,6 +36,7 @@ import 'l10n.dart';
 import 'look.dart';
 import 'merge_into_screen.dart';
 import 'missed_summary_card.dart';
+import 'month_screen.dart';
 import 'note_card.dart';
 import 'note_editor_screen.dart';
 import 'occurrence_answers.dart';
@@ -955,10 +955,11 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     _routineEdited();
   }
 
-  Future<void> _openCalendar() async {
-    await openCalendarPage(context, widget.notes.store);
+  Future<void> _openMonth() async {
+    await openMonth(context, widget.notes, widget.places);
     if (!mounted) return;
-    _reload();
+    // What "+" made there rings too.
+    _routineEdited();
     unawaited(_readCalendar());
   }
 
@@ -1455,7 +1456,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     AppointmentPiece piece,
   ) {
     final unfolded = _unfoldedAppointments.contains(piece.key);
-    return _AppointmentRow(
+    return AgendaAppointmentRow(
       key: ValueKey('appointment-${piece.key}'),
       piece: piece,
       calendar: _readCalendars[piece.appointment.calendarId],
@@ -1636,13 +1637,13 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
               onPressed: _openAllRoutines,
               icon: Icons.format_list_bulleted,
             ),
-            if (hasCalendarPage(context))
-              BarAction(
-                key: const ValueKey('calendarPage'),
-                label: t.calendarPageTitle,
-                onPressed: _openCalendar,
-                icon: Icons.event_outlined,
-              ),
+            // The month calendar, whose bar leads to the Calendar page.
+            BarAction(
+              key: const ValueKey('monthCalendar'),
+              label: t.monthCalendarTitle,
+              onPressed: _openMonth,
+              icon: Icons.calendar_month_outlined,
+            ),
             BarAction(
               key: const ValueKey('newRoutine'),
               label: t.newRoutineTooltip,
@@ -1668,6 +1669,16 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                 onPressed: _quietToday,
                 icon: Icons.notifications_off_outlined,
               ),
+            // What runs in the background, an icon of its own also when
+            // nothing runs, so a finished or failed job can be read
+            // afterwards; no ⋮ on the Agenda (obf-1172).
+            if (RunningScope.of(context) != null)
+              BarAction(
+                key: const ValueKey('running'),
+                label: t.jobsTitle,
+                onPressed: () => openRunning(context),
+                icon: Icons.timelapse,
+              ),
             // The Profile picture, where the settings gear was: Settings,
             // Sync and Backups are reached through the Profile page.
             Spotlight(
@@ -1679,15 +1690,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                 icon: OwnProfileAvatar(model: widget.profile),
               ),
             ),
-            // What runs in the background, always in ⋮ (obf-1078).
-            if (RunningScope.of(context) != null)
-              BarAction(
-                key: const ValueKey('running'),
-                label: t.jobsTitle,
-                onPressed: () => openRunning(context),
-                icon: Icons.timelapse,
-                inMenu: true,
-              ),
           ],
         ),
         // Where the list is, for a notification tap to scroll it.
@@ -2088,8 +2090,8 @@ class _NothingPlanned extends StatelessWidget {
 /// title, its calendar's name, and ⋮; no box, as nothing here checks it
 /// off. A tap unfolds its place and description, or folds them again; a
 /// long press opens [onMenu] where the finger is, and ⋮ opens it at the
-/// button.
-class _AppointmentRow extends StatelessWidget {
+/// button; without [onMenu], as on the month calendar, it has neither.
+class AgendaAppointmentRow extends StatelessWidget {
   final AppointmentPiece piece;
 
   /// Its calendar, when the calendar told it.
@@ -2097,16 +2099,16 @@ class _AppointmentRow extends StatelessWidget {
   final String time;
   final bool unfolded;
   final VoidCallback onTap;
-  final void Function(Offset at) onMenu;
+  final void Function(Offset at)? onMenu;
 
-  const _AppointmentRow({
+  const AgendaAppointmentRow({
     super.key,
     required this.piece,
     required this.calendar,
     required this.time,
     required this.unfolded,
     required this.onTap,
-    required this.onMenu,
+    this.onMenu,
   });
 
   @override
@@ -2123,6 +2125,7 @@ class _AppointmentRow extends StatelessWidget {
     final description = appointment.description.trim();
     final dim = text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant);
     final sizes = AgendaSizes.of(context);
+    final onMenu = this.onMenu;
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16, vertical: sizes.gap),
       child: Embossed(
@@ -2132,7 +2135,9 @@ class _AppointmentRow extends StatelessWidget {
           child: Material(
             type: MaterialType.transparency,
             child: GestureDetector(
-              onLongPressStart: (details) => onMenu(details.globalPosition),
+              onLongPressStart: onMenu == null
+                  ? null
+                  : (details) => onMenu(details.globalPosition),
               child: InkWell(
                 onTap: onTap,
                 child: Container(
@@ -2185,24 +2190,26 @@ class _AppointmentRow extends StatelessWidget {
                         ),
                       ),
                       // The same menu as the long press, at the button.
-                      Builder(
-                        builder: (button) => IconButton(
-                          key: ValueKey('appointment-menu-${piece.key}'),
-                          tooltip: t.more,
-                          // 40 by 40, as the boxes (#208).
-                          style: sizes.button,
-                          icon: const Icon(Icons.more_vert),
-                          onPressed: () {
-                            final box = button.findRenderObject() as RenderBox?;
-                            if (box == null) return;
-                            onMenu(
-                              box.localToGlobal(
-                                box.size.bottomLeft(Offset.zero),
-                              ),
-                            );
-                          },
+                      if (onMenu != null)
+                        Builder(
+                          builder: (button) => IconButton(
+                            key: ValueKey('appointment-menu-${piece.key}'),
+                            tooltip: t.more,
+                            // 40 by 40, as the boxes (#208).
+                            style: sizes.button,
+                            icon: const Icon(Icons.more_vert),
+                            onPressed: () {
+                              final box =
+                                  button.findRenderObject() as RenderBox?;
+                              if (box == null) return;
+                              onMenu(
+                                box.localToGlobal(
+                                  box.size.bottomLeft(Offset.zero),
+                                ),
+                              );
+                            },
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),

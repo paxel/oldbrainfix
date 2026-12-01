@@ -917,6 +917,37 @@ impl Schedule {
         self.on(occurrence.day).contains(occurrence)
     }
 
+    /// The weeks [`Schedule::more_than_weekly`] counts over.
+    pub const WEEKLY_WEEKS: usize = 52;
+
+    /// Whether it is due more than once a week, so the month calendar
+    /// leaves it out: more than [`Schedule::WEEKLY_WEEKS`] Occurrences in
+    /// as many weeks from its start, its COUNT and UNTIL left aside, each
+    /// time of day counted on its own. Daily, Monday to Friday, twice a
+    /// week and several times a day are; weekly, a month's 1st and 15th,
+    /// monthly and yearly are not. A Reminder never is.
+    pub fn more_than_weekly(&self) -> bool {
+        let Some(rule) = &self.rule else {
+            return false;
+        };
+        let open = Schedule {
+            start: self.start,
+            times: self.times.clone(),
+            rule: Some(Recurrence {
+                count: None,
+                until: None,
+                ..rule.clone()
+            }),
+        };
+        let last = self.start.add_days(7 * Self::WEEKLY_WEEKS as i64 - 1);
+        let mut counted = 0;
+        open.each(self.start, last, |_| {
+            counted += 1;
+            counted <= Self::WEEKLY_WEEKS
+        });
+        counted > Self::WEEKLY_WEEKS
+    }
+
     fn each(&self, from: Day, to: Day, mut visit: impl FnMut(Occurrence) -> bool) {
         let times = self.day_times();
         let slots: Vec<Option<ClockTime>> = if times.is_empty() {

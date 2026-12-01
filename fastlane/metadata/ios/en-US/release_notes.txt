@@ -1,3 +1,9 @@
-Old Brain Fix is faster. Opening a list after an edit or a sync no longer pauses for a second or more; a card's "Linked from" rows follow a moment later. Areas, search and the Note editor open faster, and every page comes up sooner after a change.
+A month calendar shows the days with something planned, marked with a dot. A tap on a day shows its Routines and Reminders, and "+" plans something on it. It opens from the calendar icon in the Agenda's bar.
 
-The first sync after pairing two Devices no longer makes the app stop answering while it takes in what the other Device brought.
+The Agenda's bar has no ⋮ any more: Running and Quiet today are icons of their own, and the Profile picture is last.
+
+A Backup into a folder now restores the Device completely: the App Lock with its PIN, the Area Locks, the shared folder, the Backup folder and the paired Devices, which take the new Device as the old one.
+
+Old Brain Fix is faster. Lists and pages open without a pause after an edit or a sync, and Areas, search and the Note editor open sooner. With many Notes linking to others, a change no longer holds the app up.
+
+The first sync after pairing two Devices no longer makes the app stop answering. A sync that breaks off tries again twice, then says that it stopped before it finished and what to do.

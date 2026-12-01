@@ -284,6 +284,10 @@ There are three kinds, and an action takes the first that fits.
 - A failure's tap opens a dialog with cause, fix and the full text,
   Close and Report; the page it belongs to is a line inside, not a
   third button.
+  The one exception is a join by pair code that broke off (obf-1170):
+  tried three times, it says "The sync stopped before it finished. Both
+  Devices on the same Wi-Fi? Try again." on one line, with no dialog
+  and no Report: the user can act on it, a developer could not.
 - An answer to a form field (name taken, not a code) is that field's
   own error text, red, under the field.
 - **The playing bar is no announcement** (obf-1155): while a recording
@@ -827,6 +831,19 @@ There are three kinds, and an action takes the first that fits.
 - A dialog has one question and at most two actions plus Cancel. More
   than that is a page. A list to choose from (Areas, Topics, People) is
   a menu at the finger or a page, never a sheet.
+- **A question another Device waits on is a modal popup** (obf-1171),
+  never a card built into a page: "Let {name} join?" (on the desktop
+  "… wants to sync with this computer. Trust it?") and the Profile to
+  confirm when inviting to a Shared Area, and any later question of
+  that kind, in both apps. It comes in front of everything, whichever
+  page or dialog is open, and stays there until answered; leaving it
+  (Back, a tap or click beside it, Esc) refuses. On the desktop, while
+  the window is behind others or minimised, a new question asks for
+  attention (the taskbar entry flashes, the Dock icon bounces) and
+  never takes the focus. The joining Device says "Confirm on {Device}…",
+  by the name it knows from pairing before, else "Confirm on the other
+  Device…", and waits for as long as the question is open; it gives up
+  only when the other Device refuses or stops hosting.
 - **File into…** (#272), from a card, the browser or capture alike, is
   a filter field over the Areas and Topics (focused on the desktop, not
   on the phone), then "Filed into recently" with the last three places
@@ -1537,6 +1554,16 @@ There are three kinds, and an action takes the first that fits.
   before what waits, takes the place of the offer before, a screen
   reader hears "Show" as the tap's hint, and left alone it goes by
   itself after 10 seconds. With "Me" in the filter nothing is said.
+- **A restore that brought folders back asks for them once more**
+  (obf-1169): before "Backup restored.", one page "Choose the folders
+  again" says why, with **Choose the folders** (filled), which opens the
+  system's folder picker at the shared folder and then at the Backup
+  folder when it is another, and **Later** (outlined); Back is Later.
+  A folder chosen is kept, one backed out of or left for later is
+  forgotten. "Backup restored." then says, behind the tap, what came
+  back: the settings, the locks with their PIN, the folders still
+  there and the paired Devices, each only when it did. Google's copy
+  brings none of them and has no such page.
 - **A restored Backup's speech model is offered** (obf-1098): right
   after the restore, "Transcribe voice Notes on the phone?" offers the
   model the Backup names, with **Download** and its size, or **Pick the
@@ -1693,16 +1720,29 @@ There are three kinds, and an action takes the first that fits.
 ### Agenda
 
 - **The Agenda's bar**, in this order: All Routines and Reminders,
-  Calendar, new Routine, New Session (only in Advanced, #246), then the
+  Month calendar (obf-1167), new Routine, New Session (only in Advanced,
+  #246), then the
   Profile picture in the corner; the desktop's has the same without
-  Calendar, and a ⋮ last with Quiet today while today is not quiet
+  Month calendar, which is in its sidebar, and a ⋮ last with Quiet today while today is not quiet
   (#354). When the phone's bar is full, the last of All Routines,
-  Calendar, new Routine and New Session go into ⋮, after the Profile
+  Month calendar, new Routine and New Session go into ⋮, after the Profile
   picture (see The bar); the folder and the Profile picture never do. All
   Routines and Reminders lists every one alphabetically by name, also
   those beyond the week, and a tap opens its editor; its bar's New
   Session opens the editor of a new Session whose Note is the text typed
-  there, and its Export writes one calendar file of all of them. Calendar opens the Calendar
+  there, and its Export writes one calendar file of all of them. **Month
+  calendar** (obf-1167) opens a month's grid, Monday first, today in a
+  ring, a dot under each day with a Reminder, a Routine due once a week
+  or rarer (`Routines.monthMarks`, on the desktop `month_marks`: more
+  than 52 Occurrences in the 52 weeks from its start, COUNT and UNTIL
+  aside, is more often and left out) or an appointment of the calendars
+  the Agenda shows; the arrows beside the month's name go a month back
+  and on. The day tapped, today at first, lists under the grid in the
+  Agenda's form and order, its boxes checking off as there, a tap
+  opening the Note, and "+" at the end of its heading opens the
+  editor of a new Reminder on that day, all day. The desktop's is a page
+  of the sidebar, without appointments. Its bar holds Calendar where the
+  phone has a calendar page, which opens the Calendar
   page: "Read from your calendar" (the appointment running at Capture,
   and the switch that shows the calendar's appointments on the Agenda,
   whose calendars are picked on a page of checkboxes, none at first) and
@@ -2105,9 +2145,10 @@ There are three kinds, and an action takes the first that fits.
   (obf-1089, obf-1096), which stands whenever nothing is searched, also
   with fewer than two Areas, and gives way to Done while rearranging:
   Rearrange with two Areas or more, Import… where a folder can be
-  picked, Running last; and the
-  Agenda's ⋮, which always holds Running last (obf-1078,
-  `BarAction.inMenu`) and so always stands, on a wide screen too.
+  picked, Running last. The Agenda has no ⋮ of its own (obf-1172):
+  Running and Quiet today are icons in its bar, Running also when
+  nothing runs, and the Profile picture is last; only a screen too
+  narrow for all of them still folds the rest into ⋮.
   Nothing adapts to use. Settings, Backups and
   Sync never go into ⋮; they stay behind the Profile picture. A page
   gives such an action as a `BarAction`; the bar counts a button 48
@@ -2278,7 +2319,8 @@ There are three kinds, and an action takes the first that fits.
 
 - The desktop window is a classic desktop window (#145): **the menu
   bar** on top (File, Edit, View, AI, Sync, Help); **the
-  sidebar** on the left with the Agenda, Unsorted, All Notes, Frogs, the
+  sidebar** on the left with the Agenda, the Month calendar (obf-1167),
+  Unsorted, All Notes, Frogs, the
   Areas with their Topics and the Trash, marking the place shown (the
   tag tree opens from All Notes, obf-1074); **the list** in
   the middle. **A Note opens as a dialog over the window** (#146), one at
@@ -2466,6 +2508,9 @@ There are three kinds, and an action takes the first that fits.
   showed, or once the list shows another place or its filter changes.
   With "Me" in the filter nothing is said, nor for a Note the quick
   note's choices filed elsewhere, which this list would not show.
+- **"Backup restored." says what came back** (obf-1169): behind the
+  click, the settings, the folders and the paired Devices, each only
+  when it did; the desktop needs no folder step, its folders are paths.
 - **A restored Backup's speech model is offered at the top** (obf-1098):
   once "Backup restored." is clicked away, in the main window, the top
   says the speech model used before is not on this computer yet, with

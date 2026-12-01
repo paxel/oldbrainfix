@@ -6776,6 +6776,130 @@ Future<void> _backupFixture(Directory root) async {
   }
 }
 
+/// A restored Device's statement that it succeeds the old one (obf-1169),
+/// signed by the old Device of [_seed] for the new one of [_restoredSeed]
+/// and a fixed certificate fingerprint, with its header; and the `local`
+/// record of a folder Backup (locks, folders, paired Devices) a Device
+/// with fixed settings writes as either app, and what each app takes of
+/// a record holding things to pass over.
+void _successorFixture(Directory root) {
+  final out = Directory('${root.path}/successor')..createSync(recursive: true);
+  final old = SigningKey.fromSeed(_seed);
+  final next = SigningKey.fromSeed(_restoredSeed);
+  final statement = SuccessorStatement.make(
+    old,
+    KeyRecord.make(next),
+    'ab' * 32,
+  );
+  final store = Store.inMemory(
+    clock: _clock,
+    newKey: () => SigningKey.fromSeed(_joinerSeed),
+  );
+  try {
+    final settings = [
+      ('appLock', 'true'),
+      (
+        'lockPin',
+        r'pbkdf2-sha256$20000$00112233445566778899aabbccddeeff$'
+            '${'0f' * 32}',
+      ),
+      ('lockBiometrics', 'false'),
+      ('relockMinutes', '0'),
+      ('lockedAreas', 'area:a,area:b'),
+      ('lockedAreasFull', 'area:b'),
+      ('folder', '/home/ada/sync'),
+      ('backup:folder', '/home/ada/backups'),
+      ('backup:weekly', 'off'),
+      ('lan:port', '47110'),
+      ('theme', 'dark'),
+      ('folderRead:${'1' * 32}', '7'),
+      ('tls:cert', 'AAAA'),
+    ];
+    for (final (key, value) in settings) {
+      store.setLocalSetting(key, value);
+    }
+    store
+      ..rememberDevice(
+        PairedDevice(
+          id: '2' * 32,
+          name: 'Phone',
+          fingerprint: 'cd' * 32,
+          host: '192.168.1.20',
+          port: 47111,
+          lastSync: DateTime.utc(2026, 1, 5, 9),
+        ),
+      )
+      ..rememberDevice(
+        PairedDevice(
+          id: '3' * 32,
+          name: 'Ben',
+          fingerprint: '',
+          host: null,
+          port: null,
+          lastSync: DateTime.utc(2026, 1, 6, 9),
+          shared: true,
+        ),
+      )
+      ..setAutoSync('3' * 32, false)
+      ..setHandAddress('2' * 32, '[FD00::1]:47112')
+      ..noteHeldBy('2' * 32, {'2' * 32: 3});
+    final crafted = {
+      'app': 'phone',
+      'settings': {
+        'appLock': 'true',
+        'lockPin': r'pbkdf2-sha256$0$aa$bb',
+        'lockedAreas': 'area:a;drop',
+        'relockMinutes': '07',
+        'folder': 'content://tree/x',
+        'backup:folder': 'line\nbreak',
+        'lan:port': '65536',
+        'paired:${'4' * 32}':
+            '{"fingerprint":"","id":"${'4' * 32}","lastSync":"2026-01-05T09:00:00.000Z","name":"Tab"}',
+        'paired:${'5' * 32}':
+            '{"fingerprint":"","id":"${'6' * 32}","lastSync":"2026-01-05T09:00:00.000Z","name":"Posing"}',
+        'paired:${'9' * 32}':
+            '{"fingerprint":"","id":"${'9' * 32}","lastSync":"2026-01-05T09:00:00.000Z","name":"Far","port":70000}',
+        'paired:${'7' * 32}':
+            '{"fingerprint":"short","id":"${'7' * 32}","lastSync":"2026-01-05T09:00:00.000Z","name":"Bad"}',
+        'autosync:${'4' * 32}': 'off',
+        'autosync:${'8' * 32}': 'off',
+        'address:${'4' * 32}': 'Tab.Local:80',
+        'signseed': 'ff' * 32,
+        'backup:key': 'AAAA',
+        'tls:key': 'AAAA',
+      },
+    };
+    List<List<String>> taken(Object? record, SettingsApp app) => [
+      for (final (key, value) in takenLocal(record, app)) [key, value],
+    ];
+    final written = {
+      for (final app in SettingsApp.values) app.name: localRecord(store, app),
+    };
+    _write(
+      File('${out.path}/expected.json'),
+      '${_json.convert({
+        'oldSeed': hex(_seed),
+        'newSeed': hex(_restoredSeed),
+        'fingerprint': statement.fingerprint,
+        'bytes': utf8.decode(successorBytes(old: statement.old, device: statement.device, publicKey: statement.key.publicKey, fingerprint: statement.fingerprint)),
+        'statement': statement.toJson(),
+        'header': statement.header,
+        'settings': [
+          for (final (key, value) in store.localSettingsWithPrefix(''))
+            if (key != 'device' && key != 'signseed') [key, value],
+        ],
+        'written': written,
+        'crafted': crafted,
+        'taken': {
+          for (final app in SettingsApp.values) app.name: {'written': taken(written[app.name], app), 'fromOther': taken(written[SettingsApp.values.firstWhere((a) => a != app).name], app), 'crafted': taken(crafted, app)},
+        },
+      })}\n',
+    );
+  } finally {
+    store.close();
+  }
+}
+
 /// Ada sends a Note with a Section, a Routine and a Reminder to Ben,
 /// once signed only and once encrypted to his X25519 key, with counted
 /// random bytes; Ben opens both and accepts. The send and the accept
@@ -10616,6 +10740,138 @@ Map<String, Object?> _backlinks() {
 /// schedule, the units a custom one is given in and the most of each,
 /// and the minutes a number of a unit makes or none, at the edges; then
 /// offsets as stored, read and written back.
+/// The month calendar: which schedules are due more than once a week,
+/// and what lies on which day of November 2026.
+Map<String, Object?> _monthMarks() {
+  Map<String, Object?> shown(
+    String name,
+    String start,
+    List<String> times,
+    String? rule,
+  ) => {'name': name, 'start': start, 'times': times, 'rule': rule};
+  Schedule schedule(Map<String, Object?> c) => Schedule(
+    start: Day.tryParse(c['start'] as String) ?? Day(2026, 11, 2),
+    times: [
+      for (final t in c['times'] as List<String>)
+        ClockTime.tryParse(t) ?? ClockTime(0, 0),
+    ],
+    rule: switch (c['rule']) {
+      final String rule => Recurrence.parse(rule),
+      _ => null,
+    },
+  );
+  final cases = [
+    shown('daily', '2026-11-02', [], 'FREQ=DAILY'),
+    shown('Monday to Friday', '2026-11-02', [
+      '08:00',
+    ], 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR'),
+    shown(
+      'Monday, Wednesday and Friday',
+      '2026-11-02',
+      [],
+      'FREQ=WEEKLY;BYDAY=MO,WE,FR',
+    ),
+    shown('twice a day', '2026-11-02', ['08:00', '20:00'], 'FREQ=DAILY'),
+    shown(
+      'twice a day by the rule',
+      '2026-11-02',
+      [],
+      'FREQ=DAILY;BYHOUR=8,12',
+    ),
+    shown('every other day', '2026-11-02', [], 'FREQ=DAILY;INTERVAL=2'),
+    shown('daily for three days', '2026-11-02', [], 'FREQ=DAILY;COUNT=3'),
+    shown(
+      'Monday to Friday for a week',
+      '2026-11-02',
+      [],
+      'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;UNTIL=20261106',
+    ),
+    shown('weekly at two times', '2026-11-02', [
+      '08:00',
+      '18:00',
+    ], 'FREQ=WEEKLY'),
+    shown(
+      'every weekday of the month',
+      '2026-11-02',
+      [],
+      'FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR',
+    ),
+    shown('weekly', '2026-11-02', ['10:00'], 'FREQ=WEEKLY'),
+    shown('every 7 days', '2026-11-02', [], 'FREQ=DAILY;INTERVAL=7'),
+    shown('daily on Mondays only', '2026-11-02', [], 'FREQ=DAILY;BYDAY=MO'),
+    shown(
+      'every Monday of the month',
+      '2026-11-02',
+      [],
+      'FREQ=MONTHLY;BYDAY=MO',
+    ),
+    shown(
+      'Monday and Thursday every other week',
+      '2026-11-05',
+      [],
+      'FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH',
+    ),
+    shown(
+      'the 1st and the 15th',
+      '2026-11-01',
+      [],
+      'FREQ=MONTHLY;BYMONTHDAY=1,15',
+    ),
+    shown('monthly', '2026-11-02', [], 'FREQ=MONTHLY'),
+    shown('yearly', '2026-11-02', [], 'FREQ=YEARLY'),
+    shown('a Reminder', '2026-11-02', ['09:00'], null),
+  ];
+  final routines = [
+    {
+      ...shown('', '2026-11-17', ['10:00'], null),
+      'text': 'Dentist',
+    },
+    {
+      ...shown('', '2026-11-01', ['08:00'], 'FREQ=DAILY'),
+      'text': 'Pills',
+    },
+    {...shown('', '2026-10-06', [], 'FREQ=WEEKLY;BYDAY=TU'), 'text': 'Bins'},
+    {
+      ...shown('', '2026-01-01', [], 'FREQ=MONTHLY;BYMONTHDAY=1'),
+      'text': 'Rent',
+    },
+    {...shown('', '2025-11-10', [], null), 'text': 'Last year'},
+    {
+      ...shown('', '2026-12-02', ['19:00'], 'FREQ=WEEKLY'),
+      'text': 'Choir',
+    },
+  ];
+  final store = Store.inMemory(clock: () => DateTime.utc(2026, 11, 29, 8));
+  final marks = Routines(store);
+  for (final r in routines) {
+    marks.create(r['text'] as String, schedule(r));
+  }
+  final days = {
+    for (final MapEntry(:key, :value) in marks.monthMarks(2026, 11).entries)
+      '$key': [for (final row in value) row.note?.text],
+  };
+  store.close();
+  return {
+    'moreThanWeekly': [
+      for (final c in cases) {...c, 'more': schedule(c).moreThanWeekly},
+    ],
+    'month': {
+      'year': 2026,
+      'month': 11,
+      'routines': [
+        for (final r in routines)
+          {
+            'text': r['text'],
+            'start': r['start'],
+            'times': r['times'],
+            'rule': r['rule'],
+          },
+      ],
+      'days': days,
+    },
+  };
+}
+
 Map<String, Object?> _headsUps() {
   const counts = [
     -1,
@@ -13445,6 +13701,13 @@ Future<void> main(List<String> args) async {
     'a custom one is given in for each and the most of every unit, and '
     'the minutes a number of a unit makes, or none, at the edges; then '
     'offsets as stored, read and written back.\n'
+    '- `month_marks.json`: the month calendar: schedules with whether '
+    'each is due more than once a week (more than 52 Occurrences in the '
+    '52 weeks from its start, COUNT and UNTIL left aside), daily, weekdays, '
+    'twice a day and every other day among them, weekly, every seventh '
+    'day, the 1st and the 15th, monthly, yearly and a Reminder not; then '
+    'Routines and Reminders and what lies on each day of November 2026, '
+    'in the Agenda\'s order, the daily one left out.\n'
     '- `markdown.json`: formatted text: for each text its lines with their '
     'kind, level, number and parts, as read, what it reads as without its '
     'marks, whether it uses a format, the text escaped, as HTML, its '
@@ -13779,6 +14042,10 @@ Future<void> main(List<String> args) async {
     File('${root.path}/heads_ups.json'),
     '${_json.convert(_headsUps())}\n',
   );
+  _write(
+    File('${root.path}/month_marks.json'),
+    '${_json.convert(_monthMarks())}\n',
+  );
   _sync(root);
   _conflictsFixture(root);
   await _folder(root);
@@ -13788,6 +14055,7 @@ Future<void> main(List<String> args) async {
   _sentChecklistFixture(root);
   _sentShoppingFixture(root);
   await _backupFixture(root);
+  _successorFixture(root);
   final later = Directory.systemTemp.createTempSync('oldbrainfix_later_');
   try {
     final backup = File('${root.path}/backup/backup.$backupExtension');

@@ -55,8 +55,10 @@ class TestHost {
   /// of Devices that share none.
   FormatRange formats = ownFormats;
 
-  /// Every request that reached the host, and the nonces it handed out.
+  /// Every request that reached the host, by method and path, and the
+  /// nonces it handed out.
   var requests = 0;
+  final paths = <String>[];
   final nonces = <String>[];
 
   /// What this host answers a question and the provider query with, as
@@ -108,6 +110,7 @@ class TestHost {
     try {
       final body = await req.fold<List<int>>([], (a, b) => a..addAll(b));
       requests++;
+      paths.add('${req.method} ${req.uri.path}');
       final path = req.uri.path;
       if (req.method == 'GET' && path == '/challenge') {
         final nonce = 'nonce${nonces.length}';

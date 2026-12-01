@@ -2,7 +2,27 @@
 
 Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `CHANGELOG.md` und `OLDER_CHANGES.md` im Wurzelverzeichnis, in einer Datei: die aktuelle Version oben ohne Datum, die veröffentlichten darunter mit dem Datum ihres Tags. Die Seite "Was ist neu" der Dokumentation wird daraus gebaut; eine englische Version ohne deutschen Abschnitt lässt den Bau fehlschlagen.
 
-## [0.10.0]
+## [0.11.0]
+
+### Neu
+
+- Ein Monatskalender auf Handy und Desktop: Tage mit Geplantem sind markiert, ein Tag zeigt seine Liste, und „+“ plant an ihm. ([obf-1167](https://github.com/paxel/oldbrainfix/issues/489))
+
+### Geändert
+
+- Eine Sicherung aus einem Ordner bringt App-Sperre, Bereichssperren, Ordner und gekoppelte Geräte zurück; diese nehmen das neue Gerät an die Stelle des alten. ([obf-1169](https://github.com/paxel/oldbrainfix/issues/491))
+- Die Leiste der Agenda auf dem Handy hat kein ⋮ mehr: „Im Hintergrund“ und „Heute ruhig“ sind eigene Symbole, das Profilbild steht zuletzt. ([obf-1172](https://github.com/paxel/oldbrainfix/issues/494))
+- Desktop: Die Prüfung der KI-Aufgabe zeigt die Änderung eines Textes als Zeilen-Diff, entfernte Zeilen rot, neue grün, geänderte Wörter markiert. ([obf-1166](https://github.com/paxel/oldbrainfix/issues/488))
+
+### Behoben
+
+- Desktop: Die Prüfung der KI-Aufgabe bietet „Alle annehmen“ und „Alle ablehnen“ auch bei offenem Port; beide schließen ihn zuerst. ([obf-1168](https://github.com/paxel/oldbrainfix/issues/490))
+- Eine Synchronisierung beim Koppeln, die abbricht, versucht es noch zweimal und sagt dann „Die Synchronisierung hat vor dem Ende aufgehört“ und was zu tun ist. ([obf-1170](https://github.com/paxel/oldbrainfix/issues/492))
+- Desktop: „Vertraust du …?“ und die Prüfung des Profils bei einer Einladung kommen als Dialog über allem, und das beitretende Gerät wartet auf die Antwort. ([obf-1171](https://github.com/paxel/oldbrainfix/issues/493))
+- Bei vielen Notizen mit Links auf andere hält eine Änderung die App nicht mehr sekundenlang auf, auf dem Desktop bei jedem Enter in einer Zeile. ([obf-1173](https://github.com/paxel/oldbrainfix/issues/495))
+- Desktop: Der Wechsel zu „Alle Notizen“, während ein Bereich gelöscht wird, hält das Fenster nicht mehr sekundenlang auf. ([obf-1093](https://github.com/paxel/oldbrainfix/issues/406))
+
+## [0.10.0] - 2026-11-29
 
 ### Behoben
 

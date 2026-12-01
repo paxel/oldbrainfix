@@ -254,8 +254,17 @@ void main() {
 
     /// The Calendar page, from the Agenda's bar: the running appointment.
     Future<void> openCalendar(WidgetTester tester) async {
+      await tap(tester, find.byKey(const ValueKey('monthCalendar')));
       await tap(tester, find.byKey(const ValueKey('calendarPage')));
       expect(find.text('Read from your calendar'), findsOneWidget);
+    }
+
+    /// Back from the Calendar page and the month calendar to the Agenda.
+    Future<void> leaveCalendar(WidgetTester tester) async {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
     }
 
     bool isOn(WidgetTester tester, Finder finder) =>
@@ -265,8 +274,7 @@ void main() {
       await start(tester);
       await openCalendar(tester);
       expect(isOn(tester, calendarSwitch), isFalse);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
+      await leaveCalendar(tester);
       await openPage(tester);
       expect(isOn(tester, bluetoothSwitch), isFalse);
       expect(calendarSwitch, findsNothing, reason: 'on the Calendar page');
@@ -283,8 +291,7 @@ void main() {
       expect(source.asked, [ContextKind.calendar]);
       expect(store.calendarContextOn, isTrue);
       expect(isOn(tester, calendarSwitch), isTrue);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
+      await leaveCalendar(tester);
 
       await openPage(tester);
       await tap(tester, bluetoothSwitch);
@@ -365,8 +372,7 @@ void main() {
       expect(store.calendarContextOn, isFalse);
       expect(isOn(tester, calendarSwitch), isFalse);
       expect(source.asked, isEmpty);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
+      await leaveCalendar(tester);
       await openPage(tester);
       expect(isOn(tester, bluetoothSwitch), isFalse);
     });
@@ -378,7 +384,7 @@ void main() {
         for (final key in [
           'browse',
           'allRoutines',
-          'calendarPage',
+          'monthCalendar',
           'newRoutine',
           'newSession',
           'profile',
@@ -392,7 +398,9 @@ void main() {
     testWidgets('are not offered without a source', (tester) async {
       await tester.pumpWidget(OldBrainFixApp(store: store));
       await tester.pumpAndSettle();
+      await tap(tester, find.byKey(const ValueKey('monthCalendar')));
       expect(find.byKey(const ValueKey('calendarPage')), findsNothing);
+      await tap(tester, find.byTooltip('Back'));
       await openDeviceSettings(tester);
       expect(find.text('Capture Context'), findsNothing);
       expect(find.byKey(const ValueKey('calendarPage')), findsNothing);

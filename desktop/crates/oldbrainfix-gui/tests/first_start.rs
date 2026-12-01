@@ -385,6 +385,38 @@ fn a_failed_join_returns_to_the_choices_saying_why() -> TestResult {
 }
 
 #[test]
+fn a_join_that_broke_off_returns_to_the_choices_saying_what_to_do() -> TestResult {
+    let mut harness = first_start()?;
+    harness.state_mut().set_join_waits(vec![Duration::ZERO; 2]);
+    harness
+        .state_mut()
+        .set_joiner(Arc::new(|_: &Store, _: &PairInfo, _: &str| {
+            Err(Error::Sync(SyncFailure::Failed))
+        }));
+    click(&mut harness, "Add a Device of mine");
+    let code = harness
+        .state()
+        .sync_host()
+        .host()
+        .ok_or("hosting")?
+        .pair_code(true);
+    type_code(&mut harness, &code);
+    step_until(&mut harness, |app| !app.sync_host().joining())?;
+    harness.step();
+    harness.step();
+    untouched(&harness)?;
+    // Tried again already (obf-1170): what to do at the top, and no
+    // report for the developer behind it.
+    let said = "The sync stopped before it finished. Both Devices on the same Wi-Fi? Try again.";
+    assert_eq!(harness.state().notice(), Some(said));
+    click(&mut harness, said);
+    assert!(!shows(&harness, "Sync failed"));
+    assert!(!shows(&harness, "sync: Failed"));
+    assert!(harness.query_by_label("Report").is_none());
+    Ok(())
+}
+
+#[test]
 fn a_device_refused_returns_to_the_choices() -> TestResult {
     let mut harness = first_start()?;
     click(&mut harness, "Add a Device of mine");

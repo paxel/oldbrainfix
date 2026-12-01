@@ -13,9 +13,10 @@ abstract interface class FolderPlatform {
   /// Whether a folder can be picked here.
   bool get available;
 
-  /// Opens the system's folder picker; the folder as it is kept, or null
-  /// when the user backed out.
-  Future<String?> pick();
+  /// Opens the system's folder picker, at the folder [start] where the
+  /// platform can (a restored one, obf-1169); the folder as it is kept,
+  /// or null when the user backed out.
+  Future<String?> pick({String? start});
 
   /// The folder's own name, for the screen.
   Future<String> displayName(String folder);
@@ -112,7 +113,7 @@ class NoFolders implements FolderPlatform {
   bool get available => false;
 
   @override
-  Future<String?> pick() async => null;
+  Future<String?> pick({String? start}) async => null;
 
   @override
   Future<String> displayName(String folder) async => folder;
@@ -179,9 +180,9 @@ class AndroidFolders implements FolderPlatform {
   bool get available => true;
 
   @override
-  Future<String?> pick() async {
+  Future<String?> pick({String? start}) async {
     try {
-      return await channel.invokeMethod<String>('pickTree');
+      return await channel.invokeMethod<String>('pickTree', {'start': ?start});
     } on PlatformException {
       return null;
     } on MissingPluginException {
