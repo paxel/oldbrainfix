@@ -57,13 +57,15 @@ type Progress = Arc<Mutex<Option<(usize, usize)>>>;
 /// `tell` hearing how many of how many Notes are done, at low priority
 /// (obf-1061): after each Note the thread rests as long as the Note
 /// took, so the window's reads and writes, which wait for its
-/// transaction, get the database between two Notes. Deleting an Area
-/// beside the window rests the same way (obf-1093).
+/// transaction, get the database between two Notes. After the last one
+/// it rests no more: no Note follows to make room for, and the end is
+/// announced at once. Deleting an Area beside the window rests the same
+/// way (obf-1093).
 pub(crate) fn low_priority(tell: impl Fn(usize, usize)) -> impl Fn(usize, usize) {
     let since = std::cell::Cell::new(std::time::Instant::now());
     move |done, of| {
         tell(done, of);
-        if done > 0 {
+        if done > 0 && done < of {
             std::thread::sleep(since.get().elapsed());
         }
         since.set(std::time::Instant::now());
