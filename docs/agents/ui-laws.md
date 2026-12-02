@@ -437,9 +437,9 @@ There are three kinds, and an action takes the first that fits.
 - The Missed Summary stays until the user taps "seen"; opening the app
   never clears it.
 - **A quiet day shows everything and rings nothing** (obf-1044, ADR
-  0053): **Quiet today** in the Agenda's menu, offered while today is
-  not quiet (on the phone a bar action with a bell, in ⋮ when the bar
-  is full; on the desktop a button last in the Agenda's top row, which
+  0053): **Quiet today** in the Agenda's bar, offered while today is
+  not quiet (on the phone a bar action with a bell, in ⋮ only after
+  All Routines and Running when the bar is full, obf-1185; on the desktop a button last in the Agenda's top row, which
   reads "End quiet day" while the day is quiet, obf-1066), makes today quiet on all of the person's own Devices,
   without an announcement. While it holds, the Agenda's first line reads
   "Quiet day until midnight" with **End**; End ends it at once and
@@ -1717,18 +1717,23 @@ There are three kinds, and an action takes the first that fits.
 
 ### Agenda
 
-- **The Agenda's bar**, in this order: All Routines and Reminders,
-  Month calendar (obf-1167), new Routine, New Session (only in Advanced,
-  #246), then the
-  Profile picture in the corner; the desktop's has the same without
-  Month calendar, which is in its sidebar, and a ⋮ last with Quiet today while today is not quiet
-  (#354). When the phone's bar is full, the last of All Routines,
-  Month calendar, new Routine and New Session go into ⋮, after the Profile
-  picture (see The bar); the folder and the Profile picture never do. All
-  Routines and Reminders lists every one alphabetically by name, also
-  those beyond the week, and a tap opens its editor; its bar's New
-  Session opens the editor of a new Session whose Note is the text typed
-  there, and its Export writes one calendar file of all of them. **Month
+- **The Agenda's bar on the phone holds 7 at most** (obf-1185), in this
+  order: the folder, Ask (once switched on and paired), All Routines and
+  Reminders, Month calendar (obf-1167), Quiet today (while today is not
+  quiet), Running, then the Profile picture in the corner. New Routine
+  and New Session are not on it: they are on All Routines and Reminders.
+  The desktop's holds All Routines and Reminders, new Routine and New
+  Session (only in Advanced, #246), without Month calendar, which is in
+  its sidebar, and Quiet today last (see Desktop). When the phone's bar
+  is full, as with Fat fingers on a narrow phone, All Routines and
+  Running go into ⋮ first, in this order, then the last of the others,
+  after the Profile picture (see The bar); the folder and the Profile
+  picture never do. All Routines and Reminders lists every one
+  alphabetically by name, also those beyond the week, and a tap opens its
+  editor; its bar's **New Routine or Reminder** (obf-1185) opens the
+  editor of a new Routine whose Note is the text typed there, its New
+  Session (only in Advanced) the editor of a new Session made the same
+  way, and its Export writes one calendar file of all of them. **Month
   calendar** (obf-1167) opens a month's grid, Monday first, today in a
   ring, a dot under each day with a Reminder, a Routine due once a week
   or rarer (`Routines.monthMarks`, on the desktop `month_marks`: more
@@ -2138,15 +2143,17 @@ There are three kinds, and an action takes the first that fits.
   title sits beside them.
 - **An action goes into ⋮ only when the bar is full.** A page lists its
   actions in a fixed order; the bar shows as many as fit at the width it
-  has, the rest overflow into ⋮, and ⋮ exists only when it holds
-  something. ⋮ is last. The one exception is the Areas list's ⋮
+  has, the rest overflow into ⋮, from the end unless the page names
+  those that go first (the Agenda, obf-1185), and ⋮ exists only when it
+  holds something. ⋮ is last. The one exception is the Areas list's ⋮
   (obf-1089, obf-1096), which stands whenever nothing is searched, also
   with fewer than two Areas, and gives way to Done while rearranging:
   Rearrange with two Areas or more, Import… where a folder can be
   picked, Running last. The Agenda has no ⋮ of its own (obf-1172):
   Running and Quiet today are icons in its bar, Running also when
-  nothing runs, and the Profile picture is last; only a screen too
-  narrow for all of them still folds the rest into ⋮.
+  nothing runs, and the Profile picture is last; its 7 fit a phone 360
+  wide (obf-1185). Only a bar too narrow for all of them, as with Fat
+  fingers, folds into ⋮, All Routines and Running first.
   Nothing adapts to use. Settings, Backups and
   Sync never go into ⋮; they stay behind the Profile picture. A page
   gives such an action as a `BarAction`; the bar counts a button 48

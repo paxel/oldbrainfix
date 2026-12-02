@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [1.0.0]
 
+### Changed
+- The phone's Agenda bar fits a phone 360 points wide without ⋮: New Routine and New Session moved to All Routines and Reminders, and with Fat fingers All Routines and Running go into ⋮ first ([obf-1185](https://github.com/paxel/oldbrainfix/issues/509)).
+
 ### Removed
 - Desktop: the AI port and AI Tasks are gone, and Ask only reads your Notes; an AI Task left waiting is rejected on the first start, your Notes as they were ([obf-1191](https://github.com/paxel/oldbrainfix/issues/515)).
 

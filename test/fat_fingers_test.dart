@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/agenda_group.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
+import 'package:oldbrainfix/src/all_routines_screen.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/context_platform.dart';
@@ -194,41 +195,47 @@ void main() {
     expect(iconOf(tester, agenda), closeTo(24 * 1.3, 0.001));
   });
 
-  testWidgets("a phone in German fits the Agenda's bar, New Session and "
-      'Quiet today in ⋮ (#246, obf-1044)', (tester) async {
+  testWidgets("a phone in German fits the Agenda's bar, all of it and no ⋮ "
+      '(#246, obf-1185)', (tester) async {
     germanPhone(tester);
     await start(tester, context: FakeContext());
     expectBarClear(tester);
-    for (final key in ['monthCalendar', 'newRoutine']) {
+    for (final key in [
+      'browse',
+      'allRoutines',
+      'monthCalendar',
+      'quietToday',
+      'running',
+      'profile',
+    ]) {
       expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
     }
-    expect(find.byKey(const ValueKey('newSession')), findsNothing);
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.byKey(const ValueKey('bar-more')));
-    await tester.pumpAndSettle();
-    expect(find.text('Neue Einheit'), findsOneWidget);
-    expect(find.text('Heute ruhig'), findsOneWidget);
+    expect(find.byKey(const ValueKey('bar-more')), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
   group('with Fat fingers on, a phone in German fits', () {
     setUp(() => store.fatFingers = true);
 
-    testWidgets("the Agenda's bar, its last actions in ⋮ (#246)", (
-      tester,
-    ) async {
+    testWidgets("the Agenda's bar, All Routines and Running in ⋮ "
+        '(#246, obf-1185)', (tester) async {
       germanPhone(tester);
       await start(tester, context: FakeContext());
       expectBarClear(tester);
-      expect(find.byKey(const ValueKey('profile')), findsOneWidget);
-      expect(find.byKey(const ValueKey('monthCalendar')), findsOneWidget);
-      expect(find.byKey(const ValueKey('newSession')), findsNothing);
+      for (final key in ['browse', 'monthCalendar', 'quietToday', 'profile']) {
+        expect(find.byKey(ValueKey(key)), findsOneWidget, reason: key);
+      }
+      expect(find.byKey(const ValueKey('allRoutines')), findsNothing);
+      expect(find.byKey(const ValueKey('running')), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.tap(find.byKey(const ValueKey('bar-more')));
       await tester.pumpAndSettle();
-      expect(find.text('Neue Routine oder Erinnerung'), findsOneWidget);
-      expect(find.text('Neue Einheit'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('newSession')));
+      expect(find.text('Alle Routinen und Erinnerungen'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('allRoutines')));
+      await tester.pumpAndSettle();
+      expect(find.byType(AllRoutinesScreen), findsOneWidget);
+      expectBarClear(tester);
+      await tester.tap(find.byKey(const ValueKey('new-session')));
       await tester.pumpAndSettle();
       expect(find.byType(RoutineEditorScreen), findsOneWidget);
       expect(tester.takeException(), isNull);

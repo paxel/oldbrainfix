@@ -57,9 +57,11 @@ void main() {
     matching: find.widgetWithText(TextButton, 'Save'),
   );
 
-  /// The Agenda's New Routine or Reminder, with its text typed.
+  /// New Routine or Reminder on All Routines and Reminders, with its text
+  /// typed (obf-1185).
   Future<void> newRoutine(WidgetTester tester) async {
     await start(tester);
+    await tap(tester, find.byKey(const ValueKey('allRoutines')));
     await tap(tester, find.byTooltip('New Routine or Reminder'));
     await tester.enterText(find.byType(TextField).first, 'call the plumber');
     await tester.pumpAndSettle();

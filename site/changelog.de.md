@@ -4,6 +4,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [1.0.0]
 
+### Geändert
+
+- Die Leiste der Agenda passt ohne ⋮ auf ein Handy von 360 Punkt Breite: Neue Routine und Neue Einheit stehen jetzt auf Alle Routinen und Erinnerungen, und mit Dicke Finger kommen Alle Routinen und Im Hintergrund zuerst in das ⋮. ([obf-1185](https://github.com/paxel/oldbrainfix/issues/509))
+
 ### Entfernt
 
 - Desktop: Der KI-Port und die KI-Aufgaben sind weg, und Fragen liest deine Notizen nur; eine noch wartende KI-Aufgabe wird beim ersten Start abgelehnt, deine Notizen bleiben, wie sie waren. ([obf-1191](https://github.com/paxel/oldbrainfix/issues/515))

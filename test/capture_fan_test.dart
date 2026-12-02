@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations_de.dart';
 import 'package:oldbrainfix/l10n/app_localizations_en.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
+import 'package:oldbrainfix/src/all_routines_screen.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/app_lock.dart';
@@ -14,7 +15,6 @@ import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/lock_screen.dart';
 import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/photo_platform.dart';
-import 'package:oldbrainfix/src/routine_editor_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_capture_requests.dart';
@@ -161,17 +161,18 @@ void main() {
       await start(tester);
       await tap(tester, plus);
 
-      // Where the button for a new Routine is, under the fan's shade.
-      final newRoutine = find.byTooltip(en.newRoutineTooltip);
-      await tester.tapAt(tester.getCenter(newRoutine));
+      // Where the button for All Routines and Reminders is, under the
+      // fan's shade.
+      final allRoutines = find.byTooltip(en.allRoutinesTitle);
+      await tester.tapAt(tester.getCenter(allRoutines));
       await tester.pumpAndSettle();
 
       expectFanOpen(false);
-      expect(find.byType(RoutineEditorScreen), findsNothing);
+      expect(find.byType(AllRoutinesScreen), findsNothing);
       expect(find.byType(AgendaScreen), findsOneWidget);
       // With the fan closed, the same tap opens it.
-      await tap(tester, newRoutine);
-      expect(find.byType(RoutineEditorScreen), findsOneWidget);
+      await tap(tester, allRoutines);
+      expect(find.byType(AllRoutinesScreen), findsOneWidget);
     });
 
     testWidgets('on Back, staying on the Agenda', (tester) async {

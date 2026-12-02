@@ -4,7 +4,7 @@ How to test
 Steps 1 to 3 take about a minute; step 4 takes about ten.
 1. Start the app, tap "New to Old Brain Fix", pick Simple and tap Start. Tap "Not now" on the speech model offer. On "Set up alarms", tap Allow on each step (Notifications, then Alarms) and Next, and Done on the last.
 2. Tap the round + at the bottom right of the Agenda, tap Text, type a thought and tap 1 h. The Note is saved in Unsorted.
-3. Tap the alarm clock on the Agenda ("New Routine or Reminder"), type what is to be done, tap Once, add a time two minutes ahead and tap Save. A time-sensitive notification comes at that minute, with Done and Snooze.
+3. Tap "All Routines and Reminders" on the Agenda, then the alarm clock ("New Routine or Reminder"), type what is to be done, tap Once, add a time two minutes ahead and tap Save. A time-sensitive notification comes at that minute, with Done and Snooze.
 4. To see the AlarmKit alarm: in the same editor open Re-nag and pick 5 min under "This one", then open Escalation, switch on "Escalate to an iPhone alarm" and pick 1. Leave the notifications alone: the first comes at the set time, the Re-nag 5 minutes later, and about 10 minutes after the set time it rings as an iPhone alarm with Stop and Snooze.
 
 AlarmKit

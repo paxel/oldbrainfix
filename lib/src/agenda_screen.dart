@@ -963,16 +963,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     unawaited(_readCalendar());
   }
 
-  Future<void> _newSession() async {
-    await newSession(context, widget.notes, widget.places);
-  }
-
-  Future<void> _newRoutine() async {
-    await newRoutine(context, widget.notes, widget.places);
-    if (!mounted) return;
-    _routineEdited();
-  }
-
   /// Back from a Routine's editor: the alarms are armed again.
   void _routineEdited() {
     unawaited(widget.alarms.refresh());
@@ -1620,8 +1610,10 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                   icon: const Icon(Icons.folder_outlined),
                 ),
               ),
-            // What does not fit goes into ⋮ from the end, the folder
-            // and the Profile picture never (UI laws, "The bar").
+            // What does not fit goes into ⋮, All Routines and Running
+            // first, then from the end; the folder and the Profile
+            // picture never (UI laws, "The bar", obf-1185). New Routine
+            // and New Session are on All Routines.
             // Asking the computer, once Ask is switched on (#333) and
             // one of the user's is paired (#267).
             if (_mayAsk)
@@ -1636,6 +1628,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
               label: t.allRoutinesTitle,
               onPressed: _openAllRoutines,
               icon: Icons.format_list_bulleted,
+              foldsFirst: true,
             ),
             // The month calendar, whose bar leads to the Calendar page.
             BarAction(
@@ -1644,21 +1637,6 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
               onPressed: _openMonth,
               icon: Icons.calendar_month_outlined,
             ),
-            BarAction(
-              key: const ValueKey('newRoutine'),
-              label: t.newRoutineTooltip,
-              onPressed: _newRoutine,
-              icon: Icons.add_alarm,
-            ),
-            // Sessions are made only in Advanced (#197, #246); filed
-            // into no Area, so this Device may always set one up.
-            if (widget.notes.store.advanced)
-              BarAction(
-                key: const ValueKey('newSession'),
-                label: t.newSession,
-                onPressed: _newSession,
-                icon: Icons.event_repeat,
-              ),
             // Offered while today is not quiet; End on the line ends it
             // (obf-1044).
             if (_quietUntil == null)
@@ -1671,13 +1649,15 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
               ),
             // What runs in the background, an icon of its own also when
             // nothing runs, so a finished or failed job can be read
-            // afterwards; no ⋮ on the Agenda (obf-1172).
+            // afterwards; no ⋮ on the Agenda (obf-1172) unless the bar
+            // is full.
             if (RunningScope.of(context) != null)
               BarAction(
                 key: const ValueKey('running'),
                 label: t.jobsTitle,
                 onPressed: () => openRunning(context),
                 icon: Icons.timelapse,
+                foldsFirst: true,
               ),
             // The Profile picture, where the settings gear was: Settings,
             // Sync and Backups are reached through the Profile page.

@@ -24,13 +24,16 @@ const _iconRoom = 44.0;
 /// other widget among a bar's actions stays on the bar. With a
 /// [spotlight], its tip (obf-1043) points at it on the bar, else at ⋮.
 /// One [inMenu] always stands in ⋮, last, whether the bar is full or not:
-/// Running on the main pages (obf-1078).
+/// Running on the main pages (obf-1078). One that [foldsFirst] goes into
+/// ⋮ before the others when the bar is full: All Routines and Running on
+/// the Agenda (obf-1185).
 class BarAction extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
   final String? spotlight;
   final bool inMenu;
+  final bool foldsFirst;
 
   const BarAction({
     super.key,
@@ -39,6 +42,7 @@ class BarAction extends StatelessWidget {
     required this.onPressed,
     this.spotlight,
     this.inMenu = false,
+    this.foldsFirst = false,
   });
 
   @override
@@ -57,9 +61,10 @@ class BarAction extends StatelessWidget {
 
 /// [actions] as a bar with room for [slots] buttons shows them (UI laws,
 /// "The bar"): all of them while they fit, else the [BarAction]s that
-/// fit, in their order, and ⋮ last with the rest. What is not a
-/// [BarAction] never goes into ⋮; one [BarAction.inMenu] always does,
-/// after the rest.
+/// fit, in their order, and ⋮ last with the rest, in their order too.
+/// Those that [BarAction.foldsFirst] go into ⋮ first, the others from the
+/// end. What is not a [BarAction] never goes into ⋮; one
+/// [BarAction.inMenu] always does, after the rest.
 List<Widget> barActions(List<Widget> actions, int slots) {
   final menu = [
     for (final action in actions)
@@ -73,17 +78,27 @@ List<Widget> barActions(List<Widget> actions, int slots) {
     return menu.isEmpty ? bar : [...bar, _BarMore(actions: menu)];
   }
   final fixed = bar.where((a) => a is! BarAction).length;
-  var free = slots - 1 - fixed;
+  final movable = bar.whereType<BarAction>().toList();
+  var excess = movable.length - (slots - 1 - fixed).clamp(0, movable.length);
+  final folded = <BarAction>{};
+  for (final action in movable) {
+    if (excess == 0) break;
+    if (action.foldsFirst) {
+      folded.add(action);
+      excess--;
+    }
+  }
+  for (final action in movable.reversed) {
+    if (excess == 0) break;
+    if (folded.add(action)) excess--;
+  }
   final shown = <Widget>[];
   final more = <BarAction>[];
   for (final action in bar) {
-    if (action is! BarAction) {
-      shown.add(action);
-    } else if (free > 0) {
-      free--;
-      shown.add(action);
-    } else {
+    if (action is BarAction && folded.contains(action)) {
       more.add(action);
+    } else {
+      shown.add(action);
     }
   }
   more.addAll(menu);
