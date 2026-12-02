@@ -32,12 +32,13 @@
 /// link inside; `*` and `_` runs are emphasis by CommonMark's flanking
 /// rules, ASCII punctuation counting as punctuation and the start and
 /// end of the line as space, one for italic and two for bold; a run of
-/// exactly two `~` is strike-through, and of exactly two `+` underline
-/// (ADR 0059), by the flanking rules of `*`. A `[` with its `]` and
-/// `{…}` right after it, holding a colour's name and a size's mark,
-/// `[text]{.red .large}`, is a bracketed span (ADR 0059). A `[` right
-/// after a `!` is neither a link nor a span, so an image shows as
-/// written.
+/// exactly two `~` is strike-through, of exactly two `+` underline and
+/// of exactly two `=` a highlight (ADR 0059), by the flanking rules of
+/// `*`, a highlight's closing `==` followed by `{.name}` of its colour,
+/// `==text=={.green}`. A `[` with its `]` and `{…}` right after it,
+/// holding a colour's name and a size's mark, `[text]{.red .large}`, is
+/// a bracketed span (ADR 0059). A `[` right after a `!` is neither a
+/// link nor a span, so an image shows as written.
 ///
 /// A table (GFM, #128) takes a line of its own per row: a header row,
 /// the delimiter row under it, `| --- | :-: |`, with as many cells, and
@@ -123,7 +124,8 @@ class MarkdownCodeBlock {
 
 /// What a part of a line is: [text] and [code] hold what shows, the
 /// others the parts inside them. [styled] is a bracketed span with a
-/// colour, a size or both (ADR 0059).
+/// colour, a size or both, [highlight] a ground of a colour behind its
+/// words (ADR 0059).
 enum MarkdownSpanKind {
   text,
   bold,
@@ -133,6 +135,7 @@ enum MarkdownSpanKind {
   link,
   underline,
   styled,
+  highlight,
 }
 
 /// A text colour of formatted text (ADR 0059), written as `.` and its
@@ -157,6 +160,29 @@ enum MarkdownColour {
   String get css => '#${light.toRadixString(16).padLeft(6, '0')}';
 }
 
+/// The colour of a highlight of formatted text (ADR 0059), the ground
+/// behind its words: [yellow] for `==text==`, any other written as `.`
+/// and its name after the closing `==`, `==text=={.green}`. The text
+/// holds only the name; each app draws it in its [light] or [dark]
+/// shade, as `0xRRGGBB`, by its theme, the words keeping the colour they
+/// have, the text's own at least 4.5:1 on each.
+enum MarkdownHighlight {
+  yellow(0xFFF176, 0x6B5B00),
+  green(0xC5E1A5, 0x2E5E30),
+  blue(0xBBDEFB, 0x1F4E79),
+  pink(0xF8BBD0, 0x7A2E4E),
+  orange(0xFFCC80, 0x7A4500),
+  purple(0xE1BEE7, 0x5B3470);
+
+  final int light;
+  final int dark;
+
+  const MarkdownHighlight(this.light, this.dark);
+
+  /// Its light shade as CSS, `#fff176`, for [Markdown.html].
+  String get css => '#${light.toRadixString(16).padLeft(6, '0')}';
+}
+
 /// A font size of formatted text (ADR 0059), a fixed step from the size
 /// of the text around it, written as `.` and its [mark] in a bracketed
 /// span, `[text]{.large}`; the normal size has no mark. [scale] is the
@@ -177,7 +203,8 @@ enum MarkdownSize {
 /// to [end] with its marks, and its content between them, from
 /// [contentStart] to [contentEnd]: a link's label, the characters
 /// between a code part's backticks, a bracketed span's between `[` and
-/// `]`. Offsets are UTF-16 code units of the whole text.
+/// `]`, a highlight's between its `==`, its end after its `{…}` when it
+/// has one. Offsets are UTF-16 code units of the whole text.
 ///
 /// A [MarkdownSpanKind.text] part is either a run of characters shown as
 /// written, [text] the same as the source from [start] to [end], or one
@@ -202,8 +229,12 @@ class MarkdownSpan {
   final MarkdownColour? colour;
   final MarkdownSize? size;
 
+  /// The colour of a highlight, [MarkdownHighlight.yellow] when none is
+  /// written; null for the others.
+  final MarkdownHighlight? highlight;
+
   /// The parts inside bold, italic, strike-through, underline, a
-  /// bracketed span and a link's label.
+  /// bracketed span, a highlight and a link's label.
   final List<MarkdownSpan> children;
 
   const MarkdownSpan(
@@ -216,6 +247,7 @@ class MarkdownSpan {
     this.url = '',
     this.colour,
     this.size,
+    this.highlight,
     this.children = const [],
   });
 
@@ -416,7 +448,8 @@ abstract final class Markdown {
   /// content followed by a line break. Bold is `<strong>`, italic `<em>`,
   /// strike-through `<del>`, underline `<u>`, code `<code>`, a bracketed
   /// span a `<span>` styled with its colour's light shade and its size
-  /// from their fixed tables (ADR 0059); a link is an `<a>` only when
+  /// from their fixed tables, a highlight a `<mark>` with its colour's
+  /// light shade as its background (ADR 0059); a link is an `<a>` only when
   /// its destination is a web or e-mail address [mayOpen] allows, else
   /// its label alone, an app link's too (ADR 0046). Every
   /// character of the text is escaped, so nothing in it is markup;
@@ -587,6 +620,11 @@ abstract final class Markdown {
           out.write('<span style="$style">');
           _htmlSpans(out, s.children);
           out.write('</span>');
+        case MarkdownSpanKind.highlight:
+          final ground = (s.highlight ?? MarkdownHighlight.yellow).css;
+          out.write('<mark style="background:$ground">');
+          _htmlSpans(out, s.children);
+          out.write('</mark>');
       }
     }
   }
@@ -608,8 +646,8 @@ abstract final class Markdown {
   }
 
   /// Whether [text] uses any format: a line other than a paragraph line,
-  /// or bold, italic, strike-through, underline, code, a link or a
-  /// bracketed span. An escaped character is none.
+  /// or bold, italic, strike-through, underline, code, a link, a
+  /// bracketed span or a highlight. An escaped character is none.
   static bool uses(String text) => parse(text).any(
     (b) =>
         b.kind != MarkdownBlockKind.paragraph ||
@@ -619,8 +657,8 @@ abstract final class Markdown {
   /// [text], taken as plain text, written so that it reads as itself:
   /// [plain] of the result is [text], and it uses no format. For a
   /// Transcript or Photo Text put into a formatted text. A `\` goes
-  /// before a line's mark, every `*`, `` ` ``, `[` and `|`, a `~` or a
-  /// `+` next to another of its kind, a `_` not between two characters
+  /// before a line's mark, every `*`, `` ` ``, `[` and `|`, a `~`, a `+`
+  /// or a `=` next to another of its kind, a `_` not between two characters
   /// that are neither space nor punctuation, and a `\` before ASCII
   /// punctuation. With every `|` escaped no line is a table's, so a
   /// line's mark is the one it has as a line of its own.
@@ -695,7 +733,8 @@ abstract final class Markdown {
               MarkdownSpanKind.italic ||
               MarkdownSpanKind.strike ||
               MarkdownSpanKind.underline ||
-              MarkdownSpanKind.styled:
+              MarkdownSpanKind.styled ||
+              MarkdownSpanKind.highlight:
             walk(s.children);
           case MarkdownSpanKind.code || MarkdownSpanKind.link:
             break;
@@ -1085,6 +1124,142 @@ abstract final class Markdown {
     return (colour: colour, size: size);
   }
 
+  /// [text] with the highlight [highlight] put on the selection from
+  /// [start] to [end], or a highlight taken off with null (ADR 0059):
+  /// `==` around it, its colour's `{.name}` after the closing one but for
+  /// [MarkdownHighlight.yellow].
+  ///
+  /// At a cursor, the innermost highlight around it, its marks included,
+  /// gets [highlight] in place of its own colour, or loses its marks;
+  /// else, putting one on, the word at the cursor gets it, and without a
+  /// word an empty highlight goes at the cursor, the cursor in it. A
+  /// selection is taken line by line without the spaces at its ends: a
+  /// piece within a highlight, its marks included, changes the innermost
+  /// highlight around it, which gets [highlight] in place of its own
+  /// colour or loses its marks, as a highlight is neither split nor put
+  /// in another by an edit; any other piece gets one, or with null
+  /// stays as it is; the highlights lying within a piece lose their
+  /// marks. The selection keeps what it selected. The lines of a code
+  /// block stay as they are.
+  static MarkdownChange highlight(
+    String text,
+    int start,
+    int end,
+    MarkdownHighlight? highlight,
+  ) {
+    final (s, e) = _ordered(text, start, end);
+    final blocks = parse(text);
+    if (s == e) {
+      final block = blocks[lineAt(text, s)];
+      if (block.code != null) return (text: text, start: s, end: e);
+      final holder = _deepest(
+        block.spans,
+        MarkdownSpanKind.highlight,
+        (span) => span.start < s && s < span.end,
+      );
+      if (holder != null) {
+        return _apply(text, _rehighlighted(holder, highlight), s, e);
+      }
+      if (highlight == null) return (text: text, start: s, end: e);
+      final (from, to) = wordAt(text, s);
+      if (from == to) {
+        final mark = '====${_highlightMark(highlight)}';
+        return (text: text.replaceRange(s, s, mark), start: s + 2, end: s + 2);
+      }
+      return _apply(text, _highlightedPiece(block, from, to, highlight), s, e);
+    }
+    final edits = [
+      for (final (block, from, to) in _pieces(text, blocks, s, e))
+        if (block.code == null)
+          ..._highlightedPiece(block, from, to, highlight),
+    ];
+    if (edits.isEmpty) return (text: text, start: s, end: e);
+    return _apply(text, edits, s, e);
+  }
+
+  /// The colour of the highlight the selection from [start] to [end]
+  /// shows, for the format bars: that of the innermost highlight on the
+  /// line of [start] whose content holds the selection; null for none.
+  static MarkdownHighlight? highlightAt(String text, int start, int end) {
+    final (s, e) = _ordered(text, start, end);
+    final block = parse(text)[lineAt(text, s)];
+    MarkdownHighlight? found;
+    void walk(List<MarkdownSpan> spans) {
+      for (final span in spans) {
+        if (span.kind == MarkdownSpanKind.text ||
+            s < span.contentStart ||
+            span.contentEnd < e) {
+          continue;
+        }
+        found = span.highlight ?? found;
+        walk(span.children);
+      }
+    }
+
+    walk(block.spans);
+    return found;
+  }
+
+  /// The edits that put [highlight] on the piece from [from] to [to] of
+  /// the line [block], or take a highlight off with null.
+  static List<_Edit> _highlightedPiece(
+    MarkdownBlock block,
+    int from,
+    int to,
+    MarkdownHighlight? highlight,
+  ) {
+    final holder = _deepest(
+      block.spans,
+      MarkdownSpanKind.highlight,
+      (span) => span.start <= from && to <= span.end,
+    );
+    final edits = <_Edit>[];
+    void within(List<MarkdownSpan> spans) {
+      for (final span in spans) {
+        if (span.kind == MarkdownSpanKind.highlight &&
+            span.start != holder?.start &&
+            from <= span.start &&
+            span.end <= to) {
+          edits.addAll(_unwrap(span));
+        }
+        within(span.children);
+      }
+    }
+
+    within(block.spans);
+    if (holder != null) {
+      return [...edits, ..._rehighlighted(holder, highlight)];
+    }
+    if (highlight == null) return edits;
+    return [
+      ...edits,
+      _Edit(from, 0, '==', after: true),
+      _Edit(to, 0, '==${_highlightMark(highlight)}'),
+    ];
+  }
+
+  /// The edits that give the highlight [span] the colour [highlight], its
+  /// `{…}` after the closing `==` written anew, or take its marks off with
+  /// null.
+  static List<_Edit> _rehighlighted(
+    MarkdownSpan span,
+    MarkdownHighlight? highlight,
+  ) => highlight == null
+      ? _unwrap(span)
+      : [
+          _Edit(
+            span.contentEnd + 2,
+            span.end - span.contentEnd - 2,
+            _highlightMark(highlight),
+            after: true,
+          ),
+        ];
+
+  /// What follows a highlight's closing `==`: nothing for yellow, else
+  /// `{.name}`.
+  static String _highlightMark(MarkdownHighlight highlight) =>
+      highlight == MarkdownHighlight.yellow ? '' : '{.${highlight.name}}';
+
   static MarkdownChange _style(
     String text,
     int start,
@@ -1366,9 +1541,9 @@ abstract final class Markdown {
   /// Whether a shortcut ends at the UTF-16 offset [cursor] of [text]: a
   /// line's mark with its space typed just before it, such as "# ",
   /// "- " or "1. ", or the closing mark of bold, italic,
-  /// strike-through, underline, code, a link or a bracketed span, or a
-  /// code block's closing fence. A plain text becomes formatted when one
-  /// is typed.
+  /// strike-through, underline, code, a link, a bracketed span or a
+  /// highlight, its `{…}` when it has one, or a code block's closing
+  /// fence. A plain text becomes formatted when one is typed.
   static bool shortcutAt(String text, int cursor) {
     final at = cursor.clamp(0, text.length);
     final block = parse(text)[lineAt(text, at)];
@@ -1497,6 +1672,7 @@ abstract final class Markdown {
   static const _underscore = 0x5F;
   static const _tilde = 0x7E;
   static const _plus = 0x2B;
+  static const _equals = 0x3D;
 
   static final _alphabetic = RegExp(r'^\p{Alphabetic}$', unicode: true);
   static final _number = RegExp(r'^\p{N}$', unicode: true);
@@ -1721,7 +1897,7 @@ abstract final class Markdown {
         return i + 1 < end && _punct(text.codeUnitAt(i + 1));
       case _star || _backtick || 0x5B || 0x7C:
         return true;
-      case _tilde || _plus:
+      case _tilde || _plus || _equals:
         return (i > start && text.codeUnitAt(i - 1) == c) ||
             (i + 1 < end && text.codeUnitAt(i + 1) == c);
       case _underscore:
@@ -1983,13 +2159,16 @@ class _Styling {
       : (colour: span.colour, size: null);
 }
 
-/// A run of `*`, `_`, `~` or `+` that may open or close emphasis, as far
-/// as it is not used yet: from [start] to [end].
+/// A run of `*`, `_`, `~`, `+` or `=` that may open or close emphasis,
+/// as far as it is not used yet: from [start] to [end]. A highlight's
+/// closing `==` may have its colour's `{…}` after it, the [attribute]
+/// with where it ends.
 class _Delim {
   final int char;
   final int length;
   final bool open;
   final bool close;
+  final (MarkdownHighlight, int)? attribute;
   int start;
   int end;
 
@@ -1999,6 +2178,7 @@ class _Delim {
     this.end, {
     required this.open,
     required this.close,
+    this.attribute,
   }) : length = end - start;
 
   int get count => end - start;
@@ -2077,9 +2257,13 @@ class _Inline {
       if (c == Markdown._star ||
           c == Markdown._underscore ||
           c == Markdown._tilde ||
-          c == Markdown._plus) {
+          c == Markdown._plus ||
+          c == Markdown._equals) {
         final n = _run(p);
-        if ((c != Markdown._tilde && c != Markdown._plus) || n == 2) {
+        if ((c != Markdown._tilde &&
+                c != Markdown._plus &&
+                c != Markdown._equals) ||
+            n == 2) {
           flush(p);
           items.add(_delim(c, p, p + n));
         } else if (literal < 0) {
@@ -2301,7 +2485,46 @@ class _Inline {
         close: right && (!left || Markdown._punct(after)),
       );
     }
+    if (c == Markdown._equals) {
+      // A `{…}` naming no colour of a highlight keeps it from closing
+      // one, so the whole shows as written.
+      return switch (_attribute(end)) {
+        (final highlight?, final to) => _Delim(
+          c,
+          start,
+          end,
+          open: left,
+          close: right,
+          attribute: (highlight, to),
+        ),
+        (null, _) => _Delim(c, start, end, open: left, close: false),
+        null => _Delim(c, start, end, open: left, close: right),
+      };
+    }
     return _Delim(c, start, end, open: left, close: right);
+  }
+
+  /// The `{…}` at [p], right after a run of `==`, as a highlight's colour
+  /// (ADR 0059): null when there is none, no `{` there or no `}` after it
+  /// within the line; else the colour, null when it does not name
+  /// exactly one, as `.` and its name with spaces and tabs around, and
+  /// where it ends.
+  (MarkdownHighlight?, int)? _attribute(int p) {
+    if (p >= to || text.codeUnitAt(p) != 0x7B) return null;
+    final close = text.indexOf('}', p);
+    if (close < 0 || close >= to) return null;
+    final names = [
+      for (final name in text.substring(p + 1, close).split(RegExp('[ \t]')))
+        if (name.isNotEmpty) name,
+    ];
+    final found = switch (names) {
+      [final name] when name.startsWith('.') =>
+        MarkdownHighlight.values
+            .where((h) => h.name == name.substring(1))
+            .firstOrNull,
+      _ => null,
+    };
+    return (found, close + 1);
   }
 
   /// Matches openers and closers, as CommonMark's emphasis does: each
@@ -2336,6 +2559,7 @@ class _Inline {
       final use =
           closer.char == Markdown._tilde ||
               closer.char == Markdown._plus ||
+              closer.char == Markdown._equals ||
               (opener.count >= 2 && closer.count >= 2)
           ? 2
           : 1;
@@ -2343,15 +2567,31 @@ class _Inline {
           ? MarkdownSpanKind.strike
           : closer.char == Markdown._plus
           ? MarkdownSpanKind.underline
+          : closer.char == Markdown._equals
+          ? MarkdownSpanKind.highlight
           : use == 2
           ? MarkdownSpanKind.bold
           : MarkdownSpanKind.italic;
+      // A highlight's `{…}` is the start of the run shown as written
+      // after its closing `==`; it goes with the highlight.
+      final attribute = switch ((
+        closer.attribute,
+        items.elementAtOrNull(c + 1),
+      )) {
+        ((final highlight, final to), final MarkdownSpan next)
+            when _written(next) && next.start == closer.end && next.end >= to =>
+          (highlight, to),
+        _ => null,
+      };
       final span = MarkdownSpan(
         kind,
         start: opener.end - use,
-        end: closer.start + use,
+        end: attribute?.$2 ?? closer.start + use,
         contentStart: opener.end,
         contentEnd: closer.start,
+        highlight: kind == MarkdownSpanKind.highlight
+            ? attribute?.$1 ?? MarkdownHighlight.yellow
+            : null,
         children: _merged([
           for (final item in items.sublist(o + 1, c)) _span(item),
         ]),
@@ -2365,11 +2605,21 @@ class _Inline {
         c--;
       }
       if (closer.count == 0) items.removeAt(c);
+      // Right after it, as it was found above.
+      if (attribute case (_, final to)) {
+        if (items[c] case final MarkdownSpan next when next.end > to) {
+          items[c] = _literal(to, next.end);
+        } else {
+          items.removeAt(c);
+        }
+      }
     }
   }
 
   static bool _third(_Delim opener, _Delim closer) {
-    if (opener.char == Markdown._tilde || opener.char == Markdown._plus) {
+    if (opener.char == Markdown._tilde ||
+        opener.char == Markdown._plus ||
+        opener.char == Markdown._equals) {
       return false;
     }
     final sum = opener.length + closer.length;

@@ -908,3 +908,203 @@ fn every_colour_reads_on_the_cards_of_both_themes() {
         }
     }
 }
+
+// ------------------------------------------------------------ Highlights
+
+#[test]
+fn a_highlight_is_two_equals_signs_its_colour_after_them() {
+    let text = "==mark== ==m=={.green} ==p=={ .pink\t} ==y=={.yellow}";
+    assert_eq!(
+        line(text),
+        "highlight(\"mark\") \" \" highlight(\"m\") \" \" highlight(\"p\") \" \" \
+         highlight(\"y\")"
+    );
+    let spans = &parse(text)[0].spans;
+    let highlights: Vec<_> = spans.iter().map(|s| s.highlight).collect();
+    assert_eq!(
+        highlights,
+        [
+            Some(Highlight::Yellow),
+            None,
+            Some(Highlight::Green),
+            None,
+            Some(Highlight::Pink),
+            None,
+            Some(Highlight::Yellow),
+        ]
+    );
+    let green = &spans[2];
+    assert_eq!(
+        (
+            green.start,
+            green.content_start,
+            green.content_end,
+            green.end
+        ),
+        (9, 11, 12, 22)
+    );
+}
+
+#[test]
+fn what_names_no_colour_of_a_highlight_shows_as_it_is_written() {
+    for text in [
+        "a == b == c",
+        "===x===",
+        "=x=",
+        "x==y",
+        "==a=={.Green}",
+        "==a=={.red}",
+        "==a=={.green .large}",
+        "==a=={.green.blue}",
+        "==a=={green}",
+        "==a=={}",
+        "==a=={.green;background:red}",
+        "[x]{.yellow}",
+    ] {
+        assert_eq!(line(text), format!("\"{text}\""), "{text}");
+    }
+    // A `{` without its `}`, or apart from the `==`, is no colour.
+    assert_eq!(line("==a=={.green"), "highlight(\"a\") \"{.green\"");
+    assert_eq!(line("==a== {.green}"), "highlight(\"a\") \" {.green}\"");
+}
+
+#[test]
+fn a_highlight_holds_formats_and_spans_and_links_hold_it() {
+    assert_eq!(
+        line("==**b** [c]{.red} ++d++=="),
+        "highlight(bold(\"b\") \" \" styled(\"c\") \" \" underline(\"d\"))"
+    );
+    assert_eq!(line("[==a==]{.red}"), "styled(highlight(\"a\"))");
+    assert_eq!(line("[==a==](u)"), "link<u>(highlight(\"a\"))");
+    assert_eq!(line("==[a](u)=="), "highlight(link<u>(\"a\"))");
+    assert_eq!(
+        line("==a ==b=={.green} c=="),
+        "highlight(\"a \" highlight(\"b\") \" c\")"
+    );
+}
+
+#[test]
+fn a_highlight_has_no_marks_in_the_visible_text_and_escaping_keeps_them_text() {
+    assert_eq!(plain("==a=={.green} b ==c=="), "a b c");
+    assert!(uses("==a=="));
+    assert!(!uses("==a=={.Green}"));
+    let text = "a ==b== c=={.pink}";
+    let escaped = escape(text);
+    assert_eq!(escaped, r"a \=\=b\=\= c\=\={.pink}");
+    assert_eq!(plain(&escaped), text);
+    assert!(!uses(&escaped));
+}
+
+#[test]
+fn a_highlight_closed_is_a_shortcut_its_colour_too() {
+    assert!(shortcut_at("a ==b==", 7));
+    assert!(shortcut_at("==b=={.pink}", 12));
+    assert!(!shortcut_at("==b=={.pink}", 5));
+}
+
+#[test]
+fn a_selection_shows_the_innermost_highlight_around_it() {
+    let text = "==a ==b=={.green} c==";
+    assert_eq!(highlight_at(text, 6, 6), Some(Highlight::Green));
+    assert_eq!(highlight_at(text, 2, 2), Some(Highlight::Yellow));
+    assert_eq!(highlight_at("x", 0, 0), None);
+    assert_eq!(highlight_at("[a]{.red}", 1, 1), None);
+}
+
+#[test]
+fn html_writes_a_highlight_as_a_mark_with_its_light_shade_behind_it() {
+    assert_eq!(
+        html("==y== ==g=={.green}"),
+        "<p><mark style=\"background:#fff176\">y</mark> \
+         <mark style=\"background:#c5e1a5\">g</mark></p>\n"
+    );
+    // No style written in the text comes through.
+    assert_eq!(
+        html("==x=={.green;background:red}"),
+        "<p>==x=={.green;background:red}</p>\n"
+    );
+}
+
+#[test]
+fn a_highlight_goes_on_changes_and_comes_off_at_a_cursor() {
+    let on = highlight("buy milk now", 5, 5, Some(Highlight::Yellow));
+    assert_eq!(edited(on.clone()), owned("buy ==milk== now", 7, 7));
+    let green = highlight(&on.text, 7, 7, Some(Highlight::Green));
+    assert_eq!(
+        edited(green.clone()),
+        owned("buy ==milk=={.green} now", 7, 7)
+    );
+    assert_eq!(
+        edited(highlight(&green.text, 7, 7, Some(Highlight::Yellow))),
+        owned("buy ==milk== now", 7, 7)
+    );
+    assert_eq!(
+        edited(highlight(&green.text, 7, 7, None)),
+        owned("buy milk now", 5, 5)
+    );
+    // Without a word an empty highlight goes in, the cursor in it.
+    assert_eq!(
+        edited(highlight("a  b", 2, 2, Some(Highlight::Pink))),
+        owned("a ===={.pink} b", 4, 4)
+    );
+    assert_eq!(edited(highlight("x y", 1, 1, None)), owned("x y", 1, 1));
+    // A code block's lines stay as they are.
+    assert_eq!(
+        edited(highlight("```\nx\n```", 4, 4, Some(Highlight::Green))),
+        owned("```\nx\n```", 4, 4)
+    );
+}
+
+#[test]
+fn a_selection_is_highlighted_line_by_line_inner_ones_going() {
+    assert_eq!(
+        edited(highlight("one\ntwo ==x==", 0, 13, Some(Highlight::Blue))),
+        owned("==one=={.blue}\n==two x=={.blue}", 2, 22)
+    );
+}
+
+#[test]
+fn a_selection_in_a_highlight_changes_that_highlight() {
+    assert_eq!(
+        edited(highlight("==ab cd==", 2, 7, Some(Highlight::Green))),
+        owned("==ab cd=={.green}", 2, 7)
+    );
+    // A part of one changes it whole: no highlight is split, nor put
+    // into another where `====` would read as text.
+    assert_eq!(
+        edited(highlight("==ab cd==", 2, 4, Some(Highlight::Pink))),
+        owned("==ab cd=={.pink}", 2, 4)
+    );
+    assert_eq!(
+        edited(highlight("==ab cd==", 5, 7, None)),
+        owned("ab cd", 3, 5)
+    );
+}
+
+#[test]
+fn the_text_reads_on_every_highlight_in_both_themes() {
+    fn luminance(rgb: u32) -> f64 {
+        let linear = |c: u32| {
+            let v = f64::from(c) / 255.0;
+            if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * linear((rgb >> 16) & 0xFF)
+            + 0.7152 * linear((rgb >> 8) & 0xFF)
+            + 0.0722 * linear(rgb & 0xFF)
+    }
+    let contrast = |a: u32, b: u32| {
+        let (x, y) = (luminance(a), luminance(b));
+        (x.max(y) + 0.05) / (x.min(y) + 0.05)
+    };
+    // The text's own colour on the light and on the dark theme
+    // (`theme.rs`).
+    let (light, dark) = (0x3C3C3C, 0xDCDCDC);
+    for h in Highlight::ALL {
+        assert!(contrast(light, h.light()) >= 4.5, "{} light", h.name());
+        assert!(contrast(dark, h.dark()) >= 4.5, "{} dark", h.name());
+    }
+}

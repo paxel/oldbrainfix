@@ -9242,6 +9242,10 @@ fn markdown_spans(text: &str, spans: &[oldbrainfix_core::markdown::Span]) -> Val
                 if let Some(size) = s.size {
                     span["size"] = json!(size.name());
                 }
+                // A highlight's colour (obf-1182).
+                if let Some(highlight) = s.highlight {
+                    span["highlight"] = json!(highlight.name());
+                }
                 span
             })
             .collect(),
@@ -9296,8 +9300,8 @@ fn markdown_table(text: &str, table: &oldbrainfix_core::markdown::table::Table) 
 #[test]
 fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
     use oldbrainfix_core::markdown::{
-        self, BlockKind, Change, Colour, Size, SpanKind, code_block, indent, may_open, table,
-        toggle, toggle_line,
+        self, BlockKind, Change, Colour, Highlight, Size, SpanKind, code_block, indent, may_open,
+        table, toggle, toggle_line,
     };
     use table::Align;
     let fixture = read_json(&fixtures().join("markdown.json"))?;
@@ -9512,6 +9516,19 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
                 };
                 markdown::size(text, start, end, value)
             }
+            // Highlights (obf-1182); no value takes one off.
+            "highlight" => {
+                let value = match edit["value"].as_str() {
+                    Some(name) => Some(
+                        Highlight::ALL
+                            .into_iter()
+                            .find(|h| h.name() == name)
+                            .ok_or("a highlight")?,
+                    ),
+                    None => None,
+                };
+                markdown::highlight(text, start, end, value)
+            }
             op => return Err(format!("an op: {op}").into()),
         };
         let points = |at: usize| got.text.get(..at).map(|t| t.chars().count());
@@ -9570,6 +9587,25 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
             ours["size"] = json!(size.name());
         }
         assert_eq!(&ours, style, "{text:?}");
+    }
+    // The highlights' colours (obf-1182), and the one a selection shows.
+    let highlights: Vec<Value> = Highlight::ALL
+        .into_iter()
+        .map(|h| json!({"css": h.css(), "dark": h.dark(), "light": h.light(), "name": h.name()}))
+        .collect();
+    assert_eq!(&json!(highlights), &fixture["highlights"]);
+    let shown = fixture["highlightAt"].as_array().ok_or("highlightAt")?;
+    assert!(shown.len() >= 5);
+    for one in shown {
+        let text = one["text"].as_str().ok_or("text")?;
+        let at = |key: &str| -> Result<usize, Box<dyn std::error::Error>> {
+            Ok(byte(text, one[key].as_u64().ok_or("an offset")? as usize))
+        };
+        let mut ours = json!({"end": one["end"], "start": one["start"], "text": text});
+        if let Some(highlight) = markdown::highlight_at(text, at("start")?, at("end")?) {
+            ours["highlight"] = json!(highlight.name());
+        }
+        assert_eq!(&ours, one, "{text:?}");
     }
     for (url, opens) in fixture["mayOpen"].as_object().ok_or("mayOpen")? {
         assert_eq!(Some(may_open(url)), opens.as_bool(), "{url:?}");

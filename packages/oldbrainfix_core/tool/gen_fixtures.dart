@@ -11785,6 +11785,14 @@ Map<String, Object?> _markdown() {
     '# [Big]{.x-large}\n- [🧠 ü]{.orange}\n> ++q++\n| [a]{.red} | ++b++ |\n'
         '|---|---|\n\n`[c]{.red}` \\[d]{.red} [e\\]{.red}]{.small}\n'
         '```\n[f]{.red} ++g++\n```',
+    // Highlights (obf-1182, ADR 0059), and what is none of them.
+    '==mark== ==m=={.green} ==p=={ .pink\t} ==y=={.yellow} ==🧠 ü=={.blue} '
+        '==a ==b=={.purple} c== ==**d** [e]{.red}==',
+    'a == b == c\n===x===\n=x=\nx==y\n==a=={.Green}\n==a=={.red}\n'
+        '==a=={.green .large}\n==a=={}\n==a=={.green;background:red}\n'
+        '[x]{.yellow}\n\\==a==\n`==b==`\n==c=={.orange\n==d== {.blue}',
+    '# ==h=={.orange}\n- ==i==\n> [==j==]{.red} [==k==](https://x.org)\n'
+        '| ==l=={.pink} | m |\n|---|---|\n```\n==n==\n```\nx=={.green}',
   ];
   int cp(String text, int offset) => text.substring(0, offset).runes.length;
   int u16(String text, int point) =>
@@ -11795,6 +11803,7 @@ Map<String, Object?> _markdown() {
     'contentEnd': cp(text, s.contentEnd),
     'contentStart': cp(text, s.contentStart),
     'end': cp(text, s.end),
+    'highlight': ?s.highlight?.name,
     'kind': s.kind.name,
     'size': ?s.size?.name,
     'start': cp(text, s.start),
@@ -11996,6 +12005,42 @@ Map<String, Object?> _markdown() {
   size('a\r\n[b]{.small}', 0, 14, MarkdownSize.small);
   colour('```\nx\n```', 4, 4, MarkdownColour.red);
   colour('a\n```\nb\n```', 0, 9, MarkdownColour.grey);
+  // Highlights put on, changed and taken off (obf-1182).
+  void highlight(
+    String text,
+    int start,
+    int end,
+    MarkdownHighlight? highlight,
+  ) => edits.add({
+    'op': 'highlight',
+    'start': start,
+    'end': end,
+    'text': text,
+    'value': ?highlight?.name,
+    'result': change(
+      text,
+      Markdown.highlight(text, u16(text, start), u16(text, end), highlight),
+    ),
+  });
+  highlight('buy milk now', 5, 5, MarkdownHighlight.yellow);
+  highlight('buy ==milk== now', 7, 7, MarkdownHighlight.green);
+  highlight('buy ==milk=={.green} now', 7, 7, MarkdownHighlight.yellow);
+  highlight('buy ==milk=={.green} now', 14, 14, MarkdownHighlight.pink);
+  highlight('buy ==milk=={.green} now', 7, 7, null);
+  highlight('a  b', 2, 2, MarkdownHighlight.pink);
+  highlight('x y', 1, 1, null);
+  highlight('one\ntwo ==x==', 0, 13, MarkdownHighlight.blue);
+  highlight('==ab cd==', 2, 7, MarkdownHighlight.green);
+  highlight('==ab cd==', 0, 9, null);
+  highlight('==ab cd==', 2, 4, MarkdownHighlight.pink);
+  highlight('==ab cd==', 5, 7, null);
+  highlight('a ==b== c', 0, 9, MarkdownHighlight.orange);
+  highlight('==a ==b=={.purple} c==', 6, 6, null);
+  highlight('🧠 ü x', 2, 3, MarkdownHighlight.purple);
+  highlight('a\r\n==b=={.blue}', 0, 15, null);
+  highlight('[x]{.red} y', 1, 1, MarkdownHighlight.green);
+  highlight('```\nx\n```', 4, 4, MarkdownHighlight.green);
+  highlight('a\n```\nb\n```', 0, 9, MarkdownHighlight.yellow);
   link('see docs here', 6, 6, ' https://x.org/a b(c)\\ ');
   link('see [docs](https://x.org) here', 6, 6, 'https://y.org');
   link('see [docs](https://x.org) here', 4, 25, '');
@@ -12368,6 +12413,34 @@ Map<String, Object?> _markdown() {
     'sizes': [
       for (final s in MarkdownSize.values)
         {'css': s.css, 'mark': s.mark, 'name': s.name, 'scale': s.scale},
+    ],
+    // The highlights' colours (obf-1182), and the one a selection shows.
+    'highlights': [
+      for (final h in MarkdownHighlight.values)
+        {'css': h.css, 'dark': h.dark, 'light': h.light, 'name': h.name},
+    ],
+    'highlightAt': [
+      for (final (text, start, end) in [
+        ('==a ==b=={.green} c==', 6, 6),
+        ('==a ==b=={.green} c==', 2, 2),
+        ('==a ==b=={.green} c==', 2, 7),
+        ('x', 0, 0),
+        ('[a]{.red}', 1, 1),
+        ('==a==\n==b=={.pink}', 2, 9),
+        ('**==x=={.blue}**', 4, 5),
+        ('==🧠=={.orange} ==ü==', 17, 17),
+        ('==🧠=={.orange} ==ü==', 2, 3),
+      ])
+        {
+          'end': end,
+          'highlight': ?Markdown.highlightAt(
+            text,
+            u16(text, start),
+            u16(text, end),
+          )?.name,
+          'start': start,
+          'text': text,
+        },
     ],
     'styleAt': [
       for (final (text, start, end) in [
@@ -13814,10 +13887,11 @@ Future<void> main(List<String> args) async {
     'pipes, alignment and the line marking the first column as headings, '
     'and what is no format: three hashes, code blocks, images, raw HTML, a '
     'link inside a link, what is no table; underline, colours and sizes '
-    '(obf-1181) and what is none of them. Then the edits: each format '
+    '(obf-1181), highlights (obf-1182) and what is none of them. Then the '
+    'edits: each format '
     'put on and taken off at a cursor, on a word, a selection and lines, '
-    'links put on, changed and taken off, colours and sizes put on, '
-    'changed and taken off, every line format on and off, '
+    'links put on, changed and taken off, colours, sizes and highlights '
+    'put on, changed and taken off, every line format on and off, '
     'items in and out, a table\'s cell set, its rows and columns put in, '
     'moved and deleted, its first column marked, its rows sorted by each '
     'column both ways (obf-1052), a new table put in, the '
@@ -13828,7 +13902,8 @@ Future<void> main(List<String> args) async {
     'units, currency signs, decimal marks and groups, dates in the '
     'calendar and not, folded letters, marks, boxes, empty cells and '
     'equal keys; the colours with their shades and the sizes with their '
-    'steps, and the colour and the size a selection shows; which link '
+    'steps, and the colour and the size a selection shows; the '
+    'highlights with their shades, and the one a selection shows; which link '
     'destinations may be opened; and which pasted texts look like code (#213): a '
     'shebang, lines of code punctuation or indented, and lists, prose, '
     'Markdown and short texts that do not. Offsets are counted in '

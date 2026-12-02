@@ -80,9 +80,9 @@ A Note handed to another app (#129) carries its Markdown as text and, beside it,
 
 The allow-list of `Markdown.mayOpen` gains one scheme, `oldbrainfix://`, and only the forms `AppLink.parse` (`app_link::parse`) reads: a Note, an Area or Topic, the Agenda, Unsorted, the Settings and their sections, All Routines and Reminders, Backups, Sync, the Profile, the Frogs, New Session, a guide page, and a file of the shared folder by its path inside it (ADR 0046). Any other address of the scheme, such as the notifications' `oldbrainfix://nudge/…` or the iPhone widget's `oldbrainfix://capture/…`, stays text, and so does every other scheme: the list stays closed. The fixture `markdown.json` holds what each core allows and reads.
 
-## Amended by ADR 0059: underline, colours and sizes
+## Amended by ADR 0059: underline, colours, sizes and highlights
 
-Amended by ADR 0059 (obf-1181): the subset grows by underline, `++text++`, and by a bracketed span holding a text colour of a fixed set and a font size of fixed steps, `[text]{.red .large}`, read, shown, edited and written as HTML alike by both cores; `==text==` and `==text=={.name}` are reserved for coloured highlights (obf-1182) and read as text until then.
+Amended by ADR 0059 (obf-1181): the subset grows by underline, `++text++`, and by a bracketed span holding a text colour of a fixed set and a font size of fixed steps, `[text]{.red .large}`, read, shown, edited and written as HTML alike by both cores; and by coloured highlights, `==text==` and `==text=={.green}`, from a fixed set of their own (#506, obf-1182, amending ADR 0059).
 
 ## Considered Options
 

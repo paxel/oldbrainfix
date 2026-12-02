@@ -935,6 +935,11 @@ class TagTextController extends TextEditingController {
           set(span.start, span.contentStart, _mark);
           set(span.contentEnd, span.end, _mark);
           span.children.forEach(walk);
+        // Its marks, its colour's `{…}` among them (obf-1182).
+        case MarkdownSpanKind.highlight:
+          set(span.start, span.contentStart, _mark);
+          set(span.contentEnd, span.end, _mark);
+          span.children.forEach(walk);
       }
     }
 
@@ -2613,6 +2618,9 @@ mixin _InlineSpans<T extends StatefulWidget> on State<T> {
         } finally {
           _sizedBy = was;
         }
+      // Its words as they are (obf-1182).
+      case MarkdownSpanKind.highlight:
+        inner(style);
       case MarkdownSpanKind.link:
         // Another person may have written it: only the web, e-mail and
         // the app's own links (ADR 0046).

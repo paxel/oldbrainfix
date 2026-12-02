@@ -25544,12 +25544,66 @@
             },
             {
               "children": [],
-              "contentEnd": 125,
+              "contentEnd": 103,
               "contentStart": 96,
-              "end": 125,
+              "end": 103,
               "kind": "text",
               "start": 96,
-              "text": "{.red} ==mark== ==m=={.green}",
+              "text": "{.red} ",
+              "url": ""
+            },
+            {
+              "children": [
+                {
+                  "children": [],
+                  "contentEnd": 109,
+                  "contentStart": 105,
+                  "end": 109,
+                  "kind": "text",
+                  "start": 105,
+                  "text": "mark",
+                  "url": ""
+                }
+              ],
+              "contentEnd": 109,
+              "contentStart": 105,
+              "end": 111,
+              "highlight": "yellow",
+              "kind": "highlight",
+              "start": 103,
+              "text": "",
+              "url": ""
+            },
+            {
+              "children": [],
+              "contentEnd": 112,
+              "contentStart": 111,
+              "end": 112,
+              "kind": "text",
+              "start": 111,
+              "text": " ",
+              "url": ""
+            },
+            {
+              "children": [
+                {
+                  "children": [],
+                  "contentEnd": 115,
+                  "contentStart": 114,
+                  "end": 115,
+                  "kind": "text",
+                  "start": 114,
+                  "text": "m",
+                  "url": ""
+                }
+              ],
+              "contentEnd": 115,
+              "contentStart": 114,
+              "end": 125,
+              "highlight": "green",
+              "kind": "highlight",
+              "start": 112,
+              "text": "",
               "url": ""
             }
           ],
@@ -25557,8 +25611,8 @@
         }
       ],
       "codeBlocks": [],
-      "escaped": "\\[\\*\\*a\\*\\* \\[b]{.large} \\+\\+c\\+\\+]{.red} \\[\\[l](https://x.org)]{.blue} \\[\\[m]{.purple}](https://x.org) \\[x](u){.red} ==mark== ==m=={.green}",
-      "html": "<p><span style=\"color:#a31515\"><strong>a</strong> <span style=\"font-size:1.25em\">b</span> <u>c</u></span> <span style=\"color:#0d47a1\"><a href=\"https://x.org\">l</a></span> <a href=\"https://x.org\"><span style=\"color:#7b1fa2\">m</span></a> x{.red} ==mark== ==m=={.green}</p>\n",
+      "escaped": "\\[\\*\\*a\\*\\* \\[b]{.large} \\+\\+c\\+\\+]{.red} \\[\\[l](https://x.org)]{.blue} \\[\\[m]{.purple}](https://x.org) \\[x](u){.red} \\=\\=mark\\=\\= \\=\\=m\\=\\={.green}",
+      "html": "<p><span style=\"color:#a31515\"><strong>a</strong> <span style=\"font-size:1.25em\">b</span> <u>c</u></span> <span style=\"color:#0d47a1\"><a href=\"https://x.org\">l</a></span> <a href=\"https://x.org\"><span style=\"color:#7b1fa2\">m</span></a> x{.red} <mark style=\"background:#fff176\">mark</mark> <mark style=\"background:#c5e1a5\">m</mark></p>\n",
       "lines": [
         0,
         0,
@@ -25687,7 +25741,7 @@
         0,
         0
       ],
-      "plain": "a b c l m x{.red} ==mark== ==m=={.green}",
+      "plain": "a b c l m x{.red} mark m",
       "shortcuts": [
         6,
         18,
@@ -25697,7 +25751,9 @@
         59,
         73,
         89,
-        96
+        96,
+        111,
+        125
       ],
       "tags": [],
       "tables": [],
@@ -27373,6 +27429,3110 @@
           142
         ]
       ]
+    },
+    {
+      "blocks": [
+        {
+          "contentStart": 0,
+          "end": 110,
+          "kind": "paragraph",
+          "level": 0,
+          "line": 0,
+          "number": 0,
+          "spans": [
+            {
+              "children": [
+                {
+                  "children": [],
+                  "contentEnd": 6,
+                  "contentStart": 2,
+                  "end": 6,
+                  "kind": "text",
+                  "start": 2,
+                  "text": "mark",
+                  "url": ""
+                }
+              ],
+              "contentEnd": 6,
+              "contentStart": 2,
+              "end": 8,
+              "highlight": "yellow",
+              "kind": "highlight",
+              "start": 0,
+              "text": "",
+              "url": ""
+            },
+            {
+              "children": [],
+              "contentEnd": 9,
+              "contentStart": 8,
+              "end": 9,
+              "kind": "text",
+              "start": 8,
+              "text": " ",
+              "url": ""
+            },
+            {
+              "children": [
+                {
+                  "children": [],
+                  "contentEnd": 12,
+                  "contentStart": 11,
+                  "end": 12,
+                  "kind": "text",
+                  "start": 11,
+                  "text": "m",
+                  "url": ""
+                }
+              ],
+              "contentEnd": 12,
+              "contentStart": 11,
+              "end": 22,
+              "highlight": "green",
+              "kind": "highlight",
+              "start": 9,
+              "text": "",
+              "url": ""
+            },
+            {
+              "children": [],
+              "contentEnd": 23,
+              "contentStart": 22,
+              "end": 23,
+              "kind": "text",
+              "start": 22,
+              "text": " ",
+              "url": ""
+            },
+            {
+              "children": [
+                {
+                  "children": [],
+                  "contentEnd": 26,
+                  "contentStart": 25,
+                  "end": 26,
+                  "kind": "text",
+                  "start": 25,
+                  "text": "p",
+                  "url": ""
+                }
+              ],
+              "contentEnd": 26,
+              "contentStart": 25,
+              "end": 37,
+              "highlight": "pink",
+              "kind": "highlight",
+              "start": 23,
+              "text": "",
+              "url": ""
+            },
+            {
+              "children": [],
+              "contentEnd": 38,
+              "contentStart": 37,
+              "end": 38,
+              "kind": "text",
+              "start": 37,
+              "text": " ",
+              "url": ""
+            },
+            {
+              "children": [
+                {
+                  "children": [],
+                  "contentEnd": 41,
+                  "contentStart": 40,
+                  "end": 41,
+                  "kind": "text",
+                  "start": 40,
+                  "text": "y",
+                  "url": ""
+                }
+              ],
+              "contentEnd": 41,
+              "contentStart": 40,
+              "end": 52,
+              "highlight": "yellow",
+              "kind": "highlight",
+              "start": 38,
+              "text": "",
+              "url": ""
+            },
+            {
+              "children": [],
+              "contentEnd": 53,
+              "contentStart": 52,
+              "end": 53,
+              "kind": "text",
+              "start": 52,
+              "text": " ",
+              "url": ""
+            },
+            {
+              "children": [
+                {
+                  "children": [],
+                  "contentEnd": 58,
+                  "contentStart": 55,
+                  "end": 58,
+                  "kind": "text",
+                  "start": 55,
+                  "text": "🧠 ü",
+                  "url": ""
+                }
+              ],
+              "contentEnd": 58,
+              "contentStart": 55,
+              "end": 67,
+              "highlight": "blue",
+              "kind": "highlight",
+              "start": 53,
+              "text": "",
+              "url": ""
+            },
+            {
+              "children": [],
+              "contentEnd": 68,
+              "contentStart": 67,
+              "end": 68,
+              "kind": "text",
+              "start": 67,
+              "text": " ",
+              "url": ""
+            },
+            {
+              "children": [
+                {
+                  "children": [],
+                  "contentEnd": 72,
+                  "contentStart": 70,
+                  "end": 72,
+                  "kind": "text",
+                  "start": 70,
+                  "text": "a ",
+                  "url": ""
+                },
+                {
+                  "children": [
+                    {
+                      "children": [],
+                      "contentEnd": 75,
+                      "contentStart": 74,
+                      "end": 75,
+                      "kind": "text",
+                      "start": 74,
+                      "text": "b",
+                      "url": ""
+                    }
+                  ],
+                  "contentEnd": 75,
+                  "contentStart": 74,
+                  "end": 86,
+                  "highlight": "purple",
+                  "kind": "highlight",
+                  "start": 72,
+                  "text": "",
+                  "url": ""
+                },
+                {
+                  "children": [],
+                  "contentEnd": 88,
+                  "contentStart": 86,
+                  "end": 88,
+                  "kind": "text",
+                  "start": 86,
+                  "text": " c",
+                  "url": ""
+                }
+              ],
+              "contentEnd": 88,
+              "contentStart": 70,
+              "end": 90,
+              "highlight": "yellow",
+              "kind": "highlight",
+              "start": 68,
+              "text": "",
+              "url": ""
+            },
+            {
+              "children": [],
+              "contentEnd": 91,
+              "contentStart": 90,
+              "end": 91,
+              "kind": "text",
+              "start": 90,
+              "text": " ",
+              "url": ""
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [],
+                      "contentEnd": 96,
+                      "contentStart": 95,
+                      "end": 96,
+                      "kind": "text",
+                      "start": 95,
+                      "text": "d",
+                      "url": ""
+                    }
+                  ],
+                  "contentEnd": 96,
+                  "contentStart": 95,
+                  "end": 98,
+                  "kind": "bold",
+                  "start": 93,
+                  "text": "",
+                  "url": ""
+                },
+                {
+                  "children": [],
+                  "contentEnd": 99,
+                  "contentStart": 98,
+                  "end": 99,
+                  "kind": "text",
+                  "start": 98,
+                  "text": " ",
+                  "url": ""
+                },
+                {
+                  "children": [
+                    {
+                      "children": [],
+                      "contentEnd": 101,
+                      "contentStart": 100,
+                      "end": 101,
+                      "kind": "text",
+                      "start": 100,
+                      "text": "e",
+                      "url": ""
+                    }
+                  ],
+                  "colour": "red",
+                  "contentEnd": 101,
+                  "contentStart": 100,
+                  "end": 108,
+                  "kind": "styled",
+                  "start": 99,
+                  "text": "",
+                  "url": ""
+                }
+              ],
+              "contentEnd": 108,
+              "contentStart": 93,
+              "end": 110,
+              "highlight": "yellow",
+              "kind": "highlight",
+              "start": 91,
+              "text": "",
+              "url": ""
+            }
+          ],
+          "start": 0
+        }
+      ],
+      "codeBlocks": [],
+      "escaped": "\\=\\=mark\\=\\= \\=\\=m\\=\\={.green} \\=\\=p\\=\\={ .pink\t} \\=\\=y\\=\\={.yellow} \\=\\=🧠 ü\\=\\={.blue} \\=\\=a \\=\\=b\\=\\={.purple} c\\=\\= \\=\\=\\*\\*d\\*\\* \\[e]{.red}\\=\\=",
+      "html": "<p><mark style=\"background:#fff176\">mark</mark> <mark style=\"background:#c5e1a5\">m</mark> <mark style=\"background:#f8bbd0\">p</mark> <mark style=\"background:#fff176\">y</mark> <mark style=\"background:#bbdefb\">🧠 ü</mark> <mark style=\"background:#fff176\">a <mark style=\"background:#e1bee7\">b</mark> c</mark> <mark style=\"background:#fff176\"><strong>d</strong> <span style=\"color:#a31515\">e</span></mark></p>\n",
+      "lines": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "plain": "mark m p y 🧠 ü a b c d e",
+      "shortcuts": [
+        8,
+        22,
+        37,
+        52,
+        67,
+        86,
+        90,
+        98,
+        108,
+        110
+      ],
+      "tags": [],
+      "tables": [],
+      "taskBoxes": "==mark== ==m=={.green} ==p=={ .pink\t} ==y=={.yellow} ==🧠 ü=={.blue} ==a ==b=={.purple} c== ==**d** [e]{.red}==",
+      "taskLists": "==mark== ==m=={.green} ==p=={ .pink\t} ==y=={.yellow} ==🧠 ü=={.blue} ==a ==b=={.purple} c== ==**d** [e]{.red}==",
+      "autolinks": [],
+      "plainAutolinks": [],
+      "plainTags": [],
+      "text": "==mark== ==m=={.green} ==p=={ .pink\t} ==y=={.yellow} ==🧠 ü=={.blue} ==a ==b=={.purple} c== ==**d** [e]{.red}==",
+      "uses": true,
+      "words": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          2,
+          6
+        ],
+        [
+          7,
+          7
+        ],
+        [
+          8,
+          8
+        ],
+        [
+          9,
+          9
+        ],
+        [
+          10,
+          10
+        ],
+        [
+          11,
+          12
+        ],
+        [
+          11,
+          12
+        ],
+        [
+          13,
+          13
+        ],
+        [
+          14,
+          14
+        ],
+        [
+          15,
+          15
+        ],
+        [
+          16,
+          21
+        ],
+        [
+          16,
+          21
+        ],
+        [
+          16,
+          21
+        ],
+        [
+          16,
+          21
+        ],
+        [
+          16,
+          21
+        ],
+        [
+          16,
+          21
+        ],
+        [
+          22,
+          22
+        ],
+        [
+          23,
+          23
+        ],
+        [
+          24,
+          24
+        ],
+        [
+          25,
+          26
+        ],
+        [
+          25,
+          26
+        ],
+        [
+          27,
+          27
+        ],
+        [
+          28,
+          28
+        ],
+        [
+          29,
+          29
+        ],
+        [
+          30,
+          30
+        ],
+        [
+          31,
+          35
+        ],
+        [
+          31,
+          35
+        ],
+        [
+          31,
+          35
+        ],
+        [
+          31,
+          35
+        ],
+        [
+          31,
+          35
+        ],
+        [
+          36,
+          36
+        ],
+        [
+          37,
+          37
+        ],
+        [
+          38,
+          38
+        ],
+        [
+          39,
+          39
+        ],
+        [
+          40,
+          41
+        ],
+        [
+          40,
+          41
+        ],
+        [
+          42,
+          42
+        ],
+        [
+          43,
+          43
+        ],
+        [
+          44,
+          44
+        ],
+        [
+          45,
+          51
+        ],
+        [
+          45,
+          51
+        ],
+        [
+          45,
+          51
+        ],
+        [
+          45,
+          51
+        ],
+        [
+          45,
+          51
+        ],
+        [
+          45,
+          51
+        ],
+        [
+          45,
+          51
+        ],
+        [
+          52,
+          52
+        ],
+        [
+          53,
+          53
+        ],
+        [
+          54,
+          54
+        ],
+        [
+          55,
+          55
+        ],
+        [
+          56,
+          56
+        ],
+        [
+          57,
+          58
+        ],
+        [
+          57,
+          58
+        ],
+        [
+          59,
+          59
+        ],
+        [
+          60,
+          60
+        ],
+        [
+          61,
+          61
+        ],
+        [
+          62,
+          66
+        ],
+        [
+          62,
+          66
+        ],
+        [
+          62,
+          66
+        ],
+        [
+          62,
+          66
+        ],
+        [
+          62,
+          66
+        ],
+        [
+          67,
+          67
+        ],
+        [
+          68,
+          68
+        ],
+        [
+          69,
+          69
+        ],
+        [
+          70,
+          71
+        ],
+        [
+          70,
+          71
+        ],
+        [
+          72,
+          72
+        ],
+        [
+          73,
+          73
+        ],
+        [
+          74,
+          75
+        ],
+        [
+          74,
+          75
+        ],
+        [
+          76,
+          76
+        ],
+        [
+          77,
+          77
+        ],
+        [
+          78,
+          78
+        ],
+        [
+          79,
+          85
+        ],
+        [
+          79,
+          85
+        ],
+        [
+          79,
+          85
+        ],
+        [
+          79,
+          85
+        ],
+        [
+          79,
+          85
+        ],
+        [
+          79,
+          85
+        ],
+        [
+          79,
+          85
+        ],
+        [
+          86,
+          86
+        ],
+        [
+          87,
+          88
+        ],
+        [
+          87,
+          88
+        ],
+        [
+          89,
+          89
+        ],
+        [
+          90,
+          90
+        ],
+        [
+          91,
+          91
+        ],
+        [
+          92,
+          92
+        ],
+        [
+          93,
+          93
+        ],
+        [
+          94,
+          94
+        ],
+        [
+          95,
+          96
+        ],
+        [
+          95,
+          96
+        ],
+        [
+          97,
+          97
+        ],
+        [
+          98,
+          98
+        ],
+        [
+          99,
+          99
+        ],
+        [
+          100,
+          101
+        ],
+        [
+          100,
+          101
+        ],
+        [
+          102,
+          102
+        ],
+        [
+          103,
+          103
+        ],
+        [
+          104,
+          107
+        ],
+        [
+          104,
+          107
+        ],
+        [
+          104,
+          107
+        ],
+        [
+          104,
+          107
+        ],
+        [
+          108,
+          108
+        ],
+        [
+          109,
+          109
+        ],
+        [
+          110,
+          110
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "contentStart": 0,
+          "end": 11,
+          "kind": "paragraph",
+          "level": 0,
+          "line": 0,
+          "number": 0,
+          "spans": [
+            {
+              "children": [],
+              "contentEnd": 11,
+              "contentStart": 0,
+              "end": 11,
+              "kind": "text",
+              "start": 0,
+              "text": "a == b == c",
+              "url": ""
+            }
+          ],
+          "start": 0
+        },
+        {
+          "contentStart": 12,
+          "end": 19,
+          "kind": "paragraph",
+          "level": 0,
+          "line": 1,
+          "number": 0,
+          "spans": [
+            {
+              "children": [],
+              "contentEnd": 19,
+              "contentStart": 12,
+              "end": 19,
+              "kind": "text",
+              "start": 12,
+              "text": "===x===",
+              "url": ""
+            }
+          ],
+          "start": 12
+        },
+        {
+          "contentStart": 20,
+          "end": 23,
+          "kind": "paragraph",
+          "level": 0,
+          "line": 2,
+          "number": 0,
+          "spans": [
+            {
+              "children": [],
+              "contentEnd": 23,
+              "contentStart": 20,
+              "end": 23,
+              "kind": "text",
+              "start": 20,
+              "text": "=x=",
+              "url": ""
+            }
+          ],
+          "start": 20
+        },
+        {
+          "contentStart": 24,
+          "end": 28,
+          "kind": "paragraph",
+          "level": 0,
+          "line": 3,
+          "number": 0,
+          "spans": [
+            {
+              "children": [],
+              "contentEnd": 28,
+              "contentStart": 24,
+              "end": 28,
+              "kind": "text",
+              "start": 24,
+              "text": "x==y",
+              "url": ""
+            }
+          ],
+          "start": 24
+        },
+        {
+          "contentStart": 29,
+          "end": 42,
+          "kind": "paragraph",
+          "level": 0,
+          "line": 4,
+          "number": 0,
+          "spans": [
+            {
+              "children": [],
+              "contentEnd": 42,
+              "contentStart": 29,
+              "end": 42,
+              "kind": "text",
+              "start": 29,
+              "text": "==a=={.Green}",
+              "url": ""
+            }
+          ],
+          "start": 29
+        },
+        {
+          "contentStart": 43,
+          "end": 54,
+          "kind": "paragraph",
+          "level": 0,
+          "line": 5,
+          "number": 0,
+          "spans": [
+            {
+              "children": [],
+              "contentEnd": 54,
+              "contentStart": 43,
+              "end": 54,
+              "kind": "text",
+              "start": 43,
+              "text": "==a=={.red}",
+              "url": ""
+            }
+          ],
+          "start": 43
+        },
+        {
+          "contentStart": 55,
+          "end": 75,
+          "kind": "paragraph",
+          "level": 0,
+          "line": 6,
+          "number": 0,
+          "spans": [
+            {
+              "children": [],
+              "contentEnd": 75,
+              "contentStart": 55,
+              "end": 75,
+              "kind": "text",
+              "start": 55,
+              "text": "==a=={.green .large}",
+              "url": ""
+            }
+          ],
+          "start": 55
+        },
+        {
+          "contentStart": 76,
+          "end": 83,
+          "kind": "paragraph",
+          "level": 0,
+          "line": 7,
+          "number": 0,
+          "spans": [
+            {
+              "children": [],
+              "contentEnd": 83,
+              "contentStart": 76,
+              "end": 83,
+              "kind": "text",
+              "start": 76,
+              "text": "==a=={}",
+              "url": ""
+            }
+          ],
+          "start": 76
+        },
+        {
+          "contentStart": 84,
+          "end": 112,
+          "kind": "paragraph",
+          "level": 0,
+          "line": 8,
+          "number": 0,
+          "spans": [
+            {
+              "children": [],
+              "contentEnd": 112,
+              "contentStart": 84,
+              "end": 112,
+              "kind": "text",
+              "start": 84,
+              "text": "==a=={.green;background:red}",
+              "url": ""
+            }
+          ],
+          "start": 84
+        },
+        {
+          "contentStart": 113,
+          "end": 125,
+          "kind": "paragraph",
+          "level": 0,
+          "line": 9,
+          "number": 0,
+          "spans": [
+            {
+              "children": [],
+              "contentEnd": 125,
+              "contentStart": 113,
+              "end": 125,
+              "kind": "text",
+              "start": 113,
+              "text": "[x]{.yellow}",
+              "url": ""
+            }
+          ],
+          "start": 113
+        },
+        {
+          "contentStart": 126,
+          "end": 132,
+          "kind": "paragraph",
+          "level": 0,
+          "line": 10,
+          "number": 0,
+          "spans": [
+            {
+              "children": [],
+              "contentEnd": 128,
+              "contentStart": 127,
+              "end": 128,
+              "kind": "text",
+              "start": 126,
+              "text": "=",
+              "url": ""
+            },
+            {
+              "children": [],
+              "contentEnd": 132,
+              "contentStart": 128,
+              "end": 132,
+              "kind": "text",
+              "start": 128,
+              "text": "=a==",
+              "url": ""
+            }
+          ],
+          "start": 126
+        },
+        {
+          "contentStart": 133,
+          "end": 140,
+          "kind": "paragraph",
+          "level": 0,
+          "line": 11,
+          "number": 0,
+          "spans": [
+            {
+              "children": [],
+              "contentEnd": 139,
+              "contentStart": 134,
+              "end": 140,
+              "kind": "code",
+              "start": 133,
+              "text": "==b==",
+              "url": ""
+            }
+          ],
+          "start": 133
+        },
+        {
+          "contentStart": 141,
+          "end": 154,
+          "kind": "paragraph",
+          "level": 0,
+          "line": 12,
+          "number": 0,
+          "spans": [
+            {
+              "children": [
+                {
+                  "children": [],
+                  "contentEnd": 144,
+                  "contentStart": 143,
+                  "end": 144,
+                  "kind": "text",
+                  "start": 143,
+                  "text": "c",
+                  "url": ""
+                }
+              ],
+              "contentEnd": 144,
+              "contentStart": 143,
+              "end": 146,
+              "highlight": "yellow",
+              "kind": "highlight",
+              "start": 141,
+              "text": "",
+              "url": ""
+            },
+            {
+              "children": [],
+              "contentEnd": 154,
+              "contentStart": 146,
+              "end": 154,
+              "kind": "text",
+              "start": 146,
+              "text": "{.orange",
+              "url": ""
+            }
+          ],
+          "start": 141
+        },
+        {
+          "contentStart": 155,
+          "end": 168,
+          "kind": "paragraph",
+          "level": 0,
+          "line": 13,
+          "number": 0,
+          "spans": [
+            {
+              "children": [
+                {
+                  "children": [],
+                  "contentEnd": 158,
+                  "contentStart": 157,
+                  "end": 158,
+                  "kind": "text",
+                  "start": 157,
+                  "text": "d",
+                  "url": ""
+                }
+              ],
+              "contentEnd": 158,
+              "contentStart": 157,
+              "end": 160,
+              "highlight": "yellow",
+              "kind": "highlight",
+              "start": 155,
+              "text": "",
+              "url": ""
+            },
+            {
+              "children": [],
+              "contentEnd": 168,
+              "contentStart": 160,
+              "end": 168,
+              "kind": "text",
+              "start": 160,
+              "text": " {.blue}",
+              "url": ""
+            }
+          ],
+          "start": 155
+        }
+      ],
+      "codeBlocks": [],
+      "escaped": "a \\=\\= b \\=\\= c\n\\=\\=\\=x\\=\\=\\=\n=x=\nx\\=\\=y\n\\=\\=a\\=\\={.Green}\n\\=\\=a\\=\\={.red}\n\\=\\=a\\=\\={.green .large}\n\\=\\=a\\=\\={}\n\\=\\=a\\=\\={.green;background:red}\n\\[x]{.yellow}\n\\\\\\=\\=a\\=\\=\n\\`\\=\\=b\\=\\=\\`\n\\=\\=c\\=\\={.orange\n\\=\\=d\\=\\= {.blue}",
+      "html": "<p>a == b == c<br>===x===<br>=x=<br>x==y<br>==a=={.Green}<br>==a=={.red}<br>==a=={.green .large}<br>==a=={}<br>==a=={.green;background:red}<br>[x]{.yellow}<br>==a==<br><code>==b==</code><br><mark style=\"background:#fff176\">c</mark>{.orange<br><mark style=\"background:#fff176\">d</mark> {.blue}</p>\n",
+      "lines": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        7,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        9,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        10,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        11,
+        12,
+        12,
+        12,
+        12,
+        12,
+        12,
+        12,
+        12,
+        12,
+        12,
+        12,
+        12,
+        12,
+        12,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13,
+        13
+      ],
+      "plain": "a == b == c\n===x===\n=x=\nx==y\n==a=={.Green}\n==a=={.red}\n==a=={.green .large}\n==a=={}\n==a=={.green;background:red}\n[x]{.yellow}\n==a==\n==b==\nc{.orange\nd {.blue}",
+      "shortcuts": [
+        140,
+        146,
+        160
+      ],
+      "tags": [],
+      "tables": [],
+      "taskBoxes": "a == b == c\n===x===\n=x=\nx==y\n==a=={.Green}\n==a=={.red}\n==a=={.green .large}\n==a=={}\n==a=={.green;background:red}\n[x]{.yellow}\n\\==a==\n`==b==`\n==c=={.orange\n==d== {.blue}",
+      "taskLists": "a == b == c\n===x===\n=x=\nx==y\n==a=={.Green}\n==a=={.red}\n==a=={.green .large}\n==a=={}\n==a=={.green;background:red}\n[x]{.yellow}\n\\==a==\n`==b==`\n==c=={.orange\n==d== {.blue}",
+      "autolinks": [],
+      "plainAutolinks": [],
+      "plainTags": [],
+      "text": "a == b == c\n===x===\n=x=\nx==y\n==a=={.Green}\n==a=={.red}\n==a=={.green .large}\n==a=={}\n==a=={.green;background:red}\n[x]{.yellow}\n\\==a==\n`==b==`\n==c=={.orange\n==d== {.blue}",
+      "uses": true,
+      "words": [
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          7,
+          7
+        ],
+        [
+          8,
+          8
+        ],
+        [
+          9,
+          9
+        ],
+        [
+          10,
+          11
+        ],
+        [
+          10,
+          11
+        ],
+        [
+          12,
+          12
+        ],
+        [
+          13,
+          13
+        ],
+        [
+          14,
+          14
+        ],
+        [
+          15,
+          16
+        ],
+        [
+          15,
+          16
+        ],
+        [
+          17,
+          17
+        ],
+        [
+          18,
+          18
+        ],
+        [
+          19,
+          19
+        ],
+        [
+          20,
+          20
+        ],
+        [
+          21,
+          22
+        ],
+        [
+          21,
+          22
+        ],
+        [
+          23,
+          23
+        ],
+        [
+          24,
+          25
+        ],
+        [
+          24,
+          25
+        ],
+        [
+          26,
+          26
+        ],
+        [
+          27,
+          28
+        ],
+        [
+          27,
+          28
+        ],
+        [
+          29,
+          29
+        ],
+        [
+          30,
+          30
+        ],
+        [
+          31,
+          32
+        ],
+        [
+          31,
+          32
+        ],
+        [
+          33,
+          33
+        ],
+        [
+          34,
+          34
+        ],
+        [
+          35,
+          35
+        ],
+        [
+          36,
+          41
+        ],
+        [
+          36,
+          41
+        ],
+        [
+          36,
+          41
+        ],
+        [
+          36,
+          41
+        ],
+        [
+          36,
+          41
+        ],
+        [
+          36,
+          41
+        ],
+        [
+          42,
+          42
+        ],
+        [
+          43,
+          43
+        ],
+        [
+          44,
+          44
+        ],
+        [
+          45,
+          46
+        ],
+        [
+          45,
+          46
+        ],
+        [
+          47,
+          47
+        ],
+        [
+          48,
+          48
+        ],
+        [
+          49,
+          49
+        ],
+        [
+          50,
+          53
+        ],
+        [
+          50,
+          53
+        ],
+        [
+          50,
+          53
+        ],
+        [
+          50,
+          53
+        ],
+        [
+          54,
+          54
+        ],
+        [
+          55,
+          55
+        ],
+        [
+          56,
+          56
+        ],
+        [
+          57,
+          58
+        ],
+        [
+          57,
+          58
+        ],
+        [
+          59,
+          59
+        ],
+        [
+          60,
+          60
+        ],
+        [
+          61,
+          61
+        ],
+        [
+          62,
+          67
+        ],
+        [
+          62,
+          67
+        ],
+        [
+          62,
+          67
+        ],
+        [
+          62,
+          67
+        ],
+        [
+          62,
+          67
+        ],
+        [
+          62,
+          67
+        ],
+        [
+          68,
+          68
+        ],
+        [
+          69,
+          74
+        ],
+        [
+          69,
+          74
+        ],
+        [
+          69,
+          74
+        ],
+        [
+          69,
+          74
+        ],
+        [
+          69,
+          74
+        ],
+        [
+          69,
+          74
+        ],
+        [
+          75,
+          75
+        ],
+        [
+          76,
+          76
+        ],
+        [
+          77,
+          77
+        ],
+        [
+          78,
+          79
+        ],
+        [
+          78,
+          79
+        ],
+        [
+          80,
+          80
+        ],
+        [
+          81,
+          81
+        ],
+        [
+          82,
+          82
+        ],
+        [
+          83,
+          83
+        ],
+        [
+          84,
+          84
+        ],
+        [
+          85,
+          85
+        ],
+        [
+          86,
+          87
+        ],
+        [
+          86,
+          87
+        ],
+        [
+          88,
+          88
+        ],
+        [
+          89,
+          89
+        ],
+        [
+          90,
+          90
+        ],
+        [
+          91,
+          96
+        ],
+        [
+          91,
+          96
+        ],
+        [
+          91,
+          96
+        ],
+        [
+          91,
+          96
+        ],
+        [
+          91,
+          96
+        ],
+        [
+          91,
+          96
+        ],
+        [
+          97,
+          107
+        ],
+        [
+          97,
+          107
+        ],
+        [
+          97,
+          107
+        ],
+        [
+          97,
+          107
+        ],
+        [
+          97,
+          107
+        ],
+        [
+          97,
+          107
+        ],
+        [
+          97,
+          107
+        ],
+        [
+          97,
+          107
+        ],
+        [
+          97,
+          107
+        ],
+        [
+          97,
+          107
+        ],
+        [
+          97,
+          107
+        ],
+        [
+          108,
+          111
+        ],
+        [
+          108,
+          111
+        ],
+        [
+          108,
+          111
+        ],
+        [
+          108,
+          111
+        ],
+        [
+          112,
+          112
+        ],
+        [
+          113,
+          113
+        ],
+        [
+          114,
+          115
+        ],
+        [
+          114,
+          115
+        ],
+        [
+          116,
+          116
+        ],
+        [
+          117,
+          117
+        ],
+        [
+          118,
+          124
+        ],
+        [
+          118,
+          124
+        ],
+        [
+          118,
+          124
+        ],
+        [
+          118,
+          124
+        ],
+        [
+          118,
+          124
+        ],
+        [
+          118,
+          124
+        ],
+        [
+          118,
+          124
+        ],
+        [
+          125,
+          125
+        ],
+        [
+          126,
+          126
+        ],
+        [
+          127,
+          127
+        ],
+        [
+          128,
+          128
+        ],
+        [
+          129,
+          130
+        ],
+        [
+          129,
+          130
+        ],
+        [
+          131,
+          131
+        ],
+        [
+          132,
+          132
+        ],
+        [
+          133,
+          133
+        ],
+        [
+          134,
+          134
+        ],
+        [
+          135,
+          135
+        ],
+        [
+          136,
+          137
+        ],
+        [
+          136,
+          137
+        ],
+        [
+          138,
+          138
+        ],
+        [
+          139,
+          139
+        ],
+        [
+          140,
+          140
+        ],
+        [
+          141,
+          141
+        ],
+        [
+          142,
+          142
+        ],
+        [
+          143,
+          144
+        ],
+        [
+          143,
+          144
+        ],
+        [
+          145,
+          145
+        ],
+        [
+          146,
+          146
+        ],
+        [
+          147,
+          147
+        ],
+        [
+          148,
+          154
+        ],
+        [
+          148,
+          154
+        ],
+        [
+          148,
+          154
+        ],
+        [
+          148,
+          154
+        ],
+        [
+          148,
+          154
+        ],
+        [
+          148,
+          154
+        ],
+        [
+          148,
+          154
+        ],
+        [
+          155,
+          155
+        ],
+        [
+          156,
+          156
+        ],
+        [
+          157,
+          158
+        ],
+        [
+          157,
+          158
+        ],
+        [
+          159,
+          159
+        ],
+        [
+          160,
+          160
+        ],
+        [
+          161,
+          161
+        ],
+        [
+          162,
+          162
+        ],
+        [
+          163,
+          167
+        ],
+        [
+          163,
+          167
+        ],
+        [
+          163,
+          167
+        ],
+        [
+          163,
+          167
+        ],
+        [
+          163,
+          167
+        ],
+        [
+          168,
+          168
+        ]
+      ]
+    },
+    {
+      "blocks": [
+        {
+          "contentStart": 2,
+          "end": 16,
+          "kind": "heading1",
+          "level": 0,
+          "line": 0,
+          "number": 0,
+          "spans": [
+            {
+              "children": [
+                {
+                  "children": [],
+                  "contentEnd": 5,
+                  "contentStart": 4,
+                  "end": 5,
+                  "kind": "text",
+                  "start": 4,
+                  "text": "h",
+                  "url": ""
+                }
+              ],
+              "contentEnd": 5,
+              "contentStart": 4,
+              "end": 16,
+              "highlight": "orange",
+              "kind": "highlight",
+              "start": 2,
+              "text": "",
+              "url": ""
+            }
+          ],
+          "start": 0
+        },
+        {
+          "contentStart": 19,
+          "end": 24,
+          "kind": "bullet",
+          "level": 0,
+          "line": 1,
+          "number": 0,
+          "spans": [
+            {
+              "children": [
+                {
+                  "children": [],
+                  "contentEnd": 22,
+                  "contentStart": 21,
+                  "end": 22,
+                  "kind": "text",
+                  "start": 21,
+                  "text": "i",
+                  "url": ""
+                }
+              ],
+              "contentEnd": 22,
+              "contentStart": 21,
+              "end": 24,
+              "highlight": "yellow",
+              "kind": "highlight",
+              "start": 19,
+              "text": "",
+              "url": ""
+            }
+          ],
+          "start": 17
+        },
+        {
+          "contentStart": 27,
+          "end": 63,
+          "kind": "quote",
+          "level": 0,
+          "line": 2,
+          "number": 0,
+          "spans": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [],
+                      "contentEnd": 31,
+                      "contentStart": 30,
+                      "end": 31,
+                      "kind": "text",
+                      "start": 30,
+                      "text": "j",
+                      "url": ""
+                    }
+                  ],
+                  "contentEnd": 31,
+                  "contentStart": 30,
+                  "end": 33,
+                  "highlight": "yellow",
+                  "kind": "highlight",
+                  "start": 28,
+                  "text": "",
+                  "url": ""
+                }
+              ],
+              "colour": "red",
+              "contentEnd": 33,
+              "contentStart": 28,
+              "end": 40,
+              "kind": "styled",
+              "start": 27,
+              "text": "",
+              "url": ""
+            },
+            {
+              "children": [],
+              "contentEnd": 41,
+              "contentStart": 40,
+              "end": 41,
+              "kind": "text",
+              "start": 40,
+              "text": " ",
+              "url": ""
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [],
+                      "contentEnd": 45,
+                      "contentStart": 44,
+                      "end": 45,
+                      "kind": "text",
+                      "start": 44,
+                      "text": "k",
+                      "url": ""
+                    }
+                  ],
+                  "contentEnd": 45,
+                  "contentStart": 44,
+                  "end": 47,
+                  "highlight": "yellow",
+                  "kind": "highlight",
+                  "start": 42,
+                  "text": "",
+                  "url": ""
+                }
+              ],
+              "contentEnd": 47,
+              "contentStart": 42,
+              "end": 63,
+              "kind": "link",
+              "start": 41,
+              "text": "",
+              "url": "https://x.org"
+            }
+          ],
+          "start": 25
+        },
+        {
+          "contentStart": 64,
+          "end": 84,
+          "kind": "table",
+          "level": 0,
+          "line": 3,
+          "number": 0,
+          "row": 0,
+          "spans": [
+            {
+              "children": [
+                {
+                  "children": [],
+                  "contentEnd": 69,
+                  "contentStart": 68,
+                  "end": 69,
+                  "kind": "text",
+                  "start": 68,
+                  "text": "l",
+                  "url": ""
+                }
+              ],
+              "contentEnd": 69,
+              "contentStart": 68,
+              "end": 78,
+              "highlight": "pink",
+              "kind": "highlight",
+              "start": 66,
+              "text": "",
+              "url": ""
+            },
+            {
+              "children": [],
+              "contentEnd": 82,
+              "contentStart": 81,
+              "end": 82,
+              "kind": "text",
+              "start": 81,
+              "text": "m",
+              "url": ""
+            }
+          ],
+          "start": 64
+        },
+        {
+          "contentStart": 85,
+          "end": 94,
+          "kind": "table",
+          "level": 0,
+          "line": 4,
+          "number": 0,
+          "row": null,
+          "spans": [],
+          "start": 85
+        },
+        {
+          "contentStart": 95,
+          "end": 98,
+          "kind": "code",
+          "level": 0,
+          "line": 5,
+          "number": 0,
+          "spans": [],
+          "start": 95
+        },
+        {
+          "contentStart": 99,
+          "end": 104,
+          "kind": "code",
+          "level": 0,
+          "line": 6,
+          "number": 0,
+          "spans": [
+            {
+              "children": [],
+              "contentEnd": 104,
+              "contentStart": 99,
+              "end": 104,
+              "kind": "text",
+              "start": 99,
+              "text": "==n==",
+              "url": ""
+            }
+          ],
+          "start": 99
+        },
+        {
+          "contentStart": 105,
+          "end": 108,
+          "kind": "code",
+          "level": 0,
+          "line": 7,
+          "number": 0,
+          "spans": [],
+          "start": 105
+        },
+        {
+          "contentStart": 109,
+          "end": 120,
+          "kind": "paragraph",
+          "level": 0,
+          "line": 8,
+          "number": 0,
+          "spans": [
+            {
+              "children": [],
+              "contentEnd": 120,
+              "contentStart": 109,
+              "end": 120,
+              "kind": "text",
+              "start": 109,
+              "text": "x=={.green}",
+              "url": ""
+            }
+          ],
+          "start": 109
+        }
+      ],
+      "codeBlocks": [
+        {
+          "closed": true,
+          "end": 108,
+          "fence": "```",
+          "firstLine": 5,
+          "info": "",
+          "language": "",
+          "lastLine": 7,
+          "start": 95
+        }
+      ],
+      "escaped": "\\# \\=\\=h\\=\\={.orange}\n\\- \\=\\=i\\=\\=\n\\> \\[\\=\\=j\\=\\=]{.red} \\[\\=\\=k\\=\\=](https://x.org)\n\\| \\=\\=l\\=\\={.pink} \\| m \\|\n\\|---\\|---\\|\n\\`\\`\\`\n\\=\\=n\\=\\=\n\\`\\`\\`\nx\\=\\={.green}",
+      "html": "<h1><mark style=\"background:#ffcc80\">h</mark></h1>\n<ul><li><mark style=\"background:#fff176\">i</mark></li></ul>\n<blockquote><span style=\"color:#a31515\"><mark style=\"background:#fff176\">j</mark></span> <a href=\"https://x.org\"><mark style=\"background:#fff176\">k</mark></a></blockquote>\n<table><thead><tr><th><mark style=\"background:#f8bbd0\">l</mark></th><th>m</th></tr></thead></table>\n<pre><code>==n==\n</code></pre>\n<p>x=={.green}</p>\n",
+      "lines": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        6,
+        6,
+        6,
+        7,
+        7,
+        7,
+        7,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "plain": "h\ni\nj k\nl m\n==n==\nx=={.green}",
+      "shortcuts": [
+        2,
+        16,
+        19,
+        24,
+        27,
+        33,
+        40,
+        47,
+        63,
+        78,
+        108
+      ],
+      "tags": [],
+      "tables": [
+        {
+          "aligns": [
+            "none",
+            "none"
+          ],
+          "delimiterLine": 4,
+          "end": 94,
+          "firstLine": 3,
+          "headingColumn": false,
+          "lastLine": 4,
+          "rows": [
+            {
+              "cells": [
+                {
+                  "end": 78,
+                  "source": "==l=={.pink}",
+                  "spans": [
+                    {
+                      "children": [
+                        {
+                          "children": [],
+                          "contentEnd": 69,
+                          "contentStart": 68,
+                          "end": 69,
+                          "kind": "text",
+                          "start": 68,
+                          "text": "l",
+                          "url": ""
+                        }
+                      ],
+                      "contentEnd": 69,
+                      "contentStart": 68,
+                      "end": 78,
+                      "highlight": "pink",
+                      "kind": "highlight",
+                      "start": 66,
+                      "text": "",
+                      "url": ""
+                    }
+                  ],
+                  "start": 66,
+                  "visible": "l"
+                },
+                {
+                  "end": 82,
+                  "source": "m",
+                  "spans": [
+                    {
+                      "children": [],
+                      "contentEnd": 82,
+                      "contentStart": 81,
+                      "end": 82,
+                      "kind": "text",
+                      "start": 81,
+                      "text": "m",
+                      "url": ""
+                    }
+                  ],
+                  "start": 81,
+                  "visible": "m"
+                }
+              ],
+              "end": 84,
+              "line": 3,
+              "start": 64,
+              "visible": "l m"
+            }
+          ],
+          "start": 64
+        }
+      ],
+      "taskBoxes": "# ==h=={.orange}\n- ==i==\n> [==j==]{.red} [==k==](https://x.org)\n| ==l=={.pink} | m |\n|---|---|\n```\n==n==\n```\nx=={.green}",
+      "taskLists": "# ==h=={.orange}\n- ==i==\n> [==j==]{.red} [==k==](https://x.org)\n| ==l=={.pink} | m |\n|---|---|\n```\n==n==\n```\nx=={.green}",
+      "autolinks": [],
+      "plainAutolinks": [
+        [
+          49,
+          62
+        ]
+      ],
+      "plainTags": [],
+      "text": "# ==h=={.orange}\n- ==i==\n> [==j==]{.red} [==k==](https://x.org)\n| ==l=={.pink} | m |\n|---|---|\n```\n==n==\n```\nx=={.green}",
+      "uses": true,
+      "words": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          4,
+          5
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          7,
+          7
+        ],
+        [
+          8,
+          8
+        ],
+        [
+          9,
+          15
+        ],
+        [
+          9,
+          15
+        ],
+        [
+          9,
+          15
+        ],
+        [
+          9,
+          15
+        ],
+        [
+          9,
+          15
+        ],
+        [
+          9,
+          15
+        ],
+        [
+          9,
+          15
+        ],
+        [
+          16,
+          16
+        ],
+        [
+          17,
+          17
+        ],
+        [
+          18,
+          18
+        ],
+        [
+          19,
+          19
+        ],
+        [
+          20,
+          20
+        ],
+        [
+          21,
+          22
+        ],
+        [
+          21,
+          22
+        ],
+        [
+          23,
+          23
+        ],
+        [
+          24,
+          24
+        ],
+        [
+          25,
+          25
+        ],
+        [
+          26,
+          26
+        ],
+        [
+          27,
+          27
+        ],
+        [
+          28,
+          28
+        ],
+        [
+          29,
+          29
+        ],
+        [
+          30,
+          31
+        ],
+        [
+          30,
+          31
+        ],
+        [
+          32,
+          32
+        ],
+        [
+          33,
+          33
+        ],
+        [
+          34,
+          34
+        ],
+        [
+          35,
+          35
+        ],
+        [
+          36,
+          39
+        ],
+        [
+          36,
+          39
+        ],
+        [
+          36,
+          39
+        ],
+        [
+          36,
+          39
+        ],
+        [
+          40,
+          40
+        ],
+        [
+          41,
+          41
+        ],
+        [
+          42,
+          42
+        ],
+        [
+          43,
+          43
+        ],
+        [
+          44,
+          45
+        ],
+        [
+          44,
+          45
+        ],
+        [
+          46,
+          46
+        ],
+        [
+          47,
+          47
+        ],
+        [
+          48,
+          48
+        ],
+        [
+          49,
+          54
+        ],
+        [
+          49,
+          54
+        ],
+        [
+          49,
+          54
+        ],
+        [
+          49,
+          54
+        ],
+        [
+          49,
+          54
+        ],
+        [
+          49,
+          54
+        ],
+        [
+          55,
+          55
+        ],
+        [
+          56,
+          56
+        ],
+        [
+          57,
+          58
+        ],
+        [
+          57,
+          58
+        ],
+        [
+          59,
+          62
+        ],
+        [
+          59,
+          62
+        ],
+        [
+          59,
+          62
+        ],
+        [
+          59,
+          62
+        ],
+        [
+          63,
+          63
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          65,
+          65
+        ],
+        [
+          66,
+          66
+        ],
+        [
+          67,
+          67
+        ],
+        [
+          68,
+          69
+        ],
+        [
+          68,
+          69
+        ],
+        [
+          70,
+          70
+        ],
+        [
+          71,
+          71
+        ],
+        [
+          72,
+          72
+        ],
+        [
+          73,
+          77
+        ],
+        [
+          73,
+          77
+        ],
+        [
+          73,
+          77
+        ],
+        [
+          73,
+          77
+        ],
+        [
+          73,
+          77
+        ],
+        [
+          78,
+          78
+        ],
+        [
+          79,
+          79
+        ],
+        [
+          80,
+          80
+        ],
+        [
+          81,
+          82
+        ],
+        [
+          81,
+          82
+        ],
+        [
+          83,
+          83
+        ],
+        [
+          84,
+          84
+        ],
+        [
+          85,
+          85
+        ],
+        [
+          86,
+          86
+        ],
+        [
+          87,
+          87
+        ],
+        [
+          88,
+          88
+        ],
+        [
+          89,
+          89
+        ],
+        [
+          90,
+          90
+        ],
+        [
+          91,
+          91
+        ],
+        [
+          92,
+          92
+        ],
+        [
+          93,
+          93
+        ],
+        [
+          94,
+          94
+        ],
+        [
+          95,
+          95
+        ],
+        [
+          96,
+          96
+        ],
+        [
+          97,
+          97
+        ],
+        [
+          98,
+          98
+        ],
+        [
+          99,
+          99
+        ],
+        [
+          100,
+          100
+        ],
+        [
+          101,
+          102
+        ],
+        [
+          101,
+          102
+        ],
+        [
+          103,
+          103
+        ],
+        [
+          104,
+          104
+        ],
+        [
+          105,
+          105
+        ],
+        [
+          106,
+          106
+        ],
+        [
+          107,
+          107
+        ],
+        [
+          108,
+          108
+        ],
+        [
+          109,
+          110
+        ],
+        [
+          109,
+          110
+        ],
+        [
+          111,
+          111
+        ],
+        [
+          112,
+          112
+        ],
+        [
+          113,
+          113
+        ],
+        [
+          114,
+          119
+        ],
+        [
+          114,
+          119
+        ],
+        [
+          114,
+          119
+        ],
+        [
+          114,
+          119
+        ],
+        [
+          114,
+          119
+        ],
+        [
+          114,
+          119
+        ],
+        [
+          120,
+          120
+        ]
+      ]
     }
   ],
   "edits": [
@@ -28514,6 +31674,228 @@
         "end": 18,
         "start": 1,
         "text": "[a]{.grey}\n```\nb\n```"
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 5,
+      "end": 5,
+      "text": "buy milk now",
+      "value": "yellow",
+      "result": {
+        "end": 7,
+        "start": 7,
+        "text": "buy ==milk== now"
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 7,
+      "end": 7,
+      "text": "buy ==milk== now",
+      "value": "green",
+      "result": {
+        "end": 7,
+        "start": 7,
+        "text": "buy ==milk=={.green} now"
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 7,
+      "end": 7,
+      "text": "buy ==milk=={.green} now",
+      "value": "yellow",
+      "result": {
+        "end": 7,
+        "start": 7,
+        "text": "buy ==milk== now"
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 14,
+      "end": 14,
+      "text": "buy ==milk=={.green} now",
+      "value": "pink",
+      "result": {
+        "end": 19,
+        "start": 19,
+        "text": "buy ==milk=={.pink} now"
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 7,
+      "end": 7,
+      "text": "buy ==milk=={.green} now",
+      "result": {
+        "end": 5,
+        "start": 5,
+        "text": "buy milk now"
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 2,
+      "end": 2,
+      "text": "a  b",
+      "value": "pink",
+      "result": {
+        "end": 4,
+        "start": 4,
+        "text": "a ===={.pink} b"
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 1,
+      "end": 1,
+      "text": "x y",
+      "result": {
+        "end": 1,
+        "start": 1,
+        "text": "x y"
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 0,
+      "end": 13,
+      "text": "one\ntwo ==x==",
+      "value": "blue",
+      "result": {
+        "end": 22,
+        "start": 2,
+        "text": "==one=={.blue}\n==two x=={.blue}"
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 2,
+      "end": 7,
+      "text": "==ab cd==",
+      "value": "green",
+      "result": {
+        "end": 7,
+        "start": 2,
+        "text": "==ab cd=={.green}"
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 0,
+      "end": 9,
+      "text": "==ab cd==",
+      "result": {
+        "end": 5,
+        "start": 0,
+        "text": "ab cd"
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 2,
+      "end": 4,
+      "text": "==ab cd==",
+      "value": "pink",
+      "result": {
+        "end": 4,
+        "start": 2,
+        "text": "==ab cd=={.pink}"
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 5,
+      "end": 7,
+      "text": "==ab cd==",
+      "result": {
+        "end": 5,
+        "start": 3,
+        "text": "ab cd"
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 0,
+      "end": 9,
+      "text": "a ==b== c",
+      "value": "orange",
+      "result": {
+        "end": 7,
+        "start": 2,
+        "text": "==a b c=={.orange}"
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 6,
+      "end": 6,
+      "text": "==a ==b=={.purple} c==",
+      "result": {
+        "end": 4,
+        "start": 4,
+        "text": "==a b c=="
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 2,
+      "end": 3,
+      "text": "🧠 ü x",
+      "value": "purple",
+      "result": {
+        "end": 5,
+        "start": 4,
+        "text": "🧠 ==ü=={.purple} x"
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 0,
+      "end": 15,
+      "text": "a\r\n==b=={.blue}",
+      "result": {
+        "end": 4,
+        "start": 0,
+        "text": "a\r\nb"
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 1,
+      "end": 1,
+      "text": "[x]{.red} y",
+      "value": "green",
+      "result": {
+        "end": 3,
+        "start": 3,
+        "text": "[==x=={.green}]{.red} y"
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 4,
+      "end": 4,
+      "text": "```\nx\n```",
+      "value": "green",
+      "result": {
+        "end": 4,
+        "start": 4,
+        "text": "```\nx\n```"
+      }
+    },
+    {
+      "op": "highlight",
+      "start": 0,
+      "end": 9,
+      "text": "a\n```\nb\n```",
+      "value": "yellow",
+      "result": {
+        "end": 13,
+        "start": 2,
+        "text": "==a==\n```\nb\n```"
       }
     },
     {
@@ -30647,6 +34029,97 @@
       "mark": "x-large",
       "name": "veryLarge",
       "scale": 1.5
+    }
+  ],
+  "highlights": [
+    {
+      "css": "#fff176",
+      "dark": 7035648,
+      "light": 16773494,
+      "name": "yellow"
+    },
+    {
+      "css": "#c5e1a5",
+      "dark": 3038768,
+      "light": 12968357,
+      "name": "green"
+    },
+    {
+      "css": "#bbdefb",
+      "dark": 2051705,
+      "light": 12312315,
+      "name": "blue"
+    },
+    {
+      "css": "#f8bbd0",
+      "dark": 8007246,
+      "light": 16301008,
+      "name": "pink"
+    },
+    {
+      "css": "#ffcc80",
+      "dark": 8013056,
+      "light": 16764032,
+      "name": "orange"
+    },
+    {
+      "css": "#e1bee7",
+      "dark": 5977200,
+      "light": 14794471,
+      "name": "purple"
+    }
+  ],
+  "highlightAt": [
+    {
+      "end": 6,
+      "highlight": "green",
+      "start": 6,
+      "text": "==a ==b=={.green} c=="
+    },
+    {
+      "end": 2,
+      "highlight": "yellow",
+      "start": 2,
+      "text": "==a ==b=={.green} c=="
+    },
+    {
+      "end": 7,
+      "highlight": "yellow",
+      "start": 2,
+      "text": "==a ==b=={.green} c=="
+    },
+    {
+      "end": 0,
+      "start": 0,
+      "text": "x"
+    },
+    {
+      "end": 1,
+      "start": 1,
+      "text": "[a]{.red}"
+    },
+    {
+      "end": 9,
+      "start": 2,
+      "text": "==a==\n==b=={.pink}"
+    },
+    {
+      "end": 5,
+      "highlight": "blue",
+      "start": 4,
+      "text": "**==x=={.blue}**"
+    },
+    {
+      "end": 17,
+      "highlight": "yellow",
+      "start": 17,
+      "text": "==🧠=={.orange} ==ü=="
+    },
+    {
+      "end": 3,
+      "highlight": "orange",
+      "start": 2,
+      "text": "==🧠=={.orange} ==ü=="
     }
   ],
   "styleAt": [
