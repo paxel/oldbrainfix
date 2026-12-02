@@ -3,11 +3,11 @@
 //! the window's bar and F9 switch it both ways, Esc, Alt+Left and the
 //! mouse's back button leave it after what lies over it; it shows only
 //! the Note's content (its text, Lines, Sections and photos), boxes and
-//! Lines ticking, in a column of at most [`note_window::measure`] in the
-//! middle; what was typed is kept as it opens; the keys of a page scroll
+//! Lines ticking, on a card from the window's left border to its right,
+//! as wide as the window is sized (obf-1176), as the editor's text lies
+//! on one; what was typed is kept as it opens; the keys of a page scroll
 //! it; the window is maximized as the system's are. A table shows all
-//! its rows and may take the window's width beyond the column
-//! (obf-1048).
+//! its rows, as wide as the card (obf-1048).
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -26,15 +26,15 @@ use egui::{Key, Modifiers, PointerButton};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::{Checklists, Notes, OwnProfile, SigningKey, Store, text_format};
-use oldbrainfix_gui::note_window::{self, Scrolled};
-use oldbrainfix_gui::{App, Selection};
+use oldbrainfix_gui::note_window::Scrolled;
+use oldbrainfix_gui::{App, Selection, theme};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 const READING: &str = "Reading view";
 const KEEP_ON_TOP: &str = "Keep on top";
 
-/// A long paragraph, many times the column's measure.
+/// A paragraph wider than a small window.
 const LONG: &str = "Mix the flour with the milk and the eggs until no lump is left, \
     then let it rest for half an hour while the pan heats up slowly.";
 
@@ -243,27 +243,71 @@ fn what_was_typed_shows_and_is_kept_as_the_reading_view_opens() -> TestResult {
 }
 
 #[test]
-fn a_wide_window_keeps_the_column_at_its_measure_in_the_middle() -> TestResult {
+fn the_text_runs_from_border_to_border_on_a_card() -> TestResult {
     let store = store()?;
-    let note = recipe(&store, LONG, None)?;
-    let width = 2400.0;
-    let mut harness = alone(&store, &note, egui::vec2(width, 900.0));
-    harness.key_press(Key::F9);
-    harness.run();
-    let text = harness.get_by_label(LONG).rect();
-    // At Normal, the text's 18 points.
-    let measure = note_window::measure(18.0);
-    assert!(text.width() <= measure + 1.0, "{} wide", text.width());
-    // Wrapped, it fills the column, which lies in the middle.
-    assert!(text.width() > measure * 0.8, "{} wide", text.width());
-    let middle = (text.left() + measure / 2.0 - width / 2.0).abs();
-    assert!(middle < 24.0, "{middle} off the middle");
-    // A narrow window reads it as wide as it is.
-    let mut narrow = alone(&store, &note, egui::vec2(500.0, 900.0));
-    narrow.key_press(Key::F9);
-    narrow.run();
-    assert!(narrow.get_by_label(LONG).rect().width() < 500.0);
+    // One paragraph wider than the widest window.
+    let long = vec![LONG; 30].join(" ");
+    let note = recipe(&store, &long, None)?;
+    for width in [600.0, 2400.0] {
+        let mut harness = alone(&store, &note, egui::vec2(width, 900.0));
+        harness.key_press(Key::F9);
+        harness.run();
+        assert!(reading(&harness));
+        let text = points(&harness, harness.get_by_label(&long).rect());
+        // The window's margin and the card's on each side, the scroll
+        // bar's room, and a word the lines break before.
+        assert!(text.left() < 40.0, "{text:?} in {width}");
+        assert!(text.width() > width - 200.0, "{text:?} in {width}");
+        assert!(text.right() < width, "{text:?} in {width}");
+        let card = behind(&harness, text).ok_or("a card behind the text")?;
+        assert!(card.width() > width - 60.0, "{card:?} in {width}");
+    }
     Ok(())
+}
+
+#[test]
+fn the_editors_text_lies_on_a_card_too() -> TestResult {
+    let store = store()?;
+    let note = Notes::new(&store).capture("Pancakes", None, None)?.id;
+    let harness = normal(&store, &note);
+    assert!(!reading(&harness));
+    let field = points(&harness, harness.get_by_label("Note text").rect());
+    assert!(
+        behind(&harness, field).is_some(),
+        "no card behind {field:?}"
+    );
+    Ok(())
+}
+
+/// `rect`, as accesskit gives it in pixels, in points.
+fn points(harness: &Harness<'_, App>, rect: egui::Rect) -> egui::Rect {
+    let scale = harness.ctx.pixels_per_point();
+    egui::Rect::from_min_max(
+        (rect.min.to_vec2() / scale).to_pos2(),
+        (rect.max.to_vec2() / scale).to_pos2(),
+    )
+}
+
+/// The card drawn behind `rect`, in points: a rect filled in the cards'
+/// colour around it, its padding on both sides, not a field's own fill.
+fn behind(harness: &Harness<'_, App>, rect: egui::Rect) -> Option<egui::Rect> {
+    fn flat(shape: &egui::Shape, card: egui::Color32, out: &mut Vec<egui::Rect>) {
+        match shape {
+            egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| flat(s, card, out)),
+            egui::Shape::Rect(r) if r.fill == card => out.push(r.rect),
+            _ => {}
+        }
+    }
+    let card = theme::tones(&harness.ctx.global_style().visuals).card;
+    let mut cards = Vec::new();
+    for clipped in &harness.output().shapes {
+        flat(&clipped.shape, card, &mut cards);
+    }
+    cards.into_iter().find(|c| {
+        c.expand(0.5).contains_rect(rect)
+            && c.left() + 4.0 < rect.left()
+            && c.right() > rect.right() + 4.0
+    })
 }
 
 #[test]
@@ -429,7 +473,7 @@ fn the_page_keys_scroll_also_while_a_widget_has_the_keyboard() -> TestResult {
 }
 
 #[test]
-fn a_table_shows_all_its_rows_as_wide_as_the_window_allows() -> TestResult {
+fn a_table_shows_all_its_rows_as_wide_as_the_card_allows() -> TestResult {
     let store = store()?;
     let mut long = String::from("| Day | Reading |\n| --- | --- |");
     for n in 1..=200 {
@@ -444,7 +488,7 @@ fn a_table_shows_all_its_rows_as_wide_as_the_window_allows() -> TestResult {
     assert!(harness.query_all_by_value("row 200").next().is_some());
     let more = harness.query_all_by(|n| n.label().is_some_and(|l| l.starts_with("Show all")));
     assert_eq!(more.count(), 0);
-    // Eight wide columns go past the column, within the window.
+    // Eight wide columns, within the window.
     let header: Vec<String> = (1..=8).map(|c| format!("Meter number {c}")).collect();
     let wide = format!("| {} |\n|{}", header.join(" | "), " --- |".repeat(8));
     let note = recipe(&store, &wide, None)?;
@@ -457,15 +501,18 @@ fn a_table_shows_all_its_rows_as_wide_as_the_window_allows() -> TestResult {
         .next()
         .ok_or("the table")?
         .rect();
-    let measure = note_window::measure(18.0);
-    assert!(table.width() > measure + 100.0, "{table:?}");
-    assert!(table.left() >= 0.0 && table.right() <= width, "{table:?}");
+    // As wide as the card, which it stays on.
+    let table = points(&harness, table);
+    assert!(table.width() > 700.0, "{table:?}");
+    let card = behind(&harness, table).ok_or("a card behind the table")?;
+    assert!(card.left() >= 0.0 && card.right() <= width, "{card:?}");
     let last = harness
         .query_all_by_value("Meter number 8")
         .next()
         .ok_or("the last column")?
         .rect();
-    assert!(last.right() <= table.right(), "{last:?} {table:?}");
+    let last = points(&harness, last);
+    assert!(last.right() <= table.right() + 0.5, "{last:?} {table:?}");
     assert!(drawn_whole(&harness, "Meter number 8"));
     Ok(())
 }

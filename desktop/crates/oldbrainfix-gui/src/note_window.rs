@@ -4,9 +4,9 @@
 //! [`crate::App`] of its own that shows only that Note, drawn as a
 //! viewport of the main window's; this holds what needs no App.
 //!
-//! Its reading view (#322, obf-1015) shows only the Note's content, a
-//! column no wider than [`measure`] in the middle of the window, scrolled
-//! by the wheel and by the keys of [`Scroll`].
+//! Its reading view (#322, obf-1015) shows only the Note's content, on
+//! a card as wide as the window (obf-1176), scrolled by the wheel and by
+//! the keys of [`Scroll`].
 
 use egui::{InputState, Key, Modifiers, Vec2, ViewportBuilder, ViewportId, WindowLevel};
 use oldbrainfix_core::APP_ID;
@@ -53,17 +53,6 @@ pub fn viewport(title: &str, size: Vec2, on_top: bool) -> ViewportBuilder {
         .with_resizable(true)
         .with_maximize_button(true)
         .with_window_level(level(on_top))
-}
-
-/// The reading view's widest column, in parts of its text's size (#322):
-/// about 70 characters, half a size each on average, so a maximized
-/// window does not run its lines across a wide screen.
-pub const MEASURE: f32 = 35.0;
-
-/// The reading view's widest column for its text at `size` points, the
-/// Device's text size in it (#322).
-pub fn measure(size: f32) -> f32 {
-    MEASURE * size
 }
 
 /// How far a page up or down keeps of the page before, in points: the

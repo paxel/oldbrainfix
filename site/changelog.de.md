@@ -7,6 +7,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 ### Geändert
 
 - Die Leiste der Agenda passt ohne ⋮ auf ein Handy von 360 Punkt Breite: Neue Routine und Neue Einheit stehen jetzt auf Alle Routinen und Erinnerungen, und mit Dicke Finger kommen Alle Routinen und Im Hintergrund zuerst in das ⋮. ([obf-1185](https://github.com/paxel/oldbrainfix/issues/509))
+- Desktop: Die Leseansicht im eigenen Fenster einer Notiz liegt auf einer Karte vom linken bis zum rechten Rand des Fensters, sodass der Text so breit ist, wie das Fenster gezogen wird. ([obf-1176](https://github.com/paxel/oldbrainfix/issues/500))
 
 ### Entfernt
 

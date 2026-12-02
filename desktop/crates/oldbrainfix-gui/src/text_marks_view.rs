@@ -251,7 +251,7 @@ pub const CARD_ROWS: usize = 10;
 /// Note or Section whose clicks [`table_clicks`] takes as `card`, each
 /// folded to its first [`CARD_ROWS`] rows under its header; elsewhere
 /// whole. `wide` is the room across a table may take beyond the text's
-/// column, centred on it, as the reading view gives the window's width;
+/// column, centred on it, as the Markdown viewer gives the window's width;
 /// without it a table takes the column's.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct TableRoom {

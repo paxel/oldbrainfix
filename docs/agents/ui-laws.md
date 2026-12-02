@@ -2366,9 +2366,10 @@ There are three kinds, and an action takes the first that fits.
   as the way back. Recordings, files, Transcripts, Photo Texts, the Due
   lines and a Tally's or Session's content stay in the Note to edit. Boxes
   and Lines tick as on a card; tags, links, tables and photos open as
-  there. What was typed is saved as it opens. The text stands in a column
-  in the middle, at most 35 sizes of its text wide (about 70 characters,
-  `note_window::measure`), so it grows with Text size. The wheel, Page Up
+  there. What was typed is saved as it opens. It lies on one card
+  (`embossed`) that runs from the window's left border to its right
+  (obf-1176), so the window's size sets how wide the text reads; a table
+  takes the card's width. The editor's text lies on a card too. The wheel, Page Up
   and Page Down, Home and End scroll it, and Space and Shift+Space, Up and
   Down while no widget has the keyboard (a Line ticked by keyboard keeps
   Space for itself). Esc, Alt+Left, the mouse's back button, F9 and the
@@ -2385,7 +2386,8 @@ There are three kinds, and an action takes the first that fits.
   pipe on Windows that only the user may open, a pipe run by another
   user being handed nothing; the Finder hands them over as the open
   documents Apple Event (Q12). It is a window beside the main one, one per file, drawn as the reading view
-  draws a Note: all of CommonMark with GitHub's tables (as obf-1048 draws
+  draws a Note, though in a column in the middle at most 35 sizes of its
+  text wide (about 70 characters, `md_view::measure`): all of CommonMark with GitHub's tables (as obf-1048 draws
   them), task lists, strike-through and footnotes, six heading levels,
   the front matter as a small table of properties at the top, Obsidian's
   callouts and highlights. Nothing goes into the store or syncs; it

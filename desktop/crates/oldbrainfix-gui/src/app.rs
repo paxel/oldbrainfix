@@ -14579,11 +14579,11 @@ impl App {
     }
 
     /// The reading view of this Note window (#322, obf-1015): only what
-    /// the Note holds, in a column no wider than [`note_window::measure`]
-    /// in the middle of the window. Its text as it reads, a Note of a kind
-    /// its name as a heading over its description and a Checklist's or
-    /// Shopping List's Lines under them; its photos; each Section's text
-    /// under a tear line, with its photos. Boxes and Lines tick as on a
+    /// the Note holds, on one card from the window's left border to its
+    /// right, as wide as the window is sized (obf-1176). Its text as it
+    /// reads, a Note of a kind its name as a heading over its description
+    /// and a Checklist's or Shopping List's Lines under them; its photos;
+    /// each Section's text under a tear line, with its photos. Boxes and Lines tick as on a
     /// card, tags and links work, a table and a photo open full screen; no
     /// badge, field, button or capture line shows.
     fn reading_view(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
@@ -14621,7 +14621,6 @@ impl App {
         let shopping = self.view.shopping.as_ref();
         let shown = (&mut self.photos, &*self.store);
         let (cache, store) = shown;
-        let column = note_window::measure(theme::content(ui, READ_SIZE));
         let mut scroll = egui::ScrollArea::vertical()
             .id_salt("reading")
             .auto_shrink([false, false]);
@@ -14629,114 +14628,112 @@ impl App {
             scroll = scroll.vertical_scroll_offset(to);
         }
         let output = scroll.show(ui, |ui| {
-            let room = ui.available_width();
-            let width = room.min(column);
-            // A table may take the window's width beyond the column, all
-            // its rows shown (obf-1048).
-            let wide = ui.max_rect().x_range().shrink(READ_EDGE);
-            ui.horizontal_top(|ui| {
-                ui.spacing_mut().item_spacing.x = 0.0;
-                ui.add_space(((room - width) / 2.0).max(0.0));
-                ui.vertical(|ui| {
-                    ui.set_width(width);
-                    ui.spacing_mut().item_spacing = egui::vec2(8.0, 16.0);
-                    ui.add_space(8.0);
-                    let ticked = ticked_in(&note.boxes);
-                    let ticks: (bool, &dyn Fn(&str) -> bool) =
-                        (box_ticks.contains(&note.id), &ticked);
-                    let part = (
-                        note.id.as_str(),
-                        note.text.as_str(),
-                        &*note.text_format,
-                        note.code_language.as_deref(),
-                    );
-                    let all = (0, note.text.len());
-                    if kinded {
-                        // Its name as a heading, by its kind while it has
-                        // none (#309), its description under it (#188).
-                        let named = note_kinds::name(&note.text).len();
-                        let heading = READ_SIZE * text_marks_view::HEADING1;
-                        match l10n::untitled_list(&t, note)
-                            .filter(|_| note_kinds::name(&note.text).trim().is_empty())
-                        {
-                            Some(kind) => {
-                                let size = theme::content(ui, heading);
-                                let colour = ui.visuals().text_color();
-                                ui.label(RichText::new(kind).size(size).color(colour));
-                            }
-                            None => {
-                                let shown = ((0, named), heading);
-                                let shown = (shown, wide);
-                                read_part(ui, &t, part, shown, (looks(&note.id), ticks), actions);
-                            }
+            // The bar's width as room on the right, so the bar never
+            // draws over the card's edge (obf-1120).
+            let bar = ui.spacing().scroll.bar_width;
+            ui.set_max_width((ui.available_width() - bar).max(0.0));
+            ui.add_space(4.0);
+            // One card from the window's left border to its right
+            // (obf-1176), the window's size setting its width.
+            embossed(ui, tones, false, None, |ui| {
+                ui.spacing_mut().item_spacing = egui::vec2(8.0, 16.0);
+                // A table takes the card's width, all its rows shown
+                // (obf-1048).
+                let wide = ui.max_rect().x_range();
+                let ticked = ticked_in(&note.boxes);
+                let ticks: (bool, &dyn Fn(&str) -> bool) = (box_ticks.contains(&note.id), &ticked);
+                let part = (
+                    note.id.as_str(),
+                    note.text.as_str(),
+                    &*note.text_format,
+                    note.code_language.as_deref(),
+                );
+                let all = (0, note.text.len());
+                if kinded {
+                    // Its name as a heading, by its kind while it has
+                    // none (#309), its description under it (#188).
+                    let named = note_kinds::name(&note.text).len();
+                    let heading = READ_SIZE * text_marks_view::HEADING1;
+                    match l10n::untitled_list(&t, note)
+                        .filter(|_| note_kinds::name(&note.text).trim().is_empty())
+                    {
+                        Some(kind) => {
+                            let size = theme::content(ui, heading);
+                            let colour = ui.visuals().text_color();
+                            ui.label(RichText::new(kind).size(size).color(colour));
                         }
-                        let rest = (named, note.text.len());
-                        if !note_kinds::description(&note.text).trim().is_empty() {
-                            let shown = ((rest, READ_SIZE), wide);
+                        None => {
+                            let shown = ((0, named), heading);
+                            let shown = (shown, wide);
                             read_part(ui, &t, part, shown, (looks(&note.id), ticks), actions);
                         }
-                    } else if !note.text.trim().is_empty() {
-                        let shown = ((all, READ_SIZE), wide);
+                    }
+                    let rest = (named, note.text.len());
+                    if !note_kinds::description(&note.text).trim().is_empty() {
+                        let shown = ((rest, READ_SIZE), wide);
                         read_part(ui, &t, part, shown, (looks(&note.id), ticks), actions);
                     }
-                    if let Some(shown) = checklist {
-                        let on = shown.list.on.as_ref();
-                        let lines = checklist_view::shown_lines(&shown.list);
-                        let lines = checklist_view::as_clicked(ui.ctx(), &lines, on);
-                        let boxes = checklist_view::card_lines(ui, tones, &lines);
-                        let of = format!("reading {}", note.id);
-                        if let Some((line, checked)) =
-                            checklist_view::card_checks(ui, tones, &of, &boxes, shown.checks)
-                        {
-                            let check = ChecklistAction::Check(line, checked, on.cloned());
-                            actions.push(Action::Checklist(check));
-                        }
+                } else if !note.text.trim().is_empty() {
+                    let shown = ((all, READ_SIZE), wide);
+                    read_part(ui, &t, part, shown, (looks(&note.id), ticks), actions);
+                }
+                if let Some(shown) = checklist {
+                    let on = shown.list.on.as_ref();
+                    let lines = checklist_view::shown_lines(&shown.list);
+                    let lines = checklist_view::as_clicked(ui.ctx(), &lines, on);
+                    let boxes = checklist_view::card_lines(ui, tones, &lines);
+                    let of = format!("reading {}", note.id);
+                    if let Some((line, checked)) =
+                        checklist_view::card_checks(ui, tones, &of, &boxes, shown.checks)
+                    {
+                        let check = ChecklistAction::Check(line, checked, on.cloned());
+                        actions.push(Action::Checklist(check));
                     }
-                    if let Some(shown) = shopping {
-                        // Its open Lines, the struck ones under them.
-                        let lines = shopping_view::shown_lines(&t, &shown.list);
-                        let (open, struck): (Vec<_>, Vec<_>) =
-                            lines.into_iter().partition(|l| !l.checked);
-                        let open = checklist_view::as_clicked(ui.ctx(), &open, None);
-                        let struck = checklist_view::as_clicked(ui.ctx(), &struck, None);
-                        let mut boxes = checklist_view::card_lines(ui, tones, &open);
-                        if !struck.is_empty() {
-                            let said = t.shopping_struck_count(struck.len() as i64);
-                            let weak = ui.visuals().weak_text_color();
-                            ui.label(RichText::new(said).color(weak));
-                            boxes.extend(checklist_view::card_lines(ui, tones, &struck));
-                        }
-                        let of = format!("reading {}", note.id);
-                        if let Some((line, checked)) =
-                            checklist_view::card_checks(ui, tones, &of, &boxes, shown.checks)
-                        {
-                            actions.push(Action::Shopping(ShoppingAction::Check(line, checked)));
-                        }
+                }
+                if let Some(shown) = shopping {
+                    // Its open Lines, the struck ones under them.
+                    let lines = shopping_view::shown_lines(&t, &shown.list);
+                    let (open, struck): (Vec<_>, Vec<_>) =
+                        lines.into_iter().partition(|l| !l.checked);
+                    let open = checklist_view::as_clicked(ui.ctx(), &open, None);
+                    let struck = checklist_view::as_clicked(ui.ctx(), &struck, None);
+                    let mut boxes = checklist_view::card_lines(ui, tones, &open);
+                    if !struck.is_empty() {
+                        let said = t.shopping_struck_count(struck.len() as i64);
+                        let weak = ui.visuals().weak_text_color();
+                        ui.label(RichText::new(said).color(weak));
+                        boxes.extend(checklist_view::card_lines(ui, tones, &struck));
                     }
-                    read_photos(ui, &t, (cache, store), &note.id, &note.photos, actions);
-                    for section in sections {
-                        theme::tear_line(ui);
-                        let ticked = ticked_in(&section.boxes);
-                        let ticks: (bool, &dyn Fn(&str) -> bool) =
-                            (box_ticks.contains(&section.id), &ticked);
-                        let part = (
-                            section.id.as_str(),
-                            section.text.as_str(),
-                            &*section.text_format,
-                            None,
-                        );
-                        if !section.text.trim().is_empty() {
-                            let shown = (((0, section.text.len()), READ_SIZE), wide);
-                            read_part(ui, &t, part, shown, (looks(&section.id), ticks), actions);
-                        }
-                        let (of, photos) = (&section.id, &section.photos);
-                        read_photos(ui, &t, (cache, store), of, photos, actions);
+                    let of = format!("reading {}", note.id);
+                    if let Some((line, checked)) =
+                        checklist_view::card_checks(ui, tones, &of, &boxes, shown.checks)
+                    {
+                        actions.push(Action::Shopping(ShoppingAction::Check(line, checked)));
                     }
-                    // At its end, after the Sections (obf-1035).
-                    app_links::linked_from(ui, &t, &note.id, linked_from);
-                    ui.add_space(24.0);
-                });
+                }
+                read_photos(ui, &t, (cache, store), &note.id, &note.photos, actions);
+                for section in sections {
+                    theme::tear_line(ui);
+                    let ticked = ticked_in(&section.boxes);
+                    let ticks: (bool, &dyn Fn(&str) -> bool) =
+                        (box_ticks.contains(&section.id), &ticked);
+                    let part = (
+                        section.id.as_str(),
+                        section.text.as_str(),
+                        &*section.text_format,
+                        None,
+                    );
+                    if !section.text.trim().is_empty() {
+                        let shown = (((0, section.text.len()), READ_SIZE), wide);
+                        read_part(ui, &t, part, shown, (looks(&section.id), ticks), actions);
+                    }
+                    let (of, photos) = (&section.id, &section.photos);
+                    read_photos(ui, &t, (cache, store), of, photos, actions);
+                }
+                // At its end, after the Sections (obf-1035).
+                app_links::linked_from(ui, &t, &note.id, linked_from);
             });
+            ui.add_space(24.0);
         });
         alone.scrolled = note_window::Scrolled {
             offset: output.state.clamped_offset().y,
@@ -27232,7 +27229,7 @@ type ReadPart<'a> = (&'a str, &'a str, &'a str, Option<&'a str>);
 /// them, with which have been ticked.
 type PartBoxes<'a> = (&'a BoxLook, (bool, &'a dyn Fn(&str) -> bool));
 
-/// How far from the window's edges a table in the reading view stays.
+/// How far from the window's edges a table in the Markdown viewer stays.
 pub(crate) const READ_EDGE: f32 = 12.0;
 
 /// Draws the bytes `range` of a Note's or Section's text in the reading
@@ -27240,7 +27237,7 @@ pub(crate) const READ_EDGE: f32 = 12.0;
 /// dialog: selectable to be copied, its boxes ticking where this Device
 /// may, its tags opening their search, its links their pages and its
 /// tables full screen to read, each with all its rows and as wide as
-/// `wide`, the window's width, allows (obf-1048); a Code text as code.
+/// `wide`, the card's width, allows (obf-1048); a Code text as code.
 fn read_part(
     ui: &mut Ui,
     t: &L10n,
@@ -27292,7 +27289,7 @@ fn read_part(
 }
 
 /// The photos `hashes` of the Note or Section `of` in the reading view
-/// (#322), each as wide as the column as on a full card, a click showing
+/// (#322), each as wide as the card, as on a full card, a click showing
 /// it full screen.
 fn read_photos(
     ui: &mut Ui,
