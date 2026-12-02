@@ -8324,6 +8324,84 @@ abstract class AppLocalizations {
   /// **'Strike through'**
   String get formatStrike;
 
+  /// Format bar button (obf-1181): underlines the selection or the word at the cursor, written ++word++; a second tap takes it off.
+  ///
+  /// In en, this message translates to:
+  /// **'Underline'**
+  String get formatUnderline;
+
+  /// Format bar button (obf-1181): opens a menu at the finger with the six text colours and No colour, for the selection or the word at the cursor.
+  ///
+  /// In en, this message translates to:
+  /// **'Text colour'**
+  String get formatColour;
+
+  /// A text colour in the format bar's Text colour menu (obf-1181).
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get formatColourRed;
+
+  /// A text colour in the format bar's Text colour menu (obf-1181).
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get formatColourOrange;
+
+  /// A text colour in the format bar's Text colour menu (obf-1181).
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get formatColourGreen;
+
+  /// A text colour in the format bar's Text colour menu (obf-1181).
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get formatColourBlue;
+
+  /// A text colour in the format bar's Text colour menu (obf-1181).
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get formatColourPurple;
+
+  /// A text colour in the format bar's Text colour menu (obf-1181).
+  ///
+  /// In en, this message translates to:
+  /// **'Grey'**
+  String get formatColourGrey;
+
+  /// Format bar button (obf-1181): opens a menu at the finger with the font sizes Small, Normal, Large and Very large, for the selection or the word at the cursor. Not the Device's Text size setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Font size'**
+  String get formatSize;
+
+  /// A font size in the format bar's Font size menu (obf-1181): 0.85 times the words around it.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get formatSizeSmall;
+
+  /// A font size in the format bar's Font size menu (obf-1181): the size of the words around it; takes a size off.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get formatSizeNormal;
+
+  /// A font size in the format bar's Font size menu (obf-1181): 1.25 times the words around it.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get formatSizeLarge;
+
+  /// A font size in the format bar's Font size menu (obf-1181): 1.5 times the words around it.
+  ///
+  /// In en, this message translates to:
+  /// **'Very large'**
+  String get formatSizeVeryLarge;
+
   /// Format bar button: makes the cursor's line a large heading.
   ///
   /// In en, this message translates to:

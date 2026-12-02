@@ -95,10 +95,12 @@ void main() {
       int? start,
       int? end,
       int? maxLines,
+      ThemeData? theme,
     }) async {
       opened.clear();
       await tester.pumpWidget(
         MaterialApp(
+          theme: theme,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
@@ -169,6 +171,45 @@ void main() {
         isSemantics(isHeader: true),
       );
       semantics.dispose();
+    });
+
+    testWidgets('underline, a text colour in the theme\'s shade and a '
+        'font size show without their marks (obf-1181)', (tester) async {
+      await pump(
+        tester,
+        '# Big [up]{.large}\n++under++ [red]{.red .large} '
+        '[a [b]{.small} c]{.blue .x-large}',
+      );
+      expect(
+        styleOf(tester, text, 'under')?.decoration,
+        TextDecoration.underline,
+      );
+      final red = styleOf(tester, text, 'red');
+      expect(red?.color, const Color(0xFFA31515));
+      expect(red?.fontSize, 16 * 1.25);
+      // The innermost wins, a step from the words around the outer span.
+      expect(styleOf(tester, text, 'a ')?.fontSize, 16 * 1.5);
+      expect(styleOf(tester, text, 'b')?.fontSize, 16 * 0.85);
+      expect(styleOf(tester, text, 'b')?.color, const Color(0xFF0D47A1));
+      // In a heading, a step from the heading's size.
+      expect(styleOf(tester, text, 'up')?.fontSize, 16 * heading1Scale * 1.25);
+      final shown = shownUnder(tester, text);
+      expect(shown, isNot(contains('++')));
+      expect(shown, isNot(contains('{')));
+      expect(shown, isNot(contains('[')));
+
+      // The dark theme draws the dark shade.
+      await pump(
+        tester,
+        '[red]{.red}',
+        theme: ThemeData(brightness: Brightness.dark),
+      );
+      await tester.pumpAndSettle();
+      expect(styleOf(tester, text, 'red')?.color, const Color(0xFFFF9A9A));
+
+      // A compact card's line keeps one size, as its heading does.
+      await pump(tester, '[big]{.red .large}', maxLines: 2);
+      expect(styleOf(tester, text, 'big')?.fontSize, isNot(16 * 1.25));
     });
 
     testWidgets('a list shows bullets and its numbers counted on, one '
@@ -730,6 +771,156 @@ void main() {
       expect(controller.text, 'see the site');
     });
 
+    testWidgets('Underline wraps the word at the cursor in ++ and shows '
+        'it underlined (obf-1181)', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final controller = await pumpField(tester, text: 'buy milk now');
+      controller.selection = const TextSelection.collapsed(offset: 6);
+      await tester.pump();
+      await press(tester, 'format-underline');
+      expect(controller.text, 'buy ++milk++ now');
+      expect(controller.markdown, isTrue);
+      expect(
+        tester.getSemantics(key('format-underline')),
+        isSemantics(
+          label: 'Underline',
+          isButton: true,
+          hasToggledState: true,
+          isToggled: true,
+        ),
+      );
+      final field = find.byType(EditableText);
+      expect(
+        fieldStyleOf(tester, field, 'milk')?.decoration,
+        TextDecoration.underline,
+      );
+      await press(tester, 'format-underline');
+      expect(controller.text, 'buy milk now');
+      semantics.dispose();
+    });
+
+    testWidgets('Text colour and Font size open their choices at the '
+        'finger and write a span, the bar showing them (obf-1181)', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final controller = await pumpField(tester, text: 'buy milk now');
+      controller.selection = const TextSelection.collapsed(offset: 6);
+      await tester.pump();
+      expect(
+        tester.getSemantics(key('format-colour')),
+        isSemantics(
+          label: 'Text colour',
+          isButton: true,
+          hasToggledState: true,
+          isToggled: false,
+        ),
+      );
+      final finger = tester.getCenter(key('format-colour'));
+      await press(tester, 'format-colour');
+      // Six colours and No colour, at the finger.
+      for (final name in [
+        'red',
+        'orange',
+        'green',
+        'blue',
+        'purple',
+        'grey',
+        'none',
+      ]) {
+        expect(key('format-colour-$name'), findsOneWidget, reason: name);
+      }
+      expect(find.text('No colour'), findsOneWidget);
+      expect(
+        (tester.getCenter(key('format-colour-red')) - finger).distance,
+        lessThan(400),
+      );
+      await press(tester, 'format-colour-red');
+      expect(controller.text, 'buy [milk]{.red} now');
+      expect(controller.markdown, isTrue);
+      expect(
+        tester.getSemantics(key('format-colour')),
+        isSemantics(hasToggledState: true, isToggled: true),
+      );
+      final field = find.byType(EditableText);
+      expect(
+        fieldStyleOf(tester, field, 'milk')?.color,
+        const Color(0xFFA31515),
+      );
+
+      await press(tester, 'format-size');
+      for (final name in ['small', 'normal', 'large', 'x-large']) {
+        expect(key('format-size-$name'), findsOneWidget, reason: name);
+      }
+      await press(tester, 'format-size-large');
+      expect(controller.text, 'buy [milk]{.red .large} now');
+      expect(
+        tester.getSemantics(key('format-size')),
+        isSemantics(hasToggledState: true, isToggled: true),
+      );
+
+      // The menus tick what the cursor's words show.
+      await press(tester, 'format-size');
+      expect(
+        find.descendant(
+          of: key('format-size-large'),
+          matching: find.byIcon(Icons.check),
+        ),
+        findsOneWidget,
+      );
+      await press(tester, 'format-size-normal');
+      expect(controller.text, 'buy [milk]{.red} now');
+      expect(
+        tester.getSemantics(key('format-size')),
+        isSemantics(hasToggledState: true, isToggled: false),
+      );
+      await press(tester, 'format-colour');
+      expect(
+        find.descendant(
+          of: key('format-colour-red'),
+          matching: find.byIcon(Icons.check),
+        ),
+        findsOneWidget,
+      );
+      await press(tester, 'format-colour-none');
+      expect(controller.text, 'buy milk now');
+      semantics.dispose();
+    });
+
+    testWidgets('the bar shows the innermost span\'s colour and size, as '
+        'Markdown.styleAt tells', (tester) async {
+      const written = '[a [b]{.blue} c]{.red .large}';
+      final controller = await pumpField(tester, text: written, markdown: true);
+      for (final at in [1, 4, 14]) {
+        controller.selection = TextSelection.collapsed(offset: at);
+        await tester.pump();
+        final style = Markdown.styleAt(written, at, at);
+        await press(tester, 'format-colour');
+        expect(
+          find.descendant(
+            of: key('format-colour-${style.colour?.name ?? 'none'}'),
+            matching: find.byIcon(Icons.check),
+          ),
+          findsOneWidget,
+          reason: '$at',
+        );
+        await tester.tapAt(Offset.zero);
+        await tester.pumpAndSettle();
+        await press(tester, 'format-size');
+        expect(
+          find.descendant(
+            of: key('format-size-${style.size?.mark ?? 'normal'}'),
+            matching: find.byIcon(Icons.check),
+          ),
+          findsOneWidget,
+          reason: '$at',
+        );
+        await tester.tapAt(Offset.zero);
+        await tester.pumpAndSettle();
+      }
+      expect(controller.text, written);
+    });
+
     testWidgets('a narrow screen keeps the rest in ⋮, opened at the '
         'finger', (tester) async {
       tester.view.physicalSize = const Size(360, 2000);
@@ -743,6 +934,13 @@ void main() {
       await press(tester, 'format-more');
       await press(tester, 'format-quote-more');
       expect(controller.text, '> line');
+      // A button with choices opens them where ⋮ was.
+      controller.selection = const TextSelection.collapsed(offset: 4);
+      await tester.pump();
+      await press(tester, 'format-more');
+      await press(tester, 'format-colour-more');
+      await press(tester, 'format-colour-green');
+      expect(controller.text, '> [line]{.green}');
     });
 
     testWidgets('Code shows on a narrow screen without ⋮', (tester) async {

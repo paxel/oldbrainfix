@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import '../l10n/app_localizations.dart';
 import 'app_links.dart';
 import 'box_ids.dart';
 import 'edit_history.dart';
@@ -823,40 +824,122 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     );
   }
 
-  /// The bar's buttons not shown for want of room, in a menu at [at].
-  Future<void> _more(Offset at, List<_Format> formats) async {
+  /// A menu of [items] at [at] (global), where the finger is.
+  Future<V?> _menuAt<V>(Offset at, List<PopupMenuEntry<V>> items) async {
     final overlay =
         Overlay.of(context).context.findRenderObject() as RenderBox?;
-    if (overlay == null) return;
-    final picked = await showMenu<_Format>(
+    if (overlay == null) return null;
+    return showMenu<V>(
       context: context,
       position: RelativeRect.fromRect(
         overlay.globalToLocal(at) & Size.zero,
         Offset.zero & overlay.size,
       ),
-      items: [
-        for (final format in formats)
-          PopupMenuItem(
-            key: ValueKey('${format.key}-more'),
-            value: format,
-            enabled: format.run != null,
-            child: Row(
-              children: [
-                SizedBox(width: 32, child: format.icon(context)),
-                const SizedBox(width: 12),
-                Flexible(child: Text(format.label)),
-                if (format.active) ...[
-                  const SizedBox(width: 12),
-                  const Icon(Icons.check, size: 20),
-                ],
-              ],
-            ),
-          ),
-      ],
+      items: items,
     );
+  }
+
+  /// The bar's buttons not shown for want of room, in a menu at [at].
+  Future<void> _more(Offset at, List<_Format> formats) async {
+    final picked = await _menuAt<_Format>(at, [
+      for (final format in formats)
+        PopupMenuItem(
+          key: ValueKey('${format.key}-more'),
+          value: format,
+          enabled: format.enabled,
+          child: Row(
+            children: [
+              SizedBox(width: 32, child: format.icon(context)),
+              const SizedBox(width: 12),
+              Flexible(child: Text(format.label)),
+              if (format.active) ...[
+                const SizedBox(width: 12),
+                const Icon(Icons.check, size: 20),
+              ],
+            ],
+          ),
+        ),
+    ]);
     if (!mounted || picked == null) return;
     _focus.requestFocus();
-    picked.run?.call();
+    // A button with choices opens them where ⋮ was.
+    if (picked.pick case final pick?) {
+      pick(at);
+    } else {
+      picked.run?.call();
+    }
+  }
+
+  /// Offers the text colours at [at], [current] ticked, and puts the
+  /// one picked on the selection or the word at the cursor; No colour
+  /// takes it off (ADR 0059).
+  Future<void> _pickColour(Offset at, MarkdownColour? current) async {
+    final t = context.t;
+    final selection = widget.controller.selection;
+    final brightness = Theme.of(context).brightness;
+    Widget swatch(MarkdownColour? colour) => colour == null
+        ? const Icon(Icons.format_color_reset)
+        : Icon(Icons.circle, color: textColour(colour, brightness));
+    final picked = await _menuAt<({MarkdownColour? colour})>(at, [
+      for (final colour in [...MarkdownColour.values, null])
+        PopupMenuItem(
+          key: ValueKey('format-colour-${colour?.name ?? 'none'}'),
+          value: (colour: colour),
+          child: _Choice(
+            leading: swatch(colour),
+            label: colour == null ? t.noColour : _colourName(t, colour),
+            chosen: colour == current,
+          ),
+        ),
+    ]);
+    if (!mounted) return;
+    // Back to typing, also when nothing was picked.
+    _focus.requestFocus();
+    if (picked == null) return;
+    _format(
+      (text, start, end) => Markdown.colour(text, start, end, picked.colour),
+      at: selection,
+    );
+  }
+
+  /// Offers the font sizes at [at], [current] ticked, and puts the one
+  /// picked on the selection or the word at the cursor; Normal takes it
+  /// off (ADR 0059).
+  Future<void> _pickSize(Offset at, MarkdownSize? current) async {
+    final t = context.t;
+    final selection = widget.controller.selection;
+    final shown = Theme.of(context).textTheme.bodyLarge?.fontSize ?? 16;
+    final picked = await _menuAt<({MarkdownSize? size})>(at, [
+      for (final size in [
+        MarkdownSize.small,
+        null,
+        MarkdownSize.large,
+        MarkdownSize.veryLarge,
+      ])
+        PopupMenuItem(
+          key: ValueKey('format-size-${size?.mark ?? 'normal'}'),
+          value: (size: size),
+          child: _Choice(
+            label: switch (size) {
+              MarkdownSize.small => t.formatSizeSmall,
+              null => t.formatSizeNormal,
+              MarkdownSize.large => t.formatSizeLarge,
+              MarkdownSize.veryLarge => t.formatSizeVeryLarge,
+            },
+            // Each in its size.
+            style: TextStyle(fontSize: shown * (size?.scale ?? 1)),
+            chosen: size == current,
+          ),
+        ),
+    ]);
+    if (!mounted) return;
+    // Back to typing, also when nothing was picked.
+    _focus.requestFocus();
+    if (picked == null) return;
+    _format(
+      (text, start, end) => Markdown.size(text, start, end, picked.size),
+      at: selection,
+    );
   }
 
   /// The field's own editable text, which tells the keyboard of a moved
@@ -1625,6 +1708,14 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
           active: at.spans.contains(MarkdownSpanKind.strike),
           run: () => toggle(MarkdownSpanKind.strike),
         ),
+        _Format(
+          key: 'format-underline',
+          label: t.formatUnderline,
+          icon: (_) => const Icon(Icons.format_underlined),
+          toggles: true,
+          active: at.spans.contains(MarkdownSpanKind.underline),
+          run: () => toggle(MarkdownSpanKind.underline),
+        ),
         // Before the line formats, so that a narrow phone shows it
         // without ⋮: the backtick is far into its keyboard (#410).
         _Format(
@@ -1701,6 +1792,20 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
             icon: (_) => const Icon(Icons.add_link),
             run: () => unawaited(_linkTo(pick)),
           ),
+        _Format.picker(
+          key: 'format-colour',
+          label: t.formatColour,
+          icon: (_) => const Icon(Icons.format_color_text),
+          active: at.colour != null,
+          pick: (place) => unawaited(_pickColour(place, at.colour)),
+        ),
+        _Format.picker(
+          key: 'format-size',
+          label: t.formatSize,
+          icon: (_) => const Icon(Icons.format_size),
+          active: at.size != null,
+          pick: (place) => unawaited(_pickSize(place, at.size)),
+        ),
         if (widget.lineFormats) ...[
           _Format(
             key: 'format-code-block',
@@ -1953,6 +2058,10 @@ class _Format {
   /// Null while it can do nothing; it shows dimmed then.
   final VoidCallback? run;
 
+  /// For a button that opens its choices in place of [run]: opens them
+  /// at [at] (global), where the finger is.
+  final void Function(Offset at)? pick;
+
   const _Format({
     required this.key,
     required this.label,
@@ -1960,7 +2069,20 @@ class _Format {
     required this.run,
     this.toggles = false,
     this.active = false,
-  });
+  }) : pick = null;
+
+  /// A button that opens its choices in a menu at the finger.
+  const _Format.picker({
+    required this.key,
+    required this.label,
+    required this.icon,
+    required void Function(Offset at) this.pick,
+    this.active = false,
+  }) : run = null,
+       toggles = true;
+
+  /// Whether it can do something.
+  bool get enabled => run != null || pick != null;
 }
 
 /// The formats at the cursor or the selection's start of a formatted
@@ -1971,7 +2093,12 @@ class _FormatsAt {
   final Set<MarkdownSpanKind> spans;
   final String? url;
 
-  const _FormatsAt(this.line, this.spans, this.url);
+  /// The text colour and the font size shown there, by the rule of
+  /// [Markdown.styleAt], read from the blocks parsed already.
+  final MarkdownColour? colour;
+  final MarkdownSize? size;
+
+  const _FormatsAt(this.line, this.spans, this.url, [this.colour, this.size]);
 
   static const none = _FormatsAt(MarkdownBlockKind.paragraph, {}, null);
 
@@ -1997,19 +2124,23 @@ class _FormatsAt {
     final block = parsed[line];
     final spans = <MarkdownSpanKind>{};
     String? url;
+    MarkdownColour? colour;
+    MarkdownSize? size;
     void walk(List<MarkdownSpan> parts) {
       for (final span in parts) {
         if (span.kind == MarkdownSpanKind.text) continue;
         if (span.contentStart <= start && end <= span.contentEnd) {
           spans.add(span.kind);
           if (span.kind == MarkdownSpanKind.link) url = span.url;
+          colour = span.colour ?? colour;
+          size = span.size ?? size;
           walk(span.children);
         }
       }
     }
 
     walk(block.spans);
-    return _FormatsAt(block.kind, spans, url);
+    return _FormatsAt(block.kind, spans, url, colour, size);
   }
 }
 
@@ -2026,22 +2157,34 @@ class _FormatButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final active = format.active;
-    final colour = format.run == null
+    final colour = !format.enabled
         ? scheme.onSurface.withValues(alpha: 0.38)
         : active
         ? scheme.onPrimaryContainer
         : scheme.primary;
+    final pick = format.pick;
     return Semantics(
       button: true,
-      enabled: format.run != null,
+      enabled: format.enabled,
       label: format.label,
       toggled: format.toggles ? active : null,
-      onTap: format.run,
+      onTap: switch (pick) {
+        // A screen reader has no finger: the menu opens at the button.
+        final pick? => () {
+          final box = context.findRenderObject() as RenderBox?;
+          if (box == null) return;
+          pick(box.localToGlobal(box.size.center(Offset.zero)));
+        },
+        null => format.run,
+      },
       excludeSemantics: true,
       child: GestureDetector(
         key: ValueKey(format.key),
         behavior: HitTestBehavior.opaque,
         onTap: format.run,
+        onTapUp: pick == null
+            ? null
+            : (details) => pick(details.globalPosition),
         child: Padding(
           padding: const EdgeInsets.all(4),
           child: DecoratedBox(
@@ -2067,6 +2210,48 @@ class _FormatButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A text colour's name.
+String _colourName(AppLocalizations t, MarkdownColour colour) =>
+    switch (colour) {
+      MarkdownColour.red => t.formatColourRed,
+      MarkdownColour.orange => t.formatColourOrange,
+      MarkdownColour.green => t.formatColourGreen,
+      MarkdownColour.blue => t.formatColourBlue,
+      MarkdownColour.purple => t.formatColourPurple,
+      MarkdownColour.grey => t.formatColourGrey,
+    };
+
+/// A choice of a text colour or a font size in its menu, ticked while it
+/// is the one shown.
+class _Choice extends StatelessWidget {
+  final Widget? leading;
+  final String label;
+  final TextStyle? style;
+  final bool chosen;
+
+  const _Choice({
+    this.leading,
+    required this.label,
+    this.style,
+    required this.chosen,
+  });
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      if (leading case final leading?) ...[
+        SizedBox(width: 32, child: leading),
+        const SizedBox(width: 12),
+      ],
+      Flexible(child: Text(label, style: style)),
+      if (chosen) ...[
+        const SizedBox(width: 12),
+        const Icon(Icons.check, size: 20),
+      ],
+    ],
+  );
 }
 
 /// ⋮ at the end of the bar of formats, with the buttons that found no

@@ -422,6 +422,12 @@ TextStyle codeStyle(ColorScheme scheme, TextStyle base) => base.copyWith(
   backgroundColor: codeTint(scheme),
 );
 
+/// The shade a text colour of formatted text is drawn in, the light or
+/// the dark one by [brightness] (ADR 0059).
+Color textColour(MarkdownColour colour, Brightness brightness) => Color(
+  0xFF000000 | (brightness == Brightness.dark ? colour.dark : colour.light),
+);
+
 /// The colour code's part of the kind [colour] is drawn in (obf-1036),
 /// in the light or the dark look ([brightness]); only the glyphs take
 /// it, the font, the size and the tint stay.
@@ -835,10 +841,21 @@ class TagTextController extends TextEditingController {
   static const _codeLine = 16384;
   static const _found = 32768;
   static const _foundNow = 65536;
+  static const _underline = 131072;
+
+  /// A text colour's [MarkdownColour], one more than its index, or 0, in
+  /// the three bits from here.
+  static const _textShift = 18;
+  static const _textMask = 7 << _textShift;
+
+  /// A font size's [MarkdownSize], one more than its index, or 0, in the
+  /// two bits from here.
+  static const _sizeShift = 21;
+  static const _sizeMask = 3 << _sizeShift;
 
   /// Above the other bits: a code block's character's [CodeColour], one
   /// more than its index, or 0.
-  static const _colourShift = 17;
+  static const _colourShift = 23;
 
   /// The text formatted, character for character: each one gets the bits
   /// of what it is, and neighbours with the same bits share a span. A
@@ -857,6 +874,13 @@ class TagTextController extends TextEditingController {
     void set(int from, int to, int bit) {
       for (var i = from; i < to && i < bits.length; i++) {
         bits[i] |= bit;
+      }
+    }
+
+    // A field of bits, [value] at [shift] in place of what [mask] held.
+    void put(int from, int to, int mask, int shift, int value) {
+      for (var i = from; i < to && i < bits.length; i++) {
+        bits[i] = bits[i] & ~mask | value << shift;
       }
     }
 
@@ -882,8 +906,32 @@ class TagTextController extends TextEditingController {
           set(span.start, span.contentStart, _mark);
           set(span.contentEnd, span.end, _mark);
           span.children.forEach(walk);
-        // Their marks dimmed, their words as around them (obf-1181).
-        case MarkdownSpanKind.underline || MarkdownSpanKind.styled:
+        case MarkdownSpanKind.underline:
+          set(span.contentStart, span.contentEnd, _underline);
+          set(span.start, span.contentStart, _mark);
+          set(span.contentEnd, span.end, _mark);
+          span.children.forEach(walk);
+        // Its colour and size in place of those of a span around it: the
+        // innermost wins (ADR 0059).
+        case MarkdownSpanKind.styled:
+          if (span.colour case final colour?) {
+            put(
+              span.contentStart,
+              span.contentEnd,
+              _textMask,
+              _textShift,
+              colour.index + 1,
+            );
+          }
+          if (span.size case final size?) {
+            put(
+              span.contentStart,
+              span.contentEnd,
+              _sizeMask,
+              _sizeShift,
+              size.index + 1,
+            );
+          }
           set(span.start, span.contentStart, _mark);
           set(span.contentEnd, span.end, _mark);
           span.children.forEach(walk);
@@ -1091,7 +1139,8 @@ class TagTextController extends TextEditingController {
     }
     final lines = [
       if (has(_strike)) TextDecoration.lineThrough,
-      if (has(_link) || has(_composing)) TextDecoration.underline,
+      if (has(_link) || has(_composing) || has(_underline))
+        TextDecoration.underline,
     ];
     final heading = has(_heading1)
         ? size * heading1Scale
@@ -1099,8 +1148,15 @@ class TagTextController extends TextEditingController {
         ? size * heading2Scale
         : null;
     final coloured = bits >> _colourShift;
+    final hue = (bits & _textMask) >> _textShift;
+    final sized = (bits & _sizeMask) >> _sizeShift;
+    // A size is a step from the size of the words around it, a heading's
+    // in a heading.
+    final grown = sized > 0
+        ? (heading ?? size) * MarkdownSize.values[sized - 1].scale
+        : heading;
     final style = TextStyle(
-      fontSize: has(_code) ? (heading ?? size) * codeScale : heading,
+      fontSize: has(_code) ? (grown ?? size) * codeScale : grown,
       // A code block's lines lie together on their tint.
       height: has(_codeLine)
           ? formattedLineHeight / codeScale
@@ -1120,6 +1176,11 @@ class TagTextController extends TextEditingController {
           : coloured > 0
           ? codeColour(
               CodeColour.values[coloured - 1],
+              Theme.of(context).brightness,
+            )
+          : hue > 0
+          ? textColour(
+              MarkdownColour.values[hue - 1],
               Theme.of(context).brightness,
             )
           : has(_quote)
@@ -1338,6 +1399,10 @@ class _MarkedTextState extends State<MarkedText> with _InlineSpans {
 
   @override
   FoundMarks? get _marks => widget.found;
+
+  // A compact line keeps one size, as its heading does.
+  @override
+  bool get _sizes => widget.maxLines == null;
 
   _FoundIn? _found;
 
@@ -2405,6 +2470,11 @@ mixin _InlineSpans<T extends StatefulWidget> on State<T> {
   /// The taps of the links drawn last.
   final _links = <TapGestureRecognizer>[];
 
+  /// The font size step of the bracketed span being drawn, 1 outside
+  /// one: an inner span's size is a step from the words around the
+  /// outer one, not from the outer one's (ADR 0059).
+  double _sizedBy = 1;
+
   /// The whole text the parts are of, its web addresses (#222), and how
   /// its boxes are ticked.
   String get _source;
@@ -2413,6 +2483,9 @@ mixin _InlineSpans<T extends StatefulWidget> on State<T> {
 
   /// The places found in [_source] (obf-1047).
   FoundMarks? get _marks;
+
+  /// Whether a bracketed span's font size shows (ADR 0059).
+  bool get _sizes => true;
 
   /// [style] as found where [start] to [end] of [_source] touches a
   /// place found, else as it is.
@@ -2509,10 +2582,37 @@ mixin _InlineSpans<T extends StatefulWidget> on State<T> {
             ]),
           ),
         );
-      // Drawn as the words around them until the views show them
-      // (obf-1181).
-      case MarkdownSpanKind.underline || MarkdownSpanKind.styled:
-        inner(style);
+      case MarkdownSpanKind.underline:
+        inner(
+          style.copyWith(
+            decoration: TextDecoration.combine([
+              ?style.decoration,
+              TextDecoration.underline,
+            ]),
+          ),
+        );
+      // Its colour in its theme's shade and its size, in place of those
+      // of a span around it (ADR 0059); a link's words keep the link's
+      // colour, as in the editor.
+      case MarkdownSpanKind.styled:
+        var styled = style;
+        if (span.colour case final colour? when link == null) {
+          styled = styled.copyWith(
+            color: textColour(colour, Theme.of(context).brightness),
+          );
+        }
+        final was = _sizedBy;
+        if (span.size case final size? when _sizes) {
+          styled = styled.copyWith(
+            fontSize: (style.fontSize ?? 14) / was * size.scale,
+          );
+          _sizedBy = size.scale;
+        }
+        try {
+          inner(styled);
+        } finally {
+          _sizedBy = was;
+        }
       case MarkdownSpanKind.link:
         // Another person may have written it: only the web, e-mail and
         // the app's own links (ADR 0046).

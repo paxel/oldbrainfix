@@ -5256,6 +5256,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get formatStrike => 'Strike through';
 
   @override
+  String get formatUnderline => 'Underline';
+
+  @override
+  String get formatColour => 'Text colour';
+
+  @override
+  String get formatColourRed => 'Red';
+
+  @override
+  String get formatColourOrange => 'Orange';
+
+  @override
+  String get formatColourGreen => 'Green';
+
+  @override
+  String get formatColourBlue => 'Blue';
+
+  @override
+  String get formatColourPurple => 'Purple';
+
+  @override
+  String get formatColourGrey => 'Grey';
+
+  @override
+  String get formatSize => 'Font size';
+
+  @override
+  String get formatSizeSmall => 'Small';
+
+  @override
+  String get formatSizeNormal => 'Normal';
+
+  @override
+  String get formatSizeLarge => 'Large';
+
+  @override
+  String get formatSizeVeryLarge => 'Very large';
+
+  @override
   String get formatHeading1 => 'Large heading';
 
   @override
