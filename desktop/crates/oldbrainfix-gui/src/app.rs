@@ -202,6 +202,7 @@ use crate::tally_view::{
 };
 use crate::text_marks_view::{self, BoxAsk, BoxLook, Spots, TableAct, TableRoom};
 use crate::text_menu::{self, Clip, Pick as MenuPick};
+use crate::text_tools;
 use crate::theme::{self, AREA_PALETTE, Tones};
 use crate::tick_saves;
 use crate::trash_emptying::{self, TrashEmptying};
@@ -820,6 +821,8 @@ impl Reads {
             Action::MergeQuery | Action::AddToNotePicked(NoteAsk::Find) => Reads::Nothing,
             // Only the Note's steps, or a question about them (obf-1051).
             Action::WholeStep { .. } | Action::AskRevert => Reads::Nothing,
+            // Only the find bar or the cursor of the Note open (obf-1180).
+            Action::FindReplace | Action::GoToHeading(_) => Reads::Nothing,
             // Only a question, with the counts read beside (obf-1095).
             Action::AskEmptyTrash => Reads::Nothing,
             _ => Reads::All,
@@ -1641,6 +1644,19 @@ enum Action {
     /// cursor in it (obf-1047); else the cursor into the list's search, of
     /// All Notes where the list has none.
     Find,
+    /// Ctrl+H (Cmd+Option+F on macOS) over a Note open: its find bar
+    /// with its replace row open (obf-1180).
+    FindReplace,
+    /// The find bar's Replace, or with `all` its Replace all (obf-1180):
+    /// in the Note's text and its Sections this Device edits, one step
+    /// of the Note's Undo.
+    Replace {
+        all: bool,
+    },
+    /// A heading picked in the Outline of the Note open (obf-1180): the
+    /// text edited, the cursor where the heading's words begin, at this
+    /// byte, shown at the top.
+    GoToHeading(usize),
     /// Edit ▸ Cut, Copy or Paste, on the field the cursor was in.
     Clip(Clip),
     /// Edit ▸ Undo, and Ctrl+Z outside a text field (#268): takes back
@@ -9006,6 +9022,13 @@ impl App {
             // Over the Note open, its find bar takes the keyboard (obf-1047,
             // C7d), opened without words where it was closed.
             Action::Find if self.selected_note.is_some() => self.open_find(None),
+            Action::FindReplace => self.open_replace(),
+            Action::Replace { all } => self.replace_found(all)?,
+            Action::GoToHeading(at) => {
+                self.text_editing = true;
+                self.text_focus = true;
+                self.text_select = Some((at, at));
+            }
             Action::Find => {
                 self.leave_note()?;
                 // All Notes, Unsorted, an Area, a Topic and the trash have
@@ -12028,6 +12051,115 @@ impl App {
         }
     }
 
+    /// Opens the find bar over the Note open with its replace row
+    /// (obf-1180), as Ctrl+F opens it.
+    fn open_replace(&mut self) {
+        self.open_find(None);
+        if let Some((_, bar)) = &mut self.find {
+            bar.open_replace();
+        }
+    }
+
+    /// Replace, or with `all` Replace all, of the find bar over the Note
+    /// open (obf-1180). What was typed is saved first, so the places the
+    /// bar finds in the Note as stored are those of its fields; then the
+    /// current place, or the first after it this Device may change, or
+    /// every such place, reads as the bar's replace row says, in the
+    /// Note's text and in its Sections edited here, and is saved: one
+    /// step of the Note's Undo. A Transcript, a Photo Text, a file and a
+    /// text only read here keep their words.
+    fn replace_found(&mut self, all: bool) -> oldbrainfix_core::Result<()> {
+        self.save_text()?;
+        self.refresh();
+        let Some((placed, sections)) = &self.view.detail else {
+            return Ok(());
+        };
+        let note = &placed.note;
+        let Some((of, bar)) = &self.find else {
+            return Ok(());
+        };
+        if *of != note.id || self.text_of.as_deref() != Some(note.id.as_str()) {
+            return Ok(());
+        }
+        let Some(with) = bar.replacement().map(str::to_string) else {
+            return Ok(());
+        };
+        let query = bar.query().to_string();
+        let writes = !note.is_trashed() && self.view.may.changes && note.text_editable;
+        // Each text that may change here: the Note's, `None`, and its
+        // Sections' with a field, as stored, and their formats.
+        let mut texts: Vec<(Option<String>, String, String)> = Vec::new();
+        if writes {
+            texts.push((None, note.text.clone(), note.text_format.clone()));
+        }
+        for section in sections {
+            if self.section_texts.contains_key(&section.id) {
+                let text = section.text.clone();
+                texts.push((Some(section.id.clone()), text, section.text_format.clone()));
+            }
+        }
+        let places = |text: &str, format: &str| find_marks::hits_in(text, format, &query).found;
+        let mut changed: Vec<(Option<String>, String)> = Vec::new();
+        if all {
+            for (section, text, format) in &texts {
+                let ranges: Vec<(usize, usize)> =
+                    places(text, format).iter().map(|h| h.source).collect();
+                if !ranges.is_empty() {
+                    let now = text_tools::replaced(text, &ranges, &with);
+                    changed.push((section.clone(), now));
+                }
+            }
+        } else {
+            let found = findings::of_note(note, &query, sections);
+            let count = found.len();
+            let current = bar.current();
+            let from = current
+                .and_then(|c| found.iter().position(|f| find_bar::same_place(f, c)))
+                .unwrap_or_else(|| bar.at().min(count.saturating_sub(1)));
+            let text_of = |f: &Finding| {
+                (f.part == FindingPart::Text)
+                    .then(|| texts.iter().find(|(section, ..)| *section == f.section))
+                    .flatten()
+            };
+            // The current place, or the next that may change here.
+            let picked = (0..count)
+                .map(|step| (from + step) % count)
+                .find_map(|i| Some((i, found.get(i)?, text_of(found.get(i)?)?)));
+            let Some((index, place, (section, text, format))) = picked else {
+                return Ok(());
+            };
+            let Some(hit) = places(text, format)
+                .into_iter()
+                .find(|h| h.shown == place.start)
+            else {
+                return Ok(());
+            };
+            let now = text_tools::replaced(text, &[hit.source], &with);
+            changed.push((section.clone(), now));
+            let place = place.clone();
+            if let Some((_, bar)) = &mut self.find {
+                bar.replaced(index, place, with.len());
+            }
+        }
+        if changed.is_empty() {
+            return Ok(());
+        }
+        for (section, now) in changed {
+            match section {
+                None => self.put_typed(now),
+                Some(id) => {
+                    if let Some(field) = self.section_texts.get_mut(&id) {
+                        field.text = now;
+                    }
+                }
+            }
+        }
+        self.save_text()?;
+        // Written whole: the fields forget their own typing, as after Undo.
+        self.fields_forget = true;
+        Ok(())
+    }
+
     /// The words the search of the list shown found the Note `id` by
     /// (obf-1047), while it is among the cards found and its card did
     /// not show it found nowhere in it.
@@ -13993,6 +14125,12 @@ impl App {
                 if i.consume_key(Modifiers::COMMAND, Key::N) {
                     actions.push(Action::NewNoteHere);
                 }
+                // Over the Note open, its find bar with the replace row
+                // (obf-1180), taken before its fields see Ctrl+H; without
+                // one a field keeps it.
+                if note_open && find_bar::replace_key(i) {
+                    actions.push(Action::FindReplace);
+                }
                 if i.consume_key(Modifiers::COMMAND, Key::F) {
                     actions.push(Action::Find);
                 }
@@ -14514,8 +14652,11 @@ impl App {
             && !egui::Popup::is_any_open(ui.ctx());
         if bare {
             // Its find bar (obf-1047): Ctrl+F opens it or puts the cursor
-            // back into it, also while typing; Esc closes it first.
-            if ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::F)) {
+            // back into it, also while typing; Esc closes it first. Ctrl+H
+            // opens it with its replace row (obf-1180).
+            if ui.input_mut(find_bar::replace_key) {
+                actions.push(Action::FindReplace);
+            } else if ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::F)) {
                 actions.push(Action::Find);
             }
             if self.find_open() && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
@@ -16716,6 +16857,81 @@ impl App {
         if step_button(ui, (icons::UNDO, t.undo(), &undo), undoes, text).clicked() {
             actions.push(Action::NoteUndo);
         }
+        self.outline_and_count(ui, actions);
+    }
+
+    /// After Undo in the bar of the Note open, drawn right to left
+    /// (obf-1180): the Outline of a formatted text's headings, a button
+    /// whose menu lists them and goes to the one picked, and how many
+    /// words and characters the text holds, small and weak; both only
+    /// for a Plain Note's text this Device edits here. The count is made
+    /// again only as the text changes, the Outline only while its menu is
+    /// open.
+    fn outline_and_count(&self, ui: &mut Ui, actions: &mut Vec<Action>) {
+        let Some((placed, _)) = &self.view.detail else {
+            return;
+        };
+        let note = &placed.note;
+        let kinded = self.view.kind.is_some_and(|k| k != NoteKind::Plain);
+        let writes = !note.is_trashed() && self.view.may.changes && note.text_editable;
+        if kinded || !writes || self.text_of.as_deref() != Some(note.id.as_str()) {
+            return;
+        }
+        let t = self.t;
+        let text = ui.visuals().text_color();
+        let weak = ui.visuals().weak_text_color();
+        let typed = self.text.as_str();
+        if note.text_format == text_format::MARKDOWN {
+            let outline = icon_button(ui, icons::OUTLINE, t.desk_outline(), text);
+            let field = Id::unique(("note text", &note.id));
+            egui::Popup::menu(&outline).show(|ui| {
+                let headings = text_tools::outline(typed);
+                if headings.is_empty() {
+                    ui.label(RichText::new(t.desk_outline_none()).color(weak));
+                    return;
+                }
+                egui::ScrollArea::vertical()
+                    .max_height(OUTLINE_HEIGHT)
+                    .show(ui, |ui| {
+                        for heading in headings {
+                            let picked = ui
+                                .horizontal(|ui| {
+                                    if heading.level > 1 {
+                                        ui.add_space(16.0);
+                                    }
+                                    ui.button(RichText::new(&heading.title).color(text))
+                                        .clicked()
+                                })
+                                .inner;
+                            if picked {
+                                actions.push(Action::GoToHeading(heading.at));
+                                // The field shows it at the top once the
+                                // cursor is there, in a later frame.
+                                let pass = ui.ctx().cumulative_pass_nr();
+                                ui.data_mut(|d| d.insert_temp(jump_id(field), pass));
+                                // Closed by keyboard and screen reader too.
+                                ui.close();
+                            }
+                        }
+                    });
+            });
+        }
+        let (words, characters) = text_tools::counts(ui.ctx(), typed);
+        let said = format!(
+            "{} · {}",
+            t.desk_words(words as i64),
+            t.desk_characters(characters as i64)
+        );
+        // Left out where the bar has no room for it, a narrow window's.
+        let said = egui::WidgetText::from(RichText::new(said).small().color(weak)).into_galley(
+            ui,
+            Some(egui::TextWrapMode::Extend),
+            f32::INFINITY,
+            egui::TextStyle::Small,
+        );
+        if said.size().x <= ui.available_width() {
+            ui.label(said);
+        }
     }
 
     /// The small editor of the Note's badge clicked (#160), while it is
@@ -18203,11 +18419,32 @@ impl App {
             self.find = None;
         }
         let (_, bar) = self.find.as_mut()?;
-        match bar.show(ui, &self.t) {
+        // Where the Note is edited, it replaces too (obf-1180): in its
+        // text and its Sections with a field, not in the reading view.
+        let edits = !note.is_trashed()
+            && self.view.may.changes
+            && note.text_editable
+            && self.text_of.as_deref() == Some(note.id.as_str());
+        let section_texts = &self.section_texts;
+        let changes = |f: &Finding| {
+            f.part == FindingPart::Text
+                && match &f.section {
+                    None => edits,
+                    Some(id) => section_texts.contains_key(id),
+                }
+        };
+        let replaces = !texts && (edits || !section_texts.is_empty());
+        let changeable = bar.found().iter().any(changes);
+        let shown = match replaces {
+            true => bar.show_replacing(ui, &self.t, changeable),
+            false => bar.show(ui, &self.t),
+        };
+        match shown {
             Some(find_bar::Asked::Close) => {
                 self.find = None;
                 return None;
             }
+            Some(find_bar::Asked::Replace { all }) => actions.push(Action::Replace { all }),
             // As a tag clicked does, the Note left; from a Note's own
             // window, in the main window.
             Some(find_bar::Asked::SearchAll) => {
@@ -21778,10 +22015,19 @@ fn sized_icon_button(
     resp.on_hover_text(label)
 }
 
+/// How tall the Outline's menu grows before it scrolls (obf-1180).
+const OUTLINE_HEIGHT: f32 = 420.0;
+
+/// Where the pass a heading was picked in the Outline lies for the field
+/// `field` (obf-1180), until it showed the heading.
+fn jump_id(field: Id) -> Id {
+    field.with("outline jump")
+}
+
 /// An icon button of the Note's bar (obf-1051): `label` to a screen
 /// reader, `said` in its tooltip, greyed and not clickable while not
 /// `on`.
-fn step_button(
+pub(crate) fn step_button(
     ui: &mut Ui,
     (icon, label, said): (char, &str, &str),
     on: bool,
@@ -26713,6 +26959,23 @@ impl Pins {
         ui.scroll_to_rect(room, None);
     }
 
+    /// The place of the field's cursor `range` at the top of what shows,
+    /// clear of the bar (obf-1180): a heading picked in the Outline.
+    fn cursor_to_top(
+        &self,
+        ui: &Ui,
+        output: &egui::widgets::text_edit::TextEditOutput,
+        range: egui::text::CCursorRange,
+    ) {
+        let cursor = output
+            .galley
+            .pos_from_cursor(range.primary)
+            .translate(output.galley_pos.to_vec2());
+        let above = self.now.bar + PIN_ROOM;
+        let room = egui::Rect::from_min_max(cursor.min - egui::vec2(0.0, above), cursor.max);
+        ui.scroll_to_rect(room, Some(egui::Align::TOP));
+    }
+
     /// The row of buttons, `content`, which shows something while
     /// `shown`: at the bottom of what shows while the field over it
     /// reaches there.
@@ -27225,6 +27488,18 @@ fn edited_text(
         // The line typed on never hides under the bar or Save (obf-1177).
         let saves = !edited.trim().is_empty() && edited.trim() != edit.stored;
         pins.keep_cursor(ui, &output, before, saves);
+        // A heading picked in the Outline (obf-1180) shows at the top
+        // once the cursor is at it, in a pass after the pick.
+        let jump = ui.data(|d| d.get_temp::<u64>(jump_id(id)));
+        if let Some(pass) = jump
+            && !ui.is_sizing_pass()
+            && ui.ctx().cumulative_pass_nr() > pass
+        {
+            ui.data_mut(|d| d.remove_temp::<u64>(jump_id(id)));
+            if let Some(range) = output.cursor_range {
+                pins.cursor_to_top(ui, &output, range);
+            }
+        }
     }
     pins.field_end(ui);
     // What the bar did in a cell of a grid is done.

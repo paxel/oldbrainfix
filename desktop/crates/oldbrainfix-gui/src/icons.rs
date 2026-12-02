@@ -231,6 +231,10 @@ pub const SAVE_FILE: char = '\u{f05b}';
 /// as the phone's (obf-1111).
 pub const SHOW_LINES: char = '\u{e44c}';
 pub const SHOW_GRID: char = '\u{e2e9}';
+/// `find_replace`: the find bar's replace row (obf-1180).
+pub const FIND_REPLACE: char = '\u{e286}';
+/// `toc`: the Outline of a Note's headings (obf-1180).
+pub const OUTLINE: char = '\u{e669}';
 
 /// How the phone draws each of the core's Area and Topic icons: the
 /// codepoints of the Material icons named, as Flutter's `icons.dart`

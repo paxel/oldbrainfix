@@ -2569,8 +2569,9 @@ There are three kinds, and an action takes the first that fits.
   (All Notes, Unsorted, an Area, a Topic, the Trash, whose search also
   finds its Routines, Reminders and Frogs by their Note), else All
   Notes'; over the Note dialog and in a Note's own window it opens the
-  Note's find bar (obf-1047); over the Settings dialog it searches the
-  Settings (#282). On the desktop the menu bar leads to Settings, Backups and
+  Note's find bar (obf-1047), and Ctrl+H (Cmd+Option+F on macOS) opens it
+  with its replace row where the Note is edited (obf-1180); over the
+  Settings dialog it searches the Settings (#282). On the desktop the menu bar leads to Settings, Backups and
   Sync in place of the Profile picture, and only Help ▸ About Old Brain
   Fix to About, which the Settings do not show (#325, Q728).
 - **View ▸ Text size** (#326, obf-1019): Normal, Larger and Largest,
@@ -3234,6 +3235,43 @@ There are three kinds, and an action takes the first that fits.
   card's right-click stays its ⋮ menu. The find bar has **Search all
   Notes**, an icon button beside ✕, greyed while its field is empty: All
   Notes' search finds its words in the main window.
+- **The find bar replaces where the Note is edited** (obf-1180): in
+  the Note dialog and a Note's own window, over a Note this Device may
+  change, a button before the bar's field ("Find and replace", Ctrl+H;
+  Cmd+Option+F on macOS, where Cmd+H hides the app) opens and closes a
+  second row under it: the field "Replace with", **Replace** and
+  **Replace all**, greyed while no place found lies in a text that may
+  change here. Ctrl+H also works while typing in the Note's text, whose
+  Backspace it then is not, and opens the bar with the cursor in its
+  field while that is empty, else in "Replace with"; without a Note open
+  a field keeps it. Replace saves what was typed, replaces the current
+  place, or the first after it that may change, and goes on to the next
+  place after the words put in; Enter in "Replace with" does the same,
+  the field keeping the cursor. Replace all replaces every place in the
+  Note's text and in each Section with a field of its own, once each, so
+  words that hold the ones found are not replaced again. Each is saved
+  at once and is one step of the bar's Undo, Replace all too. A
+  Transcript, a Photo Text, a file's name or text and a text only read
+  keep their words; the reading view, the Markdown viewer and a Note
+  only read have no replace row. A replace that empties a text leaves it
+  as it was, as an emptied text always does.
+- **The bar of the Note dialog and of a Note's own window counts the
+  text** (obf-1180): after Undo, small and in the weak colour, "120
+  words · 734 characters" of a Plain Note's text this Device edits,
+  following the typing; words are runs between spaces and line breaks
+  with a letter or a digit, characters all but line breaks, a box's id
+  none. A Note of a kind, a text only read and the reading view show no
+  count, and a bar without room for it leaves it out. It is counted again
+  only as the text changes.
+- **The Outline of a formatted text** (obf-1180): in the same bar,
+  before the count, an icon button ("Outline") over a Plain Note's
+  formatted text opens a menu listing its headings top first, those of
+  the second level indented, as a list of choices (Both apps ▸
+  Wording), scrolling where it is long; "No headings yet" while there is
+  none. A click on one closes the menu and goes there: the text is
+  edited, the cursor before the heading's words, and the heading shows
+  at the top, under the format bar. It is read only while the menu is
+  open.
 - **A selection scrolls while it is dragged** (#256): in every text
   field and in the Note dialog's texts that are only read, while the
   button is held the wheel scrolls and the selection follows the

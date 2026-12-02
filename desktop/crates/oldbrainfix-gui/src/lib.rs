@@ -110,6 +110,7 @@ pub mod tally_unit_match;
 pub mod tally_view;
 pub mod text_marks_view;
 pub mod text_menu;
+pub mod text_tools;
 pub mod theme;
 pub mod tick_saves;
 pub mod trash_emptying;

@@ -603,7 +603,9 @@ impl Viewer {
             Some(find_bar::Asked::SearchAll) => {
                 asked.push(Asked::SearchAll(bar.query().to_string()));
             }
-            None => {}
+            // A file shown is only read: its bar has no replace row
+            // (obf-1180).
+            Some(find_bar::Asked::Replace { .. }) | None => {}
         }
         ui.add_space(4.0);
         let drawn_at = |f: &Finding| {

@@ -8,6 +8,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 - Desktop: Der Text einer Notiz lässt sich mit der Maus auswählen, im Notiz-Dialog, wie er sich liest, und in der Leseansicht ihres eigenen Fensters, und Strg+C oder Kopieren legt die Wörter mit ihren Formaten daneben in die Zwischenablage, sodass ein Textprogramm, ein Chat oder eine E-Mail Fett, Listen und Links behält. ([obf-1175](https://github.com/paxel/oldbrainfix/issues/499))
 - Desktop: Text, der im Notiz-Dialog oder im eigenen Fenster einer Notiz getippt und noch nicht gespeichert ist, wird auf diesem Computer außerhalb des Protokolls kopiert, sobald das Tippen ruht, und nach einem Absturz bietet der nächste Start an, ihn wiederherzustellen. ([obf-1178](https://github.com/paxel/oldbrainfix/issues/502))
+- Desktop: Der Notiz-Dialog und das eigene Fenster einer Notiz ersetzen Wörter über die Suchleiste (Strg+H), eine Stelle oder alle auf einmal als ein Schritt von Rückgängig, zählen die Wörter und Zeichen des Notiztextes und listen unter Gliederung die Überschriften eines formatierten Textes, die zu der angeklickten springt. ([obf-1180](https://github.com/paxel/oldbrainfix/issues/504))
 
 ### Geändert
 
