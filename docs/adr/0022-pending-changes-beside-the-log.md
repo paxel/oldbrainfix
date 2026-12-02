@@ -69,3 +69,5 @@ Amended by ADR 0023 (#108): an offered Area is a set of kind `area-offer`, never
 ## The AI Task (ADR 0026)
 
 Amended by ADR 0026 (#112): an AI Task is a set of kind `ai-task`, shown, with no payload, holding drafts only, written through `Store::drafting`. While a shown set waits, the alarm plan reads the log alone. Amended by #389: sync, sending and bundles no longer wait for it (ADR 0026).
+
+Amended by ADR 0058 (obf-1191): AI Tasks are gone; a set of kind `ai-task` an earlier version left is rejected when the store opens, its file deleted.

@@ -222,9 +222,7 @@ fn a_word_of_any_ai_setting_finds_the_row_that_opens_the_ai_settings() -> TestRe
     let t = *harness.state().t();
     for (word, there) in [
         ("key", t.ask_key()),
-        ("port", t.ai_port_open()),
         ("provider", t.ask_settings_title()),
-        ("docker", t.ai_reach_docker()),
         ("experimental", t.ai_switch()),
         ("tried", t.ask_models_title()),
     ] {

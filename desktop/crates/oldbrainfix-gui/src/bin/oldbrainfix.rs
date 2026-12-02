@@ -900,8 +900,7 @@ fn run() -> Result<i32, String> {
     // closes the notification here), the window reads the log again.
     let auto_stop = Arc::new(AtomicBool::new(false));
     // A paired phone's question runs on a connection and a thread of its
-    // own (#267); a change its model drafts shows as the AI Task's review
-    // once the window reads the log again.
+    // own (#267); the window reads the log again after it.
     let asking = {
         let (shown, changes, events) = (store.clone(), changes.clone(), events_tx.clone());
         let window = window.clone();

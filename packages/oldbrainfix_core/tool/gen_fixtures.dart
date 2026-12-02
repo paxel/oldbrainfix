@@ -8170,7 +8170,7 @@ void _blockFixture(Directory root) {
   }
 }
 
-/// Pending Changes (ADR 0022, #111): Ann's AI Task drafts changes and a
+/// Pending Changes (ADR 0022, #111): Ann drafts changes into a set and a
 /// bundle brings Bob's entries; Ann edits some of the same fields
 /// herself meanwhile, declines a third set and accepts the two. Every
 /// step at a held clock, so the desktop core can take the same steps.
@@ -8214,9 +8214,9 @@ void _pendingFixture(Directory root) {
     void tick() => _held = times[step++];
     final before = ann.currentSeq();
 
-    // The AI Task's changes, and the user's own edits among them.
+    // A set of drafts, and the user's own edits among them.
     tick();
-    final ai = ann.openPending('ai-task', shown: true);
+    final ai = ann.openPending('bundle', shown: true);
     tick();
     ann.draftPending(
       ai,
@@ -8262,7 +8262,7 @@ void _pendingFixture(Directory root) {
 
     // A third set, declined: the log stays as it was.
     tick();
-    final other = ann.openPending('ai-task', shown: true);
+    final other = ann.openPending('bundle', shown: true);
     ann.draftPending(
       other,
       bread.id,
@@ -13956,8 +13956,8 @@ Future<void> main(List<String> args) async {
     '- `pending/`: Pending Changes (ADR 0022): Ann\'s log '
     '(`before.jsonl`); Bob, who holds it, edits her Note and writes one of '
     'his own (`received.jsonl`, with his key record in `key.json`). At '
-    'held clocks (`times`), ids counted from 0x801, Ann opens an AI Task\'s '
-    'set and drafts a text, a filing, a new Note and a Routine\'s rule; '
+    'held clocks (`times`), ids counted from 0x801, Ann opens a set and '
+    'drafts a text, a filing, a new Note and a Routine\'s rule; '
     'she edits that text and the Routine\'s start herself; she opens a '
     'set for a bundle and takes Bob\'s entries into it, then edits the '
     'Note he edited (her edits: `edits.jsonl`). Both sets\' files '

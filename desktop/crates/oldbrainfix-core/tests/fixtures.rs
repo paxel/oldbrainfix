@@ -9653,9 +9653,9 @@ fn pending_changes_go_as_the_dart_core_takes_them() -> TestResult {
     };
     let before = ann.current_seq()?;
 
-    // The AI Task's changes, and the user's own edits among them.
+    // A set of drafts, and the user's own edits among them.
     tick();
-    let ai = ann.open_pending("ai-task", true, None)?;
+    let ai = ann.open_pending("bundle", true, None)?;
     assert_eq!(ai, text("ai")?);
     tick();
     ann.draft_pending(&ai, milk, note_keys::TEXT, Some(&plain("Oat milk")), None)?;
@@ -9735,7 +9735,7 @@ fn pending_changes_go_as_the_dart_core_takes_them() -> TestResult {
 
     // A third set, declined: the log stays as it was.
     tick();
-    let other = ann.open_pending("ai-task", true, None)?;
+    let other = ann.open_pending("bundle", true, None)?;
     assert_eq!(other, text("other")?);
     ann.draft_pending(&other, bread, note_keys::TEXT, Some(&plain("Never")), None)?;
     assert!(ann.decline_pending(&other)?);

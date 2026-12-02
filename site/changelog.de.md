@@ -4,6 +4,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [1.0.0]
 
+### Entfernt
+
+- Desktop: Der KI-Port und die KI-Aufgaben sind weg, und Fragen liest deine Notizen nur; eine noch wartende KI-Aufgabe wird beim ersten Start abgelehnt, deine Notizen bleiben, wie sie waren. ([obf-1191](https://github.com/paxel/oldbrainfix/issues/515))
+
 ## [0.11.0] - 2026-12-01
 
 ### Neu

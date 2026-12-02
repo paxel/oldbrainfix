@@ -332,8 +332,9 @@ fn scrub(text: &str, provider: &Provider) -> String {
 }
 
 /// The desktop's reply to the phone's question: the answer or why there
-/// is none, and whether changes of an AI Task now wait for the review on
-/// the desktop (ADR 0026), which the model's changes went into.
+/// is none, and whether changes of an AI Task wait for the review on the
+/// desktop (ADR 0026): never since the model only reads (ADR 0058), the
+/// key kept for the phones that read it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AskReply {
     pub outcome: std::result::Result<Answered, AskFailure>,
@@ -502,9 +503,8 @@ impl Store {
     }
 
     /// Asks `question` as the Ask panel does, with this Device's provider,
-    /// through `transport` on the clock `wall`: what the model changes is
-    /// a draft of the AI Task, and Hidden from AI stays out of every
-    /// request ([`Store::ask`]).
+    /// through `transport` on the clock `wall`: the model only reads, and
+    /// Hidden from AI stays out of every request ([`Store::ask`]).
     pub fn answer_question(
         &self,
         question: &Question,
@@ -539,29 +539,19 @@ impl Store {
                     &now,
                 );
                 self.ask_with(&mut conversation, transport, wall, progress)
-                    .map(|asked| Answered {
-                        text: asked.answer.text,
-                        notes: asked.answer.notes,
-                        read: asked.answer.read,
-                        cut: asked.answer.cut,
-                        unchecked: asked.answer.unchecked,
+                    .map(|answer| Answered {
+                        text: answer.text,
+                        notes: answer.notes,
+                        read: answer.read,
+                        cut: answer.cut,
+                        unchecked: answer.unchecked,
                     })
                     .map_err(|e| AskFailure::of(e, &provider))
             }
         };
-        // The answer is in: a failure to read the review does not lose it.
         Ok(AskReply {
             outcome,
-            review: self.review_waits().unwrap_or(false),
-        })
-    }
-
-    /// Whether changes of an AI Task wait for the review now: read after
-    /// the question, so that one that failed after a draft says so too.
-    fn review_waits(&self) -> Result<bool> {
-        Ok(match self.ai_task()? {
-            Some(id) => !self.ai_review(&id)?.is_empty(),
-            None => false,
+            review: false,
         })
     }
 }
@@ -605,8 +595,7 @@ impl Drop for Asking {
 
 impl AskDesk {
     /// Asks on `store` through `transport` on the clock `wall`, telling
-    /// `answered` after each question, as the window then shows a review
-    /// that may wait.
+    /// `answered` after each question.
     pub fn new(
         store: Arc<Store>,
         transport: Arc<dyn Transport>,
@@ -676,7 +665,7 @@ impl AskDesk {
         if self.asking.swap(true, Ordering::SeqCst) {
             let busy = AskReply {
                 outcome: Err(AskFailure::Busy),
-                review: self.store.review_waits().unwrap_or(false),
+                review: false,
             };
             request.reply(Response::json(200, &busy.to_json()));
             return;

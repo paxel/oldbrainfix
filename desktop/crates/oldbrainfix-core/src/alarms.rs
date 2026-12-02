@@ -836,8 +836,8 @@ impl<'a> Alarms<'a> {
     }
 
     /// The alarm plan at the store's now, on `wall`, from the log alone:
-    /// a Routine an AI Task changes fires as it is kept until the change
-    /// is accepted (ADR 0026).
+    /// a Routine a pending change touches fires as it is kept until the
+    /// change is accepted (ADR 0022).
     pub fn plan(&self, wall: &WallClock) -> Result<Vec<PlannedAlarm>> {
         let routines = self
             .store

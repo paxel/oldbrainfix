@@ -1,5 +1,7 @@
 # The desktop asks the user's own provider through the AI port's tools
 
+Partly superseded by ADR 0058 (obf-1191): the panel offers its model the read tools alone, and no AI Task is opened; what is said below about `file_note`, `add_area`, `add_topic`, `edit_note`, the AI Task, `drop_empty_ai_task`, `read_settings` and a review waiting no longer holds. The rest stands.
+
 A second brain must answer questions about what it holds, with the Notes the answer came from (#267, Q618, Q619, Q637, Q638, Q632, Q640–Q642). The phone runs no model and talks to no AI provider: a model on the phone is useless and drains it, and a provider in the phone app brings in App Store guideline 5.1.2(i) and the stores' AI policies for little gain. So the desktop is the AI client. Its **Ask panel** asks a provider the user enters, with their own API key; Old Brain Fix provides no model and no account. The protocol and the loop are in the Rust core (`ask.rs`), with no egui in them, so that the phone's question through the desktop (#267, next step) runs the same code; the panel is the desktop's (`ask_view.rs`).
 
 ## Two protocols, plain HTTP

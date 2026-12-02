@@ -223,13 +223,10 @@ fn the_ai_is_off_by_default_also_with_a_provider_set_up_before() -> TestResult {
     harness.run();
     assert_eq!(harness.state().query(), "");
     assert_eq!(harness.state().selection(), &Selection::All);
-    // The AI settings (#335): the switch and the AI port's card, no
-    // provider's.
+    // The AI settings (#335): the switch, no provider's.
     harness.state_mut().open(Page::AiSettings);
     harness.run();
     assert!(labelled(&harness, t.ai_switch()));
-    assert!(labelled(&harness, t.ai_port_title()));
-    assert!(labelled(&harness, t.ai_port_open()));
     assert!(!labelled(&harness, t.ask_settings_title()));
     assert!(!labelled(&harness, t.ask_key()));
     // Found by a search of the Settings, the page still has none.
@@ -540,32 +537,21 @@ fn a_note_hidden_from_ai_is_in_no_request() -> TestResult {
 }
 
 #[test]
-fn a_change_the_model_makes_waits_for_its_review() -> TestResult {
+fn a_change_the_model_asks_for_is_refused_and_nothing_waits() -> TestResult {
     let (store, passport) = store()?;
     let area = Places::new(&store).add_area("Papers")?;
     let fake = Fake::new(vec![
-        tool_use("find_notes", json!({"words": ["passport"]})),
-        end_turn("Nothing to change."),
-        // Told to read the Note found (#314), it answers the same.
-        end_turn("Nothing to change."),
         tool_use("file_note", json!({"id": passport, "place": area.id})),
-        end_turn("Filed into Papers; it waits for your review."),
+        end_turn("I cannot file it."),
     ]);
-    let t = L10n::new("en");
     let mut harness = harness(store, &fake);
-    ask(&mut harness, "Where is my passport?");
-    // Asking reads only: no AI Task.
-    assert_eq!(harness.state().store().ai_task()?, None);
-    assert!(!shows(&harness, t.ask_task_waits()));
-
     ask(&mut harness, "Sort what's new");
-    assert!(harness.state().store().ai_task()?.is_some());
-    assert!(shows(&harness, t.ask_task_waits()));
-    harness
-        .get_by_role_and_label(Role::Button, t.ai_review_open())
-        .click();
-    harness.run();
-    assert_eq!(harness.state().selection(), &Selection::AiReview);
+    // The model only reads (ADR 0058): nothing is written or waits.
+    let store = harness.state().store();
+    assert!(store.pending_sets()?.is_empty());
+    let kept = Notes::new(store).by_id(&passport)?.ok_or("the passport")?;
+    assert_eq!(kept.place, None);
+    assert!(fake.sent().contains("no tool file_note"));
     Ok(())
 }
 

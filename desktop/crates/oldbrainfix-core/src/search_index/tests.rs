@@ -326,7 +326,7 @@ fn a_shown_pending_change_is_found_as_the_reads_show_it() -> Result<()> {
     let store = crate::store::tests::store();
     let made = fill(&store)?;
     same(&store, "built")?;
-    let set = store.open_pending("ai-task", true, None)?;
+    let set = store.open_pending("bundle", true, None)?;
     let value = crate::text_format::StoredText::plain("a drafted gooseberry").encode();
     store.draft_pending(&set, id(&made, "sauce"), "text", Some(&value), None)?;
     assert_eq!(

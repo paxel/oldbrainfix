@@ -4,11 +4,10 @@
 //!
 //! Two protocols: Anthropic's Messages API, and the OpenAI-compatible
 //! Chat Completions API, which DeepSeek, OpenRouter, Ollama, LM Studio and
-//! most others speak. The model works through the AI port's asking tools
+//! most others speak. The model works through the asking tools
 //! ([`crate::ai_tools::ASK_TOOLS`]), answered in-process by
-//! [`Store::ask_tool`]: a read runs as the AI sees the store, in no AI
-//! Task; a change is a draft of the AI Task, reviewed as Pending Changes
-//! (ADR 0022, 0026).
+//! [`Store::ask_tool`] as the AI sees the store. They only read: the
+//! model changes nothing (ADR 0058).
 //!
 //! A [`Conversation`] is the protocol alone, with no network and no store:
 //! it gives the next [`Request`], takes its [`Reply`], and says whether
@@ -16,7 +15,7 @@
 //! request ([`Web`] over HTTPS, a fake one in the tests), on a thread of
 //! its own; [`run`] drives the two, the tools answered where the caller
 //! says. The provider's settings are local settings of this Device: never
-//! synced and in no Backup, like the AI port's token.
+//! synced and in no Backup.
 
 use std::net::IpAddr;
 use std::time::Duration;
@@ -84,7 +83,7 @@ pub const SYSTEM: &str = "You answer questions about the user's own Notes in Old
 4. Link the Note of every statement as a Markdown link: its title as the label, oldbrainfix://note/ and its id as the address. A link to a Note you did not read with read_note is removed.
 5. Only when you searched and found nothing about it, answer only \"That's not in your Notes\", translated into the language of the question.
 Example: the question is \"When is the dentist?\". You call find_notes with words [\"dentist\", \"doctor\"]. It finds the Note note:3f2a titled \"Dentist\". You call read_note with id \"note:3f2a\". It says \"Dentist on Friday at 9:00\". You answer: \"On Friday at 9:00, see [Dentist](oldbrainfix://note/note:3f2a).\"
-Answer in the language of the question. Change something only when the user asks for it, such as filing what is new into Areas and Topics or adding tags to a text. Every change waits for the user's review in the app, so say what you changed and that it waits for review, linking only the Notes you read. Notes the user hid from the AI do not exist for you.";
+Answer in the language of the question. You only read: you cannot change anything in the Notes. Notes the user hid from the AI do not exist for you.";
 
 /// What the model hears, once per question, when it answers having
 /// called no tool at all (#314): a small model otherwise says "That's not
@@ -264,7 +263,7 @@ pub fn url_allowed(url: &str) -> bool {
 impl Store {
     /// Whether the main switch "AI (experimental)" is on on this computer
     /// (#334): off until the user switches it on. It gates the Ask panel
-    /// and the phone's questions, never the AI port.
+    /// and the phone's questions.
     pub fn ai_on(&self) -> Result<bool> {
         Ok(self.local_setting(ON_KEY)?.as_deref() == Some("true"))
     }
@@ -369,17 +368,6 @@ impl Store {
         } else {
             self.set_local_setting(key, value.trim())
         }
-    }
-
-    /// Declines the AI Task `id` when it holds no change, so that a
-    /// question whose model changed nothing leaves no review waiting;
-    /// whether it did.
-    pub fn drop_empty_ai_task(&self, id: &str) -> Result<bool> {
-        if self.ai_task()?.as_deref() != Some(id) || !self.ai_review(id)?.is_empty() {
-            return Ok(false);
-        }
-        self.decline_pending(id)?;
-        Ok(true)
     }
 }
 
@@ -961,16 +949,12 @@ fn without_thinking(content: &str) -> &str {
         .map_or(content, |(_, after)| after.trim_start())
 }
 
-/// The text of a tool's output; a photo, which the panel's tools never
-/// give, as a word.
+/// The text of a tool's output.
 fn output_text(output: &ToolOutput) -> String {
     output
         .content
         .iter()
-        .map(|c| match c {
-            ToolContent::Text(text) => text.clone(),
-            ToolContent::Jpeg(_) => "(a photo, not sent)".into(),
-        })
+        .map(|ToolContent::Text(text)| text.as_str())
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -1139,26 +1123,16 @@ pub fn run(
     }
 }
 
-/// An answer and the AI Task its model's changes went into, if it made
-/// any.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Asked {
-    pub answer: Answer,
-    pub task: Option<String>,
-}
-
 impl Store {
     /// Asks `conversation` through `transport` on this thread, every tool
     /// answered here by [`Store::ask_tool`] on this computer's clock
-    /// `wall`. An AI Task the model opened and left without a change is
-    /// declined ([`Store::drop_empty_ai_task`]) unless one waited before,
-    /// so that sync goes on.
+    /// `wall`.
     pub fn ask(
         &self,
         conversation: &mut Conversation,
         transport: &dyn Transport,
         wall: &WallClock,
-    ) -> std::result::Result<Asked, AskError> {
+    ) -> std::result::Result<Answer, AskError> {
         self.ask_with(conversation, transport, wall, &|_| true)
     }
 
@@ -1172,15 +1146,13 @@ impl Store {
         transport: &dyn Transport,
         wall: &WallClock,
         progress: &dyn Fn(usize) -> bool,
-    ) -> std::result::Result<Asked, AskError> {
-        let before = self.ai_task().ok().flatten();
-        let mut task = before.clone();
+    ) -> std::result::Result<Answer, AskError> {
         let mut read: Vec<String> = Vec::new();
-        let answered = run(conversation, transport, |calls| {
+        run(conversation, transport, |calls| {
             if !progress(read.len()) {
                 return None;
             }
-            let outputs = self.ask_calls(calls, wall, &mut task);
+            let outputs = self.ask_calls(calls, wall);
             for (call, output) in calls.iter().zip(&outputs) {
                 if let Some(id) = note_read(call, output)
                     && !read.iter().any(|r| r == id)
@@ -1189,36 +1161,15 @@ impl Store {
                 }
             }
             progress(read.len()).then_some(outputs)
-        });
-        if before.is_none()
-            && let Some(id) = &task
-            && self.drop_empty_ai_task(id).unwrap_or(false)
-        {
-            task = None;
-        }
-        Ok(Asked {
-            answer: answered?,
-            task,
         })
     }
 
     /// The outputs of the tool `calls` of the Ask panel, in order
-    /// ([`Store::ask_tool`]), a failure of the store as an error output.
-    pub fn ask_calls(
-        &self,
-        calls: &[ToolCall],
-        wall: &WallClock,
-        task: &mut Option<String>,
-    ) -> Vec<ToolOutput> {
+    /// ([`Store::ask_tool`]).
+    pub fn ask_calls(&self, calls: &[ToolCall], wall: &WallClock) -> Vec<ToolOutput> {
         calls
             .iter()
-            .map(|call| {
-                self.ask_tool(&call.name, &call.args, wall, task)
-                    .unwrap_or_else(|e| ToolOutput {
-                        content: vec![ToolContent::Text(e.to_string())],
-                        is_error: true,
-                    })
-            })
+            .map(|call| self.ask_tool(&call.name, &call.args, wall))
             .collect()
     }
 }

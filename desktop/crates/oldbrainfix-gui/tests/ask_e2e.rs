@@ -48,7 +48,7 @@ use chrono::{DateTime, NaiveDateTime, Utc};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::ask::{
-    AskError, Asked, Conversation, Exchange, Protocol, Reply, Request, Transport, Web, mended,
+    Answer, AskError, Conversation, Exchange, Protocol, Reply, Request, Transport, Web, mended,
 };
 use oldbrainfix_core::lan::{
     DEVICE_HEADER, NONCE_HEADER, PROOF_HEADER, paired_proof_bytes, sync_request,
@@ -381,7 +381,7 @@ fn ask_desktop(
     store: Arc<Store>,
     transport: &Recorded,
     question: &str,
-) -> (Result<Asked, AskError>, Duration) {
+) -> (Result<Answer, AskError>, Duration) {
     let (done, arrived) = std::sync::mpsc::channel();
     let transport = transport.clone();
     let question = question.to_string();
@@ -412,7 +412,7 @@ fn desktop_answers(question: &str, expected: &str) -> TestResult {
         Ok(asked) => asked,
         Err(e) => panic!("no answer after {took:?}: {e:?}"),
     };
-    let answer = &asked.answer;
+    let answer = &asked;
     println!(
         "  answer after {:.1}s: {:?}",
         took.as_secs_f64(),
@@ -434,10 +434,7 @@ fn desktop_answers(question: &str, expected: &str) -> TestResult {
             .map(|id| titled(&ids, id))
             .collect::<Vec<_>>()
     );
-    println!(
-        "  cut {}, link removed {}, AI Task {:?}",
-        answer.cut, answer.unchecked, asked.task
-    );
+    println!("  cut {}, link removed {}", answer.cut, answer.unchecked);
     assert!(!answer.text.trim().is_empty(), "an empty answer");
     let id = &ids[expected];
     assert!(
@@ -479,7 +476,7 @@ fn the_desktop_says_what_is_not_in_the_notes() -> TestResult {
         Ok(asked) => asked,
         Err(e) => panic!("no answer after {took:?}: {e:?}"),
     };
-    let answer = &asked.answer;
+    let answer = &asked;
     println!(
         "  answer after {:.1}s: {:?}",
         took.as_secs_f64(),
@@ -518,7 +515,7 @@ fn desktop_fails(url: &str, model: &str) -> AskError {
     println!("=== desktop, {model} at {url}: Where is my passport?");
     print_rounds(&transport.rounds());
     match asked {
-        Ok(asked) => panic!("answered after {took:?}: {:?}", asked.answer.text),
+        Ok(asked) => panic!("answered after {took:?}: {:?}", asked.text),
         Err(e) => {
             println!("  failure after {:.1}s: {e:?}", took.as_secs_f64());
             println!("  as said: {e}");

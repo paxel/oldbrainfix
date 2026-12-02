@@ -336,15 +336,11 @@ Zwei Fassungen desselben von Hand bearbeiteten Feldes, auf verschiedenen Geräte
 _Avoid_: Zusammenstoß, Merge-Konflikt
 
 **Ausstehende Änderungen** [Pending Changes]:
-Änderungen, die du siehst, als wären sie behalten, die aber erst behalten werden, wenn du sie annimmst; lehnst du ab, bleibt nichts zurück. Was du in der Zwischenzeit bearbeitest, gewinnt beim Annehmen. Gilt für eine KI-Aufgabe, einen aus der Ferne angebotenen Bereich und die gesendete Notiz einer fremden Person bis „Zeigen“.
+Änderungen, die du siehst, als wären sie behalten, die aber erst behalten werden, wenn du sie annimmst; lehnst du ab, bleibt nichts zurück. Was du in der Zwischenzeit bearbeitest, gewinnt beim Annehmen. Gilt für einen aus der Ferne angebotenen Bereich und die gesendete Notiz einer fremden Person bis „Zeigen“.
 _Avoid_: Entwurf, Zwischenstand, Vorschau (eine Vorschau zeigt, ohne etwas zu behalten)
 
-**KI-Aufgabe** [AI Task]:
-Eine Arbeit, die du über den KI-Port des Computers einem KI-Modell deiner Wahl gibst, etwa Tippfehler zu beheben oder alles über ein Thema zu entfernen, oder was ein Modell ändert, wenn du es in der Fragen-Ansicht darum bittest, etwa das Neue abzulegen. Alles, was sie ändert, ist eine ausstehende Änderung; sie werden zusammen geprüft, wenn du sagst, dass sie fertig ist, und als Ganzes angenommen oder abgelehnt. Eine nach der anderen; der Abgleich wartet so lange.
-_Avoid_: Agent, Assistent, Chat, KI-Modus
-
 **Fragen-Ansicht** [Ask panel]:
-Wo du den Computer zu deinen Notizen fragst (KI ▸ Fragen …): Die Frage geht an einen Anbieter, den du mit deinem eigenen API-Schlüssel eingetragen hast, Anthropic oder einen OpenAI-kompatiblen wie ein lokales Ollama, dessen Modell die Notizen über die Werkzeuge des KI-Ports sucht und liest und mit Links zu den Notizen antwortet, aus denen es die Antwort hat. Gesendet wird nur, was das Modell findet und liest, nie was vor KI verborgen ist. Das Fragen hält keinen Abgleich an; eine Änderung des Modells, etwa das Ablegen des Neuen, wartet als KI-Aufgabe auf deine Prüfung. Eine Antwort ist weg, sobald du die Ansicht verlässt, außer du behältst sie als Notiz. Die Seite Fragen auf dem Handy fragt über sie: Die Frage geht über die gekoppelte Verbindung an deinen eigenen Computer, der wie die Ansicht antwortet; das Handy hat keinen Anbieter und keinen Schlüssel und nennt vor der ersten Frage an einen Anbieter diesen und was gesendet wird und fragt nach deiner Erlaubnis.
+Wo du den Computer zu deinen Notizen fragst (KI ▸ Fragen …): Die Frage geht an einen Anbieter, den du mit deinem eigenen API-Schlüssel eingetragen hast, Anthropic oder einen OpenAI-kompatiblen wie ein lokales Ollama, dessen Modell die Notizen über Werkzeuge, die nur lesen, sucht und liest und mit Links zu den Notizen antwortet, aus denen es die Antwort hat. Gesendet wird nur, was das Modell findet und liest, nie was vor KI verborgen ist. Das Fragen hält keinen Abgleich an, und das Modell ändert nichts. Eine Antwort ist weg, sobald du die Ansicht verlässt, außer du behältst sie als Notiz. Die Seite Fragen auf dem Handy fragt über sie: Die Frage geht über die gekoppelte Verbindung an deinen eigenen Computer, der wie die Ansicht antwortet; das Handy hat keinen Anbieter und keinen Schlüssel und nennt vor der ersten Frage an einen Anbieter diesen und was gesendet wird und fragt nach deiner Erlaubnis.
 _Avoid_: Chat, Assistent, Copilot, KI-Suche
 
 ## Privatsphäre
@@ -359,7 +355,7 @@ Eine optionale Sperre auf einem einzelnen Bereich, die zu bleibt, auch während 
 Wie eine Fälligkeit aus einem gesperrten Bereich in Alarmen und in der Agenda erscheint, wenn ihr Bereich das so will: "Private Routine, 08:00", trotzdem abhakbar.
 
 **Vor KI verborgen** [Hidden from AI]:
-Eine Markierung, die du auf einen Bereich oder eine einzelne Notiz setzt, auf dem Handy oder am Computer, nur für deine eigenen Geräte: Für die KI (eine KI-Aufgabe, das Fragen am Computer) gibt es die Notiz, jede Notiz des Bereichs und ihre Ergänzungen, Routinen, Erinnerungen, Frösche, Zeilen und #Wörter nicht, nicht einmal als Anzahl. Verborgen und geteilt schließen sich aus: In einem geteilten Bereich wird die Markierung nicht angeboten, und was verborgen ist, wird weder in einen geteilten Bereich abgelegt noch mit einer Notiz eines geteilten Bereichs zusammengeführt, geteilt, gesendet oder in ein Paket gelegt, bis du die Markierung abnimmst. Du selbst siehst und exportierst es wie immer.
+Eine Markierung, die du auf einen Bereich oder eine einzelne Notiz setzt, auf dem Handy oder am Computer, nur für deine eigenen Geräte: Für die KI (das Fragen am Computer und vom Handy aus) gibt es die Notiz, jede Notiz des Bereichs und ihre Ergänzungen, Routinen, Erinnerungen, Frösche, Zeilen und #Wörter nicht, nicht einmal als Anzahl. Verborgen und geteilt schließen sich aus: In einem geteilten Bereich wird die Markierung nicht angeboten, und was verborgen ist, wird weder in einen geteilten Bereich abgelegt noch mit einer Notiz eines geteilten Bereichs zusammengeführt, geteilt, gesendet oder in ein Paket gelegt, bis du die Markierung abnimmst. Du selbst siehst und exportierst es wie immer.
 _Avoid_: privat, geheim, ausgeschlossen, gesperrt (eine Bereichssperre ist etwas anderes)
 
 **Sicherung** [Backup]:

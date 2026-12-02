@@ -185,40 +185,6 @@ fn only_the_users_own_paired_device_with_its_proof_may_ask() -> TestResult {
 }
 
 #[test]
-fn a_change_drafted_on_the_asking_connection_waits_for_the_windows_review() -> TestResult {
-    let dir = tempfile::tempdir()?;
-    let path = dir.path().join("desk.db");
-    let open = || Store::open(&path, ticking(), || Ok(SigningKey::from_seed([1; 32])));
-    let (window, asking) = (open()?, open()?);
-    let phone = Store::in_memory(ticking(), || Ok(SigningKey::from_seed([2; 32])))?;
-    let first = sync_request(&phone, &HashMap::new(), "Phone", "", "")?;
-    window.serve_sync(first.to_string().as_bytes(), "Desk")?;
-    window.remember_device(&PairedDevice {
-        id: phone.device_id()?,
-        name: "Phone".into(),
-        fingerprint: String::new(),
-        host: None,
-        port: None,
-        last_sync: window.now(),
-        shared: false,
-    })?;
-    window.set_ai_on(true)?;
-    window.set_ask_key(KEY)?;
-    let note = Notes::new(&window).capture("Dentist on Friday", None, None)?;
-    let area = Places::new(&window).add_area("Health")?;
-    let fake = Fake::new(vec![
-        tool_use("file_note", json!({"id": note.id, "place": area.id})),
-        end_turn("Filed into Health; it waits for your review."),
-    ]);
-    let (request, _) = asked(&asking, &phone, "POST", ASK_PATH, &question("Sort"), true)?;
-    assert!(reply_of(&asking.serve_ask(&request, &fake, &utc)?)?.review);
-    // The window's own connection sees the review waiting.
-    let task = window.ai_task()?.ok_or("the AI Task")?;
-    assert!(!window.ai_review(&task)?.is_empty());
-    Ok(())
-}
-
-#[test]
 fn the_provider_is_named_without_its_key_or_address() -> TestResult {
     let (desk, phone) = paired(false)?;
     let fake = Fake::new(vec![]);
@@ -350,25 +316,21 @@ fn the_phones_question_is_answered_with_its_notes_and_hidden_ones_stay_out() -> 
 }
 
 #[test]
-fn a_change_waits_for_the_review_and_the_phone_hears_so() -> TestResult {
+fn a_change_the_model_asks_for_is_refused_and_no_review_waits() -> TestResult {
     let (desk, phone) = paired(false)?;
     let note = Notes::new(&desk).capture("Dentist on Friday", None, None)?;
     let area = Places::new(&desk).add_area("Health")?;
     let fake = Fake::new(vec![
         tool_use("file_note", json!({"id": note.id, "place": area.id})),
-        end_turn("Filed into Health; it waits for your review."),
-        end_turn("Still waiting."),
-        // Told to search first (#314), it answers the same.
-        end_turn("Still waiting."),
+        end_turn("I cannot file it."),
     ]);
     let (request, _) = asked(&desk, &phone, "POST", ASK_PATH, &question("Sort"), true)?;
-    assert!(reply_of(&desk.serve_ask(&request, &fake, &utc)?)?.review);
-    assert!(desk.ai_task()?.is_some());
-    // Asked again while the review waits: answered, and it still
-    // waits.
-    let (request, _) = asked(&desk, &phone, "POST", ASK_PATH, &question("And?"), true)?;
     let reply = reply_of(&desk.serve_ask(&request, &fake, &utc)?)?;
-    assert!(reply.outcome.is_ok() && reply.review);
+    // The model only reads (ADR 0058): nothing waits for a review.
+    assert!(reply.outcome.is_ok() && !reply.review);
+    assert!(desk.pending_sets()?.is_empty());
+    let kept = Notes::new(&desk).by_id(&note.id)?.ok_or("the Note")?;
+    assert_eq!(kept.place, None);
     Ok(())
 }
 
