@@ -109,6 +109,10 @@ _Avoid_: Plugin, Syntax, Hervorheber, Sprachdatei
 Die Reihe von Tasten, die die Auswahl oder das Wort am Cursor formatiert, oder die Zeilen, die die Auswahl berührt, und ein ☐ oder eine Tabelle einsetzt: auf dem Handy auf der Tastatur im Notiz-Editor und in Zur Notiz hinzufügen, am Computer über dem Textfeld des Notiz-Editors.
 _Avoid_: Werkzeugleiste, Symbolleiste
 
+**Absturzkopie** [Crash copy]:
+Was der Computer vom Text einer Notiz und den Texten ihrer Abschnitte behält, die im Notiz-Dialog oder im eigenen Fenster einer Notiz getippt und noch nicht gespeichert sind, damit ein Absturz nichts davon verliert (obf-1178): eine Datei neben der Datenbank auf diesem Computer, geschrieben, sobald das Tippen zwei Sekunden ruht, außerhalb des Logs, also nie synchronisiert, nicht im Verlauf und kein Schritt von Rückgängig. Sie verschwindet, sobald der Text gespeichert oder die Notiz verlassen ist. Findet ein Start eine, fragt er Wiederherstellen, das die Notiz mit ihr getippt und noch nicht gespeichert öffnet, oder Verwerfen; eine von einer Notiz, die fehlt, im Papierkorb liegt oder zusammengeführt ist, wird ohne Frage gelöscht.
+_Avoid_: Entwurf (ein Entwurf ist eine Änderung der Ausstehenden Änderungen, ADR 0022), automatisches Speichern, Sicherung (eine Sicherung ist die verschlüsselte Datei von allem)
+
 **Tabelle** [Table]:
 Reihen und Spalten in einem formatierten Text, geschrieben als Markdown-Tabelle wie bei GitHub: eine Kopfreihe, die erste Spalte als Überschriften, wenn sie so markiert ist, und Zellen mit je einer Zeile Formatierung. Sie wird im Editor an Ort und Stelle bearbeitet, Zelle für Zelle, und dort werden Reihen und Spalten eingefügt, verschoben und gelöscht und Spalten ausgerichtet; von einer Karte oder einem Text, der nur gelesen wird, öffnet sie sich im Vollbild.
 _Avoid_: Tabellenkalkulation, Raster
