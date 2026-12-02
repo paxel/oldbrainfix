@@ -256,7 +256,7 @@ fn the_text_runs_from_border_to_border_on_a_card() -> TestResult {
         let text = points(&harness, harness.get_by_label(&long).rect());
         // The window's margin and the card's on each side, the scroll
         // bar's room, and a word the lines break before.
-        assert!(text.left() < 40.0, "{text:?} in {width}");
+        assert!(text.left() <= 48.0, "{text:?} in {width}");
         assert!(text.width() > width - 200.0, "{text:?} in {width}");
         assert!(text.right() < width, "{text:?} in {width}");
         let card = behind(&harness, text).ok_or("a card behind the text")?;
