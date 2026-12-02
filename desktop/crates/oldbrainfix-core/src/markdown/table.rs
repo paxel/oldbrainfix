@@ -122,15 +122,16 @@ impl Table {
 
 /// Every table of `text`, top first.
 pub fn all(text: &str) -> Vec<Arc<Table>> {
-    super::parse(text)
-        .into_iter()
-        .filter_map(|b| b.table.filter(|t| t.first_line == b.line))
+    super::parsed(text)
+        .iter()
+        .filter_map(|b| b.table.as_ref().filter(|t| t.first_line == b.line))
+        .cloned()
         .collect()
 }
 
 /// The table the line of the byte offset `offset` belongs to.
 pub fn at(text: &str, offset: usize) -> Option<Arc<Table>> {
-    let blocks = super::parse(text);
+    let blocks = super::parsed(text);
     blocks.get(line_at(text, offset))?.table.clone()
 }
 

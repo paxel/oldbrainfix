@@ -609,3 +609,58 @@ fn saving_a_formatted_text_gives_its_task_list_items_boxes() -> Result<()> {
     }
     Ok(())
 }
+
+/// A formatted text over the length [`parsed`] keeps what it read of
+/// (obf-1179): headings, items, links, web addresses, code, tags, a code
+/// block and a table, again and again.
+fn long_formatted() -> String {
+    let mut text = String::new();
+    let mut n = 0;
+    while text.len() < 2 * KEPT_FROM {
+        text.push_str(&format!(
+            "# Part {n}\n- **bold** see https://x.org/{n}. #tag{n}\n1. `#no` [link](https://y.org/#{n}) #yes\n> *quote* ~~gone~~\n\n"
+        ));
+        if n % 7 == 0 {
+            text.push_str(
+                "```\n#not a tag https://z.org\n```\n| a | b |\n| --- | --- |\n| #c | d |\n\n",
+            );
+        }
+        n += 1;
+    }
+    text
+}
+
+#[test]
+fn a_long_text_reads_the_same_kept_as_read_anew() {
+    let text = long_formatted();
+    assert!(text.len() >= KEPT_FROM);
+    let blocks = parse(&text);
+    for _ in 0..2 {
+        assert_eq!(*parsed(&text), blocks);
+        assert_eq!(autolinks(&text), autolinks_in(&text, &blocks));
+        assert_eq!(literal_ranges(&text), literal_in(&text, &blocks));
+        assert_eq!(tags(&text), outside(&literal_in(&text, &blocks), &text));
+        assert!(!table::all(&text).is_empty());
+    }
+    // Another text is read anew, not taken for the one kept.
+    let other = format!("{text}# More https://w.org");
+    assert_eq!(*parsed(&other), parse(&other));
+    assert_eq!(autolinks(&other), autolinks_in(&other, &parse(&other)));
+}
+
+#[test]
+fn a_tag_is_hidden_by_any_range_reaching_into_it() {
+    let text = "#one #two #three #four #five";
+    // The range from 0 reaches over #three, past the short one after it.
+    let hidden = [(2, 3), (0, 12), (26, 30)];
+    let brute: Vec<FoundTag> = text_tags::find(text)
+        .into_iter()
+        .filter(|t| !hidden.iter().any(|&(a, b)| t.start < b && a < t.end))
+        .collect();
+    let kept: Vec<&str> = outside(&hidden, text)
+        .iter()
+        .map(|t| &text[t.start..t.end])
+        .collect();
+    assert_eq!(outside(&hidden, text), brute);
+    assert_eq!(kept, ["#four"]);
+}

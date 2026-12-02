@@ -52,6 +52,9 @@
 pub mod table;
 
 use std::borrow::Cow;
+use std::cell::{OnceCell, RefCell};
+use std::collections::VecDeque;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use crate::text_tags::{self, FoundTag};
@@ -321,6 +324,76 @@ pub fn parse(text: &str) -> Vec<Block> {
         i += 1;
     }
     blocks
+}
+
+/// How long a text is, in bytes, before what is read of it is kept for
+/// the next read of the same text ([`parsed`]).
+const KEPT_FROM: usize = 16 * 1024;
+
+/// How many long texts a thread keeps what was read of: the text a field
+/// showed before a key and the one after it, and a few others drawn
+/// beside them.
+const KEPT: usize = 4;
+
+/// What was read of a long text: its blocks, and its web addresses and
+/// the characters taken as written once they were asked for.
+struct Kept {
+    blocks: Arc<Vec<Block>>,
+    autolinks: OnceCell<Vec<(usize, usize)>>,
+    literal: OnceCell<Vec<(usize, usize)>>,
+}
+
+/// A long text and what was read of it.
+type KeptText = (String, Rc<Kept>);
+
+thread_local! {
+    /// The long texts read last in this thread, the latest last.
+    static KEPT_TEXTS: RefCell<VecDeque<KeptText>> = const { RefCell::new(VecDeque::new()) };
+}
+
+/// What is read of `text` while it is long, read once in this thread
+/// (obf-1179): the editor and its format bar, tables and marks read a
+/// Note of 500,000 characters several times in each frame, and a key
+/// typed makes only the text after it a new one. `None` for a short text,
+/// read anew each time.
+fn kept(text: &str) -> Option<Rc<Kept>> {
+    if text.len() < KEPT_FROM {
+        return None;
+    }
+    let found = KEPT_TEXTS.with(|texts| {
+        let mut texts = texts.borrow_mut();
+        let at = texts.iter().position(|(t, _)| t.as_str() == text)?;
+        // Read again: the last to go.
+        let entry = texts.remove(at)?;
+        let read = entry.1.clone();
+        texts.push_back(entry);
+        Some(read)
+    });
+    if found.is_some() {
+        return found;
+    }
+    let read = Rc::new(Kept {
+        blocks: Arc::new(parse(text)),
+        autolinks: OnceCell::new(),
+        literal: OnceCell::new(),
+    });
+    KEPT_TEXTS.with(|texts| {
+        let mut texts = texts.borrow_mut();
+        while texts.len() >= KEPT {
+            texts.pop_front();
+        }
+        texts.push_back((text.to_string(), read.clone()));
+    });
+    Some(read)
+}
+
+/// Every line of `text` as a block, as [`parse`] gives them, shared: a
+/// long text read again in the same thread is parsed once (obf-1179).
+pub fn parsed(text: &str) -> Arc<Vec<Block>> {
+    match kept(text) {
+        Some(read) => read.blocks.clone(),
+        None => Arc::new(parse(text)),
+    }
 }
 
 /// `text` as it reads without its marks, its line breaks as they are:
@@ -733,9 +806,27 @@ pub fn plain_tags(text: &str) -> Vec<FoundTag> {
 }
 
 fn outside(hidden: &[(usize, usize)], text: &str) -> Vec<FoundTag> {
+    // By where they start, each with the farthest end of those up to it:
+    // a tag is looked up, not held against every range (obf-1179).
+    let mut sorted = hidden.to_vec();
+    sorted.sort_unstable();
+    let reach: Vec<usize> = sorted
+        .iter()
+        .scan(0, |far, &(_, b)| {
+            *far = b.max(*far);
+            Some(*far)
+        })
+        .collect();
     text_tags::find(text)
         .into_iter()
-        .filter(|t| !hidden.iter().any(|&(a, b)| t.start < b && a < t.end))
+        .filter(|t| {
+            // Those starting before the tag ends; one of them reaches into it.
+            let before = sorted.partition_point(|&(a, _)| a < t.end);
+            !before
+                .checked_sub(1)
+                .and_then(|last| reach.get(last))
+                .is_some_and(|&far| far > t.start)
+        })
         .collect()
 }
 
@@ -759,6 +850,17 @@ pub fn plain_autolinks(text: &str) -> Vec<(usize, usize)> {
 /// shows as written: none in code, in a code block or in a link, its
 /// label included.
 pub fn autolinks(text: &str) -> Vec<(usize, usize)> {
+    match kept(text) {
+        Some(read) => read
+            .autolinks
+            .get_or_init(|| autolinks_in(text, &read.blocks))
+            .clone(),
+        None => autolinks_in(text, &parse(text)),
+    }
+}
+
+/// [`autolinks`] of `text`, whose lines are `blocks`.
+fn autolinks_in(text: &str, blocks: &[Block]) -> Vec<(usize, usize)> {
     fn walk(text: &str, spans: &[Span], found: &mut Vec<(usize, usize)>) {
         for s in spans {
             match s.kind {
@@ -772,7 +874,7 @@ pub fn autolinks(text: &str) -> Vec<(usize, usize)> {
         }
     }
     let mut found = Vec::new();
-    for block in parse(text) {
+    for block in blocks {
         if block.code.is_none() {
             walk(text, &block.spans, &mut found);
         }
@@ -836,6 +938,17 @@ fn addresses(text: &str, (from, to): (usize, usize), found: &mut Vec<(usize, usi
 /// code, a code block, its fences included, a link's destination and a
 /// web address ([`autolinks`]), as (start, end) in bytes.
 pub fn literal_ranges(text: &str) -> Vec<(usize, usize)> {
+    match kept(text) {
+        Some(read) => read
+            .literal
+            .get_or_init(|| literal_in(text, &read.blocks))
+            .clone(),
+        None => literal_in(text, &parse(text)),
+    }
+}
+
+/// [`literal_ranges`] of `text`, whose lines are `blocks`.
+fn literal_in(text: &str, blocks: &[Block]) -> Vec<(usize, usize)> {
     fn hide(spans: &[Span], hidden: &mut Vec<(usize, usize)>) {
         for s in spans {
             if s.kind == SpanKind::Code {
@@ -848,7 +961,7 @@ pub fn literal_ranges(text: &str) -> Vec<(usize, usize)> {
         }
     }
     let mut hidden = autolinks(text);
-    for block in parse(text) {
+    for block in blocks {
         if let Some(code) = &block.code {
             if block.line == code.first_line {
                 hidden.push((code.start, code.end));
@@ -1303,7 +1416,7 @@ fn unfence(text: &str, blocks: &[Block], code: &CodeBlock, s: usize, e: usize) -
 /// formatted when one is typed.
 pub fn shortcut_at(text: &str, cursor: usize) -> bool {
     let at = floor(text, cursor);
-    let blocks = parse(text);
+    let blocks = parsed(text);
     let Some(block) = blocks.get(line_at(text, at)) else {
         return false;
     };
@@ -1345,7 +1458,7 @@ pub fn shortcut_at(text: &str, cursor: usize) -> bool {
 /// marks are, so no offset after them moves.
 pub fn task_boxes(text: &str, start: usize, end: usize) -> Change {
     let (s, e) = ordered(text, start, end);
-    let blocks = parse(text);
+    let blocks = parsed(text);
     let (first, last) = touched(text, &blocks, s, e);
     let edits: Vec<Edit> = blocks
         .get(first..=last)

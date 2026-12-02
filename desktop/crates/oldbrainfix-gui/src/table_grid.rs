@@ -278,10 +278,16 @@ impl Grids {
 
     /// Lays out every table of `text` not shown as lines.
     fn lay(&mut self, ui: &Ui, text: &str, boxes: &BoxLook) {
+        let tables = table::all(text);
+        // Without a table, nothing else of the text is read (obf-1179).
+        if tables.is_empty() {
+            self.shown = Vec::new();
+            return;
+        }
         let look = Look::of(ui, (Some(self.size), self.colour));
         let found = Found::of(text, text_format::MARKDOWN, boxes);
         let lowest = ui.fonts_mut(|f| f.row_height(&look.font())) + PAD.y * 2.0;
-        self.shown = table::all(text)
+        self.shown = tables
             .into_iter()
             .enumerate()
             .map(|(index, table)| {

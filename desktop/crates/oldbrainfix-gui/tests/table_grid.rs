@@ -54,6 +54,8 @@ fn editor(store: &Arc<Store>, note: &str) -> Harness<'static, App> {
     app.select_note(note);
     let mut harness = Harness::builder()
         .with_accessibility_check(false)
+        // Past the second the window rests after typing (obf-1179).
+        .with_max_steps(8)
         .with_size(egui::vec2(1280.0, 1000.0))
         .build_ui_state(
             |ui, app: &mut App| {

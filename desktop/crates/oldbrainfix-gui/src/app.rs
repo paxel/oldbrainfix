@@ -2480,6 +2480,10 @@ pub struct App {
     /// test counts the reads by (obf-1069).
     card_reads: std::cell::Cell<usize>,
     refreshes: usize,
+    /// When keys last came to a field of the Note open, in the window's
+    /// seconds: what the window reads on its own waits while it is typed
+    /// into (obf-1179).
+    typed_at: Option<f64>,
     /// The height each card of a list took when it was drawn last, for
     /// the room it takes out of view (obf-1069): by its Note, its view and
     /// the words searched, whose places found show under it (obf-1047).
@@ -3185,6 +3189,7 @@ impl App {
             search_mark: Arc::new(AtomicI64::new(-1)),
             card_reads: std::cell::Cell::new(0),
             refreshes: 0,
+            typed_at: None,
             card_heights: HashMap::new(),
             cards_laid_out: 0,
             wake: None,
@@ -8738,6 +8743,9 @@ impl App {
     }
 
     fn apply(&mut self, action: Action) {
+        // Something asked of the window ends the typing that held back
+        // its reads on its own (obf-1179).
+        self.typed_at = None;
         // What it can change of what shows, told before it is done
         // (obf-1069): the read after it is no longer than that needs.
         let reads = match &action {
@@ -13576,7 +13584,17 @@ impl App {
             .is_some_and(|c| c != self.seen_changes);
         // Or a Note window did something (#287).
         let changed = changed || self.writes.load(Ordering::SeqCst) != self.seen_writes;
-        if changed || self.store.now() - self.read_at >= Duration::seconds(30) {
+        let due = changed || self.store.now() - self.read_at >= Duration::seconds(30);
+        // Not while the Note open is typed into, here or in a window of its
+        // own, which this window's frame draws too (obf-1179): read once
+        // the typing rested.
+        let now = ui.ctx().input(|i| i.time);
+        let typing =
+            self.typing_note(ui.ctx()) || self.note_windows.iter().any(|w| w.app.typed_within(now));
+        if due && typing {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_secs_f64(note_steps::PAUSE));
+        } else if due {
             if let Some(c) = &self.changes {
                 self.seen_changes = c.load(Ordering::SeqCst);
             }
@@ -14417,7 +14435,14 @@ impl App {
             .map(|c| c.load(Ordering::SeqCst))
             .is_some_and(|c| c != self.seen_changes)
             || self.writes.load(Ordering::SeqCst) != self.seen_writes;
-        if changed || self.store.now() - self.read_at >= Duration::seconds(30) {
+        let due = changed || self.store.now() - self.read_at >= Duration::seconds(30);
+        // Not while its Note is typed into: read once the typing rested
+        // (obf-1179).
+        let typing = self.typing_note(ui.ctx());
+        if due && typing {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_secs_f64(note_steps::PAUSE));
+        } else if due {
             if let Some(c) = &self.changes {
                 self.seen_changes = c.load(Ordering::SeqCst);
             }
@@ -16613,6 +16638,38 @@ impl App {
                 state.store(ctx, id);
             }
         }
+    }
+
+    /// Whether the Note open is being typed into (obf-1179): keys come to
+    /// a field of it that has the keyboard in this frame, or came within
+    /// [`note_steps::PAUSE`]. What the window reads on its own, on the
+    /// clock or after a write elsewhere, waits meanwhile, so a character
+    /// typed shows in the frame it is typed in, whatever else runs.
+    fn typing_note(&mut self, ctx: &egui::Context) -> bool {
+        let now = ctx.input(|i| i.time);
+        let keys = self.note_open()
+            && ctx.text_edit_focused()
+            && ctx.input(|i| {
+                i.events.iter().any(|e| {
+                    matches!(
+                        e,
+                        egui::Event::Text(_)
+                            | egui::Event::Paste(_)
+                            | egui::Event::Ime(_)
+                            | egui::Event::Key { pressed: true, .. }
+                    )
+                })
+            });
+        if keys {
+            self.typed_at = Some(now);
+        }
+        self.typed_within(now)
+    }
+
+    /// Whether keys came to a field of the Note open within
+    /// [`note_steps::PAUSE`] before `now`, in the window's seconds.
+    fn typed_within(&self, now: f64) -> bool {
+        self.typed_at.is_some_and(|at| now - at < note_steps::PAUSE)
     }
 
     /// Undo, Redo and ⋮ with "Revert all changes" in the bar of the Note
@@ -29023,7 +29080,7 @@ fn next_lines(text: &str, from: usize) -> Option<(usize, usize)> {
 fn card_first_line(text: &str, formatted: bool) -> Option<(usize, usize)> {
     let line = first_line(text)?;
     if formatted
-        && let Some(block) = markdown::parse(text).get(markdown::line_at(text, line.0))
+        && let Some(block) = markdown::parsed(text).get(markdown::line_at(text, line.0))
         && block
             .code
             .as_ref()

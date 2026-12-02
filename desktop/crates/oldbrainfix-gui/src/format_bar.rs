@@ -160,7 +160,8 @@ impl At {
                 }
             }
         }
-        let blocks = markdown::parse(text);
+        // Shared with the field's own read of the text (obf-1179).
+        let blocks = markdown::parsed(text);
         let mut at = At::default();
         if let Some(block) = blocks.get(line_at(text, start)) {
             at.line = Some(block.kind);

@@ -10,7 +10,10 @@
 //! than a candidate too many. Before each search it takes in the entries
 //! written since it last did, by the log's high-water mark, whichever
 //! connection wrote them, and it is built anew when its tables or its
-//! mark are missing or of another version.
+//! mark are missing or of another version. While another connection
+//! holds the write lock, it waits for none (obf-1179): every entity
+//! written to since its mark is a candidate then, read from the log, and
+//! the entries are taken in at a later search.
 
 use std::collections::{HashMap, HashSet};
 
@@ -19,7 +22,7 @@ use rusqlite::{Connection, params};
 use crate::Result;
 use crate::findings::fold;
 use crate::notes::{Attachment, keys};
-use crate::store::Store;
+use crate::store::{BUSY_WAIT, Store};
 use crate::tallies::keys as tally_keys;
 use crate::text_boxes;
 use crate::text_format::{self, StoredText};
@@ -35,8 +38,14 @@ pub(crate) const VERSION: i64 = 2;
 pub(crate) fn candidates(store: &Store, wanted: &str) -> Option<HashSet<String>> {
     let mut found = store
         .with_connection(|db| {
-            catch_up(db)?;
-            matching(db, wanted)
+            let behind = catch_up(db)?;
+            let mut found = matching(db, wanted)?;
+            // Not taken in while another connection writes: every entity
+            // a text was written to since may hold it.
+            if let Some(mark) = behind {
+                found.extend(written_since(db, mark)?);
+            }
+            Ok(found)
         })
         .ok()?;
     found.extend(store.shown().ok()?.iter().map(|e| e.entity.clone()));
@@ -104,19 +113,52 @@ fn matching(db: &Connection, wanted: &str) -> Result<HashSet<String>> {
 
 /// Takes in the entries written since the index's mark, or all of them
 /// when it is missing or of another version, in one transaction (or the
-/// batch it runs in).
-fn catch_up(db: &Connection) -> Result<()> {
-    if held(db)? == Some(newest(db)?) {
-        return Ok(());
+/// batch it runs in). While another connection holds the write lock, as
+/// an Import or a sync does, it is not waited for (obf-1179): the window
+/// reads on at once, and the mark the index still holds comes back for
+/// the entries after it to be read as they are.
+fn catch_up(db: &Connection) -> Result<Option<i64>> {
+    let mark = held(db)?;
+    let newest = newest(db)?;
+    if mark == Some(newest) {
+        return Ok(None);
     }
     if !db.is_autocommit() {
-        return fill(db);
+        fill(db)?;
+        return Ok(None);
     }
+    db.busy_timeout(std::time::Duration::ZERO)?;
     // Rolled back when it is dropped before the commit.
-    let tx = rusqlite::Transaction::new_unchecked(db, rusqlite::TransactionBehavior::Immediate)?;
-    fill(db)?;
-    tx.commit()?;
-    Ok(())
+    let tx = rusqlite::Transaction::new_unchecked(db, rusqlite::TransactionBehavior::Immediate);
+    db.busy_timeout(BUSY_WAIT)?;
+    match tx {
+        Ok(tx) => {
+            fill(db)?;
+            tx.commit()?;
+            Ok(None)
+        }
+        Err(e)
+            if e.sqlite_error_code() == Some(rusqlite::ErrorCode::DatabaseBusy)
+                && mark.is_some_and(|m| m <= newest) =>
+        {
+            Ok(mark)
+        }
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// The entities a text search reads was written to after the log's
+/// `mark`: what the index does not hold yet.
+fn written_since(db: &Connection, mark: i64) -> Result<HashSet<String>> {
+    let mut stmt = db.prepare(&format!(
+        "SELECT DISTINCT entity FROM entries WHERE seq > ? AND value IS NOT NULL AND {}",
+        read_fields()
+    ))?;
+    let mut found = HashSet::new();
+    for entity in stmt.query_map(params![mark], |r| r.get(0))? {
+        found.insert(entity?);
+    }
+    Ok(found)
 }
 
 fn fill(db: &Connection) -> Result<()> {

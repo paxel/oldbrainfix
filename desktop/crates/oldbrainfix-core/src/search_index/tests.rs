@@ -304,6 +304,56 @@ fn another_store_on_the_same_file_finds_what_this_one_wrote() -> Result<()> {
     Ok(())
 }
 
+/// Another connection holding the write lock, as an Import does, keeps
+/// a search here waiting for nothing (obf-1179): what was written before
+/// it is found from the log, and taken in once the lock is let go.
+#[test]
+fn a_search_beside_another_connections_write_waits_for_none() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("log.db");
+    let open = || {
+        Store::open(&path, crate::store::tests::ticking(), || {
+            Ok(crate::SigningKey::from_seed([4; 32]))
+        })
+    };
+    let one = open()?;
+    let two = open()?;
+    // The index built, then behind by what the other one wrote.
+    Notes::new(&one).capture("first sauce", None, None)?;
+    assert_eq!(Search::new(&two).notes("sauce", None)?.len(), 1);
+    let second = Notes::new(&one).capture("second sauce", None, None)?;
+    let (holding, held) = std::sync::mpsc::sync_channel::<()>(0);
+    let (go, waits) = std::sync::mpsc::sync_channel::<()>(0);
+    let writer = &one;
+    let (found, took) = std::thread::scope(|scope| -> Result<_> {
+        let writing = scope.spawn(move || {
+            writer.batch(|| {
+                Notes::new(writer).capture("third sauce", None, None)?;
+                let _ = holding.send(());
+                let _ = waits.recv();
+                Ok(())
+            })
+        });
+        let lost = || crate::Error::Invalid("the writer".into());
+        held.recv().map_err(|_| lost())?;
+        two.changed_elsewhere();
+        let start = std::time::Instant::now();
+        let found = Search::new(&two).notes("sauce", None);
+        let took = start.elapsed();
+        // Let go before anything can fail, or the writer waits forever.
+        let _ = go.send(());
+        writing.join().map_err(|_| lost())??;
+        Ok((found?, took))
+    })?;
+    assert!(took < std::time::Duration::from_secs(1), "waited {took:?}");
+    let found = ids(found);
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert!(found.contains(&second.id));
+    two.changed_elsewhere();
+    assert_eq!(Search::new(&two).notes("sauce", None)?.len(), 3);
+    Ok(())
+}
+
 #[test]
 fn a_missing_or_older_index_is_built_anew() -> Result<()> {
     let store = crate::store::tests::store();

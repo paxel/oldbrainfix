@@ -679,7 +679,7 @@ pub fn room_label(
     let look = Look::of(ui, look).finding(ui.ctx(), text, format);
     let parsed = parsed(ui.ctx(), text, true);
     let found = Found::in_parsed(&parsed, boxes);
-    let blocks = &parsed.blocks;
+    let blocks: &[Block] = &parsed.blocks;
     let (first, last) = (line_at(text, from), line_at(text, to));
     let mut spots = Spots::default();
     let size = look.font.size;
@@ -1243,11 +1243,11 @@ pub fn paint_code(job: &mut LayoutJob, from: usize, spans: &[CodeSpan], dark: bo
 /// of `text`, for its edit field: each block's lines between its fences
 /// coloured as one text, as written.
 pub fn fence_colours(ctx: &egui::Context, text: &str) -> Vec<CodeSpan> {
-    let blocks = markdown::parse(text);
+    let blocks = markdown::parsed(text);
     let grammars = grammars(ctx);
     let mut spans = Vec::new();
     let mut done = None;
-    for block in &blocks {
+    for block in blocks.iter() {
         let Some(code) = &block.code else {
             continue;
         };
@@ -1341,7 +1341,8 @@ impl Found {
 /// What a text is parsed into before it is drawn: its lines, its web
 /// addresses, boxes and tags, as Markdown or as plain text.
 struct Parsed {
-    blocks: Vec<Block>,
+    /// Shared with the other reads of the same long text (obf-1179).
+    blocks: Arc<Vec<Block>>,
     links: Vec<(usize, usize)>,
     boxes: Vec<FoundBox>,
     tags: Vec<FoundTag>,
@@ -1351,13 +1352,13 @@ impl Parsed {
     fn of(text: &str, markdown: bool) -> Parsed {
         let (blocks, links, tags) = if markdown {
             (
-                markdown::parse(text),
+                markdown::parsed(text),
                 markdown::autolinks(text),
                 markdown::tags(text),
             )
         } else {
             (
-                Vec::new(),
+                Arc::default(),
                 markdown::plain_autolinks(text),
                 markdown::plain_tags(text),
             )
@@ -2863,7 +2864,9 @@ pub fn source_job(
     let (mut lines, mut cells, mut inline) = (Vec::new(), Vec::new(), Vec::new());
     let mut code_lines = Vec::new();
     let mut kinds = Vec::new();
-    for block in markdown::parse(text) {
+    // Shared with the other reads of the same text in the frame, and with
+    // the frame before while nothing was typed (obf-1179).
+    for block in markdown::parsed(text).iter() {
         kinds.push(match (&block.code, &block.table) {
             (Some(_), _) => SourceLine::Code,
             (None, Some(table)) => SourceLine::Table {
@@ -3015,18 +3018,75 @@ fn place_chars(galley: &Galley, (start_at, end_at): (usize, usize)) -> Option<Re
             prefer_next_row: true,
         })
     };
-    let (a, b) = (at(start_at), at(end_at));
+    Some(span_rect(galley, at(start_at), at(end_at)))
+}
+
+/// Where the characters from the cursor at `a` to the one at `b` lie in
+/// `galley`, on the row `a` is on.
+fn span_rect(galley: &Galley, a: Rect, b: Rect) -> Rect {
     if b.min.y > a.min.y {
         // Broken over two rows: the part on the first.
-        return Some(Rect::from_min_max(
+        return Rect::from_min_max(
             a.min,
             egui::pos2(galley.rect.max.x.max(a.min.x + 4.0), a.max.y),
-        ));
+        );
     }
-    Some(Rect::from_min_max(
-        a.min,
-        egui::pos2(b.max.x.max(a.min.x + 4.0), a.max.y),
-    ))
+    Rect::from_min_max(a.min, egui::pos2(b.max.x.max(a.min.x + 4.0), a.max.y))
+}
+
+/// [`place_chars`] of each of `ranges`, in characters, in the order of
+/// the text and apart: found in one walk down the rows of `galley`, not
+/// one walk for each (obf-1179), as a text of 500,000 characters has
+/// thousands of rows and may have hundreds of boxes.
+fn places_chars(galley: &Galley, ranges: &[(usize, usize)]) -> Vec<Option<Rect>> {
+    let shown = galley.end().index.0;
+    let ends: Vec<usize> = ranges.iter().flat_map(|&(a, b)| [a, b]).collect();
+    let at = cursor_places(galley, &ends);
+    ranges
+        .iter()
+        .enumerate()
+        .map(|(i, &(_, end_at))| {
+            if end_at > shown || (galley.elided && end_at >= shown) {
+                return None;
+            }
+            let a = at.get(2 * i).copied()?;
+            let b = at.get(2 * i + 1).copied()?;
+            Some(span_rect(galley, a, b))
+        })
+        .collect()
+}
+
+/// Where a cursor before each character of `at`, counted in the order of
+/// the text, lies in `galley`, as [`Galley::pos_from_cursor`] puts one
+/// that prefers the next row: in one walk down its rows.
+fn cursor_places(galley: &Galley, at: &[usize]) -> Vec<Rect> {
+    use egui::epaint::text::cursor::LayoutCursor;
+    let mut rows = galley.rows.iter().enumerate().peekable();
+    // The characters of the rows passed.
+    let mut before = 0;
+    at.iter()
+        .map(|&index| {
+            while let Some(&(nr, row)) = rows.peek() {
+                let count = row.char_count_excluding_newline().0;
+                let within = before <= index && index <= before + count;
+                // At the end of a row broken by wrapping, it goes on to
+                // the next row.
+                if within && (row.ends_with_newline || index - before < count) {
+                    let column = CharIndex(index - before);
+                    return galley.pos_from_layout_cursor(&LayoutCursor { row: nr, column });
+                }
+                before += row.char_count_including_newline().0;
+                rows.next();
+            }
+            // Past every row: at the end of the last, as egui clamps it.
+            let last = galley.rows.len().saturating_sub(1);
+            let column = galley
+                .rows
+                .last()
+                .map_or(CharIndex(0), |row| row.char_count_including_newline());
+            galley.pos_from_layout_cursor(&LayoutCursor { row: last, column })
+        })
+        .collect()
 }
 
 /// Where the tags of `text` lie in `galley`, laid out at `origin` from
@@ -3115,8 +3175,14 @@ pub fn field_job(mut job: LayoutJob, look: &BoxLook, gap: &dyn Fn(&str) -> f32) 
     }
     let sections = std::mem::take(&mut job.sections);
     let mut out = Vec::with_capacity(sections.len() + hidden.len() * 2);
+    // Both in the order of the text: each section looks at the ids from
+    // the first not behind it on, up to the first past it (obf-1179).
+    let mut first = 0;
     for section in sections {
         let (from, to) = (section.byte_range.start.0, section.byte_range.end.0);
+        while hidden.get(first).is_some_and(|&(_, h_to, _)| h_to <= from) {
+            first += 1;
+        }
         let mut at = from;
         let mut piece = |a: usize, b: usize, format: TextFormat, lead: f32| {
             if a < b {
@@ -3127,8 +3193,11 @@ pub fn field_job(mut job: LayoutJob, look: &BoxLook, gap: &dyn Fn(&str) -> f32) 
                 });
             }
         };
-        for &(h_from, h_to, after) in &hidden {
-            if h_to <= at || h_from >= to {
+        for &(h_from, h_to, after) in hidden.get(first..).unwrap_or_default() {
+            if h_from >= to {
+                break;
+            }
+            if h_to <= at {
                 continue;
             }
             let lead = if at == from {
@@ -3185,10 +3254,14 @@ fn text_last_char(text: &str, end: usize) -> usize {
 /// `galley` at `origin` with [`field_job`], lie on the screen, each as
 /// `look` says it shows.
 pub fn field_spots(galley: &Arc<Galley>, origin: Pos2, text: &str, look: &BoxLook) -> Vec<BoxSpot> {
-    text_boxes::find(text)
+    let boxes = boxes_in_chars(text);
+    let ranges: Vec<(usize, usize)> = boxes.iter().map(|(_, (a, b, _))| (*a, *b)).collect();
+    let places = places_chars(galley, &ranges);
+    boxes
         .into_iter()
-        .filter_map(|b| {
-            let rect = place(galley, text, 0, (b.start, b.id_start))?;
+        .zip(places)
+        .filter_map(|((b, _), rect)| {
+            let rect = rect?;
             Some(BoxSpot {
                 state: look.state(&b),
                 id: b.id,
@@ -3207,11 +3280,17 @@ pub fn paint_after(
     (text, look): (&str, &BoxLook),
     (font, colour): (FontId, Color32),
 ) {
-    for b in text_boxes::find(text) {
+    if look.after.is_empty() {
+        return;
+    }
+    let boxes = boxes_in_chars(text);
+    let ranges: Vec<(usize, usize)> = boxes.iter().map(|(_, (a, b, _))| (*a, *b)).collect();
+    let places = places_chars(galley, &ranges);
+    for ((b, _), glyph) in boxes.into_iter().zip(places) {
         let Some(after) = look.after.get(&b.id) else {
             continue;
         };
-        let Some(glyph) = place(galley, text, 0, (b.start, b.id_start)) else {
+        let Some(glyph) = glyph else {
             continue;
         };
         let pos = origin + egui::vec2(glyph.right() + 2.0, glyph.center().y);
@@ -3297,12 +3376,27 @@ pub fn box_clicks(
 /// Where each box of the source `text` lies, in characters: its glyph's
 /// first and the one after its id.
 pub fn box_chars(text: &str) -> Vec<(usize, usize)> {
+    boxes_in_chars(text)
+        .into_iter()
+        .map(|(_, (start, _, end))| (start, end))
+        .collect()
+}
+
+/// The boxes of `text` in the order they come, each with where it lies
+/// in characters: its glyph's first, the first of its id and the one
+/// after the id; counted once through the text, not from its start for
+/// each box (obf-1179).
+fn boxes_in_chars(text: &str) -> Vec<(FoundBox, (usize, usize, usize))> {
+    let count = |from: usize, to: usize| text.get(from..to).map(|s| s.chars().count());
+    let (mut byte, mut chars) = (0, 0);
     text_boxes::find(text)
         .into_iter()
         .filter_map(|b| {
-            let start = text.get(..b.start)?.chars().count();
-            let end = start + text.get(b.start..b.end)?.chars().count();
-            Some((start, end))
+            let start = chars + count(byte, b.start)?;
+            let id_start = start + count(b.start, b.id_start)?;
+            let end = id_start + count(b.id_start, b.end)?;
+            (byte, chars) = (b.start, start);
+            Some((b, (start, id_start, end)))
         })
         .collect()
 }
@@ -3355,17 +3449,27 @@ pub fn followed(old: &str, new: &str, at: usize) -> usize {
 /// `text` without the characters of an id that belongs to no box, as a
 /// cut through one leaves them; those of a flag's emoji stay.
 pub fn without_stray_ids(text: &str) -> Option<String> {
+    let tag = |c: char| ('\u{E0020}'..='\u{E007F}').contains(&c);
+    // Most texts hold no id at all, and are not copied (obf-1179).
+    if !text.chars().any(tag) {
+        return None;
+    }
+    // In the order they come: each character looks at the next one only.
     let kept: Vec<(usize, usize)> = text_boxes::find(text)
         .iter()
         .map(|b| (b.id_start, b.end))
         .collect();
-    let tag = |c: char| ('\u{E0020}'..='\u{E007F}').contains(&c);
+    let mut next = 0;
     let mut out = String::with_capacity(text.len());
     let mut stray = false;
     let mut flag = false;
     for (i, c) in text.char_indices() {
         if tag(c) {
-            if flag || kept.iter().any(|&(a, b)| a <= i && i < b) {
+            while kept.get(next).is_some_and(|&(_, b)| b <= i) {
+                next += 1;
+            }
+            let inside = kept.get(next).is_some_and(|&(a, b)| a <= i && i < b);
+            if flag || inside {
                 out.push(c);
             } else {
                 stray = true;
@@ -3397,10 +3501,9 @@ pub fn guard_field(ui: &mut Ui, id: Id, text: &mut String, follow: bool) -> bool
         None => return false,
     };
     // A field with the keyboard and no cursor yet has it at its end.
-    let end = CCursorRange::one(CCursor::new(text.chars().count()));
     let mut range = match state.cursor.char_range() {
         Some(range) => range,
-        None if focused => end,
+        None if focused => CCursorRange::one(CCursor::new(text.chars().count())),
         None => return false,
     };
     if let Some(seen) = seen.filter(|s| follow && s != text) {
@@ -3413,21 +3516,25 @@ pub fn guard_field(ui: &mut Ui, id: Id, text: &mut String, follow: bool) -> bool
         return false;
     }
     let at = range.primary.index.0;
-    let boxes = text_boxes::find(text);
-    let chars = box_chars(text);
     let (back, forward) = ui.input(|i| {
         (
             i.key_pressed(egui::Key::Backspace) && i.modifiers.is_none(),
             i.key_pressed(egui::Key::Delete) && i.modifiers.is_none(),
         )
     });
-    let hit = chars
+    // Only those keys look for a box: no frame reads the whole text for
+    // nothing (obf-1179).
+    if !back && !forward {
+        return false;
+    }
+    let boxes = boxes_in_chars(text);
+    let hit = boxes
         .iter()
-        .zip(&boxes)
-        .find(|((start, end), _)| (back && *end == at) || (forward && *start == at));
-    let Some((&(start, _), found)) = hit else {
+        .find(|(_, (start, _, end))| (back && *end == at) || (forward && *start == at));
+    let Some((found, (start, _, _))) = hit else {
         return false;
     };
+    let start = *start;
     let key = if back {
         egui::Key::Backspace
     } else {

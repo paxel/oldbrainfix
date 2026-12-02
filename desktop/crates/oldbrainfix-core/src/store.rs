@@ -57,6 +57,10 @@ const APPLIED: &str = "(v IS NULL OR v <= 1)";
 /// well under SQLite's limit of bound values.
 const IN_CHUNK: usize = 500;
 
+/// How long another connection's write lock is waited for, as long as
+/// the Dart core waits (#207), before the write fails instead of hanging.
+pub(crate) const BUSY_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
+
 /// The version of the tables this version keeps the log in, recorded as
 /// the database's `user_version` (ADR 0034), as the Dart core's
 /// `storeVersion`. 0, SQLite's own default, is a database from before the
@@ -374,7 +378,7 @@ impl Store {
         let version = saved_version(&db)?;
         // Another connection's write lock is waited for, as long as the
         // Dart core waits (#207), then the write fails instead of hanging.
-        db.busy_timeout(std::time::Duration::from_secs(5))?;
+        db.busy_timeout(BUSY_WAIT)?;
         // The pragma answers with the mode it took; memory stays memory.
         db.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))?;
         db.execute_batch(SCHEMA)?;
