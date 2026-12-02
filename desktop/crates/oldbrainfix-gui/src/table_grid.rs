@@ -1973,7 +1973,7 @@ fn paint_cell(
     let colour = ui.visuals().text_color();
     let mut clipped = ui.new_child(egui::UiBuilder::new().max_rect(rect));
     clipped.set_clip_rect(rect.intersect(ui.clip_rect()));
-    laid.paint(&mut clipped, pos, colour, false)
+    laid.paint(&mut clipped, pos, colour, None)
 }
 
 /// Where each of the lengths `sizes` begins, one after another from

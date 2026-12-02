@@ -14030,6 +14030,10 @@ impl App {
         if let Some(copy) = cell_pick::take_copy(ui.ctx()) {
             actions.push(Action::CopyTable(copy));
         }
+        // Words of a formatted text copied, with their HTML (obf-1175).
+        if let Some((text, html)) = read_text::take_copy(ui.ctx()) {
+            self.put_copy(text, Some(&html));
+        }
         // Search in a menu of the Note open (obf-1055).
         if let Some(words) = text_menu::take_searched(ui.ctx()) {
             self.open_find(Some(&words));
@@ -14479,6 +14483,9 @@ impl App {
         read_text::menu(&ctx, &self.t);
         if let Some(copy) = cell_pick::take_copy(&ctx) {
             actions.push(Action::CopyTable(copy));
+        }
+        if let Some((text, html)) = read_text::take_copy(&ctx) {
+            self.put_copy(text, Some(&html));
         }
         if let Some(words) = text_menu::take_searched(&ctx) {
             self.open_find(Some(&words));
@@ -26365,16 +26372,26 @@ fn edited_text(
     }
     let mut took = false;
     if formatted && !*editing {
-        // As it reads; a click on it edits its source.
+        // As it reads; a click on it edits its source. A drag selects its
+        // words, as in a text only shown, and a copy takes their formats
+        // along (obf-1175); its tables' cells are picked by no drag.
         let all = (0, edited.len());
+        let tables = TableRoom {
+            edits: true,
+            ..TableRoom::default()
+        };
         let shown = ui.scope(|ui| {
-            text_marks_view::formatted_label(
-                ui,
-                (edited, text_format::MARKDOWN, boxes),
-                all,
-                (Some(size), written),
-                false,
-            )
+            read_text::shown(ui, |ui| {
+                text_marks_view::room_label(
+                    ui,
+                    (edited, text_format::MARKDOWN, boxes),
+                    None,
+                    all,
+                    (Some(size), written),
+                    false,
+                    tables,
+                )
+            })
         });
         let read = Id::unique(("read", of));
         let open = ui.interact(shown.response.rect, read, Sense::click());
@@ -27258,6 +27275,7 @@ fn read_part(
         let tables = TableRoom {
             card: None,
             wide: Some(wide),
+            edits: false,
         };
         let spots = read_text::shown(ui, |ui| {
             let text = (text, format, boxes);
@@ -27442,6 +27460,7 @@ fn card_tables(id: &str) -> TableRoom {
     TableRoom {
         card: Some(Id::unique(("card", id))),
         wide: None,
+        edits: false,
     }
 }
 

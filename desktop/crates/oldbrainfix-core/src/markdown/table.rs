@@ -171,7 +171,7 @@ pub fn copy(text: &str, at: usize, states: &BTreeMap<String, BoxState>) -> Optio
         headings: table.heading_column,
     };
     let mut html = String::new();
-    super::html_table(&mut html, &table);
+    super::html_table(&mut html, &table, |_| true);
     Some(TableCopy {
         markdown: grid.write("\n"),
         html,

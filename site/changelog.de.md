@@ -4,6 +4,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [1.0.0]
 
+### Neu
+
+- Desktop: Der Text einer Notiz lässt sich mit der Maus auswählen, im Notiz-Dialog, wie er sich liest, und in der Leseansicht ihres eigenen Fensters, und Strg+C oder Kopieren legt die Wörter mit ihren Formaten daneben in die Zwischenablage, sodass ein Textprogramm, ein Chat oder eine E-Mail Fett, Listen und Links behält. ([obf-1175](https://github.com/paxel/oldbrainfix/issues/499))
+
 ### Geändert
 
 - Die Leiste der Agenda passt ohne ⋮ auf ein Handy von 360 Punkt Breite: Neue Routine und Neue Einheit stehen jetzt auf Alle Routinen und Erinnerungen, und mit Dicke Finger kommen Alle Routinen und Im Hintergrund zuerst in das ⋮. ([obf-1185](https://github.com/paxel/oldbrainfix/issues/509))

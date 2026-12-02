@@ -51,6 +51,7 @@
 
 pub mod table;
 
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use crate::text_tags::{self, FoundTag};
@@ -369,14 +370,38 @@ pub fn plain(text: &str) -> String {
 /// escaped, so nothing in it is markup; status marks and tags are text. A
 /// line break follows each part at the top.
 pub fn html(text: &str) -> String {
+    html_part(text, (0, text.len()))
+}
+
+/// As [`html`], only the bytes `from..to` of `text`, as words selected
+/// where it shows are copied (obf-1175), the one HTML writer of a
+/// formatted text: the lines they touch, each as [`html`] writes it, a
+/// line they cut with its parts cut there too, in their formats, a part
+/// shown other than written (an escaped character) whole; a code block
+/// its lines they touch, cut there too; a table its rows they touch,
+/// each whole, its header row in `<thead>` only when touched. Over all
+/// of `text` it is [`html`]; a range that touches no line is empty.
+pub fn html_part(text: &str, (from, to): (usize, usize)) -> String {
     let bytes = text.as_bytes();
     let mut html = Html::default();
     let blocks = parse(text);
+    let all = from == 0 && to >= text.len();
+    let touches = |start: usize, end: usize| {
+        all || (start < to && end > from) || (start == end && from <= start && start < to)
+    };
+    let Some(first) = blocks.iter().position(|b| touches(b.start, b.end)) else {
+        return String::new();
+    };
+    // A line's parts, cut where the range cuts it.
+    let range = if all { (0, text.len()) } else { (from, to) };
     for block in &blocks {
+        if !touches(block.start, block.end) {
+            continue;
+        }
         match block.kind {
             BlockKind::Code => {
                 let Some(code) = &block.code else { continue };
-                if block.line != code.first_line {
+                if block.line != code.first_line.max(first) {
                     continue;
                 }
                 html.close();
@@ -392,8 +417,17 @@ pub fn html(text: &str) -> String {
                     if code.is_fence(line) {
                         continue;
                     }
-                    if let Some(b) = blocks.get(line) {
-                        html_escape(&mut html.out, slice(text, b.start, b.end));
+                    match blocks.get(line) {
+                        Some(b) if !touches(b.start, b.end) => continue,
+                        Some(b) => {
+                            let shown = text
+                                .get(b.start.max(from)..b.end.min(to))
+                                .filter(|_| !all)
+                                .unwrap_or(slice(text, b.start, b.end));
+                            html_escape(&mut html.out, shown);
+                        }
+                        None if !all => continue,
+                        None => {}
                     }
                     html.out.push('\n');
                 }
@@ -401,11 +435,11 @@ pub fn html(text: &str) -> String {
             }
             BlockKind::Table => {
                 let Some(table) = &block.table else { continue };
-                if block.line != table.first_line {
+                if block.line != table.first_line.max(first) {
                     continue;
                 }
                 html.close();
-                html_table(&mut html.out, table);
+                html_table(&mut html.out, table, |row| touches(row.start, row.end));
             }
             BlockKind::Paragraph => {
                 if skip_blank(bytes, block.start, block.end) == block.end {
@@ -413,11 +447,11 @@ pub fn html(text: &str) -> String {
                     continue;
                 }
                 html.open_as("p");
-                html_spans(&mut html.out, &block.spans);
+                html_spans(&mut html.out, &line_parts(text, block, range));
             }
             BlockKind::Quote => {
                 html.open_as("blockquote");
-                html_spans(&mut html.out, &block.spans);
+                html_spans(&mut html.out, &line_parts(text, block, range));
             }
             BlockKind::Heading1 | BlockKind::Heading2 => {
                 html.close();
@@ -427,7 +461,7 @@ pub fn html(text: &str) -> String {
                     "h2"
                 };
                 html.out.push_str(&format!("<{tag}>"));
-                html_spans(&mut html.out, &block.spans);
+                html_spans(&mut html.out, &line_parts(text, block, range));
                 html.out.push_str(&format!("</{tag}>\n"));
             }
             BlockKind::Bullet | BlockKind::Numbered => {
@@ -451,12 +485,67 @@ pub fn html(text: &str) -> String {
                     }
                     html.lists.push(block.kind);
                 }
-                html_spans(&mut html.out, &block.spans);
+                html_spans(&mut html.out, &line_parts(text, block, range));
             }
         }
     }
     html.close();
     html.out
+}
+
+/// The parts of the line `block` of `text` within its bytes `from..to`,
+/// all of them when it lies within.
+fn line_parts<'a>(text: &str, block: &'a Block, (from, to): (usize, usize)) -> Cow<'a, [Span]> {
+    if block.start >= from && block.end <= to {
+        Cow::Borrowed(&block.spans)
+    } else {
+        Cow::Owned(cut_spans(text, &block.spans, (from, to)))
+    }
+}
+
+/// The parts of `spans`, of `text`, within its bytes `from..to`: a run
+/// shown as written, or code, cut there, any other kept whole; bold,
+/// italic, strike-through and a link with the parts of theirs within,
+/// gone with none.
+fn cut_spans(text: &str, spans: &[Span], (from, to): (usize, usize)) -> Vec<Span> {
+    let mut out = Vec::new();
+    for s in spans {
+        if s.end <= from || s.start >= to {
+            continue;
+        }
+        if s.start >= from && s.end <= to {
+            out.push(s.clone());
+            continue;
+        }
+        match s.kind {
+            SpanKind::Text | SpanKind::Code => {
+                let (start, end) = (s.content_start.max(from), s.content_end.min(to));
+                let written = text.get(s.content_start..s.content_end) == Some(s.text.as_str());
+                match text.get(start..end).filter(|_| written) {
+                    Some("") => {}
+                    Some(part) => out.push(Span {
+                        text: part.to_string(),
+                        start,
+                        end,
+                        content_start: start,
+                        content_end: end,
+                        ..s.clone()
+                    }),
+                    None => out.push(s.clone()),
+                }
+            }
+            _ => {
+                let children = cut_spans(text, &s.children, (from, to));
+                if !children.is_empty() {
+                    out.push(Span {
+                        children,
+                        ..s.clone()
+                    });
+                }
+            }
+        }
+    }
+    out
 }
 
 /// What [`html`] has written and has open: the paragraph or quote, and
@@ -501,7 +590,8 @@ impl Html {
     }
 }
 
-fn html_table(out: &mut String, table: &Table) {
+/// `table` as a `<table>`, only its rows `shows` keeps.
+fn html_table(out: &mut String, table: &Table, shows: impl Fn(&table::Row) -> bool) {
     let row = |out: &mut String, row: &table::Row, header: bool| {
         out.push_str("<tr>");
         for (c, cell) in row.cells.iter().enumerate() {
@@ -519,14 +609,16 @@ fn html_table(out: &mut String, table: &Table) {
         }
         out.push_str("</tr>");
     };
-    out.push_str("<table><thead>");
-    if let Some(header) = table.rows.first() {
+    out.push_str("<table>");
+    if let Some(header) = table.rows.first().filter(|h| shows(h)) {
+        out.push_str("<thead>");
         row(&mut *out, header, true);
+        out.push_str("</thead>");
     }
-    out.push_str("</thead>");
-    if table.rows.len() > 1 {
+    let body: Vec<&table::Row> = table.rows.iter().skip(1).filter(|r| shows(r)).collect();
+    if !body.is_empty() {
         out.push_str("<tbody>");
-        for r in table.rows.iter().skip(1) {
+        for r in body {
             row(&mut *out, r, false);
         }
         out.push_str("</tbody>");

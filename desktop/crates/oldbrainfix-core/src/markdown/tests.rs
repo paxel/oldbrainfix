@@ -215,6 +215,59 @@ fn html_groups_lines_escapes_and_links_only_what_may_open() {
     assert_eq!(html(""), "");
 }
 
+/// The bytes of `text` from where `from` starts to where `to` ends.
+fn between(text: &str, from: &str, to: &str) -> (usize, usize) {
+    let start = text.find(from).unwrap_or_default();
+    let end = text.find(to).map_or(text.len(), |at| at + to.len());
+    (start, end)
+}
+
+#[test]
+fn html_part_of_whole_lines_writes_them_as_html_does() {
+    let text = "# H\none\ntwo\n- a\n  - b\n> q";
+    assert_eq!(
+        html_part(text, between(text, "one", "two")),
+        "<p>one<br>two</p>\n"
+    );
+    assert_eq!(
+        html_part(text, between(text, "two", "b")),
+        "<p>two</p>\n<ul><li>a<ul><li>b</li></ul></li></ul>\n"
+    );
+    assert_eq!(html_part(text, (0, text.len())), html(text));
+}
+
+#[test]
+fn html_part_keeps_the_formats_of_the_words_selected() {
+    let text = "Buy **fresh milk** at [the shop](https://shop.example.org)\n- eggs\n- bread";
+    assert_eq!(
+        html_part(text, between(text, "fresh", "eggs")),
+        "<p><strong>fresh milk</strong> at <a href=\"https://shop.example.org\">the shop</a></p>\n\
+         <ul><li>eggs</li></ul>\n"
+    );
+    // Cut inside a word, inside its bold.
+    let text = "a **bold** b";
+    assert_eq!(
+        html_part(text, between(text, "ld", "ld")),
+        "<p><strong>ld</strong></p>\n"
+    );
+    // Nothing touched, nothing written.
+    assert_eq!(html_part("a\nb", (1, 1)), "");
+}
+
+#[test]
+fn html_part_cuts_a_code_block_and_keeps_a_table_s_rows_touched() {
+    let text = "```\nalpha\nbeta\n```";
+    assert_eq!(
+        html_part(text, between(text, "pha", "be")),
+        "<pre><code>pha\nbe\n</code></pre>\n"
+    );
+    let text = "| A | B |\n|---|---|\n| x | y |\n| z | w |";
+    assert_eq!(
+        html_part(text, between(text, "z", "w")),
+        "<table><tbody><tr><td>z</td><td>w</td></tr></tbody></table>\n"
+    );
+}
+
 // ------------------------------------------------------ Code blocks
 
 /// The kinds of the lines of `text`, `c` for a code block's.

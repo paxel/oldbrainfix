@@ -257,6 +257,9 @@ pub const CARD_ROWS: usize = 10;
 pub struct TableRoom {
     pub card: Option<Id>,
     pub wide: Option<egui::Rangef>,
+    /// Whether a click on the text edits it, as the Note dialog's text as
+    /// it reads: its cells are picked by no drag (obf-1054, obf-1175).
+    pub edits: bool,
 }
 
 /// What is kept of a table drawn between frames, under its
@@ -881,7 +884,21 @@ fn code_label(
                 FontSelection::Default,
             );
             let galley = spread(galley, |_, _| extra);
-            crate::read_text::label(ui, egui::Label::new(galley));
+            // Each line the bytes it shows, for a copy's formats
+            // (obf-1175).
+            let mut runs = Vec::new();
+            let mut at = 0;
+            for (block, line) in shown.iter().zip(&lines) {
+                let chars = line.chars().count();
+                runs.push(((at, at + chars), (block.start, block.end)));
+                at += chars + 1;
+            }
+            let from = crate::read_text::Source {
+                text,
+                runs: &runs,
+                boxes: &BTreeMap::<String, BoxState>::new,
+            };
+            crate::read_text::label_from(ui, egui::Label::new(galley), Some(from));
         });
     if let Some(marks) = reveals {
         find_marks::reveal(ui, &marks, framed.response.rect);
@@ -1292,6 +1309,14 @@ impl Found {
         Found::in_parsed(&Parsed::of(text, markdown), look)
     }
 
+    /// The states its boxes show, by their ids.
+    fn states(&self) -> BTreeMap<String, BoxState> {
+        self.boxes
+            .iter()
+            .map(|(b, state, _)| (b.id.clone(), *state))
+            .collect()
+    }
+
     /// Those `parsed` holds, its boxes as `look` says.
     fn in_parsed(parsed: &Parsed, look: &BoxLook) -> Found {
         let links = parsed.links.clone();
@@ -1411,6 +1436,9 @@ struct Line {
     /// Where the current place a find found lies in it, in characters,
     /// while it is to come into view (obf-1047).
     current: Option<(usize, usize)>,
+    /// Which of its characters show which bytes of the source, for the
+    /// formats a copy takes along (obf-1175).
+    runs: Vec<crate::read_text::Run>,
 }
 
 impl Line {
@@ -1420,6 +1448,21 @@ impl Line {
     /// a box's glyph or a link without an id. Gives where it lies, in
     /// characters.
     fn push_src(
+        &mut self,
+        shown: &str,
+        format: (TextFormat, bool),
+        source: (usize, usize),
+        look: &Look,
+    ) -> (usize, usize) {
+        let chars = self.push_found(shown, format, source, look);
+        if chars.1 > chars.0 {
+            self.runs.push((chars, source));
+        }
+        chars
+    }
+
+    /// [`Line::push_src`] without noting where its characters come from.
+    fn push_found(
         &mut self,
         shown: &str,
         (format, bold): (TextFormat, bool),
@@ -1806,7 +1849,15 @@ fn block_label(
         // Its rows as far apart as the line height says (#327).
         let extra = line_extra(ui, &look.font, LINE_HEIGHT);
         let galley = spread(galley, |_, _| extra);
-        let response = crate::read_text::label(ui, egui::Label::new(galley.clone()));
+        // A copy of it takes its formats along (obf-1175).
+        let states = || found.states();
+        let from = crate::read_text::Source {
+            text,
+            runs: &line.runs,
+            boxes: &states,
+        };
+        let label = egui::Label::new(galley.clone());
+        let response = crate::read_text::label_from(ui, label, Some(from));
         let origin = response.rect.min;
         reveal_line(ui, (&galley, origin), &line, look.found.as_deref());
         if line.bold && ui.is_rect_visible(response.rect) {
@@ -1847,11 +1898,27 @@ impl LaidCell {
     }
 
     /// Draws it with its top left at `pos`, as a label to a screen reader
-    /// while `label`, and gives where its marks, tags and links lie.
-    pub(crate) fn paint(&self, ui: &mut Ui, pos: Pos2, colour: Color32, label: bool) -> Spots {
+    /// while it is a cell of the source `text` in `label`, whose boxes
+    /// show as `found` says, and gives where its marks, tags and links
+    /// lie.
+    pub(crate) fn paint(
+        &self,
+        ui: &mut Ui,
+        pos: Pos2,
+        colour: Color32,
+        label: Option<(&str, &Found)>,
+    ) -> Spots {
         let rect = Rect::from_min_size(pos, self.galley.size());
-        if label {
-            ui.put(rect, egui::Label::new(self.galley.clone()));
+        if let Some((text, found)) = label {
+            let response = ui.put(rect, egui::Label::new(self.galley.clone()));
+            // A copy through it takes its formats along (obf-1175).
+            let states = || found.states();
+            let from = crate::read_text::Source {
+                text,
+                runs: &self.line.runs,
+                boxes: &states,
+            };
+            crate::read_text::note(ui, response.rect, self.galley.text(), Some(from));
         } else if ui.is_rect_visible(rect) {
             ui.painter().galley(pos, self.galley.clone(), colour);
         }
@@ -2259,7 +2326,7 @@ fn table_label(
     }
     let split = (rect.left() + pinned, header_top + head);
     // Its cells picked (obf-1054), by their row as shown.
-    let picks = ui.style().interaction.selectable_labels && room.card.is_none();
+    let picks = ui.style().interaction.selectable_labels && room.card.is_none() && !room.edits;
     let pick_id = key.with("cells");
     let offset = state.offset;
     let cell_at = |pos: Pos2| -> Option<(usize, usize)> {
@@ -2380,7 +2447,8 @@ fn table_label(
             let words = cell.size(ui, look);
             let inset = aligned(align, width - beside(r, c), words.x, pad.x);
             let pos = egui::pos2(x + inset, y + pad.y);
-            spots.extend(spots_in(cell.paint(cells, pos, look.colour, true), part));
+            let from = Some((text, found));
+            spots.extend(spots_in(cell.paint(cells, pos, look.colour, from), part));
             if let Some(sort) = state.sort.filter(|s| r == 0 && s.column == c) {
                 let arrow = (sort.descending, look.font.size, pad);
                 paint_sort_arrow(cells, at, arrow, look.colour);

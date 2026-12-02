@@ -414,7 +414,11 @@ impl Viewer {
                 let before = find_marks::set(&ctx, marks);
                 let searched = text_menu::searches(&ctx, true);
                 text_menu::finds_in_file(&ctx);
+                // Its words copy as they show, as egui copies them
+                // (obf-1175).
+                let plain = read_text::plain_copies(&ctx, true);
                 self.content(ui, t);
+                read_text::plain_copies(&ctx, plain);
                 text_menu::searches(&ctx, searched);
                 find_marks::set(&ctx, before);
             });
@@ -1064,6 +1068,7 @@ impl Draw<'_> {
         let room = TableRoom {
             card: None,
             wide: Some(self.wide),
+            edits: false,
         };
         let none = BoxLook::default();
         let text = (source, text_format::MARKDOWN, &none);

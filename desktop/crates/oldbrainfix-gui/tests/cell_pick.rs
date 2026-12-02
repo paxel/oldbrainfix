@@ -3,7 +3,8 @@
 //! the pointer and Shift+click picks too, in the rows as they show;
 //! Ctrl+C and the right-click menu's Copy put them on the clipboard as a
 //! table of their own, HTML beside Markdown. A drag that starts outside
-//! a table selects its words as text; a click on the table while cells
+//! a table selects its words as text, copied with the formatted text
+//! beside them (obf-1175); a click on the table while cells
 //! are picked only ends the pick; nothing is picked on a card. The table
 //! full screen, the editor's grid and the Markdown viewer pick so too.
 
@@ -213,11 +214,17 @@ fn a_drag_from_the_words_before_a_table_selects_through_it_as_text() -> TestResu
     let (mut harness, copied) = trashed(&shop())?;
     let (from, to) = (at(&harness, "Shop list"), at(&harness, "Bread too"));
     drag(&mut harness, from, to);
-    let said = ctrl_c(&mut harness);
+    ctrl_c(&mut harness);
+    // Its words as they show, with the formatted text beside them, the
+    // table's rows whole (obf-1175); no table of the cells alone.
+    assert_eq!(copied.borrow().len(), 1, "{:?}", copied.borrow());
+    let (said, html) = copied.borrow()[0].clone();
     assert!(said.contains("list"), "{said:?}");
     assert!(said.contains("milk"), "{said:?}");
     assert!(said.contains("one"), "{said:?}");
-    assert!(copied.borrow().is_empty(), "{:?}", copied.borrow());
+    let html = html.unwrap_or_default();
+    assert!(html.contains("list</p>"), "{html:?}");
+    assert!(html.contains("<td>oat</td>"), "{html:?}");
     Ok(())
 }
 
@@ -327,10 +334,15 @@ fn select_all_on_a_text_that_begins_with_a_table_selects_its_words() -> TestResu
         .click_accesskit();
     harness.run_steps(6);
     harness.run();
-    let said = ctrl_c(&mut harness);
+    ctrl_c(&mut harness);
+    // Its words, with the formatted text beside them (obf-1175).
+    assert_eq!(copied.borrow().len(), 1, "{:?}", copied.borrow());
+    let (said, html) = copied.borrow()[0].clone();
     assert!(said.contains("Item"), "{said:?}");
     assert!(said.contains("Bread too"), "{said:?}");
-    assert!(copied.borrow().is_empty(), "{:?}", copied.borrow());
+    let html = html.unwrap_or_default();
+    assert!(html.contains("<th>Item</th>"), "{html:?}");
+    assert!(html.contains("<p>Bread too</p>"), "{html:?}");
     Ok(())
 }
 

@@ -2375,7 +2375,8 @@ There are three kinds, and an action takes the first that fits.
   Space for itself). Esc, Alt+Left, the mouse's back button, F9 and the
   button lead back, after closing a menu, photo, table or dialog that lies
   over it. It opens off in every new window and stays as switched while
-  the window is open; nothing is stored.
+  the window is open; nothing is stored. Its texts select and copy as
+  a text only read in the Note dialog does (obf-1175).
 - **A Markdown file opens in a viewer of its own** (obf-1056, Q1–Q7):
   from the command line (`oldbrainfix notes.md more.md`, several at
   once, into the running app, no second app), from "Open with" for `.md`
@@ -2929,7 +2930,20 @@ There are three kinds, and an action takes the first that fits.
   it still does what it does. A right-click on it opens Copy, greyed
   while nothing is selected, and Select all, which selects that whole
   text; the right-click and the menu keep the selection. The cards in
-  the list stay click-to-select. A Section this Device may edit has its
+  the list stay click-to-select.
+  The Note's or a Section's own text as it reads before it is edited
+  selects the same way (obf-1175), in the dialog and in a Note's own
+  window: a drag selects, a click without one still edits it, and its
+  right-click has the same menu; its tables' cells are not selected by
+  a drag there (obf-1054). Ctrl+C and Copy of words of a formatted text,
+  there, in a text only read and in the reading view, put the words as
+  they show on the clipboard with the formatted text as HTML beside
+  them, the boxes as glyphs: an app that takes formatted text (a word
+  processor, a chat, a mail) keeps bold, italic, struck-through, code,
+  headings, quotes, lists, tables and links; a plain field takes the
+  words. A table's rows go whole into the HTML, a code block's lines as
+  far as selected. Words of a plain text, a Code text, a Transcript, a
+  Photo Text, the History and the Markdown viewer copy as words alone. A Section this Device may edit has its
   own field and format bar there. "Copy text" in a card's menu and
   the dialog puts on the clipboard the Note and
   its Sections as they show, a list's Lines as a Markdown task list

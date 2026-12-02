@@ -17,12 +17,25 @@
 //! While cells of a table in it are picked (obf-1054,
 //! [`crate::cell_pick`]), Copy copies them and Search takes the words of
 //! a single cell.
+//!
+//! What a formatted text shows copies with its formats too (obf-1175):
+//! in a frame that copies, each label drawn notes its words and, when it
+//! shows a formatted text, which bytes of the Markdown its characters
+//! stand for. The words egui copies are found among the labels' again,
+//! and the bytes of those selected become HTML through the one writer,
+//! [`markdown::html_part`]; the App puts the words and the HTML on the
+//! clipboard together ([`take_copy`]). A copy of other texts alone stays
+//! egui's.
+
+use std::collections::BTreeMap;
 
 use egui::plugin::Plugin;
 use egui::{
     Context, Event, FullOutput, Id, Key, LayerId, Modifiers, OutputCommand, PointerButton, Pos2,
-    RawInput, Rect, RichText, Ui,
+    RawInput, Rect, RichText, Ui, ViewportId, ViewportIdMap,
 };
+use oldbrainfix_core::markdown;
+use oldbrainfix_core::text_boxes::{self, BoxState};
 
 use crate::l10n::L10n;
 
@@ -42,6 +55,8 @@ struct Open {
     at: Pos2,
     region: Region,
     selected: String,
+    /// What is selected as HTML, where it shows a formatted text.
+    html: Option<String>,
     rect: Option<Rect>,
     clicked: Option<Pos2>,
 }
@@ -57,6 +72,47 @@ enum Drag {
     Back,
 }
 
+/// Which characters of a label show which bytes of its formatted text
+/// (obf-1175): each run of them, `(characters, bytes)`.
+pub type Run = ((usize, usize), (usize, usize));
+
+/// What a label of a formatted text is drawn from (obf-1175): the
+/// Markdown, the runs of its characters ([`Run`]) and the states its
+/// boxes show, asked only in a frame that copies.
+pub struct Source<'a> {
+    pub text: &'a str,
+    pub runs: &'a [Run],
+    pub boxes: &'a dyn Fn() -> BTreeMap<String, BoxState>,
+}
+
+/// A label drawn in a frame that copies: where, its words, and the
+/// formatted text it shows, by its place among [`Seen::parts`], with
+/// its runs.
+#[derive(Debug)]
+struct Piece {
+    layer: LayerId,
+    rect: Rect,
+    shown: Vec<char>,
+    from: Option<(usize, Vec<Run>)>,
+}
+
+/// A formatted text labels drawn in a frame that copies show: its
+/// Markdown, known by where it lies while the frame is drawn, and the
+/// states of its boxes.
+#[derive(Debug)]
+struct Part {
+    key: (usize, usize),
+    text: String,
+    boxes: BTreeMap<String, BoxState>,
+}
+
+/// The labels drawn in a frame that copies, in the order drawn.
+#[derive(Debug, Default)]
+struct Seen {
+    pieces: Vec<Piece>,
+    parts: Vec<Part>,
+}
+
 /// The texts only shown and their menu, kept beside egui's selection.
 #[derive(Debug, Default)]
 pub struct ReadText {
@@ -68,6 +124,17 @@ pub struct ReadText {
     drag: Option<Drag>,
     /// Where the mouse really is, to go back to after a drag.
     pointer: Option<Pos2>,
+    /// The labels drawn in each window's frame that copies (obf-1175).
+    seen: ViewportIdMap<Seen>,
+    /// Where the primary button was pressed last in each window.
+    pressed: ViewportIdMap<Pos2>,
+    /// The HTML of what the menu's copy took, for its Copy.
+    menu_html: Option<String>,
+    /// A copy's words and HTML, for the App of its window to put on the
+    /// clipboard.
+    copied: Option<(ViewportId, String, String)>,
+    /// Whether the labels drawn now copy their words alone.
+    plain: bool,
 }
 
 impl ReadText {
@@ -137,8 +204,17 @@ impl Plugin for ReadText {
 
     fn input_hook(&mut self, ctx: &Context, input: &mut RawInput) {
         for event in &input.events {
-            if let Event::PointerMoved(pos) = event {
-                self.pointer = Some(*pos);
+            match event {
+                Event::PointerMoved(pos) => self.pointer = Some(*pos),
+                Event::PointerButton {
+                    pos,
+                    button: PointerButton::Primary,
+                    pressed: true,
+                    ..
+                } => {
+                    self.pressed.insert(input.viewport_id, *pos);
+                }
+                _ => {}
             }
         }
         // Select all: the drag, in place of the mouse.
@@ -261,6 +337,7 @@ impl Plugin for ReadText {
                 at,
                 region,
                 selected: String::new(),
+                html: None,
                 rect: None,
                 clicked: None,
             });
@@ -272,8 +349,43 @@ impl Plugin for ReadText {
         }
     }
 
-    fn on_begin_pass(&mut self, _ui: &mut Ui) {
+    fn on_begin_pass(&mut self, ui: &mut Ui) {
         self.drawn.clear();
+        self.seen.remove(&ui.ctx().viewport_id());
+    }
+
+    /// After egui's selection put what it copies into the output: with
+    /// HTML beside it where it shows a formatted text, for the menu, or
+    /// for the App in place of egui's copy (obf-1175).
+    fn on_end_pass(&mut self, ui: &mut Ui) {
+        let ctx = ui.ctx().clone();
+        let viewport = ctx.viewport_id();
+        let Some(seen) = self.seen.remove(&viewport) else {
+            return;
+        };
+        let copied = ctx.output(|o| {
+            o.commands.iter().rev().find_map(|c| match c {
+                OutputCommand::CopyText(text) => Some(text.clone()),
+                _ => None,
+            })
+        });
+        let Some(copied) = copied else {
+            return;
+        };
+        let pressed = self.pressed.get(&viewport).copied();
+        let Some(html) = seen.html(&copied, pressed) else {
+            return;
+        };
+        if self.copying {
+            self.menu_html = Some(html);
+            return;
+        }
+        ctx.output_mut(|o| {
+            o.commands
+                .retain(|c| !matches!(c, OutputCommand::CopyText(text) if *text == copied));
+        });
+        self.copied = Some((viewport, copied, html));
+        ctx.request_repaint();
     }
 
     fn output_hook(&mut self, _ctx: &Context, output: &mut FullOutput) {
@@ -288,9 +400,299 @@ impl Plugin for ReadText {
             }
             _ => true,
         });
+        let html = self.menu_html.take();
         if let Some(open) = &mut self.open {
             open.selected = selected;
+            open.html = html;
         }
+    }
+}
+
+impl Seen {
+    /// The HTML of `copied`, the words egui copied from the labels seen:
+    /// `None` unless it is found among them and a formatted text is
+    /// among those selected. Where it could be found more than once, the
+    /// labels holding `pressed` win.
+    fn html(&self, copied: &str, pressed: Option<Pos2>) -> Option<String> {
+        let copied: Vec<char> = copied.chars().collect();
+        let mut found = Vec::new();
+        let mut layers: Vec<LayerId> = Vec::new();
+        for piece in &self.pieces {
+            if !layers.contains(&piece.layer) {
+                layers.push(piece.layer);
+            }
+        }
+        for layer in layers {
+            let on: Vec<&Piece> = self.pieces.iter().filter(|p| p.layer == layer).collect();
+            let shown: Vec<&[char]> = on.iter().map(|p| p.shown.as_slice()).collect();
+            for picked in selections(&shown, &copied) {
+                found.push((on.clone(), picked));
+            }
+        }
+        let holds = |(on, picked): &(Vec<&Piece>, Picked)| {
+            pressed.is_some_and(|at| {
+                picked
+                    .iter()
+                    .any(|(i, _)| on.get(*i).is_some_and(|p| p.rect.contains(at)))
+            })
+        };
+        let best = found.iter().find(|&f| holds(f)).or(found.first())?;
+        let (on, picked) = best;
+        if !picked
+            .iter()
+            .any(|(i, _)| on.get(*i).is_some_and(|p| p.from.is_some()))
+        {
+            return None;
+        }
+        let mut out = String::new();
+        // The part and the bytes of it selected so far.
+        let mut run: Option<(usize, (usize, usize))> = None;
+        let flush = |out: &mut String, run: Option<(usize, (usize, usize))>| {
+            if let Some((part, range)) = run
+                && let Some(part) = self.parts.get(part)
+            {
+                let html = markdown::html_part(&part.text, range);
+                out.push_str(&shown_boxes(&html, &part.boxes));
+            }
+        };
+        for &(i, chars) in picked {
+            let piece = on.get(i)?;
+            let bytes = piece.from.as_ref().and_then(|(part, runs)| {
+                let text = &self.parts.get(*part)?.text;
+                Some((*part, source_bytes(&piece.shown, runs, text, chars)?))
+            });
+            match bytes {
+                // On in the same text: one range of it.
+                Some((part, (a, b))) if run.is_some_and(|(now, _)| now == part) => {
+                    if let Some((_, (from, to))) = &mut run {
+                        *from = (*from).min(a);
+                        *to = (*to).max(b);
+                    }
+                }
+                Some(next) => {
+                    flush(&mut out, run.take());
+                    run = Some(next);
+                }
+                None => {
+                    flush(&mut out, run.take());
+                    let words: String = piece
+                        .shown
+                        .get(chars.0..chars.1)
+                        .unwrap_or_default()
+                        .iter()
+                        .collect();
+                    out.push_str(&markdown::html(&markdown::escape(&words)));
+                }
+            }
+        }
+        flush(&mut out, run);
+        (!out.is_empty()).then_some(out)
+    }
+}
+
+/// Of each label, by its place, the characters selected.
+type Picked = Vec<(usize, (usize, usize))>;
+
+/// The most ways [`selections`] finds `copied` in.
+const MOST_FOUND: usize = 16;
+
+/// Where `copied`, the words egui's selection copies, lies among the
+/// words `shown` of the labels drawn one after another, as egui puts
+/// them together: the end of one label, those after it whole, the start
+/// of the last, each after a line break or two, a space or nothing; or
+/// a part of one label. A label without words is passed over.
+fn selections(shown: &[&[char]], copied: &[char]) -> Vec<Picked> {
+    let mut found = Vec::new();
+    let Some(head) = copied.first() else {
+        return found;
+    };
+    for (i, words) in shown.iter().enumerate() {
+        for (a, c) in words.iter().enumerate() {
+            if c != head {
+                continue;
+            }
+            let rest = words.get(a..).unwrap_or_default();
+            if copied.len() <= rest.len() {
+                if rest.starts_with(copied) {
+                    found.push(vec![(i, (a, a + copied.len()))]);
+                }
+            } else if copied.starts_with(rest) {
+                let mut picked = vec![(i, (a, words.len()))];
+                let after = copied.get(rest.len()..).unwrap_or_default();
+                if follows(shown, i + 1, after, &mut picked) {
+                    found.push(picked);
+                }
+            }
+            if found.len() >= MOST_FOUND {
+                return found;
+            }
+        }
+    }
+    found
+}
+
+/// Whether `rest` of a copy is what the labels from `next` on hold, each
+/// after what egui puts between two: noted in `picked`.
+fn follows(shown: &[&[char]], mut next: usize, mut rest: &[char], picked: &mut Picked) -> bool {
+    while !rest.is_empty() {
+        let Some(words) = shown.get(next) else {
+            return false;
+        };
+        if words.is_empty() {
+            next += 1;
+            continue;
+        }
+        let blank = rest
+            .iter()
+            .take(2)
+            .take_while(|c| **c == ' ' || **c == '\n')
+            .count();
+        let mut went = false;
+        for skip in 0..=blank {
+            let tail = rest.get(skip..).unwrap_or_default();
+            if tail.is_empty() {
+                continue;
+            }
+            if tail.len() <= words.len() {
+                if words.starts_with(tail) {
+                    picked.push((next, (0, tail.len())));
+                    return true;
+                }
+            } else if tail.starts_with(words) {
+                picked.push((next, (0, words.len())));
+                rest = tail.get(words.len()..).unwrap_or_default();
+                next += 1;
+                went = true;
+                break;
+            }
+        }
+        if !went {
+            return false;
+        }
+    }
+    true
+}
+
+/// The bytes of `text` the characters `from..to` of a label's words
+/// `shown` stand for, by its `runs`: within a run shown as written to the
+/// byte, a run shown otherwise (a box's glyph, an escaped character)
+/// whole. `None` where none of them shows the text.
+fn source_bytes(
+    shown: &[char],
+    runs: &[Run],
+    text: &str,
+    (from, to): (usize, usize),
+) -> Option<(usize, usize)> {
+    let mut range: Option<(usize, usize)> = None;
+    for &((a, b), (start, end)) in runs {
+        if b <= from || a >= to {
+            continue;
+        }
+        let words = shown.get(a..b)?;
+        let written: String = words.iter().collect();
+        let (s, e) = if text.get(start..end) == Some(written.as_str()) {
+            let at = |c: usize| {
+                start
+                    + words
+                        .get(..c.saturating_sub(a))
+                        .unwrap_or_default()
+                        .iter()
+                        .map(|ch| ch.len_utf8())
+                        .sum::<usize>()
+            };
+            (at(from.max(a)), at(to.min(b)))
+        } else {
+            (start, end)
+        };
+        range = Some(match range {
+            Some((x, y)) => (x.min(s), y.max(e)),
+            None => (s, e),
+        });
+    }
+    range
+}
+
+/// `html` with each box in the glyph of its state in `states`, without
+/// its id, as Copy text puts it (#323).
+fn shown_boxes(html: &str, states: &BTreeMap<String, BoxState>) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut at = 0;
+    for b in text_boxes::find(html) {
+        let Some(before) = html.get(at..b.start) else {
+            continue;
+        };
+        out.push_str(before);
+        out.push(states.get(&b.id).copied().unwrap_or(b.state).glyph());
+        at = b.end;
+    }
+    out.push_str(html.get(at..).unwrap_or_default());
+    text_boxes::strip(&out)
+}
+
+/// Whether the frame drawn now copies what labels select: Ctrl+C or the
+/// menu's copy.
+fn copies(ctx: &Context) -> bool {
+    ctx.input(|i| {
+        i.events
+            .iter()
+            .any(|e| matches!(e, Event::Copy | Event::Cut))
+    })
+}
+
+/// Notes a label drawn at `rect` with the words `shown`, and what it
+/// shows of a formatted text `from`, in a frame that copies (obf-1175).
+pub fn note(ui: &Ui, rect: Rect, shown: &str, from: Option<Source<'_>>) {
+    if !ui.style().interaction.selectable_labels || !copies(ui.ctx()) {
+        return;
+    }
+    let viewport = ui.ctx().viewport_id();
+    let plugin = ui.ctx().plugin_or_default::<ReadText>();
+    let mut state = plugin.lock();
+    let from = from.filter(|_| !state.plain);
+    let seen = state.seen.entry(viewport).or_default();
+    let from = from.map(|from| {
+        // Known by where it lies, the same while the frame is drawn.
+        let key = (from.text.as_ptr() as usize, from.text.len());
+        let part = match seen.parts.iter().position(|p| p.key == key) {
+            Some(part) => part,
+            None => {
+                seen.parts.push(Part {
+                    key,
+                    text: from.text.to_string(),
+                    boxes: (from.boxes)(),
+                });
+                seen.parts.len() - 1
+            }
+        };
+        (part, from.runs.to_vec())
+    });
+    seen.pieces.push(Piece {
+        layer: ui.layer_id(),
+        rect,
+        shown: shown.chars().collect(),
+        from,
+    });
+}
+
+/// Sets whether the labels drawn from now on copy their words alone,
+/// their formats not taken along (obf-1175): the Markdown viewer's,
+/// which takes no HTML of its own. Gives what it was.
+pub fn plain_copies(ctx: &Context, plain: bool) -> bool {
+    let plugin = ctx.plugin_or_default::<ReadText>();
+    let mut state = plugin.lock();
+    std::mem::replace(&mut state.plain, plain)
+}
+
+/// A copy with its HTML the window drawn now is to put on the clipboard,
+/// once (obf-1175): the words as they show, and the formatted text.
+pub fn take_copy(ctx: &Context) -> Option<(String, String)> {
+    let viewport = ctx.viewport_id();
+    let plugin = ctx.plugin_or_default::<ReadText>();
+    let mut state = plugin.lock();
+    if state.copied.as_ref().is_some_and(|c| c.0 == viewport) {
+        state.copied.take().map(|(_, text, html)| (text, html))
+    } else {
+        None
     }
 }
 
@@ -368,6 +770,10 @@ pub fn menu(ctx: &Context, t: &L10n) {
     let mut state = plugin.lock();
     if copy && cells.is_some() {
         crate::cell_pick::ask_copy(ctx);
+    } else if let Some(html) = open.html.clone().filter(|_| copy) {
+        // With its formats, for the App to put beside the words.
+        state.copied = Some((ctx.viewport_id(), open.selected.clone(), html));
+        ctx.request_repaint();
     } else if copy {
         ctx.copy_text(open.selected.clone());
     }
@@ -411,6 +817,12 @@ pub fn shown<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 /// did not see in a frame, and a label out of view is not seen. Its text
 /// still shows only in view (#256).
 pub fn label(ui: &mut Ui, label: egui::Label) -> egui::Response {
+    label_from(ui, label, None)
+}
+
+/// As [`label`], a line of a formatted text drawn `from` its Markdown:
+/// a copy of it takes its formats along (obf-1175).
+pub fn label_from(ui: &mut Ui, label: egui::Label, from: Option<Source<'_>>) -> egui::Response {
     if !ui.style().interaction.selectable_labels {
         return ui.add(label);
     }
@@ -418,6 +830,7 @@ pub fn label(ui: &mut Ui, label: egui::Label) -> egui::Response {
     response.widget_info(|| {
         egui::WidgetInfo::labeled(egui::Role::Label, ui.is_enabled(), galley.text())
     });
+    note(ui, response.rect, galley.text(), from);
     let colour = ui.visuals().text_color();
     egui::text_selection::LabelSelectionState::label_text_selection(
         ui,
@@ -429,3 +842,6 @@ pub fn label(ui: &mut Ui, label: egui::Label) -> egui::Response {
     );
     response
 }
+
+#[cfg(test)]
+mod tests;
