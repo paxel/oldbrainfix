@@ -111,6 +111,10 @@ _Avoid_: plugin, syntax, highlighter, language file
 The row of buttons that formats the selection or the word at the cursor, or the lines the selection touches, and puts in a ☐ or a Table: on the phone on the keyboard in the Note editor and in Add to Note, on the desktop above the text field of the Note editor. German: Formatleiste.
 _Avoid_: toolbar, formatting toolbar
 
+**Crash copy**:
+What the desktop keeps of a Note's text and its Sections' texts typed in the Note dialog or a Note's own window and not saved yet, so that a crash loses none of it (obf-1178): a file beside the database on this computer, written once typing rests for two seconds, outside the log, so it is never synced, in the History or a step of Undo. It goes once the text is saved or the Note left. A start that finds one asks Restore, which opens the Note with it typed and not saved yet, or Discard; one of a Note that is gone, in the trash or merged is deleted without asking. German: Absturzkopie.
+_Avoid_: draft (a draft is a change of Pending Changes, ADR 0022), autosave, backup (a Backup is the encrypted file of everything)
+
 **Table**:
 Rows and columns in a Formatted text, written as a GitHub Markdown table: a header row, the first column as headings when it is marked so, and cells of one line of formatting each. It is edited in place in the editor, cell by cell, with rows and columns put in, moved and deleted and columns aligned there; where it is only read it keeps the text size, wraps long cells and scrolls sideways when wider than its room, a card showing its first 10 rows; from there it opens full screen, and a tap or click on a cell of its header row sorts the rows shown by that column, in the view only. German: Tabelle.
 _Avoid_: spreadsheet, grid

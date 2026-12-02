@@ -539,5 +539,7 @@
   "deskAxtOpenTitle": "Eine AXT-Datei öffnen",
   "deskAxtOpening": "Die AXT-Datei wird geöffnet …",
   "deskRunningAxtAbort": "Die AXT-Datei wird nicht gezeigt, und nichts daraus wird übernommen.",
-  "deskRunningAxtStopped": "Angehalten: Die AXT-Datei wurde nicht geöffnet."
+  "deskRunningAxtStopped": "Angehalten: Die AXT-Datei wurde nicht geöffnet.",
+  "deskCrashCopyTitle": "Nicht gespeicherten Text wiederherstellen?",
+  "deskCrashCopyDetail": "Die App wurde beendet, bevor der in „{name}“ getippte Text gespeichert war. Eine Kopie davon blieb auf diesem Computer. „Wiederherstellen“ öffnet die Notiz damit, noch nicht gespeichert."
 }

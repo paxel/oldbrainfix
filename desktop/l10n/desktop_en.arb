@@ -1021,5 +1021,9 @@
   "deskRunningAxtAbort": "The AXT file is not shown, and nothing is taken from it.",
   "@deskRunningAxtAbort": {"description": "Under the Abort of reading an AXT file on the page Running (obf-1146)."},
   "deskRunningAxtStopped": "Stopped: the AXT file was not opened.",
-  "@deskRunningAxtStopped": {"description": "On the page Running for reading an AXT file Abort stopped (obf-1146)."}
+  "@deskRunningAxtStopped": {"description": "On the page Running for reading an AXT file Abort stopped (obf-1146)."},
+  "deskCrashCopyTitle": "Restore unsaved text?",
+  "@deskCrashCopyTitle": {"description": "Title of the dialog the desktop shows at a start after a crash (obf-1178): text typed into a Note was not saved, and a crash copy of it is on this computer. Buttons: 'restore' and 'leaveDiscard'."},
+  "deskCrashCopyDetail": "The app ended before the text typed into “{name}” was saved. A copy of it was kept on this computer. Restore opens the Note with it, not saved yet.",
+  "@deskCrashCopyDetail": {"description": "Body of 'deskCrashCopyTitle' (obf-1178); 'name' is the first line of the Note.", "placeholders": {"name": {"type": "String", "example": "Buy milk"}}}
 }

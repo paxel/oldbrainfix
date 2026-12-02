@@ -454,6 +454,9 @@ impl Shell {
         // being deleted (obf-1093).
         let (dir, shared) = (self.dir.clone(), self.store.clone());
         app.set_import_store(move || own_store(&dir, &shared));
+        // What is typed and not saved, copied beside the database, and
+        // what a crash left there offered (obf-1178).
+        app.set_crash_copies(&self.dir);
         app.watch_changes(self.changes.clone());
         app.set_wake(self.events.clone());
         let window = self.window.clone();

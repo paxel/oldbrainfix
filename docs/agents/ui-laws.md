@@ -3055,6 +3055,26 @@ There are three kinds, and an action takes the first that fits.
   they always are. The line typed on scrolls clear of both. The
   dialog's and the window's own bar, with Undo, Redo, ⋮ and the cross,
   stays above the text in any case.
+- **What is typed survives a crash** (obf-1178): while text is typed
+  into a Note's text or a Section's in the Note dialog or a Note's own
+  window and is not saved, a Crash copy of it is written beside the
+  database once typing rests for two seconds, off the window's thread,
+  outside the log: never synced, in no History, no step of Undo. It
+  goes once the text is saved (Ctrl+Enter, Save, leaving the Note,
+  closing the window) or typed back to what is stored; nothing goes
+  into the log any sooner than before. A start that finds one asks
+  once the main window is free, one copy at a time, in a dialog naming
+  the Note by its first line: **Restore unsaved text?**, with
+  **Discard** outlined and **Restore** on the accent, which Ctrl+Enter
+  also runs.
+  Restore opens the Note in the Note dialog with the copy in its fields,
+  not saved yet, the keyboard in its text, Undo and Revert all changes
+  going back to what is stored; Discard deletes the copy. Until it is
+  answered, and after Esc or a click beside it, the copy stays as it
+  is, nothing typed this time written over it nor deleted, and Esc
+  asks again at the next start. A copy
+  of a Note that is gone, in the trash or merged, or holding what is
+  stored, is deleted without a question. The phone has none.
 - On the desktop **Tab and Shift+Tab** put a Line under the Line above
   or back at the top, in place of the in and out buttons, and Up and
   Down move the cursor to the Line above and below.

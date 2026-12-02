@@ -131,6 +131,7 @@ use crate::checklist_view::{
     self, CardMenu, ChecklistAction, ChecklistShown, LineStep, RemovedAsk, ShownLine,
 };
 use crate::click_trace::ClickTrace;
+use crate::crash_copies::{CrashCopies, CrashCopy, Offer};
 use crate::design;
 use crate::enrich::{self, Enricher};
 use crate::feedback_view::{self, FeedbackAsk, FeedbackFacts, FeedbackForm};
@@ -1147,6 +1148,10 @@ enum Dialog {
     },
     /// "Revert all changes?" of the Note open (obf-1051).
     Revert,
+    /// A crash copy a crash left (obf-1178): Restore opens its Note with
+    /// it typed, Discard deletes it; left otherwise, it waits for the
+    /// next start.
+    CrashCopy(Offer),
     /// The one question before a file link opens (#261): the file, its
     /// path inside the synced folder, and the app that opens it, "" when
     /// the system does not tell.
@@ -1652,6 +1657,12 @@ enum Action {
     /// The question's Revert: the Note back to what it was as it opened,
     /// every step taken back at once, for Redo to make again one by one.
     Revert,
+    /// The answer to a crash copy offered (obf-1178): Restore, or
+    /// Discard.
+    CrashCopy(bool),
+    /// The crash copy offered left unanswered, by Esc or a click beside
+    /// it: it waits for the next start.
+    CrashCopyLater,
     /// The text of the Note open, or of its Section `section`, changed
     /// whole by a menu, `before` what its field held just before (a
     /// table's row deleted, moved or its rows sorted): what was typed up
@@ -2780,6 +2791,10 @@ pub struct App {
     viewers_opened: u64,
     /// Asks for the Markdown file File ▸ Open Markdown file… shows.
     markdown_picker: FolderPicker,
+    /// What is typed into the Note open and not saved yet, copied on
+    /// this computer outside the log (obf-1178), and the copies a crash
+    /// left, offered to restore.
+    crash: CrashCopies,
 }
 
 /// What wakes the window from another thread (#292).
@@ -3333,6 +3348,7 @@ impl App {
             viewers: Vec::new(),
             viewers_opened: 0,
             markdown_picker: Box::new(|title| markdown_dialog(title).pick_file()),
+            crash: CrashCopies::default(),
         };
         app.hotkey_text = DeviceSettings::new(&app.store)
             .capture_hotkey()
@@ -3621,6 +3637,50 @@ impl App {
     pub fn offer_restore(&mut self) {
         if backup_view::restore_due(&self.store).unwrap_or(false) {
             self.welcome = Some(Welcome::default());
+        }
+    }
+
+    /// Copies what is typed into a Note and not saved yet into the folder
+    /// `store_dir` of the database (obf-1178), and offers to restore each
+    /// copy a crash left there, one after the other; one of a Note that
+    /// is gone, in the trash or merged, or that holds nothing but what is
+    /// stored, is deleted.
+    pub fn set_crash_copies(&mut self, store_dir: &std::path::Path) {
+        self.crash = CrashCopies::in_folder(store_dir);
+        let notes = Notes::new(&self.store);
+        let mut offers = Vec::new();
+        for copy in self.crash.on_disk() {
+            let note = copy.note.clone();
+            match crash_offer(&notes, copy, self.t.app_title()) {
+                Ok(Some(offer)) => offers.push(offer),
+                Ok(None) => self.crash.discard(&note),
+                // Left on disk, for the next start.
+                Err(e) => eprintln!("crash copy: {e}"),
+            }
+        }
+        self.crash.offer(offers);
+    }
+
+    /// Waits until every crash copy asked to be written or deleted is
+    /// (obf-1178): as the app ends, and in tests.
+    pub fn settle_crash_copies(&self) {
+        self.crash.settle();
+    }
+
+    /// Asks about the next crash copy a crash left (obf-1178), once
+    /// nothing else is open over the main window.
+    fn offer_crash_copy(&mut self) {
+        let busy = self.alone.is_some()
+            || self.dialog.is_some()
+            || self.welcome.is_some()
+            || self.quick_open
+            || self.selected_note.is_some()
+            || !self.pages.is_empty();
+        if busy {
+            return;
+        }
+        if let Some(offer) = self.crash.next_offer() {
+            self.dialog = Some(Dialog::CrashCopy(offer));
         }
     }
 
@@ -7618,6 +7678,9 @@ impl App {
         if blank {
             self.apply(Action::CloseNote);
         }
+        // What was saved takes its crash copy with it before the app ends
+        // (obf-1178).
+        self.crash.settle();
     }
 
     /// Installs the look and the fonts. Cheap enough to call every frame.
@@ -8781,6 +8844,13 @@ impl App {
             self.undo_later = true;
             self.slot_step = None;
         }
+        // A crash copy restored goes into its Note's fields once it shows,
+        // after its steps started, so Undo and Revert go back to what is
+        // stored (obf-1178); then what is typed is looked at for its copy.
+        if self.put_crash_copy() {
+            self.see_steps(See::After);
+        }
+        self.see_crash_copy(None);
         match done {
             Ok(()) => {}
             Err(e) => self.error = Some(e.to_string()),
@@ -8958,6 +9028,24 @@ impl App {
             Action::Revert => {
                 self.dialog = None;
                 self.note_step(Way::Revert)?;
+            }
+            Action::CrashCopy(restore) => {
+                let Some(Dialog::CrashCopy(offer)) = self.dialog.take() else {
+                    return Ok(());
+                };
+                let note = offer.copy.note.clone();
+                if restore {
+                    // Opened with it typed, not saved (obf-1178).
+                    self.crash.restore(offer.copy);
+                    self.act(Action::SelectNote(note))?;
+                } else {
+                    self.crash.discard(&note);
+                }
+            }
+            Action::CrashCopyLater => {
+                if let Some(Dialog::CrashCopy(offer)) = self.dialog.take() {
+                    self.crash.later(&offer.copy.note);
+                }
             }
             Action::WholeStep { section, before } => self.whole_step(section.as_deref(), before),
             Action::OpenGuide => self.open_url = Some(about_view::guide_url(self.t.locale())),
@@ -11746,6 +11834,8 @@ impl App {
         app.redraw = self.redraw.clone();
         app.writes = self.writes.clone();
         app.seen_writes = self.writes.load(Ordering::SeqCst);
+        // Its crash copies on the same thread (obf-1178).
+        app.crash = self.crash.for_window();
         // Read with what is lent to it while it draws.
         self.lend(&mut app);
         app.refresh();
@@ -11818,6 +11908,8 @@ impl App {
         // A recording running goes onto the Note first (#352).
         self.end_recording()?;
         self.save_text()?;
+        // Saved: its crash copy goes (obf-1178).
+        self.crash.forget(&left);
         if !self.amend.trim().is_empty() && self.view.may.amends {
             self.act(Action::Amend)?;
         }
@@ -12428,7 +12520,12 @@ impl App {
         // (#141).
         self.lines.keep(&self.store, &*self.wall)?;
         self.save_note_text()?;
-        self.save_sections()
+        self.save_sections()?;
+        // Kept in the log: its crash copy goes (obf-1178).
+        if let Some(note) = self.text_of.clone() {
+            self.crash.forget(&note);
+        }
+        Ok(())
     }
 
     /// The Note open as its steps hold it (obf-1051): what is typed into
@@ -13049,6 +13146,75 @@ impl App {
         Ok(())
     }
 
+    /// What the Note open holds typed, for its crash copy (obf-1178), and
+    /// whether a save would write any of it now, as
+    /// [`App::save_note_text`] and [`App::save_sections`] would: the
+    /// Note's text, and each Section's that differs from what is stored.
+    fn crash_open(&self) -> Option<(CrashCopy, bool)> {
+        let (placed, sections) = self.view.detail.as_ref()?;
+        let note = &placed.note;
+        if self.text_of.as_deref() != Some(note.id.as_str()) || note.is_trashed() {
+            return None;
+        }
+        let typed = self.typed_text();
+        let text = typed.trim();
+        let text_unsaved = note.text_editable
+            && !self.kinded_unchanged(&note.text)
+            && !text.is_empty()
+            && text != note.text;
+        let changed: BTreeMap<String, String> = self
+            .section_texts
+            .iter()
+            .filter(|(id, field)| {
+                let text = field.text.trim();
+                !text.is_empty() && sections.iter().any(|s| &s.id == *id && s.text != text)
+            })
+            .map(|(id, field)| (id.clone(), field.text.clone()))
+            .collect();
+        let unsaved = text_unsaved || !changed.is_empty();
+        let copy = CrashCopy {
+            note: note.id.clone(),
+            text: typed,
+            sections: changed,
+        };
+        Some((copy, unsaved))
+    }
+
+    /// Looks at what is typed into the Note open for its crash copy
+    /// (obf-1178), at the time of the frame drawn last: copied once it
+    /// rested, deleted once saved or left. `ctx` is asked to draw again
+    /// when the copy is due.
+    fn see_crash_copy(&mut self, ctx: Option<&egui::Context>) {
+        if !self.crash.on() {
+            return;
+        }
+        let open = self.crash_open();
+        if let Some(left) = self.crash.frame(self.steps_time, open)
+            && let Some(ctx) = ctx
+        {
+            // Never so soon that the window draws without a rest.
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(left.max(0.5)));
+        }
+    }
+
+    /// Puts the crash copy restored into the fields of its Note once that
+    /// shows (obf-1178), its text taking the keyboard; whether it did.
+    fn put_crash_copy(&mut self) -> bool {
+        let open = self.text_of.as_deref();
+        let Some(copy) = self.crash.take_wanted(open, self.selected_note.as_deref()) else {
+            return false;
+        };
+        self.put_typed(copy.text);
+        for (id, text) in copy.sections {
+            if let Some(field) = self.section_texts.get_mut(&id) {
+                field.text = text;
+            }
+        }
+        self.text_editing = true;
+        self.text_focus = true;
+        true
+    }
+
     /// Puts the shown Note's text into `format` (#213), what is typed kept
     /// first: a plain or formatted text becomes code and back, a formatted
     /// one never plain ([`Notes::set_format`]); the field then holds it as
@@ -13385,6 +13551,8 @@ impl App {
     /// Draws one frame into `ui` and does what was asked in it.
     pub fn show(&mut self, ui: &mut Ui) {
         self.save_ticks(ui.ctx());
+        // What a crash left typed, offered first (obf-1178).
+        self.offer_crash_copy();
         self.agenda_arrived(ui.ctx());
         self.place_notified();
         self.search_arrived(ui.ctx());
@@ -16421,6 +16589,8 @@ impl App {
         if self.steps.as_ref().is_some_and(Steps::typing) {
             ctx.request_repaint_after(std::time::Duration::from_secs_f64(note_steps::PAUSE));
         }
+        // What is typed, copied once it rests (obf-1178).
+        self.see_crash_copy(Some(ctx));
         if !std::mem::take(&mut self.fields_forget) {
             return;
         }
@@ -19439,6 +19609,25 @@ impl App {
                             }
                         });
                     }
+                    // What a crash left typed (obf-1178), named by its
+                    // Note: Restore the main action, Ctrl+Enter too.
+                    Dialog::CrashCopy(offer) => {
+                        title(ui, t.desk_crash_copy_title());
+                        let text = ui.visuals().text_color();
+                        let detail = t.desk_crash_copy_detail(&offer.name);
+                        ui.label(RichText::new(detail).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            if ui
+                                .button(RichText::new(t.leave_discard()).color(text))
+                                .clicked()
+                            {
+                                actions.push(Action::CrashCopy(false));
+                            }
+                            if theme::main_action(ui, true, t.restore()) {
+                                actions.push(Action::CrashCopy(true));
+                            }
+                        });
+                    }
                     // Asked once, as it cannot be undone (UI laws, #268).
                     Dialog::EmptyTrash { notes, routines } => {
                         title(
@@ -19478,6 +19667,8 @@ impl App {
             // Put off, not lost: it waits in the Profile dialog.
             actions.push(match dialog {
                 Dialog::WhichProfile => Action::Profile(ProfileAction::Later),
+                // Put off, not lost: offered again at the next start.
+                Dialog::CrashCopy(_) => Action::CrashCopyLater,
                 // A question about blocking goes back to what asked it.
                 Dialog::SentItem {
                     blocking: Some(_), ..
@@ -21604,6 +21795,44 @@ fn note_change(
         }
     });
     ui.separator();
+}
+
+/// The offer of the crash copy `copy` found as the app started
+/// (obf-1178), named by its Note's first line, `fallback` where neither
+/// the Note nor the copy has one; `None` where its Note is gone, in the
+/// trash or merged, or holds what the copy does.
+fn crash_offer(
+    notes: &Notes<'_>,
+    copy: CrashCopy,
+    fallback: &str,
+) -> oldbrainfix_core::Result<Option<Offer>> {
+    let Some(note) = notes.by_id(&copy.note)? else {
+        return Ok(None);
+    };
+    if note.is_trashed() || note.is_merged() || !note.text_editable {
+        return Ok(None);
+    }
+    let typed = copy.text.trim();
+    let mut differs = !typed.is_empty() && typed != note.text.trim();
+    for (id, text) in &copy.sections {
+        let text = text.trim();
+        if let Some(section) = notes.section_by_id(id)?
+            && !text.is_empty()
+            && text != section.text.trim()
+        {
+            differs = true;
+        }
+    }
+    if !differs {
+        return Ok(None);
+    }
+    let named = if note.text.trim().is_empty() {
+        &copy.text
+    } else {
+        &note.text
+    };
+    let name = note_window::title(named, fallback);
+    Ok(Some(Offer { copy, name }))
 }
 
 fn title(ui: &mut Ui, title: &str) {
