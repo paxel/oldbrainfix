@@ -18138,9 +18138,13 @@ impl App {
                     None => {}
                 }
                 // Each Section under a tear line, in no box of its own
-                // (#307), its text where the Note's begins.
+                // (#307), its text where the Note's begins, on `ground`,
+                // the card's or the page's (obf-1177).
                 let mut draw_sections =
-                    |ui: &mut Ui, cache: &mut PhotoCache, actions: &mut Vec<Action>| {
+                    |ui: &mut Ui,
+                     cache: &mut PhotoCache,
+                     ground: Color32,
+                     actions: &mut Vec<Action>| {
                         for (at, section) in sections.iter().enumerate() {
                             theme::tear_line(ui);
                             ui.scope(|ui| {
@@ -18168,6 +18172,7 @@ impl App {
                                         name: t.section_text_field_name(),
                                         look: (theme::CONTENT, text),
                                         hint: None,
+                                        ground,
                                     };
                                     let state = (
                                         &mut field.text,
@@ -18385,6 +18390,7 @@ impl App {
                             name: t.note_text_field_name(),
                             look: (theme::CONTENT, text),
                             hint: None,
+                            ground: tones.card,
                         };
                         let state = (&mut *edited, &mut *editing, &mut *focus, &mut *select);
                         edited_text(ui, (t, tones), field, state, actions);
@@ -18393,7 +18399,7 @@ impl App {
                         }
                     });
                     if !kinded {
-                        draw_sections(ui, &mut *cache, actions);
+                        draw_sections(ui, &mut *cache, tones.card, actions);
                     }
                     // The kind's content under its name and description
                     // (#188), in their card as the Lines are under them on
@@ -18515,7 +18521,9 @@ impl App {
                 if kinded && !sections.is_empty() {
                     Frame::NONE
                         .inner_margin(Margin::symmetric(16, 0))
-                        .show(ui, |ui| draw_sections(ui, &mut *cache, actions));
+                        .show(ui, |ui| {
+                            draw_sections(ui, &mut *cache, tones.background, actions)
+                        });
                 }
                 // At the Note's end, after its Sections (obf-1035).
                 app_links::linked_from(ui, &t, &note.id, linked_from);
@@ -18561,9 +18569,13 @@ impl App {
                             None => format_bar::At::of(amend, selected, markdown::uses(amend)),
                         };
                         let formats = &Format::ALL[1..];
-                        // Only in Advanced (#197).
+                        // Only in Advanced (#197). On a long text it stays
+                        // in view, and so does Add (obf-1177).
+                        let mut pins = Pins::new(ui, id, tones.card);
                         let mut picked = match self.view.advanced {
-                            true => format_bar::bar(ui, &t, &at, (text, tones.accent), formats),
+                            true => pins.bar(ui, |ui| {
+                                format_bar::bar(ui, &t, &at, (text, tones.accent), formats)
+                            }),
                             false => None,
                         };
                         if focused || in_cell {
@@ -18595,6 +18607,8 @@ impl App {
                             job.wrap.max_width = width;
                             ui.fonts_mut(|f| f.layout_job(job))
                         };
+                        let before = egui::widgets::text_edit::TextEditState::load(ui.ctx(), id)
+                            .and_then(|s| s.cursor.char_range());
                         let output = TextEdit::multiline(amend)
                             .id(id)
                             .hint_text(t.amend_hint())
@@ -18625,6 +18639,8 @@ impl App {
                                 });
                             }
                         }
+                        pins.keep_cursor(ui, &output, before, true);
+                        pins.field_end(ui);
                         // Its right-click menu, with the bar's formats while
                         // the bar shows (#253).
                         let offered: &[Format] = if self.view.advanced { formats } else { &[] };
@@ -18679,15 +18695,17 @@ impl App {
                             None => {}
                         }
                         let ready = !amend.trim().is_empty();
-                        ui.horizontal_wrapped(|ui| {
-                            let add = ui.add_enabled(
-                                ready,
-                                egui::Button::new(RichText::new(t.add()).color(text)),
-                            );
-                            if add.clicked() {
-                                actions.push(Action::Amend);
-                            }
+                        let added = pins.buttons(ui, true, |ui| {
+                            ui.horizontal_wrapped(|ui| {
+                                let add = egui::Button::new(RichText::new(t.add()).color(text));
+                                ui.add_enabled(ready, add).clicked()
+                            })
+                            .inner
                         });
+                        if added {
+                            actions.push(Action::Amend);
+                        }
+                        pins.keep(ui);
                     });
                 }
                 // A recording running ends by one big stop button, over
@@ -26299,13 +26317,206 @@ struct EditedText<'a> {
     look: (f32, Color32),
     /// What it says while empty.
     hint: Option<&'a str>,
+    /// What it lies on, a card's or the page's colour: the ground of
+    /// its bar and its Save where they stay in view (obf-1177).
+    ground: Color32,
+}
+
+/// How far a pinned format bar or Save stays from the edge of what
+/// shows, and how far the ground under it covers the text beside it
+/// (obf-1177).
+const PIN_ROOM: f32 = 6.0;
+
+/// The height guessed for the row of Save before it was drawn once.
+const BUTTONS_GUESS: f32 = 40.0;
+
+/// A text field's format bar and the row of its buttons as last drawn
+/// (obf-1177): the bar's height, how far the field reaches from the
+/// bar's top, and the row's height.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct PinSizes {
+    bar: f32,
+    reach: f32,
+    buttons: f32,
+}
+
+/// A text field's format bar over it and the row of its Save or Add
+/// under it, kept in view on a long text (obf-1177): while the field
+/// reaches there, the bar stays at the top of what the Note dialog or a
+/// Note's window shows and the row at its bottom, each on the field's
+/// ground, the text scrolling under them. Drawn in the layout's order,
+/// [`Pins::bar`], the field, [`Pins::field_end`], [`Pins::buttons`] and
+/// [`Pins::keep`].
+struct Pins {
+    key: Id,
+    ground: Color32,
+    was: PinSizes,
+    now: PinSizes,
+    /// Where the bar's and the field's tops lie in the layout.
+    top: f32,
+    field: f32,
+}
+
+impl Pins {
+    fn new(ui: &Ui, field: Id, ground: Color32) -> Self {
+        let key = field.with("pins");
+        let was = ui.data(|d| d.get_temp::<PinSizes>(key)).unwrap_or_default();
+        let top = ui.cursor().top();
+        Self {
+            key,
+            ground,
+            was,
+            // A row not shown keeps its height for when it shows again.
+            now: PinSizes {
+                buttons: was.buttons,
+                ..PinSizes::default()
+            },
+            top,
+            field: top,
+        }
+    }
+
+    /// The format bar, `content`: at the top of what shows while the
+    /// field under it reaches there.
+    fn bar<R>(&mut self, ui: &mut Ui, content: impl FnOnce(&mut Ui) -> R) -> R {
+        let view = ui.clip_rect().top() + PIN_ROOM;
+        let lowest = self.top + self.was.reach - self.was.bar;
+        let at =
+            (self.was.bar > 0.0 && view > self.top && lowest > self.top).then(|| view.min(lowest));
+        let (drawn, rect) = pinned(ui, self.key.with("bar"), (at, true), self.ground, content);
+        self.now.bar = rect.height();
+        self.field = ui.cursor().top();
+        drawn
+    }
+
+    /// The field drawn: how far it reaches.
+    fn field_end(&mut self, ui: &Ui) {
+        self.now.reach = ui.min_rect().bottom() - self.top;
+    }
+
+    /// Typed into or moved in, the field's cursor shows clear of the bar
+    /// and, while it shows, the row of `buttons`, as the field scrolls
+    /// to its cursor.
+    fn keep_cursor(
+        &self,
+        ui: &Ui,
+        output: &egui::widgets::text_edit::TextEditOutput,
+        before: Option<egui::text::CCursorRange>,
+        buttons: bool,
+    ) {
+        let field = &output.response.response;
+        if !field.has_focus() || (!field.changed() && output.cursor_range == before) {
+            return;
+        }
+        let Some(range) = output.cursor_range else {
+            return;
+        };
+        let cursor = output
+            .galley
+            .pos_from_cursor(range.primary)
+            .translate(output.galley_pos.to_vec2());
+        let above = self.now.bar + PIN_ROOM;
+        let below = match buttons {
+            true => self.was.buttons.max(BUTTONS_GUESS) + PIN_ROOM,
+            false => 0.0,
+        };
+        let room = egui::Rect::from_min_max(
+            cursor.min - egui::vec2(0.0, above),
+            cursor.max + egui::vec2(0.0, below),
+        );
+        ui.scroll_to_rect(room, None);
+    }
+
+    /// The row of buttons, `content`, which shows something while
+    /// `shown`: at the bottom of what shows while the field over it
+    /// reaches there.
+    fn buttons<R>(&mut self, ui: &mut Ui, shown: bool, content: impl FnOnce(&mut Ui) -> R) -> R {
+        let height = self.was.buttons;
+        let view = ui.clip_rect().bottom() - PIN_ROOM - height;
+        let top = ui.cursor().top();
+        let at = (shown && height > 0.0 && view < top).then(|| view.max(self.field));
+        let key = self.key.with("buttons");
+        let (drawn, rect) = pinned(ui, key, (at, false), self.ground, content);
+        if shown {
+            self.now.buttons = rect.height();
+        }
+        drawn
+    }
+
+    /// Keeps the sizes drawn for the next frame, drawn again at once
+    /// where they changed.
+    fn keep(self, ui: &Ui) {
+        if ui.is_sizing_pass() {
+            return;
+        }
+        let (was, now) = (self.was, self.now);
+        let moved = (was.bar - now.bar).abs() > 0.5
+            || (was.reach - now.reach).abs() > 0.5
+            || (was.buttons - now.buttons).abs() > 0.5;
+        if moved {
+            ui.data_mut(|d| d.insert_temp(self.key, now));
+            ui.ctx().request_repaint();
+        }
+    }
+}
+
+/// `content` where the layout puts it, or, at `Some(y)`, pinned there
+/// over what scrolls under it (obf-1177): drawn above the field, its
+/// place in the layout kept, on `ground` from the edge of what shows,
+/// the `top` one or the bottom one, with a line along its side towards
+/// the text. What it drew and where it lies.
+fn pinned<R>(
+    ui: &mut Ui,
+    key: Id,
+    (at, top): (Option<f32>, bool),
+    ground: Color32,
+    content: impl FnOnce(&mut Ui) -> R,
+) -> (R, egui::Rect) {
+    let natural = ui.available_rect_before_wrap();
+    let at = at.filter(|_| !ui.is_sizing_pass());
+    let mut builder = egui::UiBuilder::new().scope_id(key);
+    if let Some(y) = at {
+        // On a layer of its own right above the field's, which takes the
+        // pointer before the field.
+        let layer = egui::LayerId::new(ui.layer_id().order, key.with("pinned"));
+        ui.ctx().set_sublayer(ui.layer_id(), layer);
+        let room = natural.translate(egui::vec2(0.0, y - natural.top()));
+        builder = builder.max_rect(room).layer_id(layer);
+    } else {
+        builder = builder.max_rect(natural);
+    }
+    let mut child = ui.new_child(builder);
+    let under = child.painter().add(egui::Shape::Noop);
+    let drawn = content(&mut child);
+    let rect = child.min_rect();
+    if at.is_some() {
+        let view = child.clip_rect();
+        let x = natural.x_range();
+        let (back, edge) = match top {
+            true => (
+                view.top()..=rect.bottom() + PIN_ROOM,
+                rect.bottom() + PIN_ROOM,
+            ),
+            false => (rect.top() - PIN_ROOM..=view.bottom(), rect.top() - PIN_ROOM),
+        };
+        let line = child.visuals().widgets.noninteractive.bg_stroke;
+        let shapes = vec![
+            egui::Shape::rect_filled(egui::Rect::from_x_y_ranges(x, back), 0.0, ground),
+            egui::Shape::hline(x, edge, line),
+        ];
+        child.painter().set(under, egui::Shape::Vec(shapes));
+    }
+    drop(child);
+    ui.advance_cursor_after_rect(egui::Rect::from_min_size(natural.min, rect.size()));
+    (drawn, rect)
 }
 
 /// The field of a text of the Note dialog, `edit`, its format bar above
 /// it (#127): `edited` as it is being edited, whether it is (a formatted
 /// text shows its source meanwhile, as it reads otherwise), and whether
 /// it is to take the keyboard, once, with the selection `select`; a Save
-/// under it while it changed.
+/// under it while it changed. On a long text the bar and Save stay in
+/// view while the text scrolls under them (obf-1177).
 fn edited_text(
     ui: &mut Ui,
     (t, tones): (L10n, Tones),
@@ -26356,10 +26567,14 @@ fn edited_text(
         Some((words, chosen)) => format_bar::At::of(&words, chosen, true),
         None => format_bar::At::of(edited, selected, formatted),
     };
-    // A Code text has none (#213).
+    // A Code text has none (#213). On a long text it stays in view, and so
+    // does Save (obf-1177).
+    let mut pins = Pins::new(ui, id, edit.ground);
     let mut picked = match as_code || !edit.bar {
         true => None,
-        false => format_bar::bar(ui, &t, &at, (text, tones.accent), &Format::ALL),
+        false => pins.bar(ui, |ui| {
+            format_bar::bar(ui, &t, &at, (text, tones.accent), &Format::ALL)
+        }),
     };
     if (focused || in_cell) && !as_code {
         ui.input_mut(|i| {
@@ -26565,6 +26780,8 @@ fn edited_text(
         if let Some(hint) = edit.hint {
             field = field.hint_text(RichText::new(hint).size(typed_size).color(weak));
         }
+        let before = egui::widgets::text_edit::TextEditState::load(ui.ctx(), id)
+            .and_then(|s| s.cursor.char_range());
         let output = match widest {
             None => field.show(ui),
             Some(widest) => {
@@ -26719,7 +26936,11 @@ fn edited_text(
         if let Some(asked) = text_marks_view::box_clicks(ui, &t, marked, &spots, edit.ticks) {
             actions.push(box_action(of.to_string(), asked));
         }
+        // The line typed on never hides under the bar or Save (obf-1177).
+        let saves = !edited.trim().is_empty() && edited.trim() != edit.stored;
+        pins.keep_cursor(ui, &output, before, saves);
     }
+    pins.field_end(ui);
     // What the bar did in a cell of a grid is done.
     let picked = if took { None } else { picked };
     match picked {
@@ -26787,15 +27008,16 @@ fn edited_text(
         None => {}
     }
     text_marks_view::remember_text(ui, id, edited);
-    ui.horizontal(|ui| {
-        let changed = edited.trim();
-        if !changed.is_empty()
-            && changed != edit.stored
-            && theme::primary(ui, true, t.save()).clicked()
-        {
-            actions.push(Action::SaveText);
-        }
+    let changed = edited.trim();
+    let saves = !changed.is_empty() && changed != edit.stored;
+    let saved = pins.buttons(ui, saves, |ui| {
+        ui.horizontal(|ui| saves && theme::primary(ui, true, t.save()).clicked())
+            .inner
     });
+    if saved {
+        actions.push(Action::SaveText);
+    }
+    pins.keep(ui);
 }
 
 /// The size of the name of a Note of a kind (#188), a heading, and of
@@ -26946,6 +27168,7 @@ fn kinded_text(
             name: t.note_description(),
             look: (DESCRIPTION_SIZE, weak),
             hint: Some(t.note_description()),
+            ground: tones.card,
         };
         edited_text(
             ui,

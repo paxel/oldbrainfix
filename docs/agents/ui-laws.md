@@ -981,7 +981,8 @@ There are three kinds, and an action takes the first that fits.
   it sits directly above the bottom row while the keyboard is open, and
   the buttons without room go into ⋮ at its end, opening at the finger.
   On the desktop it sits above the field, which shows a formatted text's
-  Markdown while it is edited and the text as it reads otherwise. Its ☐
+  Markdown while it is edited and the text as it reads otherwise, and
+  stays in view on a long text (see Desktop ▸ Text editor and Lines). Its ☐
   puts ☐ in at the cursor, also in the middle of a word.
 - **In Simple there is no format bar** (#197): no ☐ and no formats
   over any field, while a field's own buttons, such as a Line's in and
@@ -3045,6 +3046,15 @@ There are three kinds, and an action takes the first that fits.
   its grid"), whose column widths are dragged at their borders. As on
   the phone, what is typed right before or after a table goes on a line
   of its own, so the table keeps its rows.
+- **On a long text the format bar and Save stay in view** (obf-1177),
+  in the Note dialog and in a Note's own window alike: while the field
+  reaches there, its format bar stays at the top of what the dialog or
+  the window shows and the row of its Save (Add in "Add a part") at
+  the bottom, each on the field's ground with a thin line towards the
+  text, which scrolls under them; a text that fits shows them where
+  they always are. The line typed on scrolls clear of both. The
+  dialog's and the window's own bar, with Undo, Redo, ⋮ and the cross,
+  stays above the text in any case.
 - On the desktop **Tab and Shift+Tab** put a Line under the Line above
   or back at the top, in place of the in and out buttons, and Up and
   Down move the cursor to the Line above and below.
