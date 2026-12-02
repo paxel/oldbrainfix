@@ -19038,16 +19038,26 @@ impl App {
                         let mut pins = Pins::new(ui, id, tones.card);
                         let mut picked = match self.view.advanced {
                             true => pins.bar(ui, |ui| {
-                                format_bar::bar(ui, &t, &at, (text, tones.accent), formats)
+                                let field = (id, in_cell);
+                                format_bar::bar(ui, &t, &at, (text, tones.accent), formats, field)
                             }),
                             false => None,
                         };
+                        // A menu of the bar closed with nothing picked,
+                        // not by a click elsewhere, gives the keyboard
+                        // back (obf-1181).
+                        let menu = format_bar::menu_state(ui.ctx(), id);
+                        if menu.closed && picked.is_none() {
+                            format_bar::select(ui, id, amend, selected);
+                        }
                         if focused || in_cell {
                             ui.input_mut(|i| {
                                 if i.consume_key(Modifiers::COMMAND, Key::B) {
                                     picked = Some(Format::Bold);
                                 } else if i.consume_key(Modifiers::COMMAND, Key::I) {
                                     picked = Some(Format::Italic);
+                                } else if i.consume_key(Modifiers::COMMAND, Key::U) {
+                                    picked = Some(Format::Underline);
                                 }
                             });
                         }
@@ -27122,15 +27132,27 @@ fn edited_text(
     let mut picked = match as_code || !edit.bar {
         true => None,
         false => pins.bar(ui, |ui| {
-            format_bar::bar(ui, &t, &at, (text, tones.accent), &Format::ALL)
+            let field = (id, in_cell);
+            format_bar::bar(ui, &t, &at, (text, tones.accent), &Format::ALL, field)
         }),
     };
+    // While a menu of the bar is open the field is still edited, though
+    // the click on its button took the keyboard. Closed with nothing
+    // picked, by a key or its button it gives the keyboard back, and by a
+    // click beside it it lets the field go, as that click would have
+    // (obf-1181).
+    let menu = format_bar::menu_state(ui.ctx(), id);
+    if menu.closed && picked.is_none() && *editing {
+        format_bar::select(ui, id, edited, selected);
+    }
     if (focused || in_cell) && !as_code {
         ui.input_mut(|i| {
             if i.consume_key(Modifiers::COMMAND, Key::B) {
                 picked = Some(Format::Bold);
             } else if i.consume_key(Modifiers::COMMAND, Key::I) {
                 picked = Some(Format::Italic);
+            } else if i.consume_key(Modifiers::COMMAND, Key::U) {
+                picked = Some(Format::Underline);
             }
         });
     }
@@ -27231,7 +27253,8 @@ fn edited_text(
             }
             let (job, lines) = if formatted {
                 let colours = (written, accent, weak, code);
-                let (mut job, lines) = text_marks_view::source_job(typed, font.clone(), colours);
+                let (mut job, lines) =
+                    text_marks_view::source_job(typed, font.clone(), colours, dark);
                 // Its code blocks coloured by the language their fences
                 // name (obf-1036).
                 let fences = text_marks_view::fence_colours(ui.ctx(), typed);
@@ -27419,7 +27442,11 @@ fn edited_text(
         // A click on the bar keeps the field being edited,
         // and so does the keyboard going into a cell of its
         // grids or back.
-        let lost = output.response.response.lost_focus() && picked.is_none() && !grid.holds;
+        let away = menu.beside && picked.is_none() && !output.response.response.has_focus();
+        let lost = (output.response.response.lost_focus() || away)
+            && picked.is_none()
+            && !grid.holds
+            && !menu.open;
         if lost || grid.left {
             *editing = false;
             actions.push(Action::SaveText);
@@ -27830,14 +27857,14 @@ fn name_edit(
     let mut layouter = |ui: &Ui, typed: &dyn egui::TextBuffer, width: f32| {
         let typed = typed.as_str();
         let font = FontId::proportional(theme::content(ui, NAME_SIZE));
+        let dark = ui.visuals().dark_mode;
         let job = if formatted {
-            text_marks_view::source_job(typed, font, (text, accent, weak, code)).0
+            text_marks_view::source_job(typed, font, (text, accent, weak, code), dark).0
         } else {
             text_marks_view::tag_job(typed, (0, typed.len()), font, (text, accent))
         };
         let mut job = text_marks_view::field_job(job, boxes, &|_: &str| 0.0);
         // The places the find bar found (obf-1047).
-        let dark = ui.visuals().dark_mode;
         find_marks::mark_typed(ui.ctx(), &mut job, (typed, typed_format), dark);
         job.wrap.max_width = width;
         ui.fonts_mut(|f| f.layout_job(job))

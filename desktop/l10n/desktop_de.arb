@@ -549,5 +549,18 @@
   "deskRunningAxtAbort": "Die AXT-Datei wird nicht gezeigt, und nichts daraus wird übernommen.",
   "deskRunningAxtStopped": "Angehalten: Die AXT-Datei wurde nicht geöffnet.",
   "deskCrashCopyTitle": "Nicht gespeicherten Text wiederherstellen?",
-  "deskCrashCopyDetail": "Die App wurde beendet, bevor der in „{name}“ getippte Text gespeichert war. Eine Kopie davon blieb auf diesem Computer. „Wiederherstellen“ öffnet die Notiz damit, noch nicht gespeichert."
+  "deskCrashCopyDetail": "Die App wurde beendet, bevor der in „{name}“ getippte Text gespeichert war. Eine Kopie davon blieb auf diesem Computer. „Wiederherstellen“ öffnet die Notiz damit, noch nicht gespeichert.",
+  "deskFormatUnderline": "Unterstreichen",
+  "deskFormatColour": "Textfarbe",
+  "deskColourRed": "Rot",
+  "deskColourOrange": "Orange",
+  "deskColourGreen": "Grün",
+  "deskColourBlue": "Blau",
+  "deskColourPurple": "Lila",
+  "deskColourGrey": "Grau",
+  "deskFormatSize": "Schriftgröße",
+  "deskSizeSmall": "Klein",
+  "deskSizeNormal": "Normal",
+  "deskSizeLarge": "Groß",
+  "deskSizeVeryLarge": "Sehr groß"
 }

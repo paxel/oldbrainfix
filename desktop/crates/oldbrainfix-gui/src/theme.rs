@@ -10,6 +10,7 @@ use egui::{
     ThemePreference, Ui, Visuals,
 };
 use oldbrainfix_core::highlight::CodeColour;
+use oldbrainfix_core::markdown::Colour;
 use oldbrainfix_core::{TextSize, ThemeChoice};
 
 /// The colours of one brightness.
@@ -405,6 +406,13 @@ pub fn code_colour(dark: bool, part: CodeColour) -> Color32 {
         CodeColour::Tag => (0x116329, 0x7EE787),
     };
     argb(0xFF00_0000 | if dark { dark_one } else { light })
+}
+
+/// The shade a text colour of formatted text is drawn in (obf-1181, ADR
+/// 0059), the dark look's while `dark`: the core's, the same as the
+/// phone's.
+pub fn text_colour(dark: bool, colour: Colour) -> Color32 {
+    argb(0xFF00_0000 | if dark { colour.dark() } else { colour.light() })
 }
 
 /// The visuals of one brightness: egui's own, on the phone's colours.

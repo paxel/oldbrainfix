@@ -113,6 +113,12 @@ pub const CHECKLIST: char = '\u{e15b}';
 pub const FORMAT_BOLD: char = '\u{e2af}';
 pub const FORMAT_ITALIC: char = '\u{e2b6}';
 pub const FORMAT_STRIKE: char = '\u{e2bf}';
+/// `format_underlined`, `format_color_text`, `format_color_reset` and
+/// `format_size` (obf-1181).
+pub const FORMAT_UNDERLINE: char = '\u{e2c2}';
+pub const FORMAT_COLOUR: char = '\u{e2b3}';
+pub const FORMAT_NO_COLOUR: char = '\u{e2b2}';
+pub const FORMAT_SIZE: char = '\u{e2be}';
 pub const FORMAT_BULLETS: char = '\u{e2b8}';
 pub const FORMAT_NUMBERS: char = '\u{e2b9}';
 pub const FORMAT_QUOTE: char = '\u{e2bc}';

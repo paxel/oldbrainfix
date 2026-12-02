@@ -980,9 +980,23 @@ There are three kinds, and an action takes the first that fits.
   into the one at the cursor. On the phone
   it sits directly above the bottom row while the keyboard is open, and
   the buttons without room go into ⋮ at its end, opening at the finger.
+  Its underline follows strike-through, and Text colour (the six colours
+  and No colour) and Font size (Small, Normal, Large, Very large) follow
+  "Link to…" (obf-1181): each opens its choices in a menu at the finger,
+  or where ⋮ was, never a sheet, the colour or size the cursor's words
+  show ticked and its button highlighted.
   On the desktop it sits above the field, which shows a formatted text's
   Markdown while it is edited and the text as it reads otherwise, and
-  stays in view on a long text (see Desktop ▸ Text editor and Lines). Its ☐
+  stays in view on a long text (see Desktop ▸ Text editor and Lines).
+  There its underline follows strike-through and its Text colour and
+  Font size follow "Link to…", each opening a menu under its button
+  (obf-1181): the colours with a round swatch in the theme's shade and
+  No colour, the sizes each in its size, the one the cursor's words
+  show marked; the button is highlighted while they show one, Text
+  colour with a line in that colour under its "A", and a screen reader
+  hears the button's name and what is shown, "Text colour, Red". A
+  menu closed with nothing picked gives the field its keyboard back,
+  unless a click beside it closed it. Ctrl+U underlines. Its ☐
   puts ☐ in at the cursor, also in the middle of a word.
 - **In Simple there is no format bar** (#197): no ☐ and no formats
   over any field, while a field's own buttons, such as a Line's in and
@@ -1003,7 +1017,10 @@ There are three kinds, and an action takes the first that fits.
   Delete column and First column as headings; full screen Insert ▸,
   Move ▸, Delete column, Show sorted ▸ and First column as headings. While a
   cell is edited, the format bar, where the field has one, holds only ☐,
-  bold, italic, strike-through, link and code, on the cell's words.
+  bold, italic, strike-through, link and code, on the cell's words (on
+  the phone also underline, Text colour and Font size, obf-1181; on the
+  desktop also underline, Text colour and Font size greyed, as a click
+  on them would end the cell's editing).
   Every change writes the table's lines anew (ADR 0033); the Markdown
   stays the source. **Show as lines** on the grid shows that table's
   lines as text until the cursor leaves them, the field loses focus or
@@ -2727,8 +2744,9 @@ There are three kinds, and an action takes the first that fits.
   popup Ctrl+1, Ctrl+2 and Ctrl+3 save with the Nudge buttons' 10 min,
   30 min and 1 h while those show, named in the hint under them; the
   list's 1 to 3 take no Ctrl and rest while a dialog is open. Enter in
-  a one-line field of a dialog takes it; Ctrl+B and Ctrl+I make bold
-  and italic while the Note's text is edited.
+  a one-line field of a dialog takes it; Ctrl+B, Ctrl+I and Ctrl+U make
+  bold, italic and underlined while the Note's text is edited
+  (obf-1181).
 - **Esc closes what lies on top** (draft, #196): a menu, a photo or
   table full screen, a Note's find bar (obf-1047), the top dialog, the quick note keeping what was
   typed, a Note window's reading view (#322), and over the list without a
@@ -3042,7 +3060,9 @@ There are three kinds, and an action takes the first that fits.
 ### Text editor and Lines
 
 - The desktop keeps its own field, not the phone's two rows. The
-  desktop's field shows a formatted text's Markdown, except a table,
+  desktop's field shows a formatted text's Markdown, its marks dimmed,
+  underlined words underlined and words in a text colour or a font size
+  in it (obf-1181), except a table,
   which it shows as its grid (see "In the editor a table is edited as
   its grid"), whose column widths are dragged at their borders. As on
   the phone, what is typed right before or after a table goes on a line

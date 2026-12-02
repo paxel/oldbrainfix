@@ -713,7 +713,7 @@ fn spread_source(
         Color32::GRAY,
         Color32::LIGHT_GRAY,
     );
-    let (mut job, lines) = text_marks_view::source_job(text, font.clone(), colours);
+    let (mut job, lines) = text_marks_view::source_job(text, font.clone(), colours, false);
     job.wrap.max_width = width;
     let galley = ctx.fonts_mut(|f| f.layout_job(job));
     let row = ctx.fonts_mut(|f| f.row_height(&font));

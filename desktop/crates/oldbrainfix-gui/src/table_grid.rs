@@ -757,7 +757,12 @@ impl Grids {
         let selected = format_bar::selection(ui, cell, &editing.draft);
         let end = editing.draft.chars().count();
         match format {
-            Format::Mark | Format::Bold | Format::Italic | Format::Strike | Format::Code => {
+            Format::Mark
+            | Format::Bold
+            | Format::Italic
+            | Format::Strike
+            | Format::Underline
+            | Format::Code => {
                 if let Some(changed) = format_bar::change(format, &editing.draft, selected) {
                     editing.draft = changed.text;
                     let chars =

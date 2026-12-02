@@ -21,7 +21,9 @@
 //! places the cursor.
 //!
 //! A formatted text (#127, ADR 0033) is drawn as it reads, without its
-//! marks: bold, italic, struck through, two sizes of heading, bulleted
+//! marks: bold, italic, struck through, underlined, in a text colour in
+//! the shade of the theme and in a font size a step from the line's
+//! (obf-1181, ADR 0059), two sizes of heading, bulleted
 //! and numbered items, quotes, links and code, line by line as the core
 //! reads it. Its boxes and tags are found in its source and take clicks
 //! as in a plain text; a link to a web or e-mail address opens in the
@@ -65,7 +67,7 @@ use egui::{
 use oldbrainfix_core::app_link::{self, AppLink};
 use oldbrainfix_core::highlight::{CodeSpan, Grammar, Grammars};
 use oldbrainfix_core::markdown::table::{Align, Cell, Table};
-use oldbrainfix_core::markdown::{self, Block, BlockKind, CodeBlock, Span, SpanKind};
+use oldbrainfix_core::markdown::{self, Block, BlockKind, CodeBlock, Colour, Size, Span, SpanKind};
 use oldbrainfix_core::text_boxes::{self, FoundBox};
 use oldbrainfix_core::{BoxState, BoxTick, FoundTag, ShownBox, text_format};
 
@@ -1416,9 +1418,16 @@ struct Style {
     bold: bool,
     italic: bool,
     strike: bool,
+    underline: bool,
     /// Inside a link that may be opened.
     link: bool,
     quote: bool,
+    /// The text colour and the font size of the innermost bracketed
+    /// spans around it that have one (obf-1181, ADR 0059).
+    colour: Option<Colour>,
+    size: Option<Size>,
+    /// On a line cut off, which keeps one size, as its heading does.
+    flat: bool,
 }
 
 /// A line of a formatted text laid out: what it shows, in `job`; its bold
@@ -1533,26 +1542,29 @@ impl Line {
 }
 
 /// The format of a part inside `style`, code in the fixed-width font on
-/// its background.
+/// its background. A text colour is drawn in the shade of the look's
+/// theme, but in a link, which keeps the link's colour; a font size is
+/// a step from the size of the line (obf-1181).
 fn part_format(look: &Look, style: Style, code: bool) -> TextFormat {
-    let font = if code {
-        FontId::monospace(look.font.size * CODE_SCALE)
-    } else {
-        look.font.clone()
-    };
-    let colour = if style.link {
-        look.accent
-    } else if style.quote {
-        look.weak
-    } else {
-        look.colour
+    let mut font = look.font.clone();
+    if let Some(size) = style.size.filter(|_| !style.flat) {
+        font.size *= size.scale() as f32;
+    }
+    if code {
+        font = FontId::monospace(font.size * CODE_SCALE);
+    }
+    let colour = match style.colour {
+        _ if style.link => look.accent,
+        Some(colour) => theme::text_colour(look.dark, colour),
+        None if style.quote => look.weak,
+        None => look.colour,
     };
     let mut format = TextFormat::simple(font, colour);
     format.italics = style.italic;
     if style.strike {
         format.strikethrough = Stroke::new(1.0, colour);
     }
-    if style.link {
+    if style.link || style.underline {
         format.underline = Stroke::new(1.0, colour);
     }
     if code {
@@ -1604,10 +1616,22 @@ fn add_spans(line: &mut Line, text: &str, spans: &[Span], style: Style, ctx: (&F
                 };
                 add_spans(line, text, &span.children, inner, ctx);
             }
-            // Drawn as the words around them until the editor shows them
-            // (obf-1181).
-            SpanKind::Underline | SpanKind::Styled => {
-                add_spans(line, text, &span.children, style, ctx);
+            SpanKind::Underline => {
+                let inner = Style {
+                    underline: true,
+                    ..style
+                };
+                add_spans(line, text, &span.children, inner, ctx);
+            }
+            // Its own colour and size, in place of those of a span around
+            // it (obf-1181, ADR 0059).
+            SpanKind::Styled => {
+                let inner = Style {
+                    colour: span.colour.or(style.colour),
+                    size: span.size.or(style.size),
+                    ..style
+                };
+                add_spans(line, text, &span.children, inner, ctx);
             }
             SpanKind::Link => {
                 // Only to a web or e-mail address; any other is its words.
@@ -1766,6 +1790,7 @@ fn block_label(
     let style = Style {
         bold: heading.is_some(),
         quote: block.kind == BlockKind::Quote,
+        flat: truncate,
         ..Style::default()
     };
     let mut line = Line::default();
@@ -2829,26 +2854,42 @@ pub fn link_clicks(ui: &mut Ui, of: Id, spots: &[LinkSpot]) {
     }
 }
 
+/// What a byte of a formatted text's source is in its edit field: the
+/// low two bits 0 words, 1 a mark, 2 a tag, 3 code; for words, the bit
+/// [`UNDERLINED`], a text colour by its place in [`Colour::ALL`] plus one
+/// at [`COLOUR_AT`], and a font size by its place in [`Size::ALL`] plus
+/// one at [`SIZE_AT`] (obf-1181).
+const KIND: u8 = 0b11;
+const UNDERLINED: u8 = 0b100;
+const COLOUR_AT: u8 = 3;
+const SIZE_AT: u8 = 6;
+
 /// The source `text` of a formatted text laid out for its edit field in
 /// `font` and `colour`: every character where it is, its marks in `dim`
 /// and its tags in `accent`, unwrapped. A table's pipes, its delimiter
 /// row and the line marking its first column as headings are marks; so
 /// are a code block's fences, its lines in the fixed-width font on the
-/// background `code`. Gives with it what each line is, for
-/// [`source_spread`].
+/// background `code`. Underlined words are underlined, and words in a
+/// text colour or a font size show it, the colour in the dark look's
+/// shade while `dark`, as they read (obf-1181). Gives with it what each
+/// line is, for [`source_spread`].
 pub fn source_job(
     text: &str,
     font: FontId,
     (colour, accent, dim, code): (Color32, Color32, Color32, Color32),
+    dark: bool,
 ) -> (LayoutJob, Vec<SourceLine>) {
-    // What each byte is: 0 words, 1 a mark, 2 a tag, 3 code.
+    // What each byte is, as [`KIND`] and the bits after it tell.
     let mut kind = vec![0u8; text.len()];
     let mut mark = |a: usize, b: usize, k: u8| {
         for slot in kind.get_mut(a..b).unwrap_or_default() {
             *slot = k;
         }
     };
-    fn marks_of(spans: &[Span], out: &mut Vec<(usize, usize)>) {
+    // The marks of the parts, and the underline, the colour and the size
+    // of their words, the outer before the inner.
+    type Styled = (usize, usize, u8, u8);
+    fn marks_of(spans: &[Span], out: &mut Vec<(usize, usize)>, styles: &mut Vec<Styled>) {
         for s in spans {
             match s.kind {
                 SpanKind::Text => out.push((s.start, s.content_start)),
@@ -2866,13 +2907,32 @@ pub fn source_job(
                     out.push((s.content_end, s.end));
                 }
             }
-            marks_of(&s.children, out);
+            let (mut keep, mut set) = (!0u8, 0u8);
+            if s.kind == SpanKind::Underline {
+                set |= UNDERLINED;
+            }
+            if let Some(i) = s
+                .colour
+                .and_then(|c| Colour::ALL.iter().position(|&x| x == c))
+            {
+                keep &= !(0b111 << COLOUR_AT);
+                set |= ((i as u8) + 1) << COLOUR_AT;
+            }
+            if let Some(i) = s.size.and_then(|z| Size::ALL.iter().position(|&x| x == z)) {
+                keep &= !(0b11 << SIZE_AT);
+                set |= ((i as u8) + 1) << SIZE_AT;
+            }
+            if set != 0 {
+                styles.push((s.content_start, s.content_end, keep, set));
+            }
+            marks_of(&s.children, out, styles);
         }
     }
     // A line's mark, or a table's line whole; then its cells' words
     // again; then the marks of its words.
     let (mut lines, mut cells, mut inline) = (Vec::new(), Vec::new(), Vec::new());
     let mut code_lines = Vec::new();
+    let mut styles = Vec::new();
     let mut kinds = Vec::new();
     // Shared with the other reads of the same text in the frame, and with
     // the frame before while nothing was typed (obf-1179).
@@ -2909,7 +2969,7 @@ pub fn source_job(
             }
             (None, _) => lines.push((block.start, block.content_start)),
         }
-        marks_of(&block.spans, &mut inline);
+        marks_of(&block.spans, &mut inline, &mut styles);
     }
     for (a, b) in lines {
         mark(a, b, 1);
@@ -2926,7 +2986,15 @@ pub fn source_job(
     for tag in markdown::tags(text) {
         mark(tag.start, tag.end, 2);
     }
-    let format = |k: u8| match k {
+    // Only words take them: the inner part's after the outer's.
+    for (a, b, keep, set) in styles {
+        for slot in kind.get_mut(a..b).unwrap_or_default() {
+            if *slot & KIND == 0 {
+                *slot = (*slot & keep) | set;
+            }
+        }
+    }
+    let format = |k: u8| match k & KIND {
         1 => TextFormat::simple(font.clone(), dim),
         2 => TextFormat::simple(font.clone(), accent),
         3 => {
@@ -2934,7 +3002,24 @@ pub fn source_job(
             format.background = code;
             format
         }
-        _ => TextFormat::simple(font.clone(), colour),
+        _ => {
+            let shade = usize::from((k >> COLOUR_AT) & 0b111)
+                .checked_sub(1)
+                .and_then(|i| Colour::ALL.get(i))
+                .map_or(colour, |&c| theme::text_colour(dark, c));
+            let mut sized = font.clone();
+            if let Some(size) = usize::from(k >> SIZE_AT)
+                .checked_sub(1)
+                .and_then(|i| Size::ALL.get(i))
+            {
+                sized.size *= size.scale() as f32;
+            }
+            let mut format = TextFormat::simple(sized, shade);
+            if k & UNDERLINED != 0 {
+                format.underline = Stroke::new(1.0, shade);
+            }
+            format
+        }
     };
     let mut job = LayoutJob::default();
     let mut run = 0;

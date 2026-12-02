@@ -94,7 +94,7 @@ _Avoid_: Tresor (der Ordner ist nicht verschlossen), Vault, Sicherung (eine Sich
 ## Text
 
 **Formatierter Text** [Formatted text]:
-Der Text einer Notiz oder eines Abschnitts, als Markdown in der eigenen Auswahl der App gespeichert: fett, kursiv, durchgestrichen, zwei Überschriftenebenen, Aufzählungen und nummerierte Listen mit einer Einrückungsebene, Zitate, Links, Code im Text, Codeblöcke und Tabellen. Ein Text bleibt unformatiert, bis er zum ersten Mal formatiert wird, über die Formatleiste, durch getipptes Markdown oder durch Einfügen eines Texts, der ein Format verwendet, und bleibt von da an formatiert. Transkripte und Fototexte bleiben unformatiert.
+Der Text einer Notiz oder eines Abschnitts, als Markdown in der eigenen Auswahl der App gespeichert: fett, kursiv, durchgestrichen, unterstrichen, eine Textfarbe, eine Schriftgröße, zwei Überschriftenebenen, Aufzählungen und nummerierte Listen mit einer Einrückungsebene, Zitate, Links, Code im Text, Codeblöcke und Tabellen. Eine Textfarbe ist eine von sechs, Rot, Orange, Grün, Blau, Lila und Grau, jede in einem Ton, der auf den Karten des hellen und des dunklen Designs lesbar ist; eine Schriftgröße ist klein, groß oder sehr groß, ein Schritt von der Größe der Wörter um sie herum, die der Textgröße des Geräts folgt, oder die normale Größe (obf-1181). Ein Text bleibt unformatiert, bis er zum ersten Mal formatiert wird, über die Formatleiste, durch getipptes Markdown oder durch Einfügen eines Texts, der ein Format verwendet, und bleibt von da an formatiert. Transkripte und Fototexte bleiben unformatiert.
 _Avoid_: Rich Text, gestalteter Text
 
 **Code-Text** [Code text]:

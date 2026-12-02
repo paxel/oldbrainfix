@@ -42,3 +42,38 @@ fn a_button_shows_the_format_at_the_cursor() {
     let link = At::of("[a](https://x.org)", (1, 1), true);
     assert_eq!(link.url.as_deref(), Some("https://x.org"));
 }
+
+#[test]
+fn the_bar_shows_the_colour_and_the_size_at_the_cursor() {
+    let text = "a [b [c]{.blue} d]{.red .large}";
+    let inner = At::of(text, (7, 7), true);
+    assert_eq!(inner.colour, Some(Colour::Blue));
+    assert_eq!(inner.size, Some(Size::Large));
+    assert!(inner.holds(Format::Colour(None)));
+    assert!(inner.holds(Format::Size(None)));
+    let outer = At::of(text, (4, 4), true);
+    assert_eq!(outer.colour, Some(Colour::Red));
+    for at in [(0, 0), (7, 7), (4, 4)] {
+        assert_eq!(
+            (At::of(text, at, true).colour, At::of(text, at, true).size),
+            markdown::style_at(text, at.0, at.1),
+            "{at:?}"
+        );
+    }
+    let plain = At::of(text, (0, 0), true);
+    assert!(!plain.holds(Format::Colour(None)));
+    assert!(!plain.holds(Format::Size(None)));
+    assert!(At::of("++a++", (2, 2), true).holds(Format::Underline));
+}
+
+#[test]
+fn a_colour_or_a_size_that_changes_nothing_is_no_change() {
+    assert_eq!(change(Format::Colour(None), "buy milk", (0, 0)), None);
+    assert_eq!(change(Format::Size(None), "buy milk", (0, 0)), None);
+    let red = change(Format::Colour(Some(Colour::Red)), "buy milk", (5, 5));
+    assert_eq!(red.map(|c| c.text).as_deref(), Some("buy [milk]{.red}"));
+    let large = change(Format::Size(Some(Size::Large)), "buy milk", (0, 0));
+    assert_eq!(large.map(|c| c.text).as_deref(), Some("[buy]{.large} milk"));
+    let under = change(Format::Underline, "buy milk", (5, 5));
+    assert_eq!(under.map(|c| c.text).as_deref(), Some("buy ++milk++"));
+}
