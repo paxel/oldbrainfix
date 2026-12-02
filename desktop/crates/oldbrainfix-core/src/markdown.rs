@@ -33,8 +33,12 @@
 //! link inside; `*` and `_` runs are emphasis by CommonMark's flanking
 //! rules, ASCII punctuation counting as punctuation and the start and
 //! end of the line as space, one for italic and two for bold; a run of
-//! exactly two `~` is strike-through, by the flanking rules of `*`. A
-//! `[` right after a `!` is no link, so an image shows as written.
+//! exactly two `~` is strike-through, and of exactly two `+` underline
+//! (ADR 0059), by the flanking rules of `*`. A `[` with its `]` and
+//! `{…}` right after it, holding a colour's name and a size's mark,
+//! `[text]{.red .large}`, is a bracketed span (ADR 0059). A `[` right
+//! after a `!` is neither a link nor a span, so an image shows as
+//! written.
 //!
 //! A table (GFM, #128) takes a line of its own per row: a header row,
 //! the delimiter row under it, `| --- | :-: |`, with as many cells, and
@@ -99,7 +103,8 @@ impl BlockKind {
 }
 
 /// What a part of a line is: `Text` and `Code` hold what shows, the
-/// others the parts inside them.
+/// others the parts inside them. `Styled` is a bracketed span with a
+/// colour, a size or both (ADR 0059).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpanKind {
     Text,
@@ -108,6 +113,8 @@ pub enum SpanKind {
     Strike,
     Code,
     Link,
+    Underline,
+    Styled,
 }
 
 impl SpanKind {
@@ -120,6 +127,127 @@ impl SpanKind {
             SpanKind::Strike => "strike",
             SpanKind::Code => "code",
             SpanKind::Link => "link",
+            SpanKind::Underline => "underline",
+            SpanKind::Styled => "styled",
+        }
+    }
+}
+
+/// A text colour of formatted text (ADR 0059), written as `.` and its
+/// name in a bracketed span, `[text]{.red}`. The text holds only the
+/// name; each app draws it in its [`Colour::light`] or [`Colour::dark`]
+/// shade by its theme, each at least 4.5:1 against the ground, the
+/// question marks and the cards of that theme.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Colour {
+    Red,
+    Orange,
+    Green,
+    Blue,
+    Purple,
+    Grey,
+}
+
+impl Colour {
+    /// Every colour, in the Dart core's order.
+    pub const ALL: [Colour; 6] = [
+        Colour::Red,
+        Colour::Orange,
+        Colour::Green,
+        Colour::Blue,
+        Colour::Purple,
+        Colour::Grey,
+    ];
+
+    /// The name the Dart core gives it, as it is written in a text.
+    pub fn name(self) -> &'static str {
+        match self {
+            Colour::Red => "red",
+            Colour::Orange => "orange",
+            Colour::Green => "green",
+            Colour::Blue => "blue",
+            Colour::Purple => "purple",
+            Colour::Grey => "grey",
+        }
+    }
+
+    /// Its shade on the light theme, `0xRRGGBB`.
+    pub fn light(self) -> u32 {
+        match self {
+            Colour::Red => 0xA31515,
+            Colour::Orange => 0x9A4000,
+            Colour::Green => 0x1B5E20,
+            Colour::Blue => 0x0D47A1,
+            Colour::Purple => 0x7B1FA2,
+            Colour::Grey => 0x455A64,
+        }
+    }
+
+    /// Its shade on the dark theme, `0xRRGGBB`.
+    pub fn dark(self) -> u32 {
+        match self {
+            Colour::Red => 0xFF9A9A,
+            Colour::Orange => 0xFFB74D,
+            Colour::Green => 0x81C784,
+            Colour::Blue => 0x90CAF9,
+            Colour::Purple => 0xDBA8E5,
+            Colour::Grey => 0xB0BEC5,
+        }
+    }
+
+    /// Its light shade as CSS, `#a31515`, for [`html`].
+    pub fn css(self) -> String {
+        format!("#{:06x}", self.light())
+    }
+}
+
+/// A font size of formatted text (ADR 0059), a fixed step from the size
+/// of the text around it, written as `.` and its [`Size::mark`] in a
+/// bracketed span, `[text]{.large}`; the normal size has no mark.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Size {
+    Small,
+    Large,
+    VeryLarge,
+}
+
+impl Size {
+    /// Every size, in the Dart core's order.
+    pub const ALL: [Size; 3] = [Size::Small, Size::Large, Size::VeryLarge];
+
+    /// The name the Dart core gives it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Size::Small => "small",
+            Size::Large => "large",
+            Size::VeryLarge => "veryLarge",
+        }
+    }
+
+    /// How it is written in a text.
+    pub fn mark(self) -> &'static str {
+        match self {
+            Size::Small => "small",
+            Size::Large => "large",
+            Size::VeryLarge => "x-large",
+        }
+    }
+
+    /// The factor of the size of the text around it.
+    pub fn scale(self) -> f64 {
+        match self {
+            Size::Small => 0.85,
+            Size::Large => 1.25,
+            Size::VeryLarge => 1.5,
+        }
+    }
+
+    /// The same as CSS, for [`html`].
+    pub fn css(self) -> &'static str {
+        match self {
+            Size::Small => "0.85em",
+            Size::Large => "1.25em",
+            Size::VeryLarge => "1.5em",
         }
     }
 }
@@ -127,7 +255,8 @@ impl SpanKind {
 /// A part of a line: its kind, where it lies in the text, `start..end`
 /// with its marks, and its content between them,
 /// `content_start..content_end`: a link's label, the characters between
-/// a code part's backticks. Offsets are bytes of the whole text.
+/// a code part's backticks, a bracketed span's between `[` and `]`.
+/// Offsets are bytes of the whole text.
 ///
 /// A `Text` part is either a run of characters shown as written, `text`
 /// the same as the source `start..end`, or one escaped character, `\*`
@@ -144,7 +273,12 @@ pub struct Span {
     /// Where a link goes, its escapes resolved, as written by whoever
     /// wrote the text; empty for the others.
     pub url: String,
-    /// The parts inside bold, italic, strike-through and a link's label.
+    /// The colour and the size of a bracketed span, one of them at least;
+    /// `None` for the others. A span inside another shows its own.
+    pub colour: Option<Colour>,
+    pub size: Option<Size>,
+    /// The parts inside bold, italic, strike-through, underline, a
+    /// bracketed span and a link's label.
     pub children: Vec<Span>,
 }
 
@@ -166,6 +300,8 @@ impl Span {
             content_end: end,
             text: text.get(start..end).unwrap_or_default().to_string(),
             url: String::new(),
+            colour: None,
+            size: None,
             children: Vec::new(),
         }
     }
@@ -436,8 +572,10 @@ pub fn plain(text: &str) -> String {
 /// its first column holds headings, a column's alignment as `align`. A
 /// code block is a `<pre><code>`, `class="language-…"` its language when
 /// it has one, each line of its content followed by a line break. Bold
-/// is `<strong>`, italic `<em>`, strike-through `<del>`, code
-/// `<code>`; a link is an `<a>` only when its destination is a web or
+/// is `<strong>`, italic `<em>`, strike-through `<del>`, underline `<u>`,
+/// code `<code>`, a bracketed span a `<span>` styled with its colour's
+/// light shade and its size from their fixed tables (ADR 0059); a link
+/// is an `<a>` only when its destination is a web or
 /// e-mail address [`may_open`] allows, else its label alone, an app
 /// link's too (ADR 0046). Every character of the text is
 /// escaped, so nothing in it is markup; status marks and tags are text. A
@@ -716,15 +854,28 @@ fn html_spans(out: &mut String, spans: &[Span]) {
                 out.push_str("</a>");
             }
             SpanKind::Link => html_spans(out, &s.children),
-            SpanKind::Bold | SpanKind::Italic | SpanKind::Strike => {
+            SpanKind::Bold | SpanKind::Italic | SpanKind::Strike | SpanKind::Underline => {
                 let tag = match s.kind {
                     SpanKind::Bold => "strong",
                     SpanKind::Italic => "em",
+                    SpanKind::Underline => "u",
                     _ => "del",
                 };
                 out.push_str(&format!("<{tag}>"));
                 html_spans(out, &s.children);
                 out.push_str(&format!("</{tag}>"));
+            }
+            SpanKind::Styled => {
+                // Only the tables' own values, never a character of the text.
+                let style: Vec<String> = s
+                    .colour
+                    .map(|c| format!("color:{}", c.css()))
+                    .into_iter()
+                    .chain(s.size.map(|z| format!("font-size:{}", z.css())))
+                    .collect();
+                out.push_str(&format!("<span style=\"{}\">", style.join(";")));
+                html_spans(out, &s.children);
+                out.push_str("</span>");
             }
         }
     }
@@ -745,8 +896,8 @@ fn html_escape(out: &mut String, text: &str) {
 }
 
 /// Whether `text` uses any format: a line other than a paragraph line,
-/// or bold, italic, strike-through, code or a link. An escaped character
-/// is none.
+/// or bold, italic, strike-through, underline, code, a link or a
+/// bracketed span. An escaped character is none.
 pub fn uses(text: &str) -> bool {
     parse(text)
         .iter()
@@ -756,11 +907,11 @@ pub fn uses(text: &str) -> bool {
 /// `text`, taken as plain text, written so that it reads as itself:
 /// [`plain`] of the result is `text`, and it uses no format. For a
 /// Transcript or Photo Text put into a formatted text. A `\` goes before
-/// a line's mark, every `*`, `` ` ``, `[` and `|`, a `~` next to another,
-/// a `_` not between two characters that are neither space nor
-/// punctuation, and a `\` before ASCII punctuation. With every `|`
-/// escaped no line is a table's, so a line's mark is the one it has as a
-/// line of its own.
+/// a line's mark, every `*`, `` ` ``, `[` and `|`, a `~` or a `+` next to
+/// another of its kind, a `_` not between two characters that are
+/// neither space nor punctuation, and a `\` before ASCII punctuation.
+/// With every `|` escaped no line is a table's, so a line's mark is the
+/// one it has as a line of its own.
 pub fn escape(text: &str) -> String {
     let bytes = text.as_bytes();
     let mut out = String::new();
@@ -866,9 +1017,11 @@ fn autolinks_in(text: &str, blocks: &[Block]) -> Vec<(usize, usize)> {
             match s.kind {
                 // An escaped character starts none.
                 SpanKind::Text => addresses(text, (s.start, s.end), found),
-                SpanKind::Bold | SpanKind::Italic | SpanKind::Strike => {
-                    walk(text, &s.children, found);
-                }
+                SpanKind::Bold
+                | SpanKind::Italic
+                | SpanKind::Strike
+                | SpanKind::Underline
+                | SpanKind::Styled => walk(text, &s.children, found),
                 SpanKind::Code | SpanKind::Link => {}
             }
         }
@@ -1032,9 +1185,9 @@ pub fn word_at(text: &str, offset: usize) -> (usize, usize) {
     (start, end)
 }
 
-/// `text` with bold, italic, strike-through or code (`kind`) put on the
-/// selection `start..end`, or taken off when it has it; an error for any
-/// other kind.
+/// `text` with bold, italic, strike-through, underline or code (`kind`)
+/// put on the selection `start..end`, or taken off when it has it; an
+/// error for any other kind.
 ///
 /// A cursor takes the format off the part its content holds the cursor
 /// in, puts it on the word at the cursor, or, without a word, puts both
@@ -1048,10 +1201,10 @@ pub fn word_at(text: &str, offset: usize) -> (usize, usize) {
 pub fn toggle(text: &str, start: usize, end: usize, kind: SpanKind) -> Result<Change> {
     if !matches!(
         kind,
-        SpanKind::Bold | SpanKind::Italic | SpanKind::Strike | SpanKind::Code
+        SpanKind::Bold | SpanKind::Italic | SpanKind::Strike | SpanKind::Underline | SpanKind::Code
     ) {
         return Err(Error::Invalid(format!(
-            "not bold, italic, strike or code: {}",
+            "not bold, italic, strike, underline or code: {}",
             kind.name()
         )));
     }
@@ -1193,6 +1346,235 @@ pub fn link_labelled(
         },
     ];
     apply(text, edits, s, e)
+}
+
+/// `text` with the colour `colour` put on the selection `start..end` as a
+/// bracketed span, or a colour taken off with `None` (ADR 0059).
+///
+/// At a cursor, the innermost bracketed span around it that has a colour
+/// gets `colour` in place of its own, or loses it; else, putting one on,
+/// a span whose `]{…}` holds the cursor gets it, else the word at the
+/// cursor, and without a word an empty span goes at the cursor, the
+/// cursor in it. A selection is taken line by line without the spaces at
+/// its ends: a piece that is a bracketed span, with or without its marks,
+/// gets `colour` in place of its own or loses it, and any other piece
+/// becomes a span with `colour`; the spans lying within a piece lose
+/// their colours. Taking the colour off a piece that holds no span with
+/// one takes it off the innermost span around it that has one. A span is
+/// written `{.colour .size}`, and one left with neither loses its marks.
+/// The selection keeps what it selected. The lines of a code block stay
+/// as they are.
+pub fn colour(text: &str, start: usize, end: usize, colour: Option<Colour>) -> Change {
+    styled_change(text, start, end, Styling::Colour(colour))
+}
+
+/// `text` with the size `size` put on the selection `start..end` as a
+/// bracketed span, or a size taken off with `None`, as [`colour`] puts on
+/// a colour (ADR 0059).
+pub fn size(text: &str, start: usize, end: usize, size: Option<Size>) -> Change {
+    styled_change(text, start, end, Styling::Size(size))
+}
+
+/// The colour and the size the selection `start..end` shows, for the
+/// format bars: those of the innermost bracketed spans on the line of
+/// `start` whose content holds the selection; `None` for none.
+pub fn style_at(text: &str, start: usize, end: usize) -> (Option<Colour>, Option<Size>) {
+    fn walk(spans: &[Span], (s, e): (usize, usize), found: &mut Style) {
+        for span in spans {
+            if span.kind == SpanKind::Text || s < span.content_start || span.content_end < e {
+                continue;
+            }
+            found.0 = span.colour.or(found.0);
+            found.1 = span.size.or(found.1);
+            walk(&span.children, (s, e), found);
+        }
+    }
+    let (s, e) = ordered(text, start, end);
+    let blocks = parsed(text);
+    let mut found = (None, None);
+    if let Some(block) = blocks.get(line_at(text, s)) {
+        walk(&block.spans, (s, e), &mut found);
+    }
+    found
+}
+
+/// The colour and the size of a bracketed span.
+type Style = (Option<Colour>, Option<Size>);
+
+/// A colour or a size to put on, or to take off when it is `None`.
+#[derive(Clone, Copy)]
+enum Styling {
+    Colour(Option<Colour>),
+    Size(Option<Size>),
+}
+
+impl Styling {
+    /// Whether it takes its colour or size off.
+    fn off(self) -> bool {
+        matches!(self, Styling::Colour(None) | Styling::Size(None))
+    }
+
+    /// Whether `span` has a colour, or a size.
+    fn has(self, span: &Span) -> bool {
+        match self {
+            Styling::Colour(_) => span.colour.is_some(),
+            Styling::Size(_) => span.size.is_some(),
+        }
+    }
+
+    /// The style of `span` with it put on, or taken off when [`off`]; of
+    /// a new span with `None`.
+    ///
+    /// [`off`]: Styling::off
+    fn onto(self, span: Option<&Span>) -> Style {
+        let (colour, size) = span.map_or((None, None), |s| (s.colour, s.size));
+        match self {
+            Styling::Colour(to) => (to, size),
+            Styling::Size(to) => (colour, to),
+        }
+    }
+
+    /// The style of `span` with its colour, or its size, taken off.
+    fn without(self, span: &Span) -> Style {
+        match self {
+            Styling::Colour(_) => (None, span.size),
+            Styling::Size(_) => (span.colour, None),
+        }
+    }
+}
+
+fn styled_change(text: &str, start: usize, end: usize, styling: Styling) -> Change {
+    let (s, e) = ordered(text, start, end);
+    let blocks = parse(text);
+    if s == e {
+        let Some(block) = blocks.get(line_at(text, s)) else {
+            return unchanged(text, s, e);
+        };
+        if block.code.is_some() {
+            return unchanged(text, s, e);
+        }
+        let around = |span: &Span| span.start < s && s < span.end;
+        if let Some(holder) = deepest(&block.spans, SpanKind::Styled, &|span| {
+            around(span) && styling.has(span)
+        }) {
+            return apply(text, restyled(holder, styling.onto(Some(holder))), s, e);
+        }
+        if styling.off() {
+            return unchanged(text, s, e);
+        }
+        if let Some(marked) = deepest(&block.spans, SpanKind::Styled, &|span| {
+            around(span) && s > span.content_end
+        }) {
+            return apply(text, restyled(marked, styling.onto(Some(marked))), s, e);
+        }
+        let (from, to) = word_at(text, s);
+        if from == to {
+            let mark = format!("[]{}", attributes(styling.onto(None)));
+            return Change {
+                text: format!("{}{mark}{}", slice(text, 0, s), slice(text, s, text.len())),
+                start: s + 1,
+                end: s + 1,
+            };
+        }
+        return apply(text, styled_piece(block, from, to, styling), s, e);
+    }
+    let edits: Vec<Edit> = pieces(text, &blocks, s, e)
+        .into_iter()
+        .filter(|(block, _, _)| block.code.is_none())
+        .flat_map(|(block, from, to)| styled_piece(block, from, to, styling))
+        .collect();
+    if edits.is_empty() {
+        return unchanged(text, s, e);
+    }
+    apply(text, edits, s, e)
+}
+
+/// The edits that put `styling` on the piece `from..to` of the line
+/// `block`, or take it off.
+fn styled_piece(block: &Block, from: usize, to: usize, styling: Styling) -> Vec<Edit> {
+    fn within(
+        spans: &[Span],
+        (from, to): (usize, usize),
+        fit: Option<usize>,
+        styling: Styling,
+        edits: &mut Vec<Edit>,
+    ) {
+        for span in spans {
+            if span.kind == SpanKind::Styled
+                && Some(span.start) != fit
+                && from <= span.start
+                && span.end <= to
+                && styling.has(span)
+            {
+                edits.extend(restyled(span, styling.without(span)));
+            }
+            within(&span.children, (from, to), fit, styling, edits);
+        }
+    }
+    let fit = deepest(&block.spans, SpanKind::Styled, &|span| {
+        span.start <= from && to <= span.end && from <= span.content_start && span.content_end <= to
+    });
+    let mut edits = Vec::new();
+    within(
+        &block.spans,
+        (from, to),
+        fit.map(|f| f.start),
+        styling,
+        &mut edits,
+    );
+    if let Some(fit) = fit {
+        edits.extend(restyled(fit, styling.onto(Some(fit))));
+        return edits;
+    }
+    if !styling.off() {
+        edits.push(Edit {
+            at: from,
+            remove: 0,
+            insert: "[".into(),
+            after: true,
+        });
+        edits.push(Edit {
+            at: to,
+            remove: 0,
+            insert: format!("]{}", attributes(styling.onto(None))),
+            after: false,
+        });
+        return edits;
+    }
+    if !edits.is_empty() {
+        return edits;
+    }
+    deepest(&block.spans, SpanKind::Styled, &|span| {
+        span.start <= from && to <= span.end && styling.has(span)
+    })
+    .map(|holder| restyled(holder, styling.without(holder)))
+    .unwrap_or_default()
+}
+
+/// The edits that give the bracketed span `span` the colour and the size
+/// of `style`, its `{…}` written anew, or take its marks off when it has
+/// neither.
+fn restyled(span: &Span, style: Style) -> Vec<Edit> {
+    if style.0.is_none() && style.1.is_none() {
+        return unwrap_span(span);
+    }
+    // The `]` is one byte.
+    vec![Edit {
+        at: span.content_end + 1,
+        remove: span.end - span.content_end - 1,
+        insert: attributes(style),
+        after: true,
+    }]
+}
+
+/// The `{…}` of a bracketed span of `style`: the colour first.
+fn attributes((colour, size): Style) -> String {
+    let names: Vec<String> = colour
+        .map(|c| format!(".{}", c.name()))
+        .into_iter()
+        .chain(size.map(|z| format!(".{}", z.mark())))
+        .collect();
+    format!("{{{}}}", names.join(" "))
 }
 
 /// `text` with every line the selection `start..end` touches made a
@@ -1411,9 +1793,9 @@ fn unfence(text: &str, blocks: &[Block], code: &CodeBlock, s: usize, e: usize) -
 
 /// Whether a shortcut ends at the byte offset `cursor` of `text`: a
 /// line's mark with its space typed just before it, such as "# ", "- "
-/// or "1. ", or the closing mark of bold, italic, strike-through, code
-/// or a link, or a code block's closing fence. A plain text becomes
-/// formatted when one is typed.
+/// or "1. ", or the closing mark of bold, italic, strike-through,
+/// underline, code, a link or a bracketed span, or a code block's closing
+/// fence. A plain text becomes formatted when one is typed.
 pub fn shortcut_at(text: &str, cursor: usize) -> bool {
     let at = floor(text, cursor);
     let blocks = parsed(text);
@@ -1811,7 +2193,7 @@ fn needs_escape(text: &str, i: usize, start: usize, end: usize) -> bool {
     match byte(i) {
         b'\\' => i + 1 < end && byte(i + 1).is_ascii_punctuation(),
         b'*' | b'`' | b'[' | b'|' => true,
-        b'~' => (i > start && byte(i - 1) == b'~') || (i + 1 < end && byte(i + 1) == b'~'),
+        c @ (b'~' | b'+') => (i > start && byte(i - 1) == c) || (i + 1 < end && byte(i + 1) == c),
         b'_' => {
             let plain = |c: Option<char>| c.is_some_and(|c| !white(c) && !punct(c));
             let before = slice(text, start, i).chars().next_back();
@@ -1891,6 +2273,7 @@ fn span_marks(kind: SpanKind, content: &str) -> (String, String) {
     match kind {
         SpanKind::Bold => ("**".into(), "**".into()),
         SpanKind::Strike => ("~~".into(), "~~".into()),
+        SpanKind::Underline => ("++".into(), "++".into()),
         SpanKind::Code => {
             let (mut longest, mut run) = (0, 0);
             for c in content.bytes() {
@@ -1953,9 +2336,10 @@ fn unwrap_span(span: &Span) -> Vec<Edit> {
     ]
 }
 
-/// `text` with `edits` made, and the selection `s..e` moved along.
+/// `text` with `edits` made, and the selection `s..e` moved along; of two
+/// edits at one offset, one that only puts in comes first.
 fn apply(text: &str, mut edits: Vec<Edit>, s: usize, e: usize) -> Change {
-    edits.sort_by_key(|edit| edit.at);
+    edits.sort_by_key(|edit| (edit.at, edit.remove != 0));
     let mut out = String::new();
     let mut at = 0;
     for edit in &edits {
@@ -2011,8 +2395,8 @@ fn destination(url: &str) -> String {
     out
 }
 
-/// A run of `*`, `_` or `~` that may open or close emphasis, as far as it
-/// is not used yet: `start..end`.
+/// A run of `*`, `_`, `~` or `+` that may open or close emphasis, as far
+/// as it is not used yet: `start..end`.
 struct Delim {
     char: u8,
     length: usize,
@@ -2078,6 +2462,8 @@ impl Inline<'_> {
                     content_end: p + 2,
                     text: slice(self.text, p + 1, p + 2).to_string(),
                     url: String::new(),
+                    colour: None,
+                    size: None,
                     children: Vec::new(),
                 }));
                 p += 2;
@@ -2096,18 +2482,17 @@ impl Inline<'_> {
                 continue;
             }
             if c == b'['
-                && self.links
                 && bang.is_none_or(|b| b + 1 != p)
-                && let Some(link) = self.link(p)
+                && let Some(span) = self.bracket(p)
             {
                 flush(&mut items, &mut literal, p);
-                p = link.end;
-                items.push(Item::Span(link));
+                p = span.end;
+                items.push(Item::Span(span));
                 continue;
             }
-            if matches!(c, b'*' | b'_' | b'~') {
+            if matches!(c, b'*' | b'_' | b'~' | b'+') {
                 let n = self.run(p);
-                if c != b'~' || n == 2 {
+                if !matches!(c, b'~' | b'+') || n == 2 {
                     flush(&mut items, &mut literal, p);
                     items.push(Item::Delim(self.delim(c, p, p + n)));
                 } else {
@@ -2179,12 +2564,27 @@ impl Inline<'_> {
             content_end: close,
             text: content.to_string(),
             url: String::new(),
+            colour: None,
+            size: None,
             children: Vec::new(),
         }
     }
 
-    /// The link at the `[` at `p`, if there is one.
-    fn link(&self, p: usize) -> Option<Span> {
+    /// The link at the `[` at `p` when links are read here, else the
+    /// bracketed span there, if there is either.
+    fn bracket(&self, p: usize) -> Option<Span> {
+        let label_end = self.label_end(p)?;
+        let link = if self.links {
+            self.link(p, label_end)
+        } else {
+            None
+        };
+        link.or_else(|| self.styled(p, label_end))
+    }
+
+    /// Where the `]` of the `[` at `p` is, past escapes, code and the
+    /// brackets in between.
+    fn label_end(&self, p: usize) -> Option<usize> {
         let mut depth = 1;
         let mut q = p + 1;
         while q < self.to {
@@ -2209,11 +2609,13 @@ impl Inline<'_> {
             }
             q += 1;
         }
-        if q >= self.to {
-            return None;
-        }
-        let label_end = q;
-        q += 1;
+        (q < self.to).then_some(q)
+    }
+
+    /// The link at the `[` at `p`, its `]` at `label_end`, if there is
+    /// one.
+    fn link(&self, p: usize, label_end: usize) -> Option<Span> {
+        let mut q = label_end + 1;
         if q >= self.to || self.byte(q) != b'(' {
             return None;
         }
@@ -2268,6 +2670,73 @@ impl Inline<'_> {
             content_end: label_end,
             text: String::new(),
             url,
+            colour: None,
+            size: None,
+            children,
+        })
+    }
+
+    /// The bracketed span at the `[` at `p`, its `]` at `label_end`, if
+    /// there is one (ADR 0059): `{` right after the `]`, then `.` and a
+    /// name for each of a colour and a size, at most one of each and one
+    /// at least, spaces and tabs between them and inside the braces, and
+    /// `}`. A name is matched as written; any other `{…}` is no span, so
+    /// the whole shows as written.
+    fn styled(&self, p: usize, label_end: usize) -> Option<Span> {
+        let mut q = label_end + 1;
+        if q >= self.to || self.byte(q) != b'{' {
+            return None;
+        }
+        q += 1;
+        let (mut colour, mut size) = (None, None);
+        loop {
+            q = skip_blank(self.text.as_bytes(), q, self.to);
+            if q >= self.to {
+                return None;
+            }
+            match self.byte(q) {
+                b'}' => break,
+                b'.' => {}
+                _ => return None,
+            }
+            let mut name_end = q + 1;
+            while name_end < self.to && !blank(self.byte(name_end)) && self.byte(name_end) != b'}' {
+                name_end += 1;
+            }
+            let name = slice(self.text, q + 1, name_end);
+            if let Some(found) = Colour::ALL.into_iter().find(|c| c.name() == name) {
+                if colour.replace(found).is_some() {
+                    return None;
+                }
+            } else {
+                let found = Size::ALL.into_iter().find(|z| z.mark() == name)?;
+                if size.replace(found).is_some() {
+                    return None;
+                }
+            }
+            q = name_end;
+        }
+        if colour.is_none() && size.is_none() {
+            return None;
+        }
+        let children = Inline {
+            text: self.text,
+            from: p + 1,
+            to: label_end,
+            links: self.links,
+            cell: self.cell,
+        }
+        .parse();
+        Some(Span {
+            kind: SpanKind::Styled,
+            start: p,
+            end: q + 1,
+            content_start: p + 1,
+            content_end: label_end,
+            text: String::new(),
+            url: String::new(),
+            colour,
+            size,
             children,
         })
     }
@@ -2341,13 +2810,14 @@ fn emphasis(text: &str, items: &mut Vec<Item>) {
             Some(Item::Delim(d)) => d.count(),
             Some(Item::Span(_)) | None => 0,
         };
-        let used = if char == b'~' || (opener_count >= 2 && closer_count >= 2) {
+        let used = if char == b'~' || char == b'+' || (opener_count >= 2 && closer_count >= 2) {
             2
         } else {
             1
         };
         let kind = match (char, used) {
             (b'~', _) => SpanKind::Strike,
+            (b'+', _) => SpanKind::Underline,
             (_, 2) => SpanKind::Bold,
             _ => SpanKind::Italic,
         };
@@ -2375,6 +2845,8 @@ fn emphasis(text: &str, items: &mut Vec<Item>) {
             content_end,
             text: String::new(),
             url: String::new(),
+            colour: None,
+            size: None,
             children: merged(text, inner),
         };
         items.insert(o + 1, Item::Span(span));
@@ -2390,7 +2862,7 @@ fn emphasis(text: &str, items: &mut Vec<Item>) {
 }
 
 fn third(char: u8, opener: usize, opener_closes: bool, closer: usize, closer_opens: bool) -> bool {
-    if char == b'~' {
+    if char == b'~' || char == b'+' {
         return false;
     }
     (opener_closes || closer_opens)

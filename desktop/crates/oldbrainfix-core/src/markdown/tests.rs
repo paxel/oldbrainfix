@@ -664,3 +664,247 @@ fn a_tag_is_hidden_by_any_range_reaching_into_it() {
     assert_eq!(outside(&hidden, text), brute);
     assert_eq!(kept, ["#four"]);
 }
+
+// ------------------------------------------- Underline, colours and sizes
+
+#[test]
+fn underline_is_two_pluses_a_colour_and_a_size_a_bracketed_span() {
+    assert_eq!(
+        line("++under++ [red]{.red} [big]{.x-large} [both]{.green .small}"),
+        "underline(\"under\") \" \" styled(\"red\") \" \" styled(\"big\") \" \" \
+         styled(\"both\")"
+    );
+    let spans = &parse("[a]{.green .small} [b]{ .blue\t.x-large }")[0].spans;
+    let styles: Vec<_> = spans.iter().map(|s| (s.colour, s.size)).collect();
+    assert_eq!(
+        styles,
+        [
+            (Some(Colour::Green), Some(Size::Small)),
+            (None, None),
+            (Some(Colour::Blue), Some(Size::VeryLarge)),
+        ]
+    );
+    let first = &spans[0];
+    assert_eq!(
+        (
+            first.start,
+            first.content_start,
+            first.content_end,
+            first.end
+        ),
+        (0, 1, 2, 18)
+    );
+}
+
+#[test]
+fn what_names_no_colour_or_size_shows_as_it_is_written() {
+    for text in [
+        "[x]{.Red}",
+        "[x]{.red .blue}",
+        "[x]{.small .large}",
+        "[x]{.pink}",
+        "[x]{}",
+        "[x]{red}",
+        "[x] {.red}",
+        "[x]{.red.large}",
+        "[x]{.red",
+        "![x]{.red}",
+        "[x]{.red;color:x}",
+        "[x]{style=\"color:red\"}",
+        "C++ and C++",
+        "+++x+++",
+        "a ++ b ++ c",
+    ] {
+        assert_eq!(line(text), format!("\"{text}\""), "{text}");
+    }
+}
+
+#[test]
+fn spans_hold_formats_and_links_and_a_link_label_holds_spans() {
+    assert_eq!(
+        line("[**a** [b]{.large} ++c++]{.red}"),
+        "styled(bold(\"a\") \" \" styled(\"b\") \" \" underline(\"c\"))"
+    );
+    assert_eq!(
+        line("[[l](https://x.org)]{.blue}"),
+        "styled(link<https://x.org>(\"l\"))"
+    );
+    assert_eq!(
+        line("[[m]{.purple}](https://x.org)"),
+        "link<https://x.org>(styled(\"m\"))"
+    );
+    assert_eq!(line("[x](u){.red}"), "link<u>(\"x\") \"{.red}\"");
+    assert_eq!(line("[]{.red}"), "styled()");
+}
+
+#[test]
+fn the_visible_text_has_no_marks_and_escaping_keeps_them_text() {
+    assert_eq!(plain("++a++ [b **c**]{.red}"), "a b c");
+    assert!(uses("[b]{.red}"));
+    assert!(!uses("[b]{.pink}"));
+    let text = "a ++b++ [c]{.red}";
+    let escaped = escape(text);
+    assert_eq!(escaped, r"a \+\+b\+\+ \[c]{.red}");
+    assert_eq!(plain(&escaped), text);
+    assert!(!uses(&escaped));
+}
+
+#[test]
+fn a_closing_mark_typed_is_a_shortcut() {
+    assert!(shortcut_at("a ++b++", 7));
+    assert!(shortcut_at("[b]{.red}", 9));
+    assert!(!shortcut_at("[b]{.red}", 8));
+}
+
+#[test]
+fn a_selection_shows_the_innermost_colour_and_size_around_it() {
+    let text = "[a [b]{.large}]{.red}";
+    assert_eq!(style_at(text, 4, 4), (Some(Colour::Red), Some(Size::Large)));
+    assert_eq!(style_at(text, 1, 1), (Some(Colour::Red), None));
+    assert_eq!(style_at("x", 0, 0), (None, None));
+}
+
+#[test]
+fn html_writes_underline_as_u_and_a_span_styled_from_the_fixed_tables() {
+    assert_eq!(
+        html("++u++ [r]{.red} [s]{.small} [b]{.blue .x-large}"),
+        "<p><u>u</u> <span style=\"color:#a31515\">r</span> \
+         <span style=\"font-size:0.85em\">s</span> \
+         <span style=\"color:#0d47a1;font-size:1.5em\">b</span></p>\n"
+    );
+    // No style written in the text comes through.
+    assert_eq!(
+        html("[x]{.red;color:x} [y]{style=\"color:red\"}"),
+        "<p>[x]{.red;color:x} [y]{style=&quot;color:red&quot;}</p>\n"
+    );
+}
+
+/// `change` as the Dart core's tests compare it.
+fn edited(change: Change) -> (String, usize, usize) {
+    (change.text, change.start, change.end)
+}
+
+fn owned(text: &str, start: usize, end: usize) -> (String, usize, usize) {
+    (text.to_string(), start, end)
+}
+
+#[test]
+fn underline_goes_on_the_word_at_the_cursor_and_comes_off_again() -> Result<()> {
+    let on = toggle("buy milk now", 5, 5, SpanKind::Underline)?;
+    assert_eq!(edited(on.clone()), owned("buy ++milk++ now", 7, 7));
+    let off = toggle(&on.text, 7, 7, SpanKind::Underline)?;
+    assert_eq!(edited(off), owned("buy milk now", 5, 5));
+    Ok(())
+}
+
+#[test]
+fn a_colour_and_a_size_go_on_change_and_come_off_at_a_cursor() {
+    let red = colour("buy milk now", 5, 5, Some(Colour::Red));
+    assert_eq!(edited(red.clone()), owned("buy [milk]{.red} now", 6, 6));
+    let large = size(&red.text, 6, 6, Some(Size::Large));
+    assert_eq!(
+        edited(large.clone()),
+        owned("buy [milk]{.red .large} now", 6, 6)
+    );
+    let unred = colour(&large.text, 6, 6, None);
+    assert_eq!(edited(unred.clone()), owned("buy [milk]{.large} now", 6, 6));
+    assert_eq!(
+        edited(size(&unred.text, 6, 6, None)),
+        owned("buy milk now", 5, 5)
+    );
+    // Without a word an empty span goes in, the cursor in it.
+    assert_eq!(
+        edited(colour("a  b", 2, 2, Some(Colour::Green))),
+        owned("a []{.green} b", 3, 3)
+    );
+    // In the span's marks it is the span's.
+    assert_eq!(
+        edited(size("[x]{.red}", 6, 6, Some(Size::VeryLarge))),
+        owned("[x]{.red .x-large}", 18, 18)
+    );
+    assert_eq!(
+        edited(colour("[x]{.large}", 2, 2, Some(Colour::Red))),
+        owned("[x]{.red .large}", 2, 2)
+    );
+    // A code block's lines stay as they are.
+    assert_eq!(
+        edited(colour("```\nx\n```", 4, 4, Some(Colour::Red))),
+        owned("```\nx\n```", 4, 4)
+    );
+}
+
+#[test]
+fn a_selection_is_coloured_line_by_line_inner_colours_going() {
+    assert_eq!(
+        edited(colour("one\ntwo [x]{.red}", 0, 17, Some(Colour::Blue))),
+        owned("[one]{.blue}\n[two x]{.blue}", 1, 19)
+    );
+    assert_eq!(
+        edited(colour("a [b]{.red} c", 0, 13, Some(Colour::Blue))),
+        owned("[a b c]{.blue}", 1, 6)
+    );
+    // A span at the selection's start loses its marks where the new one's
+    // go.
+    assert_eq!(
+        edited(colour("[b]{.red} c", 0, 11, Some(Colour::Blue))),
+        owned("[b c]{.blue}", 1, 4)
+    );
+}
+
+#[test]
+fn a_selection_that_is_a_span_changes_that_span() {
+    assert_eq!(
+        edited(colour("[x]{.red .small}", 0, 16, Some(Colour::Purple))),
+        owned("[x]{.purple .small}", 0, 19)
+    );
+    assert_eq!(
+        edited(colour("[a [b]{.blue} c]{.red}", 0, 22, Some(Colour::Green))),
+        owned("[a b c]{.green}", 0, 15)
+    );
+    // Taken off a part of a span, it comes off the span.
+    assert_eq!(
+        edited(colour("[ab cd]{.red}", 4, 6, None)),
+        owned("ab cd", 3, 5)
+    );
+}
+
+#[test]
+fn every_colour_reads_on_the_cards_of_both_themes() {
+    fn luminance(rgb: u32) -> f64 {
+        let linear = |c: u32| {
+            let v = f64::from(c) / 255.0;
+            if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * linear((rgb >> 16) & 0xFF)
+            + 0.7152 * linear((rgb >> 8) & 0xFF)
+            + 0.0722 * linear(rgb & 0xFF)
+    }
+    let contrast = |a: u32, b: u32| {
+        let (x, y) = (luminance(a), luminance(b));
+        (x.max(y) + 0.05) / (x.min(y) + 0.05)
+    };
+    // The ground, the question marks and the cards of each theme
+    // (`look.dart`, `theme.rs`).
+    let light = [0xCDE8E4, 0xBCDDD8, 0xF8FCFB];
+    let dark = [0x26292C, 0x31363A, 0x3E454A];
+    for c in Colour::ALL {
+        for surface in light {
+            assert!(
+                contrast(c.light(), surface) >= 4.5,
+                "{} on {surface:06x}",
+                c.name()
+            );
+        }
+        for surface in dark {
+            assert!(
+                contrast(c.dark(), surface) >= 4.5,
+                "{} on {surface:06x}",
+                c.name()
+            );
+        }
+    }
+}

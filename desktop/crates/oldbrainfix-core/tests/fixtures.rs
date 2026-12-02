@@ -9224,7 +9224,7 @@ fn markdown_spans(text: &str, spans: &[oldbrainfix_core::markdown::Span]) -> Val
         spans
             .iter()
             .map(|s| {
-                json!({
+                let mut span = json!({
                     "children": markdown_spans(text, &s.children),
                     "contentEnd": points(s.content_end),
                     "contentStart": points(s.content_start),
@@ -9233,7 +9233,16 @@ fn markdown_spans(text: &str, spans: &[oldbrainfix_core::markdown::Span]) -> Val
                     "start": points(s.start),
                     "text": s.text,
                     "url": s.url,
-                })
+                });
+                // A bracketed span's colour and size (obf-1181), when it
+                // has them.
+                if let Some(colour) = s.colour {
+                    span["colour"] = json!(colour.name());
+                }
+                if let Some(size) = s.size {
+                    span["size"] = json!(size.name());
+                }
+                span
             })
             .collect(),
     )
@@ -9287,7 +9296,8 @@ fn markdown_table(text: &str, table: &oldbrainfix_core::markdown::table::Table) 
 #[test]
 fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
     use oldbrainfix_core::markdown::{
-        self, BlockKind, Change, SpanKind, code_block, indent, may_open, table, toggle, toggle_line,
+        self, BlockKind, Change, Colour, Size, SpanKind, code_block, indent, may_open, table,
+        toggle, toggle_line,
     };
     use table::Align;
     let fixture = read_json(&fixtures().join("markdown.json"))?;
@@ -9408,6 +9418,7 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
         "italic" => Ok(SpanKind::Italic),
         "strike" => Ok(SpanKind::Strike),
         "code" => Ok(SpanKind::Code),
+        "underline" => Ok(SpanKind::Underline),
         _ => Err(format!("a span kind: {name}")),
     };
     let block_kind = |name: &str| match name {
@@ -9476,6 +9487,31 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
             ),
             "insertTable" => table::insert(text, start),
             "taskBoxes" => markdown::task_boxes(text, start, end),
+            // Colours and sizes (obf-1181); no value takes them off.
+            "colour" => {
+                let value = match edit["value"].as_str() {
+                    Some(name) => Some(
+                        Colour::ALL
+                            .into_iter()
+                            .find(|c| c.name() == name)
+                            .ok_or("a colour")?,
+                    ),
+                    None => None,
+                };
+                markdown::colour(text, start, end, value)
+            }
+            "size" => {
+                let value = match edit["value"].as_str() {
+                    Some(name) => Some(
+                        Size::ALL
+                            .into_iter()
+                            .find(|z| z.name() == name)
+                            .ok_or("a size")?,
+                    ),
+                    None => None,
+                };
+                markdown::size(text, start, end, value)
+            }
             op => return Err(format!("an op: {op}").into()),
         };
         let points = |at: usize| got.text.get(..at).map(|t| t.chars().count());
@@ -9505,6 +9541,35 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
             .collect();
         let ours = json!({"columns": columns, "text": text});
         assert_eq!(&ours, sort, "{text:?}");
+    }
+    // The colours and sizes (obf-1181, ADR 0059), and those a selection
+    // shows.
+    let colours: Vec<Value> = Colour::ALL
+        .into_iter()
+        .map(|c| json!({"css": c.css(), "dark": c.dark(), "light": c.light(), "name": c.name()}))
+        .collect();
+    assert_eq!(&json!(colours), &fixture["colours"]);
+    let sizes: Vec<Value> = Size::ALL
+        .into_iter()
+        .map(|z| json!({"css": z.css(), "mark": z.mark(), "name": z.name(), "scale": z.scale()}))
+        .collect();
+    assert_eq!(&json!(sizes), &fixture["sizes"]);
+    let styles = fixture["styleAt"].as_array().ok_or("styleAt")?;
+    assert!(styles.len() >= 5);
+    for style in styles {
+        let text = style["text"].as_str().ok_or("text")?;
+        let at = |key: &str| -> Result<usize, Box<dyn std::error::Error>> {
+            Ok(byte(text, style[key].as_u64().ok_or("an offset")? as usize))
+        };
+        let (colour, size) = markdown::style_at(text, at("start")?, at("end")?);
+        let mut ours = json!({"end": style["end"], "start": style["start"], "text": text});
+        if let Some(colour) = colour {
+            ours["colour"] = json!(colour.name());
+        }
+        if let Some(size) = size {
+            ours["size"] = json!(size.name());
+        }
+        assert_eq!(&ours, style, "{text:?}");
     }
     for (url, opens) in fixture["mayOpen"].as_object().ok_or("mayOpen")? {
         assert_eq!(Some(may_open(url)), opens.as_bool(), "{url:?}");

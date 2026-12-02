@@ -1604,6 +1604,11 @@ fn add_spans(line: &mut Line, text: &str, spans: &[Span], style: Style, ctx: (&F
                 };
                 add_spans(line, text, &span.children, inner, ctx);
             }
+            // Drawn as the words around them until the editor shows them
+            // (obf-1181).
+            SpanKind::Underline | SpanKind::Styled => {
+                add_spans(line, text, &span.children, style, ctx);
+            }
             SpanKind::Link => {
                 // Only to a web or e-mail address; any other is its words.
                 let opens = !style.link && markdown::may_open(&span.url);
@@ -2847,7 +2852,12 @@ pub fn source_job(
         for s in spans {
             match s.kind {
                 SpanKind::Text => out.push((s.start, s.content_start)),
-                SpanKind::Code | SpanKind::Bold | SpanKind::Italic | SpanKind::Strike => {
+                SpanKind::Code
+                | SpanKind::Bold
+                | SpanKind::Italic
+                | SpanKind::Strike
+                | SpanKind::Underline
+                | SpanKind::Styled => {
                     out.push((s.start, s.content_start));
                     out.push((s.content_end, s.end));
                 }

@@ -11772,16 +11772,31 @@ Map<String, Object?> _markdown() {
     '- ☐ milk\n2. ✅ bread\n  * ❌ call Ann  \n- ❌ \n- ❌ ~~gone~~\n'
         '- ❌ **a** b\n☐ line\n- ☐\n- ☐x\n- x ☐ y\n> ☐ q\n```\n- ☐ c\n```\n'
         '| ☐ b |\n|---|\n- ❌ 🧠 ü',
+    // Underline, colours and sizes (obf-1181, ADR 0059), and what is
+    // none of them.
+    '++under++ ++a **b** c++ C++ and C++ +++x+++ a ++ b ++ c x++y++z ++#t++',
+    '[red]{.red} [big]{.x-large} [both]{.green .small} '
+        '[sp]{ .blue\t.large } []{.grey} [https://x.org/a]{.orange} [#tag]{.red}',
+    '[x]{.Red} [x]{.red .blue} [x]{.pink} [x]{} [x]{red} [x] {.red} '
+        '![x]{.red} [x]{.red;color:x} [x]{style="color:red"} [x]{.red.large} '
+        '[x]{.small .large} [x]{.red',
+    '[**a** [b]{.large} ++c++]{.red} [[l](https://x.org)]{.blue} '
+        '[[m]{.purple}](https://x.org) [x](u){.red} ==mark== ==m=={.green}',
+    '# [Big]{.x-large}\n- [🧠 ü]{.orange}\n> ++q++\n| [a]{.red} | ++b++ |\n'
+        '|---|---|\n\n`[c]{.red}` \\[d]{.red} [e\\]{.red}]{.small}\n'
+        '```\n[f]{.red} ++g++\n```',
   ];
   int cp(String text, int offset) => text.substring(0, offset).runes.length;
   int u16(String text, int point) =>
       String.fromCharCodes(text.runes.take(point)).length;
   Map<String, Object?> span(String text, MarkdownSpan s) => {
     'children': [for (final c in s.children) span(text, c)],
+    'colour': ?s.colour?.name,
     'contentEnd': cp(text, s.contentEnd),
     'contentStart': cp(text, s.contentStart),
     'end': cp(text, s.end),
     'kind': s.kind.name,
+    'size': ?s.size?.name,
     'start': cp(text, s.start),
     'text': s.text,
     'url': s.url,
@@ -11909,6 +11924,7 @@ Map<String, Object?> _markdown() {
     MarkdownSpanKind.italic,
     MarkdownSpanKind.strike,
     MarkdownSpanKind.code,
+    MarkdownSpanKind.underline,
   ]) {
     toggle('buy milk now', 5, 5, kind);
     toggle('buy milk now', 4, 4, kind);
@@ -11934,6 +11950,52 @@ Map<String, Object?> _markdown() {
   toggle('`` a`b ``', 4, 4, MarkdownSpanKind.code);
   toggle('a\nb', 2, 0, MarkdownSpanKind.strike);
   toggle('abc', 9, 1, MarkdownSpanKind.bold);
+  toggle('buy ++milk++ now', 7, 7, MarkdownSpanKind.underline);
+  toggle('a ++b++\n++c++', 0, 13, MarkdownSpanKind.underline);
+  // Colours and sizes put on, changed and taken off (obf-1181).
+  void colour(String text, int start, int end, MarkdownColour? colour) =>
+      edits.add({
+        'op': 'colour',
+        'start': start,
+        'end': end,
+        'text': text,
+        'value': ?colour?.name,
+        'result': change(
+          text,
+          Markdown.colour(text, u16(text, start), u16(text, end), colour),
+        ),
+      });
+  void size(String text, int start, int end, MarkdownSize? size) => edits.add({
+    'op': 'size',
+    'start': start,
+    'end': end,
+    'text': text,
+    'value': ?size?.name,
+    'result': change(
+      text,
+      Markdown.size(text, u16(text, start), u16(text, end), size),
+    ),
+  });
+  colour('buy milk now', 5, 5, MarkdownColour.red);
+  size('buy [milk]{.red} now', 6, 6, MarkdownSize.large);
+  colour('buy [milk]{.red .large} now', 6, 6, null);
+  size('buy [milk]{.large} now', 6, 6, null);
+  colour('a  b', 2, 2, MarkdownColour.green);
+  colour('x', 0, 0, null);
+  colour('one\ntwo [x]{.red}', 0, 17, MarkdownColour.blue);
+  colour('[x]{.red .small}', 0, 16, MarkdownColour.purple);
+  colour('[ab cd]{.red}', 4, 6, null);
+  colour('a [b]{.red} c', 0, 13, MarkdownColour.blue);
+  colour('[b]{.red} c', 0, 11, MarkdownColour.blue);
+  colour('[a [b]{.blue} c]{.red}', 0, 22, MarkdownColour.green);
+  colour('[a [b]{.blue} c]{.red}', 4, 4, null);
+  colour('[x]{.large}', 2, 2, MarkdownColour.red);
+  size('[x]{.red}', 6, 6, MarkdownSize.veryLarge);
+  size('**bold** x', 0, 10, MarkdownSize.large);
+  size('🧠 ü x', 2, 3, MarkdownSize.small);
+  size('a\r\n[b]{.small}', 0, 14, MarkdownSize.small);
+  colour('```\nx\n```', 4, 4, MarkdownColour.red);
+  colour('a\n```\nb\n```', 0, 9, MarkdownColour.grey);
   link('see docs here', 6, 6, ' https://x.org/a b(c)\\ ');
   link('see [docs](https://x.org) here', 6, 6, 'https://y.org');
   link('see [docs](https://x.org) here', 4, 25, '');
@@ -12297,6 +12359,36 @@ Map<String, Object?> _markdown() {
         },
     ],
     'edits': edits,
+    // The colours and sizes (obf-1181, ADR 0059), and those a selection
+    // shows.
+    'colours': [
+      for (final c in MarkdownColour.values)
+        {'css': c.css, 'dark': c.dark, 'light': c.light, 'name': c.name},
+    ],
+    'sizes': [
+      for (final s in MarkdownSize.values)
+        {'css': s.css, 'mark': s.mark, 'name': s.name, 'scale': s.scale},
+    ],
+    'styleAt': [
+      for (final (text, start, end) in [
+        ('[a [b]{.large}]{.red}', 4, 4),
+        ('[a [b]{.large}]{.red}', 1, 1),
+        ('[a [b]{.large}]{.red}', 1, 5),
+        ('x', 0, 0),
+        ('[a]{.red}\n[b]{.blue}', 1, 11),
+        ('**[x]{.grey}**', 3, 4),
+        ('[🧠]{.small} [ü]{.orange .x-large}', 14, 14),
+      ])
+        switch (Markdown.styleAt(text, u16(text, start), u16(text, end))) {
+          final style => {
+            'colour': ?style.colour?.name,
+            'end': end,
+            'size': ?style.size?.name,
+            'start': start,
+            'text': text,
+          },
+        },
+    ],
     'sorts': sorts,
     'mayOpen': {
       for (final url in [
@@ -13721,9 +13813,11 @@ Future<void> main(List<String> args) async {
     'and numbered items one level in, tables with ragged rows, escaped '
     'pipes, alignment and the line marking the first column as headings, '
     'and what is no format: three hashes, code blocks, images, raw HTML, a '
-    'link inside a link, what is no table. Then the edits: each format '
+    'link inside a link, what is no table; underline, colours and sizes '
+    '(obf-1181) and what is none of them. Then the edits: each format '
     'put on and taken off at a cursor, on a word, a selection and lines, '
-    'links put on, changed and taken off, every line format on and off, '
+    'links put on, changed and taken off, colours and sizes put on, '
+    'changed and taken off, every line format on and off, '
     'items in and out, a table\'s cell set, its rows and columns put in, '
     'moved and deleted, its first column marked, its rows sorted by each '
     'column both ways (obf-1052), a new table put in, the '
@@ -13733,8 +13827,9 @@ Future<void> main(List<String> args) async {
     'descending, and whether it compares them as numbers, dates or text: '
     'units, currency signs, decimal marks and groups, dates in the '
     'calendar and not, folded letters, marks, boxes, empty cells and '
-    'equal keys; which link destinations '
-    'may be opened; and which pasted texts look like code (#213): a '
+    'equal keys; the colours with their shades and the sizes with their '
+    'steps, and the colour and the size a selection shows; which link '
+    'destinations may be opened; and which pasted texts look like code (#213): a '
     'shebang, lines of code punctuation or indented, and lists, prose, '
     'Markdown and short texts that do not. Offsets are counted in '
     'code points.\n'
