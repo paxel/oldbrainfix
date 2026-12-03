@@ -8655,7 +8655,10 @@ void _askToolsFixture(Directory root) {
     );
     final logins = Logins(store);
     logins.make(bankLogin.id);
-    logins.setOneTimeCode(bankLogin.id, 'otpauth://totp/Bank?secret=OTTERSECRET');
+    logins.setOneTimeCode(
+      bankLogin.id,
+      'otpauth://totp/Bank?secret=OTTERSECRET',
+    );
     store.append(
       bankLogin.id,
       LoginKeys.passkey('cred-1'),
@@ -10520,6 +10523,128 @@ Map<String, Object?> _logins() {
       'minLength': PasswordRules.minLength,
       'maxLength': PasswordRules.maxLength,
     },
+  };
+}
+
+/// One-time codes (obf-1196, ADR 0064): links and secrets alone as
+/// read or refused, each read one with its code and the seconds it still
+/// holds at held times; and the links kept for what is typed or scanned.
+Map<String, Object?> _oneTimeCodes() {
+  const seeds = {
+    'SHA1': 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
+    'SHA256': 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA====',
+    'SHA512':
+        'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
+        'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNA=',
+  };
+  final values = [
+    for (final MapEntry(key: algorithm, value: seed) in seeds.entries)
+      'otpauth://totp/RFC?secret=$seed&algorithm=$algorithm&digits=8',
+    'otpauth://totp/ACME%20Co:john.doe%40email.com?'
+        'secret=HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ&issuer=ACME%20Co&'
+        'algorithm=SHA1&digits=6&period=30',
+    'otpauth://totp/Big+Bank:emil?secret=JBSWY3DP&issuer=Big+Bank',
+    'otpauth://totp/X?secret=JBSWY3DP&secret=GEZDGNBV&digits=8&digits=6',
+    'OTPAUTH://TOTP/x?SECRET=jbswy3dp&ALGORITHM=Sha512&Digits=8&PERIOD=15',
+    'otpauth://totp/X?&&secret=JBSWY3DP&issuer=&algorithm=&digits=&period=',
+    'otpauth://totp/Bank%3A%20%20emil%20?secret=OTTERSECRET#frag',
+    'otpauth://totp/Caf%C3%A9:Zo%C3%AB?secret=JBSWY3DPEE======',
+    'otpauth://totp/Café: Zoë ?secret=jbsw y3dp&period=60',
+    'otpauth://totp?secret=JBSWY3DP&period=300',
+    'otpauth://totp/?secret=JBSWY3DP&period=1',
+    'otpauth://totp/Bank?secret=ABC',
+    'otpauth://totp/Bank?secret=JBSWY3DP',
+    'otpauth://totp/Bank?secret=OTTERSECRET',
+    'otpauth://totp/%E2%82?secret=JBSWY3DP',
+    'otpauth://totp/%ED%A0%80?secret=JBSWY3DP',
+    'otpauth://totp/%EF%BB%BFBank:emil?secret=JBSWY3DP',
+    'otpauth://totp/\uFEFFBank?secret=JBSWY3DP',
+    'otpauth://totp/X?%EF%BB%BFsecret=JBSWY3DP',
+    'otpauth://totp/X?secret=%EF%BB%BFJBSWY3DP&issuer=A%EF%BB%BFB',
+    'otpauth://totp/X?secret=JBSW%0AY3DP',
+    'otpauth://totp/X?secret=JBSWY3DP&issuer=%G1',
+    'otpauth://totp/X?secret=JBSWY3DP&algorithm=SHA384',
+    'otpauth://totp/X?secret=JBSWY3DP&algorithm=SHA-1',
+    'otpauth://totp/X?secret=JBSWY3DP&digits=7',
+    'otpauth://totp/X?secret=JBSWY3DP&digits=06',
+    'otpauth://totp/X?secret=JBSWY3DP&digits=0x8',
+    'otpauth://totp/X?secret=JBSWY3DP&period=0',
+    'otpauth://totp/X?secret=JBSWY3DP&period=301',
+    'otpauth://totp/X?secret=JBSWY3DP&period=1e2',
+    'otpauth://totp/X?secret=JBSWY3DP&period=9999999999',
+    'otpauth://totp/X?secret=',
+    'otpauth://totp/X',
+    'otpauth://totp/X?secret=A_B',
+    'otpauth://totp/X?secret=====',
+    'otpauth://totp/X?secret=JB=SW',
+    'otpauth://hotp/X?secret=JBSWY3DP&counter=1',
+    'otpauth://x',
+    'otpauth://',
+    'JBSWY3DPEHPK3PXP',
+    ' gezd gnbv gy3t qojq ',
+    ' JBSWY3DP　',
+    'JBSW-Y3DP',
+    'user:pass',
+    'https://example.org/?secret=JBSWY3DP',
+    '',
+  ];
+  const times = [0, 59, 1111111109, 1234567890, 1765432109, 20000000000];
+  const typed = [
+    ('JBSWY3DPEHPK3PXP', 'Bank'),
+    (' jbsw y3dp= ', 'Bank: Giro & Co ü'),
+    ('JBSWY3DP', ''),
+    ('JBSWY3DP', 'a/b?c#d+e~f_g.h-i'),
+    ('JBSWY3DP', '😀 Ω'),
+    ('  otpauth://totp/X?secret=JBSWY3DP&image=x ', 'Bank'),
+    ('otpauth://totp/X?secret=JBSW\nY3DP', 'Bank'),
+    ('JBSW\nY3DP', 'Bank'),
+    ('otpauth://hotp/X?secret=JBSWY3DP', 'Bank'),
+    ('JBSW 1', 'Bank'),
+    ('', 'Bank'),
+  ];
+  Map<String, Object?> read(String value) {
+    try {
+      final code = OneTimeCode.parse(value);
+      return {
+        'value': value,
+        'issuer': code.issuer,
+        'account': code.account,
+        'algorithm': code.algorithm.linkName,
+        'digits': code.digits,
+        'period': code.period,
+        'codes': [
+          for (final t in times)
+            {
+              'at': t,
+              'code': code.code(
+                DateTime.fromMillisecondsSinceEpoch(t * 1000, isUtc: true),
+              ),
+              'secondsLeft': code.secondsLeft(
+                DateTime.fromMillisecondsSinceEpoch(t * 1000, isUtc: true),
+              ),
+            },
+        ],
+      };
+    } on OneTimeCodeRefused catch (e) {
+      return {'value': value, 'problem': e.problem.name};
+    }
+  }
+
+  Map<String, Object?> linked(String typed, String label) {
+    try {
+      return {
+        'typed': typed,
+        'label': label,
+        'link': OneTimeCode.linkOf(typed, label: label),
+      };
+    } on OneTimeCodeRefused catch (e) {
+      return {'typed': typed, 'label': label, 'problem': e.problem.name};
+    }
+  }
+
+  return {
+    'read': [for (final value in values) read(value)],
+    'links': [for (final (text, label) in typed) linked(text, label)],
   };
 }
 
@@ -14487,6 +14612,17 @@ Future<void> main(List<String> args) async {
     'what is no address; Logins given field by field written back in '
     'each format (`given`), and the characters a password is made of '
     '(`passwords`).\n'
+    '- `one_time_codes.json`: one-time codes (obf-1196, ADR 0064): '
+    '`otpauth://` links and secrets alone as read (issuer, account, '
+    'algorithm, digits, period and, at held times, the code and the '
+    'seconds it still holds) or refused with their reason; the seeds of '
+    'RFC 6238 with SHA1, SHA256 and SHA512, names and values in any case, '
+    '`+` and `%` escapes, broken ones, those that are no UTF-8 and those '
+    'starting with a byte order mark, a parameter twice or empty, base32 '
+    'with spaces, padding and bits short of a byte, digits and periods out '
+    'of range, counter-based and other kinds and other addresses; and the '
+    'links kept for what is typed or scanned under a Login\'s name, one '
+    'with a line break among them (`links`).\n'
     '- `tag_tree.json`: the tag tree (#267): Notes captured in a fresh '
     'store, plain, formatted and as code, some filed into two Areas, with '
     'Amends, Merges and one trashed, and the tree read from them by its '
@@ -14861,6 +14997,10 @@ Future<void> main(List<String> args) async {
     '${_json.convert(_textTags())}\n',
   );
   _write(File('${root.path}/logins.json'), '${_json.convert(_logins())}\n');
+  _write(
+    File('${root.path}/one_time_codes.json'),
+    '${_json.convert(_oneTimeCodes())}\n',
+  );
   _write(File('${root.path}/tag_tree.json'), '${_json.convert(_tagTree())}\n');
   _write(
     File('${root.path}/backlinks.json'),

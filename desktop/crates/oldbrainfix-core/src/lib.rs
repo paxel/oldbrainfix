@@ -54,6 +54,7 @@ pub mod notes;
 pub mod nudges;
 pub mod obsidian;
 pub mod offers;
+pub mod one_time_codes;
 pub mod overrides;
 pub mod packs;
 pub mod pairing;

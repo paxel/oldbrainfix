@@ -376,6 +376,10 @@ _Avoid_: private, secret, excluded, locked (an Area Lock is another thing)
 A Note that keeps a password (obf-1195): its text is its Name and Description, and its content its addresses (web addresses, domains and apps), its username, its password, its one-time code and its passkeys, synced end to end as every Note. A Plain Note becomes one on the kind badge: its lines starting with "user:", "pass:", "otp:" or "url:" (or "username:", "password:", "login:", "email:", "pw:", "Passwort:" and the like, several on one line after a comma) and its lines that are a web address fill those, the rest stays its Name and Description; back to a Plain Note they are lines of its text again, the password covered in a formatted text. The password, the one-time code and the passkeys never lie in its text: Search and the AI find a Login by its Name, Description, username and addresses, never by a secret, and the AI only learns whether it holds one. The History shows each change of the password covered until tapped. Exports carry its Name and Description only. When the first Login is made, the app offers an Area for passwords with an Area Lock and Hidden from AI. German: Zugang.
 _Avoid_: password entry, account, credential, item
 
+**One-time code**:
+The second factor a Login keeps (obf-1196): a code of 6 or 8 digits that changes every 30 seconds, or as often as its site says, computed from a secret the site gives as a QR code or an "otpauth://" link (TOTP, with SHA1, SHA256 or SHA512). The phone takes it by scanning the QR code or from a pasted link, the desktop from a pasted link or the secret typed; the Login shows the current code with the seconds it still holds. A counter-based code (HOTP) is not taken. The secret never goes to the AI or Search, and exports leave it out. German: Einmalcode.
+_Avoid_: OTP, 2FA code, token, TAN
+
 **Backup**:
 An encrypted file holding everything on a Device, opened with a passphrase. One from a folder restores the Device completely, its locks, folders and paired Devices with it (obf-1169); Google's copy leaves those behind.
 

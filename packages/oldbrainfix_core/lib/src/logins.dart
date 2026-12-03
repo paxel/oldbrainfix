@@ -6,6 +6,7 @@ import 'locks.dart';
 import 'markdown.dart';
 import 'note_kinds.dart';
 import 'notes.dart';
+import 'one_time_codes.dart';
 import 'places.dart';
 import 'sessions.dart';
 import 'shared_areas.dart';
@@ -538,9 +539,20 @@ class Logins {
   }
 
   /// Sets the one-time code of the Login [noteId], its `otpauth://` link
-  /// (obf-1196), trimmed; empty or null for none.
+  /// (obf-1196), trimmed; empty or null for none. The apps give it as
+  /// [OneTimeCode.linkOf] makes it of what is typed or scanned.
   void setOneTimeCode(String noteId, String? link) =>
       _set(noteId, LoginKeys.oneTimeCode, _oneLine(link, trim: true));
+
+  /// The one-time code of the Login [noteId] (obf-1196), trashed or not,
+  /// read from its link ([OneTimeCode.parse]); null when it is no Login,
+  /// holds none or holds a link no code is computed of, which
+  /// [Login.oneTimeCode] still holds.
+  OneTimeCode? oneTimeCodeOf(String noteId) {
+    if (!isLogin(noteId)) return null;
+    final link = store.current(noteId, LoginKeys.oneTimeCode);
+    return link == null ? null : OneTimeCode.tryParse(link);
+  }
 
   /// Whether to offer the Area "Passwords" for the Login [noteId] made
   /// just now (obf-1195): it is the only Login in the lists, and neither

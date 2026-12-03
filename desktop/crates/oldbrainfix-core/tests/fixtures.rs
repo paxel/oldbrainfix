@@ -8788,6 +8788,56 @@ fn logins_are_read_from_texts_and_written_back_as_the_dart_core_does() -> TestRe
     Ok(())
 }
 
+/// The generator's `one_time_codes.json` (obf-1196, ADR 0064): links
+/// and secrets alone read or refused for the same reason, with the same
+/// codes and seconds left at held times, and the same links kept for
+/// what is typed, as the Dart core has them.
+#[test]
+fn one_time_codes_are_read_and_computed_as_the_dart_core_does() -> TestResult {
+    use oldbrainfix_core::one_time_codes::OneTimeCode;
+    let fixture = read_json(&fixtures().join("one_time_codes.json"))?;
+    let read = fixture["read"].as_array().ok_or("read")?;
+    assert!(read.len() >= 30);
+    for case in read {
+        let value = case["value"].as_str().ok_or("value")?;
+        let ours = match OneTimeCode::parse(value) {
+            Ok(code) => {
+                let mut codes = Vec::new();
+                for at in case["codes"].as_array().ok_or("codes")? {
+                    let seconds = at["at"].as_i64().ok_or("at")?;
+                    let time = DateTime::from_timestamp(seconds, 0).ok_or("a time")?;
+                    codes.push(json!({
+                        "at": seconds,
+                        "code": code.code(time),
+                        "secondsLeft": code.seconds_left(time),
+                    }));
+                }
+                json!({
+                    "value": value,
+                    "issuer": code.issuer,
+                    "account": code.account,
+                    "algorithm": code.algorithm.link_name(),
+                    "digits": code.digits,
+                    "period": code.period,
+                    "codes": codes,
+                })
+            }
+            Err(problem) => json!({"value": value, "problem": problem.name()}),
+        };
+        assert_eq!(&ours, case, "{value:?}");
+    }
+    for case in fixture["links"].as_array().ok_or("links")? {
+        let typed = case["typed"].as_str().ok_or("typed")?;
+        let label = case["label"].as_str().ok_or("label")?;
+        let ours = match OneTimeCode::link_of(typed, label) {
+            Ok(link) => json!({"typed": typed, "label": label, "link": link}),
+            Err(problem) => json!({"typed": typed, "label": label, "problem": problem.name()}),
+        };
+        assert_eq!(&ours, case, "{typed:?}");
+    }
+    Ok(())
+}
+
 #[test]
 fn the_tag_tree_is_read_as_the_dart_core_reads_it() -> TestResult {
     use oldbrainfix_core::{TagNode, TagTree};

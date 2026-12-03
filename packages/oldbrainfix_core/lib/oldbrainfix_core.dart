@@ -48,6 +48,7 @@ export 'src/note_share.dart';
 export 'src/packs.dart';
 export 'src/notes.dart';
 export 'src/nudges.dart';
+export 'src/one_time_codes.dart';
 export 'src/pair_code.dart';
 export 'src/pairing.dart';
 export 'src/pending.dart';

@@ -13,6 +13,7 @@ use crate::entry::dart_iso;
 use crate::markdown;
 use crate::note_kinds::{self, NoteKind};
 use crate::notes::{Note, Notes, keys as note_keys};
+use crate::one_time_codes::OneTimeCode;
 use crate::places::{Area, Places};
 use crate::sessions::Sessions;
 use crate::store::{Fields, Store};
@@ -588,10 +589,25 @@ impl<'a> Logins<'a> {
     }
 
     /// Sets the one-time code of the Login `note_id`, its `otpauth://`
-    /// link (obf-1196), trimmed; empty or `None` for none.
+    /// link (obf-1196), trimmed; empty or `None` for none. The apps give
+    /// it as [`OneTimeCode::link_of`] makes it of what is typed or scanned.
     pub fn set_one_time_code(&self, note_id: &str, link: Option<&str>) -> Result<()> {
         let value = one_line(link, true)?;
         self.set(note_id, keys::ONE_TIME_CODE, value)
+    }
+
+    /// The one-time code of the Login `note_id` (obf-1196), trashed or
+    /// not, read from its link ([`OneTimeCode::parse`]); `None` when it is
+    /// no Login, holds none or holds a link no code is computed of, which
+    /// [`Login::one_time_code`] still holds.
+    pub fn one_time_code_of(&self, note_id: &str) -> Result<Option<OneTimeCode>> {
+        if !self.is_login(note_id)? {
+            return Ok(None);
+        }
+        Ok(self
+            .store
+            .current(note_id, keys::ONE_TIME_CODE)?
+            .and_then(|link| OneTimeCode::parse(&link).ok()))
     }
 
     /// Whether to offer the Area "Passwords" for the Login `note_id` made

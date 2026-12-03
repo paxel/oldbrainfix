@@ -11,7 +11,7 @@ Its name and description are the Note's text, as for every kind (ADR 0038). Its 
 - `login:username`: the username, one line, trimmed.
 - `login:password`: the password, one line, as typed.
 - `login:addresses`: the addresses, one a line, in their order: a web address or a domain as typed, an Android app as `androidapp://` and its package, as Bitwarden and KeePass write them for an app.
-- `login:otp`: the one-time code's secret as its `otpauth://` link, the algorithm, digits and period in it (obf-1196).
+- `login:otp`: the one-time code's secret as its `otpauth://` link, the algorithm, digits and period in it, or as the secret alone, as given (obf-1196); see One-time codes below.
 - `login:passkey@<credential id>`: one passkey each, its value as obf-1198 writes it, null once removed.
 
 A field that is empty is null. A value of more than one line is refused. The fields are sealed under the Area's key and travel wherever the Note goes: sync, the shared folder, bundles and Backups carry them as every entry (ADR 0003, 0012, 0016). Lying on the Note, they are changed as the Note is: by its author or a Manager of its Area (ADR 0013), so what another person's Device writes to them in a Shared Area counts only as the roles allow, and in no other Area at all. A Login may lie in a Shared Area with its passkeys and codes; no rule beyond the Area's applies.
@@ -28,6 +28,17 @@ The kind badge makes a Plain Note a Login (`Logins.make`, `make`), where a list 
 The text is written once, its name and description in the format it was in; the fields are written in the same batch, the kind first, and the Note leaves Unsorted, as a list does.
 
 Back to a Plain Note (`Logins.toPlain`, `to_plain`), the fields become lines again under the name: `user: …`, `pass: …`, `otp: …`, each address on a line of its own, a web address or an app's as it is and any other after `url: `, then the description. In a formatted text each value is escaped so it reads as itself (`Markdown.escape`), and the password and the one-time code are Covered text (ADR 0062) unless they start or end with a space; a plain text keeps them as typed, as the person wrote them before it was a Login. The username, password, one-time code and addresses are then written null and the kind with them. The passkeys, which no line can hold, stay on the Note and come back when it is made a Login again; until then nothing shows or uses them. Made again, the text reads back as the same Login (the fixture `logins.json`).
+
+## One-time codes
+
+A Login computes the one-time codes of its second factor by the time (TOTP, RFC 6238) from the value of `login:otp` (obf-1196), an `otpauth://` link or a secret alone; both cores read the link and compute the codes alike (`one_time_codes.dart`, `one_time_codes.rs`, the fixture `one_time_codes.json`).
+
+- The link is the Key Uri Format of Google Authenticator, `otpauth://totp/<label>?secret=…&issuer=…&algorithm=…&digits=…&period=…`, as a site's QR code holds it. The scheme, the kind and the parameters' names go in any case. The label is `%`-decoded and split at its first colon into the issuer and the account, each without spaces at its ends; the `issuer` parameter goes before the label's. Parameter values are `%`-decoded with `+` a space; each decoded part leaves out a byte order mark at its start, as Dart's UTF-8 decoder does; the first of a name counts, and an empty one counts as none.
+- The secret is base32 (RFC 4648) in any case, with spaces anywhere and `=` padding at its end; bits short of a byte at its end are left out, so a secret of any length reads. The algorithm is SHA1, SHA256 or SHA512, SHA1 unless named; a code has 6 or 8 digits, 6 unless named, as the format allows; the period is 1 to 300 seconds, 30 unless named.
+- A code is the HMAC (RFC 2104) of the count of periods since 1970 as 8 bytes, big-endian, truncated as RFC 4226 says and written with zeros in front; the apps show it with the seconds it still holds. A time before 1970 counts as 1970.
+- What is no such code is refused with its reason (`OneTimeCodeProblem`): another address, a broken `%` escape or a label or value that is no UTF-8; a counter-based code (`hotp`); another kind; no secret or one that is no base32; another algorithm; other digits; a period out of range. The period is checked before anything is divided by it, since another person's Device may write the link of a Login in a Shared Area (ADR 0013).
+- A secret alone reads as a code with the defaults, no issuer and no account. The apps take a link pasted or scanned and keep it as given, trimmed, so nothing in it is lost; one holding a line break is refused, as a Login's field holds one line. A secret alone, as the desktop takes it typed, becomes a link of its own under the Login's name, `%`-encoded but for letters, digits and `-._~`, its secret in capitals without spaces and padding, with the defaults (`OneTimeCode.linkOf`, `link_of`). The value of an `otp:` line of a text made a Login stays as written: it gives a code when it reads as a link or a secret alone, and none otherwise, without being lost (`Logins.oneTimeCodeOf`, `one_time_code_of`).
+- The link is a secret as the password is (see below): neither it nor its codes go to Ask, Search or an export (until obf-1200), and its History is covered. The cores never hand out the secret's bytes and do not show them when printed.
 
 ## The secrets stay out of the text
 
@@ -59,6 +70,10 @@ When the first Login is made, the apps offer an Area for passwords, as the perso
 - The History saying only that the password changed (rejected: a password overwritten by mistake, or changed on a site that kept the old one, could not be found again).
 - Refusing to turn a Login with a passkey back into a Plain Note (rejected: the passkey stays on the Note and comes back with the Login, so nothing is lost and nothing has to be removed first).
 - The secrets in every export, or the username and addresses in them now (rejected: obf-1200 asks first; until then nothing beyond the text leaves).
+- Counter-based codes (HOTP) beside TOTP (rejected: their counter would have to move on every Device at once, and a latest-wins field loses counts; sites give TOTP).
+- Codes of 7 digits, or of any number of digits (rejected: the Key Uri Format allows 6 and 8, and a link with other digits is more likely broken than meant).
+- The link written back in a form of the app's own when it is given (rejected: a link kept as given loses nothing, such as an `image` parameter, and reads the same).
+- Refusing an `otp:` line that is no such link or secret when a text becomes a Login (rejected: nothing typed is lost; the code is computed when the value is read, and none shows for a value that gives none).
 - A sign set with every ASCII sign (rejected: `|`, `\`, quotes, brackets and spaces are marks in Markdown, tables, CSV or a shell, and some sites refuse them).
 
 ## Consequences
