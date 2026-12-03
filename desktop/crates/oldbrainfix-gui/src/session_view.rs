@@ -9,7 +9,7 @@
 use egui::{Id, RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::{
     Day, Note, Notes, Occurrence, Routines, Session, SessionOccurrence, SessionPick, SessionRule,
-    SessionSetup, Sessions, Store, UnitSystem, WallClock, note_kinds, tag_tree, text_format,
+    SessionSetup, Sessions, Store, UnitSystem, WallClock, note_kinds, tag_tree,
 };
 
 use crate::app::row_title;
@@ -359,7 +359,7 @@ fn pick_name(t: &L10n, note: Option<&Note>) -> String {
             at = tag.end;
         }
         kept.push_str(name.get(at..).unwrap_or_default());
-        text_format::visible(&note.text_format, &kept)
+        crate::covered::screen_text(&note.text_format, &kept)
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ")

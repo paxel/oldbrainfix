@@ -429,7 +429,9 @@ fn answer_rows(
         (None, text),
         false,
     );
-    text_marks_view::link_clicks(ui, Id::unique(("ask answer", at)), &spots.links);
+    let of = Id::unique(("ask answer", at));
+    text_marks_view::link_clicks(ui, of, &spots.links);
+    text_marks_view::cover_clicks(ui, t, of, &spots.covers);
     if answer.cut {
         ui.label(RichText::new(t.ask_cut()).small().color(weak));
     }

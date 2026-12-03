@@ -121,6 +121,9 @@ pub const FORMAT_NO_COLOUR: char = '\u{e2b2}';
 pub const FORMAT_SIZE: char = '\u{e2be}';
 /// `border_color`, a pen over a line, the phone's highlight (obf-1182).
 pub const FORMAT_HIGHLIGHT: char = '\u{e0fa}';
+/// Cover in the format bar (obf-1190), `visibility_off_outlined`, as
+/// [`TALLY_HIDDEN`].
+pub const FORMAT_COVER: char = TALLY_HIDDEN;
 /// `circle_outlined` and `north_east`, the format bar's Ring and Arrow,
 /// a doodle on the words (obf-1184).
 pub const DOODLE_RING: char = '\u{ef53}';

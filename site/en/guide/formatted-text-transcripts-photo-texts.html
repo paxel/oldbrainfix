@@ -58,6 +58,7 @@
   <li><strong>Indent list item</strong> and <strong>Move list item out</strong>.</li>
   <li><strong>Table</strong>.</li>
   <li><strong>Ring</strong> and <strong>Arrow</strong> (see "Doodles" below).</li>
+  <li><strong>Cover</strong> (see "Covered text" below).</li>
 </ul>
 <p>
   The buttons that find no room go into ⋮ at the end of the bar, <strong>More formats</strong>,
@@ -83,6 +84,7 @@
   <li>Within a line: <code>**bold**</code>, <code>*italic*</code> or <code>_italic_</code>, <code>~~struck~~</code>, <code>++underlined++</code>, <code>`code`</code> and <code>[label](address)</code>.</li>
   <li>A text colour or a font size: <code>[words]{.red}</code>, <code>[words]{.large}</code> or both, <code>[words]{.red .large}</code>. A highlight: <code>==words==</code> in yellow, <code>==words=={.green}</code> in another of its colours.</li>
   <li>A doodle: <code>[words]{.ring}</code> rings the words; <code>[words]{.from-1}</code> and <code>[other words]{.to-1}</code> draw arrow 1 from the first to the second. A span may hold several, <code>[Mama]{.ring .from-1}</code>.</li>
+  <li>Covered text: <code>||words||</code> keeps the words covered on the screen until they are tapped or clicked.</li>
   <li>On a line of its own: <code>```</code> or <code>~~~</code> opens a code block, and the same fence on a later line closes it; typing the closing fence makes a plain text formatted.</li>
 </ul>
 <p>
@@ -129,6 +131,21 @@
   are its end. An arrow whose other words are deleted is no longer drawn, and the marks stay around
   the words left. Search, previews and the AI see only the words; other Markdown apps show the
   marks around them. A compact card's first line shows no doodles.
+</p>
+<p><strong>Covered text.</strong></p>
+<p>
+  Words such as a password can be covered, so that someone looking at the screen does not read
+  them. Covered words never show as words: on cards, in the Note, in the reading view and in the
+  editor they are a covered block, and a preview, a title or a list row shows "•••" instead. A tap
+  or click on them shows them; a second tap or click covers them again, and so do leaving the page
+  and the app going into the background. In the editor they show while the cursor is in them.
+  <strong>Cover</strong> covers the selection or the word at the cursor; in covered words it shows
+  highlighted and takes the cover off. A screen reader says "Covered text" instead of the words.
+</p>
+<p>
+  Covering is no encryption. Search finds covered words, and Copy, Share, the AI and the sync take
+  them as text. Other Markdown apps show the marks around the words, and some chat apps show them as
+  a spoiler. A table's cell holds no covered text: in a table <code>||</code> separates cells.
 </p>
 <p><strong>Code blocks.</strong></p>
 <p>
@@ -205,6 +222,7 @@
   <li><strong>Ring</strong> and <strong>Arrow</strong> follow <strong>Image</strong>. After <strong>Arrow</strong> a line under the bar says "Select the words the arrow points to": select them or put the cursor in them, then click <strong>Put the arrow</strong>. <strong>Cancel</strong>, Esc, typing or leaving the text drops the arrow. Add to Note and a table's cell have no Ring and Arrow.</li>
   <li>A right-click on ringed words, or on words an arrow starts or ends at, while the Markdown is edited offers <strong>Remove ring</strong> or <strong>Remove arrow</strong>; the words stay.</li>
   <li>Doodles show on full cards, in the Note dialog, a Note's own window and its reading view, and over the Markdown while it is edited, except in a table edited as its grid.</li>
+  <li><strong>Cover</strong>, the crossed-out eye, is last on the bar, also in Add to Note, and greyed in a table's cell. Covered words show as dots on a grey ground, one for each character. A click on them shows them, a second click covers them again, and they are covered again when the Note is closed or the window is in the background. While the Markdown is edited, their words are hidden until the cursor is in them.</li>
 </ul>
 </box-more>
 </guide-box>

@@ -1112,5 +1112,11 @@
   "deskRemoveRing": "Remove ring",
   "@deskRemoveRing": {"description": "Entry of the right-click menu of a formatted text being edited on the desktop (obf-1184), on words with a ring: takes the ring off, the words stay."},
   "deskRemoveArrow": "Remove arrow",
-  "@deskRemoveArrow": {"description": "Entry of the right-click menu of a formatted text being edited on the desktop (obf-1184), on words an arrow starts or ends at: takes the arrow off, the words stay."}
+  "@deskRemoveArrow": {"description": "Entry of the right-click menu of a formatted text being edited on the desktop (obf-1184), on words an arrow starts or ends at: takes the arrow off, the words stay."},
+  "deskFormatCover": "Cover",
+  "@deskFormatCover": {"description": "Format bar button on the desktop (obf-1190), an eye crossed out: covers the selection or the word at the cursor, written ||words||, so the words show as dots on the screen until they are clicked, such as a password; highlighted in covered words, where it takes the cover off the text. Greyed in a table's cell."},
+  "deskCoveredText": "Covered text, click to show",
+  "@deskCoveredText": {"description": "What a screen reader says, and the tooltip shows, for covered text on the desktop (obf-1190): words of a formatted text drawn as dots until a click shows them; never the words themselves."},
+  "deskCoveredShown": "Covered text shown, click to cover",
+  "@deskCoveredShown": {"description": "What a screen reader says, and the tooltip shows, for covered text a click showed on the desktop (obf-1190): another click covers it again."}
 }

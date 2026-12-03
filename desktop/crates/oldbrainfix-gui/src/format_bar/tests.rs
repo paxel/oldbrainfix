@@ -172,3 +172,15 @@ fn a_line_kind_is_put_on_every_line_and_never_takes_itself_off() {
     let numbers = change(Format::Line(Some(BlockKind::Numbered)), "- a\n- b", (0, 7));
     assert_eq!(numbers.map(|c| c.text).as_deref(), Some("1. a\n2. b"));
 }
+
+#[test]
+fn cover_wraps_the_word_and_leaves_a_table_as_it_is() {
+    let covered = change(Format::Cover, "pin 1234", (5, 5));
+    assert_eq!(covered.map(|c| c.text).as_deref(), Some("pin ||1234||"));
+    assert!(At::of("pin ||1234||", (8, 8), true).holds(Format::Cover));
+    assert!(!At::of("pin ||1234||", (1, 1), true).holds(Format::Cover));
+    let off = change(Format::Cover, "pin ||1234||", (8, 8));
+    assert_eq!(off.map(|c| c.text).as_deref(), Some("pin 1234"));
+    let table = "| a | b |\n|---|---|\n| 1 | 2 |";
+    assert_eq!(change(Format::Cover, table, (22, 22)), None);
+}

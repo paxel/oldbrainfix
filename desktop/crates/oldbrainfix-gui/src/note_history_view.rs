@@ -5,7 +5,9 @@
 //! this Device may edit, which writes it as a new change.
 
 use chrono::{DateTime, Local, Utc};
-use oldbrainfix_core::{NoteChange, NoteChangeKind, NoteHistory, Places, Store, text_format};
+use oldbrainfix_core::{
+    NoteChange, NoteChangeKind, NoteHistory, Notes, Places, Store, text_format,
+};
 
 use crate::l10n::L10n;
 use crate::names::{area_name, topic_name};
@@ -31,6 +33,10 @@ pub struct ChangeRow {
 /// first.
 pub fn rows(store: &Store, t: &L10n, note_id: &str) -> oldbrainfix_core::Result<Vec<ChangeRow>> {
     let history = NoteHistory::new(store);
+    // The covered text of a formatted Note's texts as dots (obf-1190).
+    let formatted = Notes::new(store)
+        .by_id(note_id)?
+        .is_some_and(|n| n.text_format == text_format::MARKDOWN);
     let mut out = Vec::new();
     for change in history.of(note_id)? {
         let at = when(t, change.at);
@@ -40,6 +46,19 @@ pub fn rows(store: &Store, t: &L10n, note_id: &str) -> oldbrainfix_core::Result<
             None => at,
         };
         let (title, before, after) = said_of(store, t, &change)?;
+        let texts = matches!(
+            change.kind,
+            NoteChangeKind::Captured
+                | NoteChangeKind::Text
+                | NoteChangeKind::Amended
+                | NoteChangeKind::AmendEdited
+                | NoteChangeKind::MergedIn
+        );
+        let shown = |text: Option<String>| match formatted && texts {
+            true => text.map(|w| crate::covered::screen_source(text_format::MARKDOWN, &w)),
+            false => text,
+        };
+        let (before, after) = (shown(before), shown(after));
         out.push(ChangeRow {
             title,
             said,

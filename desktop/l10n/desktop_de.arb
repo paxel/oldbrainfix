@@ -587,5 +587,8 @@
   "deskArrowEnd": "Wörter wählen, auf die der Pfeil zeigt",
   "deskArrowPut": "Pfeil setzen",
   "deskRemoveRing": "Kreis entfernen",
-  "deskRemoveArrow": "Pfeil entfernen"
+  "deskRemoveArrow": "Pfeil entfernen",
+  "deskFormatCover": "Verdecken",
+  "deskCoveredText": "Verdeckter Text, zum Zeigen klicken",
+  "deskCoveredShown": "Verdeckter Text gezeigt, zum Verdecken klicken"
 }

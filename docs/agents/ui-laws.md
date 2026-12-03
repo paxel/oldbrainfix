@@ -1083,7 +1083,7 @@ There are three kinds, and an action takes the first that fits.
   bold, italic, strike-through, link and code, on the cell's words (on
   the phone also underline, Text colour and Font size, obf-1181; on the
   desktop also underline, Text colour, Highlight and Font size greyed,
-  obf-1182, and Ring and Arrow, obf-1184, as a click
+  obf-1182, Ring and Arrow, obf-1184, and Cover, obf-1190, as a click
   on them would end the cell's editing).
   Every change writes the table's lines anew (ADR 0033); the Markdown
   stays the source. **Show as lines** on the grid shows that table's
@@ -2214,6 +2214,20 @@ There are three kinds, and an action takes the first that fits.
   selection, the tap doing nothing else. A selection that starts
   outside a table runs through its cells as through the rest of the
   text and copies as text.
+- **Covered text shows as a block of its words' width** on the phone
+  (obf-1190, ADR 0062), on a card, in a text being read, in the
+  preview and in the field, never its words; a screen reader reads
+  "Covered text, double tap to show". Where it is read, a tap on the
+  block shows the words and a second tap on them covers them again; in
+  the field the words show while the cursor is in them, a tap putting
+  it there, and the bottom row shows dots for covered words the cursor
+  is not in. Each is covered again when the cursor leaves it, the field
+  loses the focus, a page opens on top or the page is left, and when
+  the app goes into the background. Where only a Note's words fit, such
+  as an Agenda row, the home screen widget or a title, they read as
+  "•••". Cover, last on the format bar and in ⋮ without room, covers
+  the selection or the word at the cursor and takes it off in covered
+  text; a table's cell has no Cover, and it is greyed on a table's line.
 
 ### Checklist and Shopping List Lines
 
@@ -3328,6 +3342,30 @@ There are three kinds, and an action takes the first that fits.
   drop it, nothing written. A right-click on the words of a doodle in
   the field offers Remove ring and Remove arrow for each doodle hanging
   there, below the formats; the words stay.
+- **Covered text shows as dots on a grey ground** on the desktop
+  (obf-1190, ADR 0062), a dot for each character of its words, on full
+  and compact cards, in Sections, in the Note dialog and a Note's own
+  window as the text reads, in the reading view and in Sent Items;
+  never its words, and a screen reader hears "Covered text, click to
+  show". A click on the dots shows the words of that covered text alone,
+  where it was clicked, and a second click on them covers them again
+  ("Covered text shown, click to cover"); the click is the covered
+  text's, never the card's or the text's. They are covered again once
+  that text is not drawn there for a frame (the dialog or the window
+  closed, another Note shown, the text edited, a card scrolled away)
+  and while their window does not have the keyboard or is minimised. In
+  the field its words are drawn invisibly on that ground, every
+  character there for the cursor, its own `||` dimmed, and show as they
+  are while the cursor or the selection lies in them and the field and
+  its window have the keyboard. Where only words fit, a window's or a
+  dialog's title, a card's name to a screen reader, an Agenda row, a
+  Routine's or a Session's name, a Link to… target, a Linked from row,
+  the History of a formatted Note and a Sent Item's changes, each
+  covered text reads "•••". Cover, the eye crossed out, is last on the
+  format bar of the Note's and a Section's text and of Add a part,
+  highlighted in covered words, where it takes the cover off; it is
+  greyed in a table's cell and changes nothing on a table's line. No
+  key covers.
 - **A click on a cell of the header row sorts a table being read** by
   its column (obf-1052), as on the phone: on a card, the search's
   included, in a Section, in the reading view, in the Markdown viewer

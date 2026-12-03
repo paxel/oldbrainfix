@@ -46,6 +46,13 @@
 //! shows its first rows until "Show all" unfolds the rest in place. A
 //! click elsewhere on it opens it in the full-screen table view.
 //!
+//! Covered text of a formatted text (obf-1190, ADR 0062), `||secret||`,
+//! is drawn as a dot for each of its characters on a grey ground until a
+//! click uncovers it ([`cover_clicks`], [`covered`]); a screen reader
+//! hears "Covered text, click to show", never its words. In the edit
+//! field its words are drawn invisibly on that ground until the cursor
+//! is in them.
+//!
 //! An image of a formatted text (obf-1183, ADR 0060), one of the Note's
 //! photos placed in it, is drawn as a block of its own between two lines
 //! where the photos of its Note or Section are handed in
@@ -83,7 +90,7 @@ use oldbrainfix_core::{BoxState, BoxTick, FoundTag, ShownBox, text_format};
 use crate::doodles::{self, DoodleSpot};
 use crate::l10n::L10n;
 use crate::text_images::{self, ImageSpot, TextPhotos};
-use crate::{cell_pick, find_marks, icons, schedule_text, theme, whole_tables};
+use crate::{cell_pick, covered, find_marks, icons, schedule_text, theme, whole_tables};
 
 /// How far apart the lines of a formatted text lie (#327, obf-1020), as
 /// on the phone: a line's height in parts of its font's size.
@@ -455,9 +462,20 @@ pub struct CellSpot {
     pub rect: Rect,
 }
 
+/// Covered text drawn (obf-1190): where the uncovering of its text is
+/// kept ([`covered::Shown::key`]), where it starts in the source, whether
+/// it is uncovered, and where it lies, a rectangle on each row.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CoverSpot {
+    pub key: Id,
+    pub start: usize,
+    pub open: bool,
+    pub rects: Vec<Rect>,
+}
+
 /// The boxes, the tags, the links and the tables of a text as it is
 /// drawn, and the tables' cells; its images (obf-1183); the words of its
-/// doodles' spans (obf-1184).
+/// doodles' spans (obf-1184); its covered text (obf-1190).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Spots {
     pub boxes: Vec<BoxSpot>,
@@ -467,6 +485,7 @@ pub struct Spots {
     pub cells: Vec<CellSpot>,
     pub images: Vec<ImageSpot>,
     pub doodles: Vec<DoodleSpot>,
+    pub covers: Vec<CoverSpot>,
 }
 
 impl Spots {
@@ -479,6 +498,7 @@ impl Spots {
         self.cells.extend(other.cells);
         self.images.extend(other.images);
         self.doodles.extend(other.doodles);
+        self.covers.extend(other.covers);
     }
 
     /// The cell of the table at `at` drawn under `pos`, by row and
@@ -710,7 +730,9 @@ pub fn picture_label(
     if text.get(from..to).is_none() {
         return Spots::default();
     }
-    let look = Look::of(ui, look).finding(ui.ctx(), text, format);
+    let look = Look::of(ui, look)
+        .finding(ui.ctx(), text, format)
+        .covering(ui, text);
     let parsed = parsed(ui.ctx(), text, true);
     let found = Found::in_parsed(&parsed, boxes);
     let blocks: &[Block] = &parsed.blocks;
@@ -967,6 +989,9 @@ pub(crate) struct Look {
     dark: bool,
     /// The places a find found in the text drawn (obf-1047).
     found: Option<Arc<TextFound>>,
+    /// Its covered text uncovered where it is drawn (obf-1190); none
+    /// uncovered while `None`.
+    covers: Option<Arc<covered::Shown>>,
 }
 
 /// The places the find marks set found in a text drawn, and which of them
@@ -1033,6 +1058,7 @@ impl Look {
             code: visuals.code_bg_color,
             dark: visuals.dark_mode,
             found: None,
+            covers: None,
         }
     }
 
@@ -1040,6 +1066,13 @@ impl Look {
     /// `format` (obf-1047).
     pub(crate) fn finding(mut self, ctx: &egui::Context, text: &str, format: &str) -> Look {
         self.found = TextFound::of(ctx, text, format);
+        self
+    }
+
+    /// As it is, with the covered text of the source `text` uncovered
+    /// where `ui` draws it (obf-1190).
+    pub(crate) fn covering(mut self, ui: &Ui, text: &str) -> Look {
+        self.covers = covered::shown(ui, text);
         self
     }
 
@@ -1500,6 +1533,10 @@ struct Line {
     /// Which of its characters show which bytes of the source, for the
     /// formats a copy takes along (obf-1175).
     runs: Vec<crate::read_text::Run>,
+    /// Where its covered text lies in it, in characters, each span by
+    /// where its uncovering is kept, where it starts in the source and
+    /// whether it is uncovered (obf-1190).
+    covers: Vec<(Id, usize, bool, (usize, usize))>,
 }
 
 impl Line {
@@ -1708,9 +1745,33 @@ fn add_spans(line: &mut Line, text: &str, spans: &[Span], style: Style, ctx: (&F
                 add_spans(line, text, &span.children, style, ctx);
                 line.doodles.push((span.start, (from, line.chars)));
             }
-            // Covered text (obf-1190, ADR 0062): its words as they are until
-            // the views cover them.
-            SpanKind::Covered => add_spans(line, text, &span.children, style, ctx),
+            // Covered text (obf-1190, ADR 0062): a dot for each character
+            // of its words on the covered ground, its words once a click
+            // uncovered it where it is drawn; where it lies, for that
+            // click. Its whole source stands behind the dots, so a copy
+            // takes its words, as a copy does (ADR 0062).
+            SpanKind::Covered => {
+                let from = line.chars;
+                let shown = look.covers.as_deref();
+                let open = shown.is_some_and(|s| s.is_open(span.start));
+                if open {
+                    add_spans(line, text, &span.children, style, ctx);
+                } else {
+                    let dots = covered::dots(&text_boxes::strip(&span.visible()));
+                    let mut format = part_format(look, style, false);
+                    format.color = look.weak;
+                    format.background = covered::ground(look.dark);
+                    format.expand_bg = 1.0;
+                    format.underline = Stroke::NONE;
+                    format.strikethrough = Stroke::NONE;
+                    let source = (span.start, span.end);
+                    line.push_src(&dots, (format, style.bold), source, look);
+                }
+                if let Some(shown) = shown.filter(|_| line.chars > from) {
+                    line.covers
+                        .push((shown.key, span.start, open, (from, line.chars)));
+                }
+            }
             SpanKind::Link => {
                 // Only to a web or e-mail address; any other is its words.
                 let opens = !style.link && markdown::may_open(&span.url);
@@ -1868,6 +1929,7 @@ fn block_label(
         code: look.code,
         dark: look.dark,
         found: look.found.clone(),
+        covers: look.covers.clone(),
     };
     let style = Style {
         bold: heading.is_some(),
@@ -2251,6 +2313,14 @@ fn spots_in(spots: Spots, clip: Rect) -> Spots {
         images: spots.images,
         doodles: spots
             .doodles
+            .into_iter()
+            .filter_map(|mut spot| {
+                spot.rects = spot.rects.into_iter().filter_map(cut).collect();
+                (!spot.rects.is_empty()).then_some(spot)
+            })
+            .collect(),
+        covers: spots
+            .covers
             .into_iter()
             .filter_map(|mut spot| {
                 spot.rects = spot.rects.into_iter().filter_map(cut).collect();
@@ -2890,6 +2960,22 @@ fn line_spots(galley: &Galley, origin: Pos2, line: &Line) -> Spots {
                 (!rects.is_empty()).then_some(DoodleSpot { start, rects })
             })
             .collect(),
+        covers: line
+            .covers
+            .iter()
+            .filter_map(|&(key, start, open, chars)| {
+                let rects: Vec<Rect> = row_rects(galley, chars)
+                    .into_iter()
+                    .map(|r| r.translate(origin.to_vec2()))
+                    .collect();
+                (!rects.is_empty()).then_some(CoverSpot {
+                    key,
+                    start,
+                    open,
+                    rects,
+                })
+            })
+            .collect(),
     }
 }
 
@@ -2958,18 +3044,44 @@ pub fn link_clicks(ui: &mut Ui, of: Id, spots: &[LinkSpot]) {
     }
 }
 
+/// Takes the covered text `spots` of the text `of` (obf-1190) as buttons
+/// over what was drawn under them: a click uncovers it where it is drawn,
+/// and a click on its words covers it again. A screen reader hears that,
+/// never its words.
+pub fn cover_clicks(ui: &mut Ui, t: &L10n, of: Id, spots: &[CoverSpot]) {
+    for spot in spots {
+        let said = match spot.open {
+            true => t.desk_covered_shown(),
+            false => t.desk_covered_text(),
+        };
+        for (i, rect) in spot.rects.iter().enumerate() {
+            let resp = ui.interact(*rect, of.with(("covered", spot.start, i)), Sense::click());
+            resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, said));
+            if resp
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .on_hover_text(said)
+                .clicked()
+            {
+                covered::toggle(ui.ctx(), spot.key, spot.start);
+            }
+        }
+    }
+}
+
 /// What a byte of a formatted text's source is in its edit field: the
 /// low two bits 0 words, 1 a mark, 2 a tag, 3 code; for words, the bit
 /// [`UNDERLINED`], a text colour by its place in [`Colour::ALL`] plus one
 /// at [`COLOUR_AT`], and a font size by its place in [`Size::ALL`] plus
 /// one at [`SIZE_AT`] (obf-1181); for words, marks and tags, a highlight
 /// by its place in [`Highlight::ALL`] plus one at [`HIGHLIGHT_AT`]
-/// (obf-1182).
+/// (obf-1182); for words, marks and tags, whether they lie in covered
+/// text drawn covered, [`COVERED`] (obf-1190).
 const KIND: u16 = 0b11;
 const UNDERLINED: u16 = 0b100;
 const COLOUR_AT: u16 = 3;
 const SIZE_AT: u16 = 6;
 const HIGHLIGHT_AT: u16 = 8;
+const COVERED: u16 = 1 << 11;
 /// The bits of a highlight, and of the rest but the kind, which only
 /// words take.
 const HIGHLIGHT_BITS: u16 = 0b111 << HIGHLIGHT_AT;
@@ -2984,13 +3096,28 @@ const WORD_BITS: u16 = !KIND & !HIGHLIGHT_BITS;
 /// text colour or a font size show it, the colour in the dark look's
 /// shade while `dark`, as they read (obf-1181). A highlight's ground lies
 /// behind its words and the marks and tags among them, its own `==` and
-/// colour bare (obf-1182). Gives with it what each line is, for
-/// [`source_spread`].
+/// colour bare (obf-1182). The words of covered text, and the marks and
+/// tags among them, are drawn invisibly on the covered ground, every
+/// character still there, its own `||` bare (obf-1190). Gives with it
+/// what each line is, for [`source_spread`].
 pub fn source_job(
+    text: &str,
+    font: FontId,
+    colours: (Color32, Color32, Color32, Color32),
+    dark: bool,
+) -> (LayoutJob, Vec<SourceLine>) {
+    source_job_at(text, font, colours, dark, None)
+}
+
+/// As [`source_job`], the words of the covered text the selection
+/// `cursor` of the field lies in shown as they are (obf-1190): while the
+/// field has the keyboard ([`covered::field_cursor`]).
+pub fn source_job_at(
     text: &str,
     font: FontId,
     (colour, accent, dim, code): (Color32, Color32, Color32, Color32),
     dark: bool,
+    cursor: Option<(usize, usize)>,
 ) -> (LayoutJob, Vec<SourceLine>) {
     // What each byte is, as [`KIND`] and the bits after it tell.
     let mut kind = vec![0u16; text.len()];
@@ -3001,9 +3128,18 @@ pub fn source_job(
     };
     // The marks of the parts, and the underline, the colour, the size and
     // the highlight of their words, the outer before the inner.
+    // The words of covered text, by where they lie, too.
     type Styled = (usize, usize, u16, u16);
-    fn marks_of(spans: &[Span], out: &mut Vec<(usize, usize)>, styles: &mut Vec<Styled>) {
+    fn marks_of(
+        spans: &[Span],
+        out: &mut Vec<(usize, usize)>,
+        styles: &mut Vec<Styled>,
+        covers: &mut Vec<(usize, usize)>,
+    ) {
         for s in spans {
+            if s.kind == SpanKind::Covered {
+                covers.push((s.content_start, s.content_end));
+            }
             match s.kind {
                 SpanKind::Text => out.push((s.start, s.content_start)),
                 SpanKind::Code
@@ -3048,7 +3184,7 @@ pub fn source_job(
             if set != 0 {
                 styles.push((s.content_start, s.content_end, keep, set));
             }
-            marks_of(&s.children, out, styles);
+            marks_of(&s.children, out, styles, covers);
         }
     }
     // A line's mark, or a table's line whole; then its cells' words
@@ -3056,6 +3192,7 @@ pub fn source_job(
     let (mut lines, mut cells, mut inline) = (Vec::new(), Vec::new(), Vec::new());
     let mut code_lines = Vec::new();
     let mut styles = Vec::new();
+    let mut covers = Vec::new();
     let mut kinds = Vec::new();
     // Shared with the other reads of the same text in the frame, and with
     // the frame before while nothing was typed (obf-1179).
@@ -3100,7 +3237,7 @@ pub fn source_job(
                 None => lines.push((block.start, block.content_start)),
             },
         }
-        marks_of(&block.spans, &mut inline, &mut styles);
+        marks_of(&block.spans, &mut inline, &mut styles, &mut covers);
     }
     for (a, b) in lines {
         mark(a, b, 1);
@@ -3128,6 +3265,17 @@ pub fn source_job(
             }
         }
     }
+    // Covered, but where the cursor is in it; never a code block's line.
+    for (a, b) in covers {
+        if covered::holds((a, b), cursor) {
+            continue;
+        }
+        for slot in kind.get_mut(a..b).unwrap_or_default() {
+            if *slot & KIND != 3 {
+                *slot |= COVERED;
+            }
+        }
+    }
     // The ground of the highlight a byte lies in, if any.
     let ground = |k: u16| {
         usize::from((k >> HIGHLIGHT_AT) & 0b111)
@@ -3142,7 +3290,7 @@ pub fn source_job(
         }
         format
     };
-    let format = |k: u16| match k & KIND {
+    let shown = |k: u16| match k & KIND {
         1 => grounded(TextFormat::simple(font.clone(), dim), k),
         2 => grounded(TextFormat::simple(font.clone(), accent), k),
         3 => {
@@ -3168,6 +3316,11 @@ pub fn source_job(
             }
             grounded(format, k)
         }
+    };
+    // Covered: on its ground, nothing of it drawn but that.
+    let format = |k: u16| match k & COVERED {
+        0 => shown(k),
+        _ => covered::hidden(&shown(k), dark),
     };
     let mut job = LayoutJob::default();
     let mut run = 0;

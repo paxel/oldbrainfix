@@ -131,6 +131,7 @@ use crate::checklist_view::{
     self, CardMenu, ChecklistAction, ChecklistShown, LineStep, RemovedAsk, ShownLine,
 };
 use crate::click_trace::ClickTrace;
+use crate::covered;
 use crate::crash_copies::{CrashCopies, CrashCopy, Offer};
 use crate::design;
 use crate::doodles;
@@ -3492,7 +3493,7 @@ impl App {
     /// The window this App's Note shows in, opened as large as `size`.
     fn note_window_builder(&self, size: egui::Vec2) -> egui::ViewportBuilder {
         let note = self.view.detail.as_ref().map(|(p, _)| &p.note);
-        let text = note.map(Note::shown_name).unwrap_or_default();
+        let text = note.map(covered::shown_name).unwrap_or_default();
         let title = note_window::title(&text, self.t.app_title());
         note_window::viewport(&title, size, self.kept_on_top().unwrap_or(false))
     }
@@ -15428,7 +15429,7 @@ impl App {
         let t = self.t;
         let found = note.and_then(|id| Notes::new(&self.store).by_id(id).ok().flatten());
         let name = match &found {
-            Some(note) => match note.shown_name() {
+            Some(note) => match covered::shown_name(note) {
                 name if name.is_empty() => {
                     l10n::wordless(&t, note.wordless(), &note.wordless_name())
                 }
@@ -18784,6 +18785,9 @@ impl App {
                                             look,
                                         ));
                                     }
+                                    // Before the rest, so a box, a tag or a link in its words takes
+                                    // its own click once it is uncovered (obf-1190).
+                                    text_marks_view::cover_clicks(ui, &t, of, &spots.covers);
                                     if let Some(asked) = text_marks_view::box_clicks(
                                         ui,
                                         &t,
@@ -18937,6 +18941,9 @@ impl App {
                                     boxes,
                                 ));
                             }
+                            // Before the rest, so a box, a tag or a link in its words takes
+                            // its own click once it is uncovered (obf-1190).
+                            text_marks_view::cover_clicks(ui, &t, of, &spots.covers);
                             // A Member ticks the boxes of a Note not theirs.
                             if let Some(asked) = text_marks_view::box_clicks(
                                 ui,
@@ -19215,6 +19222,9 @@ impl App {
                                 None => ui.memory_mut(|m| m.request_focus(id)),
                             }
                         }
+                        // Covered text shows its words while the cursor is
+                        // in them (obf-1190).
+                        let laid = covered::field_cursor(ui, id, amend);
                         let mut layouter = |ui: &Ui, typed: &dyn egui::TextBuffer, width: f32| {
                             let typed = typed.as_str();
                             let format = egui::TextFormat::simple(typed_font.clone(), text);
@@ -19222,6 +19232,10 @@ impl App {
                                 egui::text::LayoutJob::single_section(typed.to_string(), format);
                             if let Some(grids) = &grids {
                                 job = grids.hide(typed, job);
+                            }
+                            if markdown::uses(typed) {
+                                let dark = ui.visuals().dark_mode;
+                                covered::hide_in_job(&mut job, typed, laid, dark);
                             }
                             job.wrap.max_width = width;
                             ui.fonts_mut(|f| f.layout_job(job))
@@ -19237,6 +19251,7 @@ impl App {
                             .desired_width(f32::INFINITY)
                             .frame(Frame::NONE)
                             .show(ui);
+                        covered::follow_cursor(ui, id, amend, laid);
                         let field = output.response.response.clone();
                         if let Some(grids) = grids {
                             let shown = (&output, &mut *amend);
@@ -21823,7 +21838,8 @@ impl App {
                             let many = self.t.notes_count(count as i64);
                             ui.label(RichText::new(many).strong());
                         }
-                        ui.label(RichText::new(placed.note.visible_text()).color(text));
+                        let words = covered::visible_text(&placed.note);
+                        ui.label(RichText::new(words).color(text));
                     });
             });
     }
@@ -22289,7 +22305,9 @@ fn crash_offer(
     } else {
         &note.text
     };
-    let name = note_window::title(named, fallback);
+    // Its covered text as dots (obf-1190).
+    let named = covered::screen_source(&note.text_format, named);
+    let name = note_window::title(&named, fallback);
     Ok(Some(Offer { copy, name }))
 }
 
@@ -23414,7 +23432,7 @@ fn sent_item_form(
         SentItemState::Cancel => {
             ui.label(
                 RichText::new(
-                    t.sent_item_cancelled(&text_format::visible(&item.text_format, &item.text)),
+                    t.sent_item_cancelled(&covered::screen_text(&item.text_format, &item.text)),
                 )
                 .strong()
                 .color(ui.visuals().hyperlink_color),
@@ -23477,9 +23495,9 @@ fn sent_item_form(
                     line(t.sent_item_restores().to_string());
                 }
                 if let Some(before) = &changes.text_before {
-                    line(t.sent_item_text_was(before));
+                    line(t.sent_item_text_was(&covered::screen_text(&item.text_format, before)));
                     line(
-                        t.sent_item_text_now(&text_format::visible(&item.text_format, &item.text)),
+                        t.sent_item_text_now(&covered::screen_text(&item.text_format, &item.text)),
                     );
                     if changes.text_edited {
                         line(t.sent_item_text_yours().to_string());
@@ -23504,7 +23522,7 @@ fn sent_item_form(
                     line(t.sent_item_line_removed(&l.text));
                 }
                 for s in &changes.sections_added {
-                    line(t.sent_item_section_added(&text_format::visible(&s.format, &s.text)));
+                    line(t.sent_item_section_added(&covered::screen_text(&s.format, &s.text)));
                 }
                 for r in &changes.rescheduled {
                     line(t.sent_item_rescheduled(
@@ -23553,6 +23571,7 @@ fn sent_item_form(
                 ));
             }
             text_marks_view::link_clicks(ui, of, &spots.links);
+            text_marks_view::cover_clicks(ui, t, of, &spots.covers);
             if !full {
                 return;
             }
@@ -23595,6 +23614,7 @@ fn sent_item_form(
                     ));
                 }
                 text_marks_view::link_clicks(ui, of, &spots.links);
+                text_marks_view::cover_clicks(ui, t, of, &spots.covers);
             }
         });
 }
@@ -24713,7 +24733,7 @@ fn frogs_shown(
 /// obf-1049), what the Note holds when it has none of them, or that the
 /// Note is gone.
 pub(crate) fn row_title(t: &L10n, note: Option<&Note>) -> String {
-    match note.map(|n| (n, n.shown_name())) {
+    match note.map(|n| (n, covered::shown_name(n))) {
         Some((note, name)) if name.trim().is_empty() => {
             l10n::wordless(t, note.wordless(), &note.wordless_name())
         }
@@ -27537,6 +27557,9 @@ fn edited_text(
             }
             None => {}
         }
+        // Before the rest, so a box, a tag or a link in its words takes
+        // its own click once it is uncovered (obf-1190).
+        text_marks_view::cover_clicks(ui, &t, marked, &spots.covers);
         // A tick is no edit: what is typed stays.
         if let Some(asked) = text_marks_view::box_clicks(ui, &t, marked, &spots.boxes, edit.ticks) {
             actions.push(box_action(of.to_string(), asked));
@@ -27569,6 +27592,12 @@ fn edited_text(
             (false, true) => text_format::MARKDOWN,
             (false, false) => text_format::PLAIN,
         };
+        // Covered text shows its words while the cursor is in them
+        // (obf-1190).
+        let laid = match formatted && !as_code {
+            true => covered::field_cursor(ui, id, edited),
+            false => None,
+        };
         let mut layouter = |ui: &Ui, typed: &dyn egui::TextBuffer, width: f32| {
             let typed = typed.as_str();
             let font = FontId::proportional(typed_size);
@@ -27588,7 +27617,7 @@ fn edited_text(
             let (job, lines) = if formatted {
                 let colours = (written, accent, weak, code);
                 let (mut job, lines) =
-                    text_marks_view::source_job(typed, font.clone(), colours, dark);
+                    text_marks_view::source_job_at(typed, font.clone(), colours, dark, laid);
                 // Its code blocks coloured by the language their fences
                 // name (obf-1036).
                 let fences = text_marks_view::fence_colours(ui.ctx(), typed);
@@ -27759,6 +27788,9 @@ fn edited_text(
         text_marks_view::guard_cursor(ui, id, edited);
         if cut {
             ui.ctx().request_repaint();
+        }
+        if formatted && !as_code {
+            covered::follow_cursor(ui, id, edited, laid);
         }
         let place = (&*output.galley, output.galley_pos);
         text_marks_view::reveal_typed(ui, place, (edited, typed_format));
@@ -28182,6 +28214,9 @@ fn kinded_text(
                 shown.boxes,
             ));
         }
+        // Before the rest, so a box, a tag or a link in its words takes
+        // its own click once it is uncovered (obf-1190).
+        text_marks_view::cover_clicks(ui, &t, of, &spots.covers);
         // A Member ticks the boxes of a Note not theirs.
         if let Some(asked) = text_marks_view::box_clicks(ui, &t, of, &spots.boxes, shown.ticks) {
             actions.push(box_action(note.id.clone(), asked));
@@ -28273,6 +28308,9 @@ fn kinded_text(
         // Its boxes tick and its tags and links open, folded too.
         let spots = drawn.inner;
         let marked = Id::unique(("field", &note.id));
+        // Before the rest, so a box, a tag or a link in its words takes
+        // its own click once it is uncovered (obf-1190).
+        text_marks_view::cover_clicks(ui, &t, marked, &spots.covers);
         if let Some(asked) = text_marks_view::box_clicks(ui, &t, marked, &spots.boxes, shown.ticks)
         {
             actions.push(box_action(note.id.clone(), asked));
@@ -28316,12 +28354,19 @@ fn name_edit(
     } else {
         text_format::PLAIN
     };
+    // Covered text shows its words while the cursor is in them
+    // (obf-1190).
+    let laid = match formatted {
+        true => covered::field_cursor(ui, id, name),
+        false => None,
+    };
     let mut layouter = |ui: &Ui, typed: &dyn egui::TextBuffer, width: f32| {
         let typed = typed.as_str();
         let font = FontId::proportional(theme::content(ui, NAME_SIZE));
         let dark = ui.visuals().dark_mode;
         let job = if formatted {
-            text_marks_view::source_job(typed, font, (text, accent, weak, code), dark).0
+            let colours = (text, accent, weak, code);
+            text_marks_view::source_job_at(typed, font, colours, dark, laid).0
         } else {
             text_marks_view::tag_job(typed, (0, typed.len()), font, (text, accent))
         };
@@ -28349,6 +28394,9 @@ fn name_edit(
     text_marks_view::guard_cursor(ui, id, name);
     if cut {
         ui.ctx().request_repaint();
+    }
+    if formatted {
+        covered::follow_cursor(ui, id, name, laid);
     }
     let place = (&*output.galley, output.galley_pos);
     text_marks_view::reveal_typed(ui, place, (name, typed_format));
@@ -28575,6 +28623,9 @@ fn read_part(
                 boxes,
             ));
         }
+        // Before the rest, so a box, a tag or a link in its words takes
+        // its own click once it is uncovered (obf-1190).
+        text_marks_view::cover_clicks(ui, t, id, &spots.covers);
         if let Some(asked) = text_marks_view::box_clicks(ui, t, id, &spots.boxes, ticks) {
             actions.push(box_action(of.to_string(), asked));
         }
@@ -29421,7 +29472,8 @@ fn note_card(
         }
         None => ui.interact(rect, Id::unique(("card", &note.id)), sense),
     };
-    let label = note.shown_name();
+    // Its covered text as dots (obf-1190).
+    let label = covered::shown_name(note);
     resp.widget_info(|| WidgetInfo::selected(Role::Button, true, chosen, &label));
     // A card is no button to mark (obf-1143).
     if resp.clicked() {
@@ -29787,6 +29839,9 @@ fn note_card(
     // A box of its text, or of a Section's, ticks where this Device may
     // (ADR 0035).
     let ticks = look.boxes.ticks.contains(&note.id);
+    // Before the rest, so a box, a tag or a link in its words takes
+    // its own click once it is uncovered (obf-1190).
+    text_marks_view::cover_clicks(ui, t, of, &marks.covers);
     let mut tick =
         text_marks_view::box_clicks(ui, t, of, &marks.boxes, (ticks, &ticked_in(&note.boxes)))
             .map(|asked| (note.id.clone(), asked));
@@ -29798,6 +29853,9 @@ fn note_card(
         let of = Id::unique(("card", &section.id));
         let ticks = look.boxes.ticks.contains(&section.id);
         let ticked = ticked_in(&section.boxes);
+        // Before the rest, so a box, a tag or a link in its words takes
+        // its own click once it is uncovered (obf-1190).
+        text_marks_view::cover_clicks(ui, t, of, &spots.covers);
         if let Some(asked) = text_marks_view::box_clicks(ui, t, of, &spots.boxes, (ticks, &ticked))
         {
             tick = Some((section.id.clone(), asked));

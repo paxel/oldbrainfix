@@ -61,6 +61,7 @@
   <li><strong>Listenpunkt einrücken</strong> und <strong>Listenpunkt ausrücken</strong>.</li>
   <li><strong>Tabelle</strong>.</li>
   <li><strong>Einkreisen</strong> und <strong>Pfeil</strong> (siehe „Kritzeleien“ unten).</li>
+  <li><strong>Verdecken</strong> (siehe „Verdeckter Text“ unten).</li>
 </ul>
 <p>
   Die Tasten, die keinen Platz finden, kommen in das ⋮ am Ende der Leiste, <strong>Weitere
@@ -87,6 +88,7 @@
   <li>Innerhalb einer Zeile: <code>**fett**</code>, <code>*kursiv*</code> oder <code>_kursiv_</code>, <code>~~durchgestrichen~~</code>, <code>++unterstrichen++</code>, <code>`Code`</code> und <code>[Text](Adresse)</code>.</li>
   <li>Eine Textfarbe oder Schriftgröße: <code>[Wörter]{.red}</code>, <code>[Wörter]{.large}</code> oder beides, <code>[Wörter]{.red .large}</code>. Eine Hervorhebung: <code>==Wörter==</code> in Gelb, <code>==Wörter=={.green}</code> in einer anderen ihrer Farben.</li>
   <li>Eine Kritzelei: <code>[Wörter]{.ring}</code> kreist die Wörter ein; <code>[Wörter]{.from-1}</code> und <code>[andere Wörter]{.to-1}</code> zeichnen Pfeil 1 von den ersten zu den zweiten. Eine Spanne kann mehrere tragen, <code>[Mama]{.ring .from-1}</code>.</li>
+  <li>Verdeckter Text: <code>||Wörter||</code> hält die Wörter auf dem Bildschirm verdeckt, bis sie angetippt oder angeklickt werden.</li>
   <li>Auf einer eigenen Zeile: <code>```</code> oder <code>~~~</code> beginnt einen Codeblock, und derselbe Zaun auf einer späteren Zeile beendet ihn; das Tippen des schließenden Zauns macht einen unformatierten Text formatiert.</li>
 </ul>
 <p>
@@ -138,6 +140,24 @@
   Zeichen bleiben um die übrigen Wörter stehen. Suche, Vorschauen und die KI sehen nur die Wörter;
   andere Markdown-Apps zeigen die Zeichen um sie herum. Die erste Zeile einer kompakten Karte zeigt
   keine Kritzeleien.
+</p>
+<p><strong>Verdeckter Text.</strong></p>
+<p>
+  Wörter wie ein Passwort lassen sich verdecken, damit jemand, der auf den Bildschirm schaut, sie
+  nicht liest. Verdeckte Wörter erscheinen nie als Wörter: Auf Karten, in der Notiz, in der
+  Leseansicht und im Editor sind sie ein verdeckter Block, und eine Vorschau, ein Titel oder eine
+  Listenzeile zeigt stattdessen „•••“. Ein Tippen oder Klicken darauf zeigt sie; ein zweites Tippen
+  oder Klicken verdeckt sie wieder, ebenso das Verlassen der Seite und wenn die App in den
+  Hintergrund geht. Im Editor erscheinen sie, solange der Cursor in ihnen steht.
+  <strong>Verdecken</strong> verdeckt die Auswahl oder das Wort am Cursor; in verdeckten Wörtern
+  erscheint es hervorgehoben und hebt das Verdecken auf. Ein Bildschirmleser sagt „Verdeckter Text“
+  statt der Wörter.
+</p>
+<p>
+  Verdecken ist keine Verschlüsselung. Die Suche findet verdeckte Wörter, und Kopieren, Teilen, die
+  KI und die Synchronisierung nehmen sie als Text. Andere Markdown-Apps zeigen die Zeichen um die
+  Wörter, und manche Chat-Apps zeigen sie als Spoiler. Eine Tabellenzelle enthält keinen verdeckten
+  Text: In einer Tabelle trennt <code>||</code> Zellen.
 </p>
 <p><strong>Codeblöcke.</strong></p>
 <p>
@@ -221,6 +241,7 @@
   <li><strong>Einkreisen</strong> und <strong>Pfeil</strong> folgen auf <strong>Bild</strong>. Nach <strong>Pfeil</strong> sagt eine Zeile unter der Leiste „Wörter wählen, auf die der Pfeil zeigt“: Wähl sie aus oder setz den Cursor hinein, dann klick auf <strong>Pfeil setzen</strong>. <strong>Abbrechen</strong>, Esc, Tippen oder das Verlassen des Textes verwirft den Pfeil. Zur Notiz hinzufügen und eine Tabellenzelle haben kein Einkreisen und keinen Pfeil.</li>
   <li>Ein Rechtsklick auf eingekreiste Wörter oder auf Wörter, an denen ein Pfeil beginnt oder endet, bietet, während das Markdown bearbeitet wird, <strong>Kreis entfernen</strong> oder <strong>Pfeil entfernen</strong> an; die Wörter bleiben.</li>
   <li>Kritzeleien erscheinen auf vollen Karten, im Notiz-Dialog, im eigenen Fenster einer Notiz und seiner Leseansicht und über dem Markdown, während es bearbeitet wird, außer in einer Tabelle, die als Raster bearbeitet wird.</li>
+  <li><strong>Verdecken</strong>, das durchgestrichene Auge, steht als Letztes in der Leiste, auch in Zur Notiz hinzufügen, und ist in einer Tabellenzelle ausgegraut. Verdeckte Wörter erscheinen als Punkte auf grauem Grund, einer für jedes Zeichen. Ein Klick darauf zeigt sie, ein zweiter Klick verdeckt sie wieder, und sie werden wieder verdeckt, wenn die Notiz geschlossen wird oder das Fenster im Hintergrund ist. Während das Markdown bearbeitet wird, sind ihre Wörter verborgen, bis der Cursor in ihnen steht.</li>
 </ul>
 </box-more>
 </guide-box>

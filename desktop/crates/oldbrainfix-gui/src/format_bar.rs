@@ -4,9 +4,10 @@
 //! text, the two headings, bulleted and numbered items or a quote), a
 //! link, a text colour, a highlight (obf-1182) and a
 //! font size (obf-1181, ADR 0059), a ring around words and an arrow from
-//! words to words (obf-1184, ADR 0061), code, a code block (#212), an
-//! item one level in and out, three levels deep (obf-1187; Tab and
-//! Shift+Tab in the field do it too), and a table (#128),
+//! words to words (obf-1184, ADR 0061), Cover last, which covers words on
+//! the screen until they are clicked (obf-1190, ADR 0062), code, a code
+//! block (#212), an item one level in and out, three levels deep
+//! (obf-1187; Tab and Shift+Tab in the field do it too), and a table (#128),
 //! which the window puts in or opens; in the Note dialog also Image
 //! (obf-1183), whose menu places one of the Note's photos in the text. The Amend field has the bar too,
 //! without ☐, as the phone's "Add to Note". Each works on the selection of the
@@ -24,7 +25,8 @@
 //! which puts it on to the selection or the word at the cursor then, and
 //! Cancel; Esc cancels too. Ring shows highlighted in ringed words, where
 //! it takes that ring off. Ring and Arrow are greyed in a cell of a table,
-//! as the colours are.
+//! as the colours are. Cover is greyed there too: a table's cell holds no
+//! covered text.
 
 use egui::text::{CCursor, CCursorRange};
 use egui::widgets::text_edit::TextEditState;
@@ -66,6 +68,9 @@ pub enum Format {
     /// A font size, `None` for the normal one (obf-1181): in the bar,
     /// the button whose menu picks one.
     Size(Option<Size>),
+    /// Covered text (obf-1190): words covered on the screen until they
+    /// are clicked.
+    Cover,
     /// A ring around the selection or the word at the cursor (obf-1184).
     Ring,
     /// An arrow from the selection or the word at the cursor: its first
@@ -88,9 +93,10 @@ pub enum Format {
 }
 
 impl Format {
-    /// The buttons in the phone's order; Ring and Arrow (obf-1184) follow
-    /// Image where the bar has it, as on the phone.
-    pub const ALL: [Format; 18] = [
+    /// The buttons in the phone's order; Ring and Arrow (obf-1184) and
+    /// Cover (obf-1190), last, follow Image where the bar has it, as on
+    /// the phone.
+    pub const ALL: [Format; 19] = [
         Format::Mark,
         Format::Bold,
         Format::Italic,
@@ -109,6 +115,7 @@ impl Format {
         Format::Table,
         Format::Ring,
         Format::Arrow,
+        Format::Cover,
     ];
 
     /// What a screen reader and the tooltip say for it.
@@ -122,6 +129,7 @@ impl Format {
             Format::Colour(_) => t.desk_format_colour(),
             Format::Highlight(_) => t.desk_format_highlight(),
             Format::Size(_) => t.desk_format_size(),
+            Format::Cover => t.desk_format_cover(),
             Format::Ring => t.desk_format_ring(),
             Format::Arrow => t.desk_format_arrow(),
             Format::ArrowEnd => t.desk_arrow_put(),
@@ -149,6 +157,7 @@ impl Format {
             Format::Colour(_) => Ok(icons::FORMAT_COLOUR),
             Format::Highlight(_) => Ok(icons::FORMAT_HIGHLIGHT),
             Format::Size(_) => Ok(icons::FORMAT_SIZE),
+            Format::Cover => Ok(icons::FORMAT_COVER),
             Format::Ring => Ok(icons::DOODLE_RING),
             Format::Arrow | Format::ArrowEnd => Ok(icons::DOODLE_ARROW),
             Format::ArrowCancel => Ok(icons::CLOSE),
@@ -173,6 +182,7 @@ impl Format {
             Format::Strike => SpanKind::Strike,
             Format::Underline => SpanKind::Underline,
             Format::Code => SpanKind::Code,
+            Format::Cover => SpanKind::Covered,
             _ => return None,
         })
     }
@@ -297,7 +307,8 @@ impl At {
 /// which asks for its target, for the table,
 /// which the table view takes, for the arrow's steps, which
 /// [`doodles`] keeps, and for a text colour, a highlight, a font size or
-/// a ring that changes nothing, as no colour where there is none. A line
+/// a ring that changes nothing, as no colour where there is none, and
+/// for Cover on a table's lines, which take no covered text (obf-1190). A line
 /// kind (obf-1189) is put on every line the selection touches, normal
 /// text taking theirs off; none when they all have it already, as a
 /// picked kind never takes itself off. ☐
@@ -305,7 +316,10 @@ impl At {
 /// selection, which stays after it.
 pub fn change(format: Format, text: &str, (start, end): (usize, usize)) -> Option<Change> {
     if let Some(kind) = format.span() {
-        return markdown::toggle(text, start, end, kind).ok();
+        let changed = markdown::toggle(text, start, end, kind).ok();
+        // Covered text never goes into a table's lines, which stay as
+        // they are (obf-1190, ADR 0062): no change there.
+        return changed.filter(|c| kind != SpanKind::Covered || c.text != text);
     }
     let styled = match format {
         Format::Colour(colour) => Some(markdown::colour(text, start, end, colour)),
@@ -423,8 +437,9 @@ pub fn select(ui: &Ui, id: Id, text: &str, (start, end): (usize, usize)) {
 /// no line kinds (obf-1189). With `image`, the drawing of its menu's entries,
 /// Image follows them (obf-1183), greyed in a cell too; what its menu
 /// picks the caller keeps. Ring and Arrow are greyed in a cell as well
-/// (obf-1184); while an arrow is being put on from the field, a line
-/// under the buttons says to select its end and holds Put the arrow and
+/// (obf-1184), and so is Cover (obf-1190); while an arrow is being put
+/// on from the field, a line under the buttons says to select its end
+/// and holds Put the arrow and
 /// Cancel, given as [`Format::ArrowEnd`] and [`Format::ArrowCancel`], and
 /// Esc cancels it here.
 pub fn bar(
@@ -439,8 +454,9 @@ pub fn bar(
     let mut picked = None;
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
-        // Ring and Arrow after Image, as on the phone (obf-1184).
-        let doodle = |f: &&Format| matches!(f, Format::Ring | Format::Arrow);
+        // Ring, Arrow and Cover after Image, as on the phone (obf-1184,
+        // obf-1190).
+        let doodle = |f: &&Format| matches!(f, Format::Ring | Format::Arrow | Format::Cover);
         let (last, others): (Vec<&Format>, Vec<&Format>) = formats.iter().partition(doodle);
         let image_at = others.len();
         let mut image = image;
@@ -463,7 +479,8 @@ pub fn bar(
                 }
                 continue;
             }
-            let enabled = !(in_cell && matches!(format, Format::Ring | Format::Arrow));
+            let greyed = matches!(format, Format::Ring | Format::Arrow | Format::Cover);
+            let enabled = !(in_cell && greyed);
             let holds = at.holds(format);
             if button(ui, t, format, (holds, enabled), (colour, accent)).clicked() {
                 picked = Some(format);

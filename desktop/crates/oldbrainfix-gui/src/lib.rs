@@ -36,6 +36,7 @@ pub mod cell_pick;
 pub mod checklist_view;
 pub mod cli;
 pub mod click_trace;
+pub mod covered;
 pub mod crash_copies;
 pub mod design;
 pub mod doodles;
