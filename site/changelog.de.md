@@ -6,6 +6,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Neu
 
+- Antwort melden unter jeder Antwort von Fragen öffnet eine Mail mit der Frage, der Antwort, dem Anbieter und dem Modell, auf dem Handy und dem Desktop. ([obf-1193](https://github.com/paxel/oldbrainfix/issues/517))
 - Verdeckter Text, auf dem Bildschirm verborgen, bis er angetippt oder angeklickt wird, als `||geheim||`, auf dem Handy und dem Desktop. ([obf-1190](https://github.com/paxel/oldbrainfix/issues/514))
 - Die Eingabetaste in einem Listenpunkt beginnt den nächsten Punkt; in einem leeren Punkt beendet sie die Liste. ([obf-1186](https://github.com/paxel/oldbrainfix/issues/510))
 - Kritzeleien: Kreise um Wörter und Pfeile von Wort zu Wort, die mit ihren Wörtern mitgehen, auf dem Handy und dem Desktop. ([obf-1184](https://github.com/paxel/oldbrainfix/issues/508))

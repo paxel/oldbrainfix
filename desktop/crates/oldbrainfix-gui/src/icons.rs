@@ -106,6 +106,8 @@ pub const SHOPPING_CART: char = '\u{f37f}';
 /// `checklist`, as the phone marks a Checklist's row on the Agenda
 /// (#143).
 pub const CHECKLIST: char = '\u{e15b}';
+/// `flag_outlined`, Report answer under an answer of Ask (obf-1193).
+pub const REPORT: char = '\u{f07b}';
 /// The format bar's, as the phone's (#127): `format_bold`,
 /// `format_italic`, `format_strikethrough`, `format_list_bulleted`,
 /// `format_list_numbered`, `format_quote`, `link`, `code`,

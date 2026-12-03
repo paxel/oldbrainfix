@@ -590,5 +590,6 @@
   "deskRemoveArrow": "Pfeil entfernen",
   "deskFormatCover": "Verdecken",
   "deskCoveredText": "Verdeckter Text, zum Zeigen klicken",
-  "deskCoveredShown": "Verdeckter Text gezeigt, zum Verdecken klicken"
+  "deskCoveredShown": "Verdeckter Text gezeigt, zum Verdecken klicken",
+  "deskAskReport": "Antwort melden"
 }

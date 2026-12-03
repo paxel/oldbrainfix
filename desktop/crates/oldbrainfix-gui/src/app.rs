@@ -2832,6 +2832,9 @@ pub type Wake = Arc<dyn Fn() + Send + Sync>;
 /// which answers them on its own thread.
 struct AskRun {
     question: String,
+    /// The provider asked, as the panel names it, and its model, which
+    /// Report answer names (obf-1193).
+    by: (String, String),
     arrives: std::sync::mpsc::Receiver<AskArrived>,
     outputs: Sender<Vec<ToolOutput>>,
     /// The Notes its model read in full so far, for the status line
@@ -7173,6 +7176,12 @@ impl App {
                     self.ask.put(&question);
                 }
             }
+            // A mail the user still sends, nothing sent here (obf-1193).
+            AskAsked::Report(at) => {
+                if let Some(asked) = self.ask.exchanges.get(at) {
+                    self.open_url = Some(ask_view::report_url(asked));
+                }
+            }
             AskAsked::OpenNote(id) => self.act(Action::SelectNote(id))?,
             AskAsked::Settings => self.act(Action::OpenAiSettings(Some(ASK_SECTION)))?,
             AskAsked::Details => {
@@ -7204,6 +7213,7 @@ impl App {
         let now = (self.wall)(self.store.now())
             .format("%Y-%m-%d %H:%M, %A")
             .to_string();
+        let by = (provider.name(), provider.model.clone());
         let mut conversation = Conversation::new(provider, &self.ask.earlier(), &question, &now);
         self.ask.question.clear();
         // Asked again, the failure before goes (#317).
@@ -7215,7 +7225,7 @@ impl App {
             let asked = self
                 .store
                 .ask(&mut conversation, &*self.ask_transport, &*self.wall);
-            self.ask_answered(question, asked);
+            self.ask_answered(question, by, asked);
             return Ok(());
         };
         let (to_window, arrives) = std::sync::mpsc::channel();
@@ -7233,6 +7243,7 @@ impl App {
         self.ask.asking = Some(question.clone());
         self.ask_run = Some(AskRun {
             question,
+            by,
             arrives,
             outputs,
             read: Vec::new(),
@@ -7276,9 +7287,9 @@ impl App {
             }
         }
         if let Some(done) = done {
-            let question = run.question.clone();
+            let (question, by) = (run.question.clone(), run.by.clone());
             self.ask_finished();
-            self.ask_answered(question, done);
+            self.ask_answered(question, by, done);
             self.refresh();
         } else {
             if answered {
@@ -7306,10 +7317,16 @@ impl App {
     }
 
     /// Shows the answer to `question` in the Ask panel, with the Notes it
-    /// links that are here, by their titles. A question not answered goes
-    /// back into the field, and why stays under it with the fix until the
-    /// next is asked (#317), but for one stopped.
-    fn ask_answered(&mut self, question: String, done: Result<ask::Answer, ask::AskError>) {
+    /// links that are here, by their titles, and the provider and model
+    /// it came `by`. A question not answered goes back into the field,
+    /// and why stays under it with the fix until the next is asked
+    /// (#317), but for one stopped.
+    fn ask_answered(
+        &mut self,
+        question: String,
+        (provider, model): (String, String),
+        done: Result<ask::Answer, ask::AskError>,
+    ) {
         self.ask.focus = true;
         // The thread shows what came back (#315).
         self.ask.scroll = true;
@@ -7360,6 +7377,8 @@ impl App {
             also_read,
             kept: None,
             added: None,
+            provider,
+            model,
         });
     }
 

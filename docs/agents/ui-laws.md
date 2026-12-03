@@ -1527,7 +1527,12 @@ There are three kinds, and an action takes the first that fits.
   Add to Note… adds the question and answer, as Keep as Note keeps them,
   to the Note picked as a Section, then "Added to “…”" opens that Note;
   Copy text and Share only for an answer with words, none of them under
-  a question not answered; the question asked, or
+  a question not answered. Report answer (obf-1193) ends the row under
+  every answer: it opens the mail app with a mail to the developer
+  holding the question, the answer, the provider and its model and the
+  app's version, nothing else, a long answer cut with "…" and the mail
+  saying so; nothing goes before the user sends it, and no mail app
+  taking it is announced at the top. The question asked, or
   the last one not answered, ends the thread, which scrolls to it once
   it is asked and once it comes back. Start over in the bar drops
   them, and so does leaving the page. **An address by hand** sits under each
@@ -2794,7 +2799,13 @@ There are three kinds, and an action takes the first that fits.
   Note… adds the question and answer, as Keep as Note keeps them, to the
   Note picked as a Section, then "Added to “…”" opens that Note; Copy
   and Save only for an answer with words, none of them under a question
-  not answered; the question asked,
+  not answered. Last in the row, Report answer (obf-1193) opens the mail
+  app through a `mailto:` link with a mail to the developer's address,
+  as Report and Send feedback have it, the question, the answer, the provider and the model
+  it was asked of and the app's version, nothing else, the answer cut
+  with "…" and a line saying so where the link would be longer than
+  1800 characters; nothing goes anywhere until the user sends it. The
+  question asked,
   or the last one not answered, ends the thread, which scrolls to it
   once it is asked and once it comes back. Up in the empty field
   fetches the last question. A question not answered goes back into the field, and

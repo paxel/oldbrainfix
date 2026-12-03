@@ -2,7 +2,8 @@
 //! show it; it names the provider and what is sent, asks a fake provider
 //! whose tools are answered as the AI sees the store, shows the answer
 //! with links that open the Notes it came from, keeps it as a Note,
-//! copies it, adds it to a Note and saves it as Markdown (#316), and
+//! copies it, adds it to a Note and saves it as Markdown (#316), reports
+//! it in a mail the user still sends (obf-1193), and
 //! leaves a change the model made waiting for its review; the provider's
 //! card in the Settings keeps it all on this computer. The questions
 //! stand as a thread, the oldest first, each with Edit, and Up in the
@@ -656,12 +657,14 @@ fn a_question_not_answered_stays_under_it_with_its_cause_and_fix_until_asked_aga
         assert!(labelled(&harness, "Tell me something"), "{cause}");
         assert_eq!(harness.state().ask_panel().question, "Tell me something");
         assert!(harness.state().ask_panel().exchanges.is_empty());
-        // Nothing to copy, keep, add or save under a failure (#316).
+        // Nothing to copy, keep, add, save or report under a failure (#316,
+        // obf-1193).
         for action in [
             t.copy_text(),
             t.ask_keep(),
             t.add_to_note(),
             t.save_as_markdown(),
+            t.desk_ask_report(),
         ] {
             let offered = harness
                 .query_all_by_role_and_label(Role::Button, action)
@@ -1330,6 +1333,7 @@ fn the_answers_lesser_actions_are_text_buttons_in_the_accent() -> TestResult {
         t.ask_keep(),
         t.add_to_note(),
         t.save_as_markdown(),
+        t.desk_ask_report(),
     ] {
         assert!(
             words
@@ -1437,5 +1441,113 @@ fn add_to_note_adds_the_question_and_answer_to_the_note_picked_as_a_section() ->
     harness.get_all_by_label(&added).next().unwrap().click();
     harness.run();
     assert_eq!(harness.state().selected_note(), Some(papers.id.as_str()));
+    Ok(())
+}
+
+/// Catches the addresses `harness` opens instead of the system.
+fn opened_urls(harness: &mut Harness<'_, App>) -> Arc<Mutex<Vec<String>>> {
+    let opened = Arc::new(Mutex::new(Vec::new()));
+    let seen = opened.clone();
+    harness.state_mut().set_url_opener(Box::new(move |url| {
+        seen.lock().unwrap().push(url.to_string())
+    }));
+    opened
+}
+
+/// `text` with its percent-encoded bytes decoded.
+fn decoded(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = Vec::new();
+    let mut at = 0;
+    while at < bytes.len() {
+        if bytes[at] == b'%' {
+            out.push(u8::from_str_radix(&text[at + 1..at + 3], 16).unwrap());
+            at += 3;
+        } else {
+            out.push(bytes[at]);
+            at += 1;
+        }
+    }
+    String::from_utf8(out).unwrap()
+}
+
+/// The subject and the body of the one `mailto:` link to the developer
+/// opened, which has nothing else.
+fn report_mail(opened: &Mutex<Vec<String>>) -> (String, String) {
+    let opened = opened.lock().unwrap();
+    let [url] = opened.as_slice() else {
+        panic!("one address opened: {opened:?}");
+    };
+    let query = url
+        .strip_prefix("mailto:taum@tuta.io?")
+        .unwrap_or_else(|| panic!("not to the developer: {url}"));
+    let (subject, body) = query
+        .strip_prefix("subject=")
+        .and_then(|rest| rest.split_once("&body="))
+        .unwrap_or_else(|| panic!("not a subject and a body alone: {url}"));
+    assert!(!body.contains('&'), "{url}");
+    (decoded(subject), decoded(body))
+}
+
+#[test]
+fn report_answer_opens_a_mail_with_the_question_answer_provider_and_model_alone() -> TestResult {
+    let (store, passport) = store()?;
+    store.set_ask_model("claude-test-model")?;
+    let answer = format!("In the **blue folder**, see [Passport](oldbrainfix://note/{passport}).");
+    let fake = Fake::new(read_then(&passport, &answer).to_vec());
+    let t = L10n::new("en");
+    let mut harness = harness(store, &fake);
+    let opened = opened_urls(&mut harness);
+    ask(&mut harness, "Where is my passport?");
+    // The model the answer came from is named, not one set afterwards.
+    harness.state().store().set_ask_model("another-model")?;
+    assert!(opened.lock().unwrap().is_empty());
+    press(&mut harness, t.desk_ask_report());
+    let (subject, body) = report_mail(&opened);
+    assert_eq!(subject, "Old Brain Fix: an answer of Ask");
+    // The question, the answer as written, the provider, the model and
+    // the app's version: no key, no Note read, no system.
+    assert_eq!(
+        body,
+        format!(
+            "Question:\nWhere is my passport?\n\nAnswer:\n{answer}\n\n\
+             Provider: Anthropic\nModel: claude-test-model\nVersion: {}",
+            env!("CARGO_PKG_VERSION")
+        )
+    );
+    assert!(!body.contains("sk-ant-test-key") && !body.contains(PASSPORT));
+    // Nothing else happened: no Note kept, nothing said.
+    assert!(!shows(&harness, t.ask_kept()));
+    assert_eq!(harness.state().notice(), None);
+    Ok(())
+}
+
+#[test]
+fn report_answer_cuts_a_long_answer_to_fit_a_mail_and_says_so() -> TestResult {
+    let (store, passport) = store()?;
+    let answer = "Über dem Schrank, im blauen Ordner. ".repeat(40);
+    let fake = Fake::new(read_then(&passport, &answer).to_vec());
+    let t = L10n::new("en");
+    let mut harness = harness(store, &fake);
+    let opened = opened_urls(&mut harness);
+    ask(&mut harness, "Wo ist mein Pass?");
+    press(&mut harness, t.desk_ask_report());
+    let url = opened.lock().unwrap().first().cloned().ok_or("no mail")?;
+    assert!(url.len() <= 1800, "{} long", url.len());
+    let (_, body) = report_mail(&opened);
+    // The question whole, the answer's start, cut with "…" and the line
+    // that says so, then the provider, the model and the version.
+    assert!(
+        body.starts_with(
+            "Question:\nWo ist mein Pass?\n\nAnswer:\nÜber dem Schrank, im blauen Ordner. "
+        ),
+        "{body}"
+    );
+    assert!(
+        body.contains("…\n(The answer was cut to fit a mail.)\n\nProvider: Anthropic\nModel: "),
+        "{body}"
+    );
+    assert!(body.ends_with(&format!("\nVersion: {}", env!("CARGO_PKG_VERSION"))));
+    assert!(body.len() < answer.len(), "{body}");
     Ok(())
 }

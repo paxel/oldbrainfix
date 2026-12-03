@@ -11,8 +11,9 @@
 //! answer shows with links to the Notes it came from, then to the other
 //! Notes the model read for it under "Also read" (#314), which open them,
 //! and "Copy text", "Keep as Note", "Add to Note…" and "Save as
-//! Markdown…" (#316). The model only reads: it changes nothing (ADR
-//! 0058). The thread is gone once the list shows another place.
+//! Markdown…" (#316), and "Report answer", which opens a mail to the
+//! developer with the question, the answer, the provider and the model
+//! (obf-1193). The model only reads: it changes nothing (ADR 0058). The thread is gone once the list shows another place.
 //!
 //! The AI settings' card where the provider is entered is here too: the
 //! protocol, the base URL of an OpenAI-compatible provider, the model and
@@ -24,7 +25,7 @@ use oldbrainfix_core::ask::{Answer, AskError, Exchange, Protocol, Provider, Unre
 use oldbrainfix_core::share::NoteShare;
 use oldbrainfix_core::{markdown, text_format};
 
-use crate::app::{embossed, name_field};
+use crate::app::{self, REPORT_MAIL, embossed, name_field};
 use crate::design;
 use crate::icons;
 use crate::l10n::L10n;
@@ -121,6 +122,11 @@ pub struct Asked {
     /// The Note it was added to last with Add to Note… (#316), by id with
     /// its title.
     pub added: Option<(String, String)>,
+    /// The provider it was asked of, as the panel names it, which Report
+    /// answer names (obf-1193).
+    pub provider: String,
+    /// The model it was asked of.
+    pub model: String,
 }
 
 /// What was asked of the panel.
@@ -144,6 +150,8 @@ pub enum AskAsked {
     Save(usize),
     /// Puts the question at this place into the field (#315).
     Edit(usize),
+    /// Opens a mail reporting the answer at this place (obf-1193).
+    Report(usize),
     /// Opens a Note an answer came from, or the one it was kept as.
     OpenNote(String),
     /// Opens the AI settings at the provider's card (#335).
@@ -411,8 +419,9 @@ fn thread(
 /// it was cut off, whether a link to a Note not read was removed from it
 /// (#294), the Notes it came from, then those the model also read
 /// (#314), and in one row "Copy text", "Keep as Note" or that it was
-/// kept, "Add to Note…" and "Save as Markdown…" (#316), Copy and Save only
-/// for an answer with words, then the Note it was added to last.
+/// kept, "Add to Note…", "Save as Markdown…" (#316) and "Report answer"
+/// (obf-1193), Copy and Save only for an answer with words, then the
+/// Note it was added to last.
 fn answer_rows(
     ui: &mut Ui,
     t: &L10n,
@@ -484,6 +493,9 @@ fn answer_rows(
         if words && design::text_button(ui, icons::SAVE_FILE, t.save_as_markdown()).clicked() {
             asked.push(AskAsked::Save(at));
         }
+        if design::text_button(ui, icons::REPORT, t.desk_ask_report()).clicked() {
+            asked.push(AskAsked::Report(at));
+        }
     });
     if let Some((note, title)) = &exchange.added
         && ui
@@ -515,6 +527,83 @@ pub fn answer_share(text: &str) -> NoteShare {
 /// after it, as Markdown.
 pub fn kept_text(asked: &Asked) -> String {
     format!("{}\n\n{}", asked.question.trim(), asked.answer.text.trim())
+}
+
+/// The longest a `mailto:` link of Report answer gets, which every mail
+/// app and system takes (obf-1193).
+pub const REPORT_LIMIT: usize = 1800;
+
+/// What the mail of Report answer says under an answer cut to fit.
+pub const REPORT_CUT: &str = "(The answer was cut to fit a mail.)";
+
+/// The `mailto:` link of Report answer (obf-1193): to the developer, the
+/// question, the answer, the provider and the model it was asked of and
+/// this app's version, nothing else. A link longer than
+/// [`REPORT_LIMIT`] cuts the answer with "…" and says so, and the
+/// question too where the answer leaves it no room.
+pub fn report_url(asked: &Asked) -> String {
+    let question = asked.question.trim();
+    let answer = asked.answer.text.trim();
+    let whole = report_link(asked, (question, answer), false);
+    if whole.len() <= REPORT_LIMIT {
+        return whole;
+    }
+    // What the link holds besides the question and the answer.
+    let room = REPORT_LIMIT.saturating_sub(report_link(asked, ("", ""), true).len());
+    // The question keeps what the answer leaves, at least half the room;
+    // the answer then all the room the question leaves.
+    let kept = encoded_len(answer).min(room / 2);
+    let question = cut(question, room.saturating_sub(kept));
+    let short = cut(answer, room.saturating_sub(encoded_len(&question)));
+    report_link(asked, (&question, &short), short != answer)
+}
+
+/// The `mailto:` link of Report answer with `question` and `answer` as
+/// given, and [`REPORT_CUT`] under the answer when it `was_cut`.
+fn report_link(asked: &Asked, (question, answer): (&str, &str), was_cut: bool) -> String {
+    let note = if was_cut {
+        format!("\n{REPORT_CUT}")
+    } else {
+        String::new()
+    };
+    let body = format!(
+        "Question:\n{question}\n\nAnswer:\n{answer}{note}\n\nProvider: {}\nModel: {}\nVersion: {}",
+        asked.provider,
+        asked.model,
+        env!("CARGO_PKG_VERSION"),
+    );
+    format!(
+        "mailto:{REPORT_MAIL}?subject={}&body={}",
+        app::percent_encoded(&format!("{}: an answer of Ask", oldbrainfix_core::APP_NAME)),
+        app::percent_encoded(&body),
+    )
+}
+
+/// How long `text` is percent-encoded.
+fn encoded_len(text: &str) -> usize {
+    app::percent_encoded(text).len()
+}
+
+/// `text` as far as it fits into `room` percent-encoded, ended with "…"
+/// where it was cut.
+fn cut(text: &str, room: usize) -> String {
+    if encoded_len(text) <= room {
+        return text.to_string();
+    }
+    let room = room.saturating_sub(encoded_len("…"));
+    let mut taken = 0;
+    let mut out = String::new();
+    let mut one = [0u8; 4];
+    for c in text.chars() {
+        let len = encoded_len(c.encode_utf8(&mut one));
+        if taken + len > room {
+            break;
+        }
+        taken += len;
+        out.push(c);
+    }
+    out.push('…');
+    out
 }
 
 /// What the provider's card edits: the protocol, the base URL, model

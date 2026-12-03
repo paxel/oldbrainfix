@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [1.0.0]
 
 ### Added
+- Report answer under each answer of Ask opens a mail with the question, the answer, the provider and the model, on the phone and the desktop ([obf-1193](https://github.com/paxel/oldbrainfix/issues/517)).
 - Covered text, hidden on the screen until tapped or clicked, as `||secret||`, on the phone and the desktop ([obf-1190](https://github.com/paxel/oldbrainfix/issues/514)).
 - Enter in a list item starts the next item; Enter in an empty item ends the list ([obf-1186](https://github.com/paxel/oldbrainfix/issues/510)).
 - Doodles: rings around words and arrows from word to word, which move with their words, on the phone and the desktop ([obf-1184](https://github.com/paxel/oldbrainfix/issues/508)).

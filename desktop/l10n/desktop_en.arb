@@ -1118,5 +1118,7 @@
   "deskCoveredText": "Covered text, click to show",
   "@deskCoveredText": {"description": "What a screen reader says, and the tooltip shows, for covered text on the desktop (obf-1190): words of a formatted text drawn as dots until a click shows them; never the words themselves."},
   "deskCoveredShown": "Covered text shown, click to cover",
-  "@deskCoveredShown": {"description": "What a screen reader says, and the tooltip shows, for covered text a click showed on the desktop (obf-1190): another click covers it again."}
+  "@deskCoveredShown": {"description": "What a screen reader says, and the tooltip shows, for covered text a click showed on the desktop (obf-1190): another click covers it again."},
+  "deskAskReport": "Report answer",
+  "@deskAskReport": {"description": "Text button under each answer of the Ask panel on the desktop (obf-1193): opens the mail app with a mail to the developer holding the question, the answer, the provider and the model, which the user still sends."}
 }
