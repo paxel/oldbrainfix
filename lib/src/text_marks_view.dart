@@ -12,6 +12,7 @@ import '../l10n/app_localizations.dart';
 import 'app_links.dart';
 import 'box_ids.dart';
 import 'cell_selection.dart';
+import 'doodles.dart';
 import 'found_marks.dart';
 import 'l10n.dart';
 import 'look.dart';
@@ -565,6 +566,9 @@ TextStyle tagStyle(BuildContext context, [TextStyle? style]) =>
 ///
 /// The places of [found] are drawn on a tint (obf-1047), the current one
 /// on a stronger one, in a table's grid too.
+///
+/// A doodle's span (obf-1184, ADR 0061) shows its words, its marks
+/// dimmed; the field draws its [drawnDoodles] over them ([DoodleLayer]).
 class TagTextController extends TextEditingController {
   final bool hideMarks;
 
@@ -682,6 +686,50 @@ class TagTextController extends TextEditingController {
   /// What draws the image [index] of the text, [image], in the field in
   /// [style]; without it, [TextImage] without a tap.
   Widget Function(int index, MarkdownImage image, TextStyle? style)? picture;
+
+  String? _doodlesText;
+  List<MarkdownDoodle> _doodlesOf = const [];
+
+  /// The doodles of [text], read once for each text, and only where it
+  /// may hold one.
+  List<MarkdownDoodle> _doodlesIn(String text) {
+    if (text != _doodlesText) {
+      _doodlesOf = mayHoldDoodles(text)
+          ? MarkdownDoodles.all(text)
+          : const <MarkdownDoodle>[];
+      _doodlesText = text;
+    }
+    return _doodlesOf;
+  }
+
+  /// The doodles of a formatted text (obf-1184, ADR 0061), top first.
+  List<MarkdownDoodle> get doodles =>
+      _markdown ? _doodlesIn(text) : const <MarkdownDoodle>[];
+
+  String? _drawnText;
+  int? _drawnRaw;
+  List<MarkdownDoodle> _drawnOf = const [];
+
+  /// The [doodles] drawn over the field: not those hanging on words of a
+  /// table drawn as its grid or of an image's line, which the field does
+  /// not lay out as its text. The same list while the text and the table
+  /// shown as its lines stay the same.
+  List<MarkdownDoodle> get drawnDoodles {
+    final all = doodles;
+    if (all.isEmpty) return all;
+    if (_drawnText != text || _drawnRaw != _raw) {
+      final embeds = <MarkdownEmbed>[...tables, ...images];
+      bool hidden(MarkdownAnchor anchor) =>
+          embeds.any((e) => anchor.start >= e.start && anchor.end <= e.end);
+      _drawnOf = [
+        for (final doodle in all)
+          if (!doodle.anchors.any(hidden)) doodle,
+      ];
+      _drawnText = text;
+      _drawnRaw = _raw;
+    }
+    return _drawnOf;
+  }
 
   List<String> _photos = const [];
 
@@ -1436,6 +1484,11 @@ int storedOffset(List<ShownBox> boxes, int shown) {
 ///
 /// The places of [found], in [text] as it shows, are drawn on a tint
 /// (obf-1047), in a table's cells too; its current one on a stronger one.
+///
+/// Its doodles (obf-1184, ADR 0061) are drawn over its lines where their
+/// words are laid out ([DoodleLayer]): a ring around words, an arrow from
+/// some words to others, across lines and a table's cells. A compact line
+/// ([maxLines]) shows none.
 class MarkedText extends StatefulWidget {
   /// How many rows under its header a table on a card shows before
   /// "Show all" (obf-1048).
@@ -1778,12 +1831,18 @@ class _MarkedTextState extends State<MarkedText> with _InlineSpans {
     }
     // Blank lines at the end keep their room.
     if (blank > 0) lines.add(SizedBox(height: blank * blankGap * em));
-    if (lines.length == 1) return lines.single;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: lines,
-    );
+    final Widget content = lines.length == 1
+        ? lines.single
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: lines,
+          );
+    // Its doodles over all its lines, an arrow going from one to another
+    // (obf-1184); a compact line shows none.
+    final doodles = compact ? const <MarkdownDoodle>[] : found.doodles;
+    if (doodles.isEmpty) return content;
+    return DoodleLayer(doodles: doodles, child: content);
   }
 
   Widget _line(
@@ -2529,6 +2588,12 @@ class _FoundIn {
 
   late final tags = Markdown.plainTags(shown);
   late final blocks = Markdown.parse(shown);
+
+  /// The doodles of [shown] as a formatted text (obf-1184), read only
+  /// where it may hold one.
+  late final List<MarkdownDoodle> doodles = mayHoldDoodles(shown)
+      ? MarkdownDoodles.all(shown)
+      : const [];
   late final markdownTags = Markdown.tags(shown);
 
   /// The web addresses of [shown] as a plain text and as a formatted one
@@ -2769,10 +2834,14 @@ mixin _InlineSpans<T extends StatefulWidget> on State<T> {
             ),
           ),
         );
-      // A doodle's span (obf-1184, ADR 0061): its words as they are; the
-      // doodle itself is drawn elsewhere.
+      // A doodle's span (obf-1184, ADR 0061): its words as they are, kept
+      // together so that a [DoodleLayer] above finds where they lie.
       case MarkdownSpanKind.doodle:
-        inner(style);
+        final words = <InlineSpan>[];
+        for (final child in span.children) {
+          _inline(context, child, style, link, boxes, tags, words);
+        }
+        out.add(DoodleSpan(start: span.contentStart, children: words));
       case MarkdownSpanKind.link:
         // Another person may have written it: only the web, e-mail and
         // the app's own links (ADR 0046).

@@ -5408,6 +5408,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get formatImage => 'Image';
 
   @override
+  String get formatRing => 'Ring';
+
+  @override
+  String get formatArrow => 'Arrow';
+
+  @override
+  String get doodleArrowHint => 'Tap the words the arrow points to';
+
+  @override
+  String get doodleArrowNew => 'New arrow from here';
+
+  @override
+  String doodleRemoveArrowTo(String words) {
+    return 'Remove the arrow to “$words”';
+  }
+
+  @override
+  String doodleRemoveArrowFrom(String words) {
+    return 'Remove the arrow from “$words”';
+  }
+
+  @override
   String get textImageMissing => 'Photo not here yet';
 
   @override

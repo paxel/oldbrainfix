@@ -5477,6 +5477,28 @@ class AppLocalizationsDe extends AppLocalizations {
   String get formatImage => 'Bild';
 
   @override
+  String get formatRing => 'Einkreisen';
+
+  @override
+  String get formatArrow => 'Pfeil';
+
+  @override
+  String get doodleArrowHint => 'Tippe auf die Wörter, auf die der Pfeil zeigt';
+
+  @override
+  String get doodleArrowNew => 'Neuer Pfeil von hier';
+
+  @override
+  String doodleRemoveArrowTo(String words) {
+    return 'Pfeil zu „$words“ entfernen';
+  }
+
+  @override
+  String doodleRemoveArrowFrom(String words) {
+    return 'Pfeil von „$words“ entfernen';
+  }
+
+  @override
   String get textImageMissing => 'Foto noch nicht da';
 
   @override

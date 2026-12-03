@@ -8624,6 +8624,42 @@ abstract class AppLocalizations {
   /// **'Image'**
   String get formatImage;
 
+  /// Format bar button (obf-1184): draws a ring around the selection or the word at the cursor, as a pen would on paper; highlighted while the cursor is in ringed words, where it takes that ring off. The ring goes with its words when the text wraps otherwise.
+  ///
+  /// In en, this message translates to:
+  /// **'Ring'**
+  String get formatRing;
+
+  /// Format bar button (obf-1184): starts an arrow drawn from the selection or the word at the cursor to the words tapped next. In words an arrow starts or ends at, it opens a menu at the finger: a new arrow from here, or taking an arrow off.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow'**
+  String get formatArrow;
+
+  /// Shown in place of the format bar while an arrow is drawn (obf-1184), after Arrow was pressed: the next tap or selection in the text is the arrow's end. Cancel beside it stops without drawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the words the arrow points to'**
+  String get doodleArrowHint;
+
+  /// Item of the menu of the format bar's Arrow when the cursor is in words an arrow starts or ends at (obf-1184): starts another arrow from these words.
+  ///
+  /// In en, this message translates to:
+  /// **'New arrow from here'**
+  String get doodleArrowNew;
+
+  /// Item of the menu of the format bar's Arrow (obf-1184): takes off the arrow that starts at the words at the cursor and points to {words}, the words at its other end. The words stay in the text.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the arrow to “{words}”'**
+  String doodleRemoveArrowTo(String words);
+
+  /// Item of the menu of the format bar's Arrow (obf-1184): takes off the arrow that points to the words at the cursor and starts at {words}, the words at its other end. The words stay in the text.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the arrow from “{words}”'**
+  String doodleRemoveArrowFrom(String words);
+
   /// Placeholder of an image in a formatted text (obf-1183) whose photo the Note does not have, has not received yet by sync, or whose file is not on this Device, shown when the image has no alt text.
   ///
   /// In en, this message translates to:

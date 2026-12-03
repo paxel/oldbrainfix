@@ -10,6 +10,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import '../l10n/app_localizations.dart';
 import 'app_links.dart';
 import 'box_ids.dart';
+import 'doodles.dart';
 import 'edit_history.dart';
 import 'l10n.dart';
 import 'look.dart';
@@ -353,6 +354,16 @@ typedef FieldAction = ({
 /// has Image, which asks [onImage] at the finger for the photos to place
 /// and puts each in at the cursor as a line of its own.
 ///
+/// With the formats of lines the bar ends with Ring and Arrow (obf-1184,
+/// ADR 0061): Ring puts a ring around the selection or the word at the
+/// cursor, or takes off the ring the cursor's words have. Arrow takes the
+/// selection or the word at the cursor as its start and shows, in the
+/// bar's place, to tap the words it points to, with Cancel; the next tap
+/// or selection is its end, words it cannot end at leaving it waiting.
+/// In words an arrow starts or ends at, Arrow opens a menu at the finger
+/// with a new arrow from them and Remove for each arrow there. The
+/// doodles of the text are drawn over the field where their words lie.
+///
 /// Without [bar] (Simple, #197) the bar has neither ☐ nor the formats;
 /// typing, pasting and tapping a formatted text work as with it.
 ///
@@ -497,6 +508,15 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
   int? _raw;
   ModalRoute<Object?>? _route;
 
+  /// While an arrow is being drawn (obf-1184): the words it starts at, in
+  /// the text as it was then; the next tap or selection is its end.
+  TextSelection? _arrowFrom;
+  String? _arrowText;
+
+  /// Whether the cursor moves by ◀ ▶ or the bottom row, which never ends
+  /// an arrow.
+  bool _stepping = false;
+
   @override
   void initState() {
     super.initState();
@@ -548,6 +568,8 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
       _focus.addListener(_focusChanged);
     }
     if (oldWidget.controller != widget.controller) {
+      _arrowFrom = null;
+      _arrowText = null;
       oldWidget.controller.removeListener(_changed);
       _drawGrids(oldWidget.controller);
       widget.controller.addListener(_changed);
@@ -594,7 +616,11 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     if (!mounted) return;
     final keyboard = _readKeyboard();
     if (keyboard == _keyboard) return;
-    if (keyboard <= 0) _stopRepeat();
+    if (keyboard <= 0) {
+      _stopRepeat();
+      // Its hint went with the bar: the next tap is only a tap.
+      _cancelArrow();
+    }
     setState(() => _keyboard = keyboard);
   }
 
@@ -609,6 +635,7 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
         final primary = FocusManager.instance.primaryFocus?.context;
         if (primary != null && ModalRoute.of(primary) != _route) return;
         _formatting?.rawTable = null;
+        _cancelArrow();
       });
     }
     setState(() {});
@@ -644,6 +671,15 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     }
     final raw = controller?.rawTable;
     if (raw != _raw) setState(() => _raw = raw);
+    // An arrow being drawn ends at the next tap or selection, once the
+    // field has taken it; a change of the text ends it undrawn.
+    if (_arrowFrom != null) {
+      if (text != _arrowText) {
+        _cancelArrow();
+      } else if (selected != _selected && !_stepping) {
+        scheduleMicrotask(_endArrow);
+      }
+    }
   }
 
   bool get _keyboardOpen =>
@@ -1031,6 +1067,146 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     );
   }
 
+  /// The doodles whose words the selection, or the cursor, lies in
+  /// (obf-1184), read from those of the text found once for it.
+  List<MarkdownDoodle> _doodlesHere(TagTextController? controller) {
+    if (controller == null) return const [];
+    final all = controller.doodles;
+    final selection = controller.selection;
+    if (all.isEmpty || !selection.isValid) return const [];
+    return [
+      for (final doodle in all)
+        if (doodle.anchors.any(
+          (a) =>
+              a.contentStart <= selection.start &&
+              selection.end <= a.contentEnd,
+        ))
+          doodle,
+    ];
+  }
+
+  /// Ring: a ring around the selection or the word at the cursor; in the
+  /// words of a ring, that ring taken off, the innermost of them.
+  void _ring(List<MarkdownDoodle> here) {
+    final ring = here.whereType<MarkdownRing>().lastOrNull;
+    if (ring == null) {
+      _format(MarkdownDoodles.ring);
+    } else {
+      _format((text, _, _) => MarkdownDoodles.remove(text, ring));
+    }
+  }
+
+  /// Arrow: the selection or the word at the cursor is its start, and
+  /// the next tap or selection its end. In the words of an arrow's start
+  /// or end, a menu at [at], the finger, offers a new arrow from them and
+  /// to take off each arrow there.
+  Future<void> _arrow(Offset at, List<MarkdownArrow> here) async {
+    final controller = _formatting;
+    if (controller == null) return;
+    final selection = controller.selection;
+    if (here.isEmpty) {
+      _startArrow(selection);
+      return;
+    }
+    final t = context.t;
+    final text = controller.text;
+    final picked = await _menuAt<({MarkdownArrow? arrow})>(at, [
+      PopupMenuItem(
+        key: const ValueKey('doodle-arrow-new'),
+        value: (arrow: null),
+        child: Text(t.doodleArrowNew),
+      ),
+      for (final arrow in here)
+        PopupMenuItem(
+          key: ValueKey('doodle-arrow-remove-${arrow.number}'),
+          value: (arrow: arrow),
+          child: Text(
+            _inWords(arrow.from, selection)
+                ? t.doodleRemoveArrowTo(_wordsOf(text, arrow.to))
+                : t.doodleRemoveArrowFrom(_wordsOf(text, arrow.from)),
+          ),
+        ),
+    ]);
+    if (!mounted) return;
+    // Back to typing, also when nothing was picked.
+    _focus.requestFocus();
+    // A text changed meanwhile is not the one the menu was for.
+    if (picked == null || controller.text != text) return;
+    switch (picked.arrow) {
+      case final arrow?:
+        _format(
+          (text, _, _) => MarkdownDoodles.remove(text, arrow),
+          at: selection,
+        );
+      case null:
+        _startArrow(selection);
+    }
+  }
+
+  /// Whether [selection] lies in the words of [anchor].
+  static bool _inWords(MarkdownAnchor anchor, TextSelection selection) =>
+      anchor.contentStart <= selection.start &&
+      selection.end <= anchor.contentEnd;
+
+  /// The words of [anchor] of [text] as they show, cut short when long.
+  static String _wordsOf(String text, MarkdownAnchor anchor) {
+    final words = Markdown.plain(
+      text.substring(anchor.contentStart, anchor.contentEnd),
+    ).trim();
+    final cut = words.characters;
+    return cut.length <= 24 ? words : '${cut.take(23)}…';
+  }
+
+  /// Starts drawing an arrow from [from]: the bar shows what to do next
+  /// until its end is tapped, or Cancel.
+  void _startArrow(TextSelection from) {
+    final controller = _formatting;
+    if (controller == null || !from.isValid) return;
+    setState(() {
+      _selecting = false;
+      _arrowFrom = from;
+      _arrowText = controller.text;
+    });
+  }
+
+  /// Stops drawing an arrow, nothing drawn.
+  void _cancelArrow() {
+    if (_arrowFrom == null) return;
+    if (!mounted) {
+      _arrowFrom = null;
+      _arrowText = null;
+      return;
+    }
+    setState(() {
+      _arrowFrom = null;
+      _arrowText = null;
+    });
+  }
+
+  /// The arrow being drawn ends at the words now selected, or at the cursor;
+  /// words it cannot end at, such as its start's, leave it waiting.
+  void _endArrow() {
+    final controller = _formatting;
+    final from = _arrowFrom;
+    if (!mounted || controller == null || from == null) return;
+    final text = controller.text;
+    final to = controller.selection;
+    if (text != _arrowText || !to.isValid) return;
+    final change = MarkdownDoodles.arrow(
+      text,
+      from.start,
+      from.end,
+      to.start,
+      to.end,
+    );
+    if (change.text == text) return;
+    setState(() {
+      _arrowFrom = null;
+      _arrowText = null;
+    });
+    _format((_, _, _) => change, at: to);
+  }
+
   /// The field's own editable text, which tells the keyboard of a moved
   /// cursor as a key press would.
   EditableTextState? _editable() {
@@ -1062,11 +1238,19 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
       composing: keeps ? composing : TextRange.empty,
     );
     final editable = _editable();
-    if (editable == null) {
-      widget.controller.value = moved;
-      return;
+    _stepping = true;
+    try {
+      if (editable == null) {
+        widget.controller.value = moved;
+        return;
+      }
+      editable.userUpdateTextEditingValue(
+        moved,
+        SelectionChangedCause.keyboard,
+      );
+    } finally {
+      _stepping = false;
     }
-    editable.userUpdateTextEditingValue(moved, SelectionChangedCause.keyboard);
     if (_selecting && !next.isCollapsed) {
       editable.showToolbar();
     } else {
@@ -1702,7 +1886,7 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
               : null,
         ),
       );
-      final keyed = _keyed(field);
+      final keyed = _keyed(_doodled(field));
       final Widget shown = _code ? _sideways(context, keyed) : keyed;
       final Widget tapped = widget.onBox == null && _formatting == null
           ? shown
@@ -1754,7 +1938,7 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     // menu work as in the field.
     final Widget gestures = _gestures.buildGestureDetector(
       behavior: HitTestBehavior.translucent,
-      child: _NoPointer(child: _keyed(field)),
+      child: _NoPointer(child: _keyed(_doodled(field))),
     );
     final region = TextFieldTapRegion(
       // The grids of the tables take their own taps and drags.
@@ -1768,6 +1952,21 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
       child: shown,
     );
   }
+
+  /// [field] with the doodles of its formatted text drawn over it
+  /// (obf-1184), drawn anew as its text changes.
+  Widget _doodled(Widget field) => switch (widget.controller) {
+    final TagTextController controller => ListenableBuilder(
+      listenable: controller,
+      builder: (context, child) => DoodleLayer(
+        doodles: controller.drawnDoodles,
+        field: true,
+        child: child ?? const SizedBox.shrink(),
+      ),
+      child: field,
+    ),
+    _ => field,
+  };
 
   /// [field] with the keys that go into a table's grid ([_key]).
   Widget _keyed(Widget field) => _grids
@@ -1825,12 +2024,55 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (bar)
+            // While an arrow is drawn, what to do next in the bar's place.
+            if (bar && _arrowFrom != null)
+              _arrowHint(context)
+            else if (bar)
               ListenableBuilder(
                 listenable: widget.controller,
                 builder: (context, _) => _formatBar(context),
               ),
             if (row) _bottomRow(context),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// In the bar's place while an arrow is drawn (obf-1184): what to do
+  /// next, and Cancel.
+  Widget _arrowHint(BuildContext context) {
+    final t = context.t;
+    final theme = Theme.of(context);
+    return Material(
+      key: const ValueKey('doodle-arrow-hint'),
+      elevation: 3,
+      color: theme.colorScheme.surfaceContainer,
+      child: SizedBox(
+        height: TwoRowTextField.barHeight,
+        child: Row(
+          children: [
+            const SizedBox(width: 12),
+            Icon(Icons.arrow_right_alt, color: theme.colorScheme.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  t.doodleArrowHint,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+            ),
+            TextButton.icon(
+              key: const ValueKey('doodle-arrow-cancel'),
+              onPressed: _cancelArrow,
+              icon: const Icon(Icons.close),
+              label: Text(t.cancel),
+            ),
+            const SizedBox(width: 4),
           ],
         ),
       ),
@@ -1848,6 +2090,10 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
       markdown: controller?.markdown ?? false,
       blocks: _blocks,
     );
+    final here = widget.lineFormats
+        ? _doodlesHere(controller)
+        : const <MarkdownDoodle>[];
+    final arrowsHere = here.whereType<MarkdownArrow>().toList();
     void toggle(MarkdownSpanKind kind) =>
         _format((text, start, end) => Markdown.toggle(text, start, end, kind));
     void line(MarkdownBlockKind kind) => _format(
@@ -2053,6 +2299,24 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
               active: at.line == MarkdownBlockKind.image,
               pick: (place) => unawaited(_image(place)),
             ),
+          // After it, so that no other button moves for them: doodles on
+          // the words of the whole text, not of a table's cell, whose
+          // arrows count in the whole text (obf-1184).
+          _Format(
+            key: 'format-ring',
+            label: t.formatRing,
+            icon: (_) => const Icon(Icons.radio_button_unchecked),
+            toggles: true,
+            active: here.any((d) => d is MarkdownRing),
+            run: () => _ring(here),
+          ),
+          _Format.picker(
+            key: 'format-arrow',
+            label: t.formatArrow,
+            icon: (_) => const Icon(Icons.arrow_right_alt),
+            active: arrowsHere.isNotEmpty,
+            pick: (place) => unawaited(_arrow(place, arrowsHere)),
+          ),
         ],
       ],
     ];
