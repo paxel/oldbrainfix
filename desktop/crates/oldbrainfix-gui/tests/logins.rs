@@ -6,7 +6,11 @@
 //! seconds later unless something else went there; the generator fills
 //! the password with 20 characters; a Login goes back to a plain Note;
 //! its card shows its username and address; the History covers a
-//! password's change.
+//! password's change. Its one-time code (obf-1196): a link pasted or a
+//! secret typed gives the code of RFC 6238's test secret at the store's
+//! time with the seconds it still holds, the next period another; what
+//! gives none says why; Copy one-time code empties the clipboard as Copy
+//! password does; Replace code and Remove code, which asks first.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -38,6 +42,36 @@ fn store() -> Result<(Arc<Store>, String), Box<dyn std::error::Error>> {
     OwnProfile::new(&store).apply_defaults("Desk", None)?;
     let elsewhere = Places::new(&store).add_area("Elsewhere")?.id;
     Ok((Arc::new(store), elsewhere))
+}
+
+/// RFC 6238's test secret, "12345678901234567890", in base32.
+const RFC_SECRET: &str = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+
+/// A time of RFC 6238's table, in seconds since 1970, less 9: its code
+/// of 6 digits is 081804, which holds 10 seconds more; at 1111111111 it
+/// is 050471, which holds 29.
+const RFC_TIME: i64 = 1_111_111_100;
+
+/// A link to RFC 6238's test secret, as a site gives it.
+fn rfc_link() -> String {
+    format!("otpauth://totp/Bank:ada?secret={RFC_SECRET}&issuer=Bank")
+}
+
+/// A store as [`store`] makes it on a clock at `seconds` since 1970 that
+/// the test moves on, a microsecond per read besides: the store, the
+/// Area Elsewhere and the clock in microseconds.
+type Clocked = (Arc<Store>, String, Arc<AtomicI64>);
+
+fn clocked_store(seconds: i64) -> Result<Clocked, Box<dyn std::error::Error>> {
+    let micros = Arc::new(AtomicI64::new(seconds * 1_000_000));
+    let ticks = micros.clone();
+    let clock = Box::new(move || {
+        DateTime::from_timestamp_micros(ticks.fetch_add(1, Ordering::SeqCst)).unwrap_or_default()
+    });
+    let store = Store::in_memory(clock, || Ok(SigningKey::from_seed([7; 32])))?;
+    OwnProfile::new(&store).apply_defaults("Desk", None)?;
+    let elsewhere = Places::new(&store).add_area("Elsewhere")?.id;
+    Ok((Arc::new(store), elsewhere, micros))
 }
 
 /// What went onto the fake clipboard, the last at the end; an empty text
@@ -160,6 +194,33 @@ fn sub(harness: &mut Harness<'_, App>, path: &[&str]) -> TestResult {
         harness.run();
     }
     Ok(())
+}
+
+/// Clicks the field whose hint is `hint` and types `text` into it.
+fn type_into(harness: &mut Harness<'_, App>, hint: &str, text: &str) {
+    harness.get_by(|n| n.placeholder() == Some(hint)).click();
+    harness.run();
+    harness.get_by(|n| n.is_focused()).type_text(text);
+    harness.run();
+}
+
+/// The hint of the field for a one-time code.
+const CODE_HINT: &str = "Paste the otpauth:// link or type the secret";
+
+/// Whether the field for a one-time code shows.
+fn code_field(harness: &Harness<'_, App>) -> bool {
+    harness
+        .query_all_by_role_and_label(Role::TextInput, "One-time code")
+        .next()
+        .is_some()
+}
+
+/// The one-time code the Login `id` keeps, its link.
+fn code_link(store: &Store, id: &str) -> Result<Option<String>, Box<dyn std::error::Error>> {
+    Ok(Logins::new(store)
+        .by_note(id)?
+        .ok_or("a Login")?
+        .one_time_code)
 }
 
 fn text_of(store: &Store, id: &str) -> Result<String, Box<dyn std::error::Error>> {
@@ -423,5 +484,155 @@ fn the_history_shows_a_password_changed_covered() -> TestResult {
     assert!(!anywhere(&harness, "x"));
     assert!(!anywhere(&harness, "y"));
     assert!(shows(&harness, "Covered text, click to show"));
+    Ok(())
+}
+
+#[test]
+fn a_link_pasted_shows_the_code_with_the_seconds_it_holds() -> TestResult {
+    let (store, elsewhere, clock) = clocked_store(RFC_TIME)?;
+    let id = bank_login(&store)?;
+    let kept = Kept::new();
+    let mut harness = kept.dialog(&store, &elsewhere, &id);
+    // None yet: the field for one, the link pasted into it.
+    assert!(code_field(&harness));
+    harness
+        .get_by_role_and_label(Role::TextInput, "One-time code")
+        .click();
+    harness.run();
+    harness.event(egui::Event::Paste(rfc_link()));
+    harness.run();
+    click(&mut harness, "Save code")?;
+    assert_eq!(code_link(&store, &id)?, Some(rfc_link()));
+    // The Note's text got nothing of it.
+    assert_eq!(text_of(&store, &id)?, "Bank");
+    // The code in two groups, shown openly, and the seconds it holds.
+    assert!(shows(&harness, "081 804"));
+    assert!(shows(&harness, "10 s left"));
+    // The field is gone and holds nothing of the secret.
+    assert!(!anywhere_in(&harness, RFC_SECRET));
+    assert!(shows(&harness, "Replace code"));
+    // The next period: another code.
+    clock.fetch_add(11_000_000, Ordering::SeqCst);
+    harness.run_steps(2);
+    assert!(shows(&harness, "050 471"));
+    assert!(shows(&harness, "29 s left"));
+    assert!(!shows(&harness, "081 804"));
+    Ok(())
+}
+
+#[test]
+fn a_secret_typed_becomes_a_link_under_the_logins_name() -> TestResult {
+    let (store, elsewhere, _) = clocked_store(RFC_TIME)?;
+    let id = bank_login(&store)?;
+    let kept = Kept::new();
+    let mut harness = kept.dialog(&store, &elsewhere, &id);
+    type_into(
+        &mut harness,
+        CODE_HINT,
+        "gezd gnbv gy3t qojq gezd gnbv gy3t qojq",
+    );
+    click(&mut harness, "Save code")?;
+    let link = format!("otpauth://totp/Bank?secret={RFC_SECRET}");
+    assert_eq!(code_link(&store, &id)?, Some(link));
+    assert!(shows(&harness, "081 804"));
+    Ok(())
+}
+
+#[test]
+fn what_gives_no_code_says_why_and_is_not_kept() -> TestResult {
+    let (store, elsewhere, _) = clocked_store(RFC_TIME)?;
+    let id = bank_login(&store)?;
+    let kept = Kept::new();
+    let mut harness = kept.dialog(&store, &elsewhere, &id);
+    let counted = format!("otpauth://hotp/Bank?secret={RFC_SECRET}");
+    type_into(&mut harness, CODE_HINT, &counted);
+    click(&mut harness, "Save code")?;
+    let why = "This is a counter-based code (HOTP). Only codes that change with the time \
+               (TOTP) are supported.";
+    assert!(shows(&harness, why));
+    assert_eq!(code_link(&store, &id)?, None);
+    // Typed into again, it goes.
+    harness
+        .get_by_role_and_label(Role::TextInput, "One-time code")
+        .click();
+    harness.run();
+    harness.get_by(|n| n.is_focused()).type_text("x");
+    harness.run();
+    assert!(!shows(&harness, why));
+    // A secret that is no base32, typed over it.
+    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+    harness.run();
+    harness.get_by(|n| n.is_focused()).type_text("not 1 secret");
+    harness.run();
+    click(&mut harness, "Save code")?;
+    assert!(shows(
+        &harness,
+        "The secret is missing or is not base32: letters A to Z and digits 2 to 7."
+    ));
+    assert_eq!(code_link(&store, &id)?, None);
+    Ok(())
+}
+
+#[test]
+fn a_code_copied_leaves_the_clipboard_after_30_seconds() -> TestResult {
+    let (store, elsewhere, _) = clocked_store(RFC_TIME)?;
+    let id = bank_login(&store)?;
+    Logins::new(&store).set_one_time_code(&id, Some(&rfc_link()))?;
+    let kept = Kept::new();
+    let mut harness = kept.dialog(&store, &elsewhere, &id);
+    click(&mut harness, "Copy one-time code")?;
+    // Its digits alone.
+    assert_eq!(kept.last().as_deref(), Some("081804"));
+    // A step is a quarter of a second: 25 seconds on, it is there.
+    harness.run_steps(100);
+    assert_eq!(kept.last().as_deref(), Some("081804"));
+    // 32 seconds on, it is gone.
+    harness.run_steps(28);
+    assert_eq!(kept.last().as_deref(), Some(""));
+    Ok(())
+}
+
+#[test]
+fn replace_code_takes_another_secret() -> TestResult {
+    let (store, elsewhere, _) = clocked_store(RFC_TIME)?;
+    let id = bank_login(&store)?;
+    Logins::new(&store).set_one_time_code(&id, Some(&rfc_link()))?;
+    let kept = Kept::new();
+    let mut harness = kept.dialog(&store, &elsewhere, &id);
+    // The field shows only after Replace code, and Cancel closes it.
+    assert!(!code_field(&harness));
+    click(&mut harness, "Replace code")?;
+    assert!(code_field(&harness));
+    click(&mut harness, "Cancel")?;
+    assert!(!code_field(&harness));
+    assert_eq!(code_link(&store, &id)?, Some(rfc_link()));
+    assert!(shows(&harness, "081 804"));
+    click(&mut harness, "Replace code")?;
+    type_into(&mut harness, CODE_HINT, "JBSWY3DPEHPK3PXP");
+    click(&mut harness, "Save code")?;
+    let link = "otpauth://totp/Bank?secret=JBSWY3DPEHPK3PXP".to_string();
+    assert_eq!(code_link(&store, &id)?, Some(link));
+    assert!(!shows(&harness, "081 804"));
+    Ok(())
+}
+
+#[test]
+fn remove_code_asks_first() -> TestResult {
+    let (store, elsewhere, _) = clocked_store(RFC_TIME)?;
+    let id = bank_login(&store)?;
+    Logins::new(&store).set_one_time_code(&id, Some(&rfc_link()))?;
+    let kept = Kept::new();
+    let mut harness = kept.dialog(&store, &elsewhere, &id);
+    click(&mut harness, "Remove code")?;
+    assert!(shows(&harness, "Remove the one-time code?"));
+    click(&mut harness, "Cancel")?;
+    assert!(!shows(&harness, "Remove the one-time code?"));
+    assert_eq!(code_link(&store, &id)?, Some(rfc_link()));
+    click(&mut harness, "Remove code")?;
+    click(&mut harness, "Remove")?;
+    assert_eq!(code_link(&store, &id)?, None);
+    assert!(!shows(&harness, "081 804"));
+    // None again: the field for one.
+    assert!(code_field(&harness));
     Ok(())
 }

@@ -86,6 +86,7 @@ use oldbrainfix_core::imports::{EarlierImport, ImportSummary};
 use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::note_kinds::{self, NoteKind};
 use oldbrainfix_core::offers::{self, HeldAreaOffer, OfferError, Transport};
+use oldbrainfix_core::one_time_codes::OneTimeCode;
 use oldbrainfix_core::packs::{self, OpenedPack, Pack, PackError, PackFrom, PackTicks};
 use oldbrainfix_core::profile::ProfileChoice;
 use oldbrainfix_core::routines::{HeadsUpUnit, heads_up_keys, routines_by_name};
@@ -1168,6 +1169,9 @@ enum Dialog {
     /// The offer after the first Login, the Note with this id, was made
     /// (obf-1195): an Area of their own for passwords, Hidden from AI.
     PasswordsArea(String),
+    /// "Remove the one-time code?" of the Login with this id (obf-1196),
+    /// which no step undoes.
+    RemoveOneTimeCode(String),
     /// A crash copy a crash left (obf-1178): Restore opens its Note with
     /// it typed, Discard deletes it; left otherwise, it waits for the
     /// next start.
@@ -2019,6 +2023,9 @@ enum Action {
     /// with this id into it, as the offer after the first Login asks
     /// (obf-1195).
     MakePasswordsArea(String),
+    /// Removes the one-time code of the Login with this id, as its
+    /// question asked (obf-1196).
+    RemoveOneTimeCode(String),
     /// Writes what the open Session Note's page or one of its badges
     /// changed of its setup, at once (#191): the draft as changed, and
     /// the setup it was read from, which it is compared with. Carried
@@ -10063,6 +10070,14 @@ impl App {
                 }
             }
             Action::Login(asked) => self.login_action(asked)?,
+            Action::RemoveOneTimeCode(id) => {
+                self.dialog = None;
+                let logins = Logins::new(&self.store);
+                if logins.may_change(&id)? {
+                    logins.set_one_time_code(&id, None)?;
+                    self.login_typed.code_done();
+                }
+            }
             Action::MakePasswordsArea(id) => {
                 self.dialog = None;
                 let name = self.t.desk_passwords_area_name();
@@ -11256,9 +11271,11 @@ impl App {
     }
 
     /// Does what the page of the Login open asked (obf-1195): keeps what
-    /// is typed into its fields; copies its username, or its password for
-    /// [`login_view::CLIPBOARD_SECONDS`], as kept; opens an address.
-    /// Copied says nothing (UI laws).
+    /// is typed into its fields; copies its username, or its password or
+    /// its one-time code of now for [`login_view::CLIPBOARD_SECONDS`], as
+    /// kept; opens an address; sets its one-time code to the link or the
+    /// secret typed, under the Login's name, or keeps why it is none, and
+    /// asks before removing it (obf-1196). Copied says nothing (UI laws).
     fn login_action(&mut self, asked: LoginAsk) -> oldbrainfix_core::Result<()> {
         if let LoginAsk::Open(url) = asked {
             self.open_url = Some(url);
@@ -11282,13 +11299,41 @@ impl App {
                     self.copy_secret(password);
                 }
             }
+            LoginAsk::CopyCode => {
+                if let Some(code) = Logins::new(&self.store).one_time_code_of(&note)? {
+                    self.copy_secret(code.code(self.store.now()));
+                }
+            }
+            LoginAsk::SetCode => {
+                let logins = Logins::new(&self.store);
+                if !logins.may_change(&note)? {
+                    return Ok(());
+                }
+                let name = Notes::new(&self.store)
+                    .by_id(&note)?
+                    .map(|n| note_kinds::name(&n.text).trim().to_string())
+                    .unwrap_or_default();
+                match OneTimeCode::link_of(&self.login_typed.code, &name) {
+                    Ok(link) => {
+                        logins.set_one_time_code(&note, Some(&link))?;
+                        self.login_typed.code_done();
+                    }
+                    Err(problem) => self.login_typed.code_problem = Some(problem),
+                }
+            }
+            LoginAsk::RemoveCode => {
+                if self.dialog.is_none() && Logins::new(&self.store).may_change(&note)? {
+                    self.dialog = Some(Dialog::RemoveOneTimeCode(note));
+                }
+            }
             LoginAsk::Keep | LoginAsk::Open(_) => {}
         }
         Ok(())
     }
 
-    /// Puts the password `text` on the clipboard (obf-1195), as text
-    /// alone, to be emptied after [`login_view::CLIPBOARD_SECONDS`].
+    /// Puts the password or the one-time code `text` on the clipboard
+    /// (obf-1195, obf-1196), as text alone, to be emptied after
+    /// [`login_view::CLIPBOARD_SECONDS`].
     fn copy_secret(&mut self, text: String) {
         let system = self
             .clipboard
@@ -11305,11 +11350,11 @@ impl App {
     }
 
     /// Empties the clipboard [`login_view::CLIPBOARD_SECONDS`] after a
-    /// password went onto it (obf-1195), in the window's seconds counted
-    /// from the first frame after: the system's only while it still
-    /// holds the password, so nothing copied since is lost; the window's,
-    /// which tells nothing of what it holds, all the same. Wakes the
-    /// window for it meanwhile.
+    /// password or a one-time code went onto it (obf-1195, obf-1196), in
+    /// the window's seconds counted from the first frame after: the
+    /// system's only while it still holds it, so nothing copied since is
+    /// lost; the window's, which tells nothing of what it holds, all the
+    /// same. Wakes the window for it meanwhile.
     fn clear_secret(&mut self, ctx: &egui::Context) {
         let Some(copied) = self.secret_copy.as_mut() else {
             return;
@@ -18751,6 +18796,8 @@ impl App {
     /// What the Note dialog and a Note's own window show of the Note open:
     /// its texts, its kind's content, its media and its badges.
     fn note_content(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        // The one-time code shows at the store's time (obf-1196).
+        let now = self.store.now();
         // Its fields follow the Login open (obf-1195).
         self.login_typed
             .follow(self.view.login.as_ref().map(|shown| &shown.login));
@@ -19234,7 +19281,7 @@ impl App {
                     // (obf-1195).
                     if let Some(shown) = login {
                         let mut asked = Vec::new();
-                        login_view::page(ui, &t, shown, login_typed, &mut asked);
+                        login_view::page(ui, (&t, now), shown, login_typed, &mut asked);
                         actions.extend(asked.into_iter().map(Action::Login));
                     }
                 });
@@ -20300,6 +20347,19 @@ impl App {
                             }
                             if theme::main_action(ui, true, t.desk_passwords_area_make()) {
                                 actions.push(Action::MakePasswordsArea(note.clone()));
+                            }
+                        });
+                    }
+                    // Asked once (obf-1196): the History keeps the link
+                    // covered, but nothing here brings it back.
+                    Dialog::RemoveOneTimeCode(note) => {
+                        title(ui, t.desk_login_remove_code_question());
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.desk_login_remove_code_detail()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            cancel(ui, &t, actions);
+                            if destructive(ui, t.remove()) {
+                                actions.push(Action::RemoveOneTimeCode(note.clone()));
                             }
                         });
                     }

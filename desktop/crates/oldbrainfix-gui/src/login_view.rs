@@ -5,31 +5,42 @@
 //! a click; its password covered, an eye showing it until it is not drawn
 //! for a frame or its window is in the background, as covered text
 //! (obf-1190), copied for [`CLIPBOARD_SECONDS`], and made by the
-//! generator beside it; whether it holds a one-time code and a passkey.
+//! generator beside it; its one-time code (obf-1196), the code of now
+//! with the seconds it still holds, copied as the password is, set from
+//! a link pasted or a secret typed, replaced and removed; whether it
+//! holds a passkey.
 //! What is typed into a field is written once the field is left or the
 //! Note is, never a key at a time: each write is a row of the Note's
 //! History, the password's with the value it had.
 
-use egui::{Id, RichText, TextEdit, Ui};
+use std::time::Duration;
+
+use chrono::{DateTime, Utc};
+use egui::{Id, Key, RichText, TextEdit, Ui};
 use oldbrainfix_core::logins::{self, Login, Logins, PasswordRules, keys};
+use oldbrainfix_core::one_time_codes::{OneTimeCode, OneTimeCodeProblem};
 use oldbrainfix_core::{Result, Store};
 
 use crate::app::{icon_button, name_field};
 use crate::covered;
+use crate::design;
 use crate::icons;
 use crate::l10n::L10n;
 use crate::theme;
 
-/// How long a password copied stays on the clipboard, in seconds
-/// (obf-1195): cleared then, if it still holds it.
+/// How long a password or a one-time code copied stays on the
+/// clipboard, in seconds (obf-1195, obf-1196): cleared then, if it still
+/// holds it.
 pub const CLIPBOARD_SECONDS: f64 = 30.0;
 
 /// The Login of the Note open, and whether this Device may change it:
-/// its fields and back to a plain Note.
+/// its fields and back to a plain Note; its one-time code where its link
+/// gives one (obf-1196), computed when it is drawn.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LoginShown {
     pub login: Login,
     pub changes: bool,
+    pub code: Option<OneTimeCode>,
 }
 
 /// The Login the Note `note_id` is, as its page shows it; `None` while it
@@ -40,7 +51,12 @@ pub fn read(store: &Store, note_id: &str) -> Result<Option<LoginShown>> {
         return Ok(None);
     };
     let changes = logins.may_change(note_id)?;
-    Ok(Some(LoginShown { login, changes }))
+    let code = logins.one_time_code_of(note_id)?;
+    Ok(Some(LoginShown {
+        login,
+        changes,
+        code,
+    }))
 }
 
 /// What a Login's card shows under its name (obf-1195): its username and
@@ -73,6 +89,14 @@ pub enum LoginAsk {
     CopyUsername,
     /// Puts its password on the clipboard for [`CLIPBOARD_SECONDS`].
     CopyPassword,
+    /// Puts its one-time code of now on the clipboard for
+    /// [`CLIPBOARD_SECONDS`] (obf-1196).
+    CopyCode,
+    /// Sets its one-time code to what is typed into its field
+    /// ([`Typed::code`]), or says why it is none.
+    SetCode,
+    /// Asks whether to remove its one-time code.
+    RemoveCode,
     /// Opens a web address in the browser.
     Open(String),
 }
@@ -87,6 +111,15 @@ pub struct Typed {
     /// The addresses, one a line.
     pub addresses: String,
     pub rules: PasswordRules,
+    /// The link pasted or the secret typed for a one-time code
+    /// (obf-1196), never the one stored; emptied once it is set.
+    pub code: String,
+    /// Whether the field for a one-time code shows over the one stored,
+    /// by Replace.
+    pub code_open: bool,
+    /// Why what was typed for a one-time code is none, until it is typed
+    /// into again.
+    pub code_problem: Option<OneTimeCodeProblem>,
 }
 
 /// A Login's username, password and addresses as its fields hold them.
@@ -132,9 +165,20 @@ impl Typed {
                     self.addresses = now.2;
                 }
             }
-            _ => (self.username, self.password, self.addresses) = now,
+            _ => {
+                (self.username, self.password, self.addresses) = now;
+                // A secret typed for another Login goes.
+                self.code_done();
+            }
         }
         self.from = Some(login.clone());
+    }
+
+    /// Empties the field for a one-time code and closes it.
+    pub fn code_done(&mut self) {
+        self.code.clear();
+        self.code_open = false;
+        self.code_problem = None;
     }
 
     /// The Note whose Login the fields hold.
@@ -221,12 +265,12 @@ pub fn web_address(address: &str) -> Option<String> {
 }
 
 /// The page of the Login `shown` (obf-1195): its addresses, username,
-/// password, one-time code and passkey, each in a row after its label;
-/// fields where this Device may change it, its words to read otherwise.
-/// What it asks goes into `asks`.
+/// password, one-time code at `now` (obf-1196) and passkey, each in a
+/// row after its label; fields where this Device may change it, its
+/// words to read otherwise. What it asks goes into `asks`.
 pub fn page(
     ui: &mut Ui,
-    t: &L10n,
+    (t, now): (&L10n, DateTime<Utc>),
     shown: &LoginShown,
     typed: &mut Typed,
     asks: &mut Vec<LoginAsk>,
@@ -254,17 +298,13 @@ pub fn page(
                 label(ui, t.desk_login_password());
                 password(ui, t, (login, changes), typed, asks);
                 ui.end_row();
-                // Only whether it has one (obf-1196, obf-1198).
                 label(ui, t.desk_login_one_time_code());
-                let set = |on: bool| match on {
-                    true => t.desk_login_saved(),
-                    false => t.desk_login_none(),
-                };
-                ui.label(RichText::new(set(login.one_time_code.is_some())).color(text));
+                one_time_code(ui, (t, now), (shown, changes), typed, asks);
                 ui.end_row();
+                // Only whether it has one (obf-1198).
                 if !login.passkeys.is_empty() {
                     label(ui, t.desk_login_passkey());
-                    ui.label(RichText::new(set(true)).color(text));
+                    ui.label(RichText::new(t.desk_login_saved()).color(text));
                     ui.end_row();
                 }
             });
@@ -402,6 +442,128 @@ fn password(
             generator(ui, t, typed, asks);
         }
     });
+}
+
+/// The one-time code row (obf-1196): the code of `now` in two groups,
+/// shown as a password manager shows it, the seconds it still holds and
+/// Copy, the window woken at the next second to count them down; where
+/// this Device may change it, Replace code and Remove code, or, while
+/// there is none or Replace was clicked, a field for a link or a secret
+/// with Save code and under it why what was saved is none. A link stored that
+/// gives no code says why instead of a code.
+fn one_time_code(
+    ui: &mut Ui,
+    (t, now): (&L10n, DateTime<Utc>),
+    (shown, changes): (&LoginShown, bool),
+    typed: &mut Typed,
+    asks: &mut Vec<LoginAsk>,
+) {
+    let text = ui.visuals().text_color();
+    let weak = ui.visuals().weak_text_color();
+    let error = ui.visuals().error_fg_color;
+    let stored = shown.login.one_time_code.as_deref();
+    ui.vertical(|ui| {
+        if let Some(code) = &shown.code {
+            ui.horizontal(|ui| {
+                let digits = grouped(&code.code(now));
+                ui.label(
+                    RichText::new(digits)
+                        .size(theme::content(ui, 18.0))
+                        .color(text),
+                );
+                let left = i64::from(code.seconds_left(now));
+                ui.label(RichText::new(t.desk_login_code_left(left)).color(weak));
+                let copy = icon_button(ui, icons::COPY, t.desk_login_copy_code(), text);
+                if copy.clicked() {
+                    asks.push(LoginAsk::CopyCode);
+                }
+            });
+            // The seconds count down and the code rolls over: drawn
+            // again at the next second, a frame's time added, as the
+            // wait counts from the next frame and one shorter than a
+            // frame is drawn at once, without end.
+            let into = now.timestamp_subsec_millis().min(999);
+            let frame =
+                Duration::try_from_secs_f32(ui.input(|i| i.predicted_dt)).unwrap_or_default();
+            let next = Duration::from_millis(u64::from(1000 - into)) + frame;
+            ui.ctx().request_repaint_after(next);
+        } else if let Some(link) = stored {
+            // Kept as written, as a text made a Login gave it.
+            let said = OneTimeCode::parse(link)
+                .err()
+                .map_or(t.desk_login_saved(), |p| problem_words(t, p));
+            ui.label(RichText::new(said).color(weak));
+        } else if !changes {
+            ui.label(RichText::new(t.desk_login_none()).color(text));
+        }
+        if !changes {
+            return;
+        }
+        let open = stored.is_none() || typed.code_open;
+        if !open {
+            ui.horizontal(|ui| {
+                if design::text_button(ui, icons::EDIT, t.desk_login_replace_code()).clicked() {
+                    typed.code_open = true;
+                }
+                if design::text_button(ui, icons::REMOVE, t.desk_login_remove_code()).clicked() {
+                    asks.push(LoginAsk::RemoveCode);
+                }
+            });
+            return;
+        }
+        ui.horizontal(|ui| {
+            let field = ui.add(
+                theme::field(ui, &mut typed.code)
+                    .id(Id::unique(("login code", &shown.login.note_id)))
+                    .hint_text(t.desk_login_code_hint())
+                    .desired_width(FIELD_WIDTH),
+            );
+            name_field(ui, &field, t.desk_login_one_time_code());
+            if field.changed() {
+                typed.code_problem = None;
+            }
+            let some = !typed.code.trim().is_empty();
+            let entered = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+            // Outlined: the Note's Save is the main action (UI laws,
+            // "Buttons").
+            let save = egui::Button::new(RichText::new(t.desk_login_save_code()).color(text));
+            if (ui.add_enabled(some, save).clicked() || entered) && some {
+                asks.push(LoginAsk::SetCode);
+            }
+            if typed.code_open && design::text_button(ui, icons::CLOSE, t.cancel()).clicked() {
+                typed.code_done();
+            }
+        });
+        if let Some(problem) = typed.code_problem {
+            ui.label(RichText::new(problem_words(t, problem)).color(error));
+        }
+    });
+}
+
+/// A one-time code as it shows (obf-1196): 6 digits in two groups of 3,
+/// 8 in two of 4, "123 456".
+pub fn grouped(code: &str) -> String {
+    let count = code.chars().count();
+    let size = match count {
+        6 => 3,
+        8 => 4,
+        _ => return code.to_string(),
+    };
+    let (first, second) = code.split_at(code.char_indices().nth(size).map_or(0, |(at, _)| at));
+    format!("{first} {second}")
+}
+
+/// Why a link or a secret gives no one-time code, in words (obf-1196).
+pub fn problem_words(t: &L10n, problem: OneTimeCodeProblem) -> &str {
+    match problem {
+        OneTimeCodeProblem::NotALink => t.desk_login_code_not_a_link(),
+        OneTimeCodeProblem::CounterBased => t.desk_login_code_counter_based(),
+        OneTimeCodeProblem::UnknownKind => t.desk_login_code_unknown_kind(),
+        OneTimeCodeProblem::Secret => t.desk_login_code_secret(),
+        OneTimeCodeProblem::Algorithm => t.desk_login_code_algorithm(),
+        OneTimeCodeProblem::Digits => t.desk_login_code_digits(),
+        OneTimeCodeProblem::Period => t.desk_login_code_period(),
+    }
 }
 
 /// The generator beside the password (obf-1195): a button whose popover

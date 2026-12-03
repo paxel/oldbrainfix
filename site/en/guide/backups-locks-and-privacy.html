@@ -233,29 +233,29 @@
 
 <guide-box name="passwords">
 <h2>Keep a password</h2>
-<p>Keep a password with its web address and username, covered until you show it.</p>
+<p>Keep a password with its web address, username and one-time code, the password covered until you show it.</p>
 <box-tab device="phone" alt="A Login in the Note editor: its address, its username and its password covered">
 <li>Write a Note with a <code>user:</code> line and a <code>pass:</code> line.</li>
 <li>Long-press the Note's card.</li>
-<li>Tap the <strong>Kind</strong> badge.</li>
-<li>Tap <strong>Login</strong>.</li>
-<li>Tap the copy button beside the password when you need it.</li>
+<li>Tap the <strong>Kind</strong> badge ▸ <strong>Login</strong>.</li>
+<li>Tap <strong>Scan QR code</strong> or <strong>Paste link</strong> for the site's one-time code.</li>
+<li>Tap copy beside the password or the code when you need it.</li>
 </box-tab>
-<box-tab device="desktop" alt="A Login in the Note dialog: its address, its username and its password covered, with Show password, Copy password and Make a password beside it">
+<box-tab device="desktop" alt="A Login in the Note dialog: its address, its username, its password covered with Show password, Copy password and Make a password beside it, and its one-time code with the seconds it still holds">
 <li>Write a Note with a <code>user:</code> line and a <code>pass:</code> line.</li>
 <li>Double-click the Note's card.</li>
-<li>Click the <strong>Kind</strong> badge.</li>
-<li>Click <strong>Login</strong>.</li>
-<li>Click <strong>Copy password</strong> when you need it.</li>
+<li>Click the <strong>Kind</strong> badge ▸ <strong>Login</strong>.</li>
+<li>Paste the otpauth:// link or type the secret, then click <strong>Save code</strong>.</li>
+<li>Click <strong>Copy password</strong> or <strong>Copy one-time code</strong> when you need it.</li>
 </box-tab>
 <box-more>
 <p>
   A <strong>Login</strong> is a kind of Note: its first line is its name, the rest its description,
-  and under them its addresses, its username, its password, whether it has a one-time code and, if it
-  has one, a passkey. Made from a plain Note, its lines fill the fields: a line starting with
+  and under them its addresses, its username, its password, its one-time code and, if it has one, a
+  passkey. Made from a plain Note, its lines fill the fields: a line starting with
   <code>user:</code>, <code>username:</code>, <code>login:</code> or <code>email:</code> the username,
-  <code>pass:</code>, <code>password:</code> or <code>pw:</code> the password, <code>url:</code> or a
-  line that is a web address alone an address; several go on one line after a comma, as in
+  <code>pass:</code>, <code>password:</code> or <code>pw:</code> the password, <code>otp:</code> the
+  one-time code, <code>url:</code> or a line that is a web address alone an address; several go on one line after a comma, as in
   <code>user: emil, pass: secret</code>. Everything else stays the description, and a line it cannot
   use stays as written. Back to a plain Note with the Kind badge, the fields become lines of its
   text again, the password covered in a formatted text.
@@ -268,10 +268,22 @@
   symbols, each switchable, 4 to 128 long. A web address opens in the browser.
 </p>
 <p>
+  The <strong>one-time code</strong> is the second step of signing in that many sites ask for after
+  the password. When you switch it on, the site shows a QR code, which holds a link starting with
+  <code>otpauth://</code>, and often the secret as letters and digits to type in instead. The phone
+  scans the QR code with <strong>Scan QR code</strong>, reads it from a picture or takes the pasted
+  link; the desktop has no camera and takes the link pasted or the secret typed into the field under
+  One-time code. The Login then shows the current code, 6 or 8 digits, with the seconds it still
+  holds, and the next code when they run out. Copy puts the code on the clipboard and empties it 30
+  seconds later, as for the password. Only codes that change with the time (TOTP) work; a link or
+  secret that gives no code is not saved, and the reason shows under the field. Removing the code
+  asks first.
+</p>
+<p>
   The password, the one-time code and the passkeys never lie in the Note's text. Search and the AI
   find a Login by its name, description, username and addresses, never by a secret; the AI only
   learns whether it has one. The card shows the name, the username and the first address. A Note's
-  History shows each change of the password covered until tapped or clicked. Exports, Copy text and
+  History shows each change of the password and the one-time code covered until tapped or clicked. Exports, Copy text and
   Send to a person carry its name and description only; a Backup holds everything.
 </p>
 <p>

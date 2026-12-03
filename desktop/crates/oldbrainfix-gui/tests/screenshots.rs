@@ -2099,12 +2099,13 @@ fn privacy_frames(
             show_household(harness, texts)
         }),
         // A Login of the Household in the Note dialog (obf-1195): its
-        // address, its username and its password covered.
+        // address, its username, its password covered and its one-time
+        // code of the frames' fixed time (obf-1196).
         ("passwords", |harness, texts| {
             let text = if harness.state().t().locale() == "de" {
-                "Stadtwerke\nuser: sam@example.org\npass: Kx7!rT2#pQ9m\nhttps://stadtwerke.example"
+                "Stadtwerke\nuser: sam@example.org\npass: Kx7!rT2#pQ9m\notp: JBSWY3DPEHPK3PXP\nhttps://stadtwerke.example"
             } else {
-                "Power company\nuser: sam@example.org\npass: Kx7!rT2#pQ9m\nhttps://power.example"
+                "Power company\nuser: sam@example.org\npass: Kx7!rT2#pQ9m\notp: JBSWY3DPEHPK3PXP\nhttps://power.example"
             };
             let store = harness.state().store();
             let household = Places::new(store)

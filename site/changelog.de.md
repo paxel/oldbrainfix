@@ -6,6 +6,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Neu
 
+- Einmalcodes in einem Zugang: den otpauth-Link scannen oder einfügen, der Code erscheint mit der Zeit, die er noch gilt, auf dem Handy und dem Desktop. ([obf-1196](https://github.com/paxel/oldbrainfix/issues/520))
 - Zugänge: eine Art für Passwörter mit Adressen, Benutzername, einem verdeckten Passwort und einem Generator, auf dem Handy und dem Desktop. ([obf-1195](https://github.com/paxel/oldbrainfix/issues/519))
 - Antwort melden unter jeder Antwort von Fragen öffnet eine Mail mit der Frage, der Antwort, dem Anbieter und dem Modell, auf dem Handy und dem Desktop. ([obf-1193](https://github.com/paxel/oldbrainfix/issues/517))
 - Verdeckter Text, auf dem Bildschirm verborgen, bis er angetippt oder angeklickt wird, als `||geheim||`, auf dem Handy und dem Desktop. ([obf-1190](https://github.com/paxel/oldbrainfix/issues/514))

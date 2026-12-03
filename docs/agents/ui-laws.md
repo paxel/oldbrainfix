@@ -2089,13 +2089,23 @@ There are three kinds, and an action takes the first that fits.
   Android icon; Username; Password, a bar of one width for any password
   until a tap shows it and a second tap covers it, covered again when a
   page opens on top, the page is left or the app goes into the
-  background; One-time code, "Set up" or "Not set up"; "Has a passkey"
-  while it holds one. Under each value its text buttons with an icon:
-  Copy (username, password), Change (addresses, username, password),
-  which opens a dialog with one field and Save, the password's hidden
-  until its eye, and Make a password. Copy of the password says under it
-  that the clipboard is cleared in 30 seconds, and takes it off then if
-  the clipboard still holds it or does not say; no announcement. Make a
+  background; One-time code (obf-1196), "Not set up" or the current
+  code openly in two halves ("123 456"), a ring emptying beside it and
+  the seconds it still holds, the next code showing when they run out,
+  or "Set up, but no code can be computed from it" with why under it;
+  "Has a passkey" while it holds one. Under each value its text buttons
+  with an icon: Copy (username, password, one-time code), Change
+  (addresses, username, password), which opens a dialog with one field
+  and Save, the password's hidden until its eye, and Make a password;
+  under the one-time code Scan QR code (a photo with the camera app),
+  QR code from a picture, Paste link (a dialog with one field for the
+  otpauth:// link or the secret alone, what is wrong with it under the
+  field and nothing saved) and, while it holds one, Remove, which asks
+  first. A scanned QR code that holds no one-time code, or a photo
+  without one, says so under the field, no announcement. Copy of the
+  password or the code says under it that the clipboard is cleared in
+  30 seconds, and takes it off then if the clipboard still holds it or
+  does not say; no announcement. Make a
   password opens a small page: the password, Length (20 at first) with
   − and +, Letters, Digits and Symbols as switches, the last one on
   greyed, "Make another" and "Use this password". The first Login made
@@ -3052,7 +3062,19 @@ There are three kinds, and an action takes the first that fits.
   web address or domain a link the browser opens, an Android app as
   "App:" and its package), Username with Copy username, Password with
   Show password, Copy password and Make a password, One-time code
-  ("Saved" or "None") and, only where it has one, Passkey ("Saved").
+  (obf-1196) and, only where it has one, Passkey ("Saved"). The
+  one-time code shows openly, 6 digits as "123 456" and 8 as
+  "1234 5678", with "12 s left" and Copy one-time code beside it, the
+  seconds counting down and the next code showing when they run out;
+  under it Replace code and Remove code, which asks "Remove the
+  one-time code?" with Cancel and Remove in the error colour. Without
+  one, or after Replace code, a field takes the otpauth:// link pasted
+  or the secret typed (the desktop has no camera) with Save code, Enter
+  too, and Cancel after Replace code; what gives no code is not saved
+  and says why under the field in the error colour until it is typed
+  into again. A secret alone is kept as a link under the Login's name.
+  A value kept that gives no code says why in its place. Read only, the
+  code shows with Copy, or "None".
   The password is covered: its field masks every character, also to a
   screen reader, and takes no Copy; the eye shows it until it is
   clicked again, the Login is not drawn for a frame or its window does
@@ -3061,9 +3083,10 @@ There are three kinds, and an action takes the first that fits.
   and Symbols; Generate puts a new password into the field and keeps
   it. A field is written when it is left, Generate is clicked or the
   Note is, never a key at a time; read only, the fields are words and
-  the password dots. Copy password puts the password on the clipboard
-  and, 30 seconds later, empties it if it still holds that password,
-  so what was copied since stays; Copy says nothing. The kind badge
+  the password dots. Copy password and Copy one-time code put the
+  password or the code of now, its digits alone, on the clipboard and,
+  30 seconds later, empty it if it still holds them, so what was copied
+  since stays; Copy says nothing. The kind badge
   makes a plain Note a Login, its lines starting with "user:",
   "pass:" or a web address filling the fields, and a Login a plain
   Note again; there is no Make it a Tally on a Login. After the first

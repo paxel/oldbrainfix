@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [1.0.0]
 
 ### Added
+- One-time codes in a Login: scan or paste the otpauth link, the code shows with its time left, on the phone and the desktop ([obf-1196](https://github.com/paxel/oldbrainfix/issues/520)).
 - Logins: a kind for passwords with addresses, username, a covered password and a generator, on the phone and the desktop ([obf-1195](https://github.com/paxel/oldbrainfix/issues/519)).
 - Report answer under each answer of Ask opens a mail with the question, the answer, the provider and the model, on the phone and the desktop ([obf-1193](https://github.com/paxel/oldbrainfix/issues/517)).
 - Covered text, hidden on the screen until tapped or clicked, as `||secret||`, on the phone and the desktop ([obf-1190](https://github.com/paxel/oldbrainfix/issues/514)).

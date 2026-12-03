@@ -252,30 +252,30 @@
 
 <guide-box name="passwords">
 <h2>Ein Passwort aufbewahren</h2>
-<p>Bewahre ein Passwort mit Webadresse und Benutzername auf, verdeckt, bis du es zeigst.</p>
+<p>Bewahre ein Passwort mit Webadresse, Benutzername und Einmalcode auf, das Passwort verdeckt, bis du es zeigst.</p>
 <box-tab device="phone" alt="Ein Zugang im Notiz-Editor: seine Adresse, sein Benutzername und sein verdecktes Passwort">
 <li>Schreib eine Notiz mit einer Zeile <code>user:</code> und einer Zeile <code>pass:</code>.</li>
 <li>Drücke lange auf die Karte der Notiz.</li>
-<li>Tippe die Plakette <strong>Art</strong>.</li>
-<li>Tippe <strong>Zugang</strong>.</li>
-<li>Tippe die Kopiertaste neben dem Passwort, wenn du es brauchst.</li>
+<li>Tippe die Plakette <strong>Art</strong> ▸ <strong>Zugang</strong>.</li>
+<li>Tippe <strong>QR-Code scannen</strong> oder <strong>Link einfügen</strong> für den Einmalcode der Website.</li>
+<li>Tippe Kopieren neben Passwort oder Code, wenn du sie brauchst.</li>
 </box-tab>
-<box-tab device="desktop" alt="Ein Zugang im Notiz-Dialog: seine Adresse, sein Benutzername und sein verdecktes Passwort, daneben Passwort zeigen, Passwort kopieren und Passwort erzeugen">
+<box-tab device="desktop" alt="Ein Zugang im Notiz-Dialog: seine Adresse, sein Benutzername, sein verdecktes Passwort mit Passwort zeigen, Passwort kopieren und Passwort erzeugen daneben, und sein Einmalcode mit den Sekunden, die er noch gilt">
 <li>Schreib eine Notiz mit einer Zeile <code>user:</code> und einer Zeile <code>pass:</code>.</li>
 <li>Doppelklicke die Karte der Notiz.</li>
-<li>Klicke die Plakette <strong>Art</strong>.</li>
-<li>Klicke <strong>Zugang</strong>.</li>
-<li>Klicke <strong>Passwort kopieren</strong>, wenn du es brauchst.</li>
+<li>Klicke die Plakette <strong>Art</strong> ▸ <strong>Zugang</strong>.</li>
+<li>Füge den otpauth://-Link ein oder tippe den Schlüssel, dann klicke <strong>Code speichern</strong>.</li>
+<li>Klicke <strong>Passwort kopieren</strong> oder <strong>Einmalcode kopieren</strong>, wenn du es brauchst.</li>
 </box-tab>
 <box-more>
 <p>
   Ein <strong>Zugang</strong> ist eine Art von Notiz: Seine erste Zeile ist sein Name, der Rest seine
-  Beschreibung, und darunter stehen seine Adressen, sein Benutzername, sein Passwort, ob er einen
-  Einmalcode hat und, wenn er einen hat, ein Passkey. Aus einer einfachen Notiz gemacht, füllen ihre
-  Zeilen die Felder: Eine Zeile, die mit <code>user:</code>, <code>Benutzername:</code>,
-  <code>login:</code> oder <code>email:</code> beginnt, den Benutzernamen, <code>pass:</code>,
-  <code>Passwort:</code>, <code>Kennwort:</code> oder <code>pw:</code> das Passwort, <code>url:</code>
-  oder eine Zeile, die nur eine Webadresse ist, eine Adresse; mehrere stehen in einer Zeile nach
+  Beschreibung, und darunter stehen seine Adressen, sein Benutzername, sein Passwort, sein Einmalcode
+  und, wenn er einen hat, ein Passkey. Aus einer einfachen Notiz gemacht, füllen ihre Zeilen die
+  Felder: Eine Zeile, die mit <code>user:</code>, <code>Benutzername:</code>, <code>login:</code> oder
+  <code>email:</code> beginnt, den Benutzernamen, <code>pass:</code>, <code>Passwort:</code>,
+  <code>Kennwort:</code> oder <code>pw:</code> das Passwort, <code>otp:</code> den Einmalcode,
+  <code>url:</code> oder eine Zeile, die nur eine Webadresse ist, eine Adresse; mehrere stehen in einer Zeile nach
   einem Komma, wie in <code>user: emil, pass: geheim</code>. Alles andere bleibt die Beschreibung,
   und eine Zeile, die er nicht verwenden kann, bleibt, wie sie geschrieben ist. Mit der Plakette Art
   wieder zur einfachen Notiz gemacht, werden die Felder wieder Zeilen ihres Textes, das Passwort in
@@ -290,11 +290,24 @@
   Browser.
 </p>
 <p>
+  Der <strong>Einmalcode</strong> ist der zweite Schritt der Anmeldung, den viele Websites nach dem
+  Passwort verlangen. Wenn du ihn dort einschaltest, zeigt die Website einen QR-Code, der einen Link
+  mit <code>otpauth://</code> am Anfang enthält, und oft den geheimen Schlüssel als Buchstaben und
+  Ziffern zum Abtippen. Das Handy scannt den QR-Code mit <strong>QR-Code scannen</strong>, liest ihn
+  aus einem Bild oder nimmt den eingefügten Link; der Desktop hat keine Kamera und nimmt den Link
+  eingefügt oder den Schlüssel getippt in das Feld unter Einmalcode. Der Zugang zeigt dann den
+  aktuellen Code, 6 oder 8 Ziffern, mit den Sekunden, die er noch gilt, und den nächsten, wenn sie
+  abgelaufen sind. Kopieren legt den Code in die Zwischenablage und leert sie 30 Sekunden später, wie
+  beim Passwort. Nur Codes, die sich mit der Zeit ändern (TOTP), gehen; ein Link oder Schlüssel, aus
+  dem sich kein Code berechnen lässt, wird nicht gespeichert, und der Grund steht unter dem Feld. Den
+  Code zu entfernen fragt vorher nach.
+</p>
+<p>
   Das Passwort, der Einmalcode und die Passkeys liegen nie im Text der Notiz. Die Suche und die KI
   finden einen Zugang über seinen Namen, seine Beschreibung, seinen Benutzernamen und seine Adressen,
   nie über ein Geheimnis; die KI erfährt nur, ob er eines hat. Die Karte zeigt den Namen, den
-  Benutzernamen und die erste Adresse. Der Verlauf einer Notiz zeigt jede Änderung des Passworts
-  verdeckt, bis man darauf tippt oder klickt. Exporte, Text kopieren und An eine Person senden nehmen
+  Benutzernamen und die erste Adresse. Der Verlauf einer Notiz zeigt jede Änderung des Passworts und
+  des Einmalcodes verdeckt, bis man darauf tippt oder klickt. Exporte, Text kopieren und An eine Person senden nehmen
   nur seinen Namen und seine Beschreibung mit; eine Sicherung enthält alles.
 </p>
 <p>
