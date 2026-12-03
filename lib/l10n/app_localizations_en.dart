@@ -5280,6 +5280,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get formatColourGrey => 'Grey';
 
   @override
+  String get formatHighlight => 'Highlight';
+
+  @override
+  String get noHighlight => 'No highlight';
+
+  @override
+  String get formatHighlightYellow => 'Yellow';
+
+  @override
+  String get formatHighlightGreen => 'Green';
+
+  @override
+  String get formatHighlightBlue => 'Blue';
+
+  @override
+  String get formatHighlightPink => 'Pink';
+
+  @override
+  String get formatHighlightOrange => 'Orange';
+
+  @override
+  String get formatHighlightPurple => 'Purple';
+
+  @override
   String get formatSize => 'Font size';
 
   @override

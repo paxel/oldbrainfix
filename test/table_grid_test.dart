@@ -697,6 +697,7 @@ void main() {
       'format-strike',
       'format-link',
       'format-code',
+      'format-highlight',
     ]) {
       expect(key(format), findsOneWidget, reason: format);
     }

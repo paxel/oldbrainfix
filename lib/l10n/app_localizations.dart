@@ -8372,6 +8372,54 @@ abstract class AppLocalizations {
   /// **'Grey'**
   String get formatColourGrey;
 
+  /// Format bar button (obf-1182): opens a menu at the finger with the six highlight colours and No highlight, a coloured ground behind the selection or the word at the cursor, as a highlighter leaves on paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight'**
+  String get formatHighlight;
+
+  /// Last choice of the format bar's Highlight menu (obf-1182): takes the highlight off.
+  ///
+  /// In en, this message translates to:
+  /// **'No highlight'**
+  String get noHighlight;
+
+  /// A highlight colour in the format bar's Highlight menu (obf-1182): the ground behind the words, as a highlighter leaves on paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get formatHighlightYellow;
+
+  /// A highlight colour in the format bar's Highlight menu (obf-1182): the ground behind the words, as a highlighter leaves on paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get formatHighlightGreen;
+
+  /// A highlight colour in the format bar's Highlight menu (obf-1182): the ground behind the words, as a highlighter leaves on paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get formatHighlightBlue;
+
+  /// A highlight colour in the format bar's Highlight menu (obf-1182): the ground behind the words, as a highlighter leaves on paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get formatHighlightPink;
+
+  /// A highlight colour in the format bar's Highlight menu (obf-1182): the ground behind the words, as a highlighter leaves on paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get formatHighlightOrange;
+
+  /// A highlight colour in the format bar's Highlight menu (obf-1182): the ground behind the words, as a highlighter leaves on paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get formatHighlightPurple;
+
   /// Format bar button (obf-1181): opens a menu at the finger with the font sizes Small, Normal, Large and Very large, for the selection or the word at the cursor. Not the Device's Text size setting.
   ///
   /// In en, this message translates to:

@@ -428,6 +428,15 @@ Color textColour(MarkdownColour colour, Brightness brightness) => Color(
   0xFF000000 | (brightness == Brightness.dark ? colour.dark : colour.light),
 );
 
+/// The ground a highlight of formatted text is drawn on, the light or
+/// the dark shade by [brightness]; its words keep their colour (ADR
+/// 0059, obf-1182).
+Color highlightColour(MarkdownHighlight highlight, Brightness brightness) =>
+    Color(
+      0xFF000000 |
+          (brightness == Brightness.dark ? highlight.dark : highlight.light),
+    );
+
 /// The colour code's part of the kind [colour] is drawn in (obf-1036),
 /// in the light or the dark look ([brightness]); only the glyphs take
 /// it, the font, the size and the tint stay.
@@ -853,9 +862,14 @@ class TagTextController extends TextEditingController {
   static const _sizeShift = 21;
   static const _sizeMask = 3 << _sizeShift;
 
+  /// A highlight's [MarkdownHighlight], one more than its index, or 0, in
+  /// the three bits from here (obf-1182).
+  static const _groundShift = 23;
+  static const _groundMask = 7 << _groundShift;
+
   /// Above the other bits: a code block's character's [CodeColour], one
   /// more than its index, or 0.
-  static const _colourShift = 23;
+  static const _colourShift = 26;
 
   /// The text formatted, character for character: each one gets the bits
   /// of what it is, and neighbours with the same bits share a span. A
@@ -935,8 +949,16 @@ class TagTextController extends TextEditingController {
           set(span.start, span.contentStart, _mark);
           set(span.contentEnd, span.end, _mark);
           span.children.forEach(walk);
-        // Its marks, its colour's `{…}` among them (obf-1182).
+        // Its ground in place of that of a highlight around it; its
+        // marks, its colour's `{…}` among them, dimmed (obf-1182).
         case MarkdownSpanKind.highlight:
+          put(
+            span.contentStart,
+            span.contentEnd,
+            _groundMask,
+            _groundShift,
+            (span.highlight ?? MarkdownHighlight.yellow).index + 1,
+          );
           set(span.start, span.contentStart, _mark);
           set(span.contentEnd, span.end, _mark);
           span.children.forEach(walk);
@@ -1155,6 +1177,7 @@ class TagTextController extends TextEditingController {
     final coloured = bits >> _colourShift;
     final hue = (bits & _textMask) >> _textShift;
     final sized = (bits & _sizeMask) >> _sizeShift;
+    final ground = (bits & _groundMask) >> _groundShift;
     // A size is a step from the size of the words around it, a heading's
     // in a heading.
     final grown = sized > 0
@@ -1175,7 +1198,15 @@ class TagTextController extends TextEditingController {
           : null,
       fontStyle: has(_italic) ? FontStyle.italic : null,
       fontFamily: has(_code) ? 'monospace' : null,
-      backgroundColor: has(_code) ? codeTint(scheme) : null,
+      // Code keeps its tint inside a highlight, as it reads.
+      backgroundColor: has(_code)
+          ? codeTint(scheme)
+          : ground > 0
+          ? highlightColour(
+              MarkdownHighlight.values[ground - 1],
+              Theme.of(context).brightness,
+            )
+          : null,
       color: has(_link) || has(_tag) || has(_sign)
           ? scheme.primary
           : coloured > 0
@@ -2618,9 +2649,17 @@ mixin _InlineSpans<T extends StatefulWidget> on State<T> {
         } finally {
           _sizedBy = was;
         }
-      // Its words as they are (obf-1182).
+      // Its ground in its theme's shade behind the words, which keep
+      // their colour; code keeps its tint (ADR 0059, obf-1182).
       case MarkdownSpanKind.highlight:
-        inner(style);
+        inner(
+          style.copyWith(
+            backgroundColor: highlightColour(
+              span.highlight ?? MarkdownHighlight.yellow,
+              Theme.of(context).brightness,
+            ),
+          ),
+        );
       case MarkdownSpanKind.link:
         // Another person may have written it: only the web, e-mail and
         // the app's own links (ADR 0046).

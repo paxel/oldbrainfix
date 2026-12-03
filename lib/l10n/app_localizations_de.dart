@@ -5349,6 +5349,30 @@ class AppLocalizationsDe extends AppLocalizations {
   String get formatColourGrey => 'Grau';
 
   @override
+  String get formatHighlight => 'Hervorhebung';
+
+  @override
+  String get noHighlight => 'Keine Hervorhebung';
+
+  @override
+  String get formatHighlightYellow => 'Gelb';
+
+  @override
+  String get formatHighlightGreen => 'Grün';
+
+  @override
+  String get formatHighlightBlue => 'Blau';
+
+  @override
+  String get formatHighlightPink => 'Rosa';
+
+  @override
+  String get formatHighlightOrange => 'Orange';
+
+  @override
+  String get formatHighlightPurple => 'Lila';
+
+  @override
   String get formatSize => 'Schriftgröße';
 
   @override

@@ -212,6 +212,50 @@ void main() {
       expect(styleOf(tester, text, 'big')?.fontSize, isNot(16 * 1.25));
     });
 
+    testWidgets('a highlight shows its ground in the theme\'s shade '
+        'behind words that keep their colour, without its marks '
+        '(obf-1182)', (tester) async {
+      await pump(tester, 'buy ==milk== and ==[oat]{.red} x=={.green} now');
+      expect(
+        styleOf(tester, text, 'milk')?.backgroundColor,
+        const Color(0xFFFFF176),
+      );
+      final oat = styleOf(tester, text, 'oat');
+      expect(oat?.backgroundColor, const Color(0xFFC5E1A5));
+      expect(oat?.color, const Color(0xFFA31515));
+      expect(
+        styleOf(tester, text, ' x')?.backgroundColor,
+        const Color(0xFFC5E1A5),
+      );
+      expect(styleOf(tester, text, ' now')?.backgroundColor, isNull);
+      final shown = shownUnder(tester, text);
+      expect(shown, isNot(contains('==')));
+      expect(shown, isNot(contains('{')));
+
+      // A compact card's line shows it too.
+      await pump(tester, 'buy ==milk=={.pink}', maxLines: 2);
+      expect(
+        styleOf(tester, text, 'milk')?.backgroundColor,
+        const Color(0xFFF8BBD0),
+      );
+
+      // The dark theme draws the dark shade.
+      await pump(
+        tester,
+        'buy ==milk== and ==oat=={.green} now',
+        theme: ThemeData(brightness: Brightness.dark),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        styleOf(tester, text, 'milk')?.backgroundColor,
+        const Color(0xFF6B5B00),
+      );
+      expect(
+        styleOf(tester, text, 'oat')?.backgroundColor,
+        const Color(0xFF2E5E30),
+      );
+    });
+
     testWidgets('a list shows bullets and its numbers counted on, one '
         'level in', (tester) async {
       await pump(tester, '- milk\n  - oat\n1. one\n1. two\n  1. inner');
@@ -581,12 +625,14 @@ void main() {
       bool twoRows = true,
       bool markdown = false,
       void Function()? onFormatted,
+      ThemeData? theme,
     }) async {
       final controller = TagTextController(text: text, hideMarks: twoRows)
         ..markdown = markdown;
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(
+          theme: theme,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
@@ -697,7 +743,9 @@ void main() {
       );
       await press(tester, 'format-indent');
       expect(controller.text, '  - *one two*\n  - three');
-      await press(tester, 'format-outdent');
+      // Out of room at 800 px since Highlight (obf-1182).
+      await press(tester, 'format-more');
+      await press(tester, 'format-outdent-more');
       expect(controller.text, '- *one two*\n- three');
       controller.selection = const TextSelection.collapsed(offset: 1);
       await tester.pump();
@@ -921,6 +969,135 @@ void main() {
       expect(controller.text, written);
     });
 
+    testWidgets('Highlight opens its choices at the finger and writes '
+        '==, the bar showing it and the field its ground (obf-1182)', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final controller = await pumpField(tester, text: 'buy milk now');
+      controller.selection = const TextSelection.collapsed(offset: 6);
+      await tester.pump();
+      expect(
+        tester.getSemantics(key('format-highlight')),
+        isSemantics(
+          label: 'Highlight',
+          isButton: true,
+          hasToggledState: true,
+          isToggled: false,
+        ),
+      );
+      final finger = tester.getCenter(key('format-highlight'));
+      await press(tester, 'format-highlight');
+      // Six colours and No highlight, at the finger.
+      for (final name in [
+        'yellow',
+        'green',
+        'blue',
+        'pink',
+        'orange',
+        'purple',
+        'none',
+      ]) {
+        expect(key('format-highlight-$name'), findsOneWidget, reason: name);
+      }
+      expect(find.text('No highlight'), findsOneWidget);
+      expect(
+        (tester.getCenter(key('format-highlight-yellow')) - finger).distance,
+        lessThan(400),
+      );
+      await press(tester, 'format-highlight-yellow');
+      expect(controller.text, 'buy ==milk== now');
+      expect(controller.markdown, isTrue);
+      expect(
+        tester.getSemantics(key('format-highlight')),
+        isSemantics(hasToggledState: true, isToggled: true),
+      );
+      final field = find.byType(EditableText);
+      expect(
+        fieldStyleOf(tester, field, 'milk')?.backgroundColor,
+        const Color(0xFFFFF176),
+      );
+      expect(fieldStyleOf(tester, field, ' now')?.backgroundColor, isNull);
+
+      // The menu ticks the one shown; another colour changes it.
+      await press(tester, 'format-highlight');
+      expect(
+        find.descendant(
+          of: key('format-highlight-yellow'),
+          matching: find.byIcon(Icons.check),
+        ),
+        findsOneWidget,
+      );
+      await press(tester, 'format-highlight-green');
+      expect(controller.text, 'buy ==milk=={.green} now');
+      expect(
+        fieldStyleOf(tester, field, 'milk')?.backgroundColor,
+        const Color(0xFFC5E1A5),
+      );
+      await press(tester, 'format-highlight');
+      expect(
+        find.descendant(
+          of: key('format-highlight-green'),
+          matching: find.byIcon(Icons.check),
+        ),
+        findsOneWidget,
+      );
+      await press(tester, 'format-highlight-none');
+      expect(controller.text, 'buy milk now');
+      expect(
+        tester.getSemantics(key('format-highlight')),
+        isSemantics(hasToggledState: true, isToggled: false),
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('the field draws a highlight\'s dark shade in the dark '
+        'theme, its marks dimmed (obf-1182)', (tester) async {
+      await pumpField(
+        tester,
+        text: 'buy ==milk=={.green} now',
+        twoRows: false,
+        markdown: true,
+        theme: ThemeData(brightness: Brightness.dark),
+      );
+      final field = find.byType(EditableText);
+      expect(
+        fieldStyleOf(tester, field, 'milk')?.backgroundColor,
+        const Color(0xFF2E5E30),
+      );
+      // The marks dimmed, off the ground.
+      final scheme = ThemeData(brightness: Brightness.dark).colorScheme;
+      for (final mark in ['==', '=={.green}']) {
+        final style = fieldStyleOf(tester, field, mark);
+        expect(style?.color, scheme.outline, reason: mark);
+        expect(style?.backgroundColor, isNull, reason: mark);
+      }
+    });
+
+    testWidgets('the bar shows the innermost highlight, as '
+        'Markdown.highlightAt tells (obf-1182)', (tester) async {
+      const written = '==a ==b=={.green} c==';
+      expect(Markdown.highlightAt(written, 6, 6), MarkdownHighlight.green);
+      final controller = await pumpField(tester, text: written, markdown: true);
+      for (final at in [2, 6, 18]) {
+        controller.selection = TextSelection.collapsed(offset: at);
+        await tester.pump();
+        final shown = Markdown.highlightAt(written, at, at);
+        await press(tester, 'format-highlight');
+        expect(
+          find.descendant(
+            of: key('format-highlight-${shown?.name ?? 'none'}'),
+            matching: find.byIcon(Icons.check),
+          ),
+          findsOneWidget,
+          reason: '$at',
+        );
+        await tester.tapAt(Offset.zero);
+        await tester.pumpAndSettle();
+      }
+      expect(controller.text, written);
+    });
+
     testWidgets('a narrow screen keeps the rest in ⋮, opened at the '
         'finger', (tester) async {
       tester.view.physicalSize = const Size(360, 2000);
@@ -941,6 +1118,11 @@ void main() {
       await press(tester, 'format-colour-more');
       await press(tester, 'format-colour-green');
       expect(controller.text, '> [line]{.green}');
+      await press(tester, 'format-more');
+      await press(tester, 'format-highlight-more');
+      expect(key('format-highlight-yellow'), findsOneWidget);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('Code shows on a narrow screen without ⋮', (tester) async {

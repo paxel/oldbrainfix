@@ -902,6 +902,41 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     );
   }
 
+  /// Offers the highlights at [at], [current] ticked, and puts the one
+  /// picked on the selection or the word at the cursor; No highlight
+  /// takes it off (ADR 0059, obf-1182).
+  Future<void> _pickHighlight(Offset at, MarkdownHighlight? current) async {
+    final t = context.t;
+    final selection = widget.controller.selection;
+    final brightness = Theme.of(context).brightness;
+    Widget swatch(MarkdownHighlight? highlight) => highlight == null
+        ? const Icon(Icons.format_color_reset)
+        : Icon(Icons.circle, color: highlightColour(highlight, brightness));
+    final picked = await _menuAt<({MarkdownHighlight? highlight})>(at, [
+      for (final highlight in [...MarkdownHighlight.values, null])
+        PopupMenuItem(
+          key: ValueKey('format-highlight-${highlight?.name ?? 'none'}'),
+          value: (highlight: highlight),
+          child: _Choice(
+            leading: swatch(highlight),
+            label: highlight == null
+                ? t.noHighlight
+                : _highlightName(t, highlight),
+            chosen: highlight == current,
+          ),
+        ),
+    ]);
+    if (!mounted) return;
+    // Back to typing, also when nothing was picked.
+    _focus.requestFocus();
+    if (picked == null) return;
+    _format(
+      (text, start, end) =>
+          Markdown.highlight(text, start, end, picked.highlight),
+      at: selection,
+    );
+  }
+
   /// Offers the font sizes at [at], [current] ticked, and puts the one
   /// picked on the selection or the word at the cursor; Normal takes it
   /// off (ADR 0059).
@@ -1800,6 +1835,13 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
           pick: (place) => unawaited(_pickColour(place, at.colour)),
         ),
         _Format.picker(
+          key: 'format-highlight',
+          label: t.formatHighlight,
+          icon: (_) => const Icon(Icons.border_color),
+          active: at.highlight != null,
+          pick: (place) => unawaited(_pickHighlight(place, at.highlight)),
+        ),
+        _Format.picker(
           key: 'format-size',
           label: t.formatSize,
           icon: (_) => const Icon(Icons.format_size),
@@ -2098,7 +2140,18 @@ class _FormatsAt {
   final MarkdownColour? colour;
   final MarkdownSize? size;
 
-  const _FormatsAt(this.line, this.spans, this.url, [this.colour, this.size]);
+  /// The colour of the innermost highlight there, by the rule of
+  /// [Markdown.highlightAt], read so too.
+  final MarkdownHighlight? highlight;
+
+  const _FormatsAt(
+    this.line,
+    this.spans,
+    this.url, [
+    this.colour,
+    this.size,
+    this.highlight,
+  ]);
 
   static const none = _FormatsAt(MarkdownBlockKind.paragraph, {}, null);
 
@@ -2126,6 +2179,7 @@ class _FormatsAt {
     String? url;
     MarkdownColour? colour;
     MarkdownSize? size;
+    MarkdownHighlight? highlight;
     void walk(List<MarkdownSpan> parts) {
       for (final span in parts) {
         if (span.kind == MarkdownSpanKind.text) continue;
@@ -2134,13 +2188,14 @@ class _FormatsAt {
           if (span.kind == MarkdownSpanKind.link) url = span.url;
           colour = span.colour ?? colour;
           size = span.size ?? size;
+          highlight = span.highlight ?? highlight;
           walk(span.children);
         }
       }
     }
 
     walk(block.spans);
-    return _FormatsAt(block.kind, spans, url, colour, size);
+    return _FormatsAt(block.kind, spans, url, colour, size, highlight);
   }
 }
 
@@ -2223,7 +2278,18 @@ String _colourName(AppLocalizations t, MarkdownColour colour) =>
       MarkdownColour.grey => t.formatColourGrey,
     };
 
-/// A choice of a text colour or a font size in its menu, ticked while it
+/// A highlight's name.
+String _highlightName(AppLocalizations t, MarkdownHighlight highlight) =>
+    switch (highlight) {
+      MarkdownHighlight.yellow => t.formatHighlightYellow,
+      MarkdownHighlight.green => t.formatHighlightGreen,
+      MarkdownHighlight.blue => t.formatHighlightBlue,
+      MarkdownHighlight.pink => t.formatHighlightPink,
+      MarkdownHighlight.orange => t.formatHighlightOrange,
+      MarkdownHighlight.purple => t.formatHighlightPurple,
+    };
+
+/// A choice of a text colour, a highlight or a font size in its menu, ticked while it
 /// is the one shown.
 class _Choice extends StatelessWidget {
   final Widget? leading;
