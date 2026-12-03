@@ -924,18 +924,19 @@ pub fn held_all(store: &Store, dir: &Path) -> Result<Vec<HeldLegacy>> {
     Ok(out)
 }
 
-/// Takes the copy at `path` that came with `notice` ([`offer_for`]) into
-/// `dir`, in place of the one held of the same person: only from another
-/// person's Device that signed the notice for this one, whose Profile
-/// kept here binds it, of the hash and time the notice names, and newer
-/// than the one held. What is held now; none when it was not taken. The
-/// file at `path` stays for the caller to delete.
-pub fn take_copy(
-    store: &Store,
-    notice: &Value,
-    path: &Path,
-    dir: &Path,
-) -> Result<Option<HeldLegacy>> {
+/// What a copy notice says, when this Device takes such a copy.
+struct Wanted {
+    owner: String,
+    device: String,
+    hash: String,
+    at: DateTime<Utc>,
+}
+
+/// What the copy `notice` says, when this Device takes such a copy into
+/// `dir`, as the Dart core's `_wanted`: for this Device, signed by
+/// another person's Device whose Profile kept here binds it, of a person
+/// not blocked here (ADR 0021), and newer than the copy held of them.
+fn wanted(store: &Store, notice: &Value, dir: &Path) -> Result<Option<Wanted>> {
     let text = |key: &str| notice.get(key).and_then(Value::as_str);
     let (Some(created), Some(device), Some(hash), Some("copy"), Some(sig), Some(to)) = (
         text("created"),
@@ -956,7 +957,51 @@ pub fn take_copy(
     if !signed_by(store, device, &["copy", device, to, created, hash], sig)? {
         return Ok(None);
     }
+    // Nothing a blocked person wrote reaches this Device's storage.
+    if store.is_blocked(&owner)? || store.blocked_devices()?.contains(device) {
+        return Ok(None);
+    }
     let Ok(at) = parse_time(created) else {
+        return Ok(None);
+    };
+    if held(store, &owner, dir)?.is_some_and(|h| h.created >= at) {
+        return Ok(None);
+    }
+    Ok(Some(Wanted {
+        owner,
+        device: device.to_string(),
+        hash: hash.to_string(),
+        at,
+    }))
+}
+
+/// Whether this Device takes the copy `notice` announces into `dir`
+/// ([`take_copy`]), asked before its file travels: the notice alone says
+/// all but the file's hash and header.
+pub fn copy_wanted(store: &Store, notice: &Value, dir: &Path) -> Result<bool> {
+    Ok(wanted(store, notice, dir)?.is_some())
+}
+
+/// Takes the copy at `path` that came with `notice` ([`offer_for`]) into
+/// `dir`, in place of the one held of the same person: only from another
+/// person's Device that signed the notice for this one, whose Profile
+/// kept here binds it and who is not blocked here, of the hash and time
+/// the notice names, and newer than the one held. What is held now; none
+/// when it was not taken. The file at `path` stays for the caller to
+/// delete.
+pub fn take_copy(
+    store: &Store,
+    notice: &Value,
+    path: &Path,
+    dir: &Path,
+) -> Result<Option<HeldLegacy>> {
+    let Some(Wanted {
+        owner,
+        device,
+        hash,
+        at,
+    }) = wanted(store, notice, dir)?
+    else {
         return Ok(None);
     };
     if !path.is_file() || file_hash(path)? != hash {
@@ -968,9 +1013,6 @@ pub fn take_copy(
         Err(e) => return Err(e),
     };
     if header.created != at {
-        return Ok(None);
-    }
-    if held(store, &owner, dir)?.is_some_and(|h| h.created >= at) {
         return Ok(None);
     }
     let name = held_name(&owner);
@@ -988,7 +1030,7 @@ pub fn take_copy(
     Ok(Some(HeldLegacy {
         owner,
         created: at,
-        device: device.to_string(),
+        device,
         path: target,
     }))
 }

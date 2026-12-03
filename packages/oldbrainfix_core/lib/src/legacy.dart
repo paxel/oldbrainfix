@@ -855,16 +855,13 @@ List<HeldLegacy> heldLegacies(Store store, String dir) => [
     ?heldLegacy(store, key.substring(_heldPrefix.length), dir),
 ];
 
-/// Takes the copy at [path] that came with [notice] ([legacyOfferFor])
-/// into [dir], in place of the one held of the same person: only from
-/// another person's Device that signed the notice for this one, whose
-/// Profile kept here binds it, of the hash and time the notice names, and
-/// newer than the one held. Returns what is held now; null when it was
-/// not taken. The file at [path] stays for the caller to delete.
-HeldLegacy? takeLegacyCopy(
+/// What a copy [notice] says, when this Device takes such a copy into
+/// [dir]: for this Device, signed by another person's Device whose
+/// Profile kept here binds it, of a person not blocked here (ADR 0021),
+/// and newer than the copy held of them.
+({String owner, String device, String hash, DateTime at})? _wanted(
   Store store,
   Object? notice,
-  String path,
   String dir,
 ) {
   if (notice case {
@@ -881,10 +878,45 @@ HeldLegacy? takeLegacyCopy(
         !_signedBy(store, device, ['copy', device, to, created, hash], sig)) {
       return null;
     }
-    final at = DateTime.tryParse(created)?.toUtc();
-    if (at == null || !File(path).existsSync() || _fileHash(path) != hash) {
+    // Nothing a blocked person wrote reaches this Device's storage.
+    if (store.isBlocked(owner) || store.blockedDevices().contains(device)) {
       return null;
     }
+    final at = DateTime.tryParse(created)?.toUtc();
+    if (at == null) return null;
+    final held = heldLegacy(store, owner, dir);
+    if (held != null && !held.created.isBefore(at)) return null;
+    return (owner: owner, device: device, hash: hash, at: at);
+  }
+  return null;
+}
+
+/// Whether this Device takes the copy [notice] announces into [dir]
+/// ([takeLegacyCopy]), asked before its file travels: the notice alone
+/// says all but the file's hash and header.
+bool legacyCopyWanted(Store store, Object? notice, String dir) =>
+    _wanted(store, notice, dir) != null;
+
+/// Takes the copy at [path] that came with [notice] ([legacyOfferFor])
+/// into [dir], in place of the one held of the same person: only from
+/// another person's Device that signed the notice for this one, whose
+/// Profile kept here binds it and who is not blocked here, of the hash
+/// and time the notice names, and newer than the one held. Returns what
+/// is held now; null when it was not taken. The file at [path] stays for
+/// the caller to delete.
+HeldLegacy? takeLegacyCopy(
+  Store store,
+  Object? notice,
+  String path,
+  String dir,
+) {
+  if (_wanted(store, notice, dir) case (
+    :final owner,
+    :final device,
+    :final hash,
+    :final at,
+  )) {
+    if (!File(path).existsSync() || _fileHash(path) != hash) return null;
     final LegacyHeader? header;
     try {
       header = readLegacyHeader(path);
@@ -892,8 +924,6 @@ HeldLegacy? takeLegacyCopy(
       return null;
     }
     if (header == null || !header.created.isAtSameMomentAs(at)) return null;
-    final held = heldLegacy(store, owner, dir);
-    if (held != null && !held.created.isBefore(at)) return null;
     final name = _heldName(owner);
     final target = File('$dir/$name');
     final tmp = File('${target.path}.tmp');

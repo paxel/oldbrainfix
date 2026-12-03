@@ -233,6 +233,10 @@ class OldBrainFixApp extends StatefulWidget {
   /// none is given, no Backup is written on its own while the app shows.
   final String? workDir;
 
+  /// Where the Legacy copy of each Backup goes and the copies held for
+  /// others lie (ADR 0066); none in tests.
+  final LegacyDirs? legacy;
+
   /// The help Notes this version makes (#180) and what they are made
   /// from; none in tests, so no Area "Old Brain Fix" appears there unless
   /// a test hands one in.
@@ -292,6 +296,7 @@ class OldBrainFixApp extends StatefulWidget {
     this.bundles = const NoBundles(),
     this.profile = const NoProfilePlatform(),
     this.workDir,
+    this.legacy,
     this.help,
     this.spotlights = false,
     this.tapMarks = false,
@@ -360,6 +365,7 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
     join: widget.autoJoin,
     folders: widget.folders,
     workDir: widget.workDir,
+    legacy: widget.legacy,
     host: widget.pairedHost,
     runner: widget.syncRunner,
   );

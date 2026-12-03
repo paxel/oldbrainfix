@@ -46,6 +46,7 @@ pub mod join;
 pub mod keys;
 pub mod lan;
 pub mod legacy;
+pub mod legacy_transfer;
 pub mod logins;
 pub mod markdown;
 pub mod named_places;

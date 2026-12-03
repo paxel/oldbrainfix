@@ -4,7 +4,9 @@
 //! on every address of this computer, its port kept from run to run,
 //! and its mDNS record says where it is. Paired phones sync with it
 //! without the PIN, proven by their keys ([`Store::serve_paired`]); the
-//! PIN stays for the first Pairing in the Sync dialogs.
+//! PIN stays for the first Pairing in the Sync dialogs. With the Legacy
+//! directories, Legacy copies go over too (ADR 0066,
+//! [`Store::serve_paired_with`]).
 
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -14,6 +16,7 @@ use std::time::{Duration, Instant};
 use oldbrainfix_core::Store;
 use oldbrainfix_core::discovery::Advertiser;
 use oldbrainfix_core::lan::{Host, Session};
+use oldbrainfix_core::legacy_transfer::LegacyDirs;
 
 /// How often it looks whether a paired Device syncs on its own.
 pub const CHECK_EVERY: Duration = Duration::from_secs(5);
@@ -139,6 +142,8 @@ pub struct PairedHosting {
     bind: IpAddr,
     /// Whether the record goes out; not in tests.
     advertise: bool,
+    /// Where Legacy copies lie; without them none go over.
+    legacy: Option<LegacyDirs>,
     checked: Option<Instant>,
     /// What went wrong last, for the log.
     pub error: Option<String>,
@@ -158,9 +163,16 @@ impl PairedHosting {
             predecessor: None,
             bind,
             advertise,
+            legacy: None,
             checked: None,
             error: None,
         }
+    }
+
+    /// This host handing Legacy copies over both ways, kept in `legacy`.
+    pub fn with_legacy(mut self, legacy: Option<LegacyDirs>) -> PairedHosting {
+        self.legacy = legacy;
+        self
     }
 
     pub fn hosting(&self) -> bool {
@@ -251,7 +263,8 @@ impl PairedHosting {
                 next = host.next_request();
                 continue;
             }
-            match syncing.during(|| store.serve_paired(&request, name)) {
+            let legacy = self.legacy.as_ref();
+            match syncing.during(|| store.serve_paired_with(&request, name, legacy)) {
                 Ok((response, session)) => {
                     request.reply(response);
                     sessions.extend(session);
@@ -268,17 +281,18 @@ impl PairedHosting {
 }
 
 /// Runs the paired host until `stop`, as this Device named `name`, each
-/// answer as a sync of `syncing`; `synced` hears of every completed
-/// session. Conflicts that came in are kept to be announced the next
-/// time the window looks.
+/// answer as a sync of `syncing`, Legacy copies kept in `legacy`;
+/// `synced` hears of every completed session. Conflicts that came in are
+/// kept to be announced the next time the window looks.
 pub fn run(
     store: &Store,
     name: &str,
     stop: &AtomicBool,
     syncing: &Syncing,
+    legacy: Option<LegacyDirs>,
     mut synced: impl FnMut(&Session),
 ) {
-    let mut hosting = PairedHosting::default();
+    let mut hosting = PairedHosting::default().with_legacy(legacy);
     // Told once, not every few seconds while it lasts.
     let mut told: Option<String> = None;
     while !stop.load(Ordering::Relaxed) {

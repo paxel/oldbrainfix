@@ -37,6 +37,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex};
 
+use oldbrainfix_core::legacy_transfer::LegacyDirs;
 use oldbrainfix_core::{
     APP_ID, APP_NAME, DeviceSettings, Error, Notes, SigningKey, Store, ThemeChoice,
 };
@@ -889,6 +890,19 @@ fn run() -> Result<i32, String> {
             );
         });
     }
+    // Legacy copies beside the database (ADR 0066), in no Backup: the
+    // own one each Backup makes, those held for others; without the
+    // directories, Backups and syncs go on without them.
+    let legacy = match LegacyDirs::in_dir(&dir) {
+        Ok(dirs) => {
+            backups::keep_legacy_copies_in(dirs.own.clone());
+            Some(dirs)
+        }
+        Err(e) => {
+            eprintln!("oldbrainfix: legacy: {e}");
+            None
+        }
+    };
     // While a sync of this Device runs, the line under the menu bar
     // moves (#225).
     let syncing = {
@@ -905,7 +919,7 @@ fn run() -> Result<i32, String> {
         let store = own_store(&dir, &store);
         let (stop, wake_window, syncing) = (auto_stop.clone(), waker(&window), syncing.clone());
         std::thread::spawn(move || {
-            auto_sync::run(&store, &device_name(), &stop, &syncing, |session| {
+            auto_sync::run(&store, &device_name(), &stop, &syncing, legacy, |session| {
                 // Another person's Profile alone counts too: the window's
                 // People were read on its own connection.
                 if !session.applied.is_empty()

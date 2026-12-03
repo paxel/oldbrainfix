@@ -281,6 +281,7 @@ class _BackupScreenState extends State<BackupScreen> {
     final folders = FolderScope.of(context);
     final work =
         AutoSyncScope.of(context)?.workDir ?? Directory.systemTemp.path;
+    final legacy = AutoSyncScope.of(context)?.legacy?.own;
     setState(() => _backingUp = true);
     try {
       await backUpNow(
@@ -288,6 +289,7 @@ class _BackupScreenState extends State<BackupScreen> {
         folder == null ? null : folders.openBackups(folder),
         work,
         autoBackup: auto == null ? null : LocalBackupFolder(auto),
+        legacyDir: legacy,
       );
       // Shown as the last Backup below: no announcement (UI laws).
     } on Object catch (e) {

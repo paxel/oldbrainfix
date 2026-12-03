@@ -109,6 +109,8 @@ Future<void> main() async {
 /// is not opened: one screen says so, with nothing else to do.
 Future<void> _openAndRun(Directory dir) async {
   final work = await getTemporaryDirectory();
+  // Legacy copies beside the database (ADR 0066), in no Backup.
+  final legacy = legacyDirsOf(dir);
   final Store store;
   final path = '${dir.path}/oldbrainfix.db';
   try {
@@ -155,13 +157,14 @@ Future<void> _openAndRun(Directory dir) async {
       pairing: const AndroidPairing(),
       // Hosts only while the app is open on the iPhone (#240).
       sync: Platform.isIOS ? IosSync() : AndroidSync(),
-      pairedHost: startPairedHosting,
+      pairedHost: pairedHostingWith(legacy),
       folders: const AndroidFolders(),
       // The automatic sync in an isolate of its own, so the app keeps
       // drawing while it merges (#225).
       syncRunner: IsolateSyncRunner(
         path: path,
         open: openSafFolder,
+        joining: pairedJoinWith(legacy),
         token: RootIsolateToken.instance,
       ),
       // The Agenda's reads and the alarms' plan there too, so the app
@@ -205,6 +208,7 @@ Future<void> _openAndRun(Directory dir) async {
       bundles: AndroidBundles(),
       profile: AndroidProfile(),
       workDir: work.path,
+      legacy: legacy,
       help: version == null
           ? null
           : HelpSetup(const BundledHelp(), version: version),
@@ -232,6 +236,7 @@ Future<void> backgroundSyncMain() async {
   final sync = Platform.isIOS ? IosSync() : AndroidSync();
   try {
     final dir = await getApplicationSupportDirectory();
+    final legacy = legacyDirsOf(dir);
     final Store store;
     try {
       store = Store.open('${dir.path}/oldbrainfix.db');
@@ -255,8 +260,10 @@ Future<void> backgroundSyncMain() async {
         alarms: alarms,
         name: await const AndroidPairing().deviceName(),
         folders: const AndroidFolders(),
-        host: startPairedHosting,
+        join: pairedJoinWith(legacy),
+        host: pairedHostingWith(legacy),
         workDir: (await getTemporaryDirectory()).path,
+        legacy: legacy,
       );
     } finally {
       alarms.dispose();
