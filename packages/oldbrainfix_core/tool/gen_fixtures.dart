@@ -311,6 +311,31 @@ final _scenarios = <Scenario>[
     },
   ),
   (
+    name: 'passwords',
+    about:
+        'An Import of passwords (obf-1199, ADR 0036): a CSV export each of '
+        'Chrome, Firefox, Apple Passwords, Bitwarden, KeePassXC and KeePass '
+        '2, with a byte order mark, quoted fields holding commas, quotes '
+        'and line breaks, an Android app, several '
+        'addresses, one-time codes, a group, Bitwarden\'s own fields and '
+        'notes, a row of neither password nor address and a password over '
+        'two lines, skipped; a file that is no export, which makes no Area; '
+        'and the Area of the first Import made one for passwords.',
+    build: (store) {
+      final imports = Imports(store);
+      _imported = [
+        for (final (name, text) in _passwordExports)
+          imports.passwords(
+            'From ${name.substring(0, name.lastIndexOf('.'))}',
+            ImportFile(name, null, _bytesOf(text)),
+          ),
+      ];
+      if (_imported.first.areaId case final area?) {
+        Logins(store).makePasswordsAreaOf(area);
+      }
+    },
+  ),
+  (
     name: 'markdown',
     about:
         'Formatted texts: one captured so and edited, a plain one formatted '
@@ -5847,6 +5872,104 @@ Map<String, Object?> _summary(ImportSummary s) => {
   'tooLarge': s.tooLarge,
   'trashed': s.trashed,
 };
+
+/// The CSV files the `passwords` scenario imports (obf-1199), in order,
+/// by their names: an export of each password manager, and one file that
+/// is none.
+const _passwordExports = [
+  (
+    'Chrome Passwords.csv',
+    '\uFEFFname,url,username,password,note\n'
+        'Example,https://www.example.com/login,emil,geheim,"Line one\n'
+        'says ""hi"", too"\n'
+        ',android://AbC-_x==@com.example.app/,,pin1234,\n'
+        'No secret,,someone,,\n'
+        ',,,,\n',
+  ),
+  (
+    'logins.csv',
+    '"url","username","password","httpRealm","formActionOrigin","guid",'
+        '"timeCreated","timeLastUsed","timePasswordChanged"\n'
+        '"https://www.firefox.example","ann","fx-pw","",'
+        '"https://www.firefox.example","{a1b2}","1700000000000",'
+        '"1700000000000","1700000000000"\n',
+  ),
+  (
+    'Passwords.csv',
+    'Title,URL,Username,Password,Notes,OTPAuth\n'
+        'apple.example (ann),https://apple.example/,ann,ap-pw,Shared with Bo,'
+        'otpauth://totp/apple.example:ann?secret=JBSWY3DPEHPK3PXP'
+        '&issuer=apple.example\n',
+  ),
+  (
+    'bitwarden_export.csv',
+    'folder,favorite,type,name,notes,fields,reprompt,login_uri,'
+        'login_username,login_password,login_totp\n'
+        'Mail,1,login,Webmail,"Old account","PIN: 1234\nCode: 9",0,'
+        '"https://a.example,androidapp://com.example.mail, https://a.example",'
+        ' emil ,"p,w ""q""",JBSWY3DPEHPK3PXP\n'
+        ',,note,Shopping list,milk,,0,,,,\n'
+        ',,login,Bank,,,0,https://bank.example,,"two\nlines",\n',
+  ),
+  (
+    'Database.csv',
+    '"Group","Title","Username","Password","URL","Notes","TOTP","Icon",'
+        '"Last Modified","Created"\n'
+        '"Root/Work","Intranet","emil","kx-pw","https://intranet.example",'
+        '"","otpauth://totp/Intranet:emil?secret=JBSWY3DPEHPK3PXP&period=30'
+        '&digits=6&issuer=Intranet","0","2024-01-01T00:00:00Z",'
+        '"2024-01-01T00:00:00Z"\n',
+  ),
+  (
+    'KeePass.csv',
+    '"Account","Login Name","Password","Web Site","Comments"\n'
+        '"Bank","emil","kp-pw","https://bank.example","Branch Mitte"\n',
+  ),
+  ('Shopping.csv', 'item,count\nmilk,2\n'),
+];
+
+/// What the `passwords` scenario made (obf-1199): the files in the order
+/// imported, what each Import came to, and every Login with its Area and
+/// fields, by its id.
+Map<String, Object?> _passwordsMade(Store store) {
+  final logins = Logins(store);
+  final notes = Notes(store);
+  final ids = store.entitiesOfType(NoteKeys.typeNote).toList()..sort();
+  return {
+    'files': [for (final (name, _) in _passwordExports) name],
+    'imports': [
+      for (final s in _imported)
+        {
+          'areaId': s.areaId,
+          'export': s.passwordExport?.name,
+          'noSecret': s.noSecret,
+          'notLogin': s.notLogin,
+          'notPasswords': s.notPasswords,
+          'notText': s.notText,
+          'notes': s.notes,
+          'skipped': s.skipped,
+          'tooLarge': s.tooLarge,
+        },
+    ],
+    'logins': [
+      for (final id in ids)
+        if ((logins.byNote(id), notes.byId(id)) case (
+          final login?,
+          final note?,
+        ))
+          {
+            'addresses': login.addresses,
+            'area': note.place,
+            'description': NoteKinds.description(note.text),
+            'id': id,
+            'name': NoteKinds.name(note.text),
+            'oneTimeCode': login.oneTimeCode,
+            'password': login.password,
+            'username': login.username,
+          },
+    ],
+  };
+}
 
 /// The Takeout the `keep` scenario imports, as an app hands its entries
 /// over.
@@ -15226,6 +15349,17 @@ Future<void> main(List<String> args) async {
         _write(
           File('${out.path}/${scenario.name}.json'),
           '${_json.convert({'imports': _imported.map(_summary).toList()})}\n',
+        );
+      }
+      if (scenario.name == 'passwords') {
+        for (final (name, text) in _passwordExports) {
+          File('${out.path}/inputs/$name')
+            ..parent.createSync(recursive: true)
+            ..writeAsBytesSync(_bytesOf(text));
+        }
+        _write(
+          File('${out.path}/passwords.json'),
+          '${_json.convert(_passwordsMade(store))}\n',
         );
       }
       if (scenario.name == 'import') {

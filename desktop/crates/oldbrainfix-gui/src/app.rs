@@ -1169,6 +1169,9 @@ enum Dialog {
     /// The offer after the first Login, the Note with this id, was made
     /// (obf-1195): an Area of their own for passwords, Hidden from AI.
     PasswordsArea(String),
+    /// The offer after an Import of passwords made the Area with this id
+    /// (obf-1199): that Area Hidden from AI, as the Area for passwords is.
+    PasswordsImport(String),
     /// "Remove the one-time code?" of the Login with this id (obf-1196),
     /// which no step undoes.
     RemoveOneTimeCode(String),
@@ -2023,6 +2026,10 @@ enum Action {
     /// with this id into it, as the offer after the first Login asks
     /// (obf-1195).
     MakePasswordsArea(String),
+    /// Makes the Area with this id one for passwords, Hidden from AI with
+    /// the icon `key`, as the offer after an Import of passwords asks
+    /// (obf-1199).
+    MakePasswordsAreaOf(String),
     /// Removes the one-time code of the Login with this id, as its
     /// question asked (obf-1196).
     RemoveOneTimeCode(String),
@@ -2685,6 +2692,9 @@ pub struct App {
     import_picker: FolderPicker,
     /// Asks the system's dialog for the zip of a Google Takeout export.
     import_zip_picker: FolderPicker,
+    /// Asks the system's dialog for the CSV export of passwords
+    /// (obf-1199).
+    import_csv_picker: FolderPicker,
     import: FolderImport,
     /// Hands an Import its connection to the window's database
     /// (obf-1061), and deleting an Area (obf-1093); without it, the
@@ -3030,6 +3040,13 @@ fn zip_dialog(title: &str) -> rfd::FileDialog {
         .add_filter(title, &["zip"])
 }
 
+/// The open dialog's filter for the CSV export of passwords (obf-1199).
+fn csv_dialog(title: &str) -> rfd::FileDialog {
+    rfd::FileDialog::new()
+        .set_title(title)
+        .add_filter(title, &["csv", "CSV"])
+}
+
 /// The open dialog's filter for a Profile picture.
 fn picture_dialog(title: &str) -> rfd::FileDialog {
     rfd::FileDialog::new()
@@ -3326,6 +3343,7 @@ impl App {
             bundle_opener: Box::new(|title| bundle_dialog(title).pick_file()),
             import_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).pick_folder()),
             import_zip_picker: Box::new(|title| zip_dialog(title).pick_file()),
+            import_csv_picker: Box::new(|title| csv_dialog(title).pick_file()),
             import: FolderImport::default(),
             import_open: None,
             deletions: AreaDeletions::default(),
@@ -3642,6 +3660,12 @@ impl App {
     /// the system's dialog; tests hand in a path.
     pub fn set_import_zip_picker(&mut self, picker: FolderPicker) {
         self.import_zip_picker = picker;
+    }
+
+    /// Asks `picker` for the CSV export of passwords instead of the
+    /// system's dialog (obf-1199); tests hand in a path.
+    pub fn set_import_csv_picker(&mut self, picker: FolderPicker) {
+        self.import_csv_picker = picker;
     }
 
     /// Whether an Import is reading its folder or zip.
@@ -5086,7 +5110,9 @@ impl App {
     /// What the Import `kind` is, as the page Running names it.
     fn import_what(&self, kind: &Importing) -> String {
         match kind {
-            Importing::Folder(name) | Importing::Markdown(name) => self.t.running_import(name),
+            Importing::Folder(name) | Importing::Markdown(name) | Importing::Passwords(name) => {
+                self.t.running_import(name)
+            }
             Importing::Keep => self.t.running_import_keep().to_string(),
         }
     }
@@ -6523,6 +6549,77 @@ impl App {
             t.import_finished().to_string(),
             Dialog::Imported { details, area },
         ));
+    }
+
+    /// Announces how the Import of the passwords of the file `name` ended
+    /// (obf-1199), as [`App::announce_folder_imported`] does: what went
+    /// where behind the click, with the rows skipped and why; that the
+    /// file held no row to take, or is no password export; or that it
+    /// failed. Never a value of a row. The Area it made, when it made
+    /// one.
+    fn announce_passwords_imported(&mut self, name: &str, imported: Imported) -> Option<String> {
+        let t = self.t;
+        let summary = match imported {
+            Ok(summary) => summary,
+            Err(details) => {
+                self.announce_failure(
+                    t.import_passwords_failed(),
+                    t.import_failed_title(),
+                    (
+                        t.import_passwords_failed_cause(),
+                        t.import_passwords_failed_fix(),
+                    ),
+                    details,
+                );
+                return None;
+            }
+        };
+        let skipped =
+            t.import_passwords_skipped_details(summary.no_secret as i64, summary.not_login as i64);
+        let Some(area) = summary.area_id.clone() else {
+            if summary.password_export.is_none() {
+                self.announce_failure(
+                    t.import_passwords_not_export(),
+                    t.import_nothing_title(),
+                    (
+                        t.import_passwords_not_export_cause(),
+                        t.import_passwords_not_export_fix(),
+                    ),
+                    name.to_string(),
+                );
+            } else {
+                self.announce_failure(
+                    t.import_passwords_nothing(),
+                    t.import_nothing_title(),
+                    (
+                        t.import_passwords_nothing_cause(),
+                        t.import_passwords_nothing_fix(),
+                    ),
+                    skipped,
+                );
+            }
+            return None;
+        };
+        let shown = match Places::new(&self.store).area_by_id(&area) {
+            Ok(Some(made)) => area_name(&t, &made),
+            _ => t.import_area_name(name.rsplit_once('.').map_or(name, |(stem, _)| stem)),
+        };
+        let mut details = made_line(&t, &summary, None, &shown);
+        if summary.skipped() > 0 {
+            details.push_str("\n\n");
+            details.push_str(&t.import_passwords_skipped(summary.skipped() as i64));
+            details.push('\n');
+            details.push_str(&skipped);
+        }
+        self.notice = Some(t.import_finished().to_string());
+        self.notice_dialog = Some((
+            t.import_finished().to_string(),
+            Dialog::Imported {
+                details,
+                area: area.clone(),
+            },
+        ));
+        Some(area)
     }
 
     /// Announces how the import from Google Keep ended, as
@@ -10083,6 +10180,14 @@ impl App {
                 let name = self.t.desk_passwords_area_name();
                 Logins::new(&self.store).make_passwords_area(name, Some(&id))?;
             }
+            Action::MakePasswordsAreaOf(area) => {
+                self.dialog = None;
+                let logins = Logins::new(&self.store);
+                // A sync while the dialog was open may have shared it.
+                if logins.offers_passwords_area_for(&area)? {
+                    logins.make_passwords_area_of(&area)?;
+                }
+            }
             Action::SessionSetup(changed) => {
                 let (draft, setup) = *changed;
                 draft.write(&self.store, &setup)?;
@@ -10322,6 +10427,20 @@ impl App {
             Action::Sync(SyncAction::ImportKeep) => {
                 if !self.import.running() {
                     self.dialog = Some(Dialog::ImportKeep);
+                }
+            }
+            Action::Sync(SyncAction::ImportPasswords) => {
+                // One Import at a time; its button is greyed meanwhile.
+                if !self.import.running()
+                    && let Some(file) = (self.import_csv_picker)(self.t.import_passwords_title())
+                {
+                    let name = folder_name(&file);
+                    let stem = file
+                        .file_stem()
+                        .map_or_else(|| name.clone(), |s| s.to_string_lossy().into_owned());
+                    let area = self.t.import_area_name(&stem);
+                    let open = self.import_store();
+                    self.import.start_passwords(open, file, name, area);
                 }
             }
             Action::ImportKeep(zip) => {
@@ -14140,11 +14259,17 @@ impl App {
                     // reads the log anew, the new Area too.
                     self.store.changed_elsewhere();
                     let fill_in = fill_in.as_deref();
+                    // The Area an Import of passwords made, offered for
+                    // passwords below (obf-1199).
+                    let mut offer = None;
                     match kind {
                         Importing::Folder(name) => {
                             self.announce_folder_imported(&name, imported, fill_in)
                         }
                         Importing::Keep => self.announce_keep_imported(imported, fill_in),
+                        Importing::Passwords(name) => {
+                            offer = self.announce_passwords_imported(&name, imported);
+                        }
                         Importing::Markdown(name) => {
                             self.announce_markdown_imported(&name, imported, fill_in);
                             // Asked in a viewer, it is said here: this
@@ -14163,6 +14288,17 @@ impl App {
                     // with the way into the new Area.
                     if self.dialog == Some(Dialog::Import) {
                         self.dialog = self.dialog_behind_notice().cloned();
+                    }
+                    // Its Area is offered Hidden from AI, as the first
+                    // Login's is, unless another dialog shows; what it
+                    // made stays behind the click on the top.
+                    if let Some(area) = offer
+                        && matches!(self.dialog, None | Some(Dialog::Imported { .. }))
+                        && Logins::new(&self.store)
+                            .offers_passwords_area_for(&area)
+                            .unwrap_or(false)
+                    {
+                        self.dialog = Some(Dialog::PasswordsImport(area));
                     }
                     self.refresh();
                     if made && let Some(wake) = &self.wake {
@@ -20242,6 +20378,12 @@ impl App {
                                 t.import_keep_open(),
                                 Action::Sync(SyncAction::ImportKeep),
                             ),
+                            (
+                                matches!(importing, Some(Importing::Passwords(_))),
+                                (t.import_passwords_detail(), t.import_passwords_reading()),
+                                t.import_passwords_open(),
+                                Action::Sync(SyncAction::ImportPasswords),
+                            ),
                         ];
                         for (running, (detail, reading), label, asked) in imports {
                             let button = egui::Button::new(RichText::new(label).color(text));
@@ -20347,6 +20489,22 @@ impl App {
                             }
                             if theme::main_action(ui, true, t.desk_passwords_area_make()) {
                                 actions.push(Action::MakePasswordsArea(note.clone()));
+                            }
+                        });
+                    }
+                    // Asked once an Import of passwords made its Area
+                    // (obf-1199); Not now, Esc and a click beside it leave
+                    // it as it is.
+                    Dialog::PasswordsImport(area) => {
+                        title(ui, t.desk_passwords_import_question());
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.desk_passwords_import_detail()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            if design::row_button(ui, t.not_now()).clicked() {
+                                actions.push(Action::CloseDialog);
+                            }
+                            if theme::main_action(ui, true, t.desk_passwords_import_make()) {
+                                actions.push(Action::MakePasswordsAreaOf(area.clone()));
                             }
                         });
                     }

@@ -58,6 +58,7 @@ pub mod one_time_codes;
 pub mod overrides;
 pub mod packs;
 pub mod pairing;
+pub mod password_exports;
 pub mod pending;
 pub mod people;
 pub mod person_settings;
@@ -121,7 +122,7 @@ pub use history::{
 };
 pub use imports::{
     EarlierImport, ImportFile, ImportSourceKind, ImportSummary, ImportedFrom, ImportedLine,
-    ImportedNote, Imports,
+    ImportedLogin, ImportedNote, Imports,
 };
 pub use named_places::{Coordinates, NamedPlace, NamedPlaces};
 pub use note_history::{NoteChange, NoteChangeKind, NoteHistory};

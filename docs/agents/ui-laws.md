@@ -2399,9 +2399,9 @@ There are three kinds, and an action takes the first that fits.
   counted as shown; "No more tips" on every tip's card turns it off at
   once. "Show tips again" brings every tip back and turns the switch on.
 - **The phone's Imports are actions, not settings** (obf-1096): a
-  folder and Google Keep sit on the page Import… in the Areas list's ⋮
-  opens, each a row that shows its running Import and opens its page
-  again. Settings has no Import section; a search there for the Imports
+  folder, Google Keep and, where a file can be picked, passwords
+  (obf-1199) sit on the page Import… in the Areas list's ⋮ opens, each
+  a row that shows its running Import and opens its page again. Settings has no Import section; a search there for the Imports
   shows the line "Import… is in the Areas list's ⋮", which opens the
   Areas list. The desktop keeps File ▸ Import….
 - **An Import of a source imported before asks once** (obf-1078):
@@ -2417,6 +2417,20 @@ There are three kinds, and an action takes the first that fits.
   first Import, makes a new Area with every item. A name alone never
   matches. On the iPhone the pickers hand no stable location yet, so
   the question does not come there and a second Import makes a new Area.
+- **An Import of passwords offers its Area for passwords** (obf-1199):
+  "Import passwords" picks one file with the system's file picker (the
+  first, when several are picked), and each row of a CSV export of
+  Chrome, Google Password Manager, Apple Passwords, Firefox, Bitwarden
+  or KeePass becomes a Login in the new Area "From <file name>"; the
+  picker's copy is deleted once read. The top says "Import finished.",
+  behind the tap how many Notes went in and how many rows were skipped
+  and why, never a value; a file that is no such export says "This file
+  is no password export." and makes no Area. Once it ended, and the App
+  Lock no longer stands in front, a dialog asks "Lock this Area and hide
+  it from AI?" with Not now and "Lock and hide", which gives the Area
+  the key icon, hides it from AI and, with a PIN, locks it, left open
+  until the Agenda shows or the app locks, and the top says so; without
+  one a dialog says it is not locked and how to lock it.
 - **A search field sits at the top of Settings** (#282), under the bar,
   staying there while the page scrolls, on the band of the list pages'
   search bar (obf-1088); nothing focuses it on opening.
@@ -3032,6 +3046,19 @@ There are three kinds, and an action takes the first that fits.
   a first Import does. Cancel, Esc and a click beside it import
   nothing and say nothing; another dialog in its place puts the
   question off until it closes. A first Import asks nothing.
+- **An Import of passwords offers to hide its Area from AI**
+  (obf-1199): File ▸ Import… ▸ "Passwords (CSV)…" picks a `.csv` file
+  with the system's dialog, and each row of a CSV export of Chrome,
+  Google Password Manager, Apple Passwords, Firefox, Bitwarden or
+  KeePass becomes a Login in the new Area "From <file name>". The top
+  says "Import finished.", behind the click how many Notes went in and
+  how many rows were skipped and why, never a value; a file that is no
+  such export says "This file is no password export." and makes no
+  Area. Once it ended, unless another dialog shows, a dialog asks "Hide
+  the imported passwords from AI?" with Not now and "Hide from AI" on
+  the accent, which gives the Area the key icon and hides it from AI;
+  Esc and a click beside it leave it as it is. The desktop locks no
+  Area.
 - **A search field over what it lists sits on a band** (obf-1088, as
   the phone's): the Settings', File into…'s, Merge into…'s, Add to
   Note…'s and Link to…'s field, and the main window's over a list of

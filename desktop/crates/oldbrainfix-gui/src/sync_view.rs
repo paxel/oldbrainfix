@@ -75,6 +75,9 @@ pub enum SyncAction {
     /// Import a Google Keep export, a zip or a folder, as the dialog
     /// asking which then says (ADR 0036, Google Keep).
     ImportKeep,
+    /// Import the CSV export of passwords chosen with the system's
+    /// dialog, each row a Login (obf-1199).
+    ImportPasswords,
     /// End the invite to a Shared Area; hosting goes on with a fresh
     /// code.
     StopInviting,

@@ -15,6 +15,7 @@ import 'look.dart';
 import 'page_bar.dart';
 import 'pairing_platform.dart';
 import 'photo_platform.dart';
+import 'place_names.dart';
 import 'system_bars.dart';
 import 'text_marks_view.dart';
 
@@ -1152,6 +1153,73 @@ Future<bool> offerPasswordsArea(
       actions: [
         TextButton(
           key: const ValueKey('passwords-area-ok'),
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t.close),
+        ),
+      ],
+    ),
+  );
+  return true;
+}
+
+/// Offers the Area [area] an Import of passwords made just now
+/// (obf-1199) as an Area for passwords, as [offerPasswordsArea] offers
+/// one after the first Login ([Logins.offersPasswordsAreaFor]): "Lock and
+/// hide" hides it from AI with the icon `key` and locks it with the Area
+/// Lock when a PIN is set, opened for now so its Logins stay in sight;
+/// "Not now" leaves all as it is. Locked, the top says so; without a PIN
+/// a dialog says it is not locked and how to lock it. Whether it was
+/// made one.
+Future<bool> offerPasswordsAreaOf(
+  BuildContext context,
+  Store store,
+  Area area,
+) async {
+  final logins = Logins(store);
+  if (!logins.offersPasswordsAreaFor(area.id)) return false;
+  final t = context.t;
+  final take = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      key: const ValueKey('passwords-import-offer'),
+      title: Text(t.passwordsImportOfferTitle),
+      content: Text(t.passwordsImportOfferText(areaName(t, area))),
+      actions: [
+        TextButton(
+          key: const ValueKey('passwords-import-not-now'),
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(t.notNow),
+        ),
+        FilledButton(
+          key: const ValueKey('passwords-import-make'),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(t.passwordsImportOfferMake),
+        ),
+      ],
+    ),
+  );
+  if (!context.mounted || take != true) return false;
+  // A sync while it asked may have shared it meanwhile.
+  if (!logins.offersPasswordsAreaFor(area.id)) return false;
+  final made = logins.makePasswordsAreaOf(area.id);
+  if (made.locked) {
+    LockScope.of(context)?.openArea(area.id);
+    // Masked in the calendar as the Area Locks page does; the alarms
+    // are armed anew when the app goes into the background.
+    final mirror = CalendarMirrorScope.of(context);
+    if (mirror != null) unawaited(mirror.sync());
+    AnnouncementsScope.of(context)?.announce(t.passwordsImportLocked);
+    return true;
+  }
+  await showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      key: const ValueKey('passwords-import-not-locked'),
+      title: Text(t.passwordsImportHiddenTitle),
+      content: Text(t.passwordsAreaNotLocked),
+      actions: [
+        TextButton(
+          key: const ValueKey('passwords-import-ok'),
           onPressed: () => Navigator.of(context).pop(),
           child: Text(t.close),
         ),

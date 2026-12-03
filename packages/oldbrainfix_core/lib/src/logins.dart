@@ -207,7 +207,7 @@ LoginOfText loginOfText(String text, {bool markdown = false}) {
     name = _trimmed(rows[first]);
     kept.remove(first);
   } else {
-    final host = _hostOf(addresses);
+    final host = hostOfAddresses(addresses);
     name = markdown ? Markdown.escape(host) : host;
   }
   final described = [for (final i in kept) rows[i]];
@@ -343,8 +343,9 @@ bool _isBareAddress(String address) {
 }
 
 /// The host of the first address of [addresses] that is no app's,
-/// without `www.`; empty when there is none.
-String _hostOf(List<String> addresses) {
+/// without `www.`; empty when there is none. A Login made of a text, or
+/// imported (obf-1199), without a name is named so.
+String hostOfAddresses(List<String> addresses) {
   for (final address in addresses) {
     if (_startsAscii(address, LoginKeys.appScheme)) continue;
     var host = address;
@@ -589,6 +590,34 @@ class Logins {
     final locked = store.hasPin;
     if (locked) store.setAreaLocked(area.id, true);
     return (area: places.areaById(area.id) ?? area, locked: locked);
+  }
+
+  /// Whether to offer the Area [areaId] an Import of passwords made just
+  /// now (obf-1199) as an Area for passwords, as [offersPasswordsArea]
+  /// offers one for the first Login: it is there, this Device may hide
+  /// it from AI, and it is not Hidden from AI yet.
+  bool offersPasswordsAreaFor(String areaId) =>
+      Places(store).areaById(areaId) != null &&
+      store.mayHideFromAi(areaId) &&
+      !store.isHiddenFromAi(areaId);
+
+  /// Makes the Area [areaId] one for passwords (obf-1199), as
+  /// [makePasswordsArea] makes a new one: with the icon `key` and Hidden
+  /// from AI, at once; then locked on this Device when a PIN is set
+  /// ([LockSettings.setAreaLocked]), which [locked] says.
+  ({Area area, bool locked}) makePasswordsAreaOf(String areaId) {
+    final places = Places(store);
+    final area = places.areaById(areaId);
+    if (area == null) {
+      throw ArgumentError.value(areaId, 'areaId', 'no such Area');
+    }
+    store.batch(() {
+      places.setIcon(areaId, 'key');
+      store.setHiddenFromAi(areaId, true);
+    });
+    final locked = store.hasPin;
+    if (locked) store.setAreaLocked(areaId, true);
+    return (area: places.areaById(areaId) ?? area, locked: locked);
   }
 
   Note _requireChangeable(String noteId) {

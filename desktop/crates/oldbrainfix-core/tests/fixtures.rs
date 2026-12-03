@@ -52,7 +52,7 @@ use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 36] = [
+const SCENARIOS: [&str; 37] = [
     "added-grammars",
     "area-order",
     "area-order-shown",
@@ -78,6 +78,7 @@ const SCENARIOS: [&str; 36] = [
     "media",
     "not-today",
     "notes",
+    "passwords",
     "places",
     "quiet-day",
     "routines",
@@ -2701,6 +2702,86 @@ fn write_keep(store: &Store) -> Built {
     Ok(())
 }
 
+/// The Imports of the generator's `passwords` scenario (obf-1199): each
+/// file it wrote under `inputs/`, in the order `passwords.json` lists
+/// them, into an Area named after it; then the Area of the first made
+/// one for passwords.
+fn passwords_into(store: &Store) -> Result<Vec<ImportSummary>, Box<dyn std::error::Error>> {
+    let dir = fixtures().join("passwords");
+    let listed = read_json(&dir.join("passwords.json"))?;
+    let mut made = Vec::new();
+    for name in listed["files"]
+        .as_array()
+        .ok_or("passwords.json lists files")?
+    {
+        let name = name.as_str().ok_or("a file's name")?;
+        let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
+        let file = ImportFile {
+            name: name.into(),
+            modified: None,
+            bytes: std::fs::read(dir.join("inputs").join(name))?,
+        };
+        made.push(Imports::new(store).passwords(&format!("From {stem}"), &file)?);
+    }
+    if let Some(area) = made.first().and_then(|s| s.area_id.clone()) {
+        oldbrainfix_core::logins::Logins::new(store).make_passwords_area_of(&area)?;
+    }
+    Ok(made)
+}
+
+/// The generator's `passwords` scenario.
+fn write_passwords(store: &Store) -> Built {
+    passwords_into(store)?;
+    Ok(())
+}
+
+#[test]
+fn passwords_are_imported_as_the_dart_core_imports_them() -> TestResult {
+    use oldbrainfix_core::note_kinds;
+    let store = writer_store()?;
+    let imports: Vec<Value> = passwords_into(&store)?
+        .iter()
+        .map(|s| {
+            json!({
+                "areaId": s.area_id,
+                "export": s.password_export.map(|e| e.name()),
+                "noSecret": s.no_secret,
+                "notLogin": s.not_login,
+                "notPasswords": s.not_passwords,
+                "notText": s.not_text,
+                "notes": s.notes,
+                "skipped": s.skipped(),
+                "tooLarge": s.too_large,
+            })
+        })
+        .collect();
+    let logins_of = oldbrainfix_core::logins::Logins::new(&store);
+    let mut ids = store.entities_of_type(oldbrainfix_core::notes::keys::TYPE_NOTE)?;
+    ids.sort();
+    let mut logins = Vec::new();
+    for id in ids {
+        let (Some(login), Some(note)) = (logins_of.by_note(&id)?, Notes::new(&store).by_id(&id)?)
+        else {
+            continue;
+        };
+        logins.push(json!({
+            "addresses": login.addresses,
+            "area": note.place,
+            "description": note_kinds::description(&note.text),
+            "id": id,
+            "name": note_kinds::name(&note.text),
+            "oneTimeCode": login.one_time_code,
+            "password": login.password,
+            "username": login.username,
+        }));
+    }
+    let expected = read_json(&fixtures().join("passwords").join("passwords.json"))?;
+    assert_eq!(imports.len(), 7);
+    assert_eq!(json!(imports), expected["imports"]);
+    assert_eq!(json!(logins), expected["logins"]);
+    Ok(())
+}
+
 /// What an Import came to, as the generator's `_summary` writes it.
 fn summary_json(s: &ImportSummary) -> Value {
     json!({
@@ -3021,7 +3102,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 36] = [
+    let writers: [(&str, Writer); 37] = [
         ("added-grammars", write_added_grammars),
         ("area-order", write_area_order),
         ("area-order-shown", write_area_order_shown),
@@ -3047,6 +3128,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("media", write_media),
         ("not-today", write_not_today),
         ("notes", write_notes),
+        ("passwords", write_passwords),
         ("places", write_places),
         ("quiet-day", write_quiet_day),
         ("routines", write_routines),

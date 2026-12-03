@@ -630,5 +630,11 @@
   "deskPasswordsAreaQuestion": "Deine Passwörter in einem eigenen Bereich aufbewahren, vor KI verborgen?",
   "deskPasswordsAreaDetail": "Der Bereich Passwörter nimmt diesen Zugang auf, und keine KI liest ihn. Auf dem Telefon lässt er sich mit der PIN sperren.",
   "deskPasswordsAreaMake": "Bereich Passwörter anlegen",
-  "deskPasswordsAreaName": "Passwörter"
+  "deskPasswordsAreaName": "Passwörter",
+  "importPasswordsOpen": "Passwörter (CSV) …",
+  "importPasswordsTitle": "CSV-Export deiner Passwörter wählen",
+  "importPasswordsFailedFix": "Es wurde nichts importiert. Kopiere die Datei auf die eigene Festplatte dieses Computers und importiere sie von dort.",
+  "deskPasswordsImportQuestion": "Die importierten Passwörter vor KI verbergen?",
+  "deskPasswordsImportDetail": "Ihr Bereich bekommt das Schlüssel-Symbol, und keine KI liest ihn. Auf dem Telefon lässt er sich mit der PIN sperren.",
+  "deskPasswordsImportMake": "Vor KI verbergen"
 }

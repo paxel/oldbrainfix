@@ -12577,6 +12577,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'It is hidden from AI but not locked, as no PIN is set yet. To lock it, switch it on under Settings, Privacy, Area Locks: that asks for a new PIN first.'**
   String get passwordsAreaNotLocked;
+
+  /// Row of the Imports page under 'importKeep' that imports the CSV export of a password manager (obf-1199); also the title of its page. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Import passwords'**
+  String get importPasswords;
+
+  /// Subtitle of 'importPasswords' (obf-1199). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Each row of a CSV export of Chrome, Google Password Manager, Apple Passwords, Firefox, Bitwarden or KeePass becomes a Login in a new Area.'**
+  String get importPasswordsDetail;
+
+  /// Subtitle of 'importPasswords' while the picked file is read and imported. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the passwords…'**
+  String get importPasswordsReading;
+
+  /// In the dialog behind 'importFinished' after an Import of passwords that skipped rows (obf-1199), above 'importPasswordsSkippedDetails'. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 row was skipped:} other{{count} rows were skipped:}}'**
+  String importPasswordsSkipped(int count);
+
+  /// What an Import of passwords skipped, by reason (obf-1199), in the dialogs behind 'importFinished' and 'importPasswordsNothing'; never a value of a row. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'No password and no address: {noSecret}\nNot a login, such as a note: {notLogin}'**
+  String importPasswordsSkippedDetails(int noSecret, int notLogin);
+
+  /// Announced when an Import of passwords found no row to make a Login of (obf-1199); the tap opens the dialog with the cause and the fix, titled 'importNothingTitle'. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'No password found to import.'**
+  String get importPasswordsNothing;
+
+  /// The cause in the dialog behind 'importPasswordsNothing'. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'The file holds no row with a password or an address; rows of another kind, such as notes, are skipped.'**
+  String get importPasswordsNothingCause;
+
+  /// The fix in the dialog behind 'importPasswordsNothing'. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Export the passwords again and pick that file. Nothing was changed.'**
+  String get importPasswordsNothingFix;
+
+  /// Announced when the file picked for an Import of passwords is no export known here (obf-1199); the tap opens the dialog with the cause and the fix, titled 'importNothingTitle'. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is no password export.'**
+  String get importPasswordsNotExport;
+
+  /// The cause in the dialog behind 'importPasswordsNotExport'. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Its first row names none of the columns that Chrome, Google Password Manager, Apple Passwords, Firefox, Bitwarden, KeePassXC or KeePass write, or it is larger than 16 MB.'**
+  String get importPasswordsNotExportCause;
+
+  /// The fix in the dialog behind 'importPasswordsNotExport'. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Export the passwords as a CSV file from one of them and pick that file. Nothing was changed.'**
+  String get importPasswordsNotExportFix;
+
+  /// Announced when the file picked for an Import of passwords could not be read (obf-1199); the tap opens the dialog with the cause and the fix. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'The passwords could not be imported.'**
+  String get importPasswordsFailed;
+
+  /// The cause in the dialog behind 'importPasswordsFailed'. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be read.'**
+  String get importPasswordsFailedCause;
+
+  /// The fix in the dialog behind 'importPasswordsFailed' on the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was imported. Save the file on the phone and import it from there.'**
+  String get importPasswordsFailedFix;
+
+  /// Title of the offer after an Import of passwords made its Area (obf-1199).
+  ///
+  /// In en, this message translates to:
+  /// **'Lock this Area and hide it from AI?'**
+  String get passwordsImportOfferTitle;
+
+  /// Text of 'passwordsImportOfferTitle' (obf-1199): the Area the Import made, by its name.
+  ///
+  /// In en, this message translates to:
+  /// **'The Area {area} holds the imported Logins. With the Area Lock it opens only with the PIN, and no AI reads it.'**
+  String passwordsImportOfferText(String area);
+
+  /// Main button of 'passwordsImportOfferTitle' (obf-1199): hides the Area from AI, gives it the key icon and locks it when a PIN is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock and hide'**
+  String get passwordsImportOfferMake;
+
+  /// Announced after 'passwordsImportOfferMake' locked the Area (obf-1199).
+  ///
+  /// In en, this message translates to:
+  /// **'The Area is locked and hidden from AI.'**
+  String get passwordsImportLocked;
+
+  /// Title of the dialog after 'passwordsImportOfferMake' where no PIN is set (obf-1199), over 'passwordsAreaNotLocked'.
+  ///
+  /// In en, this message translates to:
+  /// **'Area hidden from AI'**
+  String get passwordsImportHiddenTitle;
 }
 
 class _AppLocalizationsDelegate

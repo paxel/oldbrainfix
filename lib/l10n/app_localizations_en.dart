@@ -7828,4 +7828,79 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get passwordsAreaNotLocked =>
       'It is hidden from AI but not locked, as no PIN is set yet. To lock it, switch it on under Settings, Privacy, Area Locks: that asks for a new PIN first.';
+
+  @override
+  String get importPasswords => 'Import passwords';
+
+  @override
+  String get importPasswordsDetail =>
+      'Each row of a CSV export of Chrome, Google Password Manager, Apple Passwords, Firefox, Bitwarden or KeePass becomes a Login in a new Area.';
+
+  @override
+  String get importPasswordsReading => 'Reading the passwords…';
+
+  @override
+  String importPasswordsSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rows were skipped:',
+      one: '1 row was skipped:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importPasswordsSkippedDetails(int noSecret, int notLogin) {
+    return 'No password and no address: $noSecret\nNot a login, such as a note: $notLogin';
+  }
+
+  @override
+  String get importPasswordsNothing => 'No password found to import.';
+
+  @override
+  String get importPasswordsNothingCause =>
+      'The file holds no row with a password or an address; rows of another kind, such as notes, are skipped.';
+
+  @override
+  String get importPasswordsNothingFix =>
+      'Export the passwords again and pick that file. Nothing was changed.';
+
+  @override
+  String get importPasswordsNotExport => 'This file is no password export.';
+
+  @override
+  String get importPasswordsNotExportCause =>
+      'Its first row names none of the columns that Chrome, Google Password Manager, Apple Passwords, Firefox, Bitwarden, KeePassXC or KeePass write, or it is larger than 16 MB.';
+
+  @override
+  String get importPasswordsNotExportFix =>
+      'Export the passwords as a CSV file from one of them and pick that file. Nothing was changed.';
+
+  @override
+  String get importPasswordsFailed => 'The passwords could not be imported.';
+
+  @override
+  String get importPasswordsFailedCause => 'The file could not be read.';
+
+  @override
+  String get importPasswordsFailedFix =>
+      'Nothing was imported. Save the file on the phone and import it from there.';
+
+  @override
+  String get passwordsImportOfferTitle => 'Lock this Area and hide it from AI?';
+
+  @override
+  String passwordsImportOfferText(String area) {
+    return 'The Area $area holds the imported Logins. With the Area Lock it opens only with the PIN, and no AI reads it.';
+  }
+
+  @override
+  String get passwordsImportOfferMake => 'Lock and hide';
+
+  @override
+  String get passwordsImportLocked => 'The Area is locked and hidden from AI.';
+
+  @override
+  String get passwordsImportHiddenTitle => 'Area hidden from AI';
 }

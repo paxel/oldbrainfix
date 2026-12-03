@@ -1198,5 +1198,17 @@
   "deskPasswordsAreaMake": "Make Passwords Area",
   "@deskPasswordsAreaMake": {"description": "Main button of 'deskPasswordsAreaQuestion' on the desktop (obf-1195): makes the Area 'deskPasswordsAreaName', hidden from AI, and files the Login into it."},
   "deskPasswordsAreaName": "Passwords",
-  "@deskPasswordsAreaName": {"description": "The name of the Area for passwords the desktop makes (obf-1195)."}
+  "@deskPasswordsAreaName": {"description": "The name of the Area for passwords the desktop makes (obf-1195)."},
+  "importPasswordsOpen": "Passwords (CSV)…",
+  "@importPasswordsOpen": {"description": "Button in the desktop's Import dialog that opens the system's file dialog for the CSV export of passwords (obf-1199)."},
+  "importPasswordsTitle": "Choose the CSV export of your passwords",
+  "@importPasswordsTitle": {"description": "Title of the desktop's file dialog for the CSV export of passwords (obf-1199); also the name of its filter."},
+  "importPasswordsFailedFix": "Nothing was imported. Copy the file onto this computer's own disk and import it from there.",
+  "@importPasswordsFailedFix": {"description": "The fix in the dialog behind 'importPasswordsFailed' on the desktop."},
+  "deskPasswordsImportQuestion": "Hide the imported passwords from AI?",
+  "@deskPasswordsImportQuestion": {"description": "Question on the desktop after an Import of passwords made its Area (obf-1199), with 'notNow' and 'deskPasswordsImportMake'."},
+  "deskPasswordsImportDetail": "Their Area gets the key icon, and no AI reads it. On the phone it can be locked with the PIN.",
+  "@deskPasswordsImportDetail": {"description": "Body of 'deskPasswordsImportQuestion' on the desktop (obf-1199): the desktop has no Area Locks, the phone has."},
+  "deskPasswordsImportMake": "Hide from AI",
+  "@deskPasswordsImportMake": {"description": "Main button of 'deskPasswordsImportQuestion' (obf-1199): hides the Area from AI and gives it the key icon."}
 }

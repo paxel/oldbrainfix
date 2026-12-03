@@ -336,8 +336,9 @@ fn is_bare_address(address: &str) -> bool {
 }
 
 /// The host of the first address of `addresses` that is no app's,
-/// without `www.`; empty when there is none.
-fn host_of(addresses: &[String]) -> String {
+/// without `www.`; empty when there is none. A Login made of a text, or
+/// imported (obf-1199), without a name is named so.
+pub(crate) fn host_of(addresses: &[String]) -> String {
     for address in addresses {
         if starts_ascii(address, keys::APP_SCHEME) {
             continue;
@@ -651,6 +652,33 @@ impl<'a> Logins<'a> {
             Ok(area)
         })?;
         Ok(places.area_by_id(&area.id)?.unwrap_or(area))
+    }
+
+    /// Whether to offer the Area `area_id` an Import of passwords made just
+    /// now (obf-1199) as an Area for passwords, as the Dart core's
+    /// `offersPasswordsAreaFor` and as [`Logins::offers_passwords_area`]
+    /// offers one for the first Login: it is there, this Device may hide
+    /// it from AI, and it is not Hidden from AI yet.
+    pub fn offers_passwords_area_for(&self, area_id: &str) -> Result<bool> {
+        Ok(Places::new(self.store).area_by_id(area_id)?.is_some()
+            && self.store.may_hide_from_ai(area_id)?
+            && !self.store.is_hidden_from_ai(area_id)?)
+    }
+
+    /// Makes the Area `area_id` one for passwords (obf-1199), as
+    /// [`Logins::make_passwords_area`] makes a new one: with the icon
+    /// `key` and Hidden from AI, at once. The phone locks it too; the
+    /// desktop has no Area Locks.
+    pub fn make_passwords_area_of(&self, area_id: &str) -> Result<Area> {
+        let places = Places::new(self.store);
+        let Some(area) = places.area_by_id(area_id)? else {
+            return Err(Error::Invalid(format!("no Area {area_id}")));
+        };
+        self.store.batch(|| {
+            places.set_icon(area_id, Some("key"))?;
+            self.store.set_hidden_from_ai(area_id, true)
+        })?;
+        Ok(places.area_by_id(area_id)?.unwrap_or(area))
     }
 
     fn require_changeable(&self, note_id: &str) -> Result<Note> {

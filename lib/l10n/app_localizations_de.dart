@@ -7917,4 +7917,85 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get passwordsAreaNotLocked =>
       'Er ist vor KI verborgen, aber nicht gesperrt, da noch keine PIN gesetzt ist. Zum Sperren schalte ihn unter Einstellungen, Privatsphäre, Bereichssperren ein: Dort wird zuerst eine neue PIN festgelegt.';
+
+  @override
+  String get importPasswords => 'Passwörter importieren';
+
+  @override
+  String get importPasswordsDetail =>
+      'Jede Zeile eines CSV-Exports von Chrome, Google Passwortmanager, Apple Passwörter, Firefox, Bitwarden oder KeePass wird ein Zugang in einem neuen Bereich.';
+
+  @override
+  String get importPasswordsReading => 'Die Passwörter werden gelesen …';
+
+  @override
+  String importPasswordsSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Zeilen wurden übersprungen:',
+      one: '1 Zeile wurde übersprungen:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importPasswordsSkippedDetails(int noSecret, int notLogin) {
+    return 'Kein Passwort und keine Adresse: $noSecret\nKein Zugang, etwa eine Notiz: $notLogin';
+  }
+
+  @override
+  String get importPasswordsNothing =>
+      'Kein Passwort zum Importieren gefunden.';
+
+  @override
+  String get importPasswordsNothingCause =>
+      'Die Datei enthält keine Zeile mit einem Passwort oder einer Adresse; Zeilen anderer Art, etwa Notizen, werden übersprungen.';
+
+  @override
+  String get importPasswordsNothingFix =>
+      'Exportiere die Passwörter erneut und wähle diese Datei. Es wurde nichts geändert.';
+
+  @override
+  String get importPasswordsNotExport =>
+      'Diese Datei ist kein Passwort-Export.';
+
+  @override
+  String get importPasswordsNotExportCause =>
+      'Ihre erste Zeile nennt keine der Spalten, die Chrome, Google Passwortmanager, Apple Passwörter, Firefox, Bitwarden, KeePassXC oder KeePass schreiben, oder sie ist größer als 16 MB.';
+
+  @override
+  String get importPasswordsNotExportFix =>
+      'Exportiere die Passwörter aus einem davon als CSV-Datei und wähle diese Datei. Es wurde nichts geändert.';
+
+  @override
+  String get importPasswordsFailed =>
+      'Die Passwörter konnten nicht importiert werden.';
+
+  @override
+  String get importPasswordsFailedCause =>
+      'Die Datei konnte nicht gelesen werden.';
+
+  @override
+  String get importPasswordsFailedFix =>
+      'Es wurde nichts importiert. Speichere die Datei auf dem Telefon und importiere sie von dort.';
+
+  @override
+  String get passwordsImportOfferTitle =>
+      'Diesen Bereich sperren und vor KI verbergen?';
+
+  @override
+  String passwordsImportOfferText(String area) {
+    return 'Der Bereich $area enthält die importierten Zugänge. Mit der Bereichssperre öffnet er sich nur mit der PIN, und keine KI liest ihn.';
+  }
+
+  @override
+  String get passwordsImportOfferMake => 'Sperren und verbergen';
+
+  @override
+  String get passwordsImportLocked =>
+      'Der Bereich ist gesperrt und vor KI verborgen.';
+
+  @override
+  String get passwordsImportHiddenTitle => 'Bereich vor KI verborgen';
 }
