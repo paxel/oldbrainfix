@@ -156,7 +156,8 @@ impl Importance {
 /// What a Note without words is titled as where only its words fit, as
 /// in a row or an alarm: a photo, a voice recording, or a file, which
 /// goes by its name ([`Note::wordless_name`]); a list without a Name and
-/// any of them by the list it is (#309).
+/// any of them by the list it is (#309), and a Login by its kind
+/// (obf-1195).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Wordless {
     #[default]
@@ -165,6 +166,7 @@ pub enum Wordless {
     File,
     Checklist,
     ShoppingList,
+    Login,
 }
 
 impl Wordless {
@@ -176,6 +178,7 @@ impl Wordless {
             Wordless::File => "file",
             Wordless::Checklist => "checklist",
             Wordless::ShoppingList => "shoppingList",
+            Wordless::Login => "login",
         }
     }
 }
@@ -372,6 +375,10 @@ pub struct Note {
     /// `None`: what a list without a Name is titled as
     /// ([`Note::wordless`], #309).
     pub list_kind: Option<String>,
+    /// The username and the addresses of a Login (obf-1195, ADR 0064),
+    /// which search reads beside its text; never its password or
+    /// one-time code. Empty for any other Note.
+    pub login_texts: Vec<String>,
 }
 
 impl Note {
@@ -448,6 +455,7 @@ impl Note {
             match self.list_kind.as_deref() {
                 Some(crate::checklists::keys::CHECKLIST) => Wordless::Checklist,
                 Some(crate::shopping_lists::keys::SHOPPING) => Wordless::ShoppingList,
+                Some(crate::logins::keys::LOGIN) => Wordless::Login,
                 _ => Wordless::Photo,
             }
         }
@@ -2088,6 +2096,7 @@ impl<'a> Notes<'a> {
                 fields.get(crate::checklists::keys::KIND),
             )
             .map(|(list, _)| list.to_string()),
+            login_texts: login_texts(fields),
         }))
     }
 
@@ -2835,6 +2844,23 @@ fn texts(fields: &Fields, prefix: &str) -> BTreeMap<String, String> {
         .filter_map(|(key, value)| {
             Some((key.strip_prefix(prefix)?.to_string(), value?.to_string()))
         })
+        .collect()
+}
+
+/// The username and the addresses of the Note of the current `fields`
+/// while it is a Login (ADR 0064), as the Dart core's `loginTexts`; none
+/// for any other Note.
+fn login_texts(fields: &Fields) -> Vec<String> {
+    use crate::logins::{addresses_of, keys as login_keys};
+    let kind = crate::checklists::parse_list_kind(fields.get(crate::checklists::keys::KIND));
+    if kind.map(|(list, _)| list) != Some(login_keys::LOGIN) {
+        return Vec::new();
+    }
+    fields
+        .get(login_keys::USERNAME)
+        .map(str::to_string)
+        .into_iter()
+        .chain(addresses_of(fields.get(login_keys::ADDRESSES)))
         .collect()
 }
 

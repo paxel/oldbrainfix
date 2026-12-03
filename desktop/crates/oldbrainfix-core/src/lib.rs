@@ -45,6 +45,7 @@ pub mod imports;
 pub mod join;
 pub mod keys;
 pub mod lan;
+pub mod logins;
 pub mod markdown;
 pub mod named_places;
 pub mod note_history;

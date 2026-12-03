@@ -11,7 +11,7 @@ Anything the user captured: text, a voice recording, a photo, or something share
 _Avoid_: entry (that is a Tally's), memo, item, card (a card is only how a Note is drawn; a Profile card is a person's)
 
 **Kind**:
-What a Note is, and with it its page: a Plain Note, a Checklist, a Shopping List, a Tally or a Session. A Plain Note is its text; every other kind shows its content first, its text only as its Name and Description above it. Capture makes a Plain Note (#352). The kind changes on the kind badge of the Note editor, the first badge, which names it: a Plain Note becomes a Checklist, a Shopping List, a Tally or a Session, a list becomes the other list, keeping its Lines, or a Plain Note again, as a Session does; a Tally stays a Tally. What belonged to the old kind stays in the log and shows no more. A Frog is no kind but a mark any Note can carry. German: Art.
+What a Note is, and with it its page: a Plain Note, a Checklist, a Shopping List, a Tally, a Session or a Login. A Plain Note is its text; every other kind shows its content first, its text only as its Name and Description above it. Capture makes a Plain Note (#352). The kind changes on the kind badge of the Note editor, the first badge, which names it: a Plain Note becomes a Checklist, a Shopping List, a Tally, a Session or a Login, a list becomes the other list, keeping its Lines, or a Plain Note again, as a Session and a Login do; a Tally stays a Tally. What belonged to the old kind stays in the log and shows no more. A Frog is no kind but a mark any Note can carry. German: Art.
 _Avoid_: type, template, mode
 
 **Plain Note**:
@@ -371,6 +371,10 @@ How an Occurrence from a locked Area appears in alarms and on the Agenda when it
 **Hidden from AI**:
 A mark the user sets on an Area or a single Note, on the phone or the desktop, for their own Devices only: for the AI (the Ask panel, the phone's questions) the Note, every Note in the Area, and their Amends, Routines, Reminders, Frogs, Lines and tags do not exist, not even as a count. Hidden and shared exclude each other: the mark is not offered in a Shared Area, and a hidden Note or Area is not filed into a Shared Area, merged with a Note of one either way, shared, sent or put into a Pack until the user takes the mark off. The user sees and exports it as ever (ADR 0049). German: Vor KI verborgen.
 _Avoid_: private, secret, excluded, locked (an Area Lock is another thing)
+
+**Login**:
+A Note that keeps a password (obf-1195): its text is its Name and Description, and its content its addresses (web addresses, domains and apps), its username, its password, its one-time code and its passkeys, synced end to end as every Note. A Plain Note becomes one on the kind badge: its lines starting with "user:", "pass:", "otp:" or "url:" (or "username:", "password:", "login:", "email:", "pw:", "Passwort:" and the like, several on one line after a comma) and its lines that are a web address fill those, the rest stays its Name and Description; back to a Plain Note they are lines of its text again, the password covered in a formatted text. The password, the one-time code and the passkeys never lie in its text: Search and the AI find a Login by its Name, Description, username and addresses, never by a secret, and the AI only learns whether it holds one. The History shows each change of the password covered until tapped. Exports carry its Name and Description only. When the first Login is made, the app offers an Area for passwords with an Area Lock and Hidden from AI. German: Zugang.
+_Avoid_: password entry, account, credential, item
 
 **Backup**:
 An encrypted file holding everything on a Device, opened with a passphrase. One from a folder restores the Device completely, its locks, folders and paired Devices with it (obf-1169); Google's copy leaves those behind.

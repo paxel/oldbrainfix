@@ -129,6 +129,10 @@ fn said_of(store: &Store, t: &L10n, change: &NoteChange) -> oldbrainfix_core::Re
             kind_name(t, before.as_deref()),
             kind_name(t, after.as_deref()),
         ),
+        LoginUsername | LoginAddresses => text(t.kind_login(), before),
+        // A secret shows nowhere until the Login's page covers it
+        // (obf-1195).
+        LoginPassword | LoginOneTimeCode => (t.kind_login().to_string(), None, None),
         Trashed => (t.note_history_trashed().to_string(), None, None),
         Restored => (t.note_history_restored().to_string(), None, None),
         PhotoAdded => (t.note_history_photo_added().to_string(), None, None),
@@ -160,6 +164,7 @@ fn kind_name(t: &L10n, list: Option<&str>) -> String {
     match list {
         Some("checklist") => t.checklist_heading(),
         Some("shopping") => t.shopping_heading(),
+        Some("login") => t.kind_login(),
         _ => t.kind_plain(),
     }
     .to_string()

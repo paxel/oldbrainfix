@@ -5103,6 +5103,29 @@ fn write_list_switch(store: &Store) -> Built {
     lists.make_from_text(&shopping)?;
     let typed = notes.capture("Soap\n✓ Sponge", None, None)?.id;
     lists.make_from_text(&typed)?;
+    // Logins (obf-1195): made of a Plain Note's lines, and back.
+    let logins = oldbrainfix_core::logins::Logins::new(store);
+    let bank = notes
+        .capture(
+            "Bank\nuser: ada, pass: Kiwi-42\nhttps://bank.example\n\
+             app: example.bank\nCard in the drawer",
+            None,
+            None,
+        )?
+        .id;
+    logins.make(&bank)?;
+    logins.set_one_time_code(&bank, Some("otpauth://totp/Bank?secret=JBSWY3DP"))?;
+    logins.set_password(&bank, Some("Kiwi-43"))?;
+    let mail = notes
+        .capture_as(
+            "# Mail\n**user:** ada\npass: ||a\\*b||",
+            oldbrainfix_core::text_format::MARKDOWN,
+            None,
+            None,
+        )?
+        .id;
+    logins.make(&mail)?;
+    logins.to_plain(&mail)?;
     Ok(())
 }
 
@@ -5115,6 +5138,7 @@ fn kind_name(kind: oldbrainfix_core::note_kinds::NoteKind) -> &'static str {
         NoteKind::ShoppingList => "shoppingList",
         NoteKind::Tally => "tally",
         NoteKind::Session => "session",
+        NoteKind::Login => "login",
     }
 }
 
@@ -6355,6 +6379,14 @@ fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
             "{name} {}",
             call["args"]
         );
+        // A Login's secrets are handed out by no tool (obf-1195).
+        for secret in ["Tiger-Lily-58", "OTTERSECRET", "PASSKEYSECRET"] {
+            assert!(
+                !said.join("\n").contains(secret),
+                "{name} {} {secret}",
+                call["args"]
+            );
+        }
     }
     Ok(())
 }
@@ -8672,6 +8704,87 @@ fn tags_are_found_as_the_dart_core_finds_them() -> TestResult {
         let ours = json!({ "tags": tags, "text": text });
         assert_eq!(&ours, case, "{text:?}");
     }
+    Ok(())
+}
+
+/// The generator's `logins.json` (obf-1195, ADR 0064): texts read as
+/// Logins and written back, Logins given field by field written back,
+/// and the characters a password is made of, as the Dart core has them.
+#[test]
+fn logins_are_read_from_texts_and_written_back_as_the_dart_core_does() -> TestResult {
+    use oldbrainfix_core::logins::{
+        Login, LoginOfText, PasswordRules, login_of_text, login_plain_text,
+    };
+    use oldbrainfix_core::text_format::{MARKDOWN, PLAIN};
+    let fixture = read_json(&fixtures().join("logins.json"))?;
+    let fields = |m: &LoginOfText| {
+        json!({
+            "name": m.name,
+            "description": m.description,
+            "username": m.username,
+            "password": m.password,
+            "addresses": m.addresses,
+            "oneTimeCode": m.one_time_code,
+        })
+    };
+    let login_of = |m: &LoginOfText| Login {
+        note_id: "note:x".into(),
+        username: m.username.clone(),
+        password: m.password.clone(),
+        addresses: m.addresses.clone(),
+        one_time_code: m.one_time_code.clone(),
+        passkeys: Vec::new(),
+    };
+    let cases = fixture["cases"].as_array().ok_or("cases")?;
+    assert!(cases.len() >= 10);
+    for case in cases {
+        let text = case["text"].as_str().ok_or("text")?;
+        let markdown = case["markdown"].as_bool().ok_or("markdown")?;
+        let made = login_of_text(text, markdown);
+        let format = if markdown { MARKDOWN } else { PLAIN };
+        let back = login_plain_text(&made.text(), &login_of(&made), format);
+        let again = login_of_text(&back, markdown);
+        let ours = json!({
+            "text": text,
+            "markdown": markdown,
+            "made": fields(&made),
+            "back": back,
+            "again": fields(&again),
+        });
+        assert_eq!(&ours, case, "{text:?}");
+    }
+    let text_of = |v: &Value| v.as_str().map(str::to_string);
+    for given in fixture["given"].as_array().ok_or("given")? {
+        let login = &given["login"];
+        let addresses = login["addresses"]
+            .as_array()
+            .ok_or("addresses")?
+            .iter()
+            .filter_map(text_of)
+            .collect();
+        let login = Login {
+            note_id: "note:x".into(),
+            username: text_of(&login["username"]),
+            password: text_of(&login["password"]),
+            addresses,
+            one_time_code: text_of(&login["oneTimeCode"]),
+            passkeys: Vec::new(),
+        };
+        let text = given["text"].as_str().ok_or("text")?;
+        let format = given["format"].as_str().ok_or("format")?;
+        assert_eq!(
+            json!(login_plain_text(text, &login, format)),
+            given["back"],
+            "{format}"
+        );
+    }
+    let passwords = &fixture["passwords"];
+    assert_eq!(passwords["letters"], PasswordRules::LETTER_CHARS);
+    assert_eq!(passwords["digits"], PasswordRules::DIGIT_CHARS);
+    assert_eq!(passwords["signs"], PasswordRules::SIGN_CHARS);
+    assert_eq!(passwords["defaultLength"], PasswordRules::DEFAULT_LENGTH);
+    assert_eq!(passwords["minLength"], PasswordRules::MIN_LENGTH);
+    assert_eq!(passwords["maxLength"], PasswordRules::MAX_LENGTH);
     Ok(())
 }
 

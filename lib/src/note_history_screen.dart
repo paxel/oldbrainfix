@@ -169,6 +169,12 @@ class _NoteHistoryScreenState extends State<NoteHistoryScreen> {
         kindName(t, _kind(before)),
         kindName(t, _kind(after)),
       ),
+      NoteChangeKind.loginUsername ||
+      NoteChangeKind.loginAddresses => (t.kindLogin, before, after),
+      // A secret shows nowhere until the Login's page covers it
+      // (obf-1195).
+      NoteChangeKind.loginPassword ||
+      NoteChangeKind.loginOneTimeCode => (t.kindLogin, null, null),
       NoteChangeKind.trashed => (t.noteHistoryTrashed, null, null),
       NoteChangeKind.restored => (t.noteHistoryRestored, null, null),
       NoteChangeKind.photoAdded => (t.noteHistoryPhotoAdded, null, null),
@@ -195,6 +201,7 @@ class _NoteHistoryScreenState extends State<NoteHistoryScreen> {
   static NoteKind _kind(String? list) => switch (list) {
     ChecklistKeys.checklist => NoteKind.checklist,
     ShoppingKeys.shopping => NoteKind.shoppingList,
+    LoginKeys.login => NoteKind.login,
     _ => NoteKind.plain,
   };
 

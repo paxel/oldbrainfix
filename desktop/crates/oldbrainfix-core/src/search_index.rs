@@ -21,6 +21,7 @@ use rusqlite::{Connection, params};
 
 use crate::Result;
 use crate::findings::fold;
+use crate::logins::keys as login_keys;
 use crate::notes::{Attachment, keys};
 use crate::store::{BUSY_WAIT, Store};
 use crate::tallies::keys as tally_keys;
@@ -28,8 +29,10 @@ use crate::text_boxes;
 use crate::text_format::{self, StoredText};
 
 /// The version of what the rows hold; another one is built anew. 2: the
-/// texts folded, no longer only lowered (obf-1047).
-pub(crate) const VERSION: i64 = 2;
+/// texts folded, no longer only lowered (obf-1047). 3: a Login's username
+/// and addresses too (obf-1195), read again from entries an older
+/// version took in without them.
+pub(crate) const VERSION: i64 = 3;
 
 /// The entities whose texts, at some time, held `wanted`, folded and not
 /// empty, and those the shown pending sets change: every entity
@@ -55,7 +58,9 @@ pub(crate) fn candidates(store: &Store, wanted: &str) -> Option<HashSet<String>>
 /// What the index holds of the entry that wrote `value` to `field`,
 /// folded: every way search reads such a text, a line apart, or
 /// `None` for a field search does not read. A `text` is read as a Note's
-/// with its boxes as written, a Section's and a Line's.
+/// with its boxes as written, a Section's and a Line's. A Login's
+/// username and addresses are read, never its password or one-time code
+/// (ADR 0064).
 pub(crate) fn text_of(field: &str, value: &str) -> Option<String> {
     if field == keys::TEXT {
         let stored = StoredText::read(Some(value));
@@ -77,6 +82,8 @@ pub(crate) fn text_of(field: &str, value: &str) -> Option<String> {
         return Some(fold(&forms.join("\n")));
     }
     if field == tally_keys::LINE
+        || field == login_keys::USERNAME
+        || field == login_keys::ADDRESSES
         || field.starts_with(keys::TRANSCRIPT_PREFIX)
         || field.starts_with(keys::OCR_PREFIX)
         || field.starts_with(keys::FILE_TEXT_PREFIX)
@@ -216,9 +223,11 @@ fn fill(db: &Connection) -> Result<()> {
 fn read_fields() -> String {
     let prefix = |p: &str| format!("substr(field, 1, {}) = '{p}'", p.chars().count());
     format!(
-        "(field IN ('{}', '{}') OR {} OR {} OR {} OR {})",
+        "(field IN ('{}', '{}', '{}', '{}') OR {} OR {} OR {} OR {})",
         keys::TEXT,
         tally_keys::LINE,
+        login_keys::USERNAME,
+        login_keys::ADDRESSES,
         prefix(keys::TRANSCRIPT_PREFIX),
         prefix(keys::OCR_PREFIX),
         prefix(keys::FILE_PREFIX),

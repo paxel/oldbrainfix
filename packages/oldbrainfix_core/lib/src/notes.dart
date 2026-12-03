@@ -8,6 +8,7 @@ import 'checklists.dart';
 import 'entry.dart';
 import 'file_text.dart';
 import 'hidden_from_ai.dart';
+import 'logins.dart';
 import 'markdown.dart';
 import 'named_places.dart';
 import 'nudges.dart';
@@ -155,8 +156,9 @@ enum Importance { unimportant, normal, important }
 /// What a Note without words is titled as where only its words fit, as
 /// in a row or an alarm: a photo, a voice recording, or a file, which
 /// goes by its name ([Note.wordlessName]); a list without a Name and
-/// any of them by the list it is (#309).
-enum Wordless { photo, voiceRecording, file, checklist, shoppingList }
+/// any of them by the list it is (#309), and a Login by its kind
+/// (obf-1195).
+enum Wordless { photo, voiceRecording, file, checklist, shoppingList, login }
 
 /// The largest file that can be attached: the most a bundle, a Backup and
 /// the local network carry of one (ADR 0003, 0047).
@@ -555,6 +557,11 @@ class Note {
   /// what a list without a Name is titled as ([wordless], #309).
   final String? listKind;
 
+  /// The username and the addresses of a Login (obf-1195, ADR 0064),
+  /// which search reads beside its text; never its password or one-time
+  /// code. Empty for any other Note.
+  final List<String> loginTexts;
+
   const Note({
     required this.id,
     required this.text,
@@ -583,6 +590,7 @@ class Note {
     this.removedAttachmentTexts = const [],
     this.boxes = const [],
     this.listKind,
+    this.loginTexts = const [],
   });
 
   /// When the Note was captured.
@@ -645,6 +653,7 @@ class Note {
     return switch (listKind) {
       ChecklistKeys.checklist => Wordless.checklist,
       ShoppingKeys.shopping => Wordless.shoppingList,
+      LoginKeys.login => Wordless.login,
       _ => Wordless.photo,
     };
   }
@@ -2101,6 +2110,13 @@ class Notes {
       ],
       boxes: _boxes(id, text, fields),
       listKind: parseListKind(fields[ChecklistKeys.kind])?.list,
+      loginTexts:
+          parseListKind(fields[ChecklistKeys.kind])?.list == LoginKeys.login
+          ? [
+              ?fields[LoginKeys.username],
+              ...Logins.addressesOf(fields[LoginKeys.addresses]),
+            ]
+          : const [],
     );
   }
 

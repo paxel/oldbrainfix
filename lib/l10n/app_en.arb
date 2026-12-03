@@ -3298,6 +3298,8 @@
   "@badgeKind": {"description": "The name of the Note editor's badge that shows the Note's kind: a plain Note, a Checklist, a Shopping List or a Tally (#160, #188)."},
   "kindPlain": "Plain Note",
   "@kindPlain": {"description": "The kind of a Note of text alone (#188): the value of the kind badge and a choice in its dialog."},
+  "kindLogin": "Login",
+  "@kindLogin": {"description": "The kind of a Note that keeps a password with its username and addresses (obf-1195): the value of the kind badge, and the title of a change of its fields in a Note's History."},
   "noteName": "Name",
   "@noteName": {"description": "The label of the one-line field for the name of a Note of a kind, a Checklist, Shopping List or Tally (#188): the first line of its text, shown as its title."},
   "addALine": "Add a Line",

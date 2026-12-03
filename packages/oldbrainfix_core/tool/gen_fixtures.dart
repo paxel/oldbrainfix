@@ -2150,7 +2150,10 @@ final _scenarios = <Scenario>[
         'becoming a Checklist, and one switched there and back; a Tally with '
         'a description and a plain Note beside them; then typed text made a '
         'Shopping List, one under a line ending in ":", its Name, and one of '
-        'every line (#309).',
+        'every line (#309); and Logins (obf-1195): one made of a Plain '
+        "Note's lines, two labels on one, an address and an app's, its "
+        'one-time code and password set after, and a formatted one made and '
+        'turned back into a Plain Note, its password covered.',
     build: (store) {
       final notes = Notes(store);
       final lists = ShoppingLists(store);
@@ -2181,6 +2184,25 @@ final _scenarios = <Scenario>[
       lists.makeFromText(shopping);
       final typed = notes.capture('Soap\n✓ Sponge').id;
       lists.makeFromText(typed);
+      // Logins (obf-1195): made of a Plain Note's lines, and back.
+      final logins = Logins(store);
+      final bank = notes
+          .capture(
+            'Bank\nuser: ada, pass: Kiwi-42\nhttps://bank.example\n'
+            'app: example.bank\nCard in the drawer',
+          )
+          .id;
+      logins.make(bank);
+      logins.setOneTimeCode(bank, 'otpauth://totp/Bank?secret=JBSWY3DP');
+      logins.setPassword(bank, 'Kiwi-43');
+      final mail = notes
+          .capture(
+            '# Mail\n**user:** ada\npass: ||a\\*b||',
+            format: TextFormats.markdown,
+          )
+          .id;
+      logins.make(mail);
+      logins.toPlain(mail);
     },
   ),
   (
@@ -8491,7 +8513,8 @@ Map<String, Object?> _crypto() {
 }
 
 /// What the tools of Ask hand out (obf-1192, ADR 0063): Ada's log with
-/// Notes of every kind, some Hidden from AI (`notes.jsonl`), and at a
+/// Notes of every kind, some Hidden from AI, a Login among them whose
+/// secrets no tool hands out (obf-1195) (`notes.jsonl`), and at a
 /// held clock on the European wall clock each tool called with sample
 /// arguments, its output as text and whether it is an error, beside the
 /// system prompt, the tools' schemas, the words the model is told, the
@@ -8623,6 +8646,21 @@ void _askToolsFixture(Directory root) {
     notes.merge(older.id, passport.id);
     final gone = notes.capture('Gone #gone');
     notes.trash(gone.id);
+    // A Login (obf-1195): Ask reads its username and addresses, never
+    // its password, one-time code or passkey.
+    final bankLogin = notes.capture(
+      'Bank\nuser: ada@example.org, pass: Tiger-Lily-58\n'
+      'https://bank.example\nCard in the desk drawer',
+      place: home.id,
+    );
+    final logins = Logins(store);
+    logins.make(bankLogin.id);
+    logins.setOneTimeCode(bankLogin.id, 'otpauth://totp/Bank?secret=OTTERSECRET');
+    store.append(
+      bankLogin.id,
+      LoginKeys.passkey('cred-1'),
+      '{"key":"PASSKEYSECRET"}',
+    );
     final since = _iso(physio.captured);
     final calls = <(String, Object?)>[
       for (final id in [
@@ -8643,6 +8681,7 @@ void _askToolsFixture(Directory root) {
         water.id,
         older.id,
         gone.id,
+        bankLogin.id,
         'note:gone',
       ])
         ('read_note', {'id': id}),
@@ -8685,6 +8724,18 @@ void _askToolsFixture(Directory root) {
         {
           'words': ['passport'],
           'place': home.id,
+        },
+      ),
+      (
+        'find_notes',
+        {
+          'words': ['ada@example.org', 'bank.example'],
+        },
+      ),
+      (
+        'find_notes',
+        {
+          'words': ['Tiger-Lily-58', 'OTTERSECRET', 'PASSKEYSECRET'],
         },
       ),
       ('find_notes', {'words': <String>[]}),
@@ -10358,6 +10409,120 @@ Map<String, Object?> _noteHistory(Store store) {
 /// Tags in texts (ADR 0032): for each text the tags found, each as
 /// written, as searched and where it lies, counted in code points, so
 /// that the cores' UTF-16 and UTF-8 offsets compare.
+/// Logins read from texts and written back (obf-1195, ADR 0064): for
+/// each text, plain or formatted, the Login it becomes and the text it
+/// goes back to, read again; Logins given field by field written back;
+/// and the characters a password is made of.
+Map<String, Object?> _logins() {
+  const texts = [
+    (
+      'Amazon\nuser: emil@example.org\nPass: geheim 42\n'
+          'https://www.amazon.de/login\nCustomer 123',
+      false,
+    ),
+    ('Mail\nuser: emil, pass: link->locked/emailpass.md', false),
+    ('X\npw: a, b, c\nUSER:emil ,  PASSWORD : x, y', false),
+    (
+      'Bank\nBenutzername: 4711\nKENNWORT: x y\napp: de.bank.app\n'
+          'url: bank.de\notpauth://totp/Bank?secret=ABC\nTOTP: otpauth://x',
+      false,
+    ),
+    (
+      'X\n\npass: one\nnote: two\npass: two\nuser:\nuser: a, pass: b\n\n',
+      false,
+    ),
+    (
+      'androidapp://org.example\nhttps://user@WWW.example.org:8080/a?b\n'
+          'user: x',
+      false,
+    ),
+    ('user: x', false),
+    ('Site\r\nuser: x\r\n\r\nDesc\rmore', false),
+    (
+      'Café\nBENUTZER: Zoë\nPasswort: ÄÖü ß\nhttps://café.example/ü\nNotiz',
+      false,
+    ),
+    ('\n\n  Wiki  \n User :  bob \npw:\tsecret\t\n', false),
+    ('https://a.example.\nwww.b.example\nhttps://c.example/x y', false),
+    ('# Shop\n**pass:** ||a\\*b||\n- user: emil\n> https://shop.example', true),
+    ('Notes\n`user: code`\npass: p|q\nurl: a_b.example\n1. text', true),
+    ('', false),
+  ];
+  Map<String, Object?> fields(LoginOfText m) => {
+    'name': m.name,
+    'description': m.description,
+    'username': m.username,
+    'password': m.password,
+    'addresses': m.addresses,
+    'oneTimeCode': m.oneTimeCode,
+  };
+  Login loginOf(LoginOfText m) => Login(
+    noteId: 'note:x',
+    username: m.username,
+    password: m.password,
+    addresses: m.addresses,
+    oneTimeCode: m.oneTimeCode,
+  );
+  const given = Login(
+    noteId: 'note:x',
+    username: 'a|b *c*',
+    password: ' pw ',
+    addresses: ['androidapp://a.b', 'bank.de', 'https://x.example/a_b*c'],
+    oneTimeCode: 'otpauth://totp/X?secret=A_B',
+  );
+  return {
+    'cases': [
+      for (final (text, markdown) in texts)
+        {
+          'text': text,
+          'markdown': markdown,
+          'made': fields(loginOfText(text, markdown: markdown)),
+          'back': loginPlainText(
+            loginOfText(text, markdown: markdown).text,
+            loginOf(loginOfText(text, markdown: markdown)),
+            format: markdown ? TextFormats.markdown : TextFormats.plain,
+          ),
+          'again': fields(
+            loginOfText(
+              loginPlainText(
+                loginOfText(text, markdown: markdown).text,
+                loginOf(loginOfText(text, markdown: markdown)),
+                format: markdown ? TextFormats.markdown : TextFormats.plain,
+              ),
+              markdown: markdown,
+            ),
+          ),
+        },
+    ],
+    'given': [
+      for (final format in [
+        TextFormats.plain,
+        TextFormats.markdown,
+        TextFormats.code,
+      ])
+        {
+          'text': 'Site\nDesc',
+          'format': format,
+          'login': {
+            'username': given.username,
+            'password': given.password,
+            'addresses': given.addresses,
+            'oneTimeCode': given.oneTimeCode,
+          },
+          'back': loginPlainText('Site\nDesc', given, format: format),
+        },
+    ],
+    'passwords': {
+      'letters': PasswordRules.letterChars,
+      'digits': PasswordRules.digitChars,
+      'signs': PasswordRules.signChars,
+      'defaultLength': PasswordRules.defaultLength,
+      'minLength': PasswordRules.minLength,
+      'maxLength': PasswordRules.maxLength,
+    },
+  };
+}
+
 Map<String, Object?> _textTags() {
   const texts = [
     '',
@@ -14246,7 +14411,9 @@ Future<void> main(List<String> args) async {
     'over 4000 characters, a Checklist, a Shopping List with a Line '
     'checked Once, Tallies, a Session, a Frog, Routines with check-offs '
     'and Heads-ups, a Reminder in the trash, Notes an Import, an AXT file '
-    'and a Pack brought, and a Note, a Tally and an Area Hidden from AI; '
+    'and a Pack brought, a Login with a password, a one-time code and a '
+    'passkey no tool hands out (obf-1195), and a Note, a Tally and an Area '
+    'Hidden from AI; '
     'at a held clock on the European wall clock each tool called with '
     'sample arguments, its output as text and whether it is an error, '
     'with the system prompt, the tools\' schemas, the words the model is '
@@ -14311,6 +14478,15 @@ Future<void> main(List<String> args) async {
     'numbers alone, headings, `##`, a `#` after a letter, a digit, `/`, '
     '`\\` or `&`, as in "C#" and web addresses; nested tags with a `/` '
     'inside, at the end, doubled and before a `-` (#267).\n'
+    '- `logins.json`: Logins read from texts and written back (obf-1195, '
+    'ADR 0064): for each text, plain or formatted, the Login it becomes '
+    '(`made`), the text it goes back to as a Plain Note (`back`) and that '
+    'read again (`again`); labels in any case, German ones, two on a '
+    'line, an app, a one-time code link, a second value, an empty one, '
+    'no name line, line breaks of every kind, spaces around labels and '
+    'what is no address; Logins given field by field written back in '
+    'each format (`given`), and the characters a password is made of '
+    '(`passwords`).\n'
     '- `tag_tree.json`: the tag tree (#267): Notes captured in a fresh '
     'store, plain, formatted and as code, some filed into two Areas, with '
     'Amends, Merges and one trashed, and the tree read from them by its '
@@ -14684,6 +14860,7 @@ Future<void> main(List<String> args) async {
     File('${root.path}/text_tags.json'),
     '${_json.convert(_textTags())}\n',
   );
+  _write(File('${root.path}/logins.json'), '${_json.convert(_logins())}\n');
   _write(File('${root.path}/tag_tree.json'), '${_json.convert(_tagTree())}\n');
   _write(
     File('${root.path}/backlinks.json'),

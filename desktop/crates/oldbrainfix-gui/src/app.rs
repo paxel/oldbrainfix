@@ -83,6 +83,7 @@ use oldbrainfix_core::findings::{self, Finding, FindingPart};
 use oldbrainfix_core::highlight::Grammars;
 use oldbrainfix_core::ics::routines_ics;
 use oldbrainfix_core::imports::{EarlierImport, ImportSummary};
+use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::note_kinds::{self, NoteKind};
 use oldbrainfix_core::offers::{self, HeldAreaOffer, OfferError, Transport};
 use oldbrainfix_core::packs::{self, OpenedPack, Pack, PackError, PackFrom, PackTicks};
@@ -1994,6 +1995,11 @@ enum Action {
     MakeSession(String),
     /// Makes the Session Note with this id a plain Note again (#191).
     UnmakeSession(String),
+    /// Makes the plain Note with this id a Login of its lines (obf-1195).
+    MakeLogin(String),
+    /// Makes the Login with this id a plain Note again, its fields lines
+    /// of its text (obf-1195).
+    UnmakeLogin(String),
     /// Writes what the open Session Note's page or one of its badges
     /// changed of its setup, at once (#191): the draft as changed, and
     /// the setup it was read from, which it is compared with. Carried
@@ -9981,6 +9987,19 @@ impl App {
                 if Sessions::new(&self.store).is_session_note(&id)? {
                     self.save_text()?;
                     Sessions::new(&self.store).unmake(&id)?;
+                }
+            }
+            Action::MakeLogin(id) => {
+                // A sync while the dialog was open may have changed it.
+                if Logins::new(&self.store).may_make(&id)? {
+                    self.save_text()?;
+                    Logins::new(&self.store).make(&id)?;
+                }
+            }
+            Action::UnmakeLogin(id) => {
+                if Logins::new(&self.store).may_change(&id)? {
+                    self.save_text()?;
+                    Logins::new(&self.store).to_plain(&id)?;
                 }
             }
             Action::SessionSetup(changed) => {
@@ -25851,6 +25870,8 @@ impl KindShown {
                 NoteKind::Session => {
                     choices.extend(view.makes_session.then_some(NoteKind::Plain));
                 }
+                // The Login's ways in and out come with its page (obf-1195).
+                NoteKind::Login => {}
             }
         }
         KindShown { kind, choices }
@@ -25872,6 +25893,7 @@ fn kind_action(id: &str, from: NoteKind, to: NoteKind) -> Action {
     let id = id.to_string();
     match to {
         NoteKind::Plain if from == NoteKind::Session => Action::UnmakeSession(id),
+        NoteKind::Plain if from == NoteKind::Login => Action::UnmakeLogin(id),
         NoteKind::Plain if from == NoteKind::ShoppingList => {
             Action::Shopping(ShoppingAction::ToPlain(id))
         }
@@ -25880,6 +25902,7 @@ fn kind_action(id: &str, from: NoteKind, to: NoteKind) -> Action {
         NoteKind::ShoppingList => Action::Shopping(ShoppingAction::Make(id)),
         NoteKind::Tally => Action::Tally(TallyAction::Make(id)),
         NoteKind::Session => Action::MakeSession(id),
+        NoteKind::Login => Action::MakeLogin(id),
     }
 }
 
@@ -25921,6 +25944,7 @@ fn kind_look(t: &L10n, kind: NoteKind) -> (char, &'static str) {
         NoteKind::ShoppingList => (icons::SHOPPING_CART, t.shopping_heading()),
         NoteKind::Tally => (icons::TALLY, t.tally_heading()),
         NoteKind::Session => (icons::SESSION, t.session()),
+        NoteKind::Login => (icons::LOGIN, t.kind_login()),
     }
 }
 

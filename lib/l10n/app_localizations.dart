@@ -9518,6 +9518,12 @@ abstract class AppLocalizations {
   /// **'Plain Note'**
   String get kindPlain;
 
+  /// The kind of a Note that keeps a password with its username and addresses (obf-1195): the value of the kind badge, and the title of a change of its fields in a Note's History.
+  ///
+  /// In en, this message translates to:
+  /// **'Login'**
+  String get kindLogin;
+
   /// The label of the one-line field for the name of a Note of a kind, a Checklist, Shopping List or Tally (#188): the first line of its text, shown as its title.
   ///
   /// In en, this message translates to:

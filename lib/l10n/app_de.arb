@@ -1578,6 +1578,7 @@
   "badgePlace": "Bereich und Thema",
   "badgeKind": "Art",
   "kindPlain": "Einfache Notiz",
+  "kindLogin": "Zugang",
   "noteName": "Name",
   "addALine": "Zeile hinzufügen",
   "addADescription": "Beschreibung hinzufügen",

@@ -6049,6 +6049,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get kindPlain => 'Einfache Notiz';
 
   @override
+  String get kindLogin => 'Zugang';
+
+  @override
   String get noteName => 'Name';
 
   @override

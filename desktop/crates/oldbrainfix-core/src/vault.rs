@@ -1057,7 +1057,10 @@ fn kind_properties(
 ) -> Result<Option<String>> {
     let id = &note.id;
     match NoteKind::of(store, id)? {
-        NoteKind::Plain => Ok(None),
+        // A Login goes as its text alone, as a plain Note: no username,
+        // address or secret leaves in a vault (ADR 0064, until obf-1200
+        // asks).
+        NoteKind::Plain | NoteKind::Login => Ok(None),
         NoteKind::Checklist => {
             props.push(("kind", json!("checklist")));
             let lines = Checklists::new(store)

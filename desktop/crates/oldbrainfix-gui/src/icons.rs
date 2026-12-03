@@ -189,6 +189,8 @@ pub const TALLY_CHECK: char = CHECKED;
 pub const SESSION_COUNT: char = '\u{e640}';
 pub const SESSION_RULE: char = '\u{e5a1}';
 pub const SESSION: char = '\u{f04fb}';
+/// A Login (obf-1195), `vpn_key`, as the Area icon `key`.
+pub const LOGIN: char = '\u{e6c7}';
 /// A Session's weekdays' own counts (#191), `calendar_view_week`.
 pub const SESSION_WEEKDAYS: char = '\u{e125}';
 pub const TALLY: char = '\u{e0cc}';

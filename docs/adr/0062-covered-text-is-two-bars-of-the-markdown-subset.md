@@ -49,3 +49,7 @@ Covered text is part of the text, so it syncs, conflicts, is restored and travel
 
 - ADR 0033: the subset grows by covered text; a table's lines are split into cells before they are read for it.
 - ADR 0059: two bars join two `+` and two `=` as a mark read by the flanking rules of `*`.
+
+## Logins (ADR 0064)
+
+Amended by ADR 0064 (obf-1195): a Login keeps its password and one-time code in fields of its Note, not as covered text, so search and the AI never read them. A Login turned back into a Plain Note writes them into a formatted text as covered text, `pass: ||…||`, which this ADR then applies to as to any.

@@ -6,6 +6,7 @@
 
 use crate::Result;
 use crate::checklists::{keys as checklist_keys, parse_list_kind};
+use crate::logins::keys as login_keys;
 use crate::notes::keys as note_keys;
 use crate::sessions::Sessions;
 use crate::shopping_lists::keys as shopping_keys;
@@ -23,13 +24,17 @@ pub enum NoteKind {
     /// A Note that picks Tallies for each Occurrence of its Routines
     /// (#191, ADR 0039).
     Session,
+    /// A Note that keeps a password with its username and addresses
+    /// (obf-1195, ADR 0064).
+    Login,
 }
 
 impl NoteKind {
     /// The kind of the Note `note_id`: a Tally while it has a field, which
     /// wins over the rest (ADR 0030), else a Session while it has a pool,
     /// on the Note or as an older version left it on a Routine (ADR 0039),
-    /// else the list its `kind` names, else a plain Note.
+    /// else the list or the Login its `kind` names (ADR 0064), else a
+    /// plain Note.
     pub fn of(store: &Store, note_id: &str) -> Result<NoteKind> {
         if Tallies::new(store).is_tally(note_id)? {
             return Ok(NoteKind::Tally);
@@ -45,6 +50,7 @@ impl NoteKind {
         Ok(match parse_list_kind(fields.get(checklist_keys::KIND)) {
             Some((checklist_keys::CHECKLIST, _)) => NoteKind::Checklist,
             Some((shopping_keys::SHOPPING, _)) => NoteKind::ShoppingList,
+            Some((login_keys::LOGIN, _)) => NoteKind::Login,
             _ => NoteKind::Plain,
         })
     }

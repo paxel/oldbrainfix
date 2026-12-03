@@ -41,3 +41,7 @@ Area Locks do not keep an Area from the tools, as on the desktop, where `list_ta
 - A question on the phone needs no desktop; it goes from the phone's network to the phone's provider. A local model on the desktop is reached from the phone only on the same network or through the user's VPN.
 - The phone's model reads the phone's Notes: what the phone holds after its last sync, nothing Hidden from AI.
 - Ask's tools and loop change in both cores together; the fixture fails when one hands out other text.
+
+## Logins (ADR 0064)
+
+Amended by ADR 0064 (obf-1195): `read_note` names a Login's kind `login` and hands out its username and addresses under `login`, with whether it holds a password, a one-time code and a passkey; `find_notes` matches its username and addresses. No tool ever hands out a Login's password, one-time code or passkey, in both cores alike (the fixture `ask-tools`).

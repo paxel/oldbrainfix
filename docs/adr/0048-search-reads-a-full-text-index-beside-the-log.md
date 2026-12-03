@@ -67,3 +67,7 @@ A query found in most Notes still reads each of them, which is what listing ever
 - The database grows by the searchable texts and their trigrams.
 - The first search after the update builds the index; later ones take in only what was written since. The update that folds builds it once more (obf-1047).
 - What search reads stays decided in one place, the code that read every Note, which a test of each core compares the index with.
+
+## Logins (ADR 0064)
+
+Amended by ADR 0064 (obf-1195): the index reads a Login's username and addresses (`login:username`, `login:addresses`) beside the texts, never its password, one-time code or passkeys, and search finds a Login by them. The index's version goes to 3, so every Device builds it anew once.

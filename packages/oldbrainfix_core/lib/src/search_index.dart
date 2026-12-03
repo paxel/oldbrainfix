@@ -2,6 +2,7 @@ import 'package:meta/meta.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'findings.dart';
+import 'logins.dart';
 import 'notes.dart';
 import 'store.dart';
 import 'tallies.dart';
@@ -24,8 +25,10 @@ import 'text_format.dart';
 @internal
 abstract final class SearchIndex {
   /// The version of what the rows hold; another one is built anew. 2:
-  /// the texts folded, no longer only lowered (obf-1047).
-  static const version = 2;
+  /// the texts folded, no longer only lowered (obf-1047). 3: a Login's
+  /// username and addresses too (obf-1195), read again from entries an
+  /// older version took in without them.
+  static const version = 3;
 
   /// The entities whose texts, at some time, held [wanted], folded and
   /// not empty, and those the shown pending sets change: every
@@ -59,7 +62,9 @@ abstract final class SearchIndex {
   /// What the index holds of the entry that wrote [value] to [field],
   /// folded: every way search reads such a text, a line apart, or
   /// null for a field search does not read. A `text` is read as a Note's
-  /// with its boxes as written, a Section's and a Line's.
+  /// with its boxes as written, a Section's and a Line's. A Login's
+  /// username and addresses are read, never its password or one-time
+  /// code (ADR 0064).
   static String? textOf(String field, String? value) {
     if (value == null) return null;
     if (field == NoteKeys.text) {
@@ -76,6 +81,8 @@ abstract final class SearchIndex {
       );
     }
     if (field == TallyKeys.line ||
+        field == LoginKeys.username ||
+        field == LoginKeys.addresses ||
         field.startsWith(NoteKeys.transcriptPrefix) ||
         field.startsWith(NoteKeys.ocrPrefix) ||
         field.startsWith(NoteKeys.fileTextPrefix)) {
@@ -151,7 +158,8 @@ abstract final class SearchIndex {
 
   /// The fields [textOf] reads, as SQL.
   static const _read =
-      "(field IN ('${NoteKeys.text}', '${TallyKeys.line}') "
+      "(field IN ('${NoteKeys.text}', '${TallyKeys.line}', "
+      "'${LoginKeys.username}', '${LoginKeys.addresses}') "
       "OR substr(field, 1, ${NoteKeys.transcriptPrefix.length}) = "
       "'${NoteKeys.transcriptPrefix}' "
       "OR substr(field, 1, ${NoteKeys.ocrPrefix.length}) = "

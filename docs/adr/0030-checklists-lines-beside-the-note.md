@@ -207,3 +207,7 @@ Considered Options:
 - The Lines of the same day back by their keys, as they come back among the open ones (rejected: the struck part read in the order of the checks until now, and a Line checked last still goes after those checked with it).
 - The sort in each app's view (rejected: both cores already order the Lines, and the Sent Item, the plain Note's text and Copy take that order).
 - Always the number of days (rejected: "in 365 days" does not read at a glance) or the date beyond a week (rejected: Q731 (a) asked for "in 3 days", and a column of the same kind of words reads quicker).
+
+## Logins (ADR 0064)
+
+Amended by ADR 0064 (obf-1195): the Note's `kind` also names a Login, `login:<making id>`. A Login is no list: no Line shows on it, and a Note whose `kind` names one is made no list, as a Note that is a list already is not.

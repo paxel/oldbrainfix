@@ -1336,6 +1336,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       // No way leads out of a Tally.
       NoteKind.tally => const {},
       NoteKind.session => {if (listed) NoteKind.plain},
+      // The Login's ways in and out come with its page (obf-1195).
+      NoteKind.login => const {},
     };
     _sections = widget.notes.sections(widget.noteId);
     _sectionBeside = {
@@ -4684,6 +4686,7 @@ IconData kindIcon(NoteKind kind) => switch (kind) {
   NoteKind.shoppingList => Icons.shopping_cart_outlined,
   NoteKind.tally => Icons.bar_chart,
   NoteKind.session => Icons.event_repeat,
+  NoteKind.login => Icons.vpn_key,
 };
 
 /// The kind [kind] in words.
@@ -4693,6 +4696,7 @@ String kindName(AppLocalizations t, NoteKind kind) => switch (kind) {
   NoteKind.shoppingList => t.shoppingHeading,
   NoteKind.tally => t.tallyHeading,
   NoteKind.session => t.session,
+  NoteKind.login => t.kindLogin,
 };
 
 /// Says that a text is in a format this version does not know and shows

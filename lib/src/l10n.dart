@@ -41,7 +41,8 @@ String noteCalendarText(AppLocalizations t, Note note) =>
 /// "Photo" or "Voice recording" for a Note without words; for one of
 /// files by the [name] of its first file (#267, [Note.wordlessName]), or
 /// the word for an Attachment when it has none; "Checklist" or "Shopping
-/// List" for a list without a Name (#309).
+/// List" for a list without a Name (#309), "Login" for a Login
+/// (obf-1195).
 String wordlessTitle(AppLocalizations t, Wordless wordless, String name) =>
     switch (wordless) {
       Wordless.photo => t.photo,
@@ -49,6 +50,7 @@ String wordlessTitle(AppLocalizations t, Wordless wordless, String name) =>
       Wordless.file => name.isEmpty ? t.attachment : name,
       Wordless.checklist => t.checklistHeading,
       Wordless.shoppingList => t.shoppingHeading,
+      Wordless.login => t.kindLogin,
     };
 
 /// What a Note of the kind [kind] shows where its name would be while it

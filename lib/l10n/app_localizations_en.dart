@@ -5978,6 +5978,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kindPlain => 'Plain Note';
 
   @override
+  String get kindLogin => 'Login';
+
+  @override
   String get noteName => 'Name';
 
   @override

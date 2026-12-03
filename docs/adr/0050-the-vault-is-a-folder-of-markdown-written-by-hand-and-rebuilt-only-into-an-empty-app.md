@@ -86,3 +86,7 @@ A vault is a person's own act with the system's folder picker, not something to 
 - `Error::Vault` names why a rebuild was refused: not empty, no vault, a later format.
 - The first start offers four choices; "Rebuild from a vault…" runs off the window's thread and is announced as a restore is.
 - A rebuilt Old Brain Fix and the old one never sync with each other.
+
+## Logins (ADR 0064)
+
+Amended by ADR 0064 (obf-1195): a Login is written as its text alone, its name and description, with no `kind` property, as a Plain Note: no username, address, password, one-time code or passkey goes into a vault, and a rebuild makes a Plain Note of it, until obf-1200 asks whether its secrets go along.

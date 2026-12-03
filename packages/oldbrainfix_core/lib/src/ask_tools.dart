@@ -5,6 +5,7 @@ import 'checklists.dart';
 import 'entry.dart';
 import 'frogs.dart';
 import 'imports.dart';
+import 'logins.dart';
 import 'markdown.dart';
 import 'note_kinds.dart';
 import 'notes.dart';
@@ -29,7 +30,9 @@ import 'text_format.dart';
 /// new, reading one Note in full with its Sections, Transcripts, Photo
 /// Texts, Attachment Texts, Capture Context, Boxes and what kind it is
 /// with its parts, the Areas and Topics, the tags, and the Routines and
-/// Reminders with their check-offs. They only read: no tool writes
+/// Reminders with their check-offs. Of a Login they read its username
+/// and addresses, never its password, one-time code or passkeys (ADR
+/// 0064). They only read: no tool writes
 /// anything, and every one runs as the AI sees the store
 /// ([Store.forAi]), so what is Hidden from AI does not exist. The same
 /// names, schemas, descriptions and outputs, byte for byte, as the
@@ -147,7 +150,7 @@ List<Map<String, Object?>> askTools() {
   return [
     _tool(
       'read_note',
-      "Reads one Note in full: its text and its format (textFormat: plain, markdown for formatted text, or code for a text shown as written in a fixed-width font) with a Code text's language (codeLanguage: the scope of the grammar it is coloured by, such as source.rust, or null), Sections, Transcripts of its recordings, Photo Texts, photos, attached files (attachments: each file's hash, name, media type, size, pages when counted, and its Attachment Text, the text read out of it, cut after 4000 characters with its whole length in textLength; textState says read, empty when none was found, waiting while it is still to be read, fromComputer while the user's computer is still to read it, removed when the user removed it, or none for a kind of file without text; fileRemoved marks a file the user removed while its text stays), Capture Context, Boxes, Routines and Reminders with each Session's pool, count and picking rule, and its kind with its parts: for every kind but a plain Note its name (the text's first line, shown as its title) and description (the rest of the text, shown small under the name), a Tally's fields, a Session's setup (its pool, count, weekday counts and picking rule) with the Routines that run it, the Lines of a Checklist or Shopping List (on a Shopping List also those checked Once today, marked gone, as they stay struck through on the Agenda for the day), how a Shopping List or a Checklist without a Routine shows on the user's own Agenda (agenda: off, count or lines), and its Frogs. A Note copied from a Pack another person sent, kept with its \"From\" badge, names that person under from. A Note an Import made names under importedFrom the path of its file inside the folder or export imported (path) and the Area that Import made (importArea), where a second Import of the same source adds only what is missing; it cannot be changed here. A Note taken from an AXT file another app or one of the user's Devices wrote names under axtFrom the key of the app that signed it (sender, hexadecimal), the record's id, its type and the version taken; it cannot be changed here.",
+      "Reads one Note in full: its text and its format (textFormat: plain, markdown for formatted text, or code for a text shown as written in a fixed-width font) with a Code text's language (codeLanguage: the scope of the grammar it is coloured by, such as source.rust, or null), Sections, Transcripts of its recordings, Photo Texts, photos, attached files (attachments: each file's hash, name, media type, size, pages when counted, and its Attachment Text, the text read out of it, cut after 4000 characters with its whole length in textLength; textState says read, empty when none was found, waiting while it is still to be read, fromComputer while the user's computer is still to read it, removed when the user removed it, or none for a kind of file without text; fileRemoved marks a file the user removed while its text stays), Capture Context, Boxes, Routines and Reminders with each Session's pool, count and picking rule, and its kind with its parts: for every kind but a plain Note its name (the text's first line, shown as its title) and description (the rest of the text, shown small under the name), a Tally's fields, a Session's setup (its pool, count, weekday counts and picking rule) with the Routines that run it, the Lines of a Checklist or Shopping List (on a Shopping List also those checked Once today, marked gone, as they stay struck through on the Agenda for the day), how a Shopping List or a Checklist without a Routine shows on the user's own Agenda (agenda: off, count or lines), a Login's username and addresses (web addresses and domains, apps as androidapp:// and their package) with whether it holds a password, a one-time code and a passkey, which are never read here, and its Frogs. A Note copied from a Pack another person sent, kept with its \"From\" badge, names that person under from. A Note an Import made names under importedFrom the path of its file inside the folder or export imported (path) and the Area that Import made (importArea), where a second Import of the same source adds only what is missing; it cannot be changed here. A Note taken from an AXT file another app or one of the user's Devices wrote names under axtFrom the key of the app that signed it (sender, hexadecimal), the record's id, its type and the version taken; it cannot be changed here.",
       {'id': id('Note')},
       ['id'],
     ),
@@ -180,7 +183,7 @@ List<Map<String, Object?>> askTools() {
     ),
     _tool(
       'find_notes',
-      "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines and list Lines, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its first line), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
+      "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines and a Login's username and addresses, never its password, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its first line), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
       {
         'limit': _integer(
           "How many Notes at most, 20 when left out, at most 50",
@@ -248,6 +251,7 @@ const _excerptChars = 240;
 const _checklist = 'checklist';
 const _shoppingList = 'shoppingList';
 const _session = 'session';
+const _login = 'login';
 
 /// The value under [key] of the arguments [args], when they are an
 /// object.
@@ -412,8 +416,8 @@ String _excerpt(Note note, String? word) {
 }
 
 /// What a Note is besides its text: `plain`, `checklist`,
-/// `shoppingList`, `tally` or `session` (a Note is one of them), its
-/// open Frog, and the Routines that run its Session.
+/// `shoppingList`, `tally`, `session` or `login` (a Note is one of
+/// them), its open Frog, and the Routines that run its Session.
 typedef _NoteKind = ({String kind, String? frog, List<String> sessions});
 
 /// The Tallies, open Frogs and Sessions, read once for many Notes.
@@ -705,12 +709,13 @@ extension AskTools on Store {
     );
   }
 
-  /// The list the Note [noteId] is by its kind: `checklist`,
-  /// `shoppingList`, or null for none.
+  /// The list or the Login the Note [noteId] is by its kind:
+  /// `checklist`, `shoppingList`, `login`, or null for none.
   String? _listOf(String noteId) =>
       switch (parseListKind(current(noteId, ChecklistKeys.kind))?.list) {
         ChecklistKeys.checklist => _checklist,
         ShoppingKeys.shopping => _shoppingList,
+        LoginKeys.login => _login,
         _ => null,
       };
 
@@ -1050,6 +1055,19 @@ extension AskTools on Store {
       };
     }
     out['lines'] = lines;
+    // A Login's username and addresses, and only whether it holds its
+    // secrets: never the password, the one-time code or a passkey
+    // (obf-1195, ADR 0064).
+    final login = kind.kind == _login ? Logins(this).byNote(id) : null;
+    out['login'] = login == null
+        ? null
+        : {
+            'addresses': login.addresses,
+            'hasOneTimeCode': login.oneTimeCode != null,
+            'hasPasskey': login.passkeys.isNotEmpty,
+            'hasPassword': login.password != null,
+            'username': login.username,
+          };
     out['mayChange'] = mayChange(id);
     out['photoTexts'] = _textsOf(note.photoTexts, 'photo');
     out['photos'] = note.photos;
