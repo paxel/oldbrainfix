@@ -1042,6 +1042,21 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame("capture-and-sort", "favourites"),
             )?);
+            // Grooming (obf-1209): the bike lock's code noted again
+            // Unsorted, found beside the Household's Note as duplicates,
+            // and an empty Note left behind; the place above the Trash.
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                let notes = Notes::new(store);
+                notes.capture(texts.filed[1], None, None)?;
+                notes.capture("", None, None)?;
+                Ok(())
+            })?;
+            harness.state_mut().select(Selection::Grooming);
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("capture-and-sort", "grooming"),
+            )?);
             // The Household's Notes under the kitchen tap's, filed into
             // Repairs, open in the Note dialog with its badges (#146,
             // #160).

@@ -263,6 +263,10 @@ pub const SHOW_GRID: char = '\u{e2e9}';
 pub const FIND_REPLACE: char = '\u{e286}';
 /// `toc`: the Outline of a Note's headings (obf-1180).
 pub const OUTLINE: char = '\u{e669}';
+/// `cleaning_services_outlined`: the place Grooming (obf-1209), as the
+/// phone's row; `schedule`: its Later.
+pub const GROOMING: char = '\u{ef56}';
+pub const LATER: char = '\u{e556}';
 
 /// How the phone draws each of the core's Area and Topic icons: the
 /// codepoints of the Material icons named, as Flutter's `icons.dart`

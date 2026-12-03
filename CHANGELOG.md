@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [1.0.0]
 
 ### Added
+- Grooming finds exact duplicates, empty Notes, done Checklists and Notes left in an import Area, and tidies each group on request ([obf-1209](https://github.com/paxel/oldbrainfix/issues/533)).
 - Favourites: star Areas, Topics and Notes; a Favourites place at the top lists them, each person's own ([obf-1208](https://github.com/paxel/oldbrainfix/issues/532)).
 - On the phone, Select all in the selection bar ticks every card the list shows after filter and search ([obf-1206](https://github.com/paxel/oldbrainfix/issues/530)).
 - Desktop: two or more selected cards show a bar with Select all and what can be done to all of them ([obf-1205](https://github.com/paxel/oldbrainfix/issues/529)).

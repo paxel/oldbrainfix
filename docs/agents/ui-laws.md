@@ -1511,6 +1511,21 @@ There are three kinds, and an action takes the first that fits.
   starred the page says "Star Areas, Topics and Notes to find them
   here." It reads only what is starred, and leaves out the Topics and
   Notes of a locked Area while it is closed.
+- **Grooming under Favourites** (obf-1209, ADR 0067): the next row,
+  a broom and "Grooming" with no count, which never moves with the
+  Areas either. While a locked Area is closed, its tap first asks for
+  the fingerprint or PIN ("Search the locked Areas too"): given, the
+  locked Areas open as an Area's unlock opens it; refused, only the
+  open Areas are searched. The page says "Searching…" while the search
+  runs beside the app, in an isolate of its own, and leaving the page
+  stops it; nothing runs for it at any other time. Each group then
+  shows its title, what Do it does, its Notes as compact cards naming
+  their place (a tap opens the Note), the Note kept first, and Later
+  (text with icon) and Do it (outlined). Later hides the group until the
+  page is opened again; Do it on duplicates or junk moves Notes to the
+  trash and offers them back at the top ("Moved to the trash"), on an
+  import Area opens the Area. With nothing found it says "Nothing to
+  tidy up."
 - **The tag tree** (#267, Q623, Q639): "All tags…" at the end of the row
   of tags opens every tag of the Notes by its levels, the top
   level as written (`#life`), a level below by its own part (`health`),
@@ -2630,7 +2645,7 @@ There are three kinds, and an action takes the first that fits.
   sidebar** on the left with Favourites (obf-1208), the Agenda, the
   Month calendar (obf-1167),
   Unsorted, All Notes, Frogs, the
-  Areas with their Topics and the Trash, marking the place shown (the
+  Areas with their Topics, Grooming (obf-1209) and the Trash, marking the place shown (the
   tag tree opens from All Notes, obf-1074); **the list** in
   the middle. **A Note opens as a dialog over the window** (#146), one at
   a time, over the list and the sidebar but not the menu bar, which
@@ -2747,6 +2762,28 @@ There are three kinds, and an action takes the first that fits.
   reads only what is starred, read again as a star changes; a Note in
   the trash or merged is left out, its star kept. The desktop has no
   Area Locks, so nothing else is left out.
+- **Grooming above the Trash** (obf-1209, ADR 0067): a row with a broom
+  (`cleaning_services_outlined`, as the phone's) and "Grooming", no
+  count. It searches only once it shows: on a thread of its own with
+  the Import's connection to the database, the window usable meanwhile,
+  under its heading a spinner and "Searching…"; leaving the place stops
+  the search and forgets what it found, and coming back searches anew.
+  Each group is a card: what Do it does ("Keep the one in Household and
+  move 1 to the Trash", "Move 3 empty Notes to the Trash", "From Notes:
+  120 Notes since 3 Nov. Do it opens the Area to file them."), its
+  Notes as rows (the Area's icon in its colour, the first line, "Empty
+  Note" for one without any, and under it the place, the day captured
+  and "Kept" on the one a group of duplicates keeps; a click opens the
+  Note dialog), then Later (text with icon) and Do it (outlined). Later
+  hides the group until the place shows again. Do it on duplicates or
+  junk moves the Notes to the Trash and says at the top how many ("2
+  Notes moved to the Trash.", "Nothing was moved: these Notes changed
+  since the search."), Ctrl+Z bringing them back and taking that line
+  away; on an import Area it shows the Area and moves nothing. With
+  nothing found the place says "Nothing to tidy up."; with the rest put
+  off by Later, "Nothing else for now. What you put off with Later shows
+  again when you next open Grooming."; a search that broke off says so,
+  never that nothing was found. Not in a Legacy space's window.
 - **Tags under All Notes' search** (obf-1074): the desktop's Areas
   list is its sidebar, which has no search; All Notes' search, over
   every Note as the Areas list's on the phone, has the row of tags. While
@@ -3965,7 +4002,8 @@ There are three kinds, and an action takes the first that fits.
 ### What the desktop does not have
 
 - **No App Lock, no Area Locks, no Calendar** (draft, #196): the
-  desktop has no App Lock and no Area Locks, so nothing on it is Masked;
+  desktop has no App Lock and no Area Locks, so nothing on it is Masked
+  and Grooming asks for no PIN before it searches (obf-1209);
   no Calendar page and no appointments on the Agenda; no camera, photos
   coming from a file, the clipboard or a drop. The laws of Both apps
   about these hold where they arise and ask nothing of the desktop

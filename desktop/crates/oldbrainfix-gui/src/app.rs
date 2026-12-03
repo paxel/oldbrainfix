@@ -146,6 +146,9 @@ use crate::folder_import::{FillIn, FolderImport, Imported, Importing, folder_nam
 use crate::folder_sync;
 use crate::format_bar::{self, Format};
 use crate::frogs_view::{self, FrogAction, FrogShown, NoteFrog};
+use crate::grooming_view::{
+    self, GroomingAsked, GroomingPlace, GroomingShown, GroupShown, NoteShown,
+};
 use crate::help_notes;
 use crate::history_view::{self, HistoryShown};
 use crate::hotkey::{self, Chord};
@@ -281,6 +284,10 @@ pub enum Selection {
     /// Every tag of the Notes by its levels (#267), reached by Tags below
     /// the Areas.
     Tags,
+    /// What may be tidied up, group by group (obf-1209, ADR 0067): exact
+    /// duplicates, junk and the Notes left in an import Area, searched
+    /// only while it shows; above the Trash in the sidebar.
+    Grooming,
     Trash,
     /// The Ask panel (#267, ADR 0051): questions about the Notes to the
     /// provider the user entered, answered with links to the Notes they
@@ -882,6 +889,8 @@ impl Reads {
             Action::FindReplace | Action::GoToHeading(_) => Reads::Nothing,
             // Only a question, with the counts read beside (obf-1095).
             Action::AskEmptyTrash => Reads::Nothing,
+            // Only hides a group of Grooming's (obf-1209).
+            Action::Grooming(GroomingAsked::Later(_)) => Reads::Nothing,
             _ => Reads::All,
         }
     }
@@ -2170,6 +2179,8 @@ enum Action {
     RestoreRoutine(String),
     /// Something asked of a Frog or the Frog view (#101).
     Frog(FrogAction),
+    /// Something asked of a group of the place Grooming (obf-1209).
+    Grooming(GroomingAsked),
     /// Spawns a Frog from the Note with this id.
     SpawnFrog(String),
     RestoreFrog(String),
@@ -2849,6 +2860,9 @@ pub struct App {
     /// "Empty the trash now" (obf-1095): what it deletes, counted while
     /// the Trash shows, and the emptying beside the window.
     trash_emptying: TrashEmptying,
+    /// The place Grooming's search and what it found, while it shows
+    /// (obf-1209).
+    grooming: GroomingPlace,
     /// The jobs Abort stopped on the page Running (obf-1078), while the
     /// app runs.
     stopped_jobs: running::Stopped,
@@ -3525,6 +3539,7 @@ impl App {
             import_open: None,
             deletions: AreaDeletions::default(),
             trash_emptying: TrashEmptying::default(),
+            grooming: GroomingPlace::default(),
             stopped_jobs: running::Stopped::default(),
             vault_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).pick_folder()),
             vault: VaultJob::default(),
@@ -7194,6 +7209,33 @@ impl App {
         }
     }
 
+    /// Searches for Grooming's groups once it shows (obf-1209), beside
+    /// the window on a connection of its own where there is the Import's
+    /// opener, else at once on the window's; takes them in from their
+    /// thread once they are there, the window looking again shortly
+    /// meanwhile.
+    fn grooming_arrived(&mut self, ctx: &egui::Context) {
+        if self.selection != Selection::Grooming {
+            return;
+        }
+        if self.grooming.idle() {
+            if self.import_open.is_some() {
+                let open = self.import_store();
+                self.grooming.start(open, self.wall.clone());
+            } else {
+                self.grooming.search_now(&self.store, &*self.wall);
+            }
+        }
+        if !self.grooming.searching() {
+            return;
+        }
+        if self.grooming.arrived() {
+            ctx.request_repaint();
+        } else {
+            ctx.request_repaint_after(std::time::Duration::from_millis(30));
+        }
+    }
+
     /// Takes in the counts from their thread once they are in, and
     /// counts again where the log changed meanwhile. The window looks
     /// again shortly while they are counted.
@@ -9651,6 +9693,11 @@ impl App {
             Action::Undo if self.steps_undo_first() => self.note_step(Way::Undo)?,
             Action::Undo => {
                 if let Some(undo) = self.undo.take() {
+                    // What Grooming's Do it said at the top is no longer
+                    // so once its Notes are back (obf-1209).
+                    if self.selection == Selection::Grooming && matches!(undo, Undo::Notes(_)) {
+                        self.notice = None;
+                    }
                     self.save_text()?;
                     undo.apply(&self.store)?;
                     self.back_to_sorted()?;
@@ -10748,6 +10795,7 @@ impl App {
             },
             Action::RestoreRoutine(id) => Routines::new(&self.store).restore(&id)?,
             Action::Frog(asked) => self.frog_action(asked)?,
+            Action::Grooming(asked) => self.grooming_asked(asked)?,
             Action::SpawnFrog(note) => {
                 self.save_text()?;
                 Frogs::new(&self.store).spawn(&note)?;
@@ -11462,6 +11510,51 @@ impl App {
                 self.sync.reload_conflicts(&self.store);
                 self.refresh();
             }
+        }
+        Ok(())
+    }
+
+    /// Does what was asked of a group of the place Grooming (obf-1209):
+    /// a Note opens in the Note dialog; Later hides its group until the
+    /// place shows again; Do it keeps one of the duplicates and moves the
+    /// others to the Trash, moves the junk to the Trash, or shows the
+    /// import Area, moving nothing. What went to the Trash is said at the
+    /// top, and Ctrl+Z brings it back; the group goes either way, as Do
+    /// it reads it again and does less where it changed since.
+    fn grooming_asked(&mut self, asked: GroomingAsked) -> oldbrainfix_core::Result<()> {
+        let key = match asked {
+            GroomingAsked::Open(id) => return self.act(Action::SelectNote(id)),
+            GroomingAsked::Later(key) => {
+                self.grooming.put_off(&key);
+                return Ok(());
+            }
+            GroomingAsked::DoIt(key) => key,
+        };
+        let Some(group) = self.grooming.take(&key) else {
+            return Ok(());
+        };
+        if let oldbrainfix_core::GroomingGroup::ImportArea(area) = &group {
+            let to = Selection::Place(area.area_id.clone());
+            return self.act(Action::Select(to));
+        }
+        let trashed = {
+            let grooming = oldbrainfix_core::Grooming::new(&self.store);
+            let wall: &oldbrainfix_core::WallClock = &*self.wall;
+            match &group {
+                oldbrainfix_core::GroomingGroup::Duplicates(d) => {
+                    grooming.keep_duplicate(d, wall)?
+                }
+                oldbrainfix_core::GroomingGroup::Junk(j) => grooming.trash_junk(j, wall)?,
+                oldbrainfix_core::GroomingGroup::ImportArea(_) => Vec::new(),
+            }
+        };
+        let t = self.t;
+        self.notice = Some(match trashed.len() {
+            0 => t.desk_grooming_nothing_moved().to_string(),
+            count => t.desk_grooming_trashed(count as i64),
+        });
+        if !trashed.is_empty() {
+            self.undo = Some(Undo::Notes(trashed));
         }
         Ok(())
     }
@@ -14422,6 +14515,9 @@ impl App {
             self.ask_left();
         }
         if to != self.selection {
+            // Grooming's search stops once it is left, and what it found
+            // is forgotten: shown again, it searches anew (obf-1209).
+            self.grooming.leave();
             // The month calendar opens on today's month (UI laws).
             if to == Selection::Month {
                 self.month_at = None;
@@ -14454,6 +14550,7 @@ impl App {
             Selection::Unsorted => vec![here(t.unsorted())],
             Selection::Frogs => vec![here(t.frogs_title())],
             Selection::Tags => vec![here(t.tags_title())],
+            Selection::Grooming => vec![here(t.desk_grooming_title())],
             Selection::Trash => vec![here(t.trash_title())],
             Selection::Ask => vec![here(t.ask_title())],
             Selection::AllRoutines => vec![agenda(), here(t.all_routines_title())],
@@ -14631,6 +14728,7 @@ impl App {
         self.search_arrived(ui.ctx());
         self.tags_arrived(ui.ctx());
         self.trash_counts_arrived(ui.ctx());
+        self.grooming_arrived(ui.ctx());
         self.pack_arrived(ui.ctx());
         self.ask_arrived(ui.ctx());
         // A Legacy copy opened beside the window (obf-1202).
@@ -16639,6 +16737,18 @@ impl App {
                 // The tag tree opens from All Notes' row of tags
                 // (obf-1074).
                 ui.add_space(12.0);
+                // Grooming above the Trash (obf-1209), without a count:
+                // it searches only once it shows. Not in a Legacy space,
+                // whose Notes are another person's to take over.
+                if self.legacy_space.is_none() {
+                    let on = self.selection == Selection::Grooming;
+                    let grooming = Some((icons::GROOMING, text));
+                    let shown = (0.0, RowName::Plain);
+                    let label = t.desk_grooming_title();
+                    if row(ui, tones, on, shown, grooming, label, false).clicked() {
+                        actions.push(Action::Select(Selection::Grooming));
+                    }
+                }
                 let on = self.selection == Selection::Trash;
                 let trash = Some((icons::OPEN_TRASH, text));
                 if row(
@@ -18896,6 +19006,7 @@ impl App {
             Selection::SentItemsWaiting => return self.held_pane(ui, tones, actions),
             Selection::AreaOffersWaiting => return self.offers_pane(ui, tones, actions),
             Selection::Ask => return self.ask_pane(ui, tones, actions),
+            Selection::Grooming => return self.grooming_pane(ui, tones, actions),
             Selection::Frogs => {
                 let mut asked = Vec::new();
                 let view = &self.view;
@@ -22700,6 +22811,150 @@ impl App {
         });
     }
 
+    /// The place Grooming (obf-1209): "Searching…" while its search runs
+    /// beside the window, then its groups, each on a card with what Do it
+    /// does, its Notes, Later and Do it; "Nothing to tidy up." without
+    /// any.
+    fn grooming_pane(&self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        let shown = if self.grooming.searching() {
+            GroomingShown::Searching
+        } else if self.grooming.failed() {
+            GroomingShown::Failed
+        } else {
+            let visuals = ui.visuals();
+            let groups = self.grooming_groups(visuals.dark_mode, visuals.weak_text_color());
+            GroomingShown::Groups(groups, self.grooming.any_put_off())
+        };
+        let mut asked = Vec::new();
+        grooming_view::page(ui, &self.t, tones, &shown, &mut asked);
+        actions.extend(asked.into_iter().map(Action::Grooming));
+    }
+
+    /// Grooming's groups as they show (obf-1209): what Do it does in
+    /// words, and each Note with where it is filed and the day it was
+    /// captured. A kind of group the core adds gets its words here.
+    fn grooming_groups(&self, dark: bool, weak: Color32) -> Vec<GroupShown> {
+        use oldbrainfix_core::{GroomingGroup, JunkKind};
+        let t = self.t;
+        let notes = |notes: &[Note], kept: Option<&str>| -> Vec<NoteShown> {
+            notes
+                .iter()
+                .map(|note| {
+                    let kept = kept == Some(note.id.as_str());
+                    self.grooming_note(note, kept, (dark, weak))
+                })
+                .collect()
+        };
+        self.grooming
+            .groups()
+            .iter()
+            .map(|group| {
+                let key = grooming_view::group_key(group);
+                match group {
+                    GroomingGroup::Duplicates(d) => {
+                        let place = d
+                            .notes
+                            .iter()
+                            .find(|n| n.id == d.keep)
+                            .and_then(|n| self.grooming_place(n))
+                            .unwrap_or_else(|| t.unsorted().to_string());
+                        let going = d.notes.len().saturating_sub(1) as i64;
+                        GroupShown {
+                            key,
+                            proposal: t.desk_grooming_keep_one(going, &place),
+                            notes: notes(d.notes.as_slice(), Some(d.keep.as_str())),
+                        }
+                    }
+                    GroomingGroup::Junk(j) => {
+                        let count = j.notes.len() as i64;
+                        let proposal = match j.kind {
+                            JunkKind::Empty => t.desk_grooming_empty_notes(count),
+                            JunkKind::AllChecked => t.desk_grooming_all_checked(count),
+                        };
+                        GroupShown {
+                            key,
+                            proposal,
+                            notes: notes(j.notes.as_slice(), None),
+                        }
+                    }
+                    GroomingGroup::ImportArea(a) => {
+                        let since = Day::of((self.wall)(a.since));
+                        let today = Day::today(self.store.now(), &*self.wall);
+                        let since = grooming_view::since_text(&t, since, today);
+                        let name = self
+                            .view
+                            .area(&a.area_id)
+                            .map_or_else(|| a.name.clone(), |area| area_name(&t, area));
+                        GroupShown {
+                            key,
+                            proposal: t.desk_grooming_import_area(a.count as i64, &name, &since),
+                            notes: Vec::new(),
+                        }
+                    }
+                }
+            })
+            .collect()
+    }
+
+    /// A Note of a Grooming group as it shows (obf-1209): its first
+    /// line, "Empty Note" for one without any; under it where it is
+    /// filed, the day it was captured, and "Kept" on the one a group of
+    /// duplicates keeps. Its Area's icon in the Area's colour, else in
+    /// `weak`.
+    fn grooming_note(&self, note: &Note, kept: bool, (dark, weak): (bool, Color32)) -> NoteShown {
+        let t = self.t;
+        let blank = covered::shown_name(note).trim().is_empty()
+            && note.wordless() == oldbrainfix_core::Wordless::Photo
+            && note.photos.is_empty()
+            && note.removed_photos.is_empty();
+        let title = if blank {
+            t.desk_grooming_empty_note().to_string()
+        } else {
+            row_title(&t, Some(note))
+        };
+        let mut under = Vec::new();
+        if let Some(place) = self.grooming_place(note) {
+            under.push(place);
+        } else if !note.spawned {
+            under.push(t.unsorted().to_string());
+        }
+        under.push(day_text(&t, Day::of((self.wall)(note.captured))));
+        if kept {
+            under.push(t.desk_grooming_kept().to_string());
+        }
+        let area = note.place.as_deref().and_then(|id| {
+            self.view
+                .area(id)
+                .or_else(|| self.view.topic(id).and_then(|p| self.view.area(&p.area_id)))
+        });
+        // Its Area's icon in the Area's colour, as a card shows it.
+        let icon = area.and_then(|area| {
+            let colour = area_colour(area.colour.as_deref(), dark).unwrap_or(weak);
+            Some((icons::area_icon(area.icon.as_deref())?, colour))
+        });
+        NoteShown {
+            id: note.id.clone(),
+            title,
+            under: under.join(" · "),
+            icon,
+        }
+    }
+
+    /// Where the Note `note` is filed, as a card names it: its Area, or
+    /// its Area and Topic; `None` where it is filed nowhere.
+    fn grooming_place(&self, note: &Note) -> Option<String> {
+        let t = &self.t;
+        let id = note.place.as_deref()?;
+        if let Some(area) = self.view.area(id) {
+            return Some(area_name(t, area));
+        }
+        let topic = self.view.topic(id)?;
+        Some(match self.view.area(&topic.area_id) {
+            Some(area) => format!("{} / {}", area_name(t, area), topic_name(t, topic)),
+            None => topic_name(t, topic),
+        })
+    }
+
     /// The Areas shared from afar waiting (#108), the oldest first: who
     /// shares which Area as what, and when it came. A click opens its
     /// preview; those left undecided, or by a restart, wait here until
@@ -24304,6 +24559,7 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         | Selection::Frogs
         | Selection::AllRoutines
         | Selection::Tags
+        | Selection::Grooming
         | Selection::Ask
         | Selection::History(_) => Vec::new(),
         Selection::All => store.notes_by(search.notes(&ask.query, None)?, &ask.people)?,

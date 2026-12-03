@@ -697,5 +697,20 @@
   "deskMergeNotesInto": "{count, plural, =1{1 Notiz zusammenführen mit …} other{{count} Notizen zusammenführen mit …}}",
   "deskExportNotesAxt": "{count, plural, =1{1 Notiz als AXT-Datei exportieren…} other{{count} Notizen als AXT-Datei exportieren…}}",
   "deskMoveNotesToTrash": "{count, plural, =1{1 Notiz in den Papierkorb} other{{count} Notizen in den Papierkorb}}",
-  "deskRestoreNotes": "{count, plural, =1{1 Notiz wiederherstellen} other{{count} Notizen wiederherstellen}}"
+  "deskRestoreNotes": "{count, plural, =1{1 Notiz wiederherstellen} other{{count} Notizen wiederherstellen}}",
+  "deskGroomingTitle": "Aufräumen",
+  "deskGroomingSearching": "Suche läuft…",
+  "deskGroomingNothing": "Nichts aufzuräumen.",
+  "deskGroomingFailed": "Die Suche brach mit einem Fehler ab. Öffne Aufräumen erneut, um neu zu suchen.",
+  "deskGroomingDoIt": "Erledigen",
+  "deskGroomingLater": "Später",
+  "deskGroomingKept": "Bleibt",
+  "deskGroomingEmptyNote": "Leere Notiz",
+  "deskGroomingKeepOne": "{count, plural, =1{Die in {place} behalten und 1 in den Papierkorb legen} other{Die in {place} behalten und {count} in den Papierkorb legen}}",
+  "deskGroomingEmptyNotes": "{count, plural, =1{1 leere Notiz in den Papierkorb legen} other{{count} leere Notizen in den Papierkorb legen}}",
+  "deskGroomingAllChecked": "{count, plural, =1{1 Checkliste mit allen Zeilen abgehakt in den Papierkorb legen} other{{count} Checklisten mit allen Zeilen abgehakt in den Papierkorb legen}}",
+  "deskGroomingImportArea": "{count, plural, =1{{area}: 1 Notiz seit {since}. Erledigen öffnet den Bereich, um sie abzulegen.} other{{area}: {count} Notizen seit {since}. Erledigen öffnet den Bereich, um sie abzulegen.}}",
+  "deskGroomingTrashed": "{count, plural, =1{1 Notiz in den Papierkorb gelegt.} other{{count} Notizen in den Papierkorb gelegt.}}",
+  "deskGroomingNothingMoved": "Nichts wurde verschoben: Diese Notizen haben sich seit der Suche geändert.",
+  "deskGroomingPutOff": "Sonst nichts für jetzt. Was du mit Später zurückgestellt hast, erscheint wieder, wenn du Aufräumen das nächste Mal öffnest."
 }
