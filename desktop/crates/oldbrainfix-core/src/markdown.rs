@@ -19,11 +19,15 @@
 //!   then a space, a tab or the line's end;
 //! - a paragraph line otherwise, its spaces at the start included.
 //!
-//! Spaces count one and a tab four; an item indented by two or more is
-//! one level in, deeper ones too. The spaces and tabs after an item's or
-//! a heading's mark belong to the mark. A numbered item right after one
-//! of its level, with only items further in between, shows the number
-//! after that one's; any other shows its own.
+//! Spaces count one and a tab four. Lists nest three levels (obf-1187):
+//! an item indented by two or more beyond the item above it, with only
+//! items between them, is one level further in than that one; any other
+//! line ends the list, so the item after it starts on the first level.
+//! An item deeper than the third level shows on the third. The spaces
+//! and tabs after an item's or a heading's mark belong to the mark. A
+//! numbered item right after one of its level, with only items further
+//! in between, shows the number after that one's; any other shows its
+//! own.
 //!
 //! Within a line: `\` before ASCII punctuation shows that character; a
 //! run of backticks up to the next run of as many is code, shown as it
@@ -69,7 +73,7 @@ pub mod table;
 
 use std::borrow::Cow;
 use std::cell::{OnceCell, RefCell};
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -460,7 +464,7 @@ impl CodeBlock {
 pub struct Block {
     pub kind: BlockKind,
     pub line: usize,
-    /// How far in an item is: 0 or 1; 0 for any other line.
+    /// How far in an item is: 0, 1 or 2 (obf-1187); 0 for any other line.
     pub level: usize,
     /// The number a numbered item shows; 0 for any other line.
     pub number: u64,
@@ -578,6 +582,9 @@ pub struct Change {
 pub fn parse(text: &str) -> Vec<Block> {
     let mut blocks: Vec<Block> = Vec::new();
     let lines = lines(text);
+    // How far in each item of the list above is written, the outer
+    // first: the items it is further in than (obf-1187).
+    let mut widths: Vec<usize> = Vec::new();
     let mut i = 0;
     while let Some(&(start, end)) = lines.get(i) {
         if let Some(code) = code_at(text, &lines, i) {
@@ -608,7 +615,19 @@ pub fn parse(text: &str) -> Vec<Block> {
             i += 1;
             continue;
         }
-        let (kind, level, written, content) = block(text, start, end);
+        let (kind, width, written, content) = block(text, start, end);
+        let mut level = 0;
+        if kind.listed() {
+            // A line that is no item ends the list above.
+            if blocks.last().is_some_and(|b| !b.kind.listed()) {
+                widths.clear();
+            }
+            while widths.last().is_some_and(|&w| width < w + 2) {
+                widths.pop();
+            }
+            level = widths.len().min(2);
+            widths.push(width);
+        }
         let number = if kind == BlockKind::Numbered {
             match number_after(&blocks, blocks.len(), level) {
                 0 => written,
@@ -757,10 +776,11 @@ pub fn plain(text: &str) -> String {
 /// between them; a line of only spaces and tabs ends either and shows
 /// nothing. Headings are `<h1>` and `<h2>`. Items in a row are one `<ul>`
 /// or `<ol>`, `start` its first number unless that is 1, those one level
-/// in a list inside the item above them; another kind of item starts a
-/// list of its own. A table is a `<table>`, its header row in `<thead>`
-/// with `<th>` cells, the first cell of each other row a `<th>` too when
-/// its first column holds headings, a column's alignment as `align`. A
+/// further in a list inside the item above them, three levels deep at
+/// most (obf-1187); another kind of item starts a list of its own. A
+/// table is a `<table>`, its header row in `<thead>` with `<th>` cells,
+/// the first cell of each other row a `<th>` too when its first column
+/// holds headings, a column's alignment as `align`. A
 /// code block is a `<pre><code>`, `class="language-…"` its language when
 /// it has one, each line of its content followed by a line break. Bold
 /// is `<strong>`, italic `<em>`, strike-through `<del>`, underline `<u>`,
@@ -884,7 +904,7 @@ pub fn html_part(text: &str, (from, to): (usize, usize)) -> String {
                 if html.open.is_some() {
                     html.close();
                 }
-                // One level in only inside an item.
+                // One level further in only inside an item.
                 let level = block.level.min(html.lists.len());
                 html.close_lists(level + 1);
                 if html.lists.len() == level + 1 && html.lists.get(level) == Some(&block.kind) {
@@ -1994,7 +2014,7 @@ pub fn toggle_line(text: &str, start: usize, end: usize, kind: BlockKind) -> Cha
     } else {
         kind
     };
-    let mut next = [0, 1].map(|level| match number_after(&blocks, first, level) {
+    let mut next = [0, 1, 2].map(|level| match number_after(&blocks, first, level) {
         0 => 1,
         n => n,
     });
@@ -2016,15 +2036,17 @@ pub fn toggle_line(text: &str, start: usize, end: usize, kind: BlockKind) -> Cha
             BlockKind::Quote => "> ".into(),
             BlockKind::Bullet => format!("{lead}- "),
             BlockKind::Numbered => {
-                let [top, inner] = &mut next;
-                let counter = if level == 0 { top } else { inner };
-                let n = *counter;
-                *counter += 1;
+                let mut n = 1;
+                if let Some(counter) = next.get_mut(level) {
+                    n = *counter;
+                    *counter += 1;
+                }
                 format!("{lead}{n}. ")
             }
         };
-        if level == 0 {
-            next[1] = 1;
+        // The levels further in count anew under it.
+        for counter in next.iter_mut().skip(level + 1) {
+            *counter = 1;
         }
         if target == BlockKind::Paragraph && b.kind == BlockKind::Paragraph {
             continue;
@@ -2048,25 +2070,144 @@ pub fn toggle_line(text: &str, start: usize, end: usize, kind: BlockKind) -> Cha
 }
 
 /// `text` with every item the selection `start..end` touches one level
-/// in, or one level out with `out`; other lines stay as they are.
+/// in, or one level out with `out` (obf-1187); other lines stay as they
+/// are. An item goes in under the item of its level above it, its start
+/// under that one's words, as CommonMark nests it, and only up to the
+/// third level; the first item of a list, or of the items under another,
+/// stays. An item goes out to where the item it is in starts. The items
+/// further in under one that moves go along, each under the words of the
+/// item it is in, so the list keeps its shape. A numbered item that moves
+/// and is then the first of its level is numbered 1. The selection moves
+/// along.
 pub fn indent(text: &str, start: usize, end: usize, out: bool) -> Change {
     let (s, e) = ordered(text, start, end);
     let bytes = text.as_bytes();
     let blocks = parse(text);
     let (first, last) = touched(text, &blocks, s, e);
-    let edits = blocks
-        .get(first..=last)
-        .unwrap_or_default()
-        .iter()
-        .filter(|b| b.kind.listed() && b.level == usize::from(out))
-        .map(|b| Edit {
+    // The indent each item that moves gets, by its line, and the lines of
+    // those that move by themselves rather than along.
+    let mut leads: HashMap<usize, String> = HashMap::new();
+    let mut own = Vec::new();
+    let mut edits = Vec::new();
+    for (i, b) in blocks.iter().enumerate().skip(first) {
+        if !b.kind.listed() {
+            if i > last {
+                break;
+            }
+            continue;
+        }
+        let parent = b
+            .level
+            .checked_sub(1)
+            .and_then(|level| item_above(&blocks, i, level));
+        let along = parent.and_then(|p| leads.get(&p.line).cloned());
+        let lead = match (parent, along.as_deref()) {
+            // Along with the item it is in.
+            (Some(p), Some(moved)) => Some(format!("{moved}{}", under(text, p))),
+            _ if i > last => break,
+            (parent, _) if out => parent.map(|p| lead_of(text, p).to_string()),
+            _ if b.level < 2 => item_above(&blocks, i, b.level)
+                .filter(|sibling| sibling.level == b.level)
+                .map(|sibling| format!("{}{}", lead_of(text, sibling), under(text, sibling))),
+            _ => None,
+        };
+        let Some(lead) = lead else {
+            continue;
+        };
+        let lead_end = skip_blank(bytes, b.start, b.end);
+        let same = slice(text, b.start, lead_end) == lead;
+        leads.insert(i, lead.clone());
+        if same {
+            continue;
+        }
+        if along.is_none() {
+            own.push(i);
+        }
+        edits.push(Edit {
             at: b.start,
-            remove: skip_blank(bytes, b.start, b.end) - b.start,
-            insert: if out { String::new() } else { "  ".into() },
-            after: !out,
-        })
-        .collect();
-    apply(text, edits, s, e)
+            remove: lead_end - b.start,
+            insert: lead,
+            after: true,
+        });
+    }
+    let moved = apply(text, edits, s, e);
+    // A numbered item now the first of its level counts from 1.
+    let now = parse(&moved.text);
+    let bytes = moved.text.as_bytes();
+    let mut numbers = Vec::new();
+    for line in own {
+        let Some(b) = now.get(line) else {
+            continue;
+        };
+        if b.kind != BlockKind::Numbered || number_after(&now, line, b.level) != 0 {
+            continue;
+        }
+        let digits = skip_blank(bytes, b.start, b.end);
+        let dot = digits
+            + bytes
+                .get(digits..b.end)
+                .unwrap_or_default()
+                .iter()
+                .take_while(|c| c.is_ascii_digit())
+                .count();
+        if slice(&moved.text, digits, dot) == "1" {
+            continue;
+        }
+        numbers.push(Edit {
+            at: digits,
+            remove: dot - digits,
+            insert: "1".into(),
+            after: true,
+        });
+    }
+    if numbers.is_empty() {
+        return moved;
+    }
+    apply(&moved.text, numbers, moved.start, moved.end)
+}
+
+/// The nearest item above the line `line` of `blocks` whose level is
+/// `level` or less, only items further in between; `None` when a line
+/// that is no item comes first.
+fn item_above(blocks: &[Block], line: usize, level: usize) -> Option<&Block> {
+    for b in blocks.get(..line).unwrap_or_default().iter().rev() {
+        if !b.kind.listed() {
+            return None;
+        }
+        if b.level <= level {
+            return Some(b);
+        }
+    }
+    None
+}
+
+/// The spaces and tabs `item` of `text` starts with.
+fn lead_of<'t>(text: &'t str, item: &Block) -> &'t str {
+    slice(
+        text,
+        item.start,
+        skip_blank(text.as_bytes(), item.start, item.end),
+    )
+}
+
+/// What puts an item under the words of `item` of `text` after its lead:
+/// a space for each character of its mark and the spaces after it, a tab
+/// kept a tab, two at least.
+fn under(text: &str, item: &Block) -> String {
+    let bytes = text.as_bytes();
+    let from = skip_blank(bytes, item.start, item.end);
+    let mut out = String::new();
+    let mut width = 0;
+    for &c in bytes.get(from..item.content_start).unwrap_or_default() {
+        let tab = c == b'\t';
+        out.push(if tab { '\t' } else { ' ' });
+        width += if tab { 4 } else { 1 };
+    }
+    while width < 2 {
+        out.push(' ');
+        width += 1;
+    }
+    out
 }
 
 /// `text` with the lines the selection `start..end` touches put into a
@@ -2331,12 +2472,13 @@ pub fn task_lists(text: &str) -> String {
 /// the cursor is after the box. The words after the cursor go into the
 /// next item, the blanks in front of them dropped. Enter in an empty
 /// item, its mark and its box alone, ends the list: they go, the line
-/// stays, empty but for a quote's marks, the cursor on it. A selection
-/// over more than one line, a cursor before an item's content or inside
-/// its box, a line of a code block, a line that is no item and a number
-/// past nine digits give `None`. The line break is the text's first
-/// kind, `\n` when it has none. The same in both cores (`markdown.dart`),
-/// the offsets in bytes.
+/// stays, empty but for a quote's marks, the cursor on it; an empty item
+/// further in goes one level out instead ([`indent`], obf-1187). A
+/// selection over more than one line, a cursor before an item's content
+/// or inside its box, a line of a code block, a line that is no item and
+/// a number past nine digits give `None`. The line break is the text's
+/// first kind, `\n` when it has none. The same in both cores
+/// (`markdown.dart`), the offsets in bytes.
 pub fn enter(text: &str, start: usize, end: usize) -> Option<Change> {
     let (s, e) = ordered(text, start, end);
     let bytes = text.as_bytes();
@@ -2378,6 +2520,9 @@ pub fn enter(text: &str, start: usize, end: usize) -> Option<Change> {
     if skip_blank(bytes, head, line_end) == line_end {
         if s < content {
             return None;
+        }
+        if !quoted && line.level > 0 {
+            return Some(indent(text, s, s, true));
         }
         let out = format!("{}{}", text.get(..from)?, text.get(line_end..)?);
         return Some(Change {
@@ -2421,6 +2566,54 @@ pub fn enter(text: &str, start: usize, end: usize) -> Option<Change> {
         text: out,
         start: cursor,
         end: cursor,
+    })
+}
+
+/// What Backspace does at the byte offset `at` of `text` when it is where
+/// an item's words start, right after its mark (obf-1187): the bullet or
+/// number taken off with the spaces and tabs in front of it and after
+/// it, the words staying as a paragraph line, the cursor where the mark
+/// began; an item in a quote, `> - a`, keeps the quote's marks. A box at
+/// the start of the words stays with them. `None` anywhere else, where
+/// Backspace deletes as it does: elsewhere in an item, on a line of a
+/// code block or a table, on an image's line, on a line that is no item,
+/// and on `1)`, which shows as written. The same in both cores
+/// (`markdown.dart`).
+pub fn unlist(text: &str, at: usize) -> Option<Change> {
+    let a = floor(text, at);
+    let bytes = text.as_bytes();
+    let breaks = |c: &u8| *c == b'\n' || *c == b'\r';
+    let line_start = bytes
+        .get(..a)?
+        .iter()
+        .rposition(breaks)
+        .map_or(0, |at| at + 1);
+    let line_end = bytes
+        .get(a..)?
+        .iter()
+        .position(breaks)
+        .map_or(text.len(), |at| a + at);
+    let mut from = line_start;
+    let mut read = block(text, from, line_end);
+    let quoted = read.0 == BlockKind::Quote;
+    while read.0 == BlockKind::Quote {
+        from = read.3;
+        read = block(text, from, line_end);
+    }
+    let (kind, _, _, content) = read;
+    if !kind.listed() || a != content {
+        return None;
+    }
+    let blocks = parsed(text);
+    let line = blocks.get(line_at(text, a))?;
+    let expected = if quoted { BlockKind::Quote } else { kind };
+    if line.kind != expected {
+        return None;
+    }
+    Some(Change {
+        text: format!("{}{}", text.get(..from)?, text.get(content..)?),
+        start: from,
+        end: from,
     })
 }
 
@@ -2597,8 +2790,9 @@ fn code_blocks(text: &str, code: CodeBlock, lines: &[(usize, usize)]) -> Vec<Blo
         .collect()
 }
 
-/// A line's kind, level, the number written for a numbered item and
-/// where its content starts.
+/// A line's kind, how far in an item is written, spaces counting one and
+/// a tab four, the number written for a numbered item and where its
+/// content starts.
 fn block(text: &str, start: usize, end: usize) -> (BlockKind, usize, u64, usize) {
     let bytes = text.as_bytes();
     let byte = |i: usize| bytes.get(i).copied().unwrap_or(0);
@@ -2634,9 +2828,8 @@ fn block(text: &str, start: usize, end: usize) -> (BlockKind, usize, u64, usize)
             return (BlockKind::Quote, 0, 0, content);
         }
     }
-    let level = usize::from(width >= 2);
     if at < end && matches!(byte(at), b'-' | b'*' | b'+') && ends_mark(at + 1) {
-        return (BlockKind::Bullet, level, 0, skip_blank(bytes, at + 1, end));
+        return (BlockKind::Bullet, width, 0, skip_blank(bytes, at + 1, end));
     }
     let mut digits = 0;
     while at + digits < end && byte(at + digits).is_ascii_digit() {
@@ -2649,7 +2842,7 @@ fn block(text: &str, start: usize, end: usize) -> (BlockKind, usize, u64, usize)
     {
         let number = slice(text, at, at + digits).parse().unwrap_or(0);
         let content = skip_blank(bytes, at + digits + 1, end);
-        return (BlockKind::Numbered, level, number, content);
+        return (BlockKind::Numbered, width, number, content);
     }
     (BlockKind::Paragraph, 0, 0, start)
 }
@@ -3478,6 +3671,9 @@ fn merged(text: &str, spans: Vec<Span>) -> Vec<Span> {
 
 #[cfg(test)]
 mod enter_tests;
+
+#[cfg(test)]
+mod lists_tests;
 
 #[cfg(test)]
 mod tests;

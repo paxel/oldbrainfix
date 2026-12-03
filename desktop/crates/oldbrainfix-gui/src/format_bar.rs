@@ -4,7 +4,8 @@
 //! items, a quote, a link, a text colour, a highlight (obf-1182) and a
 //! font size (obf-1181, ADR 0059), a ring around words and an arrow from
 //! words to words (obf-1184, ADR 0061), code, a code block (#212), an
-//! item one level in and out, and a table (#128),
+//! item one level in and out, three levels deep (obf-1187; Tab and
+//! Shift+Tab in the field do it too), and a table (#128),
 //! which the window puts in or opens; in the Note dialog also Image
 //! (obf-1183), whose menu places one of the Note's photos in the text. The Amend field has the bar too,
 //! without ☐, as the phone's "Add to Note". Each works on the selection of the

@@ -1817,10 +1817,14 @@ fn add_written(
     line.push_src(rest, (format, style.bold), (at, end), look);
 }
 
-/// What goes before an item's words: its bullet or its number.
+/// What goes before an item's words: its bullet, one of its level, or
+/// its number.
 fn item_prefix(block: &Block, look: &Look, colour: Color32) -> Option<LayoutJob> {
     let (shown, font) = match block.kind {
-        // The proportional font has no "◦"; the fixed-width one has.
+        // The proportional font has no "◦" and "▪"; the fixed-width one has.
+        BlockKind::Bullet if block.level > 1 => {
+            ("▪".to_string(), FontId::monospace(look.font.size))
+        }
         BlockKind::Bullet if block.level > 0 => {
             ("◦".to_string(), FontId::monospace(look.font.size))
         }
@@ -1914,7 +1918,8 @@ fn block_label(
     }
     let quote = block.kind == BlockKind::Quote;
     let indent = match block.kind {
-        BlockKind::Bullet | BlockKind::Numbered if block.level > 0 => 20.0,
+        // Each level further in by as much (obf-1187).
+        BlockKind::Bullet | BlockKind::Numbered => 20.0 * block.level as f32,
         _ if quote => 12.0,
         _ => 0.0,
     };

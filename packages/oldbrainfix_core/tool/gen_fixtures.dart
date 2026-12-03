@@ -11830,6 +11830,13 @@ Map<String, Object?> _markdown() {
         '[x]{.from-0} [x]{.from-01} [x]{.to-10000} [x]{.from-} [x]{#a1} '
         '[ ]{.ring} []{.from-5} [b]{.to-5} [c]{.from-6 .to-6} [d]{.from-7}',
     '++[a]{.ring}++ [++b++]{.ring} **[c]{.from-1}** [~~d~~]{.to-1}',
+    // Lists nested three levels (obf-1187), a fourth on the third, by
+    // spaces and tabs, under bullets and numbers, and what ends them.
+    '- a\n  - b\n    - c\n      - d\n- e\n\t- f\n\t\t- g\n - h',
+    '1. a\n   1. b\n      1. c\n         1. d\n         1. e\n'
+        '   2. f\n      - g\n2. h\n\n  - i\n    1. j\nx\n    - k',
+    '- a\n    - b\n  - c\n        - d\n> - e\n>   - f\n```\n  - g\n```\n'
+        '  - h',
   ];
   int cp(String text, int offset) => text.substring(0, offset).runes.length;
   int u16(String text, int point) =>
@@ -12330,6 +12337,21 @@ Map<String, Object?> _markdown() {
   indent('  - a\n\t- b\nc', 0, 12, true);
   indent('- a', 0, 0, true);
   indent('1. a', 4, 4, false);
+  // Three levels (obf-1187): under the words of the item above, the items
+  // further in going along, numbered from 1 when first of their level.
+  indent('- a\n  - b\n  - c', 15, 15, false);
+  indent('- a\n  - b\n    - c', 17, 17, false);
+  indent('- a\n- b\n  - c\n- d', 4, 13, false);
+  indent('1. a\n2. b\n3. c', 9, 9, false);
+  indent('10. a\n11. b', 11, 11, false);
+  indent('\t- a\n\t- b', 9, 9, false);
+  indent('-\tx\n- b', 7, 7, false);
+  indent('- 🧠\n- ü', 6, 6, false);
+  indent('- a\n  - b\n    - c', 17, 17, true);
+  indent('- a\n  - b\n    - c', 9, 9, true);
+  indent('- a\n  1. x\n  2. b', 17, 17, true);
+  indent('1. a\n   1. b\n   2. c', 19, 19, true);
+  indent('\t- a\n\t\t- b\r\n\t\t\t- c', 18, 18, true);
   // The table editor's edits, `start` and `end` a code point within the
   // table.
   void tableEdit(
@@ -12795,6 +12817,15 @@ Map<String, Object?> _markdown() {
         ('- a\r\n- b', 8, 8),
         ('# a', 3, 3),
         ('', 0, 0),
+        // Further in (obf-1187): the next item keeps its level, an empty
+        // one goes one level out.
+        ('- a\n  - b', 9, 9),
+        ('1. a\n   1. b', 12, 12),
+        ('- a\n  - ', 8, 8),
+        ('- a\n  - b\n    - ', 16, 16),
+        ('1. a\n   1. b\n   2. ', 19, 19),
+        ('- a\n  - ☐ ', 10, 10),
+        ('> - a\n>   - ', 12, 12),
       ])
         {
           'end': end,
@@ -12807,6 +12838,41 @@ Map<String, Object?> _markdown() {
             null => null,
           },
           'start': start,
+          'text': text,
+        },
+    ],
+    // Backspace where an item's words start (obf-1187): its mark taken
+    // off; no result where Backspace deletes as it does. `at` in code
+    // points.
+    'unlists': [
+      for (final (text, at) in [
+        ('- milk', 2),
+        ('* milk', 2),
+        ('1. milk', 3),
+        ('  - milk', 4),
+        ('- a\n  - b', 8),
+        ('\t-\ta', 3),
+        ('- ', 2),
+        ('- ☐ milk', 2),
+        ('- ☐ milk', 4),
+        ('> - a', 4),
+        ('- a\r\n- b', 7),
+        ('🧠\n- ü', 4),
+        ('- milk', 3),
+        ('- milk', 1),
+        ('- milk', 0),
+        ('1) a', 3),
+        ('```\n- a\n```', 6),
+        ('a b', 2),
+        ('> a', 2),
+        ('', 0),
+      ])
+        {
+          'at': at,
+          'result': ?switch (Markdown.unlist(text, u16(text, at))) {
+            final c? => change(text, c),
+            null => null,
+          },
           'text': text,
         },
     ],
@@ -14230,7 +14296,8 @@ Future<void> main(List<String> args) async {
     'boxes and its boxes as task list items (#263), and the line and the '
     'word at every offset; '
     'bold, italic, strike-through, code, links, headings, quotes, bulleted '
-    'and numbered items one level in, tables with ragged rows, escaped '
+    'and numbered items nested three levels, a fourth on the third '
+    '(obf-1187), tables with ragged rows, escaped '
     'pipes, alignment and the line marking the first column as headings, '
     'and what is no format: three hashes, code blocks, images, raw HTML, a '
     'link inside a link, what is no table; underline, colours and sizes '
@@ -14242,7 +14309,8 @@ Future<void> main(List<String> args) async {
     'put on and taken off at a cursor, on a word, a selection and lines, '
     'links put on, changed and taken off, colours, sizes and highlights '
     'put on, changed and taken off, every line format on and off, '
-    'items in and out, a table\'s cell set, its rows and columns put in, '
+    'items in and out, three levels deep, the items under them going '
+    'along (obf-1187), a table\'s cell set, its rows and columns put in, '
     'moved and deleted, its first column marked, its rows sorted by each '
     'column both ways (obf-1052), a new table put in, an image put in, '
     'taken out and moved up and down, a ring and an arrow put on, a '
@@ -14259,7 +14327,10 @@ Future<void> main(List<String> args) async {
     'photos shown beside a text, those it does not place; what Enter '
     'does in a list item (obf-1186): the next item, by its mark, number, '
     'box and quote, the words after the cursor in it, the list ended on '
-    'an empty item, and where it puts in a line break alone; which link '
+    'an empty item, an empty item further in moved one level out '
+    '(obf-1187), and where it puts in a line break alone; what Backspace '
+    'does where an item\'s words start (obf-1187): its mark taken off, '
+    'and where it deletes as it does; which link '
     'destinations may be opened; and which pasted texts look like code (#213): a '
     'shebang, lines of code punctuation or indented, and lists, prose, '
     'Markdown and short texts that do not. Offsets are counted in '

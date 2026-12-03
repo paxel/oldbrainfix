@@ -18,11 +18,15 @@
 ///   then a space, a tab or the line's end;
 /// - a paragraph line otherwise, its spaces at the start included.
 ///
-/// Spaces count one and a tab four; an item indented by two or more is
-/// one level in, deeper ones too. The spaces and tabs after an item's or
-/// a heading's mark belong to the mark. A numbered item right after one
-/// of its level, with only items further in between, shows the number
-/// after that one's; any other shows its own.
+/// Spaces count one and a tab four. Lists nest three levels (obf-1187):
+/// an item indented by two or more beyond the item above it, with only
+/// items between them, is one level further in than that one; any other
+/// line ends the list, so the item after it starts on the first level.
+/// An item deeper than the third level shows on the third. The spaces
+/// and tabs after an item's or a heading's mark belong to the mark. A
+/// numbered item right after one of its level, with only items further
+/// in between, shows the number after that one's; any other shows its
+/// own.
 ///
 /// Within a line: `\` before ASCII punctuation shows that character; a
 /// run of backticks up to the next run of as many is code, shown as it
@@ -295,7 +299,7 @@ class MarkdownBlock {
   final MarkdownBlockKind kind;
   final int line;
 
-  /// How far in an item is: 0 or 1; 0 for any other line.
+  /// How far in an item is: 0, 1 or 2 (obf-1187); 0 for any other line.
   final int level;
 
   /// The number a numbered item shows; 0 for any other line.
@@ -382,6 +386,9 @@ abstract final class Markdown {
   static List<MarkdownBlock> parse(String text) {
     final blocks = <MarkdownBlock>[];
     final lines = _lines(text);
+    // How far in each item of the list above is written, the outer
+    // first: the items it is further in than (obf-1187).
+    final widths = <int>[];
     for (var i = 0; i < lines.length; i++) {
       if (_codeAt(text, lines, i) case final code?) {
         for (; i <= code.lastLine; i++) {
@@ -459,7 +466,17 @@ abstract final class Markdown {
         );
         continue;
       }
-      final (kind, level, written, content) = _block(text, start, end);
+      final (kind, width, written, content) = _block(text, start, end);
+      var level = 0;
+      if (_listed(kind)) {
+        // A line that is no item ends the list above.
+        if (blocks.isNotEmpty && !_listed(blocks.last.kind)) widths.clear();
+        while (widths.isNotEmpty && width < widths.last + 2) {
+          widths.removeLast();
+        }
+        level = widths.length < 2 ? widths.length : 2;
+        widths.add(width);
+      }
       blocks.add(
         MarkdownBlock(
           kind,
@@ -517,11 +534,12 @@ abstract final class Markdown {
   /// with `<br>` between them; a line of only spaces and tabs ends either
   /// and shows nothing. Headings are `<h1>` and `<h2>`. Items in a row
   /// are one `<ul>` or `<ol>`, `start` its first number unless that is
-  /// 1, those one level in a list inside the item above them; another
-  /// kind of item starts a list of its own. A table is a `<table>`, its
-  /// header row in `<thead>` with `<th>` cells, the first cell of each
-  /// other row a `<th>` too when its first column holds headings, a
-  /// column's alignment as `align`. A code block is a `<pre><code>`,
+  /// 1, those one level further in a list inside the item above them,
+  /// three levels deep at most (obf-1187); another kind of item starts a
+  /// list of its own. A table is a `<table>`, its header row in `<thead>`
+  /// with `<th>` cells, the first cell of each other row a `<th>` too
+  /// when its first column holds headings, a column's alignment as
+  /// `align`. A code block is a `<pre><code>`,
   /// `class="language-…"` its language when it has one, each line of its
   /// content followed by a line break. Bold is `<strong>`, italic `<em>`,
   /// strike-through `<del>`, underline `<u>`, code `<code>`, a bracketed
@@ -619,7 +637,7 @@ abstract final class Markdown {
           out.write('</$tag>\n');
         case MarkdownBlockKind.bullet || MarkdownBlockKind.numbered:
           if (open != null) close();
-          // One level in only inside an item.
+          // One level further in only inside an item.
           final level = block.level < lists.length ? block.level : lists.length;
           closeLists(level + 1);
           if (lists.length == level + 1 && lists[level] == block.kind) {
@@ -1508,7 +1526,7 @@ abstract final class Markdown {
         ? MarkdownBlockKind.paragraph
         : kind;
     final next = [
-      for (final level in [0, 1])
+      for (final level in [0, 1, 2])
         switch (_numberAfter(blocks, first, level)) {
           0 => 1,
           final n => n,
@@ -1532,7 +1550,10 @@ abstract final class Markdown {
         MarkdownBlockKind.bullet => '$lead- ',
         MarkdownBlockKind.numbered => '$lead${next[level]++}. ',
       };
-      if (level == 0) next[1] = 1;
+      // The levels further in count anew under it.
+      for (var l = level + 1; l < next.length; l++) {
+        next[l] = 1;
+      }
       if (target == MarkdownBlockKind.paragraph &&
           b.kind == MarkdownBlockKind.paragraph) {
         continue;
@@ -1547,8 +1568,15 @@ abstract final class Markdown {
   }
 
   /// [text] with every item the selection from [start] to [end] touches
-  /// one level in, or one level out with [out]; other lines stay as
-  /// they are.
+  /// one level in, or one level out with [out] (obf-1187); other lines
+  /// stay as they are. An item goes in under the item of its level above
+  /// it, its start under that one's words, as CommonMark nests it, and
+  /// only up to the third level; the first item of a list, or of the
+  /// items under another, stays. An item goes out to where the item it
+  /// is in starts. The items further in under one that moves go along,
+  /// each under the words of the item it is in, so the list keeps its
+  /// shape. A numbered item that moves and is then the first of its
+  /// level is numbered 1. The selection moves along.
   static MarkdownChange indent(
     String text,
     int start,
@@ -1558,17 +1586,100 @@ abstract final class Markdown {
     final (s, e) = _ordered(text, start, end);
     final blocks = parse(text);
     final (first, last) = _touched(text, blocks, s, e);
-    final edits = <_Edit>[
-      for (final b in blocks.sublist(first, last + 1))
-        if (_listed(b.kind) && b.level == (out ? 1 : 0))
-          _Edit(
-            b.start,
-            _skipBlank(text, b.start, b.end) - b.start,
-            out ? '' : '  ',
-            after: !out,
-          ),
-    ];
-    return _apply(text, edits, s, e);
+    // The indent each item that moves gets, by its line, and the lines
+    // of those that move by themselves rather than along.
+    final leads = <int, String>{};
+    final own = <int>[];
+    final edits = <_Edit>[];
+    for (var i = first; i < blocks.length; i++) {
+      final b = blocks[i];
+      if (!_listed(b.kind)) {
+        if (i > last) break;
+        continue;
+      }
+      final parent = _itemAbove(blocks, i, b.level - 1);
+      final along = parent == null ? null : leads[parent.line];
+      String? lead;
+      if (parent != null && along != null) {
+        // Along with the item it is in.
+        lead = '$along${_under(text, parent)}';
+      } else if (i > last) {
+        break;
+      } else if (out) {
+        if (parent != null) lead = _lead(text, parent);
+      } else if (b.level < 2) {
+        if (_itemAbove(blocks, i, b.level) case final sibling?
+            when sibling.level == b.level) {
+          lead = '${_lead(text, sibling)}${_under(text, sibling)}';
+        }
+      }
+      if (lead == null) continue;
+      leads[i] = lead;
+      final leadEnd = _skipBlank(text, b.start, b.end);
+      if (text.substring(b.start, leadEnd) == lead) continue;
+      if (along == null) own.add(i);
+      edits.add(_Edit(b.start, leadEnd - b.start, lead, after: true));
+    }
+    final moved = _apply(text, edits, s, e);
+    // A numbered item now the first of its level counts from 1.
+    final now = parse(moved.text);
+    final numbers = <_Edit>[];
+    for (final line in own) {
+      final b = now[line];
+      if (b.kind != MarkdownBlockKind.numbered ||
+          _numberAfter(now, line, b.level) != 0) {
+        continue;
+      }
+      final digits = _skipBlank(moved.text, b.start, b.end);
+      final dot = moved.text.indexOf('.', digits);
+      if (moved.text.substring(digits, dot) == '1') continue;
+      numbers.add(_Edit(digits, dot - digits, '1', after: true));
+    }
+    return numbers.isEmpty
+        ? moved
+        : _apply(moved.text, numbers, moved.start, moved.end);
+  }
+
+  /// The nearest item above the line [line] of [blocks] whose level is
+  /// [level] or less, only items further in between; null when a line
+  /// that is no item comes first, or for a [level] below 0.
+  static MarkdownBlock? _itemAbove(
+    List<MarkdownBlock> blocks,
+    int line,
+    int level,
+  ) {
+    if (level < 0) return null;
+    for (var i = line - 1; i >= 0; i--) {
+      final b = blocks[i];
+      if (!_listed(b.kind)) return null;
+      if (b.level <= level) return b;
+    }
+    return null;
+  }
+
+  /// The spaces and tabs [item] of [text] starts with.
+  static String _lead(String text, MarkdownBlock item) =>
+      text.substring(item.start, _skipBlank(text, item.start, item.end));
+
+  /// What puts an item under the words of [item] of [text] after its
+  /// lead: a space for each character of its mark and the spaces after
+  /// it, a tab kept a tab, two at least.
+  static String _under(String text, MarkdownBlock item) {
+    final out = StringBuffer();
+    var width = 0;
+    for (
+      var i = _skipBlank(text, item.start, item.end);
+      i < item.contentStart;
+      i++
+    ) {
+      final tab = text.codeUnitAt(i) == _tab;
+      out.write(tab ? '\t' : ' ');
+      width += tab ? 4 : 1;
+    }
+    for (; width < 2; width++) {
+      out.write(' ');
+    }
+    return out.toString();
   }
 
   /// [text] with the lines the selection from [start] to [end] touches
@@ -1768,10 +1879,12 @@ abstract final class Markdown {
   /// after the cursor go into the next item, the blanks in front of them
   /// dropped. Enter in an empty item, its mark and its box alone, ends
   /// the list: they go, the line stays, empty but for a quote's marks,
-  /// the cursor on it. A selection over more than one line, a cursor
-  /// before an item's content or inside its box, a line of a code block,
-  /// a line that is no item and a number past nine digits give null. The
-  /// line break is the text's first kind, `\n` when it has none.
+  /// the cursor on it; an empty item further in goes one level out
+  /// instead ([indent], obf-1187). A selection over more than one line,
+  /// a cursor before an item's content or inside its box, a line of a
+  /// code block, a line that is no item and a number past nine digits
+  /// give null. The line break is the text's first kind, `\n` when it
+  /// has none.
   static MarkdownChange? enter(String text, int start, int end) {
     final (s, e) = _ordered(text, start, end);
     // The cursor's line read alone first: a long text is parsed only
@@ -1801,6 +1914,7 @@ abstract final class Markdown {
     final head = boxEnd == null ? content : _skipBlank(text, boxEnd, lineEnd);
     if (_skipBlank(text, head, lineEnd) == lineEnd) {
       if (s < content) return null;
+      if (!quoted && block.level > 0) return indent(text, s, s, out: true);
       return (
         text: text.replaceRange(from, lineEnd, ''),
         start: from,
@@ -1810,17 +1924,17 @@ abstract final class Markdown {
     if (s < content || (boxEnd != null && s > content && s < boxEnd)) {
       return null;
     }
-    final indent = _skipBlank(text, from, lineEnd);
+    final marked = _skipBlank(text, from, lineEnd);
     var mark = text.substring(lineStart, content);
     if (kind == MarkdownBlockKind.numbered) {
       final next = (quoted ? written : block.number) + 1;
       if (next > 999999999) return null;
-      var digits = indent;
+      var digits = marked;
       while (digits < lineEnd && _digit(text.codeUnitAt(digits))) {
         digits++;
       }
       mark =
-          '${text.substring(lineStart, indent)}$next'
+          '${text.substring(lineStart, marked)}$next'
           '${text.substring(digits, content)}';
     }
     if (boxEnd != null && s >= boxEnd) mark = '$mark${BoxState.open.glyph} ';
@@ -1831,6 +1945,40 @@ abstract final class Markdown {
       start: s + put.length,
       end: s + put.length,
     );
+  }
+
+  /// What Backspace does at [at] of [text] when it is where an item's
+  /// words start, right after its mark (obf-1187): the bullet or number
+  /// taken off with the spaces and tabs in front of it and after it, the
+  /// words staying as a paragraph line, the cursor where the mark began;
+  /// an item in a quote, `> - a`, keeps the quote's marks. A box at the
+  /// start of the words stays with them. Null anywhere else, where
+  /// Backspace deletes as it does: elsewhere in an item, on a line of a
+  /// code block or a table, on an image's line, on a line that is no
+  /// item, and on `1)`, which shows as written.
+  static MarkdownChange? unlist(String text, int at) {
+    final a = at.clamp(0, text.length);
+    bool breaks(int c) => c == _lf || c == _cr;
+    var lineStart = a;
+    while (lineStart > 0 && !breaks(text.codeUnitAt(lineStart - 1))) {
+      lineStart--;
+    }
+    var lineEnd = a;
+    while (lineEnd < text.length && !breaks(text.codeUnitAt(lineEnd))) {
+      lineEnd++;
+    }
+    var from = lineStart;
+    var read = _block(text, from, lineEnd);
+    final quoted = read.$1 == MarkdownBlockKind.quote;
+    while (read.$1 == MarkdownBlockKind.quote) {
+      from = read.$4;
+      read = _block(text, from, lineEnd);
+    }
+    final (kind, _, _, content) = read;
+    if (!_listed(kind) || a != content) return null;
+    final block = parse(text)[lineAt(text, a)];
+    if (block.kind != (quoted ? MarkdownBlockKind.quote : kind)) return null;
+    return (text: text.replaceRange(from, content, ''), start: from, end: from);
   }
 
   static const _inline = {
@@ -1970,8 +2118,9 @@ abstract final class Markdown {
     );
   }
 
-  /// A line's kind, level, the number written for a numbered item and
-  /// where its content starts.
+  /// A line's kind, how far in an item is written, spaces counting one
+  /// and a tab four, the number written for a numbered item and where its
+  /// content starts.
   static (MarkdownBlockKind, int, int, int) _block(
     String text,
     int start,
@@ -2005,10 +2154,9 @@ abstract final class Markdown {
         return (MarkdownBlockKind.quote, 0, 0, content);
       }
     }
-    final level = width >= 2 ? 1 : 0;
     if (at < end && '-*+'.contains(text[at]) && endsMark(at + 1)) {
       final content = _skipBlank(text, at + 1, end);
-      return (MarkdownBlockKind.bullet, level, 0, content);
+      return (MarkdownBlockKind.bullet, width, 0, content);
     }
     var digits = 0;
     while (at + digits < end && _digit(text.codeUnitAt(at + digits))) {
@@ -2021,7 +2169,7 @@ abstract final class Markdown {
         endsMark(at + digits + 1)) {
       final number = int.parse(text.substring(at, at + digits));
       final content = _skipBlank(text, at + digits + 1, end);
-      return (MarkdownBlockKind.numbered, level, number, content);
+      return (MarkdownBlockKind.numbered, width, number, content);
     }
     return (MarkdownBlockKind.paragraph, 0, 0, start);
   }

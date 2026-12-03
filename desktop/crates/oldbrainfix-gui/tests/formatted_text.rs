@@ -548,6 +548,107 @@ fn enter_in_a_list_item_and_the_next_item_are_one_step() -> TestResult {
     Ok(())
 }
 
+/// Whether the field holding `text` has the keyboard.
+fn field_focused(harness: &Harness<'_, App>, text: &str) -> bool {
+    let text = text.to_string();
+    harness
+        .query_all_by(move |n| {
+            n.role() == Role::MultilineTextInput
+                && n.value().as_deref() == Some(text.as_str())
+                && n.is_focused()
+        })
+        .next()
+        .is_some()
+}
+
+#[test]
+fn tab_and_shift_tab_move_an_item_in_and_out_and_elsewhere_tab_moves_on() -> TestResult {
+    let (store, note) = with_note("- a\n- b", MARKDOWN)?;
+    let mut harness = editor(&store, &note);
+    edit_at_end(&mut harness, "- a\n- b")?;
+    harness.key_press(Key::Tab);
+    harness.run();
+    assert!(field(&harness, "- a\n  - b"));
+    // The keyboard stays in the field, the cursor where it was.
+    harness.event(egui::Event::Text("c".into()));
+    harness.run();
+    assert!(field(&harness, "- a\n  - bc"));
+    // Not past the third level.
+    press_return(&mut harness);
+    harness.key_press(Key::Tab);
+    harness.run();
+    harness.key_press(Key::Tab);
+    harness.run();
+    assert!(field(&harness, "- a\n  - bc\n    - "));
+    assert!(field_focused(&harness, "- a\n  - bc\n    - "));
+    harness.key_press_modifiers(Modifiers::SHIFT, Key::Tab);
+    harness.run();
+    harness.key_press_modifiers(Modifiers::SHIFT, Key::Tab);
+    harness.run();
+    assert!(field(&harness, "- a\n  - bc\n- "));
+    assert!(field_focused(&harness, "- a\n  - bc\n- "));
+    // On a line that is no item Tab moves the keyboard on, as before.
+    press_return(&mut harness);
+    harness.event(egui::Event::Text("x".into()));
+    harness.run();
+    assert!(field_focused(&harness, "- a\n  - bc\nx"));
+    harness.key_press(Key::Tab);
+    harness.run();
+    // Left, the field keeps the text as it was, no tab put in.
+    assert!(!field_focused(&harness, "- a\n  - bc\nx"));
+    assert_eq!(stored(&store, &note)?.0, "- a\n  - bc\nx");
+    Ok(())
+}
+
+#[test]
+fn enter_in_an_item_further_in_keeps_its_level_and_in_an_empty_one_goes_out() -> TestResult {
+    let (store, note) = with_note("- a\n  - b", MARKDOWN)?;
+    let mut harness = editor(&store, &note);
+    edit_at_end(&mut harness, "- a\n  - b")?;
+    press_return(&mut harness);
+    assert!(field(&harness, "- a\n  - b\n  - "));
+    press_return(&mut harness);
+    assert!(field(&harness, "- a\n  - b\n- "));
+    press_return(&mut harness);
+    assert!(field(&harness, "- a\n  - b\n"));
+    Ok(())
+}
+
+#[test]
+fn backspace_where_an_items_words_start_takes_its_mark_off() -> TestResult {
+    let (store, note) = with_note("- a\n- milk", MARKDOWN)?;
+    let mut harness = editor(&store, &note);
+    edit_at_end(&mut harness, "- a\n- milk")?;
+    // Elsewhere it deletes as it does.
+    harness.key_press(Key::Backspace);
+    harness.run();
+    assert!(field(&harness, "- a\n- mil"));
+    for key in [Key::Home, Key::ArrowRight, Key::ArrowRight] {
+        harness.key_press(key);
+        harness.run();
+    }
+    harness.key_press(Key::Backspace);
+    harness.run();
+    assert!(field(&harness, "- a\nmil"));
+    // The cursor where the mark began.
+    harness.event(egui::Event::Text("x".into()));
+    harness.run();
+    assert!(field(&harness, "- a\nxmil"));
+    Ok(())
+}
+
+#[test]
+fn a_number_typed_at_a_lines_start_makes_a_plain_text_formatted() -> TestResult {
+    let (store, note) = with_note("Shop", "plain")?;
+    let mut harness = editor(&store, &note);
+    focus_field(&mut harness, "Shop")?;
+    harness.event(egui::Event::Text("\n1. ".into()));
+    harness.run();
+    assert_eq!(stored(&store, &note)?.1, MARKDOWN);
+    assert!(field(&harness, "Shop\n1. "));
+    Ok(())
+}
+
 #[test]
 fn pasted_task_list_items_become_boxes_but_in_code() -> TestResult {
     let (store, note) = with_note("Shop", MARKDOWN)?;
@@ -754,6 +855,19 @@ fn a_wrapped_line_has_its_rows_one_and_a_half_sizes_apart() {
         "{} for {want}",
         laid.height()
     );
+}
+
+#[test]
+fn a_list_reads_three_levels_in_and_a_fourth_on_the_third() {
+    let harness = reading(
+        "- apple\n  - berry\n    - cherry\n      - damson\n- elder",
+        400.0,
+    );
+    let left = |label: &str| line(&harness, label).left();
+    assert!(left("berry") > left("apple"));
+    assert!(left("cherry") > left("berry"));
+    assert!((left("damson") - left("cherry")).abs() < 0.5);
+    assert!((left("elder") - left("apple")).abs() < 0.5);
 }
 
 #[test]

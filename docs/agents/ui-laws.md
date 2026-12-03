@@ -1020,10 +1020,29 @@ There are three kinds, and an action takes the first that fits.
   the item's indent and mark, a numbered item the next number, an item
   with a box a fresh ☐ and an item in a quote the quote's marks; the
   words after the cursor go with it. Enter in an empty item, its mark
-  and box alone, ends the list: the mark goes and the line stays empty.
-  In a code block, a table, a plain text and a Code text Enter starts
-  no item; on the desktop Shift+Enter breaks the line alone, starting
-  no item and carrying no box.
+  and box alone, ends the list: the mark goes and the line stays empty;
+  an empty item further in moves one level out first (obf-1187), as
+  Outdent does. In a code block, a table, a plain text and a Code text
+  Enter starts no item; on the desktop Shift+Enter breaks the line
+  alone, starting no item and carrying no box.
+- **Lists behave as in usual editors and nest three levels**
+  (obf-1187), on both apps, in Simple and Advanced. An item indented by
+  two or more beyond the item above it is one level further in; a
+  fourth level shows on the third, and a line that is no item ends the
+  list. Read, the phone and the desktop draw • on the first level, ◦ on
+  the second and ▪ on the third, each level 20 further in, a numbered
+  item counting per level; the field shows the text as written, the
+  phone's with the bullet of its level for the mark. Indent and Outdent
+  move the items the selection touches one level, Indent under the
+  words of the item above and never past the third level or for the
+  first item of a list, the items further in under one going along;
+  a numbered item first of its new level counts from 1. Backspace right
+  after an item's mark takes the bullet or number off, the words and a
+  box staying as a plain line; anywhere else it deletes as it does.
+  "- " or "1. " typed at a line's start makes it an item, and makes a
+  plain text formatted. On the phone the format bar's Indent and
+  Outdent do the moving; on the desktop Tab and Shift+Tab do it too
+  (see Desktop ▸ Text editor and Lines).
 - **In Simple there is no format bar** (#197): no ☐ and no formats
   over any field, while a field's own buttons, such as a Line's in and
   out, stay. Typed and pasted Markdown still formats, a formatted text
@@ -3147,6 +3166,12 @@ There are three kinds, and an action takes the first that fits.
 - On the desktop **Tab and Shift+Tab** put a Line under the Line above
   or back at the top, in place of the in and out buttons, and Up and
   Down move the cursor to the Line above and below.
+- In a formatted text on the desktop, **Tab and Shift+Tab move list
+  items one level in and out** (obf-1187) wherever the selection
+  touches an item, as Indent and Outdent do; the keyboard stays in the
+  field, also at the third level or the first, where nothing moves.
+  Where the selection touches no item, Tab moves the keyboard on as
+  before; a table's cells keep their own Tab (#257).
 - **Alt+Up and Alt+Down move a Checklist's Line** the cursor is in
   (#283, Q678), as ⋮ Move up and Move down do, which name the keys: a
   Line of a group within its group, a Line at the top past the next one

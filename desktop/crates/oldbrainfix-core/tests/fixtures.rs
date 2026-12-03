@@ -9720,6 +9720,24 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
         }
         assert_eq!(&ours, one, "{text:?}");
     }
+    // Backspace where an item's words start (obf-1187), no result where
+    // it deletes as it does.
+    let unlists = fixture["unlists"].as_array().ok_or("unlists")?;
+    assert!(unlists.len() >= 20);
+    for one in unlists {
+        let text = one["text"].as_str().ok_or("text")?;
+        let at = byte(text, one["at"].as_u64().ok_or("an offset")? as usize);
+        let mut ours = json!({"at": one["at"], "text": text});
+        if let Some(got) = markdown::unlist(text, at) {
+            let points = |at: usize| got.text.get(..at).map(|t| t.chars().count());
+            ours["result"] = json!({
+                "end": points(got.end),
+                "start": points(got.start),
+                "text": got.text,
+            });
+        }
+        assert_eq!(&ours, one, "{text:?}");
+    }
     for (url, opens) in fixture["mayOpen"].as_object().ok_or("mayOpen")? {
         assert_eq!(Some(may_open(url)), opens.as_bool(), "{url:?}");
     }

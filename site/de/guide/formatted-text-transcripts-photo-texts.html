@@ -31,7 +31,7 @@
 <box-more>
 <p>
   Der Text einer Notiz und eines Abschnitts kann fett, kursiv oder durchgestrichen sein, zwei
-  Überschriftenebenen haben, Aufzählungen und nummerierte Listen mit einer Einrückungsebene, Zitate,
+  Überschriftenebenen haben, Aufzählungen und nummerierte Listen mit bis zu drei Ebenen, Zitate,
   Links, Code im Text, Codeblöcke und Tabellen. Er wird als Markdown gespeichert, genau so, wie er
   geschrieben ist. Ein Text bleibt unformatiert, bis er zum ersten Mal formatiert wird: durch eine
   Taste der Formatleiste, durch ein als Markdown getipptes Format, durch Einfügen eines Texts, der
@@ -90,16 +90,24 @@
   <li>Auf einer eigenen Zeile: <code>```</code> oder <code>~~~</code> beginnt einen Codeblock, und derselbe Zaun auf einer späteren Zeile beendet ihn; das Tippen des schließenden Zauns macht einen unformatierten Text formatiert.</li>
 </ul>
 <p>
-  Jeder Zeilenumbruch bleibt einer, sodass untereinander getippte Zeilen getrennt bleiben. Ein
-  Punkt, der um zwei Leerzeichen oder mehr eingerückt ist, steht eine Ebene weiter innen; tiefere
-  Punkte erscheinen eine Ebene weiter innen. Aufeinanderfolgende nummerierte Punkte zählen weiter,
-  sodass <code>1.</code> auf jeder Zeile 1, 2, 3 zeigt. Tiefere Überschriften (<code>###</code>),
+  Jeder Zeilenumbruch bleibt einer, sodass untereinander getippte Zeilen getrennt bleiben. Listen
+  haben bis zu drei Ebenen: Ein Punkt, der um zwei Leerzeichen oder mehr weiter eingerückt ist als
+  der Punkt darüber, steht eine Ebene weiter innen, und ein tieferer erscheint auf der dritten Ebene.
+  Aufeinanderfolgende nummerierte Punkte zählen weiter, sodass <code>1.</code> auf jeder Zeile
+  1, 2, 3 zeigt, jede Ebene für sich. Tiefere Überschriften (<code>###</code>),
   Bilder von Webadressen und anderes Markdown erscheinen so, wie sie geschrieben sind.
 </p>
 <p>
   Die Eingabetaste in einem Listenpunkt beginnt den nächsten Punkt, in einer nummerierten Liste mit
   der nächsten Zahl und nach einem Punkt mit Statuskästchen mit einem neuen ☐; in einem leeren
-  Punkt beendet sie die Liste. Auf dem Desktop beginnt Umschalt+Eingabe eine neue Zeile ohne Punkt.
+  Punkt beendet sie die Liste, und einen leeren Punkt weiter innen rückt sie eine Ebene aus. Auf dem
+  Desktop beginnt Umschalt+Eingabe eine neue Zeile ohne Punkt.
+</p>
+<p>
+  Die Rücktaste direkt nach dem Aufzählungszeichen oder der Zahl eines Punkts nimmt das Zeichen weg
+  und behält die Wörter. <strong>Listenpunkt einrücken</strong> und <strong>Listenpunkt
+  ausrücken</strong> in der Formatleiste rücken die Punkte, die die Auswahl berührt, eine Ebene ein
+  und aus, mit den Punkten darunter; auf dem Desktop tun Tab und Umschalt+Tab in einer Liste dasselbe.
 </p>
 <p>
   Auf einem Erfassungsbildschirm ohne Formatleiste wird ein Text, der mit Markdown getippt oder

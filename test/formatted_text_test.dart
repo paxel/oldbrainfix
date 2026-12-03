@@ -272,6 +272,24 @@ void main() {
       );
     });
 
+    testWidgets('a list nests three levels, a fourth on the third '
+        '(obf-1187)', (tester) async {
+      await pump(
+        tester,
+        '- a\n  - b\n    - c\n      - d\n1. one\n   1. sub\n      1. deep',
+      );
+      final shown = shownUnder(tester, text);
+      expect(shown, contains('•|a'));
+      expect(shown, contains('◦|b'));
+      expect(shown, contains('▪|c'));
+      expect(shown, contains('▪|d'));
+      expect(shown, contains('1.|sub'));
+      expect(shown, contains('1.|deep'));
+      final third = tester.getTopLeft(find.text('▪').first).dx;
+      expect(third, greaterThan(tester.getTopLeft(find.text('◦')).dx));
+      expect(tester.getTopLeft(find.text('▪').last).dx, third);
+    });
+
     testWidgets('a plain text shows as written', (tester) async {
       await pump(tester, '# not\n**kept**', format: TextFormats.plain);
       expect(find.text('# not\n**kept**'), findsOneWidget);
@@ -741,8 +759,9 @@ void main() {
         tester.getSemantics(key('format-bullet')),
         isSemantics(hasToggledState: true, isToggled: true),
       );
+      // The first item has none above it to go under (obf-1187).
       await press(tester, 'format-indent');
-      expect(controller.text, '  - *one two*\n  - three');
+      expect(controller.text, '- *one two*\n  - three');
       // Out of room at 800 px since Highlight (obf-1182).
       await press(tester, 'format-more');
       await press(tester, 'format-outdent-more');
@@ -1354,6 +1373,89 @@ void main() {
       await tester.enterText(find.byType(TextField), '1. ✅ bread\n');
       await tester.pump();
       expect(controller.text, '1. ✅ bread\n2. ☐ ');
+    });
+
+    testWidgets('Indent and Outdent move an item through three levels '
+        '(obf-1187)', (tester) async {
+      final controller = await pumpField(
+        tester,
+        text: '- a\n- b\n- c',
+        markdown: true,
+      );
+      controller.selection = const TextSelection.collapsed(offset: 11);
+      await tester.pump();
+      await press(tester, 'format-indent');
+      expect(controller.text, '- a\n- b\n  - c');
+      // Under b, not as far in as the third level yet.
+      controller.selection = const TextSelection.collapsed(offset: 7);
+      await tester.pump();
+      await press(tester, 'format-indent');
+      expect(controller.text, '- a\n  - b\n    - c');
+      controller.selection = const TextSelection.collapsed(offset: 17);
+      await tester.pump();
+      await press(tester, 'format-indent');
+      expect(controller.text, '- a\n  - b\n    - c');
+      expect(Markdown.parse(controller.text).map((b) => b.level), [0, 1, 2]);
+      await press(tester, 'format-more');
+      await press(tester, 'format-outdent-more');
+      expect(controller.text, '- a\n  - b\n  - c');
+    });
+
+    testWidgets('Return in an item further in keeps its level, and in an '
+        'empty one goes one level out (obf-1187)', (tester) async {
+      final controller = await pumpField(
+        tester,
+        text: '- a\n  - b',
+        markdown: true,
+      );
+      controller.selection = const TextSelection.collapsed(offset: 9);
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), '- a\n  - b\n');
+      await tester.pump();
+      expect(controller.text, '- a\n  - b\n  - ');
+      await tester.enterText(find.byType(TextField), '- a\n  - b\n  - \n');
+      await tester.pump();
+      expect(controller.text, '- a\n  - b\n- ');
+      expect(controller.selection, const TextSelection.collapsed(offset: 12));
+    });
+
+    testWidgets('Backspace where an item\'s words start takes its mark off '
+        '(obf-1187)', (tester) async {
+      final controller = await pumpField(
+        tester,
+        text: '- a\n  - milk',
+        markdown: true,
+      );
+      controller.selection = const TextSelection.collapsed(offset: 8);
+      await tester.pump();
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: '- a\n  -milk',
+          selection: TextSelection.collapsed(offset: 7),
+        ),
+      );
+      await tester.pump();
+      expect(controller.text, '- a\nmilk');
+      expect(controller.selection, const TextSelection.collapsed(offset: 4));
+      // Anywhere else Backspace deletes as it does.
+      controller.selection = const TextSelection.collapsed(offset: 3);
+      await tester.pump();
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: '- \nmilk',
+          selection: TextSelection.collapsed(offset: 2),
+        ),
+      );
+      await tester.pump();
+      expect(controller.text, '- \nmilk');
+    });
+
+    testWidgets('"1. " typed at a line\'s start makes the text formatted '
+        '(obf-1187)', (tester) async {
+      final controller = await pumpField(tester, text: 'Shop');
+      await tester.enterText(find.byType(TextField), 'Shop\n1. ');
+      await tester.pump();
+      expect(controller.markdown, isTrue);
     });
 
     testWidgets('Return in a plain text\'s list line breaks it alone '

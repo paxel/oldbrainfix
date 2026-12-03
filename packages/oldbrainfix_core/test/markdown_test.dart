@@ -449,14 +449,15 @@ void main() {
     });
 
     test('an item goes one level in and out', () {
+      // The first item has none above it to go under (obf-1187).
       expect(Markdown.indent('- a\n- b\nc', 0, 9), (
-        text: '  - a\n  - b\nc',
-        start: 2,
-        end: 13,
+        text: '- a\n  - b\nc',
+        start: 0,
+        end: 11,
       ));
       expect(
         Markdown.indent('  - a\n\t- b', 0, 10, out: true).text,
-        '- a\n- b',
+        '  - a\n  - b',
       );
       expect(Markdown.indent('- a', 0, 0, out: true).text, '- a');
     });

@@ -296,6 +296,45 @@ class _NextItem extends TextInputFormatter {
   }
 }
 
+/// Backspace where the words of a list item of a formatted text start
+/// takes the item's bullet or number off, its words kept
+/// ([Markdown.unlist], obf-1187), in place of the one character it would
+/// delete; only while [active].
+class _Unlist extends TextInputFormatter {
+  final bool Function() active;
+
+  _Unlist(this.active);
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final selection = oldValue.selection;
+    if (!selection.isValid || !selection.isCollapsed || !active()) {
+      return newValue;
+    }
+    final at = selection.start;
+    final old = oldValue.text;
+    // Backspace: the one character before the cursor gone, the cursor
+    // where it was.
+    final typed = newValue.selection;
+    if (at == 0 ||
+        !typed.isCollapsed ||
+        typed.extentOffset != at - 1 ||
+        newValue.text.length != old.length - 1 ||
+        newValue.text != old.replaceRange(at - 1, at, '')) {
+      return newValue;
+    }
+    final change = Markdown.unlist(old, at);
+    if (change == null) return newValue;
+    return TextEditingValue(
+      text: change.text,
+      selection: TextSelection.collapsed(offset: change.end),
+    );
+  }
+}
+
 /// Where a field shows what rides on the keyboard above it when it has
 /// no overlay of its own ([TwoRowTextField.barHost]): a field inside the
 /// text of another one, a table's cell (#257), moves from cell to cell,
@@ -361,7 +400,9 @@ typedef FieldAction = ({
 /// that uses one; [onFormatted] runs then. In two rows, the bottom row
 /// of a formatted text shows the source of the cursor's line. Return in
 /// a list item of a formatted text starts the next item, and in an empty
-/// one ends the list ([Markdown.enter], obf-1186).
+/// one ends the list ([Markdown.enter], obf-1186), or moves an empty item
+/// further in one level out; Backspace where an item's words start takes
+/// its bullet or number off ([Markdown.unlist], obf-1187).
 ///
 /// With [lineFormats], the bar also has the formats of whole lines and
 /// the table button, which puts a new table at the cursor, and its Code
@@ -505,6 +546,7 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     _KeepTables(controller, _askDeleteTable),
     // A table's cell is no line of items.
     _NextItem(() => _formatting?.markdown == true && widget.lineFormats),
+    _Unlist(() => _formatting?.markdown == true && widget.lineFormats),
   ];
 
   /// Whether the field asks whether to delete a table now.

@@ -30,8 +30,8 @@
 <box-more>
 <p>
   The text of a Note and of a Section can be bold, italic or struck through, have two heading
-  levels, bulleted and numbered lists one level in, quotes, links, inline code, code blocks and
-  tables. It is kept as Markdown, exactly as written. A text stays plain until it is first
+  levels, bulleted and numbered lists up to three levels deep, quotes, links, inline code, code
+  blocks and tables. It is kept as Markdown, exactly as written. A text stays plain until it is first
   formatted: by a button of the format bar, by a format typed as Markdown, by pasting a text that
   uses one, or by <strong>Formatted text</strong> in its <strong>Text format</strong> badge. A
   formatted text does not become plain again directly; it can become Code, and Code can become plain
@@ -86,15 +86,22 @@
   <li>On a line of its own: <code>```</code> or <code>~~~</code> opens a code block, and the same fence on a later line closes it; typing the closing fence makes a plain text formatted.</li>
 </ul>
 <p>
-  Every line break shows as one, so lines typed one under the other stay apart. An item indented by
-  two spaces or more is one level in; deeper items show one level in. Numbered items that follow one
-  another count on, so <code>1.</code> on every line shows 1, 2, 3. Deeper headings
+  Every line break shows as one, so lines typed one under the other stay apart. Lists nest three
+  levels: an item indented by two spaces or more beyond the item above it is one level further in,
+  and a deeper one shows on the third level. Numbered items that follow one another count on, so
+  <code>1.</code> on every line shows 1, 2, 3, each level on its own. Deeper headings
   (<code>###</code>), pictures from web addresses and other Markdown show as written.
 </p>
 <p>
   Enter in a list item starts the next item, with the next number in a numbered list and a new ☐
-  after an item with a box; Enter in an empty item ends the list. On the desktop, Shift+Enter starts
-  a new line without an item.
+  after an item with a box; Enter in an empty item ends the list, or moves an empty item further in
+  one level out. On the desktop, Shift+Enter starts a new line without an item.
+</p>
+<p>
+  Backspace right after an item's bullet or number takes the mark off and keeps the words.
+  <strong>Indent list item</strong> and <strong>Move list item out</strong> in the format bar move
+  the items the selection touches one level in and out, with the items under them; on the desktop,
+  Tab and Shift+Tab do the same in a list.
 </p>
 <p>
   On a capture screen without the format bar, a text typed or pasted with Markdown is saved as a

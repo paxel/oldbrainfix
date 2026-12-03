@@ -17,6 +17,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Geändert
 
+- Listen verhalten sich wie in üblichen Editoren und haben bis zu drei Ebenen: Die Rücktaste nimmt das Zeichen weg, Tab und Umschalt+Tab rücken auf dem Desktop ein und aus. ([obf-1187](https://github.com/paxel/oldbrainfix/issues/511))
 - Die Leiste der Agenda passt ohne ⋮ auf ein Handy von 360 Punkt Breite: Neue Routine und Neue Einheit stehen jetzt auf Alle Routinen und Erinnerungen, und mit Dicke Finger kommen Alle Routinen und Im Hintergrund zuerst in das ⋮. ([obf-1185](https://github.com/paxel/oldbrainfix/issues/509))
 - Desktop: Die Leseansicht im eigenen Fenster einer Notiz liegt auf einer Karte vom linken bis zum rechten Rand des Fensters, sodass der Text so breit ist, wie das Fenster gezogen wird. ([obf-1176](https://github.com/paxel/oldbrainfix/issues/500))
 - Desktop: Bei einem langen Text im Notiz-Dialog und im eigenen Fenster einer Notiz bleiben die Formatleiste und Speichern sichtbar, während der Text darunter scrollt. ([obf-1177](https://github.com/paxel/oldbrainfix/issues/501))

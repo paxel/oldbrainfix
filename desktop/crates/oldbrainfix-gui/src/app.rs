@@ -27256,6 +27256,99 @@ fn next_item(ui: &Ui, id: Id, edited: &mut String) -> bool {
     true
 }
 
+/// The selection of the field `id` holding `edited`, or the text's end
+/// where it has no cursor yet, as the field types there.
+fn field_selection(ui: &Ui, id: Id, edited: &str) -> (usize, usize) {
+    let placed = egui::widgets::text_edit::TextEditState::load(ui.ctx(), id)
+        .and_then(|s| s.cursor.char_range())
+        .is_some();
+    match placed {
+        true => format_bar::selection(ui, id, edited),
+        false => (edited.len(), edited.len()),
+    }
+}
+
+/// Backspace where the words of a list item of the formatted text
+/// `edited` of the field `id` start (obf-1187): the item's bullet or
+/// number taken off, its words kept (`markdown::unlist`), the key taken
+/// from the field so it deletes nothing more. Backspace anywhere else, or
+/// over a selection, is left to the field. Whether it did.
+fn unlist_item(ui: &Ui, id: Id, edited: &mut String) -> bool {
+    let backspace = |e: &egui::Event| {
+        matches!(e, egui::Event::Key { key: Key::Backspace, pressed: true, modifiers, .. }
+            if modifiers.is_none())
+    };
+    if !ui.input(|i| i.events.iter().any(backspace)) {
+        return false;
+    }
+    let (start, end) = field_selection(ui, id, edited);
+    if start != end {
+        return false;
+    }
+    let Some(change) = markdown::unlist(edited, start) else {
+        return false;
+    };
+    ui.input_mut(|i| {
+        if let Some(at) = i.events.iter().position(backspace) {
+            i.events.remove(at);
+        }
+    });
+    *edited = change.text;
+    format_bar::select(ui, id, edited, (change.start, change.end));
+    true
+}
+
+/// Tab and Shift+Tab where the selection of the field `id` touches an
+/// item of the formatted text `edited` (obf-1187): the items it touches
+/// one level in, or out (`markdown::indent`), the key taken from the
+/// field and the keyboard kept in it, also where nothing moves, at the
+/// third level or the first. Tab anywhere else is left to egui, which
+/// moves the keyboard on. Whether it did.
+fn tab_item(ui: &Ui, id: Id, edited: &mut String) -> bool {
+    let tab = |e: &egui::Event| {
+        matches!(e, egui::Event::Key { key: Key::Tab, pressed: true, modifiers, .. }
+            if modifiers.is_none() || modifiers.shift_only())
+    };
+    let shift = ui.input(|i| {
+        i.events.iter().find_map(|e| match e {
+            egui::Event::Key {
+                key: Key::Tab,
+                pressed: true,
+                modifiers,
+                ..
+            } if modifiers.is_none() || modifiers.shift_only() => Some(modifiers.shift),
+            _ => None,
+        })
+    });
+    let Some(out) = shift else {
+        return false;
+    };
+    let (start, end) = field_selection(ui, id, edited);
+    let blocks = markdown::parsed(edited);
+    let lines = markdown::line_at(edited, start)..=markdown::line_at(edited, end);
+    let in_item = blocks.get(lines).unwrap_or_default().iter().any(|b| {
+        matches!(
+            b.kind,
+            markdown::BlockKind::Bullet | markdown::BlockKind::Numbered
+        )
+    });
+    if !in_item {
+        return false;
+    }
+    let change = markdown::indent(edited, start, end, out);
+    ui.input_mut(|i| {
+        if let Some(at) = i.events.iter().position(tab) {
+            i.events.remove(at);
+        }
+    });
+    // egui took Tab as a move to the next field when the frame began; the
+    // field, drawn after this, keeps the keyboard.
+    ui.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
+    *edited = change.text;
+    format_bar::select(ui, id, edited, (change.start, change.end));
+    true
+}
+
 /// The field of a text of the Note dialog, `edit`, its format bar above
 /// it (#127): `edited` as it is being edited, whether it is (a formatted
 /// text shows its source meanwhile, as it reads otherwise), and whether
@@ -27584,6 +27677,17 @@ fn edited_text(
         // line break the field would put in; the cursor moved from
         // `before` keeps its line in view.
         if focused && formatted && !as_code && theme::on_top(ui) && next_item(ui, id, edited) {
+            ui.ctx().request_repaint();
+        }
+        // Backspace where an item's words start takes its mark off, and
+        // Tab and Shift+Tab move items one level in and out (obf-1187),
+        // in place of what the field and egui would do with the key.
+        if focused
+            && formatted
+            && !as_code
+            && theme::on_top(ui)
+            && (unlist_item(ui, id, edited) || tab_item(ui, id, edited))
+        {
             ui.ctx().request_repaint();
         }
         // As wide as its longest line, for a Code text, which moves

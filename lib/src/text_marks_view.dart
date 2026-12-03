@@ -514,6 +514,14 @@ List<InlineSpan>? colouredCode(
   return children;
 }
 
+/// The bullet an item of [level] shows (obf-1187): •, ◦ further in and ▪
+/// on the third level.
+String bulletOf(int level) => switch (level) {
+  0 => '•',
+  1 => '◦',
+  _ => '▪',
+};
+
 /// The room before a line of the kind [next] after one of [prev], in
 /// parts of the font's size: more before a heading, less after one,
 /// little between two items or two quote lines, half the size between
@@ -1084,7 +1092,7 @@ class TagTextController extends TextEditingController {
         case MarkdownBlockKind.heading1 || MarkdownBlockKind.heading2:
           set(block.start, block.contentStart, _mark);
         case MarkdownBlockKind.bullet:
-          shown[sign] = (block.level == 0 ? '•' : '◦').codeUnitAt(0);
+          shown[sign] = bulletOf(block.level).codeUnitAt(0);
           set(sign, sign + 1, _sign);
         case MarkdownBlockKind.quote:
           shown[sign] = '▎'.codeUnitAt(0);
@@ -1889,7 +1897,7 @@ class _MarkedTextState extends State<MarkedText> with _InlineSpans {
       MarkdownBlockKind.heading2 => Semantics(header: true, child: words),
       MarkdownBlockKind.bullet => _item(
         _grown(context, size),
-        block.level == 0 ? '•' : '◦',
+        bulletOf(block.level),
         block.level,
         style,
         words,
