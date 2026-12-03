@@ -39,6 +39,7 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::backup;
+use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::offers::Transport;
 use oldbrainfix_core::{
     AreaRole, BoxState, Boxes, Checklists, ClockTime, Day, Frogs, ImportReport, Importance,
@@ -2069,14 +2070,15 @@ type PrivacyScene = fn(&mut PeopleWindow, &Texts) -> TestResult;
 /// `texts`' words, `language` and `theme`, but the Agenda and the
 /// Settings, which [`guide_frames`] draws: the Backups dialog before and
 /// after setting up, with a folder chosen and a Backup written, the
-/// Household's Notes in full, and the question before blocking Lena.
+/// Household's Notes in full, a Login in the Note dialog, and the
+/// question before blocking Lena.
 fn privacy_frames(
     texts: &Texts,
     language: &str,
     theme: egui::Theme,
     box_frame: impl Fn(&str) -> String,
 ) -> Result<Vec<String>, Box<dyn std::error::Error>> {
-    let scenes: [(&str, PrivacyScene); 6] = [
+    let scenes: [(&str, PrivacyScene); 7] = [
         ("set-up", |harness, _| {
             harness.state_mut().open(Page::Backups);
             harness.run();
@@ -2095,6 +2097,28 @@ fn privacy_frames(
         }),
         ("area-locks", |harness, texts| {
             show_household(harness, texts)
+        }),
+        // A Login of the Household in the Note dialog (obf-1195): its
+        // address, its username and its password covered.
+        ("passwords", |harness, texts| {
+            let text = if harness.state().t().locale() == "de" {
+                "Stadtwerke\nuser: sam@example.org\npass: Kx7!rT2#pQ9m\nhttps://stadtwerke.example"
+            } else {
+                "Power company\nuser: sam@example.org\npass: Kx7!rT2#pQ9m\nhttps://power.example"
+            };
+            let store = harness.state().store();
+            let household = Places::new(store)
+                .areas()?
+                .into_iter()
+                .find(|a| a.name == texts.household)
+                .ok_or("the Household Area")?;
+            let notes = Notes::new(store);
+            let id = notes.capture(text, None, None)?.id;
+            notes.file(&id, &household.id)?;
+            Logins::new(store).make(&id)?;
+            harness.state_mut().select_note(&id);
+            harness.run();
+            Ok(())
         }),
         // The Household marked Hidden from AI (#267): the shields on its
         // row and its cards, and its right-click with the switch ticked.

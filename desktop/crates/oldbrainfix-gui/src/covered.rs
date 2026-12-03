@@ -85,9 +85,17 @@ pub fn shown(ui: &Ui, text: &str) -> Option<Arc<Shown>> {
     let ctx = ui.ctx();
     let place = ("covered text", ctx.viewport_id(), ui.layer_id());
     let key = Id::unique(place).with(egui::util::hash(text));
+    let open = opened(ctx, key);
+    Some(Arc::new(Shown { key, open }))
+}
+
+/// What was uncovered at `key` and drawn in the pass before, which this
+/// pass draws again; nothing, and forgotten, in a window in the
+/// background or after a pass it was not drawn in.
+fn opened(ctx: &Context, key: Id) -> Vec<usize> {
     let pass = ctx.cumulative_pass_nr();
     let away = away(ctx);
-    let open = ctx.data_mut(|d| {
+    ctx.data_mut(|d| {
         let opens = d.get_temp_mut_or_default::<Opens>(opens_id());
         let Some(opened) = opens.get_mut(&key) else {
             return Vec::new();
@@ -98,8 +106,28 @@ pub fn shown(ui: &Ui, text: &str) -> Option<Arc<Shown>> {
         }
         opened.pass = pass;
         opened.starts.clone()
-    });
-    Some(Arc::new(Shown { key, open }))
+    })
+}
+
+/// Where a secret that lies in no text, such as a Login's password
+/// (obf-1195), is kept uncovered while `ui` draws it: by the window, the
+/// layer and `of`.
+pub fn secret_key(ui: &Ui, of: impl std::hash::Hash + std::fmt::Debug) -> Id {
+    let ctx = ui.ctx();
+    Id::unique(("covered secret", ctx.viewport_id(), ui.layer_id())).with(of)
+}
+
+/// Whether the secret kept at `key` is uncovered, as covered text is: a
+/// click on its eye uncovered it ([`toggle_secret`]), and it was drawn in
+/// the pass before in a window that is not in the background. Drawn
+/// only after this is asked, every pass.
+pub fn secret_shown(ctx: &Context, key: Id) -> bool {
+    !opened(ctx, key).is_empty()
+}
+
+/// Uncovers the secret kept at `key`, or covers it again.
+pub fn toggle_secret(ctx: &Context, key: Id) {
+    toggle(ctx, key, 0);
 }
 
 /// Uncovers the covered span starting at `start` of the text kept at

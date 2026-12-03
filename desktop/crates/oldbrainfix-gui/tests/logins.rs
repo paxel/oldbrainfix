@@ -1,0 +1,427 @@
+//! Logins on the desktop (obf-1195), driven headless by egui_kittest:
+//! the kind badge makes a plain Note a Login of its lines and offers
+//! the Area for passwords after the first one; the Note dialog shows its
+//! fields, the password covered, never in the window's words, an eye
+//! showing it; Copy password puts it on the clipboard and empties it 30
+//! seconds later unless something else went there; the generator fills
+//! the password with 20 characters; a Login goes back to a plain Note;
+//! its card shows its username and address; the History covers a
+//! password's change.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, Ordering};
+
+use chrono::{DateTime, Duration, Utc};
+use egui::accesskit::Role;
+use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
+use oldbrainfix_core::logins::{Logins, PasswordRules};
+use oldbrainfix_core::{Notes, OwnProfile, Places, SigningKey, Store};
+use oldbrainfix_gui::media::Clipboard;
+use oldbrainfix_gui::{App, Selection};
+
+type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+/// The text the Login of these tests is made of.
+const BANK: &str = "Bank\nuser: ada\npass: x\nhttps://bank.example";
+
+/// A store on a clock that moves a microsecond per read, with the Area
+/// Elsewhere, which none of the Notes is in: the store and the Area.
+fn store() -> Result<(Arc<Store>, String), Box<dyn std::error::Error>> {
+    let start = DateTime::parse_from_rfc3339("2026-03-02T11:00:00Z")?.with_timezone(&Utc);
+    let ticks = Arc::new(AtomicI64::new(0));
+    let clock =
+        Box::new(move || start + Duration::microseconds(ticks.fetch_add(1, Ordering::SeqCst)));
+    let store = Store::in_memory(clock, || Ok(SigningKey::from_seed([7; 32])))?;
+    OwnProfile::new(&store).apply_defaults("Desk", None)?;
+    let elsewhere = Places::new(&store).add_area("Elsewhere")?.id;
+    Ok((Arc::new(store), elsewhere))
+}
+
+/// What went onto the fake clipboard, the last at the end; an empty text
+/// where it was emptied.
+type Copied = Rc<RefCell<Vec<String>>>;
+
+struct FakeClipboard(Copied);
+
+impl Clipboard for FakeClipboard {
+    fn photo(&mut self) -> Option<Vec<u8>> {
+        None
+    }
+
+    fn put_text(&mut self, text: &str, _html: Option<&str>) -> bool {
+        self.0.borrow_mut().push(text.to_string());
+        true
+    }
+
+    fn text(&mut self) -> Option<String> {
+        self.0
+            .borrow()
+            .last()
+            .filter(|t| !t.trim().is_empty())
+            .cloned()
+    }
+
+    fn clear(&mut self) -> bool {
+        self.0.borrow_mut().push(String::new());
+        true
+    }
+}
+
+/// The window over `store` in English showing `selection`, with the
+/// fake clipboard `copied` and the addresses it opened kept in `opened`.
+fn window(
+    store: &Arc<Store>,
+    selection: Selection,
+    (copied, opened): (&Copied, &Rc<RefCell<Vec<String>>>),
+) -> Harness<'static, App> {
+    let mut app = App::new(store.clone(), "en");
+    app.set_wall_clock(Arc::new(|utc: DateTime<Utc>| utc.naive_utc()));
+    app.select(selection);
+    app.set_clipboard(Box::new(FakeClipboard(copied.clone())));
+    let kept = opened.clone();
+    app.set_url_opener(Box::new(move |url| kept.borrow_mut().push(url.to_string())));
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1280.0, 1400.0))
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        );
+    harness.run();
+    harness
+}
+
+/// What a test window holds besides itself: the fake clipboard's texts
+/// and the addresses opened.
+struct Kept {
+    copied: Copied,
+    opened: Rc<RefCell<Vec<String>>>,
+}
+
+impl Kept {
+    fn new() -> Kept {
+        Kept {
+            copied: Rc::default(),
+            opened: Rc::default(),
+        }
+    }
+
+    /// The Note dialog open on `note` over a list that does not show it.
+    fn dialog(&self, store: &Arc<Store>, elsewhere: &str, note: &str) -> Harness<'static, App> {
+        let shown = Selection::Place(elsewhere.to_string());
+        let mut harness = window(store, shown, (&self.copied, &self.opened));
+        harness.state_mut().select_note(note);
+        harness.run();
+        harness
+    }
+
+    /// What the clipboard holds last, "" where it was emptied.
+    fn last(&self) -> Option<String> {
+        self.copied.borrow().last().cloned()
+    }
+}
+
+fn shows(harness: &Harness<'_, App>, label: &str) -> bool {
+    harness.query_all_by_label(label).next().is_some()
+}
+
+fn click(harness: &mut Harness<'_, App>, label: &str) -> TestResult {
+    harness
+        .query_all_by_label(label)
+        .last()
+        .ok_or(format!("{label:?}"))?
+        .click_accesskit();
+    harness.run();
+    Ok(())
+}
+
+/// Picks the radio button `label` of the open small editor.
+fn pick(harness: &mut Harness<'_, App>, label: &str) {
+    harness
+        .get_by_role_and_label(Role::RadioButton, label)
+        .click_accesskit();
+    harness.run();
+}
+
+/// Opens the entries `path` of a menu one after another.
+fn sub(harness: &mut Harness<'_, App>, path: &[&str]) -> TestResult {
+    for part in path {
+        harness
+            .query_all_by_label(part)
+            .last()
+            .ok_or(format!("{part:?}"))?
+            .click();
+        harness.run();
+    }
+    Ok(())
+}
+
+fn text_of(store: &Store, id: &str) -> Result<String, Box<dyn std::error::Error>> {
+    Ok(Notes::new(store).by_id(id)?.ok_or("the Note")?.text)
+}
+
+/// Whether any widget is labelled `words` or holds them as its value.
+fn anywhere(harness: &Harness<'_, App>, words: &str) -> bool {
+    harness
+        .query_all_by(|n| {
+            n.label().as_deref() == Some(words) || n.value().as_deref() == Some(words)
+        })
+        .next()
+        .is_some()
+}
+
+/// Whether any widget's label or value holds `words`.
+fn anywhere_in(harness: &Harness<'_, App>, words: &str) -> bool {
+    harness
+        .query_all_by(|n| {
+            n.label().is_some_and(|l| l.contains(words))
+                || n.value().is_some_and(|v| v.contains(words))
+        })
+        .next()
+        .is_some()
+}
+
+/// The Note `BANK` made a Login without the window: no offer shows.
+fn bank_login(store: &Store) -> Result<String, Box<dyn std::error::Error>> {
+    let id = Notes::new(store).capture(BANK, None, None)?.id;
+    Logins::new(store).make(&id)?;
+    Ok(id)
+}
+
+#[test]
+fn the_kind_badge_makes_a_login_of_the_lines_its_password_covered() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = Notes::new(&store).capture(BANK, None, None)?.id;
+    let kept = Kept::new();
+    let mut harness = kept.dialog(&store, &elsewhere, &id);
+    click(&mut harness, "Kind: Plain Note")?;
+    pick(&mut harness, "Login");
+    let login = Logins::new(&store).by_note(&id)?.ok_or("a Login")?;
+    assert_eq!(login.username.as_deref(), Some("ada"));
+    assert_eq!(login.password.as_deref(), Some("x"));
+    assert_eq!(login.addresses, ["https://bank.example"]);
+    assert_eq!(text_of(&store, &id)?, "Bank");
+    // The first Login: the Area for passwords is offered.
+    assert!(shows(
+        &harness,
+        "Keep your passwords in an Area of their own, hidden from AI?"
+    ));
+    click(&mut harness, "Not now")?;
+    assert!(!shows(&harness, "Make Passwords Area"));
+    assert!(shows(&harness, "Kind: Login"));
+    // Its fields: the name, the username, the address to open.
+    let name = harness.get_by_role_and_label(Role::TextInput, "Name");
+    assert_eq!(name.value().as_deref(), Some("Bank"));
+    let username = harness.get_by_role_and_label(Role::TextInput, "Username");
+    assert_eq!(username.value().as_deref(), Some("ada"));
+    assert!(shows(&harness, "https://bank.example"));
+    // The password covered: one masked character, in no words of the
+    // window.
+    let password = harness.get_by_role_and_label(Role::PasswordInput, "Password");
+    let masked = password.value().unwrap_or_default();
+    assert_eq!(masked.chars().count(), 1);
+    assert_ne!(masked, "x");
+    assert!(!anywhere(&harness, "x"));
+    assert!(!anywhere_in(&harness, "pass: x"));
+    // The address opens in the browser.
+    click(&mut harness, "https://bank.example")?;
+    assert_eq!(*kept.opened.borrow(), ["https://bank.example"]);
+    // Left, the Note keeps its name alone: nothing typed before writes
+    // its lines back.
+    harness.state_mut().close_note();
+    harness.run();
+    assert_eq!(text_of(&store, &id)?, "Bank");
+    assert!(Logins::new(&store).is_login(&id)?);
+    Ok(())
+}
+
+#[test]
+fn the_eye_shows_the_password_and_covers_it_again() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = bank_login(&store)?;
+    let kept = Kept::new();
+    let mut harness = kept.dialog(&store, &elsewhere, &id);
+    assert!(!anywhere(&harness, "x"));
+    click(&mut harness, "Show password")?;
+    let shown = harness.get_by_role_and_label(Role::TextInput, "Password");
+    assert_eq!(shown.value().as_deref(), Some("x"));
+    click(&mut harness, "Hide password")?;
+    assert!(
+        harness
+            .query_all_by_role_and_label(Role::PasswordInput, "Password")
+            .next()
+            .is_some()
+    );
+    assert!(!anywhere(&harness, "x"));
+    // Shown, then the Note left and opened again: covered.
+    click(&mut harness, "Show password")?;
+    harness.state_mut().close_note();
+    harness.run();
+    harness.state_mut().select_note(&id);
+    harness.run();
+    assert!(!anywhere(&harness, "x"));
+    Ok(())
+}
+
+#[test]
+fn a_password_copied_leaves_the_clipboard_after_30_seconds() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = bank_login(&store)?;
+    let kept = Kept::new();
+    let mut harness = kept.dialog(&store, &elsewhere, &id);
+    click(&mut harness, "Copy password")?;
+    assert_eq!(kept.last().as_deref(), Some("x"));
+    // A step is a quarter of a second: 25 seconds on, it is there.
+    harness.run_steps(100);
+    assert_eq!(kept.last().as_deref(), Some("x"));
+    // 32 seconds on, it is gone.
+    harness.run_steps(28);
+    assert_eq!(kept.last().as_deref(), Some(""));
+    // The username stays.
+    click(&mut harness, "Copy username")?;
+    harness.run_steps(130);
+    assert_eq!(kept.last().as_deref(), Some("ada"));
+    Ok(())
+}
+
+#[test]
+fn what_was_copied_after_the_password_stays() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = bank_login(&store)?;
+    let kept = Kept::new();
+    let mut harness = kept.dialog(&store, &elsewhere, &id);
+    click(&mut harness, "Copy password")?;
+    assert_eq!(kept.last().as_deref(), Some("x"));
+    // Another app put something there meanwhile.
+    kept.copied.borrow_mut().push("a recipe".to_string());
+    harness.run_steps(130);
+    assert_eq!(kept.last().as_deref(), Some("a recipe"));
+    Ok(())
+}
+
+#[test]
+fn the_generator_fills_the_password_with_20_characters() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = Notes::new(&store)
+        .capture("Mail\nuser: ada", None, None)?
+        .id;
+    Logins::new(&store).make(&id)?;
+    let kept = Kept::new();
+    let mut harness = kept.dialog(&store, &elsewhere, &id);
+    click(&mut harness, "Make a password")?;
+    assert!(shows(&harness, "Letters"));
+    assert!(shows(&harness, "Digits"));
+    assert!(shows(&harness, "Symbols"));
+    click(&mut harness, "Generate")?;
+    let login = Logins::new(&store).by_note(&id)?.ok_or("a Login")?;
+    let password = login.password.ok_or("a password")?;
+    assert_eq!(password.chars().count(), PasswordRules::DEFAULT_LENGTH);
+    let kinds = [
+        PasswordRules::LETTER_CHARS,
+        PasswordRules::DIGIT_CHARS,
+        PasswordRules::SIGN_CHARS,
+    ];
+    assert!(
+        password
+            .chars()
+            .all(|c| kinds.iter().any(|k| k.contains(c)))
+    );
+    assert!(
+        kinds
+            .iter()
+            .all(|k| password.chars().any(|c| k.contains(c)))
+    );
+    // Masked in its field.
+    assert!(!anywhere(&harness, &password));
+    Ok(())
+}
+
+#[test]
+fn a_login_goes_back_to_a_plain_note_with_its_lines() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = bank_login(&store)?;
+    let kept = Kept::new();
+    let mut harness = kept.dialog(&store, &elsewhere, &id);
+    click(&mut harness, "Kind: Login")?;
+    pick(&mut harness, "Plain Note");
+    assert!(!Logins::new(&store).is_login(&id)?);
+    // A plain text keeps the password as typed, as before.
+    assert_eq!(text_of(&store, &id)?, BANK);
+    assert!(shows(&harness, "Kind: Plain Note"));
+    // Left, it stays as it went back.
+    harness.state_mut().close_note();
+    harness.run();
+    assert_eq!(text_of(&store, &id)?, BANK);
+    Ok(())
+}
+
+#[test]
+fn the_first_login_from_a_card_offers_the_passwords_area() -> TestResult {
+    let (store, _) = store()?;
+    let id = Notes::new(&store).capture(BANK, None, None)?.id;
+    let kept = Kept::new();
+    let mut harness = window(&store, Selection::All, (&kept.copied, &kept.opened));
+    click(&mut harness, "More: Bank")?;
+    sub(&mut harness, &["This Note", "Kind"])?;
+    click(&mut harness, "Make it a Login")?;
+    assert!(Logins::new(&store).is_login(&id)?);
+    click(&mut harness, "Make Passwords Area")?;
+    let places = Places::new(&store);
+    let area = places
+        .areas()?
+        .into_iter()
+        .find(|a| a.name == "Passwords")
+        .ok_or("the Area Passwords")?;
+    assert_eq!(area.icon.as_deref(), Some("key"));
+    assert!(store.is_hidden_from_ai(&area.id)?);
+    let note = Notes::new(&store).by_id(&id)?.ok_or("the Note")?;
+    assert_eq!(note.place.as_deref(), Some(area.id.as_str()));
+    assert!(!shows(&harness, "Make Passwords Area"));
+    // Its card: the username and the address, never the password.
+    harness
+        .state_mut()
+        .select(Selection::Place(area.id.clone()));
+    harness.run();
+    assert!(shows(&harness, "ada"));
+    assert!(shows(&harness, "https://bank.example"));
+    assert!(!anywhere(&harness, "x"));
+    // A second Login offers nothing.
+    let other = Notes::new(&store).capture("Mail\nuser: bo", None, None)?.id;
+    harness.state_mut().select(Selection::All);
+    harness.run();
+    click(&mut harness, "More: Mail")?;
+    sub(&mut harness, &["This Note", "Kind"])?;
+    click(&mut harness, "Make it a Login")?;
+    assert!(Logins::new(&store).is_login(&other)?);
+    assert!(!shows(&harness, "Make Passwords Area"));
+    Ok(())
+}
+
+#[test]
+fn the_history_shows_a_password_changed_covered() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = bank_login(&store)?;
+    Logins::new(&store).set_password(&id, Some("y"))?;
+    let kept = Kept::new();
+    let mut harness = kept.dialog(&store, &elsewhere, &id);
+    harness.get_by_label("More for this Note").click();
+    harness.run();
+    harness
+        .get_all_by_label("History")
+        .last()
+        .ok_or("History")?
+        .click();
+    harness.run();
+    // Its values only as covered text, until clicked.
+    assert!(shows(&harness, "Password"));
+    assert!(!anywhere(&harness, "x"));
+    assert!(!anywhere(&harness, "y"));
+    assert!(shows(&harness, "Covered text, click to show"));
+    Ok(())
+}

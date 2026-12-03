@@ -24,6 +24,10 @@ pub struct ChangeRow {
     /// The value before and after it, in words, where it has them.
     pub before: Option<String>,
     pub after: Option<String>,
+    /// Whether they are a secret, a Login's password or one-time code
+    /// (obf-1195): shown covered until clicked, both, none of them
+    /// "None".
+    pub secret: bool,
     /// Whether "Use this version" brings its text back.
     pub may_use: bool,
     pub change: NoteChange,
@@ -64,6 +68,7 @@ pub fn rows(store: &Store, t: &L10n, note_id: &str) -> oldbrainfix_core::Result<
             said,
             before,
             after,
+            secret: change.kind.secret(),
             may_use: history.may_use(note_id, &change)?,
             change,
         });
@@ -129,10 +134,12 @@ fn said_of(store: &Store, t: &L10n, change: &NoteChange) -> oldbrainfix_core::Re
             kind_name(t, before.as_deref()),
             kind_name(t, after.as_deref()),
         ),
-        LoginUsername | LoginAddresses => text(t.kind_login(), before),
-        // A secret shows nowhere until the Login's page covers it
-        // (obf-1195).
-        LoginPassword | LoginOneTimeCode => (t.kind_login().to_string(), None, None),
+        // Each field of a Login by its name (obf-1195); a secret's values
+        // show covered.
+        LoginUsername => text(t.desk_login_username(), before),
+        LoginAddresses => text(t.desk_login_addresses(), before),
+        LoginPassword => (t.desk_login_password().to_string(), before, after),
+        LoginOneTimeCode => (t.desk_login_one_time_code().to_string(), before, after),
         Trashed => (t.note_history_trashed().to_string(), None, None),
         Restored => (t.note_history_restored().to_string(), None, None),
         PhotoAdded => (t.note_history_photo_added().to_string(), None, None),

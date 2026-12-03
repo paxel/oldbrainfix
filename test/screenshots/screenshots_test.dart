@@ -2675,6 +2675,27 @@ void main() {
             await tester.pumpAndSettle();
           }
 
+          // A Login (obf-1195): its fields, the password covered.
+          boxFrame(privacy177, 'passwords', (tester) async {
+            final seeded = seed();
+            final household = Places(seeded.store)
+                .areas()
+                .firstWhere((a) => a.starter == 'household');
+            final bank = Notes(seeded.store).capture(
+              'Bank\nuser: ada@example.org\npass: Tiger-Lily-58\n'
+              'https://bank.example',
+              place: household.id,
+            );
+            Logins(seeded.store).make(bank.id);
+            final t = await start(tester, seeded);
+            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await _tap(tester, find.text(t.starterHousehold));
+            await tester.longPress(find.text('Bank'));
+            await tester.pumpAndSettle();
+            expect(find.byType(NoteEditorScreen), findsOneWidget);
+            expect(find.byKey(const ValueKey('login-section')), findsOneWidget);
+          });
+
           boxFrame(privacy177, 'set-up', (tester) async {
             final t = await _start(
               tester,

@@ -250,6 +250,63 @@
 </box-more>
 </guide-box>
 
+<guide-box name="passwords">
+<h2>Ein Passwort aufbewahren</h2>
+<p>Bewahre ein Passwort mit Webadresse und Benutzername auf, verdeckt, bis du es zeigst.</p>
+<box-tab device="phone" alt="Ein Zugang im Notiz-Editor: seine Adresse, sein Benutzername und sein verdecktes Passwort">
+<li>Schreib eine Notiz mit einer Zeile <code>user:</code> und einer Zeile <code>pass:</code>.</li>
+<li>Drücke lange auf die Karte der Notiz.</li>
+<li>Tippe die Plakette <strong>Art</strong>.</li>
+<li>Tippe <strong>Zugang</strong>.</li>
+<li>Tippe die Kopiertaste neben dem Passwort, wenn du es brauchst.</li>
+</box-tab>
+<box-tab device="desktop" alt="Ein Zugang im Notiz-Dialog: seine Adresse, sein Benutzername und sein verdecktes Passwort, daneben Passwort zeigen, Passwort kopieren und Passwort erzeugen">
+<li>Schreib eine Notiz mit einer Zeile <code>user:</code> und einer Zeile <code>pass:</code>.</li>
+<li>Doppelklicke die Karte der Notiz.</li>
+<li>Klicke die Plakette <strong>Art</strong>.</li>
+<li>Klicke <strong>Zugang</strong>.</li>
+<li>Klicke <strong>Passwort kopieren</strong>, wenn du es brauchst.</li>
+</box-tab>
+<box-more>
+<p>
+  Ein <strong>Zugang</strong> ist eine Art von Notiz: Seine erste Zeile ist sein Name, der Rest seine
+  Beschreibung, und darunter stehen seine Adressen, sein Benutzername, sein Passwort, ob er einen
+  Einmalcode hat und, wenn er einen hat, ein Passkey. Aus einer einfachen Notiz gemacht, füllen ihre
+  Zeilen die Felder: Eine Zeile, die mit <code>user:</code>, <code>Benutzername:</code>,
+  <code>login:</code> oder <code>email:</code> beginnt, den Benutzernamen, <code>pass:</code>,
+  <code>Passwort:</code>, <code>Kennwort:</code> oder <code>pw:</code> das Passwort, <code>url:</code>
+  oder eine Zeile, die nur eine Webadresse ist, eine Adresse; mehrere stehen in einer Zeile nach
+  einem Komma, wie in <code>user: emil, pass: geheim</code>. Alles andere bleibt die Beschreibung,
+  und eine Zeile, die er nicht verwenden kann, bleibt, wie sie geschrieben ist. Mit der Plakette Art
+  wieder zur einfachen Notiz gemacht, werden die Felder wieder Zeilen ihres Textes, das Passwort in
+  einem formatierten Text verdeckt.
+</p>
+<p>
+  Das Passwort ist verdeckt: Punkte, bis das Auge daneben es zeigt, und wieder verdeckt, wenn du die
+  Notiz verlässt oder die App in den Hintergrund geht. <strong>Passwort kopieren</strong> legt es in
+  die Zwischenablage und leert die Zwischenablage 30 Sekunden später, außer du hast inzwischen etwas
+  anderes kopiert. <strong>Passwort erzeugen</strong> daneben erzeugt eines: 20 Zeichen aus
+  Buchstaben, Ziffern und Sonderzeichen, jede Sorte abschaltbar, 4 bis 128 lang. Eine Webadresse öffnet sich im
+  Browser.
+</p>
+<p>
+  Das Passwort, der Einmalcode und die Passkeys liegen nie im Text der Notiz. Die Suche und die KI
+  finden einen Zugang über seinen Namen, seine Beschreibung, seinen Benutzernamen und seine Adressen,
+  nie über ein Geheimnis; die KI erfährt nur, ob er eines hat. Die Karte zeigt den Namen, den
+  Benutzernamen und die erste Adresse. Der Verlauf einer Notiz zeigt jede Änderung des Passworts
+  verdeckt, bis man darauf tippt oder klickt. Exporte, Text kopieren und An eine Person senden nehmen
+  nur seinen Namen und seine Beschreibung mit; eine Sicherung enthält alles.
+</p>
+<p>
+  Wenn du deinen ersten Zugang anlegst, bietet die App einen eigenen Bereich an: „Deine Passwörter in
+  einem eigenen Bereich aufbewahren, vor KI verborgen?“ <strong>Bereich Passwörter anlegen</strong>
+  legt den Bereich Passwörter an, vor KI verborgen, und verschiebt den Zugang hinein. Auf dem Handy
+  wird er außerdem mit der Bereichssperre gesperrt, wenn eine PIN gesetzt ist; der Desktop hat keine
+  Bereichssperren.
+</p>
+</box-more>
+</guide-box>
+
 <guide-box name="hidden-from-ai">
 <h2>Eine Notiz vor der KI verbergen</h2>
 <p>Halte ein Tagebuch, Gesundheitsunterlagen oder den Brief eines Anwalts von jeder KI fern, die deine Notizen lesen darf.</p>

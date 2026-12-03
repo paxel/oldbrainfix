@@ -32,6 +32,7 @@
 use std::collections::{HashMap, HashSet};
 
 use egui::{Frame, Id, Key, KeyboardShortcut, Modifiers, Rect, RichText, Sense, Ui, WidgetInfo};
+use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::sent::SentLine;
 use oldbrainfix_core::{
     Checklist, Checklists, DeletedLine, Line, ListOnAgenda, Note, RoutineOccurrence, Sessions,
@@ -391,10 +392,11 @@ fn on_agenda(lists: &Checklists, note: &str) -> oldbrainfix_core::Result<Option<
     Ok(Some(lists.on_agenda(note)?))
 }
 
-/// What the menu of a Note's card offers of a Checklist (#120) and a
-/// Shopping List (#122), read as it opens: making it one, "Show on the
-/// Agenda" of a Checklist (#143) and of a Shopping List (#186),
-/// unchecking all of its Lines and turning either back into a plain Note.
+/// What the menu of a Note's card offers of a Checklist (#120), a
+/// Shopping List (#122) and a Login (obf-1195), read as it opens: making
+/// it one, "Show on the Agenda" of a Checklist (#143) and of a Shopping
+/// List (#186), unchecking all of its Lines and turning any of them back
+/// into a plain Note.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CardMenu {
     pub note: String,
@@ -408,6 +410,8 @@ pub struct CardMenu {
     pub shopping_on_agenda: Option<ShoppingOnAgenda>,
     pub uncheck_all: bool,
     pub to_plain: bool,
+    pub make_login: bool,
+    pub login_to_plain: bool,
 }
 
 /// Reads what the card menu of `note` offers, its Checklist as it shows
@@ -428,6 +432,7 @@ pub fn card_menu(
     let to_plain = is_list && note.text_editable && store.may_change(&note.id)?;
     // A Session Note becomes no list (ADR 0039).
     let session = Sessions::new(store).is_session_note(&note.id)?;
+    let logins = Logins::new(store);
     Ok(CardMenu {
         note: note.id.clone(),
         make: list.is_none() && !session && lists.may_make(&note.id)?,
@@ -436,6 +441,8 @@ pub fn card_menu(
         shopping_on_agenda: shopping_view::on_agenda(&shopping, &note.id)?,
         uncheck_all,
         to_plain,
+        make_login: logins.may_make(&note.id)?,
+        login_to_plain: logins.may_change(&note.id)?,
     })
 }
 

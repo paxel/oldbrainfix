@@ -154,6 +154,7 @@ use crate::l10n::{self, L10n};
 use crate::leave_saves::{self, Leaving};
 use crate::line_editing::{Listed, TypedLines};
 use crate::login;
+use crate::login_view::{self, LoginAsk, LoginCard, LoginShown};
 use crate::md_view;
 use crate::media::{
     Clipboard, FromFile, PauseWatch, Player, Recorder, SOUND_EXTENSIONS, from_file,
@@ -734,6 +735,7 @@ struct CardsRead {
     glances: HashMap<String, Vec<String>>,
     card_tallies: HashMap<String, TallyShown>,
     card_sessions: HashMap<String, SessionCardShown>,
+    card_logins: HashMap<String, LoginCard>,
 }
 
 impl CardsRead {
@@ -761,6 +763,7 @@ impl CardsRead {
             glances: view.glances.clone(),
             card_tallies: view.card_tallies.clone(),
             card_sessions: view.card_sessions.clone(),
+            card_logins: view.card_logins.clone(),
         }
     }
 }
@@ -923,6 +926,9 @@ struct View {
     /// read for their pool, today's picks and last weeks on it.
     sessions: HashSet<String>,
     card_sessions: HashMap<String, SessionCardShown>,
+    /// The Notes listed that are a Login, with what their cards show
+    /// under their name: their username and first address (obf-1195).
+    card_logins: HashMap<String, LoginCard>,
     /// The Notes listed whose text this Device may change from their
     /// cards, a table full screen (#128): its to change, not in the
     /// trash, in a format known here.
@@ -1020,6 +1026,10 @@ struct View {
     /// The past runs of the selected Session Note (#264), for its page.
     session_runs: Vec<session_view::RunShown>,
     makes_session: bool,
+    /// The Login of the selected Note while it is one, and whether this
+    /// Device may make the selected Note one (obf-1195).
+    login: Option<LoginShown>,
+    makes_login: bool,
     /// The Frog view's open and Done Frogs, while it shows, and whether
     /// its "Done" section is open.
     frogs_open: Vec<FrogShown>,
@@ -1155,6 +1165,9 @@ enum Dialog {
     },
     /// "Revert all changes?" of the Note open (obf-1051).
     Revert,
+    /// The offer after the first Login, the Note with this id, was made
+    /// (obf-1195): an Area of their own for passwords, Hidden from AI.
+    PasswordsArea(String),
     /// A crash copy a crash left (obf-1178): Restore opens its Note with
     /// it typed, Discard deletes it; left otherwise, it waits for the
     /// next start.
@@ -2000,6 +2013,12 @@ enum Action {
     /// Makes the Login with this id a plain Note again, its fields lines
     /// of its text (obf-1195).
     UnmakeLogin(String),
+    /// What the page of the Login open asked (obf-1195).
+    Login(LoginAsk),
+    /// Makes the Area for passwords, Hidden from AI, and files the Login
+    /// with this id into it, as the offer after the first Login asks
+    /// (obf-1195).
+    MakePasswordsArea(String),
     /// Writes what the open Session Note's page or one of its badges
     /// changed of its setup, at once (#191): the draft as changed, and
     /// the setup it was read from, which it is compared with. Carried
@@ -2290,6 +2309,16 @@ pub fn local_wall(utc: DateTime<Utc>) -> NaiveDateTime {
     utc.with_timezone(&Local).naive_local()
 }
 
+/// A password put on the clipboard (obf-1195): what was put there, when
+/// in the window's seconds once a frame saw it, and whether it went onto
+/// the system's clipboard, which tells what it holds, or the window's,
+/// which does not.
+struct SecretCopy {
+    text: String,
+    at: Option<f64>,
+    system: bool,
+}
+
 pub struct App {
     store: Arc<Store>,
     wall: Wall,
@@ -2482,6 +2511,8 @@ pub struct App {
     /// What the same menu offers of Routines, Reminders, Frogs and
     /// Sessions (#281).
     card_spawns: Option<CardSpawns>,
+    /// What is typed into the fields of the Login open (obf-1195).
+    login_typed: login_view::Typed,
     /// The region the system reports, an ISO country code, which picks
     /// the units Tallies show unless this Device chose them.
     region: Option<String>,
@@ -2724,6 +2755,9 @@ pub struct App {
     card_form: CardForm,
     /// Text to put on the clipboard at the end of this frame.
     copy: Option<String>,
+    /// A password put on the clipboard (obf-1195), emptied after
+    /// [`login_view::CLIPBOARD_SECONDS`] if it still holds it.
+    secret_copy: Option<SecretCopy>,
     /// The picture of the other Profile "Which one is you?" shows.
     question_view: ProfileView,
     /// The square of a new picture for the person the dialog shows.
@@ -3208,6 +3242,7 @@ impl App {
             start_lines: false,
             tally_whose: HashMap::new(),
             lines: TypedLines::default(),
+            login_typed: login_view::Typed::default(),
             card_menu: None,
             card_spawns: None,
             region: region_of(sys_locale::get_locale().as_deref()),
@@ -3335,6 +3370,7 @@ impl App {
             profile_view: ProfileView::default(),
             card_form: CardForm::default(),
             copy: None,
+            secret_copy: None,
             question_view: ProfileView::default(),
             person_square: None,
             files_picker: Box::new(|title| files_dialog(title).pick_files().unwrap_or_default()),
@@ -8238,6 +8274,7 @@ impl App {
             glances,
             card_tallies,
             card_sessions,
+            card_logins,
         } = cards;
         // A card in the trash shows none, also kept from the Note shown
         // last.
@@ -8395,6 +8432,16 @@ impl App {
         let makes_session = match &detail {
             Some((p, _)) => may.changes && !p.note.is_trashed() && !p.note.is_merged(),
             None => false,
+        };
+        // Its fields only while it is a Login, in the trash too, to read
+        // (obf-1195).
+        let login = match &detail {
+            Some((p, _)) if kind == Some(NoteKind::Login) => login_view::read(store, &p.note.id)?,
+            _ => None,
+        };
+        let makes_login = match &detail {
+            Some((p, _)) if !p.note.is_trashed() => Logins::new(store).may_make(&p.note.id)?,
+            _ => false,
         };
         let mut removable = HashSet::new();
         let mut text_removable = HashSet::new();
@@ -8614,6 +8661,7 @@ impl App {
             card_tallies,
             sessions,
             card_sessions,
+            card_logins,
             card_changes,
             card_may,
             hidden_notes,
@@ -8654,6 +8702,8 @@ impl App {
             session_setup,
             session_runs,
             makes_session,
+            login,
+            makes_login,
             frogs_open,
             all_routines,
             all_newer,
@@ -9994,13 +10044,29 @@ impl App {
                 if Logins::new(&self.store).may_make(&id)? {
                     self.save_text()?;
                     Logins::new(&self.store).make(&id)?;
+                    self.show_kind_written(&id)?;
+                    // The first one offers an Area for passwords, unless
+                    // another dialog shows.
+                    if self.dialog.is_none()
+                        && Logins::new(&self.store).offers_passwords_area(&id)?
+                    {
+                        self.dialog = Some(Dialog::PasswordsArea(id));
+                    }
                 }
             }
             Action::UnmakeLogin(id) => {
                 if Logins::new(&self.store).may_change(&id)? {
+                    // What is typed into its fields goes into its text.
                     self.save_text()?;
                     Logins::new(&self.store).to_plain(&id)?;
+                    self.show_kind_written(&id)?;
                 }
+            }
+            Action::Login(asked) => self.login_action(asked)?,
+            Action::MakePasswordsArea(id) => {
+                self.dialog = None;
+                let name = self.t.desk_passwords_area_name();
+                Logins::new(&self.store).make_passwords_area(name, Some(&id))?;
             }
             Action::SessionSetup(changed) => {
                 let (draft, setup) = *changed;
@@ -11176,6 +11242,97 @@ impl App {
         Ok(())
     }
 
+    /// Puts the text the Note `note` holds after its kind changed into its
+    /// field where it shows, split as its kind is now (obf-1195): what was
+    /// typed went in before, and the next save writes nothing old back.
+    fn show_kind_written(&mut self, note: &str) -> oldbrainfix_core::Result<()> {
+        if self.text_of.as_deref() == Some(note)
+            && let Some(now) = Notes::new(&self.store).by_id(note)?
+        {
+            self.text_kinded = NoteKind::of(&self.store, note)? != NoteKind::Plain;
+            self.put_typed(now.text);
+        }
+        Ok(())
+    }
+
+    /// Does what the page of the Login open asked (obf-1195): keeps what
+    /// is typed into its fields; copies its username, or its password for
+    /// [`login_view::CLIPBOARD_SECONDS`], as kept; opens an address.
+    /// Copied says nothing (UI laws).
+    fn login_action(&mut self, asked: LoginAsk) -> oldbrainfix_core::Result<()> {
+        if let LoginAsk::Open(url) = asked {
+            self.open_url = Some(url);
+            return Ok(());
+        }
+        self.login_typed.keep(&self.store)?;
+        let Some(note) = self.login_typed.note().map(str::to_string) else {
+            return Ok(());
+        };
+        let Some(login) = Logins::new(&self.store).by_note(&note)? else {
+            return Ok(());
+        };
+        match asked {
+            LoginAsk::CopyUsername => {
+                if let Some(username) = login.username {
+                    self.put_copy(username, None);
+                }
+            }
+            LoginAsk::CopyPassword => {
+                if let Some(password) = login.password {
+                    self.copy_secret(password);
+                }
+            }
+            LoginAsk::Keep | LoginAsk::Open(_) => {}
+        }
+        Ok(())
+    }
+
+    /// Puts the password `text` on the clipboard (obf-1195), as text
+    /// alone, to be emptied after [`login_view::CLIPBOARD_SECONDS`].
+    fn copy_secret(&mut self, text: String) {
+        let system = self
+            .clipboard
+            .as_mut()
+            .is_some_and(|c| c.put_text(&text, None));
+        if !system {
+            self.copy = Some(text.clone());
+        }
+        self.secret_copy = Some(SecretCopy {
+            text,
+            at: None,
+            system,
+        });
+    }
+
+    /// Empties the clipboard [`login_view::CLIPBOARD_SECONDS`] after a
+    /// password went onto it (obf-1195), in the window's seconds counted
+    /// from the first frame after: the system's only while it still
+    /// holds the password, so nothing copied since is lost; the window's,
+    /// which tells nothing of what it holds, all the same. Wakes the
+    /// window for it meanwhile.
+    fn clear_secret(&mut self, ctx: &egui::Context) {
+        let Some(copied) = self.secret_copy.as_mut() else {
+            return;
+        };
+        let now = ctx.input(|i| i.time);
+        let at = *copied.at.get_or_insert(now);
+        let left = login_view::CLIPBOARD_SECONDS - (now - at);
+        if left > 0.0 {
+            ctx.request_repaint_after_secs(left as f32);
+            return;
+        }
+        let Some(copied) = self.secret_copy.take() else {
+            return;
+        };
+        if !copied.system {
+            self.copy = Some(String::new());
+        } else if let Some(clipboard) = self.clipboard.as_mut()
+            && clipboard.text().as_deref() == Some(copied.text.as_str())
+        {
+            clipboard.clear();
+        }
+    }
+
     /// Makes the Note `note` a Checklist or a Shopping List, or a plain
     /// Note again, where this Device may. On the Note shown, what is
     /// typed into its text goes in first, and the field then holds the
@@ -11939,6 +12096,9 @@ impl App {
         swap(&mut self.playing, &mut to.playing);
         swap(&mut self.playing_note, &mut to.playing_note);
         swap(&mut self.clipboard, &mut to.clipboard);
+        // A password a Note's window copied is emptied from here
+        // (obf-1195).
+        swap(&mut self.secret_copy, &mut to.secret_copy);
         swap(&mut self.transcriber, &mut to.transcriber);
         swap(&mut self.reader, &mut to.reader);
         swap(&mut self.files_reader, &mut to.files_reader);
@@ -12745,6 +12905,8 @@ impl App {
         // What was typed into its Lines first, by anyone who may add them
         // (#141).
         self.lines.keep(&self.store, &*self.wall)?;
+        // What is typed into a Login's fields (obf-1195).
+        self.login_typed.keep(&self.store)?;
         self.save_note_text()?;
         self.save_sections()?;
         // Kept in the log: its crash copy goes (obf-1178).
@@ -14473,6 +14635,7 @@ impl App {
             self.record_hotkey(false);
         }
         self.show_theme(ui.ctx());
+        self.clear_secret(ui.ctx());
         if let Some(text) = self.copy.take() {
             ui.ctx().copy_text(text);
         }
@@ -17895,6 +18058,7 @@ impl App {
                     tally_shown: self.view.card_tallies.get(id),
                     session: self.view.sessions.contains(id),
                     session_shown: self.view.card_sessions.get(id),
+                    login: self.view.card_logins.get(id),
                     menu: self.card_menu.as_ref(),
                     spawns: self.card_spawns.as_ref(),
                     changes: self.view.card_changes.contains(id),
@@ -18587,6 +18751,9 @@ impl App {
     /// What the Note dialog and a Note's own window show of the Note open:
     /// its texts, its kind's content, its media and its badges.
     fn note_content(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        // Its fields follow the Login open (obf-1195).
+        self.login_typed
+            .follow(self.view.login.as_ref().map(|shown| &shown.login));
         let Some((placed, sections)) = &self.view.detail else {
             return;
         };
@@ -18604,6 +18771,8 @@ impl App {
         let makes_session = self.view.makes_session;
         let session_draft = &mut self.session_draft;
         let typed = &mut self.lines;
+        let login = self.view.login.as_ref();
+        let login_typed = &mut self.login_typed;
         let note_frog = self.view.note_frog.as_ref();
         let may = self.view.may;
         let t = self.t;
@@ -19061,6 +19230,13 @@ impl App {
                         tally_view::setup(ui, &t, tones, tally, &mut asked);
                         actions.extend(asked.into_iter().map(Action::Tally));
                     }
+                    // Its fields, nothing while the Note is no Login
+                    // (obf-1195).
+                    if let Some(shown) = login {
+                        let mut asked = Vec::new();
+                        login_view::page(ui, &t, shown, login_typed, &mut asked);
+                        actions.extend(asked.into_iter().map(Action::Login));
+                    }
                 });
                 // A Session's pool and count, each change written at once;
                 // its picks and history show on its card (#191).
@@ -19103,6 +19279,7 @@ impl App {
                     && checklist.is_none()
                     && shopping.is_none()
                     && session_setup.is_none()
+                    && login.is_none()
                     && !note.is_merged()
                     && note.text_format != text_format::CODE;
                 ui.vertical(|ui| {
@@ -20108,6 +20285,21 @@ impl App {
                             cancel(ui, &t, actions);
                             if theme::primary(ui, true, t.desk_note_revert()).clicked() {
                                 actions.push(Action::Revert);
+                            }
+                        });
+                    }
+                    // Asked once, after the first Login (obf-1195); Not
+                    // now, Esc and a click beside it leave it as it is.
+                    Dialog::PasswordsArea(note) => {
+                        title(ui, t.desk_passwords_area_question());
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.desk_passwords_area_detail()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            if design::row_button(ui, t.not_now()).clicked() {
+                                actions.push(Action::CloseDialog);
+                            }
+                            if theme::main_action(ui, true, t.desk_passwords_area_make()) {
+                                actions.push(Action::MakePasswordsArea(note.clone()));
                             }
                         });
                     }
@@ -22264,8 +22456,9 @@ pub(crate) fn name_field(ui: &Ui, field: &egui::Response, name: &str) {
 
 /// The heading of a dialog.
 /// One change of a Note's History (#193): what it changed, who made it
-/// and when, the values before and after it, and "Use this version"
-/// where it brings an old text back.
+/// and when, the values before and after it, a Login's password or
+/// one-time code covered (obf-1195), and "Use this version" where it
+/// brings an old text back.
 fn note_change(
     ui: &mut Ui,
     t: &L10n,
@@ -22281,6 +22474,9 @@ fn note_change(
             };
             says(ui, RichText::new(&row.title).strong());
             says(ui, RichText::new(&row.said).small().color(weak));
+            if row.secret {
+                return;
+            }
             if let Some(before) = &row.before {
                 says(
                     ui,
@@ -22298,6 +22494,18 @@ fn note_change(
                 says(ui, RichText::new(after).color(text));
             }
         });
+        // A password or a one-time code covered, each until clicked, and
+        // never selected with the rest (obf-1195).
+        if row.secret {
+            let at = row.change.at;
+            for (heading, value, side) in [
+                (t.note_history_before(), &row.before, "before"),
+                (t.note_history_after(), &row.after, "after"),
+            ] {
+                ui.label(RichText::new(heading).small().color(weak));
+                login_view::history_secret(ui, t, (i, at, side), value.as_deref());
+            }
+        }
         if row.may_use
             && ui
                 .button(RichText::new(t.use_this_version()).color(text))
@@ -22776,6 +22984,16 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
             card_sessions.insert(id.clone(), card);
         }
     }
+    // What a Login's card shows under its name (obf-1195).
+    let mut card_logins = HashMap::new();
+    for id in listed
+        .iter()
+        .filter(|id| !tallies.contains(*id) && !sessions.contains(*id))
+    {
+        if let Some(card) = login_view::card_of(store, id)? {
+            card_logins.insert(id.clone(), card);
+        }
+    }
     Ok(CardsRead {
         notes: placed,
         sections,
@@ -22792,6 +23010,7 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         glances,
         card_tallies,
         card_sessions,
+        card_logins,
     })
 }
 
@@ -25820,9 +26039,9 @@ enum Way {
 
 /// The kind of the Note open (#188), and the kinds this Device may make
 /// it from its kind badge, in the order offered: a plain Note a
-/// Checklist, a Shopping List, a Tally or a Session (#191), as it may make
-/// it one; a list a plain Note again or the other list; a Session a plain
-/// Note again; a Tally none.
+/// Checklist, a Shopping List, a Tally, a Session (#191) or a Login
+/// (obf-1195), as it may make it one; a list a plain Note again or the
+/// other list; a Session and a Login a plain Note again; a Tally none.
 #[derive(Debug, Clone, PartialEq)]
 struct KindShown {
     kind: NoteKind,
@@ -25856,6 +26075,7 @@ impl KindShown {
                     choices.extend((tally && view.advanced).then_some(NoteKind::Tally));
                     choices
                         .extend((view.makes_session && view.advanced).then_some(NoteKind::Session));
+                    choices.extend(view.makes_login.then_some(NoteKind::Login));
                 }
                 NoteKind::Checklist => {
                     choices.extend(plain(view.checklist.as_ref().is_some_and(|l| l.plain)));
@@ -25870,8 +26090,12 @@ impl KindShown {
                 NoteKind::Session => {
                     choices.extend(view.makes_session.then_some(NoteKind::Plain));
                 }
-                // The Login's ways in and out come with its page (obf-1195).
-                NoteKind::Login => {}
+                // Back to a plain Note, its fields lines of its text
+                // (obf-1195).
+                NoteKind::Login => {
+                    let changes = view.login.as_ref().is_some_and(|l| l.changes);
+                    choices.extend(changes.then_some(NoteKind::Plain));
+                }
             }
         }
         KindShown { kind, choices }
@@ -26519,6 +26743,9 @@ struct CardLook<'a> {
     /// picks and last weeks (#191).
     session: bool,
     session_shown: Option<&'a SessionCardShown>,
+    /// What a Login shows under its name and description, its username
+    /// and first address (obf-1195); `None` for a Note that is no Login.
+    login: Option<&'a LoginCard>,
     menu: Option<&'a CardMenu>,
     /// What that menu offers of Routines, read as it opens (#281).
     spawns: Option<&'a CardSpawns>,
@@ -29212,7 +29439,8 @@ fn note_card(
                                 }
                                 (None, None) => None,
                             };
-                            if lines.is_some() || look.tally || look.session {
+                            if lines.is_some() || look.tally || look.session || look.login.is_some()
+                            {
                                 // Its name as its title, its description folded
                                 // under it (#188), its Lines right under them.
                                 let text =
@@ -29262,6 +29490,10 @@ fn note_card(
                                         session_view::card(ui, t, shown, &mut session_asked)
                                     });
                                     tally_rect = Some(drawn.response.rect);
+                                }
+                                // Never its password (obf-1195).
+                                if let Some(login) = look.login {
+                                    login_view::card_rows(ui, login);
                                 }
                                 shown.extend(media_view::whole_media(
                                     ui,
@@ -29332,6 +29564,7 @@ fn note_card(
                         || look.shopping.is_some()
                         || look.tally
                         || look.session
+                        || look.login.is_some()
                     {
                         // Its name, then how many Lines are open, or the Tally's
                         // totals today, or the Session's next run and week (#191).
@@ -29355,6 +29588,8 @@ fn note_card(
                             checklist_view::card_count(ui, t, list);
                         } else if let Some((list, _)) = look.shopping {
                             shopping_view::card_count(ui, t, list);
+                        } else if let Some(login) = look.login {
+                            login_view::card_rows(ui, login);
                         }
                         card_glance_lines(ui, look.glance);
                         return;
@@ -29630,7 +29865,9 @@ fn note_card(
         let one = || vec![note.id.clone()];
         let pack_from = placed.pack_from.as_ref().filter(|_| look.changes);
         let hidden = spawns.and_then(|s| s.hidden);
-        let kinds = menu.is_some_and(|m| m.make || m.make_shopping || m.to_plain);
+        let kinds = menu.is_some_and(|m| {
+            m.make || m.make_shopping || m.to_plain || m.make_login || m.login_to_plain
+        });
         let on_agenda =
             menu.is_some_and(|m| m.on_agenda.is_some() || m.shopping_on_agenda.is_some());
         let this_note = look.changes
@@ -29664,8 +29901,15 @@ fn note_card(
                             if let Some(asked) = shopping_view::card_menu_entry(ui, t, menu) {
                                 picked = Some(Action::Shopping(asked));
                             }
+                            // A Login's way in and out (obf-1195).
+                            if menu.make_login && entry(ui, t.desk_make_login()) {
+                                picked = Some(Action::MakeLogin(note.id.clone()));
+                            }
                             if let Some(asked) = checklist_view::card_to_plain(ui, t, menu) {
                                 picked = Some(Action::Checklist(asked));
+                            }
+                            if menu.login_to_plain && entry(ui, t.checklist_to_plain()) {
+                                picked = Some(Action::UnmakeLogin(note.id.clone()));
                             }
                         });
                     }

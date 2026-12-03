@@ -61,6 +61,7 @@ pub mod launcher;
 pub mod leave_saves;
 pub mod line_editing;
 pub mod login;
+pub mod login_view;
 #[cfg(target_os = "macos")]
 pub mod mac_open;
 pub mod md_doc;

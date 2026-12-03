@@ -1917,6 +1917,10 @@ There are three kinds, and an action takes the first that fits.
 
 ### Cards
 
+- **A Login's card shows its name, its username and its first address**
+  (obf-1195, ADR 0064), in the compact and the detailed view, an app's
+  address as its package; never its password, its one-time code or a
+  passkey. A Login without a name shows "Login" there.
 - **A photo gets out of the Note** (#149): full screen its ⋮ offers
   Save photo, Copy photo and Share to an app on the phone (obf-1014),
   Save photo putting it into the phone's Pictures in the album "Old
@@ -2078,6 +2082,29 @@ There are three kinds, and an action takes the first that fits.
   Abort, a failure is announced at the top, success is not, and the
   Trash reads itself again once the log changed. Notes this Device may
   not change and Frogs stay.
+- **A Login's page** (obf-1195, ADR 0064): the kind badge offers Login
+  on a Plain Note and Plain Note on a Login. Its fields sit in the card
+  of its name, before its description: Addresses, one a line, a web
+  address opening on a tap and an app's showing its package beside the
+  Android icon; Username; Password, a bar of one width for any password
+  until a tap shows it and a second tap covers it, covered again when a
+  page opens on top, the page is left or the app goes into the
+  background; One-time code, "Set up" or "Not set up"; "Has a passkey"
+  while it holds one. Under each value its text buttons with an icon:
+  Copy (username, password), Change (addresses, username, password),
+  which opens a dialog with one field and Save, the password's hidden
+  until its eye, and Make a password. Copy of the password says under it
+  that the clipboard is cleared in 30 seconds, and takes it off then if
+  the clipboard still holds it or does not say; no announcement. Make a
+  password opens a small page: the password, Length (20 at first) with
+  − and +, Letters, Digits and Symbols as switches, the last one on
+  greyed, "Make another" and "Use this password". The first Login made
+  asks "An Area for your passwords?" with Not now and "Make Passwords
+  Area", which makes the Area Passwords hidden from AI with the Login in
+  it; with a PIN it is locked, left open until the Agenda shows or the
+  app locks, and the top says so; without one a dialog says it is not locked and how to lock
+  it. The History shows a password's and a one-time code's values
+  covered as the Login's page does.
 
 ### Text editor
 
@@ -3019,6 +3046,34 @@ There are three kinds, and an action takes the first that fits.
   a Note in the trash shows This Note and Restore only. While a
   recording runs, its time and the big stop button stand over the
   groups. The desktop takes no photo, so Add has no Photo.
+- **A Login shows its fields under its name and description**
+  (obf-1195, ADR 0064), in the Note dialog and a Note's own window, as
+  a list's Lines do: Addresses (a field, one a line, and under it each
+  web address or domain a link the browser opens, an Android app as
+  "App:" and its package), Username with Copy username, Password with
+  Show password, Copy password and Make a password, One-time code
+  ("Saved" or "None") and, only where it has one, Passkey ("Saved").
+  The password is covered: its field masks every character, also to a
+  screen reader, and takes no Copy; the eye shows it until it is
+  clicked again, the Login is not drawn for a frame or its window does
+  not have the keyboard, as covered text. Make a password opens a
+  popover with Length (20, 4 to 128) and the switches Letters, Digits
+  and Symbols; Generate puts a new password into the field and keeps
+  it. A field is written when it is left, Generate is clicked or the
+  Note is, never a key at a time; read only, the fields are words and
+  the password dots. Copy password puts the password on the clipboard
+  and, 30 seconds later, empties it if it still holds that password,
+  so what was copied since stays; Copy says nothing. The kind badge
+  makes a plain Note a Login, its lines starting with "user:",
+  "pass:" or a web address filling the fields, and a Login a plain
+  Note again; there is no Make it a Tally on a Login. After the first
+  Login is made, a dialog asks "Keep your passwords in an Area of
+  their own, hidden from AI?" with Not now and Make Passwords Area,
+  which makes the Area Passwords with the icon `key`, Hidden from AI,
+  and files the Login into it; the desktop locks no Area. A Note's
+  History names a Login's field changed and shows the password and
+  the one-time code before and after it as dots, each shown by a
+  click, never selected with the rest.
 
 ### Cards and selection
 
@@ -3037,7 +3092,8 @@ There are three kinds, and an action takes the first that fits.
   and the right-click are one menu in both views, **Edit**, Open in its
   own window, then **This Note ▸** (File into…, Importance ▸ Important,
   Normal or Unimportant, Kind ▸ with Make it a Checklist, Make it a
-  Shopping List and Back to a plain Note, a list's Show on the Agenda ▸,
+  Shopping List, Make it a Login (obf-1195) and Back to a plain Note, a
+  list's Show on the Agenda ▸,
   Remove “From …”, Show ticks and Hidden from AI), **Add ▸** (Remind me…,
   in Advanced Frog while the Note has no open Frog and Session… on a
   plain Note, Attach a file… and Add a part, which opens the Note dialog
@@ -3047,6 +3103,10 @@ There are three kinds, and an action takes the first that fits.
   this Device may do it and a group without one left out. Voice, Paste
   and Add to a Shopping List act on the Note open and stay in the
   dialog.
+- **A Login's card shows its name, its username and its first
+  address** (obf-1195), in both views, small under the name and
+  description as a list's Lines are; never its password, its one-time
+  code or a passkey.
 - **A selection is acted on from a card's right-click** (#273, Q656):
   File into…, Importance ▸, Merge into… (on an Unsorted Note's card
   picked as a capture picks its Note, #308) and Move to trash, each only
