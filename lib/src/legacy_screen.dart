@@ -7,9 +7,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
+import 'auto_sync.dart';
 import 'bundle_platform.dart';
 import 'failure_dialog.dart';
 import 'l10n.dart';
+import 'legacy_space_screen.dart';
 import 'look.dart';
 import 'page_bar.dart';
 import 'system_bars.dart';
@@ -102,6 +104,14 @@ typedef _Shown = ({
 /// A Device that can be named, as the picker lists it.
 typedef _Candidate = ({String device, String person, String name});
 
+/// A copy held here for another person, not opened, as the page lists
+/// it (obf-1202).
+typedef _Held = ({HeldLegacy held, String person});
+
+/// A Legacy space opened here, as the page lists it, with its person's
+/// name.
+typedef _Space = ({LegacySpace space, String name});
+
 /// Legacy Contacts (ADR 0066), from the Backups page: the Devices of
 /// other people named to open the user's Backups once they are gone,
 /// each with how its copy stands, its Legacy Sheet to print or share,
@@ -109,6 +119,11 @@ typedef _Candidate = ({String device, String person, String name});
 /// picks one of the Devices that can be named. Without Backups set up it
 /// says a Legacy copy needs them; while the copy made last is for other
 /// contacts than those named now, it offers a Backup.
+///
+/// Under them, "Legacies you hold" (obf-1202): the copies this Device
+/// holds as another person's Legacy Contact, each with Open, which asks
+/// for their Legacy Sheet's key, and the spaces opened from them, each
+/// with Open and Close, which asks first.
 class LegacyContactsScreen extends StatefulWidget {
   final Store store;
 
@@ -116,7 +131,18 @@ class LegacyContactsScreen extends StatefulWidget {
   /// writes none.
   final Future<void> Function()? backUp;
 
-  const LegacyContactsScreen({super.key, required this.store, this.backUp});
+  /// Where the copies held for others lie, and where the spaces opened
+  /// from them go; the app's by default, tests hand in theirs.
+  final String? heldDir;
+  final String? spacesDir;
+
+  const LegacyContactsScreen({
+    super.key,
+    required this.store,
+    this.backUp,
+    this.heldDir,
+    this.spacesDir,
+  });
 
   @override
   State<LegacyContactsScreen> createState() => _LegacyContactsScreenState();
@@ -125,6 +151,10 @@ class LegacyContactsScreen extends StatefulWidget {
 class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
   var _shown = <_Shown>[];
   var _candidates = <_Candidate>[];
+  var _held = <_Held>[];
+  var _spaces = <_Space>[];
+  String? _heldDir;
+  String? _spacesDir;
   var _stale = false;
   var _backingUp = false;
   var _sheetBusy = false;
@@ -146,6 +176,10 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
     super.didChangeDependencies();
     if (!_loaded) {
       _loaded = true;
+      final held = widget.heldDir ?? AutoSyncScope.of(context)?.legacy?.held;
+      _heldDir = held;
+      _spacesDir =
+          widget.spacesDir ?? (held == null ? null : legacySpacesBeside(held));
       _reload();
     }
   }
@@ -196,6 +230,176 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
         ),
     ];
     _stale = _shown.isNotEmpty && _store.legacyCopyStale;
+    final spacesDir = _spacesDir;
+    final spaces = spacesDir == null
+        ? const <LegacySpace>[]
+        : legacySpaces(_store, spacesDir);
+    _spaces = [
+      for (final space in spaces)
+        (
+          space: space,
+          name: space.name.isEmpty
+              ? legacyPersonName(t, _store, space.owner)
+              : space.name,
+        ),
+    ];
+    final heldDir = _heldDir;
+    _held = [
+      if (heldDir != null)
+        for (final held in heldLegacies(_store, heldDir))
+          // A copy opened shows as its space.
+          if (!spaces.any((space) => legacySpaceOf(space, held)))
+            (held: held, person: legacyPersonName(t, _store, held.owner)),
+    ];
+  }
+
+  /// Asks for the Legacy Sheet's key of [held] on a page of its own and
+  /// opens the copy into a space, then shows it.
+  Future<void> _openHeld(_Held held) async {
+    final spacesDir = _spacesDir;
+    if (spacesDir == null) return;
+    final space = await Navigator.of(context).push<LegacySpace>(
+      MaterialPageRoute(
+        builder: (_) => LegacyOpenScreen(
+          store: _store,
+          held: held.held,
+          person: held.person,
+          spacesDir: spacesDir,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    setState(_reload);
+    if (space == null) return;
+    await _enter((
+      space: space,
+      name: space.name.isEmpty ? held.person : space.name,
+    ));
+  }
+
+  /// Shows the space [shown] on a page of its own, on its own store.
+  Future<void> _enter(_Space shown) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => LegacySpaceScreen(
+          own: _store,
+          space: shown.space,
+          name: shown.name,
+        ),
+      ),
+    );
+    if (mounted) setState(_reload);
+  }
+
+  /// Asks once, then closes the space [shown]: it is deleted here, and
+  /// the copy held opens again with the Sheet.
+  Future<void> _close(_Space shown) async {
+    final t = context.t;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.legacySpaceCloseTitle(legacySpaceTitle(t, shown.name))),
+        content: Text(t.legacySpaceCloseText),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(t.cancel),
+          ),
+          DestructiveButton(
+            key: const ValueKey('legacy-space-close-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(t.close),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || sure != true) return;
+    try {
+      closeLegacySpace(_store, shown.space);
+    } on FileSystemException catch (e) {
+      announceFailure(
+        context,
+        t.legacySpaceNotClosed,
+        title: t.legacySpaceNotClosedTitle,
+        cause: t.legacySpaceNotClosedCause,
+        fix: t.nothingLostFix,
+        details: '$e',
+      );
+    }
+    setState(_reload);
+  }
+
+  Widget _heldCard({
+    required Key key,
+    required String title,
+    required String line,
+    required Widget open,
+    Widget? close,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Embossed(
+      key: key,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Text(line),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 8, children: [open, ?close]),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  /// The copies held for others and the spaces opened from them.
+  List<Widget> _legacies(AppLocalizations t) {
+    final day = DateFormat.yMMMMd(Localizations.localeOf(context).toString());
+    return [
+      const SizedBox(height: 24),
+      Text(t.legacyHeldTitle, style: sectionHeading(context)),
+      const SizedBox(height: 8),
+      Text(t.legacyHeldIntro),
+      const SizedBox(height: 16),
+      for (final shown in _spaces)
+        _heldCard(
+          key: ValueKey('legacy-space-${shown.space.id}'),
+          title: legacySpaceTitle(t, shown.name),
+          line: t.legacySpaceOpenedOn(day.format(shown.space.opened.toLocal())),
+          open: OutlinedButton.icon(
+            key: ValueKey('legacy-space-open-${shown.space.id}'),
+            onPressed: () => unawaited(_enter(shown)),
+            icon: const Icon(Icons.folder_open_outlined),
+            label: Text(t.legacyOpen),
+          ),
+          close: TextButton.icon(
+            key: ValueKey('legacy-space-close-${shown.space.id}'),
+            onPressed: () => unawaited(_close(shown)),
+            icon: const Icon(Icons.close),
+            label: Text(t.close),
+          ),
+        ),
+      for (final held in _held)
+        _heldCard(
+          key: ValueKey('legacy-held-${held.held.owner}'),
+          title: held.person,
+          line: t.legacyHeldBackup(day.format(held.held.created.toLocal())),
+          open: OutlinedButton.icon(
+            key: ValueKey('legacy-held-open-${held.held.owner}'),
+            onPressed: _spacesDir == null
+                ? null
+                : () => unawaited(_openHeld(held)),
+            icon: const Icon(Icons.lock_open_outlined),
+            label: Text(t.legacyOpen),
+          ),
+        ),
+    ];
   }
 
   /// Asks which Device to name, in a dialog of its own, and names it.
@@ -473,6 +677,7 @@ class _LegacyContactsScreenState extends State<LegacyContactsScreen> {
                 label: Text(t.legacyNameTitle),
               ),
             ),
+          if (_held.isNotEmpty || _spaces.isNotEmpty) ..._legacies(t),
         ],
       ),
     );

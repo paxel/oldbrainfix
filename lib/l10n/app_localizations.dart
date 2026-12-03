@@ -12901,6 +12901,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Should {owner} remove you as a Legacy Contact, this key opens no Backup made after that.'**
   String legacySheetStepRemoved(String owner);
+
+  /// Heading of the Legacy Contacts page's section listing the Legacy copies this Device holds for other people and the Legacy spaces opened from them (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Legacies you hold'**
+  String get legacyHeldTitle;
+
+  /// Under 'Legacies you hold' (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Copies of other people\'s Backups that this Device holds as their Legacy Contact. Each opens with the key on the Legacy Sheet they gave you, into a space of its own beside your Notes.'**
+  String get legacyHeldIntro;
+
+  /// Under the person on a Legacy copy held here: when the Backup in it was made (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Backup of {date}'**
+  String legacyHeldBackup(String date);
+
+  /// Button on a Legacy copy held here, or on a Legacy space opened, that opens it (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get legacyOpen;
+
+  /// The name of a Legacy space: the Backup of the person {name} opened on this Device with their Legacy Sheet (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy of {name}'**
+  String legacySpaceName(String name);
+
+  /// Under a Legacy space on the Legacy Contacts page: when it was opened here (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Opened on {date}'**
+  String legacySpaceOpenedOn(String date);
+
+  /// Asked before a Legacy space is closed; {space} is its name, such as 'Legacy of Ann' (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Close {space}?'**
+  String legacySpaceCloseTitle(String space);
+
+  /// The text of the question before a Legacy space is closed (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'It is deleted from this Device. Areas you took over stay in your Notes, and the copy you hold opens again with the Legacy Sheet.'**
+  String get legacySpaceCloseText;
+
+  /// Announced when a Legacy space could not be closed (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'The Legacy was not closed.'**
+  String get legacySpaceNotClosed;
+
+  /// Title of the details of a Legacy space that could not be closed (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy not closed'**
+  String get legacySpaceNotClosedTitle;
+
+  /// Why a Legacy space was not closed (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Its files on this Device could not be deleted.'**
+  String get legacySpaceNotClosedCause;
+
+  /// Title of the page that opens a Legacy copy held here with the key of its Legacy Sheet (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Legacy of {person}'**
+  String legacyOpenTitle(String person);
+
+  /// On the page that opens a Legacy copy, over the key's field (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Type the Legacy key from the Legacy Sheet of {person}, or scan its QR code. The key opens the copy only on this Device.'**
+  String legacyOpenIntro(String person);
+
+  /// Button that takes a photo of the Legacy Sheet with the camera app and reads the key in its QR code (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the Legacy Sheet'**
+  String get legacyOpenScan;
+
+  /// Beside the spinner while a Legacy copy is opened (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Opening… this takes a moment.'**
+  String get legacyOpening;
+
+  /// Under the key's field when what was typed cannot be a Legacy key (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a Legacy key. Check it against the Legacy Sheet.'**
+  String get legacyOpenNotAKey;
+
+  /// Under the key's field when the key is not the one of this copy's Legacy Sheet, or the copy is for another Device (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'This key does not open the copy on this Device. Check it against the Legacy Sheet of this person.'**
+  String get legacyOpenWrong;
+
+  /// Under the key's field when a photo or picture held no QR code with a Legacy key (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'No Legacy key was found in the picture. Try again a little closer, or type the key.'**
+  String get legacyOpenNoKey;
+
+  /// Announced when a Legacy copy or space could not be opened (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'The Legacy was not opened.'**
+  String get legacyNotOpened;
+
+  /// Title of the details of a Legacy copy or space that could not be opened (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy not opened'**
+  String get legacyNotOpenedTitle;
+
+  /// Why a Legacy copy was not opened (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'The Legacy copy is damaged or incomplete.'**
+  String get legacyDamagedCause;
+
+  /// What to do about a damaged Legacy copy (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed. A new copy comes only with a Backup of this person.'**
+  String get legacyDamagedFix;
+
+  /// Why a Legacy copy was not opened, when anything else went wrong (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'The Legacy copy could not be read into a space of its own.'**
+  String get legacyOpenFailedCause;
+
+  /// Why a Legacy space opened before could not be opened again (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Its files on this Device could not be read.'**
+  String get legacySpaceUnreadable;
+
+  /// What to do about a Legacy space that could not be opened again (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Close it, and open the copy you hold again with the Legacy Sheet.'**
+  String get legacySpaceUnreadableFix;
+
+  /// The band at the top of a Legacy space; {space} is its name, such as 'Legacy of Ann' (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'{space}: nothing here syncs or rings.'**
+  String legacySpaceBand(String space);
+
+  /// Under the band of a Legacy space, over its Areas (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Take an Area over to keep its Notes, Logins and files in your own Notes. Routines, Reminders and Frogs stay here.'**
+  String get legacySpaceIntro;
+
+  /// A Legacy space without Areas or Notes (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'There are no Notes in it.'**
+  String get legacySpaceEmpty;
+
+  /// Under an Area of a Legacy space: how many Notes it holds, its Topics' included (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No Notes} =1{1 Note} other{{count} Notes}}'**
+  String legacyAreaNotes(int count);
+
+  /// Button on an Area of a Legacy space that lists its Notes to read (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Show Notes'**
+  String get legacyShowNotes;
+
+  /// Button on an Area of a Legacy space that copies it into the user's own Notes as a new Area (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Take over into my Notes'**
+  String get legacyTakeOver;
+
+  /// Announced after an Area of a Legacy space was taken over into the user's own Notes (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Note taken over} other{{count} Notes taken over}}'**
+  String legacyTakenOver(int count);
+
+  /// Announced when an Area of a Legacy space could not be taken over (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'The Area was not taken over.'**
+  String get legacyNotTakenOver;
+
+  /// Title of the details of an Area of a Legacy space that could not be taken over (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Area not taken over'**
+  String get legacyNotTakenOverTitle;
+
+  /// Why an Area of a Legacy space was not taken over (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'A photo, recording or file of it is missing in the Legacy.'**
+  String get legacyNotTakenOverCause;
+
+  /// Put after the name of an Area taken over from a Legacy space when an Area has that name: 'Health (Legacy)' (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy'**
+  String get legacySuffix;
+
+  /// The name of the new Area for Notes taken over from a Legacy space that were in no Area (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'From a Legacy'**
+  String get legacyNoArea;
+
+  /// Over the Notes of a Legacy space (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Read here. To change these Notes, take their Area over into your own Notes.'**
+  String get legacyNotesReadOnly;
 }
 
 class _AppLocalizationsDelegate

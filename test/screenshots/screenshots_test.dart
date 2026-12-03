@@ -87,6 +87,7 @@ import '../fake_ask.dart';
 import '../fake_photos.dart';
 import '../fake_speech.dart';
 import '../fake_voice.dart';
+import '../legacy_seed.dart';
 import '../open_capture.dart';
 import '../reveal.dart';
 
@@ -1064,6 +1065,7 @@ Future<AppLocalizations> _start(
   Size screen = _screen,
   FakeViewPadding padding = FakeViewPadding.zero,
   bool bigScreen = false,
+  LegacyDirs? legacy,
 }) async {
   tester.view
     ..physicalSize = screen * dpr
@@ -1089,6 +1091,7 @@ Future<AppLocalizations> _start(
         appointments: appointments,
         speech: speech,
         bigScreen: bigScreen,
+        legacy: legacy,
       ),
     ),
   );
@@ -2778,6 +2781,75 @@ void main() {
             await tester.pumpAndSettle();
             await _tap(tester, open);
             expect(find.byType(LegacyContactsScreen), findsOneWidget);
+            expect(find.text('Lena'), findsOneWidget);
+          });
+
+          // Opening a Legacy (obf-1202): Lena's copy, held on this phone
+          // as her Legacy Contact, listed with Open.
+          boxFrame(privacy177, 'open-legacy', (tester) async {
+            final seeded = _Seeded(texts, people: true)
+              ..store.themeChoice = choice;
+            final lena = Store.inMemory(clock: () => _now)
+              ..applyProfileDefaults(name: 'Desk')
+              ..renameOwnProfile('Lena');
+            addTearDown(lena.close);
+            joinByInvite(lena, seeded.store);
+            final work = Directory('build/guide-legacy');
+            if (work.existsSync()) work.deleteSync(recursive: true);
+            Directory('${work.path}/lena').createSync(recursive: true);
+            final dirs = legacyDirsIn('${work.path}/app');
+            await tester.runAsync(
+              () => handLegacyOver(
+                lena,
+                seeded.store,
+                '${work.path}/lena',
+                dirs.held,
+              ),
+            );
+            final t = await _start(
+              tester,
+              boundary,
+              language,
+              seeded.store,
+              _guideDpr,
+              bundles: FakeBundles(Directory('build')),
+              legacy: dirs,
+            );
+            await openBackups(tester, t);
+            final open = find.byKey(const ValueKey('legacy-open'));
+            await tester.scrollUntilVisible(
+              open,
+              200,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(BackupScreen),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            await tester.pumpAndSettle();
+            await _tap(tester, open);
+            expect(find.byType(LegacyContactsScreen), findsOneWidget);
+            final held = find.byKey(
+              ValueKey('legacy-held-open-${lena.ownProfile!.id}'),
+            );
+            await tester.scrollUntilVisible(
+              held,
+              200,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(LegacyContactsScreen),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            await tester.pumpAndSettle();
+            // The section's heading on top.
+            await Scrollable.ensureVisible(
+              tester.element(find.text(t.legacyHeldTitle)),
+            );
+            await tester.pumpAndSettle();
+            expect(held, findsOneWidget);
             expect(find.text('Lena'), findsOneWidget);
           });
 

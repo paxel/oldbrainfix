@@ -8149,4 +8149,163 @@ class AppLocalizationsDe extends AppLocalizations {
   String legacySheetStepRemoved(String owner) {
     return 'Entfernt $owner dich als Nachlasskontakt, öffnet dieser Schlüssel keine Sicherung mehr, die danach entsteht.';
   }
+
+  @override
+  String get legacyHeldTitle => 'Nachlässe, die du verwahrst';
+
+  @override
+  String get legacyHeldIntro =>
+      'Kopien der Sicherungen anderer Menschen, die dieses Gerät als ihr Nachlasskontakt verwahrt. Jede öffnet sich mit dem Schlüssel auf dem Nachlassblatt, das du von ihnen hast, in einen eigenen Nachlass neben deinen Notizen.';
+
+  @override
+  String legacyHeldBackup(String date) {
+    return 'Sicherung vom $date';
+  }
+
+  @override
+  String get legacyOpen => 'Öffnen';
+
+  @override
+  String legacySpaceName(String name) {
+    return 'Nachlass $name';
+  }
+
+  @override
+  String legacySpaceOpenedOn(String date) {
+    return 'Geöffnet am $date';
+  }
+
+  @override
+  String legacySpaceCloseTitle(String space) {
+    return '$space schließen?';
+  }
+
+  @override
+  String get legacySpaceCloseText =>
+      'Er wird von diesem Gerät gelöscht. Übernommene Bereiche bleiben bei deinen Notizen, und die verwahrte Kopie öffnet sich mit dem Nachlassblatt wieder.';
+
+  @override
+  String get legacySpaceNotClosed => 'Der Nachlass wurde nicht geschlossen.';
+
+  @override
+  String get legacySpaceNotClosedTitle => 'Nachlass nicht geschlossen';
+
+  @override
+  String get legacySpaceNotClosedCause =>
+      'Seine Dateien auf diesem Gerät konnten nicht gelöscht werden.';
+
+  @override
+  String legacyOpenTitle(String person) {
+    return 'Nachlass $person öffnen';
+  }
+
+  @override
+  String legacyOpenIntro(String person) {
+    return 'Tippe den Nachlassschlüssel vom Nachlassblatt von $person ein oder scanne seinen QR-Code. Der Schlüssel öffnet die Kopie nur auf diesem Gerät.';
+  }
+
+  @override
+  String get legacyOpenScan => 'Nachlassblatt scannen';
+
+  @override
+  String get legacyOpening => 'Wird geöffnet … das dauert einen Moment.';
+
+  @override
+  String get legacyOpenNotAKey =>
+      'Das ist kein Nachlassschlüssel. Vergleich ihn mit dem Nachlassblatt.';
+
+  @override
+  String get legacyOpenWrong =>
+      'Dieser Schlüssel öffnet die Kopie auf diesem Gerät nicht. Vergleich ihn mit dem Nachlassblatt dieses Menschen.';
+
+  @override
+  String get legacyOpenNoKey =>
+      'Im Bild wurde kein Nachlassschlüssel gefunden. Versuch es etwas näher noch einmal oder tippe den Schlüssel ein.';
+
+  @override
+  String get legacyNotOpened => 'Der Nachlass wurde nicht geöffnet.';
+
+  @override
+  String get legacyNotOpenedTitle => 'Nachlass nicht geöffnet';
+
+  @override
+  String get legacyDamagedCause =>
+      'Die Nachlasskopie ist beschädigt oder unvollständig.';
+
+  @override
+  String get legacyDamagedFix =>
+      'Nichts wurde geändert. Eine neue Kopie kommt nur mit einer Sicherung dieses Menschen.';
+
+  @override
+  String get legacyOpenFailedCause =>
+      'Die Nachlasskopie konnte nicht in einen eigenen Nachlass gelesen werden.';
+
+  @override
+  String get legacySpaceUnreadable =>
+      'Seine Dateien auf diesem Gerät konnten nicht gelesen werden.';
+
+  @override
+  String get legacySpaceUnreadableFix =>
+      'Schließ ihn und öffne die verwahrte Kopie noch einmal mit dem Nachlassblatt.';
+
+  @override
+  String legacySpaceBand(String space) {
+    return '$space: Hier wird nichts synchronisiert, und nichts klingelt.';
+  }
+
+  @override
+  String get legacySpaceIntro =>
+      'Übernimm einen Bereich, um seine Notizen, Logins und Dateien bei deinen eigenen Notizen zu behalten. Routinen, Erinnerungen und Frösche bleiben hier.';
+
+  @override
+  String get legacySpaceEmpty => 'Darin sind keine Notizen.';
+
+  @override
+  String legacyAreaNotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Notizen',
+      one: '1 Notiz',
+      zero: 'Keine Notizen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get legacyShowNotes => 'Notizen zeigen';
+
+  @override
+  String get legacyTakeOver => 'In meine Notizen übernehmen';
+
+  @override
+  String legacyTakenOver(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Notizen übernommen',
+      one: '1 Notiz übernommen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get legacyNotTakenOver => 'Der Bereich wurde nicht übernommen.';
+
+  @override
+  String get legacyNotTakenOverTitle => 'Bereich nicht übernommen';
+
+  @override
+  String get legacyNotTakenOverCause =>
+      'Ein Foto, eine Aufnahme oder eine Datei daraus fehlt im Nachlass.';
+
+  @override
+  String get legacySuffix => 'Nachlass';
+
+  @override
+  String get legacyNoArea => 'Aus einem Nachlass';
+
+  @override
+  String get legacyNotesReadOnly =>
+      'Hier nur zum Lesen. Um diese Notizen zu ändern, übernimm ihren Bereich in deine eigenen Notizen.';
 }

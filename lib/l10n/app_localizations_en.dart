@@ -8052,4 +8052,162 @@ class AppLocalizationsEn extends AppLocalizations {
   String legacySheetStepRemoved(String owner) {
     return 'Should $owner remove you as a Legacy Contact, this key opens no Backup made after that.';
   }
+
+  @override
+  String get legacyHeldTitle => 'Legacies you hold';
+
+  @override
+  String get legacyHeldIntro =>
+      'Copies of other people\'s Backups that this Device holds as their Legacy Contact. Each opens with the key on the Legacy Sheet they gave you, into a space of its own beside your Notes.';
+
+  @override
+  String legacyHeldBackup(String date) {
+    return 'Backup of $date';
+  }
+
+  @override
+  String get legacyOpen => 'Open';
+
+  @override
+  String legacySpaceName(String name) {
+    return 'Legacy of $name';
+  }
+
+  @override
+  String legacySpaceOpenedOn(String date) {
+    return 'Opened on $date';
+  }
+
+  @override
+  String legacySpaceCloseTitle(String space) {
+    return 'Close $space?';
+  }
+
+  @override
+  String get legacySpaceCloseText =>
+      'It is deleted from this Device. Areas you took over stay in your Notes, and the copy you hold opens again with the Legacy Sheet.';
+
+  @override
+  String get legacySpaceNotClosed => 'The Legacy was not closed.';
+
+  @override
+  String get legacySpaceNotClosedTitle => 'Legacy not closed';
+
+  @override
+  String get legacySpaceNotClosedCause =>
+      'Its files on this Device could not be deleted.';
+
+  @override
+  String legacyOpenTitle(String person) {
+    return 'Open the Legacy of $person';
+  }
+
+  @override
+  String legacyOpenIntro(String person) {
+    return 'Type the Legacy key from the Legacy Sheet of $person, or scan its QR code. The key opens the copy only on this Device.';
+  }
+
+  @override
+  String get legacyOpenScan => 'Scan the Legacy Sheet';
+
+  @override
+  String get legacyOpening => 'Opening… this takes a moment.';
+
+  @override
+  String get legacyOpenNotAKey =>
+      'That is not a Legacy key. Check it against the Legacy Sheet.';
+
+  @override
+  String get legacyOpenWrong =>
+      'This key does not open the copy on this Device. Check it against the Legacy Sheet of this person.';
+
+  @override
+  String get legacyOpenNoKey =>
+      'No Legacy key was found in the picture. Try again a little closer, or type the key.';
+
+  @override
+  String get legacyNotOpened => 'The Legacy was not opened.';
+
+  @override
+  String get legacyNotOpenedTitle => 'Legacy not opened';
+
+  @override
+  String get legacyDamagedCause => 'The Legacy copy is damaged or incomplete.';
+
+  @override
+  String get legacyDamagedFix =>
+      'Nothing was changed. A new copy comes only with a Backup of this person.';
+
+  @override
+  String get legacyOpenFailedCause =>
+      'The Legacy copy could not be read into a space of its own.';
+
+  @override
+  String get legacySpaceUnreadable =>
+      'Its files on this Device could not be read.';
+
+  @override
+  String get legacySpaceUnreadableFix =>
+      'Close it, and open the copy you hold again with the Legacy Sheet.';
+
+  @override
+  String legacySpaceBand(String space) {
+    return '$space: nothing here syncs or rings.';
+  }
+
+  @override
+  String get legacySpaceIntro =>
+      'Take an Area over to keep its Notes, Logins and files in your own Notes. Routines, Reminders and Frogs stay here.';
+
+  @override
+  String get legacySpaceEmpty => 'There are no Notes in it.';
+
+  @override
+  String legacyAreaNotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Notes',
+      one: '1 Note',
+      zero: 'No Notes',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get legacyShowNotes => 'Show Notes';
+
+  @override
+  String get legacyTakeOver => 'Take over into my Notes';
+
+  @override
+  String legacyTakenOver(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Notes taken over',
+      one: '1 Note taken over',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get legacyNotTakenOver => 'The Area was not taken over.';
+
+  @override
+  String get legacyNotTakenOverTitle => 'Area not taken over';
+
+  @override
+  String get legacyNotTakenOverCause =>
+      'A photo, recording or file of it is missing in the Legacy.';
+
+  @override
+  String get legacySuffix => 'Legacy';
+
+  @override
+  String get legacyNoArea => 'From a Legacy';
+
+  @override
+  String get legacyNotesReadOnly =>
+      'Read here. To change these Notes, take their Area over into your own Notes.';
 }
