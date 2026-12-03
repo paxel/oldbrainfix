@@ -60,6 +60,10 @@ The visible text has the marks gone, the `{…}` with them. `Markdown.escape` wr
 
 The format bars put them on with `Markdown.highlight` (`markdown::highlight`), null or `None` taking one off. At a cursor the innermost highlight around it, its marks included, changes, else the word at the cursor gets one, and without a word an empty one goes in with the cursor in it. A selection is taken line by line without the spaces at its ends: a piece within a highlight, its marks included, changes the innermost one around it whole, any other piece gets one, and the highlights within a piece lose their marks. A changed highlight's `{…}` is written anew, none for yellow. `Markdown.highlightAt` (`markdown::highlight_at`) tells the colour a selection shows. A closing `==` typed, or the `}` of its colour, is a shortcut.
 
+## Amended by ADR 0061: doodles
+
+Braces holding only the names of doodles, `{.ring}`, `{.from-1}`, `{.to-1}` and several of them, make a doodle's span rather than no span (obf-1184, ADR 0061); braces holding a doodle's name and a colour or a size still make none, so the two kinds of span never share braces and a colour taken off never takes a doodle with it.
+
 ## Considered Options
 
 - Inline HTML, `<u>text</u>` and `<span style="color:…">` (rejected: ADR 0033 shows raw HTML as written and escapes it, and reading tags and CSS from a text another person wrote would be a second language with its own risks; GitHub drops `style` anyway, and the text would show tags in a Device that does not read them).

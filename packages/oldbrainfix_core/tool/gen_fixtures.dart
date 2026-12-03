@@ -11818,6 +11818,18 @@ Map<String, Object?> _markdown() {
         '![c](photo:$photoB)\r\n```',
     '![x | y](photo:$photoA)\n-|-\n1. one\n![](photo:$photoB)\n2. two\n'
         '![<b>&</b>](photo:$photoA)',
+    // Doodles (obf-1184, ADR 0061), and what hangs none.
+    '[Mama]{.from-1} calls\n[🧠 ü]{.ring} and [Papa]{.to-1} '
+        '[x]{ .ring\t.from-2 } [y]{.to-2} [a]{.from-1} [z]{.to-1}',
+    '[**a** [b]{.red}]{.ring .from-3} ==[c]{.to-3}== '
+        '[[d](https://x.org)]{.ring} [[e]{.ring}](https://x.org) '
+        '[https://x.org/f]{.ring}.\n| [g]{.from-4} | h |\n|---|---|\n'
+        '| [i]{.to-4} | `[j]{.ring}` |\n```\n[k]{.ring}\n```\n'
+        '![l]{.ring} \\[m]{.ring} [#tag]{.ring} [☐ n]{.ring}',
+    '[x]{.Ring} [x]{.ring .ring} [x]{.red .ring} [x]{.ring.from-1} '
+        '[x]{.from-0} [x]{.from-01} [x]{.to-10000} [x]{.from-} [x]{#a1} '
+        '[ ]{.ring} []{.from-5} [b]{.to-5} [c]{.from-6 .to-6} [d]{.from-7}',
+    '++[a]{.ring}++ [++b++]{.ring} **[c]{.from-1}** [~~d~~]{.to-1}',
   ];
   int cp(String text, int offset) => text.substring(0, offset).runes.length;
   int u16(String text, int point) =>
@@ -11834,6 +11846,23 @@ Map<String, Object?> _markdown() {
     'start': cp(text, s.start),
     'text': s.text,
     'url': s.url,
+  };
+  // A doodle (obf-1184) and where it hangs.
+  Map<String, Object?> anchor(String text, MarkdownAnchor a) => {
+    'contentEnd': cp(text, a.contentEnd),
+    'contentStart': cp(text, a.contentStart),
+    'end': cp(text, a.end),
+    'line': a.line,
+    'start': cp(text, a.start),
+  };
+  Map<String, Object?> doodle(String text, MarkdownDoodle d) => switch (d) {
+    MarkdownArrow(:final number, :final from, :final to) => {
+      'from': anchor(text, from),
+      'kind': 'arrow',
+      'number': number,
+      'to': anchor(text, to),
+    },
+    MarkdownRing(:final at) => {'at': anchor(text, at), 'kind': 'ring'},
   };
   Map<String, Object?> change(String text, MarkdownChange c) => {
     'end': cp(c.text, c.end),
@@ -12139,6 +12168,118 @@ Map<String, Object?> _markdown() {
   highlight('[x]{.red} y', 1, 1, MarkdownHighlight.green);
   highlight('```\nx\n```', 4, 4, MarkdownHighlight.green);
   highlight('a\n```\nb\n```', 0, 9, MarkdownHighlight.yellow);
+  // Doodles put on and taken off (obf-1184), `start` and `end` the
+  // selection of a ring or an arrow's end, `fromStart` and `fromEnd` that
+  // of its start; one taken off by its place among the text's doodles.
+  void ring(String text, int start, int end) => edits.add({
+    'op': 'ring',
+    'start': start,
+    'end': end,
+    'text': text,
+    'result': change(
+      text,
+      MarkdownDoodles.ring(text, u16(text, start), u16(text, end)),
+    ),
+  });
+  void arrow(String text, int fromStart, int fromEnd, int start, int end) =>
+      edits.add({
+        'fromEnd': fromEnd,
+        'fromStart': fromStart,
+        'op': 'arrow',
+        'start': start,
+        'end': end,
+        'text': text,
+        'result': change(
+          text,
+          MarkdownDoodles.arrow(
+            text,
+            u16(text, fromStart),
+            u16(text, fromEnd),
+            u16(text, start),
+            u16(text, end),
+          ),
+        ),
+      });
+  void removeDoodle(String text, int index) => edits.add({
+    'index': index,
+    'op': 'removeDoodle',
+    'start': 0,
+    'end': 0,
+    'text': text,
+    'result': change(
+      text,
+      MarkdownDoodles.remove(text, MarkdownDoodles.all(text)[index]),
+    ),
+  });
+  for (final (text, start, end) in [
+    ('call mum now', 6, 6),
+    ('call mum now', 4, 9),
+    ('- milk', 0, 6),
+    ('**mum**', 3, 3),
+    ('**mum**', 0, 7),
+    ('see #garten', 6, 6),
+    ('[mum]{.from-1}', 2, 2),
+    ('[mum]{ .red }', 2, 2),
+    ('| a | b |\n|---|---|', 2, 2),
+    ('🧠 ü x', 2, 3),
+    ('☐ milk ✅ done', 0, 6),
+    ('a\r\nb c', 3, 4),
+    // Nothing to hang on, or a ring there already.
+    ('a  b', 2, 2),
+    ('[mum]{.ring}', 2, 2),
+    ('one\ntwo', 0, 7),
+    ('a **b c** d', 0, 5),
+    ('`code` x', 2, 2),
+    ('```\nx\n```', 4, 4),
+    ('see https://x.org/a now', 6, 6),
+    ('#garten', 2, 4),
+    (r'\*y', 1, 3),
+    ('12. x', 1, 1),
+    ('| a | b |\n|---|---|', 2, 6),
+    ('| a | b |\n|---|---|', 12, 12),
+    ('![x](photo:$photoA)', 3, 3),
+  ]) {
+    ring(text, start, end);
+  }
+  for (final (text, fromStart, fromEnd, start, end) in [
+    ('Mama calls Papa', 1, 1, 12, 12),
+    ('Mama calls Papa', 12, 12, 1, 1),
+    ('[a]{.from-1} [b]{.to-1} c d', 24, 24, 26, 26),
+    ('[a]{.from-2} b c', 13, 13, 15, 15),
+    ('[a]{.ring} b', 1, 1, 11, 11),
+    ('ab', 0, 1, 1, 2),
+    ('a\n| b |\n|---|', 0, 0, 4, 4),
+    ('🧠 ü\nx', 2, 3, 4, 5),
+    // Ends that overlap or hang on nothing.
+    ('a b', 0, 0, 1, 1),
+    ('a b', 0, 3, 2, 2),
+    ('a `b`', 0, 0, 3, 3),
+    ('a\nb', 0, 3, 2, 2),
+    ('a  b', 2, 2, 3, 3),
+  ]) {
+    arrow(text, fromStart, fromEnd, start, end);
+  }
+  for (final (text, index) in [
+    ('[a]{.ring .from-1} [b]{.to-1}', 0),
+    ('[a]{.ring .from-1} [b]{.to-1}', 1),
+    ('[a]{ .ring }', 0),
+    ('[[c]{.ring}]{.from-1} [d]{.to-1}', 0),
+    ('[[c]{.ring}]{.from-1} [d]{.to-1}', 1),
+    ('🧠 [ü]{.from-1}\r\n[x]{.to-1 .ring}', 0),
+    ('🧠 [ü]{.from-1}\r\n[x]{.to-1 .ring}', 1),
+  ]) {
+    removeDoodle(text, index);
+  }
+  // The format bar's edits keep the doodles of the words they format.
+  const doodled = '[Mama]{.ring} calls [Papa]{.to-1} [x]{.from-1}';
+  toggle(doodled, 2, 2, MarkdownSpanKind.bold);
+  toggle(doodled, 0, 13, MarkdownSpanKind.bold);
+  toggle(doodled, 2, 2, MarkdownSpanKind.code);
+  toggle(doodled, 2, 2, MarkdownSpanKind.underline);
+  colour(doodled, 2, 2, MarkdownColour.red);
+  size(doodled, 21, 25, MarkdownSize.large);
+  highlight(doodled, 23, 23, MarkdownHighlight.green);
+  link(doodled, 23, 23, 'https://x.org');
   link('see docs here', 6, 6, ' https://x.org/a b(c)\\ ');
   link('see [docs](https://x.org) here', 6, 6, 'https://y.org');
   link('see [docs](https://x.org) here', 4, 25, '');
@@ -12477,6 +12618,10 @@ Map<String, Object?> _markdown() {
                   'lastLine': c.lastLine,
                   'start': cp(text, c.start),
                 },
+          ],
+          // Doodles (obf-1184, ADR 0061).
+          'doodles': [
+            for (final d in MarkdownDoodles.all(text)) doodle(text, d),
           ],
           'escaped': Markdown.escape(text),
           'html': Markdown.html(text),
@@ -14034,7 +14179,8 @@ Future<void> main(List<String> args) async {
     'link inside a link, what is no table; underline, colours and sizes '
     '(obf-1181), highlights (obf-1182) and what is none of them; images '
     '(obf-1183) and what is none, with the tables and images that stand '
-    'in place of their lines and the photos placed. Then the '
+    'in place of their lines and the photos placed; doodles, arrows and '
+    'rings with where they hang (obf-1184), and what hangs none. Then the '
     'edits: each format '
     'put on and taken off at a cursor, on a word, a selection and lines, '
     'links put on, changed and taken off, colours, sizes and highlights '
@@ -14042,7 +14188,8 @@ Future<void> main(List<String> args) async {
     'items in and out, a table\'s cell set, its rows and columns put in, '
     'moved and deleted, its first column marked, its rows sorted by each '
     'column both ways (obf-1052), a new table put in, an image put in, '
-    'taken out and moved up and down, the '
+    'taken out and moved up and down, a ring and an arrow put on, a '
+    'doodle taken off, and the format bar on words that hang doodles, the '
     'task list items of the lines a selection touches made boxes, with '
     'the text and the selection they gave; for tables the order each '
     'column sorts the rows under the header row in, ascending and '

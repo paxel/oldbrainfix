@@ -1006,6 +1006,12 @@ class TagTextController extends TextEditingController {
           set(span.start, span.contentStart, _mark);
           set(span.contentEnd, span.end, _mark);
           span.children.forEach(walk);
+        // A doodle's span (obf-1184, ADR 0061): its marks dimmed, its words
+        // as they are; the doodle itself is drawn elsewhere.
+        case MarkdownSpanKind.doodle:
+          set(span.start, span.contentStart, _mark);
+          set(span.contentEnd, span.end, _mark);
+          span.children.forEach(walk);
       }
     }
 
@@ -2763,6 +2769,10 @@ mixin _InlineSpans<T extends StatefulWidget> on State<T> {
             ),
           ),
         );
+      // A doodle's span (obf-1184, ADR 0061): its words as they are; the
+      // doodle itself is drawn elsewhere.
+      case MarkdownSpanKind.doodle:
+        inner(style);
       case MarkdownSpanKind.link:
         // Another person may have written it: only the web, e-mail and
         // the app's own links (ADR 0046).

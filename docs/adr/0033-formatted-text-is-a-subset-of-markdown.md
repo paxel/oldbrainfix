@@ -88,6 +88,10 @@ Amended by ADR 0059 (obf-1181): the subset grows by underline, `++text++`, and b
 
 Amended by ADR 0060 (obf-1183, #507): a line that is, without the spaces and tabs at its ends, `![alt](photo:<hash>)` is an image, one of the Note's photos placed in the text by its hash, a block of its own that ends a table; any other image still shows as written. It reads as its alt text, is written as HTML as that text in a `<p>`, and is put in, removed and moved by the cores' edits. A table and an image are the blocks that stand in place of their lines (`MarkdownEmbed`, `markdown::Embed`).
 
+## Amended by ADR 0061: doodles
+
+Amended by ADR 0061 (obf-1184, #508): a bracketed span whose braces hold only the names of doodles, `[word]{.ring}`, `[a]{.from-1}` and `[b]{.to-1}`, is a doodle's span: a ring around its words or an end of an arrow, which the apps draw over the laid-out words, so it follows them wherever the lines wrap. The visible text, search, the AI's read tools and the HTML hold its words alone, and the cores' edits put rings and arrows on and take them off.
+
 ## Considered Options
 
 - A Markdown library in each core (rejected: two libraries never read the same text into the same parts, and the cards of both apps must agree).

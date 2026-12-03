@@ -1689,6 +1689,9 @@ fn add_spans(line: &mut Line, text: &str, spans: &[Span], style: Style, ctx: (&F
                 };
                 add_spans(line, text, &span.children, inner, ctx);
             }
+            // A doodle's span (obf-1184, ADR 0061): its words as they are;
+            // the doodle itself is drawn elsewhere.
+            SpanKind::Doodle => add_spans(line, text, &span.children, style, ctx),
             SpanKind::Link => {
                 // Only to a web or e-mail address; any other is its words.
                 let opens = !style.link && markdown::may_open(&span.url);
@@ -2966,7 +2969,8 @@ pub fn source_job(
                 | SpanKind::Strike
                 | SpanKind::Underline
                 | SpanKind::Styled
-                | SpanKind::Highlight => {
+                | SpanKind::Highlight
+                | SpanKind::Doodle => {
                     out.push((s.start, s.content_start));
                     out.push((s.content_end, s.end));
                 }

@@ -38,8 +38,11 @@
 //! `*`, a highlight's closing `==` followed by `{.name}` of its colour,
 //! `==text=={.green}`. A `[` with its `]` and `{…}` right after it,
 //! holding a colour's name and a size's mark, `[text]{.red .large}`, is
-//! a bracketed span (ADR 0059). A `[` right after a `!` is neither a
-//! link nor a span, so an image within a line shows as written.
+//! a bracketed span (ADR 0059); one holding the names of doodles,
+//! `[word]{.ring}`, `[a]{.from-1}` and `[b]{.to-1}`, is a doodle's span,
+//! a ring around its words or an end of an arrow (ADR 0061, [`doodle`]).
+//! A `[` right after a `!` is neither a link nor a span, so an image
+//! within a line shows as written.
 //!
 //! A table (GFM, #128) takes a line of its own per row: a header row,
 //! the delimiter row under it, `| --- | :-: |`, with as many cells, and
@@ -60,6 +63,7 @@
 //! [`BlockKind::Image`] block. A table and an image are the blocks that
 //! stand in place of their lines ([`Embed`]).
 
+pub mod doodle;
 pub mod image;
 pub mod table;
 
@@ -118,7 +122,8 @@ impl BlockKind {
 /// What a part of a line is: `Text` and `Code` hold what shows, the
 /// others the parts inside them. `Styled` is a bracketed span with a
 /// colour, a size or both, `Highlight` a ground of a colour behind its
-/// words (ADR 0059).
+/// words (ADR 0059), `Doodle` a bracketed span a ring or an arrow's end
+/// hangs on (ADR 0061).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpanKind {
     Text,
@@ -130,6 +135,7 @@ pub enum SpanKind {
     Underline,
     Styled,
     Highlight,
+    Doodle,
 }
 
 impl SpanKind {
@@ -145,6 +151,7 @@ impl SpanKind {
             SpanKind::Underline => "underline",
             SpanKind::Styled => "styled",
             SpanKind::Highlight => "highlight",
+            SpanKind::Doodle => "doodle",
         }
     }
 }
@@ -367,7 +374,7 @@ pub struct Span {
     /// written; `None` for the others.
     pub highlight: Option<Highlight>,
     /// The parts inside bold, italic, strike-through, underline, a
-    /// bracketed span, a highlight and a link's label.
+    /// bracketed span, a highlight, a doodle's span and a link's label.
     pub children: Vec<Span>,
 }
 
@@ -758,8 +765,9 @@ pub fn plain(text: &str) -> String {
 /// is `<strong>`, italic `<em>`, strike-through `<del>`, underline `<u>`,
 /// code `<code>`, a bracketed span a `<span>` styled with its colour's
 /// light shade and its size from their fixed tables, a highlight a
-/// `<mark>` with its colour's light shade as its background (ADR 0059);
-/// a link is an `<a>` only when its destination is a web or
+/// `<mark>` with its colour's light shade as its background (ADR 0059),
+/// a doodle's span its words alone (ADR 0061); a link is an `<a>` only
+/// when its destination is a web or
 /// e-mail address [`may_open`] allows, else its label alone, an app
 /// link's too (ADR 0046). An image is its alt text as a `<p>` of its own,
 /// nothing when it has none: no `<img>`, as no address of the text names
@@ -1079,6 +1087,9 @@ fn html_spans(out: &mut String, spans: &[Span]) {
                 html_spans(out, &s.children);
                 out.push_str("</mark>");
             }
+            // Its words alone: a doodle is drawn by the apps, and nothing
+            // of its braces is written (ADR 0061).
+            SpanKind::Doodle => html_spans(out, &s.children),
         }
     }
 }
@@ -1099,7 +1110,7 @@ fn html_escape(out: &mut String, text: &str) {
 
 /// Whether `text` uses any format: a line other than a paragraph line,
 /// or bold, italic, strike-through, underline, code, a link, a bracketed
-/// span or a highlight. An escaped character is none.
+/// span, a highlight or a doodle's span. An escaped character is none.
 pub fn uses(text: &str) -> bool {
     parse(text)
         .iter()
@@ -1224,7 +1235,8 @@ fn autolinks_in(text: &str, blocks: &[Block]) -> Vec<(usize, usize)> {
                 | SpanKind::Strike
                 | SpanKind::Underline
                 | SpanKind::Styled
-                | SpanKind::Highlight => walk(text, &s.children, found),
+                | SpanKind::Highlight
+                | SpanKind::Doodle => walk(text, &s.children, found),
                 SpanKind::Code | SpanKind::Link => {}
             }
         }
@@ -3067,7 +3079,9 @@ impl Inline<'_> {
     /// name for each of a colour and a size, at most one of each and one
     /// at least, spaces and tabs between them and inside the braces, and
     /// `}`. A name is matched as written; any other `{…}` is no span, so
-    /// the whole shows as written.
+    /// the whole shows as written. Braces holding only the names of
+    /// doodles, each once, make a doodle's span instead (ADR 0061,
+    /// [`doodle`]); with a colour or a size among them, none.
     fn styled(&self, p: usize, label_end: usize) -> Option<Span> {
         let mut q = label_end + 1;
         if q >= self.to || self.byte(q) != b'{' {
@@ -3075,6 +3089,7 @@ impl Inline<'_> {
         }
         q += 1;
         let (mut colour, mut size) = (None, None);
+        let mut doodles: Vec<&str> = Vec::new();
         loop {
             q = skip_blank(self.text.as_bytes(), q, self.to);
             if q >= self.to {
@@ -3094,15 +3109,21 @@ impl Inline<'_> {
                 if colour.replace(found).is_some() {
                     return None;
                 }
-            } else {
-                let found = Size::ALL.into_iter().find(|z| z.mark() == name)?;
+            } else if let Some(found) = Size::ALL.into_iter().find(|z| z.mark() == name) {
                 if size.replace(found).is_some() {
                     return None;
                 }
+            } else if doodle::is_name(name) && !doodles.contains(&name) {
+                doodles.push(name);
+            } else {
+                return None;
             }
             q = name_end;
         }
-        if colour.is_none() && size.is_none() {
+        if !doodles.is_empty() && (colour.is_some() || size.is_some()) {
+            return None;
+        }
+        if colour.is_none() && size.is_none() && doodles.is_empty() {
             return None;
         }
         let children = Inline {
@@ -3113,8 +3134,13 @@ impl Inline<'_> {
             cell: self.cell,
         }
         .parse();
+        let kind = if doodles.is_empty() {
+            SpanKind::Styled
+        } else {
+            SpanKind::Doodle
+        };
         Some(Span {
-            kind: SpanKind::Styled,
+            kind,
             start: p,
             end: q + 1,
             content_start: p + 1,

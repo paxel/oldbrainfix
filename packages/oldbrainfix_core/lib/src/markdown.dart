@@ -37,8 +37,11 @@
 /// `*`, a highlight's closing `==` followed by `{.name}` of its colour,
 /// `==text=={.green}`. A `[` with its `]` and `{…}` right after it,
 /// holding a colour's name and a size's mark, `[text]{.red .large}`, is
-/// a bracketed span (ADR 0059). A `[` right after a `!` is neither a
-/// link nor a span, so an image within a line shows as written.
+/// a bracketed span (ADR 0059); one holding the names of doodles,
+/// `[word]{.ring}`, `[a]{.from-1}` and `[b]{.to-1}`, is a doodle's span,
+/// a ring around its words or an end of an arrow (ADR 0061,
+/// [MarkdownDoodles]). A `[` right after a `!` is neither a link nor a
+/// span, so an image within a line shows as written.
 ///
 /// A table (GFM, #128) takes a line of its own per row: a header row,
 /// the delimiter row under it, `| --- | :-: |`, with as many cells, and
@@ -67,6 +70,7 @@ import 'text_boxes.dart';
 import 'text_format.dart';
 import 'text_tags.dart';
 
+part 'markdown_doodle.dart';
 part 'markdown_image.dart';
 part 'markdown_table.dart';
 part 'markdown_table_sort.dart';
@@ -137,7 +141,8 @@ class MarkdownCodeBlock {
 /// What a part of a line is: [text] and [code] hold what shows, the
 /// others the parts inside them. [styled] is a bracketed span with a
 /// colour, a size or both, [highlight] a ground of a colour behind its
-/// words (ADR 0059).
+/// words (ADR 0059), [doodle] a bracketed span a ring or an arrow's end
+/// hangs on (ADR 0061).
 enum MarkdownSpanKind {
   text,
   bold,
@@ -148,6 +153,7 @@ enum MarkdownSpanKind {
   underline,
   styled,
   highlight,
+  doodle,
 }
 
 /// A text colour of formatted text (ADR 0059), written as `.` and its
@@ -246,7 +252,7 @@ class MarkdownSpan {
   final MarkdownHighlight? highlight;
 
   /// The parts inside bold, italic, strike-through, underline, a
-  /// bracketed span, a highlight and a link's label.
+  /// bracketed span, a highlight, a doodle's span and a link's label.
   final List<MarkdownSpan> children;
 
   const MarkdownSpan(
@@ -521,7 +527,8 @@ abstract final class Markdown {
   /// strike-through `<del>`, underline `<u>`, code `<code>`, a bracketed
   /// span a `<span>` styled with its colour's light shade and its size
   /// from their fixed tables, a highlight a `<mark>` with its colour's
-  /// light shade as its background (ADR 0059); a link is an `<a>` only when
+  /// light shade as its background (ADR 0059), a doodle's span its words
+  /// alone (ADR 0061); a link is an `<a>` only when
   /// its destination is a web or e-mail address [mayOpen] allows, else
   /// its label alone, an app link's too (ADR 0046). An image is its alt
   /// text as a `<p>` of its own, nothing when it has none: no `<img>`, as
@@ -706,6 +713,10 @@ abstract final class Markdown {
           out.write('<mark style="background:$ground">');
           _htmlSpans(out, s.children);
           out.write('</mark>');
+        // Its words alone: a doodle is drawn by the apps, and nothing of
+        // its braces is written (ADR 0061).
+        case MarkdownSpanKind.doodle:
+          _htmlSpans(out, s.children);
       }
     }
   }
@@ -728,7 +739,8 @@ abstract final class Markdown {
 
   /// Whether [text] uses any format: a line other than a paragraph line,
   /// or bold, italic, strike-through, underline, code, a link, a
-  /// bracketed span or a highlight. An escaped character is none.
+  /// bracketed span, a highlight or a doodle's span. An escaped character
+  /// is none.
   static bool uses(String text) => parse(text).any(
     (b) =>
         b.kind != MarkdownBlockKind.paragraph ||
@@ -815,7 +827,8 @@ abstract final class Markdown {
               MarkdownSpanKind.strike ||
               MarkdownSpanKind.underline ||
               MarkdownSpanKind.styled ||
-              MarkdownSpanKind.highlight:
+              MarkdownSpanKind.highlight ||
+              MarkdownSpanKind.doodle:
             walk(s.children);
           case MarkdownSpanKind.code || MarkdownSpanKind.link:
             break;
@@ -2502,13 +2515,16 @@ class _Inline {
   /// `.` and a name for each of a colour and a size, at most one of
   /// each and one at least, spaces and tabs between them and inside the
   /// braces, and `}`. A name is matched as written; any other `{…}` is
-  /// no span, so the whole shows as written.
+  /// no span, so the whole shows as written. Braces holding only the
+  /// names of doodles, each once, make a doodle's span instead (ADR
+  /// 0061, [MarkdownDoodles]); with a colour or a size among them, none.
   MarkdownSpan? _styled(int p, int labelEnd) {
     var q = labelEnd + 1;
     if (q >= to || text.codeUnitAt(q) != 0x7B) return null;
     q++;
     MarkdownColour? colour;
     MarkdownSize? size;
+    final doodles = <String>{};
     while (true) {
       q = Markdown._skipBlank(text, q, to);
       if (q >= to) return null;
@@ -2529,10 +2545,27 @@ class _Inline {
           case final found?) {
         if (size != null) return null;
         size = found;
-      } else {
+      } else if (!MarkdownDoodles._isName(name) || !doodles.add(name)) {
         return null;
       }
       q = nameEnd;
+    }
+    if (doodles.isNotEmpty) {
+      if (colour != null || size != null) return null;
+      return MarkdownSpan(
+        MarkdownSpanKind.doodle,
+        start: p,
+        end: q + 1,
+        contentStart: p + 1,
+        contentEnd: labelEnd,
+        children: _Inline(
+          text,
+          p + 1,
+          labelEnd,
+          links: links,
+          cell: cell,
+        ).parse(),
+      );
     }
     if (colour == null && size == null) return null;
     return MarkdownSpan(

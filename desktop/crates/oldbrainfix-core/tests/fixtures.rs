@@ -9300,8 +9300,8 @@ fn markdown_table(text: &str, table: &oldbrainfix_core::markdown::table::Table) 
 #[test]
 fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
     use oldbrainfix_core::markdown::{
-        self, BlockKind, Change, Colour, Embed, Highlight, Size, SpanKind, code_block, image,
-        indent, may_open, table, toggle, toggle_line,
+        self, BlockKind, Change, Colour, Embed, Highlight, Size, SpanKind, code_block, doodle,
+        image, indent, may_open, table, toggle, toggle_line,
     };
     use table::Align;
     let fixture = read_json(&fixtures().join("markdown.json"))?;
@@ -9399,6 +9399,28 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
             .iter()
             .map(|t| json!({"end": points(t.end), "start": points(t.start), "tag": t.tag}))
             .collect();
+        // Doodles (obf-1184, ADR 0061) and where they hang.
+        let anchor = |a: &doodle::Anchor| {
+            json!({
+                "contentEnd": points(a.content_end),
+                "contentStart": points(a.content_start),
+                "end": points(a.end),
+                "line": a.line,
+                "start": points(a.start),
+            })
+        };
+        let doodles: Vec<Value> = doodle::all(text)
+            .iter()
+            .map(|d| match d {
+                doodle::Doodle::Arrow { number, from, to } => json!({
+                    "from": anchor(from),
+                    "kind": "arrow",
+                    "number": number,
+                    "to": anchor(to),
+                }),
+                doodle::Doodle::Ring { at } => json!({"at": anchor(at), "kind": "ring"}),
+            })
+            .collect();
         let lines: Vec<usize> = every(text)
             .into_iter()
             .map(|at| markdown::line_at(text, at))
@@ -9434,6 +9456,7 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
             "plainTags": plain_tags,
             "blocks": blocks,
             "codeBlocks": code_blocks,
+            "doodles": doodles,
             "embeds": embeds,
             "escaped": markdown::escape(text),
             "html": markdown::html(text),
@@ -9531,6 +9554,15 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
             "removeImage" => image::remove(text, start),
             "moveImageUp" => image::move_up(text, start),
             "moveImageDown" => image::move_down(text, start),
+            // Doodles (obf-1184): a ring, an arrow from `fromStart..fromEnd`,
+            // one taken off by its place among the text's.
+            "ring" => doodle::ring(text, start, end),
+            "arrow" => doodle::arrow(text, (at("fromStart")?, at("fromEnd")?), (start, end)),
+            "removeDoodle" => {
+                let doodles = doodle::all(text);
+                let one = doodles.get(number("index")?).ok_or("a doodle")?;
+                doodle::remove(text, one)
+            }
             "taskBoxes" => markdown::task_boxes(text, start, end),
             // Colours and sizes (obf-1181); no value takes them off.
             "colour" => {
