@@ -2044,6 +2044,15 @@ There are three kinds, and an action takes the first that fits.
   mark is only named with the Area, and the question says the mark
   comes off in the Area's menu; one tap never shows the other Notes of
   that Area to the AI. Send and sharing an Area ask before whom.
+- **An export of a Login asks whether its secrets go along** (obf-1200,
+  ADR 0064): Send to a person, Share to an app, Copy text, Export as
+  Pack… and Export as AXT file…, on a Note, a selection, a Topic or an
+  Area holding a Login, ask once, after the question Hidden from AI and
+  before whom or the Pack's tree: "Include the passwords and one-time
+  codes of 3 Logins?" with "Include them" and **No**, filled and
+  focused. Without them each Login goes with its name, username and
+  addresses. Back or a tap beside it exports nothing. An export without
+  a Login asks nothing; the Backup is no export and asks nothing.
 - **Running, last in the ⋮ of the Agenda and of the Areas list, and a
   tap on a moving line open the page Running** (obf-1078, C21): the
   line under a bar takes the tap a little above itself, never on the
@@ -2980,6 +2989,13 @@ There are three kinds, and an action takes the first that fits.
   was asked; a Note hidden by another Area's mark only names that Area,
   with Close, and its mark comes off in the Area's menu. A Merge refused
   keeps the cards selected, and nothing waits for Ctrl+Z.
+- **An export of a Login asks whether its secrets go along on the
+  desktop too** (obf-1200), as on the phone: Copy text, Save as
+  Markdown…, Export as Pack…, Export as AXT file…, Send to a person and
+  File ▸ Export as vault… ask once in a dialog over the window before
+  the save dialog, the Pack's tree or whom, "Include them" a text button
+  and **No** on the accent holding the keyboard, so Enter picks it; Esc
+  and a click beside it export nothing.
 - **A Pack's tree is a dialog on the desktop** (#165): "Tick all" and
   "Untick all" stand over the tree under its size, in place of the
   phone's bar; every box, "Add my Profile" and "Claim as mine" too,

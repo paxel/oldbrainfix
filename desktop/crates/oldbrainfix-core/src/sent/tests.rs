@@ -636,6 +636,7 @@ fn a_profile_not_bound_to_the_key_that_signed_is_refused() -> TestResult {
         routines: Vec::new(),
         lines: None,
         shopping: false,
+        login: None,
     };
     let file = encode(&item, &eve.signing_key()?, &[], &mut |n| Ok(vec![0; n]))?;
     assert_eq!(
@@ -714,6 +715,7 @@ fn comparing_the_short_code_verifies_the_profile_on_accept_only() -> TestResult 
         routines: Vec::new(),
         lines: None,
         shopping: false,
+        login: None,
     };
     let file = encode(&item, &eve.signing_key()?, &[], &mut |n| Ok(vec![0; n]))?;
     let fake = ben.open_sent_item(&file)?.map_err(|_| "fake")?;

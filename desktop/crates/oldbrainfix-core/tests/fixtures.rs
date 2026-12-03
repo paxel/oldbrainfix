@@ -11056,3 +11056,161 @@ fn axt_files_go_as_the_dart_core_writes_reads_and_takes_them() -> TestResult {
     assert_eq!(Value::Object(from), expected["fromAfterLater"]);
     Ok(())
 }
+
+/// Logins going out (obf-1200, ADR 0064), as the generator's
+/// `_loginExportsFixture` sends them: each export without and with the
+/// secrets, the Pack of the Area and the Sent Items byte for byte, and
+/// Ben taking them in to the same entries.
+#[test]
+fn logins_go_out_as_the_dart_core_exports_them() -> TestResult {
+    use oldbrainfix_core::logins::Logins;
+    use oldbrainfix_core::packs::EXTENSION;
+    use oldbrainfix_core::{sent, share};
+    let dir = fixtures().join("login-exports");
+    let expected = read_json(&dir.join("expected.json"))?;
+    let times = &expected["times"];
+    let clock = held_clock(times["made"].as_str().ok_or("made")?)?;
+    let held = clock.clone();
+    let mut ada = Store::in_memory(Box::new(move || *held.lock()), || Ok(writer_key()))?;
+    ada.set_local_setting("author", "Ada")?;
+    insert_lines(&ada, &dir.join("sender.jsonl"))?;
+    let settings = read_json(&dir.join("settings.json"))?;
+    for pair in settings.as_array().ok_or("settings")? {
+        ada.set_local_setting(
+            pair[0].as_str().ok_or("a key")?,
+            pair[1].as_str().ok_or("a value")?,
+        )?;
+    }
+    let ids: Vec<String> = expected["notes"]
+        .as_array()
+        .ok_or("notes")?
+        .iter()
+        .filter_map(|id| id.as_str().map(str::to_string))
+        .collect();
+    let [bank, shop, _] = ids.as_slice() else {
+        return Err("three Notes".into());
+    };
+    let logins = Logins::new(&ada);
+    let mut holding = ids.clone();
+    holding.push(bank.clone());
+    assert_eq!(json!(logins.holds_logins(&holding)?), expected["holds"]);
+    let notes = Notes::new(&ada);
+    for id in &ids {
+        let note = notes.by_id(id)?.ok_or("the Note")?;
+        let sections = notes.sections(id)?;
+        let mut texts = serde_json::Map::new();
+        let mut shares = serde_json::Map::new();
+        let mut records = serde_json::Map::new();
+        for (name, secrets) in [("without", false), ("with", true)] {
+            let text = logins.export_text(id, secrets)?;
+            texts.insert(name.into(), json!(text));
+            let date = |at: DateTime<Utc>| dart_iso(at);
+            let shared = match &text {
+                Some(text) => share::login_share(&note, text, &sections, date),
+                None => share::note_share(&note, &sections, date),
+            };
+            shares.insert(
+                name.into(),
+                json!({
+                    "html": shared.html,
+                    "photos": shared.photos,
+                    "recordings": shared.recordings,
+                    "text": shared.text,
+                }),
+            );
+            let record = ada
+                .axt_record_with(id, secrets)?
+                .map(|(t, v)| json!({"type": t, "value": axt_json(&v)}));
+            records.insert(name.into(), json!(record));
+        }
+        assert_eq!(Value::Object(texts), expected["texts"][id], "{id}");
+        assert_eq!(Value::Object(shares), expected["shares"][id], "{id}");
+        assert_eq!(Value::Object(records), expected["records"][id], "{id}");
+    }
+
+    // The Pack of the Area, without and with the secrets, byte for byte.
+    let area = Places::new(&ada)
+        .areas()?
+        .into_iter()
+        .find(|a| a.name == "Passwords")
+        .ok_or("Passwords")?;
+    let none = std::collections::HashSet::new();
+    let mut pack_files = Vec::new();
+    for (name, secrets) in [("without", false), ("with", true)] {
+        let pack = ada.pack_of_with(&area.id, &none, secrets)?;
+        assert_eq!(json!(pack.logins()), expected["packLogins"][name]);
+        let bytes = ada.write_pack(&pack, &pack.export_ticks(), false)?;
+        assert!(
+            bytes == std::fs::read(dir.join(format!("{name}.{EXTENSION}")))?,
+            "{name}"
+        );
+        pack_files.push(bytes);
+    }
+
+    // Her Sent Items, signed only, and the entries sending writes.
+    counted_ids(&mut ada, 0x500);
+    let mark = ada.current_seq()?;
+    let key = writer_key();
+    let mut files = Vec::new();
+    for (i, (id, secrets)) in [(bank, false), (bank, true), (shop, true)]
+        .into_iter()
+        .enumerate()
+    {
+        let item = ada.sent_item_with(id, false, secrets)?;
+        let bytes = sent::encode(&item, &key, &[], &mut counted_after(0))?;
+        let name = format!("{i}-{}", if secrets { "with" } else { "without" });
+        assert!(
+            bytes == std::fs::read(dir.join(format!("{name}.{}", sent::EXTENSION)))?,
+            "{name}"
+        );
+        files.push(bytes);
+    }
+    assert_eq!(lines_after(&ada, mark)?, lines_of(&dir.join("sent.jsonl"))?);
+
+    // Ben accepts each in turn, then adds both Packs: the same entries.
+    *clock.lock() = parse_time(times["added"].as_str().ok_or("added")?)?;
+    let held = clock.clone();
+    let mut ben = Store::in_memory(Box::new(move || *held.lock()), || Ok(joiner_key()))?;
+    ben.set_local_setting("author", "Ben")?;
+    counted_ids(&mut ben, 0x600);
+    let mark = ben.current_seq()?;
+    let mut accepted = Vec::new();
+    for bytes in &files {
+        let opened = ben.open_sent_item(bytes)?.map_err(|_| "opened")?;
+        accepted.push(ben.accept_sent_item(&opened.item, false)?);
+    }
+    assert_eq!(
+        lines_after(&ben, mark)?,
+        lines_of(&dir.join("accepted.jsonl"))?
+    );
+    assert_eq!(json!(accepted), expected["accepted"]);
+    counted_ids(&mut ben, 0x700);
+    let mark = ben.current_seq()?;
+    let wall = |at: DateTime<Utc>| at.naive_utc();
+    for bytes in &pack_files {
+        let opened = ben.open_pack(bytes)?.map_err(|e| e.name())?;
+        let all = opened.pack.all_keys();
+        ben.add_pack(&opened, &all, true, &wall, "Pack", "From a Pack")?;
+    }
+    assert_eq!(
+        lines_after(&ben, mark)?,
+        lines_of(&dir.join("added.jsonl"))?
+    );
+    let mut held_logins = serde_json::Map::new();
+    for n in Notes::new(&ben).all()? {
+        if let Some(login) = Logins::new(&ben).by_note(&n.id)? {
+            held_logins.insert(
+                n.id.clone(),
+                json!({
+                    "text": n.text,
+                    "username": login.username,
+                    "password": login.password,
+                    "addresses": login.addresses,
+                    "oneTimeCode": login.one_time_code,
+                }),
+            );
+        }
+    }
+    assert_eq!(Value::Object(held_logins), expected["logins"]);
+    Ok(())
+}

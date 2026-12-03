@@ -13,6 +13,7 @@ import 'covered_text.dart';
 import 'failure_dialog.dart';
 import 'hidden_from_ai_view.dart';
 import 'l10n.dart';
+import 'login_secrets.dart';
 import 'note_editor_screen.dart';
 import 'pack_screen.dart';
 import 'page_bar.dart';
@@ -28,8 +29,9 @@ import 'text_marks_view.dart';
 /// gets it, writes the file, encrypted to that person or signed only,
 /// and offers it to the app the user picks. A Note sent before goes as
 /// an update, or as its cancellation, and starts at the person this
-/// Device last sent it to (#288). Announces a failure when no file
-/// could be written or no app takes it, why behind the tap.
+/// Device last sent it to (#288). A Login asks first whether its password
+/// and one-time code go along (obf-1200). Announces a failure when no
+/// file could be written or no app takes it, why behind the tap.
 Future<void> sendNoteFile(
   BuildContext context,
   Store store,
@@ -53,6 +55,11 @@ Future<void> sendNoteFile(
       !context.mounted) {
     return;
   }
+  final secrets = await askLoginSecrets(
+    context,
+    Logins(store).holdsLogins([noteId]),
+  );
+  if (secrets == null || !context.mounted) return;
   final picked = await showDialog<_Pick>(
     context: context,
     builder: (_) => SendNoteDialog(
@@ -76,7 +83,13 @@ Future<void> sendNoteFile(
   final bytes = await unlessHiddenFromAi(
     context,
     store,
-    () => sendNote(store, noteId, to: picked.to, cancel: picked.cancel),
+    () => sendNote(
+      store,
+      noteId,
+      to: picked.to,
+      cancel: picked.cancel,
+      secrets: secrets,
+    ),
   );
   if (bytes == null) return;
   File(path).writeAsBytesSync(bytes);

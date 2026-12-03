@@ -32,6 +32,7 @@ import 'l10n.dart';
 import 'linked_from_reader.dart';
 import 'line_editing.dart';
 import 'location.dart';
+import 'login_secrets.dart';
 import 'login_view.dart';
 import 'look.dart';
 import 'merge_into_screen.dart';
@@ -384,17 +385,36 @@ List<MediaRemoval> mediaRemovals(
 /// The text of the Note [noteId] and of each of its Sections, oldest
 /// first, as they show, the ids of their boxes left out, a blank line
 /// between them, for "Copy text" (#183); a Checklist's or Shopping List's
-/// Lines after its text as a task list (#323); a text that is empty is
-/// left out.
-String noteCopyText(Notes notes, String noteId) {
+/// Lines after its text as a task list (#323); a Login's fields as lines
+/// after its name, its password and one-time code only with [secrets]
+/// (obf-1200); a text that is empty is left out.
+String noteCopyText(Notes notes, String noteId, {bool secrets = false}) {
   final note = notes.byId(noteId);
   if (note == null) return '';
   final lines = NoteShare.taskLines(notes.store, noteId, deviceWallClock);
   return [
-    note.shownText,
+    Logins(notes.store).exportText(noteId, secrets: secrets) ?? note.shownText,
     if (lines != null) NoteShare.taskList(lines),
     for (final section in notes.sections(noteId)) section.shownText,
   ].map((text) => text.trim()).where((text) => text.isNotEmpty).join('\n\n');
+}
+
+/// "Copy text" on the Note [noteId] ([noteCopyText]): a Login asks first
+/// whether its password and one-time code go along (obf-1200), and
+/// nothing is copied when the question is left without an answer.
+Future<void> copyNoteText(
+  BuildContext context,
+  Notes notes,
+  String noteId,
+) async {
+  final secrets = await askLoginSecrets(
+    context,
+    Logins(notes.store).holdsLogins([noteId]),
+  );
+  if (secrets == null) return;
+  await Clipboard.setData(
+    ClipboardData(text: noteCopyText(notes, noteId, secrets: secrets)),
+  );
 }
 
 /// The ⋮ menu of [placed]'s card: [onEdit] opening the editor, and what
@@ -439,9 +459,7 @@ NoteActions noteActions(
             changed();
           },
     // Copied says nothing: the text is on the screen (UI laws).
-    onCopy: () => unawaited(
-      Clipboard.setData(ClipboardData(text: noteCopyText(notes, id))),
-    ),
+    onCopy: () => unawaited(copyNoteText(context, notes, id)),
     calendar: () => noteCalendar(context, Routines(notes.store), placed.note),
     onAmend: placed.amends
         ? () => then(

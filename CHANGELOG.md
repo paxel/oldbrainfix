@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [1.0.0]
 
 ### Added
+- Exports of Logins ask whether their passwords and one-time codes go along; No is picked ([obf-1200](https://github.com/paxel/oldbrainfix/issues/524)).
 - Import takes the password CSV exports of Chrome, Google, Apple, Firefox, Bitwarden and KeePass, each row a Login in a new Area ([obf-1199](https://github.com/paxel/oldbrainfix/issues/523)).
 - One-time codes in a Login: scan or paste the otpauth link, the code shows with its time left, on the phone and the desktop ([obf-1196](https://github.com/paxel/oldbrainfix/issues/520)).
 - Logins: a kind for passwords with addresses, username, a covered password and a generator, on the phone and the desktop ([obf-1195](https://github.com/paxel/oldbrainfix/issues/519)).

@@ -1,6 +1,6 @@
 # A Login is a kind whose secrets lie in fields of its Note, never in its text
 
-Amends ADR 0030, 0038, 0048, 0050, 0062 and 0063. Old Brain Fix keeps the person's passwords with the rest of their data (obf-1195, #519): a Login is a kind of Note (ADR 0038) with its addresses and apps, its username, its password, its one-time code (obf-1196) and its passkeys (obf-1198), synced end to end as every Note is (ADR 0003, 0012). Both cores read and write it alike (`logins.dart`, `logins.rs`).
+Amends ADR 0009, 0030, 0038, 0043, 0048, 0050, 0056, 0062 and 0063. Old Brain Fix keeps the person's passwords with the rest of their data (obf-1195, #519): a Login is a kind of Note (ADR 0038) with its addresses and apps, its username, its password, its one-time code (obf-1196) and its passkeys (obf-1198), synced end to end as every Note is (ADR 0003, 0012). Both cores read and write it alike (`logins.dart`, `logins.rs`).
 
 ## How a Login is stored
 
@@ -38,11 +38,11 @@ A Login computes the one-time codes of its second factor by the time (TOTP, RFC 
 - A code is the HMAC (RFC 2104) of the count of periods since 1970 as 8 bytes, big-endian, truncated as RFC 4226 says and written with zeros in front; the apps show it with the seconds it still holds. A time before 1970 counts as 1970.
 - What is no such code is refused with its reason (`OneTimeCodeProblem`): another address, a broken `%` escape or a label or value that is no UTF-8; a counter-based code (`hotp`); another kind; no secret or one that is no base32; another algorithm; other digits; a period out of range. The period is checked before anything is divided by it, since another person's Device may write the link of a Login in a Shared Area (ADR 0013).
 - A secret alone reads as a code with the defaults, no issuer and no account. The apps take a link pasted or scanned and keep it as given, trimmed, so nothing in it is lost; one holding a line break is refused, as a Login's field holds one line. A secret alone, as the desktop takes it typed, becomes a link of its own under the Login's name, `%`-encoded but for letters, digits and `-._~`, its secret in capitals without spaces and padding, with the defaults (`OneTimeCode.linkOf`, `link_of`). The value of an `otp:` line of a text made a Login stays as written: it gives a code when it reads as a link or a secret alone, and none otherwise, without being lost (`Logins.oneTimeCodeOf`, `one_time_code_of`).
-- The link is a secret as the password is (see below): neither it nor its codes go to Ask, Search or an export (until obf-1200), and its History is covered. The cores never hand out the secret's bytes and do not show them when printed.
+- The link is a secret as the password is (see below): neither it nor its codes go to Ask or Search, nor to an export unless the person says so (see Exports), and its History is covered. The cores never hand out the secret's bytes and do not show them when printed.
 
 ## The secrets stay out of the text
 
-The password, the one-time code and the passkeys never lie in the Note's text while it is a Login, so nothing that reads the text sees them: cards, the Agenda, notifications, the calendar, Search, Ask, the History's texts and every export.
+The password, the one-time code and the passkeys never lie in the Note's text while it is a Login, so nothing that reads the text sees them: cards, the Agenda, notifications, the calendar, Search, Ask and the History's texts. An export takes them only as Exports says.
 
 - Search (ADR 0048) finds a Login by its name, its description, its username and its addresses, never by its password, one-time code or passkey. The index reads `login:username` and `login:addresses` beside the texts; its version goes to 3, so an index an earlier version built takes them in from the start.
 - Ask's read tools (ADR 0051, 0058, 0063) name a Login's kind `login` and hand out its name, description, username and addresses under `login`, with only whether it holds a password, a one-time code and a passkey (`hasPassword`, `hasOneTimeCode`, `hasPasskey`), so the bot can say which Login has none or lead to the Login whose password the person needs, as they do in their own Notes with a link to a locked Note. `find_notes` matches the username and addresses, never a secret. The fields are allow-listed: a field added later goes to the AI only when a tool names it.
@@ -51,7 +51,14 @@ The password, the one-time code and the passkeys never lie in the Note's text wh
 
 ## Exports
 
-Until obf-1200 asks whether a Login's secrets go along, every export carries a Login as its text alone, its name and description, as a Plain Note: Save as Markdown, Export as Pack, Export as AXT file, the vault (ADR 0050), Copy text, Share and Send to a person. No username, address, password, one-time code or passkey leaves this way, and the copy is a Plain Note. The Backup is no export: it holds the log, and so everything (ADR 0016).
+An export that holds Logins asks once whether their secrets go along (obf-1200, #524, Q41 (c)), "No" picked at the start; the answer holds for every Login of that export. The exports are Copy text, Share to an app, Send to a person (a Sent Item), Export as Pack…, Export as AXT file…, Save as Markdown… and the vault (ADR 0050), from a Note, a selection, a Topic or an Area. The Backup is no export: it holds the log, and so everything (ADR 0016), and the Notes taken back from a Backup (ADR 0043, #285) come back whole. The Pack of Notes sent with feedback (#214) never carries a password or a one-time code, and nothing there asks.
+
+One rule writes a Login out (`loginExportText`, `login_export_text`): its text as it shows with its fields as lines, as it goes back to a Plain Note (above), its username and addresses always, its password and one-time code only with the answer "Include them"; never its passkeys, which no line holds and whose value obf-1198 defines. `Logins.exportText` (`export_text`) gives it for a Note that is a Login; `holdsLogins` (`holds_logins`) counts the Logins among the Notes of an export, each once, and the apps ask while it is more than 0.
+
+- **Copy text, Share to an app and Save as Markdown…** hand along the export text in place of the Note's own (`NoteShare.of` with `text`, `share::login_share`), so in a formatted text the password and the one-time code are Covered text there and in the HTML beside it.
+- **Export as AXT file…**: AXT's `Note` and `Task` have no field for a password (ADR 0056), so the record's `text`, or a `Task`'s `notes`, is the export text; its `title` and `tags` stay those of the Note's own text, so a `#` in a password or an address makes no Tag. Another app, and Old Brain Fix taking the record, gets a Plain Note of these lines, which the kind badge makes a Login again.
+- **A Pack and a Sent Item** carry a Login's fields under `login` in its Note: `{"addresses":[…],"otp":…,"password":…,"username":…}`, keys sorted, those it lacks left out, `password` and `otp` only with the answer. The kind is told by `login` being there, so the bytes of every other Note stay as they were, and a version before obf-1200 reads the Note as a Plain Note of its name and description and leaves `login`. The receiver checks it as a Login's fields are checked: each value a text of one line, not empty, the addresses a list of such texts; anything else, or `login` beside a list's Lines, a Tally's fields or a Session, makes the file no Pack (`NotAPack`) or no Sent Item. A Pack's Note added and a Sent Item accepted new land as a Login of a new making with the fields they carry, written after the Note's files, as `Logins.make` writes them, not spawned (`LoginFields`). An update of a Sent Item leaves the fields of the Login accepted before as they are here, as its receiver may have changed them, and its preview names no change of them; its text, Sections and Routines go as before (ADR 0009). The fixture `login-exports` holds every export without and with the secrets and what the receiver writes, the same from both cores.
+- **The vault** (ADR 0050) gives a Login's file the properties `kind: "login"` and `login`, the same object with the secrets only with the answer, and draws its fields as lines for the other tool after its text. A rebuild makes it a Login of them again; one whose `login` is no Login's fields stays a Plain Note of its text.
 
 ## The Area for passwords
 
@@ -71,7 +78,13 @@ An Import of passwords (obf-1199, ADR 0036) writes Logins of the same fields and
 - The password a Conflict unit as the text is (ADR 0011) (rejected for now: the Conflict screens show both versions side by side and would show the password; the History keeps every value and shows them covered instead).
 - The History saying only that the password changed (rejected: a password overwritten by mistake, or changed on a site that kept the old one, could not be found again).
 - Refusing to turn a Login with a passkey back into a Plain Note (rejected: the passkey stays on the Note and comes back with the Login, so nothing is lost and nothing has to be removed first).
-- The secrets in every export, or the username and addresses in them now (rejected: obf-1200 asks first; until then nothing beyond the text leaves).
+- The secrets in every export, or the username and addresses in them before obf-1200 (rejected: an export asks first, "No" picked).
+- "Include them" picked at the start (rejected, Q41 (c): the answer given without reading must keep the password at home).
+- Asking for each Login (rejected: an Area of forty Logins would ask forty times; one answer goes for the whole export).
+- Asking at Save… of the Pack's tree, over the Notes ticked (rejected for now: asked before the tree opens, both apps ask at one place for every export, and the tree then shows only what goes).
+- A Login's fields as lines of its text in a Pack and a Sent Item (rejected: the receiver would hold a Plain Note to make a Login by hand; as fields it lands as the Login it was).
+- An update of a Sent Item writing the Login's fields again (rejected for now: the receiver's own change would be lost without a word, as no preview names it).
+- The passkeys with "Include them" (left to obf-1198, which defines what a passkey's value is).
 - Counter-based codes (HOTP) beside TOTP (rejected: their counter would have to move on every Device at once, and a latest-wins field loses counts; sites give TOTP).
 - Codes of 7 digits, or of any number of digits (rejected: the Key Uri Format allows 6 and 8, and a link with other digits is more likely broken than meant).
 - The link written back in a form of the app's own when it is given (rejected: a link kept as given loses nothing, such as an `image` parameter, and reads the same).
@@ -84,7 +97,7 @@ An Import of passwords (obf-1199, ADR 0036) writes Logins of the same fields and
 - Search reads the username and addresses beside the texts, and every Device builds its index anew once.
 - A Plain Note made a Login keeps its earlier text, with its password lines, in its History and the log; the person removes it there no more than any earlier text.
 - A Plain Note turned back from a Login holds its passkeys unseen until it is a Login again.
-- Copies and exports of a Login are Plain Notes of its name and description until obf-1200.
+- An export of a Login asks first; without the secrets it carries the name, description, username and addresses. A Pack and a Sent Item land as a Login, an AXT record and the text forms as lines of a Plain Note.
 - A Login made of a text without a name line and without a web address has an empty name until one is typed; where only its words fit, in a row or an alarm, it goes by its kind (`Wordless.login`), as a list without a Name does (#309).
 
 ## Changes to earlier decisions
@@ -92,6 +105,9 @@ An Import of passwords (obf-1199, ADR 0036) writes Logins of the same fields and
 - ADR 0030: the Note's `kind` names a Login too, `login:<making id>`; it is no list, and the lists' checks of it read it as taken.
 - ADR 0038: the Login is a kind, read after the Tally and the Session; the kind badge offers it from a Plain Note and a Plain Note from it.
 - ADR 0048: the index reads a Login's username and addresses, version 3.
-- ADR 0050: the vault writes a Login as its text alone until obf-1200.
+- ADR 0009: a Sent Item carries a Login's fields under `login` and is accepted as a Login; an update leaves the fields as they are.
+- ADR 0043: a Pack's Note carries a Login's fields under `login`, the secrets as asked, and is added as a Login; a Backup's Notes keep their secrets, the feedback's Pack never has them.
+- ADR 0050: the vault writes a Login's kind and fields as properties, the secrets as asked, and a rebuild reads them back.
+- ADR 0056: an AXT record of a Login holds its fields as lines of its text, the secrets as asked.
 - ADR 0062: a Login's password and one-time code go back into a formatted text as Covered text; a Login's own secrets are no covered text and so are not read as plain text.
 - ADR 0063: `read_note` hands out a Login's username and addresses and whether it holds its secrets, `find_notes` matches its username and addresses, and neither ever hands out its password, one-time code or passkey.

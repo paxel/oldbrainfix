@@ -73,16 +73,19 @@ class NoteShare {
   ].join('\n');
 
   /// What [note] with its [sections], oldest first, hands along; [date]
-  /// writes a Section's capture time as the app shows dates.
+  /// writes a Section's capture time as the app shows dates. A Login
+  /// hands along [text], its export text (`Logins.exportText`, obf-1200),
+  /// in place of its own.
   static NoteShare of(
     Note note,
     List<Section> sections, {
     required String Function(DateTime captured) date,
+    String? text,
   }) {
     final parts = [
       _Part(
         null,
-        note.shownText,
+        text ?? note.shownText,
         note.textFormat,
         _generated(
           note.photos,

@@ -7903,4 +7903,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordsImportHiddenTitle => 'Area hidden from AI';
+
+  @override
+  String loginSecretsTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Include the passwords and one-time codes of $count Logins?',
+      one: 'Include the password and one-time code of 1 Login?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get loginSecretsText =>
+      'Without them, a Login goes with its name, username and addresses.';
+
+  @override
+  String get loginSecretsNo => 'No';
+
+  @override
+  String get loginSecretsInclude => 'Include them';
 }

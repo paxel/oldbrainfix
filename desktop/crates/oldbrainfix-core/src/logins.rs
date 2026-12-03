@@ -8,6 +8,8 @@
 //! entries, in the same order and read from the clock as often, as the
 //! Dart core's. The password generator draws from the same characters.
 
+use serde_json::{Value, json};
+
 use crate::checklists::{keys as checklist_keys, parse_list_kind, split_lines};
 use crate::entry::dart_iso;
 use crate::markdown;
@@ -260,6 +262,129 @@ pub fn login_plain_text(text: &str, login: &Login, format: &str) -> String {
         rows.push(description.to_string());
     }
     rows.join("\n")
+}
+
+/// The text a Login `login` of the text `text` goes out as in an export
+/// (obf-1200, ADR 0064), in `format`, as the Dart core's
+/// `loginExportText`: as [`login_plain_text`] gives it back to a Plain
+/// Note, its username and addresses always, its password and one-time
+/// code only with `secrets`, the person's answer to the question the
+/// export asks; never its passkeys, which no line holds.
+pub fn login_export_text(text: &str, login: &Login, format: &str, secrets: bool) -> String {
+    if secrets {
+        return login_plain_text(text, login, format);
+    }
+    let kept = Login {
+        note_id: login.note_id.clone(),
+        username: login.username.clone(),
+        password: None,
+        addresses: login.addresses.clone(),
+        one_time_code: None,
+        passkeys: Vec::new(),
+    };
+    login_plain_text(text, &kept, format)
+}
+
+/// A Login's fields as a copy of it carries them (obf-1200, ADR 0064),
+/// as the Dart core's `LoginFields`: a Pack and a Sent Item, beside its
+/// name and description in the text. The username and addresses always
+/// go; the password and one-time code only when the person said their
+/// secrets go along; the passkeys never.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LoginFields {
+    pub username: Option<String>,
+    pub addresses: Vec<String>,
+    pub password: Option<String>,
+    pub one_time_code: Option<String>,
+}
+
+impl LoginFields {
+    /// The fields of `login` a copy carries: with `secrets` its password
+    /// and one-time code too.
+    pub fn of(login: &Login, secrets: bool) -> LoginFields {
+        LoginFields {
+            username: login.username.clone(),
+            addresses: login.addresses.clone(),
+            password: login.password.clone().filter(|_| secrets),
+            one_time_code: login.one_time_code.clone().filter(|_| secrets),
+        }
+    }
+
+    /// The fields as a Pack and a Sent Item hold them, keys sorted, those
+    /// it lacks left out: `addresses` a list, `otp`, `password` and
+    /// `username` texts.
+    pub fn to_json(&self) -> Value {
+        let mut pairs = Vec::new();
+        if !self.addresses.is_empty() {
+            pairs.push(("addresses", json!(self.addresses)));
+        }
+        if let Some(code) = &self.one_time_code {
+            pairs.push(("otp", json!(code)));
+        }
+        if let Some(password) = &self.password {
+            pairs.push(("password", json!(password)));
+        }
+        if let Some(username) = &self.username {
+            pairs.push(("username", json!(username)));
+        }
+        crate::sent::object(pairs)
+    }
+
+    /// The fields `json` holds; `None` when it is no object of them: each
+    /// value there must be a text of one line, not empty, the addresses
+    /// a list of such texts, as a Login's fields hold them. Other keys
+    /// are left for a later version.
+    pub fn from_json(json: &Value) -> Option<LoginFields> {
+        let object = json.as_object()?;
+        let line = |value: &Value| -> Option<String> {
+            let text = value.as_str()?;
+            (!text.is_empty() && !text.contains(['\n', '\r'])).then(|| text.to_string())
+        };
+        // Absent or null is none; anything else must be such a text.
+        let field = |key: &str| -> Option<Option<String>> {
+            match object.get(key) {
+                None | Some(Value::Null) => Some(None),
+                Some(value) => line(value).map(Some),
+            }
+        };
+        let addresses = match object.get("addresses") {
+            None | Some(Value::Null) => Vec::new(),
+            Some(Value::Array(list)) => list.iter().map(&line).collect::<Option<Vec<_>>>()?,
+            Some(_) => return None,
+        };
+        Some(LoginFields {
+            username: field("username")?,
+            addresses,
+            password: field("password")?,
+            one_time_code: field("otp")?,
+        })
+    }
+
+    /// Makes the new Note `note_id` a Login of these fields: its kind,
+    /// then each field it carries, as [`Logins::make`] writes them. Not
+    /// spawned, so a Note in Unsorted stays there.
+    pub fn write_to(&self, store: &Store, note_id: &str) -> Result<()> {
+        let kind = keys::kind_of(&store.new_id()?);
+        store.append(note_id, checklist_keys::KIND, Some(&kind), None)?;
+        for (field, value) in self.entries() {
+            store.append(note_id, field, Some(&value), None)?;
+        }
+        Ok(())
+    }
+
+    /// The fields it carries as a Login's Note holds them, each with its
+    /// value, in the order [`Logins::make`] writes them.
+    pub fn entries(&self) -> Vec<(&'static str, String)> {
+        [
+            (keys::USERNAME, self.username.clone()),
+            (keys::PASSWORD, self.password.clone()),
+            (keys::ADDRESSES, joined(&self.addresses)),
+            (keys::ONE_TIME_CODE, self.one_time_code.clone()),
+        ]
+        .into_iter()
+        .filter_map(|(field, value)| Some((field, value?)))
+        .collect()
+    }
 }
 
 /// The fields the line `shown`, as it shows and trimmed, fills, each
@@ -611,6 +736,41 @@ impl<'a> Logins<'a> {
             .and_then(|link| OneTimeCode::parse(&link).ok()))
     }
 
+    /// The text the Note `note_id` goes out as in an export when it is a
+    /// Login (obf-1200): its text as it shows ([`Note::shown_text`]) with
+    /// its fields as lines ([`login_export_text`]), the password and the
+    /// one-time code only with `secrets`; `None` when it is no Login,
+    /// which goes out as its text alone.
+    pub fn export_text(&self, note_id: &str, secrets: bool) -> Result<Option<String>> {
+        let Some(login) = self.by_note(note_id)? else {
+            return Ok(None);
+        };
+        let Some(note) = Notes::new(self.store).by_id(note_id)? else {
+            return Ok(None);
+        };
+        Ok(Some(login_export_text(
+            &note.shown_text(),
+            &login,
+            &note.text_format,
+            secrets,
+        )))
+    }
+
+    /// How many of the Notes `note_ids` are Logins, each once (obf-1200):
+    /// an export of them asks whether their passwords and one-time codes
+    /// go along while it is more than 0.
+    pub fn holds_logins<S: AsRef<str>>(&self, note_ids: &[S]) -> Result<usize> {
+        let mut seen = std::collections::HashSet::new();
+        let mut count = 0;
+        for id in note_ids {
+            let id = id.as_ref();
+            if seen.insert(id) && self.is_login(id)? {
+                count += 1;
+            }
+        }
+        Ok(count)
+    }
+
     /// Whether to offer the Area "Passwords" for the Login `note_id` made
     /// just now (obf-1195): it is the only Login in the lists, and
     /// neither it nor its Area is Hidden from AI.
@@ -804,5 +964,7 @@ pub fn generate_password_with(
     }
 }
 
+#[cfg(test)]
+mod export_tests;
 #[cfg(test)]
 mod tests;

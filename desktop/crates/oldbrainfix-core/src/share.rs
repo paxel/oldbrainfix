@@ -141,7 +141,30 @@ pub fn list_share(
 ) -> NoteShare {
     // Each box in the glyph of its current state, without its id (ADR
     // 0035).
-    let note_text = note.shown_text();
+    share_of(note, note.shown_text(), lines, sections, date)
+}
+
+/// What a Login `note` hands along (obf-1200): as [`note_share`], with
+/// `text`, its export text ([`crate::logins::Logins::export_text`]), in
+/// place of its own, as the Dart core's `NoteShare.of` with `text`.
+pub fn login_share(
+    note: &Note,
+    text: &str,
+    sections: &[Section],
+    date: impl Fn(DateTime<Utc>) -> String,
+) -> NoteShare {
+    share_of(note, text.to_string(), &[], sections, date)
+}
+
+/// What `note` hands along with `note_text` as its own text, `lines`
+/// after it, then its `sections`.
+fn share_of(
+    note: &Note,
+    note_text: String,
+    lines: &[TaskLine],
+    sections: &[Section],
+    date: impl Fn(DateTime<Utc>) -> String,
+) -> NoteShare {
     let section_texts: Vec<String> = sections.iter().map(Section::shown_text).collect();
     let mut parts = vec![(
         None,

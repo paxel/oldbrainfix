@@ -9532,6 +9532,162 @@ void _packFixture(Directory root) {
   }
 }
 
+/// Logins going out (obf-1200, ADR 0064): Ada's Area Passwords with a
+/// plain Login holding a password and a one-time code, a formatted one
+/// with a covered password and a username that is a mark, and a Plain
+/// Note. Each export without and with the secrets: the export text, what
+/// Copy text and Share hand along and the AXT record; the Pack of the
+/// Area, Ben adding both; Sent Items of the plain Login, first without,
+/// then with the secrets as an update, and of the formatted one with
+/// them, Ben accepting each; and the Logins Ben holds then.
+void _loginExportsFixture(Directory root) {
+  final out = Directory('${root.path}/login-exports')
+    ..createSync(recursive: true);
+  final ada = _store();
+  final ben = Store.inMemory(
+    clock: _clock,
+    newKey: () => SigningKey.fromSeed(_joinerSeed),
+  )..setLocalSetting('author', 'Ben');
+  DateTime wall(DateTime utc) => utc;
+  try {
+    final notes = Notes(ada);
+    final area = Places(ada).addArea('Passwords');
+    final bank = notes.capture(
+      'Bank\nuser: emil\npass: geheim\nhttps://bank.example\n'
+      'otpauth://totp/Bank?secret=JBSWY3DP\nGiro',
+      place: area.id,
+    );
+    Logins(ada).make(bank.id);
+    final shop = notes.capture(
+      '# Shop\n**pass:** ||a\\*b||\nuser: em|il\nurl: shop.example',
+      format: TextFormats.markdown,
+      place: area.id,
+    );
+    Logins(ada).make(shop.id);
+    final milk = notes.capture('Milk', place: area.id);
+    _write(File('${out.path}/sender.jsonl'), _log(ada));
+    // Her Profile, which every Sent Item carries.
+    ada.applyProfileDefaults(name: 'Ada');
+    _write(
+      File('${out.path}/settings.json'),
+      '${_json.convert([
+        for (final (key, value) in ada.localSettingsWithPrefix('profile')) [key, value],
+      ])}\n',
+    );
+    final made = DateTime.utc(2026, 1, 10, 12);
+    _held = made;
+    final ids = [bank.id, shop.id, milk.id];
+    final logins = Logins(ada);
+    Map<String, Object?> both(Object? Function(bool secrets) of) => {
+      'without': of(false),
+      'with': of(true),
+    };
+    final texts = {
+      for (final id in ids)
+        id: both((secrets) => logins.exportText(id, secrets: secrets)),
+    };
+    final shares = {
+      for (final id in ids)
+        if (notes.byId(id) case final note?)
+          id: both(
+            (secrets) => _share(
+              NoteShare.of(
+                note,
+                notes.sections(id),
+                date: (captured) => captured.toUtc().toIso8601String(),
+                text: logins.exportText(id, secrets: secrets),
+              ),
+            ),
+          ),
+    };
+    final records = {
+      for (final id in ids)
+        id: both((secrets) {
+          final record = AxtFiles(ada).axtRecordOf(id, secrets: secrets);
+          return record == null
+              ? null
+              : {'type': record.$1, 'value': record.$2};
+        }),
+    };
+    final packs = {
+      for (final secrets in [false, true])
+        secrets: ada.packOf(area.id, secrets: secrets),
+    };
+    for (final MapEntry(key: secrets, value: pack) in packs.entries) {
+      File('${out.path}/${secrets ? 'with' : 'without'}.$packExtension')
+          .writeAsBytesSync(ada.writePack(pack, pack.exportTicks()));
+    }
+
+    // Sent Items, signed only: the plain Login without its secrets, then
+    // with them as an update, and the formatted one with them.
+    var counted = 0x500;
+    Store.idMaker = () => (++counted).toRadixString(16).padLeft(32, '0');
+    var mark = ada.currentSeq();
+    final sent = [(bank.id, false), (bank.id, true), (shop.id, true)];
+    final files = [
+      for (final (i, (id, secrets)) in sent.indexed)
+        (
+          '$i-${secrets ? 'with' : 'without'}',
+          encodeSentItem(sentItemOf(ada, id, secrets: secrets), ada.signingKey),
+        ),
+    ];
+    _writeAfter(ada, mark, File('${out.path}/sent.jsonl'));
+    for (final (name, bytes) in files) {
+      File('${out.path}/$name.$sentItemExtension').writeAsBytesSync(bytes);
+    }
+
+    // Ben accepts each Sent Item in turn, then adds both Packs.
+    final added = DateTime.utc(2026, 1, 11, 18);
+    _held = added;
+    counted = 0x600;
+    mark = ben.currentSeq();
+    final accepted = [
+      for (final (_, bytes) in files)
+        acceptSentItem(ben, openSentItem(ben, bytes).item),
+    ];
+    _writeAfter(ben, mark, File('${out.path}/accepted.jsonl'));
+    counted = 0x700;
+    mark = ben.currentSeq();
+    for (final secrets in [false, true]) {
+      final opened = ben.openPack(
+        File('${out.path}/${secrets ? 'with' : 'without'}.$packExtension')
+            .readAsBytesSync(),
+      );
+      ben.addPack(
+        opened,
+        opened.pack.allKeys(),
+        claim: true,
+        wallClock: wall,
+        suffix: 'Pack',
+        noArea: 'From a Pack',
+      );
+    }
+    _writeAfter(ben, mark, File('${out.path}/added.jsonl'));
+    final held = Logins(ben);
+    _write(
+      File('${out.path}/expected.json'),
+      '${_json.convert({
+        'times': {'made': made.toIso8601String(), 'added': added.toIso8601String()},
+        'notes': ids,
+        'holds': logins.holdsLogins([...ids, bank.id]),
+        'texts': texts,
+        'shares': shares,
+        'records': records,
+        'packLogins': {for (final MapEntry(:key, :value) in packs.entries) (key ? 'with' : 'without'): value.logins},
+        'accepted': accepted,
+        'logins': {
+          for (final n in Notes(ben).all())
+            if (held.byNote(n.id) case final login?) n.id: {'text': n.text, 'username': login.username, 'password': login.password, 'addresses': login.addresses, 'oneTimeCode': login.oneTimeCode},
+        },
+      })}\n',
+    );
+  } finally {
+    _held = null;
+    ada.close();
+    ben.close();
+  }
+}
+
 /// Taking Notes back from a Backup (#285): Ada's Device with her Work
 /// before her Health, a Routine and a Reminder, a Checklist, a Tally a
 /// Session picks, a photo and a recording longer than a chunk with their
@@ -15088,6 +15244,21 @@ Future<void> main(List<String> args) async {
     'then refused: the signed one changed '
     '(`changed.obfpack`), a format to come (`later.obfpack`), and the '
     'signed one after he blocked her (`expected.json`).\n'
+    '- `login-exports/`: Logins going out (obf-1200, ADR 0064): Ada\'s '
+    'log (`sender.jsonl`) and her Profile settings (`settings.json`): her '
+    'Area Passwords with a plain Login holding a password and a one-time '
+    'code, a formatted one with a covered password and a username that '
+    'is a mark, and a Plain Note. At a held clock (`times`) each export '
+    'without and with the secrets: the export text (`texts`), what Copy '
+    'text and Share hand along (`shares`) and the AXT record (`records`); '
+    'the Pack of the Area (`without.obfpack`, `with.obfpack`) and how '
+    'many Logins it holds; Sent Items, signed only, of the plain Login '
+    'without its secrets, then with them as an update, and of the '
+    'formatted one with them (`0-without.oldbrain`, `1-with.oldbrain`, '
+    '`2-with.oldbrain`, her entries `sent.jsonl`, ids counted from '
+    '0x501); Ben accepting each (`accepted.jsonl`, ids from 0x601) and '
+    'adding both Packs (`added.jsonl`, ids from 0x701), and the Logins '
+    'he holds then (`expected.json`).\n'
     '- `axt/`: AXT files (obf-1144, ADR 0056): Ada\'s log '
     '(`sender.jsonl`) with a plain Note with Tags and a Box, a formatted '
     'one, a Reminder Done, Routines at two times of day that BYHOUR and '
@@ -15256,6 +15427,7 @@ Future<void> main(List<String> args) async {
   _pendingFixture(root);
   await _offerFixture(root);
   _packFixture(root);
+  _loginExportsFixture(root);
   await _backupNotesFixture(root);
   await _axtFixture(root);
   for (final scenario in _scenarios) {

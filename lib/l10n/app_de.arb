@@ -2106,5 +2106,9 @@
   "passwordsImportOfferText": "Der Bereich {area} enthält die importierten Zugänge. Mit der Bereichssperre öffnet er sich nur mit der PIN, und keine KI liest ihn.",
   "passwordsImportOfferMake": "Sperren und verbergen",
   "passwordsImportLocked": "Der Bereich ist gesperrt und vor KI verborgen.",
-  "passwordsImportHiddenTitle": "Bereich vor KI verborgen"
+  "passwordsImportHiddenTitle": "Bereich vor KI verborgen",
+  "loginSecretsTitle": "{count, plural, =1{Passwort und Einmalcode von 1 Zugang mitgeben?} other{Passwörter und Einmalcodes von {count} Zugängen mitgeben?}}",
+  "loginSecretsText": "Ohne sie geht ein Zugang mit Name, Benutzername und Adressen.",
+  "loginSecretsNo": "Nein",
+  "loginSecretsInclude": "Mitgeben"
 }

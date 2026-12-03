@@ -1,0 +1,353 @@
+{
+  "times": {
+    "made": "2026-01-10T12:00:00.000Z",
+    "added": "2026-01-11T18:00:00.000Z"
+  },
+  "notes": [
+    "note:00000000000000000000000000000002",
+    "note:00000000000000000000000000000004",
+    "note:00000000000000000000000000000006"
+  ],
+  "holds": 2,
+  "texts": {
+    "note:00000000000000000000000000000002": {
+      "without": "Bank\nuser: emil\nhttps://bank.example\nGiro",
+      "with": "Bank\nuser: emil\npass: geheim\notp: otpauth://totp/Bank?secret=JBSWY3DP\nhttps://bank.example\nGiro"
+    },
+    "note:00000000000000000000000000000004": {
+      "without": "# Shop\nuser: em\\|il\nurl: shop.example",
+      "with": "# Shop\nuser: em\\|il\npass: ||a\\*b||\nurl: shop.example"
+    },
+    "note:00000000000000000000000000000006": {
+      "without": null,
+      "with": null
+    }
+  },
+  "shares": {
+    "note:00000000000000000000000000000002": {
+      "without": {
+        "html": null,
+        "photos": [],
+        "recordings": [],
+        "text": "Bank\nuser: emil\nhttps://bank.example\nGiro"
+      },
+      "with": {
+        "html": null,
+        "photos": [],
+        "recordings": [],
+        "text": "Bank\nuser: emil\npass: geheim\notp: otpauth://totp/Bank?secret=JBSWY3DP\nhttps://bank.example\nGiro"
+      }
+    },
+    "note:00000000000000000000000000000004": {
+      "without": {
+        "html": "<h1>Shop</h1>\n<p>user: em|il<br>url: shop.example</p>\n",
+        "photos": [],
+        "recordings": [],
+        "text": "# Shop\nuser: em\\|il\nurl: shop.example"
+      },
+      "with": {
+        "html": "<h1>Shop</h1>\n<p>user: em|il<br>pass: <span>a*b</span><br>url: shop.example</p>\n",
+        "photos": [],
+        "recordings": [],
+        "text": "# Shop\nuser: em\\|il\npass: ||a\\*b||\nurl: shop.example"
+      }
+    },
+    "note:00000000000000000000000000000006": {
+      "without": {
+        "html": null,
+        "photos": [],
+        "recordings": [],
+        "text": "Milk"
+      },
+      "with": {
+        "html": null,
+        "photos": [],
+        "recordings": [],
+        "text": "Milk"
+      }
+    }
+  },
+  "records": {
+    "note:00000000000000000000000000000002": {
+      "without": {
+        "type": "axt.example.v1.Note",
+        "value": {
+          "title": "Bank",
+          "text": "Bank\nuser: emil\nhttps://bank.example\nGiro",
+          "format": "PLAIN",
+          "created": {
+            "year": 2026,
+            "month": 1,
+            "day": 1,
+            "hour": 10,
+            "minute": 0,
+            "second": 3,
+            "millisecond": 0,
+            "zone": "Etc/UTC",
+            "offset_seconds": 0,
+            "instant_ms": 1767261603000
+          },
+          "updated": {
+            "year": 2026,
+            "month": 1,
+            "day": 1,
+            "hour": 10,
+            "minute": 0,
+            "second": 15,
+            "millisecond": 0,
+            "zone": "Etc/UTC",
+            "offset_seconds": 0,
+            "instant_ms": 1767261615000
+          },
+          "tags": [],
+          "relations": [],
+          "extensions": []
+        }
+      },
+      "with": {
+        "type": "axt.example.v1.Note",
+        "value": {
+          "title": "Bank",
+          "text": "Bank\nuser: emil\npass: geheim\notp: otpauth://totp/Bank?secret=JBSWY3DP\nhttps://bank.example\nGiro",
+          "format": "PLAIN",
+          "created": {
+            "year": 2026,
+            "month": 1,
+            "day": 1,
+            "hour": 10,
+            "minute": 0,
+            "second": 3,
+            "millisecond": 0,
+            "zone": "Etc/UTC",
+            "offset_seconds": 0,
+            "instant_ms": 1767261603000
+          },
+          "updated": {
+            "year": 2026,
+            "month": 1,
+            "day": 1,
+            "hour": 10,
+            "minute": 0,
+            "second": 15,
+            "millisecond": 0,
+            "zone": "Etc/UTC",
+            "offset_seconds": 0,
+            "instant_ms": 1767261615000
+          },
+          "tags": [],
+          "relations": [],
+          "extensions": []
+        }
+      }
+    },
+    "note:00000000000000000000000000000004": {
+      "without": {
+        "type": "axt.example.v1.Note",
+        "value": {
+          "title": "Shop",
+          "text": "# Shop\nuser: em\\|il\nurl: shop.example",
+          "format": "MARKDOWN",
+          "created": {
+            "year": 2026,
+            "month": 1,
+            "day": 1,
+            "hour": 10,
+            "minute": 0,
+            "second": 16,
+            "millisecond": 0,
+            "zone": "Etc/UTC",
+            "offset_seconds": 0,
+            "instant_ms": 1767261616000
+          },
+          "updated": {
+            "year": 2026,
+            "month": 1,
+            "day": 1,
+            "hour": 10,
+            "minute": 0,
+            "second": 27,
+            "millisecond": 0,
+            "zone": "Etc/UTC",
+            "offset_seconds": 0,
+            "instant_ms": 1767261627000
+          },
+          "tags": [],
+          "relations": [],
+          "extensions": []
+        }
+      },
+      "with": {
+        "type": "axt.example.v1.Note",
+        "value": {
+          "title": "Shop",
+          "text": "# Shop\nuser: em\\|il\npass: ||a\\*b||\nurl: shop.example",
+          "format": "MARKDOWN",
+          "created": {
+            "year": 2026,
+            "month": 1,
+            "day": 1,
+            "hour": 10,
+            "minute": 0,
+            "second": 16,
+            "millisecond": 0,
+            "zone": "Etc/UTC",
+            "offset_seconds": 0,
+            "instant_ms": 1767261616000
+          },
+          "updated": {
+            "year": 2026,
+            "month": 1,
+            "day": 1,
+            "hour": 10,
+            "minute": 0,
+            "second": 27,
+            "millisecond": 0,
+            "zone": "Etc/UTC",
+            "offset_seconds": 0,
+            "instant_ms": 1767261627000
+          },
+          "tags": [],
+          "relations": [],
+          "extensions": []
+        }
+      }
+    },
+    "note:00000000000000000000000000000006": {
+      "without": {
+        "type": "axt.example.v1.Note",
+        "value": {
+          "title": "Milk",
+          "text": "Milk",
+          "format": "PLAIN",
+          "created": {
+            "year": 2026,
+            "month": 1,
+            "day": 1,
+            "hour": 10,
+            "minute": 0,
+            "second": 28,
+            "millisecond": 0,
+            "zone": "Etc/UTC",
+            "offset_seconds": 0,
+            "instant_ms": 1767261628000
+          },
+          "updated": {
+            "year": 2026,
+            "month": 1,
+            "day": 1,
+            "hour": 10,
+            "minute": 0,
+            "second": 28,
+            "millisecond": 0,
+            "zone": "Etc/UTC",
+            "offset_seconds": 0,
+            "instant_ms": 1767261628000
+          },
+          "tags": [],
+          "relations": [],
+          "extensions": []
+        }
+      },
+      "with": {
+        "type": "axt.example.v1.Note",
+        "value": {
+          "title": "Milk",
+          "text": "Milk",
+          "format": "PLAIN",
+          "created": {
+            "year": 2026,
+            "month": 1,
+            "day": 1,
+            "hour": 10,
+            "minute": 0,
+            "second": 28,
+            "millisecond": 0,
+            "zone": "Etc/UTC",
+            "offset_seconds": 0,
+            "instant_ms": 1767261628000
+          },
+          "updated": {
+            "year": 2026,
+            "month": 1,
+            "day": 1,
+            "hour": 10,
+            "minute": 0,
+            "second": 28,
+            "millisecond": 0,
+            "zone": "Etc/UTC",
+            "offset_seconds": 0,
+            "instant_ms": 1767261628000
+          },
+          "tags": [],
+          "relations": [],
+          "extensions": []
+        }
+      }
+    }
+  },
+  "packLogins": {
+    "without": 2,
+    "with": 2
+  },
+  "accepted": [
+    "note:00000000000000000000000000000601",
+    "note:00000000000000000000000000000601",
+    "note:00000000000000000000000000000603"
+  ],
+  "logins": {
+    "note:00000000000000000000000000000601": {
+      "text": "Bank\nGiro",
+      "username": "emil",
+      "password": null,
+      "addresses": [
+        "https://bank.example"
+      ],
+      "oneTimeCode": null
+    },
+    "note:00000000000000000000000000000603": {
+      "text": "# Shop",
+      "username": "em|il",
+      "password": "a*b",
+      "addresses": [
+        "shop.example"
+      ],
+      "oneTimeCode": null
+    },
+    "note:00000000000000000000000000000703": {
+      "text": "# Shop",
+      "username": "em|il",
+      "password": null,
+      "addresses": [
+        "shop.example"
+      ],
+      "oneTimeCode": null
+    },
+    "note:00000000000000000000000000000705": {
+      "text": "Bank\nGiro",
+      "username": "emil",
+      "password": null,
+      "addresses": [
+        "https://bank.example"
+      ],
+      "oneTimeCode": null
+    },
+    "note:00000000000000000000000000000709": {
+      "text": "# Shop",
+      "username": "em|il",
+      "password": "a*b",
+      "addresses": [
+        "shop.example"
+      ],
+      "oneTimeCode": null
+    },
+    "note:0000000000000000000000000000070b": {
+      "text": "Bank\nGiro",
+      "username": "emil",
+      "password": "geheim",
+      "addresses": [
+        "https://bank.example"
+      ],
+      "oneTimeCode": "otpauth://totp/Bank?secret=JBSWY3DP"
+    }
+  }
+}

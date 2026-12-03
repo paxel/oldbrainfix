@@ -112,13 +112,17 @@ pub fn notes_of(store: &Store, place: &str) -> Result<Vec<String>> {
         .collect())
 }
 
-/// Writes the AXT file of the Notes `ids` to `path`.
+/// Writes the AXT file of the Notes `ids` to `path`, a Login's password
+/// and one-time code only with `secrets` (obf-1200).
 pub fn write_file(
     store: &Store,
     ids: &[String],
     path: &std::path::Path,
+    secrets: bool,
 ) -> std::result::Result<(), String> {
-    let bytes = store.axt_write(ids).map_err(|e| e.to_string())?;
+    let bytes = store
+        .axt_write_with(ids, secrets)
+        .map_err(|e| e.to_string())?;
     std::fs::write(path, bytes).map_err(|e| e.to_string())
 }
 

@@ -970,6 +970,7 @@ fn a_sent_item_carrying_the_receivers_id_or_a_third_persons_shows_its_key() -> T
                 routines: Vec::new(),
                 lines: None,
                 shopping: false,
+                login: None,
             };
             accepted(
                 &ben,

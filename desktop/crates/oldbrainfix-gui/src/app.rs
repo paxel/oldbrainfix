@@ -1258,13 +1258,22 @@ enum Dialog {
     },
     /// Sending the Note `note`: to one of `recipients`, encrypted, or to
     /// anyone, signed only. One sent before (`update`) goes as an update,
-    /// or as its cancellation with `cancel`.
+    /// or as its cancellation with `cancel`. A Login's password and
+    /// one-time code go along with `secrets`, as asked before (obf-1200).
     Send {
         note: String,
         recipients: Vec<Recipient>,
         picked: SendTo,
         update: bool,
         cancel: bool,
+        secrets: bool,
+    },
+    /// Whether the passwords and one-time codes of the `count` Logins an
+    /// export holds go along (obf-1200, ADR 0064), asked once before
+    /// `then`, the export, runs with the answer.
+    LoginSecrets {
+        count: usize,
+        then: Box<Action>,
     },
     /// The preview of a Sent Item opened here, with what comparing its
     /// sender's short code came to; whether its sender may be blocked,
@@ -1870,6 +1879,10 @@ enum Action {
     /// "Show to the AI" in the question Hidden from AI asks: takes the
     /// marks it named off and does again what they were in the way of.
     ShowToAi,
+    /// "Include them" (`true`) or "No" in the question whether a Login's
+    /// password and one-time code go along (obf-1200): does the export
+    /// it asked before with that answer.
+    LoginSecrets(bool),
     /// Merges the Notes into the Note with this id as Merge into… does
     /// once one is picked: again, after the question Hidden from AI.
     MergeAgain(Vec<String>, String),
@@ -2462,6 +2475,10 @@ pub struct App {
     /// log's mark before it was made: left as it was made, it goes.
     blank: Option<(String, i64)>,
     dialog: Option<Dialog>,
+    /// The answer to the question whether a Login's password and
+    /// one-time code go along (obf-1200), while the export it was asked
+    /// for runs again with it.
+    secrets: Option<bool>,
     /// Whether the dialog's text field is to take the keyboard, once, as
     /// it opens.
     focus: bool,
@@ -3246,6 +3263,7 @@ impl App {
             tap_marks,
             blank: None,
             dialog: None,
+            secrets: None,
             focus: false,
             editor: None,
             tally_form: None,
@@ -4384,21 +4402,33 @@ impl App {
     }
 
     /// What the Note `id` hands to another app (#129), its Sections'
-    /// dates as the cards show them; `None` when it is gone.
-    fn note_share(&self, id: &str) -> oldbrainfix_core::Result<Option<NoteShare>> {
+    /// dates as the cards show them, a Login's fields as lines after its
+    /// name, its password and one-time code only with `secrets`
+    /// (obf-1200); `None` when it is gone.
+    fn note_share(&self, id: &str, secrets: bool) -> oldbrainfix_core::Result<Option<NoteShare>> {
         let notes = Notes::new(&self.store);
         let Some(note) = notes.by_id(id)? else {
             return Ok(None);
         };
         let t = self.t;
         let sections = notes.sections(id)?;
-        Ok(Some(share::note_share(&note, &sections, |at| when(&t, at))))
+        let date = |at| when(&t, at);
+        Ok(Some(
+            match Logins::new(&self.store).export_text(id, secrets)? {
+                Some(text) => share::login_share(&note, &text, &sections, date),
+                None => share::note_share(&note, &sections, date),
+            },
+        ))
     }
 
     /// What the Note `id` copies: what it hands to another app, a
     /// Checklist's or Shopping List's Lines after its text as a task list
-    /// (#323); `None` when it is gone.
-    fn copy_of(&self, id: &str) -> oldbrainfix_core::Result<Option<NoteShare>> {
+    /// (#323), a Login's fields as [`App::note_share`] gives them with
+    /// `secrets`; `None` when it is gone.
+    fn copy_of(&self, id: &str, secrets: bool) -> oldbrainfix_core::Result<Option<NoteShare>> {
+        if Logins::new(&self.store).is_login(id)? {
+            return self.note_share(id, secrets);
+        }
         let notes = Notes::new(&self.store);
         let Some(note) = notes.by_id(id)? else {
             return Ok(None);
@@ -4415,9 +4445,9 @@ impl App {
     /// task list (#323), with its HTML when it is formatted; through the
     /// window's clipboard, as plain text, when the system's cannot be
     /// reached. Copied says nothing (UI laws); a Note without words is
-    /// announced.
-    fn copy_as_text(&mut self, id: &str) -> oldbrainfix_core::Result<()> {
-        let Some(share) = self.copy_of(id)? else {
+    /// announced. A Login's password and one-time code go with `secrets`.
+    fn copy_as_text(&mut self, id: &str, secrets: bool) -> oldbrainfix_core::Result<()> {
+        let Some(share) = self.copy_of(id, secrets)? else {
             return Ok(());
         };
         let t = self.t;
@@ -4457,9 +4487,10 @@ impl App {
     /// Saves the Note `id` as a Markdown file where the user says, with
     /// its photos and recordings beside it (#129). Saved says nothing (UI
     /// laws); a failure, or nothing of the Note here, is announced, the
-    /// latter before the dialog.
-    fn save_as_markdown(&mut self, id: &str) -> oldbrainfix_core::Result<()> {
-        let Some(share) = self.note_share(id)? else {
+    /// latter before the dialog. A Login's password and one-time code go
+    /// with `secrets`.
+    fn save_as_markdown(&mut self, id: &str, secrets: bool) -> oldbrainfix_core::Result<()> {
+        let Some(share) = self.note_share(id, secrets)? else {
             return Ok(());
         };
         let t = self.t;
@@ -5327,9 +5358,19 @@ impl App {
 
     /// Export as Pack… on the Area, Topic or Note `from` (#165): the tree
     /// of what it holds, ticked as an export starts. The desktop has no
-    /// Area Locks, so no Area is closed.
+    /// Area Locks, so no Area is closed. One holding Logins asks first
+    /// whether their passwords and one-time codes go along (obf-1200).
     fn export_pack(&mut self, from: &str) -> oldbrainfix_core::Result<()> {
         let pack = self.store.pack_of(from, &HashSet::new())?;
+        let again = Action::ExportPack(from.to_string());
+        let Some(secrets) = self.login_secrets(pack.logins(), again) else {
+            return Ok(());
+        };
+        let pack = if secrets {
+            self.store.pack_of_with(from, &HashSet::new(), true)?
+        } else {
+            pack
+        };
         let ticks = pack.export_ticks();
         self.dialog = Some(Dialog::PackExport {
             pack: Box::new(pack),
@@ -5344,10 +5385,13 @@ impl App {
     /// `of`, proposed under the Note's or the place's name as the phone
     /// names it, several Notes under the day's, and writes it off the
     /// window's thread; with no Note there, the trash and merged ones
-    /// left out, it says so at the top and asks nothing.
+    /// left out, it says so at the top and asks nothing. Logins among
+    /// them ask first whether their passwords and one-time codes go
+    /// along (obf-1200).
     fn export_axt(&mut self, of: AxtOf) -> oldbrainfix_core::Result<()> {
         let t = self.t;
         let notes = Notes::new(&self.store);
+        let again = Action::ExportAxt(of.clone());
         let (ids, title) = match of {
             AxtOf::Notes(ids) => {
                 let mut going = Vec::new();
@@ -5378,6 +5422,10 @@ impl App {
             self.notice = Some(t.axt_no_notes().to_string());
             return Ok(());
         }
+        let logins = Logins::new(&self.store).holds_logins(&ids)?;
+        let Some(secrets) = self.login_secrets(logins, again) else {
+            return Ok(());
+        };
         let day = Day::today(self.store.now(), &*self.wall);
         let name = axt_view::file_name(title.as_deref(), day);
         let Some(mut path) = (self.axt_saver)(t.desk_axt_save_title(), &name) else {
@@ -5387,7 +5435,7 @@ impl App {
             path.set_extension(axt_view::EXTENSION);
         }
         self.pack_aside(PackWork::AxtSaving, move |store| {
-            PackDid::AxtSaved(axt_view::write_file(store, &ids, &path))
+            PackDid::AxtSaved(axt_view::write_file(store, &ids, &path, secrets))
         });
         Ok(())
     }
@@ -6031,6 +6079,7 @@ impl App {
             recipients,
             picked,
             cancel,
+            secrets,
             ..
         }) = self.dialog.take()
         else {
@@ -6049,7 +6098,7 @@ impl App {
             SendTo::Person(i) => recipients.get(i),
             SendTo::Nobody | SendTo::Anyone => None,
         };
-        let bytes = match self.store.send_note(&note, to, cancel) {
+        let bytes = match self.store.send_note_with(&note, to, cancel, secrets) {
             // Marked on another Device meanwhile.
             Err(oldbrainfix_core::Error::HiddenFromAi(marks)) => {
                 self.ask_hidden(marks, None, Action::StartSend(note));
@@ -9480,6 +9529,14 @@ impl App {
                     self.store.set_hidden_from_ai(&id, on)?;
                 }
             }
+            Action::LoginSecrets(answer) => {
+                if let Some(Dialog::LoginSecrets { then, .. }) = self.dialog.take() {
+                    self.secrets = Some(answer);
+                    let done = self.act(*then);
+                    self.secrets = None;
+                    return done;
+                }
+            }
             Action::ShowToAi => {
                 if let Some(Dialog::HiddenFromAi {
                     marks,
@@ -10415,11 +10472,18 @@ impl App {
                 }
             }
             Action::ExportVault => {
+                let ids: Vec<String> = Notes::new(&self.store)
+                    .all()?
+                    .into_iter()
+                    .map(|n| n.id)
+                    .collect();
+                let logins = Logins::new(&self.store).holds_logins(&ids)?;
                 if self.may_export_vault()
+                    && let Some(secrets) = self.login_secrets(logins, Action::ExportVault)
                     && let Some(parent) = (self.vault_picker)(self.t.vault_export_pick_title())
                 {
-                    self.vault
-                        .export(self.store.clone(), parent, self.t, self.wall.clone());
+                    let (store, wall) = (self.store.clone(), self.wall.clone());
+                    self.vault.export(store, parent, self.t, wall, secrets);
                     // Its dialog says how far it is meanwhile.
                     self.dialog = Some(Dialog::Vault);
                 }
@@ -10485,6 +10549,12 @@ impl App {
                     self.ask_hidden(marks, None, Action::StartSend(id));
                     return Ok(());
                 }
+                // Asked before whom too (obf-1200).
+                let logins = Logins::new(&self.store).holds_logins(std::slice::from_ref(&id))?;
+                let Some(secrets) = self.login_secrets(logins, Action::StartSend(id.clone()))
+                else {
+                    return Ok(());
+                };
                 let recipients = self.store.sent_item_recipients()?;
                 let sent_to = self.store.last_sent_to(&id)?;
                 let picked = SendTo::first(&recipients, sent_to.as_deref());
@@ -10495,16 +10565,24 @@ impl App {
                     picked,
                     update,
                     cancel: false,
+                    secrets,
                 });
             }
             Action::SendNote => self.send_note()?,
             Action::CopyAsText(id) => {
                 self.save_text()?;
-                self.copy_as_text(&id)?;
+                let logins = Logins::new(&self.store).holds_logins(std::slice::from_ref(&id))?;
+                if let Some(secrets) = self.login_secrets(logins, Action::CopyAsText(id.clone())) {
+                    self.copy_as_text(&id, secrets)?;
+                }
             }
             Action::SaveAsMarkdown(id) => {
                 self.save_text()?;
-                self.save_as_markdown(&id)?;
+                let logins = Logins::new(&self.store).holds_logins(std::slice::from_ref(&id))?;
+                let again = Action::SaveAsMarkdown(id.clone());
+                if let Some(secrets) = self.login_secrets(logins, again) {
+                    self.save_as_markdown(&id, secrets)?;
+                }
             }
             Action::ExportPack(from) => {
                 self.save_text()?;
@@ -16644,6 +16722,26 @@ impl App {
         });
     }
 
+    /// Whether the passwords and one-time codes of the `count` Logins an
+    /// export holds go along (obf-1200, ADR 0064): the answer given for
+    /// `then` while it runs again from the question, no without a Login,
+    /// else `None` while the question asks it once, "No" with the
+    /// keyboard. Esc and a click beside it export nothing.
+    fn login_secrets(&mut self, count: usize, then: Action) -> Option<bool> {
+        if let Some(answer) = self.secrets.take() {
+            return Some(answer);
+        }
+        if count == 0 {
+            return Some(false);
+        }
+        self.dialog = Some(Dialog::LoginSecrets {
+            count,
+            then: Box::new(then),
+        });
+        self.focus = true;
+        None
+    }
+
     /// What the marks `marks` stand for, as the question names them: an
     /// Area by its name, a Note by its first line; one gone by nothing.
     fn hidden_names(&self, marks: &[String]) -> String {
@@ -20208,6 +20306,27 @@ impl App {
                                 }
                             });
                         }
+                    }
+                    // Asked once before an export that holds Logins
+                    // (obf-1200): No, the main action, has the keyboard,
+                    // so Enter leaves the secrets out; Esc and a click
+                    // beside it export nothing.
+                    Dialog::LoginSecrets { count, .. } => {
+                        title(ui, &t.login_secrets_title(*count as i64));
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.login_secrets_text()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            if design::row_button(ui, t.login_secrets_include()).clicked() {
+                                actions.push(Action::LoginSecrets(true));
+                            }
+                            let no = theme::primary(ui, true, t.login_secrets_no());
+                            if focus {
+                                no.request_focus();
+                            }
+                            if no.clicked() || theme::ctrl_enter(ui) {
+                                actions.push(Action::LoginSecrets(false));
+                            }
+                        });
                     }
                     Dialog::RemoveMedia { made, .. } => {
                         title(

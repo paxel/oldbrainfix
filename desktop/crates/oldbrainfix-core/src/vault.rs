@@ -29,6 +29,7 @@ use crate::entry::{dart_iso, parse_time};
 use crate::file_text;
 use crate::frogs::{Frogs, keys as frog_keys};
 use crate::imports;
+use crate::logins::{LoginFields, Logins, keys as login_keys, login_export_text};
 use crate::markdown::{self, Span, SpanKind};
 use crate::note_kinds::NoteKind;
 use crate::notes::{self, Attachment, Note, Notes, Section, keys as note_keys};
@@ -492,7 +493,8 @@ struct Written {
 /// already in `parent` is touched. `names` names what the app names,
 /// `wall` gives the dates of the file names and Sections, and
 /// `progress` hears how many Notes of how many are written. When writing
-/// fails, the new folder goes again.
+/// fails, the new folder goes again. A Login goes with its username and
+/// addresses, as [`export_with`] without its secrets.
 pub fn export(
     store: &Store,
     parent: &Path,
@@ -500,9 +502,23 @@ pub fn export(
     wall: &WallClock,
     progress: &dyn Fn(usize, usize),
 ) -> Result<Exported> {
+    export_with(store, parent, names, wall, false, progress)
+}
+
+/// [`export`], each Login's password and one-time code with it when
+/// `secrets` (obf-1200), the person's answer to the question the export
+/// asks; its username and addresses always.
+pub fn export_with(
+    store: &Store,
+    parent: &Path,
+    names: &VaultNames,
+    wall: &WallClock,
+    secrets: bool,
+    progress: &dyn Fn(usize, usize),
+) -> Result<Exported> {
     let plan = plan(store, names, wall)?;
     let folder = new_folder(parent, &wall(store.now()).format("%Y-%m-%d").to_string())?;
-    match write_plan(store, &folder, &plan, wall, progress) {
+    match write_plan(store, &folder, &plan, wall, secrets, progress) {
         Ok((files, missing)) => Ok(Exported {
             folder,
             notes: plan.len(),
@@ -614,13 +630,14 @@ fn plan(store: &Store, names: &VaultNames, wall: &WallClock) -> Result<Vec<Plann
     Ok(plan)
 }
 
-/// Writes the Notes of `plan` into `root`; how many files went beside
-/// them and how many were not here.
+/// Writes the Notes of `plan` into `root`, a Login's secrets only with
+/// `secrets`; how many files went beside them and how many were not here.
 fn write_plan(
     store: &Store,
     root: &Path,
     plan: &[Planned],
     wall: &WallClock,
+    secrets: bool,
     progress: &dyn Fn(usize, usize),
 ) -> Result<(usize, usize)> {
     let mut at: HashMap<&str, usize> = HashMap::new();
@@ -694,7 +711,7 @@ fn write_plan(
             let name = t.file.strip_suffix(".md").unwrap_or(&t.file).to_string();
             Some((name, relative(&p.dir, &t.dir, &t.file)))
         };
-        let (mut props, kind_drawn) = properties(store, p, own.as_deref(), &pool_link)?;
+        let (mut props, kind_drawn) = properties(store, p, own.as_deref(), &pool_link, secrets)?;
         if !attachments.is_empty() {
             props.push(("attachments", Value::Array(attachments)));
         }
@@ -882,8 +899,8 @@ fn write_blob(
 }
 
 /// Whether a Note's file has the part drawn for the other tool, by its
-/// properties: a kind's Lines, Tally or Session, or a file that went
-/// along, its own or a merged Note's.
+/// properties: a kind's Lines, Tally or Session, a Login's fields, or a
+/// file that went along, its own or a merged Note's.
 fn shows<K: AsRef<str>>(props: &[(K, Value)]) -> bool {
     let has_path = |list: Option<&Value>| {
         list.and_then(Value::as_array).is_some_and(|l| {
@@ -893,6 +910,7 @@ fn shows<K: AsRef<str>>(props: &[(K, Value)]) -> bool {
     };
     props.iter().any(|(key, value)| match key.as_ref() {
         "lines" | "tally" | "session" => true,
+        "login" => value.as_object().is_some_and(|o| !o.is_empty()),
         "attachments" => has_path(Some(value)),
         "sections" => value
             .as_array()
@@ -905,12 +923,13 @@ fn shows<K: AsRef<str>>(props: &[(K, Value)]) -> bool {
 type Named = Vec<(&'static str, Value)>;
 
 /// The properties of the Note `p` but its attachments and Sections, and
-/// the Markdown drawn of its kind.
+/// the Markdown drawn of its kind; a Login's secrets only with `secrets`.
 fn properties(
     store: &Store,
     p: &Planned,
     own: Option<&str>,
     links: &PoolLink,
+    secrets: bool,
 ) -> Result<(Named, Option<String>)> {
     let note = &p.note;
     let id = &note.id;
@@ -970,7 +989,7 @@ fn properties(
     if note.spawned {
         props.push(("spawned", json!(true)));
     }
-    let drawn = kind_properties(store, note, links, &mut props)?;
+    let drawn = kind_properties(store, note, links, secrets, &mut props)?;
     let mut routines = Vec::new();
     let mut reminders = Vec::new();
     let mut all = Routines::new(store).of_note(id)?;
@@ -1048,19 +1067,30 @@ fn cell(text: &str) -> String {
 
 /// The properties of `note`'s kind, and the Markdown drawn of it: a
 /// Checklist's or Shopping List's Lines as a task list, a Tally's
-/// fields and entries as a table, a Session's pool as links.
+/// fields and entries as a table, a Session's pool as links, a Login's
+/// fields as the lines a Plain Note of it would hold, its password and
+/// one-time code only with `secrets` (obf-1200).
 fn kind_properties(
     store: &Store,
     note: &Note,
     links: &PoolLink,
+    secrets: bool,
     props: &mut Vec<(&'static str, Value)>,
 ) -> Result<Option<String>> {
     let id = &note.id;
     match NoteKind::of(store, id)? {
-        // A Login goes as its text alone, as a plain Note: no username,
-        // address or secret leaves in a vault (ADR 0064, until obf-1200
-        // asks).
-        NoteKind::Plain | NoteKind::Login => Ok(None),
+        NoteKind::Plain => Ok(None),
+        NoteKind::Login => {
+            let Some(login) = Logins::new(store).by_note(id)? else {
+                return Ok(None);
+            };
+            props.push(("kind", json!("login")));
+            props.push(("login", LoginFields::of(&login, secrets).to_json()));
+            // Its fields alone, as Markdown, without its name and
+            // description, which the text above holds.
+            let drawn = login_export_text("", &login, text_format::MARKDOWN, secrets);
+            Ok((!drawn.is_empty()).then_some(drawn))
+        }
         NoteKind::Checklist => {
             props.push(("kind", json!("checklist")));
             let lines = Checklists::new(store)
@@ -2377,6 +2407,21 @@ fn write_kind(
             }
             if let Some(rule) = session.get("rule").and_then(Value::as_str) {
                 store.append(note, session_keys::RULE, Some(rule), date)?;
+            }
+        }
+        // A Login with what its file holds (obf-1200); one whose fields
+        // are no Login's stays a Plain Note of its text.
+        Some("login") => {
+            let fields = match p.get("login") {
+                None | Some(Value::Null) => Some(LoginFields::default()),
+                Some(login) => LoginFields::from_json(login),
+            };
+            if let Some(fields) = fields {
+                let kind = login_keys::kind_of(&store.new_id()?);
+                store.append(note, checklist_keys::KIND, Some(&kind), date)?;
+                for (field, value) in fields.entries() {
+                    store.append(note, field, Some(&value), date)?;
+                }
             }
         }
         _ => {}

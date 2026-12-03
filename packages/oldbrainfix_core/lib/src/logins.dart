@@ -261,6 +261,109 @@ String loginPlainText(String text, Login login, {required String format}) {
   ].join('\n');
 }
 
+/// The text a Login [login] of the text [text] goes out as in an export
+/// (obf-1200, ADR 0064), in [format]: as [loginPlainText] gives it back
+/// to a Plain Note, its username and addresses always, its password and
+/// one-time code only with [secrets], the person's answer to the
+/// question the export asks; never its passkeys, which no line holds.
+String loginExportText(
+  String text,
+  Login login, {
+  required String format,
+  required bool secrets,
+}) => loginPlainText(
+  text,
+  secrets
+      ? login
+      : Login(
+          noteId: login.noteId,
+          username: login.username,
+          addresses: login.addresses,
+        ),
+  format: format,
+);
+
+/// A Login's fields as a copy of it carries them (obf-1200, ADR 0064): a
+/// Pack and a Sent Item, beside its name and description in the text.
+/// The username and addresses always go; the password and one-time code
+/// only when the person said their secrets go along; the passkeys never.
+class LoginFields {
+  final String? username;
+  final List<String> addresses;
+  final String? password;
+  final String? oneTimeCode;
+
+  const LoginFields({
+    this.username,
+    this.addresses = const [],
+    this.password,
+    this.oneTimeCode,
+  });
+
+  /// The fields of [login] a copy carries: with [secrets] its password
+  /// and one-time code too.
+  factory LoginFields.of(Login login, {required bool secrets}) => LoginFields(
+    username: login.username,
+    addresses: login.addresses,
+    password: secrets ? login.password : null,
+    oneTimeCode: secrets ? login.oneTimeCode : null,
+  );
+
+  /// The fields as a Pack and a Sent Item hold them, keys sorted, those
+  /// it lacks left out: `addresses` a list, `otp`, `password` and
+  /// `username` texts.
+  Map<String, Object?> toJson() => {
+    if (addresses.isNotEmpty) 'addresses': addresses,
+    'otp': ?oneTimeCode,
+    'password': ?password,
+    'username': ?username,
+  };
+
+  /// The fields [json] holds; null when it is no object of them: each
+  /// value there must be a text of one line, not empty, the addresses a
+  /// list of such texts, as a Login's fields hold them. Other keys are
+  /// left for a later version.
+  static LoginFields? fromJson(Object? json) {
+    if (json is! Map<Object?, Object?>) return null;
+    bool line(Object? value) =>
+        value is String &&
+        value.isNotEmpty &&
+        !value.contains('\n') &&
+        !value.contains('\r');
+    final (username, password, code) = (
+      json['username'],
+      json['password'],
+      json['otp'],
+    );
+    for (final value in [username, password, code]) {
+      if (value != null && !line(value)) return null;
+    }
+    final addresses = json['addresses'] ?? const <Object?>[];
+    if (addresses is! List<Object?> || !addresses.every(line)) return null;
+    return LoginFields(
+      username: username as String?,
+      addresses: [...addresses.cast<String>()],
+      password: password as String?,
+      oneTimeCode: code as String?,
+    );
+  }
+
+  /// Makes the new Note [noteId] a Login of these fields: its kind, then
+  /// each field it carries, as [Logins.make] writes them. Not spawned, so
+  /// a Note in Unsorted stays there.
+  void writeTo(Store store, String noteId) {
+    store.append(noteId, ChecklistKeys.kind, LoginKeys.kindOf(Store.newId()));
+    for (final (field, value) in [
+      (LoginKeys.username, username),
+      (LoginKeys.password, password),
+      (LoginKeys.addresses, Logins._joined(addresses)),
+      (LoginKeys.oneTimeCode, oneTimeCode),
+    ]) {
+      if (value != null) store.append(noteId, field, value);
+    }
+  }
+}
+
 /// The fields the line [shown], as it shows and trimmed, fills, each with
 /// its value, in the order they come; null when it fills none.
 List<(String, String)>? _fieldsOf(String shown) {
@@ -554,6 +657,29 @@ class Logins {
     final link = store.current(noteId, LoginKeys.oneTimeCode);
     return link == null ? null : OneTimeCode.tryParse(link);
   }
+
+  /// The text the Note [noteId] goes out as in an export when it is a
+  /// Login (obf-1200): its text as it shows ([Note.shownText]) with its
+  /// fields as lines ([loginExportText]), the password and the one-time
+  /// code only with [secrets]; null when it is no Login, which goes out
+  /// as its text alone.
+  String? exportText(String noteId, {required bool secrets}) {
+    final note = Notes(store).byId(noteId);
+    final login = byNote(noteId);
+    if (note == null || login == null) return null;
+    return loginExportText(
+      note.shownText,
+      login,
+      format: note.textFormat,
+      secrets: secrets,
+    );
+  }
+
+  /// How many of the Notes [noteIds] are Logins, each once (obf-1200):
+  /// an export of them asks whether their passwords and one-time codes
+  /// go along while it is more than 0.
+  int holdsLogins(Iterable<String> noteIds) =>
+      {for (final id in noteIds) id}.where(isLogin).length;
 
   /// Whether to offer the Area "Passwords" for the Login [noteId] made
   /// just now (obf-1195): it is the only Login in the lists, and neither

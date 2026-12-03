@@ -40,8 +40,17 @@ pub struct VaultJob {
 
 impl VaultJob {
     /// Writes the vault of `store` into a new folder in `parent`, named in
-    /// the language of `t`, dated by `wall`. Nothing while a job runs.
-    pub fn export(&mut self, store: Arc<Store>, parent: PathBuf, t: L10n, wall: Wall) {
+    /// the language of `t`, dated by `wall`, a Login's password and
+    /// one-time code only with `secrets` (obf-1200). Nothing while a job
+    /// runs.
+    pub fn export(
+        &mut self,
+        store: Arc<Store>,
+        parent: PathBuf,
+        t: L10n,
+        wall: Wall,
+        secrets: bool,
+    ) {
         self.run(false, move |progress| {
             let area = |a: &oldbrainfix_core::Area| names::area_name(&t, a);
             let topic = |p: &oldbrainfix_core::Topic| names::topic_name(&t, p);
@@ -51,7 +60,9 @@ impl VaultJob {
                 unsorted: t.unsorted(),
                 untitled: t.vault_untitled(),
             };
-            VaultDone::Exported(vault::export(&store, &parent, &names, &*wall, progress))
+            VaultDone::Exported(vault::export_with(
+                &store, &parent, &names, &*wall, secrets, progress,
+            ))
         });
     }
 

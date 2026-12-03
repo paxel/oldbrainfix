@@ -9,6 +9,7 @@ import 'failure_dialog.dart';
 import 'folder_platform.dart';
 import 'import_run.dart';
 import 'l10n.dart';
+import 'login_secrets.dart';
 
 /// AXT files (obf-1145, ADR 0056): "Export as AXT file…" beside every
 /// "Export as Pack…", on a Note, a selection of Notes, a Topic and an
@@ -64,8 +65,9 @@ String? axtNoteTitle(Store store, String noteId) =>
 /// made and written as a long job is ([JobRunner]), in an isolate of its
 /// own on the phone, so the page keeps moving for an Area of thousands
 /// of Notes. A Note in the trash or merged is left out; with none left
-/// nothing is written, and the top says so. A failure is announced at
-/// the top, with why.
+/// nothing is written, and the top says so. Logins among them ask once
+/// whether their passwords and one-time codes go along (obf-1200). A
+/// failure is announced at the top, with why.
 Future<void> exportAxt(
   BuildContext context,
   Store store,
@@ -97,12 +99,17 @@ Future<void> exportAxt(
     announcements?.announce(t.axtNoNotes);
     return;
   }
+  final secrets = await askLoginSecrets(
+    context,
+    Logins(store).holdsLogins(going),
+  );
+  if (secrets == null) return;
   final path = await files.exportPath(axtFileName(title, store.clock()));
   if (path == null) {
     notSent(t.axtNotWrittenCause, t.nothingLostFix, 'axt: no path');
     return;
   }
-  final job = axtFileJob(going, path);
+  final job = axtFileJob(going, path, secrets: secrets);
   final stop = JobStop();
   try {
     if (runner == null) {
@@ -127,9 +134,14 @@ Future<void> exportAxt(
 }
 
 /// The job that writes the AXT file of the Notes [ids] to [path] on the
-/// store it is given. At the top level, so the closure that crosses into
-/// the job's isolate holds only these two.
+/// store it is given, a Login's password and one-time code only with
+/// [secrets]. At the top level, so the closure that crosses into the
+/// job's isolate holds only these three.
 @visibleForTesting
-LongWork<void> axtFileJob(List<String> ids, String path) =>
-    (store, _, _, _) async =>
-        File(path).writeAsBytesSync(await AxtFiles(store).write(ids));
+LongWork<void> axtFileJob(
+  List<String> ids,
+  String path, {
+  bool secrets = false,
+}) =>
+    (store, _, _, _) async => File(path)
+        .writeAsBytesSync(await AxtFiles(store).write(ids, secrets: secrets));

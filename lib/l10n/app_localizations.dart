@@ -12691,6 +12691,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Area hidden from AI'**
   String get passwordsImportHiddenTitle;
+
+  /// Asked once before an export that holds Logins runs (obf-1200): Send to a person, Share to an app, Copy text, Export as Pack…, Export as AXT file…, Save as Markdown… and Export as vault…. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Include the password and one-time code of 1 Login?} other{Include the passwords and one-time codes of {count} Logins?}}'**
+  String loginSecretsTitle(int count);
+
+  /// Body of 'loginSecretsTitle' (obf-1200). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Without them, a Login goes with its name, username and addresses.'**
+  String get loginSecretsText;
+
+  /// The main button of 'loginSecretsTitle', picked at the start (obf-1200): the export goes without the passwords and one-time codes. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get loginSecretsNo;
+
+  /// The other button of 'loginSecretsTitle' (obf-1200): the passwords and one-time codes go along. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Include them'**
+  String get loginSecretsInclude;
 }
 
 class _AppLocalizationsDelegate

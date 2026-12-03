@@ -7998,4 +7998,25 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get passwordsImportHiddenTitle => 'Bereich vor KI verborgen';
+
+  @override
+  String loginSecretsTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Passwörter und Einmalcodes von $count Zugängen mitgeben?',
+      one: 'Passwort und Einmalcode von 1 Zugang mitgeben?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get loginSecretsText =>
+      'Ohne sie geht ein Zugang mit Name, Benutzername und Adressen.';
+
+  @override
+  String get loginSecretsNo => 'Nein';
+
+  @override
+  String get loginSecretsInclude => 'Mitgeben';
 }
