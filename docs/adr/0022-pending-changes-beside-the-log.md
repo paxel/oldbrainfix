@@ -27,7 +27,7 @@ Nothing that decides trust or what leaves the Device sees a set:
 
 - the roles of the Shared Areas as the log has them (`judged`), and with them whose Devices are blocked, what is refused and deleted, and the version vector;
 - where an entity is sealed and which segment it goes into (`scopeOf`), so a pending filing moves nothing into a Shared Area;
-- the fields only the user's own Devices count for, such as a block, an Override or a Sent Item's link (`currentByOwn`);
+- the fields only the user's own Devices count for, such as a block, an Override, a star or a Sent Item's link (`currentByOwn`);
 - the numbering of new entries, and everything held, relayed or backed up.
 
 The one exception is the causal context of an edit made while a set is shown: what the set holds of other Devices counts as seen, since the user saw it when they wrote. Such an edit does not stand as a Conflict against the value it replaced, before Accept or after. Syncs and bundles carry entries of the log, never a set, so they carry nothing that is undecided, and sync goes on while a set is shown (#389). A Sent Item is made from the Note's reads, so the Rust core makes it from the log alone (ADR 0026); the phone shows no set, and must do the same before it shows one.

@@ -1,0 +1,444 @@
+{
+  "now": "2026-01-02T10:01:08.000Z",
+  "device": "65b60673d6ed884bf01c2c222d82ada0",
+  "areas": [
+    {
+      "id": "area:00000000000000000000000000000005",
+      "name": "Family",
+      "starter": null,
+      "colour": null,
+      "icon": null,
+      "topics": []
+    },
+    {
+      "id": "area:00000000000000000000000000000001",
+      "name": "Health",
+      "starter": null,
+      "colour": null,
+      "icon": null,
+      "topics": []
+    },
+    {
+      "id": "area:00000000000000000000000000000003",
+      "name": "Home",
+      "starter": null,
+      "colour": null,
+      "icon": null,
+      "topics": [
+        {
+          "id": "topic:00000000000000000000000000000004",
+          "areaId": "area:00000000000000000000000000000003",
+          "name": "Kitchen",
+          "starter": null
+        }
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "id": "note:00000000000000000000000000000006",
+      "text": "Physio",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:15.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:00000000000000000000000000000007",
+      "text": "Doctor",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:20.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:00000000000000000000000000000008",
+      "text": "Recipe",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:25.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "topic:00000000000000000000000000000004",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:00000000000000000000000000000009",
+      "text": "Milk",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:30.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000005",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:0000000000000000000000000000000a",
+      "text": "Passport number",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:35.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:0000000000000000000000000000000b",
+      "text": "Old list",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:39.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": "2026-01-01T10:01:04.000Z",
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:0000000000000000000000000000000c",
+      "text": "Diary",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:43.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:0000000000000000000000000000000d",
+      "text": "Diary, later",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:47.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": "note:0000000000000000000000000000000c",
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    }
+  ],
+  "all": [
+    "note:0000000000000000000000000000000c",
+    "note:0000000000000000000000000000000a",
+    "note:00000000000000000000000000000009",
+    "note:00000000000000000000000000000008",
+    "note:00000000000000000000000000000007",
+    "note:00000000000000000000000000000006"
+  ],
+  "unsorted": [
+    "note:0000000000000000000000000000000a",
+    "note:0000000000000000000000000000000c"
+  ],
+  "trashed": [
+    "note:0000000000000000000000000000000b"
+  ],
+  "inside": {
+    "area:00000000000000000000000000000005": [
+      "note:00000000000000000000000000000009"
+    ],
+    "area:00000000000000000000000000000001": [
+      "note:00000000000000000000000000000007",
+      "note:00000000000000000000000000000006"
+    ],
+    "area:00000000000000000000000000000003": [
+      "note:00000000000000000000000000000008"
+    ],
+    "topic:00000000000000000000000000000004": [
+      "note:00000000000000000000000000000008"
+    ]
+  },
+  "sections": {
+    "note:0000000000000000000000000000000c": [
+      {
+        "id": "note:0000000000000000000000000000000d",
+        "noteId": "note:0000000000000000000000000000000c",
+        "text": "Diary, later",
+        "textFormat": "plain",
+        "textVersion": 1,
+        "textEditable": true,
+        "captured": "2026-01-01T10:00:47.000Z",
+        "context": {
+          "location": null,
+          "namedPlace": null,
+          "sourceApp": null,
+          "calendarEvents": [],
+          "bluetoothDevices": [],
+          "hasMore": false
+        },
+        "photos": [],
+        "recordings": [],
+        "transcripts": {},
+        "photoTexts": {},
+        "removedPhotos": [],
+        "removedRecordings": [],
+        "removedTranscripts": [],
+        "removedPhotoTexts": [],
+        "modified": null,
+        "editedBy": null
+      }
+    ],
+    "note:0000000000000000000000000000000a": [],
+    "note:00000000000000000000000000000009": [],
+    "note:00000000000000000000000000000008": [],
+    "note:00000000000000000000000000000007": [],
+    "note:00000000000000000000000000000006": [],
+    "note:0000000000000000000000000000000b": []
+  },
+  "untranscribed": [],
+  "unreadPhotos": [],
+  "removable": {},
+  "shares": {
+    "note:0000000000000000000000000000000c": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Diary\n\n2026-01-01T10:00:47.000Z\nDiary, later"
+    },
+    "note:0000000000000000000000000000000a": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Passport number"
+    },
+    "note:00000000000000000000000000000009": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Milk"
+    },
+    "note:00000000000000000000000000000008": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Recipe"
+    },
+    "note:00000000000000000000000000000007": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Doctor"
+    },
+    "note:00000000000000000000000000000006": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Physio"
+    },
+    "note:0000000000000000000000000000000b": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Old list"
+    }
+  },
+  "search": {
+    "": [
+      "note:0000000000000000000000000000000c",
+      "note:0000000000000000000000000000000a",
+      "note:00000000000000000000000000000009",
+      "note:00000000000000000000000000000008",
+      "note:00000000000000000000000000000007",
+      "note:00000000000000000000000000000006"
+    ],
+    "sauce": [],
+    "MILK": [
+      "note:00000000000000000000000000000009"
+    ],
+    "receipt": [],
+    "dentist": [],
+    "x-ray": [],
+    "müller": [],
+    "MULLER": [],
+    "called": [],
+    "loop": [],
+    " e ": [
+      "note:0000000000000000000000000000000c",
+      "note:0000000000000000000000000000000a",
+      "note:00000000000000000000000000000008"
+    ],
+    "heading": [],
+    "format": [],
+    "**": [],
+    "milk #code": [],
+    "4711": []
+  },
+  "searchWithin": {
+    "area:00000000000000000000000000000005": [],
+    "area:00000000000000000000000000000001": [],
+    "area:00000000000000000000000000000003": [
+      "note:00000000000000000000000000000008"
+    ],
+    "topic:00000000000000000000000000000004": [
+      "note:00000000000000000000000000000008"
+    ]
+  },
+  "findings": {
+    "MULLER": {},
+    "dentist": {},
+    "receipt": {},
+    "called": {},
+    "loop": {},
+    "lease": {},
+    "rent due": {}
+  },
+  "conflicts": []
+}

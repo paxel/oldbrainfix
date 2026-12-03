@@ -153,6 +153,10 @@ _Avoid_: domain, category, folder
 The second and last level, inside an Area, e.g. Household/Kitchen, Kids/School. Has an optional icon from the same set as an Area's, shown in its Area's colour; it has no colour of its own (obf-1156). German: Thema.
 _Avoid_: category, subcategory, tag (a Tag is a #word of the text)
 
+**Favourite**:
+An Area, a Topic or a Note the user starred, so they find it at once in the place Favourites (obf-1208): on the phone at the top of the Areas list, on the desktop at the top of the sidebar, in the groups Areas, Topics and Notes. The star is the user's own, kept on their own Devices as an Override is, so in a Shared Area each person stars for themselves and nobody else sees it. Favourites lists only what is starred: the Areas in the person's own order, the Topics by their Areas, the Notes newest capture first. A Note in the trash or merged, an Area or Topic that is gone, and the Topics and Notes of a locked Area while it is closed are left out; a starred Area that is locked stays. German: Favorit.
+_Avoid_: bookmark, pin, like
+
 **Browser**:
 Where the user finds and opens filed Notes. On the phone the page that "Search and browse" (the folder in the Agenda's top bar) opens: the Areas list with a search over every Note, All Notes, Frogs and Trash in its bar, and from it each Area and Topic. On the desktop the sidebar and the list beside it. German: Browser.
 _Avoid_: search screen, library

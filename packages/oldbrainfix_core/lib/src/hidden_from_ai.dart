@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import 'area_keys.dart';
 import 'checklists.dart';
 import 'entry.dart';
+import 'favourites.dart';
 import 'frogs.dart';
 import 'notes.dart';
 import 'places.dart';
@@ -104,7 +105,8 @@ extension HiddenFromAi on Store {
   /// its own mark, its Area's through its Topic, those of the Note it is
   /// merged into, and for a Section, Routine, Frog, Tally entry, Line or
   /// an own choice on a Note, those of the Note, for a Routine's
-  /// Heads-ups those of its Routine. Each link is followed as
+  /// Heads-ups those of its Routine, and for a star those of what it
+  /// stars. Each link is followed as
   /// the log has it and as the user's own Devices last wrote it, so an
   /// entry another person's Device slipped in shows nothing. Empty when
   /// it is not hidden. [marks] are those of [hiddenFromAiMarks], when
@@ -182,8 +184,8 @@ extension HiddenFromAi on Store {
   /// user's own Devices last wrote it ([own] remembers which Devices are
   /// theirs): an Area for a Topic; the Area or Topic and the Note it is
   /// merged into for a Note; the Note for what is on one; the Note or
-  /// Area a mark or an own choice is about. Only ids of the kind expected
-  /// count.
+  /// Area a mark or an own choice is about, and what a star stars. Only
+  /// ids of the kind expected count.
   List<String> _aboveForAi(String id, Map<String, bool> own) {
     hiddenFromAiLinksRead++;
     List<String> held(String field, List<String> kinds) {
@@ -231,6 +233,9 @@ extension HiddenFromAi on Store {
       one = after(HeadsUpKeys.prefix, const ['routine:']);
     } else if (id.startsWith(HiddenFromAiKeys.prefix)) {
       one = after(HiddenFromAiKeys.prefix, const ['note:', 'area:']);
+    } else if (id.startsWith(StarKeys.prefix)) {
+      // A star lies under what it stars (obf-1208).
+      one = after(StarKeys.prefix, const ['note:', 'area:', 'topic:']);
     } else {
       one = null;
     }

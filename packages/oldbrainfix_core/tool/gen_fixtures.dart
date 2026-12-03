@@ -894,6 +894,107 @@ final _scenarios = <Scenario>[
     },
   ),
   (
+    name: 'favourites',
+    about:
+        'Favourites (obf-1208): Areas Health with a Topic Back and Home with '
+        'a Topic Kitchen, an Area Family shared, Ben\'s Device given a role '
+        'there as a Member, and Notes in Back, Health, Kitchen and Family and '
+        'four filed nowhere: "Passport number", one to go into the trash and '
+        'two to be merged; Home, Health, Back and six Notes starred, Home '
+        'again, which writes nothing; a value no app writes on the Note '
+        'merged into; the star taken off Home; Home moved to the front and '
+        'starred again; a starred Note in the trash and another merged; the '
+        'Topic Back deleted, its Note into Health. `favourites.json` holds '
+        'after each length of the log what is starred, the place Favourites '
+        'and the same with Health closed, and where a star may be set; then, '
+        'read with the second Device of the writer paired as its own, its '
+        'stars (`desk.jsonl`: Kitchen starred, the star taken off "Passport '
+        'number") and Ben\'s, later and counting for nothing (`ben.jsonl`: '
+        'the Note of Family and Family starred, the star taken off the Note '
+        'of Kitchen), the same once more (`foreign`).',
+    build: (store) {
+      final places = Places(store);
+      final notes = Notes(store);
+      final health = places.addArea('Health').id;
+      final back = places.addTopic(health, 'Back').id;
+      final home = places.addArea('Home').id;
+      final kitchen = places.addTopic(home, 'Kitchen').id;
+      final family = store.share(places.addArea('Family').id);
+      final ben = deviceIdFromKey(SigningKey.fromSeed(_restoredSeed).publicKey);
+      store.invite(family, ben, role: AreaRole.member, profile: ben);
+      final physio = notes.capture('Physio', place: back).id;
+      final doctor = notes.capture('Doctor', place: health).id;
+      final recipe = notes.capture('Recipe', place: kitchen).id;
+      final milk = notes.capture('Milk', place: family).id;
+      final passport = notes.capture('Passport number').id;
+      final old = notes.capture('Old list').id;
+      final diary = notes.capture('Diary').id;
+      final later = notes.capture('Diary, later').id;
+      _favouriteIds
+        ..clear()
+        ..addAll({
+          'health': health,
+          'home': home,
+          'kitchen': kitchen,
+          'family': family,
+          'recipe': recipe,
+          'milk': milk,
+          'passport': passport,
+        });
+      _favouriteWatched
+        ..clear()
+        ..addAll([
+          health,
+          back,
+          home,
+          kitchen,
+          family,
+          physio,
+          doctor,
+          recipe,
+          milk,
+          passport,
+          old,
+          diary,
+          later,
+          'note:gone',
+        ]);
+      void read() => _favouriteReads.add({
+        'entries': store.allEntries().length,
+        ..._favouritesOf(store),
+      });
+      read();
+      for (final id in [
+        home,
+        health,
+        back,
+        physio,
+        doctor,
+        recipe,
+        passport,
+        old,
+        later,
+      ]) {
+        store.setStarred(id, true);
+      }
+      read();
+      store.setStarred(home, true);
+      read();
+      store.append(StarKeys.of(diary), StarKeys.starred, 'yes');
+      read();
+      store.setStarred(home, false);
+      read();
+      store.moveArea(home, 0);
+      store.setStarred(home, true);
+      read();
+      notes.trash(old);
+      notes.merge(later, diary);
+      read();
+      places.deleteTopic(back, NotesGo.area);
+      read();
+    },
+  ),
+  (
     name: 'help',
     about:
         'The help Notes (#180, ADR 0042, ADR 0055): a fresh install makes '
@@ -5946,6 +6047,91 @@ final _hiddenFromAiRefusals = <Map<String, Object>>[];
 
 /// What the `area-order-shown` scenario read after each of its steps.
 final _areaOrderShownReads = <Map<String, Object>>[];
+
+/// What the `favourites` scenario read after each of its steps.
+final _favouriteReads = <Map<String, Object>>[];
+
+/// The ids of the `favourites` scenario its later reads name.
+final _favouriteIds = <String, String>{};
+
+/// The ids of the `favourites` scenario each read asks about.
+final _favouriteWatched = <String>[];
+
+/// What [store] reads of the stars (obf-1208): what is starred, the place
+/// Favourites, the same with Health closed, and where a star may be set.
+Map<String, Object> _favouritesOf(Store store) {
+  Map<String, Object> shown(Favourites favourites) => {
+    'areas': [for (final a in favourites.areas) a.id],
+    'topics': [for (final t in favourites.topics) t.id],
+    'notes': [for (final n in favourites.notes) n.id],
+  };
+  return {
+    'starred': store.starredIds().toList()..sort(),
+    'favourites': shown(store.favourites()),
+    'closed': shown(store.favourites(closed: {?_favouriteIds['health']})),
+    'may': {for (final id in _favouriteWatched) id: store.mayStar(id)},
+  };
+}
+
+/// The `favourites` scenario read again with stars from elsewhere: the
+/// writer's second Device, paired as its own, stars Kitchen and takes the
+/// star off the Note filed nowhere (`desk.jsonl`); Ben's Device, as a
+/// modified app in the Shared Area would and later, stars the Note of
+/// Family and Family and takes the star off the Note of Kitchen
+/// (`ben.jsonl`), which counts for nothing.
+Map<String, Object> _favouritesForeign(Store writer, Directory out) {
+  String id(String name) =>
+      _favouriteIds[name] ?? (throw StateError('no $name'));
+  final desk = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 2, 9),
+    newKey: () => SigningKey.fromSeed(_joinerSeed),
+  )..setLocalSetting('author', 'Ada');
+  final ben = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 2, 10),
+    newKey: () => SigningKey.fromSeed(_restoredSeed),
+  )..setLocalSetting('author', 'Ben');
+  final reader = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 3),
+    newKey: () => SigningKey.fromSeed(_seed),
+  );
+  try {
+    desk.append(StarKeys.of(id('kitchen')), StarKeys.starred, StarKeys.on);
+    desk.append(StarKeys.of(id('passport')), StarKeys.starred, null);
+    ben.append(StarKeys.of(id('milk')), StarKeys.starred, StarKeys.on);
+    ben.append(StarKeys.of(id('family')), StarKeys.starred, StarKeys.on);
+    ben.append(StarKeys.of(id('recipe')), StarKeys.starred, null);
+    _write(File('${out.path}/desk.jsonl'), _log(desk));
+    _write(File('${out.path}/ben.jsonl'), _log(ben));
+    for (final e in [
+      ...writer.allEntries(),
+      ...desk.allEntries(),
+      ...ben.allEntries(),
+    ]) {
+      reader.insert(e);
+    }
+    reader.rememberDevice(
+      PairedDevice(
+        id: desk.deviceId,
+        name: 'Desk',
+        fingerprint: '',
+        host: null,
+        port: null,
+        lastSync: DateTime.utc(2026, 1, 2, 12),
+      ),
+    );
+    return {
+      'closed': [id('health')],
+      'reads': _favouriteReads,
+      'desk': desk.deviceId,
+      'ben': ben.deviceId,
+      'foreign': _favouritesOf(reader),
+    };
+  } finally {
+    desk.close();
+    ben.close();
+    reader.close();
+  }
+}
 
 /// The ids each step of the `help` scenario made.
 final _helpMade = <List<String>>[];
@@ -15771,6 +15957,12 @@ Future<void> main(List<String> args) async {
         _write(
           File('${out.path}/hidden_from_ai.json'),
           '${_json.convert({'reads': _hiddenFromAiReads, 'refusals': _hiddenFromAiRefusals})}\n',
+        );
+      }
+      if (scenario.name == 'favourites') {
+        _write(
+          File('${out.path}/favourites.json'),
+          '${_json.convert(_favouritesForeign(store, out))}\n',
         );
       }
       if (scenario.name == 'help') {

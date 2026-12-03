@@ -151,6 +151,10 @@ _Avoid_: Domäne, Kategorie, Ordner
 Die zweite und letzte Ebene, innerhalb eines Bereichs, etwa Haushalt/Küche, Kinder/Schule.
 _Avoid_: Kategorie, Unterkategorie, Schlagwort (ein #Wort ist ein Wort des Textes)
 
+**Favorit** [Favourite]:
+Ein Bereich, ein Thema oder eine Notiz, die du mit einem Stern markiert hast, damit du sie sofort im Ort „Favoriten“ findest (obf-1208): auf dem Handy oben in der Bereichsliste, am Computer oben in der Seitenleiste, in den Gruppen Bereiche, Themen und Notizen. Der Stern gehört dir allein und liegt auf deinen eigenen Geräten wie eine eigene Anzeige, also markiert in einem geteilten Bereich jeder Mensch für sich, und niemand sonst sieht ihn. Favoriten zeigt nur, was markiert ist: die Bereiche in deiner eigenen Reihenfolge, die Themen nach ihren Bereichen, die Notizen die zuletzt erfasste zuerst. Eine Notiz im Papierkorb oder eine zusammengeführte, ein Bereich oder Thema, den es nicht mehr gibt, und die Themen und Notizen eines gesperrten Bereichs, solange er zu ist, fehlen; ein markierter gesperrter Bereich bleibt.
+_Avoid_: Lesezeichen, Anheften, Gefällt mir
+
 **Browser** [Browser]:
 Wo du abgelegte Notizen findest und öffnest. Auf dem Handy die Seite, die „Suchen und stöbern“ (der Ordner in der oberen Leiste der Agenda) öffnet: die Bereichsliste mit einer Suche über alle Notizen, Alle Notizen, Frösche und Papierkorb in ihrer Leiste, und von ihr aus jeder Bereich und jedes Thema. Auf dem Desktop die Seitenleiste und die Liste daneben.
 _Avoid_: Suchseite, Bibliothek

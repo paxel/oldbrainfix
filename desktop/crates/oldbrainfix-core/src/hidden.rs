@@ -15,6 +15,7 @@ use std::sync::Arc;
 
 use crate::checklists::keys as line_keys;
 use crate::entry::Entry;
+use crate::favourites::keys as star_keys;
 use crate::frogs::keys as frog_keys;
 use crate::notes::{Notes, keys as note_keys};
 use crate::places::{Places, keys as place_keys};
@@ -150,8 +151,9 @@ impl Store {
     /// its own mark, its Area's through its Topic, those of the Note it
     /// is merged into, and for a Section, Routine, Frog, Tally entry,
     /// Line or an own choice on a Note, those of the Note, for a Routine's
-    /// Heads-ups those of its Routine. Empty when it is not hidden. As the
-    /// Dart core's `hiddenFromAiBy`.
+    /// Heads-ups those of its Routine, and for a star those of what it
+    /// stars. Empty when it is not hidden. As the Dart core's
+    /// `hiddenFromAiBy`.
     pub fn hidden_from_ai_by(&self, entity: &str) -> Result<Vec<String>> {
         let marks = self.hidden_from_ai_marks()?;
         self.hidden_by(entity, &marks)
@@ -265,8 +267,8 @@ impl Store {
     /// user's own Devices last wrote it (`own` remembers which Devices
     /// are theirs): an Area for a Topic; the Area or Topic and the Note it
     /// is merged into for a Note; the Note for what is on one; the Note or
-    /// Area a mark or an own choice is about. Only ids of the kind
-    /// expected count.
+    /// Area a mark or an own choice is about, and what a star stars. Only
+    /// ids of the kind expected count.
     fn above_for_ai(&self, id: &str, own: &mut HashMap<String, bool>) -> Result<Vec<String>> {
         let mut held = |field: &str, kinds: &[&str]| -> Result<Vec<String>> {
             let mut latest: Option<Entry> = None;
@@ -325,6 +327,9 @@ impl Store {
             after(heads_up_keys::PREFIX, &["routine:"])
         } else if id.starts_with(keys::PREFIX) {
             after(keys::PREFIX, &["note:", "area:"])
+        } else if id.starts_with(star_keys::PREFIX) {
+            // A star lies under what it stars (obf-1208).
+            after(star_keys::PREFIX, &["note:", "area:", "topic:"])
         } else {
             None
         };

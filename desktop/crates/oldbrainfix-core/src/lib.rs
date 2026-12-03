@@ -31,6 +31,7 @@ pub mod conflicts;
 pub mod discovery;
 pub mod entry;
 pub mod error;
+pub mod favourites;
 pub mod file_text;
 pub mod findings;
 pub mod folder;
@@ -117,6 +118,7 @@ pub use checklists::{
 pub use conflicts::{Conflict, ConflictVersion};
 pub use entry::{Entry, WireEntry, dart_iso, parse_time};
 pub use error::{Error, Result};
+pub use favourites::Favourites;
 pub use file_text::{FileKind, FileReading};
 pub use frogs::{Frog, Frogs, FrogsToday};
 pub use help_notes::{HelpNotes, HelpTexts, WhatsNew, compare_versions, parse_whats_new};

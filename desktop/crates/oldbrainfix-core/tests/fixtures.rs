@@ -52,7 +52,7 @@ use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 37] = [
+const SCENARIOS: [&str; 38] = [
     "added-grammars",
     "area-order",
     "area-order-shown",
@@ -63,6 +63,7 @@ const SCENARIOS: [&str; 37] = [
     "checklists",
     "done-trash",
     "edits",
+    "favourites",
     "features",
     "formats",
     "frogs",
@@ -2185,6 +2186,125 @@ fn what_is_hidden_from_ai_reads_and_is_refused_as_the_dart_core_has_it() -> Test
     Ok(())
 }
 
+/// The generator's `favourites` scenario (obf-1208).
+fn write_favourites(store: &Store) -> Built {
+    use oldbrainfix_core::favourites::keys;
+    use oldbrainfix_core::signing::device_id_from_key;
+    use oldbrainfix_core::{AreaRole, PersonSettings};
+    let places = Places::new(store);
+    let notes = Notes::new(store);
+    let health = places.add_area("Health")?.id;
+    let back = places.add_topic(&health, "Back")?.id;
+    let home = places.add_area("Home")?.id;
+    let kitchen = places.add_topic(&home, "Kitchen")?.id;
+    let family = store.share(&places.add_area("Family")?.id)?;
+    let ben = device_id_from_key(&restored_key().public_key());
+    store.invite(&family, &ben, AreaRole::Member, &ben)?;
+    let physio = notes.capture("Physio", Some(&back), None)?.id;
+    let doctor = notes.capture("Doctor", Some(&health), None)?.id;
+    let recipe = notes.capture("Recipe", Some(&kitchen), None)?.id;
+    notes.capture("Milk", Some(&family), None)?;
+    let passport = notes.capture("Passport number", None, None)?.id;
+    let old = notes.capture("Old list", None, None)?.id;
+    let diary = notes.capture("Diary", None, None)?.id;
+    let later = notes.capture("Diary, later", None, None)?.id;
+    for id in [
+        &home, &health, &back, &physio, &doctor, &recipe, &passport, &old, &later,
+    ] {
+        store.set_starred(id, true)?;
+    }
+    store.set_starred(&home, true)?;
+    store.append(&keys::of(&diary), keys::STARRED, Some("yes"), None)?;
+    store.set_starred(&home, false)?;
+    PersonSettings::new(store).move_area(&home, 0)?;
+    store.set_starred(&home, true)?;
+    notes.trash(&old)?;
+    notes.merge(&later, &diary)?;
+    places.delete_topic(&back, NotesGo::Area)?;
+    Ok(())
+}
+
+/// The place Favourites as the generator's `_favouritesOf` lists it.
+fn favourites_json(favourites: &oldbrainfix_core::Favourites) -> Value {
+    json!({
+        "areas": favourites.areas.iter().map(|a| &a.id).collect::<Vec<_>>(),
+        "topics": favourites.topics.iter().map(|t| &t.id).collect::<Vec<_>>(),
+        "notes": favourites.notes.iter().map(|n| &n.id).collect::<Vec<_>>(),
+    })
+}
+
+#[test]
+fn favourites_read_as_the_dart_core_reads_them() -> TestResult {
+    use std::collections::HashSet;
+    let dir = fixtures().join("favourites");
+    let expected = read_json(&dir.join("favourites.json"))?;
+    let closed: HashSet<String> = expected["closed"]
+        .as_array()
+        .ok_or("closed")?
+        .iter()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect();
+    assert!(!closed.is_empty());
+    let check = |store: &Store, read: &Value, at: &str| -> TestResult {
+        let starred: Vec<String> = store.starred_ids()?.into_iter().collect();
+        assert_eq!(json!(starred), read["starred"], "{at}");
+        assert_eq!(
+            favourites_json(&store.favourites(&HashSet::new())?),
+            read["favourites"],
+            "{at}"
+        );
+        assert_eq!(
+            favourites_json(&store.favourites(&closed)?),
+            read["closed"],
+            "{at}"
+        );
+        let may = read["may"].as_object().ok_or("may")?;
+        assert!(!may.is_empty());
+        for (id, may) in may {
+            assert_eq!(json!(store.may_star(id)?), *may, "{id} {at}");
+        }
+        Ok(())
+    };
+    let now = parse_time("2026-01-03T00:00:00.000Z")?;
+    let reader = || Store::in_memory(Box::new(move || now), || Ok(writer_key()));
+    let entries = log("favourites")?;
+    let reads = expected["reads"].as_array().ok_or("reads")?;
+    assert!(!reads.is_empty());
+    for read in reads {
+        let length = read["entries"].as_u64().ok_or("entries")? as usize;
+        let store = reader()?;
+        for entry in &entries[..length] {
+            store.insert(entry)?;
+        }
+        check(&store, read, &format!("after {length} entries"))?;
+    }
+    // With the stars of the writer's second Device, paired as its own,
+    // and of Ben's, which count for nothing.
+    let store = reader()?;
+    for entry in &entries {
+        store.insert(entry)?;
+    }
+    insert_lines(&store, &dir.join("desk.jsonl"))?;
+    insert_lines(&store, &dir.join("ben.jsonl"))?;
+    store.remember_device(&oldbrainfix_core::PairedDevice {
+        id: expected["desk"].as_str().ok_or("desk")?.to_string(),
+        name: "Desk".to_string(),
+        fingerprint: String::new(),
+        host: None,
+        port: None,
+        last_sync: parse_time("2026-01-02T12:00:00.000Z")?,
+        shared: false,
+    })?;
+    let ben = expected["ben"].as_str().ok_or("ben")?;
+    assert!(store.all_entries()?.iter().any(|e| e.device == ben));
+    check(
+        &store,
+        &expected["foreign"],
+        "with the stars from elsewhere",
+    )
+}
+
 /// The starter Areas of the generator's `area-order-shown` scenario as
 /// it shows them: in German.
 fn german_area(area: &oldbrainfix_core::places::Area) -> String {
@@ -3103,7 +3223,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 37] = [
+    let writers: [(&str, Writer); 38] = [
         ("added-grammars", write_added_grammars),
         ("area-order", write_area_order),
         ("area-order-shown", write_area_order_shown),
@@ -3114,6 +3234,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("checklists", write_checklists),
         ("done-trash", write_done_trash),
         ("edits", write_edits),
+        ("favourites", write_favourites),
         ("features", write_features),
         ("formats", write_formats),
         ("frogs", write_frogs),
