@@ -1,0 +1,794 @@
+{
+  "notes": [
+    {
+      "id": "note:00000000000000000000000000000005",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:10.000Z",
+          "entity": "note:00000000000000000000000000000005",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000001",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:10.000Z",
+          "entity": "note:00000000000000000000000000000005",
+          "kind": "captured",
+          "before": null,
+          "after": "Library card 0815",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000006",
+      "history": [
+        {
+          "at": "2026-01-02T10:03:37.000Z",
+          "entity": "note:00000000000000000000000000000006",
+          "kind": "trashed",
+          "before": null,
+          "after": null,
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:15.000Z",
+          "entity": "note:00000000000000000000000000000006",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000001",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:15.000Z",
+          "entity": "note:00000000000000000000000000000006",
+          "kind": "captured",
+          "before": null,
+          "after": "License ABC-123",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000007",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:22.000Z",
+          "entity": "note:00000000000000000000000000000007",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000002",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:22.000Z",
+          "entity": "note:00000000000000000000000000000007",
+          "kind": "captured",
+          "before": null,
+          "after": "License ABC-123",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000008",
+      "history": [
+        {
+          "at": "2026-01-02T10:03:39.000Z",
+          "entity": "note:00000000000000000000000000000008",
+          "kind": "trashed",
+          "before": null,
+          "after": null,
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:27.000Z",
+          "entity": "note:00000000000000000000000000000008",
+          "kind": "captured",
+          "before": null,
+          "after": "License ABC-123\r\n",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:0000000000000000000000000000000a",
+      "history": [
+        {
+          "at": "2026-01-02T10:03:35.000Z",
+          "entity": "section:0000000000000000000000000000000b",
+          "kind": "amendEdited",
+          "before": "[Again](oldbrainfix://note/note:00000000000000000000000000000006)",
+          "after": "[Again](oldbrainfix://note/note:00000000000000000000000000000007)",
+          "format": "markdown",
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:03:34.000Z",
+          "entity": "note:0000000000000000000000000000000a",
+          "kind": "text",
+          "before": "See [the license](oldbrainfix://note/note:00000000000000000000000000000006)",
+          "after": "See [the license](oldbrainfix://note/note:00000000000000000000000000000007)",
+          "format": "markdown",
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:42.000Z",
+          "entity": "section:0000000000000000000000000000000b",
+          "kind": "amended",
+          "before": null,
+          "after": "[Again](oldbrainfix://note/note:00000000000000000000000000000006)",
+          "format": "markdown",
+          "by": null,
+          "mayUse": true
+        },
+        {
+          "at": "2026-01-01T10:00:38.000Z",
+          "entity": "note:0000000000000000000000000000000a",
+          "kind": "captured",
+          "before": null,
+          "after": "See [the license](oldbrainfix://note/note:00000000000000000000000000000006)",
+          "format": "markdown",
+          "by": null,
+          "mayUse": true
+        }
+      ]
+    },
+    {
+      "id": "note:0000000000000000000000000000000c",
+      "history": [
+        {
+          "at": "2026-01-01T10:01:00.000Z",
+          "entity": "line:0000000000000000000000000000000f",
+          "kind": "lineAdded",
+          "before": null,
+          "after": "Shirt",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:54.000Z",
+          "entity": "line:0000000000000000000000000000000e",
+          "kind": "lineAdded",
+          "before": null,
+          "after": "Socks",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:51.000Z",
+          "entity": "note:0000000000000000000000000000000c",
+          "kind": "kind",
+          "before": null,
+          "after": "checklist",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:47.000Z",
+          "entity": "note:0000000000000000000000000000000c",
+          "kind": "captured",
+          "before": null,
+          "after": "Packing",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000010",
+      "history": [
+        {
+          "at": "2026-01-02T10:03:41.000Z",
+          "entity": "note:00000000000000000000000000000010",
+          "kind": "trashed",
+          "before": null,
+          "after": null,
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:19.000Z",
+          "entity": "line:00000000000000000000000000000013",
+          "kind": "lineAdded",
+          "before": null,
+          "after": "Shirt",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:13.000Z",
+          "entity": "line:00000000000000000000000000000012",
+          "kind": "lineAdded",
+          "before": null,
+          "after": "Socks",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:10.000Z",
+          "entity": "note:00000000000000000000000000000010",
+          "kind": "kind",
+          "before": null,
+          "after": "checklist",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:06.000Z",
+          "entity": "note:00000000000000000000000000000010",
+          "kind": "captured",
+          "before": null,
+          "after": "Packing",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000014",
+      "history": [
+        {
+          "at": "2026-01-01T10:01:38.000Z",
+          "entity": "line:00000000000000000000000000000017",
+          "kind": "lineAdded",
+          "before": null,
+          "after": "Towel",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:32.000Z",
+          "entity": "line:00000000000000000000000000000016",
+          "kind": "lineAdded",
+          "before": null,
+          "after": "Socks",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:29.000Z",
+          "entity": "note:00000000000000000000000000000014",
+          "kind": "kind",
+          "before": null,
+          "after": "checklist",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:25.000Z",
+          "entity": "note:00000000000000000000000000000014",
+          "kind": "captured",
+          "before": null,
+          "after": "Packing",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000018",
+      "history": [
+        {
+          "at": "2026-01-01T10:01:53.000Z",
+          "entity": "note:00000000000000000000000000000018",
+          "kind": "loginAddresses",
+          "before": null,
+          "after": "mail.example",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:52.000Z",
+          "entity": "note:00000000000000000000000000000018",
+          "kind": "loginPassword",
+          "before": null,
+          "after": "secret",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:51.000Z",
+          "entity": "note:00000000000000000000000000000018",
+          "kind": "loginUsername",
+          "before": null,
+          "after": "ada",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:48.000Z",
+          "entity": "note:00000000000000000000000000000018",
+          "kind": "kind",
+          "before": null,
+          "after": "login",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:44.000Z",
+          "entity": "note:00000000000000000000000000000018",
+          "kind": "captured",
+          "before": null,
+          "after": "Mail",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:0000000000000000000000000000001a",
+      "history": [
+        {
+          "at": "2026-01-02T10:03:43.000Z",
+          "entity": "note:0000000000000000000000000000001a",
+          "kind": "trashed",
+          "before": null,
+          "after": null,
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:02:03.000Z",
+          "entity": "note:0000000000000000000000000000001a",
+          "kind": "loginAddresses",
+          "before": null,
+          "after": "mail.example",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:02:02.000Z",
+          "entity": "note:0000000000000000000000000000001a",
+          "kind": "loginPassword",
+          "before": null,
+          "after": "secret",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:02:01.000Z",
+          "entity": "note:0000000000000000000000000000001a",
+          "kind": "loginUsername",
+          "before": null,
+          "after": "ada",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:58.000Z",
+          "entity": "note:0000000000000000000000000000001a",
+          "kind": "kind",
+          "before": null,
+          "after": "login",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:54.000Z",
+          "entity": "note:0000000000000000000000000000001a",
+          "kind": "captured",
+          "before": null,
+          "after": "Mail",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:0000000000000000000000000000001c",
+      "history": [
+        {
+          "at": "2026-01-01T10:02:13.000Z",
+          "entity": "note:0000000000000000000000000000001c",
+          "kind": "loginAddresses",
+          "before": null,
+          "after": "mail.example",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:02:12.000Z",
+          "entity": "note:0000000000000000000000000000001c",
+          "kind": "loginPassword",
+          "before": null,
+          "after": "other",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:02:11.000Z",
+          "entity": "note:0000000000000000000000000000001c",
+          "kind": "loginUsername",
+          "before": null,
+          "after": "ada",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:02:08.000Z",
+          "entity": "note:0000000000000000000000000000001c",
+          "kind": "kind",
+          "before": null,
+          "after": "login",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:02:04.000Z",
+          "entity": "note:0000000000000000000000000000001c",
+          "kind": "captured",
+          "before": null,
+          "after": "Mail",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:0000000000000000000000000000001e",
+      "history": [
+        {
+          "at": "2026-01-01T10:02:23.000Z",
+          "entity": "note:0000000000000000000000000000001e",
+          "kind": "loginAddresses",
+          "before": null,
+          "after": "shop.example",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:02:22.000Z",
+          "entity": "note:0000000000000000000000000000001e",
+          "kind": "loginPassword",
+          "before": null,
+          "after": "secret",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:02:21.000Z",
+          "entity": "note:0000000000000000000000000000001e",
+          "kind": "loginUsername",
+          "before": null,
+          "after": "ada",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:02:18.000Z",
+          "entity": "note:0000000000000000000000000000001e",
+          "kind": "kind",
+          "before": null,
+          "after": "login",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:02:14.000Z",
+          "entity": "note:0000000000000000000000000000001e",
+          "kind": "captured",
+          "before": null,
+          "after": "Mail",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000020",
+      "history": [
+        {
+          "at": "2026-01-01T10:02:24.000Z",
+          "entity": "note:00000000000000000000000000000020",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000004",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:02:24.000Z",
+          "entity": "note:00000000000000000000000000000020",
+          "kind": "captured",
+          "before": null,
+          "after": "Milk",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000021",
+      "history": [
+        {
+          "at": "2026-01-01T10:02:29.000Z",
+          "entity": "note:00000000000000000000000000000021",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000004",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:02:29.000Z",
+          "entity": "note:00000000000000000000000000000021",
+          "kind": "captured",
+          "before": null,
+          "after": "Milk",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000022",
+      "history": [
+        {
+          "at": "2026-01-01T10:02:34.000Z",
+          "entity": "note:00000000000000000000000000000022",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000003",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:02:34.000Z",
+          "entity": "note:00000000000000000000000000000022",
+          "kind": "captured",
+          "before": null,
+          "after": "Headache",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000023",
+      "history": [
+        {
+          "at": "2026-01-02T10:02:39.000Z",
+          "entity": "note:00000000000000000000000000000023",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000003",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:02:39.000Z",
+          "entity": "note:00000000000000000000000000000023",
+          "kind": "captured",
+          "before": null,
+          "after": "Headache",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000024",
+      "history": [
+        {
+          "at": "2026-01-02T10:03:45.000Z",
+          "entity": "note:00000000000000000000000000000024",
+          "kind": "trashed",
+          "before": null,
+          "after": null,
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:02:44.000Z",
+          "entity": "note:00000000000000000000000000000024",
+          "kind": "captured",
+          "before": null,
+          "after": "",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000025",
+      "history": [
+        {
+          "at": "2026-01-02T10:03:47.000Z",
+          "entity": "note:00000000000000000000000000000025",
+          "kind": "trashed",
+          "before": null,
+          "after": null,
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:02:52.000Z",
+          "entity": "note:00000000000000000000000000000025",
+          "kind": "kind",
+          "before": null,
+          "after": "checklist",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:02:48.000Z",
+          "entity": "note:00000000000000000000000000000025",
+          "kind": "captured",
+          "before": null,
+          "after": "",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000027",
+      "history": [
+        {
+          "at": "2026-01-02T10:03:49.000Z",
+          "entity": "note:00000000000000000000000000000027",
+          "kind": "trashed",
+          "before": null,
+          "after": null,
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:03:09.000Z",
+          "entity": "line:00000000000000000000000000000029",
+          "kind": "lineChecked",
+          "before": null,
+          "after": "Socks",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:03:02.000Z",
+          "entity": "line:00000000000000000000000000000029",
+          "kind": "lineAdded",
+          "before": null,
+          "after": "Socks",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:02:59.000Z",
+          "entity": "note:00000000000000000000000000000027",
+          "kind": "kind",
+          "before": null,
+          "after": "checklist",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:02:55.000Z",
+          "entity": "note:00000000000000000000000000000027",
+          "kind": "captured",
+          "before": null,
+          "after": "Trip",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:0000000000000000000000000000002a",
+      "history": [
+        {
+          "at": "2026-01-02T10:03:28.000Z",
+          "entity": "line:0000000000000000000000000000002c",
+          "kind": "lineChecked",
+          "before": null,
+          "after": "Milk",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:03:19.000Z",
+          "entity": "line:0000000000000000000000000000002c",
+          "kind": "lineAdded",
+          "before": null,
+          "after": "Milk",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:03:14.000Z",
+          "entity": "note:0000000000000000000000000000002a",
+          "kind": "kind",
+          "before": null,
+          "after": "shopping",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:03:10.000Z",
+          "entity": "note:0000000000000000000000000000002a",
+          "kind": "captured",
+          "before": null,
+          "after": "Groceries",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    }
+  ]
+}

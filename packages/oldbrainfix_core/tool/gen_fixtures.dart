@@ -995,6 +995,108 @@ final _scenarios = <Scenario>[
     },
   ),
   (
+    name: 'grooming',
+    about:
+        'Grooming (obf-1209): Areas From Keep, Secrets (locked), Diary and '
+        'Family (shared); in From Keep two Notes marked as made by its '
+        'Import, one "License ABC-123" with a Reminder, the same text in '
+        'Secrets and filed nowhere; a Note linking to that License in its '
+        'text and in an Amend; three Checklists "Packing", two with the same '
+        'Lines; four Logins "Mail", two with every field the same, one with '
+        'another password, one with another address; "Milk" twice in '
+        'Family; "Headache" twice in Diary a day apart; an empty Note, an '
+        'empty Checklist, a Checklist with its Line checked and a Shopping '
+        'List with its Line struck. `grooming.json` holds the Area taken as '
+        'locked, the groups Grooming finds before and after Do it on each '
+        'group of duplicates and junk, with the length of the log each read '
+        'was made at, and the Notes each Do it moved to the Trash.',
+    build: (store) {
+      final places = Places(store);
+      final notes = Notes(store);
+      final checklists = Checklists(store);
+      final shopping = ShoppingLists(store);
+      final logins = Logins(store);
+      final grooming = Grooming(store);
+      final keep = places.addArea('From Keep').id;
+      final secrets = places.addArea('Secrets').id;
+      final diary = places.addArea('Diary').id;
+      final family = store.share(places.addArea('Family').id);
+      _groomingLocked = secrets;
+      final card = notes.capture('Library card 0815', place: keep).id;
+      final license = notes.capture('License ABC-123', place: keep).id;
+      for (final id in [card, license]) {
+        store.append(id, ImportKeys.importArea, keep);
+      }
+      notes.capture('License ABC-123', place: secrets);
+      notes.capture('License ABC-123\r\n');
+      Routines(store)
+          .spawn(license, Schedule(start: Day(2026, 2, 1), times: [_at(9)]));
+      final link = AppLink(AppLinkKind.note, license).url;
+      final pointing = notes
+          .capture('See [the license]($link)', format: TextFormats.markdown)
+          .id;
+      notes.amend(pointing, '[Again]($link)', format: TextFormats.markdown);
+      for (final lines in [
+        ['Socks', 'Shirt'],
+        ['Socks', 'Shirt'],
+        ['Socks', 'Towel'],
+      ]) {
+        final id = notes.capture('Packing').id;
+        checklists.make(id);
+        for (final line in lines) {
+          checklists.add(id, line);
+        }
+      }
+      for (final (password, address) in [
+        ('secret', 'mail.example'),
+        ('secret', 'mail.example'),
+        ('other', 'mail.example'),
+        ('secret', 'shop.example'),
+      ]) {
+        final id = notes.capture('Mail').id;
+        logins.make(id);
+        logins.setUsername(id, 'ada');
+        logins.setPassword(id, password);
+        logins.setAddresses(id, [address]);
+      }
+      notes.capture('Milk', place: family);
+      notes.capture('Milk', place: family);
+      notes.capture('Headache', place: diary);
+      _tick = _tick.add(const Duration(days: 1));
+      notes.capture('Headache', place: diary);
+      notes.capture('');
+      final emptyList = notes.capture('').id;
+      checklists.make(emptyList);
+      final trip = notes.capture('Trip').id;
+      checklists.make(trip);
+      checklists.check(checklists.add(trip, 'Socks'));
+      final groceries = notes.capture('Groceries').id;
+      shopping.make(groceries);
+      shopping.check(shopping.add(groceries, 'Milk', _europe), _europe);
+      void read() => _groomingReads.add({
+        'entries': store.allEntries().length,
+        'groups': _groomingOf(store),
+      });
+      read();
+      final groups =
+          grooming.search(wallClock: _europe, locked: {secrets}) ??
+          (throw StateError('stopped'));
+      for (final group in groups) {
+        switch (group) {
+          case Duplicates():
+            _groomingDone.add(
+              grooming.keepDuplicate(group, wallClock: _europe),
+            );
+          case Junk():
+            _groomingDone.add(grooming.trashJunk(group, wallClock: _europe));
+          case ImportArea():
+            break;
+        }
+      }
+      read();
+    },
+  ),
+  (
     name: 'help',
     about:
         'The help Notes (#180, ADR 0042, ADR 0055): a fresh install makes '
@@ -6056,6 +6158,43 @@ final _favouriteIds = <String, String>{};
 
 /// The ids of the `favourites` scenario each read asks about.
 final _favouriteWatched = <String>[];
+
+/// What the `grooming` scenario read after each of its steps.
+final _groomingReads = <Map<String, Object>>[];
+
+/// The Notes each Do it of the `grooming` scenario moved to the Trash.
+final _groomingDone = <List<String>>[];
+
+/// The Area the `grooming` scenario takes as locked.
+String? _groomingLocked;
+
+/// The groups Grooming finds in [store] (obf-1209), the Area of
+/// [_groomingLocked] taken as locked, nothing closed.
+List<Object> _groomingOf(Store store) => [
+  for (final group
+      in Grooming(store)
+              .search(wallClock: _europe, locked: {?_groomingLocked}) ??
+          (throw StateError('stopped')))
+    switch (group) {
+      Duplicates(:final keep, :final notes) => {
+        'kind': 'duplicates',
+        'keep': keep,
+        'notes': [for (final note in notes) note.id],
+      },
+      Junk(:final kind, :final notes) => {
+        'kind': 'junk',
+        'junk': kind.name,
+        'notes': [for (final note in notes) note.id],
+      },
+      ImportArea(:final areaId, :final name, :final count, :final since) => {
+        'kind': 'importArea',
+        'area': areaId,
+        'name': name,
+        'count': count,
+        'since': since.toIso8601String(),
+      },
+    },
+];
 
 /// What [store] reads of the stars (obf-1208): what is starred, the place
 /// Favourites, the same with Health closed, and where a star may be set.
@@ -15963,6 +16102,16 @@ Future<void> main(List<String> args) async {
         _write(
           File('${out.path}/favourites.json'),
           '${_json.convert(_favouritesForeign(store, out))}\n',
+        );
+      }
+      if (scenario.name == 'grooming') {
+        _write(
+          File('${out.path}/grooming.json'),
+          '${_json.convert({
+            'locked': [?_groomingLocked],
+            'reads': _groomingReads,
+            'done': _groomingDone,
+          })}\n',
         );
       }
       if (scenario.name == 'help') {

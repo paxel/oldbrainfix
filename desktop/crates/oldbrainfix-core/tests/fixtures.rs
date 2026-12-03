@@ -52,7 +52,7 @@ use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 38] = [
+const SCENARIOS: [&str; 39] = [
     "added-grammars",
     "area-order",
     "area-order-shown",
@@ -67,6 +67,7 @@ const SCENARIOS: [&str; 38] = [
     "features",
     "formats",
     "frogs",
+    "grooming",
     "help",
     "hidden-from-ai",
     "history",
@@ -2305,6 +2306,180 @@ fn favourites_read_as_the_dart_core_reads_them() -> TestResult {
     )
 }
 
+/// The generator's `grooming` scenario (obf-1209).
+fn write_grooming(store: &Store) -> Built {
+    use oldbrainfix_core::app_link::AppLink;
+    use oldbrainfix_core::logins::Logins;
+    use oldbrainfix_core::text_format::MARKDOWN;
+    use oldbrainfix_core::{Grooming, GroomingGroup};
+    use std::collections::HashSet;
+    let places = Places::new(store);
+    let notes = Notes::new(store);
+    let checklists = Checklists::new(store);
+    let shopping = ShoppingLists::new(store);
+    let logins = Logins::new(store);
+    let grooming = Grooming::new(store);
+    let keep = places.add_area("From Keep")?.id;
+    let secrets = places.add_area("Secrets")?.id;
+    let diary = places.add_area("Diary")?.id;
+    let family = store.share(&places.add_area("Family")?.id)?;
+    let card = notes.capture("Library card 0815", Some(&keep), None)?.id;
+    let license = notes.capture("License ABC-123", Some(&keep), None)?.id;
+    for id in [&card, &license] {
+        store.append(id, import_keys::IMPORT_AREA, Some(&keep), None)?;
+    }
+    notes.capture("License ABC-123", Some(&secrets), None)?;
+    notes.capture("License ABC-123\r\n", None, None)?;
+    Routines::new(store).spawn(
+        &license,
+        &schedule(Day::new(2026, 2, 1), &[at(9, 0)?], None)?,
+    )?;
+    let link = AppLink::Note(license.clone()).url();
+    let pointing = notes
+        .capture_as(&format!("See [the license]({link})"), MARKDOWN, None, None)?
+        .id;
+    notes.amend_as(&pointing, &format!("[Again]({link})"), MARKDOWN)?;
+    for lines in [["Socks", "Shirt"], ["Socks", "Shirt"], ["Socks", "Towel"]] {
+        let id = notes.capture("Packing", None, None)?.id;
+        checklists.make(&id)?;
+        for line in lines {
+            checklists.add(&id, line, None, false)?;
+        }
+    }
+    for (password, address) in [
+        ("secret", "mail.example"),
+        ("secret", "mail.example"),
+        ("other", "mail.example"),
+        ("secret", "shop.example"),
+    ] {
+        let id = notes.capture("Mail", None, None)?.id;
+        logins.make(&id)?;
+        logins.set_username(&id, Some("ada"))?;
+        logins.set_password(&id, Some(password))?;
+        logins.set_addresses(&id, &[address])?;
+    }
+    notes.capture("Milk", Some(&family), None)?;
+    notes.capture("Milk", Some(&family), None)?;
+    notes.capture("Headache", Some(&diary), None)?;
+    jump(Duration::days(1));
+    notes.capture("Headache", Some(&diary), None)?;
+    notes.capture("", None, None)?;
+    let empty_list = notes.capture("", None, None)?.id;
+    checklists.make(&empty_list)?;
+    let trip = notes.capture("Trip", None, None)?.id;
+    checklists.make(&trip)?;
+    checklists.check(&checklists.add(&trip, "Socks", None, false)?)?;
+    let groceries = notes.capture("Groceries", None, None)?.id;
+    shopping.make(&groceries)?;
+    shopping.check(&shopping.add(&groceries, "Milk", &berlin)?, &berlin)?;
+    let none = HashSet::new();
+    let locked = HashSet::from([secrets]);
+    let search = || -> Result<Vec<GroomingGroup>, Box<dyn std::error::Error>> {
+        Ok(grooming
+            .search(&berlin, &none, &locked, &|| false)?
+            .ok_or("stopped")?)
+    };
+    // As the generator's reads before and after Do it.
+    search()?;
+    for group in search()? {
+        match group {
+            GroomingGroup::Duplicates(group) => {
+                grooming.keep_duplicate(&group, &berlin)?;
+            }
+            GroomingGroup::Junk(group) => {
+                grooming.trash_junk(&group, &berlin)?;
+            }
+            GroomingGroup::ImportArea(_) => {}
+        }
+    }
+    search()?;
+    Ok(())
+}
+
+/// The groups Grooming finds as the generator's `_groomingOf` lists them.
+fn grooming_json(groups: &[oldbrainfix_core::GroomingGroup]) -> Value {
+    use oldbrainfix_core::GroomingGroup;
+    let ids = |notes: &[Note]| notes.iter().map(|n| n.id.clone()).collect::<Vec<_>>();
+    Value::Array(
+        groups
+            .iter()
+            .map(|group| match group {
+                GroomingGroup::Duplicates(d) => json!({
+                    "kind": "duplicates",
+                    "keep": d.keep,
+                    "notes": ids(&d.notes),
+                }),
+                GroomingGroup::Junk(j) => json!({
+                    "kind": "junk",
+                    "junk": j.kind.name(),
+                    "notes": ids(&j.notes),
+                }),
+                GroomingGroup::ImportArea(a) => json!({
+                    "kind": "importArea",
+                    "area": a.area_id,
+                    "name": a.name,
+                    "count": a.count,
+                    "since": dart_iso(a.since),
+                }),
+            })
+            .collect(),
+    )
+}
+
+#[test]
+fn grooming_finds_and_does_what_the_dart_core_does() -> TestResult {
+    use oldbrainfix_core::{Grooming, GroomingGroup};
+    use std::collections::HashSet;
+    let expected = read_json(&fixtures().join("grooming").join("grooming.json"))?;
+    let locked: HashSet<String> = expected["locked"]
+        .as_array()
+        .ok_or("locked")?
+        .iter()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect();
+    assert_eq!(locked.len(), 1);
+    let none = HashSet::new();
+    let now = parse_time("2026-01-03T00:00:00.000Z")?;
+    let entries = log("grooming")?;
+    let reads = expected["reads"].as_array().ok_or("reads")?;
+    assert_eq!(reads.len(), 2);
+    let mut done = Vec::new();
+    for (i, read) in reads.iter().enumerate() {
+        let length = read["entries"].as_u64().ok_or("entries")? as usize;
+        let store = Store::in_memory(Box::new(move || now), || Ok(writer_key()))?;
+        for entry in &entries[..length] {
+            store.insert(entry)?;
+        }
+        let grooming = Grooming::new(&store);
+        let groups = grooming
+            .search(&berlin, &none, &locked, &|| false)?
+            .ok_or("stopped")?;
+        assert_eq!(
+            grooming_json(&groups),
+            read["groups"],
+            "after {length} entries"
+        );
+        if i > 0 {
+            continue;
+        }
+        // Do it on what the first read found, as the generator did.
+        for group in &groups {
+            match group {
+                GroomingGroup::Duplicates(group) => {
+                    done.push(grooming.keep_duplicate(group, &berlin)?);
+                }
+                GroomingGroup::Junk(group) => {
+                    done.push(grooming.trash_junk(group, &berlin)?);
+                }
+                GroomingGroup::ImportArea(_) => {}
+            }
+        }
+    }
+    assert_eq!(json!(done), expected["done"]);
+    Ok(())
+}
+
 /// The starter Areas of the generator's `area-order-shown` scenario as
 /// it shows them: in German.
 fn german_area(area: &oldbrainfix_core::places::Area) -> String {
@@ -3223,7 +3398,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 38] = [
+    let writers: [(&str, Writer); 39] = [
         ("added-grammars", write_added_grammars),
         ("area-order", write_area_order),
         ("area-order-shown", write_area_order_shown),
@@ -3238,6 +3413,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("features", write_features),
         ("formats", write_formats),
         ("frogs", write_frogs),
+        ("grooming", write_grooming),
         ("help", write_help),
         ("hidden-from-ai", write_hidden_from_ai),
         ("history", write_history),

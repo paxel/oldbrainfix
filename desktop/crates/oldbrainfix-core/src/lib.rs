@@ -36,6 +36,7 @@ pub mod file_text;
 pub mod findings;
 pub mod folder;
 pub mod frogs;
+pub mod grooming;
 pub mod help_notes;
 pub mod hidden;
 pub mod highlight;
@@ -121,6 +122,7 @@ pub use error::{Error, Result};
 pub use favourites::Favourites;
 pub use file_text::{FileKind, FileReading};
 pub use frogs::{Frog, Frogs, FrogsToday};
+pub use grooming::{Duplicates, Grooming, GroomingGroup, ImportArea, Junk, JunkKind};
 pub use help_notes::{HelpNotes, HelpTexts, WhatsNew, compare_versions, parse_whats_new};
 pub use history::{
     Adherence, DayTally, DoneTiming, HistoryEntry, OccurrenceStatus, RoutineHistory, ScheduleSpan,

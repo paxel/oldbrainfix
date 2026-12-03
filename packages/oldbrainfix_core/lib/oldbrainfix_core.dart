@@ -29,6 +29,7 @@ export 'src/file_text.dart';
 export 'src/findings.dart';
 export 'src/folder_sync.dart' hide entriesSealedWith;
 export 'src/frogs.dart';
+export 'src/grooming.dart';
 export 'src/help_notes.dart';
 export 'src/hidden_from_ai.dart';
 export 'src/highlight.dart';
