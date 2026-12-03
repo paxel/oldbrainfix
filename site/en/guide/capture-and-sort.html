@@ -393,7 +393,7 @@
 
 <guide-box name="grooming">
 <h2>Tidy up your Notes</h2>
-<p>Find duplicates, empty Notes, done Checklists and Notes left after an Import.</p>
+<p>Find duplicates, older versions, empty Notes, done Checklists and Notes left after an Import.</p>
 <box-tab device="phone" alt="Grooming with two Notes of the same text and what Do it does">
 <li>Tap <strong>Search and browse</strong> on the Agenda.</li>
 <li>Tap <strong>Grooming</strong> under Favourites.</li>
@@ -406,7 +406,7 @@
 </box-tab>
 <box-more>
 <p>
-  Grooming finds three kinds of groups. Exact duplicates are Notes of the same Kind and text, with
+  Grooming finds five kinds of groups. Exact duplicates are Notes of the same Kind and text, with
   the same photos, recordings and files, the same Lines and, for a Login, every field the same,
   its password too, and without an Amend. The same text in one place on different days is a diary
   and no duplicate. Junk is an empty Note, one without text, recording, photo, file, Routine,
@@ -416,12 +416,23 @@
   take no part.
 </p>
 <p>
+  Older versions are Notes of which one is named as a copy of another, such as "Plan (conflicted
+  copy)", "sync-conflict", "(1)" or "Copy", or holds at least 80 % of the lines of another. Notes
+  about the same subject have the same title or the same tags, only a few of them and no diary,
+  or many rare words in common; Logins with the same username for one website or app are one
+  subject too. Checklists, Shopping Lists, Tallies and Sessions take part in neither, and the
+  app's own Conflicts are no older versions. Each group says why it was found.
+</p>
+<p>
   Each group shows its Notes with their places and what Do it does. For duplicates Do it keeps one,
   a Note in a locked Area first, then the oldest, and moves the others to the Trash; their Routines
   and Reminders go to the one kept, and every App link to them then points at it. For junk Do it
-  moves the Notes to the Trash. For an import Area Do it opens the Area, where you file its Notes;
-  nothing is moved by itself. Notes moved to the Trash come back from it as any Note does. Later
-  hides the group until you open Grooming again; a group shows again each time while it exists.
+  moves the Notes to the Trash. For older versions and one subject Do it merges the Notes into one,
+  a Note in a locked Area first, then the newest, as Merge does: each becomes a Section of it, its
+  Routines and Reminders show there, and every App link to them points at it. For an import Area
+  Do it opens the Area, where you file its Notes; nothing is moved by itself. Notes moved to the
+  Trash come back from it as any Note does. Later hides the group until you open Grooming again; a
+  group shows again each time while it exists.
 </p>
 <p>
   Grooming searches only while it is open, saying "Searching…", and stops when you leave it;
@@ -431,12 +442,14 @@
 <p>
   On the phone, Grooming first asks for the fingerprint or PIN while a locked Area is closed, to
   search the locked Areas too; refused, it searches the open Areas only. A tap on a Note opens it,
-  and what Do it moved to the trash is offered back at the top.
+  and what Do it moved to the trash is offered back at the top; after a merge the top says how
+  many Notes were merged and offers to undo it.
 </p>
 <p>
   On the desktop, which has no Area Locks, it asks nothing first. A click on a Note opens it in the
   Note dialog. After Do it the top of the window says how many Notes went, such as "2 Notes moved
-  to the Trash."; Ctrl+Z or Edit ▸ Undo brings them back.
+  to the Trash." or "2 Notes merged into “Garden plan”."; Ctrl+Z or Edit ▸ Undo brings them back
+  or undoes the Merge.
 </p>
 </box-more>
 </guide-box>

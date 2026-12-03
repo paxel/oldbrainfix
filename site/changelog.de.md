@@ -6,6 +6,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Neu
 
+- Aufräumen bietet auch an, ältere Fassungen, Konfliktkopien und Notizen über dieselbe Sache zu einer Notiz zusammenzuführen. ([obf-1210](https://github.com/paxel/oldbrainfix/issues/534))
 - Aufräumen findet genaue Doppel, leere Notizen, erledigte Checklisten und Notizen in einem Import-Bereich und räumt jede Gruppe auf Wunsch auf. ([obf-1209](https://github.com/paxel/oldbrainfix/issues/533))
 - Favoriten: Bereiche, Themen und Notizen mit Stern markieren; der Ort Favoriten ganz oben listet sie, für jeden Menschen seine eigenen. ([obf-1208](https://github.com/paxel/oldbrainfix/issues/532))
 - Auf dem Handy hakt „Alle auswählen“ in der Auswahlleiste jede Karte an, die die Liste nach Filter und Suche zeigt. ([obf-1206](https://github.com/paxel/oldbrainfix/issues/530))

@@ -57,7 +57,9 @@ LongWork<List<GroomingGroup>?> groomingSearchJob(
 /// their place (a tap opens the Note), what Do it does, Do it and Later.
 /// Later hides the group until the place is opened again; Do it on
 /// duplicates and junk moves Notes to the trash with the offer to undo at
-/// the top, on an import Area opens the Area. Swipe right goes back.
+/// the top, on an import Area opens the Area, and on older versions or
+/// one subject (obf-1210) merges the others into the Note kept first,
+/// saying so at the top. Swipe right goes back.
 class GroomingScreen extends StatefulWidget {
   final Notes notes;
   final Places places;
@@ -196,7 +198,27 @@ class _GroomingScreenState extends State<GroomingScreen> {
         _trashed(group, grooming.trashJunk(group, wallClock: deviceWallClock));
       case ImportArea(:final areaId):
         await _openArea(areaId);
+      case MergeGroup():
+        _merged(group, grooming.mergeGroup(group));
     }
+  }
+
+  /// The group done: it goes, and the top says how many Notes [ids] were
+  /// merged into the one kept, with the offer to undo the merges.
+  void _merged(MergeGroup group, List<String> ids) {
+    _later(group);
+    if (ids.isEmpty) return;
+    final kept = widget.notes.byId(group.keep);
+    if (kept == null) return;
+    final t = context.t;
+    final name = noteText(t, kept).trim().split('\n').first.trim();
+    final notes = widget.notes;
+    // Undone, each merged Note is its own again, a Login with its
+    // fields (ADR 0067).
+    AnnouncementsScope.of(context)?.offerUndo(
+      t.groomingMerged(ids.length, name),
+      () => notes.undoMergeAll(ids),
+    );
   }
 
   /// The group done: it goes, and the Notes [ids] it moved to the trash
@@ -319,6 +341,14 @@ class _GroomingScreenState extends State<GroomingScreen> {
       ),
       proposal: t.groomingImportProposal,
     ),
+    OlderVersions(:final notes, :final why) => (
+      title: t.groomingVersions(notes.length),
+      proposal: t.groomingVersionsProposal(why.name, notes.length - 1),
+    ),
+    OneSubject(:final notes, :final why) => (
+      title: t.groomingSubject(notes.length),
+      proposal: t.groomingSubjectProposal(why.name, notes.length - 1),
+    ),
   };
 }
 
@@ -328,15 +358,19 @@ List<Note> _notesOf(GroomingGroup group) => switch (group) {
   Duplicates(:final notes) => notes,
   Junk(:final notes) => notes,
   ImportArea() => const [],
+  MergeGroup(:final notes) => notes,
 };
 
 /// The part of the keys of [group]'s widgets that tells it from the
-/// others: its kind and the Note kept, the kind of junk or the Area.
+/// others: its kind and the Note kept, the kind of junk or the Area;
+/// older versions and one subject by the Note they are merged into.
 @visibleForTesting
 String groupKey(GroomingGroup group) => switch (group) {
   Duplicates(:final keep) => 'duplicates-$keep',
   Junk(:final kind) => 'junk-${kind.name}',
   ImportArea(:final areaId) => 'import-$areaId',
+  OlderVersions(:final keep) => 'versions-$keep',
+  OneSubject(:final keep) => 'subject-$keep',
 };
 
 /// "Searching…" with a spinner while the search runs.

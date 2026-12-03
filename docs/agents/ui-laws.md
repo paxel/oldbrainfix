@@ -1524,8 +1524,12 @@ There are three kinds, and an action takes the first that fits.
   (text with icon) and Do it (outlined). Later hides the group until the
   page is opened again; Do it on duplicates or junk moves Notes to the
   trash and offers them back at the top ("Moved to the trash"), on an
-  import Area opens the Area. With nothing found it says "Nothing to
-  tidy up."
+  import Area opens the Area. Older versions ("2 versions of one Note")
+  and one subject ("3 Notes about one subject", obf-1210) say why they
+  were found and that Do it merges the others into the first; Do it
+  merges them and says at the top "1 Note merged into Garden plan"
+  with Undo, which makes each merged Note its own again. With nothing
+  found it says "Nothing to tidy up."
 - **The tag tree** (#267, Q623, Q639): "All tags…" at the end of the row
   of tags opens every tag of the Notes by its levels, the top
   level as written (`#life`), a level below by its own part (`health`),

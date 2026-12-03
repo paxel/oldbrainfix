@@ -13339,6 +13339,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Later'**
   String get groomingLater;
+
+  /// The title of a group of older versions of one Note and its conflict copies on the page Grooming (obf-1210).
+  ///
+  /// In en, this message translates to:
+  /// **'{count} versions of one Note'**
+  String groomingVersions(int count);
+
+  /// Under 'groomingVersions' on the page Grooming (obf-1210): why the Notes were found, then what Do it does. why is copyName (one is named like a sync copy) or lines (one holds 80 % of the lines of another); others is the number of Notes merged into the first.
+  ///
+  /// In en, this message translates to:
+  /// **'{why, select, copyName{One is named as a copy of another, as “(conflicted copy)” or “(1)”.} lines{One holds at least 80 % of the lines of another.} other{They are versions of one Note.}} {others, plural, =1{Do it merges the other one into the first, where it becomes a Section.} other{Do it merges the other {others} into the first, where they become Sections.}} Their Routines and Reminders show under the one kept, and links go to it.'**
+  String groomingVersionsProposal(String why, int others);
+
+  /// The title of a group of Notes of one subject on the page Grooming (obf-1210).
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Notes about one subject'**
+  String groomingSubject(int count);
+
+  /// Under 'groomingSubject' on the page Grooming (obf-1210): why the Notes were found, then what Do it does. why is login, title, tags or words; others is the number of Notes merged into the first.
+  ///
+  /// In en, this message translates to:
+  /// **'{why, select, login{They are Logins with the same username for one website or app.} title{They have the same title.} tags{They have the same tags.} words{They have many rare words in common.} other{They are about one subject.}} {others, plural, =1{Do it merges the other one into the first, where it becomes a Section.} other{Do it merges the other {others} into the first, where they become Sections.}} Their Routines and Reminders show under the one kept, and links go to it.'**
+  String groomingSubjectProposal(String why, int others);
+
+  /// Announced at the top after Do it on older versions or one subject on the page Grooming merged Notes (obf-1210); name is the first line of the Note kept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Note merged into {name}} other{{count} Notes merged into {name}}}'**
+  String groomingMerged(int count, String name);
 }
 
 class _AppLocalizationsDelegate

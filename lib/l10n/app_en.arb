@@ -4528,5 +4528,15 @@
   "groomingDoIt": "Do it",
   "@groomingDoIt": {"description": "The button of a group on the page Grooming that does what the group proposes (obf-1209)."},
   "groomingLater": "Later",
-  "@groomingLater": {"description": "The button of a group on the page Grooming that hides it until the place is opened again (obf-1209)."}
+  "@groomingLater": {"description": "The button of a group on the page Grooming that hides it until the place is opened again (obf-1209)."},
+  "groomingVersions": "{count} versions of one Note",
+  "@groomingVersions": {"description": "The title of a group of older versions of one Note and its conflict copies on the page Grooming (obf-1210).", "placeholders": {"count": {"type": "int", "example": "3"}}},
+  "groomingVersionsProposal": "{why, select, copyName{One is named as a copy of another, as “(conflicted copy)” or “(1)”.} lines{One holds at least 80 % of the lines of another.} other{They are versions of one Note.}} {others, plural, =1{Do it merges the other one into the first, where it becomes a Section.} other{Do it merges the other {others} into the first, where they become Sections.}} Their Routines and Reminders show under the one kept, and links go to it.",
+  "@groomingVersionsProposal": {"description": "Under 'groomingVersions' on the page Grooming (obf-1210): why the Notes were found, then what Do it does. why is copyName (one is named like a sync copy) or lines (one holds 80 % of the lines of another); others is the number of Notes merged into the first.", "placeholders": {"why": {"type": "String", "example": "lines"}, "others": {"type": "int", "example": "2"}}},
+  "groomingSubject": "{count} Notes about one subject",
+  "@groomingSubject": {"description": "The title of a group of Notes of one subject on the page Grooming (obf-1210).", "placeholders": {"count": {"type": "int", "example": "3"}}},
+  "groomingSubjectProposal": "{why, select, login{They are Logins with the same username for one website or app.} title{They have the same title.} tags{They have the same tags.} words{They have many rare words in common.} other{They are about one subject.}} {others, plural, =1{Do it merges the other one into the first, where it becomes a Section.} other{Do it merges the other {others} into the first, where they become Sections.}} Their Routines and Reminders show under the one kept, and links go to it.",
+  "@groomingSubjectProposal": {"description": "Under 'groomingSubject' on the page Grooming (obf-1210): why the Notes were found, then what Do it does. why is login, title, tags or words; others is the number of Notes merged into the first.", "placeholders": {"why": {"type": "String", "example": "title"}, "others": {"type": "int", "example": "2"}}},
+  "groomingMerged": "{count, plural, =1{1 Note merged into {name}} other{{count} Notes merged into {name}}}",
+  "@groomingMerged": {"description": "Announced at the top after Do it on older versions or one subject on the page Grooming merged Notes (obf-1210); name is the first line of the Note kept.", "placeholders": {"count": {"type": "int", "example": "2"}, "name": {"type": "String", "example": "Garden plan"}}}
 }

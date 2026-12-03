@@ -8381,4 +8381,62 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groomingLater => 'Later';
+
+  @override
+  String groomingVersions(int count) {
+    return '$count versions of one Note';
+  }
+
+  @override
+  String groomingVersionsProposal(String why, int others) {
+    String _temp0 = intl.Intl.selectLogic(why, {
+      'copyName':
+          'One is named as a copy of another, as “(conflicted copy)” or “(1)”.',
+      'lines': 'One holds at least 80 % of the lines of another.',
+      'other': 'They are versions of one Note.',
+    });
+    String _temp1 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other:
+          'Do it merges the other $others into the first, where they become Sections.',
+      one: 'Do it merges the other one into the first, where it becomes a Section.',
+    );
+    return '$_temp0 $_temp1 Their Routines and Reminders show under the one kept, and links go to it.';
+  }
+
+  @override
+  String groomingSubject(int count) {
+    return '$count Notes about one subject';
+  }
+
+  @override
+  String groomingSubjectProposal(String why, int others) {
+    String _temp0 = intl.Intl.selectLogic(why, {
+      'login': 'They are Logins with the same username for one website or app.',
+      'title': 'They have the same title.',
+      'tags': 'They have the same tags.',
+      'words': 'They have many rare words in common.',
+      'other': 'They are about one subject.',
+    });
+    String _temp1 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other:
+          'Do it merges the other $others into the first, where they become Sections.',
+      one: 'Do it merges the other one into the first, where it becomes a Section.',
+    );
+    return '$_temp0 $_temp1 Their Routines and Reminders show under the one kept, and links go to it.';
+  }
+
+  @override
+  String groomingMerged(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Notes merged into $name',
+      one: '1 Note merged into $name',
+    );
+    return '$_temp0';
+  }
 }

@@ -8480,4 +8480,61 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get groomingLater => 'Später';
+
+  @override
+  String groomingVersions(int count) {
+    return '$count Fassungen einer Notiz';
+  }
+
+  @override
+  String groomingVersionsProposal(String why, int others) {
+    String _temp0 = intl.Intl.selectLogic(why, {
+      'copyName': 'Eine ist als Kopie einer anderen benannt, etwa „(conflicted copy)“ oder „(1)“.',
+      'lines': 'Eine enthält mindestens 80 % der Zeilen einer anderen.',
+      'other': 'Sie sind Fassungen einer Notiz.',
+    });
+    String _temp1 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other:
+          'Erledigen führt die anderen $others mit der ersten zusammen, wo sie Abschnitte werden.',
+      one: 'Erledigen führt die andere mit der ersten zusammen, wo sie ein Abschnitt wird.',
+    );
+    return '$_temp0 $_temp1 Ihre Routinen und Erinnerungen erscheinen unter der behaltenen, und Links führen zu ihr.';
+  }
+
+  @override
+  String groomingSubject(int count) {
+    return '$count Notizen über dieselbe Sache';
+  }
+
+  @override
+  String groomingSubjectProposal(String why, int others) {
+    String _temp0 = intl.Intl.selectLogic(why, {
+      'login': 'Es sind Zugänge mit demselben Benutzernamen für dieselbe Webadresse oder App.',
+      'title': 'Sie haben denselben Titel.',
+      'tags': 'Sie haben dieselben #Wörter.',
+      'words': 'Sie haben viele seltene Wörter gemeinsam.',
+      'other': 'Sie handeln von derselben Sache.',
+    });
+    String _temp1 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other:
+          'Erledigen führt die anderen $others mit der ersten zusammen, wo sie Abschnitte werden.',
+      one: 'Erledigen führt die andere mit der ersten zusammen, wo sie ein Abschnitt wird.',
+    );
+    return '$_temp0 $_temp1 Ihre Routinen und Erinnerungen erscheinen unter der behaltenen, und Links führen zu ihr.';
+  }
+
+  @override
+  String groomingMerged(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Notizen mit $name zusammengeführt',
+      one: '1 Notiz mit $name zusammengeführt',
+    );
+    return '$_temp0';
+  }
 }

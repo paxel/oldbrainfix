@@ -42,8 +42,9 @@ class _GatedRunner implements JobRunner {
 
 /// Grooming on the phone (obf-1209): the place under Favourites on the
 /// Areas list searches when opened, shows its groups with Do it and
-/// Later, asks for the fingerprint or PIN before searching the locked
-/// Areas, and stops its search when left.
+/// Later, older versions and one subject merged by Do it (obf-1210),
+/// asks for the fingerprint or PIN before searching the locked Areas,
+/// and stops its search when left.
 void main() {
   final en = lookupAppLocalizations(const Locale('en'));
   late Store store;
@@ -285,6 +286,88 @@ void main() {
     await openGrooming(tester);
     expect(find.text(en.groomingNothing), findsOneWidget);
     expect(key('grooming-searching'), findsNothing);
+  });
+
+  testWidgets('a shorter copy is an older version; Do it merges it into the '
+      'newer one as a Section, says so at the top and undoes it', (
+    tester,
+  ) async {
+    final shorter = capture(
+      'Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs',
+    );
+    final longer = capture(
+      'Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs\n'
+      'Water at seven',
+    );
+    await openGrooming(tester);
+    expect(key('grooming-versions-$longer'), findsOneWidget);
+    expect(find.text(en.groomingVersions(2)), findsOneWidget);
+    expect(find.text(en.groomingVersionsProposal('lines', 1)), findsOneWidget);
+    // The Note kept comes first.
+    expect(
+      tester.getTopLeft(key('grooming-note-$longer')).dy,
+      lessThan(tester.getTopLeft(key('grooming-note-$shorter')).dy),
+    );
+
+    await tap(tester, key('grooming-do-versions-$longer'));
+    expect(notes.byId(shorter)?.mergedInto, longer);
+    expect(notes.byId(longer)?.isMerged, isFalse);
+    expect([for (final s in notes.sections(longer)) s.id], [shorter]);
+    expect(key('grooming-versions-$longer'), findsNothing);
+    expect(find.text(en.groomingNothing), findsOneWidget);
+    expect(find.text(en.groomingMerged(1, 'Garden plan')), findsOneWidget);
+
+    // Undo makes the merged Note its own again.
+    await tap(tester, find.text(en.groomingMerged(1, 'Garden plan')));
+    expect(notes.byId(shorter)?.isMerged, isFalse);
+  });
+
+  testWidgets('a "(conflicted copy)" Note is offered as a version of the '
+      'Note of its name', (tester) async {
+    final recipes = capture('Recipes\nPancakes: flour, milk, eggs');
+    final copy = capture(
+      'Recipes (conflicted copy 2026-08-18)\nPancakes: flour, milk',
+    );
+    await openGrooming(tester);
+    expect(key('grooming-versions-$copy'), findsOneWidget);
+    expect(key('grooming-note-$recipes'), findsOneWidget);
+    expect(
+      find.text(en.groomingVersionsProposal('copyName', 1)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('two Logins of one username for one site are one subject', (
+    tester,
+  ) async {
+    final logins = Logins(store);
+    String login(String name, String address) {
+      final id = capture(name);
+      logins.make(id);
+      logins.setUsername(id, 'ada');
+      logins.setPassword(id, 'pass $name');
+      logins.setAddresses(id, [address]);
+      return id;
+    }
+
+    final old = login('Bank', 'https://www.bank.example/login');
+    final bank = login('Bank 2', 'bank.example');
+    await openGrooming(tester);
+    expect(key('grooming-subject-$bank'), findsOneWidget);
+    expect(key('grooming-note-$old'), findsOneWidget);
+    expect(find.text(en.groomingSubject(2)), findsOneWidget);
+    expect(find.text(en.groomingSubjectProposal('login', 1)), findsOneWidget);
+  });
+
+  testWidgets('Later hides older versions and merges nothing', (tester) async {
+    final shorter = capture('Shed list\nRake\nHoe\nSpade');
+    final longer = capture('Shed list\nRake\nHoe\nSpade\nTwine');
+    await openGrooming(tester);
+
+    await tap(tester, key('grooming-later-versions-$longer'));
+    expect(key('grooming-versions-$longer'), findsNothing);
+    expect(notes.byId(shorter)?.isMerged, isFalse);
+    expect(notes.sections(longer), isEmpty);
   });
 
   test('the search job crosses into an isolate of its own and back, a Note '
