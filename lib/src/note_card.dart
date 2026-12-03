@@ -737,6 +737,7 @@ class NoteCard extends StatelessWidget {
                   linkedFrom: linkedFrom,
                   list: lists(true),
                   kind: kind,
+                  glance: glance,
                   boxes: boxes,
                   onTable: onTable,
                 ),
@@ -1996,6 +1997,10 @@ class _FullNote extends StatefulWidget {
   /// Reads the Note's kind (#188); a plain Note when null.
   final NoteKind Function()? kind;
 
+  /// Reads what a Login shows under its name ([CardGlances]), its
+  /// username and first address (obf-1195); unread for other kinds.
+  final List<String> Function()? glance;
+
   /// How the boxes of the Note's text and of its Sections' are ticked.
   final BoxTicking Function(String entity, List<ShownBox> boxes)? boxes;
 
@@ -2009,6 +2014,7 @@ class _FullNote extends StatefulWidget {
     this.linkedFrom = const [],
     this.list,
     this.kind,
+    this.glance,
     this.boxes,
     this.onTable,
   });
@@ -2045,7 +2051,16 @@ class _FullNoteState extends State<_FullNote> {
     _readKind();
   }
 
-  void _readKind() => _kind = widget.kind?.call() ?? NoteKind.plain;
+  /// A Login's username and first address (obf-1195); empty for any
+  /// other kind.
+  List<String> _login = const [];
+
+  void _readKind() {
+    _kind = widget.kind?.call() ?? NoteKind.plain;
+    _login = _kind == NoteKind.login
+        ? widget.glance?.call() ?? const []
+        : const [];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -2072,7 +2087,23 @@ class _FullNoteState extends State<_FullNote> {
           fileTexts: note.attachmentTexts,
           removedFiles: note.removedAttachments,
           aloneFile: note.aloneFile != null,
-          list: widget.list,
+          list: _login.isEmpty
+              ? widget.list
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final (i, line) in _login.indexed)
+                      Padding(
+                        key: ValueKey('card-glance-$i'),
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          line,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ),
+                    ?widget.list,
+                  ],
+                ),
           onTable: widget.onTable,
           named: _kind != NoteKind.plain,
           untitled: untitledList(context.t, _kind),

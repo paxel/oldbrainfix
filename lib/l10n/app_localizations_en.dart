@@ -7678,4 +7678,100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get jobsTrashEmptying => 'Emptying the trash';
+
+  @override
+  String get loginCover => 'cover';
+
+  @override
+  String get loginAddresses => 'Addresses';
+
+  @override
+  String get loginAddressesHint =>
+      'One a line: a web address, a domain or an app as androidapp:// and its package.';
+
+  @override
+  String get loginUsername => 'Username';
+
+  @override
+  String get loginPassword => 'Password';
+
+  @override
+  String get loginOneTimeCode => 'One-time code';
+
+  @override
+  String get loginOneTimeCodeSet => 'Set up';
+
+  @override
+  String get loginOneTimeCodeNotSet => 'Not set up';
+
+  @override
+  String get loginHasPasskey => 'Has a passkey';
+
+  @override
+  String get loginEmpty => 'Empty';
+
+  @override
+  String get loginCopy => 'Copy';
+
+  @override
+  String get loginChange => 'Change';
+
+  @override
+  String loginCopiedClears(int seconds) {
+    return 'Copied. The clipboard is cleared in $seconds seconds.';
+  }
+
+  @override
+  String get loginShowPassword => 'Show password';
+
+  @override
+  String get loginHidePassword => 'Hide password';
+
+  @override
+  String get loginGenerate => 'Make a password';
+
+  @override
+  String get loginGenerateLength => 'Length';
+
+  @override
+  String get loginGenerateLetters => 'Letters';
+
+  @override
+  String get loginGenerateDigits => 'Digits';
+
+  @override
+  String get loginGenerateSigns => 'Symbols';
+
+  @override
+  String get loginGenerateKept =>
+      'Using it replaces the password. The old one stays in the Note\'s History.';
+
+  @override
+  String get loginGenerateAgain => 'Make another';
+
+  @override
+  String get loginGenerateUse => 'Use this password';
+
+  @override
+  String get passwordsAreaName => 'Passwords';
+
+  @override
+  String get passwordsAreaOfferTitle => 'An Area for your passwords?';
+
+  @override
+  String get passwordsAreaOfferText =>
+      'An Area named Passwords keeps your Logins together, locked with the Area Lock and hidden from AI. This Login moves into it.';
+
+  @override
+  String get passwordsAreaMake => 'Make Passwords Area';
+
+  @override
+  String get passwordsAreaLocked => 'The Area Passwords is made and locked.';
+
+  @override
+  String get passwordsAreaMadeTitle => 'Area Passwords made';
+
+  @override
+  String get passwordsAreaNotLocked =>
+      'It is hidden from AI but not locked, as no PIN is set yet. To lock it, switch it on under Settings, Privacy, Area Locks: that asks for a new PIN first.';
 }

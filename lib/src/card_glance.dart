@@ -3,6 +3,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
 import 'l10n.dart';
+import 'login_view.dart';
 import 'routine_editor_screen.dart';
 import 'schedule_text.dart';
 import 'tally_view.dart';
@@ -17,8 +18,9 @@ import 'unit_system.dart';
 /// Note (#191) the next run of any of its Routines neither Done nor
 /// skipped and how many runs of all of them were Done and skipped this
 /// week (#269), weeks from
-/// [weekStart], or without a Routine how many it picks. Nothing for a
-/// Note that is neither.
+/// [weekStart], or without a Routine how many it picks; of a Login its
+/// username and first address, never a secret (obf-1195). Nothing for a
+/// Note that is none of them.
 class CardGlances {
   final Store store;
   final AppLocalizations t;
@@ -54,6 +56,7 @@ class CardGlances {
   late final _tallies = Tallies(store);
   late final _routines = Routines(store);
   late final _sessions = Sessions(store);
+  late final _logins = Logins(store);
   late final _system = deviceUnitSystem(store);
 
   /// The lines of the Note [noteId].
@@ -62,7 +65,15 @@ class CardGlances {
       return [for (final field in tally.counting) _fieldLine(tally, field)];
     }
     final setup = _sessions.setupOf(noteId);
-    if (setup == null) return const [];
+    if (setup == null) {
+      // One read of its kind before the Login's fields (obf-1195).
+      final kind = parseListKind(store.current(noteId, ChecklistKeys.kind));
+      if (kind?.list != LoginKeys.login) return const [];
+      return switch (_logins.byNote(noteId)) {
+        final login? => loginGlance(login),
+        null => const [],
+      };
+    }
     final runs = _sessions.ofNote(noteId);
     // Without a Routine it runs never; its count says what it is.
     if (runs.isEmpty) return [t.sessionPicks(setup.count)];

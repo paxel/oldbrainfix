@@ -32,6 +32,7 @@ import 'l10n.dart';
 import 'linked_from_reader.dart';
 import 'line_editing.dart';
 import 'location.dart';
+import 'login_view.dart';
 import 'look.dart';
 import 'merge_into_screen.dart';
 import 'note_card.dart';
@@ -490,7 +491,8 @@ NoteActions noteActions(
       }
 
       return (
-        isList: list != null || shops,
+        // A Login becomes no Tally either (obf-1195).
+        isList: list != null || shops || Logins(notes.store).isLogin(id),
         make: lists.mayMake(id) ? () => run(makeChecklist) : null,
         makeShopping: shopping.mayMake(id) ? () => run(makeShoppingList) : null,
         toPlain:
@@ -1293,6 +1295,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _amends = widget.notes.store.mayWriteIn(widget.noteId);
     final lists = Checklists(widget.notes.store);
     final shopping = ShoppingLists(widget.notes.store);
+    final logins = Logins(widget.notes.store);
     _onAgenda =
         checklistOnAgendaEntry(lists, widget.noteId, _reload) ??
         shoppingOnAgendaEntry(shopping, widget.noteId, _reload);
@@ -1324,6 +1327,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         // Made only in Advanced (#197).
         if (listed && advanced) NoteKind.tally,
         if (listed && advanced) NoteKind.session,
+        if (logins.mayMake(widget.noteId)) NoteKind.login,
       },
       NoteKind.checklist => {
         if (plainable) NoteKind.plain,
@@ -1336,8 +1340,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       // No way leads out of a Tally.
       NoteKind.tally => const {},
       NoteKind.session => {if (listed) NoteKind.plain},
-      // The Login's ways in and out come with its page (obf-1195).
-      NoteKind.login => const {},
+      // Back to a Plain Note, its fields lines of its text (obf-1195).
+      NoteKind.login => {if (logins.mayChange(widget.noteId)) NoteKind.plain},
     };
     _sections = widget.notes.sections(widget.noteId);
     _sectionBeside = {
@@ -2361,6 +2365,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final text = notes.byId(id)?.text;
     final changed = switch ((_kind, kind)) {
       (NoteKind.session, NoteKind.plain) => _unmakeSession(),
+      (NoteKind.login, NoteKind.plain) => _unmakeLogin(),
+      (NoteKind.plain, NoteKind.login) => _makeLogin(),
       (NoteKind.shoppingList, NoteKind.plain) => shoppingListToPlain(notes, id),
       (_, NoteKind.plain) => checklistToPlain(notes, id),
       (NoteKind.plain, NoteKind.checklist) => makeChecklist(notes, id),
@@ -2380,9 +2386,37 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         redo: () => _putKind(from, kind, after, fromText: true),
       );
     }
-    if (!mounted || !changed || _movedOn(before)) return;
+    if (!mounted || !changed) return;
+    // The first Login offers the Area for passwords (obf-1195), before
+    // a sorting moves on from the Note it left Unsorted with.
+    if (kind == NoteKind.login) {
+      setState(_load);
+      _show();
+      await offerPasswordsArea(context, widget.notes.store, id);
+      if (!mounted) return;
+    }
+    if (_movedOn(before)) return;
     setState(_load);
     _show();
+  }
+
+  /// Makes the Plain Note a Login of its text (obf-1195): its lines with
+  /// a label or an address fill its fields, the rest stays its name and
+  /// description. Whether it did.
+  bool _makeLogin() {
+    final logins = Logins(widget.notes.store);
+    if (!logins.mayMake(widget.noteId)) return false;
+    logins.make(widget.noteId);
+    return true;
+  }
+
+  /// Makes the Login a Plain Note again (obf-1195), its fields lines of
+  /// its text. Whether it did.
+  bool _unmakeLogin() {
+    final logins = Logins(widget.notes.store);
+    if (!logins.mayChange(widget.noteId)) return false;
+    logins.toPlain(widget.noteId);
+    return true;
   }
 
   /// Makes the Note of the kind [from] the kind [to] again for Undo and
@@ -4135,6 +4169,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             hintText: t.noteName,
           ),
         ),
+        // A Login's fields come before its description (obf-1195).
+        if (_kind == NoteKind.login)
+          LoginSection(
+            key: const ValueKey('login-fields'),
+            notes: widget.notes,
+            noteId: widget.noteId,
+          ),
         shown,
       ],
     );

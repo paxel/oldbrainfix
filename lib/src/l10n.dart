@@ -54,11 +54,13 @@ String wordlessTitle(AppLocalizations t, Wordless wordless, String name) =>
     };
 
 /// What a Note of the kind [kind] shows where its name would be while it
-/// has none (#309): "Checklist" or "Shopping List" for a list; null for
-/// any other kind, which shows nothing there.
+/// has none (#309): "Checklist" or "Shopping List" for a list, "Login"
+/// for a Login (ADR 0064); null for any other kind, which shows nothing
+/// there.
 String? untitledList(AppLocalizations t, NoteKind kind) => switch (kind) {
   NoteKind.checklist => t.checklistHeading,
   NoteKind.shoppingList => t.shoppingHeading,
+  NoteKind.login => t.kindLogin,
   _ => null,
 };
 

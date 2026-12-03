@@ -7766,4 +7766,101 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get jobsTrashEmptying => 'Der Papierkorb wird geleert';
+
+  @override
+  String get loginCover => 'verdecken';
+
+  @override
+  String get loginAddresses => 'Adressen';
+
+  @override
+  String get loginAddressesHint =>
+      'Eine je Zeile: eine Webadresse, eine Domain oder eine App als androidapp:// mit ihrem Paket.';
+
+  @override
+  String get loginUsername => 'Benutzername';
+
+  @override
+  String get loginPassword => 'Passwort';
+
+  @override
+  String get loginOneTimeCode => 'Einmalcode';
+
+  @override
+  String get loginOneTimeCodeSet => 'Eingerichtet';
+
+  @override
+  String get loginOneTimeCodeNotSet => 'Nicht eingerichtet';
+
+  @override
+  String get loginHasPasskey => 'Hat einen Passkey';
+
+  @override
+  String get loginEmpty => 'Leer';
+
+  @override
+  String get loginCopy => 'Kopieren';
+
+  @override
+  String get loginChange => 'Ändern';
+
+  @override
+  String loginCopiedClears(int seconds) {
+    return 'Kopiert. Die Zwischenablage wird in $seconds Sekunden geleert.';
+  }
+
+  @override
+  String get loginShowPassword => 'Passwort anzeigen';
+
+  @override
+  String get loginHidePassword => 'Passwort verbergen';
+
+  @override
+  String get loginGenerate => 'Passwort erzeugen';
+
+  @override
+  String get loginGenerateLength => 'Länge';
+
+  @override
+  String get loginGenerateLetters => 'Buchstaben';
+
+  @override
+  String get loginGenerateDigits => 'Ziffern';
+
+  @override
+  String get loginGenerateSigns => 'Sonderzeichen';
+
+  @override
+  String get loginGenerateKept =>
+      'Verwenden ersetzt das Passwort. Das alte bleibt im Verlauf der Notiz.';
+
+  @override
+  String get loginGenerateAgain => 'Ein anderes';
+
+  @override
+  String get loginGenerateUse => 'Dieses Passwort verwenden';
+
+  @override
+  String get passwordsAreaName => 'Passwörter';
+
+  @override
+  String get passwordsAreaOfferTitle => 'Ein Bereich für deine Passwörter?';
+
+  @override
+  String get passwordsAreaOfferText =>
+      'Ein Bereich namens Passwörter hält deine Zugänge beisammen, mit der Bereichssperre gesperrt und vor KI verborgen. Dieser Zugang kommt hinein.';
+
+  @override
+  String get passwordsAreaMake => 'Bereich Passwörter anlegen';
+
+  @override
+  String get passwordsAreaLocked =>
+      'Der Bereich Passwörter ist angelegt und gesperrt.';
+
+  @override
+  String get passwordsAreaMadeTitle => 'Bereich Passwörter angelegt';
+
+  @override
+  String get passwordsAreaNotLocked =>
+      'Er ist vor KI verborgen, aber nicht gesperrt, da noch keine PIN gesetzt ist. Zum Sperren schalte ihn unter Einstellungen, Privatsphäre, Bereichssperren ein: Dort wird zuerst eine neue PIN festgelegt.';
 }

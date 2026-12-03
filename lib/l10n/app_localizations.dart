@@ -9518,7 +9518,7 @@ abstract class AppLocalizations {
   /// **'Plain Note'**
   String get kindPlain;
 
-  /// The kind of a Note that keeps a password with its username and addresses (obf-1195): the value of the kind badge, and the title of a change of its fields in a Note's History.
+  /// The kind of a Note that keeps a password with its username and addresses (obf-1195): the value of the kind badge, and the name of a Login that has none.
   ///
   /// In en, this message translates to:
   /// **'Login'**
@@ -12313,6 +12313,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Emptying the trash'**
   String get jobsTrashEmptying;
+
+  /// Screen reader hint on a Login's password shown after a tap (obf-1195): the action of a double tap, read as 'double tap to cover'. Lower case, a verb.
+  ///
+  /// In en, this message translates to:
+  /// **'cover'**
+  String get loginCover;
+
+  /// Heading of a Login's addresses in the Note editor (obf-1195): web addresses, domains and Android apps, one a line; also the title of a change of them in a Note's History.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses'**
+  String get loginAddresses;
+
+  /// Help under the field that changes a Login's addresses (obf-1195). 'androidapp://' stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'One a line: a web address, a domain or an app as androidapp:// and its package.'**
+  String get loginAddressesHint;
+
+  /// Heading of a Login's username in the Note editor (obf-1195); also the title of a change of it in a Note's History.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get loginUsername;
+
+  /// Heading of a Login's password in the Note editor (obf-1195), where it shows covered; also the title of a change of it in a Note's History.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get loginPassword;
+
+  /// Heading of whether a Login has a one-time code (TOTP) in the Note editor (obf-1195); also the title of a change of it in a Note's History.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time code'**
+  String get loginOneTimeCode;
+
+  /// Under 'loginOneTimeCode': the Login holds a one-time code (obf-1195). The code itself shows with obf-1196.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up'**
+  String get loginOneTimeCodeSet;
+
+  /// Under 'loginOneTimeCode': the Login holds no one-time code (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up'**
+  String get loginOneTimeCodeNotSet;
+
+  /// In a Login's fields in the Note editor while it holds a passkey (obf-1195); nothing more of it shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Has a passkey'**
+  String get loginHasPasskey;
+
+  /// In place of a Login's username, password or addresses while it has none (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get loginEmpty;
+
+  /// Button under a Login's username or password (obf-1195): puts it on the clipboard; a password is taken off again after 30 seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get loginCopy;
+
+  /// Button under a Login's addresses, username or password (obf-1195): opens a field to change it.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get loginChange;
+
+  /// Under a Login's password after Copy, until the clipboard is cleared (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Copied. The clipboard is cleared in {seconds} seconds.'**
+  String loginCopiedClears(int seconds);
+
+  /// Tooltip of the eye in the field that changes a Login's password, while it hides what is typed (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get loginShowPassword;
+
+  /// Tooltip of the eye in the field that changes a Login's password, while it shows what is typed (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get loginHidePassword;
+
+  /// Tooltip of the button beside a Login's password and title of the page that makes a new random password (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Make a password'**
+  String get loginGenerate;
+
+  /// On the page 'loginGenerate': how many characters the password has (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get loginGenerateLength;
+
+  /// On the page 'loginGenerate': a switch for letters a to z and A to Z (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Letters'**
+  String get loginGenerateLetters;
+
+  /// On the page 'loginGenerate': a switch for the digits 0 to 9 (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Digits'**
+  String get loginGenerateDigits;
+
+  /// On the page 'loginGenerate': a switch for symbols such as ! # $ % (obf-1195); the symbols show under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Symbols'**
+  String get loginGenerateSigns;
+
+  /// On the page 'loginGenerate', above its buttons (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Using it replaces the password. The old one stays in the Note\'s History.'**
+  String get loginGenerateKept;
+
+  /// Button on the page 'loginGenerate': draws a new password by the same rules (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Make another'**
+  String get loginGenerateAgain;
+
+  /// Button on the page 'loginGenerate': sets the password shown as the Login's and closes the page (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Use this password'**
+  String get loginGenerateUse;
+
+  /// The name of the Area for passwords the app offers when the first Login is made (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords'**
+  String get passwordsAreaName;
+
+  /// Title of the offer after the first Login is made (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'An Area for your passwords?'**
+  String get passwordsAreaOfferTitle;
+
+  /// Text of the offer after the first Login is made (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'An Area named Passwords keeps your Logins together, locked with the Area Lock and hidden from AI. This Login moves into it.'**
+  String get passwordsAreaOfferText;
+
+  /// Button of the offer after the first Login is made (obf-1195): makes the Area and files the Login into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Make Passwords Area'**
+  String get passwordsAreaMake;
+
+  /// Announcement after 'passwordsAreaMake' where a PIN is set, so the Area Lock is on (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'The Area Passwords is made and locked.'**
+  String get passwordsAreaLocked;
+
+  /// Title of the dialog after 'passwordsAreaMake' where no PIN is set (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Area Passwords made'**
+  String get passwordsAreaMadeTitle;
+
+  /// Text of the dialog after 'passwordsAreaMake' where no PIN is set (obf-1195): the Area is not locked, and how to lock it.
+  ///
+  /// In en, this message translates to:
+  /// **'It is hidden from AI but not locked, as no PIN is set yet. To lock it, switch it on under Settings, Privacy, Area Locks: that asks for a new PIN first.'**
+  String get passwordsAreaNotLocked;
 }
 
 class _AppLocalizationsDelegate
