@@ -378,35 +378,42 @@ void main() {
     }
   });
 
-  test('asking through the desktop is allowed per provider, host and '
-      'model (#267)', () {
+  test('asking its own provider is allowed per provider, host and '
+      'model, whatever its key (#267, obf-1192)', () {
     final store = Store.inMemory();
     addTearDown(store.close);
-    const claude = DesktopProvider(
-      protocol: AskProtocol.anthropic,
-      model: 'claude-opus-5-5',
-      host: 'api.anthropic.com',
-    );
-    const other = DesktopProvider(
-      protocol: AskProtocol.openai,
+    final claude = AskProvider.entered(AskProtocol.anthropic, key: 'sk-a');
+    final other = AskProvider.entered(
+      AskProtocol.openai,
+      url: 'https://api.deepseek.com/v1',
       model: 'deepseek-chat',
-      host: 'api.deepseek.com',
     );
-    const otherModel = DesktopProvider(
-      protocol: AskProtocol.anthropic,
+    final otherModel = AskProvider.entered(
+      AskProtocol.anthropic,
       model: 'claude-haiku',
-      host: 'api.anthropic.com',
+      key: 'sk-a',
+    );
+    final otherHost = AskProvider.entered(
+      AskProtocol.openai,
+      url: 'https://openrouter.ai/api/v1',
+      model: 'deepseek-chat',
     );
     expect(store.askAllowed(claude), isFalse);
     store.allowAsking(claude);
     expect(store.askAllowed(claude), isTrue);
     expect(store.askAllowed(other), isFalse, reason: 'another provider');
     expect(store.askAllowed(otherModel), isFalse, reason: 'another model');
+    expect(
+      store.askAllowed(AskProvider.entered(AskProtocol.anthropic, key: 'b')),
+      isTrue,
+      reason: 'another key',
+    );
     store
       ..allowAsking(other)
       ..allowAsking(claude);
     expect(store.askAllowed(claude), isTrue, reason: 'both kept');
     expect(store.askAllowed(other), isTrue);
+    expect(store.askAllowed(otherHost), isFalse, reason: 'another host');
     expect(
       store.localSetting('askAllowed'),
       jsonEncode([

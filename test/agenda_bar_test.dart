@@ -29,22 +29,9 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  /// Ask switched on, with a computer of the user's own paired; no
-  /// address, so nothing dials out.
-  void ask() {
-    store
-      ..askOn = true
-      ..rememberDevice(
-        PairedDevice(
-          id: 'device:desk',
-          name: 'Desk',
-          fingerprint: 'ab' * 32,
-          host: null,
-          port: null,
-          lastSync: store.clock(),
-        ),
-      );
-  }
+  /// Ask switched on: its button shows with no computer paired
+  /// (obf-1192).
+  void ask() => store.askOn = true;
 
   Future<void> start(WidgetTester tester) async {
     await tester.pumpWidget(OldBrainFixApp(store: store, alarms: FakeAlarms()));

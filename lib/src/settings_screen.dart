@@ -9,6 +9,8 @@ import 'alarm_sync.dart';
 import 'announcements.dart';
 import 'app_lock.dart';
 import 'areas_screen.dart';
+import 'ask_bot.dart';
+import 'ask_bot_screen.dart';
 import 'big_screen.dart';
 import 'browser.dart';
 import 'calendar_screen.dart';
@@ -259,6 +261,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _setAsk(bool on) {
     widget.store.askOn = on;
     setState(() => _askOn = on);
+  }
+
+  /// Where the provider Ask asks is kept (obf-1192), and the provider,
+  /// once read, for its row.
+  AskBotStore? _askBots;
+  AskProvider? _askProvider;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_askBots != null) return;
+    _askBots = AskBotScope.of(context);
+    unawaited(_readAskProvider());
+  }
+
+  Future<void> _readAskProvider() async {
+    final bots = _askBots;
+    if (bots == null) return;
+    final bot = await bots.read();
+    if (!mounted) return;
+    setState(() => _askProvider = bot.provider);
+  }
+
+  /// The provider's page, its row read again on the way back.
+  Future<void> _openAskProvider() async {
+    final bots = _askBots;
+    if (bots == null) return;
+    await _push(AskBotScreen(bot: bots));
+    if (!mounted) return;
+    await _readAskProvider();
   }
 
   /// End a recording after a pause (obf-1053): its seconds, 0 for Off;
@@ -872,10 +904,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ],
                       ),
-                    // Asking the computer is experimental and offered
-                    // in Advanced only (#333); switched on, it stays on
-                    // in Simple, where what exists still works.
-                    if (_advanced)
+                    // Ask is experimental and offered in Advanced only
+                    // (#333); switched on, it stays on in Simple, where
+                    // what exists still works, its provider with it
+                    // (obf-1192).
+                    if (_advanced || _askOn)
                       SettingsGroup(
                         heading: t.phoneAskTitle,
                         children: [
@@ -897,6 +930,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   subtitle: Text(t.phoneAskSwitchDetail),
                                 ),
                               ),
+                              // The provider the phone asks, its address,
+                              // model and key (obf-1192), as the
+                              // desktop's AI settings have them.
+                              if (_askOn)
+                                SettingsRow(
+                                  words: [
+                                    t.phoneAskProvider,
+                                    t.phoneAskBotAnthropic,
+                                    t.phoneAskBotOpenai,
+                                    t.phoneAskBotUrl,
+                                    t.phoneAskBotModel,
+                                    t.phoneAskBotKey,
+                                    t.phoneAskBotThinks,
+                                  ],
+                                  child: ListTile(
+                                    key: const ValueKey('ask-provider'),
+                                    leading: const Icon(
+                                      Icons.smart_toy_outlined,
+                                    ),
+                                    title: Text(t.phoneAskProvider),
+                                    subtitle: switch (_askProvider) {
+                                      null => null,
+                                      AskProvider(unready: _?) => Text(
+                                        t.phoneAskProviderNone,
+                                      ),
+                                      final AskProvider provider => Text(
+                                        t.phoneAskProviderShown(
+                                          provider.name,
+                                          provider.model,
+                                        ),
+                                      ),
+                                    },
+                                    onTap: () => unawaited(_openAskProvider()),
+                                  ),
+                                ),
                             ],
                           ),
                         ],

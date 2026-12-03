@@ -7056,12 +7056,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneAskTitle => 'Ask';
 
   @override
-  String get phoneAskLooking => 'Looking for your computer…';
-
-  @override
-  String get phoneAskTryAgain => 'Try again';
-
-  @override
   String get phoneAskHint => 'Ask about your Notes';
 
   @override
@@ -7071,19 +7065,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneAskStartOver => 'Start over';
 
   @override
-  String phoneAskAsking(String computer) {
-    return 'Asking $computer…';
+  String phoneAskAsking(String provider) {
+    return 'Asking $provider…';
   }
 
   @override
-  String phoneAskAskingReading(String computer, int count) {
+  String phoneAskAskingReading(String provider, int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count Notes',
-      one: '1 Note',
+      other: '$count Notes read',
+      one: '1 Note read',
     );
-    return 'Asking $computer… reading $_temp0';
+    return 'Asking $provider… $_temp0';
   }
 
   @override
@@ -7093,33 +7087,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneAskFailureDetails => 'Details';
 
   @override
-  String phoneAskUnreadyAiOffCause(String computer) {
-    return 'The AI is switched off on $computer.';
+  String get phoneAskUnreadyModelCause =>
+      'No model is named for Ask on this phone.';
+
+  @override
+  String phoneAskUnreadyKeyCause(String provider) {
+    return '$provider has no API key on this phone.';
   }
 
   @override
-  String phoneAskUnreadyModelCause(String computer) {
-    return 'No model is named on $computer.';
+  String phoneAskUnreadyUrlCause(String provider) {
+    return 'This phone may not ask $provider at its address.';
   }
 
   @override
-  String phoneAskUnreadyKeyCause(String provider, String computer) {
-    return '$provider has no API key on $computer.';
+  String phoneAskSends(String provider, String model) {
+    return 'Questions go from this phone to $provider, model $model. Only what the model finds and reads in your Notes is sent there, never what is Hidden from AI.';
   }
-
-  @override
-  String phoneAskUnreadyUrlCause(String provider, String computer) {
-    return '$computer may not ask $provider at its address.';
-  }
-
-  @override
-  String phoneAskSends(String computer, String provider, String model) {
-    return 'Questions go through $computer to $provider, model $model. Only what the model finds and reads in your Notes is sent there, never what is Hidden from AI.';
-  }
-
-  @override
-  String get phoneAskTaskWaits =>
-      'Changes the AI made wait for your review on the computer. Sync with it waits until you decide there.';
 
   @override
   String get phoneAskFromNotes => 'From these Notes';
@@ -7155,47 +7139,107 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String phoneAskUnreadyCause(String provider) {
-    return '$provider is not set up on the computer yet.';
+    return '$provider is not set up on this phone yet.';
   }
 
   @override
-  String get phoneAskUnreadyFix =>
-      'Set up the provider under Ask panel in the computer\'s AI settings.';
+  String get phoneAskUnreadyFix => 'Set it up under Settings ▸ Ask ▸ Provider.';
 
   @override
   String get phoneAskUnreadyModel =>
-      'Name a model under Ask panel in the computer\'s AI settings.';
+      'Name a model under Settings ▸ Ask ▸ Provider.';
 
   @override
   String get phoneAskUnreadyKey =>
-      'Enter the API key under Ask panel in the computer\'s AI settings.';
+      'Enter the API key under Settings ▸ Ask ▸ Provider.';
 
   @override
   String get phoneAskUnreadyUrl =>
-      'Give the provider an https:// address under Ask panel in the computer\'s AI settings; http:// only on the computer or the home network.';
-
-  @override
-  String get phoneAskUnreadyAiOff =>
-      'Switch on AI (experimental) in the computer\'s AI menu.';
+      'Use an https:// address under Settings ▸ Ask ▸ Provider; http:// only on this phone or the home network.';
 
   @override
   String get phoneAskSwitch => 'Ask (experimental)';
 
   @override
   String get phoneAskSwitchDetail =>
-      'Ask in the Agenda\'s bar, which asks your computer about your Notes, and Address by hand on the Sync page. An address typed before stays, and sync still tries it.';
+      'Ask in the Agenda\'s bar, which asks the provider you enter here about your Notes, and Address by hand on the Sync page. An address typed before stays, and sync still tries it.';
+
+  @override
+  String get phoneAskProvider => 'Provider';
+
+  @override
+  String phoneAskProviderShown(String provider, String model) {
+    return '$provider, model $model';
+  }
+
+  @override
+  String get phoneAskProviderNone => 'Not set up yet';
+
+  @override
+  String get phoneAskSetUp => 'Set up provider';
+
+  @override
+  String get phoneAskBotIntro =>
+      'Ask asks a provider of your choice about your Notes, with your own API key. Old Brain Fix provides no model and no account.';
+
+  @override
+  String get phoneAskBotAnthropic => 'Anthropic (Claude)';
+
+  @override
+  String get phoneAskBotOpenai =>
+      'OpenAI-compatible: DeepSeek, OpenRouter, Ollama, LM Studio and others';
+
+  @override
+  String get phoneAskBotUrl => 'Base URL';
+
+  @override
+  String get phoneAskBotUrlDetail =>
+      'Empty asks Ollama on this phone. A model on your computer is reached by its address on the home network, such as http://192.168.1.20:11434/v1.';
+
+  @override
+  String get phoneAskBotUrlBad =>
+      'Use an https:// address; http:// only on this phone or the home network.';
+
+  @override
+  String get phoneAskBotModel => 'Model';
+
+  @override
+  String get phoneAskBotModelHint => 'Such as deepseek-chat or llama3.2';
+
+  @override
+  String get phoneAskBotKey => 'API key';
+
+  @override
+  String get phoneAskBotKeyNone =>
+      'None needed for a model on your home network';
+
+  @override
+  String get phoneAskBotKeyShow => 'Show the key';
+
+  @override
+  String get phoneAskBotKeyHide => 'Hide the key';
+
+  @override
+  String get phoneAskBotKeyStays =>
+      'The key stays on this phone, in its secure storage: it is not synced and is in no Backup.';
+
+  @override
+  String get phoneAskBotThinks => 'Let the model think';
+
+  @override
+  String get phoneAskBotThinksDetail =>
+      'Off asks the model to answer without thinking first. A model that always thinks, such as qwen3:4b, thinks anyway.';
+
+  @override
+  String get phoneAskBotNotSaved =>
+      'The provider could not be kept on this phone.';
 
   @override
   String get phoneAskConsentTitle => 'Before your first question';
 
   @override
-  String phoneAskConsentIntro(
-    String computer,
-    String provider,
-    String model,
-    String host,
-  ) {
-    return 'Your questions go from this phone to your computer $computer, which sends them to $provider, model $model, at $host.';
+  String phoneAskConsentIntro(String provider, String model, String url) {
+    return 'Your questions go from this phone to $provider, model $model, at $url.';
   }
 
   @override
@@ -7230,7 +7274,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phoneAskConsentAgain =>
-      'Nothing is sent until you allow it. When the computer asks another provider or model, this phone asks you again.';
+      'Nothing is sent until you allow it. When you enter another provider, address or model, this phone asks you again.';
 
   @override
   String get phoneAskAllow => 'Allow';
@@ -7240,39 +7284,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String phoneAskKeyRefused(String provider) {
-    return '$provider refused the computer\'s API key.';
+    return '$provider refused the API key.';
   }
 
   @override
   String get phoneAskKeyFix =>
-      'Check the API key under Ask panel in the computer\'s AI settings.';
+      'Check the API key under Settings ▸ Ask ▸ Provider.';
 
   @override
   String phoneAskProviderFailed(String provider) {
-    return '$provider answered the computer with an error.';
+    return '$provider answered with an error.';
   }
 
   @override
   String get phoneAskProviderFix =>
-      'Check the model\'s name in the computer\'s AI settings, or ask again later.';
+      'Check the model\'s name under Settings ▸ Ask ▸ Provider, or ask again later.';
 
   @override
   String phoneAskNoReply(String provider) {
-    return 'No answer came from $provider to the computer.';
+    return 'No answer came from $provider.';
   }
 
   @override
   String get phoneAskNoReplyFix =>
-      'Check the computer\'s network and the provider\'s address in its AI settings, then ask again.';
+      'Check this phone\'s network and the provider\'s address under Settings ▸ Ask ▸ Provider, then ask again.';
 
   @override
   String phoneAskUnreadable(String provider) {
-    return 'The answer from $provider could not be read on the computer.';
+    return 'The answer from $provider could not be read.';
   }
 
   @override
   String get phoneAskUnreadableFix =>
-      'Check that the base URL in the computer\'s AI settings leads to an OpenAI-compatible API.';
+      'Check that the base URL under Settings ▸ Ask ▸ Provider leads to an OpenAI-compatible API.';
 
   @override
   String get phoneAskTooManyRounds =>
@@ -7288,72 +7332,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneAskOtherWordsFix => 'Ask it in other words.';
 
   @override
-  String get phoneAskStopped => 'The computer stopped waiting for the answer.';
+  String get phoneAskStopped => 'The question was stopped.';
 
   @override
   String get phoneAskAgainFix => 'Ask again.';
 
   @override
-  String get phoneAskBusy => 'The computer is answering another question.';
-
-  @override
-  String get phoneAskBusyFix => 'Ask again in a moment.';
-
-  @override
-  String get phoneAskUnknown =>
-      'The computer answered in a way this version cannot read.';
-
-  @override
-  String get phoneAskUpdatePhoneFix =>
-      'Install the latest Old Brain Fix on this phone.';
-
-  @override
-  String get phoneAskNoComputer =>
-      'No computer of yours is paired with this phone.';
-
-  @override
-  String get phoneAskNoComputerFix =>
-      'Pair your computer under Profile ▸ Sync with another Device, then ask.';
-
-  @override
-  String get phoneAskUnreachable => 'No computer of yours answered.';
-
-  @override
-  String get phoneAskUnreachableFix =>
-      'Start Old Brain Fix on the computer and join its network or your VPN; through Tailscale, give it an address by hand under Profile ▸ Sync with another Device.';
-
-  @override
-  String get phoneAskWrongHost =>
-      'Another device answered at your computer\'s address.';
-
-  @override
-  String get phoneAskWrongHostFix =>
-      'Check the address by hand under Profile ▸ Sync with another Device, or pair the computer again.';
-
-  @override
-  String get phoneAskDeclined => 'Your computer does not let this phone ask.';
-
-  @override
-  String get phoneAskDeclinedFix =>
-      'On the computer, switch on Sync automatically for this phone under Sync.';
-
-  @override
-  String get phoneAskNotOffered =>
-      'None of your paired Devices answers questions.';
-
-  @override
-  String get phoneAskNotOfferedFix =>
-      'Install the latest Old Brain Fix on your computer; a phone answers no questions.';
-
-  @override
-  String get phoneAskTimedOut => 'Your computer did not answer in time.';
-
-  @override
-  String get phoneAskTimedOutFix =>
-      'Check that the computer is on and awake, then ask again.';
-
-  @override
-  String get phoneAskBrokeOff => 'The connection to your computer broke off.';
+  String get phoneAskUnknown => 'The question broke off without an answer.';
 
   @override
   String get handAddressLabel => 'Address by hand';

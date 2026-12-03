@@ -11306,23 +11306,11 @@ abstract class AppLocalizations {
   /// **'It stays where it was; take the mark off, then file it.'**
   String get captureNotFiledHiddenFix;
 
-  /// Title of the phone's Ask page and its button in the Agenda's bar (#267): asks the user's own computer about the Notes.
+  /// Title of the phone's Ask page and its button in the Agenda's bar (#267, obf-1192): asks the provider entered on this phone about the Notes.
   ///
   /// In en, this message translates to:
   /// **'Ask'**
   String get phoneAskTitle;
-
-  /// Shown on the Ask page while the phone looks for the user's own computer and the provider it asks.
-  ///
-  /// In en, this message translates to:
-  /// **'Looking for your computer…'**
-  String get phoneAskLooking;
-
-  /// Button on the Ask page that looks for the computer again.
-  ///
-  /// In en, this message translates to:
-  /// **'Try again'**
-  String get phoneAskTryAgain;
 
   /// Hint in the Ask page's question field.
   ///
@@ -11330,7 +11318,7 @@ abstract class AppLocalizations {
   /// **'Ask about your Notes'**
   String get phoneAskHint;
 
-  /// Button that sends the question to the computer.
+  /// Button that sends the question to the provider entered on this phone.
   ///
   /// In en, this message translates to:
   /// **'Ask'**
@@ -11342,17 +11330,17 @@ abstract class AppLocalizations {
   /// **'Start over'**
   String get phoneAskStartOver;
 
-  /// The status line under the question while the user's computer asks its provider (#317), before its model has read a Note.
+  /// The status line under the question while the phone asks its provider (#317, obf-1192), before its model has read a Note.
   ///
   /// In en, this message translates to:
-  /// **'Asking {computer}…'**
-  String phoneAskAsking(String computer);
+  /// **'Asking {provider}…'**
+  String phoneAskAsking(String provider);
 
-  /// The status line under the question while the user's computer asks its provider (#317): how many Notes its model has read in full so far.
+  /// The status line under the question while the phone asks its provider (#317, obf-1192): how many Notes its model has read in full so far.
   ///
   /// In en, this message translates to:
-  /// **'Asking {computer}… reading {count, plural, =1{1 Note} other{{count} Notes}}'**
-  String phoneAskAskingReading(String computer, int count);
+  /// **'Asking {provider}… {count, plural, =1{1 Note read} other{{count} Notes read}}'**
+  String phoneAskAskingReading(String provider, int count);
 
   /// Button in the status line under the question (#317): stops waiting for the answer and puts the question back into the field.
   ///
@@ -11366,41 +11354,29 @@ abstract class AppLocalizations {
   /// **'Details'**
   String get phoneAskFailureDetails;
 
-  /// Under the question field while the user's computer has its AI (experimental) switched off (#317).
+  /// Under the question field while the phone's provider names no model (#317, obf-1192).
   ///
   /// In en, this message translates to:
-  /// **'The AI is switched off on {computer}.'**
-  String phoneAskUnreadyAiOffCause(String computer);
+  /// **'No model is named for Ask on this phone.'**
+  String get phoneAskUnreadyModelCause;
 
-  /// Under the question field while the user's computer names no model for its provider (#317).
+  /// Under the question field while the phone's Anthropic provider has no API key (#317, obf-1192).
   ///
   /// In en, this message translates to:
-  /// **'No model is named on {computer}.'**
-  String phoneAskUnreadyModelCause(String computer);
+  /// **'{provider} has no API key on this phone.'**
+  String phoneAskUnreadyKeyCause(String provider);
 
-  /// Under the question field while the user's computer has no API key for its provider (#317).
+  /// Under the question field while the phone's provider address is not https:// nor on this phone or the home network (#317, obf-1192).
   ///
   /// In en, this message translates to:
-  /// **'{provider} has no API key on {computer}.'**
-  String phoneAskUnreadyKeyCause(String provider, String computer);
+  /// **'This phone may not ask {provider} at its address.'**
+  String phoneAskUnreadyUrlCause(String provider);
 
-  /// Under the question field while the provider's address on the user's computer is not https:// nor on the home network (#317).
+  /// Line at the top of the Ask page naming the phone's provider and model (obf-1192).
   ///
   /// In en, this message translates to:
-  /// **'{computer} may not ask {provider} at its address.'**
-  String phoneAskUnreadyUrlCause(String provider, String computer);
-
-  /// Line at the top of the Ask page naming the computer, its provider and model.
-  ///
-  /// In en, this message translates to:
-  /// **'Questions go through {computer} to {provider}, model {model}. Only what the model finds and reads in your Notes is sent there, never what is Hidden from AI.'**
-  String phoneAskSends(String computer, String provider, String model);
-
-  /// Line on the Ask page when the answer says an AI Task waits for review on the desktop.
-  ///
-  /// In en, this message translates to:
-  /// **'Changes the AI made wait for your review on the computer. Sync with it waits until you decide there.'**
-  String get phoneAskTaskWaits;
+  /// **'Questions go from this phone to {provider}, model {model}. Only what the model finds and reads in your Notes is sent there, never what is Hidden from AI.'**
+  String phoneAskSends(String provider, String model);
 
   /// Heading over the Notes an answer links, each opening its Note.
   ///
@@ -11456,47 +11432,41 @@ abstract class AppLocalizations {
   /// **'The answer was cut off at its length limit.'**
   String get phoneAskCut;
 
-  /// Line under an answer that linked a Note the computer's model did not read in this question: the computer removed the link and kept its words (#294).
+  /// Line under an answer that linked a Note the model did not read in this question: the link was removed and its words kept (#294).
   ///
   /// In en, this message translates to:
   /// **'A source could not be checked.'**
   String get phoneAskUnchecked;
 
-  /// Why the computer cannot ask its provider yet.
+  /// Why the phone cannot ask its provider yet (obf-1192).
   ///
   /// In en, this message translates to:
-  /// **'{provider} is not set up on the computer yet.'**
+  /// **'{provider} is not set up on this phone yet.'**
   String phoneAskUnreadyCause(String provider);
 
-  /// Fix when the computer's provider is not set up, for a reason this version does not know.
+  /// Fix when the phone's provider is not set up.
   ///
   /// In en, this message translates to:
-  /// **'Set up the provider under Ask panel in the computer\'s AI settings.'**
+  /// **'Set it up under Settings ▸ Ask ▸ Provider.'**
   String get phoneAskUnreadyFix;
 
-  /// Fix: the computer's provider has no model.
+  /// Fix: the phone's provider has no model.
   ///
   /// In en, this message translates to:
-  /// **'Name a model under Ask panel in the computer\'s AI settings.'**
+  /// **'Name a model under Settings ▸ Ask ▸ Provider.'**
   String get phoneAskUnreadyModel;
 
-  /// Fix: the computer's Anthropic provider has no key.
+  /// Fix: the phone's Anthropic provider has no key.
   ///
   /// In en, this message translates to:
-  /// **'Enter the API key under Ask panel in the computer\'s AI settings.'**
+  /// **'Enter the API key under Settings ▸ Ask ▸ Provider.'**
   String get phoneAskUnreadyKey;
 
-  /// Fix: the computer's provider address may not be asked.
+  /// Fix: the phone's provider address may not be asked.
   ///
   /// In en, this message translates to:
-  /// **'Give the provider an https:// address under Ask panel in the computer\'s AI settings; http:// only on the computer or the home network.'**
+  /// **'Use an https:// address under Settings ▸ Ask ▸ Provider; http:// only on this phone or the home network.'**
   String get phoneAskUnreadyUrl;
-
-  /// Fix: the computer's main switch 'AI (experimental)' is off (#334).
-  ///
-  /// In en, this message translates to:
-  /// **'Switch on AI (experimental) in the computer\'s AI menu.'**
-  String get phoneAskUnreadyAiOff;
 
   /// The phone's switch for Ask in Settings, Advanced only (#333); off by default. Ask is the phone's Ask page (phoneAskTitle).
   ///
@@ -11507,8 +11477,128 @@ abstract class AppLocalizations {
   /// Under the switch phoneAskSwitch in the phone's Settings.
   ///
   /// In en, this message translates to:
-  /// **'Ask in the Agenda\'s bar, which asks your computer about your Notes, and Address by hand on the Sync page. An address typed before stays, and sync still tries it.'**
+  /// **'Ask in the Agenda\'s bar, which asks the provider you enter here about your Notes, and Address by hand on the Sync page. An address typed before stays, and sync still tries it.'**
   String get phoneAskSwitchDetail;
+
+  /// Row under the switch phoneAskSwitch in the phone's Settings and title of its page (obf-1192): the AI provider this phone's Ask asks, its address, model and API key.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider'**
+  String get phoneAskProvider;
+
+  /// Under the row phoneAskProvider: the provider set up.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider}, model {model}'**
+  String phoneAskProviderShown(String provider, String model);
+
+  /// Under the row phoneAskProvider while the provider cannot be asked yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up yet'**
+  String get phoneAskProviderNone;
+
+  /// Button beside Ask on the Ask page while the phone's provider cannot be asked (obf-1192): opens the page phoneAskProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up provider'**
+  String get phoneAskSetUp;
+
+  /// Top of the page phoneAskProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask asks a provider of your choice about your Notes, with your own API key. Old Brain Fix provides no model and no account.'**
+  String get phoneAskBotIntro;
+
+  /// Choice of protocol on the page phoneAskProvider: Anthropic's Messages API.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic (Claude)'**
+  String get phoneAskBotAnthropic;
+
+  /// Choice of protocol on the page phoneAskProvider: an OpenAI-compatible Chat Completions API at a base URL.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenAI-compatible: DeepSeek, OpenRouter, Ollama, LM Studio and others'**
+  String get phoneAskBotOpenai;
+
+  /// Field label: the base URL of an OpenAI-compatible provider.
+  ///
+  /// In en, this message translates to:
+  /// **'Base URL'**
+  String get phoneAskBotUrl;
+
+  /// Helper line under the base URL field.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty asks Ollama on this phone. A model on your computer is reached by its address on the home network, such as http://192.168.1.20:11434/v1.'**
+  String get phoneAskBotUrlDetail;
+
+  /// Error under the base URL field while it may not be asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Use an https:// address; http:// only on this phone or the home network.'**
+  String get phoneAskBotUrlBad;
+
+  /// Field label: the model's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get phoneAskBotModel;
+
+  /// Hint in the model field of an OpenAI-compatible provider.
+  ///
+  /// In en, this message translates to:
+  /// **'Such as deepseek-chat or llama3.2'**
+  String get phoneAskBotModelHint;
+
+  /// Field label: the API key, hidden as it is typed.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get phoneAskBotKey;
+
+  /// Hint in the API key field of an OpenAI-compatible provider.
+  ///
+  /// In en, this message translates to:
+  /// **'None needed for a model on your home network'**
+  String get phoneAskBotKeyNone;
+
+  /// Tooltip of the eye button in the API key field: shows the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the key'**
+  String get phoneAskBotKeyShow;
+
+  /// Tooltip of the eye button in the API key field while the key shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the key'**
+  String get phoneAskBotKeyHide;
+
+  /// Line under the API key field.
+  ///
+  /// In en, this message translates to:
+  /// **'The key stays on this phone, in its secure storage: it is not synced and is in no Backup.'**
+  String get phoneAskBotKeyStays;
+
+  /// Switch of an OpenAI-compatible provider (#318), off by default.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the model think'**
+  String get phoneAskBotThinks;
+
+  /// Under the switch phoneAskBotThinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Off asks the model to answer without thinking first. A model that always thinks, such as qwen3:4b, thinks anyway.'**
+  String get phoneAskBotThinksDetail;
+
+  /// Announced at the top when the phone's secure storage did not keep the provider entered; it is used until the app closes.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider could not be kept on this phone.'**
+  String get phoneAskBotNotSaved;
 
   /// Heading of the permission asked on the Ask page before the first question to a provider (App Store guideline 5.1.2(i)).
   ///
@@ -11516,16 +11606,11 @@ abstract class AppLocalizations {
   /// **'Before your first question'**
   String get phoneAskConsentTitle;
 
-  /// Names the computer and the third-party AI provider it sends the questions to.
+  /// Names the third-party AI provider the phone sends the questions to, its model and its address (obf-1192).
   ///
   /// In en, this message translates to:
-  /// **'Your questions go from this phone to your computer {computer}, which sends them to {provider}, model {model}, at {host}.'**
-  String phoneAskConsentIntro(
-    String computer,
-    String provider,
-    String model,
-    String host,
-  );
+  /// **'Your questions go from this phone to {provider}, model {model}, at {url}.'**
+  String phoneAskConsentIntro(String provider, String model, String url);
 
   /// Heading over the list of what is sent to the provider.
   ///
@@ -11572,7 +11657,7 @@ abstract class AppLocalizations {
   /// Says that nothing goes without the permission, and when it is asked again.
   ///
   /// In en, this message translates to:
-  /// **'Nothing is sent until you allow it. When the computer asks another provider or model, this phone asks you again.'**
+  /// **'Nothing is sent until you allow it. When you enter another provider, address or model, this phone asks you again.'**
   String get phoneAskConsentAgain;
 
   /// Button that allows questions to the provider named.
@@ -11590,49 +11675,49 @@ abstract class AppLocalizations {
   /// Why a question was not answered.
   ///
   /// In en, this message translates to:
-  /// **'{provider} refused the computer\'s API key.'**
+  /// **'{provider} refused the API key.'**
   String phoneAskKeyRefused(String provider);
 
   /// Fix for a refused key.
   ///
   /// In en, this message translates to:
-  /// **'Check the API key under Ask panel in the computer\'s AI settings.'**
+  /// **'Check the API key under Settings ▸ Ask ▸ Provider.'**
   String get phoneAskKeyFix;
 
   /// Why a question was not answered.
   ///
   /// In en, this message translates to:
-  /// **'{provider} answered the computer with an error.'**
+  /// **'{provider} answered with an error.'**
   String phoneAskProviderFailed(String provider);
 
   /// Fix for an error of the provider.
   ///
   /// In en, this message translates to:
-  /// **'Check the model\'s name in the computer\'s AI settings, or ask again later.'**
+  /// **'Check the model\'s name under Settings ▸ Ask ▸ Provider, or ask again later.'**
   String get phoneAskProviderFix;
 
   /// Why a question was not answered.
   ///
   /// In en, this message translates to:
-  /// **'No answer came from {provider} to the computer.'**
+  /// **'No answer came from {provider}.'**
   String phoneAskNoReply(String provider);
 
   /// Fix for no reply from the provider.
   ///
   /// In en, this message translates to:
-  /// **'Check the computer\'s network and the provider\'s address in its AI settings, then ask again.'**
+  /// **'Check this phone\'s network and the provider\'s address under Settings ▸ Ask ▸ Provider, then ask again.'**
   String get phoneAskNoReplyFix;
 
   /// Why a question was not answered.
   ///
   /// In en, this message translates to:
-  /// **'The answer from {provider} could not be read on the computer.'**
+  /// **'The answer from {provider} could not be read.'**
   String phoneAskUnreadable(String provider);
 
   /// Fix for an unreadable reply.
   ///
   /// In en, this message translates to:
-  /// **'Check that the base URL in the computer\'s AI settings leads to an OpenAI-compatible API.'**
+  /// **'Check that the base URL under Settings ▸ Ask ▸ Provider leads to an OpenAI-compatible API.'**
   String get phoneAskUnreadableFix;
 
   /// Why a question was not answered.
@@ -11662,7 +11747,7 @@ abstract class AppLocalizations {
   /// Why a question was not answered.
   ///
   /// In en, this message translates to:
-  /// **'The computer stopped waiting for the answer.'**
+  /// **'The question was stopped.'**
   String get phoneAskStopped;
 
   /// Fix: ask again.
@@ -11671,107 +11756,11 @@ abstract class AppLocalizations {
   /// **'Ask again.'**
   String get phoneAskAgainFix;
 
-  /// Why a question was not answered: one at a time on the desktop.
+  /// Why a question was not answered: anything else on the way. Its fix is 'phoneAskAgainFix'.
   ///
   /// In en, this message translates to:
-  /// **'The computer is answering another question.'**
-  String get phoneAskBusy;
-
-  /// Fix for a busy computer.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask again in a moment.'**
-  String get phoneAskBusyFix;
-
-  /// Why a question was not answered: a failure of a later desktop.
-  ///
-  /// In en, this message translates to:
-  /// **'The computer answered in a way this version cannot read.'**
+  /// **'The question broke off without an answer.'**
   String get phoneAskUnknown;
-
-  /// Fix for that.
-  ///
-  /// In en, this message translates to:
-  /// **'Install the latest Old Brain Fix on this phone.'**
-  String get phoneAskUpdatePhoneFix;
-
-  /// Why the phone cannot ask: no own paired Device that hosts.
-  ///
-  /// In en, this message translates to:
-  /// **'No computer of yours is paired with this phone.'**
-  String get phoneAskNoComputer;
-
-  /// Fix for that.
-  ///
-  /// In en, this message translates to:
-  /// **'Pair your computer under Profile ▸ Sync with another Device, then ask.'**
-  String get phoneAskNoComputerFix;
-
-  /// Why the phone cannot ask: no address of the computer answered.
-  ///
-  /// In en, this message translates to:
-  /// **'No computer of yours answered.'**
-  String get phoneAskUnreachable;
-
-  /// Fix for that.
-  ///
-  /// In en, this message translates to:
-  /// **'Start Old Brain Fix on the computer and join its network or your VPN; through Tailscale, give it an address by hand under Profile ▸ Sync with another Device.'**
-  String get phoneAskUnreachableFix;
-
-  /// Why the phone cannot ask: the pinned certificate did not match.
-  ///
-  /// In en, this message translates to:
-  /// **'Another device answered at your computer\'s address.'**
-  String get phoneAskWrongHost;
-
-  /// Fix for that.
-  ///
-  /// In en, this message translates to:
-  /// **'Check the address by hand under Profile ▸ Sync with another Device, or pair the computer again.'**
-  String get phoneAskWrongHostFix;
-
-  /// Why the phone cannot ask: the computer declined it.
-  ///
-  /// In en, this message translates to:
-  /// **'Your computer does not let this phone ask.'**
-  String get phoneAskDeclined;
-
-  /// Fix for that.
-  ///
-  /// In en, this message translates to:
-  /// **'On the computer, switch on Sync automatically for this phone under Sync.'**
-  String get phoneAskDeclinedFix;
-
-  /// Why the phone cannot ask: only phones or older desktops answered.
-  ///
-  /// In en, this message translates to:
-  /// **'None of your paired Devices answers questions.'**
-  String get phoneAskNotOffered;
-
-  /// Fix for that.
-  ///
-  /// In en, this message translates to:
-  /// **'Install the latest Old Brain Fix on your computer; a phone answers no questions.'**
-  String get phoneAskNotOfferedFix;
-
-  /// Why the phone cannot ask: a timeout.
-  ///
-  /// In en, this message translates to:
-  /// **'Your computer did not answer in time.'**
-  String get phoneAskTimedOut;
-
-  /// Fix for that.
-  ///
-  /// In en, this message translates to:
-  /// **'Check that the computer is on and awake, then ask again.'**
-  String get phoneAskTimedOutFix;
-
-  /// Why the phone cannot ask: anything else on the way.
-  ///
-  /// In en, this message translates to:
-  /// **'The connection to your computer broke off.'**
-  String get phoneAskBrokeOff;
 
   /// Field under an own paired Device on the Sync page (#267): an address such as a Tailscale name, tried when the local network does not find it.
   ///

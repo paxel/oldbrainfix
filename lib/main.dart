@@ -39,6 +39,7 @@ import 'src/photo_platform.dart';
 import 'src/print_platform.dart';
 import 'src/profile_platform.dart';
 import 'src/routine_editor_screen.dart';
+import 'src/secrets_platform.dart';
 import 'src/speech_platform.dart';
 import 'src/store_needs_update_screen.dart';
 import 'src/sync_platform.dart';
@@ -150,6 +151,7 @@ Future<void> _openAndRun(Directory dir) async {
       mirror: const AndroidMirror(),
       appointments: const AndroidAppointments(),
       lock: const AndroidBiometrics(),
+      secrets: const DeviceSecrets(),
       pairing: const AndroidPairing(),
       // Hosts only while the app is open on the iPhone (#240).
       sync: Platform.isIOS ? IosSync() : AndroidSync(),

@@ -189,8 +189,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
   late final _frogs = Frogs(widget.notes.store);
   late final _sessions = Sessions(widget.notes.store);
 
-  /// Whether Ask is switched on (#333) and a computer of the user's own
-  /// is paired to ask (#267), read with the rows.
+  /// Whether Ask is switched on (#333, obf-1192), read with the rows.
   var _mayAsk = false;
   late final _checklists = Checklists(widget.notes.store);
   late final _shopping = ShoppingLists(widget.notes.store);
@@ -448,9 +447,8 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
   void _load() {
     AgendaScreen.loads++;
     final store = widget.notes.store;
-    // Settings and Sync, behind the Profile or an app link, switch Ask
-    // and pair and forget computers.
-    _mayAsk = store.askOn && askableDevices(store).isNotEmpty;
+    // Settings, behind the Profile or an app link, switch Ask.
+    _mayAsk = store.askOn;
     final FutureOr<AgendaLoad> loading;
     // Writes today's picks when they are new, before the rows read their
     // Done; the log's change they make is no reason to read again.
@@ -1614,8 +1612,8 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
             // first, then from the end; the folder and the Profile
             // picture never (UI laws, "The bar", obf-1185). New Routine
             // and New Session are on All Routines.
-            // Asking the computer, once Ask is switched on (#333) and
-            // one of the user's is paired (#267).
+            // Asking this phone's provider, once Ask is switched on
+            // (#333, obf-1192).
             if (_mayAsk)
               BarAction(
                 key: const ValueKey('ask'),

@@ -17,6 +17,7 @@ import 'attachment_reader.dart';
 import 'attachment_views.dart';
 import 'axt_open_screen.dart' show isAxtFile;
 import 'app_lock.dart';
+import 'ask_bot.dart';
 import 'appointments.dart';
 import 'area_deletion.dart';
 import 'areas_screen.dart';
@@ -67,6 +68,7 @@ import 'running.dart';
 import 'session_view.dart';
 import 'routine_editor_screen.dart';
 import 'run_over.dart';
+import 'secrets_platform.dart';
 import 'sent_item_screen.dart';
 import 'setup_screen.dart';
 import 'speech_model_screen.dart';
@@ -175,6 +177,11 @@ class OldBrainFixApp extends StatefulWidget {
   /// none when not given, and the PIN unlocks.
   final LockPlatform lock;
 
+  /// The phone's secure storage, for the provider Ask asks (obf-1192);
+  /// none when not given, and the provider entered is kept until the app
+  /// closes.
+  final SecretsPlatform secrets;
+
   /// Reads the pair code in a photo for Sync; typing it always works.
   final PairingPlatform pairing;
 
@@ -270,6 +277,7 @@ class OldBrainFixApp extends StatefulWidget {
     this.mirrorDelay = CalendarMirror.defaultDelay,
     this.appointments = const NoAppointments(),
     this.lock = const NoBiometrics(),
+    this.secrets = const NoSecrets(),
     this.pairing = const NoPairing(),
     this.sync = const NoSync(),
     this.autoJoin = quickPairedSync,
@@ -341,6 +349,9 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
   );
   late final _speechModel = SpeechModel(widget.speech, store: widget.store);
   late final _lock = AppLock(store: widget.store, platform: widget.lock);
+
+  /// The provider Ask asks, kept in [OldBrainFixApp.secrets] (obf-1192).
+  late final _askBot = AskBotStore(widget.secrets);
   final _routes = RouteStack();
   late final _autoSync = AutoSync(
     store: widget.store,
@@ -553,9 +564,12 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
     child: SyncWaysScope(
       join: widget.join,
       host: widget.hosting,
-      child: widget.tapMarks
-          ? TapMarkLayer(marks: _tapMarks, child: child)
-          : child,
+      child: AskBotScope(
+        bot: _askBot,
+        child: widget.tapMarks
+            ? TapMarkLayer(marks: _tapMarks, child: child)
+            : child,
+      ),
     ),
   );
 

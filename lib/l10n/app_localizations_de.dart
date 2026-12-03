@@ -7139,12 +7139,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get phoneAskTitle => 'Fragen';
 
   @override
-  String get phoneAskLooking => 'Suche deinen Computer …';
-
-  @override
-  String get phoneAskTryAgain => 'Noch einmal versuchen';
-
-  @override
   String get phoneAskHint => 'Frag etwas zu deinen Notizen';
 
   @override
@@ -7154,19 +7148,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get phoneAskStartOver => 'Neu beginnen';
 
   @override
-  String phoneAskAsking(String computer) {
-    return '$computer wird gefragt …';
+  String phoneAskAsking(String provider) {
+    return '$provider wird gefragt …';
   }
 
   @override
-  String phoneAskAskingReading(String computer, int count) {
+  String phoneAskAskingReading(String provider, int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count Notizen',
       one: '1 Notiz',
     );
-    return '$computer wird gefragt … $_temp0 gelesen';
+    return '$provider wird gefragt … $_temp0 gelesen';
   }
 
   @override
@@ -7176,33 +7170,23 @@ class AppLocalizationsDe extends AppLocalizations {
   String get phoneAskFailureDetails => 'Details';
 
   @override
-  String phoneAskUnreadyAiOffCause(String computer) {
-    return 'Die KI ist auf $computer ausgeschaltet.';
+  String get phoneAskUnreadyModelCause =>
+      'Für Fragen ist auf diesem Telefon kein Modell angegeben.';
+
+  @override
+  String phoneAskUnreadyKeyCause(String provider) {
+    return 'Für $provider ist auf diesem Telefon kein API-Schlüssel eingegeben.';
   }
 
   @override
-  String phoneAskUnreadyModelCause(String computer) {
-    return 'Auf $computer ist kein Modell angegeben.';
+  String phoneAskUnreadyUrlCause(String provider) {
+    return 'Dieses Telefon darf $provider unter dieser Adresse nicht fragen.';
   }
 
   @override
-  String phoneAskUnreadyKeyCause(String provider, String computer) {
-    return 'Für $provider ist auf $computer kein API-Schlüssel eingegeben.';
+  String phoneAskSends(String provider, String model) {
+    return 'Fragen gehen von diesem Telefon an $provider, Modell $model. Nur was das Modell in deinen Notizen findet und liest, wird dorthin gesendet, nie was vor KI verborgen ist.';
   }
-
-  @override
-  String phoneAskUnreadyUrlCause(String provider, String computer) {
-    return '$computer darf $provider unter dieser Adresse nicht fragen.';
-  }
-
-  @override
-  String phoneAskSends(String computer, String provider, String model) {
-    return 'Fragen gehen über $computer an $provider, Modell $model. Nur was das Modell in deinen Notizen findet und liest, wird dorthin gesendet, nie was vor KI verborgen ist.';
-  }
-
-  @override
-  String get phoneAskTaskWaits =>
-      'Änderungen der KI warten auf dem Computer auf deine Prüfung. Die Synchronisierung mit ihm wartet, bis du dort entscheidest.';
 
   @override
   String get phoneAskFromNotes => 'Aus diesen Notizen';
@@ -7239,47 +7223,107 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String phoneAskUnreadyCause(String provider) {
-    return '$provider ist auf dem Computer noch nicht eingerichtet.';
+    return '$provider ist auf diesem Telefon noch nicht eingerichtet.';
   }
 
   @override
   String get phoneAskUnreadyFix =>
-      'Richte den Anbieter unter Fragen-Ansicht in den KI-Einstellungen des Computers ein.';
+      'Richte ihn unter Einstellungen ▸ Fragen ▸ Anbieter ein.';
 
   @override
   String get phoneAskUnreadyModel =>
-      'Gib unter Fragen-Ansicht in den KI-Einstellungen des Computers ein Modell an.';
+      'Gib unter Einstellungen ▸ Fragen ▸ Anbieter ein Modell an.';
 
   @override
   String get phoneAskUnreadyKey =>
-      'Gib unter Fragen-Ansicht in den KI-Einstellungen des Computers den API-Schlüssel ein.';
+      'Gib unter Einstellungen ▸ Fragen ▸ Anbieter den API-Schlüssel ein.';
 
   @override
   String get phoneAskUnreadyUrl =>
-      'Gib dem Anbieter unter Fragen-Ansicht in den KI-Einstellungen des Computers eine https://-Adresse; http:// nur auf dem Computer oder im Heimnetz.';
-
-  @override
-  String get phoneAskUnreadyAiOff =>
-      'Schalte KI (experimentell) im Menü KI des Computers ein.';
+      'Nutze unter Einstellungen ▸ Fragen ▸ Anbieter eine https://-Adresse; http:// nur auf diesem Telefon oder im Heimnetz.';
 
   @override
   String get phoneAskSwitch => 'Fragen (experimentell)';
 
   @override
   String get phoneAskSwitchDetail =>
-      'Fragen in der Leiste der Agenda, das deinen Computer zu deinen Notizen fragt, und Adresse von Hand auf der Seite Synchronisieren. Eine schon eingetippte Adresse bleibt, und die Synchronisierung versucht sie weiter.';
+      'Fragen in der Leiste der Agenda, das den Anbieter, den du hier eingibst, zu deinen Notizen fragt, und Adresse von Hand auf der Seite Synchronisieren. Eine schon eingetippte Adresse bleibt, und die Synchronisierung versucht sie weiter.';
+
+  @override
+  String get phoneAskProvider => 'Anbieter';
+
+  @override
+  String phoneAskProviderShown(String provider, String model) {
+    return '$provider, Modell $model';
+  }
+
+  @override
+  String get phoneAskProviderNone => 'Noch nicht eingerichtet';
+
+  @override
+  String get phoneAskSetUp => 'Anbieter einrichten';
+
+  @override
+  String get phoneAskBotIntro =>
+      'Fragen fragt einen Anbieter deiner Wahl zu deinen Notizen, mit deinem eigenen API-Schlüssel. Old Brain Fix stellt kein Modell und kein Konto.';
+
+  @override
+  String get phoneAskBotAnthropic => 'Anthropic (Claude)';
+
+  @override
+  String get phoneAskBotOpenai =>
+      'OpenAI-kompatibel: DeepSeek, OpenRouter, Ollama, LM Studio und andere';
+
+  @override
+  String get phoneAskBotUrl => 'Basis-URL';
+
+  @override
+  String get phoneAskBotUrlDetail =>
+      'Leer fragt Ollama auf diesem Telefon. Ein Modell auf deinem Computer erreichst du über seine Adresse im Heimnetz, etwa http://192.168.1.20:11434/v1.';
+
+  @override
+  String get phoneAskBotUrlBad =>
+      'Nutze eine https://-Adresse; http:// nur auf diesem Telefon oder im Heimnetz.';
+
+  @override
+  String get phoneAskBotModel => 'Modell';
+
+  @override
+  String get phoneAskBotModelHint => 'Etwa deepseek-chat oder llama3.2';
+
+  @override
+  String get phoneAskBotKey => 'API-Schlüssel';
+
+  @override
+  String get phoneAskBotKeyNone => 'Für ein Modell im Heimnetz keiner nötig';
+
+  @override
+  String get phoneAskBotKeyShow => 'Schlüssel zeigen';
+
+  @override
+  String get phoneAskBotKeyHide => 'Schlüssel verbergen';
+
+  @override
+  String get phoneAskBotKeyStays =>
+      'Der Schlüssel bleibt auf diesem Telefon, in seinem sicheren Speicher: Er wird nicht synchronisiert und steht in keiner Sicherung.';
+
+  @override
+  String get phoneAskBotThinks => 'Das Modell nachdenken lassen';
+
+  @override
+  String get phoneAskBotThinksDetail =>
+      'Aus bittet das Modell, ohne vorheriges Nachdenken zu antworten. Ein Modell, das immer nachdenkt, etwa qwen3:4b, denkt trotzdem nach.';
+
+  @override
+  String get phoneAskBotNotSaved =>
+      'Der Anbieter konnte auf diesem Telefon nicht gespeichert werden.';
 
   @override
   String get phoneAskConsentTitle => 'Vor deiner ersten Frage';
 
   @override
-  String phoneAskConsentIntro(
-    String computer,
-    String provider,
-    String model,
-    String host,
-  ) {
-    return 'Deine Fragen gehen von diesem Telefon an deinen Computer $computer, der sie an $provider sendet, Modell $model, unter $host.';
+  String phoneAskConsentIntro(String provider, String model, String url) {
+    return 'Deine Fragen gehen von diesem Telefon an $provider, Modell $model, unter $url.';
   }
 
   @override
@@ -7314,7 +7358,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get phoneAskConsentAgain =>
-      'Nichts wird gesendet, bevor du es erlaubst. Fragt der Computer einen anderen Anbieter oder ein anderes Modell, fragt dieses Telefon dich noch einmal.';
+      'Nichts wird gesendet, bevor du es erlaubst. Gibst du einen anderen Anbieter, eine andere Adresse oder ein anderes Modell ein, fragt dieses Telefon dich noch einmal.';
 
   @override
   String get phoneAskAllow => 'Erlauben';
@@ -7324,39 +7368,39 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String phoneAskKeyRefused(String provider) {
-    return '$provider hat den API-Schlüssel des Computers abgelehnt.';
+    return '$provider hat den API-Schlüssel abgelehnt.';
   }
 
   @override
   String get phoneAskKeyFix =>
-      'Prüfe den API-Schlüssel unter Fragen-Ansicht in den KI-Einstellungen des Computers.';
+      'Prüfe den API-Schlüssel unter Einstellungen ▸ Fragen ▸ Anbieter.';
 
   @override
   String phoneAskProviderFailed(String provider) {
-    return '$provider hat dem Computer mit einem Fehler geantwortet.';
+    return '$provider hat mit einem Fehler geantwortet.';
   }
 
   @override
   String get phoneAskProviderFix =>
-      'Prüfe den Namen des Modells in den KI-Einstellungen des Computers, oder frag später noch einmal.';
+      'Prüfe den Namen des Modells unter Einstellungen ▸ Fragen ▸ Anbieter, oder frag später noch einmal.';
 
   @override
   String phoneAskNoReply(String provider) {
-    return 'Von $provider kam keine Antwort an den Computer.';
+    return 'Von $provider kam keine Antwort.';
   }
 
   @override
   String get phoneAskNoReplyFix =>
-      'Prüfe das Netz des Computers und die Adresse des Anbieters in seinen KI-Einstellungen, dann frag noch einmal.';
+      'Prüfe das Netz dieses Telefons und die Adresse des Anbieters unter Einstellungen ▸ Fragen ▸ Anbieter, dann frag noch einmal.';
 
   @override
   String phoneAskUnreadable(String provider) {
-    return 'Die Antwort von $provider war auf dem Computer nicht lesbar.';
+    return 'Die Antwort von $provider war nicht lesbar.';
   }
 
   @override
   String get phoneAskUnreadableFix =>
-      'Prüfe, ob die Basis-URL in den KI-Einstellungen des Computers zu einer OpenAI-kompatiblen API führt.';
+      'Prüfe, ob die Basis-URL unter Einstellungen ▸ Fragen ▸ Anbieter zu einer OpenAI-kompatiblen API führt.';
 
   @override
   String get phoneAskTooManyRounds =>
@@ -7372,76 +7416,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get phoneAskOtherWordsFix => 'Stell sie mit anderen Worten.';
 
   @override
-  String get phoneAskStopped =>
-      'Der Computer hat aufgehört, auf die Antwort zu warten.';
+  String get phoneAskStopped => 'Die Frage wurde angehalten.';
 
   @override
   String get phoneAskAgainFix => 'Frag noch einmal.';
 
   @override
-  String get phoneAskBusy =>
-      'Der Computer beantwortet gerade eine andere Frage.';
-
-  @override
-  String get phoneAskBusyFix => 'Frag gleich noch einmal.';
-
-  @override
-  String get phoneAskUnknown =>
-      'Der Computer hat so geantwortet, dass diese Version es nicht lesen kann.';
-
-  @override
-  String get phoneAskUpdatePhoneFix =>
-      'Installiere auf diesem Telefon das neueste Old Brain Fix.';
-
-  @override
-  String get phoneAskNoComputer =>
-      'Mit diesem Telefon ist kein Computer von dir gekoppelt.';
-
-  @override
-  String get phoneAskNoComputerFix =>
-      'Kopple deinen Computer unter Profil ▸ Mit einem anderen Gerät synchronisieren, dann frag.';
-
-  @override
-  String get phoneAskUnreachable => 'Kein Computer von dir hat geantwortet.';
-
-  @override
-  String get phoneAskUnreachableFix =>
-      'Starte Old Brain Fix auf dem Computer und verbinde dich mit seinem Netz oder deinem VPN; über Tailscale gib ihm unter Profil ▸ Mit einem anderen Gerät synchronisieren eine Adresse von Hand.';
-
-  @override
-  String get phoneAskWrongHost =>
-      'An der Adresse deines Computers hat ein anderes Gerät geantwortet.';
-
-  @override
-  String get phoneAskWrongHostFix =>
-      'Prüfe die Adresse von Hand unter Profil ▸ Mit einem anderen Gerät synchronisieren, oder kopple den Computer noch einmal.';
-
-  @override
-  String get phoneAskDeclined =>
-      'Dein Computer lässt dieses Telefon nicht fragen.';
-
-  @override
-  String get phoneAskDeclinedFix =>
-      'Schalte auf dem Computer unter Synchronisieren „Automatisch synchronisieren“ für dieses Telefon ein.';
-
-  @override
-  String get phoneAskNotOffered =>
-      'Keines deiner gekoppelten Geräte beantwortet Fragen.';
-
-  @override
-  String get phoneAskNotOfferedFix =>
-      'Installiere auf deinem Computer das neueste Old Brain Fix; ein Telefon beantwortet keine Fragen.';
-
-  @override
-  String get phoneAskTimedOut =>
-      'Dein Computer hat nicht rechtzeitig geantwortet.';
-
-  @override
-  String get phoneAskTimedOutFix =>
-      'Prüfe, ob der Computer an und wach ist, dann frag noch einmal.';
-
-  @override
-  String get phoneAskBrokeOff => 'Die Verbindung zu deinem Computer brach ab.';
+  String get phoneAskUnknown => 'Die Frage brach ohne Antwort ab.';
 
   @override
   String get handAddressLabel => 'Adresse von Hand';

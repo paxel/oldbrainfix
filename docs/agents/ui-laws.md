@@ -1486,26 +1486,36 @@ There are three kinds, and an action takes the first that fits.
   twelve, the one typed exactly left out; a tap fills it in. The tree
   and the chips leave out the Notes of a locked Area while it is closed,
   as every list does.
-- **Ask** (#267, ADR 0051) is experimental and off until "Ask
+- **Ask** (#267, ADR 0051, obf-1192, ADR 0063) is experimental and off until "Ask
   (experimental)" (#333), a switch of the phone in Settings offered in
   Advanced only, is on; while it is off there is no Ask button, no Ask
   page and no address by hand, and nothing else of pairing or sync
-  changes. It is a `BarAction` in the Agenda's bar after
-  the folder, shown once a Device of the user's own that hosts is
-  paired, and opens the Ask page, which asks the user's computer as the
-  desktop's Ask panel does (see Desktop, "Menu bar and keys"). Before
-  the first question to a provider, protocol, host and model alike, the
-  page shows in place of the question field the computer, the provider,
-  its model and host and what is sent, with Allow and Not now; nothing
-  is sent before Allow, and a provider not allowed is asked about again
-  before the next question, which stays in the field. While no computer
-  of the user's answers, the page says why and what to do in the error
-  colour, with Try again; while its provider is not set up or its AI is
-  off, the question field says so with the fix as its error, Ask cannot
-  be pressed, and Try again asks again (#317). While a question runs, a
-  status line under it says "Asking Desk…", once Notes were read
-  "Asking Desk… reading 3 Notes", with Stop, which puts the question
-  back into the field. A question not answered goes back into the field,
+  changes. While it is on, its group shows in Simple too, and under the
+  switch the row **Provider** names the provider and model ("Not set up
+  yet" while it cannot be asked) and opens its page, the phone's twin
+  of the desktop's provider card: the protocol as radio buttons, the
+  base URL only for an OpenAI-compatible provider with its error under
+  it, the model, the API key hidden as typed with an eye button that
+  shows it and the line that it stays on this phone, and for an
+  OpenAI-compatible provider "Let the model think". What is typed counts
+  at once and is kept in the phone's secure storage (Keychain, Android
+  Keystore), never synced and in no Backup; a storage that did not keep
+  it is announced at the top. It is a `BarAction` in the Agenda's bar
+  after the folder, shown while Ask is on, and opens the Ask page, which
+  asks the phone's own provider directly as the desktop's Ask panel
+  does (see Desktop, "Menu bar and keys"), no computer involved. Before
+  the first question to a provider, protocol, address and model alike,
+  the page shows in place of the question field the provider, its model
+  and address and what is sent, with Allow and Not now; nothing is sent
+  before Allow, and a provider not allowed is asked about again before
+  the next question, which stays in the field. While the provider is not
+  set up, the question field says what is missing with the fix as its
+  error, Ask cannot be pressed, and "Set up provider" beside it opens
+  the provider's page, read again on the way back (#317). While a
+  question runs, a status line under it says "Asking Anthropic…", once
+  Notes were read "Asking Anthropic… 3 Notes read", with Stop, which
+  puts the question back into the field and ends the question at its
+  next round. A question not answered goes back into the field,
   and its cause and fix stay under it, with Details, until the next is
   asked (#317). **The questions stand as a thread above the field, the
   oldest first** (#315), each with Edit, greyed while a question runs,
@@ -1520,8 +1530,8 @@ There are three kinds, and an action takes the first that fits.
   a question not answered; the question asked, or
   the last one not answered, ends the thread, which scrolls to it once
   it is asked and once it comes back. Start over in the bar drops
-  them, and so does leaving the page. **An address by hand** sits under each such
-  paired Device on the Sync page, a field with its line of what it is
+  them, and so does leaving the page. **An address by hand** sits under each
+  paired Device of the user's own that hosts on the Sync page, a field with its line of what it is
   for and its error under it once it is left or submitted; one kept
   while Ask is off is still tried by sync.
 - Settings, Backups, Sync and About are reached only through the

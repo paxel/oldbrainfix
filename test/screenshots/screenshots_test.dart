@@ -2930,10 +2930,9 @@ void main() {
             expect(find.byKey(const ValueKey('show-code')), findsOneWidget);
           });
 
-          // Asking (#267) is the desktop's: the phone marks what is hidden
-          // and syncs with the computer first.
-          // Asking the computer from the phone (#267): a question answered
-          // from the spare key's Note, the provider allowed before.
+          // Asking from the phone (#267, obf-1192): a question answered
+          // by the phone's own provider from the spare key's Note, which
+          // the model read, the provider allowed before.
           boxFrame(desktop178, 'ask', (tester) async {
             final seeded = seed();
             final store = seeded.store..allowAsking(fakeClaude);
@@ -2941,20 +2940,17 @@ void main() {
                 .all()
                 .firstWhere((n) => n.text == texts.spareKey);
             final link = AppLink(AppLinkKind.note, key.id).url;
+            final provider = FakeProvider(
+              answer: (_) => texts.askAnswer.replaceFirst('%s', link),
+            )..tool('read_note', {'id': key.id});
             await start(tester, seeded);
             unawaited(
               Navigator.of(tester.element(find.byType(AgendaScreen))).push(
                 MaterialPageRoute<void>(
                   builder: (_) => AskScreen(
                     store: store,
-                    asking: FakeAsking(
-                      answer: (_) => AskReply.answered(
-                        DesktopAnswer(
-                          text: texts.askAnswer.replaceFirst('%s', link),
-                          notes: [key.id],
-                        ),
-                      ),
-                    ),
+                    bot: fakeBots(),
+                    transport: provider,
                   ),
                 ),
               ),
@@ -2970,7 +2966,7 @@ void main() {
             expect(find.byKey(ValueKey('ask-source-0-${key.id}')), findsOne);
           });
 
-          // Asking from away (#267): the computer's Tailscale name as its
+          // Syncing from away (#267): the computer's Tailscale name as its
           // address by hand on the Sync page.
           boxFrame(desktop178, 'ask-away', (tester) async {
             final seeded = _Seeded(texts);

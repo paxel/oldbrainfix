@@ -567,6 +567,18 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // The API key of Ask's provider, for this phone only (obf-1192).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, Secrets.CHANNEL)
+            .setMethodCallHandler { call, result ->
+                val args = call.arguments as? Map<*, *> ?: emptyMap<Any, Any>()
+                val name = args["name"] as? String ?: ""
+                if (!Secrets.validName(name)) return@setMethodCallHandler result.success(null)
+                when (call.method) {
+                    "read" -> inBackground(result) { Secrets.read(this, name) }
+                    "write" -> inBackground(result) { Secrets.write(this, name, args["value"] as? String) }
+                    else -> result.notImplemented()
+                }
+            }
         captureChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CAPTURE_CHANNEL).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {

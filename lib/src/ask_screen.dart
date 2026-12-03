@@ -8,7 +8,8 @@ import '../l10n/app_localizations.dart';
 import 'announcements.dart';
 import 'app_links.dart';
 import 'app_lock.dart';
-import 'auto_sync.dart';
+import 'ask_bot.dart';
+import 'ask_bot_screen.dart';
 import 'bundle_platform.dart';
 import 'covered_text.dart';
 import 'failure_dialog.dart';
@@ -16,224 +17,28 @@ import 'l10n.dart';
 import 'look.dart';
 import 'merge_into_screen.dart';
 import 'page_bar.dart';
+import 'routine_editor_screen.dart' show deviceWallClock;
 import 'system_bars.dart';
 import 'text_marks_view.dart';
 
-/// How the provider query reaches a paired Device; the app passes the
-/// core's [desktopProvider].
-typedef ProviderCall = Future<DesktopProvider> Function(
-  Store store,
-  PairedDevice device, {
-  required List<PairedAddress> at,
-});
-
-/// How a question reaches a paired Device; the app passes the core's
-/// [askDesktop].
-typedef QuestionCall = Future<AskReply> Function(
-  Store store,
-  PairedDevice device, {
-  required List<PairedAddress> at,
-  required String question,
-  List<AskExchange> earlier,
-  String? id,
-});
-
-/// How the phone learns how far a paired Device is with the question
-/// [id], or stops it; the app passes the core's [askProgress] and
-/// [stopAsking].
-typedef ProgressCall = Future<AskProgress?> Function(
-  Store store,
-  PairedDevice device, {
-  required List<PairedAddress> at,
-  required String id,
-});
-
-Future<DesktopProvider> _desktopProvider(
-  Store store,
-  PairedDevice device, {
-  required List<PairedAddress> at,
-}) => desktopProvider(store, device, at: at);
-
-Future<AskReply> _askDesktop(
-  Store store,
-  PairedDevice device, {
-  required List<PairedAddress> at,
-  required String question,
-  List<AskExchange> earlier = const [],
-  String? id,
-}) => askDesktop(
-  store,
-  device,
-  at: at,
-  question: question,
-  earlier: earlier,
-  id: id,
-);
-
-Future<AskProgress?> _askProgress(
-  Store store,
-  PairedDevice device, {
-  required List<PairedAddress> at,
-  required String id,
-}) => askProgress(store, device, at: at, id: id);
-
-Future<AskProgress?> _stopAsking(
-  Store store,
-  PairedDevice device, {
-  required List<PairedAddress> at,
-  required String id,
-}) => stopAsking(store, device, at: at, id: id);
-
-/// The user's own desktop as the phone asks it (#267, ADR 0051): which
-/// provider it asks, and the question. Throws an [AskException] when no
-/// desktop of the user's answers.
-abstract interface class DesktopAsking {
-  /// The name of the Device that answered last, if one did.
-  String? get computer;
-
-  Future<DesktopProvider> provider();
-
-  /// Asks the Device that named the provider last the question [id]; a
-  /// question once sent is not sent again elsewhere.
-  Future<AskReply> ask(
-    String question,
-    List<AskExchange> earlier, {
-    required String id,
-  });
-
-  /// How far that Device is with the question [id] (#317); null when it
-  /// does not tell, as a desktop of 0.6.0.
-  Future<AskProgress?> progress(String id);
-
-  /// Stops the question [id] on that Device at its next round (#317).
-  Future<void> stop(String id);
-}
-
-/// The paired Devices of the user's own that host, the one synced with
-/// last first: those a question may go to. Another person's Device is
-/// never asked, as the question would go to their provider.
-List<PairedDevice> askableDevices(Store store) => [
-  for (final device in store.pairedDevices())
-    if (!device.shared &&
-        device.fingerprint.isNotEmpty &&
-        store.isOwnDevice(device.id))
-      device,
-]..sort((a, b) => b.lastSync.compareTo(a.lastSync));
-
-/// [DesktopAsking] over the paired connection (ADR 0003): each own Device
-/// that hosts is tried in turn, where discovery [found] it, at its address
-/// by hand, and where it was last, until one names its provider; a phone
-/// or an older desktop answers no questions and the next is tried.
-class PairedDesktops implements DesktopAsking {
-  final Store store;
-  final PairedAddress? Function(String id) found;
-  final ProviderCall providerCall;
-  final QuestionCall questionCall;
-  final ProgressCall progressCall;
-  final ProgressCall stopCall;
-
-  PairedDevice? _device;
-
-  PairedDesktops(
-    this.store, {
-    required this.found,
-    this.providerCall = _desktopProvider,
-    this.questionCall = _askDesktop,
-    this.progressCall = _askProgress,
-    this.stopCall = _stopAsking,
-  });
-
-  @override
-  String? get computer => _device?.name;
-
-  List<PairedAddress> _at(PairedDevice device) =>
-      store.pairedAddresses(device, found: found(device.id));
-
-  @override
-  Future<DesktopProvider> provider() async {
-    AskTrouble? worst;
-    for (final device in askableDevices(store)) {
-      try {
-        final provider = await providerCall(store, device, at: _at(device));
-        _device = device;
-        return provider;
-      } on AskException catch (e) {
-        if (worst == null || _rank(e.trouble) > _rank(worst)) {
-          worst = e.trouble;
-        }
-      }
-    }
-    throw AskException(worst ?? AskTrouble.notOwn);
-  }
-
-  /// How much a trouble says about the desktop: a phone that answers no
-  /// questions says least, as the desktop may be another Device.
-  static int _rank(AskTrouble trouble) => switch (trouble) {
-    AskTrouble.notOffered => 0,
-    AskTrouble.notOwn => 1,
-    AskTrouble.unreachable => 2,
-    AskTrouble.failed => 3,
-    AskTrouble.timedOut => 4,
-    AskTrouble.wrongHost => 5,
-    AskTrouble.declined => 6,
-  };
-
-  @override
-  Future<AskReply> ask(
-    String question,
-    List<AskExchange> earlier, {
-    required String id,
-  }) async {
-    final device = _device;
-    if (device == null) throw const AskException(AskTrouble.notOwn);
-    return questionCall(
-      store,
-      device,
-      at: _at(device),
-      question: question,
-      earlier: earlier,
-      id: id,
-    );
-  }
-
-  @override
-  Future<AskProgress?> progress(String id) async {
-    final device = _device;
-    if (device == null) return null;
-    return progressCall(store, device, at: _at(device), id: id);
-  }
-
-  @override
-  Future<void> stop(String id) async {
-    final device = _device;
-    if (device == null) return;
-    await stopCall(store, device, at: _at(device), id: id);
-  }
-}
-
-/// Opens the Ask page, asking the user's own desktop through [asking],
-/// or over the paired connection when none is given. The connection is
-/// made once, here: the route builds its page again whenever what is
-/// above it changes, such as an announcement showing at the top, and a
-/// connection made anew there would have forgotten the computer that
-/// named its provider, so that the question waiting went nowhere (#317).
+/// Opens the Ask page, asking the provider entered on this phone
+/// (obf-1192, ADR 0063) through [transport], the network unless a test
+/// hands in another.
 Future<void> openAsk(
   BuildContext context,
   Store store, {
-  DesktopAsking? asking,
+  AskTransport transport = const WebTransport(),
 }) {
-  final auto = AutoSyncScope.of(context);
-  final desktops =
-      asking ?? PairedDesktops(store, found: (id) => auto?.foundAt(id));
+  final bot = AskBotScope.of(context);
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => AskScreen(store: store, asking: desktops),
+      builder: (_) => AskScreen(store: store, bot: bot, transport: transport),
     ),
   );
 }
 
 /// A question not answered (#317): why, how to fix it, and what the
-/// desktop or the provider said, which Details shows with Report.
+/// provider said, which Details shows with Report.
 class _Failed {
   final String question;
   final String cause;
@@ -246,14 +51,14 @@ class _Failed {
 /// A question asked and its answer.
 class _Asked {
   final String question;
-  final DesktopAnswer answer;
+  final AskAnswer answer;
 
   /// The Notes its answer links that this phone shows, by id with their
   /// first lines.
   final List<(String, String)> sources;
 
-  /// The other Notes the desktop's model read for it that this phone
-  /// shows, in the order read: "Also read" (#314).
+  /// The other Notes the model read for it that this phone shows, in the
+  /// order read: "Also read" (#314).
   final List<(String, String)> alsoRead;
 
   /// The Note it was kept as.
@@ -266,34 +71,48 @@ class _Asked {
   _Asked(this.question, this.answer, this.sources, this.alsoRead);
 }
 
-/// What the page shows above its answers: in [ready] the question field,
-/// which says what the computer lacks while its provider cannot be asked.
-enum _Phase { looking, unreachable, consent, ready }
+/// What the page shows above its answers: nothing while the phone's
+/// provider is read, the permission, or in [ready] the question field,
+/// which says what the provider lacks while it cannot be asked.
+enum _Phase { reading, consent, ready }
 
-/// Ask, from the Agenda's bar (#267, ADR 0051): the phone runs no model
-/// and talks to no provider; it asks the user's own desktop, which runs
-/// the question as its Ask panel does and answers with links to the
-/// Notes it came from, which open here. Before the first question to a
-/// provider the page names it and what is sent, and asks the user's
-/// permission (App Store guideline 5.1.2(i)); a provider or model the
-/// user did not allow is asked about again, and nothing is sent before.
+/// Ask, from the Agenda's bar (#267, obf-1192, ADR 0063): the phone asks
+/// the provider entered on it under Settings ▸ Ask ▸ Provider directly,
+/// and answers the model's read tools from its own Notes, nothing Hidden
+/// from AI among them; the answer links the Notes it came from, which
+/// open here. Before the first question to a provider the page names it
+/// and what is sent, and asks the user's permission (App Store guideline
+/// 5.1.2(i)); a provider, address or model the user did not allow is
+/// asked about again, and nothing is sent before.
 /// The questions stand as a thread, the oldest first, the question field
 /// under it (#315); each has Edit, which puts it into the field to ask
 /// again. A follow-up is asked after the earlier answers; Start over drops
 /// them, as leaving the page does. Keep as Note saves a question and its answer
 /// as a Markdown Note in Unsorted, with no Nudge; Add to Note… adds the same
 /// to a Note picked as a Section, and Copy text and Share to an app hand
-/// the answer on as Markdown (#316). While the computer's
-/// provider cannot be asked, the field says why and what to do, and Ask
-/// waits. While a question runs, a status line under it says whom it asks
-/// and how many Notes were read, with Stop (#317). A question not
-/// answered goes back into the field, and its cause and fix stay under
-/// it until the next is asked.
+/// the answer on as Markdown (#316). While the provider cannot be asked,
+/// the field says why and what to do, and Set up provider opens its page.
+/// While a question runs, a status line under it says whom it asks and
+/// how many Notes were read, with Stop (#317). A question not answered
+/// goes back into the field, and its cause and fix stay under it until
+/// the next is asked.
 class AskScreen extends StatefulWidget {
   final Store store;
-  final DesktopAsking asking;
+  final AskBotStore bot;
 
-  const AskScreen({super.key, required this.store, required this.asking});
+  /// How the questions reach the provider: the network, or a test's fake.
+  final AskTransport transport;
+
+  /// This phone's clock as the tools and the question tell the time.
+  final WallClock wall;
+
+  const AskScreen({
+    super.key,
+    required this.store,
+    required this.bot,
+    this.transport = const WebTransport(),
+    this.wall = deviceWallClock,
+  });
 
   @override
   State<AskScreen> createState() => _AskScreenState();
@@ -307,29 +126,22 @@ class _AskScreenState extends State<AskScreen> {
   /// The newest entry of the thread, which a question asked or come back
   /// scrolls to (#315).
   final _newest = GlobalKey();
-  var _phase = _Phase.looking;
-  DesktopProvider? _provider;
+  var _phase = _Phase.reading;
+  AskProvider? _provider;
 
-  /// Why no desktop named its provider, while [_Phase.unreachable].
-  AskTrouble _trouble = AskTrouble.unreachable;
-
-  /// The question waiting for its answer, and its id.
+  /// The question waiting for its answer, and what tells it from one
+  /// asked after it.
   String? _asking;
-  String? _askingId;
+  Object? _askingId;
 
-  /// How many Notes the computer's model read for it so far (#317).
+  /// How many Notes the model read for it so far (#317).
   var _read = 0;
-  Timer? _polling;
 
   /// The last question not answered, until the next is asked (#317).
   _Failed? _failed;
 
   /// The questions answered, the oldest first (#315).
   final _asked = <_Asked>[];
-
-  /// Whether changes of an AI Task wait for the review on the desktop,
-  /// as the last reply said.
-  var _review = false;
 
   @override
   void initState() {
@@ -339,37 +151,26 @@ class _AskScreenState extends State<AskScreen> {
 
   @override
   void dispose() {
-    _polling?.cancel();
+    // A question still running stops at its next round.
+    _askingId = null;
     _question.dispose();
     _focus.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
-  /// How often the page asks how far the computer is.
-  static const _pollEvery = Duration(seconds: 2);
-
-  /// Learns which provider the desktop asks.
+  /// Reads the provider entered on this phone.
   Future<void> _look() async {
-    setState(() => _phase = _Phase.looking);
-    try {
-      final provider = await widget.asking.provider();
-      if (!mounted) return;
-      setState(() => _show(provider));
-    } on Object catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _trouble = e is AskException ? e.trouble : AskTrouble.failed;
-        _phase = _Phase.unreachable;
-      });
-    }
+    final bot = await widget.bot.read();
+    if (!mounted) return;
+    setState(() => _show(bot.provider));
   }
 
   /// Shows [provider]: asked about first, unless the user allowed it or
   /// it cannot be asked yet, which the field says.
-  void _show(DesktopProvider provider) {
+  void _show(AskProvider provider) {
     _provider = provider;
-    _phase = !provider.ready || widget.store.askAllowed(provider)
+    _phase = provider.unready != null || widget.store.askAllowed(provider)
         ? _Phase.ready
         : _Phase.consent;
   }
@@ -382,6 +183,15 @@ class _AskScreenState extends State<AskScreen> {
     _focus.requestFocus();
   }
 
+  /// Opens the provider's page, and reads it again on the way back.
+  Future<void> _setUp() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => AskBotScreen(bot: widget.bot)),
+    );
+    if (!mounted) return;
+    await _look();
+  }
+
   /// The answers so far, which a follow-up is asked after, the oldest
   /// first; an answer without words is left out, as the desktop does.
   List<AskExchange> get _earlier => [
@@ -391,20 +201,29 @@ class _AskScreenState extends State<AskScreen> {
   ];
 
   /// Whether the question typed may be asked now.
-  bool get _mayAsk => _asking == null && (_provider?.ready ?? false);
+  bool get _mayAsk =>
+      _asking == null && _provider != null && _provider?.unready == null;
 
-  /// Asks the question typed, once the provider the desktop asks now is
-  /// one the user allowed; else the question stays in the field. Its
-  /// failure stays under it until the next is asked (#317).
+  /// Asks the question typed, once the provider entered now is one the
+  /// user allowed; else the question stays in the field. Its failure
+  /// stays under it until the next is asked (#317).
   Future<void> _ask() async {
     final question = _question.text.trim();
     if (question.isEmpty || !_mayAsk) return;
     final t = context.t;
-    // One connection for the whole question, whatever the page is
-    // rebuilt with meanwhile.
-    final asking = widget.asking;
-    final id = newAskId();
+    final store = widget.store;
+    // Read again before each question: the provider may have been
+    // changed in the Settings since.
+    final provider = (await widget.bot.read()).provider;
+    if (!mounted || _asking != null) return;
+    if (provider.unready != null || !store.askAllowed(provider)) {
+      setState(() => _show(provider));
+      return;
+    }
+    final id = Object();
+    final earlier = _earlier;
     setState(() {
+      _provider = provider;
       _asking = question;
       _askingId = id;
       _read = 0;
@@ -412,65 +231,47 @@ class _AskScreenState extends State<AskScreen> {
     });
     _question.clear();
     _toNewest();
-    bool current() => mounted && _askingId == id;
-    void back() {
-      _stopPolling();
-      _asking = null;
-      _askingId = null;
-      if (_question.text.isEmpty) _question.text = question;
-    }
-
+    bool current() => mounted && identical(_askingId, id);
     try {
-      // Read again before each question: the desktop may ask another
-      // provider since.
-      final provider = await asking.provider();
+      final answer = await store.ask(
+        AskConversation(
+          provider,
+          earlier,
+          question,
+          askNow(store.clock(), widget.wall),
+        ),
+        widget.transport,
+        widget.wall,
+        progress: (read) {
+          // Stopped, or the page left: no more rounds.
+          if (!current()) return false;
+          if (read != _read) setState(() => _read = read);
+          return true;
+        },
+      );
+      // Stopped meanwhile: dropped.
       if (!current()) return;
-      if (!provider.ready || !widget.store.askAllowed(provider)) {
-        setState(() {
-          back();
-          _show(provider);
-        });
-        return;
-      }
-      if (provider != _provider) setState(() => _provider = provider);
-      _poll(asking, id);
-      final reply = await asking.ask(question, _earlier, id: id);
-      // Stopped meanwhile, or another question asked: dropped.
-      if (!current()) return;
-      final answer = reply.answer;
       setState(() {
-        _review = reply.review;
-        if (answer == null) {
-          back();
-          final (cause, fix, details) = _failureWhy(t, reply);
-          _failed = _Failed(question, cause, fix, details);
-        } else {
-          _stopPolling();
-          _asking = null;
-          _askingId = null;
-          _asked.add(
-            _Asked(
-              question,
-              answer,
-              _sources(answer.notes),
-              _sources(answer.alsoRead),
-            ),
-          );
-        }
+        _asking = null;
+        _askingId = null;
+        _asked.add(
+          _Asked(
+            question,
+            answer,
+            _sources(answer.notes),
+            _sources(answer.alsoRead),
+          ),
+        );
       });
       _toNewest();
     } on Object catch (e) {
       if (!current()) return;
-      final trouble = e is AskException ? e.trouble : AskTrouble.failed;
-      final (cause, fix) = askTroubleWhy(t, trouble);
+      final (cause, fix) = _failureWhy(t, e, provider);
       setState(() {
-        back();
-        _failed = _Failed(
-          question,
-          cause,
-          fix,
-          e is AskException ? 'ask: ${trouble.name}' : '$e',
-        );
+        _asking = null;
+        _askingId = null;
+        if (_question.text.isEmpty) _question.text = question;
+        _failed = _Failed(question, cause, fix, '$e');
       });
       _toNewest();
     }
@@ -502,49 +303,17 @@ class _AskScreenState extends State<AskScreen> {
     _focus.requestFocus();
   }
 
-  /// Asks how far the computer is with the question [id] now and then
-  /// while it runs; a computer that does not tell is not asked again.
-  void _poll(DesktopAsking asking, String id) {
-    _stopPolling();
-    var waiting = false;
-    _polling = Timer.periodic(_pollEvery, (_) async {
-      if (waiting) return;
-      waiting = true;
-      try {
-        final progress = await asking.progress(id);
-        if (!mounted || _askingId != id) return;
-        if (progress == null) {
-          _stopPolling();
-        } else if (progress.asking && progress.read != _read) {
-          setState(() => _read = progress.read);
-        }
-      } on Object {
-        // The answer says what went wrong; the line stays as it was.
-      } finally {
-        waiting = false;
-      }
-    });
-  }
-
-  void _stopPolling() {
-    _polling?.cancel();
-    _polling = null;
-  }
-
   /// Stops waiting for the answer: the question goes back into the field,
-  /// what comes for it later is dropped, and the computer is told to stop
-  /// it at its next round (#317).
+  /// what comes for it later is dropped, and the question stops at its
+  /// next round, before more of the Notes is sent (#317).
   void _stop() {
-    final id = _askingId;
     final question = _asking;
-    if (id == null || question == null) return;
+    if (question == null) return;
     setState(() {
-      _stopPolling();
       _asking = null;
       _askingId = null;
       if (_question.text.isEmpty) _question.text = question;
     });
-    unawaited(widget.asking.stop(id).catchError((Object _) {}));
     _focus.requestFocus();
   }
 
@@ -558,39 +327,35 @@ class _AskScreenState extends State<AskScreen> {
     ),
   );
 
-  /// Why the desktop gave no answer, how to fix it, and what the
-  /// provider said.
-  (String, String, String) _failureWhy(AppLocalizations t, AskReply reply) {
-    final provider = providerName(_provider);
-    final failure = reply.failure ?? AskFailure.unknown;
-    final (cause, fix) = switch (failure) {
-      AskFailure.unready => switch (reply.unready) {
-        final why? => (
-          unreadyCause(t, why, widget.asking.computer ?? '', provider),
-          unreadyLine(t, why),
-        ),
-        null => (t.phoneAskUnreadyCause(provider), t.phoneAskUnreadyFix),
-      },
-      AskFailure.key => (t.phoneAskKeyRefused(provider), t.phoneAskKeyFix),
+  /// Why [provider] gave no answer, [error] saying, and how to fix it.
+  static (String, String) _failureWhy(
+    AppLocalizations t,
+    Object error,
+    AskProvider provider,
+  ) {
+    final name = provider.name;
+    if (error is! AskError) return (t.phoneAskUnknown, t.phoneAskAgainFix);
+    return switch (error.failure) {
+      AskFailure.unready =>
+        unreadyWhy(t, provider) ??
+            (t.phoneAskUnreadyCause(name), t.phoneAskUnreadyFix),
+      AskFailure.key => (t.phoneAskKeyRefused(name), t.phoneAskKeyFix),
       AskFailure.provider => (
-        t.phoneAskProviderFailed(provider),
+        t.phoneAskProviderFailed(name),
         t.phoneAskProviderFix,
       ),
-      AskFailure.network => (t.phoneAskNoReply(provider), t.phoneAskNoReplyFix),
+      AskFailure.network => (t.phoneAskNoReply(name), t.phoneAskNoReplyFix),
       AskFailure.unreadable => (
-        t.phoneAskUnreadable(provider),
+        t.phoneAskUnreadable(name),
         t.phoneAskUnreadableFix,
       ),
       AskFailure.rounds => (t.phoneAskTooManyRounds, t.phoneAskNarrowerFix),
       AskFailure.refused => (t.phoneAskRefused, t.phoneAskOtherWordsFix),
       AskFailure.stopped => (t.phoneAskStopped, t.phoneAskAgainFix),
-      AskFailure.busy => (t.phoneAskBusy, t.phoneAskBusyFix),
-      AskFailure.unknown => (t.phoneAskUnknown, t.phoneAskUpdatePhoneFix),
+      // Only a paired desktop said these.
+      AskFailure.busy ||
+      AskFailure.unknown => (t.phoneAskUnknown, t.phoneAskAgainFix),
     };
-    final said = failure == AskFailure.provider
-        ? 'HTTP ${reply.status}: ${reply.message}'
-        : reply.message;
-    return (cause, fix, said.isEmpty ? 'ask: ${failure.name}' : said);
   }
 
   /// The Notes [ids] of an answer that this phone shows, by their first
@@ -704,7 +469,6 @@ class _AskScreenState extends State<AskScreen> {
     setState(() {
       _asked.clear();
       _failed = null;
-      _review = false;
     });
     _focus.requestFocus();
   }
@@ -726,64 +490,26 @@ class _AskScreenState extends State<AskScreen> {
             ),
         ],
       ),
-      body: _phase == _Phase.ready
-          ? _ready(t)
-          : ListView(
-              padding: clearOfSystemBars(context, const EdgeInsets.all(16)),
-              children: switch (_phase) {
-                _Phase.looking => [_looking(t)],
-                _Phase.unreachable => _unreachable(t),
-                _Phase.consent => _consent(t),
-                _Phase.ready => const [],
-              },
-            ),
+      body: switch (_phase) {
+        _Phase.reading => const SizedBox.shrink(),
+        _Phase.ready => _ready(t),
+        _Phase.consent => ListView(
+          padding: clearOfSystemBars(context, const EdgeInsets.all(16)),
+          children: _consent(t),
+        ),
+      },
     );
   }
 
-  Widget _looking(AppLocalizations t) => Row(
-    key: const ValueKey('ask-looking'),
-    children: [
-      const SizedBox.square(
-        dimension: 20,
-        child: CircularProgressIndicator(strokeWidth: 2),
-      ),
-      const SizedBox(width: 12),
-      Expanded(child: Text(t.phoneAskLooking)),
-    ],
-  );
-
-  Widget _tryAgain(AppLocalizations t) => Align(
-    alignment: Alignment.centerLeft,
-    child: OutlinedButton(
-      key: const ValueKey('ask-try-again'),
-      onPressed: _look,
-      child: Text(t.phoneAskTryAgain),
-    ),
-  );
-
-  List<Widget> _unreachable(AppLocalizations t) {
-    final (cause, fix) = askTroubleWhy(t, _trouble);
-    return [
-      Text(
-        cause,
-        key: const ValueKey('ask-unreachable'),
-        style: TextStyle(color: Theme.of(context).colorScheme.error),
-      ),
-      const SizedBox(height: 8),
-      Text(fix),
-      const SizedBox(height: 16),
-      _tryAgain(t),
-    ];
-  }
-
-  /// What the computer lacks to ask its provider, and where to set it,
-  /// for the question field while it cannot be asked (#317).
+  /// What the provider lacks to be asked, and where to set it, for the
+  /// question field while it cannot be asked (#317).
   String? _unreadyText(AppLocalizations t) {
     final provider = _provider;
-    final why = provider?.unready;
-    if (provider == null || why == null) return null;
-    return '${unreadyCause(t, why, widget.asking.computer ?? '', providerName(provider))} '
-        '${unreadyLine(t, why)}';
+    if (provider == null) return null;
+    if (unreadyWhy(t, provider) case (final cause, final fix)) {
+      return '$cause $fix';
+    }
+    return null;
   }
 
   /// What is sent where, and the permission, before the first question
@@ -792,7 +518,7 @@ class _AskScreenState extends State<AskScreen> {
     final theme = Theme.of(context);
     final provider = _provider;
     if (provider == null) return const [];
-    final name = providerName(provider);
+    final name = provider.name;
     Widget item(String text) => Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Row(
@@ -810,14 +536,7 @@ class _AskScreenState extends State<AskScreen> {
         style: theme.textTheme.titleMedium,
       ),
       const SizedBox(height: 8),
-      Text(
-        t.phoneAskConsentIntro(
-          widget.asking.computer ?? '',
-          name,
-          provider.model,
-          provider.host,
-        ),
-      ),
+      Text(t.phoneAskConsentIntro(name, provider.model, provider.url)),
       const SizedBox(height: 16),
       Text(t.phoneAskConsentWhat(name), style: sectionHeading(context)),
       item(t.phoneAskConsentQuestion),
@@ -849,8 +568,7 @@ class _AskScreenState extends State<AskScreen> {
   Widget _ready(AppLocalizations t) {
     final theme = Theme.of(context);
     final provider = _provider;
-    final name = providerName(provider);
-    final computer = widget.asking.computer ?? '';
+    final name = provider?.name ?? '';
     final asking = _asking;
     final unready = _unreadyText(t);
     final failed = _failed;
@@ -877,22 +595,14 @@ class _AskScreenState extends State<AskScreen> {
               children: [
                 if (unready == null)
                   Text(
-                    t.phoneAskSends(computer, name, provider?.model ?? ''),
+                    t.phoneAskSends(name, provider?.model ?? ''),
                     key: const ValueKey('ask-sends'),
                     style: theme.textTheme.bodySmall,
                   ),
-                if (_review) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    t.phoneAskTaskWaits,
-                    key: const ValueKey('ask-review'),
-                    style: TextStyle(color: theme.colorScheme.primary),
-                  ),
-                ],
                 for (final (i, asked) in _asked.indexed)
                   _answer(t, asked, i, newest: i == last),
                 if (asking != null)
-                  _waiting(t, asking, computer)
+                  _waiting(t, asking, name)
                 else if (failed != null)
                   _failure(t, failed),
               ],
@@ -934,7 +644,12 @@ class _AskScreenState extends State<AskScreen> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    if (unready != null) _tryAgain(t),
+                    if (unready != null)
+                      OutlinedButton(
+                        key: const ValueKey('ask-set-up'),
+                        onPressed: () => unawaited(_setUp()),
+                        child: Text(t.phoneAskSetUp),
+                      ),
                     FilledButton(
                       key: const ValueKey('ask-button'),
                       onPressed: _mayAsk ? () => unawaited(_ask()) : null,
@@ -952,7 +667,7 @@ class _AskScreenState extends State<AskScreen> {
 
   /// The question asked, at the end of the thread, with its status line
   /// and Stop (#317).
-  Widget _waiting(AppLocalizations t, String asking, String computer) {
+  Widget _waiting(AppLocalizations t, String asking, String provider) {
     final theme = Theme.of(context);
     return Column(
       key: _newest,
@@ -974,8 +689,8 @@ class _AskScreenState extends State<AskScreen> {
             Expanded(
               child: Text(
                 _read == 0
-                    ? t.phoneAskAsking(computer)
-                    : t.phoneAskAskingReading(computer, _read),
+                    ? t.phoneAskAsking(provider)
+                    : t.phoneAskAskingReading(provider, _read),
                 key: const ValueKey('ask-status'),
               ),
             ),
@@ -1158,47 +873,26 @@ class _AskScreenState extends State<AskScreen> {
   }
 }
 
-/// The provider as the phone names it: Anthropic by its name, an
-/// OpenAI-compatible one by its host, as the desktop does.
-String providerName(DesktopProvider? provider) => switch (provider) {
-  null => '',
-  DesktopProvider(protocol: AskProtocol.anthropic) => 'Anthropic',
-  DesktopProvider(:final host) => host,
-};
-
-/// Why the desktop [computer] cannot ask [provider] yet (#317).
-String unreadyCause(
-  AppLocalizations t,
-  AskUnready why,
-  String computer,
-  String provider,
-) => switch (why) {
-  AskUnready.noModel => t.phoneAskUnreadyModelCause(computer),
-  AskUnready.noKey => t.phoneAskUnreadyKeyCause(provider, computer),
-  AskUnready.badUrl => t.phoneAskUnreadyUrlCause(provider, computer),
-  AskUnready.aiOff => t.phoneAskUnreadyAiOffCause(computer),
-};
-
-/// What the desktop lacks to ask its provider, and where to set it.
-String unreadyLine(AppLocalizations t, AskUnready why) => switch (why) {
-  AskUnready.noModel => t.phoneAskUnreadyModel,
-  AskUnready.noKey => t.phoneAskUnreadyKey,
-  AskUnready.badUrl => t.phoneAskUnreadyUrl,
-  AskUnready.aiOff => t.phoneAskUnreadyAiOff,
-};
-
-/// Why no desktop took the question or named its provider, and what to
-/// do, one sentence each.
-(String, String) askTroubleWhy(AppLocalizations t, AskTrouble trouble) =>
-    switch (trouble) {
-      AskTrouble.notOwn => (t.phoneAskNoComputer, t.phoneAskNoComputerFix),
-      AskTrouble.unreachable => (
-        t.phoneAskUnreachable,
-        t.phoneAskUnreachableFix,
+/// Why [provider] cannot be asked yet and what to do, one sentence each;
+/// null while it can be (#317, obf-1192).
+(String, String)? unreadyWhy(AppLocalizations t, AskProvider provider) =>
+    switch (provider.unready) {
+      null => null,
+      AskUnready.noModel => (
+        t.phoneAskUnreadyModelCause,
+        t.phoneAskUnreadyModel,
       ),
-      AskTrouble.wrongHost => (t.phoneAskWrongHost, t.phoneAskWrongHostFix),
-      AskTrouble.declined => (t.phoneAskDeclined, t.phoneAskDeclinedFix),
-      AskTrouble.notOffered => (t.phoneAskNotOffered, t.phoneAskNotOfferedFix),
-      AskTrouble.timedOut => (t.phoneAskTimedOut, t.phoneAskTimedOutFix),
-      AskTrouble.failed => (t.phoneAskBrokeOff, t.nothingLostFix),
+      AskUnready.noKey => (
+        t.phoneAskUnreadyKeyCause(provider.name),
+        t.phoneAskUnreadyKey,
+      ),
+      AskUnready.badUrl => (
+        t.phoneAskUnreadyUrlCause(provider.name),
+        t.phoneAskUnreadyUrl,
+      ),
+      // The desktop's switch; the phone's Ask has its own in Settings.
+      AskUnready.aiOff => (
+        t.phoneAskUnreadyCause(provider.name),
+        t.phoneAskUnreadyFix,
+      ),
     };

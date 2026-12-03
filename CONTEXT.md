@@ -296,7 +296,7 @@ One installation of the app, on a phone or a desktop. Most settings belong to a 
 Introducing two Devices, or a person, to each other in person or by code, which hands over the keys they need.
 
 **Address by hand**:
-An address the user types for a paired Device of their own, such as its Tailscale name, where sync and the phone's questions reach it through a VPN when the local network does not find it. A local setting of the Device that keeps it, never synced; the pinned certificate still decides whether the Device answering there is the one paired (ADR 0003). German: Adresse von Hand.
+An address the user types for a paired Device of their own, such as its Tailscale name, where sync reaches it through a VPN when the local network does not find it. A local setting of the Device that keeps it, never synced; the pinned certificate still decides whether the Device answering there is the one paired (ADR 0003). German: Adresse von Hand.
 _Avoid_: remote access, relay, server address
 
 **Shared Area**:

@@ -718,9 +718,9 @@
 <guide-box name="ask">
 <h2>Ask about your Notes</h2>
 <p>Ask an AI model of your choice about your Notes, answered with links to them.</p>
-<box-tab device="phone" alt="Ask on the phone: the line naming the computer, the provider and the model, the question Where is the spare key? with Edit, the answer with a link to the Note, From these Notes with the Note's title, Copy text, Keep as Note, Add to Note… and Share to an app, and under them the question field with Ask">
+<box-tab device="phone" alt="Ask on the phone: the line naming the provider and the model, the question Where is the spare key? with Edit, the answer with a link to the Note, From these Notes with the Note's title, Copy text, Keep as Note, Add to Note… and Share to an app, and under them the question field with Ask">
 <li>Switch on <strong>Ask (experimental)</strong> in the Settings.</li>
-<li>Mark private Notes and Areas <strong>Hidden from AI</strong>.</li>
+<li>Enter provider, model and API key under <strong>Provider</strong> below it.</li>
 <li>Tap <strong>Ask</strong> in the Agenda's bar.</li>
 <li>Read what is sent, then tap <strong>Allow</strong>.</li>
 <li>Type your question and tap <strong>Ask</strong>.</li>
@@ -738,11 +738,10 @@
   <strong>AI (experimental)</strong> at the top of the <strong>AI</strong> menu or of the AI settings,
   for this computer only: the switch is not synced and is in no Backup. While it is off there is no
   Ask panel, no <strong>AI ▸ Ask…</strong>, no Ctrl+J and no <strong>Ask panel</strong> card in the
-  AI settings, and the computer answers a question from the phone that its AI is off. A provider and key
-  entered before stay kept.
+  AI settings. A provider and key entered before stay kept.
 </p>
 <p>
-  Only the desktop talks to the provider. Old Brain Fix provides no model and no account: under <strong>Ask panel</strong>
+  Old Brain Fix provides no model and no account: under <strong>Ask panel</strong>
   in the AI settings you choose <strong>Anthropic (Claude)</strong> or an OpenAI-compatible provider such
   as DeepSeek, OpenRouter, Ollama or LM Studio, with its base URL (empty asks Ollama on this computer),
   the model and your own API key, which a model on this computer does not need. For Anthropic this is
@@ -797,40 +796,43 @@
   in the Settings, offered in Advanced only, switches it on for this phone; the switch is not synced,
   and it stays on in Simple. While it is off there is no <strong>Ask</strong> in the Agenda's bar and
   no <strong>Address by hand</strong> on the Sync page. Once it is on, <strong>Ask</strong> shows in
-  the Agenda's bar while a computer of yours is paired, and a tap on a Note under
-  <strong>From these Notes</strong> or <strong>Also read</strong> opens it. The phone runs no model and talks to no provider: it sends the question over the paired connection to your
-  computer, which asks its provider with its own key, as the panel does, and sends back the answer with
-  its links, which open the Notes on the phone. The computer must be running, at home or through your VPN
-  (see <a href="#ask-from-away-from-home">Ask from away from home</a>). Before the first question, and
-  again whenever the computer asks another provider or model, the phone names the computer, the provider,
-  the model and its address and what is sent, the same as above, and asks your permission; nothing is
-  sent before you tap <strong>Allow</strong>, and <strong>Not now</strong> sends nothing. The questions
-  stand one below the other, the oldest first, with the field under them, and <strong>Edit</strong> beside
-  a question puts it into the field to ask it again. A follow-up is
+  the Agenda's bar, and <strong>Provider</strong> under the switch holds the provider the phone asks,
+  as the desktop's <strong>Ask panel</strong> card does: <strong>Anthropic (Claude)</strong> or an
+  OpenAI-compatible provider with its base URL, the model, the API key, hidden as it is typed until the
+  eye beside it shows it, and for an OpenAI-compatible provider <strong>Let the model think</strong>.
+  Each Device has its own provider: the phone asks it directly, with no computer running, and a model
+  on your computer is reached by its address on the home network, such as
+  <code>http://192.168.1.20:11434/v1</code>, at home or through your VPN. The key stays on the phone,
+  in its secure storage: it is not synced and is in no Backup. The phone's model reads the Notes the
+  phone holds, as they were at its last sync, never what is Hidden from AI; mark private Notes and Areas
+  <strong>Hidden from AI</strong> before you ask.
+  Before the first question, and again whenever you enter another provider, address or model, the
+  phone names the provider, the model and its address and what is sent, the same as above, and asks
+  your permission; nothing is sent before you tap <strong>Allow</strong>, and <strong>Not now</strong>
+  sends nothing. The questions stand one below the other, the oldest first, with the field under them,
+  and <strong>Edit</strong> beside a question puts it into the field to ask it again. A follow-up is
   asked after the earlier answers, <strong>Start over</strong> drops them, as leaving the page does, and
+  a tap on a Note under <strong>From these Notes</strong> or <strong>Also read</strong> opens it.
   <strong>Keep as Note</strong> saves the question and its answer as a new Note in Unsorted,
   <strong>Add to Note…</strong> adds them to a Note you pick, and <strong>Copy text</strong> and
-  <strong>Share to an app</strong> hand the answer alone to the clipboard or another app. When the
-  model changes something, the phone says that the changes wait for your review on the computer. When no
-  computer of yours answers, the page says why and what to do. While its provider is not set up or its AI
-  is off, the question field says so and what to do, and <strong>Ask</strong> waits until
-  <strong>Try again</strong> finds it ready. While a question is asked, the line under it says
-  "Asking Desk…" with your computer's name, then how many Notes were read, with <strong>Stop</strong>;
-  a question that gets no answer goes back into the field, and why and what to do stay under it until
-  you ask again.
+  <strong>Share to an app</strong> hand the answer alone to the clipboard or another app. While the
+  provider is not set up, the question field says what is missing and what to do, <strong>Ask</strong>
+  waits, and <strong>Set up provider</strong> opens <strong>Provider</strong>. While a question is
+  asked, the line under it says "Asking Anthropic…" with the provider's name, then how many Notes were
+  read, with <strong>Stop</strong>, which stops it before the model reads more; a question that gets
+  no answer goes back into the field, and why and what to do stay under it until you ask again.
 </p>
 </box-more>
 </guide-box>
 
 <guide-box name="ask-away">
-<h2>Ask from away from home</h2>
-<p>Reach your computer from the phone through a VPN, to ask and to sync.</p>
+<h2>Sync from away from home</h2>
+<p>Reach your computer from the phone through a VPN, to sync.</p>
 <box-tab device="phone" alt="Sync on the phone: the paired computer Desk with Sync automatically and Address by hand desk.tail1234.ts.net">
 <li>Switch on <strong>Ask (experimental)</strong> in the Settings.</li>
 <li>Install Tailscale on the phone and sign in.</li>
 <li>Tap the Profile picture, then <strong>Sync with another Device</strong>.</li>
 <li>Type the computer's Tailscale name under <strong>Address by hand</strong>.</li>
-<li>Tap <strong>Ask</strong> in the Agenda's bar.</li>
 </box-tab>
 <box-tab device="desktop" alt="The desktop Settings as a dialog over the Agenda: under This computer Notifications on this computer, Start at login, Bigger text and icons and Text size, then Tips with Show tips and Show tips again, then AI… and Send feedback">
 <li>Install Tailscale on the computer and sign in.</li>
@@ -853,8 +855,8 @@
   answers there in its place gets nothing. Automatic sync takes the same way, so the phone syncs from
   away too. The address stays on this phone: it is not synced and goes when the computer is forgotten.
   The field shows while <strong>Ask (experimental)</strong> is on; while it is off, an address typed
-  before stays, and sync still tries it. From away too, the line under a question says how far the
-  computer is, and a question the computer cannot be reached for keeps why and what to do under it.
+  before stays, and sync still tries it. Ask on the phone needs none of this: it asks the phone's own
+  provider (see <a href="#ask-about-your-notes">Ask about your Notes</a>).
   An address that is none, or a port outside 1 to 65535, is said under the field and not kept.
 </p>
 </box-more>

@@ -702,8 +702,8 @@ class _SyncScreenState extends State<SyncScreen> {
 }
 
 /// The address by hand of the paired Device [device] (#267, ADR 0003),
-/// such as its Tailscale name, which sync and the questions to the
-/// desktop try when the local network does not find it. A valid address
+/// such as its Tailscale name, which sync tries when the local network
+/// does not find it. A valid address
 /// is kept as it is typed, an empty field removes it; one that is none
 /// keeps the address before and says why under the field once the field
 /// is left or submitted.

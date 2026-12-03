@@ -18,6 +18,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Geändert
 
+- Fragen auf dem Handy fragt den Anbieter, den du auf dem Handy einträgst, nicht mehr über den Desktop. ([obf-1192](https://github.com/paxel/oldbrainfix/issues/516))
 - Eine Auswahl für die Art einer Zeile in der Formatleiste ersetzt fünf Tasten, auf dem Handy und dem Desktop. ([obf-1189](https://github.com/paxel/oldbrainfix/issues/513))
 - Desktop: Strg+K im Text einer Notiz fragt nach der Adresse eines Links für die Auswahl oder das Wort am Cursor oder ändert den Link dort, und Fragen … liegt jetzt auf Strg+J. ([obf-1188](https://github.com/paxel/oldbrainfix/issues/512))
 - Listen verhalten sich wie in üblichen Editoren und haben bis zu drei Ebenen: Die Rücktaste nimmt das Zeichen weg, Tab und Umschalt+Tab rücken auf dem Desktop ein und aus. ([obf-1187](https://github.com/paxel/oldbrainfix/issues/511))

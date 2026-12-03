@@ -36,6 +36,7 @@ import UserNotifications
     CaptureChannel.register(messenger: messenger)
     ShortcutsChannel.register(messenger: messenger)
     LockChannel.register(messenger: messenger)
+    SecretsChannel.register(messenger: messenger)
     DeviceChannel.register(messenger: messenger)
   }
 }
