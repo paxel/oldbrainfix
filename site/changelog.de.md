@@ -6,6 +6,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Neu
 
+- Die Eingabetaste in einem Listenpunkt beginnt den nächsten Punkt; in einem leeren Punkt beendet sie die Liste. ([obf-1186](https://github.com/paxel/oldbrainfix/issues/510))
 - Kritzeleien: Kreise um Wörter und Pfeile von Wort zu Wort, die mit ihren Wörtern mitgehen, auf dem Handy und dem Desktop. ([obf-1184](https://github.com/paxel/oldbrainfix/issues/508))
 - Fotos stehen als Bilder zwischen den Absätzen im Text, auf dem Handy und dem Desktop. ([obf-1183](https://github.com/paxel/oldbrainfix/issues/507))
 - Farbige Hervorhebungen in formatiertem Text, auf dem Handy und dem Desktop. ([obf-1182](https://github.com/paxel/oldbrainfix/issues/506))

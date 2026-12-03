@@ -1756,6 +1756,83 @@ abstract final class Markdown {
     return edits.isEmpty ? text : _apply(text, edits, 0, 0).text;
   }
 
+  /// What Enter does in a list item of [text] (obf-1186): the selection
+  /// from [start] to [end] replaced by a line break and the next item's
+  /// mark, the cursor after it; null where Enter puts in a line break
+  /// alone. The next item has the indent, the mark and the spaces after
+  /// it as written, a numbered one the number after the one the item
+  /// shows, and in a quote, `> - a`, the quote's marks in front, a
+  /// numbered item there the number after the written one. An item
+  /// whose content starts with a box ([TextBoxes.boxEnd]) gives the next
+  /// one a ☐ and a space when the cursor is after the box. The words
+  /// after the cursor go into the next item, the blanks in front of them
+  /// dropped. Enter in an empty item, its mark and its box alone, ends
+  /// the list: they go, the line stays, empty but for a quote's marks,
+  /// the cursor on it. A selection over more than one line, a cursor
+  /// before an item's content or inside its box, a line of a code block,
+  /// a line that is no item and a number past nine digits give null. The
+  /// line break is the text's first kind, `\n` when it has none.
+  static MarkdownChange? enter(String text, int start, int end) {
+    final (s, e) = _ordered(text, start, end);
+    // The cursor's line read alone first: a long text is parsed only
+    // for a line that is an item.
+    bool breaks(int c) => c == _lf || c == _cr;
+    var lineStart = s;
+    while (lineStart > 0 && !breaks(text.codeUnitAt(lineStart - 1))) {
+      lineStart--;
+    }
+    var lineEnd = s;
+    while (lineEnd < text.length && !breaks(text.codeUnitAt(lineEnd))) {
+      lineEnd++;
+    }
+    if (e > lineEnd) return null;
+    var from = lineStart;
+    var read = _block(text, from, lineEnd);
+    final quoted = read.$1 == MarkdownBlockKind.quote;
+    while (read.$1 == MarkdownBlockKind.quote) {
+      from = read.$4;
+      read = _block(text, from, lineEnd);
+    }
+    final (kind, _, written, content) = read;
+    if (!_listed(kind)) return null;
+    final block = parse(text)[lineAt(text, s)];
+    if (block.kind != (quoted ? MarkdownBlockKind.quote : kind)) return null;
+    final boxEnd = TextBoxes.boxEnd(text, content);
+    final head = boxEnd == null ? content : _skipBlank(text, boxEnd, lineEnd);
+    if (_skipBlank(text, head, lineEnd) == lineEnd) {
+      if (s < content) return null;
+      return (
+        text: text.replaceRange(from, lineEnd, ''),
+        start: from,
+        end: from,
+      );
+    }
+    if (s < content || (boxEnd != null && s > content && s < boxEnd)) {
+      return null;
+    }
+    final indent = _skipBlank(text, from, lineEnd);
+    var mark = text.substring(lineStart, content);
+    if (kind == MarkdownBlockKind.numbered) {
+      final next = (quoted ? written : block.number) + 1;
+      if (next > 999999999) return null;
+      var digits = indent;
+      while (digits < lineEnd && _digit(text.codeUnitAt(digits))) {
+        digits++;
+      }
+      mark =
+          '${text.substring(lineStart, indent)}$next'
+          '${text.substring(digits, content)}';
+    }
+    if (boxEnd != null && s >= boxEnd) mark = '$mark${BoxState.open.glyph} ';
+    final put = '${MarkdownTables._firstBreak(text)}$mark';
+    final rest = _skipBlank(text, e, lineEnd);
+    return (
+      text: text.replaceRange(s, rest, put),
+      start: s + put.length,
+      end: s + put.length,
+    );
+  }
+
   static const _inline = {
     MarkdownSpanKind.bold,
     MarkdownSpanKind.italic,

@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [1.0.0]
 
 ### Added
+- Enter in a list item starts the next item; Enter in an empty item ends the list ([obf-1186](https://github.com/paxel/oldbrainfix/issues/510)).
 - Doodles: rings around words and arrows from word to word, which move with their words, on the phone and the desktop ([obf-1184](https://github.com/paxel/oldbrainfix/issues/508)).
 - Photos placed in the text as images between paragraphs, on the phone and the desktop ([obf-1183](https://github.com/paxel/oldbrainfix/issues/507)).
 - Coloured highlights in formatted text, on the phone and the desktop ([obf-1182](https://github.com/paxel/oldbrainfix/issues/506)).

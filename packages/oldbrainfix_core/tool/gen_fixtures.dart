@@ -12753,6 +12753,63 @@ Map<String, Object?> _markdown() {
           'text': text,
         },
     ],
+    // Enter in a list item (obf-1186): the next item, or the list ended
+    // on an empty one; no result where Enter puts in a line break alone.
+    // `start` and `end` in code points.
+    'enters': [
+      for (final (text, start, end) in [
+        ('- milk', 6, 6),
+        ('* milk', 6, 6),
+        ('  + milk', 8, 8),
+        ('\t- milk', 7, 7),
+        ('-\tmilk', 6, 6),
+        ('- a\n- b', 3, 3),
+        ('1. milk', 7, 7),
+        ('1. a\n1. b', 9, 9),
+        ('  1. a\n  1. b', 13, 13),
+        ('007. x', 6, 6),
+        ('999999999. x', 12, 12),
+        ('1) a', 4, 4),
+        ('- milk and eggs', 10, 10),
+        ('- milk', 2, 2),
+        ('- milk', 1, 1),
+        ('- milk old', 6, 10),
+        ('- milk old', 10, 6),
+        ('- a\n- b', 2, 6),
+        ('- ', 2, 2),
+        ('-', 1, 1),
+        ('a\n  1. ', 7, 7),
+        ('- ☐ milk', 8, 8),
+        ('- ☐${TextBoxes.encodeId('a7k2')} milk', 13, 13),
+        ('1. ✅ milk', 9, 9),
+        ('- ☐ milk', 3, 3),
+        ('- ☐️ milk', 3, 3),
+        ('- ☐${TextBoxes.encodeId('a7k2')} ', 9, 9),
+        ('> - milk', 8, 8),
+        ('> 1. milk', 9, 9),
+        ('> - ', 4, 4),
+        ('> milk', 6, 6),
+        ('```\n- milk\n```', 10, 10),
+        ('| a |\n|---|\n- x', 15, 15),
+        ('🧠 x\n- ü', 7, 7),
+        ('- a\r\n- b', 8, 8),
+        ('# a', 3, 3),
+        ('', 0, 0),
+      ])
+        {
+          'end': end,
+          'result': ?switch (Markdown.enter(
+            text,
+            u16(text, start),
+            u16(text, end),
+          )) {
+            final c? => change(text, c),
+            null => null,
+          },
+          'start': start,
+          'text': text,
+        },
+    ],
     'mayOpen': {
       for (final url in [
         'https://x.org',
@@ -14199,7 +14256,10 @@ Future<void> main(List<String> args) async {
     'equal keys; the colours with their shades and the sizes with their '
     'steps, and the colour and the size a selection shows; the '
     'highlights with their shades, and the one a selection shows; the '
-    'photos shown beside a text, those it does not place; which link '
+    'photos shown beside a text, those it does not place; what Enter '
+    'does in a list item (obf-1186): the next item, by its mark, number, '
+    'box and quote, the words after the cursor in it, the list ended on '
+    'an empty item, and where it puts in a line break alone; which link '
     'destinations may be opened; and which pasted texts look like code (#213): a '
     'shebang, lines of code punctuation or indented, and lists, prose, '
     'Markdown and short texts that do not. Offsets are counted in '

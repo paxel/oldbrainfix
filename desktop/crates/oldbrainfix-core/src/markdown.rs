@@ -74,6 +74,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use self::image::Image;
+use crate::text_boxes::{self, BoxState};
 use crate::text_tags::{self, FoundTag};
 use crate::{Error, Result};
 use table::Table;
@@ -2319,6 +2320,110 @@ pub fn task_lists(text: &str) -> String {
     apply(text, edits, 0, 0).text
 }
 
+/// What Enter does in a list item of `text` (obf-1186): the selection
+/// `start..end` replaced by a line break and the next item's mark, the
+/// cursor after it; `None` where Enter puts in a line break alone. The
+/// next item has the indent, the mark and the spaces after it as
+/// written, a numbered one the number after the one the item shows, and
+/// in a quote, `> - a`, the quote's marks in front, a numbered item there
+/// the number after the written one. An item whose content starts with a
+/// box ([`text_boxes::box_end`]) gives the next one a ☐ and a space when
+/// the cursor is after the box. The words after the cursor go into the
+/// next item, the blanks in front of them dropped. Enter in an empty
+/// item, its mark and its box alone, ends the list: they go, the line
+/// stays, empty but for a quote's marks, the cursor on it. A selection
+/// over more than one line, a cursor before an item's content or inside
+/// its box, a line of a code block, a line that is no item and a number
+/// past nine digits give `None`. The line break is the text's first
+/// kind, `\n` when it has none. The same in both cores (`markdown.dart`),
+/// the offsets in bytes.
+pub fn enter(text: &str, start: usize, end: usize) -> Option<Change> {
+    let (s, e) = ordered(text, start, end);
+    let bytes = text.as_bytes();
+    // The cursor's line read alone first: a long text is parsed only for
+    // a line that is an item.
+    let breaks = |c: &u8| *c == b'\n' || *c == b'\r';
+    let line_start = bytes
+        .get(..s)?
+        .iter()
+        .rposition(breaks)
+        .map_or(0, |at| at + 1);
+    let line_end = bytes
+        .get(s..)?
+        .iter()
+        .position(breaks)
+        .map_or(text.len(), |at| s + at);
+    if e > line_end {
+        return None;
+    }
+    let mut from = line_start;
+    let mut read = block(text, from, line_end);
+    let quoted = read.0 == BlockKind::Quote;
+    while read.0 == BlockKind::Quote {
+        from = read.3;
+        read = block(text, from, line_end);
+    }
+    let (kind, _, written, content) = read;
+    if !kind.listed() {
+        return None;
+    }
+    let blocks = parsed(text);
+    let line = blocks.get(line_at(text, s))?;
+    let expected = if quoted { BlockKind::Quote } else { kind };
+    if line.kind != expected {
+        return None;
+    }
+    let box_end = text_boxes::box_end(text, content);
+    let head = box_end.map_or(content, |at| skip_blank(bytes, at, line_end));
+    if skip_blank(bytes, head, line_end) == line_end {
+        if s < content {
+            return None;
+        }
+        let out = format!("{}{}", text.get(..from)?, text.get(line_end..)?);
+        return Some(Change {
+            text: out,
+            start: from,
+            end: from,
+        });
+    }
+    if s < content || box_end.is_some_and(|at| s > content && s < at) {
+        return None;
+    }
+    let indent = skip_blank(bytes, from, line_end);
+    let mut mark = slice(text, line_start, content).to_string();
+    if kind == BlockKind::Numbered {
+        let shown = if quoted { written } else { line.number };
+        let next = shown + 1;
+        if next > 999_999_999 {
+            return None;
+        }
+        let digits = indent
+            + bytes
+                .get(indent..line_end)?
+                .iter()
+                .take_while(|c| c.is_ascii_digit())
+                .count();
+        mark = format!(
+            "{}{next}{}",
+            slice(text, line_start, indent),
+            slice(text, digits, content)
+        );
+    }
+    if box_end.is_some_and(|at| s >= at) {
+        mark.push(BoxState::Open.glyph());
+        mark.push(' ');
+    }
+    let put = format!("{}{mark}", table::first_break(text));
+    let rest = skip_blank(bytes, e, line_end);
+    let out = format!("{}{put}{}", text.get(..s)?, text.get(rest..)?);
+    let cursor = s + put.len();
+    Some(Change {
+        text: out,
+        start: cursor,
+        end: cursor,
+    })
+}
+
 /// `text` from `start` to `end`, empty where they are no character
 /// boundaries.
 fn slice(text: &str, start: usize, end: usize) -> &str {
@@ -3370,6 +3475,9 @@ fn merged(text: &str, spans: Vec<Span>) -> Vec<Span> {
     }
     out
 }
+
+#[cfg(test)]
+mod enter_tests;
 
 #[cfg(test)]
 mod tests;

@@ -51007,6 +51007,333 @@
       "text": "```\n![](photo:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)\n```"
     }
   ],
+  "enters": [
+    {
+      "end": 6,
+      "result": {
+        "end": 9,
+        "start": 9,
+        "text": "- milk\n- "
+      },
+      "start": 6,
+      "text": "- milk"
+    },
+    {
+      "end": 6,
+      "result": {
+        "end": 9,
+        "start": 9,
+        "text": "* milk\n* "
+      },
+      "start": 6,
+      "text": "* milk"
+    },
+    {
+      "end": 8,
+      "result": {
+        "end": 13,
+        "start": 13,
+        "text": "  + milk\n  + "
+      },
+      "start": 8,
+      "text": "  + milk"
+    },
+    {
+      "end": 7,
+      "result": {
+        "end": 11,
+        "start": 11,
+        "text": "\t- milk\n\t- "
+      },
+      "start": 7,
+      "text": "\t- milk"
+    },
+    {
+      "end": 6,
+      "result": {
+        "end": 9,
+        "start": 9,
+        "text": "-\tmilk\n-\t"
+      },
+      "start": 6,
+      "text": "-\tmilk"
+    },
+    {
+      "end": 3,
+      "result": {
+        "end": 6,
+        "start": 6,
+        "text": "- a\n- \n- b"
+      },
+      "start": 3,
+      "text": "- a\n- b"
+    },
+    {
+      "end": 7,
+      "result": {
+        "end": 11,
+        "start": 11,
+        "text": "1. milk\n2. "
+      },
+      "start": 7,
+      "text": "1. milk"
+    },
+    {
+      "end": 9,
+      "result": {
+        "end": 13,
+        "start": 13,
+        "text": "1. a\n1. b\n3. "
+      },
+      "start": 9,
+      "text": "1. a\n1. b"
+    },
+    {
+      "end": 13,
+      "result": {
+        "end": 19,
+        "start": 19,
+        "text": "  1. a\n  1. b\n  3. "
+      },
+      "start": 13,
+      "text": "  1. a\n  1. b"
+    },
+    {
+      "end": 6,
+      "result": {
+        "end": 10,
+        "start": 10,
+        "text": "007. x\n8. "
+      },
+      "start": 6,
+      "text": "007. x"
+    },
+    {
+      "end": 12,
+      "start": 12,
+      "text": "999999999. x"
+    },
+    {
+      "end": 4,
+      "start": 4,
+      "text": "1) a"
+    },
+    {
+      "end": 10,
+      "result": {
+        "end": 13,
+        "start": 13,
+        "text": "- milk and\n- eggs"
+      },
+      "start": 10,
+      "text": "- milk and eggs"
+    },
+    {
+      "end": 2,
+      "result": {
+        "end": 5,
+        "start": 5,
+        "text": "- \n- milk"
+      },
+      "start": 2,
+      "text": "- milk"
+    },
+    {
+      "end": 1,
+      "start": 1,
+      "text": "- milk"
+    },
+    {
+      "end": 10,
+      "result": {
+        "end": 9,
+        "start": 9,
+        "text": "- milk\n- "
+      },
+      "start": 6,
+      "text": "- milk old"
+    },
+    {
+      "end": 6,
+      "result": {
+        "end": 9,
+        "start": 9,
+        "text": "- milk\n- "
+      },
+      "start": 10,
+      "text": "- milk old"
+    },
+    {
+      "end": 6,
+      "start": 2,
+      "text": "- a\n- b"
+    },
+    {
+      "end": 2,
+      "result": {
+        "end": 0,
+        "start": 0,
+        "text": ""
+      },
+      "start": 2,
+      "text": "- "
+    },
+    {
+      "end": 1,
+      "result": {
+        "end": 0,
+        "start": 0,
+        "text": ""
+      },
+      "start": 1,
+      "text": "-"
+    },
+    {
+      "end": 7,
+      "result": {
+        "end": 2,
+        "start": 2,
+        "text": "a\n"
+      },
+      "start": 7,
+      "text": "a\n  1. "
+    },
+    {
+      "end": 8,
+      "result": {
+        "end": 13,
+        "start": 13,
+        "text": "- ☐ milk\n- ☐ "
+      },
+      "start": 8,
+      "text": "- ☐ milk"
+    },
+    {
+      "end": 13,
+      "result": {
+        "end": 18,
+        "start": 18,
+        "text": "- ☐󠁡󠀷󠁫󠀲󠁿 milk\n- ☐ "
+      },
+      "start": 13,
+      "text": "- ☐󠁡󠀷󠁫󠀲󠁿 milk"
+    },
+    {
+      "end": 9,
+      "result": {
+        "end": 15,
+        "start": 15,
+        "text": "1. ✅ milk\n2. ☐ "
+      },
+      "start": 9,
+      "text": "1. ✅ milk"
+    },
+    {
+      "end": 3,
+      "result": {
+        "end": 8,
+        "start": 8,
+        "text": "- ☐\n- ☐ milk"
+      },
+      "start": 3,
+      "text": "- ☐ milk"
+    },
+    {
+      "end": 3,
+      "start": 3,
+      "text": "- ☐️ milk"
+    },
+    {
+      "end": 9,
+      "result": {
+        "end": 0,
+        "start": 0,
+        "text": ""
+      },
+      "start": 9,
+      "text": "- ☐󠁡󠀷󠁫󠀲󠁿 "
+    },
+    {
+      "end": 8,
+      "result": {
+        "end": 13,
+        "start": 13,
+        "text": "> - milk\n> - "
+      },
+      "start": 8,
+      "text": "> - milk"
+    },
+    {
+      "end": 9,
+      "result": {
+        "end": 15,
+        "start": 15,
+        "text": "> 1. milk\n> 2. "
+      },
+      "start": 9,
+      "text": "> 1. milk"
+    },
+    {
+      "end": 4,
+      "result": {
+        "end": 2,
+        "start": 2,
+        "text": "> "
+      },
+      "start": 4,
+      "text": "> - "
+    },
+    {
+      "end": 6,
+      "start": 6,
+      "text": "> milk"
+    },
+    {
+      "end": 10,
+      "start": 10,
+      "text": "```\n- milk\n```"
+    },
+    {
+      "end": 15,
+      "result": {
+        "end": 18,
+        "start": 18,
+        "text": "| a |\n|---|\n- x\n- "
+      },
+      "start": 15,
+      "text": "| a |\n|---|\n- x"
+    },
+    {
+      "end": 7,
+      "result": {
+        "end": 10,
+        "start": 10,
+        "text": "🧠 x\n- ü\n- "
+      },
+      "start": 7,
+      "text": "🧠 x\n- ü"
+    },
+    {
+      "end": 8,
+      "result": {
+        "end": 12,
+        "start": 12,
+        "text": "- a\r\n- b\r\n- "
+      },
+      "start": 8,
+      "text": "- a\r\n- b"
+    },
+    {
+      "end": 3,
+      "start": 3,
+      "text": "# a"
+    },
+    {
+      "end": 0,
+      "start": 0,
+      "text": ""
+    }
+  ],
   "mayOpen": {
     "https://x.org": true,
     "HTTP://x.org": true,

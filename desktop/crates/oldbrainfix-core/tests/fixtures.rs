@@ -9700,6 +9700,26 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
         }
         assert_eq!(&ours, one, "{text:?}");
     }
+    // Enter in a list item (obf-1186), no result where Enter puts in a
+    // line break alone.
+    let enters = fixture["enters"].as_array().ok_or("enters")?;
+    assert!(enters.len() >= 30);
+    for one in enters {
+        let text = one["text"].as_str().ok_or("text")?;
+        let at = |key: &str| -> Result<usize, Box<dyn std::error::Error>> {
+            Ok(byte(text, one[key].as_u64().ok_or("an offset")? as usize))
+        };
+        let mut ours = json!({"end": one["end"], "start": one["start"], "text": text});
+        if let Some(got) = markdown::enter(text, at("start")?, at("end")?) {
+            let points = |at: usize| got.text.get(..at).map(|t| t.chars().count());
+            ours["result"] = json!({
+                "end": points(got.end),
+                "start": points(got.start),
+                "text": got.text,
+            });
+        }
+        assert_eq!(&ours, one, "{text:?}");
+    }
     for (url, opens) in fixture["mayOpen"].as_object().ok_or("mayOpen")? {
         assert_eq!(Some(may_open(url)), opens.as_bool(), "{url:?}");
     }

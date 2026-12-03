@@ -1309,6 +1309,61 @@ void main() {
       expect(controller.selection, const TextSelection.collapsed(offset: 9));
     });
 
+    testWidgets('Return in a list item starts the next item, and in an '
+        'empty one ends the list (obf-1186)', (tester) async {
+      final controller = await pumpField(
+        tester,
+        text: '- milk',
+        markdown: true,
+      );
+      await tester.enterText(find.byType(TextField), '- milk\n');
+      await tester.pump();
+      expect(controller.text, '- milk\n- ');
+      expect(controller.selection, const TextSelection.collapsed(offset: 9));
+      await tester.enterText(find.byType(TextField), '- milk\n- eggs');
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), '- milk\n- eggs\n');
+      await tester.pump();
+      expect(controller.text, '- milk\n- eggs\n- ');
+      // Return in the empty item ends the list.
+      await tester.enterText(find.byType(TextField), '- milk\n- eggs\n- \n');
+      await tester.pump();
+      expect(controller.text, '- milk\n- eggs\n');
+      expect(controller.selection, const TextSelection.collapsed(offset: 14));
+      // A numbered item, split in the middle of its words.
+      controller.value = const TextEditingValue(
+        text: '1. milk and eggs',
+        selection: TextSelection.collapsed(offset: 11),
+      );
+      await tester.pump();
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: '1. milk and\n eggs',
+          selection: TextSelection.collapsed(offset: 12),
+        ),
+      );
+      await tester.pump();
+      expect(controller.text, '1. milk and\n2. eggs');
+      expect(controller.selection, const TextSelection.collapsed(offset: 15));
+      // An item with a box gets a fresh ☐, also after a number.
+      controller.value = const TextEditingValue(
+        text: '1. ✅ bread',
+        selection: TextSelection.collapsed(offset: 10),
+      );
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), '1. ✅ bread\n');
+      await tester.pump();
+      expect(controller.text, '1. ✅ bread\n2. ☐ ');
+    });
+
+    testWidgets('Return in a plain text\'s list line breaks it alone '
+        '(obf-1186)', (tester) async {
+      final controller = await pumpField(tester, text: '- milk');
+      await tester.enterText(find.byType(TextField), '- milk\n');
+      await tester.pump();
+      expect(controller.text, '- milk\n');
+    });
+
     testWidgets('Return keeps a Code text as it is (obf-1154, #213)', (
       tester,
     ) async {

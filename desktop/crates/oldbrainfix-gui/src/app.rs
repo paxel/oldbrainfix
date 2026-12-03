@@ -27221,6 +27221,41 @@ fn pinned<R>(
     (drawn, rect)
 }
 
+/// Enter in a list item of the formatted text `edited` of the field `id`
+/// (obf-1186): the next item, or the list ended in an empty one
+/// (`markdown::enter`), in place of the line break the field would put
+/// in, the key taken from it so it puts in none. Shift+Enter, and Enter
+/// where the core gives nothing, are left to the field: a line break
+/// alone. Whether it did.
+fn next_item(ui: &Ui, id: Id, edited: &mut String) -> bool {
+    let enter = |e: &egui::Event| {
+        matches!(e, egui::Event::Key { key: Key::Enter, pressed: true, modifiers, .. }
+            if modifiers.is_none())
+    };
+    if !ui.input(|i| i.events.iter().any(enter)) {
+        return false;
+    }
+    // Without a cursor yet the field types at the text's end.
+    let placed = egui::widgets::text_edit::TextEditState::load(ui.ctx(), id)
+        .and_then(|s| s.cursor.char_range())
+        .is_some();
+    let (start, end) = match placed {
+        true => format_bar::selection(ui, id, edited),
+        false => (edited.len(), edited.len()),
+    };
+    let Some(change) = markdown::enter(edited, start, end) else {
+        return false;
+    };
+    ui.input_mut(|i| {
+        if let Some(at) = i.events.iter().position(enter) {
+            i.events.remove(at);
+        }
+    });
+    *edited = change.text;
+    format_bar::select(ui, id, edited, (change.start, change.end));
+    true
+}
+
 /// The field of a text of the Note dialog, `edit`, its format bar above
 /// it (#127): `edited` as it is being edited, whether it is (a formatted
 /// text shows its source meanwhile, as it reads otherwise), and whether
@@ -27542,6 +27577,15 @@ fn edited_text(
         // A box goes whole, its id with it, and the cursor
         // stays where it was as a save gives boxes ids.
         let cut = text_marks_view::guard_field(ui, id, edited, !placed);
+        let before = egui::widgets::text_edit::TextEditState::load(ui.ctx(), id)
+            .and_then(|s| s.cursor.char_range());
+        // Enter in a list item of a formatted text starts the next item,
+        // or ends the list in an empty one (obf-1186), in place of the
+        // line break the field would put in; the cursor moved from
+        // `before` keeps its line in view.
+        if focused && formatted && !as_code && theme::on_top(ui) && next_item(ui, id, edited) {
+            ui.ctx().request_repaint();
+        }
         // As wide as its longest line, for a Code text, which moves
         // sideways (#213).
         let widest = as_code.then(|| {
@@ -27559,8 +27603,6 @@ fn edited_text(
         if let Some(hint) = edit.hint {
             field = field.hint_text(RichText::new(hint).size(typed_size).color(weak));
         }
-        let before = egui::widgets::text_edit::TextEditState::load(ui.ctx(), id)
-            .and_then(|s| s.cursor.char_range());
         let output = match widest {
             None => field.show(ui),
             Some(widest) => {
@@ -27752,11 +27794,11 @@ fn edited_text(
         }
         // Return on a line that starts with a box carries a ☐ on to the
         // next line, or ends the boxes on a line with its box alone
-        // (obf-1154).
+        // (obf-1154); Shift+Enter is a line break alone (obf-1186).
         let returned = ui.input(|i| {
             i.events.iter().any(|e| {
                 matches!(e, egui::Event::Key { key: Key::Enter, pressed: true, modifiers, .. }
-                    if modifiers.matches_logically(Modifiers::NONE))
+                    if modifiers.matches_logically(Modifiers::NONE) && !modifiers.shift)
             })
         });
         if output.response.response.changed() && returned && !as_code {

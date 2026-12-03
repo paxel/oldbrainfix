@@ -92,6 +92,10 @@ Amended by ADR 0060 (obf-1183, #507): a line that is, without the spaces and tab
 
 Amended by ADR 0061 (obf-1184, #508): a bracketed span whose braces hold only the names of doodles, `[word]{.ring}`, `[a]{.from-1}` and `[b]{.to-1}`, is a doodle's span: a ring around its words or an end of an arrow, which the apps draw over the laid-out words, so it follows them wherever the lines wrap. The visible text, search, the AI's read tools and the HTML hold its words alone, and the cores' edits put rings and arrows on and take them off.
 
+## Amended by obf-1186: Enter in a list item
+
+Enter in a bulleted or numbered item starts the next item in both editors, worked out by both cores alike (`Markdown.enter`, `markdown::enter`, the fixture `markdown.json`): the selection gives way to a line break of the text's first kind and the item's indent, mark and spaces as written, a numbered item's number the one after the number it shows, an item in a quote, `> - a`, keeping the quote's marks and counting on from its written number. An item whose content starts with a Box gives the next one a ☐; the words after the cursor go into the next item. Enter in an empty item, its mark and Box alone, ends the list: they go and the line stays, empty but for a quote's marks. It gives nothing for a line of a code block, a table's, an image, a heading, a paragraph line, `1)` (shown as written) or a selection over more than one line; there Enter puts in its line break as before, a line that starts with a Box still carrying one on (obf-1154). Shift+Enter on the desktop is a line break alone. Nothing is stored for it; it is an edit of the text as typing is.
+
 ## Considered Options
 
 - A Markdown library in each core (rejected: two libraries never read the same text into the same parts, and the cards of both apps must agree).

@@ -1015,6 +1015,15 @@ There are three kinds, and an action takes the first that fits.
   place a find or a search found on a highlight is underlined beside its
   tint, which is near the yellow and the orange. Its ☐
   puts ☐ in at the cursor, also in the middle of a word.
+- **Enter in a list item starts the next item** (obf-1186), on both
+  apps, in Simple and Advanced: in a formatted text the next line gets
+  the item's indent and mark, a numbered item the next number, an item
+  with a box a fresh ☐ and an item in a quote the quote's marks; the
+  words after the cursor go with it. Enter in an empty item, its mark
+  and box alone, ends the list: the mark goes and the line stays empty.
+  In a code block, a table, a plain text and a Code text Enter starts
+  no item; on the desktop Shift+Enter breaks the line alone, starting
+  no item and carrying no box.
 - **In Simple there is no format bar** (#197): no ☐ and no formats
   over any field, while a field's own buttons, such as a Line's in and
   out, stay. Typed and pasted Markdown still formats, a formatted text

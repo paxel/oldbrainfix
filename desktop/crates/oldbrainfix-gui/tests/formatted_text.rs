@@ -464,6 +464,90 @@ fn return_carries_a_box_on_and_ends_the_boxes_on_a_line_with_its_box_alone() -> 
     Ok(())
 }
 
+/// Shift+Enter pressed in the field with the keyboard.
+fn press_shift_return(harness: &mut Harness<'_, App>) {
+    harness.event(egui::Event::Key {
+        key: Key::Enter,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::SHIFT,
+    });
+    harness.run();
+}
+
+/// The editor of the formatted Note `note`, its text `text` edited as
+/// Markdown, the cursor at its end.
+fn edit_at_end(harness: &mut Harness<'_, App>, text: &str) -> TestResult {
+    harness
+        .query_all_by_role_and_label(Role::Button, "Edit")
+        .last()
+        .ok_or("the text")?
+        .click_accesskit();
+    harness.run();
+    focus_field(harness, text)?;
+    harness.event(egui::Event::Key {
+        key: Key::End,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::COMMAND,
+    });
+    harness.run();
+    Ok(())
+}
+
+#[test]
+fn enter_in_a_list_item_starts_the_next_item_and_ends_the_list_in_an_empty_one() -> TestResult {
+    let (store, note) = with_note("- milk", MARKDOWN)?;
+    let mut harness = editor(&store, &note);
+    edit_at_end(&mut harness, "- milk")?;
+    press_return(&mut harness);
+    assert!(field(&harness, "- milk\n- "));
+    // The cursor after the new mark.
+    harness.event(egui::Event::Text("eggs".into()));
+    harness.run();
+    assert!(field(&harness, "- milk\n- eggs"));
+    // Enter in the empty item ends the list.
+    press_return(&mut harness);
+    press_return(&mut harness);
+    assert!(field(&harness, "- milk\n- eggs\n"));
+    // A numbered item counts on.
+    harness.event(egui::Event::Text("1. bread".into()));
+    harness.run();
+    press_return(&mut harness);
+    assert!(field(&harness, "- milk\n- eggs\n1. bread\n2. "));
+    press_return(&mut harness);
+    assert!(field(&harness, "- milk\n- eggs\n1. bread\n"));
+    // Shift+Enter breaks the line alone, also after a box.
+    harness.event(egui::Event::Text("- ☐ tea".into()));
+    harness.run();
+    press_shift_return(&mut harness);
+    assert!(field(&harness, "- milk\n- eggs\n1. bread\n- ☐ tea\n"));
+    Ok(())
+}
+
+#[test]
+fn enter_in_a_list_item_and_the_next_item_are_one_step() -> TestResult {
+    // A line after the item, so no save trims what Enter put in.
+    let (store, note) = with_note("- milk\nend", MARKDOWN)?;
+    let mut harness = editor(&store, &note);
+    edit_at_end(&mut harness, "- milk\nend")?;
+    // Up from the end of the text, to the end of the item.
+    harness.key_press(Key::ArrowUp);
+    harness.run();
+    harness.key_press(Key::End);
+    harness.run();
+    press_return(&mut harness);
+    assert!(field(&harness, "- milk\n- \nend"));
+    click(&mut harness, "Save")?;
+    assert_eq!(stored(&store, &note)?.0, "- milk\n- \nend");
+    click(&mut harness, "Undo")?;
+    assert_eq!(stored(&store, &note)?.0, "- milk\nend");
+    assert_eq!(harness.state().note_steps(), (false, true, false));
+    Ok(())
+}
+
 #[test]
 fn pasted_task_list_items_become_boxes_but_in_code() -> TestResult {
     let (store, note) = with_note("Shop", MARKDOWN)?;

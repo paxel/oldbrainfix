@@ -258,6 +258,44 @@ class _KeepTables extends TextInputFormatter {
   }
 }
 
+/// Return typed into a list item of a formatted text starts the next
+/// item, or ends the list in an empty one ([Markdown.enter], obf-1186),
+/// in the same change as the line break, so one Undo takes both back;
+/// only while [active].
+class _NextItem extends TextInputFormatter {
+  final bool Function() active;
+
+  _NextItem(this.active);
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final selection = oldValue.selection;
+    if (!selection.isValid || !active()) return newValue;
+    final (start, end) = (selection.start, selection.end);
+    final old = oldValue.text;
+    final text = newValue.text;
+    final typed = newValue.selection;
+    // Return typed: a line break in place of the selection, the cursor
+    // after it.
+    if (!typed.isCollapsed ||
+        typed.extentOffset != start + 1 ||
+        text.length != old.length - (end - start) + 1 ||
+        text.codeUnitAt(start) != 0x0A ||
+        text != old.replaceRange(start, end, '\n')) {
+      return newValue;
+    }
+    final change = Markdown.enter(old, start, end);
+    if (change == null) return newValue;
+    return TextEditingValue(
+      text: change.text,
+      selection: TextSelection.collapsed(offset: change.end),
+    );
+  }
+}
+
 /// Where a field shows what rides on the keyboard above it when it has
 /// no overlay of its own ([TwoRowTextField.barHost]): a field inside the
 /// text of another one, a table's cell (#257), moves from cell to cell,
@@ -321,7 +359,9 @@ typedef FieldAction = ({
 /// first format makes a plain text formatted for good, and so do a
 /// format typed as Markdown (`Markdown.shortcutAt`) and a pasted text
 /// that uses one; [onFormatted] runs then. In two rows, the bottom row
-/// of a formatted text shows the source of the cursor's line.
+/// of a formatted text shows the source of the cursor's line. Return in
+/// a list item of a formatted text starts the next item, and in an empty
+/// one ends the list ([Markdown.enter], obf-1186).
 ///
 /// With [lineFormats], the bar also has the formats of whole lines and
 /// the table button, which puts a new table at the cursor, and its Code
@@ -463,6 +503,8 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
   List<TextInputFormatter> _formattersOf(TextEditingController controller) => [
     const BoxIdsFormatter(),
     _KeepTables(controller, _askDeleteTable),
+    // A table's cell is no line of items.
+    _NextItem(() => _formatting?.markdown == true && widget.lineFormats),
   ];
 
   /// Whether the field asks whether to delete a table now.
@@ -716,7 +758,9 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
   /// it touched becomes an item with a box (#263), so `- [ ] ` typed
   /// turns into `- ☐ ` at its space. Return on a line that starts with a
   /// box carries a ☐ on to the next line, or ends the boxes on a line
-  /// with its box alone ([TextBoxes.carriedOn], obf-1154).
+  /// with its box alone ([TextBoxes.carriedOn], obf-1154), where Return
+  /// in a list item of a formatted text did not start the next item
+  /// already ([_NextItem], obf-1186).
   void _userChanged(String text) {
     if (_carriedOn(text)) return;
     final onCode = widget.onCodePasted;
