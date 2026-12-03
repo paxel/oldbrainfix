@@ -2069,8 +2069,8 @@ type PrivacyScene = fn(&mut PeopleWindow, &Texts) -> TestResult;
 /// The frames of the page "Backups, locks and privacy" (#177), in
 /// `texts`' words, `language` and `theme`, but the Agenda and the
 /// Settings, which [`guide_frames`] draws: the Backups dialog before and
-/// after setting up, with a folder chosen and a Backup written, the
-/// Household's Notes in full, a Login in the Note dialog, and the
+/// after setting up, with a folder chosen and a Backup written, Lena's
+/// Device picked as a Legacy Contact, the Household's Notes in full, a Login in the Note dialog, and the
 /// question before blocking Lena.
 fn privacy_frames(
     texts: &Texts,
@@ -2078,7 +2078,7 @@ fn privacy_frames(
     theme: egui::Theme,
     box_frame: impl Fn(&str) -> String,
 ) -> Result<Vec<String>, Box<dyn std::error::Error>> {
-    let scenes: [(&str, PrivacyScene); 7] = [
+    let scenes: [(&str, PrivacyScene); 8] = [
         ("set-up", |harness, _| {
             harness.state_mut().open(Page::Backups);
             harness.run();
@@ -2094,6 +2094,16 @@ fn privacy_frames(
             harness.state_mut().open(Page::Backups);
             harness.run();
             Ok(())
+        }),
+        // Naming a Legacy Contact (obf-1201): Lena's Device, known from
+        // her Profile card, picked in the dialog over the Backups.
+        ("legacy", |harness, _| {
+            let store = harness.state().store();
+            backup::set_up(store, "correct horse", CHEAP, &mut backup::system_random)?;
+            harness.state_mut().open(Page::Backups);
+            harness.run();
+            let name = harness.state().t().desk_legacy_name().to_string();
+            click_first(harness, &name)
         }),
         ("area-locks", |harness, texts| {
             show_household(harness, texts)

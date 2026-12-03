@@ -2053,6 +2053,25 @@ There are three kinds, and an action takes the first that fits.
   focused. Without them each Login goes with its name, username and
   addresses. Back or a tap beside it exports nothing. An export without
   a Login asks nothing; the Backup is no export and asks nothing.
+- **Legacy Contacts have a page of their own** (obf-1201, ADR 0066):
+  on the Backups page, right after the Recovery Sheet, and before
+  "Take Notes back" while Backups are not set up, a card "Legacy
+  Contacts" says how many are named, and "Show Legacy Contacts" opens
+  the page. It lists each contact on a card: the person, their Device
+  by the name it was paired under or its key's short code, and how its
+  copy stands ("Waiting for the next Backup.", "Waiting to meet…",
+  "Copy sent: the Backup of <date>."), then their Legacy Sheet with
+  "Print or save" and "Share" as the Recovery Sheet has them, and
+  Remove, which asks once ("Remove Ben as a Legacy Contact?") with
+  Remove in the error colour. "Name a Legacy Contact", the page's one
+  filled button, opens a dialog listing the Devices of other people
+  that can be named; a tap names one, Cancel names nobody. With none to
+  name, the page says only the Devices of people one shares an Area
+  with can be named. Without Backups set up, the page says a Legacy
+  copy is made with each Backup and "Set up Backups" goes back to the
+  Backups page; while the copy made last is for other contacts than
+  those named now, it says so, with "Back up now" where this phone
+  writes Backups.
 - **Running, last in the ⋮ of the Agenda and of the Areas list, and a
   tap on a moving line open the page Running** (obf-1078, C21): the
   line under a bar takes the tap a little above itself, never on the
@@ -3075,6 +3094,29 @@ There are three kinds, and an action takes the first that fits.
   the accent, which gives the Area the key icon and hides it from AI;
   Esc and a click beside it leave it as it is. The desktop locks no
   Area.
+- **Legacy Contacts are a card of the Backups dialog** (obf-1201, ADR
+  0066): under the Backups card and over "Take Notes back", "Legacy
+  Contacts" lists each contact, the person and the name their Device
+  was paired under ("Ben · Ben's phone"), its key's short code without
+  one,
+  with how its copy stands under it ("No copy yet: the next Backup
+  makes one", "Waiting to meet their Device", "Copy of <date> handed
+  over") and the buttons "Save the Legacy Sheet" and Remove, which
+  asks once ("Remove Ben · Ben's phone as a Legacy Contact?") with
+  Cancel and Remove in the error colour. "Name a Legacy Contact…" opens
+  a dialog with the Devices of other people that can be named as a
+  column of radio buttons, the first picked, Cancel and Name on the
+  accent; Name names it and asks at once where to save its Legacy Sheet,
+  as setting up Backups saves the Recovery Sheet, and "The Legacy Sheet
+  is saved." shows at the top. With none to name, the dialog says only
+  the Devices of people one shares an Area with can be named, with
+  Close. Without Backups set up the card says a Legacy copy is made with
+  each Backup and to set up Backups above first, and offers no naming;
+  while the copy made last is for other contacts than those named now,
+  it says the next Backup brings it up to date, with "Back up now" when
+  this computer has a folder for Backups, else asks for one. What this
+  computer holds as someone's Legacy Contact shows nowhere yet
+  (obf-1202).
 - **A search field over what it lists sits on a band** (obf-1088, as
   the phone's): the Settings', File into…'s, Merge into…'s, Add to
   Note…'s and Link to…'s field, and the main window's over a list of

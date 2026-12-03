@@ -6,6 +6,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Neu
 
+- Nachlasskontakte: Das Gerät eines anderen Menschen bekommt deine Sicherungen, für ihn versiegelt, und öffnet sie nur mit seinem gedruckten Nachlassblatt. ([obf-1201](https://github.com/paxel/oldbrainfix/issues/525))
 - Exporte von Zugängen fragen, ob ihre Passwörter und Einmalcodes mitgehen; Nein ist vorgewählt. ([obf-1200](https://github.com/paxel/oldbrainfix/issues/524))
 - Import nimmt die CSV-Exporte der Passwörter von Chrome, Google, Apple, Firefox, Bitwarden und KeePass, jede Zeile ein Zugang in einem neuen Bereich. ([obf-1199](https://github.com/paxel/oldbrainfix/issues/523))
 - Einmalcodes in einem Zugang: den otpauth-Link scannen oder einfügen, der Code erscheint mit der Zeit, die er noch gilt, auf dem Handy und dem Desktop. ([obf-1196](https://github.com/paxel/oldbrainfix/issues/520))

@@ -2731,6 +2731,18 @@ void main() {
               bundles: FakeBundles(Directory('build')),
             );
             await openBackups(tester, t);
+            // Under the Legacy Contacts card (obf-1201) on a small screen.
+            await tester.scrollUntilVisible(
+              find.byKey(const ValueKey('backup-now')),
+              200,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(BackupScreen),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            await tester.pumpAndSettle();
             expect(find.byKey(const ValueKey('backup-now')), findsOneWidget);
           });
 
@@ -2753,7 +2765,17 @@ void main() {
             );
             await openBackups(tester, t);
             final open = find.byKey(const ValueKey('legacy-open'));
-            await tester.ensureVisible(open);
+            await tester.scrollUntilVisible(
+              open,
+              200,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(BackupScreen),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            await tester.pumpAndSettle();
             await _tap(tester, open);
             expect(find.byType(LegacyContactsScreen), findsOneWidget);
             expect(find.text('Lena'), findsOneWidget);

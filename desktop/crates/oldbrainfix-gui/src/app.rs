@@ -153,6 +153,7 @@ use crate::icons;
 use crate::keep_import::KeepSource;
 use crate::l10n::{self, L10n};
 use crate::leave_saves::{self, Leaving};
+use crate::legacy_view;
 use crate::line_editing::{Listed, TypedLines};
 use crate::login;
 use crate::login_view::{self, LoginAsk, LoginCard, LoginShown};
@@ -1175,6 +1176,18 @@ enum Dialog {
     /// "Remove the one-time code?" of the Login with this id (obf-1196),
     /// which no step undoes.
     RemoveOneTimeCode(String),
+    /// "Name a legacy contact" (obf-1201): the Devices that can be named,
+    /// each with who it is, as read when it opened, and the one picked.
+    NameLegacy {
+        candidates: Vec<(String, String)>,
+        picked: usize,
+    },
+    /// "Remove … as a legacy contact?" of the Legacy Contact `id`, said
+    /// as `who` (obf-1201), which no step undoes.
+    RemoveLegacy {
+        id: String,
+        who: String,
+    },
     /// A crash copy a crash left (obf-1178): Restore opens its Note with
     /// it typed, Discard deletes it; left otherwise, it waits for the
     /// next start.
@@ -2046,6 +2059,12 @@ enum Action {
     /// Removes the one-time code of the Login with this id, as its
     /// question asked (obf-1196).
     RemoveOneTimeCode(String),
+    /// Names the Device with this id a Legacy Contact and saves its
+    /// Legacy Sheet, as "Name a legacy contact" asked (obf-1201).
+    NameLegacyContact(String),
+    /// Removes the Legacy Contact with this id, as its question asked
+    /// (obf-1201).
+    RemoveLegacyContact(String),
     /// Writes what the open Session Note's page or one of its badges
     /// changed of its setup, at once (#191): the draft as changed, and
     /// the setup it was read from, which it is compared with. Carried
@@ -3860,6 +3879,50 @@ impl App {
             }
             BackupAction::Weekly(on) => self.store.set_backups_weekly(on)?,
             BackupAction::OpenNotes => self.open_backup_notes()?,
+            // The Devices are read as it opens (obf-1201).
+            BackupAction::NameLegacy => {
+                if self.dialog.is_none() {
+                    self.dialog = Some(Dialog::NameLegacy {
+                        candidates: legacy_view::candidates(&t, &self.store),
+                        picked: 0,
+                    });
+                }
+            }
+            BackupAction::RemoveLegacy(id) => {
+                if self.dialog.is_none()
+                    && let Some(contact) = self.store.legacy_contact(&id)?
+                {
+                    let profile = contact.profile.as_deref();
+                    let who = legacy_view::who(&t, &self.store, &contact.device, profile);
+                    self.dialog = Some(Dialog::RemoveLegacy { id, who });
+                }
+            }
+            BackupAction::LegacySheet(id) => {
+                let Some(contact) = self.store.legacy_contact(&id)? else {
+                    return Ok(());
+                };
+                let who =
+                    legacy_view::who(&t, &self.store, &contact.device, contact.profile.as_deref());
+                let pdf = legacy_view::sheet(&t, &self.store, &self.wall, &contact);
+                let Some(mut path) = (self.sheet_saver)(
+                    t.desk_legacy_sheet_save_title(),
+                    &legacy_view::sheet_file(&who),
+                ) else {
+                    return Ok(());
+                };
+                if path.extension().is_none_or(|e| e != "pdf") {
+                    path.set_extension("pdf");
+                }
+                match std::fs::write(&path, pdf) {
+                    Ok(()) => self.notice = Some(t.desk_legacy_sheet_saved().to_string()),
+                    Err(e) => self.announce_failure(
+                        t.desk_legacy_sheet_not_out(),
+                        t.desk_legacy_sheet_not_out_title(),
+                        (t.desk_legacy_sheet_failed_cause(), t.nothing_lost_fix()),
+                        format!("legacy sheet: {e}"),
+                    ),
+                }
+            }
             BackupAction::Now => match backups::now(&self.store) {
                 // Shown as the last Backup on the card: no announcement
                 // (UI laws).
@@ -10231,6 +10294,19 @@ impl App {
                     logins.set_one_time_code(&id, None)?;
                     self.login_typed.code_done();
                 }
+            }
+            Action::NameLegacyContact(device) => {
+                self.dialog = None;
+                let named = self
+                    .store
+                    .name_legacy_contact(&device, &mut backup::system_random)?;
+                // Its Sheet is offered at once, as the Recovery Sheet is
+                // when Backups are set up.
+                self.backup(BackupAction::LegacySheet(named.id))?;
+            }
+            Action::RemoveLegacyContact(id) => {
+                self.dialog = None;
+                self.store.remove_legacy_contact(&id)?;
             }
             Action::MakePasswordsArea(id) => {
                 self.dialog = None;
@@ -20640,6 +20716,47 @@ impl App {
                             }
                         });
                     }
+                    // A list of people's Devices: a column of radio
+                    // buttons, the first picked (obf-1201, #226); with none,
+                    // why none, and Close.
+                    Dialog::NameLegacy { candidates, picked } => {
+                        title(ui, t.desk_legacy_name_title());
+                        let text = ui.visuals().text_color();
+                        if candidates.is_empty() {
+                            ui.label(RichText::new(t.desk_legacy_none()).color(text));
+                            if design::row_button(ui, t.close()).clicked() {
+                                actions.push(Action::CloseDialog);
+                            }
+                        } else {
+                            ui.label(RichText::new(t.desk_legacy_name_detail()).color(text));
+                            let options = candidates
+                                .iter()
+                                .enumerate()
+                                .map(|(n, (_, who))| (n, who.clone()));
+                            radio_column(ui, picked, options);
+                            ui.horizontal_wrapped(|ui| {
+                                cancel(ui, &t, actions);
+                                if theme::main_action(ui, true, t.desk_legacy_name_confirm())
+                                    && let Some((device, _)) = candidates.get(*picked)
+                                {
+                                    actions.push(Action::NameLegacyContact(device.clone()));
+                                }
+                            });
+                        }
+                    }
+                    // Asked once (obf-1201): a contact named again gets a
+                    // new Legacy Sheet.
+                    Dialog::RemoveLegacy { id, who } => {
+                        title(ui, &t.desk_legacy_remove_question(who));
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.desk_legacy_remove_detail()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            cancel(ui, &t, actions);
+                            if destructive(ui, t.remove()) {
+                                actions.push(Action::RemoveLegacyContact(id.clone()));
+                            }
+                        });
+                    }
                     // What a crash left typed (obf-1178), named by its
                     // Note: Restore the main action, Ctrl+Enter too.
                     Dialog::CrashCopy(offer) => {
@@ -21149,6 +21266,12 @@ impl App {
                             let mut backup = Vec::new();
                             backup_view::card(ui, &t, store, wall, backup_form, &mut backup);
                             actions.extend(backup.into_iter().map(Action::Backup));
+                        });
+                        // Legacy contacts (obf-1201), set up or not.
+                        embossed(ui, tones, false, None, |ui| {
+                            let mut legacy = Vec::new();
+                            legacy_view::card(ui, &t, store, wall, &mut legacy);
+                            actions.extend(legacy.into_iter().map(Action::Backup));
                         });
                         // Take Notes back (#285), set up or not.
                         embossed(ui, tones, false, None, |ui| {
