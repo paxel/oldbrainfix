@@ -180,7 +180,12 @@ fn the_cards_selected_go_along_into_one_file() -> TestResult {
         .click_modifiers(Modifiers::COMMAND);
     harness.run();
     assert_eq!(harness.state().selected_cards().len(), 2);
-    right_pick(&mut harness, "Buy milk", "Share ▸ Export as AXT file…");
+    // Named with how many go (obf-1205).
+    right_pick(
+        &mut harness,
+        "Buy milk",
+        "Share ▸ Export 2 Notes as AXT file…",
+    );
     // Several go under the day's name, as on the phone.
     let name = asked.lock().unwrap()[0].1.clone();
     let today = Utc::now().with_timezone(&chrono::Local).date_naive();

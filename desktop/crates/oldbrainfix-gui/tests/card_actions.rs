@@ -203,7 +203,8 @@ fn the_cards_selected_go_to_the_trash_together_and_one_undo_brings_all_back() ->
     let mut harness = harness(store()?, Selection::All);
     let ids = known(&harness)?;
     select(&mut harness, &[MILK, PLUMBER]);
-    right_pick(&mut harness, PLUMBER, "Tidy ▸ Move to trash")?;
+    // Named with how many it moves (obf-1205).
+    right_pick(&mut harness, PLUMBER, "Tidy ▸ Move 2 Notes to trash")?;
     assert!(trashed(&harness, &ids, MILK)?);
     assert!(trashed(&harness, &ids, PLUMBER)?);
     // Its Reminder goes with it (#262).
@@ -295,7 +296,7 @@ fn the_cards_selected_in_the_trash_are_restored_together() -> TestResult {
     assert!(harness.query_by_label("Remind me…").is_none());
     harness.key_press(egui::Key::Escape);
     harness.run();
-    right_pick(&mut harness, PLUMBER, "Restore")?;
+    right_pick(&mut harness, PLUMBER, "Restore 2 Notes")?;
     assert!(!trashed(&harness, &ids, MILK)?);
     assert!(!trashed(&harness, &ids, PLUMBER)?);
     assert!(!reminder_trashed(&harness, &ids)?);
@@ -316,7 +317,10 @@ fn importance_sets_it_on_the_cards_selected_and_closes_the_menu() -> TestResult 
     pause(&mut harness);
     card(&harness, ROSES).click_secondary();
     harness.run();
-    open_path(&mut harness, "This Note ▸ Importance ▸ Important")?;
+    open_path(
+        &mut harness,
+        "This Note ▸ Importance of 2 Notes ▸ Important",
+    )?;
     // As a keyboard or screen reader picks it, which no pointer click
     // closes.
     harness.get_by_label("Important").click_accesskit();
@@ -345,7 +349,7 @@ fn the_cards_selected_merge_into_another_and_one_undo_parts_them() -> TestResult
     let ids = known(&harness)?;
     select(&mut harness, &[MILK, ROSES]);
     // On an Unsorted Note's card it is Add to Note… (#308).
-    right_pick(&mut harness, ROSES, "Tidy ▸ Merge into…")?;
+    right_pick(&mut harness, ROSES, "Tidy ▸ Merge 2 Notes into…")?;
     // Picked in the dialog, drawn after the cards.
     harness
         .query_all_by_label(PLUMBER)
@@ -377,7 +381,7 @@ fn a_card_selected_picked_in_merge_into_takes_the_others_in() -> TestResult {
     let mut harness = harness(store()?, Selection::All);
     let ids = known(&harness)?;
     select(&mut harness, &[MILK, ROSES]);
-    right_pick(&mut harness, MILK, "Tidy ▸ Merge into…")?;
+    right_pick(&mut harness, MILK, "Tidy ▸ Merge 2 Notes into…")?;
     harness
         .query_all_by_label(ROSES)
         .next_back()
@@ -445,7 +449,8 @@ fn a_note_this_device_may_not_change_stays() -> TestResult {
     harness.run();
 
     select(&mut harness, &[MILK, ROSES]);
-    right_pick(&mut harness, ROSES, "Tidy ▸ Move to trash")?;
+    // Named with the one it may move (obf-1205).
+    right_pick(&mut harness, ROSES, "Tidy ▸ Move 1 Note to trash")?;
     assert!(trashed(&harness, &ids, ROSES)?);
     assert!(!trashed(&harness, &ids, MILK)?);
     Ok(())
@@ -457,7 +462,7 @@ fn a_merge_leaves_out_a_note_this_device_may_not_change() -> TestResult {
     let ids = known(&harness)?;
     select(&mut harness, &[MILK, ROSES]);
     // Ben's Unsorted Note's card names it Add to Note… (#308).
-    right_pick(&mut harness, ROSES, "Tidy ▸ Merge into…")?;
+    right_pick(&mut harness, ROSES, "Tidy ▸ Merge 1 Note into…")?;
     pick_note(&mut harness, PLUMBER)?;
     // Ben's own Note merged; Ann's, in her Shared Area, did not stop it
     // and stayed.

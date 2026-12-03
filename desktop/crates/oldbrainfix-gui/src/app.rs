@@ -18933,6 +18933,14 @@ impl App {
             ui.add_space(4.0);
             let transcribing = self.transcriber.as_ref().and_then(|e| e.current());
             let order: Vec<String> = self.view.notes.iter().map(|p| p.note.id.clone()).collect();
+            // What a selected card's menu acts on, named in its entries
+            // while two or more are selected (obf-1205).
+            let chosen = self.cards.in_order(&order);
+            let count = |of: &HashSet<String>| chosen.iter().filter(|id| of.contains(*id)).count();
+            let along = (chosen.len() >= 2).then(|| Along {
+                changed: count(&self.view.card_may) as i64,
+                all: chosen.len() as i64,
+            });
             // Ctrl (Cmd on macOS) and Shift as the card is clicked (#148).
             let modifiers = ui.input(|i| i.modifiers);
             // A list with its switch has the view button on its cards
@@ -19050,6 +19058,7 @@ impl App {
                     spawns: self.card_spawns.as_ref(),
                     changes: self.view.card_changes.contains(id),
                     may: self.view.card_may.contains(id),
+                    along: along.filter(|_| picked),
                     boxes: CardBoxes {
                         looks: &self.view.box_looks,
                         ticks: &self.view.box_ticks,
@@ -19265,6 +19274,85 @@ impl App {
                     None => {}
                 }
             }
+            // Its last row while two or more cards are selected (obf-1205).
+            self.selection_bar(ui, actions);
+        });
+    }
+
+    /// The selection bar, the band's last row while two or more cards
+    /// are selected (obf-1205): how many, Select all, which takes every
+    /// card shown after the search and the filter, as Ctrl+A does but
+    /// also while a field has the keyboard, Stop selecting, as Esc, then
+    /// what a selected card's right-click does to all of them, each only
+    /// where this Device may do it to one of them: File into…, Merge
+    /// into…, Importance, Export as AXT file… and Move to trash,
+    /// which asks nothing; in the trash Restore alone. Greyed while a
+    /// dialog lies over the list, the Note dialog included.
+    fn selection_bar(&self, ui: &mut Ui, actions: &mut Vec<Action>) {
+        let chosen = self.cards.in_order(&self.shown_cards());
+        if chosen.len() < 2 {
+            return;
+        }
+        let t = self.t;
+        let trash = self.selection == Selection::Trash;
+        let files = chosen.iter().any(|id| self.view.card_changes.contains(id));
+        let changes = chosen.iter().any(|id| self.view.card_may.contains(id));
+        // As a selected card's Merge into…: on Unsorted Notes picked as a
+        // capture picks its Note (#308).
+        let unsorted = self
+            .view
+            .notes
+            .iter()
+            .filter(|p| chosen.contains(&p.note.id))
+            .all(|p| p.note.is_unsorted());
+        ui.add_enabled_ui(self.top_dialog().is_none(), |ui| {
+            ui.horizontal_wrapped(|ui| {
+                let text = ui.visuals().text_color();
+                let button = |ui: &mut Ui, words: &str| {
+                    ui.button(RichText::new(words).color(text)).clicked()
+                };
+                let count = t.notes_selected(chosen.len() as i64);
+                ui.label(RichText::new(count).strong());
+                if button(ui, t.desk_select_all_cards()) {
+                    actions.push(Action::SelectAllCards);
+                }
+                if button(ui, t.stop_selecting()) {
+                    actions.push(Action::ClearCards);
+                }
+                if trash {
+                    if changes && theme::primary(ui, true, t.restore()).clicked() {
+                        actions.push(Action::RestoreNotes(chosen.clone()));
+                    }
+                    return;
+                }
+                if files && button(ui, t.file_into()) {
+                    actions.push(Action::AskFileInto(chosen.clone()));
+                }
+                if changes && button(ui, t.merge_into()) {
+                    actions.push(if unsorted {
+                        Action::AskAddToNote(chosen.clone())
+                    } else {
+                        Action::AskMergeNotes(chosen.clone())
+                    });
+                }
+                if changes {
+                    // Its own id, so its menu stays open whatever shows
+                    // before it.
+                    ui.push_id("selection importance", |ui| {
+                        ui.menu_button(RichText::new(t.importance()).color(text), |ui| {
+                            if let Some(importance) = importance_entries(ui, &t, false) {
+                                actions.push(Action::ImportanceOf(chosen.clone(), importance));
+                            }
+                        });
+                    });
+                }
+                if button(ui, t.export_as_axt()) {
+                    actions.push(Action::ExportAxt(AxtOf::Notes(chosen.clone())));
+                }
+                if changes && theme::destructive(ui, true, t.move_to_trash()).clicked() {
+                    actions.push(Action::TrashNotes(chosen.clone()));
+                }
+            });
         });
     }
 
@@ -27915,6 +28003,9 @@ struct CardLook<'a> {
     /// Whether this Device may change it: merge, weight, trash or
     /// restore it with the cards selected (#273).
     may: bool,
+    /// How many of the cards selected its menu acts on, while it is one
+    /// of two or more selected (obf-1205); `None` for it alone.
+    along: Option<Along>,
     /// How the boxes of its text and its Sections' show, by id, those of
     /// them this Device may tick, and whether Show ticks is on for it
     /// (ADR 0035).
@@ -27928,6 +28019,16 @@ struct CardLook<'a> {
     /// Whether its top row names where it is filed, or Unsorted: not in
     /// the list of the Area or Topic it is in (#330).
     place: bool,
+}
+
+/// How many of two or more cards selected a selected card's menu acts on
+/// (obf-1205), as its entries name them: `changed` this Device may
+/// merge, weight, trash or restore, and `all` of them, which File into…
+/// names as its dialog does and Export as AXT file… writes.
+#[derive(Debug, Clone, Copy)]
+struct Along {
+    changed: i64,
+    all: i64,
 }
 
 /// What a card's menu offers of the Note's Routines (#281): Remind me…
@@ -31017,8 +31118,28 @@ fn note_card(
         if !note.is_trashed() && entry(ui, t.note_window_open()) {
             picked = Some(Action::OpenWindow(note.id.clone()));
         }
-        // These with the cards selected along (#148, #273).
+        // These with the cards selected along (#148, #273), named with
+        // how many they act on while it is one of them (obf-1205).
         let one = || vec![note.id.clone()];
+        let along = look.along;
+        let plain = |words: &str| words.to_string();
+        let file_into = along.map_or_else(|| plain(t.file_into()), |a| t.file_notes_into(a.all));
+        let importance = along.map_or_else(
+            || plain(t.importance()),
+            |a| t.desk_notes_importance(a.changed),
+        );
+        let export_axt = along.map_or_else(
+            || plain(t.export_as_axt()),
+            |a| t.desk_export_notes_axt(a.all),
+        );
+        let merge_into = along.map_or_else(
+            || plain(t.merge_into()),
+            |a| t.desk_merge_notes_into(a.changed),
+        );
+        let to_trash = along.map_or_else(
+            || plain(t.move_to_trash()),
+            |a| t.desk_move_notes_to_trash(a.changed),
+        );
         let pack_from = placed.pack_from.as_ref().filter(|_| look.changes);
         let hidden = spawns.and_then(|s| s.hidden);
         let kinds = menu.is_some_and(|m| {
@@ -31037,11 +31158,11 @@ fn note_card(
             ui.menu_button(
                 RichText::new(t.editor_group_this_note()).color(text),
                 |ui| {
-                    if look.changes && entry(ui, t.file_into()) {
+                    if look.changes && entry(ui, &file_into) {
                         picked = Some(Action::AskFileInto(one()));
                     }
                     if look.may {
-                        ui.menu_button(RichText::new(t.importance()).color(text), |ui| {
+                        ui.menu_button(RichText::new(&importance).color(text), |ui| {
                             if let Some(importance) = importance_entries(ui, t, false) {
                                 picked = Some(Action::ImportanceOf(one(), importance));
                             }
@@ -31158,7 +31279,7 @@ fn note_card(
                 picked = Some(Action::ExportPack(note.id.clone()));
             }
             // For another app, with the cards selected along (obf-1145).
-            if entry(ui, t.export_as_axt()) {
+            if entry(ui, &export_axt) {
                 picked = Some(Action::ExportAxt(AxtOf::Notes(one())));
             }
         });
@@ -31173,7 +31294,7 @@ fn note_card(
                     } else {
                         Action::AskMergeNotes(one())
                     };
-                    if entry(ui, t.merge_into()) {
+                    if entry(ui, &merge_into) {
                         picked = Some(merge);
                     }
                 }
@@ -31182,10 +31303,7 @@ fn note_card(
                 }
                 if look.may {
                     let error = ui.visuals().error_fg_color;
-                    if ui
-                        .button(RichText::new(t.move_to_trash()).color(error))
-                        .clicked()
-                    {
+                    if ui.button(RichText::new(&to_trash).color(error)).clicked() {
                         picked = Some(Action::TrashNotes(one()));
                     }
                 }
@@ -31217,9 +31335,13 @@ fn note_card(
     } else if note.is_trashed() && look.may {
         // In the trash a right-click restores it, with the cards selected
         // along (#273); it has no ⋮.
+        let restore = look.along.map_or_else(
+            || t.restore().to_string(),
+            |a| t.desk_restore_notes(a.changed),
+        );
         resp.context_menu(|ui| {
             let text = ui.visuals().text_color();
-            if ui.button(RichText::new(t.restore()).color(text)).clicked() {
+            if ui.button(RichText::new(&restore).color(text)).clicked() {
                 picked = Some(Action::RestoreNotes(vec![note.id.clone()]));
                 ui.close();
             }

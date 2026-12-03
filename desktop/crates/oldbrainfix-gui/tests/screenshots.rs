@@ -1001,8 +1001,8 @@ fn all_guide_frames() -> TestResult {
             let mut harness = window(texts, language, theme)?;
             harness.state_mut().select(Selection::Unsorted);
             harness.run();
-            // Both Unsorted cards selected, each click after a pause, and
-            // the right-click menu of one open on them (#273).
+            // Both Unsorted cards selected, each click after a pause, the
+            // selection bar with File into… over them (obf-1205).
             let [.., warranty, book] = texts.filed;
             for (text, modifiers) in [
                 (warranty, egui::Modifiers::NONE),
@@ -1015,18 +1015,6 @@ fn all_guide_frames() -> TestResult {
                 harness.run();
             }
             harness.run_steps(50);
-            harness
-                .get_by_role_and_label(Role::Button, book)
-                .click_secondary();
-            harness.run();
-            // File into… under This Note ▸ (obf-1014).
-            let this_note = harness.state().t().editor_group_this_note().to_string();
-            harness
-                .query_all_by_label(&this_note)
-                .last()
-                .ok_or("This Note")?
-                .click();
-            harness.run();
             problems.extend(match_frame(
                 &mut harness,
                 &box_frame("capture-and-sort", "sort-later"),

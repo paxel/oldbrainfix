@@ -89,7 +89,9 @@ There are three kinds, and an action takes the first that fits.
   back, forward and the path with the place as its title (22), then
   the search field (its text 16), the view switch, "Show Notes by…"
   with its chips, and "+ New Note", all one height (36), wrapping under
-  the field below 200 wide.
+  the field below 200 wide; while two or more cards are selected, the
+  selection bar is its last row (obf-1205, Desktop ▸ Cards and
+  selection).
 - Phone: `SearchBand`, and `SearchHeaderSliver` for a list that scrolls
   it away, followed by `SearchHeaderLine`, whose line stays under the
   bar once the band is gone (obf-1129), in `browser.dart`; its fill is
@@ -2986,7 +2988,8 @@ There are three kinds, and an action takes the first that fits.
   other widget holding the keyboard, Up and Down select the next card
   alone (with nothing selected Down the first, Up the last), Shift+Up
   and Shift+Down run the selection on from where it started, Ctrl+A
-  selects every card, Enter opens the Note of the card reached last,
+  selects every card (in a field it is the field's; the selection
+  bar's Select all works there too, obf-1205), Enter opens the Note of the card reached last,
   Delete moves the cards selected to the Trash asking nothing (Ctrl+Z
   undoes it), and 1, 2 and 3 make them Important, Normal or
   Unimportant; in the Trash Delete and the digits do nothing. Down in
@@ -3295,7 +3298,8 @@ There are three kinds, and an action takes the first that fits.
   list's order (#148). The selected cards carry a check mark and a
   thicker outline, and say so to a screen reader; Esc and showing
   another place drop the selection. Up, Down, Shift and Ctrl+A select
-  from the keyboard (#274, see Menu bar and keys). A double-click, Edit
+  from the keyboard (#274, see Menu bar and keys), and two or more
+  selected show the selection bar (obf-1205, below). A double-click, Edit
   or Enter opens the Note dialog.
 - **A card's menu has the Note dialog's groups** (obf-1014): the ⋮
   and the right-click are one menu in both views, **Edit**, Open in its
@@ -3326,12 +3330,34 @@ There are three kinds, and an action takes the first that fits.
   alone, selected or not. On a selected card each acts on all
   the cards selected, on another on that card alone, as File into…
   does, and Ctrl+M, Ctrl+Shift+M, Delete and 1 to 3 do the same while
-  no Note is open (see Menu bar and keys). Merge into… opens the Note picker with every Note,
+  no Note is open (see Menu bar and keys). While two or more are
+  selected, a selected card's entries say how many they act on, those
+  this Device may change, for File into…, whose dialog names them all,
+  and Export as AXT file… all of them ("File 3 Notes into…", "Importance of 3
+  Notes", "Merge 3 Notes into…", "Export 3 Notes as AXT file…", "Move 3
+  Notes to trash", in the Trash "Restore 3 Notes", obf-1205). Merge into… opens the Note picker with every Note,
   the selected ones included, and a selected Note picked takes the
   others in, all in one go, the list staying shown; Move to trash asks
   nothing. A Note this Device may not change stays as it is, without an
   announcement. An action ends the selection; Ctrl+Z takes back the
   trash or the Merge of all of them at once.
+- **Two or more cards selected show the selection bar** (obf-1205, Q51,
+  Q52): the last row of the list's band, under the search and the tags,
+  so no second band stands under it. It says how many are selected ("3
+  selected") and has, in this order, Select all, Stop selecting, File
+  into…, Merge into…, Importance (Important, Normal or Unimportant at
+  the button), Export as AXT file… and Move to trash, filled on the
+  error colour; in the Trash Select all, Stop selecting and Restore,
+  filled on the accent. Each does what the right-click on a selected
+  card does to all of them, File into…, Merge into…, Importance, Move to
+  trash and Restore only where this Device may change one of them; Move
+  to trash asks nothing and Ctrl+Z takes it back. Select all selects
+  every card the list shows after its search and filter, as Ctrl+A,
+  but also while a field has the keyboard, where Ctrl+A stays the
+  field's; Stop selecting drops the selection, as Esc. Its buttons wrap
+  onto a second line where the list is narrow, and are greyed while a
+  dialog lies over the list, the Note dialog included. One card
+  selected shows no bar.
 - **In the Note dialog a text that is only read selects with the
   mouse** and copies with Ctrl+C (Cmd on macOS): another person's text,
   the Note's in the trash, a Section's (#183), a Transcript, a Photo

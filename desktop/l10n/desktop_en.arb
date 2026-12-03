@@ -1324,5 +1324,17 @@
   "deskLegacyCloseQuestion": "Close {space}?",
   "@deskLegacyCloseQuestion": {"description": "Title of the question before a Legacy space is closed (obf-1202).", "placeholders": {"space": {"type": "String", "example": "Legacy of Ann"}}},
   "deskLegacyCloseDetail": "What was changed in it is lost, unless its Area was taken over into your Notes. The copy stays here and opens again with the Legacy Sheet.",
-  "@deskLegacyCloseDetail": {"description": "Text of 'deskLegacyCloseQuestion' (obf-1202)."}
+  "@deskLegacyCloseDetail": {"description": "Text of 'deskLegacyCloseQuestion' (obf-1202)."},
+  "deskSelectAllCards": "Select all",
+  "@deskSelectAllCards": {"description": "Button of the desktop's selection bar over a Note list (obf-1205): selects every card the list shows after its search and filter."},
+  "deskNotesImportance": "{count, plural, =1{Importance of 1 Note} other{Importance of {count} Notes}}",
+  "@deskNotesImportance": {"description": "Importance submenu of a selected card's menu on the desktop while two or more cards are selected (obf-1205): how many it sets the Importance of.", "placeholders": {"count": {"type": "int"}}},
+  "deskMergeNotesInto": "{count, plural, =1{Merge 1 Note into…} other{Merge {count} Notes into…}}",
+  "@deskMergeNotesInto": {"description": "Merge into… of a selected card's menu on the desktop while two or more cards are selected (obf-1205): how many it merges.", "placeholders": {"count": {"type": "int"}}},
+  "deskExportNotesAxt": "{count, plural, =1{Export 1 Note as AXT file…} other{Export {count} Notes as AXT file…}}",
+  "@deskExportNotesAxt": {"description": "Export as AXT file… of a selected card's menu on the desktop while two or more cards are selected (obf-1205): how many Notes go into the file.", "placeholders": {"count": {"type": "int"}}},
+  "deskMoveNotesToTrash": "{count, plural, =1{Move 1 Note to trash} other{Move {count} Notes to trash}}",
+  "@deskMoveNotesToTrash": {"description": "Move to trash of a selected card's menu on the desktop while two or more cards are selected (obf-1205): how many go to the trash.", "placeholders": {"count": {"type": "int"}}},
+  "deskRestoreNotes": "{count, plural, =1{Restore 1 Note} other{Restore {count} Notes}}",
+  "@deskRestoreNotes": {"description": "Restore of a selected card's right-click in the Trash on the desktop while two or more cards are selected (obf-1205): how many come back.", "placeholders": {"count": {"type": "int"}}}
 }

@@ -693,5 +693,11 @@
   "deskLegacySuffix": "Nachlass",
   "deskLegacyNoArea": "Aus einem Nachlass",
   "deskLegacyCloseQuestion": "{space} schließen?",
-  "deskLegacyCloseDetail": "Was darin geändert wurde, geht verloren, außer sein Bereich wurde in deine Notizen übernommen. Die Kopie bleibt hier und öffnet sich mit dem Nachlassblatt wieder."
+  "deskLegacyCloseDetail": "Was darin geändert wurde, geht verloren, außer sein Bereich wurde in deine Notizen übernommen. Die Kopie bleibt hier und öffnet sich mit dem Nachlassblatt wieder.",
+  "deskSelectAllCards": "Alle auswählen",
+  "deskNotesImportance": "{count, plural, =1{Wichtigkeit von 1 Notiz} other{Wichtigkeit von {count} Notizen}}",
+  "deskMergeNotesInto": "{count, plural, =1{1 Notiz zusammenführen mit …} other{{count} Notizen zusammenführen mit …}}",
+  "deskExportNotesAxt": "{count, plural, =1{1 Notiz als AXT-Datei exportieren…} other{{count} Notizen als AXT-Datei exportieren…}}",
+  "deskMoveNotesToTrash": "{count, plural, =1{1 Notiz in den Papierkorb} other{{count} Notizen in den Papierkorb}}",
+  "deskRestoreNotes": "{count, plural, =1{1 Notiz wiederherstellen} other{{count} Notizen wiederherstellen}}"
 }
