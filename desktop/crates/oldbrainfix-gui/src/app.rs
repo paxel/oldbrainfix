@@ -246,6 +246,9 @@ struct MadeHidden {
 /// What the middle pane shows.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Selection {
+    /// What the user starred (obf-1208): the Areas, the Topics and the
+    /// Notes, first in the sidebar.
+    Favourites,
     /// The Occurrences of today and the six days after, the Missed
     /// Summary and the Unsorted count.
     Agenda,
@@ -1120,6 +1123,13 @@ struct View {
     /// Whether "AI (experimental)" is switched on on this computer
     /// (#334): the Ask panel and its provider.
     ai_on: bool,
+    /// The ids of what the user starred (obf-1208), read from the stars
+    /// alone: the cards' marks, the menus' Add to Favourites or Remove
+    /// from Favourites and the Note dialog's badge.
+    starred: HashSet<String>,
+    /// The starred Areas and Topics, while Favourites shows (obf-1208);
+    /// its Notes are the list's cards.
+    favourite_places: (Vec<Area>, Vec<Topic>),
 }
 
 impl View {
@@ -1958,6 +1968,9 @@ enum Action {
     /// Marks the Note or Area with this id Hidden from AI (`true`), where
     /// it may be marked, or takes the mark off (#267, ADR 0049).
     HideFromAi(String, bool),
+    /// Adds the Area, Topic or Note with this id to the user's Favourites
+    /// (`true`), where it may be starred, or takes it out (obf-1208).
+    Star(String, bool),
     /// "Show to the AI" in the question Hidden from AI asks: takes the
     /// marks it named off and does again what they were in the way of.
     ShowToAi,
@@ -9237,6 +9250,15 @@ impl App {
                 None
             },
             ai_on: self.store.ai_on()?,
+            starred: self.store.starred_ids()?.into_iter().collect(),
+            favourite_places: if self.selection == Selection::Favourites {
+                // The desktop has no Area Locks: nothing is closed. The
+                // Areas in the sidebar's order.
+                let shown = store.favourites_by(&HashSet::new(), |a| area_name(&t, a))?;
+                (shown.areas, shown.topics)
+            } else {
+                (Vec::new(), Vec::new())
+            },
         })
     }
 
@@ -9877,6 +9899,13 @@ impl App {
                 // mark off is never refused.
                 if !on || self.store.may_hide_from_ai(&id)? {
                     self.store.set_hidden_from_ai(&id, on)?;
+                }
+            }
+            Action::Star(id, on) => {
+                // Gone or in the trash since it was read: nothing to star;
+                // taking the star off is never refused.
+                if !on || self.store.may_star(&id)? {
+                    self.store.set_starred(&id, on)?;
                 }
             }
             Action::LoginSecrets(answer) => {
@@ -14418,6 +14447,7 @@ impl App {
         let agenda = || (t.agenda_title().to_string(), Some(Selection::Agenda));
         let here = |name: &str| (name.to_string(), None);
         match &self.selection {
+            Selection::Favourites => vec![here(t.favourites_title())],
             Selection::Agenda => vec![here(t.agenda_title())],
             Selection::Month => vec![here(t.month_calendar_title())],
             Selection::All => vec![here(t.all_notes_title())],
@@ -16384,6 +16414,8 @@ impl App {
                     count => t.sidebar_unsorted(count as i64),
                 };
                 let rows = [
+                    // What the user starred, first (obf-1208).
+                    (Selection::Favourites, icons::STAR, t.favourites_title()),
                     (Selection::Agenda, icons::AGENDA, t.agenda_title()),
                     (Selection::Month, icons::MONTH, t.month_calendar_title()),
                     (Selection::Unsorted, icons::UNSORTED, unsorted.as_str()),
@@ -16504,6 +16536,9 @@ impl App {
                         if manages || people.is_some() {
                             items.push((t.share_area(), Action::Share(area.id.clone())));
                         }
+                        // The user's own star, whatever their role
+                        // (obf-1208).
+                        items.push(star_item(&t, &self.view, &area.id));
                         let mut picked = None;
                         for (label, action) in items {
                             if ui.button(RichText::new(label).color(text)).clicked() {
@@ -16520,21 +16555,16 @@ impl App {
                                 Some((label, Action::MoveArea(area.id.clone(), index)))
                             })
                             .collect();
-                        if !moves.is_empty() {
-                            let label = RichText::new(t.desk_area_move()).color(text);
-                            ui.menu_button(label, |ui| {
-                                for (label, action) in moves {
-                                    if ui.button(RichText::new(label).color(text)).clicked() {
-                                        picked = Some(action);
-                                    }
+                        // Moving it, copies of what anyone may read (#165)
+                        // and its Notes for another app (obf-1145) under
+                        // More…: the menu keeps to seven (obf-1208).
+                        let more = RichText::new(t.menu_more()).color(text);
+                        ui.menu_button(more, |ui| {
+                            for (label, action) in moves {
+                                if ui.button(RichText::new(label).color(text)).clicked() {
+                                    picked = Some(action);
                                 }
-                            });
-                        }
-                        // Copies of what anyone may read (#165), and its
-                        // Notes for another app (obf-1145), under one
-                        // entry: the menu keeps to seven.
-                        let export = RichText::new(t.desk_area_export()).color(text);
-                        ui.menu_button(export, |ui| {
+                            }
                             let pack = RichText::new(t.export_as_pack()).color(text);
                             if ui.button(pack).clicked() {
                                 picked = Some(Action::ExportPack(area.id.clone()));
@@ -16586,6 +16616,8 @@ impl App {
                             // Its Notes for another app (obf-1145).
                             let axt = Action::ExportAxt(AxtOf::Place(topic.id.clone()));
                             items.push((t.export_as_axt(), axt));
+                            // The user's own star (obf-1208).
+                            items.push(star_item(&t, &self.view, &topic.id));
                             if manages {
                                 items.push((t.delete(), Action::Delete(topic.id.clone())));
                             }
@@ -17608,6 +17640,7 @@ impl App {
                 // (obf-1014).
                 ui.menu_button(RichText::new(t.desk_menu_go_to()).color(text), |ui| {
                     let places = [
+                        (t.favourites_title(), Selection::Favourites),
                         (t.agenda_title(), Selection::Agenda),
                         (t.unsorted(), Selection::Unsorted),
                         (t.all_notes_title(), Selection::All),
@@ -18908,6 +18941,29 @@ impl App {
                 }
                 return;
             }
+            // Its own heading under the path, as the Frogs' (obf-1208);
+            // without starred Notes its Areas and Topics alone, or what
+            // brings them here, else they go over the cards.
+            Selection::Favourites => {
+                let text = ui.visuals().text_color();
+                ui.horizontal(|ui| {
+                    icons::show(ui, icons::STAR, 22.0, text);
+                    ui.heading(RichText::new(self.t.favourites_title()).color(text));
+                });
+                ui.add_space(8.0);
+                if self.view.notes.is_empty() {
+                    let (areas, topics) = &self.view.favourite_places;
+                    if areas.is_empty() && topics.is_empty() {
+                        let weak = ui.visuals().weak_text_color();
+                        ui.label(RichText::new(self.t.favourites_empty()).color(weak));
+                        return;
+                    }
+                    list_scroll(ui, ("notes", Selection::Favourites), |ui| {
+                        self.favourite_places(ui, tones, actions);
+                    });
+                    return;
+                }
+            }
             _ => {}
         }
         let hint = self.list_hint();
@@ -18971,7 +19027,13 @@ impl App {
             true => 0,
             false => find_marks::text_key(&searched),
         };
+        let favourites = place == Selection::Favourites;
         let output = list_scroll(ui, ("notes", place), |ui| {
+            // Favourites' starred Areas and Topics over its Notes
+            // (obf-1208).
+            if favourites {
+                self.favourite_places(ui, tones, actions);
+            }
             // Room for the emboss around every card.
             ui.spacing_mut().item_spacing.y = 16.0;
             ui.add_space(4.0);
@@ -19110,6 +19172,7 @@ impl App {
                     },
                     today: self.view.card_today.get(id).map_or(&[], Vec::as_slice),
                     hidden: self.view.hidden_notes.contains(id),
+                    starred: self.view.starred.contains(id),
                     found: found.as_deref().map_or(&[], Vec::as_slice),
                     // A card names its place unless the list is of it: in
                     // an Area's search its Topics' hits name the Topic
@@ -19256,6 +19319,71 @@ impl App {
     /// The search hint of a list of Notes (All Notes, Unsorted, an Area,
     /// a Topic, the Trash), which have their header band (obf-1064);
     /// nothing elsewhere.
+    /// Favourites' starred Areas and Topics (obf-1208), each group under
+    /// its heading and only with something in it, as the sidebar draws
+    /// their rows: a click shows the place, the right-click takes it out
+    /// of Favourites. A Topic is named with its Area, as a card names its
+    /// place. Then the heading of the starred Notes, whose cards follow.
+    fn favourite_places(&self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        let t = self.t;
+        let (areas, topics) = &self.view.favourite_places;
+        ui.scope(|ui| {
+            // The sidebar's tight rows, also under the cards' spacing.
+            ui.spacing_mut().item_spacing.y = 4.0;
+            let text = ui.visuals().text_color();
+            let dark = ui.visuals().dark_mode;
+            let heading = |ui: &mut Ui, words: &str| {
+                ui.add_space(8.0);
+                ui.label(RichText::new(words).strong());
+                ui.add_space(4.0);
+            };
+            let mut rows = Vec::new();
+            if !areas.is_empty() {
+                heading(ui, t.favourites_areas());
+                for area in areas {
+                    let colour = area_colour(area.colour.as_deref(), dark).unwrap_or(text);
+                    let icon = icons::area_icon(area.icon.as_deref()).map(|i| (i, colour));
+                    let name = area_name(&t, area);
+                    let shown = (0.0, RowName::Area);
+                    rows.push((row(ui, tones, false, shown, icon, &name, false), &area.id));
+                }
+            }
+            if !topics.is_empty() {
+                heading(ui, t.favourites_topics());
+                for topic in topics {
+                    let area = self.view.area(&topic.area_id);
+                    let colour = area
+                        .and_then(|a| area_colour(a.colour.as_deref(), dark))
+                        .unwrap_or(text);
+                    let icon = icons::area_icon(topic.icon.as_deref()).map(|i| (i, colour));
+                    let name = match area {
+                        Some(area) => {
+                            format!("{} / {}", area_name(&t, area), topic_name(&t, topic))
+                        }
+                        None => topic_name(&t, topic),
+                    };
+                    let shown = (0.0, RowName::Plain);
+                    rows.push((row(ui, tones, false, shown, icon, &name, false), &topic.id));
+                }
+            }
+            for (resp, id) in rows {
+                if resp.clicked() {
+                    actions.push(Action::Select(Selection::Place(id.clone())));
+                }
+                resp.context_menu(|ui| {
+                    let label = RichText::new(t.remove_from_favourites()).color(text);
+                    if ui.button(label).clicked() {
+                        actions.push(Action::Star(id.clone(), false));
+                        ui.close();
+                    }
+                });
+            }
+            if !self.view.notes.is_empty() {
+                heading(ui, t.favourites_notes());
+            }
+        });
+    }
+
     fn list_hint(&self) -> Option<&'static str> {
         let t = self.t;
         match &self.selection {
@@ -19515,9 +19643,11 @@ impl App {
     /// The ⋮ of the Area or Topic `place` the list shows (#279,
     /// obf-1065), as the sidebar's right-click offers them (obf-1014):
     /// for an Area New Topic, Name, colour and icon… (F2), Share with
-    /// people…, Move ▸ (Alt+Up, Alt+Down), Export as Pack…, Hidden from
+    /// people…, Add to Favourites, More… ▸ (Move up with Alt+Up, Move down
+    /// with Alt+Down, Export as Pack…, Export as AXT file…), Hidden from
     /// AI and Delete, each greyed where that leaves it out; for a Topic
-    /// Rename (F2), Export as Pack… and Delete. All of them greyed while a
+    /// Rename (F2), Export as Pack…, Export as AXT file…, Add to
+    /// Favourites and Delete. All of them greyed while a
     /// dialog lies over the list, so that none acts on a place behind it.
     fn place_more(
         &self,
@@ -19563,6 +19693,9 @@ impl App {
                 acts,
                 Action::ExportAxt(AxtOf::Place(id.clone())),
             )];
+            // The user's own star, whatever their role (obf-1208).
+            let (label, starred) = star_item(&t, &self.view, id);
+            let star = [(label, None, acts, starred)];
             if !place.area {
                 let rename = [(
                     t.desk_topic_look(),
@@ -19574,6 +19707,7 @@ impl App {
                 // Copies of what anyone may read (#165).
                 menu_entries(ui, pack, actions);
                 menu_entries(ui, axt, actions);
+                menu_entries(ui, star, actions);
                 ui.separator();
                 menu_entries(ui, delete, actions);
                 return;
@@ -19597,12 +19731,15 @@ impl App {
                 ),
             ];
             menu_entries(ui, items, actions);
+            menu_entries(ui, star, actions);
             // Any Area moves, a Shared one too; not past an end (#280).
             let step = |up| acts.then(|| self.view.area_step(id, up)).flatten();
             let (up, down) = (step(true), step(false));
-            let moves = up.is_some() || down.is_some();
-            ui.add_enabled_ui(moves, |ui| {
-                ui.menu_button(RichText::new(t.desk_area_move()).color(text), |ui| {
+            // Moving it, copies of what anyone may read (#165) and its
+            // Notes for another app (obf-1145) under More…: the menu keeps
+            // to seven (obf-1208).
+            ui.add_enabled_ui(acts, |ui| {
+                ui.menu_button(RichText::new(t.menu_more()).color(text), |ui| {
                     let items = [
                         (
                             t.area_move_up(),
@@ -19618,13 +19755,6 @@ impl App {
                         ),
                     ];
                     menu_entries(ui, items, actions);
-                });
-            });
-            // Copies of what anyone may read (#165), and its Notes for
-            // another app (obf-1145), under one entry: the menu keeps to
-            // seven.
-            ui.add_enabled_ui(acts, |ui| {
-                ui.menu_button(RichText::new(t.desk_area_export()).color(text), |ui| {
                     menu_entries(ui, pack, actions);
                     menu_entries(ui, axt, actions);
                 });
@@ -20383,6 +20513,10 @@ impl App {
                     shopping_on_agenda: shopping.and_then(|s| s.on_agenda),
                     ticks: has_boxes.then_some(show_ticks),
                     hidden: self.view.note_hidden,
+                    starred: {
+                        let on = self.view.starred.contains(&note.id);
+                        (on || (!trashed && !note.is_merged())).then_some(on)
+                    },
                     session: session_setup.map(|s| (s, makes_session)),
                     may,
                     frog: note_frog,
@@ -23466,6 +23600,33 @@ fn hidden_entry(ui: &mut Ui, t: &L10n, view: &View, id: &str) -> Option<Action> 
     hidden_switch(ui, t, id, on)
 }
 
+/// The star of what the user starred at `rect` (obf-1208), which a
+/// screen reader and the tooltip name.
+fn star_mark(ui: &mut Ui, t: &L10n, rect: egui::Rect, id: Id) {
+    icons::paint(
+        ui.painter(),
+        rect,
+        icons::STAR,
+        ui.visuals().weak_text_color(),
+    );
+    let mark = ui.interact(rect, id, Sense::hover());
+    mark.widget_info(|| WidgetInfo::labeled(Role::Label, true, t.favourite()));
+    mark.on_hover_text(t.favourite());
+}
+
+/// The menu entry of the user's own star on the Area, Topic or Note `id`
+/// (obf-1208): Remove from Favourites while it is starred, else Add to
+/// Favourites; what its click asks.
+fn star_item(t: &L10n, view: &View, id: &str) -> (&'static str, Action) {
+    let on = view.starred.contains(id);
+    let label = if on {
+        t.remove_from_favourites()
+    } else {
+        t.add_to_favourites()
+    };
+    (label, Action::Star(id.to_string(), !on))
+}
+
 /// The checkbox "Hidden from AI" of the Note or Area `id`, ticked while
 /// `on`; what its click asks.
 fn hidden_switch(ui: &mut Ui, t: &L10n, id: &str, on: bool) -> Option<Action> {
@@ -24146,6 +24307,9 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         | Selection::Ask
         | Selection::History(_) => Vec::new(),
         Selection::All => store.notes_by(search.notes(&ask.query, None)?, &ask.people)?,
+        // Only what is starred is read (obf-1208), newest capture first;
+        // the desktop has no Area Locks, so nothing is closed.
+        Selection::Favourites => store.favourites(&HashSet::new())?.notes,
         Selection::Unsorted => {
             // Its search (#274) keeps the list's order, oldest first.
             let mut unsorted = notes.unsorted()?;
@@ -24321,13 +24485,15 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
 
 /// Which Note list `selection` shows, by the phone's names, each keeping
 /// its own compact/detailed choice (#114): all Notes, or a person's while
-/// `people` keeps only some, Unsorted, an Area (`area`) or a Topic. A
+/// `people` keeps only some, Unsorted, the Favourites' Notes (obf-1208),
+/// an Area (`area`) or a Topic. A
 /// search inside one follows its choice; the trash has none.
 fn cards_key(selection: &Selection, people: &PersonFilter, area: bool) -> Option<String> {
     Some(match selection {
         Selection::All if people.is_everyone() => "allNotes".to_string(),
         Selection::All => "personNotes".to_string(),
         Selection::Unsorted => "unsorted".to_string(),
+        Selection::Favourites => "favourites".to_string(),
         Selection::Place(id) if area => format!("area:{id}"),
         Selection::Place(id) => format!("topic:{id}"),
         _ => return None,
@@ -27323,6 +27489,9 @@ struct BadgesShown<'a> {
     /// Its own mark Hidden from AI and whether another hides it, while
     /// the badge is offered (#267).
     hidden: Option<(bool, bool)>,
+    /// Whether the user starred it, while the badge is offered: on a
+    /// starred Note, or one neither in the trash nor merged (obf-1208).
+    starred: Option<bool>,
     /// A Session Note's setup, for its rule and weekdays' badges, and
     /// whether this Device may change them (#191).
     session: Option<(&'a SessionSetup, bool)>,
@@ -27771,6 +27940,21 @@ fn note_badges(
                 actions.push(Action::Badge(Some(NoteBadge::HiddenFromAi)));
             }
         }
+        // The user's own star, whatever their role (obf-1208): a click
+        // adds it to Favourites or takes it out at once.
+        if let Some(on) = shown.starred {
+            let value = if on { t.setting_on() } else { t.setting_off() };
+            let value = Some(BadgeValue::Icon(switch_icon(on), value));
+            let said = if on {
+                t.remove_from_favourites()
+            } else {
+                t.add_to_favourites()
+            };
+            let star = badge(ui, look, (icons::STAR, None), t.favourite(), value, true);
+            if star.on_hover_text(said).clicked() {
+                actions.push(Action::Star(note.id.clone(), !on));
+            }
+        }
     });
 }
 
@@ -28073,6 +28257,9 @@ struct CardLook<'a> {
     /// Whether it is Hidden from AI, by its own mark or another's, which
     /// a shield in its top row shows (#267).
     hidden: bool,
+    /// Whether the user starred it (obf-1208), which a star in its top
+    /// row shows.
+    starred: bool,
     /// Whether its top row names where it is filed, or Unsorted: not in
     /// the list of the Area or Topic it is in (#330).
     place: bool,
@@ -30637,6 +30824,7 @@ fn note_card(
     let mut more_rect = None;
     let mut view_rect = None;
     let mut hidden_rect = None;
+    let mut star_rect = None;
     // Where the fold of a Shopping List's struck Lines shows in the
     // detailed view, how many, and whether it is open (#189).
     let struck_id = Id::unique(("card struck", &note.id));
@@ -30690,7 +30878,7 @@ fn note_card(
             // the check mark of a card selected along, kept while it is
             // not, so selecting one moves nothing.
             let gap = ui.spacing().item_spacing.x;
-            let count = 2 + [!note.is_trashed(), look.switches, look.hidden]
+            let count = 2 + [!note.is_trashed(), look.switches, look.hidden, look.starred]
                 .into_iter()
                 .filter(|b| *b)
                 .count();
@@ -31009,6 +31197,13 @@ fn note_card(
                                     .0,
                             );
                         }
+                        // Starred by the user (obf-1208).
+                        if look.starred {
+                            star_rect = Some(
+                                ui.allocate_exact_size(egui::vec2(24.0, 24.0), Sense::hover())
+                                    .0,
+                            );
+                        }
                         let mark = ui
                             .allocate_exact_size(egui::vec2(24.0, 24.0), Sense::hover())
                             .0;
@@ -31086,6 +31281,9 @@ fn note_card(
     let edit = ui.interact(edit_rect, Id::unique(("edit", &note.id)), Sense::click());
     if let Some(rect) = hidden_rect {
         hidden_mark(ui, t, rect.shrink(2.0), Id::unique(("hidden", &note.id)));
+    }
+    if let Some(rect) = star_rect {
+        star_mark(ui, t, rect.shrink(2.0), Id::unique(("starred", &note.id)));
     }
     edit.widget_info(|| WidgetInfo::labeled(Role::Button, true, t.edit()));
     // A fold clicked open or closed, kept per Note on this Device (#189).
@@ -31174,6 +31372,18 @@ fn note_card(
         // Beside the list (#287), for this card alone.
         if !note.is_trashed() && entry(ui, t.note_window_open()) {
             picked = Some(Action::OpenWindow(note.id.clone()));
+        }
+        // The user's own star (obf-1208), whatever their role, for this
+        // card alone: seventh, so no group passes seven.
+        let star = if look.starred {
+            Some((t.remove_from_favourites(), false))
+        } else {
+            (!note.is_trashed() && !note.is_merged()).then(|| (t.add_to_favourites(), true))
+        };
+        if let Some((label, on)) = star
+            && entry(ui, label)
+        {
+            picked = Some(Action::Star(note.id.clone(), on));
         }
         // These with the cards selected along (#148, #273), named with
         // how many they act on while it is one of them (obf-1205).

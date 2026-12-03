@@ -518,8 +518,9 @@ There are three kinds, and an action takes the first that fits.
   the left, another person's picture and where the Note is filed (its
   Area's icon and "Household / Kitchen", or "Unsorted"), and on the
   right the card's buttons; no divider follows, and the text starts in
-  the second row. On the desktop the buttons (Hidden from AI, the view
-  button, ⋮, the pencil) stand in a column of their own on the right,
+  the second row. On the desktop the buttons (the star of a Favourite,
+  obf-1208, Hidden from AI, the view button, ⋮, the pencil) stand in a
+  column of their own on the right,
   the check mark of a card selected along at its head, its place kept
   while the card is not selected, so selecting moves nothing; on the
   phone the compact view's ⋮ and the Important and Hidden from AI marks
@@ -1500,6 +1501,16 @@ There are three kinds, and an action takes the first that fits.
   a tag in a text does. Wider than the page the row moves sideways under
   the finger. It leaves out the Notes of a locked Area while it is
   closed, and is read only while the Areas list shows.
+- **Favourites lead the Areas list** (obf-1208): over the Areas, while
+  no search runs, a row with a star, "Favourites" and how many it lists
+  ("Nothing starred yet" at first), which never moves with the Areas. It
+  opens a page with the groups Areas, Topics and Notes, a group with
+  none left out: an Area opens its page, a locked one after its PIN; a
+  Topic, named with its Area under it, its page; the Notes are cards as
+  in every list, with their ⋮, Select and the compact view. With nothing
+  starred the page says "Star Areas, Topics and Notes to find them
+  here." It reads only what is starred, and leaves out the Topics and
+  Notes of a locked Area while it is closed.
 - **The tag tree** (#267, Q623, Q639): "All tags…" at the end of the row
   of tags opens every tag of the Notes by its levels, the top
   level as written (`#life`), a level below by its own part (`health`),
@@ -1998,7 +2009,8 @@ There are three kinds, and an action takes the first that fits.
   editor's Add (obf-1073) picks more files.
 - **What each group of a card's ⋮ holds on the phone** (obf-1014), each
   opening as a second menu at the ⋮, one thumb's reach from the first:
-  **This Note** File into… (compact card), Show ticks, Hidden from AI,
+  **This Note** File into… (compact card), Add to Favourites or Remove
+  from Favourites (obf-1208), Show ticks, Hidden from AI,
   Remove "From …", a Tally's Add to home screen, Make it a Tally, Make
   it a Checklist, Make it a Shopping List, Show on the Agenda ▸ (its
   choices in a menu of their own) and Back to a plain Note; **Add**
@@ -2017,6 +2029,15 @@ There are three kinds, and an action takes the first that fits.
   beside the Important marker on a card and on an Area's row shows what
   is hidden, a Note by its own mark or its Area's; the editor's badge
   says "Off, hidden by its Area" when only the Area hides it.
+- **Favourites** (obf-1208): a card's ⋮ ▸ This Note, the menu of an
+  Area in the Areas list and of a Topic on its Area's page offer "Add to
+  Favourites", once starred "Remove from Favourites", read as the menu
+  opens; the Note editor has the badge Favourite, a switch. Anyone may
+  star, in a Shared Area too, each person for themselves; a Note in the
+  trash offers none. A small star beside the Important marker on a card
+  shows a starred Note. The Area's menu keeps to seven entries with
+  Export ▸, which opens Export as Pack… and Export as AXT file… as a
+  second menu at its ⋮.
 - The editor opens only through a long press on the card, Edit in its
   ⋮ or the pencil of a detailed card's action row (#281). Only a
   search's card that lists places found opens on a tap, at its first
@@ -2606,7 +2627,8 @@ There are three kinds, and an action takes the first that fits.
 
 - The desktop window is a classic desktop window (#145): **the menu
   bar** on top (File, Edit, View, AI, Sync, Help); **the
-  sidebar** on the left with the Agenda, the Month calendar (obf-1167),
+  sidebar** on the left with Favourites (obf-1208), the Agenda, the
+  Month calendar (obf-1167),
   Unsorted, All Notes, Frogs, the
   Areas with their Topics and the Trash, marking the place shown (the
   tag tree opens from All Notes, obf-1074); **the list** in
@@ -2710,6 +2732,21 @@ There are three kinds, and an action takes the first that fits.
   (#279), a click on it selecting nothing; this Device keeps each fold
   (ADR 0008), as lists keep theirs, Areas starting unfolded. A folded
   Area still shows the Topic shown under it, marked.
+- **Favourites lead the sidebar** (obf-1208): its first row, a star
+  and "Favourites", shows in the list what the user starred, under the
+  arrows and the path as the places without a band, in the groups Areas,
+  Topics and Notes, a group with none left out. An Area's and a Topic's
+  row are drawn as in the sidebar, a Topic named with its Area
+  ("Household / Repairs"); a click shows the place, a right-click offers
+  Remove from Favourites. The Notes are cards as in every list, newest
+  capture first, with their menu, the view button and the selection by
+  click; no band, so no search, no person filter, no "+" and no
+  selection bar, and the list's keys (Up, Down, Ctrl+A, Delete, 1 to 3)
+  rest there. With nothing starred
+  the list says "Star Areas, Topics and Notes to find them here." It
+  reads only what is starred, read again as a star changes; a Note in
+  the trash or merged is left out, its star kept. The desktop has no
+  Area Locks, so nothing else is left out.
 - **Tags under All Notes' search** (obf-1074): the desktop's Areas
   list is its sidebar, which has no search; All Notes' search, over
   every Note as the Areas list's on the phone, has the row of tags. While
@@ -2846,7 +2883,7 @@ There are three kinds, and an action takes the first that fits.
   dialog on a new Note filed there, obf-1140), Quick note, Import…, Open ▸ (Markdown file…, Pack…, AXT file…
   (obf-1146), A Backup…), Export as vault… and Quit; **Edit** Undo, Cut, Copy, Paste,
   Find in Note (Ctrl+F) where it opens the Note's find bar, else Search,
-  and Settings…; **View** Go to ▸ (Agenda, Unsorted, All Notes, Frogs,
+  and Settings…; **View** Go to ▸ (Favourites, Agenda, Unsorted, All Notes, Frogs,
   All Routines and Reminders, the one shown marked), Running, Detailed
   views, Compact views, Theme ▸ and Text size ▸. Attach a file… and
   Save as Markdown… are the Note dialog's, under Add and Share. The
@@ -2904,15 +2941,17 @@ There are three kinds, and an action takes the first that fits.
   obf-1065, obf-1014): a right-click on an Area in the sidebar and the
   ⋮ last in its list band's second row ("More for this Area" to a
   screen reader) offer New Topic (in Advanced), **Name, colour and
-  icon…** (F2), **Share with people…**, Move ▸ (Move up with Alt+Up,
-  Move down with Alt+Down), Export ▸ (Export as Pack… and Export as AXT
-  file…, obf-1145), the switch Hidden from AI
+  icon…** (F2), **Share with people…**, Add to Favourites (Remove from
+  Favourites once starred, obf-1208), More… ▸ (Move up with Alt+Up,
+  Move down with Alt+Down, Export as Pack… and Export as AXT file…,
+  obf-1145), the switch Hidden from AI
   (#267) and Delete, seven entries. The right-click leaves out what this
   Device may not do there, the band's ⋮ greys it, and greys all of it
   while a dialog lies over the list, the Note dialog included, so that
   none acts on a place behind it; its keys rest there too. A Topic's
   right-click and band ⋮ ("More for this Topic") offer Rename (F2),
-  Export as Pack…, Export as AXT file… (obf-1145) and Delete. F2 rests in a text field and while a menu
+  Export as Pack…, Export as AXT file… (obf-1145), Add to Favourites
+  and Delete. F2 rests in a text field and while a menu
   is open. Name, colour and icon… is one dialog: the name, the colours
   and the icons, each marked as it is picked, kept with Save or Enter
   and dropped with Cancel. Share with people… is offered to whoever
@@ -3316,7 +3355,8 @@ There are three kinds, and an action takes the first that fits.
   or Enter opens the Note dialog.
 - **A card's menu has the Note dialog's groups** (obf-1014): the ⋮
   and the right-click are one menu in both views, **Edit**, Open in its
-  own window, then **This Note ▸** (File into…, Importance ▸ Important,
+  own window, Add to Favourites (Remove from Favourites once starred,
+  obf-1208; for that card alone, not in the Trash), then **This Note ▸** (File into…, Importance ▸ Important,
   Normal or Unimportant, Kind ▸ with Make it a Checklist, Make it a
   Shopping List, Make it a Login (obf-1195) and Back to a plain Note, a
   list's Show on the Agenda ▸,
@@ -3434,6 +3474,17 @@ There are three kinds, and an action takes the first that fits.
   and the ⋮ of its band have the checkbox "Hidden from AI", the Note dialog its badge, offered
   as on the phone (Phone ▸ Cards) and read as the menu opens; the badge
   says "Off, hidden by its Area" while only another mark hides it.
+- **Favourites on the desktop** (obf-1208): Add to Favourites, once
+  starred Remove from Favourites, stands in a card's ⋮ and right-click
+  after Open in its own window, so no group passes seven, in an Area's
+  and a Topic's right-click in the sidebar and in the ⋮ of its band, read
+  as the menu opens; an Area's menu keeps to seven with More… ▸, which
+  holds Move up, Move down, Export as Pack… and Export as AXT file…. The
+  Note dialog's This Note group has the badge Favourite, On or Off, a
+  click switching it at once. Anyone may star, in a Shared Area too,
+  each person for themselves; a Note in the trash or merged offers none,
+  a starred one only Remove. A starred card shows a star before its
+  other buttons, named "Favourite" to a screen reader and in a tooltip.
 - **A photo gets out of the Note** (#149): on the desktop a right-click
   on a photo in the Note editor or full screen offers "Save photo…",
   "Copy photo" and "Open in another app" (obf-1014). Saved and copied say

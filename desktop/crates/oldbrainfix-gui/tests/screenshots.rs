@@ -1019,6 +1019,29 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame("capture-and-sort", "sort-later"),
             )?);
+            // Favourites (obf-1208): the Household, its Repairs and the
+            // kitchen tap's Note starred, the place first in the sidebar.
+            let mut harness = window_with(texts, language, theme, |store, ids| {
+                let places = Places::new(store);
+                let household = places
+                    .areas()?
+                    .into_iter()
+                    .find(|a| a.name == texts.household);
+                if let Some(household) = household {
+                    store.set_starred(&household.id, true)?;
+                    let repairs = places.topics(&household.id)?;
+                    if let Some(repairs) = repairs.iter().find(|t| t.name == texts.repairs) {
+                        store.set_starred(&repairs.id, true)?;
+                    }
+                }
+                store.set_starred(&ids[0], true)
+            })?;
+            harness.state_mut().select(Selection::Favourites);
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("capture-and-sort", "favourites"),
+            )?);
             // The Household's Notes under the kitchen tap's, filed into
             // Repairs, open in the Note dialog with its badges (#146,
             // #160).
@@ -1971,8 +1994,8 @@ fn sharing_frames(
         }),
         // Packs (#165): the Household's tree, and Lena's Pack opened.
         ("send-pack", plain, |harness, _, texts| {
-            // Under the Area menu's Export ▸ (obf-1145).
-            let export = harness.state().t().desk_area_export().to_string();
+            // Under the Area menu's More… ▸ (obf-1145, obf-1208).
+            let export = harness.state().t().menu_more().to_string();
             let pack = harness.state().t().export_as_pack().to_string();
             area_menu(harness, texts.household, &export)?;
             harness

@@ -547,6 +547,8 @@ fn a_cards_menu_has_edit_then_the_note_dialogs_groups() -> TestResult {
     let order = [
         "Edit",
         "Open in its own window",
+        // The user's own star, for this card alone (obf-1208).
+        "Add to Favourites",
         "This Note",
         "Add",
         "Share",

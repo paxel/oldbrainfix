@@ -1,7 +1,7 @@
 //! Export as AXT file… in the window (obf-1145, ADR 0056): beside every
 //! Export as Pack…, on a card's Share ▸ with the cards selected along, in
 //! the Note dialog's Share group, in a Topic's menu and under an Area's
-//! Export ▸, in the sidebar and in the band's ⋮; it asks where to save
+//! More… ▸ (obf-1208), in the sidebar and in the band's ⋮; it asks where to save
 //! the file, proposed as `<title>.axt` as the phone names it, and writes
 //! what it names; a save backed out of writes nothing, a failed one is
 //! announced, and a place without Notes says so and asks nothing.
@@ -222,7 +222,7 @@ fn an_area_saves_its_notes_and_its_topics_from_its_export_menu() -> TestResult {
     let asked = saving(&mut app, Some(dir.path()));
     let mut harness = window(app);
     // The sidebar's right-click, Export as Pack… beside it.
-    right_pick(&mut harness, "Health", "Export ▸ Export as AXT file…");
+    right_pick(&mut harness, "Health", "More… ▸ Export as AXT file…");
     assert_eq!(asked.lock().unwrap()[0].1, "Health.axt");
     assert_eq!(
         texts(&store, &saved(dir.path(), "Health.axt"))?,
@@ -240,7 +240,7 @@ fn an_area_saves_its_notes_and_its_topics_from_its_export_menu() -> TestResult {
     harness.run();
     last(&harness, "More for this Area").click();
     harness.run();
-    last(&harness, "Export").click();
+    last(&harness, "More…").click();
     harness.run();
     assert!(
         harness
@@ -336,7 +336,7 @@ fn an_area_without_notes_says_so_and_asks_nothing() -> TestResult {
     app.select(Selection::All);
     let asked = saving(&mut app, None);
     let mut harness = window(app);
-    right_pick(&mut harness, "Garden", "Export ▸ Export as AXT file…");
+    right_pick(&mut harness, "Garden", "More… ▸ Export as AXT file…");
     assert!(asked.lock().unwrap().is_empty());
     assert_eq!(
         harness.state().notice(),

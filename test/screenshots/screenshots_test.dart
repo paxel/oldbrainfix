@@ -44,6 +44,7 @@ import 'package:oldbrainfix/src/calendar_screen.dart';
 import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/conflicts_screen.dart';
 import 'package:oldbrainfix/src/backup_screen.dart';
+import 'package:oldbrainfix/src/favourites_screen.dart';
 import 'package:oldbrainfix/src/feedback_screen.dart';
 import 'package:oldbrainfix/src/file_platform.dart';
 import 'package:oldbrainfix/src/first_start_screen.dart';
@@ -1691,6 +1692,24 @@ void main() {
             );
             await _tap(tester, boxes.at(0));
             await _tap(tester, boxes.at(1));
+          });
+
+          // Favourites (obf-1208): the Household and the boiler's Note
+          // starred, the page opened from the top of the Areas list.
+          boxFrame('capture-and-sort', 'favourites', (tester) async {
+            final seeded = seed();
+            final household = Places(seeded.store)
+                .areas()
+                .firstWhere((a) => a.starter == 'household');
+            seeded.store.setStarred(household.id, true);
+            final boiler = Notes(seeded.store)
+                .inside(household.id)
+                .firstWhere((n) => n.text == texts.boiler);
+            seeded.store.setStarred(boiler.id, true);
+            final t = await start(tester, seeded);
+            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await _tap(tester, find.byKey(const ValueKey('favourites-row')));
+            expect(find.byType(FavouritesScreen), findsOneWidget);
           });
 
           /// The boiler's Note, with its two Amends, in the Note editor.

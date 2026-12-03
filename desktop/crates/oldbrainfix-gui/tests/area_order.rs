@@ -181,9 +181,9 @@ fn open_area_menu(harness: &mut Harness<'_, App>) {
 /// menu is closed again.
 fn moves(harness: &mut Harness<'_, App>) -> [bool; 2] {
     open_area_menu(harness);
-    // Under Move ▸ (obf-1014), greyed with neither, a Topic's has none.
+    // Under More… ▸ (obf-1014, obf-1208), a Topic's has none.
     let opens = harness
-        .query_all_by_label("Move")
+        .query_all_by_label("More…")
         .last()
         .is_some_and(|n| !n.accesskit_node().is_disabled());
     let on = if opens {
@@ -198,9 +198,10 @@ fn moves(harness: &mut Harness<'_, App>) -> [bool; 2] {
     on
 }
 
-/// Opens Move ▸ of the Area's menu open.
+/// Opens More… ▸ of the Area's menu open, which holds Move up and Move
+/// down (obf-1208).
 fn open_move(harness: &mut Harness<'_, App>) {
-    last(harness, "Move").click();
+    last(harness, "More…").click();
     harness.run();
 }
 
