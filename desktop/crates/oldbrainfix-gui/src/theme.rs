@@ -10,7 +10,7 @@ use egui::{
     ThemePreference, Ui, Visuals,
 };
 use oldbrainfix_core::highlight::CodeColour;
-use oldbrainfix_core::markdown::Colour;
+use oldbrainfix_core::markdown::{Colour, Highlight};
 use oldbrainfix_core::{TextSize, ThemeChoice};
 
 /// The colours of one brightness.
@@ -413,6 +413,27 @@ pub fn code_colour(dark: bool, part: CodeColour) -> Color32 {
 /// phone's.
 pub fn text_colour(dark: bool, colour: Colour) -> Color32 {
     argb(0xFF00_0000 | if dark { colour.dark() } else { colour.light() })
+}
+
+/// The ground a highlight of formatted text is drawn on (obf-1182, ADR
+/// 0059), the dark look's while `dark`: the core's, the same as the
+/// phone's.
+pub fn highlight_ground(dark: bool, highlight: Highlight) -> Color32 {
+    let shade = if dark {
+        highlight.dark()
+    } else {
+        highlight.light()
+    };
+    argb(0xFF00_0000 | shade)
+}
+
+/// Whether `colour` is the ground of a highlight in either look, for a
+/// place a find found on one, which its tint alone would not show
+/// (obf-1182).
+pub fn is_highlight_ground(colour: Color32) -> bool {
+    Highlight::ALL
+        .iter()
+        .any(|&h| colour == highlight_ground(false, h) || colour == highlight_ground(true, h))
 }
 
 /// The visuals of one brightness: egui's own, on the phone's colours.

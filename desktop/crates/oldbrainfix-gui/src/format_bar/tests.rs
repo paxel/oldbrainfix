@@ -77,3 +77,45 @@ fn a_colour_or_a_size_that_changes_nothing_is_no_change() {
     let under = change(Format::Underline, "buy milk", (5, 5));
     assert_eq!(under.map(|c| c.text).as_deref(), Some("buy ++milk++"));
 }
+
+#[test]
+fn the_bar_shows_the_highlight_at_the_cursor() {
+    let text = "a ==b ==c=={.green} d== e";
+    for at in [(0, 0), (4, 4), (9, 9), (5, 9)] {
+        assert_eq!(
+            At::of(text, at, true).highlight,
+            markdown::highlight_at(text, at.0, at.1),
+            "{at:?}"
+        );
+    }
+    let inner = At::of(text, (9, 9), true);
+    assert_eq!(inner.highlight, Some(Highlight::Green));
+    assert!(inner.holds(Format::Highlight(None)));
+    assert_eq!(
+        At::of(text, (4, 4), true).highlight,
+        Some(Highlight::Yellow)
+    );
+    assert!(!At::of(text, (0, 0), true).holds(Format::Highlight(None)));
+}
+
+#[test]
+fn a_highlight_that_changes_nothing_is_no_change() {
+    assert_eq!(change(Format::Highlight(None), "buy milk", (0, 0)), None);
+    let yellow = change(
+        Format::Highlight(Some(Highlight::Yellow)),
+        "buy milk",
+        (5, 5),
+    );
+    assert_eq!(yellow.map(|c| c.text).as_deref(), Some("buy ==milk=="));
+    let green = change(
+        Format::Highlight(Some(Highlight::Green)),
+        "buy milk",
+        (0, 0),
+    );
+    assert_eq!(
+        green.map(|c| c.text).as_deref(),
+        Some("==buy=={.green} milk")
+    );
+    let off = change(Format::Highlight(None), "buy ==milk==", (7, 7));
+    assert_eq!(off.map(|c| c.text).as_deref(), Some("buy milk"));
+}

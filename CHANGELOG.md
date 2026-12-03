@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [1.0.0]
 
 ### Added
+- Coloured highlights in formatted text, on the phone and the desktop ([obf-1182](https://github.com/paxel/oldbrainfix/issues/506)).
 - Underline, six text colours and four sizes in formatted text, on the phone and the desktop ([obf-1181](https://github.com/paxel/oldbrainfix/issues/505)).
 - Desktop: a Note's text selects by dragging the mouse in the Note dialog as it reads and in the reading view of its own window, and Ctrl+C or Copy puts the words on the clipboard with their formats beside them, so a word processor, a chat or a mail keeps bold, lists and links ([obf-1175](https://github.com/paxel/oldbrainfix/issues/499)).
 - Desktop: text typed into a Note in the Note dialog or its own window and not saved yet is copied on this computer, outside the log, once typing rests, and after a crash the next start offers to restore it ([obf-1178](https://github.com/paxel/oldbrainfix/issues/502)).

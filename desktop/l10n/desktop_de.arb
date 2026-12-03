@@ -562,5 +562,9 @@
   "deskSizeSmall": "Klein",
   "deskSizeNormal": "Normal",
   "deskSizeLarge": "Groß",
-  "deskSizeVeryLarge": "Sehr groß"
+  "deskSizeVeryLarge": "Sehr groß",
+  "deskFormatHighlight": "Hervorhebung",
+  "deskNoHighlight": "Keine Hervorhebung",
+  "deskHighlightYellow": "Gelb",
+  "deskHighlightPink": "Rosa"
 }

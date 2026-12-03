@@ -119,6 +119,8 @@ pub const FORMAT_UNDERLINE: char = '\u{e2c2}';
 pub const FORMAT_COLOUR: char = '\u{e2b3}';
 pub const FORMAT_NO_COLOUR: char = '\u{e2b2}';
 pub const FORMAT_SIZE: char = '\u{e2be}';
+/// `border_color`, a pen over a line, the phone's highlight (obf-1182).
+pub const FORMAT_HIGHLIGHT: char = '\u{e0fa}';
 pub const FORMAT_BULLETS: char = '\u{e2b8}';
 pub const FORMAT_NUMBERS: char = '\u{e2b9}';
 pub const FORMAT_QUOTE: char = '\u{e2bc}';

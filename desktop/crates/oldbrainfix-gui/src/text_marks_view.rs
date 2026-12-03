@@ -23,7 +23,8 @@
 //! A formatted text (#127, ADR 0033) is drawn as it reads, without its
 //! marks: bold, italic, struck through, underlined, in a text colour in
 //! the shade of the theme and in a font size a step from the line's
-//! (obf-1181, ADR 0059), two sizes of heading, bulleted
+//! (obf-1181, ADR 0059), on the ground of a highlight in the shade of
+//! the theme (obf-1182), two sizes of heading, bulleted
 //! and numbered items, quotes, links and code, line by line as the core
 //! reads it. Its boxes and tags are found in its source and take clicks
 //! as in a plain text; a link to a web or e-mail address opens in the
@@ -67,7 +68,9 @@ use egui::{
 use oldbrainfix_core::app_link::{self, AppLink};
 use oldbrainfix_core::highlight::{CodeSpan, Grammar, Grammars};
 use oldbrainfix_core::markdown::table::{Align, Cell, Table};
-use oldbrainfix_core::markdown::{self, Block, BlockKind, CodeBlock, Colour, Size, Span, SpanKind};
+use oldbrainfix_core::markdown::{
+    self, Block, BlockKind, CodeBlock, Colour, Highlight, Size, Span, SpanKind,
+};
 use oldbrainfix_core::text_boxes::{self, FoundBox};
 use oldbrainfix_core::{BoxState, BoxTick, FoundTag, ShownBox, text_format};
 
@@ -1426,6 +1429,8 @@ struct Style {
     /// spans around it that have one (obf-1181, ADR 0059).
     colour: Option<Colour>,
     size: Option<Size>,
+    /// The colour of the innermost highlight around it (obf-1182).
+    highlight: Option<Highlight>,
     /// On a line cut off, which keeps one size, as its heading does.
     flat: bool,
 }
@@ -1544,7 +1549,9 @@ impl Line {
 /// The format of a part inside `style`, code in the fixed-width font on
 /// its background. A text colour is drawn in the shade of the look's
 /// theme, but in a link, which keeps the link's colour; a font size is
-/// a step from the size of the line (obf-1181).
+/// a step from the size of the line (obf-1181). A highlight is a ground
+/// in the shade of the theme behind the words, which keep their colour;
+/// code in one has its tint over that ground (obf-1182).
 fn part_format(look: &Look, style: Style, code: bool) -> TextFormat {
     let mut font = look.font.clone();
     if let Some(size) = style.size.filter(|_| !style.flat) {
@@ -1567,10 +1574,16 @@ fn part_format(look: &Look, style: Style, code: bool) -> TextFormat {
     if style.link || style.underline {
         format.underline = Stroke::new(1.0, colour);
     }
+    let ground = style
+        .highlight
+        .map(|h| theme::highlight_ground(look.dark, h));
     if code {
         // A light tint behind the word, a little wider than it (#327).
-        format.background = look.code;
+        format.background = ground.map_or(look.code, |g| g.blend(look.code));
         format.expand_bg = CODE_PAD * look.font.size;
+    } else if let Some(ground) = ground {
+        format.background = ground;
+        format.expand_bg = 1.0;
     }
     format
 }
@@ -1633,8 +1646,15 @@ fn add_spans(line: &mut Line, text: &str, spans: &[Span], style: Style, ctx: (&F
                 };
                 add_spans(line, text, &span.children, inner, ctx);
             }
-            // Its words as they are (obf-1182).
-            SpanKind::Highlight => add_spans(line, text, &span.children, style, ctx),
+            // On its own ground, in place of that of a highlight around
+            // it (obf-1182, ADR 0059).
+            SpanKind::Highlight => {
+                let inner = Style {
+                    highlight: span.highlight.or(style.highlight),
+                    ..style
+                };
+                add_spans(line, text, &span.children, inner, ctx);
+            }
             SpanKind::Link => {
                 // Only to a web or e-mail address; any other is its words.
                 let opens = !style.link && markdown::may_open(&span.url);
@@ -2860,11 +2880,18 @@ pub fn link_clicks(ui: &mut Ui, of: Id, spots: &[LinkSpot]) {
 /// low two bits 0 words, 1 a mark, 2 a tag, 3 code; for words, the bit
 /// [`UNDERLINED`], a text colour by its place in [`Colour::ALL`] plus one
 /// at [`COLOUR_AT`], and a font size by its place in [`Size::ALL`] plus
-/// one at [`SIZE_AT`] (obf-1181).
-const KIND: u8 = 0b11;
-const UNDERLINED: u8 = 0b100;
-const COLOUR_AT: u8 = 3;
-const SIZE_AT: u8 = 6;
+/// one at [`SIZE_AT`] (obf-1181); for words, marks and tags, a highlight
+/// by its place in [`Highlight::ALL`] plus one at [`HIGHLIGHT_AT`]
+/// (obf-1182).
+const KIND: u16 = 0b11;
+const UNDERLINED: u16 = 0b100;
+const COLOUR_AT: u16 = 3;
+const SIZE_AT: u16 = 6;
+const HIGHLIGHT_AT: u16 = 8;
+/// The bits of a highlight, and of the rest but the kind, which only
+/// words take.
+const HIGHLIGHT_BITS: u16 = 0b111 << HIGHLIGHT_AT;
+const WORD_BITS: u16 = !KIND & !HIGHLIGHT_BITS;
 
 /// The source `text` of a formatted text laid out for its edit field in
 /// `font` and `colour`: every character where it is, its marks in `dim`
@@ -2873,8 +2900,10 @@ const SIZE_AT: u8 = 6;
 /// are a code block's fences, its lines in the fixed-width font on the
 /// background `code`. Underlined words are underlined, and words in a
 /// text colour or a font size show it, the colour in the dark look's
-/// shade while `dark`, as they read (obf-1181). Gives with it what each
-/// line is, for [`source_spread`].
+/// shade while `dark`, as they read (obf-1181). A highlight's ground lies
+/// behind its words and the marks and tags among them, its own `==` and
+/// colour bare (obf-1182). Gives with it what each line is, for
+/// [`source_spread`].
 pub fn source_job(
     text: &str,
     font: FontId,
@@ -2882,15 +2911,15 @@ pub fn source_job(
     dark: bool,
 ) -> (LayoutJob, Vec<SourceLine>) {
     // What each byte is, as [`KIND`] and the bits after it tell.
-    let mut kind = vec![0u8; text.len()];
-    let mut mark = |a: usize, b: usize, k: u8| {
+    let mut kind = vec![0u16; text.len()];
+    let mut mark = |a: usize, b: usize, k: u16| {
         for slot in kind.get_mut(a..b).unwrap_or_default() {
             *slot = k;
         }
     };
-    // The marks of the parts, and the underline, the colour and the size
-    // of their words, the outer before the inner.
-    type Styled = (usize, usize, u8, u8);
+    // The marks of the parts, and the underline, the colour, the size and
+    // the highlight of their words, the outer before the inner.
+    type Styled = (usize, usize, u16, u16);
     fn marks_of(spans: &[Span], out: &mut Vec<(usize, usize)>, styles: &mut Vec<Styled>) {
         for s in spans {
             match s.kind {
@@ -2910,7 +2939,7 @@ pub fn source_job(
                     out.push((s.content_end, s.end));
                 }
             }
-            let (mut keep, mut set) = (!0u8, 0u8);
+            let (mut keep, mut set) = (!0u16, 0u16);
             if s.kind == SpanKind::Underline {
                 set |= UNDERLINED;
             }
@@ -2919,11 +2948,18 @@ pub fn source_job(
                 .and_then(|c| Colour::ALL.iter().position(|&x| x == c))
             {
                 keep &= !(0b111 << COLOUR_AT);
-                set |= ((i as u8) + 1) << COLOUR_AT;
+                set |= ((i as u16) + 1) << COLOUR_AT;
             }
             if let Some(i) = s.size.and_then(|z| Size::ALL.iter().position(|&x| x == z)) {
                 keep &= !(0b11 << SIZE_AT);
-                set |= ((i as u8) + 1) << SIZE_AT;
+                set |= ((i as u16) + 1) << SIZE_AT;
+            }
+            if let Some(i) = s
+                .highlight
+                .and_then(|h| Highlight::ALL.iter().position(|&x| x == h))
+            {
+                keep &= !HIGHLIGHT_BITS;
+                set |= ((i as u16) + 1) << HIGHLIGHT_AT;
             }
             if set != 0 {
                 styles.push((s.content_start, s.content_end, keep, set));
@@ -2989,17 +3025,34 @@ pub fn source_job(
     for tag in markdown::tags(text) {
         mark(tag.start, tag.end, 2);
     }
-    // Only words take them: the inner part's after the outer's.
+    // Only words take them, but a highlight, which marks and tags among
+    // its words take too: the inner part's after the outer's.
     for (a, b, keep, set) in styles {
         for slot in kind.get_mut(a..b).unwrap_or_default() {
-            if *slot & KIND == 0 {
-                *slot = (*slot & keep) | set;
+            match *slot & KIND {
+                0 => *slot = (*slot & keep) | set,
+                1 | 2 => *slot = (*slot & (keep | WORD_BITS)) | (set & HIGHLIGHT_BITS),
+                _ => {}
             }
         }
     }
-    let format = |k: u8| match k & KIND {
-        1 => TextFormat::simple(font.clone(), dim),
-        2 => TextFormat::simple(font.clone(), accent),
+    // The ground of the highlight a byte lies in, if any.
+    let ground = |k: u16| {
+        usize::from((k >> HIGHLIGHT_AT) & 0b111)
+            .checked_sub(1)
+            .and_then(|i| Highlight::ALL.get(i))
+            .map(|&h| theme::highlight_ground(dark, h))
+    };
+    let grounded = |mut format: TextFormat, k: u16| {
+        if let Some(ground) = ground(k) {
+            format.background = ground;
+            format.expand_bg = 1.0;
+        }
+        format
+    };
+    let format = |k: u16| match k & KIND {
+        1 => grounded(TextFormat::simple(font.clone(), dim), k),
+        2 => grounded(TextFormat::simple(font.clone(), accent), k),
         3 => {
             let mut format = TextFormat::simple(FontId::monospace(font.size * CODE_SCALE), colour);
             format.background = code;
@@ -3011,7 +3064,7 @@ pub fn source_job(
                 .and_then(|i| Colour::ALL.get(i))
                 .map_or(colour, |&c| theme::text_colour(dark, c));
             let mut sized = font.clone();
-            if let Some(size) = usize::from(k >> SIZE_AT)
+            if let Some(size) = usize::from((k >> SIZE_AT) & 0b11)
                 .checked_sub(1)
                 .and_then(|i| Size::ALL.get(i))
             {
@@ -3021,7 +3074,7 @@ pub fn source_job(
             if k & UNDERLINED != 0 {
                 format.underline = Stroke::new(1.0, shade);
             }
-            format
+            grounded(format, k)
         }
     };
     let mut job = LayoutJob::default();

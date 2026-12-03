@@ -1,15 +1,15 @@
 //! The format bar of the desktop's Note editor (#127, ADR 0033), with the
 //! phone's buttons: ☐ at the cursor (ADR 0035), bold, italic,
 //! strike-through, underline, the two headings, bulleted and numbered
-//! items, a quote, a link, a text colour and a font size (obf-1181, ADR
-//! 0059), code, a code block (#212), an item one level in and
-//! out, and a table (#128),
+//! items, a quote, a link, a text colour, a highlight (obf-1182) and a
+//! font size (obf-1181, ADR 0059), code, a code block (#212), an item
+//! one level in and out, and a table (#128),
 //! which the window puts in or opens. The Amend field has the bar too,
 //! without ☐, as the phone's "Add to Note". Each works on the selection of the
 //! edit field, or on the word at its cursor, with the core's helpers; a
-//! button whose format holds there shows it. The text colour and the
-//! font size open a menu of their choices, the one shown there marked,
-//! and say it to a screen reader. The
+//! button whose format holds there shows it. The text colour, the
+//! highlight and the font size open a menu of their choices, the one
+//! shown there marked, and say it to a screen reader. The
 //! bar sits above the field and never keeps the keyboard: the field has
 //! it again after a click, its selection on what was formatted, and after
 //! a menu closed with nothing picked.
@@ -18,7 +18,9 @@ use egui::text::{CCursor, CCursorRange};
 use egui::widgets::text_edit::TextEditState;
 use egui::{Color32, FontId, Id, Popup, Rect, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::BoxState;
-use oldbrainfix_core::markdown::{self, BlockKind, Change, Colour, Size, Span, SpanKind};
+use oldbrainfix_core::markdown::{
+    self, BlockKind, Change, Colour, Highlight, Size, Span, SpanKind,
+};
 
 use crate::icons;
 use crate::l10n::L10n;
@@ -45,6 +47,9 @@ pub enum Format {
     /// A text colour, `None` for none (obf-1181): in the bar, the button
     /// whose menu picks one.
     Colour(Option<Colour>),
+    /// A highlight, `None` for none (obf-1182): in the bar, the button
+    /// whose menu picks one.
+    Highlight(Option<Highlight>),
     /// A font size, `None` for the normal one (obf-1181): in the bar,
     /// the button whose menu picks one.
     Size(Option<Size>),
@@ -57,7 +62,7 @@ pub enum Format {
 
 impl Format {
     /// The buttons in the phone's order.
-    pub const ALL: [Format; 19] = [
+    pub const ALL: [Format; 20] = [
         Format::Mark,
         Format::Bold,
         Format::Italic,
@@ -71,6 +76,7 @@ impl Format {
         Format::Link,
         Format::LinkTo,
         Format::Colour(None),
+        Format::Highlight(None),
         Format::Size(None),
         Format::Code,
         Format::CodeBlock,
@@ -88,6 +94,7 @@ impl Format {
             Format::Strike => t.format_strike(),
             Format::Underline => t.desk_format_underline(),
             Format::Colour(_) => t.desk_format_colour(),
+            Format::Highlight(_) => t.desk_format_highlight(),
             Format::Size(_) => t.desk_format_size(),
             Format::Heading1 => t.format_heading1(),
             Format::Heading2 => t.format_heading2(),
@@ -113,6 +120,7 @@ impl Format {
             Format::Strike => Ok(icons::FORMAT_STRIKE),
             Format::Underline => Ok(icons::FORMAT_UNDERLINE),
             Format::Colour(_) => Ok(icons::FORMAT_COLOUR),
+            Format::Highlight(_) => Ok(icons::FORMAT_HIGHLIGHT),
             Format::Size(_) => Ok(icons::FORMAT_SIZE),
             Format::Heading1 => Err("H1"),
             Format::Heading2 => Err("H2"),
@@ -155,9 +163,10 @@ impl Format {
 }
 
 /// The formats that hold at a selection: its first line's, those of the
-/// parts holding all of it, the address of the link it is in, and the
+/// parts holding all of it, the address of the link it is in, the
 /// text colour and the font size it shows, as [`markdown::style_at`]
-/// reads them (obf-1181).
+/// reads them (obf-1181), and the highlight it shows, as
+/// [`markdown::highlight_at`] reads it (obf-1182).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct At {
     pub line: Option<BlockKind>,
@@ -165,6 +174,7 @@ pub struct At {
     pub url: Option<String>,
     pub colour: Option<Colour>,
     pub size: Option<Size>,
+    pub highlight: Option<Highlight>,
 }
 
 impl At {
@@ -185,6 +195,7 @@ impl At {
                     // `style_at` takes, no second read of the line.
                     at.colour = span.colour.or(at.colour);
                     at.size = span.size.or(at.size);
+                    at.highlight = span.highlight.or(at.highlight);
                     inside(&span.children, (start, end), at);
                 }
             }
@@ -215,6 +226,7 @@ impl At {
         }
         match format {
             Format::Colour(_) => self.colour.is_some(),
+            Format::Highlight(_) => self.highlight.is_some(),
             Format::Size(_) => self.size.is_some(),
             _ => format.span().is_some_and(|kind| self.spans.contains(&kind)),
         }
@@ -224,16 +236,17 @@ impl At {
 /// What `format` makes of `text` with the bytes `start..end` selected;
 /// none for the link, which asks for its address first, for "Link to…",
 /// which asks for its target, for the table,
-/// which the table view takes, and for a text colour or a font size
-/// that changes nothing, as no colour where there is none. ☐ goes in at
-/// the cursor, also in the middle of a word, or before the selection,
-/// which stays after it.
+/// which the table view takes, and for a text colour, a highlight or a
+/// font size that changes nothing, as no colour where there is none. ☐
+/// goes in at the cursor, also in the middle of a word, or before the
+/// selection, which stays after it.
 pub fn change(format: Format, text: &str, (start, end): (usize, usize)) -> Option<Change> {
     if let Some(kind) = format.span() {
         return markdown::toggle(text, start, end, kind).ok();
     }
     let styled = match format {
         Format::Colour(colour) => Some(markdown::colour(text, start, end, colour)),
+        Format::Highlight(highlight) => Some(markdown::highlight(text, start, end, highlight)),
         Format::Size(size) => Some(markdown::size(text, start, end, size)),
         _ => None,
     };
@@ -317,9 +330,10 @@ pub fn select(ui: &Ui, id: Id, text: &str, (start, end): (usize, usize)) {
 
 /// Draws the bar of the buttons `formats` over the edit field `field`,
 /// each showing whether its format holds `at`; gives the button clicked,
-/// or the text colour or the font size picked in its menu. While a cell
-/// of a table is edited (`in_cell`) the text colour and the font size
-/// are greyed: a click on them would end the cell's editing.
+/// or the text colour, the highlight or the font size picked in its
+/// menu. While a cell of a table is edited (`in_cell`) the text colour,
+/// the highlight and the font size are greyed: a click on them would end
+/// the cell's editing.
 pub fn bar(
     ui: &mut Ui,
     t: &L10n,
@@ -332,7 +346,7 @@ pub fn bar(
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
         for &format in formats {
-            if matches!(format, Format::Colour(_) | Format::Size(_)) {
+            if is_picker(format) {
                 let shown = (field, !in_cell);
                 if let Some(chosen) = picker(ui, t, (format, at), (colour, accent), shown) {
                     picked = Some(chosen);
@@ -347,12 +361,29 @@ pub fn bar(
     picked
 }
 
-/// Where the menu of the text colour or of the font size of the bar over
-/// the field `field` keeps whether it is open: its own, the same wherever
-/// the bar is drawn, pinned or not.
+/// Whether `format` is a button of the bar that opens a menu: the text
+/// colour, the highlight and the font size.
+fn is_picker(format: Format) -> bool {
+    matches!(
+        format,
+        Format::Colour(_) | Format::Highlight(_) | Format::Size(_)
+    )
+}
+
+/// The buttons of the bar that open a menu.
+const PICKERS: [Format; 3] = [
+    Format::Colour(None),
+    Format::Highlight(None),
+    Format::Size(None),
+];
+
+/// Where the menu of the text colour, the highlight or the font size of
+/// the bar over the field `field` keeps whether it is open: its own, the
+/// same wherever the bar is drawn, pinned or not.
 fn picker_id(field: Id, format: Format) -> Id {
     let which = match format {
         Format::Colour(_) => "colour",
+        Format::Highlight(_) => "highlight",
         _ => "size",
     };
     field.with(("format picker", which))
@@ -374,7 +405,7 @@ pub struct MenuState {
 /// How a menu of the bar over the field `field` stands; asked once a
 /// frame, after the bar is drawn.
 pub fn menu_state(ctx: &egui::Context, field: Id) -> MenuState {
-    let open = [Format::Colour(None), Format::Size(None)]
+    let open = PICKERS
         .into_iter()
         .any(|f| Popup::is_id_open(ctx, picker_id(field, f).with("popup")));
     let kept = field.with("format picker open");
@@ -407,6 +438,20 @@ pub fn colour_name(t: &L10n, colour: Option<Colour>) -> &'static str {
     }
 }
 
+/// What a screen reader says a highlight is: its colour's name, or "No
+/// highlight" (obf-1182).
+pub fn highlight_name(t: &L10n, highlight: Option<Highlight>) -> &'static str {
+    match highlight {
+        None => t.desk_no_highlight(),
+        Some(Highlight::Yellow) => t.desk_highlight_yellow(),
+        Some(Highlight::Green) => t.desk_colour_green(),
+        Some(Highlight::Blue) => t.desk_colour_blue(),
+        Some(Highlight::Pink) => t.desk_highlight_pink(),
+        Some(Highlight::Orange) => t.desk_colour_orange(),
+        Some(Highlight::Purple) => t.desk_colour_purple(),
+    }
+}
+
 /// What a screen reader says a font size is: its name, or "Normal".
 pub fn size_name(t: &L10n, size: Option<Size>) -> &'static str {
     match size {
@@ -417,12 +462,13 @@ pub fn size_name(t: &L10n, size: Option<Size>) -> &'static str {
     }
 }
 
-/// The button of the text colour or of the font size, `format`, on the
-/// accent while `at` shows one, the colour also as a line under its
-/// icon; a screen reader hears its name and what `at` shows. A click
-/// opens its menu, which gives the choice picked: the six colours and no
-/// colour, as the phone's, or small, normal, large and very large, each
-/// in its size.
+/// The button of the text colour, the highlight or the font size,
+/// `format`, on the accent while `at` shows one, the colour or the
+/// highlight also as a line in its shade under its icon; a screen reader
+/// hears its name and what `at` shows. A click opens its menu, which
+/// gives the choice picked: the six colours and no colour, the six
+/// highlights and no highlight (obf-1182), as the phone's, or small,
+/// normal, large and very large, each in its size.
 fn picker(
     ui: &mut Ui,
     t: &L10n,
@@ -433,6 +479,7 @@ fn picker(
     let label = format.label(t);
     let said = match format {
         Format::Colour(_) => colour_name(t, at.colour),
+        Format::Highlight(_) => highlight_name(t, at.highlight),
         _ => size_name(t, at.size),
     };
     let holds = at.holds(format);
@@ -462,14 +509,18 @@ fn picker(
         if let Ok(icon) = format.glyph() {
             icons::paint(ui.painter(), rect.shrink(4.0), icon, fg);
         }
-        // The colour shown, as a line under the "A".
-        if let (Format::Colour(_), Some(shown), true) = (format, at.colour, enabled) {
+        // The colour or the highlight shown, as a line under the icon.
+        let shade = match format {
+            Format::Colour(_) => at.colour.map(|c| theme::text_colour(dark, c)),
+            Format::Highlight(_) => at.highlight.map(|h| theme::highlight_ground(dark, h)),
+            _ => None,
+        };
+        if let (Some(shade), true) = (shade, enabled) {
             let line = Rect::from_min_max(
                 egui::pos2(rect.left() + 7.0, rect.bottom() - 6.0),
                 egui::pos2(rect.right() - 7.0, rect.bottom() - 3.0),
             );
-            ui.painter()
-                .rect_filled(line, 1.0, theme::text_colour(dark, shown));
+            ui.painter().rect_filled(line, 1.0, shade);
         }
     }
     let resp = if enabled {
@@ -493,6 +544,12 @@ fn picker(
                     .chain([None])
                     .map(Format::Colour)
                     .collect(),
+                Format::Highlight(_) => Highlight::ALL
+                    .into_iter()
+                    .map(Some)
+                    .chain([None])
+                    .map(Format::Highlight)
+                    .collect(),
                 _ => [
                     Some(Size::Small),
                     None,
@@ -514,15 +571,21 @@ fn picker(
     picked
 }
 
-/// A choice of a picker's menu: a text colour with its swatch in the
-/// shade of the theme, or a font size in that size; marked while `at`
-/// shows it. A screen reader hears its name and whether it is the one.
+/// A choice of a picker's menu: a text colour or a highlight with its
+/// swatch in the shade of the theme, or a font size in that size; marked
+/// while `at` shows it. A screen reader hears its name and whether it is
+/// the one.
 fn menu_choice(ui: &mut Ui, t: &L10n, choice: Format, at: &At) -> egui::Response {
     let text = ui.visuals().text_color();
     let dark = ui.visuals().dark_mode;
     let base = theme::content(ui, theme::LABEL);
     let (words, on, size) = match choice {
         Format::Colour(colour) => (colour_name(t, colour), at.colour == colour, base),
+        Format::Highlight(highlight) => (
+            highlight_name(t, highlight),
+            at.highlight == highlight,
+            base,
+        ),
         Format::Size(size) => {
             let scale = size.map_or(1.0, |s| s.scale() as f32);
             (size_name(t, size), at.size == size, base * scale)
@@ -532,7 +595,7 @@ fn menu_choice(ui: &mut Ui, t: &L10n, choice: Format, at: &At) -> egui::Response
     let galley = ui
         .painter()
         .layout_no_wrap(words.to_string(), FontId::proportional(size), text);
-    let swatch = matches!(choice, Format::Colour(_));
+    let swatch = matches!(choice, Format::Colour(_) | Format::Highlight(_));
     let lead = if swatch { 28.0 } else { 8.0 };
     let width = (lead + galley.size().x + 32.0).max(160.0);
     let height = (galley.size().y + 8.0).max(28.0);
@@ -557,7 +620,11 @@ fn menu_choice(ui: &mut Ui, t: &L10n, choice: Format, at: &At) -> egui::Response
                 ui.painter()
                     .circle_filled(centre, 7.0, theme::text_colour(dark, colour));
             }
-            Format::Colour(None) => {
+            Format::Highlight(Some(highlight)) => {
+                ui.painter()
+                    .circle_filled(centre, 7.0, theme::highlight_ground(dark, highlight));
+            }
+            Format::Colour(None) | Format::Highlight(None) => {
                 let room = Rect::from_center_size(centre, egui::vec2(20.0, 20.0));
                 icons::paint(ui.painter(), room, icons::FORMAT_NO_COLOUR, text);
             }

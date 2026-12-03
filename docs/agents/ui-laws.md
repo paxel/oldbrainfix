@@ -981,10 +981,11 @@ There are three kinds, and an action takes the first that fits.
   it sits directly above the bottom row while the keyboard is open, and
   the buttons without room go into ⋮ at its end, opening at the finger.
   Its underline follows strike-through, and Text colour (the six colours
-  and No colour) and Font size (Small, Normal, Large, Very large) follow
-  "Link to…" (obf-1181): each opens its choices in a menu at the finger,
-  or where ⋮ was, never a sheet, the colour or size the cursor's words
-  show ticked and its button highlighted.
+  and No colour), Highlight (yellow, green, blue, pink, orange, purple
+  and No highlight, obf-1182) and Font size (Small, Normal, Large, Very
+  large) follow "Link to…" (obf-1181): each opens its choices in a menu
+  at the finger, or where ⋮ was, never a sheet, the colour, highlight or
+  size the cursor's words show ticked and its button highlighted.
   On the desktop it sits above the field, which shows a formatted text's
   Markdown while it is edited and the text as it reads otherwise, and
   stays in view on a long text (see Desktop ▸ Text editor and Lines).
@@ -996,7 +997,12 @@ There are three kinds, and an action takes the first that fits.
   colour with a line in that colour under its "A", and a screen reader
   hears the button's name and what is shown, "Text colour, Red". A
   menu closed with nothing picked gives the field its keyboard back,
-  unless a click beside it closed it. Ctrl+U underlines. Its ☐
+  unless a click beside it closed it. Ctrl+U underlines. Highlight
+  follows Text colour (obf-1182), its menu the six highlights with a
+  round swatch in the theme's shade and No highlight, its button with a
+  line in the highlight's shade under its pen, "Highlight, Yellow"; a
+  place a find or a search found on a highlight is underlined beside its
+  tint, which is near the yellow and the orange. Its ☐
   puts ☐ in at the cursor, also in the middle of a word.
 - **In Simple there is no format bar** (#197): no ☐ and no formats
   over any field, while a field's own buttons, such as a Line's in and
@@ -1019,7 +1025,8 @@ There are three kinds, and an action takes the first that fits.
   cell is edited, the format bar, where the field has one, holds only ☐,
   bold, italic, strike-through, link and code, on the cell's words (on
   the phone also underline, Text colour and Font size, obf-1181; on the
-  desktop also underline, Text colour and Font size greyed, as a click
+  desktop also underline, Text colour, Highlight and Font size greyed,
+  obf-1182, as a click
   on them would end the cell's editing).
   Every change writes the table's lines anew (ADR 0033); the Markdown
   stays the source. **Show as lines** on the grid shows that table's
@@ -3062,7 +3069,8 @@ There are three kinds, and an action takes the first that fits.
 - The desktop keeps its own field, not the phone's two rows. The
   desktop's field shows a formatted text's Markdown, its marks dimmed,
   underlined words underlined and words in a text colour or a font size
-  in it (obf-1181), except a table,
+  in it (obf-1181), a highlight's words and the marks among them on its
+  ground, its own `==` and colour bare (obf-1182), except a table,
   which it shows as its grid (see "In the editor a table is edited as
   its grid"), whose column widths are dragged at their borders. As on
   the phone, what is typed right before or after a table goes on a line

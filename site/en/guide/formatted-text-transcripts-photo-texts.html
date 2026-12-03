@@ -79,7 +79,8 @@
 <p><strong>Typing Markdown.</strong> A format typed as Markdown takes effect as it is typed:</p>
 <ul>
   <li>At the start of a line, followed by a space: <code>#</code> for a large heading, <code>##</code> for a small one, <code>-</code>, <code>*</code> or <code>+</code> for a bulleted item, <code>1.</code> for a numbered item and <code>&gt;</code> for a quote.</li>
-  <li>Within a line: <code>**bold**</code>, <code>*italic*</code> or <code>_italic_</code>, <code>~~struck~~</code>, <code>`code`</code> and <code>[label](address)</code>.</li>
+  <li>Within a line: <code>**bold**</code>, <code>*italic*</code> or <code>_italic_</code>, <code>~~struck~~</code>, <code>++underlined++</code>, <code>`code`</code> and <code>[label](address)</code>.</li>
+  <li>A text colour or a font size: <code>[words]{.red}</code>, <code>[words]{.large}</code> or both, <code>[words]{.red .large}</code>. A highlight: <code>==words==</code> in yellow, <code>==words=={.green}</code> in another of its colours.</li>
   <li>On a line of its own: <code>```</code> or <code>~~~</code> opens a code block, and the same fence on a later line closes it; typing the closing fence makes a plain text formatted.</li>
 </ul>
 <p>
@@ -153,9 +154,10 @@
 <p><strong>On the desktop.</strong></p>
 <ul>
   <li>The format bar sits above the text field of the Note dialog, with the same buttons; each shows its name as a tooltip. Buttons that find no room go onto a further line. Ctrl+B, Ctrl+I and Ctrl+U are bold, italic and underline while typing.</li>
-  <li><strong>Text colour</strong> and <strong>Font size</strong> open a menu under the button: the colours each with a round swatch, the sizes each in its size, the one the words show already marked. While the words have a colour, a line in it shows under the button's "A". A menu closed with Esc gives the text back its cursor.</li>
+  <li><strong>Text colour</strong>, <strong>Highlight</strong> and <strong>Font size</strong> open a menu under the button: the colours and highlights each with a round swatch, the sizes each in its size, the one the words show already marked. While the words have a colour or a highlight, a line in it shows under the button. A menu closed with Esc gives the text back its cursor.</li>
   <li>A right-click on words selected in a formatted text offers the format bar's <strong>Bold</strong>, <strong>Italic</strong>, <strong>Code</strong>, <strong>Link</strong> and <strong>Code block</strong> for them, below Cut, Copy, Paste and Select all.</li>
-  <li>A formatted text shows as it reads; a click on it edits its Markdown, the marks dimmed, underlined words underlined and words in a text colour or font size in it. Leaving the field or Ctrl+Enter saves it.</li>
+  <li>A formatted text shows as it reads; a click on it edits its Markdown, the marks dimmed, underlined words underlined, words in a text colour or font size in it and highlighted words on their highlight. Leaving the field or Ctrl+Enter saves it.</li>
+  <li>A place the find bar or a search found on a highlight is underlined as well as tinted, as the tint is close to the yellow and the orange.</li>
   <li>A Markdown task such as <code>- [ ] milk</code> typed in the quick note or Add to Note becomes a box when the text is saved; in the Note dialog it does as the space after <code>]</code> is typed.</li>
   <li>Add to Note, which <strong>Add a part</strong> in the Note dialog opens, has the format bar too, without ☐, which only the Note's text puts in; a table in it is edited in the field as in the Note editor, and nothing is kept before <strong>Add to Note</strong>.</li>
   <li><strong>Link</strong> opens a dialog with the same field; Enter or <strong>Set link</strong> takes it. A click on a link opens it in the browser or the mail program; the mouse over it shows its address. A web address written into a text opens on a click too.</li>
@@ -230,7 +232,7 @@
 </p>
 <ul>
   <li>A tap or click on a cell edits it in place. Tab and Shift+Tab go to the next and the previous cell row by row, ↵ to the cell below, and the arrow keys at a cell's edge to the cell beside it. Past the first or the last cell the cursor goes into the text before or after the table, and the arrow keys (on the phone also ◀ and ▶) go from the text into it.</li>
-  <li>While a cell is edited, the format bar holds ☐, bold, italic, strike-through, link and code for its words, on the phone also underline, text colour and font size, on the desktop also underline, with text colour and font size greyed. A cell holds one line.</li>
+  <li>While a cell is edited, the format bar holds ☐, bold, italic, strike-through, link and code for its words, on the phone also underline, text colour and font size, on the desktop also underline, with text colour, highlight and font size greyed. A cell holds one line.</li>
   <li><strong>+</strong> under the last row and beside the last column adds a row or a column.</li>
   <li>A tap or click on a row's number opens <strong>Insert a row above</strong>, <strong>Insert a row below</strong>, <strong>Move up</strong>, <strong>Move down</strong> and <strong>Delete row</strong>; a column's letter opens <strong>Insert</strong> ▸ (<strong>Insert a column to the left</strong>, <strong>Insert a column to the right</strong>), <strong>Move</strong> ▸ (<strong>Move left</strong>, <strong>Move right</strong>), <strong>Align</strong> ▸ (<strong>Align left</strong>, <strong>Centre</strong>, <strong>Align right</strong>), <strong>Sort rows</strong> ▸, <strong>Delete column</strong>, and for column A the switch <strong>First column as headings</strong>.</li>
   <li>Deleting a row or column that holds words asks once, "Delete this row?" or "Delete this column?": "The words in its cells are deleted from the Note." Deleting the last row or column deletes the table, and asks "Delete the table?".</li>

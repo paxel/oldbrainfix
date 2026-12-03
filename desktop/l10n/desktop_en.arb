@@ -1062,5 +1062,13 @@
   "deskSizeLarge": "Large",
   "@deskSizeLarge": {"description": "A font size in the desktop format bar's Font size menu (obf-1181): 1.25 times the words around it."},
   "deskSizeVeryLarge": "Very large",
-  "@deskSizeVeryLarge": {"description": "A font size in the desktop format bar's Font size menu (obf-1181): 1.5 times the words around it."}
+  "@deskSizeVeryLarge": {"description": "A font size in the desktop format bar's Font size menu (obf-1181): 1.5 times the words around it."},
+  "deskFormatHighlight": "Highlight",
+  "@deskFormatHighlight": {"description": "Format bar button on the desktop (obf-1182): opens a menu with the six highlight colours and No highlight, a coloured ground behind the selection or the word at the cursor, as a highlighter leaves on paper; a screen reader also hears the highlight shown there. Same words as the phone's formatHighlight."},
+  "deskNoHighlight": "No highlight",
+  "@deskNoHighlight": {"description": "Last choice of the desktop format bar's Highlight menu (obf-1182): takes the highlight off. Same words as the phone's noHighlight."},
+  "deskHighlightYellow": "Yellow",
+  "@deskHighlightYellow": {"description": "A highlight colour in the desktop format bar's Highlight menu (obf-1182), the one ==text== has. Green, blue, orange and purple reuse the deskColour names."},
+  "deskHighlightPink": "Pink",
+  "@deskHighlightPink": {"description": "A highlight colour in the desktop format bar's Highlight menu (obf-1182)."}
 }
