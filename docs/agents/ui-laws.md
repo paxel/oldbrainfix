@@ -253,16 +253,30 @@ There are three kinds, and an action takes the first that fits.
   the frame that shows it. A notification tapped while the app runs
   opens what it is about within the 500 ms (obf-1039). On the phone and
   on the desktop.
-- **A button tap shows a green "!"** (obf-1143), as cat(a)log's paw:
-  every tap of a button of any kind, filled, outlined, text and icon
-  buttons and the "+", shows a green "!" 56 high above the finger, on
-  the desktop above the pointer, growing and fading out over 0.9 s,
-  silent, drawn over dialogs too, taking no touch and saying nothing to
-  a screen reader. With the system's "remove animations" it stands still
-  and goes after 0.9 s, on the phone; the desktop reads no such setting.
-  A switch in Settings ▸ Look (on the desktop Settings ▸ This computer)
-  turns it off on that Device; it is on from the start. Cards, rows, chips, switches and
-  menu entries are no buttons and show none.
+- **A tap that does something shows a green "!"** (obf-1143,
+  obf-1204), as cat(a)log's paw: every tap or click that does
+  something shows a green "!" 56 high above the finger, on the desktop
+  above the pointer. That is a button of any kind (filled, outlined,
+  text and icon buttons and the "+"), a card, a row, a menu's entry, a
+  chip, a switch, a checkbox, a choice and a selection. A tap into a
+  text field or on plain text, a drag and a greyed control show none.
+  It grows and fades out over 0.9 s, silent, drawn over dialogs too,
+  taking no touch and saying nothing to a screen reader. An action
+  that ends more than half a second after its tap shows a second "!"
+  where it was tapped once it is done: green when it went, red in the
+  error colour when it failed; one stopped by Abort or Stop shows
+  none. With the system's "remove animations" it stands still and goes
+  after 0.9 s, on the phone; the desktop reads no such setting. A
+  switch in Settings ▸ Look (on the desktop Settings ▸ This computer)
+  turns both off on that Device; it is on from the start.
+- **The desktop's "!"** (obf-1143, obf-1204): a click with the mouse
+  shows it, also in a Note's own window and the capture popup; a click
+  by the keyboard or a screen reader shows none. The second "!" follows
+  a click in the main window that starts an Import, writing or
+  rebuilding the vault, saving or opening a Pack or an AXT file,
+  opening or adding a Backup's Notes, Back up now, a question to Ask,
+  reading a recording, photo or file again, opening a Legacy copy,
+  emptying the trash or deleting an Area.
 
 ### Announcements
 
@@ -1571,11 +1585,22 @@ There are three kinds, and an action takes the first that fits.
 
 ### Gestures
 
-- **The green "!" comes with the buttons' ink** (obf-1143): every
-  button of the look's theme, and each "+" and fan entry through
-  TapMarked, marks a tap once it is a tap, not a press that became a
-  scroll. "Show button taps" in Settings ▸ Look, under Fat fingers,
-  switches it off on this phone; tests and screenshots start without it.
+- **The green "!" comes with the ink** (obf-1143, obf-1204): the look's
+  theme gives every ink its mark, of buttons, menu entries, chips, cards
+  and rows, and each "+" and fan entry takes it through TapMarked; it
+  marks a tap once it is a tap, not a press that became a scroll, and a
+  long press where the ink itself takes it. A switch, a checkbox, a radio, a
+  card's selection box and a button of the bar of formats have no ink:
+  their change marks the last touch (`markedChange`, `markedTap`), once
+  per touch, so a row with a box shows one "!". A tap into a text field,
+  a drag and a control that is off show none. Work a tap begins that
+  can take longer, Sync, Back up now, an Import, a bundle, an AXT or
+  Pack file, Ask, Restore, opening a Legacy, and Read the text or
+  Transcribe again, runs through `TapMarks.work` or `TapMarks.track`:
+  past half a second its end shows a second "!" where the tap was,
+  green, or red in the theme's error colour where it failed. "Show taps"
+  in Settings ▸ Look, under Fat fingers, switches all of it off on this
+  phone; tests and screenshots start without it.
 - **Tap is the primary action.** On a list row it opens the thing; on a
   checkbox it checks. **A tap on a Note card switches that card** between
   its compact and its detailed view, in place (#189); in "merge into…" it
@@ -3812,7 +3837,7 @@ There are three kinds, and an action takes the first that fits.
   a menu's entry show none, nor does a click by the keyboard or a
   screen reader, which has no pointer to stand above. As the parallax,
   it always grows and fades, the desktop reading no "remove
-  animations". "Show button taps", the phone's words, is a switch in
+  animations". "Show taps", the phone's words, is a switch in
   Settings ▸ This computer, the desktop having no Look card, after Text
   size; it is kept on this computer only, as the phone keeps it.
 

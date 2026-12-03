@@ -325,6 +325,33 @@ pub enum Page {
     Running,
 }
 
+/// An action a click starts that runs on beside the window, or holds
+/// the frame, and shows a second "!" when it ends after more than half a
+/// second (obf-1204), green or red.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Slow {
+    /// An Import of a folder, a Keep export or passwords.
+    Import,
+    /// The vault written or rebuilt.
+    Vault,
+    /// A Pack, an AXT file or a Backup's Notes saved, opened or added.
+    Pack,
+    /// A question to the AI.
+    Ask,
+    /// A Legacy copy opened (obf-1202).
+    Legacy,
+    /// The trash emptied (obf-1095).
+    TrashEmptying,
+    /// The Area of this id deleted (obf-1093).
+    AreaDeletion(String),
+    /// The recording, photo or file of this hash read again.
+    Again(String),
+    /// "Back up now".
+    Backup,
+    /// A shared folder's sync round run by the window itself.
+    FolderRound,
+}
+
 /// How a click on a card selects (#148): a plain click this card alone,
 /// Ctrl-click (Cmd on macOS) in or out, Shift-click the run up to it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -659,6 +686,23 @@ enum PackDid {
     AxtSaved(std::result::Result<(), String>),
     /// An AXT file read (obf-1146), or why it is none.
     AxtRead(std::result::Result<oldbrainfix_core::axt::AxtFile, String>),
+}
+
+impl PackDid {
+    /// Whether it did what was asked (obf-1204): its second "!" green,
+    /// else red.
+    fn went(&self) -> bool {
+        match self {
+            PackDid::Opened(Some(opened), _) => matches!(opened, Ok(Ok(_))),
+            // No Pack after all: imported as what it is.
+            PackDid::Opened(None, _) => true,
+            PackDid::Saved(saved, _) => saved.is_ok(),
+            PackDid::BackupOpened(_, opened) => matches!(opened, Ok(Some(_))),
+            PackDid::BackupAdded(added) => added.is_ok(),
+            PackDid::AxtSaved(saved) => saved.is_ok(),
+            PackDid::AxtRead(read) => read.is_ok(),
+        }
+    }
 }
 
 /// What a Pack's work off the window's thread is doing: opening a Pack,
@@ -2512,9 +2556,20 @@ pub struct App {
     /// quick note's "Open in the editor": no "Add a part" until it is
     /// opened again (obf-1072).
     made_open: Option<String>,
-    /// Whether each button clicked shows the green "!" (obf-1143), "Show
-    /// button clicks" in the Settings; read once and kept as it changes.
+    /// Whether each click that does something shows the green "!"
+    /// (obf-1143), "Show button taps" in the Settings; read once and kept
+    /// as it changes.
     tap_marks: bool,
+    /// The pointer's click of this frame, until its actions are done
+    /// (obf-1204): where a slow action it starts shows its second "!".
+    frame_click: Option<egui::Pos2>,
+    /// When this frame began, in egui's time and as an instant: the
+    /// time of a slow action's start and end, also of one that holds the
+    /// frame, such as a file picker or "Back up now".
+    frame_time: (f64, std::time::Instant),
+    /// The actions a click started beside the window, waiting for their
+    /// end and its second "!" (obf-1204).
+    slow: design::SlowActions<Slow>,
     /// The Note "+ New Note ▸ Note", File ▸ New Note or Ctrl+N made empty
     /// in an Area or a Topic and opened in the dialog (obf-1140), and the
     /// log's mark before it was made: left as it was made, it goes.
@@ -3335,6 +3390,9 @@ impl App {
             amend_open: false,
             made_open: None,
             tap_marks,
+            frame_click: None,
+            frame_time: (0.0, std::time::Instant::now()),
+            slow: design::SlowActions::default(),
             blank: None,
             dialog: None,
             secrets: None,
@@ -4048,17 +4106,24 @@ impl App {
                     ),
                 }
             }
-            BackupAction::Now => match backups::now(&self.store) {
-                // Shown as the last Backup on the card: no announcement
-                // (UI laws).
-                Ok(_) => {}
-                Err(e) => self.announce_failure(
-                    t.backup_not_written(),
-                    t.backup_not_written_title(),
-                    (t.backup_failed_cause(), t.backup_failed_fix()),
-                    format!("backup: {e}"),
-                ),
-            },
+            BackupAction::Now => {
+                // It holds the frame: its time counts for its second "!"
+                // (obf-1204).
+                self.slow_started(Slow::Backup);
+                let made = backups::now(&self.store);
+                self.slow_ended(&Slow::Backup, made.is_ok());
+                match made {
+                    // Shown as the last Backup on the card: no
+                    // announcement (UI laws).
+                    Ok(_) => {}
+                    Err(e) => self.announce_failure(
+                        t.backup_not_written(),
+                        t.backup_not_written_title(),
+                        (t.backup_failed_cause(), t.backup_failed_fix()),
+                        format!("backup: {e}"),
+                    ),
+                }
+            }
         }
         Ok(())
     }
@@ -4140,6 +4205,7 @@ impl App {
                 if let Some(folder) = (self.vault_picker)(t.vault_rebuild_pick_title()) {
                     let root = t.import_area_name(&folder_name(&folder));
                     self.vault.rebuild(self.store.clone(), folder, root);
+                    self.slow_started(Slow::Vault);
                     if let Some(welcome) = &mut self.welcome {
                         welcome.rebuilding = Some((0, 0));
                     }
@@ -5088,6 +5154,7 @@ impl App {
         kind: PackWork,
         work: impl FnOnce(&Store) -> PackDid + Send + 'static,
     ) {
+        self.slow_started(Slow::Pack);
         let Some(open) = self.agenda_reads.as_ref().map(|reads| reads.open.clone()) else {
             let done = work(&self.store);
             self.pack_done(done);
@@ -5487,7 +5554,9 @@ impl App {
             if wrote {
                 self.store.changed_elsewhere();
             }
-            if !dropped {
+            if dropped {
+                self.slow.forget(&Slow::Pack);
+            } else {
                 self.pack_done(done);
             }
         }
@@ -5495,6 +5564,7 @@ impl App {
 
     /// Shows what a Pack's work did.
     fn pack_done(&mut self, done: PackDid) {
+        self.slow_ended(&Slow::Pack, done.went());
         match done {
             PackDid::Opened(Some(opened), _) => self.pack_opened(opened),
             // JSON larger than a Sent Item or a card, and no Pack.
@@ -7131,6 +7201,7 @@ impl App {
         if self.trash_emptying.running() {
             return;
         }
+        self.slow_started(Slow::TrashEmptying);
         if self.import_open.is_some() {
             let open = self.import_store();
             self.trash_emptying.start(open, counted);
@@ -7144,6 +7215,7 @@ impl App {
     /// what went wrong; the alarms plan anew, as Routines and Reminders
     /// went with their Notes.
     fn trash_emptied(&mut self, emptied: trash_emptying::Emptied) {
+        self.slow_ended(&Slow::TrashEmptying, emptied.is_ok());
         let t = self.t;
         if let Err(details) = emptied {
             self.announce_failure(
@@ -7453,13 +7525,64 @@ impl App {
     /// when there is none.
     fn folder_now(&mut self) -> oldbrainfix_core::Result<()> {
         self.sync_goes_on();
-        match &self.folder_wanted {
+        match self.folder_wanted.clone() {
             Some(wanted) => wanted.store(true, Ordering::SeqCst),
             None => {
-                folder_sync::round(&self.store)?;
+                // It holds the frame: its time counts for its second "!"
+                // (obf-1204).
+                self.slow_started(Slow::FolderRound);
+                let round = folder_sync::round(&self.store);
+                self.slow_ended(&Slow::FolderRound, round.is_ok());
+                round?;
             }
         }
         Ok(())
+    }
+
+    /// Now in egui's time, what passed of this frame counted in
+    /// (obf-1204): a file picker or a job that holds the frame counts.
+    fn slow_now(&self) -> f64 {
+        let (time, began) = self.frame_time;
+        time + began.elapsed().as_secs_f64()
+    }
+
+    /// Keeps `action` as started by this frame's click, for its second
+    /// "!" (obf-1204); started otherwise, it shows none.
+    fn slow_started(&mut self, action: Slow) {
+        let now = self.slow_now();
+        self.slow.started(action, self.frame_click, now);
+    }
+
+    /// Ends `action`, `went` whether it did what was asked: its second
+    /// "!" shows when it took more than half a second (obf-1204).
+    fn slow_ended(&mut self, action: &Slow, went: bool) {
+        let now = self.slow_now();
+        self.slow.ended(action, went, now);
+    }
+
+    /// Ends each reading again a click asked for (obf-1204): red when it
+    /// brought no text, `failed` naming those, green once nothing reads
+    /// or waits to read its recording, photo or file.
+    fn again_ended(&mut self, failed: &[String]) {
+        let waiting: Vec<String> = self
+            .slow
+            .waiting()
+            .filter_map(|action| match action {
+                Slow::Again(hash) => Some(hash.clone()),
+                _ => None,
+            })
+            .collect();
+        for hash in waiting {
+            let went = !failed.contains(&hash);
+            let busy = [&self.transcriber, &self.reader, &self.files_reader]
+                .into_iter()
+                .flatten()
+                .any(|e| e.busy_with(&hash));
+            if went && busy {
+                continue;
+            }
+            self.slow_ended(&Slow::Again(hash), went);
+        }
     }
 
     /// Ends a pause of the automatic syncs Abort began on the page
@@ -7606,6 +7729,7 @@ impl App {
         self.ask.read = 0;
         // The thread shows the question asked at its end (#315).
         self.ask.scroll = true;
+        self.slow_started(Slow::Ask);
         let Some(redraw) = self.redraw.clone() else {
             let asked = self
                 .store
@@ -7696,6 +7820,7 @@ impl App {
     /// next tools, and what it then brings is dropped. The question
     /// stopped.
     fn ask_stop(&mut self) -> oldbrainfix_core::Result<Option<String>> {
+        self.slow.forget(&Slow::Ask);
         let question = self.ask_finished();
         self.refresh();
         Ok(question)
@@ -7712,6 +7837,11 @@ impl App {
         (provider, model): (String, String),
         done: Result<ask::Answer, ask::AskError>,
     ) {
+        // Its second "!" (obf-1204), none for one stopped.
+        match &done {
+            Err(ask::AskError::Stopped) => self.slow.forget(&Slow::Ask),
+            _ => self.slow_ended(&Slow::Ask, done.is_ok()),
+        }
         self.ask.focus = true;
         // The thread shows what came back (#315).
         self.ask.scroll = true;
@@ -10229,6 +10359,8 @@ impl App {
                         // far it is; a second start of it is not made.
                         let open = self.import_store();
                         self.deletions.start(open, &deleting.id, go);
+                        let id = deleting.id.clone();
+                        self.slow_started(Slow::AreaDeletion(id));
                     } else if deleting.area.is_none() {
                         places.delete_area(&deleting.id, go)?;
                     } else {
@@ -10688,6 +10820,7 @@ impl App {
                     let area = self.t.import_area_name(&name);
                     let open = self.import_store();
                     self.import.start(open, folder, name, area);
+                    self.slow_started(Slow::Import);
                 }
             }
             Action::ExportVault => {
@@ -10703,6 +10836,7 @@ impl App {
                 {
                     let (store, wall) = (self.store.clone(), self.wall.clone());
                     self.vault.export(store, parent, self.t, wall, secrets);
+                    self.slow_started(Slow::Vault);
                     // Its dialog says how far it is meanwhile.
                     self.dialog = Some(Dialog::Vault);
                 }
@@ -10724,6 +10858,7 @@ impl App {
                     let area = self.t.import_area_name(&stem);
                     let open = self.import_store();
                     self.import.start_passwords(open, file, name, area);
+                    self.slow_started(Slow::Import);
                 }
             }
             Action::ImportKeep(zip) => {
@@ -10740,6 +10875,7 @@ impl App {
                         let area = t.import_keep_area_name().to_string();
                         let open = self.import_store();
                         self.import.start_keep(open, source, area);
+                        self.slow_started(Slow::Import);
                         // The Import dialog says it reads meanwhile.
                         self.dialog = Some(Dialog::Import);
                     }
@@ -11173,8 +11309,9 @@ impl App {
                 if let Some(enricher) = enricher {
                     enricher.again(Blob {
                         note_id: note,
-                        hash,
+                        hash: hash.clone(),
                     });
+                    self.slow_started(Slow::Again(hash));
                 }
             }
             // Never over another dialog: the notice waits until it is
@@ -14408,6 +14545,10 @@ impl App {
 
     /// Draws one frame into `ui` and does what was asked in it.
     pub fn show(&mut self, ui: &mut Ui) {
+        // This frame's click and time, for the second "!" of a slow
+        // action it starts (obf-1204).
+        self.frame_time = (ui.ctx().input(|i| i.time), std::time::Instant::now());
+        self.frame_click = design::click_now(ui.ctx());
         self.save_ticks(ui.ctx());
         // What a crash left typed, offered first (obf-1178).
         self.offer_crash_copy();
@@ -14464,14 +14605,18 @@ impl App {
             (&self.reader, Made::Photo),
             (&self.files_reader, Made::File),
         ];
+        let mut failed = Vec::new();
         for (enricher, made) in enrichers {
-            if enricher
+            let taken = enricher
                 .as_ref()
-                .is_some_and(|e| !e.take_failed().is_empty())
-            {
+                .map(Enricher::take_failed)
+                .unwrap_or_default();
+            if !taken.is_empty() {
                 self.again_failed = Some(made);
+                failed.extend(taken.into_iter().map(|blob| blob.hash));
             }
         }
+        self.again_ended(&failed);
         // A voice capture went into its Shopping List, or stayed a Note.
         let said = self.transcriber.as_ref().map(Enricher::take_said);
         if let Some(said) = said.filter(|said| !said.is_empty()) {
@@ -14561,6 +14706,12 @@ impl App {
                         .as_ref()
                         .ok()
                         .and_then(|s| s.stopped.map(|of| (s.notes, of)));
+                    // Its second "!" (obf-1204), none when it was aborted.
+                    if stopped.is_some() {
+                        self.slow.forget(&Slow::Import);
+                    } else {
+                        self.slow_ended(&Slow::Import, imported.is_ok());
+                    }
                     let what = self.import_what(&kind);
                     // Written on a connection of its own, a Note after
                     // another, also when it failed on the way: this one
@@ -14633,6 +14784,12 @@ impl App {
                 self.store.changed_elsewhere();
                 let t = self.t;
                 for (area_id, deleted, moved) in finished {
+                    // Its second "!" (obf-1204), none when it was aborted.
+                    let slow = Slow::AreaDeletion(area_id.clone());
+                    match &deleted {
+                        Ok(false) => self.slow.forget(&slow),
+                        went => self.slow_ended(&slow, went.is_ok()),
+                    }
                     match deleted {
                         Ok(true) => {}
                         // Aborted on the page Running (obf-1078): the Area
@@ -14687,6 +14844,9 @@ impl App {
                     if self.dialog == Some(Dialog::Vault) {
                         self.dialog = None;
                     }
+                    let went =
+                        matches!(done, VaultDone::Exported(Ok(_)) | VaultDone::Rebuilt(Ok(_)));
+                    self.slow_ended(&Slow::Vault, went);
                     self.vault_done(done);
                     ui.ctx().request_repaint();
                 }
@@ -15025,6 +15185,7 @@ impl App {
         // The first start's view, instead of the panes, until answered.
         if self.welcome.is_some() {
             self.welcome_view(ui, tones, actions);
+            self.marks(ui);
             return;
         }
         // As wide as it was left (#278), the list keeping room in a
@@ -15137,6 +15298,8 @@ impl App {
                 self.apply(action);
             }
         }
+        // What other windows ask has no click of this one's.
+        self.frame_click = None;
         // The Notes in windows of their own, beside this one (#287), and
         // the Markdown files (obf-1056).
         self.show_note_windows(ui.ctx());
@@ -15166,8 +15329,15 @@ impl App {
                 None => ui.ctx().open_url(egui::OpenUrl::new_tab(url)),
             }
         }
-        // The green "!" of each button clicked (obf-1143), over it all,
-        // as this computer's setting has it.
+        self.marks(ui);
+    }
+
+    /// The green "!" of each click that does something (obf-1143), and
+    /// the second one of each slow action ended (obf-1204), over it all,
+    /// as this computer's setting has it.
+    fn marks(&mut self, ui: &Ui) {
+        self.frame_click = None;
+        self.slow.show(ui.ctx());
         design::set_tap_marks_on(ui.ctx(), self.tap_marks);
         design::tap_marks(ui);
     }
@@ -15342,6 +15512,7 @@ impl App {
         self.legacy_opening = Some(legacy_spaces::Opening::start(
             store, held, code, spaces, wake,
         ));
+        self.slow_started(Slow::Legacy);
         Ok(())
     }
 
@@ -15359,6 +15530,8 @@ impl App {
         };
         let owner = opening.owner.clone();
         self.legacy_opening = None;
+        let went = matches!(opened, legacy_spaces::Opened::Space(_));
+        self.slow_ended(&Slow::Legacy, went);
         // Its space was listed on a connection of its own.
         self.store.changed_elsewhere();
         let asking =
@@ -30740,10 +30913,6 @@ fn note_card(
     // Its covered text as dots (obf-1190).
     let label = covered::shown_name(note);
     resp.widget_info(|| WidgetInfo::selected(Role::Button, true, chosen, &label));
-    // A card is no button to mark (obf-1143).
-    if resp.clicked() {
-        design::no_tap_mark(ui.ctx());
-    }
     // The author's picture and Edit lie over the card: registered after
     // it, so they take the click.
     let author = author_rect

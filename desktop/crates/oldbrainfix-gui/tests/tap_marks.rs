@@ -1,9 +1,12 @@
-//! The green "!" of a button clicked (obf-1143), driven headless by
-//! egui_kittest: a pointer click on a button of any kind shows it above
-//! the pointer, over the Note dialog too, growing and fading out over
-//! 0.9 s; a card, a menu's entry and a screen reader's click show none;
-//! "Show button taps" in Settings ▸ This computer switches it off, kept
-//! as the phone keeps it.
+//! The green "!" of a click that does something (obf-1143, obf-1204),
+//! driven headless by egui_kittest: a pointer click on a button of any
+//! kind, a card, a menu's entry, a switch, a box or a choice shows it
+//! above the pointer, over the Note dialog too, growing and fading out
+//! over 0.9 s; a greyed button and a screen reader's click show none; an
+//! action that ends more than half a second after its click shows a
+//! second one there, green when it went, red when it failed; "Show
+//! button taps" in Settings ▸ This computer switches it off, kept as the
+//! phone keeps it.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -15,6 +18,7 @@
 
 use std::sync::Arc;
 
+use egui::Modifiers;
 use egui::accesskit::Role;
 use egui::epaint::{ClippedShape, Shape};
 use egui_kittest::Harness;
@@ -52,7 +56,7 @@ fn window(store: &Arc<Store>, selection: Selection) -> Harness<'static, App> {
 
 /// Each "!" drawn this frame: where its middle is, how high it is and
 /// its colour, and its place among all shapes drawn.
-fn marks(harness: &Harness<'_, App>) -> Vec<(egui::Pos2, f32, egui::Color32, usize)> {
+fn marks<S>(harness: &Harness<'_, S>) -> Vec<(egui::Pos2, f32, egui::Color32, usize)> {
     let shapes: &[ClippedShape] = &harness.output().shapes;
     shapes
         .iter()
@@ -164,14 +168,14 @@ fn show_button_clicks_switches_the_mark_off_and_on_again() -> TestResult {
             app,
         );
     harness.run();
-    let switch = harness.get_by_role_and_label(Role::CheckBox, "Show button taps");
+    let switch = harness.get_by_role_and_label(Role::CheckBox, "Show taps");
     assert_eq!(
         switch.accesskit_node().toggled(),
         Some(egui::accesskit::Toggled::True)
     );
     assert!(
         harness
-            .query_by_label_contains("when a button takes a tap")
+            .query_by_label_contains("when a tap does something")
             .is_some()
     );
     switch.click_accesskit();
@@ -193,25 +197,103 @@ fn show_button_clicks_switches_the_mark_off_and_on_again() -> TestResult {
     Ok(())
 }
 
-#[test]
-fn a_cards_click_shows_no_mark() -> TestResult {
-    let store = store()?;
-    Notes::new(&store).capture("Fix the tap", None, None)?;
-    let mut harness = window(&store, Selection::All);
-    let card = harness
-        .query_all_by(|n| {
-            n.role() == Role::Button && n.label().is_some_and(|l| l.starts_with("Fix the tap"))
+/// Steps until the marks showing are gone, 0.9 s.
+fn gone<S>(harness: &mut Harness<'_, S>) {
+    for _ in 0..4 {
+        harness.step();
+    }
+    assert!(marks(harness).is_empty());
+}
+
+/// The card of the Note `text`.
+fn card<'a>(harness: &'a Harness<'_, App>, text: &'a str) -> egui_kittest::Node<'a> {
+    harness
+        .query_all_by(move |n| {
+            n.role() == Role::Button && n.label().is_some_and(|l| l.starts_with(text))
         })
         .next()
-        .ok_or("the card")?;
-    card.click();
+        .expect("the card")
+}
+
+#[test]
+fn a_cards_click_and_a_ctrl_click_selecting_show_a_mark() -> TestResult {
+    let store = store()?;
+    Notes::new(&store).capture("Fix the tap", None, None)?;
+    Notes::new(&store).capture("Fix the paw", None, None)?;
+    let mut harness = window(&store, Selection::All);
+    // A plain click selects the card alone.
+    let tap = card(&harness, "Fix the tap");
+    let at = tap.rect().center();
+    tap.click();
+    harness.step();
+    let shown = marks(&harness);
+    assert_eq!(shown.len(), 1, "{shown:?}");
+    assert!((shown[0].0.x - at.x).abs() < 1.0);
+    // Past a double-click's time, Ctrl-click takes the other one in.
+    harness.run_steps(50);
+    assert!(marks(&harness).is_empty());
+    card(&harness, "Fix the paw").click_modifiers(Modifiers::COMMAND);
+    harness.step();
+    assert_eq!(marks(&harness).len(), 1);
+    Ok(())
+}
+
+#[test]
+fn a_greyed_button_shows_no_mark() -> TestResult {
+    let store = store()?;
+    // Nothing in the trash: "Empty the trash now" is greyed.
+    let mut harness = window(&store, Selection::Trash);
+    harness.step();
+    harness.step();
+    let empty = harness.get_by_label("Empty the trash now");
+    assert!(empty.accesskit_node().is_disabled());
+    empty.click();
     harness.step();
     assert!(marks(&harness).is_empty());
     Ok(())
 }
 
 #[test]
-fn a_menus_entry_shows_no_mark() -> TestResult {
+fn a_switch_a_choice_and_a_box_show_a_mark() -> TestResult {
+    let store = store()?;
+    design::set_tap_marks_setting(&store, false)?;
+    let mut app = App::new(store.clone(), "en");
+    app.open(Page::Settings);
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1280.0, 1400.0))
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        );
+    harness.run();
+    // Switched on with the pointer, its own click shows it.
+    harness
+        .get_by_role_and_label(Role::CheckBox, "Show taps")
+        .click();
+    harness.step();
+    assert!(design::tap_marks_on(&store));
+    assert_eq!(marks(&harness).len(), 1);
+    gone(&mut harness);
+    harness
+        .get_by_role_and_label(Role::RadioButton, "Larger")
+        .click();
+    harness.step();
+    assert_eq!(marks(&harness).len(), 1);
+    gone(&mut harness);
+    harness
+        .get_by_role_and_label(Role::CheckBox, "Bigger text and icons")
+        .click();
+    harness.step();
+    assert_eq!(marks(&harness).len(), 1);
+    Ok(())
+}
+
+#[test]
+fn a_menus_entry_shows_a_mark() -> TestResult {
     let store = store()?;
     let mut harness = window(&store, Selection::Agenda);
     pointer_click(&mut harness, "New Note");
@@ -223,6 +305,114 @@ fn a_menus_entry_shows_no_mark() -> TestResult {
     // "Quick note" in the menu "+" opened.
     pointer_click(&mut harness, "Quick note");
     assert!(harness.state().quick_note_open());
+    assert_eq!(marks(&harness).len(), 1);
+    Ok(())
+}
+
+/// A window with a button that starts a slow action (obf-1204), ended
+/// when the test says, as the window's jobs end.
+#[derive(Default)]
+struct Started {
+    slow: design::SlowActions<&'static str>,
+    ends: Option<bool>,
+    off: bool,
+}
+
+fn started(off: bool) -> Harness<'static, Started> {
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(600.0, 400.0))
+        .build_ui_state(
+            |ui, state: &mut Started| {
+                App::install(ui.ctx());
+                let now = ui.input(|i| i.time);
+                ui.add_space(200.0);
+                if ui.button("Start").clicked() {
+                    state.slow.started("job", design::click_now(ui.ctx()), now);
+                }
+                if let Some(went) = state.ends.take() {
+                    state.slow.ended(&"job", went, now);
+                }
+                state.slow.show(ui.ctx());
+                design::set_tap_marks_on(ui.ctx(), !state.off);
+                design::tap_marks(ui);
+            },
+            Started {
+                off,
+                ..Started::default()
+            },
+        );
+    harness.run();
+    harness
+}
+
+/// Clicks "Start", steps `steps` times, 0.25 s each, and ends the
+/// action as `went` says in the next.
+fn ends_after(harness: &mut Harness<'_, Started>, steps: usize, went: bool) -> egui::Pos2 {
+    let start = harness.get_by_role_and_label(Role::Button, "Start");
+    let at = start.rect().center();
+    start.click();
+    harness.step();
+    for _ in 0..steps {
+        harness.step();
+    }
+    harness.state_mut().ends = Some(went);
+    harness.step();
+    at
+}
+
+#[test]
+fn a_slow_action_shows_a_second_green_mark_where_it_was_clicked() -> TestResult {
+    let mut harness = started(false);
+    // Ended 0.75 s after its click, the first still showing.
+    let at = ends_after(&mut harness, 2, true);
+    let shown = marks(&harness);
+    assert_eq!(shown.len(), 2, "{shown:?}");
+    for (centre, _, colour, _) in &shown {
+        // The "!" is laid out as text: its centre a few points beside the click.
+        assert!((centre.x - at.x).abs() < 8.0, "{centre:?} over {at:?}");
+        assert!(centre.y < at.y - 30.0);
+        // Green, the older one faded.
+        assert!(colour.g() > colour.r(), "{colour:?}");
+    }
+    // The first goes, the second stays its 0.9 s.
+    harness.step();
+    let second = marks(&harness);
+    assert_eq!(second.len(), 1);
+    gone(&mut harness);
+    Ok(())
+}
+
+#[test]
+fn a_slow_action_that_failed_shows_a_red_mark() -> TestResult {
+    let mut harness = started(false);
+    ends_after(&mut harness, 2, false);
+    let red = harness.ctx.global_style().visuals.error_fg_color;
+    let shown = marks(&harness);
+    assert_eq!(shown.len(), 2, "{shown:?}");
+    assert!(shown.iter().any(|m| m.2 == red), "{shown:?}");
+    assert!(shown.iter().any(|m| m.2.g() > m.2.r()), "the click's own");
+    Ok(())
+}
+
+#[test]
+fn an_action_ended_within_half_a_second_shows_no_second_mark() -> TestResult {
+    let mut harness = started(false);
+    // Ended 0.25 s after its click.
+    ends_after(&mut harness, 0, false);
+    assert_eq!(marks(&harness).len(), 1, "the click's own");
+    gone(&mut harness);
+    harness.step();
+    assert!(marks(&harness).is_empty());
+    Ok(())
+}
+
+#[test]
+fn switched_off_a_slow_action_shows_no_mark() -> TestResult {
+    let mut harness = started(true);
+    ends_after(&mut harness, 2, true);
+    assert!(marks(&harness).is_empty());
+    harness.step();
     assert!(marks(&harness).is_empty());
     Ok(())
 }
