@@ -1829,9 +1829,30 @@ There are three kinds, and an action takes the first that fits.
   page's domain in a known browser, show as rows of name and username,
   locked Areas included, and the one picked fills its username,
   password and current one-time code. Refused, nothing happens; without
-  a Login a short Android toast says "No Login for this app", the one
-  announcement not at the top, as it shows over another app. Nothing
-  is saved from other apps.
+  a Login a short Android toast says "No Login for this app"; such a
+  toast over another app or the browser, here and for passkeys below,
+  is the one kind of announcement not at the top. Nothing is saved from
+  other apps.
+- **Passkeys live in their Login and serve the browser alone**
+  (obf-1198, ADR 0068): Settings ▸ Capture ▸ "Use passkeys from Old
+  Brain Fix", below the Autofill row, in Simple and Advanced, from
+  Android 14 on and not on the iPhone, says what it does and that
+  Android's settings turn it on and off, and its button Turn on opens
+  Android's screen of passkey providers (Android's settings where that
+  screen is missing); it shows no on or off, which Android does not
+  tell reliably. A site's sign-in in a browser on Google's list of
+  privileged browsers offers one action, "Old Brain Fix: unlock for
+  passkeys", which holds no passkey; a tap asks for the fingerprint,
+  face or screen lock, then lists the site's passkeys by username and
+  Login name, and the one picked signs in without asking again within
+  two minutes. Making a passkey offers one place, "Old Brain Fix",
+  asks the same, and writes the passkey into the Login of that site and
+  username, or a new Login in Unsorted. A native app, or a browser off
+  the list, gets the toast "Passkeys from Old Brain Fix work in the
+  browser"; an origin that is not `https` on the site is refused
+  without one; a Login the phone may not change gets "This Login can't
+  be changed on this phone"; without a passkey for the site "No passkey
+  for this site". The desktop shows only "Has a passkey".
 - **The quick note is the text, the Nudge buttons and Open in the
   editor** (#142, #352, obf-1080): nothing else, in Simple and Advanced
   alike, on every capture path (text, Voice, Photo, Gallery, Paste,

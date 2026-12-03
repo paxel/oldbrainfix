@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The passkey provider (obf-1198): Credential Manager's providers
+         exist from Android 14 on (values-v34). -->
+    <bool name="passkey_provider">false</bool>
+</resources>

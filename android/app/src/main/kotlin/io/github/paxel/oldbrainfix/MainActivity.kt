@@ -487,6 +487,16 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // The phone as a passkey provider (obf-1198): whether Android
+        // has providers, and its screen that turns the app on as one.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PasskeyProvider.CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "available" -> result.success(PasskeyProvider.usable(Build.VERSION.SDK_INT))
+                    "openSettings" -> result.success(PasskeyProvider.openSettings(this))
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, OCR_CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {

@@ -17,7 +17,9 @@ import org.w3c.dom.Element
  * binds, in the app's own process (#293). A recording runs under no
  * microphone foreground service, which Google Play would ask to declare
  * (#368). The Autofill service only the system binds, and its unlock no
- * other app starts (obf-1197).
+ * other app starts (obf-1197). The passkey provider only the system
+ * binds, from Android 14 on, and its Activity no other app starts
+ * (obf-1198).
  */
 class ManifestTest {
     private val android = "http://schemas.android.com/apk/res/android"
@@ -152,6 +154,31 @@ class ManifestTest {
         val unlock = activity(".LoginFillActivity")
         assertEquals("false", unlock.getAttributeNS(android, "exported"))
         assertEquals("true", unlock.getAttributeNS(android, "excludeFromRecents"))
+        // The PIN screen stops it a while; it must still be there to answer.
+        assertEquals("", unlock.getAttributeNS(android, "noHistory"))
+        assertTrue(elements(unlock, "intent-filter").isEmpty())
+    }
+
+    @Test
+    fun thePasskeyProviderIsBoundOnlyByTheSystemFromAndroid14AndItsActivityStartsFromNoOtherApp() {
+        val service = elements(manifest.documentElement, "service")
+            .single { it.getAttributeNS(android, "name") == ".PasskeyProviderService" }
+        assertEquals("android.permission.BIND_CREDENTIAL_PROVIDER_SERVICE", service.getAttributeNS(android, "permission"))
+        assertEquals("@bool/passkey_provider", service.getAttributeNS(android, "enabled"))
+        val actions = elements(service, "action").map { it.getAttributeNS(android, "name") }
+        assertEquals(listOf("android.service.credentials.CredentialProviderService"), actions)
+        val meta = elements(service, "meta-data").single()
+        assertEquals("android.credentials.provider", meta.getAttributeNS(android, "name"))
+        assertEquals("@xml/provider", meta.getAttributeNS(android, "resource"))
+        val provider = File("src/main/res/xml/provider.xml").readText()
+        assertTrue(provider.contains("\"androidx.credentials.TYPE_PUBLIC_KEY_CREDENTIAL\""))
+        // Off before Android 14, on from it.
+        assertTrue(File("src/main/res/values/bools.xml").readText().contains(">false</bool>"))
+        assertTrue(File("src/main/res/values-v34/bools.xml").readText().contains(">true</bool>"))
+        val unlock = activity(".PasskeyActivity")
+        assertEquals("false", unlock.getAttributeNS(android, "exported"))
+        assertEquals("true", unlock.getAttributeNS(android, "excludeFromRecents"))
+        assertEquals("@android:style/Theme.Translucent.NoTitleBar", unlock.getAttributeNS(android, "theme"))
         // The PIN screen stops it a while; it must still be there to answer.
         assertEquals("", unlock.getAttributeNS(android, "noHistory"))
         assertTrue(elements(unlock, "intent-filter").isEmpty())

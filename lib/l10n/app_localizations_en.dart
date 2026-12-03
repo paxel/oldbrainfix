@@ -2022,6 +2022,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autofillServiceTurnOn => 'Turn on';
 
   @override
+  String get passkeyProvider => 'Use passkeys from Old Brain Fix';
+
+  @override
+  String get passkeyProviderDetail =>
+      'Sites in the browser save their passkeys in your Logins and sign you in with them, after the fingerprint or screen lock. Android\'s settings turn it on and off.';
+
+  @override
+  String get passkeyProviderTurnOn => 'Turn on';
+
+  @override
   String get settingsCalendar => 'Calendar';
 
   @override

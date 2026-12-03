@@ -22,4 +22,10 @@
     <string name="autofill_unlock">Old Brain Fix: entsperren zum Ausfüllen</string>
     <string name="autofill_prompt">Zugang ausfüllen</string>
     <string name="autofill_no_match">Kein Zugang für diese App</string>
+    <string name="passkey_unlock">Old Brain Fix: entsperren für Passkeys</string>
+    <string name="passkey_prompt_sign">Mit einem Passkey anmelden</string>
+    <string name="passkey_prompt_create">Passkey speichern</string>
+    <string name="passkey_none">Kein Passkey für diese Website</string>
+    <string name="passkey_browser_only">Passkeys aus Old Brain Fix gehen im Browser</string>
+    <string name="passkey_read_only">Dieser Zugang kann auf diesem Telefon nicht geändert werden</string>
 </resources>

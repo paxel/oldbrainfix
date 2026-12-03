@@ -16,6 +16,7 @@ import 'app_links.dart';
 import 'attachment_reader.dart';
 import 'attachment_views.dart';
 import 'autofill_platform.dart';
+import 'passkey_platform.dart';
 import 'axt_open_screen.dart' show isAxtFile;
 import 'app_lock.dart';
 import 'ask_bot.dart';
@@ -141,6 +142,10 @@ class OldBrainFixApp extends StatefulWidget {
   /// Android's Autofill service for filling Logins into other apps
   /// (obf-1197); none when not given, as on the iPhone.
   final AutofillPlatform autofill;
+
+  /// Android's passkey provider (obf-1198); none when not given, as on
+  /// the iPhone.
+  final PasskeyPlatform passkeys;
 
   /// The Device's microphone and playback of voice recordings; none when
   /// not given.
@@ -276,6 +281,7 @@ class OldBrainFixApp extends StatefulWidget {
     this.files = const NoFiles(),
     this.printing = const NoPrinting(),
     this.autofill = const NoAutofill(),
+    this.passkeys = const NoPasskeys(),
     this.voice = const NoVoice(),
     this.context = const NoContext(),
     this.requests = const NoCaptureRequests(),
@@ -714,7 +720,10 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
                                                                                 _running,
                                                                             child: _spotlit(
                                                                               _big(
-                                                                                AutofillScope(autofill: widget.autofill, child: child ?? const SizedBox.shrink()),
+                                                                                AutofillScope(
+                                                                                  autofill: widget.autofill,
+                                                                                  child: PasskeyScope(passkeys: widget.passkeys, child: child ?? const SizedBox.shrink()),
+                                                                                ),
                                                                               ),
                                                                             ),
                                                                           ),

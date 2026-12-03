@@ -17,6 +17,7 @@ import 'src/app.dart';
 import 'src/appointments.dart';
 import 'src/auto_sync.dart';
 import 'src/autofill_platform.dart';
+import 'src/passkey_platform.dart';
 import 'src/bundle_platform.dart';
 import 'src/calendar_mirror.dart';
 import 'src/calendar_platform.dart';
@@ -146,6 +147,8 @@ Future<void> _openAndRun(Directory dir) async {
       printing: Platform.isIOS ? const NoPrinting() : const AndroidPrinting(),
       // Only Android's Autofill service is built (obf-1197).
       autofill: Platform.isIOS ? const NoAutofill() : const AndroidAutofill(),
+      // Android's passkey provider alone is built (obf-1198).
+      passkeys: Platform.isIOS ? const NoPasskeys() : const AndroidPasskeys(),
       voice: AndroidVoice(),
       context: const AndroidContext(),
       requests: AndroidCaptureRequests(),
@@ -286,16 +289,30 @@ Future<void> backgroundSyncMain() async {
 @pragma('vm:entry-point')
 Future<void> autofillMain() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await answerAutofill(
-    open: () async {
-      final dir = await getApplicationSupportDirectory();
-      final path = '${dir.path}/oldbrainfix.db';
-      if (!File(path).existsSync()) return null;
-      try {
-        return Store.open(path);
-      } on StoreNeedsUpdate {
-        return null;
-      }
-    },
-  );
+  await answerAutofill(open: _openMadeStore);
+}
+
+/// One step of the phone as a passkey provider (obf-1198), in the engine
+/// android/…/PasskeyProvider.kt starts: the passkeys of a site listed
+/// once the fingerprint or PIN was given, a sign-in, or a passkey made
+/// into a Login, the store closed again. A store not made yet is not
+/// made here, and a database a newer version saved is left alone: both
+/// refuse.
+@pragma('vm:entry-point')
+Future<void> passkeyMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await answerPasskey(open: _openMadeStore);
+}
+
+/// The app's store for a fill or a passkey; null when none was made yet
+/// or a newer version saved it.
+Future<Store?> _openMadeStore() async {
+  final dir = await getApplicationSupportDirectory();
+  final path = '${dir.path}/oldbrainfix.db';
+  if (!File(path).existsSync()) return null;
+  try {
+    return Store.open(path);
+  } on StoreNeedsUpdate {
+    return null;
+  }
 }

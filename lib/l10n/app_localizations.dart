@@ -3170,6 +3170,24 @@ abstract class AppLocalizations {
   /// **'Turn on'**
   String get autofillServiceTurnOn;
 
+  /// Settings ▸ Capture, Android 14 and later only (obf-1198): the row of the app as Android's passkey provider, with which sites in the browser save passkeys in Logins and sign in with them after the fingerprint or screen lock.
+  ///
+  /// In en, this message translates to:
+  /// **'Use passkeys from Old Brain Fix'**
+  String get passkeyProvider;
+
+  /// The passkey row's line (obf-1198). Android does not tell the app whether it is on, so the line says what it does and where it is switched.
+  ///
+  /// In en, this message translates to:
+  /// **'Sites in the browser save their passkeys in your Logins and sign you in with them, after the fingerprint or screen lock. Android\'s settings turn it on and off.'**
+  String get passkeyProviderDetail;
+
+  /// The passkey row's button (obf-1198): opens Android's screen of passkey and password providers.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get passkeyProviderTurnOn;
+
   /// No description provided for @settingsCalendar.
   ///
   /// In en, this message translates to:

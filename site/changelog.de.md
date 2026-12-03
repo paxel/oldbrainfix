@@ -6,6 +6,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Neu
 
+- Ab Android 14 speichern Websites im Browser Passkeys in Zugängen und melden dich damit an, nach Fingerabdruck oder Displaysperre. ([obf-1198](https://github.com/paxel/oldbrainfix/issues/522))
 - Auf Android füllt das Handy als Autofill-Dienst Zugänge in anderen Apps und im Browser aus, nach Fingerabdruck oder Displaysperre. ([obf-1197](https://github.com/paxel/oldbrainfix/issues/521))
 - Aufräumen bietet auch an, ältere Fassungen, Konfliktkopien und Notizen über dieselbe Sache zu einer Notiz zusammenzuführen. ([obf-1210](https://github.com/paxel/oldbrainfix/issues/534))
 - Aufräumen findet genaue Doppel, leere Notizen, erledigte Checklisten und Notizen in einem Import-Bereich und räumt jede Gruppe auf Wunsch auf. ([obf-1209](https://github.com/paxel/oldbrainfix/issues/533))

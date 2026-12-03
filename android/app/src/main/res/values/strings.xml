@@ -36,4 +36,16 @@
     <string name="autofill_unlock">Old Brain Fix: unlock to fill</string>
     <string name="autofill_prompt">Fill a Login</string>
     <string name="autofill_no_match">No Login for this app</string>
+    <!-- The phone as a passkey provider (obf-1198): the provider's name
+         and its one place to make a passkey, its one action before the
+         fingerprint or PIN, the prompt's titles, and the toasts when no
+         passkey is for the site, when the asking app is no listed
+         browser, and when the matching Login is someone else's. -->
+    <string name="passkey_provider" translatable="false">Old Brain Fix</string>
+    <string name="passkey_unlock">Old Brain Fix: unlock for passkeys</string>
+    <string name="passkey_prompt_sign">Sign in with a passkey</string>
+    <string name="passkey_prompt_create">Save a passkey</string>
+    <string name="passkey_none">No passkey for this site</string>
+    <string name="passkey_browser_only">Passkeys from Old Brain Fix work in the browser</string>
+    <string name="passkey_read_only">This Login can\'t be changed on this phone</string>
 </resources>

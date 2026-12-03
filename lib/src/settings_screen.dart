@@ -26,6 +26,7 @@ import 'lock_settings.dart';
 import 'look.dart';
 import 'named_places_screen.dart';
 import 'page_bar.dart';
+import 'passkey_platform.dart';
 import 'print_platform.dart';
 import 'recording_pause.dart';
 import 'routine_editor_screen.dart';
@@ -803,6 +804,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ],
                                 child: _AutofillServiceRow(autofill: autofill),
                               ),
+                            if (PasskeyScope.of(context) case final passkeys
+                                when passkeys.available)
+                              SettingsRow(
+                                words: [
+                                  t.passkeyProvider,
+                                  t.passkeyProviderDetail,
+                                  t.passkeyProviderTurnOn,
+                                ],
+                                child: _PasskeyProviderRow(passkeys: passkeys),
+                              ),
                           ],
                         ),
                       ],
@@ -1231,6 +1242,55 @@ class _AutofillServiceRowState extends State<_AutofillServiceRow> {
         ),
       ),
     };
+  }
+}
+
+/// The phone as a passkey provider (obf-1198): what it does, and the
+/// button that opens Android's screen of providers, where it is turned
+/// on and off. Android does not tell the app reliably whether it is on,
+/// so the row shows no state. Only from Android 14 on; there is no row
+/// before Android answered.
+class _PasskeyProviderRow extends StatefulWidget {
+  final PasskeyPlatform passkeys;
+
+  const _PasskeyProviderRow({required this.passkeys});
+
+  @override
+  State<_PasskeyProviderRow> createState() => _PasskeyProviderRowState();
+}
+
+class _PasskeyProviderRowState extends State<_PasskeyProviderRow> {
+  /// Whether Android has providers; false until it answered.
+  bool _supported = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_read());
+  }
+
+  Future<void> _read() async {
+    final supported = await widget.passkeys.supported();
+    if (!mounted || !supported) return;
+    setState(() => _supported = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_supported) return const SizedBox.shrink();
+    final t = context.t;
+    return ControlBelow(
+      key: const ValueKey('passkeyProvider'),
+      leading: const Icon(Icons.key_outlined),
+      title: Text(t.passkeyProvider),
+      subtitle: Text(t.passkeyProviderDetail),
+      control: TextButton.icon(
+        key: const ValueKey('passkeyProvider-open'),
+        onPressed: () => unawaited(widget.passkeys.openSettings()),
+        icon: const Icon(Icons.open_in_new),
+        label: Text(t.passkeyProviderTurnOn),
+      ),
+    );
   }
 }
 
