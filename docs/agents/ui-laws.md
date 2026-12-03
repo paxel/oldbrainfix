@@ -2774,16 +2774,28 @@ There are three kinds, and an action takes the first that fits.
   the search and forgets what it found, and coming back searches anew.
   Each group is a card: what Do it does ("Keep the one in Household and
   move 1 to the Trash", "Move 3 empty Notes to the Trash", "From Notes:
-  120 Notes since 3 Nov. Do it opens the Area to file them."), its
-  Notes as rows (the Area's icon in its colour, the first line, "Empty
-  Note" for one without any, and under it the place, the day captured
-  and "Kept" on the one a group of duplicates keeps; a click opens the
-  Note dialog), then Later (text with icon) and Do it (outlined). Later
-  hides the group until the place shows again. Do it on duplicates or
-  junk moves the Notes to the Trash and says at the top how many ("2
-  Notes moved to the Trash.", "Nothing was moved: these Notes changed
-  since the search."), Ctrl+Z bringing them back and taking that line
-  away; on an import Area it shows the Area and moves nothing. With
+  120 Notes since 3 Nov. Do it opens the Area to file them.", and for
+  older versions and Notes of one subject (obf-1210) what is merged and
+  why in brackets: "Merge 1 older version into the newest one (one is
+  named as a copy of another)" or "(one holds at least 80 % of the lines
+  of another)", "Merge 2 Notes about the same subject into the newest
+  one (same title)", "(same tags)", "(many rare words in common)" or
+  "(same username for one website or app)"; the desktop has no Area
+  Locks, so the one kept is the newest),
+  its Notes as rows (the Area's icon in its colour, the first line,
+  "Empty Note" for one without any, and under it the place, the day
+  captured and "Kept" on the one a group of duplicates keeps or a merge
+  takes the others into; a click opens the Note dialog), then Later
+  (text with icon) and Do it (outlined). Later hides the group until the
+  place shows again. Do it on duplicates or junk moves the Notes to the
+  Trash and says at the top how many ("2 Notes moved to the Trash.",
+  "Nothing was moved: these Notes changed since the search."); on older
+  versions or one subject it merges them into the one kept as Merge
+  into… does, each becoming a Section of it, and says so at the top ("2
+  Notes merged into “Garden plan”.", "Nothing was merged: these Notes
+  changed since the search."); Ctrl+Z brings them back or undoes the
+  Merge and takes that line away; on an import Area it shows the Area
+  and moves nothing. With
   nothing found the place says "Nothing to tidy up."; with the rest put
   off by Later, "Nothing else for now. What you put off with Later shows
   again when you next open Grooming."; a search that broke off says so,

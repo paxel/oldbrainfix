@@ -712,5 +712,13 @@
   "deskGroomingImportArea": "{count, plural, =1{{area}: 1 Notiz seit {since}. Erledigen öffnet den Bereich, um sie abzulegen.} other{{area}: {count} Notizen seit {since}. Erledigen öffnet den Bereich, um sie abzulegen.}}",
   "deskGroomingTrashed": "{count, plural, =1{1 Notiz in den Papierkorb gelegt.} other{{count} Notizen in den Papierkorb gelegt.}}",
   "deskGroomingNothingMoved": "Nichts wurde verschoben: Diese Notizen haben sich seit der Suche geändert.",
-  "deskGroomingPutOff": "Sonst nichts für jetzt. Was du mit Später zurückgestellt hast, erscheint wieder, wenn du Aufräumen das nächste Mal öffnest."
+  "deskGroomingPutOff": "Sonst nichts für jetzt. Was du mit Später zurückgestellt hast, erscheint wieder, wenn du Aufräumen das nächste Mal öffnest.",
+  "deskGroomingMergeCopies": "{count, plural, =1{1 ältere Fassung mit der neuesten zusammenführen (eine ist als Kopie einer anderen benannt)} other{{count} ältere Fassungen mit der neuesten zusammenführen (eine ist als Kopie einer anderen benannt)}}",
+  "deskGroomingMergeLines": "{count, plural, =1{1 ältere Fassung mit der neuesten zusammenführen (eine enthält mindestens 80 % der Zeilen einer anderen)} other{{count} ältere Fassungen mit der neuesten zusammenführen (eine enthält mindestens 80 % der Zeilen einer anderen)}}",
+  "deskGroomingMergeLogin": "{count, plural, =1{1 Notiz über dieselbe Sache mit der neuesten zusammenführen (derselbe Benutzername für dieselbe Webadresse oder App)} other{{count} Notizen über dieselbe Sache mit der neuesten zusammenführen (derselbe Benutzername für dieselbe Webadresse oder App)}}",
+  "deskGroomingMergeTitle": "{count, plural, =1{1 Notiz über dieselbe Sache mit der neuesten zusammenführen (derselbe Titel)} other{{count} Notizen über dieselbe Sache mit der neuesten zusammenführen (derselbe Titel)}}",
+  "deskGroomingMergeTags": "{count, plural, =1{1 Notiz über dieselbe Sache} other{{count} Notizen über dieselbe Sache}} mit der neuesten zusammenführen (dieselben #Wörter)",
+  "deskGroomingMergeWords": "{count, plural, =1{1 Notiz über dieselbe Sache mit der neuesten zusammenführen (viele seltene Wörter gemeinsam)} other{{count} Notizen über dieselbe Sache mit der neuesten zusammenführen (viele seltene Wörter gemeinsam)}}",
+  "deskGroomingMerged": "{count, plural, =1{1 Notiz mit „{name}“ zusammengeführt.} other{{count} Notizen mit „{name}“ zusammengeführt.}}",
+  "deskGroomingNothingMerged": "Nichts wurde zusammengeführt: Diese Notizen haben sich seit der Suche geändert."
 }

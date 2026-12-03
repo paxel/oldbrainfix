@@ -9694,8 +9694,10 @@ impl App {
             Action::Undo => {
                 if let Some(undo) = self.undo.take() {
                     // What Grooming's Do it said at the top is no longer
-                    // so once its Notes are back (obf-1209).
-                    if self.selection == Selection::Grooming && matches!(undo, Undo::Notes(_)) {
+                    // so once its Notes are back (obf-1209, obf-1210).
+                    if self.selection == Selection::Grooming
+                        && matches!(undo, Undo::Notes(_) | Undo::Merged(_))
+                    {
                         self.notice = None;
                     }
                     self.save_text()?;
@@ -11517,10 +11519,12 @@ impl App {
     /// Does what was asked of a group of the place Grooming (obf-1209):
     /// a Note opens in the Note dialog; Later hides its group until the
     /// place shows again; Do it keeps one of the duplicates and moves the
-    /// others to the Trash, moves the junk to the Trash, or shows the
-    /// import Area, moving nothing. What went to the Trash is said at the
-    /// top, and Ctrl+Z brings it back; the group goes either way, as Do
-    /// it reads it again and does less where it changed since.
+    /// others to the Trash, moves the junk to the Trash, merges older
+    /// versions or Notes of one subject into the one kept (obf-1210), or
+    /// shows the import Area, moving nothing. What went to the Trash or
+    /// was merged is said at the top, and Ctrl+Z brings it back; the
+    /// group goes either way, as Do it reads it again and does less where
+    /// it changed since.
     fn grooming_asked(&mut self, asked: GroomingAsked) -> oldbrainfix_core::Result<()> {
         let key = match asked {
             GroomingAsked::Open(id) => return self.act(Action::SelectNote(id)),
@@ -11537,6 +11541,26 @@ impl App {
             let to = Selection::Place(area.area_id.clone());
             return self.act(Action::Select(to));
         }
+        let kept = match &group {
+            oldbrainfix_core::GroomingGroup::OlderVersions(v) => Some((&v.keep, &v.notes)),
+            oldbrainfix_core::GroomingGroup::OneSubject(o) => Some((&o.keep, &o.notes)),
+            _ => None,
+        };
+        if let Some((keep, notes)) = kept {
+            // The kept Note's first line, as the phone names it.
+            let title = row_title(&self.t, notes.iter().find(|n| n.id == *keep));
+            let name = title.lines().next().unwrap_or_default().trim().to_string();
+            let merged = oldbrainfix_core::Grooming::new(&self.store).merge_group(&group)?;
+            let t = self.t;
+            self.notice = Some(match merged.len() {
+                0 => t.desk_grooming_nothing_merged().to_string(),
+                count => t.desk_grooming_merged(count as i64, &name),
+            });
+            if !merged.is_empty() {
+                self.undo = Some(Undo::Merged(merged));
+            }
+            return Ok(());
+        }
         let trashed = {
             let grooming = oldbrainfix_core::Grooming::new(&self.store);
             let wall: &oldbrainfix_core::WallClock = &*self.wall;
@@ -11545,7 +11569,9 @@ impl App {
                     grooming.keep_duplicate(d, wall)?
                 }
                 oldbrainfix_core::GroomingGroup::Junk(j) => grooming.trash_junk(j, wall)?,
-                oldbrainfix_core::GroomingGroup::ImportArea(_) => Vec::new(),
+                oldbrainfix_core::GroomingGroup::ImportArea(_)
+                | oldbrainfix_core::GroomingGroup::OlderVersions(_)
+                | oldbrainfix_core::GroomingGroup::OneSubject(_) => Vec::new(),
             }
         };
         let t = self.t;
@@ -22831,10 +22857,12 @@ impl App {
     }
 
     /// Grooming's groups as they show (obf-1209): what Do it does in
-    /// words, and each Note with where it is filed and the day it was
-    /// captured. A kind of group the core adds gets its words here.
+    /// words, for older versions and Notes of one subject (obf-1210) with
+    /// why they were found, and each Note with where it is filed and the
+    /// day it was captured. A kind of group the core adds gets its words
+    /// here.
     fn grooming_groups(&self, dark: bool, weak: Color32) -> Vec<GroupShown> {
-        use oldbrainfix_core::{GroomingGroup, JunkKind};
+        use oldbrainfix_core::{GroomingGroup, JunkKind, SubjectWhy, VersionWhy};
         let t = self.t;
         let notes = |notes: &[Note], kept: Option<&str>| -> Vec<NoteShown> {
             notes
@@ -22877,6 +22905,32 @@ impl App {
                             notes: notes(j.notes.as_slice(), None),
                         }
                     }
+                    GroomingGroup::OlderVersions(v) => {
+                        let going = v.notes.len().saturating_sub(1) as i64;
+                        let proposal = match v.why {
+                            VersionWhy::CopyName => t.desk_grooming_merge_copies(going),
+                            VersionWhy::Lines => t.desk_grooming_merge_lines(going),
+                        };
+                        GroupShown {
+                            key,
+                            proposal,
+                            notes: notes(v.notes.as_slice(), Some(v.keep.as_str())),
+                        }
+                    }
+                    GroomingGroup::OneSubject(o) => {
+                        let going = o.notes.len().saturating_sub(1) as i64;
+                        let proposal = match o.why {
+                            SubjectWhy::Login => t.desk_grooming_merge_login(going),
+                            SubjectWhy::Title => t.desk_grooming_merge_title(going),
+                            SubjectWhy::Tags => t.desk_grooming_merge_tags(going),
+                            SubjectWhy::Words => t.desk_grooming_merge_words(going),
+                        };
+                        GroupShown {
+                            key,
+                            proposal,
+                            notes: notes(o.notes.as_slice(), Some(o.keep.as_str())),
+                        }
+                    }
                     GroomingGroup::ImportArea(a) => {
                         let since = Day::of((self.wall)(a.since));
                         let today = Day::today(self.store.now(), &*self.wall);
@@ -22898,9 +22952,9 @@ impl App {
 
     /// A Note of a Grooming group as it shows (obf-1209): its first
     /// line, "Empty Note" for one without any; under it where it is
-    /// filed, the day it was captured, and "Kept" on the one a group of
-    /// duplicates keeps. Its Area's icon in the Area's colour, else in
-    /// `weak`.
+    /// filed, the day it was captured, and "Kept" on the one a group
+    /// keeps, or merges the others into (obf-1210). Its Area's icon in
+    /// the Area's colour, else in `weak`.
     fn grooming_note(&self, note: &Note, kept: bool, (dark, weak): (bool, Color32)) -> NoteShown {
         let t = self.t;
         let blank = covered::shown_name(note).trim().is_empty()

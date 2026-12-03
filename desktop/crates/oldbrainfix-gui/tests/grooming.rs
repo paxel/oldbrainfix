@@ -5,7 +5,10 @@
 //! and Do it. Do it keeps one of the duplicates and moves the others to
 //! the Trash, moves the junk to the Trash and shows an import Area;
 //! Later hides a group until the place shows again; with nothing found
-//! it says "Nothing to tidy up.". Driven headless by egui_kittest.
+//! it says "Nothing to tidy up.". Older versions, conflict copies and
+//! Logins of one site (obf-1210) show as duplicates do, and Do it merges
+//! them into the newest, Ctrl+Z undoing the Merge. Driven headless by
+//! egui_kittest.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -25,6 +28,7 @@ use egui::accesskit::Role;
 use egui::{Key, Modifiers};
 use egui_kittest::kittest::Queryable;
 use egui_kittest::{Harness, Node};
+use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::{ImportFile, Imports, Notes, Places, SigningKey, Store, parse_time};
 use oldbrainfix_gui::{App, Selection};
 
@@ -36,6 +40,12 @@ const NOTHING: &str = "Nothing to tidy up.";
 const SEARCHING: &str = "Searching…";
 const PUT_OFF: &str =
     "Nothing else for now. What you put off with Later shows again when you next open Grooming.";
+const GARDEN: &str = "Garden plan";
+const SHORTER: &str = "Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs";
+const LONGER: &str =
+    "Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs\nWater at seven";
+const MERGE_OLDER: &str = "Merge 1 older version into the newest one \
+     (one holds at least 80 % of the lines of another)";
 
 /// A store whose clock starts on 3 November 2026 and moves a second
 /// further at each reading, so the Note captured first is the oldest.
@@ -97,6 +107,11 @@ fn shows(harness: &Harness<'_, App>, label: &str) -> bool {
     harness.query_all_by_label(label).next().is_some()
 }
 
+/// Whether a label holds `part`.
+fn shows_part(harness: &Harness<'_, App>, part: &str) -> bool {
+    harness.query_all_by_label_contains(part).next().is_some()
+}
+
 /// The first button labelled `label`.
 fn button<'a>(harness: &'a Harness<'_, App>, label: &'a str) -> Node<'a> {
     match harness
@@ -106,6 +121,23 @@ fn button<'a>(harness: &'a Harness<'_, App>, label: &'a str) -> Node<'a> {
         Some(node) => node,
         None => panic!("no button {label}"),
     }
+}
+
+fn merged(harness: &Harness<'_, App>, id: &str) -> bool {
+    Notes::new(harness.state().store())
+        .by_id(id)
+        .unwrap()
+        .expect("the Note")
+        .is_merged()
+}
+
+/// The garden plan and, captured later, the same with one line more:
+/// the ids of the shorter and the longer.
+fn garden(store: &Store) -> Result<(String, String), Box<dyn std::error::Error>> {
+    let notes = Notes::new(store);
+    let shorter = notes.capture(SHORTER, None, None)?;
+    let longer = notes.capture(LONGER, None, None)?;
+    Ok((shorter.id, longer.id))
 }
 
 fn trashed(harness: &Harness<'_, App>, id: &str) -> bool {
@@ -320,5 +352,106 @@ fn with_nothing_found_it_says_nothing_to_tidy_up() -> TestResult {
     let harness = shown(store);
     assert!(shows(&harness, NOTHING));
     assert!(!shows(&harness, "Do it"));
+    Ok(())
+}
+
+#[test]
+fn do_it_merges_a_shorter_copy_into_the_newer_note() -> TestResult {
+    let store = store()?;
+    let (shorter, longer) = garden(&store)?;
+    let mut harness = shown(store);
+    assert!(shows(&harness, MERGE_OLDER));
+    // Both Notes, a row reading its whole text; the newer one, which
+    // takes the other in, says so.
+    assert!(shows_part(&harness, GARDEN));
+    assert!(shows_part(&harness, "Water at seven"));
+    assert!(shows(&harness, "Unsorted · Tue, 11/3/2026 · Kept"));
+    button(&harness, "Do it").click();
+    harness.run();
+    // The shorter one is a Section of the newer and leaves the lists.
+    assert!(merged(&harness, &shorter));
+    assert!(!merged(&harness, &longer));
+    let sections = Notes::new(harness.state().store()).sections(&longer)?;
+    assert!(sections.iter().any(|s| s.id == shorter));
+    assert_eq!(
+        harness.state().notice(),
+        Some("1 Note merged into \u{201c}Garden plan\u{201d}.")
+    );
+    assert!(!shows(&harness, MERGE_OLDER));
+    assert!(shows(&harness, NOTHING));
+    // Ctrl+Z undoes the Merge, and the top no longer says it was done.
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    harness.run();
+    assert!(!merged(&harness, &shorter));
+    assert_eq!(harness.state().notice(), None);
+    Ok(())
+}
+
+#[test]
+fn a_conflicted_copy_is_offered_to_merge_into_the_newest() -> TestResult {
+    let store = store()?;
+    let notes = Notes::new(&store);
+    let plan = notes.capture("Plan\nCall the roofer", None, None)?.id;
+    let copy = notes
+        .capture(
+            "Plan (conflicted copy)\nCall the roofer on Monday",
+            None,
+            None,
+        )?
+        .id;
+    let mut harness = shown(store);
+    assert!(shows(
+        &harness,
+        "Merge 1 older version into the newest one (one is named as a copy of another)"
+    ));
+    assert!(shows_part(&harness, "Call the roofer"));
+    assert!(shows_part(&harness, "Plan (conflicted copy)"));
+    button(&harness, "Do it").click();
+    harness.run();
+    assert!(merged(&harness, &plan));
+    assert!(!merged(&harness, &copy));
+    assert_eq!(
+        harness.state().notice(),
+        Some("1 Note merged into \u{201c}Plan (conflicted copy)\u{201d}.")
+    );
+    Ok(())
+}
+
+#[test]
+fn two_logins_of_one_username_for_one_site_are_offered() -> TestResult {
+    let store = store()?;
+    let notes = Notes::new(&store);
+    let logins = Logins::new(&store);
+    let login = |name: &str, address: &str| -> Result<String, Box<dyn std::error::Error>> {
+        let id = notes.capture(name, None, None)?.id;
+        logins.make(&id)?;
+        logins.set_username(&id, Some("ada"))?;
+        logins.set_password(&id, Some(&format!("pass {name}")))?;
+        logins.set_addresses(&id, &[address])?;
+        Ok(id)
+    };
+    login("Bank", "https://www.bank.example/login")?;
+    login("Bank 2", "bank.example")?;
+    let harness = shown(store);
+    assert!(shows(
+        &harness,
+        "Merge 1 Note about the same subject into the newest one \
+         (same username for one website or app)"
+    ));
+    Ok(())
+}
+
+#[test]
+fn later_hides_a_group_of_older_versions_and_merges_nothing() -> TestResult {
+    let store = store()?;
+    let (shorter, longer) = garden(&store)?;
+    let mut harness = shown(store);
+    button(&harness, "Later").click();
+    harness.run();
+    assert!(!shows(&harness, MERGE_OLDER));
+    assert!(shows(&harness, PUT_OFF));
+    assert!(!merged(&harness, &shorter));
+    assert!(!merged(&harness, &longer));
+    assert_eq!(harness.state().notice(), None);
     Ok(())
 }

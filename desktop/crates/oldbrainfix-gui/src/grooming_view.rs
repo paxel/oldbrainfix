@@ -6,7 +6,8 @@
 //! "Searching…"; without one it runs at once. Leaving the place stops it
 //! and forgets what it found. Each group shows its Notes with their
 //! places, what Do it does, Do it and Later; Later hides it until the
-//! place is shown again. A kind of group the core adds gets its words in
+//! place is shown again. Older versions and Notes of one subject
+//! (obf-1210) show as duplicates do, Do it merging them into one. A kind of group the core adds gets its words in
 //! the window ([`GroupShown`]); this page draws every kind alike.
 
 use std::collections::HashSet;
@@ -179,12 +180,15 @@ fn search(store: &Store, wall: &WallClock, stop: &dyn Fn() -> bool) -> Found {
 }
 
 /// What names the group `group` among those shown: the Note a group of
-/// duplicates keeps, the kind of junk, the import Area.
+/// duplicates, of older versions or of one subject keeps, the kind of
+/// junk, the import Area.
 pub fn group_key(group: &GroomingGroup) -> String {
     match group {
         GroomingGroup::Duplicates(d) => format!("duplicates:{}", d.keep),
         GroomingGroup::Junk(j) => format!("junk:{}", j.kind.name()),
         GroomingGroup::ImportArea(a) => format!("importArea:{}", a.area_id),
+        GroomingGroup::OlderVersions(v) => format!("olderVersions:{}", v.keep),
+        GroomingGroup::OneSubject(o) => format!("oneSubject:{}", o.keep),
     }
 }
 
