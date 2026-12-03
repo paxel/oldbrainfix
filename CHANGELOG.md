@@ -16,6 +16,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Desktop: the Note dialog and a Note's own window replace words through the find bar (Ctrl+H), one place or all at once as one step of Undo, count the words and characters of the Note's text, and list a formatted text's headings under Outline, which goes to the one clicked ([obf-1180](https://github.com/paxel/oldbrainfix/issues/504)).
 
 ### Changed
+- One picker for a line's kind in the Format bar replaces five buttons, on the phone and the desktop ([obf-1189](https://github.com/paxel/oldbrainfix/issues/513)).
 - Desktop: Ctrl+K in a Note's text asks for a link's address on the selection or the word at the cursor, or edits the link there, and Ask… moved to Ctrl+J ([obf-1188](https://github.com/paxel/oldbrainfix/issues/512)).
 - Lists behave as in usual editors and nest three levels: Backspace takes the mark off, Tab and Shift+Tab indent on the desktop ([obf-1187](https://github.com/paxel/oldbrainfix/issues/511)).
 - The phone's Agenda bar fits a phone 360 points wide without ⋮: New Routine and New Session moved to All Routines and Reminders, and with Fat fingers All Routines and Running go into ⋮ first ([obf-1185](https://github.com/paxel/oldbrainfix/issues/509)).

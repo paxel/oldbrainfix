@@ -306,8 +306,14 @@ fn the_format_bar_makes_a_plain_text_formatted_at_once() -> TestResult {
         ("**buy** milk".into(), MARKDOWN.into())
     );
     assert!(field(&harness, "**buy** milk"));
-    // The line's format too, on the formatted text.
-    format(&mut harness, "Bulleted list")?;
+    // The line's kind too, on the formatted text (obf-1189).
+    format(&mut harness, "Line kind")?;
+    harness
+        .query_all_by_role_and_label(Role::RadioButton, "Bulleted list")
+        .next()
+        .ok_or("Bulleted list")?
+        .click_accesskit();
+    harness.run();
     assert!(field(&harness, "- **buy** milk"));
     Ok(())
 }
@@ -767,7 +773,7 @@ fn add_to_note_has_the_format_bar_without_the_mark() -> TestResult {
     );
     assert_eq!(
         harness
-            .query_all_by_role_and_label(Role::Button, "Bulleted list")
+            .query_all_by_role_and_label(Role::Button, "Line kind")
             .count(),
         2
     );

@@ -51,8 +51,7 @@
 <ul>
   <li>☐: <strong>Put in ☐</strong> at the cursor (in the Note editor and in a table's cell; not in Add a part; see "Tick a box in the text").</li>
   <li><strong>Bold</strong>, <strong>Italic</strong>, <strong>Strike through</strong>, <strong>Underline</strong> and <strong>Code</strong>.</li>
-  <li><strong>H1</strong> and <strong>H2</strong>: <strong>Large heading</strong> and <strong>Small heading</strong>.</li>
-  <li><strong>Bulleted list</strong>, <strong>Numbered list</strong> and <strong>Quote</strong>.</li>
+  <li><strong>Line kind</strong>: <strong>Normal text</strong>, <strong>Large heading</strong>, <strong>Small heading</strong>, <strong>Bulleted list</strong>, <strong>Numbered list</strong> or <strong>Quote</strong>. The button shows the kind of the cursor's line; the kind picked goes on every line the selection touches, and <strong>Normal text</strong> takes it off.</li>
   <li><strong>Link</strong> and <strong>Link to…</strong>.</li>
   <li><strong>Text colour</strong>: red, orange, green, blue, purple, grey or <strong>No colour</strong>. <strong>Font size</strong>: <strong>Small</strong>, <strong>Normal</strong>, <strong>Large</strong> or <strong>Very large</strong>. Each opens its choices at the finger; what the words show already is ticked.</li>
   <li><strong>Code block</strong>.</li>
@@ -69,7 +68,8 @@
   takes the block's fences off. A button shows highlighted while the cursor is in its format. A
   second tap takes the format off again, except for <strong>Link</strong>, which asks for the
   address again, and <strong>Table</strong>, which goes into the table; <strong>Indent list
-  item</strong> and <strong>Move list item out</strong> each move the item one way.
+  item</strong> and <strong>Move list item out</strong> each move the item one way. A line keeps
+  its kind until another kind or <strong>Normal text</strong> is picked.
 </p>
 <p>
   With <strong>Type in two rows</strong> on, the default in Settings under "Typing", the top row
@@ -191,6 +191,7 @@
 <p><strong>On the desktop.</strong></p>
 <ul>
   <li>The format bar sits above the text field of the Note dialog, with the same buttons; each shows its name as a tooltip. Buttons that find no room go onto a further line. Ctrl+B, Ctrl+I and Ctrl+U are bold, italic and underline while typing, and Ctrl+K is <strong>Link</strong>.</li>
+  <li><strong>Line kind</strong> shows the kind of the cursor's line in short, such as "H1" or "• List", or "Mixed" for lines of several kinds, and opens a menu under the button with the headings each in their size. On a code block, a table or a photo in the text it is greyed.</li>
   <li><strong>Text colour</strong>, <strong>Highlight</strong> and <strong>Font size</strong> open a menu under the button: the colours and highlights each with a round swatch, the sizes each in its size, the one the words show already marked. While the words have a colour or a highlight, a line in it shows under the button. A menu closed with Esc gives the text back its cursor.</li>
   <li>A right-click on words selected in a formatted text offers the format bar's <strong>Bold</strong>, <strong>Italic</strong>, <strong>Code</strong>, <strong>Link</strong> and <strong>Code block</strong> for them, below Cut, Copy, Paste and Select all.</li>
   <li>A formatted text shows as it reads; a click on it edits its Markdown, the marks dimmed, underlined words underlined, words in a text colour or font size in it and highlighted words on their highlight. Leaving the field or Ctrl+Enter saves it.</li>
@@ -274,7 +275,7 @@
 </p>
 <ul>
   <li>A tap or click on a cell edits it in place. Tab and Shift+Tab go to the next and the previous cell row by row, ↵ to the cell below, and the arrow keys at a cell's edge to the cell beside it. Past the first or the last cell the cursor goes into the text before or after the table, and the arrow keys (on the phone also ◀ and ▶) go from the text into it.</li>
-  <li>While a cell is edited, the format bar holds ☐, bold, italic, strike-through, link and code for its words, on the phone also underline, text colour and font size, on the desktop also underline, with text colour, highlight and font size greyed. A cell holds one line.</li>
+  <li>While a cell is edited, the format bar holds ☐, bold, italic, strike-through, link and code for its words, on the phone also underline, text colour and font size, on the desktop also underline, with line kind, text colour, highlight and font size greyed. A cell holds one line.</li>
   <li><strong>+</strong> under the last row and beside the last column adds a row or a column.</li>
   <li>A tap or click on a row's number opens <strong>Insert a row above</strong>, <strong>Insert a row below</strong>, <strong>Move up</strong>, <strong>Move down</strong> and <strong>Delete row</strong>; a column's letter opens <strong>Insert</strong> ▸ (<strong>Insert a column to the left</strong>, <strong>Insert a column to the right</strong>), <strong>Move</strong> ▸ (<strong>Move left</strong>, <strong>Move right</strong>), <strong>Align</strong> ▸ (<strong>Align left</strong>, <strong>Centre</strong>, <strong>Align right</strong>), <strong>Sort rows</strong> ▸, <strong>Delete column</strong>, and for column A the switch <strong>First column as headings</strong>.</li>
   <li>Deleting a row or column that holds words asks once, "Delete this row?" or "Delete this column?": "The words in its cells are deleted from the Note." Deleting the last row or column deletes the table, and asks "Delete the table?".</li>

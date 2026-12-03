@@ -3,7 +3,8 @@
 //! Text colour and Font size menus put a bracketed span on it, the bar
 //! says what the cursor shows, and a text as it reads draws a colour in
 //! the shade of the theme, a size as a step from the line's and
-//! underlined words underlined.
+//! underlined words underlined. The bar's Line kind menu (obf-1189) puts
+//! a line's kind on every line the selection touches.
 
 use std::cell::RefCell;
 use std::sync::Arc;
@@ -219,6 +220,53 @@ fn no_colour_on_a_plain_text_keeps_it_plain() -> TestResult {
     pick(&mut harness, "Text colour", "No colour")?;
     pick(&mut harness, "Font size", "Normal")?;
     assert_eq!(stored(&store, &note)?, ("buy milk".into(), "plain".into()));
+    Ok(())
+}
+
+#[test]
+fn the_line_kind_shows_the_cursors_line_and_normal_text_takes_it_off() -> TestResult {
+    let (store, note) = with_note("buy milk\neggs", "plain")?;
+    let mut harness = editor(&store, &note);
+    assert_eq!(shows(&harness, "Line kind").as_deref(), Some("Normal text"));
+    // The cursor at the start: the first line.
+    pick(&mut harness, "Line kind", "Large heading")?;
+    assert_eq!(
+        stored(&store, &note)?,
+        ("# buy milk\neggs".into(), MARKDOWN.into())
+    );
+    assert_eq!(
+        shows(&harness, "Line kind").as_deref(),
+        Some("Large heading")
+    );
+    // Over both lines, of two kinds.
+    focus_field(&mut harness, "# buy milk\neggs")?;
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    harness.run();
+    assert_eq!(shows(&harness, "Line kind").as_deref(), Some("Mixed"));
+    pick(&mut harness, "Line kind", "Normal text")?;
+    assert!(field(&harness, "buy milk\neggs"));
+    assert_eq!(shows(&harness, "Line kind").as_deref(), Some("Normal text"));
+    Ok(())
+}
+
+#[test]
+fn bullets_picked_over_two_lines_bullet_both() -> TestResult {
+    let (store, note) = with_note("milk\neggs", "plain")?;
+    let mut harness = editor(&store, &note);
+    focus_field(&mut harness, "milk\neggs")?;
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    harness.run();
+    pick(&mut harness, "Line kind", "Bulleted list")?;
+    assert!(field(&harness, "- milk\n- eggs"));
+    assert_eq!(
+        shows(&harness, "Line kind").as_deref(),
+        Some("Bulleted list")
+    );
+    // The kind shown picked again changes nothing.
+    pick(&mut harness, "Line kind", "Bulleted list")?;
+    assert!(field(&harness, "- milk\n- eggs"));
+    pick(&mut harness, "Line kind", "Normal text")?;
+    assert!(field(&harness, "milk\neggs"));
     Ok(())
 }
 

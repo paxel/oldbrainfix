@@ -13,7 +13,7 @@ fn an_address_without_a_scheme_gets_the_one_it_reads_as() {
 fn the_buttons_work_on_the_word_or_the_line_at_the_cursor() {
     let bold = change(Format::Bold, "buy milk", (5, 5));
     assert_eq!(bold.map(|c| c.text).as_deref(), Some("buy **milk**"));
-    let list = change(Format::Bullets, "milk", (0, 0));
+    let list = change(Format::Line(Some(BlockKind::Bullet)), "milk", (0, 0));
     assert_eq!(list.map(|c| c.text).as_deref(), Some("- milk"));
     assert_eq!(change(Format::Link, "milk", (0, 0)), None);
     assert_eq!(change(Format::Table, "milk", (0, 0)), None);
@@ -32,7 +32,8 @@ fn the_buttons_work_on_the_word_or_the_line_at_the_cursor() {
 fn a_button_shows_the_format_at_the_cursor() {
     let text = "## Shop **milk**";
     let at = At::of(text, (11, 11), true);
-    assert!(at.holds(Format::Heading2));
+    assert!(at.holds(Format::Line(None)));
+    assert_eq!(at.kind, Some(BlockKind::Heading2));
     assert!(at.holds(Format::Bold));
     assert!(!at.holds(Format::Italic));
     assert_eq!(At::of(text, (11, 11), false), At::default());
@@ -136,4 +137,38 @@ fn ring_rings_the_word_and_takes_its_ring_off_again() {
     // The arrow's steps are the field's.
     assert_eq!(change(Format::Arrow, "buy milk", (0, 0)), None);
     assert_eq!(change(Format::ArrowEnd, "buy milk", (0, 0)), None);
+}
+
+#[test]
+fn the_line_kind_is_the_one_the_lines_touched_share() {
+    let text = "- milk\n- eggs\n## Shop\nbread";
+    let both = At::of(text, (2, 9), true);
+    assert_eq!((both.kind, both.mixed), (Some(BlockKind::Bullet), false));
+    let mixed = At::of(text, (2, 17), true);
+    assert!(mixed.mixed);
+    // A selection ending right at a line's start leaves that line out.
+    let up_to = At::of(text, (0, 14), true);
+    assert_eq!((up_to.kind, up_to.mixed), (Some(BlockKind::Bullet), false));
+    let plain = At::of(text, (24, 24), true);
+    assert_eq!((plain.kind, plain.mixed), (None, false));
+    assert!(!plain.holds(Format::Line(None)));
+    // A code block's lines take no kind; an empty text's line does.
+    let code = At::of("```\nx\n```", (4, 4), true);
+    assert!(code.kindless);
+    assert!(!At::of("", (0, 0), true).kindless);
+}
+
+#[test]
+fn a_line_kind_is_put_on_every_line_and_never_takes_itself_off() {
+    let bullets = Format::Line(Some(BlockKind::Bullet));
+    let both = change(bullets, "milk\neggs", (0, 9));
+    assert_eq!(both.map(|c| c.text).as_deref(), Some("- milk\n- eggs"));
+    assert_eq!(change(bullets, "- milk\n- eggs", (0, 13)), None);
+    let mixed = change(bullets, "- milk\n# eggs", (0, 13));
+    assert_eq!(mixed.map(|c| c.text).as_deref(), Some("- milk\n- eggs"));
+    let normal = change(Format::Line(None), "- milk\n## eggs", (0, 14));
+    assert_eq!(normal.map(|c| c.text).as_deref(), Some("milk\neggs"));
+    assert_eq!(change(Format::Line(None), "milk", (0, 0)), None);
+    let numbers = change(Format::Line(Some(BlockKind::Numbered)), "- a\n- b", (0, 7));
+    assert_eq!(numbers.map(|c| c.text).as_deref(), Some("1. a\n2. b"));
 }

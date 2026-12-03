@@ -980,9 +980,18 @@ There are three kinds, and an action takes the first that fits.
   into the one at the cursor. On the phone
   it sits directly above the bottom row while the keyboard is open, and
   the buttons without room go into ⋮ at its end, opening at the finger.
-  Its underline follows strike-through, and Text colour (the six colours
-  and No colour), Highlight (yellow, green, blue, pink, orange, purple
-  and No highlight, obf-1182) and Font size (Small, Normal, Large, Very
+  There the two headings, bullets, numbers and quote are one Line kind
+  button after code (obf-1189): it shows the kind of the line the cursor
+  is on with a dropdown's arrow, a screen reader hearing "Line kind,
+  Bulleted list" or Mixed for lines of several kinds, and opens at the
+  finger, never a sheet, Normal text, Large heading, Small heading,
+  Bulleted list, Numbered list and Quote, the kind shown ticked; the one
+  picked goes on every line the selection touches, a kind they all have
+  already stays, and Normal text takes the kind off. Line kind is dimmed
+  on a code block's, a table's or an image's line and is not offered in a
+  table's cell. The phone bar's underline follows strike-through, and
+  Text colour (the six colours and No colour), Highlight (yellow, green,
+  blue, pink, orange, purple and No highlight, obf-1182) and Font size (Small, Normal, Large, Very
   large) follow "Link to…" (obf-1181): each opens its choices in a menu
   at the finger, or where ⋮ was, never a sheet, the colour, highlight or
   size the cursor's words show ticked and its button highlighted.
@@ -1000,6 +1009,14 @@ There are three kinds, and an action takes the first that fits.
   On the desktop it sits above the field, which shows a formatted text's
   Markdown while it is edited and the text as it reads otherwise, and
   stays in view on a long text (see Desktop ▸ Text editor and Lines).
+  There Line kind replaces the two headings, bullets, numbers and quote
+  after underline (obf-1189): a button with the short name of the kind
+  of the lines the selection touches, "Normal", "H1", "H2", "• List",
+  "1. List", "Quote" or "Mixed", and a dropdown's arrow, as wide as its
+  widest name, its menu under it holding the phone's names, the
+  headings each in its size, the kind shown marked; a screen reader
+  hears "Line kind, Bulleted list". It is greyed on a code block's, a
+  table's or an image's lines and in a table's cell.
   There its underline follows strike-through and its Text colour and
   Font size follow "Link to…", each opening a menu under its button
   (obf-1181): the colours with a round swatch in the theme's shade and

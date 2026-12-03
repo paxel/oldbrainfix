@@ -536,8 +536,13 @@ fn the_format_bar_works_on_a_cells_words_in_advanced_and_is_gone_in_simple() -> 
     let italic = field(&harness)?;
     let header = italic.lines().next().unwrap_or_default().to_string();
     assert!(header.matches('*').count() > 4, "{italic:?}");
-    // A line format does nothing there.
-    press(&mut harness, "Large heading")?;
+    // A cell has no line kinds: their picker is greyed (obf-1189).
+    assert!(
+        harness
+            .query_all_by_role_and_label(Role::Button, "Line kind")
+            .next()
+            .is_some_and(|n| n.accesskit_node().is_disabled())
+    );
     assert_eq!(field(&harness)?, italic);
     typed(&mut harness, "!");
     assert!(
