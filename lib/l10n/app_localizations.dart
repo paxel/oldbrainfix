@@ -8618,6 +8618,60 @@ abstract class AppLocalizations {
   /// **'Table'**
   String get formatTable;
 
+  /// Format bar button (obf-1183): opens a menu at the finger with the Note's photos beside its text, Take a photo and Pick a photo, and places the one picked in the text at the cursor as an image of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get formatImage;
+
+  /// Placeholder of an image in a formatted text (obf-1183) whose photo the Note does not have, has not received yet by sync, or whose file is not on this Device, shown when the image has no alt text.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo not here yet'**
+  String get textImageMissing;
+
+  /// Menu of an image in the Note editor's text (obf-1183): opens its photo full screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get textImageOpen;
+
+  /// Menu of an image in the Note editor's text (obf-1183): moves the image above the line, table or code block over it.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get textImageMoveUp;
+
+  /// Menu of an image in the Note editor's text (obf-1183): moves the image below the line, table or code block under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get textImageMoveDown;
+
+  /// Menu of an image in the Note editor's text (obf-1183): takes the image out of the text; the photo stays the Note's and shows beside the text again.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from the text'**
+  String get textImageRemove;
+
+  /// Menu of the format bar's Image (obf-1183): takes a photo with the camera into the Note and places it in the text.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get textImageTake;
+
+  /// Menu of the format bar's Image (obf-1183): picks pictures from the Device into the Note and places them in the text.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a photo'**
+  String get textImagePick;
+
+  /// Menu of the format bar's Image (obf-1183): one of the Note's photos beside its text, by its place among them, beside its thumbnail.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {number}'**
+  String textImagePhoto(int number);
+
   /// Title of the page that shows a table of a Note's text full screen.
   ///
   /// In en, this message translates to:

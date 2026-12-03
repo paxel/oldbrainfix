@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -58,6 +59,7 @@ import 'sorting_unsorted.dart';
 import 'speech_platform.dart';
 import 'spotlight.dart';
 import 'system_bars.dart';
+import 'text_images.dart';
 import 'tally_entry_screen.dart';
 import 'tally_field_screen.dart';
 import 'table_screen.dart';
@@ -872,6 +874,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// until the user types or pastes again.
   final _pasteEmpty = ValueNotifier(false);
 
+  /// The photos the text in the field places as images (obf-1183), as it
+  /// is typed: they show in the text, not again beside it.
+  final _placedPhotos = ValueNotifier<List<String>>(const []);
+
+  /// The photos of each Section shown beside its text, by its id.
+  var _sectionBeside = <String, List<String>>{};
+
   /// The App Lock, whose closed locked Areas keep their Shopping Lists
   /// out of Add to a Shopping List.
   AppLock? _lock;
@@ -927,7 +936,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _text
       ..addListener(_typed)
       ..addListener(_findTyped)
-      ..addListener(_textChanged);
+      ..addListener(_textChanged)
+      ..addListener(_placedChanged);
+    _placedChanged();
     _name
       ..addListener(_typed)
       ..addListener(_nameTyped)
@@ -986,6 +997,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _name.dispose();
     _descriptionFocus.dispose();
     _pasteEmpty.dispose();
+    _placedPhotos.dispose();
     _findWords.dispose();
     _findFocus.dispose();
     _scroll.dispose();
@@ -1275,6 +1287,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   void _load() {
     final note = widget.notes.byId(widget.noteId);
     _placed = note == null ? null : placeNote(widget.places, note);
+    // An image of the text shows only one of the Note's photos (ADR 0060).
+    _text.photos = note?.photos ?? const [];
     _readShopping();
     _amends = widget.notes.store.mayWriteIn(widget.noteId);
     final lists = Checklists(widget.notes.store);
@@ -1324,6 +1338,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       NoteKind.session => {if (listed) NoteKind.plain},
     };
     _sections = widget.notes.sections(widget.noteId);
+    _sectionBeside = {
+      for (final section in _sections)
+        section.id: photosBesideText(
+          section.textFormat,
+          section.text,
+          section.photos,
+        ),
+    };
     _readLinkedFromSoon();
     _routines = _routineBook.ofNote(widget.noteId);
     _open = note == null || note.isTrashed
@@ -1702,6 +1724,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           ..addListener(_textChanged),
       );
       field.boxes = _sectionTicking[section.id];
+      field.photos = section.photos;
     }
   }
 
@@ -1834,6 +1857,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     // A name and description left as they were write nothing (#188).
     if (typed == _asTyped(note.text) && !formats) return;
     final text = typed.trim();
+    // An emptied text keeps the stored one.
     if (text.isEmpty || (text == note.text && !formats)) return;
     widget.notes.edit(
       note.id,
@@ -3497,6 +3521,46 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (mounted) _reload();
   }
 
+  /// The photos the text in the field places now (obf-1183).
+  void _placedChanged() {
+    final text = _text.text;
+    final placed = _text.markdown ? placedPhotos(text) : const <String>[];
+    if (listEquals(placed, _placedPhotos.value)) return;
+    _placedPhotos.value = placed;
+  }
+
+  /// What the format bar's Image places (obf-1183), asked at [at], the
+  /// finger: one of the Note's photos beside its text, or a photo taken
+  /// or pictures picked into the Note first, as the editor's Photo and
+  /// Gallery add them. A photo taken is kept also when the editor was
+  /// left meanwhile; it is placed only while it is open.
+  Future<List<String>> _imagesToPlace(Offset at) async {
+    final note = _placed?.note;
+    if (note == null) return const [];
+    final platform = PhotoScope.of(context);
+    final format = _text.markdown ? TextFormats.markdown : TextFormats.plain;
+    final picked = await pickTextImage(
+      context,
+      at,
+      beside: photosBesideText(format, _text.text, note.photos),
+      take: platform.available,
+      pick: platform.pickable,
+    );
+    if (picked == null) return const [];
+    if (picked.photo case final photo?) return [photo];
+    final bytes = switch (picked.source) {
+      NewTextImage.take => [?await platform.takePhoto()],
+      NewTextImage.pick => await platform.pickPhotos(),
+      null => const <Uint8List>[],
+    };
+    // Written also when the editor was left meanwhile: nothing is lost.
+    final added = [
+      for (final photo in bytes) widget.notes.addPhoto(widget.noteId, photo),
+    ];
+    if (mounted && added.isNotEmpty) _reload();
+    return added;
+  }
+
   /// Takes a photo with the camera into the Note (#352), as the quick
   /// note's Photo did; closing the camera changes nothing.
   Future<void> _takePhoto() async {
@@ -3837,15 +3901,19 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             found: _findMarks[(section.id, FindingPart.text, '')],
             // A long press on a cell selects cells to copy (obf-1054).
             selectCells: true,
+            photos: section.photos,
           ),
         ),
       for (final hash in section.photos) ...[
         const SizedBox(height: 8),
-        NotePhoto(
-          key: ValueKey(hash),
-          hash: hash,
-          onTap: () => viewPhoto(context, hash),
-        ),
+        // A photo placed in the text shows there (obf-1183); its Photo
+        // Text and buttons stay here.
+        if (_sectionBeside[section.id]?.contains(hash) ?? true)
+          NotePhoto(
+            key: ValueKey(hash),
+            hash: hash,
+            onTap: () => viewPhoto(context, hash),
+          ),
         PhotoText(
           key: ValueKey('ocr:$hash'),
           noteId: section.id,
@@ -3976,6 +4044,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               onBox: _tapBox,
               formats: true,
               onFormatted: () => setState(_saveText),
+              onImage: _imagesToPlace,
               style: small,
               decoration: InputDecoration(
                 filled: false,
@@ -4366,6 +4435,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     // The first format is written at once (ADR 0033).
                     formats: true,
                     onFormatted: () => setState(_saveText),
+                    // Image places one of its photos in it (obf-1183).
+                    onImage: _imagesToPlace,
                     // A paste that looks like code offers it (#213).
                     onCodePasted:
                         editable &&
@@ -4442,10 +4513,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         ],
         for (final hash in note.photos) ...[
           const SizedBox(height: 16),
-          NotePhoto(
-            key: ValueKey(hash),
-            hash: hash,
-            onTap: () => viewPhoto(context, hash),
+          // A photo placed in the text shows there, not again here
+          // (obf-1183); its Photo Text and buttons stay.
+          ValueListenableBuilder(
+            key: ValueKey('beside:$hash'),
+            valueListenable: _placedPhotos,
+            builder: (context, placed, _) => placed.contains(hash)
+                ? const SizedBox.shrink()
+                : NotePhoto(
+                    key: ValueKey(hash),
+                    hash: hash,
+                    onTap: () => viewPhoto(context, hash),
+                  ),
           ),
           PhotoText(
             key: ValueKey('ocr:$hash'),

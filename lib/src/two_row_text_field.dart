@@ -13,9 +13,11 @@ import 'box_ids.dart';
 import 'edit_history.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'photo_views.dart';
 import 'selection_toolbar.dart';
 import 'table_grid.dart';
 import 'table_screen.dart';
+import 'text_images.dart';
 import 'text_marks_view.dart';
 
 /// The offset of the grapheme boundary after [offset] in [text]; the end
@@ -114,6 +116,8 @@ String _breakAt(String text, int at) {
 /// kept, and an edit that takes part of a table takes all of it, its line
 /// with it, after asking when its cells hold words. The table [raw], by
 /// its place among the tables, shows as its lines and is edited as text.
+/// Each image (obf-1183) stays whole so too, taken without asking: its
+/// photo stays beside the text.
 TablesKept keepTables(
   TextEditingValue before,
   TextEditingValue after, {
@@ -125,12 +129,15 @@ TablesKept keepTables(
     for (final (i, table) in MarkdownTables.all(old).indexed)
       if (i != raw) table,
   ];
-  if (tables.isEmpty) return (value: after, asked: null);
+  final images = mayHoldImages(old)
+      ? MarkdownImages.all(old)
+      : const <MarkdownImage>[];
+  if (tables.isEmpty && images.isEmpty) return (value: after, asked: null);
   final (a, b, typed) = _editOf(before, after);
-  final inside = [
-    for (final table in tables)
-      if (a < table.end && b > table.start) table,
-  ];
+  final inside = <MarkdownEmbed>[
+    for (final embed in <MarkdownEmbed>[...tables, ...images])
+      if (a < embed.end && b > embed.start) embed,
+  ]..sort((x, y) => x.start.compareTo(y.start));
   if (inside.isNotEmpty) {
     // Nothing is typed into a table's source.
     if (a == b) return (value: before, asked: null);
@@ -151,20 +158,35 @@ TablesKept keepTables(
       selection: TextSelection.collapsed(offset: from + typed.length),
     );
     final words = inside.any(
-      (t) => t.rows.any((row) => row.cells.any((c) => c.end > c.start)),
+      (t) =>
+          t is MarkdownTable &&
+          t.rows.any((row) => row.cells.any((c) => c.end > c.start)),
     );
     return words ? (value: before, asked: whole) : (value: whole, asked: null);
   }
-  // Whether each table is still one where it went, [put] in [text] in
-  // the place of a to b.
+  // Whether each table and image is still one where it went, [put] in
+  // [text] in the place of a to b.
   bool kept(String text, String put) {
-    final now = MarkdownTables.all(text);
     final grew = put.length - (b - a);
+    int moved(int start) => start >= b ? start + grew : start;
+    final now = tables.isEmpty
+        ? const <MarkdownTable>[]
+        : MarkdownTables.all(text);
+    final shown = images.isEmpty
+        ? const <MarkdownImage>[]
+        : MarkdownImages.all(text);
     return tables.every((t) {
-      final start = t.start >= b ? t.start + grew : t.start;
-      final end = start + t.end - t.start;
-      return now.any((n) => n.start == start && n.end == end);
-    });
+          final start = moved(t.start);
+          final end = start + t.end - t.start;
+          return now.any((n) => n.start == start && n.end == end);
+        }) &&
+        images.every((i) {
+          final start = moved(i.start);
+          final end = start + i.end - i.start;
+          return shown.any(
+            (n) => n.start == start && n.end == end && n.photo == i.photo,
+          );
+        });
   }
 
   if (kept(after.text, typed)) return (value: after, asked: null);
@@ -321,6 +343,16 @@ typedef FieldAction = ({
 /// it with what was pasted, and the paste does not make the text
 /// formatted.
 ///
+/// An image of a formatted text (obf-1183, ADR 0060) shows in place of
+/// its line as its photo, one of the controller's
+/// [TagTextController.photos], or a placeholder; the cursor passes it as
+/// one block and an edit keeps it whole ([keepTables]). A tap or long
+/// press on it opens Open, Move up, Move down and Remove from the text at
+/// the finger where the field formats its text, and opens its photo full
+/// screen elsewhere. With [onImage] and the formats of lines, the bar
+/// has Image, which asks [onImage] at the finger for the photos to place
+/// and puts each in at the cursor as a line of its own.
+///
 /// Without [bar] (Simple, #197) the bar has neither ☐ nor the formats;
 /// typing, pasting and tapping a formatted text work as with it.
 ///
@@ -361,6 +393,10 @@ class TwoRowTextField extends StatefulWidget {
   final VoidCallback? onNext;
   final TwoRowBarHost? barHost;
 
+  /// Asks at the finger which photos the bar's Image places, by their
+  /// hashes; none when nothing is picked.
+  final Future<List<String>> Function(Offset at)? onImage;
+
   const TwoRowTextField({
     super.key,
     required this.controller,
@@ -380,6 +416,7 @@ class TwoRowTextField extends StatefulWidget {
     this.focusNode,
     this.onNext,
     this.barHost,
+    this.onImage,
   });
 
   /// The height of what rides on the keyboard above a field that types
@@ -452,6 +489,10 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
   /// focus their cells' fields take theirs under; the table shown as its
   /// lines when last drawn.
   final _gridKeys = <int, GlobalKey<TableGridState>>{};
+
+  /// The images of the text drawn in the field, by their place among its
+  /// images (obf-1183); they take their own taps.
+  final _imageKeys = <int, GlobalKey>{};
   FocusNode? _scope;
   int? _raw;
   ModalRoute<Object?>? _route;
@@ -479,13 +520,23 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
   /// Whether the field edits the tables of its text in their grids.
   bool get _grids => _formatting != null && widget.lineFormats;
 
-  /// Has [controller] draw the tables as grids, or no longer.
+  /// Whether grids or images drawn in the field may take their own taps:
+  /// where it draws a formatted text, also one only read (obf-1183).
+  bool get _ownHits => widget.controller is TagTextController;
+
+  /// Has [controller] draw the tables as grids, or no longer, and its
+  /// images as this field takes their taps.
   void _drawGrids(TextEditingController controller) {
     if (controller is! TagTextController) return;
     if (_grids && identical(controller, widget.controller)) {
       controller.grid = _gridOf;
     } else if (controller.grid == _gridOf) {
       controller.grid = null;
+    }
+    if (identical(controller, widget.controller)) {
+      controller.picture = _pictureOf;
+    } else if (controller.picture == _pictureOf) {
+      controller.picture = null;
     }
   }
 
@@ -522,6 +573,9 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     final controller = widget.controller;
     if (controller is TagTextController && controller.grid == _gridOf) {
       controller.grid = null;
+    }
+    if (controller is TagTextController && controller.picture == _pictureOf) {
+      controller.picture = null;
     }
     _focus.removeListener(_focusChanged);
     _ownFocus.dispose();
@@ -1057,23 +1111,28 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     }
     final was = selection.extentOffset;
     _select(next);
-    // A table is passed as one block.
+    // A table or an image is passed as one block.
     final now = widget.controller.selection.extentOffset;
-    final table = _tables.any(
-      (t) => t.start == math.min(was, now) && t.end == math.max(was, now),
-    );
-    if (table || passed >= 0) _announce(text, passed, table: table);
+    final block = _embeds
+        .where(
+          (t) => t.start == math.min(was, now) && t.end == math.max(was, now),
+        )
+        .firstOrNull;
+    if (block != null || passed >= 0) _announce(text, passed, block: block);
     return true;
   }
 
   /// Tells a screen reader the character the cursor passed, or that it
-  /// passed a [table].
-  void _announce(String text, int at, {bool table = false}) {
+  /// passed a table or an image, [block].
+  void _announce(String text, int at, {MarkdownEmbed? block}) {
     if (!MediaQuery.accessibleNavigationOf(context)) return;
     final t = context.t;
-    final grapheme = table ? '' : text.substring(at, graphemeAfter(text, at));
+    final grapheme = block != null
+        ? ''
+        : text.substring(at, graphemeAfter(text, at));
     final spoken = switch (grapheme) {
-      _ when table => t.formatTable,
+      _ when block is MarkdownTable => t.formatTable,
+      _ when block is MarkdownImage => t.formatImage,
       '\n' => t.cursorNewLine,
       ' ' || '\t' => t.cursorSpace,
       _ => grapheme,
@@ -1163,10 +1222,11 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     final editable = _editable()?.renderEditable;
     if (editable == null) return false;
     final local = editable.globalToLocal(at);
-    final tables = _tables;
+    final embeds = _embeds;
     for (final box in TextBoxes.find(widget.controller.text)) {
-      // A table's boxes are ticked full screen.
-      if (tables.any((t) => box.start >= t.start && box.end <= t.end)) {
+      // A table's boxes are ticked full screen; an image's line is its
+      // photo.
+      if (embeds.any((t) => box.start >= t.start && box.end <= t.end)) {
         continue;
       }
       final rects = editable.getBoxesForSelection(
@@ -1185,6 +1245,15 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     final TagTextController controller => controller.tables,
     _ => const <MarkdownTable>[],
   };
+
+  /// The images the field draws in place of their lines (obf-1183).
+  List<MarkdownImage> get _images => switch (widget.controller) {
+    final TagTextController controller => controller.images,
+    _ => const <MarkdownImage>[],
+  };
+
+  /// The tables and images the cursor passes as one block each.
+  List<MarkdownEmbed> get _embeds => [..._tables, ..._images];
 
   /// An edit deletes a table with words in its cells: once confirmed,
   /// the field holds [whole], the table gone.
@@ -1239,11 +1308,103 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     );
   }
 
-  /// The grids drawn now, which take their own taps.
+  /// The grids and images drawn now, which take their own taps.
   List<RenderBox> _gridBoxes() => [
-    for (final key in _gridKeys.values)
+    for (final key in <GlobalKey>[..._gridKeys.values, ..._imageKeys.values])
       if (key.currentContext?.findRenderObject() case final RenderBox box) box,
   ];
+
+  /// The image [index] of the text, [image], in [style]: a tap on it opens
+  /// its menu where the field formats its text, else its photo full
+  /// screen.
+  Widget _pictureOf(int index, MarkdownImage image, TextStyle? style) {
+    final photos = switch (widget.controller) {
+      final TagTextController controller => controller.photos,
+      _ => const <String>[],
+    };
+    return TextImage(
+      key: _imageKeys.putIfAbsent(index, GlobalKey.new),
+      image: image,
+      photos: photos,
+      style: style,
+      onTap: _formatting != null
+          ? (at) => unawaited(_imageMenu(image, at))
+          : image.shows(photos)
+          ? (_) => unawaited(viewPhoto(context, image.photo))
+          : null,
+    );
+  }
+
+  /// The menu of [image] at [at], the finger: Open, Move up, Move down
+  /// and Remove from the text, which leaves its photo beside the text.
+  Future<void> _imageMenu(MarkdownImage image, Offset at) async {
+    final controller = _formatting;
+    if (controller == null) return;
+    final text = controller.text;
+    final up = MarkdownImages.moveUp(text, image.start);
+    final down = MarkdownImages.moveDown(text, image.start);
+    final picked = await showTextImageMenu(
+      context,
+      at,
+      open: image.shows(controller.photos),
+      up: up.text != text,
+      down: down.text != text,
+    );
+    if (!mounted || picked == null) return;
+    // A text changed meanwhile is not the one the menu was for.
+    if (controller.text != text) return;
+    switch (picked) {
+      case TextImageAction.open:
+        await viewPhoto(context, image.photo);
+      case TextImageAction.up:
+        _writeImage(controller, up);
+      case TextImageAction.down:
+        _writeImage(controller, down);
+      case TextImageAction.remove:
+        _writeImage(controller, MarkdownImages.remove(text, image.start));
+    }
+  }
+
+  /// The bar's Image: asks [TwoRowTextField.onImage] at [at], the finger,
+  /// which photos to place, and puts each in at the cursor as it was, on
+  /// a line of its own, one after the other.
+  Future<void> _image(Offset at) async {
+    final onImage = widget.onImage;
+    final controller = _formatting;
+    if (onImage == null || controller == null) return;
+    final before = controller.value;
+    final photos = await onImage(at);
+    if (!mounted) return;
+    // Back to typing, also when nothing was picked.
+    _focus.requestFocus();
+    if (photos.isEmpty) return;
+    // Where the cursor was, unless the text changed meanwhile.
+    final value = controller.text == before.text ? before : controller.value;
+    var text = value.text;
+    var cursor = (value.selection.isValid ? value.selection.start : text.length)
+        .clamp(0, text.length);
+    for (final photo in photos) {
+      final change = MarkdownImages.insert(text, cursor, photo);
+      text = change.text;
+      cursor = change.start;
+    }
+    _writeImage(controller, (text: text, start: cursor, end: cursor));
+  }
+
+  /// Writes [change] of the text's images into the field, the cursor
+  /// where it puts it, as one step to undo; a plain text becomes
+  /// formatted.
+  void _writeImage(TagTextController controller, MarkdownChange change) {
+    if (change.text == controller.text) return;
+    if (_selecting) setState(() => _selecting = false);
+    EditHistory.wholeStep(context, () {
+      controller.value = TextEditingValue(
+        text: change.text,
+        selection: TextSelection.collapsed(offset: change.start),
+      );
+    });
+    if (!controller.markdown) _becomeFormatted(controller);
+  }
 
   /// Writes [change] of a table's grid into the field, the cursor after
   /// the table, as one step to undo.
@@ -1550,7 +1711,7 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
               onPointerDown: (event) => _down = event.position,
               child: shown,
             );
-      final Widget hits = _grids
+      final Widget hits = _ownHits
           ? GridHits(grids: _gridBoxes, child: tapped)
           : tapped;
       if (!_hasBar || widget.barHost != null) return hits;
@@ -1597,7 +1758,7 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     );
     final region = TextFieldTapRegion(
       // The grids of the tables take their own taps and drags.
-      child: _grids ? GridHits(grids: _gridBoxes, child: gestures) : gestures,
+      child: _ownHits ? GridHits(grids: _gridBoxes, child: gestures) : gestures,
     );
     final Widget shown = _code ? _sideways(context, region) : region;
     if (widget.barHost != null) return shown;
@@ -1882,6 +2043,16 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
             active: at.line == MarkdownBlockKind.table,
             run: _table,
           ),
+          // Last: it is there only where the field knows the Note's
+          // photos (obf-1183), so no other button moves for it.
+          if (widget.onImage != null)
+            _Format.picker(
+              key: 'format-image',
+              label: t.formatImage,
+              icon: (_) => const Icon(Icons.add_photo_alternate_outlined),
+              active: at.line == MarkdownBlockKind.image,
+              pick: (place) => unawaited(_image(place)),
+            ),
         ],
       ],
     ];
@@ -1944,7 +2115,7 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
                     final TagTextController controller => controller.boxes,
                     _ => null,
                   },
-                  tables: _tables,
+                  embeds: _embeds,
                 ),
               ),
             ),
@@ -2438,15 +2609,16 @@ class _CursorLine extends StatelessWidget {
   /// The ticks of the text's boxes, each drawn in its state.
   final BoxTicking? boxes;
 
-  /// The tables of the text drawn as grids.
-  final List<MarkdownTable> tables;
+  /// The tables of the text drawn as grids and its images drawn as their
+  /// photos.
+  final List<MarkdownEmbed> embeds;
 
   const _CursorLine({
     required this.value,
     required this.selecting,
     required this.onLongPress,
     this.boxes,
-    this.tables = const [],
+    this.embeds = const [],
   });
 
   /// [text] from [from] to [to], the selection highlighted.
@@ -2495,24 +2667,34 @@ class _CursorLine extends StatelessWidget {
     );
     List<InlineSpan> before = _spans(text, from, cursor, selection, marked);
     List<InlineSpan> after = _spans(text, cursor, to, selection, marked);
+    var signed = t.formatTable;
     String plain(List<InlineSpan> spans) =>
-        spans.map((s) => s is TextSpan ? s.text : t.formatTable).join();
-    // A table is the whole of its lines: the cursor is at its start or
-    // its end.
-    for (final table in tables) {
-      if (table.start != cursor && table.end != cursor) continue;
+        spans.map((s) => s is TextSpan ? s.text : signed).join();
+    // A table is the whole of its lines, an image of its line (obf-1183):
+    // the cursor is at its start or its end.
+    for (final embed in embeds) {
+      if (embed.start != cursor && embed.end != cursor) continue;
+      final (icon, key, label) = switch (embed) {
+        MarkdownTable() => (
+          Icons.table_chart_outlined,
+          'two-row-table',
+          t.formatTable,
+        ),
+        MarkdownImage() => (
+          Icons.image_outlined,
+          'two-row-image',
+          t.formatImage,
+        ),
+      };
+      signed = label;
       final sign = [
         WidgetSpan(
           alignment: PlaceholderAlignment.middle,
-          child: Icon(
-            Icons.table_chart_outlined,
-            key: const ValueKey('two-row-table'),
-            color: scheme.primary,
-          ),
+          child: Icon(icon, key: ValueKey(key), color: scheme.primary),
         ),
       ];
-      before = table.end == cursor ? sign : const [];
-      after = table.start == cursor ? sign : const [];
+      before = embed.end == cursor ? sign : const [];
+      after = embed.start == cursor ? sign : const [];
       break;
     }
     return Semantics(

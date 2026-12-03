@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
@@ -15,8 +16,10 @@ import 'found_marks.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'person_screen.dart';
+import 'photo_views.dart';
 import 'profile.dart';
 import 'table_screen.dart';
+import 'text_images.dart';
 import 'tick_saves.dart';
 
 /// What a screen reader says for a box showing [state].
@@ -551,9 +554,14 @@ TextStyle tagStyle(BuildContext context, [TextStyle? style]) =>
 ///
 /// A table of a formatted text is drawn as the grid [MarkedText] draws,
 /// its source never seen (#152): the cursor and a selection pass it as
-/// one block, never ending inside it ([snapOutOfTables]). With [grid] the
+/// one block, never ending inside it ([snapOutOfEmbeds]). With [grid] the
 /// field draws each table as what [grid] gives, the grid it is edited in
 /// (#257); the table [rawTable] shows as its lines, edited as text.
+///
+/// An image of a formatted text (obf-1183, ADR 0060) is drawn as its
+/// photo in place of its line, its source never seen, passed as one block
+/// as a table is: as what [picture] gives, else as [TextImage] shows it,
+/// only one of [photos] showing.
 ///
 /// The places of [found] are drawn on a tint (obf-1047), the current one
 /// on a stronger one, in a table's grid too.
@@ -576,7 +584,7 @@ class TagTextController extends TextEditingController {
   set markdown(bool formatted) {
     if (formatted == _markdown) return;
     _markdown = formatted;
-    final selection = snapOutOfTables(tables, value.selection);
+    final selection = snapOutOfEmbeds([...tables, ...images], value.selection);
     if (selection != value.selection) {
       super.value = value.copyWith(selection: selection);
       return;
@@ -639,7 +647,7 @@ class TagTextController extends TextEditingController {
   set rawTable(int? index) {
     if (index == _raw) return;
     _raw = index;
-    final selection = snapOutOfTables(tables, value.selection);
+    final selection = snapOutOfEmbeds([...tables, ...images], value.selection);
     if (selection != value.selection) {
       super.value = value.copyWith(selection: selection);
       return;
@@ -650,6 +658,42 @@ class TagTextController extends TextEditingController {
   /// What draws the table [index] of the text, [table], in the field in
   /// [style]; without it, the grid [MarkedText] draws, only read.
   Widget Function(int index, MarkdownTable table, TextStyle? style)? grid;
+
+  String? _imagesText;
+  List<MarkdownImage> _imagesOf = const [];
+
+  /// The images of [text], read once for each text, and only where it
+  /// may hold one.
+  List<MarkdownImage> _imagesIn(String text) {
+    if (text != _imagesText) {
+      _imagesOf = mayHoldImages(text)
+          ? MarkdownImages.all(text)
+          : const <MarkdownImage>[];
+      _imagesText = text;
+    }
+    return _imagesOf;
+  }
+
+  /// The images drawn in place of their lines (obf-1183): those of a
+  /// formatted text, top first.
+  List<MarkdownImage> get images =>
+      _markdown ? _imagesIn(text) : const <MarkdownImage>[];
+
+  /// What draws the image [index] of the text, [image], in the field in
+  /// [style]; without it, [TextImage] without a tap.
+  Widget Function(int index, MarkdownImage image, TextStyle? style)? picture;
+
+  List<String> _photos = const [];
+
+  /// The photos of the Note or Section whose text it holds: an image
+  /// shows only one of them, else a placeholder (ADR 0060). It is drawn
+  /// anew when they change.
+  List<String> get photos => _photos;
+  set photos(List<String> value) {
+    if (listEquals(value, _photos)) return;
+    _photos = value;
+    notifyListeners();
+  }
 
   BoxTicking? _boxes;
 
@@ -670,8 +714,8 @@ class TagTextController extends TextEditingController {
       before: before,
     );
     if (_markdown) {
-      selection = snapOutOfTables(
-        _gridsIn(newValue.text),
+      selection = snapOutOfEmbeds(
+        [..._gridsIn(newValue.text), ..._imagesIn(newValue.text)],
         selection,
         before: before,
       );
@@ -1036,7 +1080,7 @@ class TagTextController extends TextEditingController {
           } else {
             set(block.start, block.end, _code | _codeLine);
           }
-        // An image shows as written until the editors draw it (obf-1183).
+        // An image's line is its picture, drawn below (obf-1183).
         case MarkdownBlockKind.paragraph || MarkdownBlockKind.image:
           break;
       }
@@ -1091,6 +1135,16 @@ class TagTextController extends TextEditingController {
         shown[i] = 0x2060;
       }
     }
+    // So does an image's picture, its line's first character (obf-1183).
+    final pictures = <int, (int, MarkdownImage)>{};
+    for (final (index, image) in images.indexed) {
+      pictures[image.start] = (index, image);
+      labels.removeWhere((at, _) => at >= image.start && at < image.end);
+      for (var i = image.start; i < image.end; i++) {
+        bits[i] = _grid;
+        shown[i] = 0x2060;
+      }
+    }
     final drawn = String.fromCharCodes(shown);
     final styles = <int, TextStyle>{};
     TextStyle styleOf(int b) =>
@@ -1104,7 +1158,9 @@ class TagTextController extends TextEditingController {
           !labels.containsKey(i) &&
           !labels.containsKey(from) &&
           !grids.containsKey(from) &&
-          !grids.containsKey(i)) {
+          !grids.containsKey(i) &&
+          !pictures.containsKey(from) &&
+          !pictures.containsKey(i)) {
         continue;
       }
       final b = bits[from];
@@ -1129,6 +1185,16 @@ class TagTextController extends TextEditingController {
                       ),
                     ),
                   ),
+          ),
+        );
+      } else if (pictures[from] case (final index, final image)) {
+        final picture = this.picture;
+        children.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: picture != null
+                ? picture(index, image, style)
+                : TextImage(image: image, photos: _photos, style: style),
           ),
         );
       } else if (labels[from] case final label?) {
@@ -1256,11 +1322,12 @@ class TagTextController extends TextEditingController {
   }
 }
 
-/// [selection] with its ends out of each of [tables], drawn as one block
-/// each: an end inside one goes to its end, or to its start when it came
-/// back from further on ([before]); without [before], to the nearer one.
-TextSelection snapOutOfTables(
-  List<MarkdownTable> tables,
+/// [selection] with its ends out of each of [tables], the tables and
+/// images drawn as one block each (obf-1183): an end inside one goes to
+/// its end, or to its start when it came back from further on
+/// ([before]); without [before], to the nearer one.
+TextSelection snapOutOfEmbeds(
+  List<MarkdownEmbed> tables,
   TextSelection selection, {
   TextSelection? before,
 }) {
@@ -1356,6 +1423,11 @@ int storedOffset(List<ShownBox> boxes, int shown) {
 /// its top right corner copies it (obf-1050). A compact line
 /// ([maxLines]) of a table shows the words of its row.
 ///
+/// An image (obf-1183, ADR 0060) is drawn as a block of its own between
+/// the lines, as [TextImage] shows it: one of [photos], the photos of the
+/// Note or Section whose text it is, opening full screen with a tap, else
+/// a placeholder. A compact line of one shows its alt text, or nothing.
+///
 /// The places of [found], in [text] as it shows, are drawn on a tint
 /// (obf-1047), in a table's cells too; its current one on a stronger one.
 class MarkedText extends StatefulWidget {
@@ -1396,6 +1468,10 @@ class MarkedText extends StatefulWidget {
   /// not on a card, which selects no text.
   final bool selectCells;
 
+  /// The photos of the Note or Section whose text it is: an image shows
+  /// only one of them (ADR 0060).
+  final List<String> photos;
+
   const MarkedText(
     this.text, {
     super.key,
@@ -1415,6 +1491,7 @@ class MarkedText extends StatefulWidget {
     this.found,
     this.tableMenu = true,
     this.selectCells = false,
+    this.photos = const [],
   }) : assert(
          boxes == null || source != null || tableEdit == null,
          'a table is changed in the text as stored, its ids in it',
@@ -1662,6 +1739,15 @@ class _MarkedTextState extends State<MarkedText> with _InlineSpans {
           room(MarkdownBlockKind.code);
           lines.add(_codeBlock(context, code, base, from, to));
         }
+      } else if (block.image case final image?) {
+        // A compact line shows its alt text, or nothing.
+        if (!compact) {
+          room(MarkdownBlockKind.image);
+          lines.add(_image(context, image, base));
+        } else if (image.alt.trim().isNotEmpty) {
+          room(MarkdownBlockKind.image);
+          lines.add(_line(context, block, base, boxes, tags));
+        }
       } else if (table == null) {
         // A blank line reads as room, not as a line.
         if (!compact &&
@@ -1903,6 +1989,21 @@ class _MarkedTextState extends State<MarkedText> with _InlineSpans {
       strutStyle: formattedStrut(base),
       maxLines: widget.maxLines,
       overflow: widget.overflow,
+    );
+  }
+
+  /// [image] as its photo, or a placeholder; a tap on the photo opens it
+  /// full screen.
+  Widget _image(BuildContext context, MarkdownImage image, TextStyle base) {
+    final photos = widget.photos;
+    return TextImage(
+      key: ValueKey('text-image-${image.line}'),
+      image: image,
+      photos: photos,
+      style: base,
+      onTap: image.shows(photos)
+          ? (_) => unawaited(viewPhoto(context, image.photo))
+          : null,
     );
   }
 

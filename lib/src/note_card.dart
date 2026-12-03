@@ -29,6 +29,7 @@ import 'speech_platform.dart';
 import 'table_screen.dart';
 import 'session_note.dart';
 import 'tally_view.dart';
+import 'text_images.dart';
 import 'text_marks_view.dart';
 import 'voice_platform.dart';
 
@@ -2221,6 +2222,7 @@ class _Whole extends StatelessWidget {
             ticking: ticking,
             onTable: onTable,
             untitled: untitled,
+            photos: photos,
           )
         : MarkedText(
             text,
@@ -2234,7 +2236,11 @@ class _Whole extends StatelessWidget {
             rows: MarkedText.cardRows,
             found: found,
             unfoldAt: found?.unfoldAt,
+            photos: photos,
           );
+    // A photo placed in the text shows there (obf-1183), not again
+    // beside it; its Photo Text stays.
+    final beside = photosBesideText(format, source, photos);
     final parts = <Widget>[
       if (list == null)
         ?words
@@ -2249,11 +2255,12 @@ class _Whole extends StatelessWidget {
           key: ValueKey(hash),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            NotePhoto(
-              hash: hash,
-              maxHeight: NoteCard.photoHeight,
-              onTap: () => viewPhoto(context, hash),
-            ),
+            if (beside.contains(hash))
+              NotePhoto(
+                hash: hash,
+                maxHeight: NoteCard.photoHeight,
+                onTap: () => viewPhoto(context, hash),
+              ),
             PhotoText(
               noteId: id,
               hash: hash,
@@ -2351,6 +2358,9 @@ class _NameAndDescription extends StatefulWidget {
   /// What shows as the name while it is blank ([untitledList]).
   final String? untitled;
 
+  /// The Note's photos, which its text's images show (obf-1183).
+  final List<String> photos;
+
   const _NameAndDescription({
     required this.noteId,
     required this.text,
@@ -2360,6 +2370,7 @@ class _NameAndDescription extends StatefulWidget {
     this.ticking,
     this.onTable,
     this.untitled,
+    this.photos = const [],
   });
 
   @override
@@ -2419,6 +2430,7 @@ class _NameAndDescriptionState extends State<_NameAndDescription> {
           rows: MarkedText.cardRows,
           found: found,
           unfoldAt: found?.unfoldAt,
+          photos: widget.photos,
         );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

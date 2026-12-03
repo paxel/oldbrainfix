@@ -5405,6 +5405,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get formatTable => 'Table';
 
   @override
+  String get formatImage => 'Image';
+
+  @override
+  String get textImageMissing => 'Photo not here yet';
+
+  @override
+  String get textImageOpen => 'Open';
+
+  @override
+  String get textImageMoveUp => 'Move up';
+
+  @override
+  String get textImageMoveDown => 'Move down';
+
+  @override
+  String get textImageRemove => 'Remove from the text';
+
+  @override
+  String get textImageTake => 'Take a photo';
+
+  @override
+  String get textImagePick => 'Pick a photo';
+
+  @override
+  String textImagePhoto(int number) {
+    return 'Photo $number';
+  }
+
+  @override
   String get tableTitle => 'Table';
 
   @override
