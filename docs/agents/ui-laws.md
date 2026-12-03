@@ -2072,6 +2072,28 @@ There are three kinds, and an action takes the first that fits.
   Backups page; while the copy made last is for other contacts than
   those named now, it says so, with "Back up now" where this phone
   writes Backups.
+- **A Legacy held opens into a space of its own** (obf-1202, ADR 0066):
+  under them, while this phone holds a copy for another person or has
+  opened one, "Legacies you hold" lists each copy, the person and
+  "Backup of <date>", with Open, and each space opened, "Legacy of Ann"
+  and "Opened on <date>", with Open and Close. Open on a copy leads to a
+  page asking for the key of their Legacy Sheet: typed, or "Scan the
+  Legacy Sheet" with the camera app, or "QR code from a picture", both
+  opening the copy as soon as the key is read. A key that is none, one
+  that does not open the copy on this phone, or a picture without one is
+  said under the field; a damaged copy at the top. A copy opened shows
+  as its space. The space's page starts with a card "Legacy of Ann:
+  nothing here syncs or rings.", then each of its Areas with how many
+  Notes, "Show Notes", which lists them as cards to read, a tap showing
+  one in full, and "Take over into my Notes", which copies the Area as a
+  new Area of one's own, its Routines, Reminders and Frogs left behind,
+  and says "3 Notes taken over" at the top; its Unsorted Notes can be
+  read. Nothing in the space is changed there; an Area taken over is
+  changed in one's own Notes; a recording plays only on its Notes page.
+  Close asks once ("Close Legacy of Ann?") with Close in the error
+  colour; the copy held then opens again. The space's store is opened by
+  its page alone and closed with it: no alarm, widget, sync or calendar
+  of the phone ever reads it.
 - **Running, last in the ⋮ of the Agenda and of the Areas list, and a
   tap on a moving line open the page Running** (obf-1078, C21): the
   line under a bar takes the tap a little above itself, never on the
@@ -3115,8 +3137,39 @@ There are three kinds, and an action takes the first that fits.
   while the copy made last is for other contacts than those named now,
   it says the next Backup brings it up to date, with "Back up now" when
   this computer has a folder for Backups, else asks for one. What this
-  computer holds as someone's Legacy Contact shows nowhere yet
-  (obf-1202).
+  computer holds as someone's Legacy Contact is the next card.
+- **A Legacy held opens into a window of its own** (obf-1202, ADR
+  0066): under "Legacy Contacts", while this computer holds a copy for
+  another person or has opened one, a card "Legacies you hold" lists
+  each copy, the person and "Backup of <date>", with "Open…", and each
+  space opened, "Legacy of Ann" and "Opened on <date>", with Open and
+  "Close…". "Open…" asks "Open the Legacy of Ann" with the field
+  "Legacy key" (typed or pasted; the desktop scans nothing), Cancel and
+  Open on the accent, Enter opening as Open does. The copy opens on a
+  thread with a connection of its own, a spinner and "Opening…" beside
+  Open meanwhile; a key that does not open it says so under the field
+  in the error colour, what was typed kept; another failure is
+  announced at the top. Once open, the dialog closes and the space
+  shows in a window of its own beside the main window: an App over the
+  space's store, the main window's look, at All Notes, its Notes read
+  and changed as in the main window. Under its menu bar a band in the
+  marks' tone says "Legacy of Ann: nothing here syncs or rings." with
+  "Take “Accounts” over into my Notes" for the Area shown (a Topic
+  shown counts as its Area), else "Pick one of its Areas on the left to
+  take it over into your Notes."; taking over copies the Area as a new
+  Area of the user's own, its Routines, Reminders and Frogs left in the
+  space, and says "The Area “Accounts” is now in your Notes." at the
+  top of the space's window. That window starts no sync host, invites
+  nobody, asks no AI, opens no Note or Markdown windows of its own (its
+  Notes open in its dialog), and nothing of it reaches the alarms,
+  which plan from the user's own store alone; its File ▸ Quick note
+  opens the quick note for the user's own Notes, its File ▸ Quit and
+  its cross close only it, what was typed saved into the space, which
+  stays open. Open on the card shows it again or brings it forward. "Close…"
+  asks once ("Close Legacy of Ann?": what was changed in it is lost
+  unless its Area was taken over; the copy stays and opens again) with
+  Cancel and Close in the error colour; Close shuts its window and
+  deletes the space.
 - **A search field over what it lists sits on a band** (obf-1088, as
   the phone's): the Settings', File into…'s, Merge into…'s, Add to
   Note…'s and Link to…'s field, and the main window's over a list of

@@ -59,6 +59,7 @@ pub mod l10n;
 #[cfg(target_os = "linux")]
 pub mod launcher;
 pub mod leave_saves;
+pub mod legacy_spaces;
 pub mod legacy_view;
 pub mod line_editing;
 pub mod login;

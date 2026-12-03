@@ -153,6 +153,7 @@ use crate::icons;
 use crate::keep_import::KeepSource;
 use crate::l10n::{self, L10n};
 use crate::leave_saves::{self, Leaving};
+use crate::legacy_spaces;
 use crate::legacy_view;
 use crate::line_editing::{Listed, TypedLines};
 use crate::login;
@@ -1188,6 +1189,21 @@ enum Dialog {
         id: String,
         who: String,
     },
+    /// "Open the Legacy of …" (obf-1202): the Legacy copy held of the
+    /// person with the Profile id `owner`, said as `who`, the Legacy key
+    /// as typed, and whether the last one tried opened nothing.
+    OpenLegacy {
+        owner: String,
+        who: String,
+        code: String,
+        wrong: bool,
+    },
+    /// "Close Legacy of …?" of the Legacy space `id`, said as `name`
+    /// (obf-1202): what was changed in it goes with it.
+    CloseSpace {
+        id: String,
+        name: String,
+    },
     /// A crash copy a crash left (obf-1178): Restore opens its Note with
     /// it typed, Discard deletes it; left otherwise, it waits for the
     /// next start.
@@ -2065,6 +2081,16 @@ enum Action {
     /// Removes the Legacy Contact with this id, as its question asked
     /// (obf-1201).
     RemoveLegacyContact(String),
+    /// Opens the Legacy copy of "Open the Legacy of …" with the key
+    /// typed, beside the window (obf-1202).
+    OpenLegacy,
+    /// Closes the Legacy space with this id, as its question asked
+    /// (obf-1202), its window first.
+    CloseSpace(String),
+    /// Takes the Area with this id over from the Legacy space this App
+    /// shows into the user's own Notes (obf-1202): asked of the main
+    /// window, which holds them.
+    TakeOverArea(String),
     /// Writes what the open Session Note's page or one of its badges
     /// changed of its setup, at once (#191): the draft as changed, and
     /// the setup it was read from, which it is compared with. Carried
@@ -2915,7 +2941,36 @@ pub struct App {
     /// this computer outside the log (obf-1178), and the copies a crash
     /// left, offered to restore.
     crash: CrashCopies,
+    /// Where this computer keeps the Legacy copies it holds for others
+    /// and the spaces opened from them (obf-1202); none in tests that do
+    /// not set it, and in a space's window.
+    legacy_dirs: Option<legacy_spaces::Dirs>,
+    /// A copy held being opened beside the window (obf-1202).
+    legacy_opening: Option<legacy_spaces::Opening>,
+    /// The Legacy spaces shown in windows of their own (obf-1202).
+    space_windows: Vec<SpaceWindow>,
+    /// What this App shows when it is a Legacy space's window
+    /// (obf-1202): "Legacy of Ann". Nothing of it then syncs, pairs,
+    /// asks AI or opens windows of its own.
+    legacy_space: Option<String>,
 }
+
+/// A Legacy space in a window of its own (obf-1202): the App over its
+/// store, its id and name, its viewport, and whether it is to come
+/// forward.
+struct SpaceWindow {
+    app: Box<App>,
+    id: String,
+    name: String,
+    viewport: egui::ViewportId,
+    forward: bool,
+    /// Opened this frame: drawn from the next, once the dialog it was
+    /// opened from is gone.
+    fresh: bool,
+}
+
+/// How large a Legacy space's window opens (obf-1202).
+const SPACE_WINDOW: egui::Vec2 = egui::vec2(1100.0, 760.0);
 
 /// What wakes the window from another thread (#292).
 pub type Wake = Arc<dyn Fn() + Send + Sync>;
@@ -3484,6 +3539,10 @@ impl App {
             viewers_opened: 0,
             markdown_picker: Box::new(|title| markdown_dialog(title).pick_file()),
             crash: CrashCopies::default(),
+            legacy_dirs: None,
+            legacy_opening: None,
+            space_windows: Vec::new(),
+            legacy_space: None,
         };
         app.hotkey_text = DeviceSettings::new(&app.store)
             .capture_hotkey()
@@ -3499,6 +3558,47 @@ impl App {
         let mut app = App::alone_app(store, L10n::new(locale), note, (pin_works, 1));
         app.refresh();
         app
+    }
+
+    /// The App of the window of a Legacy space (obf-1202) over its store
+    /// `store`, shown as `name` ("Legacy of Ann"), speaking `locale`, at
+    /// All Notes. It has nothing outward set: no sync, alarms, hotkey,
+    /// tray or autostart, and it starts no sync host, asks no AI and
+    /// opens no windows of its own; the band under its menu bar says so
+    /// and takes the Area shown over into the user's own Notes.
+    pub fn for_legacy_space(store: Arc<Store>, locale: &str, name: &str) -> App {
+        let mut app = App::bare(store, locale);
+        app.legacy_space = Some(name.to_string());
+        app.selection = Selection::All;
+        app.first_read();
+        app
+    }
+
+    /// Where the app's database lies (obf-1202): the Legacy copies held
+    /// for others and the spaces opened from them are kept beside it.
+    /// Without it, the Backups page lists neither.
+    pub fn set_legacy_dir(&mut self, app_dir: &std::path::Path) {
+        match legacy_spaces::Dirs::in_dir(app_dir) {
+            Ok(dirs) => self.legacy_dirs = Some(dirs),
+            Err(e) => eprintln!("oldbrainfix: legacy: {e}"),
+        }
+    }
+
+    /// The Apps of the Legacy spaces shown in windows of their own
+    /// (obf-1202), in the order they opened.
+    pub fn space_windows(&self) -> Vec<&App> {
+        self.space_windows.iter().map(|w| &*w.app).collect()
+    }
+
+    /// The App of the `n`th Legacy space window (obf-1202), for tests.
+    pub fn space_window_mut(&mut self, n: usize) -> Option<&mut App> {
+        self.space_windows.get_mut(n).map(|w| &mut *w.app)
+    }
+
+    /// What this App shows as while it is a Legacy space's window
+    /// (obf-1202): "Legacy of Ann".
+    pub fn legacy_space_name(&self) -> Option<&str> {
+        self.legacy_space.as_deref()
     }
 
     /// Opens the Note `id` in a window of its own (#287), as the Note
@@ -3895,6 +3995,31 @@ impl App {
                     let profile = contact.profile.as_deref();
                     let who = legacy_view::who(&t, &self.store, &contact.device, profile);
                     self.dialog = Some(Dialog::RemoveLegacy { id, who });
+                }
+            }
+            // The key is asked of a copy still held (obf-1202).
+            BackupAction::OpenLegacy(owner) => {
+                if self.dialog.is_none()
+                    && let Some(dirs) = &self.legacy_dirs
+                    && oldbrainfix_core::legacy::held(&self.store, &owner, &dirs.held)?.is_some()
+                {
+                    let who = legacy_spaces::person(&t, &self.store, &owner);
+                    self.dialog = Some(Dialog::OpenLegacy {
+                        owner,
+                        who,
+                        code: String::new(),
+                        wrong: false,
+                    });
+                    self.focus = true;
+                }
+            }
+            BackupAction::ShowSpace(id) => self.show_space(&id)?,
+            BackupAction::CloseSpace(id) => {
+                if self.dialog.is_none()
+                    && let Some(space) = self.space_by_id(&id)?
+                {
+                    let name = legacy_spaces::space_name(&t, &self.store, &space);
+                    self.dialog = Some(Dialog::CloseSpace { id, name });
                 }
             }
             BackupAction::LegacySheet(id) => {
@@ -7462,8 +7587,10 @@ impl App {
     fn ask_question(&mut self) -> oldbrainfix_core::Result<()> {
         let question = self.ask.question.trim().to_string();
         let provider = self.store.ask_provider()?;
+        // A Legacy space's Notes go to no provider (obf-1202).
         if question.is_empty()
             || self.ask_run.is_some()
+            || self.legacy_space.is_some()
             || self.store.ask_unready(&provider)?.is_some()
         {
             return Ok(());
@@ -7968,9 +8095,13 @@ impl App {
     /// phone's capture screen does, and the open Note's edited text.
     pub fn flush(&mut self) {
         // The Note windows go with the window (#287), the Markdown files'
-        // too (obf-1056).
+        // too (obf-1056); what was typed in a Legacy space's window is
+        // saved into it (obf-1202).
         self.close_note_windows();
         self.viewers.clear();
+        for window in &mut self.space_windows {
+            window.app.flush();
+        }
         if !self.capture.trim().is_empty() || self.recording() || self.holds_media() {
             self.apply(Action::Capture(Notes::default_nudge()));
         }
@@ -9127,7 +9258,8 @@ impl App {
         if (shown || adding) != self.sync.hosting() {
             if self.sync.hosting() {
                 self.sync.stop();
-            } else {
+            } else if self.legacy_space.is_none() {
+                // A Legacy space pairs and syncs with nobody (obf-1202).
                 self.sync.start(&self.store);
             }
         }
@@ -10308,6 +10440,17 @@ impl App {
                 self.dialog = None;
                 self.store.remove_legacy_contact(&id)?;
             }
+            Action::OpenLegacy => self.open_legacy()?,
+            Action::CloseSpace(id) => {
+                self.dialog = None;
+                self.close_space(&id)?;
+            }
+            // The user's own Notes are the main window's (obf-1202).
+            Action::TakeOverArea(area) => {
+                if self.legacy_space.is_some() {
+                    self.for_main.push(Action::TakeOverArea(area));
+                }
+            }
             Action::MakePasswordsArea(id) => {
                 self.dialog = None;
                 let name = self.t.desk_passwords_area_name();
@@ -10885,7 +11028,10 @@ impl App {
                     self.save_text()?;
                     // Whoever joins with this Device's code gets the Area.
                     self.pages = vec![Page::Pair];
-                    self.sync.start_inviting(&self.store, Invite { area, role });
+                    // A Legacy space invites nobody (obf-1202).
+                    if self.legacy_space.is_none() {
+                        self.sync.start_inviting(&self.store, Invite { area, role });
+                    }
                 }
             }
             Action::Sync(SyncAction::StopInviting) => self.sync.stop_inviting(&self.store),
@@ -12366,6 +12512,12 @@ impl App {
         let listed = Notes::new(&self.store)
             .by_id(id)?
             .is_some_and(|n| !n.is_trashed() && !n.is_merged());
+        // A Legacy space's window opens its Notes in its dialog
+        // (obf-1202).
+        if self.legacy_space.is_some() && listed {
+            self.apply(Action::SelectNote(id.to_string()));
+            return Ok(());
+        }
         if self.alone.is_some() || !listed {
             return Ok(());
         }
@@ -14266,6 +14418,8 @@ impl App {
         self.trash_counts_arrived(ui.ctx());
         self.pack_arrived(ui.ctx());
         self.ask_arrived(ui.ctx());
+        // A Legacy copy opened beside the window (obf-1202).
+        self.legacy_arrived(ui.ctx());
         // However its page went, what a Backup opened held goes with it.
         self.backup_notes_left();
         self.feedback.busy = self.pack_saving();
@@ -14837,6 +14991,29 @@ impl App {
                 }
             }
         }
+        // A Legacy space's window says what it is under its menu bar,
+        // with the Area shown to take over (obf-1202).
+        if let Some(name) = self.legacy_space.clone()
+            && self.welcome.is_none()
+        {
+            let area = self.shown_area().map(|id| (self.area_called(&id), id));
+            let t = self.t;
+            let band = egui::Panel::top("legacy band")
+                .frame(
+                    Frame::NONE
+                        .inner_margin(Margin::symmetric(12, 6))
+                        .fill(tones.mark),
+                )
+                .show(ui, |ui| {
+                    let area = area
+                        .as_ref()
+                        .map(|(called, id)| (id.as_str(), called.as_str()));
+                    legacy_spaces::band(ui, &t, &name, area)
+                });
+            if let Some(area) = band.inner {
+                actions.push(Action::TakeOverArea(area));
+            }
+        }
         // What the Note dialog lies over: all but the menu bar, which
         // stays at hand for its Note (#146).
         let below_menu = ui.available_rect_before_wrap();
@@ -14964,6 +15141,8 @@ impl App {
         // the Markdown files (obf-1056).
         self.show_note_windows(ui.ctx());
         self.show_viewers(ui.ctx());
+        // The Legacy spaces opened (obf-1202).
+        self.show_space_windows(ui.ctx());
         // Once the Settings no longer show Record keys, recording stops
         // (#283).
         if !std::mem::take(&mut self.hotkey_recording.drawn) {
@@ -15058,6 +15237,12 @@ impl App {
     /// Shows the Markdown file `file` in a viewer of its own (obf-1056),
     /// or brings forward the one that shows it already.
     fn open_viewer(&mut self, file: std::path::PathBuf) {
+        // A Legacy space's window has none of its own (obf-1202): the
+        // main window shows it.
+        if self.legacy_space.is_some() {
+            self.for_main.push(Action::OpenFile(file));
+            return;
+        }
         if let Some(viewer) = self.viewers.iter_mut().find(|v| v.shows(&file)) {
             viewer.forward = true;
             return;
@@ -15131,6 +15316,280 @@ impl App {
             }
             ctx.request_repaint();
         }
+    }
+
+    /// Opens the copy of "Open the Legacy of …" with the key typed, on a
+    /// thread with a connection of its own (obf-1202): a whole Backup is
+    /// restored. Once more while it runs does nothing.
+    fn open_legacy(&mut self) -> oldbrainfix_core::Result<()> {
+        let Some(Dialog::OpenLegacy { owner, code, .. }) = &self.dialog else {
+            return Ok(());
+        };
+        if self.legacy_opening.is_some() || code.trim().is_empty() {
+            return Ok(());
+        }
+        let Some(dirs) = &self.legacy_dirs else {
+            return Ok(());
+        };
+        // Gone meanwhile: a removal from its owner came in.
+        let Some(held) = oldbrainfix_core::legacy::held(&self.store, owner, &dirs.held)? else {
+            self.dialog = None;
+            return Ok(());
+        };
+        let (code, spaces) = (code.trim().to_string(), dirs.spaces.clone());
+        let store = self.import_store();
+        let wake = self.redraw.clone();
+        self.legacy_opening = Some(legacy_spaces::Opening::start(
+            store, held, code, spaces, wake,
+        ));
+        Ok(())
+    }
+
+    /// Takes in how opening a copy held ended (obf-1202): its space shows
+    /// in its window and the dialog closes; a wrong key says so under the
+    /// field, what was typed kept; another failure is announced at the
+    /// top.
+    fn legacy_arrived(&mut self, ctx: &egui::Context) {
+        let Some(opening) = &self.legacy_opening else {
+            return;
+        };
+        let Some(opened) = opening.arrived() else {
+            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+            return;
+        };
+        let owner = opening.owner.clone();
+        self.legacy_opening = None;
+        // Its space was listed on a connection of its own.
+        self.store.changed_elsewhere();
+        let asking =
+            matches!(&self.dialog, Some(Dialog::OpenLegacy { owner: o, .. }) if *o == owner);
+        let t = self.t;
+        match opened {
+            legacy_spaces::Opened::Space(space) => {
+                if asking {
+                    self.dialog = None;
+                }
+                if let Err(e) = self.open_space_window(space) {
+                    self.announce_failure(
+                        t.desk_legacy_open_not_done(),
+                        t.desk_legacy_open_not_done_title(),
+                        (t.restore_failed_cause(), t.nothing_lost_fix()),
+                        format!("legacy space: {e}"),
+                    );
+                }
+            }
+            legacy_spaces::Opened::WrongKey => {
+                if let Some(Dialog::OpenLegacy { wrong, .. }) = &mut self.dialog
+                    && asking
+                {
+                    *wrong = true;
+                } else {
+                    let wrong = oldbrainfix_core::Error::Backup(backup::Problem::WrongSecret);
+                    let why = backup_view::restore_failure(&t, &wrong);
+                    self.announce_failure(
+                        t.desk_legacy_open_not_done(),
+                        t.desk_legacy_open_not_done_title(),
+                        why,
+                        "legacy: wrong key".to_string(),
+                    );
+                }
+            }
+            legacy_spaces::Opened::Failed(problem, details) => {
+                let refused = match problem {
+                    Some(problem) => oldbrainfix_core::Error::Backup(problem),
+                    None => oldbrainfix_core::Error::Invalid(details.clone()),
+                };
+                let why = backup_view::restore_failure(&t, &refused);
+                self.announce_failure(
+                    t.desk_legacy_open_not_done(),
+                    t.desk_legacy_open_not_done_title(),
+                    why,
+                    details,
+                );
+            }
+        }
+        ctx.request_repaint();
+    }
+
+    /// The Legacy space `id` opened here, while it is (obf-1202).
+    fn space_by_id(
+        &self,
+        id: &str,
+    ) -> oldbrainfix_core::Result<Option<oldbrainfix_core::legacy_space::LegacySpace>> {
+        let Some(dirs) = &self.legacy_dirs else {
+            return Ok(None);
+        };
+        oldbrainfix_core::legacy_space::space(&self.store, id, &dirs.spaces)
+    }
+
+    /// Shows the Legacy space `id` in its window (obf-1202), or brings
+    /// that forward.
+    fn show_space(&mut self, id: &str) -> oldbrainfix_core::Result<()> {
+        if let Some(window) = self.space_windows.iter_mut().find(|w| w.id == id) {
+            window.forward = true;
+            return Ok(());
+        }
+        match self.space_by_id(id)? {
+            Some(space) => self.open_space_window(space),
+            None => Ok(()),
+        }
+    }
+
+    /// Shows `space` in a window of its own (obf-1202): an App over its
+    /// store, drawn as this window draws, nothing outward set.
+    fn open_space_window(
+        &mut self,
+        space: oldbrainfix_core::legacy_space::LegacySpace,
+    ) -> oldbrainfix_core::Result<()> {
+        if let Some(window) = self.space_windows.iter_mut().find(|w| w.id == space.id) {
+            window.forward = true;
+            return Ok(());
+        }
+        let store = Arc::new(oldbrainfix_core::legacy_space::open_store(
+            &space,
+            Box::new(chrono::Utc::now),
+        )?);
+        let name = legacy_spaces::space_name(&self.t, &self.store, &space);
+        let mut app = App::for_legacy_space(store, self.t.locale(), &name);
+        // As this window looks and tells time; the theme and the zoom
+        // are this window's to set.
+        app.wall = self.wall.clone();
+        app.region = self.region.clone();
+        app.theme = self.theme;
+        app.theme_shown = true;
+        app.zoom_shown = true;
+        app.text_size = self.text_size;
+        app.tap_marks = self.tap_marks;
+        app.redraw = self.redraw.clone();
+        app.refresh();
+        self.space_windows.push(SpaceWindow {
+            app: Box::new(app),
+            viewport: egui::ViewportId::from_hash_of(("legacy space", &space.id)),
+            id: space.id,
+            name,
+            forward: false,
+            fresh: true,
+        });
+        Ok(())
+    }
+
+    /// Closes the Legacy space `id` for good (obf-1202): its window goes
+    /// first, what was typed there saved into it, then its store with it.
+    fn close_space(&mut self, id: &str) -> oldbrainfix_core::Result<()> {
+        if let Some(at) = self.space_windows.iter().position(|w| w.id == id) {
+            let mut window = self.space_windows.remove(at);
+            window.app.flush();
+            drop(window);
+        }
+        if let Some(space) = self.space_by_id(id)? {
+            oldbrainfix_core::legacy_space::close(&self.store, &space)?;
+        }
+        Ok(())
+    }
+
+    /// Takes the Area `area` of the Legacy space `space` over into the
+    /// user's own Notes (obf-1202), announced at the top of its window.
+    fn take_over_area(&mut self, space: &str, area: &str) {
+        let t = self.t;
+        let Some(window) = self.space_windows.iter_mut().find(|w| w.id == space) else {
+            return;
+        };
+        let called = window.app.area_called(area);
+        let taken = oldbrainfix_core::legacy_space::take_over_area(
+            &self.store,
+            &window.app.store,
+            area,
+            &*self.wall,
+            t.desk_legacy_suffix(),
+            t.desk_legacy_no_area(),
+        );
+        match taken {
+            Ok(_) => window.app.notice = Some(t.desk_legacy_taken_over(&called)),
+            Err(e) => window.app.announce_failure(
+                t.desk_legacy_take_over_not_done(),
+                t.desk_legacy_take_over_not_done_title(),
+                (t.desk_legacy_take_over_cause(), t.nothing_lost_fix()),
+                format!("take over: {e}"),
+            ),
+        }
+        // The new Area shows here at once, in the Note windows too.
+        self.seen_writes = self.writes.fetch_add(1, Ordering::SeqCst) + 1;
+        self.refresh();
+    }
+
+    /// Draws each Legacy space's window (obf-1202) as a viewport of this
+    /// window's and does what each asked of this one. Its cross, and its
+    /// File ▸ Quit, close the window, what was typed saved into the
+    /// space, which stays open.
+    fn show_space_windows(&mut self, ctx: &egui::Context) {
+        if self.space_windows.is_empty() {
+            return;
+        }
+        let mut windows = std::mem::take(&mut self.space_windows);
+        let mut asked = Vec::new();
+        let mut quick_note = false;
+        let title = self.t.app_title();
+        windows.retain_mut(|window| {
+            if std::mem::take(&mut window.fresh) {
+                ctx.request_repaint();
+                return true;
+            }
+            if std::mem::take(&mut window.forward) {
+                ctx.send_viewport_cmd_to(window.viewport, egui::ViewportCommand::Focus);
+            }
+            let builder =
+                note_window::viewport(&format!("{} – {title}", window.name), SPACE_WINDOW, false);
+            // The clipboard is lent, as to a Note window; the Undo slot
+            // stays this window's, as its steps are of the user's Notes.
+            std::mem::swap(&mut self.clipboard, &mut window.app.clipboard);
+            let app = &mut window.app;
+            let open = ctx.show_viewport_immediate(window.viewport, builder, |ui, class| {
+                let native = class != egui::ViewportClass::EmbeddedWindow;
+                if native && ui.input(|i| i.viewport().close_requested()) {
+                    return false;
+                }
+                app.show(ui);
+                // Quick note is the main window's popup, for the user's
+                // own Notes; Quit closes only this window.
+                quick_note |= app.take_quick_note();
+                !app.take_quit()
+            });
+            std::mem::swap(&mut self.clipboard, &mut window.app.clipboard);
+            asked.extend(
+                window
+                    .app
+                    .for_main
+                    .drain(..)
+                    .map(|a| (window.id.clone(), a)),
+            );
+            if !open {
+                window.app.flush();
+            }
+            open
+        });
+        windows.append(&mut self.space_windows);
+        self.space_windows = windows;
+        self.quick_note_wanted |= quick_note;
+        for (space, action) in asked {
+            match action {
+                Action::TakeOverArea(area) => self.take_over_area(&space, &area),
+                other => self.apply(other),
+            }
+            ctx.request_repaint();
+        }
+    }
+
+    /// The Area this Legacy space's window shows (obf-1202), the Area of
+    /// the Topic shown too.
+    fn shown_area(&self) -> Option<String> {
+        let Selection::Place(id) = &self.selection else {
+            return None;
+        };
+        self.view
+            .areas
+            .iter()
+            .find(|(area, topics)| area.id == *id || topics.iter().any(|t| t.id == *id))
+            .map(|(area, _)| area.id.clone())
     }
 
     /// Draws this App's Note in its own window (#287), at the window's
@@ -17299,7 +17758,7 @@ impl App {
             .view
             .detail
             .as_ref()
-            .filter(|(p, _)| !p.note.is_trashed())
+            .filter(|(p, _)| !p.note.is_trashed() && self.legacy_space.is_none())
             .map(|(p, _)| p.note.id.clone());
         let frame = Frame::NONE
             .fill(tones.background)
@@ -20026,6 +20485,7 @@ impl App {
     fn dialog(&mut self, ctx: &egui::Context, tones: Tones, actions: &mut Vec<Action>) {
         let focus = self.focus;
         let saving = self.pack_saving();
+        let legacy_opening = self.legacy_opening.is_some();
         let Some(dialog) = &mut self.dialog else {
             self.focus = false;
             return;
@@ -20757,6 +21217,58 @@ impl App {
                             }
                         });
                     }
+                    // The Legacy key typed (obf-1202), Enter opening as
+                    // Open does; a key that opens nothing says so under
+                    // it, what was typed kept. It opens beside the window.
+                    Dialog::OpenLegacy {
+                        who, code, wrong, ..
+                    } => {
+                        title(ui, &t.desk_legacy_open_title(who));
+                        let text = ui.visuals().text_color();
+                        let weak = ui.visuals().weak_text_color();
+                        ui.label(RichText::new(t.desk_legacy_open_detail()).color(text));
+                        let field = focused_field(
+                            ui,
+                            &t,
+                            (&mut *code, focus),
+                            "legacy key",
+                            t.desk_legacy_sheet_key(),
+                        );
+                        if field.changed() {
+                            *wrong = false;
+                        }
+                        if *wrong {
+                            let error = ui.visuals().error_fg_color;
+                            ui.label(RichText::new(t.desk_legacy_wrong_key()).color(error));
+                        }
+                        let ready = !legacy_opening && !code.trim().is_empty();
+                        if ready && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+                            actions.push(Action::OpenLegacy);
+                        }
+                        ui.horizontal_wrapped(|ui| {
+                            cancel(ui, &t, actions);
+                            if theme::main_action(ui, ready, t.desk_legacy_open_confirm()) {
+                                actions.push(Action::OpenLegacy);
+                            }
+                            if legacy_opening {
+                                ui.spinner();
+                                ui.label(RichText::new(t.desk_legacy_opening()).color(weak));
+                            }
+                        });
+                    }
+                    // Asked once (obf-1202): what was changed in the space
+                    // goes with it; the copy held opens again.
+                    Dialog::CloseSpace { id, name } => {
+                        title(ui, &t.desk_legacy_close_question(name));
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.desk_legacy_close_detail()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            cancel(ui, &t, actions);
+                            if destructive(ui, t.close()) {
+                                actions.push(Action::CloseSpace(id.clone()));
+                            }
+                        });
+                    }
                     // What a crash left typed (obf-1178), named by its
                     // Note: Restore the main action, Ctrl+Enter too.
                     Dialog::CrashCopy(offer) => {
@@ -21230,6 +21742,11 @@ impl App {
         let profile_newer = self.view.profile_newer;
         let people_newer = &self.view.people_newer;
         let question = self.view.profile_question.is_some();
+        // What this computer holds as others' Legacy Contact (obf-1202).
+        let held = match (&self.legacy_dirs, page) {
+            (Some(dirs), Page::Backups) => legacy_spaces::Held::read(&t, store, dirs),
+            _ => legacy_spaces::Held::default(),
+        };
         design::dialog_title(ui, page_title(&t, page));
         ui.add_space(8.0);
         egui::ScrollArea::vertical()
@@ -21273,6 +21790,15 @@ impl App {
                             legacy_view::card(ui, &t, store, wall, &mut legacy);
                             actions.extend(legacy.into_iter().map(Action::Backup));
                         });
+                        // Legacies held for others (obf-1202), only once
+                        // there is one.
+                        if !held.is_empty() {
+                            embossed(ui, tones, false, None, |ui| {
+                                let mut legacy = Vec::new();
+                                legacy_spaces::card(ui, &t, wall, &held, &mut legacy);
+                                actions.extend(legacy.into_iter().map(Action::Backup));
+                            });
+                        }
                         // Take Notes back (#285), set up or not.
                         embossed(ui, tones, false, None, |ui| {
                             if backup_view::notes_card(ui, &t) {

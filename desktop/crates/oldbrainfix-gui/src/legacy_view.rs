@@ -2,8 +2,9 @@
 //! the card that lists them, each with whether its Device holds the
 //! newest Legacy copy, saves its Legacy Sheet and removes it; names a new
 //! one from the Devices of other people pinned here; and offers a Backup
-//! while the copy is for other contacts than those named now. What a
-//! contact holds of others is opened in obf-1202.
+//! while the copy is for other contacts than those named now. What this
+//! computer holds as others' contact shows on a card of its own
+//! ([`crate::legacy_spaces`], obf-1202).
 
 use egui::{RichText, Ui};
 use oldbrainfix_core::Store;
@@ -54,7 +55,7 @@ pub fn copy_state(store: &Store, wall: &Wall, contact: &LegacyContact) -> CopySt
 
 /// The name of the person whose Profile `profile` is, as People shows
 /// it; none when it is not kept here.
-fn person_name(store: &Store, profile: Option<&str>) -> Option<String> {
+pub(crate) fn person_name(store: &Store, profile: Option<&str>) -> Option<String> {
     let id = store.resolve_person(profile?).ok()?;
     let shown = store.person_shown(&id).ok()?;
     (!shown.name.trim().is_empty()).then_some(shown.name)

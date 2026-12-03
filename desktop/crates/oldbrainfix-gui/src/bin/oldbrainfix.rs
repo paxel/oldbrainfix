@@ -456,6 +456,9 @@ impl Shell {
         // What is typed and not saved, copied beside the database, and
         // what a crash left there offered (obf-1178).
         app.set_crash_copies(&self.dir);
+        // The Legacy copies held for others and the spaces opened from
+        // them, beside the database (obf-1202).
+        app.set_legacy_dir(&self.dir);
         app.watch_changes(self.changes.clone());
         app.set_wake(self.events.clone());
         let window = self.window.clone();

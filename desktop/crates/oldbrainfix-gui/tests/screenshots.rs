@@ -1660,6 +1660,56 @@ fn lena_store() -> oldbrainfix_core::Result<Store> {
     Ok(lena)
 }
 
+/// Lena, who invites `sam` into her Area `area`, sets Backups up, names
+/// his Device her Legacy Contact and writes a Backup in `dir`, whose
+/// Legacy copy his Device takes into `held` as a sync hands it
+/// (obf-1202).
+fn lenas_copy_held(
+    sam: &Store,
+    area: &str,
+    dir: &std::path::Path,
+    held: &std::path::Path,
+) -> TestResult {
+    use oldbrainfix_core::lan::{Joining, answer_sync_inviting, apply_answer_as, sync_request_as};
+    use oldbrainfix_core::{Invite, legacy};
+    let lena = lena_store()?;
+    let shared = Places::new(&lena).add_area(area)?;
+    let invite = Invite {
+        area: lena.share(&shared.id)?,
+        role: AreaRole::Member,
+    };
+    let request = sync_request_as(
+        sam,
+        &lena.version_vector()?,
+        "Desk",
+        &lena.device_id()?,
+        "",
+        Joining::Invited,
+    )?;
+    let (answer, _) =
+        answer_sync_inviting(&lena, &request, "Phone", Some(&invite))?.ok_or("an answer")?;
+    apply_answer_as(sam, &answer, true, None)?;
+    for (store, peer, name) in [(&lena, sam, "Sam's desk"), (sam, &lena, "Lena's phone")] {
+        store.remember_device(&PairedDevice {
+            id: peer.device_id()?,
+            name: name.into(),
+            fingerprint: String::new(),
+            host: None,
+            port: None,
+            last_sync: store.now(),
+            shared: true,
+        })?;
+    }
+    backup::set_up(&lena, "correct horse", CHEAP, &mut backup::system_random)?;
+    lena.name_legacy_contact(&sam.device_id()?, &mut backup::system_random)?;
+    let written = dir.join("lena.obfbackup");
+    backup::write_backup(&lena, &written, &mut backup::system_random)?;
+    legacy::make_copy(&lena, &written, dir, &mut backup::system_random)?;
+    let offer = legacy::offer_for(&lena, &sam.device_id()?, dir)?.ok_or("a copy for Sam")?;
+    legacy::take_copy(sam, &offer.notice, &offer.path, held)?.ok_or("Sam takes the copy")?;
+    Ok(())
+}
+
 /// Everything `from` holds that `to` lacks, taken in as a sync would.
 fn send_entries(from: &Store, to: &Store) -> oldbrainfix_core::Result<()> {
     to.apply_entries(
@@ -2070,7 +2120,7 @@ type PrivacyScene = fn(&mut PeopleWindow, &Texts) -> TestResult;
 /// `texts`' words, `language` and `theme`, but the Agenda and the
 /// Settings, which [`guide_frames`] draws: the Backups dialog before and
 /// after setting up, with a folder chosen and a Backup written, Lena's
-/// Device picked as a Legacy Contact, the Household's Notes in full, a Login in the Note dialog, and the
+/// Device picked as a Legacy Contact, the key of Lena's Legacy asked, the Household's Notes in full, a Login in the Note dialog, and the
 /// question before blocking Lena.
 fn privacy_frames(
     texts: &Texts,
@@ -2078,7 +2128,7 @@ fn privacy_frames(
     theme: egui::Theme,
     box_frame: impl Fn(&str) -> String,
 ) -> Result<Vec<String>, Box<dyn std::error::Error>> {
-    let scenes: [(&str, PrivacyScene); 8] = [
+    let scenes: [(&str, PrivacyScene); 9] = [
         ("set-up", |harness, _| {
             harness.state_mut().open(Page::Backups);
             harness.run();
@@ -2104,6 +2154,23 @@ fn privacy_frames(
             harness.run();
             let name = harness.state().t().desk_legacy_name().to_string();
             click_first(harness, &name)
+        }),
+        // Opening a legacy held (obf-1202): Lena, who shares an Area with
+        // Sam, named him her Legacy Contact and her copy came; its key
+        // asked over the Backups, "Legacies you hold" behind.
+        ("open-legacy", |harness, texts| {
+            let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("open-legacy");
+            if dir.exists() {
+                std::fs::remove_dir_all(&dir)?;
+            }
+            let held = dir.join("app").join("legacy-held");
+            std::fs::create_dir_all(&held)?;
+            lenas_copy_held(harness.state().store(), texts.pack_area, &dir, &held)?;
+            harness.state_mut().set_legacy_dir(&dir.join("app"));
+            harness.state_mut().open(Page::Backups);
+            harness.run();
+            let open = harness.state().t().desk_legacy_open_held().to_string();
+            click_first(harness, &open)
         }),
         ("area-locks", |harness, texts| {
             show_household(harness, texts)
