@@ -699,7 +699,8 @@ Uint8List encodeSentItem(
 /// with [cancel] as its cancellation; a Login's password and one-time
 /// code only with [secrets]. Remembers [to] as the person this Device
 /// last sent the Note to, or forgets it for a file to anyone
-/// ([lastSentTo]).
+/// ([lastSentTo]). Nothing goes out of a Legacy space in its owner's
+/// name (obf-1202): a [StateError].
 Uint8List sendNote(
   Store store,
   String noteId, {
@@ -707,6 +708,9 @@ Uint8List sendNote(
   bool cancel = false,
   bool secrets = false,
 }) {
+  if (store.isLegacySpace) {
+    throw StateError('a Legacy space sends nothing');
+  }
   final file = encodeSentItem(
     sentItemOf(store, noteId, cancel: cancel, secrets: secrets),
     store.signingKey,

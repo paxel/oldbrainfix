@@ -1595,31 +1595,51 @@ impl Store {
         closed: &HashSet<String>,
         secrets: bool,
     ) -> Result<Pack> {
-        let notes = Notes::new(self);
         let places = Places::new(self);
         let is_area = places.area_by_id(from)?.is_some();
         let picked: Vec<Note> = if is_area || places.topic_by_id(from)?.is_some() {
-            // The Area's own Notes first, then each Topic's, by name.
-            let mut ids = vec![from.to_string()];
-            if is_area {
-                ids.extend(places.topics(from)?.into_iter().map(|t| t.id));
-            }
-            let all = notes.all()?;
-            ids.iter()
-                .flat_map(|id| {
-                    all.iter()
-                        .filter(move |n| n.place.as_deref() == Some(id.as_str()))
-                })
-                .cloned()
-                .collect()
+            self.placed_in(from)?
         } else {
-            let note = notes
+            let note = Notes::new(self)
                 .by_id(from)?
                 .filter(|n| !n.is_trashed() && !n.is_merged())
                 .ok_or_else(|| Error::Invalid(format!("not an Area, Topic or Note: {from}")))?;
             vec![note]
         };
         self.pack_of_notes(&picked, closed, Hidden::Refused, secrets)
+    }
+
+    /// The Pack of the Area `area_id` as it is taken over from a Legacy
+    /// space (obf-1202, ADR 0066), as the Dart core's `packOfArea`: its
+    /// Notes and its Topics' Notes and the Tallies their Sessions pick
+    /// from elsewhere, as [`Store::pack_of`] lists them, but with every
+    /// lock open, those Hidden from AI among them, and each Login whole,
+    /// its password and one-time code with it.
+    pub fn pack_of_area(&self, area_id: &str) -> Result<Pack> {
+        if Places::new(self).area_by_id(area_id)?.is_none() {
+            return Err(Error::Invalid(format!("not an Area: {area_id}")));
+        }
+        let picked = self.placed_in(area_id)?;
+        self.pack_of_notes(&picked, &HashSet::new(), Hidden::Kept, true)
+    }
+
+    /// The Notes filed into the Area or Topic `from`: the Area's own
+    /// Notes first, then each Topic's, by name.
+    fn placed_in(&self, from: &str) -> Result<Vec<Note>> {
+        let places = Places::new(self);
+        let mut ids = vec![from.to_string()];
+        if places.area_by_id(from)?.is_some() {
+            ids.extend(places.topics(from)?.into_iter().map(|t| t.id));
+        }
+        let all = Notes::new(self).all()?;
+        Ok(ids
+            .iter()
+            .flat_map(|id| {
+                all.iter()
+                    .filter(move |n| n.place.as_deref() == Some(id.as_str()))
+            })
+            .cloned()
+            .collect())
     }
 
     /// The Pack of everything the tree may offer for feedback, as

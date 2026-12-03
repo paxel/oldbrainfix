@@ -1249,24 +1249,12 @@ extension PackExport on Store {
     Set<String> closed = const {},
     bool secrets = false,
   }) {
-    final notes = Notes(this);
     final places = Places(this);
     final List<Note> picked;
     if (places.areaById(from) != null || places.topicById(from) != null) {
-      // The Area's own Notes first, then each Topic's, by name.
-      final ids = [
-        from,
-        if (places.areaById(from) != null)
-          for (final t in places.topics(from)) t.id,
-      ];
-      final all = notes.all();
-      picked = [
-        for (final id in ids)
-          for (final n in all)
-            if (n.place == id) n,
-      ];
+      picked = _placedIn(from);
     } else {
-      final note = notes.byId(from);
+      final note = Notes(this).byId(from);
       if (note == null || note.isTrashed || note.isMerged) {
         throw ArgumentError.value(from, 'from', 'not an Area, Topic or Note');
       }
@@ -1278,6 +1266,35 @@ extension PackExport on Store {
       hidden: _Hidden.refused,
       secrets: secrets,
     );
+  }
+
+  /// The Pack of the Area [areaId] as it is taken over from a Legacy
+  /// space (obf-1202, ADR 0066): its Notes and its Topics' Notes and the
+  /// Tallies their Sessions pick from elsewhere, as [packOf] lists them,
+  /// but with every lock open, those Hidden from AI among them, and each
+  /// Login whole, its password and one-time code with it.
+  Pack packOfArea(String areaId) {
+    if (Places(this).areaById(areaId) == null) {
+      throw ArgumentError.value(areaId, 'areaId', 'not an Area');
+    }
+    return _packOfNotes(_placedIn(areaId), const {}, secrets: true);
+  }
+
+  /// The Notes filed into the Area or Topic [from]: the Area's own Notes
+  /// first, then each Topic's, by name.
+  List<Note> _placedIn(String from) {
+    final places = Places(this);
+    final ids = [
+      from,
+      if (places.areaById(from) != null)
+        for (final t in places.topics(from)) t.id,
+    ];
+    final all = Notes(this).all();
+    return [
+      for (final id in ids)
+        for (final n in all)
+          if (n.place == id) n,
+    ];
   }
 
   /// The Pack of everything the tree may offer for feedback (#214): each

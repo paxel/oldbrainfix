@@ -67,6 +67,11 @@ pub(crate) const BUSY_WAIT: std::time::Duration = std::time::Duration::from_secs
 /// version was recorded: the same tables.
 pub const STORE_VERSION: i64 = 1;
 
+/// The local setting that makes a store a Legacy space (obf-1202, ADR
+/// 0066), as the Dart core's `Store.legacySpaceKey`: when the Backup in
+/// it was made and whose it is.
+pub const LEGACY_SPACE_KEY: &str = "legacySpace";
+
 /// The version `db` was saved with; [`Error::StoreNeedsUpdate`] for one
 /// of a newer version. Reads only, so such a database stays as it was.
 fn saved_version(db: &Connection) -> Result<i64> {
@@ -723,6 +728,14 @@ impl Store {
     /// Author name stamped on own entries.
     pub fn author(&self) -> Result<String> {
         Ok(self.local_setting("author")?.unwrap_or_default())
+    }
+
+    /// Whether this store is a Legacy space (obf-1202, ADR 0066), as the
+    /// Dart core's `isLegacySpace`: a Backup a Legacy Contact opened,
+    /// read and written here alone. Nothing of it is synced or paired,
+    /// nothing goes out in the owner's name, and nothing of it rings.
+    pub fn is_legacy_space(&self) -> Result<bool> {
+        Ok(self.local_setting(LEGACY_SPACE_KEY)?.is_some())
     }
 
     // ---------------------------------------------------- local settings

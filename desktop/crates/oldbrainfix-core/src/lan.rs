@@ -1431,7 +1431,8 @@ pub fn sync_request(
 }
 
 /// [`sync_request`] as `joining` says: to another person's Device only
-/// what it shares.
+/// what it shares. A Legacy space syncs with nobody (obf-1202):
+/// [`SyncFailure::Failed`](crate::join::SyncFailure::Failed).
 pub fn sync_request_as(
     store: &Store,
     host_vector: &HashMap<String, i64>,
@@ -1440,6 +1441,9 @@ pub fn sync_request_as(
     pin: &str,
     joining: Joining,
 ) -> Result<Value> {
+    if store.is_legacy_space()? {
+        return Err(Error::Sync(crate::join::SyncFailure::Failed));
+    }
     store.ensure_area_keys()?;
     // The backup key goes to a Device of its own group only.
     let own = matches!(joining, Joining::Plain) && !store.is_shared_peer(host_device)?;
@@ -1584,7 +1588,8 @@ pub fn answer_sync_inviting(
 
 /// [`answer_sync_inviting`] for a joiner whose proof is over `pin`: the
 /// certificate fingerprint it names comes back in the session only when
-/// that proof holds ([`proven_fingerprint`]).
+/// that proof holds ([`proven_fingerprint`]). None as well in a Legacy
+/// space (obf-1202), which syncs with nobody.
 pub fn answer_sync_with(
     store: &Store,
     body: &Value,
@@ -1592,6 +1597,9 @@ pub fn answer_sync_with(
     inviting: Option<&Invite>,
     pin: &str,
 ) -> Result<Option<(Value, Session)>> {
+    if store.is_legacy_space()? {
+        return Ok(None);
+    }
     let format = format_of(body);
     if !speaks_format(format) {
         return Ok(None);
@@ -1753,13 +1761,18 @@ pub fn apply_answer(store: &Store, answer: &Value) -> Result<Session> {
 /// [`apply_answer`] from another person's Device when `shared`: only the
 /// keys of the Areas it shares are taken, and an invite to an Area this
 /// Device holds as its own is refused before anything is taken. A Device
-/// of this one's own group gets this one's roles it lacks.
+/// of this one's own group gets this one's roles it lacks. A Legacy
+/// space takes in nothing (obf-1202):
+/// [`SyncFailure::Failed`](crate::join::SyncFailure::Failed).
 pub fn apply_answer_as(
     store: &Store,
     answer: &Value,
     shared: bool,
     invited_by: Option<&str>,
 ) -> Result<Session> {
+    if store.is_legacy_space()? {
+        return Err(Error::Sync(crate::join::SyncFailure::Failed));
+    }
     let host = text_of(answer, "deviceId");
     let name = text_of(answer, "name");
     let invited = invited_to(answer.get("invite"));

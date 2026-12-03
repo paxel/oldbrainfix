@@ -292,6 +292,16 @@ class Store {
   /// Author name stamped on own entries.
   String get author => localSetting('author') ?? '';
 
+  /// The local setting that makes a store a Legacy space (obf-1202, ADR
+  /// 0066): when the Backup in it was made and whose it is.
+  static const legacySpaceKey = 'legacySpace';
+
+  /// Whether this store is a Legacy space: a Backup a Legacy Contact
+  /// opened, read and written here alone. Nothing of it is synced or
+  /// paired, nothing goes out in the owner's name, and nothing of it
+  /// rings.
+  bool get isLegacySpace => localSetting(legacySpaceKey) != null;
+
   // ------------------------------------------------------ local settings
 
   /// A setting of this Device. Never synced (ADR 0008).

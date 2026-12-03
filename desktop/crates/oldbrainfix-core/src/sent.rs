@@ -718,7 +718,8 @@ impl Store {
     }
 
     /// [`Store::send_note`], a Login's password and one-time code with it
-    /// when `secrets` (obf-1200).
+    /// when `secrets` (obf-1200). Nothing goes out of a Legacy space in
+    /// its owner's name (obf-1202).
     pub fn send_note_with(
         &self,
         note_id: &str,
@@ -726,6 +727,9 @@ impl Store {
         cancel: bool,
         secrets: bool,
     ) -> Result<Vec<u8>> {
+        if self.is_legacy_space()? {
+            return Err(Error::Invalid("a Legacy space sends nothing".into()));
+        }
         // What waits as a pending change does not leave before Accept:
         // the Note goes out as the log has it (ADR 0022, obf-1076).
         let item = self.log_only(|| self.sent_item_with(note_id, cancel, secrets))?;

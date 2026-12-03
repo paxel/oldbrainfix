@@ -526,13 +526,17 @@ extension Backups on Store {
 /// Profile, sealed with the key [passphrase] derives, one version above
 /// the one held, so it reaches the user's other Devices. Returns the
 /// recovery key for the Recovery Sheet. Backups set up before keep
-/// opening with their own passphrase and recovery key.
+/// opening with their own passphrase and recovery key. A Legacy space
+/// makes no Backups (obf-1202): a [StateError].
 Future<String> setUpBackups(
   Store store,
   String passphrase, {
   BackupKdf kdf = BackupKdf.standard,
   PassKeyDeriver derive = backupPassKey,
 }) async {
+  if (store.isLegacySpace) {
+    throw StateError('a Legacy space makes no Backups');
+  }
   if (passphrase.trim().length < minPassphraseLength) {
     throw ArgumentError.value(passphrase, 'passphrase', 'too short');
   }
@@ -1082,6 +1086,51 @@ Future<RestoreResult> restoreBackup(
     throw const BackupException(BackupProblem.notEmpty);
   }
   final (header, contentKey) = _opened(path, backupKey);
+  return _restore(
+    store,
+    path,
+    header,
+    contentKey,
+    backupKey: backupKey,
+    complete: complete,
+  );
+}
+
+/// Restores the content of the Backup at [path], opened with its
+/// [contentKey], into the empty log of [store] (obf-1202, ADR 0066): a
+/// Legacy copy's, whose backup key nobody but its owner holds. As
+/// [restoreBackup] it takes in the entries, Moments, blobs, Area keys and
+/// pinned keys, the own Profile with this Device's key bound to it by the
+/// old Device's, and signs the old Device's roles in the Shared Areas for
+/// this one; it keeps no backup key and takes none of the old Device's
+/// settings, locks, folders or paired Devices. The same refusals:
+/// [BackupProblem.notABackup], [BackupProblem.needsUpdate],
+/// [BackupProblem.notEmpty], and [BackupProblem.damaged] for a file the
+/// key does not open to its end.
+Future<RestoreResult> restoreBackupContent(
+  Store store,
+  String path,
+  Uint8List contentKey,
+) async {
+  if (store.currentSeq() != 0) {
+    throw const BackupException(BackupProblem.notEmpty);
+  }
+  final header = readBackupHeader(path);
+  if (header == null) throw const BackupException(BackupProblem.notABackup);
+  return _restore(store, path, header, contentKey, complete: false);
+}
+
+/// [restoreBackup] once the Backup at [path] is opened: with [backupKey]
+/// this Device takes the old one's place, keeping that key and the old
+/// Device's settings; without it only the content comes.
+Future<RestoreResult> _restore(
+  Store store,
+  String path,
+  BackupHeader header,
+  Uint8List contentKey, {
+  Uint8List? backupKey,
+  required bool complete,
+}) async {
   final payload = await _readPayload(path, header, contentKey, (
     kind,
     hash,
@@ -1120,12 +1169,17 @@ Future<RestoreResult> restoreBackup(
         p.record,
       ], verifiedDevice: p.trust == KeyTrust.verified ? p.record.device : null);
     }
-    store
-      ..restoreOwnProfile(payload.profile, old: from)
-      ..keepBackupKeys(backupKey, header.pass, version: payload.version ?? 1);
-    if (payload.speed case final speed?) store.playbackSpeed = speed;
-    for (final (key, value) in payload.settings) {
-      store.setLocalSetting(key, value);
+    store.restoreOwnProfile(payload.profile, old: from);
+    if (backupKey != null) {
+      store.keepBackupKeys(
+        backupKey,
+        header.pass,
+        version: payload.version ?? 1,
+      );
+      if (payload.speed case final speed?) store.playbackSpeed = speed;
+      for (final (key, value) in payload.settings) {
+        store.setLocalSetting(key, value);
+      }
     }
     if (complete) {
       for (final (key, value) in payload.local) {

@@ -394,3 +394,7 @@ _Avoid_: Erbe, Notfallkontakt, Vertrauenskontakt, Nachfolger (das ist dein eigen
 **Nachlassblatt** [Legacy Sheet]:
 Eine druckbare Seite für einen Nachlasskontakt mit einem eigenen Schlüssel, getrennt von dem des Wiederherstellungsblatts. Weder das Blatt noch das Gerät des Kontakts öffnet allein etwas.
 _Avoid_: Wiederherstellungsblatt (es öffnet deine eigenen Sicherungen)
+
+**Nachlass** [Legacy space]:
+Was das Gerät eines Nachlasskontakts aus einer Kopie macht, sobald das Nachlassblatt sie öffnet, gezeigt als „Nachlass“ und der Name der Person: ihre Sicherung in einen eigenen Speicher neben dem des Kontakts wiederhergestellt, mit allen Rechten und allen Sperren offen. Er bleibt getrennt von den eigenen Bereichen des Kontakts; ein Bereich daraus, der übernommen wird, wird ein neuer eigener Bereich des Kontakts, mit Zugängen und Dateien, ohne Routinen, Erinnerungen und Frösche. Nichts davon wird synchronisiert, gekoppelt, im Namen der Person verschickt oder klingelt; Schließen löscht ihn, und die gehaltene Kopie öffnet sich wieder (ADR 0066).
+_Avoid_: Erbschaft, Archiv, geerbte Bereiche, Wiederherstellen (das macht das Gerät des Kontakts zu dem der Person)

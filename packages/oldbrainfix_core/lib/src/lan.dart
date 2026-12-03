@@ -259,7 +259,8 @@ bool trustsPairedJoiner(
 /// The Profiles of the people of those Areas go along (ADR 0017); to a
 /// Device of this one's own group every Profile kept here.
 ///
-/// The body is written in [format], the newest both Devices speak.
+/// The body is written in [format], the newest both Devices speak. A
+/// Legacy space syncs with nobody (obf-1202): `failed`.
 Map<String, Object?> syncRequest(
   Store store,
   Map<String, int> hostVector, {
@@ -271,6 +272,7 @@ Map<String, Object?> syncRequest(
   Invite? invite,
   Object? hostProfile,
 }) {
+  if (store.isLegacySpace) throw const SyncException(SyncFailure.failed);
   store.ensureAreaKeys();
   final List<Entry> entries;
   final List<AreaKey> areaKeys;
@@ -399,6 +401,8 @@ List<String> _missingFor(Store store, String peer) {
 /// has none in ([SharedAreas.extendRolesTo]) before the answer is made,
 /// and its key is bound to the own Profile, whose version it sent is
 /// taken in ([OwnProfile.takeOwnProfile]).
+///
+/// Null as well in a Legacy space (obf-1202), which syncs with nobody.
 ({Map<String, Object?> answer, SyncSession session})? answerSync(
   Store store,
   Map<String, Object?> body, {
@@ -407,6 +411,7 @@ List<String> _missingFor(Store store, String peer) {
   bool Function(String peer)? isShared,
   String pin = '',
 }) {
+  if (store.isLegacySpace) return null;
   final format = formatOf(body);
   if (!speaksFormat(format)) return null;
   final peer = body['deviceId'] is String ? body['deviceId'] as String : '';
@@ -541,13 +546,14 @@ ProfileTaken _takeProfile(Store store, String peer, Map<String, Object?> body) {
 /// as its own is refused before anything is taken, as `declined`. A Device
 /// of this one's own group gets this one's roles in the Shared Areas it
 /// has none in, to go out with the next sync, and its own Profile is
-/// taken in.
+/// taken in. A Legacy space takes in nothing (obf-1202): `failed`.
 SyncSession applyAnswer(
   Store store,
   Map<String, Object?> answer, {
   bool shared = false,
   String? invitedBy,
 }) {
+  if (store.isLegacySpace) throw const SyncException(SyncFailure.failed);
   final host = answer['deviceId'] is String ? answer['deviceId'] as String : '';
   final name = answer['name'] is String ? answer['name'] as String : '';
   final invitedTo = _invitedTo(answer['invite']);

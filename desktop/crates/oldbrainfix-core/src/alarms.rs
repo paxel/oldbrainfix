@@ -839,8 +839,12 @@ impl<'a> Alarms<'a> {
 
     /// The alarm plan at the store's now, on `wall`, from the log alone:
     /// a Routine a pending change touches fires as it is kept until the
-    /// change is accepted (ADR 0022).
+    /// change is accepted (ADR 0022). None in a Legacy space (obf-1202):
+    /// its Routines and Reminders do not ring.
     pub fn plan(&self, wall: &WallClock) -> Result<Vec<PlannedAlarm>> {
+        if self.store.is_legacy_space()? {
+            return Ok(Vec::new());
+        }
         let routines = self
             .store
             .log_only(|| Routines::new(self.store).all_with_notes())?;
@@ -865,8 +869,12 @@ impl<'a> Alarms<'a> {
     /// The Heads-ups at the store's now, on `wall` (obf-1046): of each
     /// Routine the offsets the user's own Devices set
     /// ([`Routines::heads_ups`]), with this Device's snoozes, all-day time
-    /// and Quiet Hours; from the log alone, as [`Alarms::plan`].
+    /// and Quiet Hours; from the log alone, as [`Alarms::plan`]. None in
+    /// a Legacy space (obf-1202).
     pub fn heads_ups(&self, wall: &WallClock) -> Result<Vec<PlannedHeadsUp>> {
+        if self.store.is_legacy_space()? {
+            return Ok(Vec::new());
+        }
         let routines = self.store.log_only(|| -> Result<Vec<_>> {
             let read = Routines::new(self.store);
             let mut own = HashMap::new();
@@ -897,8 +905,11 @@ impl<'a> Alarms<'a> {
     /// The Nudge at the store's now over the Unsorted Notes, with this
     /// Device's snooze, repeat interval and Quiet Hours; `None` when
     /// nothing is Unsorted. On a quiet day it waits for the day's end
-    /// (obf-1044).
+    /// (obf-1044). None in a Legacy space (obf-1202).
     pub fn nudge(&self, wall: &WallClock) -> Result<Option<PlannedNudge>> {
+        if self.store.is_legacy_space()? {
+            return Ok(None);
+        }
         let settings = DeviceSettings::new(self.store);
         let quiet = if settings.quiet_hours_on()? {
             Some(settings.quiet_hours()?)
@@ -920,8 +931,11 @@ impl<'a> Alarms<'a> {
     /// travel with by bundles who lack some
     /// ([`Store::waiting_for_changes`]), with the Nudge's repeat interval
     /// and Quiet Hours; `None` when nobody waits. On a quiet day it waits
-    /// for the day's end (obf-1044).
+    /// for the day's end (obf-1044). None in a Legacy space (obf-1202).
     pub fn changes_nudge(&self, wall: &WallClock) -> Result<Option<PlannedChangesNudge>> {
+        if self.store.is_legacy_space()? {
+            return Ok(None);
+        }
         let settings = DeviceSettings::new(self.store);
         let quiet = if settings.quiet_hours_on()? {
             Some(settings.quiet_hours()?)

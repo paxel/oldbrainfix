@@ -505,8 +505,12 @@ impl Store {
 
 /// Sets Backups up with `passphrase`: a new backup key for the own
 /// Profile, sealed with the key it derives, one version above the one
-/// held. Returns the recovery key for the Recovery Sheet.
+/// held. Returns the recovery key for the Recovery Sheet. A Legacy space
+/// makes no Backups (obf-1202).
 pub fn set_up(store: &Store, passphrase: &str, kdf: Kdf, random: Random) -> Result<String> {
+    if store.is_legacy_space()? {
+        return Err(Error::Invalid("a Legacy space makes no Backups".into()));
+    }
     if passphrase.trim().chars().count() < MIN_PASSPHRASE {
         return Err(Error::Invalid("the passphrase is too short".into()));
     }
@@ -1043,7 +1047,43 @@ pub fn restore(store: &Store, path: &Path, backup_key: &[u8; KEY_BYTES]) -> Resu
         return Err(problem(Problem::NotEmpty));
     }
     let (header, content_key) = opened(path, backup_key)?;
-    let payload = read_payload(path, &header, &content_key, &mut |kind, hash, bytes| {
+    restore_opened(store, path, &header, &content_key, Some(backup_key))
+}
+
+/// Restores the content of the Backup at `path`, opened with its
+/// `content_key`, into the empty log of `store` (obf-1202, ADR 0066), as
+/// the Dart core's `restoreBackupContent`: a Legacy copy's, whose backup
+/// key nobody but its owner holds. As [`restore`] it takes in the
+/// entries, Moments, blobs, Area keys and pinned keys, the own Profile
+/// with this Device's key bound to it by the old Device's, and signs the
+/// old Device's roles in the Shared Areas for this one; it keeps no
+/// backup key and takes none of the old Device's settings, folders, port
+/// or paired Devices. The same refusals: [`Problem::NotABackup`],
+/// [`Problem::NeedsUpdate`], [`Problem::NotEmpty`], and
+/// [`Problem::Damaged`] for a file the key does not open to its end.
+pub fn restore_content(
+    store: &Store,
+    path: &Path,
+    content_key: &[u8; KEY_BYTES],
+) -> Result<Restored> {
+    if store.current_seq()? != 0 {
+        return Err(problem(Problem::NotEmpty));
+    }
+    let header = read_header(path)?.ok_or(problem(Problem::NotABackup))?;
+    restore_opened(store, path, &header, content_key, None)
+}
+
+/// [`restore`] once the Backup at `path` is opened: with `backup_key`
+/// this Device takes the old one's place, keeping that key and the old
+/// Device's settings; without it only the content comes.
+fn restore_opened(
+    store: &Store,
+    path: &Path,
+    header: &Header,
+    content_key: &[u8; KEY_BYTES],
+    backup_key: Option<&[u8; KEY_BYTES]>,
+) -> Result<Restored> {
+    let payload = read_payload(path, header, content_key, &mut |kind, hash, bytes| {
         if store.put_blob(kind, hash, &bytes)? {
             Ok(())
         } else {
@@ -1062,6 +1102,13 @@ pub fn restore(store: &Store, path: &Path, backup_key: &[u8; KEY_BYTES]) -> Resu
         local,
         blobs,
     } = payload;
+    // Only a Device taking the old one's place takes its folders and
+    // paired Devices.
+    let local = if backup_key.is_some() {
+        local
+    } else {
+        Vec::new()
+    };
     let roles = store.batch(|| {
         if store.current_seq()? != 0 {
             return Err(problem(Problem::NotEmpty));
@@ -1095,16 +1142,18 @@ pub fn restore(store: &Store, path: &Path, backup_key: &[u8; KEY_BYTES]) -> Resu
             store.learn_keys(std::slice::from_ref(&p.record), verified, &mut report)?;
         }
         OwnProfile::new(store).restore(profile.as_ref().map(|(p, _)| p), &old)?;
-        store.keep_backup_keys(
-            backup_key,
-            &header.pass,
-            profile.as_ref().map_or(1, |(_, v)| *v),
-        )?;
-        if let Some(speed) = speed {
-            DeviceSettings::new(store).set_playback_speed(speed)?;
-        }
-        for (key, value) in settings.iter().chain(&local) {
-            store.set_local_setting(key, value)?;
+        if let Some(backup_key) = backup_key {
+            store.keep_backup_keys(
+                backup_key,
+                &header.pass,
+                profile.as_ref().map_or(1, |(_, v)| *v),
+            )?;
+            if let Some(speed) = speed {
+                DeviceSettings::new(store).set_playback_speed(speed)?;
+            }
+            for (key, value) in settings.iter().chain(&local) {
+                store.set_local_setting(key, value)?;
+            }
         }
         hand_roles(store, &old)
     })?;

@@ -322,11 +322,17 @@ pub fn random_nonce() -> Result<[u8; SEAL_NONCE_BYTES]> {
 /// segments, then publishes this Device's keys, entries and blobs and
 /// fetches the blobs the log lacks. The nonces come from `nonce` in the
 /// Dart core's order: keys files, Profiles files, entry lines, blobs.
+/// A Legacy space syncs with nobody (obf-1202):
+/// [`SyncFailure::Failed`](crate::join::SyncFailure::Failed), before the
+/// folder is touched.
 pub fn folder_sync(
     store: &Store,
     folder: &mut dyn SyncFolder,
     nonce: Nonces<'_>,
 ) -> Result<FolderSyncResult> {
+    if store.is_legacy_space()? {
+        return Err(Error::Sync(crate::join::SyncFailure::Failed));
+    }
     folder.ensure("")?;
     folder.ensure("keys")?;
     folder.ensure("blobs")?;

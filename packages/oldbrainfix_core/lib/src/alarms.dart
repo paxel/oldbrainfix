@@ -795,8 +795,10 @@ class Alarms {
   }
 
   /// The alarm plan at the store's now, on [wallClock], over [routines]
-  /// when the caller has read [Routines.all] already (#228).
+  /// when the caller has read [Routines.all] already (#228). None in a
+  /// Legacy space (obf-1202): its Routines and Reminders do not ring.
   List<PlannedAlarm> plan(WallClock wallClock, {List<Routine>? routines}) {
+    if (store.isLegacySpace) return const [];
     final read = Routines(store);
     return alarmPlan(
       routines: [for (final r in routines ?? read.all()) (r, read.note(r))],
@@ -813,11 +815,13 @@ class Alarms {
   /// The Heads-ups at the store's now, on [wallClock] (obf-1046): of each
   /// Routine the offsets the user's own Devices set ([Routines.headsUps]),
   /// with this Device's snoozes, all-day time and Quiet Hours; over
-  /// [routines] when the caller has read [Routines.all] already.
+  /// [routines] when the caller has read [Routines.all] already. None
+  /// in a Legacy space (obf-1202).
   List<PlannedHeadsUp> headsUps(
     WallClock wallClock, {
     List<Routine>? routines,
   }) {
+    if (store.isLegacySpace) return const [];
     final read = Routines(store);
     return headsUpPlan(
       routines: [
@@ -838,29 +842,34 @@ class Alarms {
   /// is Unsorted. Of the Occurrences of [plan], Quiet Hours hold back
   /// only the first ring of an all-day one; in them the rest ring
   /// without sound. On a quiet day it waits for the day's end
-  /// (obf-1044).
-  PlannedNudge? nudge(WallClock wallClock) => nudgePlan(
-    unsorted: Notes(store).nudgeAnchors(),
-    snooze: nudgeSnooze,
-    now: store.clock(),
-    wallClock: wallClock,
-    repeat: store.nudgeRepeat,
-    quiet: store.quietHoursOn ? store.quietHours : null,
-    quietUntil: store.quietUntil(wallClock),
-  );
+  /// (obf-1044). None in a Legacy space (obf-1202).
+  PlannedNudge? nudge(WallClock wallClock) => store.isLegacySpace
+      ? null
+      : nudgePlan(
+          unsorted: Notes(store).nudgeAnchors(),
+          snooze: nudgeSnooze,
+          now: store.clock(),
+          wallClock: wallClock,
+          repeat: store.nudgeRepeat,
+          quiet: store.quietHoursOn ? store.quietHours : null,
+          quietUntil: store.quietUntil(wallClock),
+        );
 
   /// The Changes Nudge at the store's now (#109): the people changes
   /// travel with by bundles who lack some ([ChangesNudges.waitingForChanges]),
   /// with the Nudge's repeat interval and Quiet Hours; null when nobody
-  /// waits. On a quiet day it waits for the day's end (obf-1044).
-  PlannedChangesNudge? changesNudge(WallClock wallClock) => changesNudgePlan(
-    waiting: store.waitingForChanges(),
-    now: store.clock(),
-    wallClock: wallClock,
-    repeat: store.nudgeRepeat,
-    quiet: store.quietHoursOn ? store.quietHours : null,
-    quietUntil: store.quietUntil(wallClock),
-  );
+  /// waits. On a quiet day it waits for the day's end (obf-1044). None
+  /// in a Legacy space (obf-1202).
+  PlannedChangesNudge? changesNudge(WallClock wallClock) => store.isLegacySpace
+      ? null
+      : changesNudgePlan(
+          waiting: store.waitingForChanges(),
+          now: store.clock(),
+          wallClock: wallClock,
+          repeat: store.nudgeRepeat,
+          quiet: store.quietHoursOn ? store.quietHours : null,
+          quietUntil: store.quietUntil(wallClock),
+        );
 
   /// This Device's latest snooze of the Nudge; never synced (ADR 0008).
   NudgeSnooze? get nudgeSnooze {

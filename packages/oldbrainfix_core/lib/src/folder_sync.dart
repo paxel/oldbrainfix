@@ -8,6 +8,7 @@ import 'area_keys.dart';
 import 'backup.dart';
 import 'conflicts.dart';
 import 'entry.dart';
+import 'lan.dart' show SyncException, SyncFailure;
 import 'profiles.dart';
 import 'shared_areas.dart';
 import 'signing.dart';
@@ -291,12 +292,14 @@ class FolderManifest {
 /// blobs under their Note's key. A Device holding no key reads nothing.
 /// Every nonce comes from [nonce], in this order: the keys files by key
 /// id, the entry lines in log order, the blobs by reference; the fixture
-/// generator hands in a counter.
+/// generator hands in a counter. A Legacy space syncs with nobody
+/// (obf-1202): a [SyncException] `failed`, before the folder is touched.
 Future<FolderSyncResult> folderSync(
   Store store,
   SyncFolder folder, {
   Uint8List Function()? nonce,
 }) async {
+  if (store.isLegacySpace) throw const SyncException(SyncFailure.failed);
   final nextNonce = nonce ?? () => secretBytes(sealNonceBytes);
   await folder.ensure('');
   await folder.ensure('keys');

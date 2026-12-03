@@ -397,3 +397,7 @@ _Avoid_: heir, emergency contact, trusted contact, Successor (that is the user's
 **Legacy Sheet**:
 A printable page for one Legacy Contact with a key of its own, apart from the Recovery Sheet's. Neither the Sheet nor the contact's Device opens anything alone. German: Nachlassblatt.
 _Avoid_: Recovery Sheet (it opens the user's own Backups)
+
+**Legacy space**:
+What a Legacy Contact's Device makes of a copy once its Legacy Sheet opens it, shown as "Legacy of" and the person's name: their Backup restored into a store of its own beside the contact's, with full rights and every lock open. It stays apart from the contact's own Areas; an Area of it taken over becomes a new Area of the contact's own, Logins and files with it, Routines, Reminders and Frogs left behind. Nothing of it syncs, pairs, goes out in the person's name or rings; closing it deletes it, and the copy held opens again (ADR 0066). German: Nachlass.
+_Avoid_: estate, archive, inherited Areas, restore (a restore makes the contact's Device the person's)

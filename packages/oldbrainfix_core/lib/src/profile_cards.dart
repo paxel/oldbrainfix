@@ -268,8 +268,10 @@ extension ProfileCards on Store {
   String? profileCardText() => _card(back: false, picture: true);
 
   /// The own card, `<payload>.<signature>`, with the record as kept when
-  /// [picture], else without its picture.
+  /// [picture], else without its picture. None from a Legacy space
+  /// (obf-1202): its own Profile is the owner's.
   String? _card({required bool back, required bool picture}) {
+    if (isLegacySpace) return null;
     final own = ownSignedProfile;
     final record = own == null ? null : Profile.parse(own.record);
     if (own == null || record == null) return null;

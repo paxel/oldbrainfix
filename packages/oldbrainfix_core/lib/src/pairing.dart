@@ -183,8 +183,10 @@ extension Pairing on Store {
   /// Remembers [device], or what changed about it. A Device that only
   /// joined keeps the fingerprint it had when it hosted, and a Device
   /// whose address is not known now the address it had with that
-  /// fingerprint; one paired by invite stays [PairedDevice.shared].
+  /// fingerprint; one paired by invite stays [PairedDevice.shared]. A
+  /// Legacy space pairs with nobody (obf-1202): a [StateError].
   void rememberDevice(PairedDevice device) {
+    if (isLegacySpace) throw StateError('a Legacy space pairs with nobody');
     final held = pairedDevice(device.id);
     final fingerprint = device.fingerprint.isNotEmpty
         ? device.fingerprint
