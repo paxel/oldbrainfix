@@ -14,7 +14,9 @@ import 'unit_system.dart';
 /// fields shown but those counting sets, each with its total of the
 /// current bar of the Tally's bar length (#264), today's for a day, and
 /// its target per bar ("Pages 30 / 50 pages"), of the user's own entries in a Shared Area as its detailed
-/// view counts unless another choice is picked (#190); else of a Session
+/// view counts unless another choice is picked (#190), and under a Check
+/// field when it was last ticked and how often this week, month and year
+/// (obf-1203); else of a Session
 /// Note (#191) the next run of any of its Routines neither Done nor
 /// skipped and how many runs of all of them were Done and skipped this
 /// week (#269), weeks from
@@ -63,7 +65,26 @@ class CardGlances {
   /// Login is told without reading its kind again.
   List<String> of(String noteId, {NoteKind? kind}) {
     if (_tallies.byNote(noteId) case final tally?) {
-      return [for (final field in tally.counting) _fieldLine(tally, field)];
+      // Its entries read once for all its Check fields (obf-1203), not at
+      // all for a Tally without one.
+      final entries = tally.checks.isEmpty
+          ? const <TallyEntry>[]
+          : _tallies.entries(noteId, filter: tallyDefaultFilter(store, noteId));
+      final now = store.clock();
+      return [
+        for (final field in tally.counting) ...[
+          _fieldLine(tally, field),
+          if (field.check)
+            ...tallyCheckLines(
+              t,
+              tally,
+              field,
+              entries,
+              now,
+              weekStart: weekStart,
+            ),
+        ],
+      ];
     }
     final setup = _sessions.setupOf(noteId);
     if (setup == null) {

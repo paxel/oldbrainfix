@@ -107,6 +107,39 @@ PersonFilter tallyDefaultFilter(Store store, String noteId) {
       : PersonFilter.everyone;
 }
 
+/// What the Check field [field] of [tally] says of [entries]
+/// (obf-1203): the day it was last ticked, "Last: 3 days ago", or "Not
+/// yet", and how often it was ticked this calendar week, month and year,
+/// weeks from [weekStart], each as of [now].
+List<String> tallyCheckLines(
+  AppLocalizations t,
+  Tally tally,
+  TallyField field,
+  List<TallyEntry> entries,
+  DateTime now, {
+  required int weekStart,
+}) {
+  final last = tally.lastCheck(field.id, entries, now, deviceWallClock);
+  final counts = tally.checkCounts(
+    field.id,
+    entries,
+    now,
+    deviceWallClock,
+    weekStart: weekStart,
+  );
+  return [
+    last == null ? t.tallyCheckNever : t.tallyCheckLast(last.daysAgo),
+    t.tallyCheckCounts(counts.week, counts.month, counts.year),
+  ];
+}
+
+/// The day weeks start on in [context]'s locale, `DateTime.monday` to
+/// `DateTime.sunday`.
+int weekStartOf(BuildContext context) {
+  final first = MaterialLocalizations.of(context).firstDayOfWeekIndex;
+  return first == 0 ? DateTime.sunday : first;
+}
+
 /// The setup of a Note's Tally in its editor (#190), nothing while the
 /// Note is no Tally: the Tally's own settings as badges (#264), the length
 /// of a bar of its charts and whether it counts in sets; then a row per
@@ -373,7 +406,9 @@ class _TallySetupState extends State<TallySetup> with ReloadsOnLogChange {
 /// no Tally: "Add entry" for who may add one; in a Shared Area the choice
 /// of whose entries show, the user's own by default; one chart per field
 /// shown but those counting sets, a bar per the Tally's bar length
-/// (#264), a Check field's of its ticks; the entries, newest first, each
+/// (#264), a Check field's of its ticks under when it was last ticked
+/// and how often this week, month and year (obf-1203), of the entries
+/// shown; the entries, newest first, each
 /// with its ticks and its sets, the latest [shownEntries] and the older folded under
 /// how many they are until a tap shows them, kept per Note on this
 /// Device; each tapped to edit it and long-pressed for a menu at the
@@ -409,6 +444,15 @@ class _CardTallyState extends State<CardTally> {
   /// The other people who wrote entries, for "Show entries".
   List<Profile> _authors = const [];
   Map<String, List<TallyBucket>> _charts = const {};
+
+  /// What each Check field says of the entries shown (obf-1203), by
+  /// field id.
+  Map<String, List<String>> _checks = const {};
+
+  /// The app's language and the day weeks start on, from the locale;
+  /// null until the card knows them.
+  AppLocalizations? _t;
+  var _weekStart = DateTime.monday;
   late bool _removedOpen =
       widget.notes.store.localSetting(_removedOpenKey) == 'true';
 
@@ -425,6 +469,14 @@ class _CardTallyState extends State<CardTally> {
     _allShown =
         store.localSetting(tallyEntriesShownSetting(widget.noteId)) == 'true';
     _load();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _t = context.t;
+    _weekStart = weekStartOf(context);
+    _summarise();
   }
 
   @override
@@ -474,6 +526,7 @@ class _CardTallyState extends State<CardTally> {
           filter: filter,
         ),
     };
+    _summarise();
     // The last removed first.
     _removed =
         [
@@ -484,6 +537,28 @@ class _CardTallyState extends State<CardTally> {
             a.entry.trashed ?? a.entry.at,
           ),
         );
+  }
+
+  /// Works out [_checks] from the entries already read.
+  void _summarise() {
+    final (tally, t) = (_tally, _t);
+    if (tally == null || t == null || tally.checks.isEmpty) {
+      _checks = const {};
+      return;
+    }
+    final entries = [for (final shown in _entries) shown.entry];
+    final now = _store.clock();
+    _checks = {
+      for (final field in tally.checks)
+        field.id: tallyCheckLines(
+          t,
+          tally,
+          field,
+          entries,
+          now,
+          weekStart: _weekStart,
+        ),
+    };
   }
 
   void _setWhose(String whose) => setState(() {
@@ -726,6 +801,14 @@ class _CardTallyState extends State<CardTally> {
                   '' => field.name,
                   final unit => '${field.name} ($unit)',
                 }),
+                for (final (i, line) in (_checks[field.id] ?? const []).indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      line,
+                      key: ValueKey('tally-check-summary-$i-${field.id}'),
+                    ),
+                  ),
                 TallyChart(
                   name: field.name,
                   buckets: _charts[field.id] ?? const [],

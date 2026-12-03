@@ -6260,6 +6260,48 @@ abstract class AppLocalizations {
   /// **'{field} {total}'**
   String tallyCardTotalOnly(String field, String total);
 
+  /// Under a Tally's Check field, on its card and its compact view (obf-1203): the day it was last ticked, as how many days before today, such as 'Last: 12 days ago'.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Last: today} =1{Last: yesterday} other{Last: {days} days ago}}'**
+  String tallyCheckLast(int days);
+
+  /// Under a Tally's Check field, on its card and its compact view (obf-1203), in place of 'Last: 12 days ago' while no entry ticks it.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get tallyCheckNever;
+
+  /// Under a Tally's Check field, on its card and its compact view (obf-1203): how often it was ticked in this calendar week, month and year, each from its first day up to today.
+  ///
+  /// In en, this message translates to:
+  /// **'This week {week} · this month {month} · this year {year}'**
+  String tallyCheckCounts(int week, int month, int year);
+
+  /// A button at the top of the New Tally page opened from '+' (obf-1203): asks a person's name and makes a Tally of the times the user met them.
+  ///
+  /// In en, this message translates to:
+  /// **'Met with someone…'**
+  String get tallyMetWith;
+
+  /// The title of the dialog that asks the person's name for 'Met with someone…' (obf-1203).
+  ///
+  /// In en, this message translates to:
+  /// **'Who did you meet?'**
+  String get tallyMetWithTitle;
+
+  /// What the name of a Tally made by 'Met with someone…' starts with, followed by the person's name, such as 'Met with Anna' (obf-1203).
+  ///
+  /// In en, this message translates to:
+  /// **'Met with'**
+  String get tallyMetWithPrefix;
+
+  /// The name of the one Check field of a Tally made by 'Met with someone…' (obf-1203): ticked in an entry when the user met the person.
+  ///
+  /// In en, this message translates to:
+  /// **'Met'**
+  String get tallyMetField;
+
   /// The compact view of the card of a Note that runs a Session (#189): its next run, a date and a time.
   ///
   /// In en, this message translates to:

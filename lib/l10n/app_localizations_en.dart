@@ -3972,6 +3972,38 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String tallyCheckLast(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Last: $days days ago',
+      one: 'Last: yesterday',
+      zero: 'Last: today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tallyCheckNever => 'Not yet';
+
+  @override
+  String tallyCheckCounts(int week, int month, int year) {
+    return 'This week $week · this month $month · this year $year';
+  }
+
+  @override
+  String get tallyMetWith => 'Met with someone…';
+
+  @override
+  String get tallyMetWithTitle => 'Who did you meet?';
+
+  @override
+  String get tallyMetWithPrefix => 'Met with';
+
+  @override
+  String get tallyMetField => 'Met';
+
+  @override
   String sessionCardNext(String when) {
     return 'Next: $when';
   }
