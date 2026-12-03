@@ -13,7 +13,7 @@ Information → **Notes** (up to 4000 bytes). The release job's
 together.
 
 ```text
-Old Brain Fix is a note and reminder app. It has no account, no login and no server, so no demo account is needed: every feature works right after the first start. All data stays on the iPhone and on Devices the user pairs with it (other phones and the user's computer, which runs the desktop app).
+Old Brain Fix is a note and reminder app. It has no account, no login and no server, so no demo account is needed: every feature works right after the first start. All data stays on the iPhone and on Devices the user pairs with it (other phones and the user's computer, which runs the desktop app). Ask, off at first, sends the user's question and the Notes its model reads to the AI provider the user entered, with the user's own key, only after the user allows it.
 
 How to test
 Steps 1 to 3 take about a minute; step 4 takes about ten.
@@ -39,7 +39,7 @@ An Agenda widget (medium and large), a Capture widget (home screen and lock scre
 
 Other permissions, each asked only when the feature is used: microphone for voice Notes, camera for photo Notes and pair codes, adding photos to Photos when the user taps Save, location while in use for where a Note was captured, Face ID for the optional App Lock, notifications.
 
-The network is used only for the local sync and for downloading the speech model (148 MB, from the app's own GitHub release) when the user asks for it. There is no analytics, no advertising and no tracking.
+The network is used only for the local sync, for downloading the speech model (148 MB, from the app's own GitHub release) when the user asks for it, and for Ask (above). There is no analytics, no advertising and no tracking.
 
 The app is free and open source (Apache-2.0 or MIT): https://github.com/paxel/oldbrainfix
 ```
