@@ -9481,6 +9481,7 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
         "strike" => Ok(SpanKind::Strike),
         "code" => Ok(SpanKind::Code),
         "underline" => Ok(SpanKind::Underline),
+        "covered" => Ok(SpanKind::Covered),
         _ => Err(format!("a span kind: {name}")),
     };
     let block_kind = |name: &str| match name {

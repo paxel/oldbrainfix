@@ -64,6 +64,10 @@ The format bars put them on with `Markdown.highlight` (`markdown::highlight`), n
 
 Braces holding only the names of doodles, `{.ring}`, `{.from-1}`, `{.to-1}` and several of them, make a doodle's span rather than no span (obf-1184, ADR 0061); braces holding a doodle's name and a colour or a size still make none, so the two kinds of span never share braces and a colour taken off never takes a doodle with it.
 
+## Amended by ADR 0062: covered text
+
+A run of exactly two `|` on both sides, `||secret||`, is covered text by the same flanking rules as two `+` and two `=` (obf-1190, ADR 0062): a run of one or of three or more is text, and so is a pair that does not flank. A table's line is split into its cells at every `|` first, so it is never read in a table.
+
 ## Considered Options
 
 - Inline HTML, `<u>text</u>` and `<span style="color:…">` (rejected: ADR 0033 shows raw HTML as written and escapes it, and reading tags and CSS from a text another person wrote would be a second language with its own risks; GitHub drops `style` anyway, and the text would show tags in a Device that does not read them).

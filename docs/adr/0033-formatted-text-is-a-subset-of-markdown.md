@@ -106,6 +106,10 @@ Enter in an empty item further in moves it one level out before an empty item on
 
 The vault (ADR 0050) writes a formatted text as stored, so it keeps the nesting as written, and a copy carries the Markdown as written beside the HTML. The visible text (`Markdown.plain`) stays without the marks and the spaces in front of them, as search and previews read it.
 
+## Amended by ADR 0062: covered text
+
+Amended by ADR 0062 (obf-1190, #514): a run of exactly two `|` on both sides, `||secret||`, by the flanking rules of `*`, is covered text, which the apps cover on the screen until it is tapped. A table's line is split into its cells at every `|` before it is read for formats, so no covered text is read in a table and every table reads as before; the format bar leaves a table's lines as they are for it. The visible text, search, the AI's read tools and the HTML hold its words, the HTML in a `<span>`, and `Markdown.toggle` puts it on and takes it off.
+
 ## Considered Options
 
 - A Markdown library in each core (rejected: two libraries never read the same text into the same parts, and the cards of both apps must agree).

@@ -11837,6 +11837,14 @@ Map<String, Object?> _markdown() {
         '   2. f\n      - g\n2. h\n\n  - i\n    1. j\nx\n    - k',
     '- a\n    - b\n  - c\n        - d\n> - e\n>   - f\n```\n  - g\n```\n'
         '  - h',
+    // Covered text (obf-1190, ADR 0062), and what is none: bars that do
+    // not flank, not two of them, escaped, in code, and a table's.
+    '||pw|| a ||🧠 ü|| ||**b** [c]{.red} ==d==|| x||y and y||z\n'
+        '**||a||** [||b||](https://x.org) ==||c||== ||#tag ☐ https://x.org||',
+    'a || b\n|x|\n|||x|||\n||||\n\\||x||\n`||x||`\n|| x||\n||x ||\na||b\n'
+        '||a||b||\n# ||h||\n- ||i||\n> ||q||\n```\n||n||\n```',
+    '| a | b |\n|---|---|\n| ||c|| | d |\n| \\|\\|e\\|\\| | f |\n||g||\n'
+        '\n||h||\r\n![||x||](photo:$photoA)',
   ];
   int cp(String text, int offset) => text.substring(0, offset).runes.length;
   int u16(String text, int point) =>
@@ -12068,6 +12076,7 @@ Map<String, Object?> _markdown() {
     MarkdownSpanKind.strike,
     MarkdownSpanKind.code,
     MarkdownSpanKind.underline,
+    MarkdownSpanKind.covered,
   ]) {
     toggle('buy milk now', 5, 5, kind);
     toggle('buy milk now', 4, 4, kind);
@@ -12095,6 +12104,13 @@ Map<String, Object?> _markdown() {
   toggle('abc', 9, 1, MarkdownSpanKind.bold);
   toggle('buy ++milk++ now', 7, 7, MarkdownSpanKind.underline);
   toggle('a ++b++\n++c++', 0, 13, MarkdownSpanKind.underline);
+  // Covered text (obf-1190): taken off, and a table's lines left as they
+  // are, as its bars would split a cell.
+  toggle('buy ||milk|| now', 7, 7, MarkdownSpanKind.covered);
+  toggle('||a||\n||b||', 0, 11, MarkdownSpanKind.covered);
+  toggle('| a | b |\n|---|---|\n| c | d |', 22, 22, MarkdownSpanKind.covered);
+  toggle('| a | b |\n|---|---|\n| c | d |', 0, 29, MarkdownSpanKind.covered);
+  toggle('x\n| a | b |\n|---|---|', 0, 21, MarkdownSpanKind.covered);
   // Colours and sizes put on, changed and taken off (obf-1181).
   void colour(String text, int start, int end, MarkdownColour? colour) =>
       edits.add({
@@ -14304,9 +14320,11 @@ Future<void> main(List<String> args) async {
     '(obf-1181), highlights (obf-1182) and what is none of them; images '
     '(obf-1183) and what is none, with the tables and images that stand '
     'in place of their lines and the photos placed; doodles, arrows and '
-    'rings with where they hang (obf-1184), and what hangs none. Then the '
+    'rings with where they hang (obf-1184), and what hangs none; covered '
+    'text (obf-1190) and what is none, a table\'s bars among them. Then the '
     'edits: each format '
     'put on and taken off at a cursor, on a word, a selection and lines, '
+    'covered text left off a table\'s lines, '
     'links put on, changed and taken off, colours, sizes and highlights '
     'put on, changed and taken off, every line format on and off, '
     'items in and out, three levels deep, the items under them going '

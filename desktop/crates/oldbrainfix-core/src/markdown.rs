@@ -37,10 +37,12 @@
 //! link inside; `*` and `_` runs are emphasis by CommonMark's flanking
 //! rules, ASCII punctuation counting as punctuation and the start and
 //! end of the line as space, one for italic and two for bold; a run of
-//! exactly two `~` is strike-through, of exactly two `+` underline and
-//! of exactly two `=` a highlight (ADR 0059), by the flanking rules of
-//! `*`, a highlight's closing `==` followed by `{.name}` of its colour,
-//! `==text=={.green}`. A `[` with its `]` and `{…}` right after it,
+//! exactly two `~` is strike-through, of exactly two `+` underline, of
+//! exactly two `=` a highlight (ADR 0059) and of exactly two `|` covered
+//! text (ADR 0062), by the flanking rules of `*`, a highlight's closing
+//! `==` followed by `{.name}` of its colour, `==text=={.green}`. A line of
+//! a table is split into its cells first, at every `|`, so no covered
+//! text is read there. A `[` with its `]` and `{…}` right after it,
 //! holding a colour's name and a size's mark, `[text]{.red .large}`, is
 //! a bracketed span (ADR 0059); one holding the names of doodles,
 //! `[word]{.ring}`, `[a]{.from-1}` and `[b]{.to-1}`, is a doodle's span,
@@ -128,7 +130,8 @@ impl BlockKind {
 /// others the parts inside them. `Styled` is a bracketed span with a
 /// colour, a size or both, `Highlight` a ground of a colour behind its
 /// words (ADR 0059), `Doodle` a bracketed span a ring or an arrow's end
-/// hangs on (ADR 0061).
+/// hangs on (ADR 0061), `Covered` words covered on the screen until
+/// tapped (ADR 0062).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpanKind {
     Text,
@@ -141,6 +144,7 @@ pub enum SpanKind {
     Styled,
     Highlight,
     Doodle,
+    Covered,
 }
 
 impl SpanKind {
@@ -157,6 +161,7 @@ impl SpanKind {
             SpanKind::Styled => "styled",
             SpanKind::Highlight => "highlight",
             SpanKind::Doodle => "doodle",
+            SpanKind::Covered => "covered",
         }
     }
 }
@@ -379,7 +384,8 @@ pub struct Span {
     /// written; `None` for the others.
     pub highlight: Option<Highlight>,
     /// The parts inside bold, italic, strike-through, underline, a
-    /// bracketed span, a highlight, a doodle's span and a link's label.
+    /// bracketed span, a highlight, a doodle's span, covered text and a
+    /// link's label.
     pub children: Vec<Span>,
 }
 
@@ -787,7 +793,8 @@ pub fn plain(text: &str) -> String {
 /// code `<code>`, a bracketed span a `<span>` styled with its colour's
 /// light shade and its size from their fixed tables, a highlight a
 /// `<mark>` with its colour's light shade as its background (ADR 0059),
-/// a doodle's span its words alone (ADR 0061); a link is an `<a>` only
+/// a doodle's span its words alone (ADR 0061), covered text its words in
+/// a `<span>`, not covered (ADR 0062); a link is an `<a>` only
 /// when its destination is a web or
 /// e-mail address [`may_open`] allows, else its label alone, an app
 /// link's too (ADR 0046). An image is its alt text as a `<p>` of its own,
@@ -1111,6 +1118,12 @@ fn html_spans(out: &mut String, spans: &[Span]) {
             // Its words alone: a doodle is drawn by the apps, and nothing
             // of its braces is written (ADR 0061).
             SpanKind::Doodle => html_spans(out, &s.children),
+            // Its words, not covered: a copy takes them as text (ADR 0062).
+            SpanKind::Covered => {
+                out.push_str("<span>");
+                html_spans(out, &s.children);
+                out.push_str("</span>");
+            }
         }
     }
 }
@@ -1131,7 +1144,8 @@ fn html_escape(out: &mut String, text: &str) {
 
 /// Whether `text` uses any format: a line other than a paragraph line,
 /// or bold, italic, strike-through, underline, code, a link, a bracketed
-/// span, a highlight or a doodle's span. An escaped character is none.
+/// span, a highlight, a doodle's span or covered text. An escaped
+/// character is none.
 pub fn uses(text: &str) -> bool {
     parse(text)
         .iter()
@@ -1145,7 +1159,7 @@ pub fn uses(text: &str) -> bool {
 /// next to another of its kind, a `_` not between two characters that are
 /// neither space nor punctuation, and a `\` before ASCII punctuation.
 /// With every `|` escaped no line is a table's, so a line's mark is the
-/// one it has as a line of its own.
+/// one it has as a line of its own, and none is covered text.
 pub fn escape(text: &str) -> String {
     let bytes = text.as_bytes();
     let mut out = String::new();
@@ -1257,7 +1271,8 @@ fn autolinks_in(text: &str, blocks: &[Block]) -> Vec<(usize, usize)> {
                 | SpanKind::Underline
                 | SpanKind::Styled
                 | SpanKind::Highlight
-                | SpanKind::Doodle => walk(text, &s.children, found),
+                | SpanKind::Doodle
+                | SpanKind::Covered => walk(text, &s.children, found),
                 SpanKind::Code | SpanKind::Link => {}
             }
         }
@@ -1426,9 +1441,9 @@ pub fn word_at(text: &str, offset: usize) -> (usize, usize) {
     (start, end)
 }
 
-/// `text` with bold, italic, strike-through, underline or code (`kind`)
-/// put on the selection `start..end`, or taken off when it has it; an
-/// error for any other kind.
+/// `text` with bold, italic, strike-through, underline, code or covered
+/// text (`kind`) put on the selection `start..end`, or taken off when it
+/// has it; an error for any other kind.
 ///
 /// A cursor takes the format off the part its content holds the cursor
 /// in, puts it on the word at the cursor, or, without a word, puts both
@@ -1438,24 +1453,32 @@ pub fn word_at(text: &str, offset: usize) -> (usize, usize) {
 /// otherwise every piece that does not gets them. Code gets more
 /// backticks than any run inside it, and a space inside when it starts
 /// or ends with one. The selection keeps what it selected. The lines of
-/// a code block and an image stay as they are.
+/// a code block and an image stay as they are, and for covered text the
+/// lines of a table too, as its `||` would split a cell there (ADR 0062).
 pub fn toggle(text: &str, start: usize, end: usize, kind: SpanKind) -> Result<Change> {
     if !matches!(
         kind,
-        SpanKind::Bold | SpanKind::Italic | SpanKind::Strike | SpanKind::Underline | SpanKind::Code
+        SpanKind::Bold
+            | SpanKind::Italic
+            | SpanKind::Strike
+            | SpanKind::Underline
+            | SpanKind::Code
+            | SpanKind::Covered
     ) {
         return Err(Error::Invalid(format!(
-            "not bold, italic, strike, underline or code: {}",
+            "not bold, italic, strike, underline, code or covered: {}",
             kind.name()
         )));
     }
+    let kept =
+        |block: &Block| block.as_written() || (kind == SpanKind::Covered && block.table.is_some());
     let (s, e) = ordered(text, start, end);
     let blocks = parse(text);
     if s == e {
         let Some(block) = blocks.get(line_at(text, s)) else {
             return Ok(unchanged(text, s, e));
         };
-        if block.as_written() {
+        if kept(block) {
             return Ok(unchanged(text, s, e));
         }
         if let Some(inside) = deepest(&block.spans, kind, &|span| {
@@ -1480,7 +1503,7 @@ pub fn toggle(text: &str, start: usize, end: usize, kind: SpanKind) -> Result<Ch
     }
     let pieces: Vec<_> = pieces(text, &blocks, s, e)
         .into_iter()
-        .filter(|(block, _, _)| !block.as_written())
+        .filter(|&(block, _, _)| !kept(block))
         .collect();
     if pieces.is_empty() {
         return Ok(unchanged(text, s, e));
@@ -2324,9 +2347,9 @@ fn unfence(text: &str, blocks: &[Block], code: &CodeBlock, s: usize, e: usize) -
 /// Whether a shortcut ends at the byte offset `cursor` of `text`: a
 /// line's mark with its space typed just before it, such as "# ", "- "
 /// or "1. ", or the closing mark of bold, italic, strike-through,
-/// underline, code, a link, a bracketed span or a highlight, its `{…}`
-/// when it has one, or a code block's closing fence. A plain text becomes
-/// formatted when one is typed.
+/// underline, code, a link, a bracketed span, a highlight, its `{…}`
+/// when it has one, or covered text, or a code block's closing fence. A
+/// plain text becomes formatted when one is typed.
 pub fn shortcut_at(text: &str, cursor: usize) -> bool {
     let at = floor(text, cursor);
     let blocks = parsed(text);
@@ -2964,6 +2987,7 @@ fn span_marks(kind: SpanKind, content: &str) -> (String, String) {
         SpanKind::Bold => ("**".into(), "**".into()),
         SpanKind::Strike => ("~~".into(), "~~".into()),
         SpanKind::Underline => ("++".into(), "++".into()),
+        SpanKind::Covered => ("||".into(), "||".into()),
         SpanKind::Code => {
             let (mut longest, mut run) = (0, 0);
             for c in content.bytes() {
@@ -3085,10 +3109,10 @@ fn destination(url: &str) -> String {
     out
 }
 
-/// A run of `*`, `_`, `~`, `+` or `=` that may open or close emphasis,
-/// as far as it is not used yet: `start..end`. A highlight's closing `==`
-/// may have its colour's `{…}` after it, the `attribute` with where it
-/// ends.
+/// A run of `*`, `_`, `~`, `+`, `=` or `|` that may open or close
+/// emphasis, as far as it is not used yet: `start..end`. A highlight's
+/// closing `==` may have its colour's `{…}` after it, the `attribute`
+/// with where it ends.
 struct Delim {
     char: u8,
     length: usize,
@@ -3184,9 +3208,11 @@ impl Inline<'_> {
                 items.push(Item::Span(span));
                 continue;
             }
-            if matches!(c, b'*' | b'_' | b'~' | b'+' | b'=') {
+            // A `|` is never one of a table's here: its line is split into
+            // cells first (ADR 0062).
+            if matches!(c, b'*' | b'_' | b'~' | b'+' | b'=' | b'|') {
                 let n = self.run(p);
-                if !matches!(c, b'~' | b'+' | b'=') || n == 2 {
+                if !matches!(c, b'~' | b'+' | b'=' | b'|') || n == 2 {
                     flush(&mut items, &mut literal, p);
                     items.push(Item::Delim(self.delim(c, p, p + n)));
                 } else {
@@ -3563,7 +3589,8 @@ fn emphasis(text: &str, items: &mut Vec<Item>) {
             Some(Item::Delim(d)) => d.count(),
             Some(Item::Span(_)) | None => 0,
         };
-        let used = if matches!(char, b'~' | b'+' | b'=') || (opener_count >= 2 && closer_count >= 2)
+        let used = if matches!(char, b'~' | b'+' | b'=' | b'|')
+            || (opener_count >= 2 && closer_count >= 2)
         {
             2
         } else {
@@ -3573,6 +3600,7 @@ fn emphasis(text: &str, items: &mut Vec<Item>) {
             (b'~', _) => SpanKind::Strike,
             (b'+', _) => SpanKind::Underline,
             (b'=', _) => SpanKind::Highlight,
+            (b'|', _) => SpanKind::Covered,
             (_, 2) => SpanKind::Bold,
             _ => SpanKind::Italic,
         };
@@ -3636,7 +3664,7 @@ fn emphasis(text: &str, items: &mut Vec<Item>) {
 }
 
 fn third(char: u8, opener: usize, opener_closes: bool, closer: usize, closer_opens: bool) -> bool {
-    if matches!(char, b'~' | b'+' | b'=') {
+    if matches!(char, b'~' | b'+' | b'=' | b'|') {
         return false;
     }
     (opener_closes || closer_opens)
@@ -3668,6 +3696,9 @@ fn merged(text: &str, spans: Vec<Span>) -> Vec<Span> {
     }
     out
 }
+
+#[cfg(test)]
+mod covered_tests;
 
 #[cfg(test)]
 mod enter_tests;

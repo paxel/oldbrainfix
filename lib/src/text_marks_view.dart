@@ -1068,6 +1068,12 @@ class TagTextController extends TextEditingController {
           set(span.start, span.contentStart, _mark);
           set(span.contentEnd, span.end, _mark);
           span.children.forEach(walk);
+        // Covered text (obf-1190, ADR 0062): its marks dimmed, its words
+        // as they are until the editor covers them.
+        case MarkdownSpanKind.covered:
+          set(span.start, span.contentStart, _mark);
+          set(span.contentEnd, span.end, _mark);
+          span.children.forEach(walk);
       }
     }
 
@@ -2850,6 +2856,10 @@ mixin _InlineSpans<T extends StatefulWidget> on State<T> {
           _inline(context, child, style, link, boxes, tags, words);
         }
         out.add(DoodleSpan(start: span.contentStart, children: words));
+      // Covered text (obf-1190, ADR 0062): its words as they are until
+      // the views cover them.
+      case MarkdownSpanKind.covered:
+        inner(style);
       case MarkdownSpanKind.link:
         // Another person may have written it: only the web, e-mail and
         // the app's own links (ADR 0046).

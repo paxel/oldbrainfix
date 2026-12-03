@@ -1708,6 +1708,9 @@ fn add_spans(line: &mut Line, text: &str, spans: &[Span], style: Style, ctx: (&F
                 add_spans(line, text, &span.children, style, ctx);
                 line.doodles.push((span.start, (from, line.chars)));
             }
+            // Covered text (obf-1190, ADR 0062): its words as they are until
+            // the views cover them.
+            SpanKind::Covered => add_spans(line, text, &span.children, style, ctx),
             SpanKind::Link => {
                 // Only to a web or e-mail address; any other is its words.
                 let opens = !style.link && markdown::may_open(&span.url);
@@ -3010,7 +3013,8 @@ pub fn source_job(
                 | SpanKind::Underline
                 | SpanKind::Styled
                 | SpanKind::Highlight
-                | SpanKind::Doodle => {
+                | SpanKind::Doodle
+                | SpanKind::Covered => {
                     out.push((s.start, s.content_start));
                     out.push((s.content_end, s.end));
                 }

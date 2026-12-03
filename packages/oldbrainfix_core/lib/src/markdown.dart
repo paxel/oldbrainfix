@@ -36,10 +36,12 @@
 /// link inside; `*` and `_` runs are emphasis by CommonMark's flanking
 /// rules, ASCII punctuation counting as punctuation and the start and
 /// end of the line as space, one for italic and two for bold; a run of
-/// exactly two `~` is strike-through, of exactly two `+` underline and
-/// of exactly two `=` a highlight (ADR 0059), by the flanking rules of
-/// `*`, a highlight's closing `==` followed by `{.name}` of its colour,
-/// `==text=={.green}`. A `[` with its `]` and `{…}` right after it,
+/// exactly two `~` is strike-through, of exactly two `+` underline, of
+/// exactly two `=` a highlight (ADR 0059) and of exactly two `|` covered
+/// text (ADR 0062), by the flanking rules of `*`, a highlight's closing
+/// `==` followed by `{.name}` of its colour, `==text=={.green}`. A line
+/// of a table is split into its cells first, at every `|`, so no covered
+/// text is read there. A `[` with its `]` and `{…}` right after it,
 /// holding a colour's name and a size's mark, `[text]{.red .large}`, is
 /// a bracketed span (ADR 0059); one holding the names of doodles,
 /// `[word]{.ring}`, `[a]{.from-1}` and `[b]{.to-1}`, is a doodle's span,
@@ -146,7 +148,8 @@ class MarkdownCodeBlock {
 /// others the parts inside them. [styled] is a bracketed span with a
 /// colour, a size or both, [highlight] a ground of a colour behind its
 /// words (ADR 0059), [doodle] a bracketed span a ring or an arrow's end
-/// hangs on (ADR 0061).
+/// hangs on (ADR 0061), [covered] words covered on the screen until
+/// tapped (ADR 0062).
 enum MarkdownSpanKind {
   text,
   bold,
@@ -158,6 +161,7 @@ enum MarkdownSpanKind {
   styled,
   highlight,
   doodle,
+  covered,
 }
 
 /// A text colour of formatted text (ADR 0059), written as `.` and its
@@ -256,7 +260,8 @@ class MarkdownSpan {
   final MarkdownHighlight? highlight;
 
   /// The parts inside bold, italic, strike-through, underline, a
-  /// bracketed span, a highlight, a doodle's span and a link's label.
+  /// bracketed span, a highlight, a doodle's span, covered text and a
+  /// link's label.
   final List<MarkdownSpan> children;
 
   const MarkdownSpan(
@@ -546,7 +551,8 @@ abstract final class Markdown {
   /// span a `<span>` styled with its colour's light shade and its size
   /// from their fixed tables, a highlight a `<mark>` with its colour's
   /// light shade as its background (ADR 0059), a doodle's span its words
-  /// alone (ADR 0061); a link is an `<a>` only when
+  /// alone (ADR 0061), covered text its words in a `<span>`, not covered
+  /// (ADR 0062); a link is an `<a>` only when
   /// its destination is a web or e-mail address [mayOpen] allows, else
   /// its label alone, an app link's too (ADR 0046). An image is its alt
   /// text as a `<p>` of its own, nothing when it has none: no `<img>`, as
@@ -735,6 +741,11 @@ abstract final class Markdown {
         // its braces is written (ADR 0061).
         case MarkdownSpanKind.doodle:
           _htmlSpans(out, s.children);
+        // Its words, not covered: a copy takes them as text (ADR 0062).
+        case MarkdownSpanKind.covered:
+          out.write('<span>');
+          _htmlSpans(out, s.children);
+          out.write('</span>');
       }
     }
   }
@@ -757,8 +768,8 @@ abstract final class Markdown {
 
   /// Whether [text] uses any format: a line other than a paragraph line,
   /// or bold, italic, strike-through, underline, code, a link, a
-  /// bracketed span, a highlight or a doodle's span. An escaped character
-  /// is none.
+  /// bracketed span, a highlight, a doodle's span or covered text. An
+  /// escaped character is none.
   static bool uses(String text) => parse(text).any(
     (b) =>
         b.kind != MarkdownBlockKind.paragraph ||
@@ -772,7 +783,8 @@ abstract final class Markdown {
   /// or a `=` next to another of its kind, a `_` not between two characters
   /// that are neither space nor punctuation, and a `\` before ASCII
   /// punctuation. With every `|` escaped no line is a table's, so a
-  /// line's mark is the one it has as a line of its own.
+  /// line's mark is the one it has as a line of its own, and none is
+  /// covered text.
   static String escape(String text) {
     final out = StringBuffer();
     var at = 0;
@@ -846,7 +858,8 @@ abstract final class Markdown {
               MarkdownSpanKind.underline ||
               MarkdownSpanKind.styled ||
               MarkdownSpanKind.highlight ||
-              MarkdownSpanKind.doodle:
+              MarkdownSpanKind.doodle ||
+              MarkdownSpanKind.covered:
             walk(s.children);
           case MarkdownSpanKind.code || MarkdownSpanKind.link:
             break;
@@ -1043,9 +1056,9 @@ abstract final class Markdown {
     return (start, end);
   }
 
-  /// [text] with bold, italic, strike-through, underline or code ([kind])
-  /// put on the selection from [start] to [end], or taken off when it has
-  /// it.
+  /// [text] with bold, italic, strike-through, underline, code or covered
+  /// text ([kind]) put on the selection from [start] to [end], or taken
+  /// off when it has it.
   ///
   /// A cursor takes the format off the part its content holds the cursor
   /// in, puts it on the word at the cursor, or, without a word, puts both
@@ -1055,7 +1068,9 @@ abstract final class Markdown {
   /// marks; otherwise every piece that does not gets them. Code gets more
   /// backticks than any run inside it, and a space inside when it starts
   /// or ends with one. The selection keeps what it selected. The lines
-  /// of a code block and an image stay as they are.
+  /// of a code block and an image stay as they are, and for covered text
+  /// the lines of a table too, as its `||` would split a cell there (ADR
+  /// 0062).
   static MarkdownChange toggle(
     String text,
     int start,
@@ -1066,14 +1081,17 @@ abstract final class Markdown {
       throw ArgumentError.value(
         kind,
         'kind',
-        'not bold, italic, strike, underline or code',
+        'not bold, italic, strike, underline, code or covered',
       );
     }
+    bool kept(MarkdownBlock block) =>
+        block._asWritten ||
+        (kind == MarkdownSpanKind.covered && block.table != null);
     final (s, e) = _ordered(text, start, end);
     final blocks = parse(text);
     if (s == e) {
       final block = blocks[lineAt(text, s)];
-      if (block._asWritten) return (text: text, start: s, end: e);
+      if (kept(block)) return (text: text, start: s, end: e);
       final inside = _deepest(
         block.spans,
         kind,
@@ -1093,7 +1111,7 @@ abstract final class Markdown {
     }
     final pieces = [
       for (final piece in _pieces(text, blocks, s, e))
-        if (!piece.$1._asWritten) piece,
+        if (!kept(piece.$1)) piece,
     ];
     if (pieces.isEmpty) return (text: text, start: s, end: e);
     final within = [
@@ -1755,9 +1773,10 @@ abstract final class Markdown {
   /// Whether a shortcut ends at the UTF-16 offset [cursor] of [text]: a
   /// line's mark with its space typed just before it, such as "# ",
   /// "- " or "1. ", or the closing mark of bold, italic,
-  /// strike-through, underline, code, a link, a bracketed span or a
-  /// highlight, its `{…}` when it has one, or a code block's closing
-  /// fence. A plain text becomes formatted when one is typed.
+  /// strike-through, underline, code, a link, a bracketed span, a
+  /// highlight, its `{…}` when it has one, or covered text, or a code
+  /// block's closing fence. A plain text becomes formatted when one is
+  /// typed.
   static bool shortcutAt(String text, int cursor) {
     final at = cursor.clamp(0, text.length);
     final block = parse(text)[lineAt(text, at)];
@@ -1987,6 +2006,7 @@ abstract final class Markdown {
     MarkdownSpanKind.strike,
     MarkdownSpanKind.underline,
     MarkdownSpanKind.code,
+    MarkdownSpanKind.covered,
   };
 
   static const _lf = 0x0A;
@@ -2343,6 +2363,8 @@ abstract final class Markdown {
         return ('~~', '~~');
       case MarkdownSpanKind.underline:
         return ('++', '++');
+      case MarkdownSpanKind.covered:
+        return ('||', '||');
       case MarkdownSpanKind.code:
         var longest = 0;
         var run = 0;
@@ -2487,10 +2509,10 @@ class _Styling {
       : (colour: span.colour, size: null);
 }
 
-/// A run of `*`, `_`, `~`, `+` or `=` that may open or close emphasis,
-/// as far as it is not used yet: from [start] to [end]. A highlight's
-/// closing `==` may have its colour's `{…}` after it, the [attribute]
-/// with where it ends.
+/// A run of `*`, `_`, `~`, `+`, `=` or `|` that may open or close
+/// emphasis, as far as it is not used yet: from [start] to [end]. A
+/// highlight's closing `==` may have its colour's `{…}` after it, the
+/// [attribute] with where it ends.
 class _Delim {
   final int char;
   final int length;
@@ -2582,15 +2604,19 @@ class _Inline {
           continue;
         }
       }
+      // A `|` is never one of a table's here: its line is split into
+      // cells first (ADR 0062).
       if (c == Markdown._star ||
           c == Markdown._underscore ||
           c == Markdown._tilde ||
           c == Markdown._plus ||
-          c == Markdown._equals) {
+          c == Markdown._equals ||
+          c == _pipe) {
         final n = _run(p);
         if ((c != Markdown._tilde &&
                 c != Markdown._plus &&
-                c != Markdown._equals) ||
+                c != Markdown._equals &&
+                c != _pipe) ||
             n == 2) {
           flush(p);
           items.add(_delim(c, p, p + n));
@@ -2908,6 +2934,7 @@ class _Inline {
           closer.char == Markdown._tilde ||
               closer.char == Markdown._plus ||
               closer.char == Markdown._equals ||
+              closer.char == _pipe ||
               (opener.count >= 2 && closer.count >= 2)
           ? 2
           : 1;
@@ -2917,6 +2944,8 @@ class _Inline {
           ? MarkdownSpanKind.underline
           : closer.char == Markdown._equals
           ? MarkdownSpanKind.highlight
+          : closer.char == _pipe
+          ? MarkdownSpanKind.covered
           : use == 2
           ? MarkdownSpanKind.bold
           : MarkdownSpanKind.italic;
@@ -2967,7 +2996,8 @@ class _Inline {
   static bool _third(_Delim opener, _Delim closer) {
     if (opener.char == Markdown._tilde ||
         opener.char == Markdown._plus ||
-        opener.char == Markdown._equals) {
+        opener.char == Markdown._equals ||
+        opener.char == _pipe) {
       return false;
     }
     final sum = opener.length + closer.length;
