@@ -3721,6 +3721,10 @@
   "@selectNote": {"description": "Screen reader label of the box on a Note card while its list selects (#273)."},
   "stopSelecting": "Stop selecting",
   "@stopSelecting": {"description": "First bar button while a Note list selects (#273): drops the selection and hides the boxes."},
+  "selectAll": "Select all",
+  "@selectAll": {"description": "Bar button while a Note list selects on the phone (obf-1206): ticks every card the list shows after its filter and search."},
+  "selectNone": "Select none",
+  "@selectNone": {"description": "The same bar button once every card shown is ticked (obf-1206): unticks them all and keeps the boxes."},
   "notesSelected": "{count} selected",
   "@notesSelected": {
     "description": "Title of a Note list while it selects (#273): how many Notes are selected.",

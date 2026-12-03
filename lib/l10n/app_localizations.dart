@@ -10928,6 +10928,18 @@ abstract class AppLocalizations {
   /// **'Stop selecting'**
   String get stopSelecting;
 
+  /// Bar button while a Note list selects on the phone (obf-1206): ticks every card the list shows after its filter and search.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAll;
+
+  /// The same bar button once every card shown is ticked (obf-1206): unticks them all and keeps the boxes.
+  ///
+  /// In en, this message translates to:
+  /// **'Select none'**
+  String get selectNone;
+
   /// Title of a Note list while it selects (#273): how many Notes are selected.
   ///
   /// In en, this message translates to:

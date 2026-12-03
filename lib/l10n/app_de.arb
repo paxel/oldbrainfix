@@ -1813,6 +1813,8 @@
   "selectNotes": "Auswählen",
   "selectNote": "Diese Notiz auswählen",
   "stopSelecting": "Auswahl beenden",
+  "selectAll": "Alle auswählen",
+  "selectNone": "Keine auswählen",
   "notesSelected": "{count} ausgewählt",
   "leaveDiscardTitle": "Änderungen verwerfen?",
   "leaveDiscardBody": "So lässt es sich nicht speichern; beim Verlassen geht es verloren.",

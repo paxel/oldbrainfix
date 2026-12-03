@@ -355,6 +355,7 @@ class _TrashScreenState extends State<TrashScreen>
           actions: selecting
               ? selectionActions(
                   context,
+                  notes,
                   onRestore: () {
                     restoreSelected(widget.notes, notes);
                     _reload();

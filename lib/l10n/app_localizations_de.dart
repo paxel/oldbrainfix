@@ -6900,6 +6900,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get stopSelecting => 'Auswahl beenden';
 
   @override
+  String get selectAll => 'Alle auswählen';
+
+  @override
+  String get selectNone => 'Keine auswählen';
+
+  @override
   String notesSelected(int count) {
     return '$count ausgewählt';
   }
