@@ -8255,4 +8255,44 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get legacyNotesReadOnly =>
       'Read here. To change these Notes, take their Area over into your own Notes.';
+
+  @override
+  String get favouritesTitle => 'Favourites';
+
+  @override
+  String get favourite => 'Favourite';
+
+  @override
+  String get addToFavourites => 'Add to Favourites';
+
+  @override
+  String get removeFromFavourites => 'Remove from Favourites';
+
+  @override
+  String get favouritesEmpty =>
+      'Star Areas, Topics and Notes to find them here.';
+
+  @override
+  String favouritesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count starred',
+      one: '1 starred',
+      zero: 'Nothing starred yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get favouritesAreas => 'Areas';
+
+  @override
+  String get favouritesTopics => 'Topics';
+
+  @override
+  String get favouritesNotes => 'Notes';
+
+  @override
+  String get areaExport => 'Export';
 }

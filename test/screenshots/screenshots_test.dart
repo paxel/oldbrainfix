@@ -2576,6 +2576,10 @@ void main() {
               tester,
               find.byKey(ValueKey('area-menu-${household.id}')),
             );
+            await _tap(
+              tester,
+              find.byKey(ValueKey('area-export-${household.id}')),
+            );
             await _tap(tester, find.text(t.exportAsPack));
             expect(find.byType(PackExportScreen), findsOneWidget);
           });

@@ -12,6 +12,7 @@ import 'attachment_views.dart';
 import 'calendar_platform.dart';
 import 'card_occurrences.dart';
 import 'checklist_view.dart';
+import 'favourites_view.dart';
 import 'found_marks.dart';
 import 'frogs_screen.dart' show FrogIcon;
 import 'hidden_from_ai_view.dart';
@@ -277,6 +278,11 @@ class NoteActions {
   /// it is null or gives null, as in a Shared Area.
   final ({bool on, VoidCallback toggle})? Function()? hideFromAi;
 
+  /// Whether the Note is a Favourite and switching its star, read as the
+  /// menu opens (obf-1208, [starEntry]); left out while it is null or
+  /// gives null, as for a Note in the trash.
+  final ({bool on, VoidCallback toggle})? Function()? star;
+
   /// Deletes the Note, after asking once.
   final VoidCallback? onDelete;
 
@@ -305,6 +311,7 @@ class NoteActions {
     this.addToShopping,
     this.showTicks,
     this.hideFromAi,
+    this.star,
     this.onDelete,
     this.advanced = true,
   });
@@ -469,6 +476,10 @@ class NoteCard extends StatelessWidget {
   /// says so.
   final bool hiddenFromAi;
 
+  /// Whether the Note is a Favourite (obf-1208): a small star beside the
+  /// Important marker says so.
+  final bool starred;
+
   /// The places a search found in the Note (obf-1047), listed over its
   /// text in the detailed view and under it in the compact one: the
   /// first [shownFindings], each its line with the place on a tint, whose
@@ -520,6 +531,7 @@ class NoteCard extends StatelessWidget {
     this.onSelect,
     this.selected = false,
     this.hiddenFromAi = false,
+    this.starred = false,
     this.findings = const [],
     this.onFinding,
   });
@@ -667,12 +679,13 @@ class NoteCard extends StatelessWidget {
     final hiddenMark = hiddenFromAi
         ? const HiddenFromAiMark(key: ValueKey('note-hidden-from-ai-mark'))
         : null;
-    final marker = hiddenMark == null
-        ? importantMark
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [?importantMark, hiddenMark],
-          );
+    final starMark = starred
+        ? const FavouriteMark(key: ValueKey('note-favourite-mark'))
+        : null;
+    final marks = <Widget>[?importantMark, ?hiddenMark, ?starMark];
+    final marker = marks.length > 1
+        ? Column(mainAxisSize: MainAxisSize.min, children: marks)
+        : marks.firstOrNull;
     // Only a plain Note becomes a Session (ADR 0039), and no Code text
     // (#213); a Routine of a Session Note runs it already.
     final spawnsNow = switch (kind) {
@@ -1100,6 +1113,7 @@ class _MoreButton extends StatelessWidget {
         final addToShopping = actions.addToShopping?.call();
         final ticks = actions.showTicks?.call();
         final hidden = actions.hideFromAi?.call();
+        final star = actions.star?.call();
         final schedule = onSchedule;
         final spawns = schedule == null
             ? const <Spawn>[]
@@ -1176,6 +1190,14 @@ class _MoreButton extends StatelessWidget {
         final thisNote = <PopupMenuEntry<VoidCallback>>[
           if (onFile case final file?)
             item('note-file', Icons.drive_file_move_outline, t.fileInto, file),
+          // Second at most, so it never goes under More… (obf-1208).
+          if (star case (:final on, :final toggle))
+            item(
+              'note-star',
+              on ? Icons.star : Icons.star_border,
+              starLabel(button, on),
+              toggle,
+            ),
           if (actions.onImportance case final set?)
             choice(
               'note-importance',

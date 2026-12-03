@@ -15,6 +15,8 @@ import 'big_screen.dart';
 import 'browser.dart';
 import 'browser_add.dart';
 import 'failure_dialog.dart';
+import 'favourites_screen.dart';
+import 'favourites_view.dart';
 import 'file_into_screen.dart';
 import 'frogs_screen.dart';
 import 'hidden_from_ai_view.dart';
@@ -22,6 +24,7 @@ import 'home_pages.dart';
 import 'imports_screen.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'menu_groups.dart';
 import 'merge_into_screen.dart';
 import 'note_card.dart';
 import 'note_editor_screen.dart';
@@ -90,6 +93,10 @@ class _AreasScreenState extends State<AreasScreen>
 
   /// The marks Hidden from AI, of Areas and Notes alike (#267).
   Set<String> _hidden = const {};
+
+  /// How many Areas, Topics and Notes the place Favourites lists
+  /// (obf-1208), read from the stars alone while no search runs.
+  int _favourites = 0;
 
   /// The name each person's Profile shows, by Profile id.
   Map<String, String> _names = const {};
@@ -206,6 +213,8 @@ class _AreasScreenState extends State<AreasScreen>
     setState(() {
       _readTags();
       if (_tagsStale) _tags.value = const [];
+      // A closed Area's Topics and Notes are not counted.
+      _readFavourites();
     });
   }
 
@@ -255,6 +264,19 @@ class _AreasScreenState extends State<AreasScreen>
     // A search shows no Areas to move.
     if (_searched.trim().isNotEmpty) _rearranging = false;
     _readTags();
+    _readFavourites();
+  }
+
+  /// Counts what Favourites lists (obf-1208), without the Topics and
+  /// Notes of the locked Areas closed; only the starred are read, and
+  /// nothing while a search hides the row.
+  void _readFavourites() {
+    if (_searched.trim().isNotEmpty) return;
+    final (:areas, :topics, :notes) = widget.places.store.favourites(
+      closed: LockScope.of(context)?.closedAreas ?? const <String>{},
+      shown: _shown,
+    );
+    _favourites = areas.length + topics.length + notes.length;
   }
 
   void _filtered(PersonFilter people) => setState(() {
@@ -355,6 +377,15 @@ class _AreasScreenState extends State<AreasScreen>
     _stopRearranging();
     await Navigator.of(context)
         .push(allNotesRoute(widget.notes, widget.places));
+    if (!mounted) return;
+    _reload();
+  }
+
+  /// Opens the place Favourites (obf-1208).
+  Future<void> _openFavourites() async {
+    _stopRearranging();
+    await Navigator.of(context)
+        .push(favouritesRoute(widget.notes, widget.places, widget.trail));
     if (!mounted) return;
     _reload();
   }
@@ -491,6 +522,9 @@ class _AreasScreenState extends State<AreasScreen>
         if (!mounted) return;
       case _AreaAction.hideFromAi:
         hiddenFromAiEntry(widget.places.store, area.id, () {})?.toggle();
+      // Done by the menu itself, without the PIN (obf-1208).
+      case _AreaAction.star || _AreaAction.export:
+        return;
     }
     _reload();
   }
@@ -598,6 +632,17 @@ class _AreasScreenState extends State<AreasScreen>
     ];
   }
 
+  /// The place Favourites at the top of the Areas (obf-1208): a star,
+  /// its name and how many it lists.
+  Widget _favouritesRow(AppLocalizations t) => _PlaceRow(
+    key: const ValueKey('favourites-row'),
+    title: t.favouritesTitle,
+    subtitle: t.favouritesCount(_favourites),
+    leading: Icon(Icons.star, color: Theme.of(context).colorScheme.primary),
+    onTap: _openFavourites,
+    menu: null,
+  );
+
   /// Who a Shared [area] is shared with, under its name; null for one
   /// of the person's own.
   String? _sharedWith(AppLocalizations t, Area area) => _people[area.id] == null
@@ -621,42 +666,92 @@ class _AreasScreenState extends State<AreasScreen>
     final access = _access[area.id] ?? AreaAccess.owner;
     final manages = access == AreaAccess.owner || access == AreaAccess.manager;
     final shared = _people.containsKey(area.id);
-    return PopupMenuButton<_AreaAction>(
-      key: ValueKey('area-menu-${area.id}'),
-      onSelected: (action) => _act(area, action),
-      itemBuilder: (_) => [
-        if (manages) ...[
-          PopupMenuItem(value: _AreaAction.rename, child: Text(t.rename)),
-          PopupMenuItem(value: _AreaAction.look, child: Text(t.areaLook)),
-          PopupMenuItem(value: _AreaAction.share, child: Text(t.shareArea)),
+    // The button, where Export's second menu opens (obf-1208).
+    return Builder(
+      builder: (button) => PopupMenuButton<_AreaAction>(
+        key: ValueKey('area-menu-${area.id}'),
+        onSelected: (action) {
+          switch (action) {
+            // Starred by anyone, a locked Area without its PIN: the star
+            // shows nothing of what is in it (obf-1208).
+            case _AreaAction.star:
+              starEntry(widget.places.store, area.id, _reload)?.toggle();
+            case _AreaAction.export:
+              _exportMenu(button, area);
+            default:
+              unawaited(_act(area, action));
+          }
+        },
+        itemBuilder: (_) => [
+          // Read as the menu opens, as each person stars for themselves.
+          if (starEntry(widget.places.store, area.id, () {}) case (
+            :final on,
+            toggle: _,
+          ))
+            PopupMenuItem(
+              key: ValueKey('area-star-${area.id}'),
+              value: _AreaAction.star,
+              child: Text(starLabel(context, on)),
+            ),
+          if (manages) ...[
+            PopupMenuItem(value: _AreaAction.rename, child: Text(t.rename)),
+            PopupMenuItem(value: _AreaAction.look, child: Text(t.areaLook)),
+            PopupMenuItem(value: _AreaAction.share, child: Text(t.shareArea)),
+          ],
+          // Copies of what anyone may read (#164), under one entry so the
+          // menu keeps to seven (obf-1208).
+          PopupMenuItem(
+            key: ValueKey('area-export-${area.id}'),
+            value: _AreaAction.export,
+            child: Row(
+              children: [
+                Expanded(child: Text(t.areaExport)),
+                const SizedBox(width: 12),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+          ),
+          if (shared)
+            PopupMenuItem(
+              value: _AreaAction.people,
+              child: Text(t.peopleTitle),
+            ),
+          // Read as the menu opens: a sync may have shared it meanwhile.
+          if (hiddenFromAiEntry(widget.places.store, area.id, () {}) case (
+            :final on,
+            toggle: _,
+          ))
+            hiddenFromAiMenuItem(
+              context,
+              key: ValueKey('area-hidden-from-ai-${area.id}'),
+              value: _AreaAction.hideFromAi,
+              on: on,
+            ),
+          if (manages)
+            PopupMenuItem(value: _AreaAction.delete, child: Text(t.delete)),
         ],
-        // Copies of what anyone may read (#164).
+      ),
+    );
+  }
+
+  /// Export's second menu of [area]'s menu, opened where [anchor] is:
+  /// Export as Pack… and Export as AXT file… (obf-1208).
+  void _exportMenu(BuildContext anchor, Area area) {
+    if (!anchor.mounted) return;
+    final t = context.t;
+    unawaited(
+      openMenuGroup(anchor, [
         PopupMenuItem(
           key: ValueKey('area-pack-${area.id}'),
-          value: _AreaAction.pack,
+          value: () => unawaited(_act(area, _AreaAction.pack)),
           child: Text(t.exportAsPack),
         ),
         PopupMenuItem(
           key: ValueKey('area-axt-${area.id}'),
-          value: _AreaAction.axt,
+          value: () => unawaited(_act(area, _AreaAction.axt)),
           child: Text(t.exportAsAxt),
         ),
-        if (shared)
-          PopupMenuItem(value: _AreaAction.people, child: Text(t.peopleTitle)),
-        // Read as the menu opens: a sync may have shared it meanwhile.
-        if (hiddenFromAiEntry(widget.places.store, area.id, () {}) case (
-          :final on,
-          toggle: _,
-        ))
-          hiddenFromAiMenuItem(
-            context,
-            key: ValueKey('area-hidden-from-ai-${area.id}'),
-            value: _AreaAction.hideFromAi,
-            on: on,
-          ),
-        if (manages)
-          PopupMenuItem(value: _AreaAction.delete, child: Text(t.delete)),
-      ],
+      ]),
     );
   }
 
@@ -826,9 +921,16 @@ class _AreasScreenState extends State<AreasScreen>
                   ),
                 ),
                 const SearchHeaderLine(),
+                // Favourites lead the Areas (obf-1208), never among those
+                // that move.
+                if (!searching)
+                  SliverPadding(
+                    padding: EdgeInsets.only(top: padding.top),
+                    sliver: SliverToBoxAdapter(child: _favouritesRow(t)),
+                  ),
                 if (searching || _areas.isEmpty)
                   SliverPadding(
-                    padding: padding,
+                    padding: searching ? padding : padding.copyWith(top: 0),
                     sliver: SliverList.list(
                       children: searching
                           ? _hitCards(
@@ -857,7 +959,7 @@ class _AreasScreenState extends State<AreasScreen>
                   // The Areas move only while rearranging (obf-1089): a
                   // long press never changes data (#280).
                   SliverPadding(
-                    padding: padding,
+                    padding: padding.copyWith(top: 0),
                     sliver: SliverReorderableList(
                       itemCount: rows.length,
                       itemBuilder: (_, index) => rows[index],
@@ -893,9 +995,20 @@ Widget _lifted(Widget row, int _, Animation<double> lift) => AnimatedBuilder(
   child: row,
 );
 
-enum _AreaAction { rename, look, share, pack, axt, people, hideFromAi, delete }
+enum _AreaAction {
+  star,
+  rename,
+  look,
+  share,
+  export,
+  pack,
+  axt,
+  people,
+  hideFromAi,
+  delete,
+}
 
-enum _TopicAction { rename, look, pack, axt, delete }
+enum _TopicAction { star, rename, look, pack, axt, delete }
 
 /// The browser's second level, one Area: its Topics and the diary of
 /// its Notes without a Topic, with a search field over its Notes and
@@ -1137,6 +1250,8 @@ class _AreaScreenState extends State<AreaScreen>
   Future<void> _act(Area area, Topic topic, _TopicAction action) async {
     final t = context.t;
     switch (action) {
+      case _TopicAction.star:
+        starEntry(widget.places.store, topic.id, () {})?.toggle();
       case _TopicAction.rename:
         final shown = topicName(t, topic);
         final name = await askName(context, title: t.rename, initial: shown);
@@ -1192,6 +1307,17 @@ class _AreaScreenState extends State<AreaScreen>
             key: ValueKey('topic-menu-${topic.id}'),
             onSelected: (action) => _act(area, topic, action),
             itemBuilder: (_) => [
+              // Read as the menu opens, as each person stars for
+              // themselves (obf-1208).
+              if (starEntry(widget.places.store, topic.id, () {}) case (
+                :final on,
+                toggle: _,
+              ))
+                PopupMenuItem(
+                  key: ValueKey('topic-star-${topic.id}'),
+                  value: _TopicAction.star,
+                  child: Text(starLabel(context, on)),
+                ),
               if (_manages)
                 PopupMenuItem(
                   value: _TopicAction.rename,
@@ -1784,6 +1910,29 @@ Future<bool> fileNote(
   });
   return filed ?? false;
 }
+
+/// One Area or Topic as the browser lists it, for the place Favourites
+/// (obf-1208): an embossed row with [leading], [title] and [subtitle],
+/// a padlock while [locked].
+Widget placeRow({
+  Key? key,
+  required String title,
+  String? subtitle,
+  Widget? leading,
+  required VoidCallback onTap,
+  bool locked = false,
+}) => _PlaceRow(
+  key: key,
+  title: title,
+  subtitle: subtitle,
+  leading: leading,
+  onTap: onTap,
+  locked: locked,
+  menu: null,
+);
+
+/// [area]'s icon in its colour, as on its row in the Areas list.
+Widget areaMark(Area area) => _AreaMark(area: area);
 
 /// An Area's icon in its colour, or a plain dot of its colour, or a
 /// neutral folder when it has neither.

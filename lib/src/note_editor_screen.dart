@@ -23,6 +23,7 @@ import 'context_platform.dart';
 import 'drafts.dart';
 import 'edit_history.dart';
 import 'failure_dialog.dart';
+import 'favourites_view.dart';
 import 'file_platform.dart';
 import 'found_marks.dart';
 import 'frogs_screen.dart';
@@ -563,6 +564,7 @@ NoteActions noteActions(
     },
     showTicks: () => showTicksEntry(notes, id, changed),
     hideFromAi: () => hiddenFromAiEntry(notes.store, id, changed),
+    star: () => starEntry(notes.store, id, changed),
     onDelete: placed.changes
         ? () {
             if (deleteNote(context, notes, id)) changed();
@@ -890,6 +892,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// as its Area.
   ({bool on, VoidCallback toggle})? _hiddenFromAi;
   bool _hiddenByOther = false;
+
+  /// The Note's star, and switching it, while it is a Favourite or may
+  /// become one (obf-1208).
+  ({bool on, VoidCallback toggle})? _star;
   late final _routineBook = Routines(widget.notes.store);
   late final _frogs = Frogs(widget.notes.store);
 
@@ -1491,6 +1497,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final ticks = note != null && !note.isTrashed;
     final shows = _showsTicks = showsTicks(store, widget.noteId);
     _hiddenFromAi = hiddenFromAiEntry(store, widget.noteId, _reload);
+    _star = starEntry(store, widget.noteId, _reload);
     _hiddenByOther = store
         .hiddenFromAiBy(widget.noteId)
         .any((mark) => mark != widget.noteId);
@@ -2888,6 +2895,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               on,
               () => _toggleHiddenFromAi(toggle),
             ),
+          ),
+        // Not offered for a Note in the trash (obf-1208).
+        if (_star case (:final on, :final toggle))
+          SettingBadge(
+            key: const ValueKey('badge-favourite'),
+            setting: t.favourite,
+            icon: Icons.star_border,
+            value: on ? t.settingOn : t.settingOff,
+            valueIcon: switchIcon(on),
+            onTap: (_) =>
+                _editSwitch(t.favourite, Icons.star_border, on, toggle),
           ),
       ],
     );

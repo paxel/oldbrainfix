@@ -8353,4 +8353,44 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get legacyNotesReadOnly =>
       'Hier nur zum Lesen. Um diese Notizen zu ändern, übernimm ihren Bereich in deine eigenen Notizen.';
+
+  @override
+  String get favouritesTitle => 'Favoriten';
+
+  @override
+  String get favourite => 'Favorit';
+
+  @override
+  String get addToFavourites => 'Zu Favoriten hinzufügen';
+
+  @override
+  String get removeFromFavourites => 'Aus Favoriten entfernen';
+
+  @override
+  String get favouritesEmpty =>
+      'Markiere Bereiche, Themen und Notizen mit einem Stern, um sie hier zu finden.';
+
+  @override
+  String favouritesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mit Stern',
+      one: '1 mit Stern',
+      zero: 'Noch nichts mit Stern',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get favouritesAreas => 'Bereiche';
+
+  @override
+  String get favouritesTopics => 'Themen';
+
+  @override
+  String get favouritesNotes => 'Notizen';
+
+  @override
+  String get areaExport => 'Exportieren';
 }

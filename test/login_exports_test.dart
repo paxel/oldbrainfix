@@ -210,6 +210,7 @@ void main() {
       notes.capture('Milk', place: health.id);
       await start(tester, all: false);
       await tap(tester, key('area-menu-${health.id}'));
+      await tap(tester, key('area-export-${health.id}'));
       await tap(tester, key('area-axt-${health.id}'));
       expect(
         find.text('Include the passwords and one-time codes of 2 Logins?'),

@@ -2190,5 +2190,15 @@
   "legacyNotTakenOverCause": "Ein Foto, eine Aufnahme oder eine Datei daraus fehlt im Nachlass.",
   "legacySuffix": "Nachlass",
   "legacyNoArea": "Aus einem Nachlass",
-  "legacyNotesReadOnly": "Hier nur zum Lesen. Um diese Notizen zu ändern, übernimm ihren Bereich in deine eigenen Notizen."
+  "legacyNotesReadOnly": "Hier nur zum Lesen. Um diese Notizen zu ändern, übernimm ihren Bereich in deine eigenen Notizen.",
+  "favouritesTitle": "Favoriten",
+  "favourite": "Favorit",
+  "addToFavourites": "Zu Favoriten hinzufügen",
+  "removeFromFavourites": "Aus Favoriten entfernen",
+  "favouritesEmpty": "Markiere Bereiche, Themen und Notizen mit einem Stern, um sie hier zu finden.",
+  "favouritesCount": "{count, plural, =0{Noch nichts mit Stern} =1{1 mit Stern} other{{count} mit Stern}}",
+  "favouritesAreas": "Bereiche",
+  "favouritesTopics": "Themen",
+  "favouritesNotes": "Notizen",
+  "areaExport": "Exportieren"
 }

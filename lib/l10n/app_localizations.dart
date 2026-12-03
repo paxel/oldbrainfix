@@ -13195,6 +13195,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Read here. To change these Notes, take their Area over into your own Notes.'**
   String get legacyNotesReadOnly;
+
+  /// The place at the top of the Areas list that lists what the user starred, and the title of its page (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get favouritesTitle;
+
+  /// The Note editor's badge for whether the Note is starred, and what a screen reader says for the small star on a starred Note's card (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite'**
+  String get favourite;
+
+  /// The entry in a Note card's This Note group and in the menu of an Area and a Topic that stars it, for this person on all their Devices (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Favourites'**
+  String get addToFavourites;
+
+  /// The entry that takes the star off a starred Note, Area or Topic, where Add to Favourites stands otherwise (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Favourites'**
+  String get removeFromFavourites;
+
+  /// The page Favourites while nothing is starred (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'Star Areas, Topics and Notes to find them here.'**
+  String get favouritesEmpty;
+
+  /// Under Favourites at the top of the Areas list: how many Areas, Topics and Notes it lists (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing starred yet} =1{1 starred} other{{count} starred}}'**
+  String favouritesCount(int count);
+
+  /// The heading of the starred Areas on the page Favourites (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'Areas'**
+  String get favouritesAreas;
+
+  /// The heading of the starred Topics on the page Favourites (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'Topics'**
+  String get favouritesTopics;
+
+  /// The heading of the starred Notes on the page Favourites (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get favouritesNotes;
+
+  /// The entry of an Area's menu in the Areas list that opens Export as Pack… and Export as AXT file… in a second menu, so the menu keeps to seven entries (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get areaExport;
 }
 
 class _AppLocalizationsDelegate
