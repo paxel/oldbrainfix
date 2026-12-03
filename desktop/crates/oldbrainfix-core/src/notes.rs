@@ -396,6 +396,13 @@ impl Note {
         text_format::visible(&self.text_format, &self.shown_text())
     }
 
+    /// [`Note::visible_text`] as it reads on the screen where no tap
+    /// uncovers it, each covered text as [`crate::markdown::COVERED_MASK`]
+    /// ([`text_format::screen`], obf-1190).
+    pub fn screen_text(&self) -> String {
+        text_format::screen(&self.text_format, &self.shown_text())
+    }
+
     /// Its photos shown beside its text (obf-1183, ADR 0060): those its
     /// formatted text does not place as images, in the order they were
     /// added; every one beside a text of another format.
@@ -477,15 +484,16 @@ impl Note {
 
     /// The name the Note is shown by where only its words fit: on cards,
     /// the Agenda, in the calendar and in notifications (obf-1049). Its
-    /// text as it reads ([`Note::visible_text`]) while it has any; else
-    /// the first line of [`Note::calendar_text`], the Transcript or Photo
-    /// Text it goes by; empty when it has none of them, and then it is
-    /// titled by [`Note::wordless`]. Nothing of it is copied into the
-    /// Note. As the Dart core's `shownName`.
+    /// text as it reads on the screen ([`Note::screen_text`], its covered
+    /// text as [`crate::markdown::COVERED_MASK`], obf-1190) while it has
+    /// any; else the first line of [`Note::calendar_text`], the Transcript
+    /// or Photo Text it goes by; empty when it has none of them, and then
+    /// it is titled by [`Note::wordless`]. Nothing of it is copied into
+    /// the Note. As the Dart core's `shownName`.
     pub fn shown_name(&self) -> String {
-        let visible = self.visible_text();
-        if !dart_trim(&visible).is_empty() {
-            return visible;
+        let screen = self.screen_text();
+        if !dart_trim(&screen).is_empty() {
+            return screen;
         }
         let stand_in = self.stand_in();
         let first = stand_in.split('\n').next().unwrap_or_default();
@@ -494,16 +502,17 @@ impl Note {
 
     /// What a calendar entry of the Note reads, its first line the
     /// entry's title and the whole its description: its text as it reads
-    /// while it has any; else the first Transcript of its recordings,
-    /// else the first Photo Text of its photos, removed ones included,
-    /// each in the order added (obf-1049); empty when it has none of
-    /// them. As the Dart core's `calendarText`.
+    /// on the screen ([`Note::screen_text`], obf-1190) while it has any,
+    /// as a calendar shows it where no tap uncovers it; else the first
+    /// Transcript of its recordings, else the first Photo Text of its
+    /// photos, removed ones included, each in the order added (obf-1049);
+    /// empty when it has none of them. As the Dart core's `calendarText`.
     pub fn calendar_text(&self) -> String {
-        let visible = self.visible_text();
-        if dart_trim(&visible).is_empty() {
+        let screen = self.screen_text();
+        if dart_trim(&screen).is_empty() {
             self.stand_in().to_string()
         } else {
-            visible
+            screen
         }
     }
 

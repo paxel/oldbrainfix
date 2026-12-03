@@ -4357,9 +4357,8 @@ Map<String, Object?> _note(Note note) => {
   if (note.attachments.isNotEmpty) 'aloneFile': note.aloneFile?.hash,
   if (note.wordless == Wordless.file) 'wordlessName': note.wordlessName,
   // The name a Note without text of its own is shown by (obf-1049): only
-  // when it is not its text.
-  if (note.calendarText.isNotEmpty &&
-      note.calendarText != note.visibleText) ...{
+  // when it is not its text as it shows (obf-1190).
+  if (note.calendarText.isNotEmpty && note.calendarText != note.screenText) ...{
     'shownName': note.shownName,
     'calendarText': note.calendarText,
   },
@@ -10812,6 +10811,16 @@ Map<String, Object?> _findings() {
     ),
     ('| a\\|b |\n|---|\n| c |', TextFormats.markdown, 'a|b'),
     ('Straße\r\n**STRASSE**\rstraße', TextFormats.markdown, 'strasse'),
+    // Covered text (obf-1190): found, its context showing it as dots, the
+    // place all of them when it lies in them.
+    ('Bank ||pin 4711|| at the **desk**', TextFormats.markdown, '4711'),
+    ('Bank ||pin 4711|| at the **desk**', TextFormats.markdown, 'bank pin'),
+    ('Bank ||pin 4711|| at the **desk**', TextFormats.markdown, '4711 at'),
+    ('Bank ||pin 4711|| at the **desk**', TextFormats.markdown, 'desk'),
+    ('||a1|| and **||b2||**', TextFormats.markdown, 'a1 and b2'),
+    ('||🧠 Grüße|| x', TextFormats.markdown, 'grusse'),
+    ('$long ||word40 geheim||', TextFormats.markdown, 'geheim'),
+    ('$long ||word40 geheim||', TextFormats.markdown, 'word3'),
   ];
   int points(String text, int at) => text.substring(0, at).runes.length;
   return {
@@ -11206,6 +11215,63 @@ Map<String, Object?> _monthMarks() {
       'days': days,
     },
   };
+}
+
+/// Formatted Notes holding covered text (obf-1190, ADR 0062), captured
+/// in a fresh store, each with a Reminder and a Heads-up: their text as
+/// it reads and as it shows, their name, their calendar entry and the
+/// texts of their alarm and Heads-up, which a lock screen shows where no
+/// tap uncovers it.
+Map<String, Object?> _covered() {
+  const texts = [
+    'Bank PIN ||4711||\nat the **||desk||**',
+    '||only covered||',
+    '# Wifi\n- pass: ||kiwi 42|| ok',
+    'a || b, `||x||` and \\||y||',
+  ];
+  var at = DateTime.utc(2026, 12, 3, 8);
+  final store = Store.inMemory(
+    clock: () => at,
+    newKey: () => SigningKey.fromSeed(_seed),
+  );
+  try {
+    final notes = Notes(store);
+    final routines = Routines(store);
+    final alarms = Alarms(store);
+    DateTime wall(DateTime utc) => utc;
+    final schedule = Schedule(
+      start: Day(2026, 12, 4),
+      times: [ClockTime(10, 0)],
+    );
+    return {
+      'notes': [
+        for (final text in texts)
+          () {
+            at = at.add(const Duration(minutes: 1));
+            final note = notes.capture(text, format: TextFormats.markdown);
+            final routine = routines.spawn(note.id, schedule);
+            routines.setHeadsUps(routine.id, [20]);
+            return {
+              'alarm': alarms
+                  .plan(wall)
+                  .firstWhere((a) => a.routineId == routine.id)
+                  .text,
+              'calendarText': note.calendarText,
+              'headsUp': alarms
+                  .headsUps(wall)
+                  .firstWhere((h) => h.routineId == routine.id)
+                  .text,
+              'screen': note.screenText,
+              'shownName': note.shownName,
+              'text': text,
+              'visible': note.visibleText,
+            };
+          }(),
+      ],
+    };
+  } finally {
+    store.close();
+  }
 }
 
 Map<String, Object?> _headsUps() {
@@ -13004,6 +13070,8 @@ Map<String, Object?> _markdown() {
               Markdown.lineAt(text, u16(text, p)),
           ],
           'plain': Markdown.plain(text),
+          // As it shows where no tap uncovers it (obf-1190).
+          'screen': Markdown.screenText(text),
           'shortcuts': [
             for (var p = 0; p <= text.runes.length; p++)
               if (Markdown.shortcutAt(text, u16(text, p))) p,
@@ -14658,6 +14726,11 @@ Future<void> main(List<String> args) async {
     'a custom one is given in for each and the most of every unit, and '
     'the minutes a number of a unit makes, or none, at the edges; then '
     'offsets as stored, read and written back.\n'
+    '- `covered.json`: covered text where no tap uncovers it (obf-1190, '
+    'ADR 0062): formatted Notes captured in a fresh store, each with a '
+    'Reminder and a Heads-up, and their text as it reads, as it shows, '
+    'their name, their calendar entry and the texts of their alarm and '
+    'Heads-up, covered text as dots.\n'
     '- `month_marks.json`: the month calendar: schedules with whether '
     'each is due more than once a week (more than 52 Occurrences in the '
     '52 weeks from its start, COUNT and UNTIL left aside), daily, weekdays, '
@@ -14667,7 +14740,8 @@ Future<void> main(List<String> args) async {
     'in the Agenda\'s order, the daily one left out.\n'
     '- `markdown.json`: formatted text: for each text its lines with their '
     'kind, level, number and parts, as read, what it reads as without its '
-    'marks, whether it uses a format, the text escaped, as HTML, its '
+    'marks and as it shows with its covered text as dots, whether it uses '
+    'a format, the text escaped, as HTML, its '
     'tables with their rows and cells, its tags but those in code, link '
     'destinations and web addresses, its web addresses (#222) and those '
     'it holds as a plain text with the tags outside them, the offsets '
@@ -14733,7 +14807,8 @@ Future<void> main(List<String> args) async {
     'places found, each with its line, its table cell and its context: '
     'a letter folded to two, accents dropped, line breaks of every kind, '
     'a long line cut, marks inside a place, escapes, code, links, lists, '
-    'code blocks and tables. Offsets are counted in code points.\n'
+    'code blocks and tables, and covered text shown as dots (obf-1190). '
+    'Offsets are counted in code points.\n'
     '- `folder/`: two Devices that met once, so the joiner holds the '
     'host\'s keys; the host wrote more since, a new Area among it, and '
     'synced through the shared folder: both logs with their blobs and the '
@@ -15028,6 +15103,7 @@ Future<void> main(List<String> args) async {
     File('${root.path}/month_marks.json'),
     '${_json.convert(_monthMarks())}\n',
   );
+  _write(File('${root.path}/covered.json'), '${_json.convert(_covered())}\n');
   _sync(root);
   _conflictsFixture(root);
   await _folder(root);

@@ -14,8 +14,9 @@
 //!
 //! A preview, a title or a name drawn as a plain string, such as a
 //! window's title or a card's name for a screen reader, takes the text
-//! as it reads with each covered text as "•••", as the phone's previews
-//! do, which tells nothing of its length ([`screen_text`],
+//! as it reads with each covered text as "•••", as the core gives it
+//! ([`text_format::screen`], [`Note::shown_name`]) and the phone shows
+//! it, which tells nothing of its length ([`screen_text`],
 //! [`shown_name`]); search, copy, share, the AI and the sync go on
 //! reading the visible text with the words.
 
@@ -264,32 +265,21 @@ pub fn hide_in_job(job: &mut LayoutJob, text: &str, cursor: Option<(usize, usize
 
 /// `text` in `format` as it reads ([`text_format::visible`]), each
 /// covered text as "•••": what a preview, a title or a name shows on the
-/// screen.
+/// screen, the core's [`text_format::screen`].
 pub fn screen_text(format: &str, text: &str) -> String {
-    match held(format, text) {
-        Some(held) => text_format::visible(format, &held).replace(HOLD, &DOT.to_string()),
-        None => text_format::visible(format, text),
-    }
+    text_format::screen(format, text)
 }
 
 /// The text of `note` as it reads ([`Note::visible_text`]), each covered
-/// text as "•••".
+/// text as "•••" ([`Note::screen_text`]).
 pub fn visible_text(note: &Note) -> String {
-    screen_text(&note.text_format, &note.shown_text())
+    note.screen_text()
 }
 
-/// The name `note` is shown by ([`Note::shown_name`]), each covered text
-/// of its own text as "•••".
+/// The name `note` is shown by ([`Note::shown_name`]), which shows each
+/// covered text of its own text as "•••".
 pub fn shown_name(note: &Note) -> String {
-    let name = note.shown_name();
-    if note.text_format != text_format::MARKDOWN || !note.text.contains("||") {
-        return name;
-    }
-    // Named by a Transcript or a Photo Text, which are never formatted.
-    if name != note.visible_text() {
-        return name;
-    }
-    visible_text(note)
+    note.shown_name()
 }
 
 /// The source `text` in `format` as written, each covered text, its

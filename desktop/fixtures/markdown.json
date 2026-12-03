@@ -24,6 +24,7 @@
         0
       ],
       "plain": "",
+      "screen": "",
       "shortcuts": [],
       "tags": [],
       "tables": [],
@@ -101,6 +102,7 @@
         0
       ],
       "plain": "plain words, nothing more",
+      "screen": "plain words, nothing more",
       "shortcuts": [],
       "tags": [],
       "tables": [],
@@ -505,6 +507,7 @@
         0
       ],
       "plain": "bold it it bold gone co de site",
+      "screen": "bold it it bold gone co de site",
       "shortcuts": [
         8,
         13,
@@ -1110,6 +1113,7 @@
         0
       ],
       "plain": "both a b c a b c abc 234 2 * 3 * 4",
+      "screen": "both a b c a b c abc 234 2 * 3 * 4",
       "shortcuts": [
         9,
         10,
@@ -1530,6 +1534,7 @@
         0
       ],
       "plain": "snake_case_name x_y __x__y **unclosed *a **b ~x~ ~~~x~~~ ab",
+      "screen": "snake_case_name x_y __x__y **unclosed *a **b ~x~ ~~~x~~~ ab",
       "shortcuts": [
         21,
         64
@@ -2069,6 +2074,7 @@
         0
       ],
       "plain": "(x) \"q\" (a) a_(b)_ x ab* *a",
+      "screen": "(x) \"q\" (a) a_(b)_ x ab* *a",
       "shortcuts": [
         5,
         13,
@@ -2540,6 +2546,7 @@
         0
       ],
       "plain": "*not* \\ _ \\a # a\\ a`b x    open ``x ",
+      "screen": "*not* \\ _ \\a # a\\ a`b x    open ``x ",
       "shortcuts": [
         30,
         36,
@@ -3134,6 +3141,7 @@
         0
       ],
       "plain": "a b a [b](c) ![img](u) !no x [x](a b) x [x](u \"t\") x [x] (u) [x]",
+      "screen": "a b a [b](c) ![img](u) !no x [x](a b) x [x](u \"t\") x [x] (u) [x]",
       "shortcuts": [
         6,
         10,
@@ -3817,6 +3825,7 @@
         7
       ],
       "plain": "One\nTwo\n### Three\n#NoSpace\nthree spaces\n    # four\n\n",
+      "screen": "One\nTwo\n### Three\n#NoSpace\nthree spaces\n    # four\n\n",
       "shortcuts": [
         2,
         9,
@@ -4305,6 +4314,7 @@
         4
       ],
       "plain": "said\ntight\nfar\n    > code\nb c",
+      "screen": "said\ntight\nfar\n    > code\nb c",
       "shortcuts": [
         2,
         19,
@@ -4751,6 +4761,7 @@
         9
       ],
       "plain": "a\nb\nc\nd\ne\n -f\n\n\n---\n* *",
+      "screen": "a\nb\nc\nd\ne\n -f\n\n\n---\n* *",
       "shortcuts": [
         2,
         6,
@@ -5283,6 +5294,7 @@
         11
       ],
       "plain": "one\ntwo\nsub\nmixed\nthree\n\nfive\nzero\nnine\n1234567890. ten\n1.x\n",
+      "screen": "one\ntwo\nsub\nmixed\nthree\n\nfive\nzero\nnine\n1234567890. ten\n1.x\n",
       "shortcuts": [
         3,
         10,
@@ -5822,6 +5834,7 @@
         5
       ],
       "plain": "a\r\nb\rc\n\n\r\n",
+      "screen": "a\r\nb\rc\n\n\r\n",
       "shortcuts": [],
       "tags": [],
       "tables": [],
@@ -6098,6 +6111,7 @@
         0
       ],
       "plain": "🧠 ü 日記 𝔸 Straße éx",
+      "screen": "🧠 ü 日記 𝔸 Straße éx",
       "shortcuts": [
         7,
         12,
@@ -6491,6 +6505,7 @@
         3
       ],
       "plain": "☐ milk\n✅ eggs\n❌ x\n☐ q",
+      "screen": "☐ milk\n✅ eggs\n❌ x\n☐ q",
       "shortcuts": [
         2,
         11,
@@ -6923,6 +6938,7 @@
         2
       ],
       "plain": "#tag #code #label #bold #a_b\nHeading #h\n#a #b #c",
+      "screen": "#tag #code #label #bold #a_b\nHeading #h\n#a #b #c",
       "shortcuts": [
         12,
         44,
@@ -7570,6 +7586,7 @@
         5
       ],
       "plain": "a b\ncode\n<b>x</b> &amp; <https://x.org>",
+      "screen": "a b\ncode\n<b>x</b> &amp; <https://x.org>",
       "shortcuts": [
         32
       ],
@@ -8057,6 +8074,7 @@
         0
       ],
       "plain": " x  　y　 \tz\t",
+      "screen": " x  　y　 \tz\t",
       "shortcuts": [
         4,
         12,
@@ -8566,6 +8584,7 @@
         7
       ],
       "plain": "Shop\nItem Qty Note\nmilk 2\neggs 6 free range\nbread 1 a|b | c\n\nafter",
+      "screen": "Shop\nItem Qty Note\nmilk 2\neggs 6 free range\nbread 1 a|b | c\n\nafter",
       "shortcuts": [
         21,
         116
@@ -9567,6 +9586,7 @@
         2
       ],
       "plain": "a | b c\na \\| b c|",
+      "screen": "a | b c\na \\| b c|",
       "shortcuts": [],
       "tags": [],
       "tables": [
@@ -10034,6 +10054,7 @@
         7
       ],
       "plain": "a\r\nb\r\n\r\nx\n\n|",
+      "screen": "a\r\nb\r\n\r\nx\n\n|",
       "shortcuts": [],
       "tags": [],
       "tables": [
@@ -10521,6 +10542,7 @@
         5
       ],
       "plain": "☐ milk ✅️ 2 a ❌\n❌ c d\n☐‍ x\n☐ end",
+      "screen": "☐ milk ✅️ 2 a ❌\n❌ c d\n☐‍ x\n☐ end",
       "shortcuts": [
         80
       ],
@@ -11331,6 +11353,7 @@
         9
       ],
       "plain": "a | b\n|---|\na | b\n| -\na | b\n--|--\na\n---\na | b\n|--|:x:|",
+      "screen": "a | b\n|---|\na | b\n| -\na | b\n--|--\na\n---\na | b\n|--|:x:|",
       "shortcuts": [
         20,
         26
@@ -12075,6 +12098,7 @@
         16
       ],
       "plain": "a b\nc\ne f\n---\ng h\n    x | y\ni j\n<!-- x -->\nk l\n* *",
+      "screen": "a b\nc\ne f\n---\ng h\n    x | y\ni j\n<!-- x -->\nk l\n* *",
       "shortcuts": [
         19,
         87
@@ -13012,6 +13036,7 @@
         6
       ],
       "plain": "x\na b\n\n<!-- first column headings -->\nno table",
+      "screen": "x\na b\n\n<!-- first column headings -->\nno table",
       "shortcuts": [],
       "tags": [],
       "tables": [
@@ -13705,6 +13730,7 @@
         3
       ],
       "plain": "🧠 ü\n日記 𝔸 #tag #code\nb i s",
+      "screen": "🧠 ü\n日記 𝔸 #tag #code\nb i s",
       "shortcuts": [
         37,
         50,
@@ -14797,6 +14823,7 @@
         15
       ],
       "plain": "a\nb\nc\nd\ne\n\nf\ng\nq\n\nr\nx\ny\n  \nz\n<i>'&\"</i> j m w",
+      "screen": "a\nb\nc\nd\ne\n\nf\ng\nq\n\nr\nx\ny\n  \nz\n<i>'&\"</i> j m w",
       "shortcuts": [
         2,
         8,
@@ -15490,6 +15517,7 @@
         4
       ],
       "plain": "```\nx\ny",
+      "screen": "```\nx\ny",
       "shortcuts": [
         15
       ],
@@ -15708,6 +15736,7 @@
         4
       ],
       "plain": "```\n# no\na",
+      "screen": "```\n# no\na",
       "shortcuts": [
         19,
         22
@@ -15924,6 +15953,7 @@
         3
       ],
       "plain": "x\nafter",
+      "screen": "x\nafter",
       "shortcuts": [
         11
       ],
@@ -16192,6 +16222,7 @@
         6
       ],
       "plain": "````\n```\nx\n```\n````",
+      "screen": "````\n```\nx\n```\n````",
       "shortcuts": [
         31
       ],
@@ -16556,6 +16587,7 @@
         6
       ],
       "plain": "a\n| x | y |\n|---|---|\n#tag ☐ **b** `c` [l](u)\nz #t",
+      "screen": "a\n| x | y |\n|---|---|\n#tag ☐ **b** `c` [l](u)\nz #t",
       "shortcuts": [
         64
       ],
@@ -17060,6 +17092,7 @@
         6
       ],
       "plain": "``` a`b\n    ```\n\t~~~\nopen #t ☐\r\n\r\n",
+      "screen": "``` a`b\n    ```\n\t~~~\nopen #t ☐\r\n\r\n",
       "shortcuts": [],
       "tags": [],
       "tables": [],
@@ -17301,6 +17334,7 @@
         0
       ],
       "plain": "",
+      "screen": "",
       "shortcuts": [],
       "tags": [],
       "tables": [],
@@ -17467,6 +17501,7 @@
         4
       ],
       "plain": "x\n``` no close\n~~~ x",
+      "screen": "x\n``` no close\n~~~ x",
       "shortcuts": [
         29
       ],
@@ -17906,6 +17941,7 @@
         1
       ],
       "plain": "see https://x.org/a?b=1#top, HTTP://Y.de/(a)) and https://z.org/x_(y). www.x.org ftp://x.org https:// xhttps://x.org 1http://x.org https://x.org/?#frag #after\r\nhttps://ü.de/日記 x https://x.org y https://x.org/🧠　z <https://x.org>!?;: https://x.org/s;",
+      "screen": "see https://x.org/a?b=1#top, HTTP://Y.de/(a)) and https://z.org/x_(y). www.x.org ftp://x.org https:// xhttps://x.org 1http://x.org https://x.org/?#frag #after\r\nhttps://ü.de/日記 x https://x.org y https://x.org/🧠　z <https://x.org>!?;: https://x.org/s;",
       "shortcuts": [],
       "tags": [
         {
@@ -19523,6 +19559,7 @@
         7
       ],
       "plain": "https://a.org https://b.org https://e.org https://f.org, https://g.org/_x (https://h.org).\nhttps://i.org #no\nhttps://j.org/#k b\nhttps://k.org/☐ ☐ #q\nhttps://l.org",
+      "screen": "https://a.org https://b.org https://e.org https://f.org, https://g.org/_x (https://h.org).\nhttps://i.org #no\nhttps://j.org/#k b\nhttps://k.org/☐ ☐ #q\nhttps://l.org",
       "shortcuts": [
         15,
         49,
@@ -21270,6 +21307,7 @@
         20
       ],
       "plain": "[ ] milk\n[x] bread\n[X] eggs\n[ ] call\n[x] in\n[ ]\n[ ]x\n[y] no\n[  ] no\n[ ] no\n- [ ] no\n[ ] no\n[ ] no\n  no\n- [ ] code\n- [ ] a\n🧠\r\n[x] 日記",
+      "screen": "[ ] milk\n[x] bread\n[X] eggs\n[ ] call\n[x] in\n[ ]\n[ ]x\n[y] no\n[  ] no\n[ ] no\n- [ ] no\n[ ] no\n[ ] no\n  no\n- [ ] code\n- [ ] a\n🧠\r\n[x] 日記",
       "shortcuts": [
         2,
         13,
@@ -22736,6 +22774,7 @@
         16
       ],
       "plain": "☐ milk\n✅ bread\n❌ call Ann  \n❌ \n❌ gone\n❌ a b\n☐ line\n☐\n☐x\nx ☐ y\n☐ q\n- ☐ c\n☐ b\n❌ 🧠 ü",
+      "screen": "☐ milk\n✅ bread\n❌ call Ann  \n❌ \n❌ gone\n❌ a b\n☐ line\n☐\n☐x\nx ☐ y\n☐ q\n- ☐ c\n☐ b\n❌ 🧠 ü",
       "shortcuts": [
         2,
         12,
@@ -23576,6 +23615,7 @@
         0
       ],
       "plain": "under a b c C++ and C++ +++x+++ a ++ b ++ c xyz #t",
+      "screen": "under a b c C++ and C++ +++x+++ a ++ b ++ c xyz #t",
       "shortcuts": [
         9,
         19,
@@ -24241,6 +24281,7 @@
         0
       ],
       "plain": "red big both sp  https://x.org/a #tag",
+      "screen": "red big both sp  https://x.org/a #tag",
       "shortcuts": [
         11,
         27,
@@ -24961,6 +25002,7 @@
         0
       ],
       "plain": "[x]{.Red} [x]{.red .blue} [x]{.pink} [x]{} [x]{red} [x] {.red} ![x]{.red} [x]{.red;color:x} [x]{style=\"color:red\"} [x]{.red.large} [x]{.small .large} [x]{.red",
+      "screen": "[x]{.Red} [x]{.red .blue} [x]{.pink} [x]{} [x]{red} [x] {.red} ![x]{.red} [x]{.red;color:x} [x]{style=\"color:red\"} [x]{.red.large} [x]{.small .large} [x]{.red",
       "shortcuts": [],
       "tags": [],
       "tables": [],
@@ -26037,6 +26079,7 @@
         0
       ],
       "plain": "a b c l m x{.red} mark m",
+      "screen": "a b c l m x{.red} mark m",
       "shortcuts": [
         6,
         18,
@@ -27058,6 +27101,7 @@
         9
       ],
       "plain": "Big\n🧠 ü\nq\na b\n\n[c]{.red} [d]{.red} e]{.red}\n[f]{.red} ++g++",
+      "screen": "Big\n🧠 ü\nq\na b\n\n[c]{.red} [d]{.red} e]{.red}\n[f]{.red} ++g++",
       "shortcuts": [
         2,
         17,
@@ -28161,6 +28205,7 @@
         0
       ],
       "plain": "mark m p y 🧠 ü a b c d e",
+      "screen": "mark m p y 🧠 ü a b c d e",
       "shortcuts": [
         8,
         22,
@@ -29159,6 +29204,7 @@
         13
       ],
       "plain": "a == b == c\n===x===\n=x=\nx==y\n==a=={.Green}\n==a=={.red}\n==a=={.green .large}\n==a=={}\n==a=={.green;background:red}\n[x]{.yellow}\n==a==\n==b==\nc{.orange\nd {.blue}",
+      "screen": "a == b == c\n===x===\n=x=\nx==y\n==a=={.Green}\n==a=={.red}\n==a=={.green .large}\n==a=={}\n==a=={.green;background:red}\n[x]{.yellow}\n==a==\n==b==\nc{.orange\nd {.blue}",
       "shortcuts": [
         140,
         146,
@@ -30276,6 +30322,7 @@
         8
       ],
       "plain": "h\ni\nj k\nl m\n==n==\nx=={.green}",
+      "screen": "h\ni\nj k\nl m\n==n==\nx=={.green}",
       "shortcuts": [
         2,
         16,
@@ -31352,6 +31399,7 @@
         4
       ],
       "plain": "Before\nA photo 🧠 ü #tag ☐ https://x.org\n\nafter #t\nx ] y \\ \\a",
+      "screen": "Before\nA photo 🧠 ü #tag ☐ https://x.org\n\nafter #t\nx ] y \\ \\a",
       "shortcuts": [],
       "tags": [
         {
@@ -33645,6 +33693,7 @@
         10
       ],
       "plain": "![x](photo:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef) more\nx ![x](photo:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)\n![x](https://x.org/a.png)\n![x](photo:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0)\n![x](photo:ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789)\n!x\n![x](photo:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)\n![x](photo:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)\n![x](photo:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)\n![x](Photo:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)\n![x](photo:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "screen": "![x](photo:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef) more\nx ![x](photo:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)\n![x](https://x.org/a.png)\n![x](photo:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0)\n![x](photo:ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789)\n!x\n![x](photo:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)\n![x](photo:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)\n![x](photo:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)\n![x](Photo:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)\n![x](photo:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
       "shortcuts": [
         419,
         422,
@@ -37261,6 +37310,7 @@
         6
       ],
       "plain": "a\r\nx | y\r\nb\r\n![c](photo:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210)",
+      "screen": "a\r\nx | y\r\nb\r\n![c](photo:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210)",
       "shortcuts": [
         185
       ],
@@ -38500,6 +38550,7 @@
         5
       ],
       "plain": "x | y\n-|-\none\n\ntwo\n<b>&</b>",
+      "screen": "x | y\n-|-\none\n\ntwo\n<b>&</b>",
       "shortcuts": [
         88,
         171
@@ -39960,6 +40011,7 @@
         1
       ],
       "plain": "Mama calls\n🧠 ü and Papa x y a z",
+      "screen": "Mama calls\n🧠 ü and Papa x y a z",
       "shortcuts": [
         15,
         34,
@@ -41281,6 +41333,7 @@
         7
       ],
       "plain": "a b c d e https://x.org/f.\ng h\ni [j]{.ring}\n[k]{.ring}\n![l]{.ring} [m]{.ring} #tag ☐ n",
+      "screen": "a b c d e https://x.org/f.\ng h\ni [j]{.ring}\n[k]{.ring}\n![l]{.ring} [m]{.ring} #tag ☐ n",
       "shortcuts": [
         6,
         16,
@@ -42869,6 +42922,7 @@
         0
       ],
       "plain": "[x]{.Ring} [x]{.ring .ring} [x]{.red .ring} [x]{.ring.from-1} [x]{.from-0} [x]{.from-01} [x]{.to-10000} [x]{.from-} [x]{#a1}    b c d",
+      "screen": "[x]{.Ring} [x]{.ring .ring} [x]{.red .ring} [x]{.ring.from-1} [x]{.from-0} [x]{.from-01} [x]{.to-10000} [x]{.from-} [x]{#a1}    b c d",
       "shortcuts": [
         135,
         147,
@@ -43947,6 +44001,7 @@
         0
       ],
       "plain": "a b c d",
+      "screen": "a b c d",
       "shortcuts": [
         12,
         14,
@@ -44446,6 +44501,7 @@
         7
       ],
       "plain": "a\nb\nc\nd\ne\nf\ng\nh",
+      "screen": "a\nb\nc\nd\ne\nf\ng\nh",
       "shortcuts": [
         2,
         8,
@@ -45036,6 +45092,7 @@
         12
       ],
       "plain": "a\nb\nc\nd\ne\nf\ng\nh\n\ni\nj\nx\nk",
+      "screen": "a\nb\nc\nd\ne\nf\ng\nh\n\ni\nj\nx\nk",
       "shortcuts": [
         3,
         11,
@@ -45741,6 +45798,7 @@
         9
       ],
       "plain": "a\nb\nc\nd\n- e\n  - f\n  - g\nh",
+      "screen": "a\nb\nc\nd\n- e\n  - f\n  - g\nh",
       "shortcuts": [
         2,
         10,
@@ -46526,6 +46584,7 @@
         1
       ],
       "plain": "pw a 🧠 ü b c d xy and yz\na b c #tag ☐ https://x.org",
+      "screen": "••• a ••• ••• x•••z\n••• ••• ••• •••",
       "shortcuts": [
         6,
         16,
@@ -47587,6 +47646,7 @@
         15
       ],
       "plain": "a || b\n|x|\n|||x|||\n||||\n||x||\n||x||\n|| x||\n||x ||\na||b\nab||\nh\ni\nq\n||n||",
+      "screen": "a || b\n|x|\n|||x|||\n||||\n||x||\n||x||\n|| x||\n||x ||\na||b\n•••b||\n•••\n•••\n•••\n||n||",
       "shortcuts": [
         38,
         63,
@@ -48428,6 +48488,7 @@
         7
       ],
       "plain": "a b\n\n||e|| f\ng\n\nh\r\n||x||",
+      "screen": "a b\n\n||e|| f\ng\n\n•••\r\n||x||",
       "shortcuts": [
         64
       ],

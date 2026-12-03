@@ -246,9 +246,9 @@ fn note_json(note: &Note) -> Value {
             all.insert("wordlessName".into(), json!(note.wordless_name()));
         }
         // The name a Note without text of its own is shown by (obf-1049):
-        // only when it is not its text.
+        // only when it is not its text as it shows (obf-1190).
         let calendar = note.calendar_text();
-        if !calendar.is_empty() && calendar != note.visible_text() {
+        if !calendar.is_empty() && calendar != note.screen_text() {
             all.insert("shownName".into(), json!(note.shown_name()));
             all.insert("calendarText".into(), json!(calendar));
         }
@@ -9178,6 +9178,61 @@ fn heads_up_choices_and_lengths_are_the_dart_cores() -> TestResult {
     Ok(())
 }
 
+/// The generator's `covered.json` (obf-1190, ADR 0062): formatted Notes
+/// holding covered text, each with a Reminder and a Heads-up, shown with
+/// it as dots in their name, calendar entry, alarm and Heads-up, as the
+/// Dart core shows them where no tap uncovers it.
+#[test]
+fn covered_text_shows_as_dots_where_no_tap_uncovers_it() -> TestResult {
+    let fixture = read_json(&fixtures().join("covered.json"))?;
+    let at = std::sync::Arc::new(std::sync::Mutex::new(parse_time(
+        "2026-12-03T08:00:00.000Z",
+    )?));
+    let clock = at.clone();
+    let store = Store::in_memory(
+        Box::new(move || clock.lock().map(|t| *t).unwrap_or_default()),
+        || Ok(SigningKey::from_seed([9; 32])),
+    )?;
+    let notes = Notes::new(&store);
+    let routines = Routines::new(&store);
+    let alarms = Alarms::new(&store);
+    let wall = |utc: DateTime<Utc>| utc.naive_utc();
+    let ten: Vec<ClockTime> = ClockTime::new(10, 0).into_iter().collect();
+    let schedule = Schedule::new(Day::new(2026, 12, 4), &ten, None).ok_or("a schedule")?;
+    let cases = fixture["notes"].as_array().ok_or("notes")?;
+    assert!(cases.len() >= 4);
+    for case in cases {
+        if let Ok(mut t) = at.lock() {
+            *t += Duration::minutes(1);
+        }
+        let text = case["text"].as_str().ok_or("text")?;
+        let note = notes.capture_as(text, oldbrainfix_core::text_format::MARKDOWN, None, None)?;
+        let routine = routines.spawn(&note.id, &schedule)?;
+        routines.set_heads_ups(&routine.id, &[20])?;
+        let alarm = alarms
+            .plan(&wall)?
+            .into_iter()
+            .find(|a| a.routine_id == routine.id)
+            .ok_or("an alarm")?;
+        let heads_up = alarms
+            .heads_ups(&wall)?
+            .into_iter()
+            .find(|h| h.routine_id == routine.id)
+            .ok_or("a Heads-up")?;
+        let ours = json!({
+            "alarm": alarm.text,
+            "calendarText": note.calendar_text(),
+            "headsUp": heads_up.text,
+            "screen": note.screen_text(),
+            "shownName": note.shown_name(),
+            "text": text,
+            "visible": note.visible_text(),
+        });
+        assert_eq!(&ours, case, "{text:?}");
+    }
+    Ok(())
+}
+
 #[test]
 fn schedule_sentences_read_and_write_as_the_dart_core_does() -> TestResult {
     use oldbrainfix_core::schedule_sentence::{
@@ -9551,6 +9606,8 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
             "lines": lines,
             "photos": image::photos(text),
             "plain": markdown::plain(text),
+            // As it shows where no tap uncovers it (obf-1190).
+            "screen": markdown::screen_text(text),
             "shortcuts": shortcuts,
             "tables": tables,
             "tags": tags,

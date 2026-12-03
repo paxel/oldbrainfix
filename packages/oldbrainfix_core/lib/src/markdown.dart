@@ -283,6 +283,13 @@ class MarkdownSpan {
       kind == MarkdownSpanKind.text || kind == MarkdownSpanKind.code
       ? text
       : children.map((c) => c.visible).join();
+
+  /// [visible], but covered text as [Markdown.coveredMask] (obf-1190).
+  String get _screen => switch (kind) {
+    MarkdownSpanKind.covered => Markdown.coveredMask,
+    MarkdownSpanKind.text || MarkdownSpanKind.code => text,
+    _ => children.map((c) => c._screen).join(),
+  };
 }
 
 /// A line of a formatted text: its [kind], the [line] it is, counted as
@@ -342,6 +349,12 @@ class MarkdownBlock {
     _ when code?.isFence(line) ?? false => '',
     _ => spans.map((s) => s.visible).join(),
   };
+
+  /// [visible], but each covered text as [Markdown.coveredMask]
+  /// (obf-1190); a table's row, which never holds any, as it reads.
+  String get _screen => table == null && !(code?.isFence(line) ?? false)
+      ? spans.map((s) => s._screen).join()
+      : visible;
 
   /// The table or the image it is a line of ([MarkdownEmbed]).
   MarkdownEmbed? get embed {
@@ -514,7 +527,22 @@ abstract final class Markdown {
   /// something, a space between them. So does a code block's fence, its
   /// other lines reading as written. An image reads as its alt text, its
   /// escapes resolved, an empty line when it has none.
-  static String plain(String text) {
+  static String plain(String text) => _read(text, (block) => block.visible);
+
+  /// What covered text reads as where a text shows as a plain string
+  /// (obf-1190, ADR 0062): the same three dots for any words, so their
+  /// length tells nothing either.
+  static const coveredMask = '•••';
+
+  /// [text] as it reads on the screen where no tap uncovers it, such as
+  /// a notification, a row of the Agenda or a calendar entry (obf-1190,
+  /// ADR 0062): [plain], but each covered text as [coveredMask]. Search,
+  /// Copy, Share, the AI and the sync go on taking [plain].
+  static String screenText(String text) =>
+      text.contains('||') ? _read(text, (block) => block._screen) : plain(text);
+
+  /// [text] as [plain] reads it, each line that shows as [shows] gives it.
+  static String _read(String text, String Function(MarkdownBlock) shows) {
     final out = StringBuffer();
     var at = 0;
     final blocks = parse(text);
@@ -527,7 +555,7 @@ abstract final class Markdown {
       }
       out
         ..write(text.substring(at, block.start))
-        ..write(block.visible);
+        ..write(shows(block));
       at = block.end;
     }
     return out.toString();

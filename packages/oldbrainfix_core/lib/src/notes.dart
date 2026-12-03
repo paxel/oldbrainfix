@@ -605,6 +605,11 @@ class Note {
   /// [shownText] as it reads without its marks, for search and previews.
   String get visibleText => TextFormats.visible(textFormat, shownText);
 
+  /// [visibleText] as it reads on the screen where no tap uncovers it,
+  /// each covered text as [Markdown.coveredMask] ([TextFormats.screen],
+  /// obf-1190).
+  String get screenText => TextFormats.screen(textFormat, shownText);
+
   /// Its photos shown beside its text (obf-1183, ADR 0060): those its
   /// formatted text does not place as images, in the order they were
   /// added; every one beside a text of another format.
@@ -667,24 +672,27 @@ class Note {
 
   /// The name the Note is shown by where only its words fit: on cards,
   /// the Agenda, in the calendar and in notifications (obf-1049). Its text
-  /// as it reads ([visibleText]) while it has any; else the first line of
-  /// [calendarText], the Transcript or Photo Text it goes by; empty when it
-  /// has none of them, and then it is titled by [wordless]. Nothing of it
-  /// is copied into the Note.
+  /// as it reads on the screen ([screenText], its covered text as
+  /// [Markdown.coveredMask], obf-1190) while it has any; else the first
+  /// line of [calendarText], the Transcript or Photo Text it goes by;
+  /// empty when it has none of them, and then it is titled by [wordless].
+  /// Nothing of it is copied into the Note.
   String get shownName {
-    final visible = visibleText;
-    if (visible.trim().isNotEmpty) return visible;
+    final screen = screenText;
+    if (screen.trim().isNotEmpty) return screen;
     return _standIn.split(RegExp(r'\r?\n')).first.trim();
   }
 
   /// What a calendar entry of the Note reads, its first line the entry's
-  /// title and the whole its description: its text as it reads while it
-  /// has any; else the first Transcript of its recordings, else the first
-  /// Photo Text of its photos, removed ones included, each in the order
-  /// added (obf-1049); empty when it has none of them.
+  /// title and the whole its description: its text as it reads on the
+  /// screen ([screenText], obf-1190) while it has any, as a calendar
+  /// shows it where no tap uncovers it; else the first Transcript of its
+  /// recordings, else the first Photo Text of its photos, removed ones
+  /// included, each in the order added (obf-1049); empty when it has
+  /// none of them.
   String get calendarText {
-    final visible = visibleText;
-    return visible.trim().isNotEmpty ? visible : _standIn;
+    final screen = screenText;
+    return screen.trim().isNotEmpty ? screen : _standIn;
   }
 
   /// The first Transcript with words, else the first Photo Text with

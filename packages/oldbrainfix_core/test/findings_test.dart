@@ -125,6 +125,49 @@ void main() {
       expect(f.context, contains(' word19 word20 word21 '));
     });
 
+    test('covered text is found, its context showing it as dots', () {
+      // obf-1190: search finds its words, the card shows none of them.
+      const text = 'Bank ||pin 4711|| at the **desk**';
+      String marked(Finding f) =>
+          f.context.substring(f.contextStart, f.contextEnd);
+      final pin = Findings.inText(text, TextFormats.markdown, '4711').single;
+      expect(text.substring(pin.start, pin.end), '4711');
+      expect(pin.context, 'Bank ••• at the desk');
+      expect(marked(pin), '•••');
+      for (final (query, shown) in [
+        ('bank pin', 'Bank •••'),
+        ('4711 at', '••• at'),
+        ('desk', 'desk'),
+      ]) {
+        final f = Findings.inText(text, TextFormats.markdown, query).single;
+        expect(f.context, 'Bank ••• at the desk', reason: query);
+        expect(marked(f), shown, reason: query);
+      }
+      // Two side by side, and letters beyond the basic plane.
+      final two = Findings.inText(
+        '||a1|| and **||b2||**',
+        TextFormats.markdown,
+        'a1 and b2',
+      ).single;
+      expect((two.context, marked(two)), ('••• and •••', '••• and •••'));
+      final brain = Findings.inText(
+        '||🧠 Grüße|| x',
+        TextFormats.markdown,
+        'grusse',
+      ).single;
+      expect((brain.context, marked(brain)), ('••• x', '•••'));
+      // A long line is cut as it shows.
+      final words = [for (var i = 0; i < 40; i++) 'word$i'].join(' ');
+      final long = Findings.inText(
+        '$words ||word40 geheim||',
+        TextFormats.markdown,
+        'geheim',
+      ).single;
+      expect(long.context, startsWith('…'));
+      expect(long.context, endsWith(' word39 •••'));
+      expect(marked(long), '•••');
+    });
+
     test('every line reads as the text reads without its marks', () {
       // What search reads (Markdown.plain) and what is matched agree.
       final fixture = jsonDecode(

@@ -266,7 +266,8 @@ pub struct PlannedAlarm {
     /// which rings with sound from its first ring.
     pub quiet: Option<QuietHours>,
     /// The name the Note the Routine links back to is shown by
-    /// ([`Note::shown_name`], obf-1049); `None` when gone.
+    /// ([`Note::shown_name`], obf-1049), its covered text as dots
+    /// (obf-1190), as a lock screen shows it; `None` when gone.
     pub text: Option<String>,
     /// What that Note is titled as while `text` is empty
     /// ([`Note::wordless`]).
@@ -467,7 +468,8 @@ pub struct PlannedHeadsUp {
     /// changes nothing.
     pub quiet: Option<QuietHours>,
     /// The name the Note the Routine links back to is shown by
-    /// ([`Note::shown_name`], obf-1049); `None` when gone.
+    /// ([`Note::shown_name`], obf-1049), its covered text as dots
+    /// (obf-1190), as a lock screen shows it; `None` when gone.
     pub text: Option<String>,
     /// What that Note is titled as while `text` is empty
     /// ([`Note::wordless`]).

@@ -3,11 +3,6 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'l10n.dart';
 
-/// What covered text (obf-1190, ADR 0062) reads as where only a text's
-/// words fit, such as a row of the Agenda: the same few dots for any
-/// words, so their length shows nothing either.
-const coveredMask = '•••';
-
 /// Whether [text] may hold covered text: two bars in a row. A text
 /// without them is never parsed for it.
 bool mayHoldCovered(String text) => text.contains('||');
@@ -31,37 +26,17 @@ List<MarkdownSpan> coveredSpans(List<MarkdownBlock> blocks) {
   return found;
 }
 
-/// [text] of [format] as it reads without its marks
-/// ([TextFormats.visible]), but the words of each covered text as
-/// [coveredMask]: what a row, a title or a home screen widget shows of
-/// it, where no tap uncovers it (obf-1190). Search, Copy, Share, the AI
-/// and the sync keep taking [TextFormats.visible].
-String coveredVisible(String format, String text) {
-  if (format != TextFormats.markdown || !mayHoldCovered(text)) {
-    return TextFormats.visible(format, text);
-  }
-  final covered = coveredSpans(Markdown.parse(text));
-  if (covered.isEmpty) return TextFormats.visible(format, text);
-  final masked = StringBuffer();
-  var at = 0;
-  for (final span in covered) {
-    masked
-      ..write(text.substring(at, span.contentStart))
-      ..write(coveredMask);
-    at = span.contentEnd;
-  }
-  masked.write(text.substring(at));
-  return TextFormats.visible(format, masked.toString());
-}
+/// [text] of [format] as it reads without its marks, but the words of
+/// each covered text as [Markdown.coveredMask]: what a row, a title or a
+/// home screen widget shows of it, where no tap uncovers it (obf-1190).
+/// The core's [TextFormats.screen]; search, Copy, Share, the AI and the
+/// sync keep taking [TextFormats.visible].
+String coveredVisible(String format, String text) =>
+    TextFormats.screen(format, text);
 
-/// [Note.shownName] with its covered text as [coveredMask] (obf-1190).
-String coveredName(Note note) {
-  if (note.textFormat != TextFormats.markdown || !mayHoldCovered(note.text)) {
-    return note.shownName;
-  }
-  final visible = coveredVisible(note.textFormat, note.shownText);
-  return visible.trim().isNotEmpty ? visible : note.shownName;
-}
+/// [Note.shownName], which shows its covered text as
+/// [Markdown.coveredMask] (obf-1190).
+String coveredName(Note note) => note.shownName;
 
 /// The ground covered text is drawn on, in the field and where it is
 /// read: a block in the weak text's colour, apart from the words around.

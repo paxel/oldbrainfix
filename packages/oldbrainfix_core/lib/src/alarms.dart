@@ -248,7 +248,8 @@ class PlannedAlarm {
   final QuietHours? quiet;
 
   /// The name the Note the Routine links back to is shown by
-  /// ([Note.shownName], obf-1049); null when it is gone.
+  /// ([Note.shownName], obf-1049), its covered text as dots (obf-1190),
+  /// as a lock screen shows it; null when it is gone.
   final String? text;
 
   /// What that Note is titled as while [text] is empty ([Note.wordless]).
@@ -451,7 +452,8 @@ class PlannedHeadsUp {
   final QuietHours? quiet;
 
   /// The name the Note the Routine links back to is shown by
-  /// ([Note.shownName], obf-1049); null when it is gone.
+  /// ([Note.shownName], obf-1049), its covered text as dots (obf-1190),
+  /// as a lock screen shows it; null when it is gone.
   final String? text;
 
   /// What that Note is titled as while [text] is empty ([Note.wordless]).

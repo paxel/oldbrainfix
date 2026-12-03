@@ -137,6 +137,63 @@ fn its_closing_bars_typed_are_a_shortcut() {
     assert!(!shortcut_at("||pw|", 5));
 }
 
+// ------------------------------------------------------- On the screen
+
+#[test]
+fn covered_text_reads_as_three_dots_whatever_its_length() {
+    assert_eq!(COVERED_MASK, "•••");
+    assert_eq!(screen_text("pin ||1234|| ok"), "pin ••• ok");
+    assert_eq!(screen_text("**||my long pass||** x"), "••• x");
+    assert_eq!(screen_text("a **b ||c||** d"), "a b ••• d");
+    assert_eq!(screen_text("||a1|| and **||b2||**"), "••• and •••");
+    assert_eq!(screen_text("# ||h||\n- ||i||"), "•••\n•••");
+}
+
+#[test]
+fn what_covers_nothing_reads_as_the_visible_text() {
+    for text in [
+        "a || b",
+        "`||x||` y",
+        "\\||x||",
+        "pin ||1234|| ok\n| a | b |\n|---|---|\n| ||c|| | d |",
+    ] {
+        assert_eq!(
+            screen_text(text),
+            plain(text).replace("1234", "•••"),
+            "{text:?}"
+        );
+    }
+}
+
+#[test]
+fn only_a_formatted_text_covers() {
+    use crate::text_format::{self, CODE, MARKDOWN, PLAIN};
+    assert_eq!(text_format::screen(PLAIN, "pin ||1"), "pin ||1");
+    assert_eq!(text_format::screen(MARKDOWN, "pin ||1234||"), "pin •••");
+    assert_eq!(text_format::screen(CODE, "||x||"), "||x||");
+}
+
+#[test]
+fn a_notes_name_and_calendar_entry_cover_it_search_does_not() -> Result<()> {
+    let store = crate::store::tests::store();
+    let note = crate::notes::Notes::new(&store).capture_as(
+        "PIN ||1234||\nfor the bank",
+        crate::text_format::MARKDOWN,
+        None,
+        None,
+    )?;
+    assert_eq!(note.screen_text(), "PIN •••\nfor the bank");
+    assert_eq!(note.shown_name(), "PIN •••\nfor the bank");
+    assert_eq!(note.calendar_text(), "PIN •••\nfor the bank");
+    assert_eq!(note.visible_text(), "PIN 1234\nfor the bank");
+    let found = crate::search::Search::new(&store).notes("1234", None)?;
+    assert_eq!(
+        found.iter().map(|n| n.id.as_str()).collect::<Vec<_>>(),
+        [note.id.as_str()]
+    );
+    Ok(())
+}
+
 // ------------------------------------------------------------ Editing
 
 #[test]

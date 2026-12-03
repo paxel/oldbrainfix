@@ -116,6 +116,53 @@ void main() {
     });
   });
 
+  group('on the screen (obf-1190)', () {
+    test('covered text reads as three dots, whatever its length', () {
+      expect(Markdown.coveredMask, '•••');
+      expect(Markdown.screenText('pin ||1234|| ok'), 'pin ••• ok');
+      expect(Markdown.screenText('**||my long pass||** x'), '••• x');
+      expect(Markdown.screenText('a **b ||c||** d'), 'a b ••• d');
+      expect(Markdown.screenText('||a1|| and **||b2||**'), '••• and •••');
+      expect(Markdown.screenText('# ||h||\n- ||i||'), '•••\n•••');
+    });
+
+    test('what covers nothing reads as the visible text', () {
+      for (final text in [
+        'a || b',
+        '`||x||` y',
+        '\\||x||',
+        'pin ||1234|| ok\n| a | b |\n|---|---|\n| ||c|| | d |',
+      ]) {
+        expect(
+          Markdown.screenText(text),
+          Markdown.plain(text).replaceAll('1234', '•••'),
+          reason: text,
+        );
+      }
+    });
+
+    test('only a formatted text covers', () {
+      expect(TextFormats.screen(TextFormats.plain, 'pin ||1'), 'pin ||1');
+      expect(
+        TextFormats.screen(TextFormats.markdown, 'pin ||1234||'),
+        'pin •••',
+      );
+      expect(TextFormats.screen(TextFormats.code, '||x||'), '||x||');
+    });
+
+    test("a Note's name and calendar entry cover it, search does not", () {
+      final store = Store.inMemory(clock: () => DateTime.utc(2026, 12, 3, 9));
+      addTearDown(store.close);
+      final note = Notes(store)
+          .capture('PIN ||1234||\nfor the bank', format: TextFormats.markdown);
+      expect(note.screenText, 'PIN •••\nfor the bank');
+      expect(note.shownName, 'PIN •••\nfor the bank');
+      expect(note.calendarText, 'PIN •••\nfor the bank');
+      expect(note.visibleText, 'PIN 1234\nfor the bank');
+      expect(Search(store).notes('1234').single.id, note.id);
+    });
+  });
+
   group('editing (obf-1190)', () {
     const covered = MarkdownSpanKind.covered;
 

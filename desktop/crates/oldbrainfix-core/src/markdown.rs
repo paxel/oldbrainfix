@@ -398,6 +398,15 @@ impl Span {
         }
     }
 
+    /// [`Span::visible`], but covered text as [`COVERED_MASK`] (obf-1190).
+    fn screen(&self) -> String {
+        match self.kind {
+            SpanKind::Covered => COVERED_MASK.to_string(),
+            SpanKind::Text | SpanKind::Code => self.text.clone(),
+            _ => self.children.iter().map(Span::screen).collect(),
+        }
+    }
+
     fn literal(text: &str, start: usize, end: usize) -> Span {
         Span {
             kind: SpanKind::Text,
@@ -554,6 +563,16 @@ impl Block {
             return Some(Embed::Table(Arc::clone(table)));
         }
         self.image.as_ref().map(|i| Embed::Image(Arc::clone(i)))
+    }
+
+    /// [`Block::visible`], but each covered text as [`COVERED_MASK`]
+    /// (obf-1190); a table's row, which never holds any, as it reads.
+    fn screen(&self) -> String {
+        if self.table.is_none() && !self.is_fence() {
+            self.spans.iter().map(Span::screen).collect()
+        } else {
+            self.visible()
+        }
     }
 
     /// Whether it is one of a code block's fences.
@@ -755,6 +774,28 @@ pub fn parsed(text: &str) -> Arc<Vec<Block>> {
 /// reading as written. An image reads as its alt text, its escapes
 /// resolved, an empty line when it has none.
 pub fn plain(text: &str) -> String {
+    read(text, Block::visible)
+}
+
+/// What covered text reads as where a text shows as a plain string
+/// (obf-1190, ADR 0062): the same three dots for any words, so their
+/// length tells nothing either.
+pub const COVERED_MASK: &str = "•••";
+
+/// `text` as it reads on the screen where no tap uncovers it, such as a
+/// notification, a row of the Agenda or a calendar entry (obf-1190, ADR
+/// 0062): [`plain`], but each covered text as [`COVERED_MASK`]. Search,
+/// Copy, Share, the AI and the sync go on taking [`plain`].
+pub fn screen_text(text: &str) -> String {
+    if text.contains("||") {
+        read(text, Block::screen)
+    } else {
+        plain(text)
+    }
+}
+
+/// `text` as [`plain`] reads it, each line that shows as `shows` gives it.
+fn read(text: &str, shows: fn(&Block) -> String) -> String {
     let mut out = String::new();
     let mut at = 0;
     let blocks = parse(text);
@@ -770,7 +811,7 @@ pub fn plain(text: &str) -> String {
             continue;
         }
         out.push_str(slice(text, at, block.start));
-        out.push_str(&block.visible());
+        out.push_str(&shows(block));
         at = block.end;
     }
     out
