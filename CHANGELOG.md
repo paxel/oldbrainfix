@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [1.0.0]
 
 ### Added
+- On the phone, Select all in the selection bar ticks every card the list shows after filter and search ([obf-1206](https://github.com/paxel/oldbrainfix/issues/530)).
 - Desktop: two or more selected cards show a bar with Select all and what can be done to all of them ([obf-1205](https://github.com/paxel/oldbrainfix/issues/529)).
 - A Tally with a Check field shows when it was last ticked and counts per week, month and year; Met with makes one ([obf-1203](https://github.com/paxel/oldbrainfix/issues/527)).
 - Legacy contacts: another person's Device receives your Backups sealed for them and opens them only with their printed Legacy Sheet ([obf-1201](https://github.com/paxel/oldbrainfix/issues/525)).

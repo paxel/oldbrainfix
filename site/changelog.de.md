@@ -6,6 +6,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Neu
 
+- Auf dem Handy hakt „Alle auswählen“ in der Auswahlleiste jede Karte an, die die Liste nach Filter und Suche zeigt. ([obf-1206](https://github.com/paxel/oldbrainfix/issues/530))
 - Desktop: Zwei oder mehr ausgewählte Karten zeigen eine Leiste mit Alle auswählen und dem, was sich mit allen tun lässt. ([obf-1205](https://github.com/paxel/oldbrainfix/issues/529))
 - Eine Strichliste mit Abhakfeld zeigt, wann es zuletzt abgehakt wurde und wie oft je Woche, Monat und Jahr; Treffen mit legt eine an. ([obf-1203](https://github.com/paxel/oldbrainfix/issues/527))
 - Nachlasskontakte: Das Gerät eines anderen Menschen bekommt deine Sicherungen, für ihn versiegelt, und öffnet sie nur mit seinem gedruckten Nachlassblatt. ([obf-1201](https://github.com/paxel/oldbrainfix/issues/525))

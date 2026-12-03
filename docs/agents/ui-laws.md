@@ -2024,11 +2024,15 @@ There are three kinds, and an action takes the first that fits.
   (ADR 0013); only the box ticks, a tap and a long press on the card
   still do what they do. While it selects the bar's title says how many
   are ticked ("3 selected") and its buttons are, in this order, Stop
-  selecting, File into…, Merge into…, Importance, Export as AXT file…
-  (obf-1145; a single Note names the file, several go under the day's
-  name) and Move to trash, in
-  the Trash Stop selecting and Restore, each greyed while none is
-  ticked. File into… opens the picker of #272, marking the place when
+  selecting, Select all, File into…, Merge into…, Importance, Export as
+  AXT file… (obf-1145; a single Note names the file, several go under
+  the day's name) and Move to trash, in
+  the Trash Stop selecting, Select all and Restore. The actions after
+  Select all are greyed while none is ticked. Select all ticks every card the list
+  shows after its filter and search; once all of them are ticked it
+  reads Select none and unticks them, the boxes staying (obf-1206). On
+  a narrow bar Select all stays before the actions, which go into ⋮
+  first. File into… opens the picker of #272, marking the place when
   all of them sit in one; Merge into… opens the Note picker with every
   Note, the ticked ones included, and a ticked Note picked takes the
   others in, all in one go; Importance opens its three at the button.
