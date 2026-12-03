@@ -7699,10 +7699,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginOneTimeCode => 'One-time code';
 
   @override
-  String get loginOneTimeCodeSet => 'Set up';
+  String get loginOneTimeCodeNotSet => 'Not set up';
 
   @override
-  String get loginOneTimeCodeNotSet => 'Not set up';
+  String loginCodeLeft(int seconds) {
+    return '$seconds s left';
+  }
+
+  @override
+  String get loginCodeUnusable =>
+      'Set up, but no code can be computed from it.';
+
+  @override
+  String get loginCodeScan => 'Scan QR code';
+
+  @override
+  String get loginCodePicture => 'QR code from a picture';
+
+  @override
+  String get loginCodePaste => 'Paste link';
+
+  @override
+  String get loginCodeHint =>
+      'The otpauth:// link the site gives, or the secret alone as it shows it.';
+
+  @override
+  String get loginCodeRemoveTitle => 'Remove the one-time code?';
+
+  @override
+  String get loginCodeRemoveText =>
+      'This Login no longer shows codes. The site still asks for one when you sign in until two-step sign-in is switched off there. The Note\'s History keeps the old secret.';
+
+  @override
+  String get loginCodeNotALink =>
+      'This is neither an otpauth:// link nor a secret.';
+
+  @override
+  String get loginCodeCounterBased =>
+      'This is a counter-based code (HOTP). Only codes that change with the time (TOTP) are supported.';
+
+  @override
+  String get loginCodeUnknownKind =>
+      'This otpauth:// link is of a kind no code is computed of.';
+
+  @override
+  String get loginCodeSecret =>
+      'The secret is missing or is not base32: letters A to Z and digits 2 to 7.';
+
+  @override
+  String get loginCodeAlgorithm =>
+      'The link names a hash other than SHA1, SHA256 and SHA512.';
+
+  @override
+  String get loginCodeDigits =>
+      'The link asks for codes of other than 6 or 8 digits.';
+
+  @override
+  String get loginCodePeriod =>
+      'The link asks for a code to hold other than 1 to 300 seconds.';
 
   @override
   String get loginHasPasskey => 'Has a passkey';

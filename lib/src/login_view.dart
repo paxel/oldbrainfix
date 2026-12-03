@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import '../l10n/app_localizations.dart';
 import 'announcements.dart';
 import 'app_lock.dart';
 import 'browser.dart';
@@ -12,6 +13,8 @@ import 'covered_text.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'page_bar.dart';
+import 'pairing_platform.dart';
+import 'photo_platform.dart';
 import 'system_bars.dart';
 import 'text_marks_view.dart';
 
@@ -92,6 +95,26 @@ Uri? loginWebAddress(String address) {
   final uri = Uri.tryParse('https://$address');
   return uri != null && uri.host.contains('.') ? uri : null;
 }
+
+/// The code [code] of a one-time code as it shows (obf-1196): in two
+/// halves, "123 456", "1234 5678".
+String oneTimeCodeShown(String code) {
+  final half = code.length ~/ 2;
+  return '${code.substring(0, half)} ${code.substring(half)}';
+}
+
+/// What is wrong with a link or a secret that is no one-time code
+/// ([OneTimeCodeRefused]), as a sentence.
+String oneTimeCodeProblemText(AppLocalizations t, OneTimeCodeProblem problem) =>
+    switch (problem) {
+      OneTimeCodeProblem.notALink => t.loginCodeNotALink,
+      OneTimeCodeProblem.counterBased => t.loginCodeCounterBased,
+      OneTimeCodeProblem.unknownKind => t.loginCodeUnknownKind,
+      OneTimeCodeProblem.secret => t.loginCodeSecret,
+      OneTimeCodeProblem.algorithm => t.loginCodeAlgorithm,
+      OneTimeCodeProblem.digits => t.loginCodeDigits,
+      OneTimeCodeProblem.period => t.loginCodePeriod,
+    };
 
 /// What a card says of the Login [login] under its name (obf-1195): its
 /// username and its first address, never a secret.
@@ -193,9 +216,11 @@ class _CoveredSecretState extends State<CoveredSecret> {
 /// addresses, a web address opening on a tap and an app's showing its
 /// package; its username with Copy; its password covered until a tap
 /// ([CoveredSecret]) with Copy, which takes it off the clipboard after
-/// [SecretClipboard.clearAfter], and a generator; whether it has a
-/// one-time code and a passkey. Who may change the Note changes each
-/// field in a dialog of its own, one write each. It follows the log.
+/// [SecretClipboard.clearAfter], and a generator; its one-time code
+/// (obf-1196), the current code shown openly with the seconds it still
+/// holds and Copy, taken by scanning its QR code or from a pasted link;
+/// whether it has a passkey. Who may change the Note changes each field
+/// in a dialog of its own, one write each. It follows the log.
 class LoginSection extends StatefulWidget {
   final Notes notes;
   final String noteId;
@@ -210,6 +235,31 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
   late final _logins = Logins(widget.notes.store);
   Login? _login;
   var _changes = false;
+
+  /// The Login's one-time code; null while it holds none or a link no
+  /// code is computed of.
+  OneTimeCode? _otp;
+
+  /// Why the link the Login holds gives no code, while it does not.
+  OneTimeCodeProblem? _heldProblem;
+
+  /// The code shown and the seconds it still holds, read by [_ticker].
+  String? _code;
+  var _left = 0;
+
+  /// Reads the code anew each second while there is one.
+  Timer? _ticker;
+
+  /// What the last scan or the last link found wrong, under the field;
+  /// null once one is taken or none was tried.
+  String? _codeProblem;
+
+  /// Whether a photo is read for its QR code.
+  var _reading = false;
+
+  /// Whose copied code [SecretClipboard] waits to take off: not the
+  /// Note's own, which is its password's.
+  String get _codeOwner => '${widget.noteId} one-time code';
 
   @override
   Store get log => widget.notes.store;
@@ -229,9 +279,51 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
     _load();
   }
 
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
   void _load() {
-    _login = _logins.byNote(widget.noteId);
-    _changes = _login != null && _logins.mayChange(widget.noteId);
+    final login = _login = _logins.byNote(widget.noteId);
+    _changes = login != null && _logins.mayChange(widget.noteId);
+    final link = login?.oneTimeCode;
+    _otp = link == null ? null : _logins.oneTimeCodeOf(widget.noteId);
+    _heldProblem = null;
+    if (link != null && _otp == null) {
+      try {
+        OneTimeCode.parse(link);
+      } on OneTimeCodeRefused catch (refused) {
+        _heldProblem = refused.problem;
+      }
+    }
+    _readCode();
+    if (_otp == null) {
+      _ticker?.cancel();
+      _ticker = null;
+    } else {
+      _ticker ??= Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+    }
+  }
+
+  /// The code and its seconds left at the store's clock.
+  void _readCode() {
+    final otp = _otp;
+    if (otp == null) {
+      _code = null;
+      return;
+    }
+    final at = widget.notes.store.clock();
+    _code = otp.code(at);
+    _left = otp.secondsLeft(at);
+  }
+
+  void _tick() {
+    if (!mounted) return;
+    final before = (_code, _left);
+    _readCode();
+    if ((_code, _left) != before) setState(() {});
   }
 
   /// Writes [write] where this Device may still change the Login; a sync
@@ -293,6 +385,103 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
     _write((id) => _logins.setPassword(id, made));
   }
 
+  /// The Login's name, which a secret alone is labelled with.
+  String _name() =>
+      NoteKinds.name(widget.notes.byId(widget.noteId)?.text ?? '');
+
+  /// Takes [typed], a link or a secret alone, as the Login's one-time
+  /// code; what is wrong with it shows under the field.
+  void _takeCode(String typed) {
+    final String link;
+    try {
+      link = OneTimeCode.linkOf(typed, label: _name());
+    } on OneTimeCodeRefused catch (refused) {
+      setState(
+        () => _codeProblem = oneTimeCodeProblemText(context.t, refused.problem),
+      );
+      return;
+    }
+    _codeProblem = null;
+    _write((id) => _logins.setOneTimeCode(id, link));
+  }
+
+  /// Reads the QR code in a photo taken with the camera, or with
+  /// [camera] off in a picture the user picks, such as a screenshot.
+  Future<void> _scan({required bool camera}) async {
+    final photos = PhotoScope.of(context);
+    final pairing = PairingScope.of(context);
+    setState(() => _codeProblem = null);
+    final picture = camera
+        ? await photos.takePhoto()
+        : (await photos.pickPhotos()).firstOrNull;
+    if (!mounted || picture == null) return;
+    setState(() => _reading = true);
+    final text = await pairing.readQr(picture);
+    if (!mounted) return;
+    setState(() => _reading = false);
+    if (text == null) {
+      setState(() => _codeProblem = context.t.cardNoQr);
+      return;
+    }
+    _takeCode(text);
+  }
+
+  Future<void> _pasteCode() async {
+    final t = context.t;
+    final label = _name();
+    final typed = await _askField(
+      context,
+      key: const ValueKey('login-code-field'),
+      title: t.loginOneTimeCode,
+      initial: '',
+      hint: t.loginCodeHint,
+      check: (typed) {
+        try {
+          OneTimeCode.linkOf(typed, label: label);
+          return null;
+        } on OneTimeCodeRefused catch (refused) {
+          return oneTimeCodeProblemText(t, refused.problem);
+        }
+      },
+    );
+    if (!mounted || typed == null) return;
+    _takeCode(typed);
+  }
+
+  Future<void> _removeCode() async {
+    final t = context.t;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const ValueKey('login-code-remove-ask'),
+        title: Text(t.loginCodeRemoveTitle),
+        content: Text(t.loginCodeRemoveText),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(t.cancel),
+          ),
+          DestructiveButton(
+            key: const ValueKey('login-code-remove-yes'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(t.remove),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || sure != true) return;
+    _codeProblem = null;
+    _write((id) => _logins.setOneTimeCode(id, null));
+  }
+
+  /// Copies the code of now, not the one shown up to a second ago.
+  void _copyCode() {
+    final otp = _otp;
+    if (otp == null) return;
+    final code = otp.code(widget.notes.store.clock());
+    unawaited(SecretClipboard.copy(code, owner: _codeOwner));
+  }
+
   @override
   Widget build(BuildContext context) {
     final login = _login;
@@ -303,13 +492,15 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
     final label = theme.textTheme.labelMedium?.copyWith(color: weak);
     final value = theme.textTheme.bodyLarge;
     final empty = value?.copyWith(color: weak);
+    final small = theme.textTheme.bodySmall;
+    final photos = PhotoScope.of(context);
     // Lesser actions in a row: text buttons with an icon, below what
     // they act on (UI laws, "The control goes below its text").
     Widget button(
       String key,
       IconData icon,
       String words,
-      VoidCallback onPressed,
+      VoidCallback? onPressed,
     ) => TextButton.icon(
       key: ValueKey(key),
       style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
@@ -448,11 +639,80 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
           field(
             'login-one-time-code',
             t.loginOneTimeCode,
-            Text(
-              login.oneTimeCode == null
-                  ? t.loginOneTimeCodeNotSet
-                  : t.loginOneTimeCodeSet,
-              style: login.oneTimeCode == null ? empty : value,
+            switch ((_otp, _code)) {
+              (final otp?, final code?) => _CodeNow(
+                code: code,
+                left: _left,
+                period: otp.period,
+                style: value,
+              ),
+              _ when login.oneTimeCode == null => Text(
+                t.loginOneTimeCodeNotSet,
+                style: empty,
+              ),
+              _ => Text(t.loginCodeUnusable, style: value),
+            },
+            actions: [
+              if (_otp != null)
+                button('login-code-copy', Icons.copy, t.loginCopy, _copyCode),
+              if (_changes) ...[
+                if (photos.available)
+                  button(
+                    'login-code-scan',
+                    Icons.qr_code_scanner,
+                    t.loginCodeScan,
+                    _reading ? null : () => unawaited(_scan(camera: true)),
+                  ),
+                if (photos.pickable)
+                  button(
+                    'login-code-picture',
+                    Icons.image_outlined,
+                    t.loginCodePicture,
+                    _reading ? null : () => unawaited(_scan(camera: false)),
+                  ),
+                button(
+                  'login-code-paste',
+                  Icons.link,
+                  t.loginCodePaste,
+                  () => unawaited(_pasteCode()),
+                ),
+                if (login.oneTimeCode != null)
+                  button(
+                    'login-code-remove',
+                    Icons.delete_outline,
+                    t.remove,
+                    () => unawaited(_removeCode()),
+                  ),
+              ],
+            ],
+            under: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_heldProblem case final problem?)
+                  Text(
+                    oneTimeCodeProblemText(t, problem),
+                    key: const ValueKey('login-code-held-problem'),
+                    style: small?.copyWith(color: theme.colorScheme.error),
+                  ),
+                if (_codeProblem case final problem?)
+                  Text(
+                    problem,
+                    key: const ValueKey('login-code-problem'),
+                    style: small?.copyWith(color: theme.colorScheme.error),
+                  ),
+                ValueListenableBuilder(
+                  valueListenable: SecretClipboard.pending,
+                  builder: (context, owner, _) => owner != _codeOwner
+                      ? const SizedBox.shrink()
+                      : Text(
+                          t.loginCopiedClears(
+                            SecretClipboard.clearAfter.inSeconds,
+                          ),
+                          key: const ValueKey('login-code-copied'),
+                          style: small?.copyWith(color: weak),
+                        ),
+                ),
+              ],
             ),
           ),
           if (login.passkeys.isNotEmpty)
@@ -469,6 +729,65 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// The current one-time code ([oneTimeCodeShown]), shown openly as it
+/// holds for seconds only, and beside it a ring that empties as its
+/// seconds run out and the seconds left.
+class _CodeNow extends StatelessWidget {
+  final String code;
+  final int left;
+  final int period;
+  final TextStyle? style;
+
+  const _CodeNow({
+    required this.code,
+    required this.left,
+    required this.period,
+    this.style,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final weak = theme.colorScheme.onSurfaceVariant;
+    // The time left goes under the code where the row has no room.
+    return Wrap(
+      spacing: 16,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          oneTimeCodeShown(code),
+          key: const ValueKey('login-code'),
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(
+              child: SizedBox.square(
+                dimension: 20,
+                child: CircularProgressIndicator(
+                  value: left / period,
+                  strokeWidth: 3,
+                  backgroundColor: theme.colorScheme.surfaceContainerHighest,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              context.t.loginCodeLeft(left),
+              key: const ValueKey('login-code-left'),
+              style: style?.copyWith(color: weak),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -528,7 +847,9 @@ class _Address extends StatelessWidget {
 
 /// Asks for a field of a Login, [initial] filled in; null when
 /// cancelled. [lines] takes several lines, [secret] hides what is typed
-/// until its eye shows it.
+/// until its eye shows it. [check] says what is wrong with what is
+/// typed, which then shows under the field and is not saved; null when
+/// nothing is.
 Future<String?> _askField(
   BuildContext context, {
   required Key key,
@@ -537,6 +858,7 @@ Future<String?> _askField(
   String? hint,
   bool lines = false,
   bool secret = false,
+  String? Function(String typed)? check,
 }) => showDialog<String>(
   context: context,
   builder: (_) => _FieldDialog(
@@ -546,6 +868,7 @@ Future<String?> _askField(
     hint: hint,
     lines: lines,
     secret: secret,
+    check: check,
   ),
 );
 
@@ -556,6 +879,7 @@ class _FieldDialog extends StatefulWidget {
   final String? hint;
   final bool lines;
   final bool secret;
+  final String? Function(String typed)? check;
 
   const _FieldDialog({
     required this.fieldKey,
@@ -564,6 +888,7 @@ class _FieldDialog extends StatefulWidget {
     required this.hint,
     required this.lines,
     required this.secret,
+    required this.check,
   });
 
   @override
@@ -574,13 +899,23 @@ class _FieldDialogState extends State<_FieldDialog> {
   late final _typed = TextEditingController(text: widget.initial);
   late var _hidden = widget.secret;
 
+  /// What [_FieldDialog.check] found wrong at the last Save.
+  String? _problem;
+
   @override
   void dispose() {
     _typed.dispose();
     super.dispose();
   }
 
-  void _done() => Navigator.of(context).pop(_typed.text);
+  void _done() {
+    final problem = widget.check?.call(_typed.text);
+    if (problem != null) {
+      setState(() => _problem = problem);
+      return;
+    }
+    Navigator.of(context).pop(_typed.text);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -601,9 +936,14 @@ class _FieldDialogState extends State<_FieldDialog> {
             : TextInputType.text,
         minLines: widget.lines ? 3 : 1,
         maxLines: widget.lines ? 8 : 1,
+        onChanged: (_) {
+          if (_problem != null) setState(() => _problem = null);
+        },
         decoration: InputDecoration(
           helperText: widget.hint,
           helperMaxLines: 3,
+          errorText: _problem,
+          errorMaxLines: 4,
           suffixIcon: widget.secret
               ? IconButton(
                   key: const ValueKey('login-field-eye'),

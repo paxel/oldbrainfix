@@ -7787,10 +7787,64 @@ class AppLocalizationsDe extends AppLocalizations {
   String get loginOneTimeCode => 'Einmalcode';
 
   @override
-  String get loginOneTimeCodeSet => 'Eingerichtet';
+  String get loginOneTimeCodeNotSet => 'Nicht eingerichtet';
 
   @override
-  String get loginOneTimeCodeNotSet => 'Nicht eingerichtet';
+  String loginCodeLeft(int seconds) {
+    return 'noch $seconds s';
+  }
+
+  @override
+  String get loginCodeUnusable =>
+      'Eingerichtet, aber daraus lässt sich kein Code berechnen.';
+
+  @override
+  String get loginCodeScan => 'QR-Code scannen';
+
+  @override
+  String get loginCodePicture => 'QR-Code aus einem Bild';
+
+  @override
+  String get loginCodePaste => 'Link einfügen';
+
+  @override
+  String get loginCodeHint =>
+      'Der otpauth://-Link der Website oder nur der geheime Schlüssel, wie sie ihn zeigt.';
+
+  @override
+  String get loginCodeRemoveTitle => 'Einmalcode entfernen?';
+
+  @override
+  String get loginCodeRemoveText =>
+      'Dieser Zugang zeigt dann keine Codes mehr. Die Website verlangt beim Anmelden weiter einen, bis die Anmeldung in zwei Schritten dort ausgeschaltet ist. Der Verlauf der Notiz behält den alten Schlüssel.';
+
+  @override
+  String get loginCodeNotALink =>
+      'Das ist weder ein otpauth://-Link noch ein geheimer Schlüssel.';
+
+  @override
+  String get loginCodeCounterBased =>
+      'Das ist ein zählerbasierter Code (HOTP). Nur Codes, die sich mit der Zeit ändern (TOTP), werden unterstützt.';
+
+  @override
+  String get loginCodeUnknownKind =>
+      'Aus einem otpauth://-Link dieser Art lässt sich kein Code berechnen.';
+
+  @override
+  String get loginCodeSecret =>
+      'Der geheime Schlüssel fehlt oder ist kein Base32: Buchstaben A bis Z und Ziffern 2 bis 7.';
+
+  @override
+  String get loginCodeAlgorithm =>
+      'Der Link nennt ein anderes Hashverfahren als SHA1, SHA256 und SHA512.';
+
+  @override
+  String get loginCodeDigits =>
+      'Der Link verlangt Codes, die nicht 6 oder 8 Ziffern haben.';
+
+  @override
+  String get loginCodePeriod =>
+      'Der Link verlangt Codes, die nicht 1 bis 300 Sekunden gelten.';
 
   @override
   String get loginHasPasskey => 'Hat einen Passkey';

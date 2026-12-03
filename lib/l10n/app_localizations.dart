@@ -12344,23 +12344,107 @@ abstract class AppLocalizations {
   /// **'Password'**
   String get loginPassword;
 
-  /// Heading of whether a Login has a one-time code (TOTP) in the Note editor (obf-1195); also the title of a change of it in a Note's History.
+  /// Heading of a Login's one-time code (TOTP) in the Note editor (obf-1195, obf-1196), where the current code shows; also the title of the field that takes its link and of a change of it in a Note's History.
   ///
   /// In en, this message translates to:
   /// **'One-time code'**
   String get loginOneTimeCode;
-
-  /// Under 'loginOneTimeCode': the Login holds a one-time code (obf-1195). The code itself shows with obf-1196.
-  ///
-  /// In en, this message translates to:
-  /// **'Set up'**
-  String get loginOneTimeCodeSet;
 
   /// Under 'loginOneTimeCode': the Login holds no one-time code (obf-1195).
   ///
   /// In en, this message translates to:
   /// **'Not set up'**
   String get loginOneTimeCodeNotSet;
+
+  /// Beside a Login's current one-time code (obf-1196), next to a ring that empties: how many seconds the code still holds before the next one shows.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s left'**
+  String loginCodeLeft(int seconds);
+
+  /// Under 'loginOneTimeCode' while the Login holds a one-time code link no code is computed of, such as one typed into its text (obf-1196); why shows under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up, but no code can be computed from it.'**
+  String get loginCodeUnusable;
+
+  /// Button under a Login's one-time code (obf-1196): takes a photo of the QR code the site shows for two-step sign-in and takes its secret.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get loginCodeScan;
+
+  /// Button under a Login's one-time code (obf-1196): reads the QR code in a picture the user picks, such as a screenshot of the site.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code from a picture'**
+  String get loginCodePicture;
+
+  /// Button under a Login's one-time code (obf-1196): opens a field to paste the site's otpauth:// link or type its secret. 'Link' as in a web link.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste link'**
+  String get loginCodePaste;
+
+  /// Help under the field opened by 'loginCodePaste' (obf-1196). 'otpauth://' stays as it is; the secret is the key in letters and digits sites show beside the QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'The otpauth:// link the site gives, or the secret alone as it shows it.'**
+  String get loginCodeHint;
+
+  /// Title of the question before a Login's one-time code is removed (obf-1196).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the one-time code?'**
+  String get loginCodeRemoveTitle;
+
+  /// Text of the question before a Login's one-time code is removed (obf-1196); the buttons are Cancel and Remove.
+  ///
+  /// In en, this message translates to:
+  /// **'This Login no longer shows codes. The site still asks for one when you sign in until two-step sign-in is switched off there. The Note\'s History keeps the old secret.'**
+  String get loginCodeRemoveText;
+
+  /// Under a Login's one-time code or its field (obf-1196): what was pasted or scanned is some other address, or a broken link. 'otpauth://' stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'This is neither an otpauth:// link nor a secret.'**
+  String get loginCodeNotALink;
+
+  /// Under a Login's one-time code or its field (obf-1196): the link is otpauth://hotp/…, which the app does not compute.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a counter-based code (HOTP). Only codes that change with the time (TOTP) are supported.'**
+  String get loginCodeCounterBased;
+
+  /// Under a Login's one-time code or its field (obf-1196): the link is neither totp nor hotp. 'otpauth://' stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'This otpauth:// link is of a kind no code is computed of.'**
+  String get loginCodeUnknownKind;
+
+  /// Under a Login's one-time code or its field (obf-1196): no secret, or one with other characters. 'base32' stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'The secret is missing or is not base32: letters A to Z and digits 2 to 7.'**
+  String get loginCodeSecret;
+
+  /// Under a Login's one-time code or its field (obf-1196): the link's algorithm is not supported.
+  ///
+  /// In en, this message translates to:
+  /// **'The link names a hash other than SHA1, SHA256 and SHA512.'**
+  String get loginCodeAlgorithm;
+
+  /// Under a Login's one-time code or its field (obf-1196): the link's digits are not supported.
+  ///
+  /// In en, this message translates to:
+  /// **'The link asks for codes of other than 6 or 8 digits.'**
+  String get loginCodeDigits;
+
+  /// Under a Login's one-time code or its field (obf-1196): the link's period is not supported.
+  ///
+  /// In en, this message translates to:
+  /// **'The link asks for a code to hold other than 1 to 300 seconds.'**
+  String get loginCodePeriod;
 
   /// In a Login's fields in the Note editor while it holds a passkey (obf-1195); nothing more of it shows.
   ///
@@ -12374,7 +12458,7 @@ abstract class AppLocalizations {
   /// **'Empty'**
   String get loginEmpty;
 
-  /// Button under a Login's username or password (obf-1195): puts it on the clipboard; a password is taken off again after 30 seconds.
+  /// Button under a Login's username, password or one-time code (obf-1195, obf-1196): puts it on the clipboard; a password or a code is taken off again after 30 seconds.
   ///
   /// In en, this message translates to:
   /// **'Copy'**
@@ -12386,7 +12470,7 @@ abstract class AppLocalizations {
   /// **'Change'**
   String get loginChange;
 
-  /// Under a Login's password after Copy, until the clipboard is cleared (obf-1195).
+  /// Under a Login's password or one-time code after Copy, until the clipboard is cleared (obf-1195, obf-1196).
   ///
   /// In en, this message translates to:
   /// **'Copied. The clipboard is cleared in {seconds} seconds.'**
