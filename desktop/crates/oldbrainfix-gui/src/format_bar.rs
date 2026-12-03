@@ -4,7 +4,8 @@
 //! items, a quote, a link, a text colour, a highlight (obf-1182) and a
 //! font size (obf-1181, ADR 0059), code, a code block (#212), an item
 //! one level in and out, and a table (#128),
-//! which the window puts in or opens. The Amend field has the bar too,
+//! which the window puts in or opens; in the Note dialog also Image
+//! (obf-1183), whose menu places one of the Note's photos in the text. The Amend field has the bar too,
 //! without ☐, as the phone's "Add to Note". Each works on the selection of the
 //! edit field, or on the word at its cursor, with the core's helpers; a
 //! button whose format holds there shows it. The text colour, the
@@ -58,6 +59,10 @@ pub enum Format {
     Indent,
     Outdent,
     Table,
+    /// "Image" (obf-1183): the button whose menu places a photo in the
+    /// text, after the others where the field's photos are known; in no
+    /// list of [`Format::ALL`].
+    Image,
 }
 
 impl Format {
@@ -108,6 +113,7 @@ impl Format {
             Format::Indent => t.format_indent(),
             Format::Outdent => t.format_outdent(),
             Format::Table => t.format_table(),
+            Format::Image => t.desk_format_image(),
         }
     }
 
@@ -134,6 +140,7 @@ impl Format {
             Format::Indent => Ok(icons::INDENT),
             Format::Outdent => Ok(icons::OUTDENT),
             Format::Table => Ok(icons::TABLE),
+            Format::Image => Ok(icons::PHOTO),
         }
     }
 
@@ -333,7 +340,9 @@ pub fn select(ui: &Ui, id: Id, text: &str, (start, end): (usize, usize)) {
 /// or the text colour, the highlight or the font size picked in its
 /// menu. While a cell of a table is edited (`in_cell`) the text colour,
 /// the highlight and the font size are greyed: a click on them would end
-/// the cell's editing.
+/// the cell's editing. With `image`, the drawing of its menu's entries,
+/// Image follows them (obf-1183), greyed in a cell too; what its menu
+/// picks the caller keeps.
 pub fn bar(
     ui: &mut Ui,
     t: &L10n,
@@ -341,6 +350,7 @@ pub fn bar(
     (colour, accent): (Color32, Color32),
     formats: &[Format],
     (field, in_cell): (Id, bool),
+    image: Option<&mut dyn FnMut(&mut Ui)>,
 ) -> Option<Format> {
     let mut picked = None;
     ui.horizontal_wrapped(|ui| {
@@ -357,12 +367,57 @@ pub fn bar(
                 picked = Some(format);
             }
         }
+        if let Some(entries) = image {
+            image_picker(ui, t, colour, (field, !in_cell), entries);
+        }
     });
     picked
 }
 
-/// Whether `format` is a button of the bar that opens a menu: the text
-/// colour, the highlight and the font size.
+/// The bar's Image button (obf-1183) and its menu, whose `entries` the
+/// caller draws: the photos it may place and "Add a photo…".
+fn image_picker(
+    ui: &mut Ui,
+    t: &L10n,
+    colour: Color32,
+    (field, enabled): (Id, bool),
+    entries: &mut dyn FnMut(&mut Ui),
+) {
+    let label = Format::Image.label(t);
+    let (_, rect) = ui.allocate_space(egui::vec2(28.0, 28.0));
+    let sense = if enabled {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
+    let resp = ui.interact(rect, picker_id(field, Format::Image), sense);
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
+    if ui.is_rect_visible(rect) {
+        let fg = if enabled {
+            theme::icon_button_back(ui, &resp, rect);
+            colour
+        } else {
+            ui.visuals().weak_text_color()
+        };
+        icons::paint(ui.painter(), rect.shrink(4.0), icons::PHOTO, fg);
+    }
+    let resp = if enabled {
+        resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+    } else {
+        resp
+    };
+    let resp = resp.on_hover_text(label);
+    if resp.clicked() {
+        let pass = ui.ctx().cumulative_pass_nr();
+        ui.data_mut(|d| d.insert_temp(field.with("format picker clicked"), pass));
+    }
+    Popup::menu(&resp)
+        .id(picker_id(field, Format::Image).with("popup"))
+        .show(entries);
+}
+
+/// Whether `format` is a button of the bar that opens a menu of choices:
+/// the text colour, the highlight and the font size.
 fn is_picker(format: Format) -> bool {
     matches!(
         format,
@@ -370,11 +425,12 @@ fn is_picker(format: Format) -> bool {
     )
 }
 
-/// The buttons of the bar that open a menu.
-const PICKERS: [Format; 3] = [
+/// The buttons of the bar that open a menu, Image's too (obf-1183).
+const PICKERS: [Format; 4] = [
     Format::Colour(None),
     Format::Highlight(None),
     Format::Size(None),
+    Format::Image,
 ];
 
 /// Where the menu of the text colour, the highlight or the font size of
@@ -384,6 +440,7 @@ fn picker_id(field: Id, format: Format) -> Id {
     let which = match format {
         Format::Colour(_) => "colour",
         Format::Highlight(_) => "highlight",
+        Format::Image => "image",
         _ => "size",
     };
     field.with(("format picker", which))

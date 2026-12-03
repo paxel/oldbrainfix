@@ -46,6 +46,12 @@
 //! shows its first rows until "Show all" unfolds the rest in place. A
 //! click elsewhere on it opens it in the full-screen table view.
 //!
+//! An image of a formatted text (obf-1183, ADR 0060), one of the Note's
+//! photos placed in it, is drawn as a block of its own between two lines
+//! where the photos of its Note or Section are handed in
+//! ([`picture_label`], [`text_images`]); elsewhere, and cut off, it reads
+//! as its words.
+//!
 //! Code is coloured by its language (obf-1036, ADR 0054): a Code text by
 //! the language its Note keeps, a fenced code block by the one its fence
 //! names, each part in the colour of its kind ([`theme::code_colour`]);
@@ -69,12 +75,13 @@ use oldbrainfix_core::app_link::{self, AppLink};
 use oldbrainfix_core::highlight::{CodeSpan, Grammar, Grammars};
 use oldbrainfix_core::markdown::table::{Align, Cell, Table};
 use oldbrainfix_core::markdown::{
-    self, Block, BlockKind, CodeBlock, Colour, Highlight, Size, Span, SpanKind,
+    self, Block, BlockKind, CodeBlock, Colour, Embed, Highlight, Size, Span, SpanKind,
 };
 use oldbrainfix_core::text_boxes::{self, FoundBox};
 use oldbrainfix_core::{BoxState, BoxTick, FoundTag, ShownBox, text_format};
 
 use crate::l10n::L10n;
+use crate::text_images::{self, ImageSpot, TextPhotos};
 use crate::{cell_pick, find_marks, icons, schedule_text, theme, whole_tables};
 
 /// How far apart the lines of a formatted text lie (#327, obf-1020), as
@@ -448,7 +455,7 @@ pub struct CellSpot {
 }
 
 /// The boxes, the tags, the links and the tables of a text as it is
-/// drawn, and the tables' cells.
+/// drawn, and the tables' cells; its images (obf-1183).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Spots {
     pub boxes: Vec<BoxSpot>,
@@ -456,6 +463,7 @@ pub struct Spots {
     pub links: Vec<LinkSpot>,
     pub tables: Vec<TableSpot>,
     pub cells: Vec<CellSpot>,
+    pub images: Vec<ImageSpot>,
 }
 
 impl Spots {
@@ -466,6 +474,7 @@ impl Spots {
         self.links.extend(other.links);
         self.tables.extend(other.tables);
         self.cells.extend(other.cells);
+        self.images.extend(other.images);
     }
 
     /// The cell of the table at `at` drawn under `pos`, by row and
@@ -663,12 +672,28 @@ pub fn note_label(
 /// card, as wide as the reading view's window.
 pub fn room_label(
     ui: &mut Ui,
-    (text, format, boxes): (&str, &str, &BoxLook),
+    text: (&str, &str, &BoxLook),
     language: Option<&str>,
     shown: (usize, usize),
     look: (Option<f32>, Color32),
     truncate: bool,
     tables: TableRoom,
+) -> Spots {
+    picture_label(ui, text, language, shown, look, (truncate, tables), None)
+}
+
+/// As [`room_label`], its images drawn with `photos`, those of the Note
+/// or Section whose text it is (obf-1183, [`text_images`]): each a block
+/// of its own between two lines, its picture or its placeholder. Without
+/// them, and cut off, an image reads as its words.
+pub fn picture_label(
+    ui: &mut Ui,
+    (text, format, boxes): (&str, &str, &BoxLook),
+    language: Option<&str>,
+    shown: (usize, usize),
+    look: (Option<f32>, Color32),
+    (truncate, tables): (bool, TableRoom),
+    mut photos: Option<&mut TextPhotos<'_>>,
 ) -> Spots {
     if format == text_format::CODE {
         code_text_label(ui, (text, language), shown, look, (truncate, false));
@@ -725,15 +750,24 @@ pub fn room_label(
                 }
                 continue;
             }
-            match &block.table {
+            match block.embed() {
                 // A table is drawn once, at its first line shown; cut
                 // off, each line as its row reads.
-                Some(table) if !truncate => {
+                Some(Embed::Table(table)) if !truncate => {
                     if block.line == table.first_line.max(first) {
                         room(ui, BlockKind::Table, &mut blank);
-                        let moves = whole_tables::moves(text, table);
+                        let moves = whole_tables::moves(text, &table);
                         let table = (text, table.as_ref(), moves);
                         spots.extend(table_label(ui, table, (&found, &look), tables));
+                    }
+                }
+                // An image as a block of its own (obf-1183), where the
+                // photos it may show are known.
+                Some(Embed::Image(image)) if !truncate && photos.is_some() => {
+                    room(ui, BlockKind::Image, &mut blank);
+                    if let Some(photos) = photos.as_deref_mut() {
+                        let spot = text_images::block(ui, &image, text.len(), photos);
+                        spots.images.push(spot);
                     }
                 }
                 // A blank line reads as room, not as a line.
@@ -2187,6 +2221,7 @@ fn spots_in(spots: Spots, clip: Rect) -> Spots {
             .collect(),
         tables: spots.tables,
         cells: spots.cells,
+        images: spots.images,
     }
 }
 
@@ -2808,6 +2843,7 @@ fn line_spots(galley: &Galley, origin: Pos2, line: &Line) -> Spots {
             .collect(),
         tables: Vec::new(),
         cells: Vec::new(),
+        images: Vec::new(),
     }
 }
 
@@ -2981,6 +3017,7 @@ pub fn source_job(
             (None, Some(table)) => SourceLine::Table {
                 first: block.line == table.first_line,
             },
+            _ if block.image.is_some() => SourceLine::Image { below: 0.0 },
             _ if text
                 .get(block.start..block.end)
                 .is_some_and(|l| l.trim().is_empty()) =>
@@ -3006,7 +3043,14 @@ pub fn source_job(
                         .flat_map(|r| r.cells.iter().map(|c| (c.start, c.end))),
                 );
             }
-            (None, _) => lines.push((block.start, block.content_start)),
+            // An image's line is its marks around its words (obf-1183).
+            (None, _) => match &block.image {
+                Some(image) => {
+                    lines.push((block.start, image.alt_start));
+                    lines.push((image.alt_end, block.end));
+                }
+                None => lines.push((block.start, block.content_start)),
+            },
         }
         marks_of(&block.spans, &mut inline, &mut styles);
     }
@@ -3104,6 +3148,9 @@ pub enum SourceLine {
     Code,
     /// A line of a table, its first one or another.
     Table { first: bool },
+    /// An image's line (obf-1183), with the room its picture takes under
+    /// it, which the field sets ([`crate::text_images::make_room`]).
+    Image { below: f32 },
 }
 
 /// `galley`, laid out from a formatted text's source whose lines are
@@ -3112,7 +3159,8 @@ pub enum SourceLine {
 /// gives in parts of `size`. A blank line only has the line height;
 /// a code block's rows lie together on their background, and so do the
 /// rows of a table, of which only the first has room before it, so a
-/// grid drawn over them keeps its place.
+/// grid drawn over them keeps its place. Under an image's line lies the
+/// room its picture takes (obf-1183), also at the text's end.
 pub fn source_spread(
     galley: Arc<Galley>,
     lines: &[SourceLine],
@@ -3122,9 +3170,14 @@ pub fn source_spread(
     let kind = |line: SourceLine| match line {
         SourceLine::Words(kind) => kind,
         SourceLine::Code => BlockKind::Code,
+        SourceLine::Image { .. } => BlockKind::Image,
         SourceLine::Table { .. } | SourceLine::Blank => BlockKind::Table,
     };
-    spread(galley, |line, first| {
+    let below = |line: SourceLine| match line {
+        SourceLine::Image { below } => below,
+        _ => 0.0,
+    };
+    let mut galley = spread(galley, |line, first| {
         let at = lines.get(line).copied().unwrap_or(SourceLine::Blank);
         if !first {
             return match at {
@@ -3137,13 +3190,22 @@ pub fn source_spread(
             .and_then(|l| lines.get(l))
             .copied()
             .unwrap_or(SourceLine::Blank);
-        match (prev, at) {
+        let room = match (prev, at) {
             (SourceLine::Code, SourceLine::Code)
             | (SourceLine::Table { .. }, SourceLine::Table { first: false }) => 0.0,
             (SourceLine::Blank, _) | (_, SourceLine::Blank) => extra,
             (prev, at) => extra + line_gap(kind(prev), kind(at)) * size,
-        }
-    })
+        };
+        room + below(prev)
+    });
+    // An image on the text's last line has its room after it.
+    let last = lines.last().copied().map_or(0.0, below);
+    if last > 0.0 {
+        let laid = Arc::make_mut(&mut galley);
+        laid.rect.max.y += last;
+        laid.mesh_bounds.max.y += last;
+    }
+    galley
 }
 
 /// Where the bytes `start..end` of `text`, laid out in `galley` from its
@@ -3210,7 +3272,7 @@ fn places_chars(galley: &Galley, ranges: &[(usize, usize)]) -> Vec<Option<Rect>>
 /// Where a cursor before each character of `at`, counted in the order of
 /// the text, lies in `galley`, as [`Galley::pos_from_cursor`] puts one
 /// that prefers the next row: in one walk down its rows.
-fn cursor_places(galley: &Galley, at: &[usize]) -> Vec<Rect> {
+pub(crate) fn cursor_places(galley: &Galley, at: &[usize]) -> Vec<Rect> {
     use egui::epaint::text::cursor::LayoutCursor;
     let mut rows = galley.rows.iter().enumerate().peekable();
     // The characters of the rows passed.

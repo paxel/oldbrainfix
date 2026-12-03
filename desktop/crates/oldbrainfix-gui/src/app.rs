@@ -200,6 +200,7 @@ use crate::tally_page::{PageIntent, TallyPage};
 use crate::tally_view::{
     self, EntryForm, FieldForm, FormIntent, TallyAction, TallyBadge, TallyForm, TallyShown, Whose,
 };
+use crate::text_images::{self, ImageAct, ImagePick, TextPhotos};
 use crate::text_marks_view::{self, BoxAsk, BoxLook, Spots, TableAct, TableRoom};
 use crate::text_menu::{self, Clip, Pick as MenuPick};
 use crate::text_tools;
@@ -1822,6 +1823,10 @@ enum Action {
     /// "Attach a file…" in a card's Add ▸ (obf-1014): asks for files and
     /// attaches them to that Note, as a drop on its dialog does.
     AttachFilesTo(String),
+    /// "Add a photo…" in the format bar's Image menu (obf-1183): asks
+    /// for a picture file, adds it to the Note open as its photo and
+    /// places it in its text at this byte.
+    PlaceNewPhoto(usize),
     /// "Add a part" in a card's Add ▸ (obf-1014): opens the Note in the
     /// Note dialog with its Amend box open.
     AddPartTo(String),
@@ -9248,6 +9253,7 @@ impl App {
                 let read = self.read_files(&paths);
                 return self.act(Action::Files(read));
             }
+            Action::PlaceNewPhoto(at) => self.place_new_photo(at)?,
             Action::AttachFilesTo(note) => {
                 let paths = (self.files_picker)(self.t.attach_file_title());
                 let read = self.read_files(&paths);
@@ -12492,6 +12498,46 @@ impl App {
         );
     }
 
+    /// "Add a photo…" (obf-1183): the picture file picked becomes a photo
+    /// of the Note open, kept as a pasted one is, and goes into its text
+    /// at the byte `at` on a line of its own, a step of the Note's Undo;
+    /// the text is formatted from then on. A file that is no picture, or
+    /// cannot be read, is announced at the top, and nothing is added.
+    fn place_new_photo(&mut self, at: usize) -> oldbrainfix_core::Result<()> {
+        let Some(note) = self.text_of.clone() else {
+            return Ok(());
+        };
+        let Some(path) = (self.picture_picker)(self.t.desk_image_add_title()) else {
+            return Ok(());
+        };
+        let read = self.read_files(std::slice::from_ref(&path));
+        let Some((name, bytes)) = read.into_iter().next() else {
+            return Ok(());
+        };
+        let Some(FromFile::Photo(photo)) = from_file(&name, &bytes) else {
+            let t = self.t;
+            self.announce_failure(
+                t.file_not_attached(),
+                t.file_not_attached_title(),
+                (t.file_unreadable_cause(), t.file_not_attached_fix()),
+                name,
+            );
+            return Ok(());
+        };
+        // Asked again: a sync while the dialog was open may have taken it.
+        if !self.store.may_change(&note)? {
+            return Ok(());
+        }
+        let hash = Notes::new(&self.store).add_photo(&note, &photo)?;
+        let before = self.text.clone();
+        let at = at.min(self.text.len());
+        self.text = markdown::image::insert(&self.text, at, &hash).text;
+        self.whole_step(None, before);
+        self.save_formatted()?;
+        self.kick();
+        Ok(())
+    }
+
     /// Adds `files` to the Note `note` open in the Note dialog (#267): a
     /// picture as its photo and a sound file as its voice recording, as
     /// they become one of a new Note, any other file as its Attachment.
@@ -15006,17 +15052,28 @@ impl App {
                         None => {
                             let shown = ((0, named), heading);
                             let shown = (shown, wide);
-                            read_part(ui, &t, part, shown, (looks(&note.id), ticks), actions);
+                            let boxes = (looks(&note.id), ticks);
+                            read_part(ui, &t, part, shown, boxes, None, actions);
                         }
                     }
                     let rest = (named, note.text.len());
                     if !note_kinds::description(&note.text).trim().is_empty() {
                         let shown = ((rest, READ_SIZE), wide);
-                        read_part(ui, &t, part, shown, (looks(&note.id), ticks), actions);
+                        let boxes = (looks(&note.id), ticks);
+                        read_part(ui, &t, part, shown, boxes, None, actions);
                     }
                 } else if !note.text.trim().is_empty() {
                     let shown = ((all, READ_SIZE), wide);
-                    read_part(ui, &t, part, shown, (looks(&note.id), ticks), actions);
+                    // Its images show its photos (obf-1183).
+                    let mut photos = TextPhotos {
+                        t,
+                        cache: &mut *cache,
+                        store,
+                        photos: &note.photos,
+                        texts: &note.photo_texts,
+                    };
+                    let boxes = (looks(&note.id), ticks);
+                    read_part(ui, &t, part, shown, boxes, Some(&mut photos), actions);
                 }
                 if let Some(shown) = checklist {
                     let on = shown.list.on.as_ref();
@@ -15052,7 +15109,12 @@ impl App {
                         actions.push(Action::Shopping(ShoppingAction::Check(line, checked)));
                     }
                 }
-                read_photos(ui, &t, (cache, store), &note.id, &note.photos, actions);
+                // Those its text does not place (obf-1183).
+                let beside = match kinded {
+                    true => note.photos.clone(),
+                    false => note.photos_beside(),
+                };
+                read_photos(ui, &t, (cache, store), &note.id, &beside, actions);
                 for section in sections {
                     theme::tear_line(ui);
                     let ticked = ticked_in(&section.boxes);
@@ -15066,10 +15128,18 @@ impl App {
                     );
                     if !section.text.trim().is_empty() {
                         let shown = (((0, section.text.len()), READ_SIZE), wide);
-                        read_part(ui, &t, part, shown, (looks(&section.id), ticks), actions);
+                        let mut photos = TextPhotos {
+                            t,
+                            cache: &mut *cache,
+                            store,
+                            photos: &section.photos,
+                            texts: &section.photo_texts,
+                        };
+                        let boxes = (looks(&section.id), ticks);
+                        read_part(ui, &t, part, shown, boxes, Some(&mut photos), actions);
                     }
-                    let (of, photos) = (&section.id, &section.photos);
-                    read_photos(ui, &t, (cache, store), of, photos, actions);
+                    let beside = section.photos_beside();
+                    read_photos(ui, &t, (cache, store), &section.id, &beside, actions);
                 }
                 // At its end, after the Sections (obf-1035).
                 app_links::linked_from(ui, &t, &note.id, linked_from);
@@ -18637,6 +18707,16 @@ impl App {
                                         look: (theme::CONTENT, text),
                                         hint: None,
                                         ground,
+                                        // Its images show the Section's own
+                                        // photos (obf-1183).
+                                        pictures: Some(TextPhotos {
+                                            t,
+                                            cache: &mut *cache,
+                                            store,
+                                            photos: &section.photos,
+                                            texts: &section.photo_texts,
+                                        }),
+                                        adds_photo: false,
                                     };
                                     let state = (
                                         &mut field.text,
@@ -18652,16 +18732,31 @@ impl App {
                                     ui.style_mut().interaction.selectable_labels = true;
                                     let all = (0, section.text.len());
                                     let shown = (Some(theme::CONTENT), text);
+                                    // Its images show its photos (obf-1183).
+                                    let mut photos = TextPhotos {
+                                        t,
+                                        cache: &mut *cache,
+                                        store,
+                                        photos: &section.photos,
+                                        texts: &section.photo_texts,
+                                    };
                                     let spots = read_text::shown(ui, |ui| {
-                                        text_marks_view::formatted_label(
+                                        text_marks_view::picture_label(
                                             ui,
                                             (&section.text, &section.text_format, look),
+                                            None,
                                             all,
                                             shown,
-                                            false,
+                                            (false, TableRoom::default()),
+                                            Some(&mut photos),
                                         )
                                     });
                                     let of = Id::unique(("text", &section.id));
+                                    if let Some((spot, ImageAct::Open)) =
+                                        text_images::clicks(ui, &t, of, &spots.images, false)
+                                    {
+                                        actions.push(Action::ViewPhoto(spot.photo));
+                                    }
                                     if let Some((at, act)) = text_marks_view::table_clicks(
                                         ui,
                                         &t,
@@ -18699,10 +18794,12 @@ impl App {
                                     text_marks_view::link_clicks(ui, of, &spots.links);
                                     ui.style_mut().interaction.selectable_labels = false;
                                 }
+                                // Those its text does not place (obf-1183).
+                                let beside = section.photos_beside();
                                 let media = Media {
                                     id: &section.id,
                                     photos: (
-                                        &section.photos,
+                                        &beside,
                                         &section.removed_photos,
                                         &section.photo_texts,
                                     ),
@@ -18791,16 +18888,31 @@ impl App {
                                 });
                                 return;
                             }
+                            // Its images show its photos (obf-1183).
+                            let mut photos = TextPhotos {
+                                t,
+                                cache: &mut *cache,
+                                store,
+                                photos: &note.photos,
+                                texts: &note.photo_texts,
+                            };
                             let spots = read_text::shown(ui, |ui| {
-                                text_marks_view::formatted_label(
+                                text_marks_view::picture_label(
                                     ui,
                                     (&note.text, &note.text_format, boxes),
+                                    None,
                                     all,
                                     (Some(theme::CONTENT), text),
-                                    false,
+                                    (false, TableRoom::default()),
+                                    Some(&mut photos),
                                 )
                             });
                             let of = Id::unique(("text", &note.id));
+                            if let Some((spot, ImageAct::Open)) =
+                                text_images::clicks(ui, &t, of, &spots.images, false)
+                            {
+                                actions.push(Action::ViewPhoto(spot.photo));
+                            }
                             // Its tables open to read (#128).
                             if let Some((at, act)) =
                                 text_marks_view::table_clicks(ui, &t, of, &spots.tables, false)
@@ -18855,6 +18967,16 @@ impl App {
                             look: (theme::CONTENT, text),
                             hint: None,
                             ground: tones.card,
+                            // Its images show its photos, and Image adds
+                            // one (obf-1183).
+                            pictures: Some(TextPhotos {
+                                t,
+                                cache: &mut *cache,
+                                store,
+                                photos: &note.photos,
+                                texts: &note.photo_texts,
+                            }),
+                            adds_photo: true,
                         };
                         let state = (&mut *edited, &mut *editing, &mut *focus, &mut *select);
                         edited_text(ui, (t, tones), field, state, actions);
@@ -18946,8 +19068,14 @@ impl App {
                         session_view::draw_runs(ui, &t, &self.view.session_runs, None);
                     });
                 }
+                // Its photos those its text does not place (obf-1183); a
+                // Note of a kind shows its description's images as words.
+                let beside = match kinded {
+                    true => note.photos.clone(),
+                    false => note.photos_beside(),
+                };
                 let media = [
-                    &note.photos,
+                    &beside,
                     &note.recordings,
                     &note.removed_photos,
                     &note.removed_recordings,
@@ -18957,7 +19085,7 @@ impl App {
                     embossed(ui, tones, false, None, |ui| {
                         let media = Media {
                             id: &note.id,
-                            photos: (&note.photos, &note.removed_photos, &note.photo_texts),
+                            photos: (&beside, &note.removed_photos, &note.photo_texts),
                             recordings: (
                                 &note.recordings,
                                 &note.removed_recordings,
@@ -19039,7 +19167,8 @@ impl App {
                         let mut picked = match self.view.advanced {
                             true => pins.bar(ui, |ui| {
                                 let field = (id, in_cell);
-                                format_bar::bar(ui, &t, &at, (text, tones.accent), formats, field)
+                                let colours = (text, tones.accent);
+                                format_bar::bar(ui, &t, &at, colours, formats, field, None)
                             }),
                             false => None,
                         };
@@ -26862,6 +26991,13 @@ struct EditedText<'a> {
     /// What it lies on, a card's or the page's colour: the ground of
     /// its bar and its Save where they stay in view (obf-1177).
     ground: Color32,
+    /// The photos of the Note or Section whose text it is, which its
+    /// images show and the format bar's Image places (obf-1183); none
+    /// for a Note of a kind's description.
+    pictures: Option<TextPhotos<'a>>,
+    /// Whether Image's "Add a photo…" adds one to the Note: in its own
+    /// text, not a Section's.
+    adds_photo: bool,
 }
 
 /// How far a pinned format bar or Save stays from the edge of what
@@ -27079,7 +27215,7 @@ fn pinned<R>(
 fn edited_text(
     ui: &mut Ui,
     (t, tones): (L10n, Tones),
-    edit: EditedText<'_>,
+    mut edit: EditedText<'_>,
     (edited, editing, focus, select): (
         &mut String,
         &mut bool,
@@ -27099,6 +27235,10 @@ fn edited_text(
     let id = edit.id;
     let of = edit.of;
     let as_code = edit.code;
+    // The photos its images show and Image places (obf-1183); a Code
+    // text has none.
+    let mut pictures = edit.pictures.take().filter(|_| !as_code);
+    let section = || edit.section.then(|| of.to_string());
     let focused = ui.memory(|m| m.has_focus(id));
     // Its tables as grids while it is edited (#257).
     let grids = (formatted && !as_code && (*editing || focused)).then(|| {
@@ -27127,13 +27267,33 @@ fn edited_text(
         None => format_bar::At::of(edited, selected, formatted),
     };
     // A Code text has none (#213). On a long text it stays in view, and so
-    // does Save (obf-1177).
+    // does Save (obf-1177). Image after its buttons where the photos are
+    // known, its menu those not in the text yet (obf-1183).
     let mut pins = Pins::new(ui, id, edit.ground);
+    let mut image_pick = None;
+    let beside = pictures.as_ref().map(|p| match formatted {
+        _ if p.photos.is_empty() => Vec::new(),
+        true => markdown::image::beside(text_format::MARKDOWN, edited, p.photos),
+        false => p.photos.to_vec(),
+    });
+    let adds_photo = edit.adds_photo;
     let mut picked = match as_code || !edit.bar {
         true => None,
         false => pins.bar(ui, |ui| {
             let field = (id, in_cell);
-            format_bar::bar(ui, &t, &at, (text, tones.accent), &Format::ALL, field)
+            let colours = (text, tones.accent);
+            let mut entries = |ui: &mut Ui| {
+                if let (Some(photos), Some(beside)) = (pictures.as_mut(), beside.as_deref())
+                    && let Some(pick) = text_images::entries(ui, photos, beside, adds_photo)
+                {
+                    image_pick = Some(pick);
+                }
+            };
+            let image = match beside.is_some() {
+                true => Some(&mut entries as &mut dyn FnMut(&mut Ui)),
+                false => None,
+            };
+            format_bar::bar(ui, &t, &at, colours, &Format::ALL, field, image)
         }),
     };
     // While a menu of the bar is open the field is still edited, though
@@ -27168,14 +27328,14 @@ fn edited_text(
         };
         let shown = ui.scope(|ui| {
             read_text::shown(ui, |ui| {
-                text_marks_view::room_label(
+                text_marks_view::picture_label(
                     ui,
                     (edited, text_format::MARKDOWN, boxes),
                     None,
                     all,
                     (Some(size), written),
-                    false,
-                    tables,
+                    (false, tables),
+                    pictures.as_mut(),
                 )
             })
         });
@@ -27209,6 +27369,23 @@ fn edited_text(
             }
             None => {}
         }
+        // A click on an image shows it full screen; its ⋮ takes it out
+        // of the text or moves it, each a step of the Note's Undo
+        // (obf-1183).
+        match text_images::clicks(ui, &t, marked, &spots.images, true) {
+            Some((spot, ImageAct::Open)) => actions.push(Action::ViewPhoto(spot.photo)),
+            Some((spot, act)) => {
+                if let Some(change) = text_images::change(edited, spot.at, act) {
+                    let before = std::mem::replace(edited, change.text);
+                    actions.push(Action::WholeStep {
+                        section: section(),
+                        before,
+                    });
+                    actions.push(Action::SaveText);
+                }
+            }
+            None => {}
+        }
         // A tick is no edit: what is typed stays.
         if let Some(asked) = text_marks_view::box_clicks(ui, &t, marked, &spots.boxes, edit.ticks) {
             actions.push(box_action(of.to_string(), asked));
@@ -27230,6 +27407,12 @@ fn edited_text(
         let small = egui::TextStyle::Small.resolve(ui.style());
         let grammars = text_marks_view::grammars(ui.ctx());
         let grammar = grammars.by_scope(edit.language);
+        // The sizes of the photos its images show, each read once, for
+        // the room under their lines (obf-1183).
+        let sizes = match (pictures.as_mut(), formatted) {
+            (Some(photos), true) => Some(photos.sizes(edited)),
+            _ => None,
+        };
         let typed_format = match (as_code, formatted) {
             (true, _) => text_format::CODE,
             (false, true) => text_format::MARKDOWN,
@@ -27286,8 +27469,14 @@ fn edited_text(
             if !formatted {
                 return galley;
             }
-            // As far apart as the text reads (#327).
+            // As far apart as the text reads (#327), each image's picture
+            // in room under its line (obf-1183).
             let extra = text_marks_view::line_extra(ui, &font, text_marks_view::LINE_HEIGHT);
+            let mut lines = lines;
+            if let Some(sizes) = &sizes {
+                let per_point = ui.ctx().pixels_per_point();
+                text_images::make_room(typed, &mut lines, sizes, width, per_point);
+            }
             text_marks_view::source_spread(galley, &lines, typed_size, extra)
         };
         // Pasted, a text that looks like code offers it and formats
@@ -27439,6 +27628,40 @@ fn edited_text(
         }
         // A table's ⋮ Copy (obf-1050).
         actions.extend(grid.copy.take().map(Action::CopyTable));
+        // Its images in room under their lines (obf-1183): a click shows
+        // one full screen, its ⋮ takes it out of the text or moves it, a
+        // step of the Note's Undo; the field keeps the keyboard.
+        let mut images = text_images::FieldImages::default();
+        if let (Some(photos), Some(sizes)) = (pictures.as_mut(), sizes.as_ref()) {
+            let of_images = Id::unique(("field images", of));
+            let shown = (&output, edited.as_str());
+            images = text_images::over_field(ui, shown, photos, sizes, of_images);
+        }
+        match images.asked.take() {
+            Some((spot, act)) => {
+                let mut cursor = format_bar::selection(ui, id, edited);
+                match text_images::change(edited, spot.at, act) {
+                    Some(change) => {
+                        let before = std::mem::replace(edited, change.text);
+                        cursor = (change.start, change.start);
+                        actions.push(Action::WholeStep {
+                            section: section(),
+                            before,
+                        });
+                    }
+                    None if act == ImageAct::Open => actions.push(Action::ViewPhoto(spot.photo)),
+                    None => {}
+                }
+                format_bar::select(ui, id, edited, cursor);
+            }
+            // Closed with nothing picked, it gives the field its keyboard
+            // back, as a menu of the bar does.
+            None if images.closed => {
+                let cursor = format_bar::selection(ui, id, edited);
+                format_bar::select(ui, id, edited, cursor);
+            }
+            None => {}
+        }
         // A click on the bar keeps the field being edited,
         // and so does the keyboard going into a cell of its
         // grids or back.
@@ -27446,6 +27669,7 @@ fn edited_text(
         let lost = (output.response.response.lost_focus() || away)
             && picked.is_none()
             && !grid.holds
+            && !images.holds
             && !menu.open;
         if lost || grid.left {
             *editing = false;
@@ -27529,6 +27753,36 @@ fn edited_text(
         }
     }
     pins.field_end(ui);
+    // A photo picked in Image's menu goes in at the cursor on a line of
+    // its own, the text formatted from then on; "Add a photo…" asks for
+    // a picture file first (obf-1183).
+    match image_pick {
+        Some(ImagePick::Photo(hash)) => {
+            *editing = true;
+            let change = markdown::image::insert(edited, selected.0, &hash);
+            let before = std::mem::replace(edited, change.text);
+            let cursor = (change.start, change.start);
+            format_bar::select(ui, id, edited, cursor);
+            // From the text as it reads, the field takes the keyboard once
+            // it shows.
+            *focus = true;
+            *select = Some(cursor);
+            actions.push(Action::WholeStep {
+                section: section(),
+                before,
+            });
+            actions.push(if formatted {
+                Action::SaveText
+            } else {
+                format_text()
+            });
+        }
+        Some(ImagePick::Add) => {
+            *editing = true;
+            actions.push(Action::PlaceNewPhoto(selected.0));
+        }
+        None => {}
+    }
     // What the bar did in a cell of a grid is done.
     let picked = if took { None } else { picked };
     match picked {
@@ -27757,6 +28011,8 @@ fn kinded_text(
             look: (DESCRIPTION_SIZE, weak),
             hint: Some(t.note_description()),
             ground: tones.card,
+            pictures: None,
+            adds_photo: false,
         };
         edited_text(
             ui,
@@ -28065,13 +28321,15 @@ pub(crate) const READ_EDGE: f32 = 12.0;
 /// dialog: selectable to be copied, its boxes ticking where this Device
 /// may, its tags opening their search, its links their pages and its
 /// tables full screen to read, each with all its rows and as wide as
-/// `wide`, the card's width, allows (obf-1048); a Code text as code.
+/// `wide`, the card's width, allows (obf-1048); a Code text as code. Its
+/// images show `photos` and open full screen (obf-1183).
 fn read_part(
     ui: &mut Ui,
     t: &L10n,
     (of, text, format, language): ReadPart<'_>,
     ((range, size), wide): (((usize, usize), f32), egui::Rangef),
     (boxes, ticks): PartBoxes<'_>,
+    photos: Option<&mut TextPhotos<'_>>,
     actions: &mut Vec<Action>,
 ) {
     ui.scope(|ui| {
@@ -28090,9 +28348,13 @@ fn read_part(
         };
         let spots = read_text::shown(ui, |ui| {
             let text = (text, format, boxes);
-            text_marks_view::room_label(ui, text, None, range, look, false, tables)
+            text_marks_view::picture_label(ui, text, None, range, look, (false, tables), photos)
         });
         let id = Id::unique(("reading", of));
+        // A click on an image shows it full screen (obf-1183).
+        if let Some((spot, ImageAct::Open)) = text_images::clicks(ui, t, id, &spots.images, false) {
+            actions.push(Action::ViewPhoto(spot.photo));
+        }
         if let Some((at, act)) = text_marks_view::table_clicks(ui, t, id, &spots.tables, false) {
             actions.extend(table_action(
                 act,
@@ -28201,7 +28463,8 @@ impl<'a> Part<'a> {
 
 /// The text, photos and recordings of a Note or Section in full on a
 /// card (#114), with their Transcripts and Photo Texts; the photos shown
-/// with where they lie.
+/// with where they lie, those placed in its text among them (obf-1183),
+/// the others under it.
 fn whole(
     ui: &mut Ui,
     t: &L10n,
@@ -28209,44 +28472,61 @@ fn whole(
     (cache, store, transcribing): ShownMedia,
     (look, marks): (&BoxLook, &mut Spots),
 ) -> Vec<(String, egui::Rect)> {
+    let (photos, removed, texts) = part.photos;
+    let mut placed = TextPhotos {
+        t: *t,
+        cache: &mut *cache,
+        store,
+        photos,
+        texts,
+    };
     card_text(
         ui,
         (part.id, part.text, part.format, look),
         part.language,
-        marks,
+        (&mut *marks, &mut placed),
     );
-    media_view::whole_media(
+    // A click on one opens it full screen, as on a photo of the card.
+    let mut shown: Vec<(String, egui::Rect)> = marks
+        .images
+        .drain(..)
+        .filter(|spot| spot.opens)
+        .map(|spot| (spot.photo, spot.rect))
+        .collect();
+    let beside = markdown::image::beside(part.format, part.text, photos);
+    shown.extend(media_view::whole_media(
         ui,
         t,
         (cache, store),
-        part.photos,
+        (&beside, removed, texts),
         part.recordings,
         transcribing,
-    )
+    ));
+    shown
 }
 
 /// The whole text `text` of the Note or Section `id` in `format` on a
 /// full card, its boxes as `look` says, where its boxes (ADR 0035), tags
 /// (#126) and links (#127) lie added to `marks`; a Code text coloured by
 /// `language` (obf-1036); its tables folded to their first rows
-/// (obf-1048).
+/// (obf-1048); its images showing `photos` (obf-1183).
 fn card_text(
     ui: &mut Ui,
     (id, text, format, look): (&str, &str, &str, &BoxLook),
     language: Option<&str>,
-    marks: &mut Spots,
+    (marks, photos): (&mut Spots, &mut TextPhotos<'_>),
 ) {
     if !text.is_empty() {
         let colour = ui.visuals().text_color();
         let shown = (0, text.len());
-        marks.extend(text_marks_view::room_label(
+        marks.extend(text_marks_view::picture_label(
             ui,
             (text, format, look),
             language,
             shown,
             (Some(16.0), colour),
-            false,
-            card_tables(id),
+            (false, card_tables(id)),
+            Some(photos),
         ));
     }
 }

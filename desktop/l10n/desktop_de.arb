@@ -566,5 +566,14 @@
   "deskFormatHighlight": "Hervorhebung",
   "deskNoHighlight": "Keine Hervorhebung",
   "deskHighlightYellow": "Gelb",
-  "deskHighlightPink": "Rosa"
+  "deskHighlightPink": "Rosa",
+  "deskFormatImage": "Bild",
+  "deskImageAdd": "Foto hinzufügen…",
+  "deskImageAddTitle": "Foto für den Text wählen",
+  "deskImagePhoto": "Foto {number}",
+  "deskImageNone": "Alle Fotos stehen im Text",
+  "deskImageMissing": "Foto noch nicht da",
+  "deskImageMore": "Mehr zu diesem Foto",
+  "deskImageOpen": "Öffnen",
+  "deskImageRemove": "Aus dem Text nehmen"
 }

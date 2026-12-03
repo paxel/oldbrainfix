@@ -372,6 +372,12 @@ fn labelled(ui: &mut Ui, label: &str, said: Said<'_>) {
     });
 }
 
+/// The Photo Text `said` of a photo placed in a text (obf-1183), under
+/// it as under a photo on a full card.
+pub(crate) fn photo_text(ui: &mut Ui, t: &L10n, said: &str) {
+    labelled(ui, t.photo_text_label(), Said::Text(said));
+}
+
 /// What shows under a recording or photo: its text, or a line in its
 /// place such as "Transcribing…".
 enum Said<'a> {

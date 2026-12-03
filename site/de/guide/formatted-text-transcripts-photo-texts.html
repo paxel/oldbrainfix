@@ -92,11 +92,24 @@
   Punkt, der um zwei Leerzeichen oder mehr eingerückt ist, steht eine Ebene weiter innen; tiefere
   Punkte erscheinen eine Ebene weiter innen. Aufeinanderfolgende nummerierte Punkte zählen weiter,
   sodass <code>1.</code> auf jeder Zeile 1, 2, 3 zeigt. Tiefere Überschriften (<code>###</code>),
-  Bilder und anderes Markdown erscheinen so, wie sie geschrieben sind.
+  Bilder von Webadressen und anderes Markdown erscheinen so, wie sie geschrieben sind.
 </p>
 <p>
   Auf einem Erfassungsbildschirm ohne Formatleiste wird ein Text, der mit Markdown getippt oder
   eingefügt wird, als formatierter Text gespeichert.
+</p>
+<p><strong>Fotos im Text.</strong></p>
+<p>
+  Ein Foto einer Notiz kann in ihrem Text als eigenes Bild zwischen zwei Zeilen stehen, so breit wie
+  der Text oder schmaler, wenn das Foto kleiner ist. Es bleibt ein Foto der Notiz: Sein Fototext
+  steht darunter, es wird wie bisher synchronisiert, und ein Tippen oder Klicken darauf öffnet es im
+  Vollbild. Die Fotos, die nicht im Text stehen, erscheinen wie bisher darunter. Aus dem Text
+  genommen, bleibt ein Foto bei der Notiz und erscheint wieder unter dem Text. Ein Foto, das aus der
+  Notiz entfernt wurde, eines, das ein anderes Gerät noch nicht geschickt hat, oder eines, das die
+  Notiz nicht hat, zeigt an seiner Stelle „Foto noch nicht da“ oder die Wörter, die dafür
+  geschrieben sind. Im Markdown ist ein Foto im Text eine Zeile <code>![Wörter](photo:…)</code>: Die
+  Wörter findet die Suche und liest ein Bildschirmleser, und andere Markdown-Apps zeigen sie oder
+  ein fehlendes Bild.
 </p>
 <p><strong>Codeblöcke.</strong></p>
 <p>
@@ -174,6 +187,8 @@
   <li>Zur Notiz hinzufügen, das <strong>Teil hinzufügen</strong> im Notiz-Dialog öffnet, hat die Formatleiste ebenfalls, ohne ☐, das nur der Text der Notiz einfügt; eine Tabelle darin wird im Feld bearbeitet wie im Notiz-Editor, und vor <strong>Zur Notiz hinzufügen</strong> wird nichts gespeichert.</li>
   <li><strong>Link</strong> öffnet einen Dialog mit demselben Feld; Enter oder <strong>Link setzen</strong> übernimmt es. Ein Klick auf einen Link öffnet ihn im Browser oder im Mailprogramm; die Maus darüber zeigt seine Adresse. Eine Webadresse in einem Text öffnet sich ebenfalls mit einem Klick.</li>
   <li><strong>Link zu…</strong>, neben <strong>Link</strong>, öffnet dieselbe Auswahl mit ihrer Suche; ein Klick auf ein Ziel setzt den Link. Ein Klick auf einen App-Link öffnet seinen Ort im Fenster, die Einstellungen an ihrem Abschnitt, eine Seite der Anleitung im Browser.</li>
+  <li><strong>Bild</strong>, nach <strong>Tabelle</strong>, öffnet ein Menü mit den Fotos der Notiz, die noch nicht im Text stehen, jedes mit einem kleinen Bild, und <strong>Foto hinzufügen…</strong>, das eine Bilddatei zur Notiz hinzufügt: Das gewählte Foto kommt am Cursor auf eine eigene Zeile. Im Text eines Abschnitts bietet es die Fotos dieses Abschnitts an.</li>
+  <li>Wo die Notiz bearbeitet wird, bietet ⋮ an der oberen rechten Ecke eines Fotos im Text <strong>Öffnen</strong>, <strong>Aus dem Text nehmen</strong>, <strong>Nach oben</strong> und <strong>Nach unten</strong>, die es über die Zeile, Tabelle oder den Codeblock darüber oder darunter setzen; <strong>Rückgängig</strong> nimmt jeden Schritt zurück. Während das Markdown bearbeitet wird, bleibt die Zeile des Fotos, wie sie geschrieben ist, und sein Bild erscheint darunter.</li>
 </ul>
 </box-more>
 </guide-box>

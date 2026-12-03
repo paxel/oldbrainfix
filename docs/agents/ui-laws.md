@@ -2094,6 +2094,26 @@ There are three kinds, and an action takes the first that fits.
   its cells hold words. While a cell is edited the bottom row is hidden,
   the cell's own field shows its words, and Show as table sits on the
   bar above the keyboard while the cursor is in a table shown as lines.
+- **On the phone an image in the field is its photo** (obf-1183, ADR
+  0060), never its Markdown, a block of its own as wide as the photo
+  and never wider than the field; a photo the Note lacks or whose file
+  is not here yet is a framed placeholder with the image's alt text, or
+  "Photo not here yet". For the text around it, it is one block as a
+  table is: the cursor and a selection never end inside its line, ◀ and
+  ▶ pass it, the bottom row shows its sign, what is typed right before
+  or after it goes on a line of its own, and deleting any of it deletes
+  its line without asking, the photo staying beside the text. A tap or
+  long press on it opens Open, Move up, Move down (greyed with nowhere
+  to go) and Remove from the text at the finger, each a step of Undo;
+  where the text is only read a tap opens the photo full screen. Image,
+  last on the format bar and in ⋮ without room, opens at the finger the
+  Note's photos beside its text, each by its thumbnail, then Take a
+  photo and Pick a photo, which add to the Note as the editor's Photo
+  and Gallery do; what is picked goes in at the cursor, on a line of
+  its own, and a plain text becomes formatted. A placed photo shows in
+  the text and not again under it, its Photo Text and buttons staying
+  there; on a card's detailed view and in a text being read it stands
+  in the text in the same way, its tap opening it full screen.
 - **A table's ⋮ sits at its top right corner** (obf-1050), beside its
   header row on a card, in a text being read and on the editor's grid,
   and full screen above the table beside the bar that moves it sideways,
@@ -3191,6 +3211,33 @@ There are three kinds, and an action takes the first that fits.
   holds words. Move and Delete are each a step of the bar's Undo; done
   on the text as it reads, the text is then edited, its cursor outside
   the table.
+- **A photo placed in a text is a picture of its own between two
+  lines** (obf-1183, ADR 0060): on a full card, in a Section, in the
+  Note dialog's text as it reads, in the reading view, as wide as the
+  column or as its own pixels, whichever is less, in its proportions,
+  no higher than 800 points, its Photo Text dimmed and labelled under
+  it where the text reads; a click opens it full screen, as a photo of
+  the card. Only a photo of that Note or Section shows: one it lacks, or
+  whose bytes have not arrived, is a placeholder on the tint of code
+  with the photo icon and the image's words, or "Photo not here yet".
+  The photos under a text are those it does not place; a compact card,
+  a Note of a kind's description and other read views without its
+  photos show the image's words. The format bar of the Note dialog's
+  text and a Section's has Image after Table, opening a menu under it
+  (as Text colour's, keeping the field edited) of the photos not in the
+  text, each with a thumbnail and its Photo Text's first line or "Photo
+  n", scrolling past 360 points, and, in the Note's own text, Add a
+  photo… after them, which picks a picture file, adds it as a photo and
+  places it; greyed in a cell. The photo goes in at the cursor on a line
+  of its own, the text formatted from then on, a step of Undo. Where the
+  text is edited, a ⋮ on a round ground at the picture's top right
+  corner offers Open, Remove from the text (the photo stays, under the
+  text again), Move up and Move down (past the line, table or code block
+  above or below, greyed at the text's edge), each a step of Undo. In the
+  field the image's line stays as written, its marks dimmed and its
+  words as typed, the picture in room under it; a click on it or its ⋮
+  keeps the field edited, and a menu closed with nothing picked gives it
+  its keyboard back.
 - **A click on a cell of the header row sorts a table being read** by
   its column (obf-1052), as on the phone: on a card, the search's
   included, in a Section, in the reading view, in the Markdown viewer

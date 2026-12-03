@@ -6,6 +6,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Neu
 
+- Fotos stehen als Bilder zwischen den Absätzen im Text, auf dem Handy und dem Desktop. ([obf-1183](https://github.com/paxel/oldbrainfix/issues/507))
 - Farbige Hervorhebungen in formatiertem Text, auf dem Handy und dem Desktop. ([obf-1182](https://github.com/paxel/oldbrainfix/issues/506))
 - Unterstrichen, sechs Textfarben und vier Größen in formatiertem Text, auf dem Handy und dem Desktop. ([obf-1181](https://github.com/paxel/oldbrainfix/issues/505))
 - Desktop: Der Text einer Notiz lässt sich mit der Maus auswählen, im Notiz-Dialog, wie er sich liest, und in der Leseansicht ihres eigenen Fensters, und Strg+C oder Kopieren legt die Wörter mit ihren Formaten daneben in die Zwischenablage, sodass ein Textprogramm, ein Chat oder eine E-Mail Fett, Listen und Links behält. ([obf-1175](https://github.com/paxel/oldbrainfix/issues/499))
