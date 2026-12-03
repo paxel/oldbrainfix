@@ -2200,5 +2200,19 @@
   "favouritesAreas": "Bereiche",
   "favouritesTopics": "Themen",
   "favouritesNotes": "Notizen",
-  "areaExport": "Exportieren"
+  "areaExport": "Exportieren",
+  "groomingTitle": "Aufräumen",
+  "groomingUnlock": "Auch die gesperrten Bereiche durchsuchen",
+  "groomingSearching": "Suche läuft…",
+  "groomingNothing": "Nichts aufzuräumen.",
+  "groomingFailed": "Die Suche wurde nicht fertig. Öffne Aufräumen erneut, um neu zu suchen.",
+  "groomingDuplicates": "{count} Notizen mit demselben Inhalt",
+  "groomingDuplicatesProposal": "{others, plural, =1{Erledigen behält die erste und verschiebt die andere in den Papierkorb.} other{Erledigen behält die erste und verschiebt die anderen {others} in den Papierkorb.}} Ihre Routinen, Erinnerungen und Links gehen an die behaltene.",
+  "groomingEmpty": "{count, plural, =1{1 leere Notiz} other{{count} leere Notizen}}",
+  "groomingAllChecked": "{count, plural, =1{1 Checkliste, alle Zeilen abgehakt} other{{count} Checklisten, alle Zeilen abgehakt}}",
+  "groomingJunkProposal": "{count, plural, =1{Erledigen verschiebt sie in den Papierkorb.} other{Erledigen verschiebt sie alle in den Papierkorb.}}",
+  "groomingImportArea": "{area}: {count, plural, =1{1 Notiz} other{{count} Notizen}} seit {date}",
+  "groomingImportProposal": "Erledigen öffnet den Bereich, wo seine Notizen einsortiert oder gelöscht werden können. Von selbst wird nichts verschoben.",
+  "groomingDoIt": "Erledigen",
+  "groomingLater": "Später"
 }

@@ -13255,6 +13255,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Export'**
   String get areaExport;
+
+  /// The place on the Areas list under Favourites that finds duplicates, empty Notes and import Areas when opened, and the title of its page (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'Grooming'**
+  String get groomingTitle;
+
+  /// Asked with the fingerprint or PIN before Grooming searches, while a locked Area is closed; refused, only the open Areas are searched (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'Search the locked Areas too'**
+  String get groomingUnlock;
+
+  /// On the page Grooming while its search runs (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'Searching…'**
+  String get groomingSearching;
+
+  /// On the page Grooming when the search found nothing (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to tidy up.'**
+  String get groomingNothing;
+
+  /// On the page Grooming when its search failed (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'The search did not finish. Open Grooming again to search anew.'**
+  String get groomingFailed;
+
+  /// The title of a group of exact duplicates on the page Grooming (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Notes with the same content'**
+  String groomingDuplicates(int count);
+
+  /// What Do it does to a group of exact duplicates on the page Grooming (obf-1209); others is how many go to the trash.
+  ///
+  /// In en, this message translates to:
+  /// **'{others, plural, =1{Do it keeps the first and moves the other one to the trash.} other{Do it keeps the first and moves the other {others} to the trash.}} Their Routines, Reminders and links go to the one kept.'**
+  String groomingDuplicatesProposal(int others);
+
+  /// The title of the group of empty Notes on the page Grooming (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 empty Note} other{{count} empty Notes}}'**
+  String groomingEmpty(int count);
+
+  /// The title of the group of Checklists whose every Line is checked on the page Grooming (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Checklist with every Line checked} other{{count} Checklists with every Line checked}}'**
+  String groomingAllChecked(int count);
+
+  /// What Do it does to a group of empty Notes or of Checklists with every Line checked on the page Grooming (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Do it moves it to the trash.} other{Do it moves them to the trash.}}'**
+  String groomingJunkProposal(int count);
+
+  /// The title of the group of an Area an Import made that still holds Notes on the page Grooming, such as "From Notes: 120 Notes since 3 Nov 2026" (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'{area}: {count, plural, =1{1 Note} other{{count} Notes}} since {date}'**
+  String groomingImportArea(String area, int count, String date);
+
+  /// What Do it does to the group of an import Area on the page Grooming (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'Do it opens the Area, where its Notes can be filed or deleted. Nothing is moved by itself.'**
+  String get groomingImportProposal;
+
+  /// The button of a group on the page Grooming that does what the group proposes (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'Do it'**
+  String get groomingDoIt;
+
+  /// The button of a group on the page Grooming that hides it until the place is opened again (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get groomingLater;
 }
 
 class _AppLocalizationsDelegate

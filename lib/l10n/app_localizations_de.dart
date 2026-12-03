@@ -8393,4 +8393,91 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get areaExport => 'Exportieren';
+
+  @override
+  String get groomingTitle => 'Aufräumen';
+
+  @override
+  String get groomingUnlock => 'Auch die gesperrten Bereiche durchsuchen';
+
+  @override
+  String get groomingSearching => 'Suche läuft…';
+
+  @override
+  String get groomingNothing => 'Nichts aufzuräumen.';
+
+  @override
+  String get groomingFailed =>
+      'Die Suche wurde nicht fertig. Öffne Aufräumen erneut, um neu zu suchen.';
+
+  @override
+  String groomingDuplicates(int count) {
+    return '$count Notizen mit demselben Inhalt';
+  }
+
+  @override
+  String groomingDuplicatesProposal(int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other:
+          'Erledigen behält die erste und verschiebt die anderen $others in den Papierkorb.',
+      one: 'Erledigen behält die erste und verschiebt die andere in den Papierkorb.',
+    );
+    return '$_temp0 Ihre Routinen, Erinnerungen und Links gehen an die behaltene.';
+  }
+
+  @override
+  String groomingEmpty(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count leere Notizen',
+      one: '1 leere Notiz',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groomingAllChecked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Checklisten, alle Zeilen abgehakt',
+      one: '1 Checkliste, alle Zeilen abgehakt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groomingJunkProposal(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Erledigen verschiebt sie alle in den Papierkorb.',
+      one: 'Erledigen verschiebt sie in den Papierkorb.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groomingImportArea(String area, int count, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Notizen',
+      one: '1 Notiz',
+    );
+    return '$area: $_temp0 seit $date';
+  }
+
+  @override
+  String get groomingImportProposal =>
+      'Erledigen öffnet den Bereich, wo seine Notizen einsortiert oder gelöscht werden können. Von selbst wird nichts verschoben.';
+
+  @override
+  String get groomingDoIt => 'Erledigen';
+
+  @override
+  String get groomingLater => 'Später';
 }

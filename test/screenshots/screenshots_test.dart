@@ -50,6 +50,7 @@ import 'package:oldbrainfix/src/file_platform.dart';
 import 'package:oldbrainfix/src/first_start_screen.dart';
 import 'package:oldbrainfix/src/folder_platform.dart';
 import 'package:oldbrainfix/src/frogs_screen.dart';
+import 'package:oldbrainfix/src/grooming_screen.dart';
 import 'package:oldbrainfix/src/help_notes.dart';
 import 'package:oldbrainfix/src/legacy_screen.dart';
 import 'package:oldbrainfix/src/lock_settings.dart';
@@ -1710,6 +1711,18 @@ void main() {
             await _tap(tester, find.byTooltip(t.browseTooltip));
             await _tap(tester, find.byKey(const ValueKey('favourites-row')));
             expect(find.byType(FavouritesScreen), findsOneWidget);
+          });
+
+          // Grooming (obf-1209): the bedroom paint noted again Unsorted,
+          // found beside the Household's Note as duplicates.
+          boxFrame('capture-and-sort', 'grooming', (tester) async {
+            final seeded = seed();
+            Notes(seeded.store).capture(texts.paint);
+            final t = await start(tester, seeded);
+            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await _tap(tester, find.byKey(const ValueKey('grooming-row')));
+            expect(find.byType(GroomingScreen), findsOneWidget);
+            expect(find.text(t.groomingDuplicates(2)), findsWidgets);
           });
 
           /// The boiler's Note, with its two Amends, in the Note editor.

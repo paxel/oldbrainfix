@@ -8295,4 +8295,90 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get areaExport => 'Export';
+
+  @override
+  String get groomingTitle => 'Grooming';
+
+  @override
+  String get groomingUnlock => 'Search the locked Areas too';
+
+  @override
+  String get groomingSearching => 'Searching…';
+
+  @override
+  String get groomingNothing => 'Nothing to tidy up.';
+
+  @override
+  String get groomingFailed =>
+      'The search did not finish. Open Grooming again to search anew.';
+
+  @override
+  String groomingDuplicates(int count) {
+    return '$count Notes with the same content';
+  }
+
+  @override
+  String groomingDuplicatesProposal(int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: 'Do it keeps the first and moves the other $others to the trash.',
+      one: 'Do it keeps the first and moves the other one to the trash.',
+    );
+    return '$_temp0 Their Routines, Reminders and links go to the one kept.';
+  }
+
+  @override
+  String groomingEmpty(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count empty Notes',
+      one: '1 empty Note',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groomingAllChecked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Checklists with every Line checked',
+      one: '1 Checklist with every Line checked',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groomingJunkProposal(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Do it moves them to the trash.',
+      one: 'Do it moves it to the trash.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groomingImportArea(String area, int count, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Notes',
+      one: '1 Note',
+    );
+    return '$area: $_temp0 since $date';
+  }
+
+  @override
+  String get groomingImportProposal =>
+      'Do it opens the Area, where its Notes can be filed or deleted. Nothing is moved by itself.';
+
+  @override
+  String get groomingDoIt => 'Do it';
+
+  @override
+  String get groomingLater => 'Later';
 }

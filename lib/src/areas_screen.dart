@@ -19,6 +19,7 @@ import 'favourites_screen.dart';
 import 'favourites_view.dart';
 import 'file_into_screen.dart';
 import 'frogs_screen.dart';
+import 'grooming_screen.dart';
 import 'hidden_from_ai_view.dart';
 import 'home_pages.dart';
 import 'imports_screen.dart';
@@ -390,6 +391,27 @@ class _AreasScreenState extends State<AreasScreen>
     _reload();
   }
 
+  /// Opens the place Grooming (obf-1209): with a locked Area closed, the
+  /// fingerprint or PIN first, given to search the locked Areas too, so
+  /// they open; refused, it searches the open Areas only.
+  Future<void> _openGrooming() async {
+    _stopRearranging();
+    final lock = LockScope.of(context);
+    if (lock != null && lock.closedAreas.isNotEmpty) {
+      final title = context.t.groomingUnlock;
+      if (await confirmOwner(context, lock, title: title)) {
+        for (final id in lock.closedAreas) {
+          lock.openArea(id);
+        }
+      }
+      if (!mounted) return;
+    }
+    await Navigator.of(context)
+        .push(groomingRoute(widget.notes, widget.places, widget.trail));
+    if (!mounted) return;
+    _reload();
+  }
+
   /// Opens the Frog view: the open Frogs and the eaten ones folded.
   Future<void> _openFrogs() async {
     _stopRearranging();
@@ -640,6 +662,19 @@ class _AreasScreenState extends State<AreasScreen>
     subtitle: t.favouritesCount(_favourites),
     leading: Icon(Icons.star, color: Theme.of(context).colorScheme.primary),
     onTap: _openFavourites,
+    menu: null,
+  );
+
+  /// The place Grooming under Favourites (obf-1209): its name alone, no
+  /// count, as it searches only when opened.
+  Widget _groomingRow(AppLocalizations t) => _PlaceRow(
+    key: const ValueKey('grooming-row'),
+    title: t.groomingTitle,
+    leading: Icon(
+      Icons.cleaning_services_outlined,
+      color: Theme.of(context).colorScheme.primary,
+    ),
+    onTap: _openGrooming,
     menu: null,
   );
 
@@ -928,6 +963,9 @@ class _AreasScreenState extends State<AreasScreen>
                     padding: EdgeInsets.only(top: padding.top),
                     sliver: SliverToBoxAdapter(child: _favouritesRow(t)),
                   ),
+                // Grooming under them (obf-1209), never among the Areas
+                // either.
+                if (!searching) SliverToBoxAdapter(child: _groomingRow(t)),
                 if (searching || _areas.isEmpty)
                   SliverPadding(
                     padding: searching ? padding : padding.copyWith(top: 0),
