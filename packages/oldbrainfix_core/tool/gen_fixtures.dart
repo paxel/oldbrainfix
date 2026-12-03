@@ -1006,10 +1006,17 @@ final _scenarios = <Scenario>[
         'another password, one with another address; "Milk" twice in '
         'Family; "Headache" twice in Diary a day apart; an empty Note, an '
         'empty Checklist, a Checklist with its Line checked and a Shopping '
-        'List with its Line struck. `grooming.json` holds the Area taken as '
-        'locked, the groups Grooming finds before and after Do it on each '
-        'group of duplicates and junk, with the length of the log each read '
-        'was made at, and the Notes each Do it moved to the Trash.',
+        'List with its Line struck; then (obf-1210) "Garden plan" in four '
+        'lines with a Reminder, the same with a fifth line and a Note linking '
+        'to the first; "Recipes" in Secrets and its "(conflicted copy '
+        '2026-08-18)"; "Packing list" and its "18-08-2026 (conflict 2)"; two '
+        'Notes about a lighthouse with many rare words in common; two Logins '
+        'of "ada" for bank.example; a Checklist and a Plain Note "Holiday". '
+        '`grooming.json` holds the Area taken as locked, the groups Grooming '
+        'finds before and after Do it on each group of duplicates, junk, '
+        'older versions and one subject, with the length of the log each '
+        'read was made at, and the Notes each Do it moved to the Trash or '
+        'merged.',
     build: (store) {
       final places = Places(store);
       final notes = Notes(store);
@@ -1073,6 +1080,45 @@ final _scenarios = <Scenario>[
       final groceries = notes.capture('Groceries').id;
       shopping.make(groceries);
       shopping.check(shopping.add(groceries, 'Milk', _europe), _europe);
+      final shorter = notes
+          .capture(
+            'Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs',
+          )
+          .id;
+      notes.capture(
+        'Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs\n'
+        'Water at seven',
+      );
+      Routines(store)
+          .spawn(shorter, Schedule(start: Day(2026, 2, 2), times: [_at(8)]));
+      notes.capture(
+        'See [the plan](${AppLink(AppLinkKind.note, shorter).url})',
+        format: TextFormats.markdown,
+      );
+      notes.capture('Recipes\nPancakes: flour, milk, eggs', place: secrets);
+      notes.capture('Recipes (conflicted copy 2026-08-18)\nPancakes: flour');
+      notes.capture('Packing list\nSocks\nShirt');
+      notes.capture('Packing list 18-08-2026 (conflict 2)\nSocks');
+      notes.capture(
+        'Lighthouse budget\nBrandt carpentry quote, scaffolding rental, '
+        'Kessler permit, Juniper lane',
+      );
+      notes.capture(
+        'Call Brandt about the scaffolding\nKessler permit due, Juniper lane '
+        'access, lighthouse paint',
+      );
+      for (final (password, address) in [
+        ('old', 'https://www.bank.example/login'),
+        ('new', 'bank.example'),
+      ]) {
+        final id = notes.capture('Bank').id;
+        logins.make(id);
+        logins.setUsername(id, 'ada');
+        logins.setPassword(id, password);
+        logins.setAddresses(id, [address]);
+      }
+      checklists.make(notes.capture('Holiday\nPack').id);
+      notes.capture('Holiday\nFlights booked');
       void read() => _groomingReads.add({
         'entries': store.allEntries().length,
         'groups': _groomingOf(store),
@@ -1091,6 +1137,8 @@ final _scenarios = <Scenario>[
             _groomingDone.add(grooming.trashJunk(group, wallClock: _europe));
           case ImportArea():
             break;
+          case MergeGroup():
+            _groomingDone.add(grooming.mergeGroup(group));
         }
       }
       read();
@@ -6192,6 +6240,18 @@ List<Object> _groomingOf(Store store) => [
         'name': name,
         'count': count,
         'since': since.toIso8601String(),
+      },
+      OlderVersions(:final why, :final keep, :final notes) => {
+        'kind': 'olderVersions',
+        'why': why.name,
+        'keep': keep,
+        'notes': [for (final note in notes) note.id],
+      },
+      OneSubject(:final why, :final keep, :final notes) => {
+        'kind': 'oneSubject',
+        'why': why.name,
+        'keep': keep,
+        'notes': [for (final note in notes) note.id],
       },
     },
 ];

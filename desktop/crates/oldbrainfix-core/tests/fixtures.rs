@@ -2372,6 +2372,54 @@ fn write_grooming(store: &Store) -> Built {
     let groceries = notes.capture("Groceries", None, None)?.id;
     shopping.make(&groceries)?;
     shopping.check(&shopping.add(&groceries, "Milk", &berlin)?, &berlin)?;
+    let shorter = notes
+        .capture(
+            "Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs",
+            None,
+            None,
+        )?
+        .id;
+    notes.capture(
+        "Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs\nWater at seven",
+        None,
+        None,
+    )?;
+    Routines::new(store).spawn(
+        &shorter,
+        &schedule(Day::new(2026, 2, 2), &[at(8, 0)?], None)?,
+    )?;
+    let plan = AppLink::Note(shorter.clone()).url();
+    notes.capture_as(&format!("See [the plan]({plan})"), MARKDOWN, None, None)?;
+    notes.capture("Recipes\nPancakes: flour, milk, eggs", Some(&secrets), None)?;
+    notes.capture(
+        "Recipes (conflicted copy 2026-08-18)\nPancakes: flour",
+        None,
+        None,
+    )?;
+    notes.capture("Packing list\nSocks\nShirt", None, None)?;
+    notes.capture("Packing list 18-08-2026 (conflict 2)\nSocks", None, None)?;
+    notes.capture(
+        "Lighthouse budget\nBrandt carpentry quote, scaffolding rental, Kessler permit, Juniper lane",
+        None,
+        None,
+    )?;
+    notes.capture(
+        "Call Brandt about the scaffolding\nKessler permit due, Juniper lane access, lighthouse paint",
+        None,
+        None,
+    )?;
+    for (password, address) in [
+        ("old", "https://www.bank.example/login"),
+        ("new", "bank.example"),
+    ] {
+        let id = notes.capture("Bank", None, None)?.id;
+        logins.make(&id)?;
+        logins.set_username(&id, Some("ada"))?;
+        logins.set_password(&id, Some(password))?;
+        logins.set_addresses(&id, &[address])?;
+    }
+    checklists.make(&notes.capture("Holiday\nPack", None, None)?.id)?;
+    notes.capture("Holiday\nFlights booked", None, None)?;
     let none = HashSet::new();
     let locked = HashSet::from([secrets]);
     let search = || -> Result<Vec<GroomingGroup>, Box<dyn std::error::Error>> {
@@ -2382,14 +2430,17 @@ fn write_grooming(store: &Store) -> Built {
     // As the generator's reads before and after Do it.
     search()?;
     for group in search()? {
-        match group {
-            GroomingGroup::Duplicates(group) => {
-                grooming.keep_duplicate(&group, &berlin)?;
+        match &group {
+            GroomingGroup::Duplicates(duplicates) => {
+                grooming.keep_duplicate(duplicates, &berlin)?;
             }
-            GroomingGroup::Junk(group) => {
-                grooming.trash_junk(&group, &berlin)?;
+            GroomingGroup::Junk(junk) => {
+                grooming.trash_junk(junk, &berlin)?;
             }
             GroomingGroup::ImportArea(_) => {}
+            GroomingGroup::OlderVersions(_) | GroomingGroup::OneSubject(_) => {
+                grooming.merge_group(&group)?;
+            }
         }
     }
     search()?;
@@ -2420,6 +2471,18 @@ fn grooming_json(groups: &[oldbrainfix_core::GroomingGroup]) -> Value {
                     "name": a.name,
                     "count": a.count,
                     "since": dart_iso(a.since),
+                }),
+                GroomingGroup::OlderVersions(v) => json!({
+                    "kind": "olderVersions",
+                    "why": v.why.name(),
+                    "keep": v.keep,
+                    "notes": ids(&v.notes),
+                }),
+                GroomingGroup::OneSubject(o) => json!({
+                    "kind": "oneSubject",
+                    "why": o.why.name(),
+                    "keep": o.keep,
+                    "notes": ids(&o.notes),
                 }),
             })
             .collect(),
@@ -2473,6 +2536,9 @@ fn grooming_finds_and_does_what_the_dart_core_does() -> TestResult {
                     done.push(grooming.trash_junk(group, &berlin)?);
                 }
                 GroomingGroup::ImportArea(_) => {}
+                GroomingGroup::OlderVersions(_) | GroomingGroup::OneSubject(_) => {
+                    done.push(grooming.merge_group(group)?);
+                }
             }
         }
     }

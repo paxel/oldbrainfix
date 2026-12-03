@@ -1,6 +1,7 @@
 //! Grooming (obf-1209, ADR 0067), as the Dart core's `grooming.dart`:
 //! finds exact duplicates, junk and the Notes left in an import Area,
-//! only when asked, and does what a group proposes. It reads the user's
+//! and since obf-1210 older versions and Notes of one subject, only when
+//! asked, and does what a group proposes. It reads the user's
 //! own Notes: those filed nowhere and those of an Area neither shared nor
 //! closed; a Shared Area is everyone's in it and is left alone.
 
@@ -14,9 +15,10 @@ use crate::app_link::{self, AppLink, SCHEME};
 use crate::backlinks::Backlinks;
 use crate::checklists::{Checklists, keys as checklist_keys};
 use crate::entry::dart_iso;
+use crate::findings::fold;
 use crate::frogs::Frogs;
 use crate::imports::keys as import_keys;
-use crate::logins::{Login, Logins, keys as login_keys};
+use crate::logins::{Login, Logins, host_of, keys as login_keys};
 use crate::notes::{Note, Notes, keys as note_keys};
 use crate::places::{Places, Stopping, keys as place_keys};
 use crate::routines::{Routines, keys as routine_keys};
@@ -24,6 +26,7 @@ use crate::schedule::{Day, WallClock};
 use crate::sessions::Sessions;
 use crate::shopping_lists::{ShoppingList, ShoppingLists, keys as shopping_keys};
 use crate::store::{Store, utf16_cmp};
+use crate::tag_tree::tags_in;
 use crate::tallies::Tallies;
 use crate::text_format::{self, StoredText};
 
@@ -81,15 +84,137 @@ pub struct ImportArea {
     pub since: DateTime<Utc>,
 }
 
+/// Why Notes are offered as versions of one Note (obf-1210), the first
+/// that joined two of them in this order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum VersionWhy {
+    /// One is named as a copy of the other: "(conflicted copy …)",
+    /// "sync-conflict", "(1)", "Copy", "Kopie".
+    CopyName,
+    /// One holds at least 80 % of the lines of the other.
+    Lines,
+}
+
+impl VersionWhy {
+    /// Every reason, in the order they are told apart.
+    pub const ALL: [VersionWhy; 2] = [VersionWhy::CopyName, VersionWhy::Lines];
+
+    /// Its name, as the Dart core's enum names it.
+    pub fn name(self) -> &'static str {
+        match self {
+            VersionWhy::CopyName => "copyName",
+            VersionWhy::Lines => "lines",
+        }
+    }
+}
+
+/// Why Notes are offered as one subject (obf-1210), the first that
+/// joined two of them in this order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SubjectWhy {
+    /// Logins of the same username for one web domain or Android app.
+    Login,
+    /// The same title.
+    Title,
+    /// The same tags.
+    Tags,
+    /// Many rare words in common.
+    Words,
+}
+
+impl SubjectWhy {
+    /// Every reason, in the order they are told apart.
+    pub const ALL: [SubjectWhy; 4] = [
+        SubjectWhy::Login,
+        SubjectWhy::Title,
+        SubjectWhy::Tags,
+        SubjectWhy::Words,
+    ];
+
+    /// Its name, as the Dart core's enum names it.
+    pub fn name(self) -> &'static str {
+        match self {
+            SubjectWhy::Login => "login",
+            SubjectWhy::Title => "title",
+            SubjectWhy::Tags => "tags",
+            SubjectWhy::Words => "words",
+        }
+    }
+}
+
+/// Older versions of one Note and its conflict copies: Do it merges
+/// them into the one kept ([`Grooming::merge_group`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OlderVersions {
+    /// The Note the others are merged into: one in a locked Area first,
+    /// then the newest.
+    pub keep: String,
+    /// The Notes, the one kept first, the others oldest capture first.
+    pub notes: Vec<Note>,
+    pub why: VersionWhy,
+}
+
+/// Notes of one subject: Do it merges them into the one kept
+/// ([`Grooming::merge_group`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OneSubject {
+    /// The Note the others are merged into: one in a locked Area first,
+    /// then the newest.
+    pub keep: String,
+    /// The Notes, the one kept first, the others oldest capture first.
+    pub notes: Vec<Note>,
+    pub why: SubjectWhy,
+}
+
 /// What Grooming found: a group the place Grooming shows with the Notes
 /// it is about, a proposal, Do it and Later. Each kind of finding is a
-/// variant; obf-1210 adds its own beside these.
+/// variant; Do it merges the Notes of the last two (obf-1210).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GroomingGroup {
     Duplicates(Duplicates),
     Junk(Junk),
     ImportArea(ImportArea),
+    OlderVersions(OlderVersions),
+    OneSubject(OneSubject),
 }
+
+/// Two Notes found alike by their indexes in a list and why, as a
+/// [`VersionWhy`] or [`SubjectWhy`] cast to its index.
+type Edge = (usize, usize, usize);
+
+/// The older versions and the subjects a search found.
+type Merging = (Vec<OlderVersions>, Vec<OneSubject>);
+
+/// The groups of two or more Notes joined, by their indexes, with the
+/// bits of the reasons that joined them.
+type Components = Vec<(Vec<usize>, u32)>;
+
+/// The fewest different lines a Note has for another holding most of
+/// them to be a newer version of it.
+const FEWEST_LINES: usize = 3;
+
+/// A line more Notes hold than this finds no Notes holding it.
+const COMMON_LINE: usize = 20;
+
+/// The most Notes of one title or tags that are one subject; more are a
+/// kind of Note, as "Meeting" or "#work".
+const FEW_NOTES: usize = 5;
+
+/// The fewest characters of a title that names a subject.
+const SHORTEST_TITLE: usize = 4;
+
+/// The fewest characters of a word counted for a subject.
+const SHORTEST_WORD: usize = 4;
+
+/// The most Notes a rare word is in, whatever their number.
+const RARE_MOST: usize = 10;
+
+/// The rare words two Notes have in common that make them one subject
+/// however many each has.
+const MANY_WORDS: usize = 5;
+
+/// The kind of a Plain Note, as `Read::kind_of` names it.
+const PLAIN: &str = "plain";
 
 pub struct Grooming<'a> {
     store: &'a Store,
@@ -103,10 +228,11 @@ impl<'a> Grooming<'a> {
     /// The groups found, in this order: the duplicates by the capture of
     /// the Note kept, oldest first; the junk, empty Notes before
     /// Checklists with every Line checked; the import Areas by when they
-    /// were made. The Notes of an Area of `closed`, the locked Areas not
-    /// open now, are left out; a Note in an Area of `locked`, the Areas
-    /// with a lock, is the one a group of duplicates keeps first. Days
-    /// are the days of `wall`. `stop` is asked between the Notes; once it
+    /// were made; the older versions, then the Notes of one subject, each
+    /// by the capture of the Note kept, oldest first. The Notes of an Area
+    /// of `closed`, the locked Areas not open now, are left out; a Note in
+    /// an Area of `locked`, the Areas with a lock, is the one a group
+    /// keeps first. Days are the days of `wall`. `stop` is asked between the Notes; once it
     /// says so, the search ends with `None`. Nothing is written. As the
     /// Dart core's `search`.
     pub fn search(
@@ -188,13 +314,373 @@ impl<'a> Grooming<'a> {
             }
         }
 
+        // Exact duplicates, a diary's same entries and junk are never
+        // found again as versions or subjects.
+        let mut left: HashSet<&str> = junk.iter().map(|n| n.id.as_str()).collect();
+        left.extend(alike.iter().flatten().map(|n| n.id.as_str()));
+        let merging = self.merging(&notes, &contents, &left, &mut read, locked, wall, stop)?;
+        let Some((versions, subjects)) = merging else {
+            return Ok(None);
+        };
         if stop() {
             return Ok(None);
         }
         for area in self.import_areas(&notes)? {
             groups.push(GroomingGroup::ImportArea(area));
         }
+        groups.extend(versions.into_iter().map(GroomingGroup::OlderVersions));
+        groups.extend(subjects.into_iter().map(GroomingGroup::OneSubject));
         Ok(Some(groups))
+    }
+
+    /// The older versions and the Notes of one subject among `notes`
+    /// (obf-1210, ADR 0067), those of `left` aside; `None` once `stop`
+    /// says so. Plain Notes are versions of one Note when one is named as
+    /// a copy of another ([`uncopied`]) or holds at least 80 % of the
+    /// lines of another of at least three; of the rest, those of the same
+    /// title or the same tags, both with a few Notes only and the diary
+    /// rule kept, or with many rare words in common are one subject, and
+    /// so are Logins of one username for one web domain or app. Each
+    /// group is a set of Notes joined so, one Note in one group only. As
+    /// the Dart core's `_merging`.
+    #[allow(clippy::too_many_arguments)]
+    fn merging(
+        &self,
+        notes: &[Note],
+        contents: &HashMap<String, Content>,
+        left: &HashSet<&str>,
+        read: &mut Read<'_, '_>,
+        locked: &HashSet<String>,
+        wall: &WallClock,
+        stop: Stopping,
+    ) -> Result<Option<Merging>> {
+        let mut plain: Vec<&Note> = Vec::new();
+        let mut logins: Vec<(&Note, &Login)> = Vec::new();
+        for note in notes {
+            let Some(content) = contents.get(&note.id) else {
+                continue;
+            };
+            if left.contains(note.id.as_str()) {
+                continue;
+            }
+            if content.kind == PLAIN && note.text_editable {
+                plain.push(note);
+            }
+            if content.kind == login_keys::LOGIN
+                && let Some(login) = &content.login
+            {
+                logins.push((note, login));
+            }
+        }
+        if stop() {
+            return Ok(None);
+        }
+        let texts: Vec<Text> = plain.iter().map(|note| Text::of(note)).collect();
+
+        // Versions: named as a copy, or most lines in another.
+        let mut edges: Vec<Edge> = Vec::new();
+        let mut by_title: HashMap<&str, Vec<usize>> = HashMap::new();
+        let mut by_line: HashMap<&str, Vec<usize>> = HashMap::new();
+        for (i, text) in texts.iter().enumerate() {
+            if !text.title.is_empty() {
+                by_title.entry(text.title.as_str()).or_default().push(i);
+            }
+            for line in &text.lines {
+                by_line.entry(line.as_str()).or_default().push(i);
+            }
+        }
+        for (i, text) in texts.iter().enumerate() {
+            if stop() {
+                return Ok(None);
+            }
+            for key in &text.copy_of {
+                // A title many Notes have names a kind of Note, no original.
+                let named = by_title.get(key.as_str()).map_or(&[][..], Vec::as_slice);
+                if named.len() > FEW_NOTES {
+                    continue;
+                }
+                for &j in named {
+                    if j != i {
+                        edges.push((i, j, VersionWhy::CopyName as usize));
+                    }
+                }
+            }
+            let size = text.lines.len();
+            if size < FEWEST_LINES {
+                continue;
+            }
+            // A line many Notes hold finds no candidates, but counts.
+            let mut common = 0;
+            let mut counts: HashMap<usize, usize> = HashMap::new();
+            for line in &text.lines {
+                let holders = by_line.get(line.as_str()).map_or(&[][..], Vec::as_slice);
+                if holders.len() > COMMON_LINE {
+                    common += 1;
+                    continue;
+                }
+                for &j in holders {
+                    if j != i {
+                        *counts.entry(j).or_default() += 1;
+                    }
+                }
+            }
+            let least = (4 * size).div_ceil(5);
+            if least <= common {
+                continue;
+            }
+            let need = least - common;
+            for (&j, &shared) in &counts {
+                let Some(other) = texts.get(j) else {
+                    continue;
+                };
+                if shared < need || other.lines.len() < size {
+                    continue;
+                }
+                let held = text
+                    .lines
+                    .iter()
+                    .filter(|line| other.line_set.contains(line.as_str()))
+                    .count();
+                if 5 * held >= 4 * size {
+                    edges.push((i, j, VersionWhy::Lines as usize));
+                }
+            }
+        }
+        let mut versions = Vec::new();
+        let mut versioned: HashSet<usize> = HashSet::new();
+        for (members, why) in components(texts.len(), &edges) {
+            versioned.extend(members.iter().copied());
+            let listed: Vec<&Note> = members
+                .iter()
+                .filter_map(|&i| plain.get(i).copied())
+                .collect();
+            let (keep, notes) = newest_kept(&listed, read, locked)?;
+            versions.push(OlderVersions {
+                keep,
+                notes,
+                why: VersionWhy::ALL
+                    .get(lowest(why))
+                    .copied()
+                    .unwrap_or(VersionWhy::CopyName),
+            });
+        }
+
+        // One subject: the same title, the same tags, rare words in common.
+        edges.clear();
+        let subject: Vec<usize> = (0..texts.len())
+            .filter(|i| !versioned.contains(i))
+            .collect();
+        let mut titles: HashMap<&str, Vec<usize>> = HashMap::new();
+        let mut tags: HashMap<&str, Vec<usize>> = HashMap::new();
+        let mut counted: HashMap<&str, usize> = HashMap::new();
+        for &i in &subject {
+            let Some(text) = texts.get(i) else {
+                continue;
+            };
+            if text.lines.len() > 1 && text.title.chars().count() >= SHORTEST_TITLE {
+                titles.entry(text.title.as_str()).or_default().push(i);
+            }
+            if let Some(key) = &text.tags {
+                tags.entry(key.as_str()).or_default().push(i);
+            }
+            for word in &text.words {
+                *counted.entry(word.as_str()).or_default() += 1;
+            }
+        }
+        let buckets = titles
+            .values()
+            .map(|bucket| (bucket, SubjectWhy::Title))
+            .chain(tags.values().map(|bucket| (bucket, SubjectWhy::Tags)));
+        for (bucket, why) in buckets {
+            if stop() {
+                return Ok(None);
+            }
+            if bucket.len() > FEW_NOTES {
+                continue;
+            }
+            for (a, &x) in bucket.iter().enumerate() {
+                for &y in bucket.iter().skip(a + 1) {
+                    let (Some(one), Some(other)) = (plain.get(x), plain.get(y)) else {
+                        continue;
+                    };
+                    if diary_pair(one, other, wall) {
+                        continue;
+                    }
+                    edges.push((x, y, why as usize));
+                }
+            }
+        }
+        let most = (subject.len() / 50).clamp(2, RARE_MOST);
+        let mut rare: HashMap<usize, usize> = HashMap::new();
+        let mut holding: HashMap<&str, Vec<usize>> = HashMap::new();
+        for &i in &subject {
+            let Some(text) = texts.get(i) else {
+                continue;
+            };
+            for word in &text.words {
+                let count = counted.get(word.as_str()).copied().unwrap_or(0);
+                if !(2..=most).contains(&count) {
+                    continue;
+                }
+                *rare.entry(i).or_default() += 1;
+                holding.entry(word.as_str()).or_default().push(i);
+            }
+        }
+        let mut pairs: HashMap<(usize, usize), usize> = HashMap::new();
+        for held in holding.values() {
+            if stop() {
+                return Ok(None);
+            }
+            for (a, &x) in held.iter().enumerate() {
+                for &y in held.iter().skip(a + 1) {
+                    *pairs.entry((x, y)).or_default() += 1;
+                }
+            }
+        }
+        for (&(x, y), &shared) in &pairs {
+            let fewer = rare
+                .get(&x)
+                .copied()
+                .unwrap_or(0)
+                .min(rare.get(&y).copied().unwrap_or(0));
+            if shared >= MANY_WORDS || (shared >= 3 && 2 * shared >= fewer) {
+                edges.push((x, y, SubjectWhy::Words as usize));
+            }
+        }
+        let mut subjects = Vec::new();
+        for (members, why) in components(texts.len(), &edges) {
+            let listed: Vec<&Note> = members
+                .iter()
+                .filter_map(|&i| plain.get(i).copied())
+                .collect();
+            let (keep, notes) = newest_kept(&listed, read, locked)?;
+            subjects.push(OneSubject {
+                keep,
+                notes,
+                why: SubjectWhy::ALL
+                    .get(lowest(why))
+                    .copied()
+                    .unwrap_or(SubjectWhy::Login),
+            });
+        }
+
+        // Logins of one username for one site or app.
+        if stop() {
+            return Ok(None);
+        }
+        let mut sites: HashMap<String, Vec<usize>> = HashMap::new();
+        for (i, (_, login)) in logins.iter().enumerate() {
+            for site in login_sites(login) {
+                sites.entry(site).or_default().push(i);
+            }
+        }
+        let mut joined: Vec<Edge> = Vec::new();
+        for bucket in sites.values() {
+            for pair in bucket.windows(2) {
+                if let [a, b] = pair {
+                    joined.push((*a, *b, SubjectWhy::Login as usize));
+                }
+            }
+        }
+        for (members, why) in components(logins.len(), &joined) {
+            let listed: Vec<&Note> = members
+                .iter()
+                .filter_map(|&i| logins.get(i).map(|(note, _)| *note))
+                .collect();
+            let (keep, notes) = newest_kept(&listed, read, locked)?;
+            subjects.push(OneSubject {
+                keep,
+                notes,
+                why: SubjectWhy::ALL
+                    .get(lowest(why))
+                    .copied()
+                    .unwrap_or(SubjectWhy::Login),
+            });
+        }
+
+        versions.sort_by(|a, b| by_kept(&a.notes, &b.notes));
+        subjects.sort_by(|a, b| by_kept(&a.notes, &b.notes));
+        Ok(Some((versions, subjects)))
+    }
+
+    /// Does what the group `group` proposes (obf-1210): merges its other
+    /// Notes into its Note to keep, in one batch, as Merge does, so each
+    /// becomes a Section of it and its Routines, Reminders and Frogs show
+    /// there. First every app link to one of them, in the texts of the
+    /// Notes and Sections this Device may change, is pointed at the one
+    /// kept, as [`Grooming::keep_duplicate`] does. Each Note is read
+    /// again first: one whose text changed since, of another kind now,
+    /// moved into a Shared Area, in the trash, merged, or not this
+    /// Device's to change stays as it is, and nothing is done when the one
+    /// to keep is no longer there. The ids of the Notes merged, in the
+    /// group's order; none for a group of another kind. As the Dart core's
+    /// `mergeGroup`.
+    pub fn merge_group(&self, group: &GroomingGroup) -> Result<Vec<String>> {
+        let (keep, listed, kind) = match group {
+            GroomingGroup::OlderVersions(g) => (&g.keep, &g.notes, PLAIN),
+            GroomingGroup::OneSubject(g) if g.why == SubjectWhy::Login => {
+                (&g.keep, &g.notes, login_keys::LOGIN)
+            }
+            GroomingGroup::OneSubject(g) => (&g.keep, &g.notes, PLAIN),
+            _ => return Ok(Vec::new()),
+        };
+        let s = self.store;
+        let notes = Notes::new(s);
+        let none = HashSet::new();
+        let mut read = Read::new(s, &none);
+        let mut now = notes.by_ids(listed.iter().map(|n| n.id.as_str()))?;
+        let Some(kept) = now.remove(keep) else {
+            return Ok(Vec::new());
+        };
+        if !read.fits(&kept, kind)? {
+            return Ok(Vec::new());
+        }
+        let mut going: Vec<String> = Vec::new();
+        for note in listed {
+            if note.id == kept.id {
+                continue;
+            }
+            let Some(other) = now.remove(&note.id) else {
+                continue;
+            };
+            if read.fits(&other, kind)?
+                && other.text_format == note.text_format
+                && other.shown_text() == note.shown_text()
+                && s.may_change(&other.id)?
+            {
+                going.push(other.id);
+            }
+        }
+        if going.is_empty() {
+            return Ok(going);
+        }
+        let gone: HashSet<String> = going.iter().cloned().collect();
+        let backlinks = Backlinks::new(s);
+        let mut linking: Vec<String> = Vec::new();
+        for id in &going {
+            for note in backlinks.to(id, &none)? {
+                if !linking.contains(&note.id) {
+                    linking.push(note.id);
+                }
+            }
+        }
+        linking.sort_by(|a, b| utf16_cmp(a, b));
+        let linking_sections = notes.sections_of(&linking)?;
+        s.batch(|| {
+            for id in &linking {
+                if s.may_change(id)? {
+                    self.relink(id, &gone, &kept.id)?;
+                }
+                for section in linking_sections.get(id).map_or(&[][..], Vec::as_slice) {
+                    if notes.may_edit_section(&section.id)? {
+                        self.relink(&section.id, &gone, &kept.id)?;
+                    }
+                }
+            }
+            notes.merge_all(&going, &kept.id)?;
+            Ok(())
+        })?;
+        Ok(going)
     }
 
     /// Does what the group `group` proposes: keeps its Note to keep and
@@ -529,6 +1015,377 @@ fn by_capture(a: &Note, b: &Note) -> std::cmp::Ordering {
         .then_with(|| utf16_cmp(&a.id, &b.id))
 }
 
+/// Groups by the capture of the Note each keeps, its first, oldest
+/// first.
+fn by_kept(a: &[Note], b: &[Note]) -> std::cmp::Ordering {
+    match (a.first(), b.first()) {
+        (Some(a), Some(b)) => by_capture(a, b),
+        _ => std::cmp::Ordering::Equal,
+    }
+}
+
+/// Whether `a` and `b` are entries of a diary rather than one subject:
+/// they lie in one place, an Area, a Topic or nowhere, and were captured
+/// on different days.
+fn diary_pair(a: &Note, b: &Note, wall: &WallClock) -> bool {
+    a.place.as_deref().unwrap_or("") == b.place.as_deref().unwrap_or("")
+        && Day::of(wall(a.captured)) != Day::of(wall(b.captured))
+}
+
+/// The groups `edges` join among `count` Notes by their indexes: each set
+/// of two or more joined, its indexes in order, with the bits of the
+/// reasons that joined them.
+fn components(count: usize, edges: &[Edge]) -> Components {
+    let mut up: Vec<usize> = (0..count).collect();
+    for &(a, b, _) in edges {
+        let (x, y) = (root(&mut up, a), root(&mut up, b));
+        let (low, high) = if x < y { (x, y) } else { (y, x) };
+        if let Some(slot) = up.get_mut(high) {
+            *slot = low;
+        }
+    }
+    let mut members: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for i in 0..count {
+        members.entry(root(&mut up, i)).or_default().push(i);
+    }
+    let mut why: HashMap<usize, u32> = HashMap::new();
+    for &(a, _, reason) in edges {
+        *why.entry(root(&mut up, a)).or_default() |= 1u32 << reason;
+    }
+    members
+        .into_iter()
+        .filter(|(_, list)| list.len() > 1)
+        .map(|(at, list)| (list, why.get(&at).copied().unwrap_or(0)))
+        .collect()
+}
+
+/// The index joined Notes of [`components`] share with `i`.
+fn root(up: &mut [usize], i: usize) -> usize {
+    let mut at = i;
+    loop {
+        let Some(&parent) = up.get(at) else {
+            return at;
+        };
+        if parent == at {
+            return at;
+        }
+        let grand = up.get(parent).copied().unwrap_or(parent);
+        if let Some(slot) = up.get_mut(at) {
+            *slot = grand;
+        }
+        at = grand;
+    }
+}
+
+/// The index of the lowest bit set in `bits`; 0 for none.
+fn lowest(bits: u32) -> usize {
+    if bits == 0 {
+        0
+    } else {
+        bits.trailing_zeros() as usize
+    }
+}
+
+/// The Note of `members` a merge keeps, one in an Area of `locked` first,
+/// then the newest capture, by id among equals, and `members` with it
+/// first, the others oldest capture first.
+fn newest_kept(
+    members: &[&Note],
+    read: &mut Read<'_, '_>,
+    locked: &HashSet<String>,
+) -> Result<(String, Vec<Note>)> {
+    let mut ranked: Vec<(bool, &Note)> = Vec::new();
+    for &note in members {
+        let in_locked = read
+            .area_of(note.place.as_deref())?
+            .is_some_and(|area| locked.contains(&area));
+        ranked.push((in_locked, note));
+    }
+    ranked.sort_by(|(a_locked, a), (b_locked, b)| {
+        b_locked
+            .cmp(a_locked)
+            .then_with(|| b.captured.cmp(&a.captured))
+            .then_with(|| utf16_cmp(&a.id, &b.id))
+    });
+    let Some(&(_, kept)) = ranked.first() else {
+        return Ok((String::new(), Vec::new()));
+    };
+    let mut rest: Vec<Note> = members
+        .iter()
+        .filter(|n| n.id != kept.id)
+        .map(|&n| n.clone())
+        .collect();
+    rest.sort_by(by_capture);
+    let mut notes = vec![kept.clone()];
+    notes.extend(rest);
+    Ok((kept.id.clone(), notes))
+}
+
+/// What makes Logins one subject: their username, its blanks at the ends
+/// gone and in lower case, with each web domain of their addresses
+/// ([`host_of`]) and each Android app, in lower case.
+fn login_sites(login: &Login) -> HashSet<String> {
+    let user = trimmed(login.username.as_deref().unwrap_or("")).to_ascii_lowercase();
+    login
+        .addresses
+        .iter()
+        .filter_map(|address| site(address))
+        .map(|site| format!("{user}\n{site}"))
+        .collect()
+}
+
+/// The web domain or the Android app `address` names, `web:` or `app:`
+/// before it in lower case; `None` for none.
+fn site(address: &str) -> Option<String> {
+    let app = login_keys::APP_SCHEME;
+    if address
+        .get(..app.len())
+        .is_some_and(|start| start.eq_ignore_ascii_case(app))
+    {
+        let package = trimmed(address.get(app.len()..).unwrap_or("")).to_ascii_lowercase();
+        return (!package.is_empty()).then(|| format!("app:{package}"));
+    }
+    let host = host_of(&[address.to_string()]).to_ascii_lowercase();
+    (!host.is_empty()).then(|| format!("web:{host}"))
+}
+
+/// `text` without the blanks and control characters of ASCII at its
+/// ends.
+fn trimmed(text: &str) -> &str {
+    text.trim_matches(|c: char| c <= ' ')
+}
+
+/// The name `name`, already folded ([`fold`]), trimmed and without the
+/// marks of a copy at its end or start: "sync-conflict" and all after
+/// it; "(…)" at its end around a text with "conflict" or "konflikt",
+/// around a number of one or two digits, or around "copy" or "kopie"
+/// with or without such a number; "copy" or "kopie" at its end after a
+/// blank, "-", "_" or a dash, with or without such a number; "copy of "
+/// or "kopie von " at its start. Each mark is taken off again while one is found, up to
+/// four times. `None` when it has none, or nothing is left. As the Dart
+/// core's `Grooming.uncopied`.
+pub fn uncopied(name: &str) -> Option<String> {
+    let mut s = trimmed(name).to_string();
+    let mut found = false;
+    for _ in 0..4 {
+        match uncopied_once(&s) {
+            Some(t) if !t.is_empty() => {
+                s = t;
+                found = true;
+            }
+            _ => break,
+        }
+    }
+    found.then_some(s)
+}
+
+/// `s` with one mark of a copy taken off as [`uncopied`] says, `None`
+/// for none.
+fn uncopied_once(s: &str) -> Option<String> {
+    if let Some(sync) = s.rfind("sync-conflict")
+        && sync > 0
+    {
+        return Some(cut_end(s.get(..sync).unwrap_or("")).to_string());
+    }
+    if s.ends_with(')')
+        && let Some(open) = s.rfind('(')
+        && open > 0
+    {
+        let inner = trimmed(s.get(open + 1..s.len() - 1).unwrap_or(""));
+        if copy_mark(inner) {
+            return Some(cut_end(s.get(..open).unwrap_or("")).to_string());
+        }
+    }
+    let mut u = s;
+    if let Some(space) = s.rfind(' ')
+        && space > 0
+        && number(s.get(space + 1..).unwrap_or(""))
+    {
+        u = trimmed(s.get(..space).unwrap_or(""));
+    }
+    for word in ["copy", "kopie"] {
+        if !u.ends_with(word) || u.len() == word.len() {
+            continue;
+        }
+        let before = u.get(..u.len() - word.len()).unwrap_or("");
+        if before.chars().next_back().is_some_and(separator) {
+            return Some(cut_end(before).to_string());
+        }
+    }
+    for start in ["copy of ", "kopie von "] {
+        if let Some(rest) = s.strip_prefix(start) {
+            return Some(trimmed(rest).to_string());
+        }
+    }
+    None
+}
+
+/// Whether `inner`, in brackets at a name's end, marks a copy.
+fn copy_mark(inner: &str) -> bool {
+    if inner.contains("conflict") || inner.contains("konflikt") || number(inner) {
+        return true;
+    }
+    ["copy", "kopie"].iter().any(|word| {
+        inner == *word
+            || inner
+                .strip_prefix(word)
+                .and_then(|rest| rest.strip_prefix(' '))
+                .is_some_and(number)
+    })
+}
+
+/// Whether `text` is a number of one or two ASCII digits, not zero.
+fn number(text: &str) -> bool {
+    (text.len() == 1 || text.len() == 2)
+        && text.bytes().all(|c| c.is_ascii_digit())
+        && text.bytes().any(|c| c != b'0')
+}
+
+/// Whether `c` parts a copy's mark from the name before it: a blank or
+/// control character of ASCII, `-`, `_`, an en or em dash.
+fn separator(c: char) -> bool {
+    c <= ' ' || matches!(c, '-' | '_' | '\u{2013}' | '\u{2014}')
+}
+
+/// `text` without the separators ([`separator`]) and dots at its end.
+fn cut_end(text: &str) -> &str {
+    text.trim_end_matches(|c: char| separator(c) || c == '.')
+}
+
+/// `text` without a date or time at its end, the ASCII digits and the
+/// blanks, `.`, `-`, `_`, `/` and `:` there, once a digit is among them
+/// and something is left before them; else `text`.
+fn undated(text: &str) -> String {
+    let kept = text.trim_end_matches(|c: char| {
+        c.is_ascii_digit() || matches!(c, ' ' | '.' | '-' | '_' | '/' | ':')
+    });
+    let digit = text
+        .get(kept.len()..)
+        .is_some_and(|end| end.bytes().any(|c| c.is_ascii_digit()));
+    let rest = trimmed(kept);
+    if digit && !rest.is_empty() {
+        rest.to_string()
+    } else {
+        text.to_string()
+    }
+}
+
+/// The words of `folded`, a text folded ([`fold`]): each run of
+/// characters that are no ASCII other than its digits and small letters,
+/// none of Latin-1 below "À" nor "×" and "÷", and none of the
+/// punctuation, symbols, arrows and emoji (U+2000 to U+2BFF, U+3000 to
+/// U+303F, U+FE10 to U+FE6F, U+FF00 to U+FF0F, U+1F000 to U+1FAFF and
+/// U+FFFD). The same in both cores, so no table of Unicode decides it. As
+/// the Dart core's `Grooming.words`.
+pub fn words(folded: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut word = String::new();
+    for c in folded.chars() {
+        if word_char(c) {
+            word.push(c);
+        } else if !word.is_empty() {
+            out.push(std::mem::take(&mut word));
+        }
+    }
+    if !word.is_empty() {
+        out.push(word);
+    }
+    out
+}
+
+/// Whether `c` is part of a word for [`words`].
+fn word_char(c: char) -> bool {
+    let c = u32::from(c);
+    if c < 0x80 {
+        return (0x30..=0x39).contains(&c) || (0x61..=0x7A).contains(&c);
+    }
+    c >= 0xC0
+        && c != 0xD7
+        && c != 0xF7
+        && !(0x2000..=0x2BFF).contains(&c)
+        && !(0x3000..=0x303F).contains(&c)
+        && !(0xFE10..=0xFE6F).contains(&c)
+        && !(0xFF00..=0xFF0F).contains(&c)
+        && !(0x1F000..=0x1FAFF).contains(&c)
+        && c != 0xFFFD
+}
+
+/// What the older versions and the subjects read of a Plain Note's text
+/// (obf-1210): its text as it reads ([`Note::visible_text`]).
+struct Text {
+    /// Its lines, each without the blanks and control characters of
+    /// ASCII at its ends, those left empty and those said before left
+    /// out.
+    lines: Vec<String>,
+    /// `lines` as a set.
+    line_set: HashSet<String>,
+    /// Its first line folded ([`fold`]), its words ([`words`]) apart by
+    /// one blank: what a title is compared by.
+    title: String,
+    /// The titles of the Notes its first line names it a copy of
+    /// ([`uncopied`]): as it is and, for a conflict's copy, without the
+    /// date at its end, those left empty out; none when it is named as no
+    /// copy.
+    copy_of: Vec<String>,
+    /// Its words of four characters or more, folded, each once.
+    words: HashSet<String>,
+    /// Its tags in lower case, sorted and apart by a blank, when it has
+    /// two or more; else `None`.
+    tags: Option<String>,
+}
+
+impl Text {
+    fn of(note: &Note) -> Text {
+        let visible = note.visible_text();
+        let mut lines = Vec::new();
+        let mut line_set = HashSet::new();
+        for line in visible
+            .replace("\r\n", "\n")
+            .replace('\r', "\n")
+            .split('\n')
+        {
+            let line = trimmed(line);
+            if !line.is_empty() && line_set.insert(line.to_string()) {
+                lines.push(line.to_string());
+            }
+        }
+        let name = lines.first().map(|line| fold(line)).unwrap_or_default();
+        let title = words(&name).join(" ");
+        let mut copy_of: Vec<String> = Vec::new();
+        if let Some(base) = uncopied(&name) {
+            // Only a conflict's copy has the date of the conflict at its end.
+            let conflict = name.contains("conflict") || name.contains("konflikt");
+            let mut stems = vec![base.clone()];
+            if conflict {
+                stems.push(undated(&base));
+            }
+            for stem in stems {
+                let key = words(&stem).join(" ");
+                if !key.is_empty() && !copy_of.contains(&key) {
+                    copy_of.push(key);
+                }
+            }
+        }
+        let mut found: Vec<String> = tags_in(&note.text_format, &note.shown_text())
+            .into_iter()
+            .map(|tag| tag.tag)
+            .collect();
+        found.sort_by(|a, b| utf16_cmp(a, b));
+        found.dedup();
+        Text {
+            lines,
+            line_set,
+            title,
+            copy_of,
+            words: words(&fold(&visible))
+                .into_iter()
+                .filter(|word| word.chars().count() >= SHORTEST_WORD)
+                .collect(),
+            tags: (found.len() >= 2).then(|| found.join(" ")),
+        }
+    }
+}
+
 /// What a search or a Do it reads of the store, each part once.
 struct Read<'a, 'c> {
     store: &'a Store,
@@ -578,6 +1435,33 @@ impl<'a, 'c> Read<'a, 'c> {
         }
     }
 
+    /// The kind Grooming reads `note` as: `plain`, a Checklist, a
+    /// Shopping List or a Login; `None` for a Tally, a Session and a kind
+    /// this version does not know, which Grooming leaves alone.
+    fn kind_of(&self, note: &Note) -> Result<Option<&'static str>> {
+        if Tallies::new(self.store).is_tally(&note.id)?
+            || Sessions::new(self.store).is_session_note(&note.id)?
+        {
+            return Ok(None);
+        }
+        Ok(match note.list_kind.as_deref() {
+            None => Some(PLAIN),
+            Some(checklist_keys::CHECKLIST) => Some(checklist_keys::CHECKLIST),
+            Some(shopping_keys::SHOPPING) => Some(shopping_keys::SHOPPING),
+            Some(login_keys::LOGIN) => Some(login_keys::LOGIN),
+            Some(_) => None,
+        })
+    }
+
+    /// Whether `note` may be merged or merged into for a group of `kind`
+    /// (obf-1210): it takes part, is of that kind and, a Plain Note, of a
+    /// text known here.
+    fn fits(&mut self, note: &Note, kind: &str) -> Result<bool> {
+        Ok(self.takes_part(note)?
+            && self.kind_of(note)? == Some(kind)
+            && (kind != PLAIN || note.text_editable))
+    }
+
     /// The ids of the Notes with a Routine or Reminder or an open Frog.
     fn busy(&self) -> Result<HashSet<String>> {
         let mut busy = HashSet::new();
@@ -597,21 +1481,9 @@ impl<'a, 'c> Read<'a, 'c> {
     /// a kind this version does not know, which Grooming leaves alone.
     fn contents(&self, notes: &[Note], wall: &WallClock) -> Result<HashMap<String, Content>> {
         let s = self.store;
-        let tallies = Tallies::new(s);
-        let sessions = Sessions::new(s);
-        let mut kinds: HashMap<&str, &str> = HashMap::new();
+        let mut kinds: HashMap<&str, &'static str> = HashMap::new();
         for note in notes {
-            if tallies.is_tally(&note.id)? || sessions.is_session_note(&note.id)? {
-                continue;
-            }
-            let kind = match note.list_kind.as_deref() {
-                None => Some("plain"),
-                Some(checklist_keys::CHECKLIST) => Some(checklist_keys::CHECKLIST),
-                Some(shopping_keys::SHOPPING) => Some(shopping_keys::SHOPPING),
-                Some(login_keys::LOGIN) => Some(login_keys::LOGIN),
-                Some(_) => None,
-            };
-            if let Some(kind) = kind {
+            if let Some(kind) = self.kind_of(note)? {
                 kinds.insert(note.id.as_str(), kind);
             }
         }
@@ -703,10 +1575,14 @@ struct Content {
     /// It has a photo, a recording or a file, or one removed whose text
     /// stays.
     blobs: bool,
+    /// Its kind, as `Read::kind_of` names it.
+    kind: &'static str,
+    /// The Login it is; `None` for any other kind.
+    login: Option<Login>,
 }
 
 impl Content {
-    fn of(note: &Note, kind: &str, lines: &[Line], login: Option<&Login>) -> Content {
+    fn of(note: &Note, kind: &'static str, lines: &[Line], login: Option<&Login>) -> Content {
         let sorted = |mut hashes: Vec<String>| {
             hashes.sort_by(|a, b| utf16_cmp(a, b));
             hashes
@@ -763,6 +1639,8 @@ impl Content {
                 && !lines.is_empty()
                 && lines.iter().all(|l| l.checked),
             blobs: has_blobs,
+            kind,
+            login: login.cloned(),
         }
     }
 

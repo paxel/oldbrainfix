@@ -71,6 +71,20 @@ fn shown(store: &Store, closed: &[&str], locked: &[&str]) -> Made<Vec<Vec<String
             GroomingGroup::ImportArea(a) => {
                 vec!["importArea".to_string(), a.area_id, a.count.to_string()]
             }
+            GroomingGroup::OlderVersions(v) => {
+                let mut out = vec![
+                    "olderVersions".to_string(),
+                    v.why.name().to_string(),
+                    v.keep,
+                ];
+                out.extend(v.notes.into_iter().map(|n| n.id));
+                out
+            }
+            GroomingGroup::OneSubject(o) => {
+                let mut out = vec!["oneSubject".to_string(), o.why.name().to_string(), o.keep];
+                out.extend(o.notes.into_iter().map(|n| n.id));
+                out
+            }
         })
         .collect())
 }
@@ -469,4 +483,282 @@ fn a_stop_ends_the_search_with_nothing() -> TestResult {
             .is_none()
     );
     Ok(())
+}
+
+// Older versions and Notes of one subject (obf-1210), as
+// `grooming_merge_test.dart` checks the Dart core.
+
+/// The groups that merge as `shown` lists them; any other group by its
+/// kind alone.
+fn merging(store: &Store, locked: &[&str]) -> Made<Vec<Vec<String>>> {
+    Ok(shown(store, &[], locked)?
+        .into_iter()
+        .map(|row| match row.first().map(String::as_str) {
+            Some("olderVersions" | "oneSubject") => row,
+            Some("duplicates") => vec!["duplicates".to_string()],
+            Some("importArea") => vec!["importArea".to_string()],
+            _ => vec!["junk".to_string()],
+        })
+        .collect())
+}
+
+#[test]
+fn a_note_with_most_lines_of_another_of_three_or_more_is_an_older_version() -> TestResult {
+    let (store, _) = clocked()?;
+    let five = capture(&store, "Shed list\nRake\nHoe\nSpade\nGloves", None)?;
+    let more = capture(&store, "Shed list\nRake\nHoe\nSpade\nTwine\nBucket", None)?;
+    capture(&store, "Shed list\nRake\nHoe\nNails\nScrews\nWire", None)?;
+    capture(&store, "Car\nOil", None)?;
+    capture(&store, "Car\nOil\nTyres", None)?;
+    assert_eq!(
+        merging(&store, &[])?,
+        [row(&["olderVersions", "lines", &more, &more, &five])]
+    );
+    Ok(())
+}
+
+#[test]
+fn names_that_look_like_a_copy() {
+    for (name, base) in [
+        ("recipes (conflicted copy 2026-08-18)", "recipes"),
+        ("recipes (ada's conflicted copy 2026-08-18)", "recipes"),
+        ("notes.sync-conflict-20260818-123456-abcdefg", "notes"),
+        ("notes (1)", "notes"),
+        ("notes(12)", "notes"),
+        ("notes - copy", "notes"),
+        ("notes \u{2013} kopie", "notes"),
+        ("notes copy 2", "notes"),
+        ("notes (copy)", "notes"),
+        ("copy of notes", "notes"),
+        ("kopie von notes", "notes"),
+        ("notes (1) (conflicted copy)", "notes"),
+        (
+            "packing list 18-08-2026 (conflict 2)",
+            "packing list 18-08-2026",
+        ),
+    ] {
+        assert_eq!(uncopied(name).as_deref(), Some(base), "{name}");
+    }
+    for name in [
+        "conflict with landlord",
+        "photocopy",
+        "copyright 2026",
+        "notes (0)",
+        "notes (100)",
+        "chapter 2",
+        "copy",
+        "(1)",
+        "",
+    ] {
+        assert_eq!(uncopied(name), None, "{name}");
+    }
+}
+
+#[test]
+fn a_conflict_copy_and_a_dated_one_are_versions_kept_locked_first() -> TestResult {
+    let (store, _) = clocked()?;
+    let secrets = Places::new(&store).add_area("Secrets")?.id;
+    let recipes = capture(&store, "Recipes\nPancakes: flour, milk, eggs", None)?;
+    let copy = capture(
+        &store,
+        "Recipes (conflicted copy 2026-08-18)\nPancakes: flour, milk",
+        None,
+    )?;
+    let list = capture(&store, "Packing list\nSocks\nShirt", Some(&secrets))?;
+    let dated = capture(&store, "Packing list 18-08-2026 (conflict 2)\nSocks", None)?;
+    capture(&store, "Conflict with landlord\nRent", None)?;
+    assert_eq!(
+        merging(&store, &[])?,
+        [
+            row(&["olderVersions", "copyName", &copy, &copy, &recipes]),
+            row(&["olderVersions", "copyName", &dated, &dated, &list]),
+        ]
+    );
+    assert_eq!(
+        merging(&store, &[&secrets])?,
+        [
+            row(&["olderVersions", "copyName", &copy, &copy, &recipes]),
+            row(&["olderVersions", "copyName", &list, &list, &dated]),
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn a_copy_joins_no_common_title_and_keeps_its_date_unless_a_conflict() -> TestResult {
+    let (store, _) = clocked()?;
+    for day in 1..=6 {
+        capture(&store, &format!("Journal\nDay {day}"), None)?;
+    }
+    capture(&store, "Journal (1)\nDay 7", None)?;
+    capture(&store, "Tax\nForms", None)?;
+    capture(&store, "Tax 2025 (1)\nReceipts", None)?;
+    assert!(merging(&store, &[])?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn exact_duplicates_are_found_once_as_duplicates() -> TestResult {
+    let (store, _) = clocked()?;
+    capture(&store, "Plan\nA\nB\nC", None)?;
+    capture(&store, "Plan\nA\nB\nC", None)?;
+    capture(&store, "Plan\nA\nB\nC\nD", None)?;
+    assert_eq!(merging(&store, &[])?, [row(&["duplicates"])]);
+    Ok(())
+}
+
+#[test]
+fn one_subject_by_title_tags_or_rare_words_with_the_diary_rule() -> TestResult {
+    let (store, ticks) = clocked()?;
+    let places = Places::new(&store);
+    let diary = places.add_area("Diary")?.id;
+    let family = store.share(&places.add_area("Family")?.id)?;
+    let boiler = capture(&store, "Boiler service\nCalled Mr Grant", None)?;
+    let again = capture(&store, "Boiler Service!\nPart ordered", Some(&diary))?;
+    capture(&store, "Boiler service\nOld quote", Some(&family))?;
+    capture(&store, "Journal\nRainy", Some(&diary))?;
+    ticks.fetch_add(Duration::days(1).num_seconds(), AtomicOrdering::SeqCst);
+    capture(&store, "Journal\nSunny", Some(&diary))?;
+    let bank = capture(&store, "Call the bank #money #house", None)?;
+    let insurance = capture(&store, "Insurance due #house #money\nMarch", None)?;
+    let budget = capture(
+        &store,
+        "Lighthouse budget\nBrandt carpentry quote, scaffolding rental, Kessler permit, Juniper lane",
+        None,
+    )?;
+    let call = capture(
+        &store,
+        "Call Brandt about the scaffolding\nKessler permit due, Juniper lane access, lighthouse paint",
+        None,
+    )?;
+    assert_eq!(
+        merging(&store, &[])?,
+        [
+            row(&["oneSubject", "title", &again, &again, &boiler]),
+            row(&["oneSubject", "tags", &insurance, &insurance, &bank]),
+            row(&["oneSubject", "words", &call, &call, &budget]),
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn logins_of_one_username_for_one_site_are_one_subject_a_checklist_never() -> TestResult {
+    let (store, _) = clocked()?;
+    let logins = Logins::new(&store);
+    let login = |name: &str, user: &str, address: &str| -> Made<String> {
+        let id = capture(&store, name, None)?;
+        logins.make(&id)?;
+        logins.set_username(&id, Some(user))?;
+        logins.set_password(&id, Some(&format!("pass {name}")))?;
+        logins.set_addresses(&id, &[address])?;
+        Ok(id)
+    };
+    let old = login("Bank", "ada", "https://www.bank.example/login")?;
+    let bank = login("Bank 2", "Ada", "bank.example")?;
+    login("Bank", "bob", "bank.example")?;
+    let app = login("App", "ada", "androidapp://com.bank.app")?;
+    let again = login("App 2", "ada", "androidapp://COM.BANK.APP")?;
+    let checklist = capture(&store, "Holiday\nPack", None)?;
+    Checklists::new(&store).make(&checklist)?;
+    capture(&store, "Holiday\nFlights booked", None)?;
+    assert_eq!(
+        merging(&store, &[])?,
+        [
+            row(&["oneSubject", "login", &bank, &bank, &old]),
+            row(&["oneSubject", "login", &again, &again, &app]),
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn merging_a_group_lets_reminders_follow_and_points_links_at_the_one_kept() -> TestResult {
+    let (store, _) = clocked()?;
+    let notes = Notes::new(&store);
+    let shorter = capture(
+        &store,
+        "Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs",
+        None,
+    )?;
+    let longer = capture(
+        &store,
+        "Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs\nWater at seven",
+        None,
+    )?;
+    let once = Schedule {
+        start: Day::new(2026, 12, 1),
+        times: Vec::new(),
+        rule: None,
+    };
+    let routines = Routines::new(&store);
+    let routine = routines.spawn(&shorter, &once)?;
+    let pointing = markdown(&store, &format!("See [the plan]({})", link(&shorter)))?;
+    let groups = search_in(&store, &[], &[])?;
+    let [group @ GroomingGroup::OlderVersions(versions)] = groups.as_slice() else {
+        return Err(format!("not one group of versions: {groups:?}").into());
+    };
+    assert_eq!(versions.keep, longer);
+    let grooming = Grooming::new(&store);
+    assert_eq!(grooming.merge_group(group)?, std::slice::from_ref(&shorter));
+    assert_eq!(
+        notes.by_id(&shorter)?.and_then(|n| n.merged_into),
+        Some(longer.clone())
+    );
+    assert_eq!(routines.note(&routine)?.map(|n| n.id), Some(longer.clone()));
+    assert_eq!(
+        notes.by_id(&pointing)?.map(|n| n.text),
+        Some(format!("See [the plan]({})", link(&longer)))
+    );
+    assert_eq!(
+        notes
+            .sections(&longer)?
+            .into_iter()
+            .map(|s| s.id)
+            .collect::<Vec<_>>(),
+        [shorter]
+    );
+    assert!(search_in(&store, &[], &[])?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_merge_group_grown_stale_merges_less_never_more() -> TestResult {
+    let (store, _) = clocked()?;
+    let notes = Notes::new(&store);
+    let family = store.share(&Places::new(&store).add_area("Family")?.id)?;
+    let one = capture(&store, "Plan\nA\nB\nC", None)?;
+    let two = capture(&store, "Plan\nA\nB\nC\nD", None)?;
+    let three = capture(&store, "Plan\nA\nB\nC\nD\nE", None)?;
+    let four = capture(&store, "Plan\nA\nB\nC\nD\nE\nF", None)?;
+    let groups = search_in(&store, &[], &[])?;
+    let [group @ GroomingGroup::OlderVersions(versions)] = groups.as_slice() else {
+        return Err(format!("not one group of versions: {groups:?}").into());
+    };
+    assert_eq!(versions.keep, four);
+    assert_eq!(
+        versions
+            .notes
+            .iter()
+            .map(|n| n.id.clone())
+            .collect::<Vec<_>>(),
+        [four.clone(), one.clone(), two.clone(), three.clone()]
+    );
+    notes.edit(&one, "Plan\nchanged")?;
+    notes.file(&two, &family)?;
+    let grooming = Grooming::new(&store);
+    assert_eq!(grooming.merge_group(group)?, [three]);
+    assert!(notes.by_id(&one)?.is_some_and(|n| !n.is_merged()));
+    assert!(notes.by_id(&two)?.is_some_and(|n| !n.is_merged()));
+    notes.trash(&four)?;
+    assert!(grooming.merge_group(group)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn words_are_runs_of_letters_and_digits_the_same_in_both_cores() {
+    assert_eq!(
+        words("a-b c\u{d7}d \u{e9}f 1.5 x\u{1f642}y"),
+        ["a", "b", "c", "d", "\u{e9}f", "1", "5", "x", "y"]
+    );
 }

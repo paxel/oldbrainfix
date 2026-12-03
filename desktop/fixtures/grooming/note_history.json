@@ -29,7 +29,7 @@
       "id": "note:00000000000000000000000000000006",
       "history": [
         {
-          "at": "2026-01-02T10:03:37.000Z",
+          "at": "2026-01-02T10:04:59.000Z",
           "entity": "note:00000000000000000000000000000006",
           "kind": "trashed",
           "before": null,
@@ -89,7 +89,7 @@
       "id": "note:00000000000000000000000000000008",
       "history": [
         {
-          "at": "2026-01-02T10:03:39.000Z",
+          "at": "2026-01-02T10:05:01.000Z",
           "entity": "note:00000000000000000000000000000008",
           "kind": "trashed",
           "before": null,
@@ -114,7 +114,7 @@
       "id": "note:0000000000000000000000000000000a",
       "history": [
         {
-          "at": "2026-01-02T10:03:35.000Z",
+          "at": "2026-01-02T10:04:57.000Z",
           "entity": "section:0000000000000000000000000000000b",
           "kind": "amendEdited",
           "before": "[Again](oldbrainfix://note/note:00000000000000000000000000000006)",
@@ -124,7 +124,7 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-02T10:03:34.000Z",
+          "at": "2026-01-02T10:04:56.000Z",
           "entity": "note:0000000000000000000000000000000a",
           "kind": "text",
           "before": "See [the license](oldbrainfix://note/note:00000000000000000000000000000006)",
@@ -204,7 +204,7 @@
       "id": "note:00000000000000000000000000000010",
       "history": [
         {
-          "at": "2026-01-02T10:03:41.000Z",
+          "at": "2026-01-02T10:05:03.000Z",
           "entity": "note:00000000000000000000000000000010",
           "kind": "trashed",
           "before": null,
@@ -359,7 +359,7 @@
       "id": "note:0000000000000000000000000000001a",
       "history": [
         {
-          "at": "2026-01-02T10:03:43.000Z",
+          "at": "2026-01-02T10:05:05.000Z",
           "entity": "note:0000000000000000000000000000001a",
           "kind": "trashed",
           "before": null,
@@ -634,7 +634,7 @@
       "id": "note:00000000000000000000000000000024",
       "history": [
         {
-          "at": "2026-01-02T10:03:45.000Z",
+          "at": "2026-01-02T10:05:07.000Z",
           "entity": "note:00000000000000000000000000000024",
           "kind": "trashed",
           "before": null,
@@ -659,7 +659,7 @@
       "id": "note:00000000000000000000000000000025",
       "history": [
         {
-          "at": "2026-01-02T10:03:47.000Z",
+          "at": "2026-01-02T10:05:09.000Z",
           "entity": "note:00000000000000000000000000000025",
           "kind": "trashed",
           "before": null,
@@ -694,7 +694,7 @@
       "id": "note:00000000000000000000000000000027",
       "history": [
         {
-          "at": "2026-01-02T10:03:49.000Z",
+          "at": "2026-01-02T10:05:11.000Z",
           "entity": "note:00000000000000000000000000000027",
           "kind": "trashed",
           "before": null,
@@ -784,6 +784,381 @@
           "kind": "captured",
           "before": null,
           "after": "Groceries",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:0000000000000000000000000000002d",
+      "history": [
+        {
+          "at": "2026-01-02T10:03:29.000Z",
+          "entity": "note:0000000000000000000000000000002d",
+          "kind": "captured",
+          "before": null,
+          "after": "Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:0000000000000000000000000000002e",
+      "history": [
+        {
+          "at": "2026-01-02T10:05:13.000Z",
+          "entity": "note:0000000000000000000000000000002d",
+          "kind": "mergedIn",
+          "before": null,
+          "after": "Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:03:33.000Z",
+          "entity": "note:0000000000000000000000000000002e",
+          "kind": "captured",
+          "before": null,
+          "after": "Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs\nWater at seven",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000030",
+      "history": [
+        {
+          "at": "2026-01-02T10:05:12.000Z",
+          "entity": "note:00000000000000000000000000000030",
+          "kind": "text",
+          "before": "See [the plan](oldbrainfix://note/note:0000000000000000000000000000002d)",
+          "after": "See [the plan](oldbrainfix://note/note:0000000000000000000000000000002e)",
+          "format": "markdown",
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:03:44.000Z",
+          "entity": "note:00000000000000000000000000000030",
+          "kind": "captured",
+          "before": null,
+          "after": "See [the plan](oldbrainfix://note/note:0000000000000000000000000000002d)",
+          "format": "markdown",
+          "by": null,
+          "mayUse": true
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000031",
+      "history": [
+        {
+          "at": "2026-01-02T10:05:14.000Z",
+          "entity": "note:00000000000000000000000000000032",
+          "kind": "mergedIn",
+          "before": null,
+          "after": "Recipes (conflicted copy 2026-08-18)\nPancakes: flour",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:03:48.000Z",
+          "entity": "note:00000000000000000000000000000031",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000002",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:03:48.000Z",
+          "entity": "note:00000000000000000000000000000031",
+          "kind": "captured",
+          "before": null,
+          "after": "Recipes\nPancakes: flour, milk, eggs",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000032",
+      "history": [
+        {
+          "at": "2026-01-02T10:03:53.000Z",
+          "entity": "note:00000000000000000000000000000032",
+          "kind": "captured",
+          "before": null,
+          "after": "Recipes (conflicted copy 2026-08-18)\nPancakes: flour",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000033",
+      "history": [
+        {
+          "at": "2026-01-02T10:03:57.000Z",
+          "entity": "note:00000000000000000000000000000033",
+          "kind": "captured",
+          "before": null,
+          "after": "Packing list\nSocks\nShirt",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000034",
+      "history": [
+        {
+          "at": "2026-01-02T10:05:15.000Z",
+          "entity": "note:00000000000000000000000000000033",
+          "kind": "mergedIn",
+          "before": null,
+          "after": "Packing list\nSocks\nShirt",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:04:01.000Z",
+          "entity": "note:00000000000000000000000000000034",
+          "kind": "captured",
+          "before": null,
+          "after": "Packing list 18-08-2026 (conflict 2)\nSocks",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000035",
+      "history": [
+        {
+          "at": "2026-01-02T10:04:05.000Z",
+          "entity": "note:00000000000000000000000000000035",
+          "kind": "captured",
+          "before": null,
+          "after": "Lighthouse budget\nBrandt carpentry quote, scaffolding rental, Kessler permit, Juniper lane",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000036",
+      "history": [
+        {
+          "at": "2026-01-02T10:05:16.000Z",
+          "entity": "note:00000000000000000000000000000035",
+          "kind": "mergedIn",
+          "before": null,
+          "after": "Lighthouse budget\nBrandt carpentry quote, scaffolding rental, Kessler permit, Juniper lane",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:04:09.000Z",
+          "entity": "note:00000000000000000000000000000036",
+          "kind": "captured",
+          "before": null,
+          "after": "Call Brandt about the scaffolding\nKessler permit due, Juniper lane access, lighthouse paint",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000037",
+      "history": [
+        {
+          "at": "2026-01-02T10:04:22.000Z",
+          "entity": "note:00000000000000000000000000000037",
+          "kind": "loginAddresses",
+          "before": null,
+          "after": "https://www.bank.example/login",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:04:21.000Z",
+          "entity": "note:00000000000000000000000000000037",
+          "kind": "loginPassword",
+          "before": null,
+          "after": "old",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:04:20.000Z",
+          "entity": "note:00000000000000000000000000000037",
+          "kind": "loginUsername",
+          "before": null,
+          "after": "ada",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:04:17.000Z",
+          "entity": "note:00000000000000000000000000000037",
+          "kind": "kind",
+          "before": null,
+          "after": "login",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:04:13.000Z",
+          "entity": "note:00000000000000000000000000000037",
+          "kind": "captured",
+          "before": null,
+          "after": "Bank",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000039",
+      "history": [
+        {
+          "at": "2026-01-02T10:05:17.000Z",
+          "entity": "note:00000000000000000000000000000037",
+          "kind": "mergedIn",
+          "before": null,
+          "after": "Bank",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:04:32.000Z",
+          "entity": "note:00000000000000000000000000000039",
+          "kind": "loginAddresses",
+          "before": null,
+          "after": "bank.example",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:04:31.000Z",
+          "entity": "note:00000000000000000000000000000039",
+          "kind": "loginPassword",
+          "before": null,
+          "after": "new",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:04:30.000Z",
+          "entity": "note:00000000000000000000000000000039",
+          "kind": "loginUsername",
+          "before": null,
+          "after": "ada",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:04:27.000Z",
+          "entity": "note:00000000000000000000000000000039",
+          "kind": "kind",
+          "before": null,
+          "after": "login",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:04:23.000Z",
+          "entity": "note:00000000000000000000000000000039",
+          "kind": "captured",
+          "before": null,
+          "after": "Bank",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:0000000000000000000000000000003b",
+      "history": [
+        {
+          "at": "2026-01-02T10:04:41.000Z",
+          "entity": "line:0000000000000000000000000000003d",
+          "kind": "lineAdded",
+          "before": null,
+          "after": "Pack",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:04:38.000Z",
+          "entity": "note:0000000000000000000000000000003b",
+          "kind": "text",
+          "before": "Holiday\nPack",
+          "after": "Holiday",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:04:37.000Z",
+          "entity": "note:0000000000000000000000000000003b",
+          "kind": "kind",
+          "before": null,
+          "after": "checklist",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-02T10:04:33.000Z",
+          "entity": "note:0000000000000000000000000000003b",
+          "kind": "captured",
+          "before": null,
+          "after": "Holiday\nPack",
+          "format": "plain",
+          "by": null,
+          "mayUse": true
+        }
+      ]
+    },
+    {
+      "id": "note:0000000000000000000000000000003e",
+      "history": [
+        {
+          "at": "2026-01-02T10:04:47.000Z",
+          "entity": "note:0000000000000000000000000000003e",
+          "kind": "captured",
+          "before": null,
+          "after": "Holiday\nFlights booked",
           "format": "plain",
           "by": null,
           "mayUse": false

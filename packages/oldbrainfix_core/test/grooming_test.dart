@@ -55,6 +55,18 @@ void main() {
           areaId,
           '$count',
         ],
+        OlderVersions(:final why, :final keep, :final notes) => [
+          'olderVersions',
+          why.name,
+          keep,
+          for (final n in notes) n.id,
+        ],
+        OneSubject(:final why, :final keep, :final notes) => [
+          'oneSubject',
+          why.name,
+          keep,
+          for (final n in notes) n.id,
+        ],
       },
   ];
 
