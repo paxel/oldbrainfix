@@ -12,6 +12,12 @@
 //! saves as Save does once something was typed or picked (#275); while
 //! it can't be saved it asks once whether to discard it. Left as it
 //! opened, or by Cancel, it makes nothing.
+//!
+//! "Met with someone…" (obf-1203), while no field is typed and not on the
+//! way to a Session, turns the page into one that asks the person's name
+//! only: Save makes "Met with" and the name, a Tally of the one Check
+//! field "Met", as the phone's makes it; "New Tally" in its place turns
+//! it back, the name kept.
 
 use egui::{Id, RichText, Ui};
 use oldbrainfix_core::tally_units;
@@ -148,6 +154,10 @@ pub struct TallyPage {
     /// The text field to take the keyboard, until it has it.
     focus: Option<Id>,
     next: u64,
+    /// Once "Met with someone…" was clicked (obf-1203): the words before
+    /// the person's name and the Check field's name, in the app's
+    /// language; the name then is the person's.
+    met: Option<(String, String)>,
 }
 
 const NAME_FIELD: &str = "new tally name";
@@ -172,6 +182,7 @@ impl TallyPage {
             editing: None,
             focus: Some(Id::unique(NAME_FIELD)),
             next: 1,
+            met: None,
         }
     }
 
@@ -192,6 +203,9 @@ impl TallyPage {
     /// Whether Save would make the Tally: a name, a field with a name and
     /// no target that is no number.
     pub fn valid(&self) -> bool {
+        if self.met.is_some() {
+            return !self.name.trim().is_empty();
+        }
         !self.name.trim().is_empty()
             && self.fields.iter().any(|f| !f.name.trim().is_empty())
             && !self.fields.iter().any(|f| f.target_wrong(self.system))
@@ -207,6 +221,12 @@ impl TallyPage {
     pub fn show_what_to_fix(&mut self) -> bool {
         let system = self.system;
         self.name_missing = self.name.trim().is_empty();
+        if self.met.is_some() {
+            if self.name_missing {
+                self.focus = Some(Id::unique(NAME_FIELD));
+            }
+            return self.name_missing;
+        }
         self.fields_missing = self.fields.iter().all(|f| f.name.trim().is_empty());
         for field in &mut self.fields {
             field.target_invalid = field.target_wrong(system);
@@ -238,13 +258,17 @@ impl TallyPage {
             return Ok(None);
         }
         let name = self.name.trim().to_string();
+        let place = self.place.as_deref();
+        if let Some((prefix, check)) = &self.met {
+            let id = Tallies::new(store).make_met_with(&name, prefix, check, place)?;
+            return Ok(Some(id));
+        }
         let system = self.system;
         let fields: Vec<&FieldDraft> = self
             .fields
             .iter()
             .filter(|f| !f.name.trim().is_empty())
             .collect();
-        let place = self.place.as_deref();
         let id = store.batch(|| {
             let note = Notes::new(store).capture(&name, place, None)?;
             let tallies = Tallies::new(store);
@@ -284,7 +308,12 @@ impl TallyPage {
             .show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 16.0;
                 ui.add_space(4.0);
-                crate::design::dialog_title(ui, t.new_tally());
+                let title = if self.met.is_some() {
+                    t.tally_met_with_title()
+                } else {
+                    t.new_tally()
+                };
+                crate::design::dialog_title(ui, title);
                 ui.horizontal_wrapped(|ui| {
                     if theme::main_action(ui, true, t.save()) {
                         intent = Some(PageIntent::Save);
@@ -293,6 +322,29 @@ impl TallyPage {
                         intent = Some(PageIntent::Close);
                     }
                 });
+                // The way to a Tally of meeting someone (obf-1203), while
+                // no field is typed; a name typed stays, as the person's.
+                // In its place then the way back to the whole page, the
+                // name kept.
+                let offers_met = self.met.is_none()
+                    && !self.for_session
+                    && self.fields.iter().all(FieldDraft::blank);
+                if offers_met
+                    && design::text_button(ui, icons::PERSON, t.tally_met_with()).clicked()
+                {
+                    let words = t.tally_met_with_prefix().to_string();
+                    self.met = Some((words, t.tally_met_field().to_string()));
+                    self.fields_missing = false;
+                    self.editing = None;
+                    self.focus = Some(Id::unique(NAME_FIELD));
+                } else if self.met.is_some()
+                    && design::text_button(ui, icons::TALLY, t.new_tally()).clicked()
+                {
+                    self.met = None;
+                    self.name_missing = false;
+                    self.focus = Some(Id::unique(NAME_FIELD));
+                }
+                let met = self.met.is_some();
                 embossed(ui, tones, false, None, |ui| {
                     let label = ui.label(RichText::new(t.kind_name()).strong());
                     let field = ui
@@ -312,6 +364,10 @@ impl TallyPage {
                         ui.label(RichText::new(t.kind_name_missing()).color(error));
                     }
                 });
+                // Its one Check field is made by Save.
+                if met {
+                    return;
+                }
                 ui.label(RichText::new(t.tally_fields()).strong());
                 for (index, field) in self.fields.iter_mut().enumerate() {
                     embossed(ui, tones, false, None, |ui| {

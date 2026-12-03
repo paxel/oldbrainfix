@@ -11,12 +11,14 @@ use oldbrainfix_core::{
 use crate::history_view;
 use crate::l10n::L10n;
 use crate::schedule_text::{day_text, occurrence_time};
-use crate::tally_view::{self, decimal_sign, shown_value, typed_value};
+use crate::tally_view::{self, CheckSummary, decimal_sign, shown_value, typed_value};
 
 /// The lines of each Note of `listed` that is a Tally or a Session, by
 /// its id: a Tally's fields shown but those counting sets, each with
 /// its total of the current bar of the Tally's bar length (#264), today's
-/// for a day, and its target per bar ("Pages 30 / 50 pages"), of the user's own entries in a Shared
+/// for a day, and its target per bar ("Pages 30 / 50 pages"), a Check
+/// field's then when it was last ticked and how often this week, month
+/// and year (obf-1203), of the user's own entries in a Shared
 /// Area as its detailed view counts unless another choice is picked
 /// (#190); else of a Session Note (#191) the next run of any of its
 /// Routines neither Done nor skipped and how many runs of all of them
@@ -37,18 +39,20 @@ pub fn read(
     let routines = Routines::new(store);
     let sessions = Sessions::new(store);
     let decimal = decimal_sign(t);
-    let today = Day::today(store.now(), wall);
+    let now = store.now();
+    let today = Day::today(now, wall);
     for id in listed {
         if let Some(tally) = tallies.by_note(id)? {
+            let filter = tally_view::default_filter(store, id)?;
+            // Read once, only for a Tally with a Check field (obf-1203).
+            let entries = if tally.checks().is_empty() {
+                Vec::new()
+            } else {
+                tallies.entries(id, &filter)?
+            };
             let mut lines = Vec::new();
             for field in tally.counting() {
-                let bars = tallies.chart(
-                    id,
-                    &field.id,
-                    None,
-                    wall,
-                    &tally_view::default_filter(store, id)?,
-                )?;
+                let bars = tallies.chart(id, &field.id, None, wall, &filter)?;
                 // The current bar's total (#264): today's for a day.
                 let total = bars
                     .last()
@@ -57,6 +61,17 @@ pub fn read(
                     .unwrap_or(0.0);
                 let times = tally_view::sets_times(t, &tally);
                 lines.push(field_line(t, (field, &times), total, system, decimal));
+                // A Check field's last tick and counts (obf-1203).
+                if field.check {
+                    let summary = CheckSummary::of(
+                        &tally,
+                        &field.id,
+                        &entries,
+                        (now, wall),
+                        history_view::week_start(t),
+                    );
+                    lines.extend(summary.lines(t));
+                }
             }
             glances.insert(id.clone(), lines);
         } else if let Some(setup) = sessions.setup_of(id)? {

@@ -23,7 +23,8 @@ use egui::{Id, RichText, Role, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::tally_units::{self, KnownUnit};
 use oldbrainfix_core::{
     Day, Error, Occurrence, PersonFilter, Profile, Sessions, Store, Tallies, Tally, TallyBucket,
-    TallyEntry, TallyField, TallyPeriod, TallyRule, UnitKind, UnitSystem, WallClock,
+    TallyCheckCounts, TallyEntry, TallyField, TallyLastCheck, TallyPeriod, TallyRule, UnitKind,
+    UnitSystem, WallClock,
 };
 
 use crate::app::{chip_row, embossed, icon_button, when};
@@ -131,6 +132,9 @@ pub struct TallyShown {
     pub authors: Vec<Profile>,
     /// The chart of each field shown, by field id.
     pub charts: BTreeMap<String, Vec<TallyBucket>>,
+    /// When each Check field shown was last ticked and how often this
+    /// week, month and year (obf-1203), by field id.
+    pub checks: BTreeMap<String, CheckSummary>,
     /// The removed entries, the last removed first.
     pub removed: Vec<EntryShown>,
     pub removed_open: bool,
@@ -144,13 +148,53 @@ pub struct TallyShown {
     pub system: UnitSystem,
 }
 
+/// When a Check field was last ticked and how often in today's week,
+/// month and year (obf-1203).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CheckSummary {
+    pub last: Option<TallyLastCheck>,
+    pub counts: TallyCheckCounts,
+}
+
+impl CheckSummary {
+    /// The summary of the Check field `id` of `tally` over `entries`, on
+    /// `wall` at `now`, weeks from `week_start`.
+    pub fn of(
+        tally: &Tally,
+        id: &str,
+        entries: &[TallyEntry],
+        (now, wall): (DateTime<Utc>, &WallClock),
+        week_start: u32,
+    ) -> CheckSummary {
+        CheckSummary {
+            last: tally.last_check(id, entries, now, wall),
+            counts: tally.check_counts(id, entries, now, wall, week_start),
+        }
+    }
+
+    /// Its lines (obf-1203): "Last: 3 days ago", then "This week 1 ·
+    /// this month 2 · this year 3"; "Not yet" alone while never ticked,
+    /// when all its counts are 0 too.
+    pub fn lines(&self, t: &L10n) -> Vec<String> {
+        let Some(last) = self.last else {
+            return vec![t.tally_check_never().to_string()];
+        };
+        let counts = self.counts;
+        vec![
+            t.tally_check_last(last.days_ago),
+            t.tally_check_counts(counts.week as i64, counts.month as i64, counts.year as i64),
+        ]
+    }
+}
+
 /// Reads the Tally of the Note `note_id`, with the entries of `whose`
-/// when picked, or `None` while it is no Tally.
+/// when picked, or `None` while it is no Tally; each Check field's
+/// summary of those entries, weeks from `week_start` (obf-1203).
 pub fn read(
     store: &Store,
     note_id: &str,
     whose: Option<&Whose>,
-    system: UnitSystem,
+    (system, week_start): (UnitSystem, u32),
     wall: &WallClock,
 ) -> oldbrainfix_core::Result<Option<TallyShown>> {
     let tallies = Tallies::new(store);
@@ -190,8 +234,19 @@ pub fn read(
         whose = Whose::Mine;
     }
     let filter = whose.filter();
+    let listed = tallies.entries(note_id, &filter)?;
+    // As the charts count, by whose entries show (obf-1203).
+    let now = store.now();
+    let checks = tally
+        .checks()
+        .into_iter()
+        .map(|field| {
+            let summary = CheckSummary::of(&tally, &field.id, &listed, (now, wall), week_start);
+            (field.id.clone(), summary)
+        })
+        .collect();
     let mut entries = Vec::new();
-    for entry in tallies.entries(note_id, &filter)? {
+    for entry in listed {
         entries.push(shown(entry)?);
     }
     let mut charts = BTreeMap::new();
@@ -216,6 +271,7 @@ pub fn read(
         entries,
         authors,
         charts,
+        checks,
         removed,
         removed_open: store.local_setting(REMOVED_OPEN)?.as_deref() == Some("true"),
         all_shown: store
@@ -377,8 +433,9 @@ fn values_lines(t: &L10n, tally: &Tally, entry: &TallyEntry, system: UnitSystem)
 /// as on the New Tally page (#161), how several sets or entries in a bar
 /// count, its unit and its target with ` ×N` for N sets, a Check field its kind and its
 /// target, a field that counted sets as a multiplier did (#200) that it
-/// counts the sets of older entries, "Hidden" while it is hidden; a
-/// click on the name or a badge opens the field's
+/// counts the sets of older entries, "Hidden" while it is hidden, a
+/// Check field shown when it was last ticked and its counts (obf-1203);
+/// a click on the name or a badge opens the field's
 /// page for who may change the Note, and "Add field" the page of a new
 /// one. The chart and the entries show on the card, not here.
 pub fn setup(
@@ -484,6 +541,13 @@ pub fn setup(
                     }
                 }
             });
+            // A Check field's last tick and counts (obf-1203).
+            if let Some(summary) = shown.checks.get(&field.id) {
+                let text = ui.visuals().text_color();
+                for line in summary.lines(t) {
+                    ui.label(RichText::new(line).color(text));
+                }
+            }
             ui.add_space(8.0);
         }
         if shown.defines && design::text_button(ui, icons::ADD, t.tally_add_field()).clicked() {
@@ -495,7 +559,9 @@ pub fn setup(
 /// A Tally on its Note's detailed card (#190): "Add entry" for who may
 /// add one; in a Shared Area the choice of whose entries show; one chart
 /// per field shown but those counting sets, a bar per the Tally's bar
-/// length (#264), a Check field's of its ticks; the entries, newest
+/// length (#264), a Check field's of its ticks under when it was last
+/// ticked and how often this week, month and year (obf-1203); the
+/// entries, newest
 /// first, each with its ticks and its sets, the
 /// older folded under the latest [`SHOWN_ENTRIES`]; and the folded
 /// "Removed entries" with Restore. The card leaves its own click out of
@@ -539,6 +605,12 @@ pub fn card(ui: &mut Ui, t: &L10n, shown: &TallyShown, actions: &mut Vec<TallyAc
                 format!("{} ({unit})", field.name)
             };
             heading(ui, &words);
+            // A Check field's last tick and counts (obf-1203).
+            if let Some(summary) = shown.checks.get(&field.id) {
+                for line in summary.lines(t) {
+                    ui.label(RichText::new(line).color(text));
+                }
+            }
             let bars = shown.charts.get(&field.id).map_or(&[][..], Vec::as_slice);
             chart(ui, t, field, bars, (tally.bar, system));
         }

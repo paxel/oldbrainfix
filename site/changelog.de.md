@@ -6,6 +6,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Neu
 
+- Eine Strichliste mit Abhakfeld zeigt, wann es zuletzt abgehakt wurde und wie oft je Woche, Monat und Jahr; Treffen mit legt eine an. ([obf-1203](https://github.com/paxel/oldbrainfix/issues/527))
 - Nachlasskontakte: Das Gerät eines anderen Menschen bekommt deine Sicherungen, für ihn versiegelt, und öffnet sie nur mit seinem gedruckten Nachlassblatt. ([obf-1201](https://github.com/paxel/oldbrainfix/issues/525))
 - Ein Nachlasskontakt öffnet einen verwahrten Nachlass mit dem Nachlassblatt getrennt von seinen Notizen und übernimmt Bereiche daraus in seine Notizen. ([obf-1202](https://github.com/paxel/oldbrainfix/issues/526))
 - Exporte von Zugängen fragen, ob ihre Passwörter und Einmalcodes mitgehen; Nein ist vorgewählt. ([obf-1200](https://github.com/paxel/oldbrainfix/issues/524))

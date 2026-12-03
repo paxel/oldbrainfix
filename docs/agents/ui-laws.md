@@ -2165,6 +2165,16 @@ There are three kinds, and an action takes the first that fits.
   app locks, and the top says so; without one a dialog says it is not locked and how to lock
   it. The History shows a password's and a one-time code's values
   covered as the Login's page does.
+- **"Met with someone…" sits on the New Tally page from "+"**
+  (obf-1203), a button above the page's card, clear of the keyboard: it
+  asks only the person's name in a name dialog, Create makes "Met with
+  Anna" with one Check field "Met" where the page files, and closes the
+  page; Cancel makes nothing and stays on the page. The page from a
+  Session's "New Tally" does not offer it. Under each Check field, on
+  the Tally's detailed card above its chart and on its compact view
+  under its total, "Last: 3 days ago" ("Last: today", "Last:
+  yesterday", "Not yet") and "This week 1 · this month 2 · this year
+  3", of the entries the card counts.
 
 ### Text editor
 
@@ -2571,6 +2581,19 @@ There are three kinds, and an action takes the first that fits.
   New Tally page and the Session pages once something changed, and ask
   "Discard changes?" only about a change that can't be saved; Cancel
   leaves without saving.
+- **"Met with someone…" sits on the New Tally page from "+"**
+  (obf-1203), a text button under Save and Cancel while no field is
+  typed: a click turns the page into one that asks only the person's
+  name, titled "Who did you meet?", without a field row; a name already
+  typed stays as the person's, and "New Tally" in the button's place
+  turns the page back, the name kept. Save, or leaving as Save does, makes "Met
+  with Anna" with one Check field "Met" where the page files; Cancel
+  makes nothing. The page from a Session's "New Tally" does not offer
+  it. Under each Check field, on the detailed card above its chart, on
+  the compact card under its total and under the field's row in the
+  Note dialog's setup, "Last: 3 days ago" ("Last: today", "Last:
+  yesterday", "Not yet") and "This week 1 · this month 2 · this year
+  3", of the entries the card counts.
 - **A Note can open in a window of its own** (#287): "Open in its own
   window" beside the Note dialog's cross and in a card's ⋮ and
   right-click menu opens it beside the main window, which stays usable,

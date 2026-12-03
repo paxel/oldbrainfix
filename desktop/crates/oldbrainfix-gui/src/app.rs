@@ -8724,7 +8724,7 @@ impl App {
                 store,
                 &p.note.id,
                 self.tally_whose.get(&p.note.id),
-                self.unit_system()?,
+                (self.unit_system()?, history_view::week_start(&self.t)),
                 &*self.wall,
             )?,
             _ => None,
@@ -23944,7 +23944,8 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
             continue;
         }
         let whose = ask.tally_whose.get(id);
-        if let Some(shown) = tally_view::read(store, id, whose, units, &*ask.wall)? {
+        let counted = (units, history_view::week_start(&ask.t));
+        if let Some(shown) = tally_view::read(store, id, whose, counted, &*ask.wall)? {
             card_tallies.insert(id.clone(), shown);
         }
     }
