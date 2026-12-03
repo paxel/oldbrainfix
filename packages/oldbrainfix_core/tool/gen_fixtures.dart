@@ -6920,6 +6920,82 @@ Future<void> _backupFixture(Directory root) async {
   }
 }
 
+/// The bytes the legacy fixture seals as a Backup: 2500 of them, so the
+/// copy holds two whole chunks of 1024 and a shorter last one.
+Uint8List _legacyInner() =>
+    Uint8List.fromList(List.generate(2500, (i) => (i * 7 + 3) & 0xff));
+
+/// A Legacy copy (obf-1201, ADR 0066) of fixed bytes with a fixed content
+/// key, sealed at chunks of 1024 for two Legacy Contacts, the Devices of
+/// [_joinerSeed] and [_restoredSeed] with fixed Legacy keys, with random
+/// bytes counted from 9001 on; their Sheets, what each opens and the
+/// notices Ada's Device of [_seed] signs for the copy and a removal.
+Future<void> _legacyFixture(Directory root) async {
+  final out = Directory('${root.path}/legacy')..createSync(recursive: true);
+  final work = Directory.systemTemp.createTempSync('oldbrainfix_legacy_');
+  try {
+    final inner = File('${work.path}/inner.$backupExtension')
+      ..writeAsBytesSync(_legacyInner());
+    final contentKey = Uint8List.fromList(List.generate(32, (i) => 100 + i));
+    final contacts = [
+      (seed: _joinerSeed, key: List.generate(32, (i) => 140 + i)),
+      (seed: _restoredSeed, key: List.generate(32, (i) => 180 + i)),
+    ];
+    final created = DateTime.utc(2026, 1, 2, 10);
+    final file = '${out.path}/legacy.$legacyExtension';
+    final hash = await sealLegacyCopy(
+      backupPath: inner.path,
+      contentKey: contentKey,
+      to: [
+        for (final c in contacts)
+          (key: c.key, box: boxPublicOf(boxSecretOf(c.seed))),
+      ],
+      created: created,
+      outPath: file,
+      chunk: 1024,
+      random: _counted(9000),
+    );
+    // Each contact opens it with their Sheet on their own Device alone.
+    for (final (i, c) in contacts.indexed) {
+      final opened = '${work.path}/opened-$i';
+      final key = await openLegacyCopy(
+        file,
+        c.key,
+        boxSecretOf(c.seed),
+        opened,
+      );
+      if (hex(key) != hex(contentKey) ||
+          hex(File(opened).readAsBytesSync()) != hex(_legacyInner())) {
+        throw StateError('the legacy fixture does not open');
+      }
+    }
+    final ada = SigningKey.fromSeed(_seed);
+    final device = deviceIdFromKey(ada.publicKey);
+    final to = deviceIdFromKey(SigningKey.fromSeed(_joinerSeed).publicKey);
+    final at = created.toIso8601String();
+    final copy = ['copy', device, to, at, hash];
+    final removed = ['removed', device, to, '2026-01-03T10:00:00.000Z'];
+    _write(
+      File('${out.path}/expected.json'),
+      '${_json.convert({
+        'created': at,
+        'chunk': 1024,
+        'contentKey': hex(contentKey),
+        'innerLength': 2500,
+        'hash': hash,
+        'contacts': [
+          for (final c in contacts) {'seed': hex(c.seed), 'legacyKey': hex(c.key), 'sheetCode': encodeRecoveryCode(c.key)},
+        ],
+        'notices': [
+          for (final fields in [copy, removed]) {'fields': fields, 'bytes': utf8.decode(legacyNoticeBytes(fields)), 'sig': ada.sign(legacyNoticeBytes(fields))},
+        ],
+      })}\n',
+    );
+  } finally {
+    work.deleteSync(recursive: true);
+  }
+}
+
 /// A restored Device's statement that it succeeds the old one (obf-1169),
 /// signed by the old Device of [_seed] for the new one of [_restoredSeed]
 /// and a fixed certificate fingerprint, with its header; and the `local`
@@ -15189,6 +15265,13 @@ Future<void> main(List<String> args) async {
     'the Areas made, the blobs she holds then, and the refusals of a wrong '
     'key, a later header, a flipped byte, a cut-off file and a file that '
     'is no Backup (`expected.json`).\n'
+    '- `legacy/`: a Legacy copy (obf-1201, ADR 0066) of 2500 fixed bytes '
+    'with a fixed content key, sealed in chunks of 1024 for two Legacy '
+    'Contacts, the Devices of the second and the restored seed with fixed '
+    'Legacy keys (`legacy.$legacyExtension`, random bytes counted from 9001 '
+    'on); the contacts\' seeds, Legacy keys and Sheets, and the notices '
+    'Ada\'s Device signs for the copy and for a removal, their fields, the '
+    'bytes signed and the signatures (`expected.json`).\n'
     '- `profiles/`: Profile names as typed and as kept, initials, '
     'placeholder colours, short codes from an id and a first key, records '
     'as they are written and records refused, the own Profile\'s local '
@@ -15408,6 +15491,7 @@ Future<void> main(List<String> args) async {
   _sentShoppingFixture(root);
   await _backupFixture(root);
   _successorFixture(root);
+  await _legacyFixture(root);
   final later = Directory.systemTemp.createTempSync('oldbrainfix_later_');
   try {
     final backup = File('${root.path}/backup/backup.$backupExtension');

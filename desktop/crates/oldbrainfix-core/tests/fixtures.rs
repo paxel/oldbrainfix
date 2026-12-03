@@ -8031,6 +8031,103 @@ fn the_backup_the_dart_core_wrote_is_restored_here_and_written_the_same() -> Tes
 }
 
 #[test]
+fn the_legacy_copy_the_dart_core_sealed_is_sealed_and_opened_the_same() -> TestResult {
+    use oldbrainfix_core::backup::Problem;
+    use oldbrainfix_core::box_keys::{box_public_of, box_secret_of};
+    use oldbrainfix_core::entry::parse_time;
+    use oldbrainfix_core::legacy::{self, Recipient};
+    use oldbrainfix_core::signing::device_id_from_key;
+    use oldbrainfix_core::{Error, recovery};
+    let dir = fixtures().join("legacy");
+    let expected = read_json(&dir.join("expected.json"))?;
+    let file = dir.join("legacy.obflegacy");
+    let inner: Vec<u8> = (0..2500u32).map(|i| ((i * 7 + 3) & 0xff) as u8).collect();
+    assert_eq!(expected["innerLength"].as_u64(), Some(inner.len() as u64));
+    let content_key: [u8; 32] = std::array::from_fn(|i| i as u8 + 100);
+    assert_eq!(
+        expected["contentKey"].as_str(),
+        Some(hex::encode(content_key).as_str())
+    );
+    let mut contacts: Vec<([u8; 32], [u8; 32])> = Vec::new();
+    for c in expected["contacts"].as_array().ok_or("contacts")? {
+        let seed: [u8; 32] = hex::decode(c["seed"].as_str().ok_or("seed")?)?
+            .try_into()
+            .map_err(|_| "a seed")?;
+        let key: [u8; 32] = hex::decode(c["legacyKey"].as_str().ok_or("key")?)?
+            .try_into()
+            .map_err(|_| "a key")?;
+        let code = c["sheetCode"].as_str().ok_or("code")?;
+        assert_eq!(recovery::encode_code(&key), code);
+        assert_eq!(recovery::decode_code(code), Some(key));
+        contacts.push((seed, key));
+    }
+
+    // The same bytes, sealed here, give the very same copy.
+    let work = tempfile::tempdir()?;
+    let source = work.path().join("inner.obfbackup");
+    std::fs::write(&source, &inner)?;
+    let ours = work.path().join("legacy.obflegacy");
+    let created = parse_time(expected["created"].as_str().ok_or("created")?)?;
+    let recipients: Vec<Recipient> = contacts
+        .iter()
+        .map(|(seed, key)| Recipient {
+            key: *key,
+            box_key: box_public_of(&box_secret_of(seed)),
+        })
+        .collect();
+    let chunk = expected["chunk"].as_u64().ok_or("chunk")? as usize;
+    let hash = legacy::seal_copy(
+        &source,
+        &content_key,
+        &recipients,
+        created,
+        &ours,
+        chunk,
+        &mut counted_after(9000),
+    )?;
+    assert_eq!(Some(hash.as_str()), expected["hash"].as_str());
+    assert!(
+        std::fs::read(&ours)? == std::fs::read(&file)?,
+        "the Legacy copy differs"
+    );
+
+    // Each contact opens the Dart core's copy with their Sheet on their
+    // own Device, never on the other's.
+    for (i, (seed, key)) in contacts.iter().enumerate() {
+        let out = work.path().join(format!("opened-{i}"));
+        let opened = legacy::open_copy(&file, key, &box_secret_of(seed), &out)?;
+        assert_eq!(opened, content_key);
+        assert_eq!(std::fs::read(&out)?, inner);
+        for (other, _) in contacts.iter().filter(|(s, _)| s != seed) {
+            let refused = legacy::open_copy(&file, key, &box_secret_of(other), &out);
+            assert!(matches!(refused, Err(Error::Backup(Problem::WrongSecret))));
+        }
+    }
+
+    // The notices Ada's Device signs, for the copy and for a removal.
+    let ada = writer_key();
+    let device = device_id_from_key(&ada.public_key());
+    let to = device_id_from_key(&joiner_key().public_key());
+    for notice in expected["notices"].as_array().ok_or("notices")? {
+        let fields: Vec<&str> = notice["fields"]
+            .as_array()
+            .ok_or("fields")?
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        assert_eq!(fields.get(1), Some(&device.as_str()));
+        assert_eq!(fields.get(2), Some(&to.as_str()));
+        let bytes = legacy::notice_bytes(&fields);
+        assert_eq!(
+            notice["bytes"].as_str(),
+            Some(String::from_utf8(bytes.clone())?.as_str())
+        );
+        assert_eq!(notice["sig"].as_str(), Some(ada.sign(&bytes).as_str()));
+    }
+    Ok(())
+}
+
+#[test]
 fn profiles_come_out_as_the_dart_core_has_them() -> TestResult {
     use oldbrainfix_core::profile::{self, OwnProfile, Profile};
     let dir = fixtures().join("profiles");

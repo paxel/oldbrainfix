@@ -38,6 +38,7 @@ export 'src/import_formats.dart';
 export 'src/imports.dart';
 export 'src/lan.dart';
 export 'src/lan_host.dart';
+export 'src/legacy.dart';
 export 'src/locks.dart';
 export 'src/logins.dart';
 export 'src/markdown.dart';

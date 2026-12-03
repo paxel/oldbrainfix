@@ -14,6 +14,7 @@ import 'backup_settings.dart';
 import 'device_settings.dart';
 import 'entry.dart';
 import 'host_identity.dart';
+import 'legacy.dart';
 import 'packs.dart';
 import 'pairing.dart';
 import 'places.dart';
@@ -1510,13 +1511,16 @@ bool isBackupOf(String name, String device) => RegExp(
 /// when given, into [autoBackup], the directory the platform's own
 /// backup takes it from; only the newest [backupsKept] of this Device
 /// stay in [folder], and nothing but it in [autoBackup] (a Backup of an
-/// older Device restored from there included). Returns its name; a
-/// failure is kept for the screen and thrown on.
+/// older Device restored from there included). With [legacyDir], the
+/// Legacy copy of it for the Legacy Contacts goes there ([makeLegacyCopy],
+/// ADR 0066). Returns its name; a failure is kept for the screen and
+/// thrown on.
 Future<String> backUpNow(
   Store store,
   BackupFolder? folder,
   String workDir, {
   BackupFolder? autoBackup,
+  String? legacyDir,
 }) async {
   if (folder == null && autoBackup == null) {
     throw ArgumentError('A Backup needs somewhere to go');
@@ -1542,6 +1546,13 @@ Future<String> backUpNow(
         if (n != name) await autoBackup.delete(n);
       }
     }
+    if (legacyDir != null) {
+      try {
+        await makeLegacyCopy(store, tmp.path, legacyDir);
+      } on Object {
+        // The Backup stands; the next one makes the copy again.
+      }
+    }
   } on Object {
     store._failedAt(now);
     rethrow;
@@ -1554,12 +1565,14 @@ Future<String> backUpNow(
 
 /// Writes the scheduled Backup when it is due, into the folder [open]
 /// makes of the one chosen and, while Auto Backup is on, into
-/// [autoBackup]; returns its name, or null when none was due.
+/// [autoBackup], with its Legacy copy into [legacyDir]; returns its
+/// name, or null when none was due.
 Future<String?> backUpIfDue(
   Store store,
   BackupFolder Function(String folder) open,
   String workDir, {
   BackupFolder? autoBackup,
+  String? legacyDir,
 }) async {
   if (!store.backupDue(store.clock())) return null;
   final folder = store.backupFolder;
@@ -1570,5 +1583,6 @@ Future<String?> backUpIfDue(
     folder == null ? null : open(folder),
     workDir,
     autoBackup: auto,
+    legacyDir: legacyDir,
   );
 }

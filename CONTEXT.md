@@ -389,3 +389,11 @@ _Avoid_: clone, the same Device
 
 **Recovery Sheet**:
 A printable page with the recovery key for the Backups of all of a person's Devices, for a drawer or a password manager. One per Profile.
+
+**Legacy Contact**:
+A Device of another person the user names to open their Backups once they are gone. Whenever it meets one of the user's Devices it receives the newest Backup, sealed again for it, and keeps only the newest; it opens it only together with that contact's Legacy Sheet, every lock included. Several can be named, on the phone and the desktop; removing one makes their Sheet open nothing that comes after and tells their Device to delete the copy it holds (ADR 0066). German: Nachlasskontakt.
+_Avoid_: heir, emergency contact, trusted contact, Successor (that is the user's own restored Device)
+
+**Legacy Sheet**:
+A printable page for one Legacy Contact with a key of its own, apart from the Recovery Sheet's. Neither the Sheet nor the contact's Device opens anything alone. German: Nachlassblatt.
+_Avoid_: Recovery Sheet (it opens the user's own Backups)

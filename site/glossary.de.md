@@ -386,3 +386,11 @@ Das Gerät, auf dem eine Sicherung wiederhergestellt wurde, so wie die gekoppelt
 
 **Wiederherstellungsblatt** [Recovery Sheet]:
 Eine druckbare Seite mit dem Wiederherstellungsschlüssel für die Sicherungen all deiner Geräte, für eine Schublade oder einen Passwortmanager. Eine pro Profil.
+
+**Nachlasskontakt** [Legacy Contact]:
+Ein Gerät einer anderen Person, das du benennst, damit sie deine Sicherungen öffnen kann, wenn du nicht mehr da bist. Immer wenn es eines deiner Geräte trifft, bekommt es die neueste Sicherung, für es noch einmal versiegelt, und behält nur die neueste; es öffnet sie nur zusammen mit dem Nachlassblatt dieses Kontakts, alle Sperren eingeschlossen. Mehrere lassen sich benennen, auf dem Handy und am Computer; wer entfernt wird, dessen Blatt öffnet nichts, was danach kommt, und sein Gerät löscht die Kopie, die es hält (ADR 0066).
+_Avoid_: Erbe, Notfallkontakt, Vertrauenskontakt, Nachfolger (das ist dein eigenes wiederhergestelltes Gerät)
+
+**Nachlassblatt** [Legacy Sheet]:
+Eine druckbare Seite für einen Nachlasskontakt mit einem eigenen Schlüssel, getrennt von dem des Wiederherstellungsblatts. Weder das Blatt noch das Gerät des Kontakts öffnet allein etwas.
+_Avoid_: Wiederherstellungsblatt (es öffnet deine eigenen Sicherungen)
