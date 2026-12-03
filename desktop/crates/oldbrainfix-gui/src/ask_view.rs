@@ -1,5 +1,5 @@
 //! The Ask panel on the desktop's screen (#267, ADR 0051): AI ▸ Ask…
-//! (Ctrl+K) shows it in the list. A question goes to the provider the
+//! (Ctrl+J) shows it in the list. A question goes to the provider the
 //! user entered in the AI settings (#335), the line under the heading
 //! naming it and that only what the model finds and reads is sent; while
 //! it runs, a status line under it says whom it asks and how many Notes

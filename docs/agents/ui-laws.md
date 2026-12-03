@@ -1008,7 +1008,8 @@ There are three kinds, and an action takes the first that fits.
   colour with a line in that colour under its "A", and a screen reader
   hears the button's name and what is shown, "Text colour, Red". A
   menu closed with nothing picked gives the field its keyboard back,
-  unless a click beside it closed it. Ctrl+U underlines. Highlight
+  unless a click beside it closed it. Ctrl+U underlines, Ctrl+K is Link
+  (obf-1188). Highlight
   follows Text colour (obf-1182), its menu the six highlights with a
   round swatch in the theme's shade and No highlight, its button with a
   line in the highlight's shade under its pen, "Highlight, Yellow"; a
@@ -2654,7 +2655,10 @@ There are three kinds, and an action takes the first that fits.
   Notes'; over the Note dialog and in a Note's own window it opens the
   Note's find bar (obf-1047), and Ctrl+H (Cmd+Option+F on macOS) opens it
   with its replace row where the Note is edited (obf-1180); over the
-  Settings dialog it searches the Settings (#282). On the desktop the menu bar leads to Settings, Backups and
+  Settings dialog it searches the Settings (#282). Ctrl+J opens Ask…
+  while the AI is on (obf-1188), and in the editor of a Note's text
+  Ctrl+K is the format bar's Link, as Ctrl+B, Ctrl+I and Ctrl+U are
+  its bold, italic and underline. On the desktop the menu bar leads to Settings, Backups and
   Sync in place of the Profile picture, and only Help ▸ About Old Brain
   Fix to About, which the Settings do not show (#325, Q728).
 - **View ▸ Text size** (#326, obf-1019): Normal, Larger and Largest,
@@ -2717,7 +2721,7 @@ There are three kinds, and an action takes the first that fits.
 - **The AI menu leads to every AI setting** (#279, #335): its main
   switch "AI (experimental)" (#334) comes first, off by default and
   also at the top of the AI settings; only while it is on are there
-  Ask… (Ctrl+K, #267), the Ask panel and its provider's card, and does
+  Ask… (Ctrl+J, #267, obf-1188), the Ask panel and its provider's card, and does
   the desktop answer the phone's questions. Ask… shows the Ask panel,
   and AI settings… opens the page with every AI setting. No AI model
   changes anything: Ask only reads (ADR 0058).
@@ -2728,7 +2732,7 @@ There are three kinds, and an action takes the first that fits.
   Settings; the Settings' search finds the row by the words of every
   setting on the page.
 - **The Ask panel is a place in the list** (#267, ADR 0051), reached
-  by Ask… and Ctrl+K, which also work while typing and over the Note
+  by Ask… and Ctrl+J (obf-1188), which also work while typing and over the Note
   dialog and put the cursor into its question field. Under its heading
   a line names the provider and the model and says that only what the
   model finds and reads is sent, never what is Hidden from AI; while
@@ -2812,7 +2816,7 @@ There are three kinds, and an action takes the first that fits.
   list's 1 to 3 take no Ctrl and rest while a dialog is open. Enter in
   a one-line field of a dialog takes it; Ctrl+B, Ctrl+I and Ctrl+U make
   bold, italic and underlined while the Note's text is edited
-  (obf-1181).
+  (obf-1181), and Ctrl+K opens Link there (obf-1188).
 - **Esc closes what lies on top** (draft, #196): a menu, a photo or
   table full screen, a Note's find bar (obf-1047), the top dialog, the quick note keeping what was
   typed, a Note window's reading view (#322), and over the list without a

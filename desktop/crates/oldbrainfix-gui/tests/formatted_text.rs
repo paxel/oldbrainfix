@@ -3,7 +3,7 @@
 //! editor, a link opens only to a web or e-mail address, a click on the
 //! text edits its Markdown, and the format bar, Ctrl+B, a shortcut typed
 //! and a paste with a format make a plain text a formatted one, kept at
-//! once. "Add to Note" has the format bar too, without ☐, and the text
+//! once; Ctrl+K is the bar's Link there, and Ctrl+J opens Ask (obf-1188). "Add to Note" has the format bar too, without ☐, and the text
 //! fields have names a screen reader says once they hold text. A code
 //! block (#212) reads as written, without its fences, and the format
 //! bar's "Code block" puts one in and takes it off. It reads calm
@@ -365,6 +365,47 @@ fn ctrl_b_makes_the_word_bold() -> TestResult {
     harness.key_press_modifiers(Modifiers::COMMAND, Key::B);
     harness.run();
     assert_eq!(stored(&store, &note)?, ("**milk**".into(), MARKDOWN.into()));
+    Ok(())
+}
+
+#[test]
+fn ctrl_k_asks_for_the_words_link_and_opens_no_ask() -> TestResult {
+    let (store, note) = with_note("docs here", "plain")?;
+    // With the AI on, as Ctrl+K opened Ask before (obf-1188).
+    store.set_ai_on(true)?;
+    let mut harness = editor(&store, &note);
+    focus_field(&mut harness, "docs here")?;
+    // The cursor at the line's start, on "docs", where the field's own
+    // Ctrl+K would delete the whole line; a real Ctrl, as the field asks
+    // for one.
+    harness.key_press(Key::Home);
+    harness.run();
+    harness.key_press_modifiers(Modifiers::CTRL | Modifiers::COMMAND, Key::K);
+    harness.run();
+    assert_ne!(harness.state().selection(), &Selection::Ask);
+    // The Link dialog's field has the keyboard.
+    harness.event(egui::Event::Text("example.org".into()));
+    harness.run();
+    click(&mut harness, "Set link")?;
+    assert_eq!(
+        stored(&store, &note)?,
+        ("[docs](https://example.org) here".into(), MARKDOWN.into())
+    );
+    Ok(())
+}
+
+#[test]
+fn ctrl_j_opens_ask_also_from_the_text_and_leaves_it_as_it_is() -> TestResult {
+    let (store, note) = with_note("see docs", "plain")?;
+    store.set_ai_on(true)?;
+    let mut harness = editor(&store, &note);
+    focus_field(&mut harness, "see docs")?;
+    harness.key_press(Key::Home);
+    harness.run();
+    harness.key_press_modifiers(Modifiers::CTRL | Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert_eq!(harness.state().selection(), &Selection::Ask);
+    assert_eq!(stored(&store, &note)?, ("see docs".into(), "plain".into()));
     Ok(())
 }
 

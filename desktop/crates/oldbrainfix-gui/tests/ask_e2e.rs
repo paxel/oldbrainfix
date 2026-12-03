@@ -982,7 +982,7 @@ fn shoot_panel(url: &str, model: &str, question: &str, name: &str) -> TestResult
         );
     harness.input_mut().system_theme = Some(egui::Theme::Light);
     harness.run_steps(4);
-    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::J);
     harness.run();
     harness.get_by(|n| n.is_focused()).type_text(question);
     harness.run();
@@ -1119,7 +1119,7 @@ fn the_panel_holds_two_questions_of_a_session_in_its_thread() -> TestResult {
         );
     harness.input_mut().system_theme = Some(egui::Theme::Light);
     harness.run_steps(4);
-    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::J);
     harness.run();
     println!("=== panel session, {} at {}", model(), url());
     for question in [FIRST, SECOND] {
@@ -1236,7 +1236,7 @@ fn the_panel_copies_a_real_answer_and_adds_it_to_a_note() -> TestResult {
         );
     harness.input_mut().system_theme = Some(egui::Theme::Light);
     harness.run_steps(4);
-    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::J);
     harness.run();
     harness.get_by(|n| n.is_focused()).type_text(QUESTION);
     harness.run();

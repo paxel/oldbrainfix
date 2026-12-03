@@ -1,4 +1,4 @@
-//! The Ask panel on the desktop (#267, ADR 0051): AI ▸ Ask… and Ctrl+K
+//! The Ask panel on the desktop (#267, ADR 0051): AI ▸ Ask… and Ctrl+J
 //! show it; it names the provider and what is sent, asks a fake provider
 //! whose tools are answered as the AI sees the store, shows the answer
 //! with links that open the Notes it came from, keeps it as a Note,
@@ -137,9 +137,9 @@ fn field<'a>(harness: &'a Harness<'_, App>, name: &'a str) -> egui_kittest::Node
     }
 }
 
-/// Opens the panel with Ctrl+K and asks `question` with Enter.
+/// Opens the panel with Ctrl+J and asks `question` with Enter.
 fn ask(harness: &mut Harness<'_, App>, question: &str) {
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     let hint = L10n::new("en").ask_hint();
     field(harness, hint).type_text(question);
@@ -149,13 +149,13 @@ fn ask(harness: &mut Harness<'_, App>, question: &str) {
 }
 
 #[test]
-fn ai_ask_and_ctrl_k_show_the_panel_with_the_cursor_in_its_field() -> TestResult {
+fn ai_ask_and_ctrl_j_show_the_panel_with_the_cursor_in_its_field() -> TestResult {
     let (store, _) = store()?;
     let mut harness = harness(store, &Fake::default());
     harness.get_all_by_label("AI").next().unwrap().click();
     harness.run();
     harness
-        .get_all_by_label("Ask… Ctrl+K")
+        .get_all_by_label("Ask… Ctrl+J")
         .last()
         .unwrap()
         .click();
@@ -166,7 +166,7 @@ fn ai_ask_and_ctrl_k_show_the_panel_with_the_cursor_in_its_field() -> TestResult
 
     harness.state_mut().select(Selection::Agenda);
     harness.run();
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     assert_eq!(harness.state().selection(), &Selection::Ask);
     Ok(())
@@ -176,7 +176,7 @@ fn ai_ask_and_ctrl_k_show_the_panel_with_the_cursor_in_its_field() -> TestResult
 fn the_question_field_is_as_tall_as_the_ask_button_beside_it() -> TestResult {
     let (store, _) = store()?;
     let mut harness = harness(store, &Fake::default());
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     let t = L10n::new("en");
     let at = field(&harness, t.ask_hint()).rect();
@@ -206,11 +206,11 @@ fn the_ai_is_off_by_default_also_with_a_provider_set_up_before() -> TestResult {
     assert!(labelled(&harness, t.menu_ai_settings()));
     harness.key_press(Key::Escape);
     harness.run();
-    // Ctrl+K does nothing.
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    // Ctrl+J does nothing.
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     assert_eq!(harness.state().selection(), &Selection::Agenda);
-    // In a text field it is the field's again: it deletes to the end.
+    // Ctrl+K in a text field is the field's: it deletes to the end.
     harness.state_mut().select(Selection::All);
     harness.run();
     harness.get_by_role(Role::TextInput).click();
@@ -266,10 +266,10 @@ fn switched_on_in_the_ai_menu_all_comes_back_and_off_the_panel_goes() -> TestRes
     ai_menu(&mut harness);
     let switch = harness.get_by_label(t.ai_switch());
     assert_eq!(switch.accesskit_node().toggled(), Some(Toggled::True));
-    assert!(labelled(&harness, "Ask… Ctrl+K"));
+    assert!(labelled(&harness, "Ask… Ctrl+J"));
     harness.key_press(Key::Escape);
     harness.run();
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     assert_eq!(harness.state().selection(), &Selection::Ask);
     harness.state_mut().open(Page::AiSettings);
@@ -292,7 +292,7 @@ fn switched_on_in_the_ai_menu_all_comes_back_and_off_the_panel_goes() -> TestRes
     harness.key_press_modifiers(Modifiers::ALT, Key::ArrowRight);
     harness.run();
     assert_eq!(harness.state().selection(), &Selection::Agenda);
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     assert_eq!(harness.state().selection(), &Selection::Agenda);
     Ok(())
@@ -303,7 +303,7 @@ fn the_panel_names_the_provider_and_what_is_sent_or_what_is_missing() -> TestRes
     let (store, _) = store()?;
     let t = L10n::new("en");
     let mut harness = harness(store, &Fake::default());
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     assert!(shows(
         &harness,
@@ -313,7 +313,7 @@ fn the_panel_names_the_provider_and_what_is_sent_or_what_is_missing() -> TestRes
     harness.state().store().set_ask_key("")?;
     harness.state_mut().select(Selection::Agenda);
     harness.run();
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     assert!(shows(&harness, t.ask_unready_key()));
     // Typed, the question still cannot be asked (#317).
@@ -334,7 +334,7 @@ fn the_panel_names_the_provider_and_what_is_sent_or_what_is_missing() -> TestRes
     let reopen_typed = |harness: &mut Harness<'_, App>| {
         harness.state_mut().select(Selection::Agenda);
         harness.run();
-        harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+        harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
         harness.run();
         field(harness, t.ask_hint()).type_text("Where is my passport?");
         harness.run();
@@ -496,7 +496,7 @@ fn keep_as_note_saves_the_question_and_its_answer_and_leaving_drops_the_rest() -
 
     harness.state_mut().select(Selection::Agenda);
     harness.run();
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     assert!(harness.state().ask_panel().exchanges.is_empty());
     assert!(!shows(&harness, "And the ID card?"));
@@ -825,7 +825,7 @@ fn let_the_model_think_is_off_and_shown_for_an_openai_compatible_provider_only()
 /// Asks `question` as [`ask`] does, off the window's thread: frames
 /// stepped, as the spinner keeps asking for them.
 fn ask_off_thread(harness: &mut Harness<'_, App>, question: &str) {
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     let hint = L10n::new("en").ask_hint();
     field(harness, hint).type_text(question);
@@ -1130,7 +1130,7 @@ fn up_in_the_empty_field_fetches_the_last_question() -> TestResult {
     );
     let hint = L10n::new("en").ask_hint();
     let mut harness = harness(store, &fake);
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     // Nothing asked yet: Up fetches nothing.
     harness.key_press(Key::ArrowUp);

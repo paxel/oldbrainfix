@@ -275,7 +275,7 @@ pub enum Selection {
     Trash,
     /// The Ask panel (#267, ADR 0051): questions about the Notes to the
     /// provider the user entered, answered with links to the Notes they
-    /// came from; reached by AI ▸ Ask… (Ctrl+K).
+    /// came from; reached by AI ▸ Ask… (Ctrl+J).
     Ask,
 }
 
@@ -1749,7 +1749,7 @@ enum Action {
     /// "AI settings…" at the provider.
     OpenAiSettings(Option<&'static str>),
     /// Shows the Ask panel in the list, the cursor in its question field:
-    /// AI ▸ Ask… and Ctrl+K (#267).
+    /// AI ▸ Ask… and Ctrl+J (#267, obf-1188).
     OpenAsk,
     /// What was asked of the Ask panel (#267).
     Ask(AskAsked),
@@ -14204,10 +14204,9 @@ impl App {
                 if i.consume_key(Modifiers::COMMAND, Key::Minus) {
                     actions.push(Action::TextStep(false));
                 }
-                // The Ask panel (#267), taken before a text field's own
-                // Ctrl+K (delete to the line's end) sees it; while the AI
-                // is off (#334) the field keeps it.
-                if ai_on && i.consume_key(Modifiers::COMMAND, Key::K) {
+                // The Ask panel (#267) on Ctrl+J (obf-1188), which no text
+                // field takes; while the AI is off (#334) it does nothing.
+                if ai_on && i.consume_key(Modifiers::COMMAND, Key::J) {
                     actions.push(Action::OpenAsk);
                 }
                 // F2 renames the Area or Topic shown (#279); in a text
@@ -16472,7 +16471,7 @@ impl App {
                 }
                 ui.separator();
                 if self.view.ai_on {
-                    let ask = [(t.menu_ask(), keys(Key::K), true, Action::OpenAsk)];
+                    let ask = [(t.menu_ask(), keys(Key::J), true, Action::OpenAsk)];
                     menu_entries(ui, ask, actions);
                 }
                 let items = [(
@@ -19202,6 +19201,8 @@ impl App {
                                     picked = Some(Format::Italic);
                                 } else if i.consume_key(Modifiers::COMMAND, Key::U) {
                                     picked = Some(Format::Underline);
+                                } else if i.consume_key(Modifiers::COMMAND, Key::K) {
+                                    picked = Some(Format::Link);
                                 }
                             });
                         }
@@ -27459,6 +27460,10 @@ fn edited_text(
                 picked = Some(Format::Italic);
             } else if i.consume_key(Modifiers::COMMAND, Key::U) {
                 picked = Some(Format::Underline);
+            } else if i.consume_key(Modifiers::COMMAND, Key::K) {
+                // The bar's Link (obf-1188), before the field's own Ctrl+K
+                // deletes to the line's end.
+                picked = Some(Format::Link);
             }
         });
     }

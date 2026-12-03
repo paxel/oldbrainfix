@@ -2347,7 +2347,7 @@ fn ask_frame(
     harness
         .state_mut()
         .set_ask_transport(Arc::new(FrameProvider(Mutex::new(replies))));
-    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::J);
     harness.run();
     harness
         .get_by(|n| n.is_focused())
