@@ -192,6 +192,22 @@ void main() {
         ['oneSubject', 'login', again, again, app],
       ]);
     });
+
+    test('a Login holding a passkey is never offered to merge', () {
+      final logins = Logins(store);
+      String login(String name) {
+        final id = capture(name);
+        logins.make(id);
+        logins.setUsername(id, 'ada');
+        logins.setAddresses(id, ['bank.example']);
+        return id;
+      }
+
+      final keyed = login('Bank');
+      login('Bank 2');
+      store.append(keyed, LoginKeys.passkey('cred-1'), '{}');
+      expect(shown(), isEmpty);
+    });
   });
 
   group('merge a group', () {

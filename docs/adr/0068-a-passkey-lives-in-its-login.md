@@ -71,7 +71,7 @@ The private key never leaves its field: it lies in the log, sealed under the Are
 ## Consequences
 
 - A Login holds its passkeys on every Device of the person; the phone signs with them, the desktop shows only that there is one.
-- A Login made Plain again, trashed or merged keeps its passkeys in the log but offers none until it is a Login in the lists again; a Login merged into another is no longer offered.
+- A Login made Plain again, trashed or merged keeps its passkeys in the log but offers none until it is a Login in the lists again; a Login merged into another is no longer offered. Grooming therefore never proposes to merge a Login holding a passkey (ADR 0067).
 - A passkey removed by mistake, or replaced by a newer one of the same account, stays in the log.
 - Notes added from a Backup (#285, ADR 0043) are copies made through a Pack, which carries a Login's fields but no passkey (`LoginFields`), so they come back without their passkeys; a whole restore keeps them, as it keeps the log.
 - A version before obf-1198 keeps the fields and shows only that the Login has a passkey.

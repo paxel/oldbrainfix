@@ -289,8 +289,12 @@ class Grooming {
       final content = contents[note.id];
       if (content == null || left.contains(note.id)) continue;
       if (content.kind == _plain && note.textEditable) plain.add(note);
+      // A Login holding a passkey is never merged: a merged Login offers
+      // its passkeys no more (ADR 0068), which would lock its person out.
       if (content.kind == LoginKeys.login) {
-        if (content.login case final login?) logins.add((note, login));
+        if (content.login case final login? when login.passkeys.isEmpty) {
+          logins.add((note, login));
+        }
       }
     }
     if (stopped()) return null;

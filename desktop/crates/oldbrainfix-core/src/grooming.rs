@@ -366,8 +366,12 @@ impl<'a> Grooming<'a> {
             if content.kind == PLAIN && note.text_editable {
                 plain.push(note);
             }
+            // A Login holding a passkey is never merged: a merged Login
+            // offers its passkeys no more (ADR 0068), which would lock its
+            // person out.
             if content.kind == login_keys::LOGIN
                 && let Some(login) = &content.login
+                && login.passkeys.is_empty()
             {
                 logins.push((note, login));
             }

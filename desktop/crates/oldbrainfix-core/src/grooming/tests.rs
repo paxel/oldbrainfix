@@ -673,6 +673,24 @@ fn logins_of_one_username_for_one_site_are_one_subject_a_checklist_never() -> Te
 }
 
 #[test]
+fn a_login_holding_a_passkey_is_never_offered_to_merge() -> TestResult {
+    let (store, _) = clocked()?;
+    let logins = Logins::new(&store);
+    let login = |name: &str| -> Made<String> {
+        let id = capture(&store, name, None)?;
+        logins.make(&id)?;
+        logins.set_username(&id, Some("ada"))?;
+        logins.set_addresses(&id, &["bank.example"])?;
+        Ok(id)
+    };
+    let keyed = login("Bank")?;
+    login("Bank 2")?;
+    store.append(&keyed, &login_keys::passkey("cred-1"), Some("{}"), None)?;
+    assert!(merging(&store, &[])?.is_empty());
+    Ok(())
+}
+
+#[test]
 fn merging_a_group_lets_reminders_follow_and_points_links_at_the_one_kept() -> TestResult {
     let (store, _) = clocked()?;
     let notes = Notes::new(&store);

@@ -53,7 +53,7 @@ What is compared is the Note's text as it reads (`visibleText`), its lines witho
 
 **One subject** (`SubjectWhy`):
 
-- **Login** (`login`): Logins of the same username, its blanks of ASCII at the ends left out and its ASCII letters in lower case, with one web domain (the host of an address without `www.`, as a Login's name is made) or one Android app (its package) in common, in lower case. Two Logins of one site with other usernames are two accounts, no subject.
+- **Login** (`login`): Logins of the same username, its blanks of ASCII at the ends left out and its ASCII letters in lower case, with one web domain (the host of an address without `www.`, as a Login's name is made) or one Android app (its package) in common, in lower case. Two Logins of one site with other usernames are two accounts, no subject. A Login holding a passkey takes part in no subject (obf-1198, ADR 0068): merged, it would offer its passkeys no more.
 - **Title** (`title`): Notes of two lines or more with the same title of four characters or more.
 - **Tags** (`tags`): Notes with the same set of two or more tags, as the tag tree reads them (ADR 0032).
 - **Words** (`words`): Notes with five rare words in common, or with three and at least half the rare words of the one with fewer. A word is rare when it has four characters or more and is in two to *n* of the Notes the subjects read, *n* being 2 % of their number, at least 2 and at most 10.
