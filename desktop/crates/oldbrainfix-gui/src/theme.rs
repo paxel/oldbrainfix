@@ -415,6 +415,14 @@ pub fn text_colour(dark: bool, colour: Colour) -> Color32 {
     argb(0xFF00_0000 | if dark { colour.dark() } else { colour.light() })
 }
 
+/// The ink doodles are drawn in over the words of a formatted text
+/// (obf-1184, ADR 0061), the dark look's while `dark`: the red of the
+/// text colours, which reads on the cards of both looks as text does, so
+/// well past 3:1 as a line.
+pub fn doodle_ink(dark: bool) -> Color32 {
+    text_colour(dark, Colour::Red)
+}
+
 /// The ground a highlight of formatted text is drawn on (obf-1182, ADR
 /// 0059), the dark look's while `dark`: the core's, the same as the
 /// phone's.

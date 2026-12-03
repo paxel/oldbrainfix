@@ -2,8 +2,9 @@
 //! phone's buttons: ☐ at the cursor (ADR 0035), bold, italic,
 //! strike-through, underline, the two headings, bulleted and numbered
 //! items, a quote, a link, a text colour, a highlight (obf-1182) and a
-//! font size (obf-1181, ADR 0059), code, a code block (#212), an item
-//! one level in and out, and a table (#128),
+//! font size (obf-1181, ADR 0059), a ring around words and an arrow from
+//! words to words (obf-1184, ADR 0061), code, a code block (#212), an
+//! item one level in and out, and a table (#128),
 //! which the window puts in or opens; in the Note dialog also Image
 //! (obf-1183), whose menu places one of the Note's photos in the text. The Amend field has the bar too,
 //! without ☐, as the phone's "Add to Note". Each works on the selection of the
@@ -14,19 +15,29 @@
 //! bar sits above the field and never keeps the keyboard: the field has
 //! it again after a click, its selection on what was formatted, and after
 //! a menu closed with nothing picked.
+//!
+//! Arrow takes two steps (obf-1184): it keeps the selection, or the word
+//! at the cursor, as the arrow's start, and the bar gets a line under its
+//! buttons, "Select the words the arrow points to", with Put the arrow,
+//! which puts it on to the selection or the word at the cursor then, and
+//! Cancel; Esc cancels too. Ring shows highlighted in ringed words, where
+//! it takes that ring off. Ring and Arrow are greyed in a cell of a table,
+//! as the colours are.
 
 use egui::text::{CCursor, CCursorRange};
 use egui::widgets::text_edit::TextEditState;
-use egui::{Color32, FontId, Id, Popup, Rect, Role, Sense, Ui, WidgetInfo};
+use egui::{
+    Color32, FontId, Id, Key, Modifiers, Popup, Rect, RichText, Role, Sense, Ui, WidgetInfo,
+};
 use oldbrainfix_core::BoxState;
 use oldbrainfix_core::markdown::{
     self, BlockKind, Change, Colour, Highlight, Size, Span, SpanKind,
 };
 
-use crate::icons;
 use crate::l10n::L10n;
 use crate::text_marks_view::line_at;
 use crate::theme;
+use crate::{design, doodles, icons};
 
 /// A button of the format bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,6 +65,16 @@ pub enum Format {
     /// A font size, `None` for the normal one (obf-1181): in the bar,
     /// the button whose menu picks one.
     Size(Option<Size>),
+    /// A ring around the selection or the word at the cursor (obf-1184).
+    Ring,
+    /// An arrow from the selection or the word at the cursor: its first
+    /// step, which keeps its start (obf-1184).
+    Arrow,
+    /// The arrow's second step, Put the arrow: on to the selection or the
+    /// word at the cursor; in no list of [`Format::ALL`].
+    ArrowEnd,
+    /// The arrow's Cancel; in no list of [`Format::ALL`].
+    ArrowCancel,
     Code,
     CodeBlock,
     Indent,
@@ -66,8 +87,9 @@ pub enum Format {
 }
 
 impl Format {
-    /// The buttons in the phone's order.
-    pub const ALL: [Format; 20] = [
+    /// The buttons in the phone's order; Ring and Arrow (obf-1184) follow
+    /// Image where the bar has it, as on the phone.
+    pub const ALL: [Format; 22] = [
         Format::Mark,
         Format::Bold,
         Format::Italic,
@@ -88,6 +110,8 @@ impl Format {
         Format::Indent,
         Format::Outdent,
         Format::Table,
+        Format::Ring,
+        Format::Arrow,
     ];
 
     /// What a screen reader and the tooltip say for it.
@@ -101,6 +125,10 @@ impl Format {
             Format::Colour(_) => t.desk_format_colour(),
             Format::Highlight(_) => t.desk_format_highlight(),
             Format::Size(_) => t.desk_format_size(),
+            Format::Ring => t.desk_format_ring(),
+            Format::Arrow => t.desk_format_arrow(),
+            Format::ArrowEnd => t.desk_arrow_put(),
+            Format::ArrowCancel => t.cancel(),
             Format::Heading1 => t.format_heading1(),
             Format::Heading2 => t.format_heading2(),
             Format::Bullets => t.format_bullets(),
@@ -128,6 +156,9 @@ impl Format {
             Format::Colour(_) => Ok(icons::FORMAT_COLOUR),
             Format::Highlight(_) => Ok(icons::FORMAT_HIGHLIGHT),
             Format::Size(_) => Ok(icons::FORMAT_SIZE),
+            Format::Ring => Ok(icons::DOODLE_RING),
+            Format::Arrow | Format::ArrowEnd => Ok(icons::DOODLE_ARROW),
+            Format::ArrowCancel => Ok(icons::CLOSE),
             Format::Heading1 => Err("H1"),
             Format::Heading2 => Err("H2"),
             Format::Bullets => Ok(icons::FORMAT_BULLETS),
@@ -182,6 +213,8 @@ pub struct At {
     pub colour: Option<Colour>,
     pub size: Option<Size>,
     pub highlight: Option<Highlight>,
+    /// Whether it lies in words with a ring (obf-1184).
+    pub ring: bool,
 }
 
 impl At {
@@ -191,7 +224,12 @@ impl At {
         if !formatted {
             return At::default();
         }
-        fn inside(spans: &[Span], (start, end): (usize, usize), at: &mut At) {
+        fn inside(
+            spans: &[Span],
+            (start, end): (usize, usize),
+            at: &mut At,
+            ringed: &dyn Fn(&Span) -> bool,
+        ) {
             for span in spans {
                 if span.content_start <= start && end <= span.content_end {
                     at.spans.push(span.kind);
@@ -203,16 +241,24 @@ impl At {
                     at.colour = span.colour.or(at.colour);
                     at.size = span.size.or(at.size);
                     at.highlight = span.highlight.or(at.highlight);
-                    inside(&span.children, (start, end), at);
+                    at.ring |= span.kind == SpanKind::Doodle && ringed(span);
+                    inside(&span.children, (start, end), at, ringed);
                 }
             }
         }
+        // The braces of a doodle's span, `{.ring .from-1}`, name a ring.
+        let ringed = |span: &Span| {
+            text.get(span.content_end..span.end)
+                .unwrap_or_default()
+                .split([' ', '\t', ']', '{', '}'])
+                .any(|name| name == ".ring")
+        };
         // Shared with the field's own read of the text (obf-1179).
         let blocks = markdown::parsed(text);
         let mut at = At::default();
         if let Some(block) = blocks.get(line_at(text, start)) {
             at.line = Some(block.kind);
-            inside(&block.spans, (start, end), &mut at);
+            inside(&block.spans, (start, end), &mut at, &ringed);
         }
         at
     }
@@ -232,6 +278,7 @@ impl At {
             return self.line == Some(kind);
         }
         match format {
+            Format::Ring => self.ring,
             Format::Colour(_) => self.colour.is_some(),
             Format::Highlight(_) => self.highlight.is_some(),
             Format::Size(_) => self.size.is_some(),
@@ -243,8 +290,9 @@ impl At {
 /// What `format` makes of `text` with the bytes `start..end` selected;
 /// none for the link, which asks for its address first, for "Link to…",
 /// which asks for its target, for the table,
-/// which the table view takes, and for a text colour, a highlight or a
-/// font size that changes nothing, as no colour where there is none. ☐
+/// which the table view takes, for the arrow's steps, which
+/// [`doodles`] keeps, and for a text colour, a highlight, a font size or
+/// a ring that changes nothing, as no colour where there is none. ☐
 /// goes in at the cursor, also in the middle of a word, or before the
 /// selection, which stays after it.
 pub fn change(format: Format, text: &str, (start, end): (usize, usize)) -> Option<Change> {
@@ -255,6 +303,7 @@ pub fn change(format: Format, text: &str, (start, end): (usize, usize)) -> Optio
         Format::Colour(colour) => Some(markdown::colour(text, start, end, colour)),
         Format::Highlight(highlight) => Some(markdown::highlight(text, start, end, highlight)),
         Format::Size(size) => Some(markdown::size(text, start, end, size)),
+        Format::Ring => Some(ring(text, (start, end))),
         _ => None,
     };
     if let Some(changed) = styled {
@@ -284,6 +333,21 @@ pub fn change(format: Format, text: &str, (start, end): (usize, usize)) -> Optio
         }
         _ => None,
     }
+}
+
+/// `text` with a ring around the selection `start..end` or the word at
+/// the cursor (obf-1184); in ringed words, without that ring, as a
+/// second click takes a format off.
+fn ring(text: &str, (start, end): (usize, usize)) -> Change {
+    let ringed = markdown::doodle::ring(text, start, end);
+    if ringed.text != text {
+        return ringed;
+    }
+    let ring = doodles::at(text, (start.min(end), start.max(end)))
+        .into_iter()
+        .find(|w| matches!(w, doodles::Which::Ring(_)));
+    ring.and_then(|w| doodles::remove(text, w))
+        .unwrap_or(ringed)
 }
 
 /// The address typed for a link as it is written: one without a scheme
@@ -342,7 +406,11 @@ pub fn select(ui: &Ui, id: Id, text: &str, (start, end): (usize, usize)) {
 /// the highlight and the font size are greyed: a click on them would end
 /// the cell's editing. With `image`, the drawing of its menu's entries,
 /// Image follows them (obf-1183), greyed in a cell too; what its menu
-/// picks the caller keeps.
+/// picks the caller keeps. Ring and Arrow are greyed in a cell as well
+/// (obf-1184); while an arrow is being put on from the field, a line
+/// under the buttons says to select its end and holds Put the arrow and
+/// Cancel, given as [`Format::ArrowEnd`] and [`Format::ArrowCancel`], and
+/// Esc cancels it here.
 pub fn bar(
     ui: &mut Ui,
     t: &L10n,
@@ -355,7 +423,17 @@ pub fn bar(
     let mut picked = None;
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
-        for &format in formats {
+        // Ring and Arrow after Image, as on the phone (obf-1184).
+        let doodle = |f: &&Format| matches!(f, Format::Ring | Format::Arrow);
+        let (last, others): (Vec<&Format>, Vec<&Format>) = formats.iter().partition(doodle);
+        let image_at = others.len();
+        let mut image = image;
+        for (i, &format) in others.into_iter().chain(last).enumerate() {
+            if i == image_at
+                && let Some(entries) = image.take()
+            {
+                image_picker(ui, t, colour, (field, !in_cell), entries);
+            }
             if is_picker(format) {
                 let shown = (field, !in_cell);
                 if let Some(chosen) = picker(ui, t, (format, at), (colour, accent), shown) {
@@ -363,12 +441,31 @@ pub fn bar(
                 }
                 continue;
             }
-            if button(ui, t, format, at.holds(format), (colour, accent)).clicked() {
+            let enabled = !(in_cell && matches!(format, Format::Ring | Format::Arrow));
+            let holds = at.holds(format);
+            if button(ui, t, format, (holds, enabled), (colour, accent)).clicked() {
                 picked = Some(format);
             }
         }
         if let Some(entries) = image {
             image_picker(ui, t, colour, (field, !in_cell), entries);
+        }
+        // The arrow's second step (obf-1184).
+        if doodles::arrow_pending(ui.ctx(), field) {
+            doodles::shown_arrow(ui.ctx());
+            if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
+                doodles::cancel_arrow(ui.ctx());
+                return;
+            }
+            ui.end_row();
+            ui.label(RichText::new(t.desk_arrow_end()).color(colour));
+            let put = Format::ArrowEnd.label(t);
+            if design::text_button(ui, icons::DOODLE_ARROW, put).clicked() {
+                picked = Some(Format::ArrowEnd);
+            }
+            if design::row_button(ui, t.cancel()).clicked() {
+                picked = Some(Format::ArrowCancel);
+            }
         }
     });
     picked
@@ -693,28 +790,36 @@ fn menu_choice(ui: &mut Ui, t: &L10n, choice: Format, at: &At) -> egui::Response
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
-/// One button of the bar: its icon, on the accent while its format holds.
+/// One button of the bar: its icon, on the accent while its format holds;
+/// greyed and taking no click unless `enabled`.
 fn button(
     ui: &mut Ui,
     t: &L10n,
     format: Format,
-    holds: bool,
+    (holds, enabled): (bool, bool),
     (colour, accent): (Color32, Color32),
 ) -> egui::Response {
     let label = format.label(t);
-    let (rect, resp) = ui.allocate_exact_size(egui::vec2(28.0, 28.0), Sense::click());
+    let sense = if enabled {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(28.0, 28.0), sense);
     let toggles = format.block().is_some()
         || format.span().is_some()
-        || matches!(format, Format::Link | Format::Table);
+        || matches!(format, Format::Link | Format::Table | Format::Ring);
     resp.widget_info(|| {
         if toggles {
-            WidgetInfo::selected(Role::Button, true, holds, label)
+            WidgetInfo::selected(Role::Button, enabled, holds, label)
         } else {
-            WidgetInfo::labeled(Role::Button, true, label)
+            WidgetInfo::labeled(Role::Button, enabled, label)
         }
     });
     if ui.is_rect_visible(rect) {
-        let fg = if holds {
+        let fg = if !enabled {
+            ui.visuals().weak_text_color()
+        } else if holds {
             ui.painter().rect_filled(rect, theme::BUTTON_RADIUS, accent);
             theme::on_accent(ui.visuals().dark_mode)
         } else {
@@ -734,8 +839,12 @@ fn button(
             }
         }
     }
-    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
-        .on_hover_text(label)
+    let resp = if enabled {
+        resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+    } else {
+        resp
+    };
+    resp.on_hover_text(label)
 }
 
 #[cfg(test)]

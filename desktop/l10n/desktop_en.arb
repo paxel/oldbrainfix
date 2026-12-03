@@ -1088,5 +1088,17 @@
   "deskImageOpen": "Open",
   "@deskImageOpen": {"description": "Entry of the ⋮ of a photo placed in a text on the desktop (obf-1183): shows the photo full screen, as a click on it does."},
   "deskImageRemove": "Remove from the text",
-  "@deskImageRemove": {"description": "Entry of the ⋮ of a photo placed in a text on the desktop (obf-1183): takes the photo's line out of the text; the photo stays the Note's and shows beside the text again."}
+  "@deskImageRemove": {"description": "Entry of the ⋮ of a photo placed in a text on the desktop (obf-1183): takes the photo's line out of the text; the photo stays the Note's and shows beside the text again."},
+  "deskFormatRing": "Ring",
+  "@deskFormatRing": {"description": "Format bar button on the desktop (obf-1184): draws a ring around the selection or the word at the cursor, a doodle that moves with its words; written as [words]{.ring}. Highlighted in ringed words, where a click takes that ring off. Same words as the phone's formatRing."},
+  "deskFormatArrow": "Arrow",
+  "@deskFormatArrow": {"description": "Format bar button on the desktop (obf-1184): first step of an arrow from word to word; keeps the selection or the word at the cursor as its start, then the bar asks for its end."},
+  "deskArrowEnd": "Select the words the arrow points to",
+  "@deskArrowEnd": {"description": "Line under the desktop format bar after Arrow was clicked (obf-1184): what to do next, before Put the arrow and Cancel; Esc cancels too."},
+  "deskArrowPut": "Put the arrow",
+  "@deskArrowPut": {"description": "Button on the line under the desktop format bar after Arrow (obf-1184): puts the arrow from the words picked first to the selection or the word at the cursor."},
+  "deskRemoveRing": "Remove ring",
+  "@deskRemoveRing": {"description": "Entry of the right-click menu of a formatted text being edited on the desktop (obf-1184), on words with a ring: takes the ring off, the words stay."},
+  "deskRemoveArrow": "Remove arrow",
+  "@deskRemoveArrow": {"description": "Entry of the right-click menu of a formatted text being edited on the desktop (obf-1184), on words an arrow starts or ends at: takes the arrow off, the words stay."}
 }

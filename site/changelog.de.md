@@ -6,6 +6,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Neu
 
+- Kritzeleien: Kreise um Wörter und Pfeile von Wort zu Wort, die mit ihren Wörtern mitgehen, auf dem Handy und dem Desktop. ([obf-1184](https://github.com/paxel/oldbrainfix/issues/508))
 - Fotos stehen als Bilder zwischen den Absätzen im Text, auf dem Handy und dem Desktop. ([obf-1183](https://github.com/paxel/oldbrainfix/issues/507))
 - Farbige Hervorhebungen in formatiertem Text, auf dem Handy und dem Desktop. ([obf-1182](https://github.com/paxel/oldbrainfix/issues/506))
 - Unterstrichen, sechs Textfarben und vier Größen in formatiertem Text, auf dem Handy und dem Desktop. ([obf-1181](https://github.com/paxel/oldbrainfix/issues/505))

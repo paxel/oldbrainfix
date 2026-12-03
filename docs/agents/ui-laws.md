@@ -986,6 +986,17 @@ There are three kinds, and an action takes the first that fits.
   large) follow "Link to…" (obf-1181): each opens its choices in a menu
   at the finger, or where ⋮ was, never a sheet, the colour, highlight or
   size the cursor's words show ticked and its button highlighted.
+  Ring and Arrow (obf-1184) end the phone's bar, after Image, and are
+  not offered in a table's cell: Ring rings the selection or the word at
+  the cursor and, highlighted in a ring's words, takes that ring off;
+  Arrow starts at the selection or the word at the cursor, the bar then
+  shows "Tap the words the arrow points to" with Cancel in its place,
+  and the next tap or selection is the end (words it cannot end at keep
+  it waiting, typing stops it). In words an arrow starts or ends at,
+  Arrow opens a menu at the finger: "New arrow from here" and "Remove
+  the arrow to/from …" for each arrow there. Doodles are drawn over
+  their words in the field, on cards and in the text being read, never
+  on a compact line, and follow the words wherever the lines wrap.
   On the desktop it sits above the field, which shows a formatted text's
   Markdown while it is edited and the text as it reads otherwise, and
   stays in view on a long text (see Desktop ▸ Text editor and Lines).
@@ -1026,7 +1037,7 @@ There are three kinds, and an action takes the first that fits.
   bold, italic, strike-through, link and code, on the cell's words (on
   the phone also underline, Text colour and Font size, obf-1181; on the
   desktop also underline, Text colour, Highlight and Font size greyed,
-  obf-1182, as a click
+  obf-1182, and Ring and Arrow, obf-1184, as a click
   on them would end the cell's editing).
   Every change writes the table's lines anew (ADR 0033); the Markdown
   stays the source. **Show as lines** on the grid shows that table's
@@ -3238,6 +3249,30 @@ There are three kinds, and an action takes the first that fits.
   words as typed, the picture in room under it; a click on it or its ⋮
   keeps the field edited, and a menu closed with nothing picked gives it
   its keyboard back.
+- **Doodles hang on words** (obf-1184, ADR 0061): a ring around some
+  words, an arrow from some words to others, drawn as by hand in the red
+  of the text colours over the text, taking no click, from where the
+  words are laid out each frame, so they go with their words at any
+  window width: on full cards, in Sections, in the Note dialog and a
+  Note's own window as the text reads, in the reading view and in the
+  field while the Markdown is edited (its marks dimmed; not over a table
+  edited as its grid). A ring goes around each row its words are on; an
+  arrow is a curve from the row of its start nearest its end to that
+  end, with an open head, and is drawn only while both ends are drawn,
+  never on a compact card's cut-off line. The format bar of the Note
+  dialog's text and a Section's has Ring and Arrow after Image (after
+  Table where Image is not), greyed in a cell, not in Add a part: Ring
+  rings the selection or the word at the cursor, the first format
+  making the text formatted, and is highlighted in a ring's words,
+  where it takes that ring off. Arrow keeps the selection or the word
+  at the cursor as the start and puts a line under the bar's buttons,
+  "Select the words the arrow points to", Put the arrow and Cancel;
+  Put the arrow ends it at the selection or the word at the cursor
+  then (words it cannot end at keep it waiting), and Cancel, Esc (before
+  the find bar and the dialog) and typing in the text or leaving it
+  drop it, nothing written. A right-click on the words of a doodle in
+  the field offers Remove ring and Remove arrow for each doodle hanging
+  there, below the formats; the words stay.
 - **A click on a cell of the header row sorts a table being read** by
   its column (obf-1052), as on the phone: on a card, the search's
   included, in a Section, in the reading view, in the Markdown viewer

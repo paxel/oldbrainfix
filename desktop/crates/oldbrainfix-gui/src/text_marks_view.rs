@@ -80,6 +80,7 @@ use oldbrainfix_core::markdown::{
 use oldbrainfix_core::text_boxes::{self, FoundBox};
 use oldbrainfix_core::{BoxState, BoxTick, FoundTag, ShownBox, text_format};
 
+use crate::doodles::{self, DoodleSpot};
 use crate::l10n::L10n;
 use crate::text_images::{self, ImageSpot, TextPhotos};
 use crate::{cell_pick, find_marks, icons, schedule_text, theme, whole_tables};
@@ -455,7 +456,8 @@ pub struct CellSpot {
 }
 
 /// The boxes, the tags, the links and the tables of a text as it is
-/// drawn, and the tables' cells; its images (obf-1183).
+/// drawn, and the tables' cells; its images (obf-1183); the words of its
+/// doodles' spans (obf-1184).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Spots {
     pub boxes: Vec<BoxSpot>,
@@ -464,6 +466,7 @@ pub struct Spots {
     pub tables: Vec<TableSpot>,
     pub cells: Vec<CellSpot>,
     pub images: Vec<ImageSpot>,
+    pub doodles: Vec<DoodleSpot>,
 }
 
 impl Spots {
@@ -475,6 +478,7 @@ impl Spots {
         self.tables.extend(other.tables);
         self.cells.extend(other.cells);
         self.images.extend(other.images);
+        self.doodles.extend(other.doodles);
     }
 
     /// The cell of the table at `at` drawn under `pos`, by row and
@@ -791,6 +795,11 @@ pub fn picture_label(
             ui.add_space(blank as f32 * BLANK_GAP * size);
         }
     });
+    // Its doodles over its words, where they are laid out (obf-1184); a
+    // line cut off shows none, as an arrow's other end may be cut off.
+    if !truncate {
+        doodles::paint_read(ui, text, &spots.doodles);
+    }
     spots
 }
 
@@ -1482,6 +1491,9 @@ struct Line {
     boxes: Vec<(String, BoxState, (usize, usize))>,
     tags: Vec<(usize, String, (usize, usize))>,
     links: Vec<(usize, String, (usize, usize))>,
+    /// Where the words of its doodles' spans lie in it, in characters,
+    /// each span by where it starts in the source (obf-1184).
+    doodles: Vec<(usize, (usize, usize))>,
     /// Where the current place a find found lies in it, in characters,
     /// while it is to come into view (obf-1047).
     current: Option<(usize, usize)>,
@@ -1689,9 +1701,13 @@ fn add_spans(line: &mut Line, text: &str, spans: &[Span], style: Style, ctx: (&F
                 };
                 add_spans(line, text, &span.children, inner, ctx);
             }
-            // A doodle's span (obf-1184, ADR 0061): its words as they are;
-            // the doodle itself is drawn elsewhere.
-            SpanKind::Doodle => add_spans(line, text, &span.children, style, ctx),
+            // A doodle's span (obf-1184, ADR 0061): its words as they are,
+            // and where they lie, for the doodle drawn over them.
+            SpanKind::Doodle => {
+                let from = line.chars;
+                add_spans(line, text, &span.children, style, ctx);
+                line.doodles.push((span.start, (from, line.chars)));
+            }
             SpanKind::Link => {
                 // Only to a web or e-mail address; any other is its words.
                 let opens = !style.link && markdown::may_open(&span.url);
@@ -2225,6 +2241,14 @@ fn spots_in(spots: Spots, clip: Rect) -> Spots {
         tables: spots.tables,
         cells: spots.cells,
         images: spots.images,
+        doodles: spots
+            .doodles
+            .into_iter()
+            .filter_map(|mut spot| {
+                spot.rects = spot.rects.into_iter().filter_map(cut).collect();
+                (!spot.rects.is_empty()).then_some(spot)
+            })
+            .collect(),
     }
 }
 
@@ -2847,6 +2871,17 @@ fn line_spots(galley: &Galley, origin: Pos2, line: &Line) -> Spots {
         tables: Vec::new(),
         cells: Vec::new(),
         images: Vec::new(),
+        doodles: line
+            .doodles
+            .iter()
+            .filter_map(|&(start, chars)| {
+                let rects: Vec<Rect> = row_rects(galley, chars)
+                    .into_iter()
+                    .map(|r| r.translate(origin.to_vec2()))
+                    .collect();
+                (!rects.is_empty()).then_some(DoodleSpot { start, rects })
+            })
+            .collect(),
     }
 }
 

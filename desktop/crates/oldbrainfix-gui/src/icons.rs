@@ -121,6 +121,10 @@ pub const FORMAT_NO_COLOUR: char = '\u{e2b2}';
 pub const FORMAT_SIZE: char = '\u{e2be}';
 /// `border_color`, a pen over a line, the phone's highlight (obf-1182).
 pub const FORMAT_HIGHLIGHT: char = '\u{e0fa}';
+/// `circle_outlined` and `north_east`, the format bar's Ring and Arrow,
+/// a doodle on the words (obf-1184).
+pub const DOODLE_RING: char = '\u{ef53}';
+pub const DOODLE_ARROW: char = '\u{e443}';
 pub const FORMAT_BULLETS: char = '\u{e2b8}';
 pub const FORMAT_NUMBERS: char = '\u{e2b9}';
 pub const FORMAT_QUOTE: char = '\u{e2bc}';

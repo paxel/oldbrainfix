@@ -133,6 +133,7 @@ use crate::checklist_view::{
 use crate::click_trace::ClickTrace;
 use crate::crash_copies::{CrashCopies, CrashCopy, Offer};
 use crate::design;
+use crate::doodles;
 use crate::enrich::{self, Enricher};
 use crate::feedback_view::{self, FeedbackAsk, FeedbackFacts, FeedbackForm};
 use crate::file_into::{self, FileIntoPicker, Picked};
@@ -14705,7 +14706,11 @@ impl App {
             } else if ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::F)) {
                 actions.push(Action::Find);
             }
-            if self.find_open() && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
+            // An arrow being put on takes Esc before it (obf-1184).
+            if self.find_open()
+                && !doodles::arrow_shown(ui.ctx())
+                && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
+            {
                 self.find = None;
             }
             if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::F9)) {
@@ -16712,10 +16717,13 @@ impl App {
             && self.badge.is_none()
             && self.viewer.is_none()
             && self.table.is_none();
-        // In a cell of a table's grid (#257) it leaves the cell.
+        // In a cell of a table's grid (#257) it leaves the cell; while an
+        // arrow is being put on, the format bar's Esc cancels it
+        // (obf-1184).
         if top
             && !egui::Popup::is_any_open(ctx)
             && !table_grid::cell_had_keyboard(ctx)
+            && !doodles::arrow_shown(ctx)
             && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
         {
             // Its find bar closes first (obf-1047).
@@ -19160,7 +19168,14 @@ impl App {
                             Some((words, chosen)) => format_bar::At::of(&words, chosen, true),
                             None => format_bar::At::of(amend, selected, markdown::uses(amend)),
                         };
-                        let formats = &Format::ALL[1..];
+                        // No Ring and no Arrow (obf-1184): an arrow's two
+                        // steps are the Note's text's.
+                        let formats: Vec<Format> = Format::ALL[1..]
+                            .iter()
+                            .copied()
+                            .filter(|f| !matches!(f, Format::Ring | Format::Arrow))
+                            .collect();
+                        let formats = formats.as_slice();
                         // Only in Advanced (#197). On a long text it stays
                         // in view, and so does Add (obf-1177).
                         let mut pins = Pins::new(ui, id, tones.card);
@@ -27277,6 +27292,9 @@ fn edited_text(
         false => p.photos.to_vec(),
     });
     let adds_photo = edit.adds_photo;
+    // An arrow being put on from its words is dropped once the text
+    // changed under it (obf-1184).
+    doodles::keep_arrow(ui.ctx(), id, edited);
     let mut picked = match as_code || !edit.bar {
         true => None,
         false => pins.bar(ui, |ui| {
@@ -27576,6 +27594,14 @@ fn edited_text(
         };
         match text_menu::menu(ui, &t, &output.response.response, edited, offered) {
             Some(MenuPick::Format(format)) => picked = Some(format),
+            // Remove ring or Remove arrow (obf-1184), an edit of the text
+            // as a format is.
+            Some(MenuPick::Doodle(which)) => {
+                if let Some(changed) = doodles::remove(edited, which) {
+                    *edited = changed.text;
+                    format_bar::select(ui, id, edited, (changed.start, changed.end));
+                }
+            }
             Some(pick) => text_menu::apply(ui, id, edited, pick),
             None => {}
         }
@@ -27593,6 +27619,7 @@ fn edited_text(
         let mut spots =
             text_marks_view::field_spots(&output.galley, output.galley_pos, edited, boxes);
         let mut grid = table_grid::Outcome::default();
+        let gridded = grids.is_some();
         if let Some(grids) = grids {
             spots = grids.outside(&output, edited, spots);
             let outside = grids.look_outside(edited, boxes);
@@ -27637,6 +27664,12 @@ fn edited_text(
             let shown = (&output, edited.as_str());
             images = text_images::over_field(ui, shown, photos, sizes, of_images);
         }
+        // Its doodles over the words they hang on, where the field lays
+        // them out, its marks dimmed (obf-1184).
+        if formatted && !as_code {
+            let place = (&*output.galley, output.galley_pos);
+            doodles::paint_field(ui, edited, place, gridded);
+        }
         match images.asked.take() {
             Some((spot, act)) => {
                 let mut cursor = format_bar::selection(ui, id, edited);
@@ -27674,6 +27707,10 @@ fn edited_text(
         if lost || grid.left {
             *editing = false;
             actions.push(Action::SaveText);
+            // An arrow not put on yet goes with the editing (obf-1184).
+            if doodles::arrow_pending(ui.ctx(), id) {
+                doodles::cancel_arrow(ui.ctx());
+            }
         }
         if let Some(guess) = pasted_code.filter(|_| output.response.response.changed()) {
             actions.push(Action::OfferCode(true, guess));
@@ -27831,9 +27868,27 @@ fn edited_text(
                 pick: true,
             });
         }
+        // An arrow's first step keeps its start, the selection or the
+        // word at the cursor, and the bar asks for its end; Cancel
+        // forgets it (obf-1184). The field keeps its selection.
+        Some(Format::Arrow) => {
+            *editing = true;
+            doodles::start_arrow(ui.ctx(), id, edited, selected);
+            format_bar::select(ui, id, edited, selected);
+        }
+        Some(Format::ArrowCancel) => {
+            doodles::cancel_arrow(ui.ctx());
+            format_bar::select(ui, id, edited, selected);
+        }
         Some(format) => {
             *editing = true;
-            match format_bar::change(format, edited, selected) {
+            // Put the arrow: from its start to the selection or the
+            // word at the cursor now (obf-1184).
+            let changed = match format {
+                Format::ArrowEnd => doodles::put_arrow(ui.ctx(), id, edited, selected),
+                _ => format_bar::change(format, edited, selected),
+            };
+            match changed {
                 Some(changed) => {
                     *edited = changed.text;
                     let range = (changed.start, changed.end);

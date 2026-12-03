@@ -575,5 +575,11 @@
   "deskImageMissing": "Foto noch nicht da",
   "deskImageMore": "Mehr zu diesem Foto",
   "deskImageOpen": "Öffnen",
-  "deskImageRemove": "Aus dem Text nehmen"
+  "deskImageRemove": "Aus dem Text nehmen",
+  "deskFormatRing": "Einkreisen",
+  "deskFormatArrow": "Pfeil",
+  "deskArrowEnd": "Wörter wählen, auf die der Pfeil zeigt",
+  "deskArrowPut": "Pfeil setzen",
+  "deskRemoveRing": "Kreis entfernen",
+  "deskRemoveArrow": "Pfeil entfernen"
 }

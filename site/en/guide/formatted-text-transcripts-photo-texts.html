@@ -58,6 +58,7 @@
   <li><strong>Code block</strong>.</li>
   <li><strong>Indent list item</strong> and <strong>Move list item out</strong>.</li>
   <li><strong>Table</strong>.</li>
+  <li><strong>Ring</strong> and <strong>Arrow</strong> (see "Doodles" below).</li>
 </ul>
 <p>
   The buttons that find no room go into ⋮ at the end of the bar, <strong>More formats</strong>,
@@ -81,6 +82,7 @@
   <li>At the start of a line, followed by a space: <code>#</code> for a large heading, <code>##</code> for a small one, <code>-</code>, <code>*</code> or <code>+</code> for a bulleted item, <code>1.</code> for a numbered item and <code>&gt;</code> for a quote.</li>
   <li>Within a line: <code>**bold**</code>, <code>*italic*</code> or <code>_italic_</code>, <code>~~struck~~</code>, <code>++underlined++</code>, <code>`code`</code> and <code>[label](address)</code>.</li>
   <li>A text colour or a font size: <code>[words]{.red}</code>, <code>[words]{.large}</code> or both, <code>[words]{.red .large}</code>. A highlight: <code>==words==</code> in yellow, <code>==words=={.green}</code> in another of its colours.</li>
+  <li>A doodle: <code>[words]{.ring}</code> rings the words; <code>[words]{.from-1}</code> and <code>[other words]{.to-1}</code> draw arrow 1 from the first to the second. A span may hold several, <code>[Mama]{.ring .from-1}</code>.</li>
   <li>On a line of its own: <code>```</code> or <code>~~~</code> opens a code block, and the same fence on a later line closes it; typing the closing fence makes a plain text formatted.</li>
 </ul>
 <p>
@@ -104,6 +106,17 @@
   place. In the Markdown a placed photo is a line <code>![words](photo:…)</code>: the words are
   what search and a screen reader find for it, and other Markdown apps show them or a missing
   picture.
+</p>
+<p><strong>Doodles.</strong></p>
+<p>
+  A ring around some words or an arrow from some words to others is drawn over the text, as with a
+  pen on paper. It hangs on its words: when the text wraps otherwise, on another screen or at
+  another window width, it goes with them. There is no free hand. <strong>Ring</strong> rings the
+  selection or the word at the cursor; in ringed words it shows highlighted and takes the ring off.
+  <strong>Arrow</strong> starts at the selection or the word at the cursor; the words picked next
+  are its end. An arrow whose other words are deleted is no longer drawn, and the marks stay around
+  the words left. Search, previews and the AI see only the words; other Markdown apps show the
+  marks around them. A compact card's first line shows no doodles.
 </p>
 <p><strong>Code blocks.</strong></p>
 <p>
@@ -176,6 +189,9 @@
   <li><strong>Link to…</strong>, beside <strong>Link</strong>, opens the same picker with its search; a click on a target puts the link in. A click on an app link opens its place in the window, the Settings at their section, a guide page in the browser.</li>
   <li><strong>Image</strong>, after <strong>Table</strong>, opens a menu of the Note's photos not yet in its text, each with a small picture, and <strong>Add a photo…</strong>, which adds a picture file to the Note: the photo picked goes in at the cursor on a line of its own. In a Section's text it offers that Section's photos.</li>
   <li>Where the Note is edited, ⋮ at the top right corner of a photo in the text holds <strong>Open</strong>, <strong>Remove from the text</strong>, <strong>Move up</strong> and <strong>Move down</strong>, which move it past the line, table or code block above or below; <strong>Undo</strong> takes each back. While the Markdown is edited, the photo's line stays as written and its picture shows under it.</li>
+  <li><strong>Ring</strong> and <strong>Arrow</strong> follow <strong>Image</strong>. After <strong>Arrow</strong> a line under the bar says "Select the words the arrow points to": select them or put the cursor in them, then click <strong>Put the arrow</strong>. <strong>Cancel</strong>, Esc, typing or leaving the text drops the arrow. Add to Note and a table's cell have no Ring and Arrow.</li>
+  <li>A right-click on ringed words, or on words an arrow starts or ends at, while the Markdown is edited offers <strong>Remove ring</strong> or <strong>Remove arrow</strong>; the words stay.</li>
+  <li>Doodles show on full cards, in the Note dialog, a Note's own window and its reading view, and over the Markdown while it is edited, except in a table edited as its grid.</li>
 </ul>
 </box-more>
 </guide-box>

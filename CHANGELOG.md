@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [1.0.0]
 
 ### Added
+- Doodles: rings around words and arrows from word to word, which move with their words, on the phone and the desktop ([obf-1184](https://github.com/paxel/oldbrainfix/issues/508)).
 - Photos placed in the text as images between paragraphs, on the phone and the desktop ([obf-1183](https://github.com/paxel/oldbrainfix/issues/507)).
 - Coloured highlights in formatted text, on the phone and the desktop ([obf-1182](https://github.com/paxel/oldbrainfix/issues/506)).
 - Underline, six text colours and four sizes in formatted text, on the phone and the desktop ([obf-1181](https://github.com/paxel/oldbrainfix/issues/505)).

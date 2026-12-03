@@ -38,6 +38,7 @@ pub mod cli;
 pub mod click_trace;
 pub mod crash_copies;
 pub mod design;
+pub mod doodles;
 pub mod enrich;
 pub mod feedback_view;
 pub mod file_into;

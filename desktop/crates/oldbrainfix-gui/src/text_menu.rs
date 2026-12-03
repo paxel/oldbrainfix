@@ -2,7 +2,9 @@
 //! and Select all in every field one types into, and, with a selection
 //! in a formatted text, the format bar's Bold, Italic, Code, Link and
 //! Code block for it. It opens at the pointer; an entry that has nothing
-//! to work on is greyed.
+//! to work on is greyed. A right-click on the words of a doodle in a
+//! formatted text whose field has Ring and Arrow offers Remove ring or
+//! Remove arrow for each doodle hanging there (obf-1184).
 //!
 //! Cut, Copy and Paste, Edit's as well, come to the field at the start
 //! of its window's next frame as the cut, copy and paste Ctrl+X, Ctrl+C
@@ -30,6 +32,7 @@ use egui::{
 
 use oldbrainfix_core::text_format;
 
+use crate::doodles::{self, Which};
 use crate::format_bar::{self, Format};
 use crate::l10n::L10n;
 
@@ -54,6 +57,9 @@ pub enum Pick {
     Search,
     /// One of the format bar's, for the field to put on as its bar does.
     Format(Format),
+    /// Remove ring or Remove arrow (obf-1184): the doodle to take off,
+    /// done by the field with [`doodles::remove`].
+    Doodle(Which),
 }
 
 /// The menu of the field `response` holding `text`, whose selection the
@@ -139,6 +145,22 @@ fn entries(
             ui.separator();
             for format in offered {
                 entry(ui, format.label(t), true, Pick::Format(format));
+            }
+        }
+        // The doodles on the words right-clicked, read only while the
+        // menu is open.
+        let removes = match formats.contains(&Format::Ring) {
+            true => doodles::at(text, (start, end)),
+            false => Vec::new(),
+        };
+        if !removes.is_empty() {
+            ui.separator();
+            for which in removes {
+                let label = match which {
+                    Which::Ring(_) => t.desk_remove_ring(),
+                    Which::Arrow(_) => t.desk_remove_arrow(),
+                };
+                entry(ui, label, true, Pick::Doodle(which));
             }
         }
     });
@@ -246,7 +268,7 @@ pub fn apply(ui: &Ui, id: Id, text: &str, pick: Pick) {
             format_bar::select(ui, id, text, (0, text.len()));
             return;
         }
-        Pick::Search | Pick::Format(_) => return,
+        Pick::Search | Pick::Format(_) | Pick::Doodle(_) => return,
     };
     clip_into(ui.ctx(), id, clip);
 }

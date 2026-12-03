@@ -119,3 +119,21 @@ fn a_highlight_that_changes_nothing_is_no_change() {
     let off = change(Format::Highlight(None), "buy ==milk==", (7, 7));
     assert_eq!(off.map(|c| c.text).as_deref(), Some("buy milk"));
 }
+
+#[test]
+fn ring_rings_the_word_and_takes_its_ring_off_again() {
+    let ringed = change(Format::Ring, "buy milk", (5, 5));
+    assert_eq!(
+        ringed.as_ref().map(|c| c.text.as_str()),
+        Some("buy [milk]{.ring}")
+    );
+    let at = ringed.map_or((0, 0), |c| (c.start, c.end));
+    assert!(At::of("buy [milk]{.ring}", at, true).holds(Format::Ring));
+    assert!(!At::of("buy [milk]{.ring}", (1, 1), true).holds(Format::Ring));
+    assert!(!At::of("buy [milk]{.from-1}", (6, 6), true).holds(Format::Ring));
+    let off = change(Format::Ring, "buy [milk]{.ring}", (7, 7));
+    assert_eq!(off.map(|c| c.text).as_deref(), Some("buy milk"));
+    // The arrow's steps are the field's.
+    assert_eq!(change(Format::Arrow, "buy milk", (0, 0)), None);
+    assert_eq!(change(Format::ArrowEnd, "buy milk", (0, 0)), None);
+}

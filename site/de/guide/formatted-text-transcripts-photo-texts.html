@@ -61,6 +61,7 @@
   <li><strong>Codeblock</strong>.</li>
   <li><strong>Listenpunkt einrücken</strong> und <strong>Listenpunkt ausrücken</strong>.</li>
   <li><strong>Tabelle</strong>.</li>
+  <li><strong>Einkreisen</strong> und <strong>Pfeil</strong> (siehe „Kritzeleien“ unten).</li>
 </ul>
 <p>
   Die Tasten, die keinen Platz finden, kommen in das ⋮ am Ende der Leiste, <strong>Weitere
@@ -85,6 +86,7 @@
   <li>Am Anfang einer Zeile, gefolgt von einem Leerzeichen: <code>#</code> für eine große Überschrift, <code>##</code> für eine kleine, <code>-</code>, <code>*</code> oder <code>+</code> für einen Aufzählungspunkt, <code>1.</code> für einen nummerierten Punkt und <code>&gt;</code> für ein Zitat.</li>
   <li>Innerhalb einer Zeile: <code>**fett**</code>, <code>*kursiv*</code> oder <code>_kursiv_</code>, <code>~~durchgestrichen~~</code>, <code>++unterstrichen++</code>, <code>`Code`</code> und <code>[Text](Adresse)</code>.</li>
   <li>Eine Textfarbe oder Schriftgröße: <code>[Wörter]{.red}</code>, <code>[Wörter]{.large}</code> oder beides, <code>[Wörter]{.red .large}</code>. Eine Hervorhebung: <code>==Wörter==</code> in Gelb, <code>==Wörter=={.green}</code> in einer anderen ihrer Farben.</li>
+  <li>Eine Kritzelei: <code>[Wörter]{.ring}</code> kreist die Wörter ein; <code>[Wörter]{.from-1}</code> und <code>[andere Wörter]{.to-1}</code> zeichnen Pfeil 1 von den ersten zu den zweiten. Eine Spanne kann mehrere tragen, <code>[Mama]{.ring .from-1}</code>.</li>
   <li>Auf einer eigenen Zeile: <code>```</code> oder <code>~~~</code> beginnt einen Codeblock, und derselbe Zaun auf einer späteren Zeile beendet ihn; das Tippen des schließenden Zauns macht einen unformatierten Text formatiert.</li>
 </ul>
 <p>
@@ -110,6 +112,19 @@
   geschrieben sind. Im Markdown ist ein Foto im Text eine Zeile <code>![Wörter](photo:…)</code>: Die
   Wörter findet die Suche und liest ein Bildschirmleser, und andere Markdown-Apps zeigen sie oder
   ein fehlendes Bild.
+</p>
+<p><strong>Kritzeleien.</strong></p>
+<p>
+  Ein Kreis um einige Wörter oder ein Pfeil von einigen Wörtern zu anderen wird über den Text
+  gezeichnet, wie mit einem Stift auf Papier. Er hängt an seinen Wörtern: Bricht der Text anders um,
+  auf einem anderen Bildschirm oder bei einer anderen Fensterbreite, geht er mit ihnen mit. Freihand
+  gibt es nicht. <strong>Einkreisen</strong> kreist die Auswahl oder das Wort am Cursor ein; in
+  eingekreisten Wörtern erscheint es hervorgehoben und nimmt den Kreis wieder weg.
+  <strong>Pfeil</strong> beginnt an der Auswahl oder dem Wort am Cursor; die danach gewählten Wörter
+  sind sein Ende. Ein Pfeil, dessen andere Wörter gelöscht sind, wird nicht mehr gezeichnet, und die
+  Zeichen bleiben um die übrigen Wörter stehen. Suche, Vorschauen und die KI sehen nur die Wörter;
+  andere Markdown-Apps zeigen die Zeichen um sie herum. Die erste Zeile einer kompakten Karte zeigt
+  keine Kritzeleien.
 </p>
 <p><strong>Codeblöcke.</strong></p>
 <p>
@@ -189,6 +204,9 @@
   <li><strong>Link zu…</strong>, neben <strong>Link</strong>, öffnet dieselbe Auswahl mit ihrer Suche; ein Klick auf ein Ziel setzt den Link. Ein Klick auf einen App-Link öffnet seinen Ort im Fenster, die Einstellungen an ihrem Abschnitt, eine Seite der Anleitung im Browser.</li>
   <li><strong>Bild</strong>, nach <strong>Tabelle</strong>, öffnet ein Menü mit den Fotos der Notiz, die noch nicht im Text stehen, jedes mit einem kleinen Bild, und <strong>Foto hinzufügen…</strong>, das eine Bilddatei zur Notiz hinzufügt: Das gewählte Foto kommt am Cursor auf eine eigene Zeile. Im Text eines Abschnitts bietet es die Fotos dieses Abschnitts an.</li>
   <li>Wo die Notiz bearbeitet wird, bietet ⋮ an der oberen rechten Ecke eines Fotos im Text <strong>Öffnen</strong>, <strong>Aus dem Text nehmen</strong>, <strong>Nach oben</strong> und <strong>Nach unten</strong>, die es über die Zeile, Tabelle oder den Codeblock darüber oder darunter setzen; <strong>Rückgängig</strong> nimmt jeden Schritt zurück. Während das Markdown bearbeitet wird, bleibt die Zeile des Fotos, wie sie geschrieben ist, und sein Bild erscheint darunter.</li>
+  <li><strong>Einkreisen</strong> und <strong>Pfeil</strong> folgen auf <strong>Bild</strong>. Nach <strong>Pfeil</strong> sagt eine Zeile unter der Leiste „Wörter wählen, auf die der Pfeil zeigt“: Wähl sie aus oder setz den Cursor hinein, dann klick auf <strong>Pfeil setzen</strong>. <strong>Abbrechen</strong>, Esc, Tippen oder das Verlassen des Textes verwirft den Pfeil. Zur Notiz hinzufügen und eine Tabellenzelle haben kein Einkreisen und keinen Pfeil.</li>
+  <li>Ein Rechtsklick auf eingekreiste Wörter oder auf Wörter, an denen ein Pfeil beginnt oder endet, bietet, während das Markdown bearbeitet wird, <strong>Kreis entfernen</strong> oder <strong>Pfeil entfernen</strong> an; die Wörter bleiben.</li>
+  <li>Kritzeleien erscheinen auf vollen Karten, im Notiz-Dialog, im eigenen Fenster einer Notiz und seiner Leseansicht und über dem Markdown, während es bearbeitet wird, außer in einer Tabelle, die als Raster bearbeitet wird.</li>
 </ul>
 </box-more>
 </guide-box>
