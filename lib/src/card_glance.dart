@@ -59,16 +59,23 @@ class CardGlances {
   late final _logins = Logins(store);
   late final _system = deviceUnitSystem(store);
 
-  /// The lines of the Note [noteId].
-  List<String> of(String noteId) {
+  /// The lines of the Note [noteId]; with its [kind] as already read, a
+  /// Login is told without reading its kind again.
+  List<String> of(String noteId, {NoteKind? kind}) {
     if (_tallies.byNote(noteId) case final tally?) {
       return [for (final field in tally.counting) _fieldLine(tally, field)];
     }
     final setup = _sessions.setupOf(noteId);
     if (setup == null) {
-      // One read of its kind before the Login's fields (obf-1195).
-      final kind = parseListKind(store.current(noteId, ChecklistKeys.kind));
-      if (kind?.list != LoginKeys.login) return const [];
+      // One read of its kind before the Login's fields (obf-1195),
+      // none when the card read it already.
+      final login = switch (kind) {
+        final known? => known == NoteKind.login,
+        null =>
+          parseListKind(store.current(noteId, ChecklistKeys.kind))?.list ==
+              LoginKeys.login,
+      };
+      if (!login) return const [];
       return switch (_logins.byNote(noteId)) {
         final login? => loginGlance(login),
         null => const [],

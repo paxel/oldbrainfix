@@ -1232,7 +1232,11 @@ List<Widget> diaryCards(
               session: notes,
               kind: () =>
                   reads.kinds[note.id] ??= NoteKinds(notes.store).of(note.id),
-              glance: () => reads.glances[note.id] ??= glances.of(note.id),
+              glance: () => reads.glances[note.id] ??= glances.of(
+                note.id,
+                kind: reads.kinds[note.id] ??= NoteKinds(notes.store)
+                    .of(note.id),
+              ),
               boxes: boxTicks(notes, placed, onChanged),
               onTable: tableEdit(notes, placed, onChanged),
               occurrences: (read: () => todayOf(note), routines: routines),
