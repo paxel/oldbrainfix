@@ -42,5 +42,133 @@
     "21800018zj07m4fr3188hg7s65mt0",
     "9 1800018ZJ07M4FR3188HG7S65MT0 00",
     "3r2m025xgnw0aeg83188hg7s65mt3pgj9a1bnwsbcedx8324fjtet9axjq70cfkpnvgx"
+  ],
+  "addresses": [
+    {
+      "typed": "Desk.Tail1234.ts.net",
+      "host": "desk.tail1234.ts.net",
+      "port": null,
+      "text": "desk.tail1234.ts.net"
+    },
+    {
+      "typed": " 100.101.102.103:4711 ",
+      "host": "100.101.102.103",
+      "port": 4711,
+      "text": "100.101.102.103:4711"
+    },
+    {
+      "typed": "[FD7A:115C::1]:80",
+      "host": "fd7a:115c::1",
+      "port": 80,
+      "text": "[fd7a:115c::1]:80"
+    },
+    {
+      "typed": "fd7a::1",
+      "host": "fd7a::1",
+      "port": null,
+      "text": "[fd7a::1]"
+    },
+    {
+      "typed": "https://desk.local:4711/x?y",
+      "host": "desk.local",
+      "port": 4711,
+      "text": "desk.local:4711"
+    },
+    {
+      "typed": "HTTP://192.168.1.5",
+      "host": "192.168.1.5",
+      "port": null,
+      "text": "192.168.1.5"
+    },
+    {
+      "typed": "desk.",
+      "host": "desk.",
+      "port": null,
+      "text": "desk."
+    },
+    {
+      "typed": "",
+      "host": null,
+      "port": null,
+      "text": null
+    },
+    {
+      "typed": "desk:0",
+      "host": null,
+      "port": null,
+      "text": null
+    },
+    {
+      "typed": "desk:+80",
+      "host": null,
+      "port": null,
+      "text": null
+    },
+    {
+      "typed": "desk:0x50",
+      "host": null,
+      "port": null,
+      "text": null
+    },
+    {
+      "typed": "desk:65536",
+      "host": null,
+      "port": null,
+      "text": null
+    },
+    {
+      "typed": "desk:080",
+      "host": "desk",
+      "port": 80,
+      "text": "desk:80"
+    },
+    {
+      "typed": "a b",
+      "host": null,
+      "port": null,
+      "text": null
+    },
+    {
+      "typed": "ftp://desk",
+      "host": null,
+      "port": null,
+      "text": null
+    },
+    {
+      "typed": "[desk]:1",
+      "host": null,
+      "port": null,
+      "text": null
+    },
+    {
+      "typed": "[fd7a::1]x",
+      "host": null,
+      "port": null,
+      "text": null
+    },
+    {
+      "typed": "me@desk",
+      "host": null,
+      "port": null,
+      "text": null
+    },
+    {
+      "typed": "desk:",
+      "host": null,
+      "port": null,
+      "text": null
+    },
+    {
+      "typed": "desK",
+      "host": null,
+      "port": null,
+      "text": null
+    },
+    {
+      "typed": "dësk",
+      "host": null,
+      "port": null,
+      "text": null
+    }
   ]
 }

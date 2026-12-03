@@ -2762,10 +2762,9 @@ There are three kinds, and an action takes the first that fits.
 - **The AI menu leads to every AI setting** (#279, #335): its main
   switch "AI (experimental)" (#334) comes first, off by default and
   also at the top of the AI settings; only while it is on are there
-  Ask… (Ctrl+J, #267, obf-1188), the Ask panel and its provider's card, and does
-  the desktop answer the phone's questions. Ask… shows the Ask panel,
-  and AI settings… opens the page with every AI setting. No AI model
-  changes anything: Ask only reads (ADR 0058).
+  Ask… (Ctrl+J, #267, obf-1188), the Ask panel and its provider's card.
+  Ask… shows the Ask panel, and AI settings… opens the page with every
+  AI setting. No AI model changes anything: Ask only reads (ADR 0058).
 - **The AI settings are one page** (#335, Q748): a Page dialog like
   the Settings, with "AI (experimental)" on top and under it the
   provider's card only while it is on. The Settings keep one row "AI…"

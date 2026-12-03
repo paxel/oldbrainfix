@@ -27,7 +27,7 @@ Area Locks do not keep an Area from the tools, as on the desktop, where `list_ta
 
 ## The paired way goes
 
-`POST /ask`, `GET /ask/provider`, `POST /ask/status` and `POST /ask/stop` on the desktop's paired host, and the phone's `askDesktop`, are removed once the phone's Ask page asks through its own core; until that step they stay as they are.
+`POST /ask`, `GET /ask/provider`, `POST /ask/status` and `POST /ask/stop` on the desktop's paired host (`lan_ask.rs`, `AskDesk`), and the phone's `askDesktop` (`lan_ask.dart`), are removed, with their fixture `ask.json`; the addresses typed by hand it also held moved to `pair_codes.json`. The paired host answers these paths as any path it does not know: 404 to a paired Device with its proof, 403 to anyone without it, 503 while sync is paused. A phone of 0.11 or earlier asking a desktop of this version reads the 404 as a desktop that answers no questions. The sync format and everything else of pairing and sync stay as they are.
 
 ## Considered Options
 

@@ -4,7 +4,7 @@ Supersedes ADR 0026, and the parts of ADR 0051 about AI Tasks. An AI model chang
 
 ## What stays
 
-- The Ask panel (ADR 0051) with its thread, Edit, Copy text, Keep as Note, Add to Note… and Save as Markdown…, and the phone's question through the desktop (`lan_ask.rs`).
+- The Ask panel (ADR 0051) with its thread, Edit, Copy text, Keep as Note, Add to Note… and Save as Markdown…, and the phone's question through the desktop (`lan_ask.rs`), which ADR 0063 (obf-1192) removed in turn.
 - The model's tools are the read tools the panel offered before, and nothing else (`ASK_TOOLS` in `ai_tools.rs`): `read_note`, `read_attachment_text`, `list_places`, `list_tags`, `find_notes`, `list_new`, `list_routines` and `read_check_offs`. Their descriptions no longer name the tools that are gone. A call of any other name, a former write tool included, is answered as a tool there is none of, and nothing is written. The system prompt tells the model that it only reads.
 - Every tool runs as the AI sees the store (`Store::for_ai`); Hidden from AI (ADR 0049) holds as before.
 - Pending Changes (ADR 0022) stay for Area offers and Sent Items.

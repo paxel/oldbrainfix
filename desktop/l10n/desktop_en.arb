@@ -608,7 +608,7 @@
   "@vaultUntitled": {"description": "The name a vault gives the file of a Note without words or a file."},
   "aiSwitch": "AI (experimental)",
   "@aiSwitch": {"description": "The desktop's main AI switch (#334), at the top of the AI menu and of the AI settings (#335); off by default."},
-  "aiSwitchDetail": "The Ask panel and the phone's questions to this computer. While it is off, no provider is asked and its settings are hidden; what was entered stays.",
+  "aiSwitchDetail": "The Ask panel on this computer. While it is off, no provider is asked and its settings are hidden; what was entered stays.",
   "@aiSwitchDetail": {"description": "Under the switch aiSwitch in the AI settings."},
   "askUnreadyAiOff": "AI (experimental) is off on this computer.",
   "@askUnreadyAiOff": {"description": "Why the Ask panel cannot ask: the main switch aiSwitch is off (#334)."},

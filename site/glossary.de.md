@@ -294,7 +294,7 @@ Eine Installation der App, auf einem Handy oder einem Computer. Die meisten Eins
 Zwei Geräte oder eine Person miteinander bekannt machen, persönlich oder per Code, wobei sie die Schlüssel bekommen, die sie brauchen.
 
 **Adresse von Hand** [Address by hand]:
-Eine Adresse, die du für ein gekoppeltes eigenes Gerät eintippst, etwa seinen Tailscale-Namen, an der der Abgleich und die Fragen des Handys es über ein VPN erreichen, wenn das lokale Netz es nicht findet. Eine Einstellung des Geräts, das sie hat, nie abgeglichen; das gemerkte Zertifikat entscheidet weiter, ob das Gerät, das dort antwortet, das gekoppelte ist.
+Eine Adresse, die du für ein gekoppeltes eigenes Gerät eintippst, etwa seinen Tailscale-Namen, an der der Abgleich es über ein VPN erreicht, wenn das lokale Netz es nicht findet. Eine Einstellung des Geräts, das sie hat, nie abgeglichen; das gemerkte Zertifikat entscheidet weiter, ob das Gerät, das dort antwortet, das gekoppelte ist.
 _Avoid_: Fernzugriff, Relay, Serveradresse
 
 **Geteilter Bereich** [Shared Area]:

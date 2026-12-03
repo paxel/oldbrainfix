@@ -262,8 +262,7 @@ pub fn url_allowed(url: &str) -> bool {
 
 impl Store {
     /// Whether the main switch "AI (experimental)" is on on this computer
-    /// (#334): off until the user switches it on. It gates the Ask panel
-    /// and the phone's questions.
+    /// (#334): off until the user switches it on. It gates the Ask panel.
     pub fn ai_on(&self) -> Result<bool> {
         Ok(self.local_setting(ON_KEY)?.as_deref() == Some("true"))
     }

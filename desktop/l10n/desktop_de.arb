@@ -333,7 +333,7 @@
   "vaultNotReadCause": "Der Ordner konnte nicht gelesen werden.",
   "vaultUntitled": "Notiz",
   "aiSwitch": "KI (experimentell)",
-  "aiSwitchDetail": "Die Fragen-Ansicht und die Fragen des Handys an diesen Computer. Solange sie aus ist, wird kein Anbieter gefragt und seine Einstellungen sind ausgeblendet; was eingetragen ist, bleibt.",
+  "aiSwitchDetail": "Die Fragen-Ansicht auf diesem Computer. Solange sie aus ist, wird kein Anbieter gefragt und seine Einstellungen sind ausgeblendet; was eingetragen ist, bleibt.",
   "askUnreadyAiOff": "KI (experimentell) ist auf diesem Computer aus.",
   "menuAsk": "Fragen …",
   "askTitle": "Fragen",

@@ -2,9 +2,8 @@
 # Ask end to end against a real local model (obf-1024, #331): starts
 # Ollama in a container with a small tool-calling model, runs the ignored
 # tests of desktop/crates/oldbrainfix-gui/tests/ask_e2e.rs against it (the
-# desktop's question, the phone's question through the paired host, and
-# the Ask panel drawn into PNG files), and stops it again. No CI job runs
-# this; see docs/agents/ask-e2e.md.
+# desktop's question and the Ask panel drawn into PNG files), and stops it
+# again. No CI job runs this; see docs/agents/ask-e2e.md.
 #
 #   tool/ask-e2e.sh run [filter]   build, start, test, stop (the default)
 #   tool/ask-e2e.sh start          start Ollama and pull the model

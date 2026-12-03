@@ -1058,7 +1058,7 @@ struct View {
     /// The provider the Ask panel asks, while it shows (#267).
     ask_provider: Option<Provider>,
     /// Whether "AI (experimental)" is switched on on this computer
-    /// (#334): the Ask panel, its provider and the phone's questions.
+    /// (#334): the Ask panel and its provider.
     ai_on: bool,
 }
 

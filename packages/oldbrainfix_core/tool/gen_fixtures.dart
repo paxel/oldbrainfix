@@ -8490,267 +8490,6 @@ Map<String, Object?> _crypto() {
   };
 }
 
-/// Pair codes the desktop must write and read the same.
-/// The phone's question through the desktop (#267): each body as the
-/// Dart core writes it, with what it holds, for the desktop core to write
-/// the same bytes and read the same back.
-Map<String, Object?> _ask() {
-  Map<String, Object?> reply(AskReply reply) => {
-    'body': jsonEncode(reply.toJson()),
-    if (reply.answer case final answer?)
-      'answer': {
-        'text': answer.text,
-        'notes': answer.notes,
-        'read': answer.read,
-        'alsoRead': answer.alsoRead,
-        'cut': answer.cut,
-        'unchecked': answer.unchecked,
-      }
-    else ...{
-      'failure': reply.failure?.name,
-      'message': reply.message,
-      'status': reply.status,
-      'unready': reply.unready?.name,
-    },
-    'review': reply.review,
-  };
-  const passport = 'note:0a1b2c3d4e5f60718293a4b5c6d7e8f9';
-  return {
-    'questions': [
-      for (final (question, earlier, id) in [
-        ('Where is my passport?', <AskExchange>[], null),
-        (
-          'Und jetzt? „Pass“ im Ordner 📁',
-          [
-            const AskExchange(
-              'Do I have a passport?',
-              'Yes: [Passport](oldbrainfix://note/$passport).\n'
-                  'It says "valid until 2031".',
-            ),
-            const AskExchange('Where?', 'In the blue folder.'),
-          ],
-          null,
-        ),
-        // With the id its status and stop name (#317).
-        ('Where is my passport?', <AskExchange>[], 'ask:0a1b2c'),
-      ])
-        {
-          'question': question,
-          'earlier': [
-            for (final e in earlier) [e.question, e.answer],
-          ],
-          'id': ?id,
-          'body': jsonEncode(askBody(question, earlier, id: id)),
-        },
-    ],
-    // How far the desktop is with a question (#317), and bodies of it
-    // whose count is none, read as 0.
-    'progress': [
-      for (final progress in const [
-        AskProgress(asking: true, read: 3),
-        AskProgress(asking: false),
-      ])
-        {
-          'asking': progress.asking,
-          'read': progress.read,
-          'body': jsonEncode(progress.toJson()),
-        },
-    ],
-    'laterProgress': [
-      for (final body in [
-        {'asking': true, 'read': -1},
-        {'asking': true, 'read': 2.5},
-        {'asking': true},
-      ])
-        {'asking': true, 'read': 0, 'body': jsonEncode(body)},
-    ],
-    'providers': [
-      for (final provider in const [
-        DesktopProvider(
-          protocol: AskProtocol.anthropic,
-          model: 'claude-opus-5-5',
-          host: 'api.anthropic.com',
-        ),
-        DesktopProvider(
-          protocol: AskProtocol.openai,
-          model: 'qwen3:32b',
-          host: 'llm.example.org:8443',
-        ),
-        DesktopProvider(
-          protocol: AskProtocol.openai,
-          model: '',
-          host: 'localhost:11434',
-          unready: AskUnready.noModel,
-        ),
-        DesktopProvider(
-          protocol: AskProtocol.anthropic,
-          model: 'claude-opus-5-5',
-          host: 'api.anthropic.com',
-          unready: AskUnready.noKey,
-        ),
-        DesktopProvider(
-          protocol: AskProtocol.anthropic,
-          model: 'claude-opus-5-5',
-          host: 'api.anthropic.com',
-          unready: AskUnready.aiOff,
-        ),
-      ])
-        {
-          'protocol': provider.protocol.name,
-          'model': provider.model,
-          'host': provider.host,
-          'unready': provider.unready?.name,
-          'body': jsonEncode(provider.toJson()),
-        },
-    ],
-    'replies': [
-      for (final r in const [
-        AskReply.answered(
-          DesktopAnswer(
-            text: 'In the [blue folder](oldbrainfix://note/$passport).',
-            notes: [passport],
-          ),
-        ),
-        AskReply.answered(
-          DesktopAnswer(
-            text: 'Filed into Health; it waits for your review. Ärzte: …',
-            notes: [passport, 'note:ffff'],
-            cut: true,
-          ),
-          review: true,
-        ),
-        AskReply.answered(
-          DesktopAnswer(
-            text: 'In the [blue folder](oldbrainfix://note/$passport), a scan.',
-            notes: [passport],
-            unchecked: true,
-          ),
-        ),
-        // The Notes read, linked or not, in the order read (#314).
-        AskReply.answered(
-          DesktopAnswer(
-            text: 'Your passport is in the blue folder.',
-            notes: [],
-            read: ['note:ffff', passport],
-          ),
-        ),
-        AskReply.answered(
-          DesktopAnswer(
-            text: 'In the [blue folder](oldbrainfix://note/$passport).',
-            notes: [passport],
-            read: [passport, 'note:ffff', 'note:eeee'],
-          ),
-        ),
-        AskReply.failed(AskFailure.unready, unready: AskUnready.noKey),
-        AskReply.failed(AskFailure.unready, unready: AskUnready.badUrl),
-        AskReply.failed(AskFailure.unready, unready: AskUnready.aiOff),
-        AskReply.failed(AskFailure.unready),
-        AskReply.failed(AskFailure.key, message: 'invalid x-api-key: …'),
-        AskReply.failed(
-          AskFailure.provider,
-          status: 529,
-          message: 'Overloaded "now"',
-          review: true,
-        ),
-        AskReply.failed(AskFailure.network, message: 'timed out'),
-        AskReply.failed(AskFailure.unreadable, message: 'no content'),
-        AskReply.failed(AskFailure.rounds),
-        AskReply.failed(AskFailure.refused),
-        AskReply.failed(AskFailure.stopped),
-        AskReply.failed(AskFailure.busy, review: true),
-        AskReply.failed(AskFailure.unknown),
-      ])
-        reply(r),
-    ],
-    // What a later desktop may say, as this build reads it.
-    'later': [
-      for (final body in [
-        {'failure': 'quota', 'message': 'later', 'review': true},
-        {'failure': 'unready', 'review': false, 'unready': 'noLicence'},
-        {'failure': 'provider', 'message': 'm', 'review': false, 'status': -1},
-        {
-          'answer': {
-            'cut': 'yes',
-            'notes': ['note:1', 2],
-            'text': 'T',
-          },
-          'review': 1,
-          'later': true,
-        },
-        {
-          'answer': {'notes': <String>[], 'text': 'T', 'unchecked': 'yes'},
-          'review': false,
-        },
-        // A desktop before #314 names no Note read; junk in it is none.
-        {
-          'answer': {
-            'cut': false,
-            'notes': [passport],
-            'text': 'T',
-            'unchecked': false,
-          },
-          'review': false,
-        },
-        {
-          'answer': {
-            'notes': <String>[],
-            'read': ['note:1', 2, null, passport],
-            'text': 'T',
-          },
-          'review': false,
-        },
-        {
-          'answer': {'notes': <String>[], 'read': 'note:1', 'text': 'T'},
-          'review': false,
-        },
-      ])
-        {...reply(AskReply.fromJson(body)!), 'body': jsonEncode(body)},
-    ],
-    'notReplies': [
-      for (final body in [
-        <String, Object?>{},
-        {'answer': 'text'},
-        {
-          'answer': <String, Object?>{'notes': <String>[]},
-        },
-        {'failure': 4},
-      ])
-        jsonEncode(body),
-    ],
-    'addresses': [
-      for (final typed in [
-        'Desk.Tail1234.ts.net',
-        ' 100.101.102.103:4711 ',
-        '[FD7A:115C::1]:80',
-        'fd7a::1',
-        'https://desk.local:4711/x?y',
-        'HTTP://192.168.1.5',
-        'desk.',
-        '',
-        'desk:0',
-        'desk:+80',
-        'desk:0x50',
-        'desk:65536',
-        'desk:080',
-        'a b',
-        'ftp://desk',
-        '[desk]:1',
-        '[fd7a::1]x',
-        'me@desk',
-        'desk:',
-        'des\u212A',
-        'dësk',
-      ])
-        {
-          'typed': typed,
-          'host': HandAddress.parse(typed)?.host,
-          'port': HandAddress.parse(typed)?.port,
-          'text': HandAddress.parse(typed)?.text,
-        },
-    ],
-  };
-}
-
 /// What the tools of Ask hand out (obf-1192, ADR 0063): Ada's log with
 /// Notes of every kind, some Hidden from AI (`notes.jsonl`), and at a
 /// held clock on the European wall clock each tool called with sample
@@ -9024,6 +8763,8 @@ void _askToolsFixture(Directory root) {
 
 String _iso(DateTime at) => at.toUtc().toIso8601String();
 
+/// Pair codes the desktop must write and read the same, and addresses
+/// typed by hand for a paired Device (#267).
 Map<String, Object?> _pairCodes() {
   final fp = [for (var i = 0; i < 32; i++) (i * 7 + 3) & 0xff];
   final codes = [
@@ -9063,6 +8804,38 @@ Map<String, Object?> _pairCodes() {
       '2${'0' * 27}',
     ],
     'newer': ['2$typed', '9 ${typed.toUpperCase()} 00', '3${full}x'],
+    // Addresses typed by hand for a paired Device (#267), read or refused.
+    'addresses': [
+      for (final typed in [
+        'Desk.Tail1234.ts.net',
+        ' 100.101.102.103:4711 ',
+        '[FD7A:115C::1]:80',
+        'fd7a::1',
+        'https://desk.local:4711/x?y',
+        'HTTP://192.168.1.5',
+        'desk.',
+        '',
+        'desk:0',
+        'desk:+80',
+        'desk:0x50',
+        'desk:65536',
+        'desk:080',
+        'a b',
+        'ftp://desk',
+        '[desk]:1',
+        '[fd7a::1]x',
+        'me@desk',
+        'desk:',
+        'des\u212A',
+        'dësk',
+      ])
+        {
+          'typed': typed,
+          'host': HandAddress.parse(typed)?.host,
+          'port': HandAddress.parse(typed)?.port,
+          'text': HandAddress.parse(typed)?.text,
+        },
+    ],
   };
 }
 
@@ -14464,17 +14237,9 @@ Future<void> main(List<String> args) async {
     '`keep` log: the Area made, the Notes, Checklists and photos made, '
     'and what was skipped, by reason.\n'
     '- `pair_codes.json`: pair codes for a QR and for typing, codes as '
-    'typed, what is no code and codes of a later version (ADR 0034).\n'
-    '- `ask.json`: the phone\'s question through the desktop (#267, ADR '
-    '0051): question bodies with their earlier exchanges and the id the '
-    'phone gives one (#317), how far the desktop is with a question, the '
-    'provider as '
-    'the phone learns it, answers (one whose unread Note links were '
-    'removed, #294, and ones with the Notes read in the order read and '
-    'those of them shown as "Also read", #314) and every kind of failure '
-    'as bodies with what they hold, replies of a later desktop and of one '
-    'before #314, which names no Note read, and addresses typed by '
-    'hand for a paired Device as read or refused.\n'
+    'typed, what is no code and codes of a later version (ADR 0034), and '
+    'addresses typed by hand for a paired Device as read or refused '
+    '(#267).\n'
     '- `ask-tools/`: the tools of Ask on each Device (obf-1192, ADR 0063): '
     'Ada\'s log (`notes.jsonl`) with Notes in Areas and Topics, an Amend, '
     'a merged Note, a photo, a recording and files with their texts, one '
@@ -14905,7 +14670,6 @@ Future<void> main(List<String> args) async {
     File('${root.path}/pair_codes.json'),
     '${_json.convert(_pairCodes())}\n',
   );
-  _write(File('${root.path}/ask.json'), '${_json.convert(_ask())}\n');
   _write(File('${root.path}/keys.json'), '${_json.convert(_keys())}\n');
   _write(File('${root.path}/crypto.json'), '${_json.convert(_crypto())}\n');
   _write(

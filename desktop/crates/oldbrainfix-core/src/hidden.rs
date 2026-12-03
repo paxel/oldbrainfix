@@ -334,9 +334,8 @@ impl Store {
     /// Runs `body` as the AI sees the store (#267, ADR 0049): on this
     /// thread every read leaves out what is Hidden from AI, as if it had
     /// never been, and nothing worked out from the reads is kept or
-    /// taken from what was kept. [`Store::ask_tool`] runs every tool so,
-    /// for the Ask panel and the phone's questions alike. The marks are
-    /// read once per scope.
+    /// taken from what was kept. [`Store::ask_tool`] runs every tool so
+    /// for the Ask panel. The marks are read once per scope.
     pub fn for_ai<T>(&self, body: impl FnOnce() -> T) -> T {
         let thread = std::thread::current().id();
         {
