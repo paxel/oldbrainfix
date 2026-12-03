@@ -61,6 +61,7 @@ import 'sorting_unsorted.dart';
 import 'speech_platform.dart';
 import 'spotlight.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 import 'text_images.dart';
 import 'tally_entry_screen.dart';
 import 'tally_field_screen.dart';
@@ -3765,10 +3766,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final navigator = Navigator.of(context);
     final reader = PhotoReaderScope.of(context);
     final transcriber = SpeechScope.of(context)?.transcriber;
+    // Its end marks the tap that began it once more (obf-1204).
+    final tap = TapMarks.work(context);
     setState(() => _remaking.add((id, hash)));
     final made = photo
         ? await reader?.readAgain(id, hash) ?? false
         : await transcriber?.transcribeAgain(id, hash) ?? false;
+    tap.done(failed: !made);
     if (mounted) {
       setState(() {
         _remaking.remove((id, hash));

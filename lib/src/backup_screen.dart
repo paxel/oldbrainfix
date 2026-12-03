@@ -18,6 +18,7 @@ import 'legacy_screen.dart';
 import 'look.dart';
 import 'page_bar.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 
 /// [backupPassKey] in an isolate of its own, so the screen keeps
 /// moving while Argon2id works.
@@ -296,12 +297,16 @@ class _BackupScreenState extends State<BackupScreen> {
     final legacy = widget.legacyDir ?? AutoSyncScope.of(context)?.legacy?.own;
     setState(() => _backingUp = true);
     try {
-      await backUpNow(
-        _store,
-        folder == null ? null : folders.openBackups(folder),
-        work,
-        autoBackup: auto == null ? null : LocalBackupFolder(auto),
-        legacyDir: legacy,
+      // Its end marks the tap that began it once more (obf-1204).
+      await TapMarks.track(
+        context,
+        backUpNow(
+          _store,
+          folder == null ? null : folders.openBackups(folder),
+          work,
+          autoBackup: auto == null ? null : LocalBackupFolder(auto),
+          legacyDir: legacy,
+        ),
       );
       // Shown as the last Backup below: no announcement (UI laws).
     } on Object catch (e) {

@@ -22,6 +22,7 @@ import 'place_names.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
 import 'schedule_text.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 
 /// AXT files opened (obf-1146, ADR 0056): a file another app wrote,
 /// opened with the app, shared to it or picked, shows its records on a
@@ -386,9 +387,10 @@ class _AxtOpenScreenState extends State<AxtOpenScreen> {
               controlAffinity: ListTileControlAffinity.leading,
               value: !record.kept && _ticks.contains(record.id),
               enabled: !record.kept,
-              onChanged: record.kept
-                  ? null
-                  : (on) => _tick(record.id, on ?? false),
+              onChanged: markedChange(
+                context,
+                record.kept ? null : (on) => _tick(record.id, on ?? false),
+              ),
               title: Text(
                 _title(t, record),
                 maxLines: 2,

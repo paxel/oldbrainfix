@@ -22,6 +22,7 @@ import 'merge_into_screen.dart';
 import 'page_bar.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
 import 'system_bars.dart';
+import 'tap_mark.dart';
 import 'text_marks_view.dart';
 
 /// Opens the Ask page, asking the provider entered on this phone
@@ -324,7 +325,7 @@ class _AskScreenState extends State<AskScreen> {
   /// Asks the question typed, once the provider entered now is one the
   /// user allowed; else the question stays in the field. Its failure
   /// stays under it until the next is asked (#317).
-  Future<void> _ask() async {
+  Future<void> _ask({TapWork? tap}) async {
     final question = _question.text.trim();
     if (question.isEmpty || !_mayAsk) return;
     final t = context.t;
@@ -368,6 +369,7 @@ class _AskScreenState extends State<AskScreen> {
       );
       // Stopped meanwhile: dropped.
       if (!current()) return;
+      tap?.done();
       setState(() {
         _asking = null;
         _askingId = null;
@@ -384,6 +386,7 @@ class _AskScreenState extends State<AskScreen> {
       _toNewest();
     } on Object catch (e) {
       if (!current()) return;
+      tap?.done(failed: true);
       final (cause, fix) = _failureWhy(t, e, provider);
       setState(() {
         _asking = null;
@@ -800,7 +803,10 @@ class _AskScreenState extends State<AskScreen> {
                       ),
                     FilledButton(
                       key: const ValueKey('ask-button'),
-                      onPressed: _mayAsk ? () => unawaited(_ask()) : null,
+                      onPressed: _mayAsk
+                          // Its answer marks the tap once more (obf-1204).
+                          ? () => unawaited(_ask(tap: TapMarks.work(context)))
+                          : null,
                       child: Text(t.phoneAskButton),
                     ),
                   ],

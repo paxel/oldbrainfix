@@ -25,6 +25,7 @@ import 'place_names.dart';
 import 'run_over.dart';
 import 'settings_search.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 
 /// The page Import… in the Areas list's ⋮ opens (obf-1096): the Import
 /// of a folder, of a Google Keep export (ADR 0036) and, where a file can
@@ -339,6 +340,8 @@ class _ImportsScreenState extends State<ImportsScreen> {
   }) async {
     final store = widget.store;
     final trail = widget.trail;
+    // Its end marks the tap that began it once more (obf-1204).
+    final tap = TapMarks.work(context);
     final job = ImportJob(kind, name: name);
     _showImport(navigator, store, trail, job);
     // The Area of the earlier Import this one fills in, when the user
@@ -423,6 +426,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
             ? said
             : '$said\n\n${finished(summary, went(area))}';
         job.ended(ImportEnd(details, area: area));
+        tap.done();
         announceEnd(t.jobsImportEnded, details, area);
         if (area != null) made?.call(area);
         return;
@@ -431,12 +435,14 @@ class _ImportsScreenState extends State<ImportsScreen> {
       if (area == null && summary.already > 0) {
         final said = t.importNothingNew(summary.already);
         job.ended(ImportEnd(said));
+        tap.done();
         announceEnd(t.importFinished, said, null);
         return;
       }
       if (area == null) {
         final why = nothing(summary);
         job.ended(ImportEnd('${why.announced}\n\n${why.cause} ${why.fix}'));
+        tap.done(failed: true);
         announceFailureWith(
           announcements,
           navigator,
@@ -450,6 +456,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
       }
       final details = finished(summary, went(area));
       job.ended(ImportEnd(details, area: area));
+      tap.done();
       announceEnd(t.importFinished, details, area);
       made?.call(area);
     } on Exception catch (e) {
@@ -457,6 +464,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
       job.ended(
         ImportEnd('${failed.announced}\n\n${failed.cause} ${failed.fix}'),
       );
+      tap.done(failed: true);
       announceFailureWith(
         announcements,
         navigator,

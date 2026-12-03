@@ -23,6 +23,7 @@ import 'profile_card.dart';
 import 'schedule_text.dart';
 import 'shopping_list_view.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 import 'text_marks_view.dart';
 
 /// Sends the Note [noteId] as a Sent Item (ADR 0009, 0015): asks who
@@ -145,7 +146,10 @@ class _SendNoteDialogState extends State<SendNoteDialog> {
       content: SingleChildScrollView(
         child: RadioGroup<int>(
           groupValue: _picked,
-          onChanged: (i) => setState(() => _picked = i),
+          onChanged: (i) {
+            TapMarks.markTap(context);
+            setState(() => _picked = i);
+          },
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,7 +176,10 @@ class _SendNoteDialogState extends State<SendNoteDialog> {
                   key: const ValueKey('send-cancel'),
                   contentPadding: EdgeInsets.zero,
                   value: _cancel,
-                  onChanged: (on) => setState(() => _cancel = on ?? false),
+                  onChanged: markedChange(
+                    context,
+                    (on) => setState(() => _cancel = on ?? false),
+                  ),
                   title: Text(t.sendCancel),
                   subtitle: Text(t.sendCancelHint),
                 ),

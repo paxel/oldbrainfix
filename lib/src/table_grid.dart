@@ -14,6 +14,7 @@ import 'l10n.dart';
 import 'look.dart';
 import 'menu_groups.dart';
 import 'table_screen.dart';
+import 'tap_mark.dart';
 import 'text_marks_view.dart';
 import 'two_row_text_field.dart';
 import 'whole_tables.dart';
@@ -563,8 +564,10 @@ class TableGridState extends State<TableGrid> {
                       LookGrown(
                         child: Switch(
                           value: table.headingColumn,
-                          onChanged: (_) =>
-                              Navigator.of(context).pop(_Op.headings),
+                          onChanged: markedChange(
+                            context,
+                            (_) => Navigator.of(context).pop(_Op.headings),
+                          ),
                         ),
                       ),
                     ],

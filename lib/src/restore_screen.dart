@@ -16,6 +16,7 @@ import 'page_bar.dart';
 import 'pairing_platform.dart';
 import 'photo_platform.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 
 /// The newest Backup in [dir] by when it was made, or null when none
 /// lies there: what Android's Auto Backup brought back (ADR 0010).
@@ -183,6 +184,8 @@ class _RestoreScreenState extends State<RestoreScreen> {
     final header = _header;
     final path = _path;
     if (header == null || path == null) return;
+    // Its end marks the tap that began it once more (obf-1204).
+    final tap = TapMarks.work(context);
     setState(() => _busy = true);
     // Why nothing was restored, what to do, and the full text.
     (String, String, String)? failure;
@@ -219,6 +222,7 @@ class _RestoreScreenState extends State<RestoreScreen> {
     } on Object catch (e) {
       failure = (t.restoreFailedCause, t.restoreFailedFix, '$e');
     }
+    tap.done(failed: failure != null || result == null);
     if (!mounted) return;
     setState(() => _busy = false);
     if (failure != null || result == null) {

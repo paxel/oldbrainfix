@@ -15,6 +15,7 @@ import 'look.dart';
 import 'page_bar.dart';
 import 'settings_screen.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 
 /// Opens the Calendar page; returns once the user left it.
 Future<void> openCalendarPage(BuildContext context, Store store) =>
@@ -470,7 +471,10 @@ class _AgendaCalendarsScreenState extends State<AgendaCalendarsScreen> {
                 Icons.circle,
                 color: calendarColour(calendar.colour),
               ),
-              onChanged: (on) => _toggle(calendar.id, on ?? false),
+              onChanged: markedChange(
+                context,
+                (on) => _toggle(calendar.id, on ?? false),
+              ),
             ),
         ],
       ),

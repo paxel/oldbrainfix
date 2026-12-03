@@ -29,6 +29,7 @@ import 'speech_platform.dart';
 import 'table_screen.dart';
 import 'session_note.dart';
 import 'tally_view.dart';
+import 'tap_mark.dart';
 import 'text_images.dart';
 import 'text_marks_view.dart';
 import 'voice_platform.dart';
@@ -783,7 +784,7 @@ class NoteCard extends StatelessWidget {
               key: ValueKey('select-${note.id}'),
               value: selected,
               semanticLabel: t.selectNote,
-              onChanged: (on) => select(on ?? false),
+              onChanged: markedChange(context, (on) => select(on ?? false)),
             ),
           ),
           Expanded(child: content),

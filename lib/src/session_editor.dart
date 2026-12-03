@@ -435,6 +435,7 @@ class SessionPoolList extends StatelessWidget {
       controlAffinity: ListTileControlAffinity.leading,
       value: chosen,
       title: Text(name),
+      // The row's ink marks the tap (obf-1204).
       onChanged: locked
           ? null
           : (on) => _change(

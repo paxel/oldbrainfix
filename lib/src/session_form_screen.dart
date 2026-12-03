@@ -14,6 +14,7 @@ import 'session_editor.dart';
 import 'setting_badges.dart';
 import 'system_bars.dart';
 import 'tally_form_screen.dart';
+import 'tap_mark.dart';
 
 /// A new Session made from the browser's "+" (#161), on one page with
 /// Save in the top bar: its name; its pool, a checkbox per Tally it may
@@ -238,10 +239,13 @@ class _SessionFormScreenState extends State<SessionFormScreen> {
                     final note? => noteText(t, note),
                     null => t.noteGone,
                   }),
-                  onChanged: (on) => setState(
-                    () => on ?? false
-                        ? _draft.chosen.add(id)
-                        : _draft.chosen.remove(id),
+                  onChanged: markedChange(
+                    context,
+                    (on) => setState(
+                      () => on ?? false
+                          ? _draft.chosen.add(id)
+                          : _draft.chosen.remove(id),
+                    ),
                   ),
                 ),
               // Making one stays inside the list, on this page. In the

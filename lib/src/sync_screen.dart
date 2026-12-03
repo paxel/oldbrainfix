@@ -22,6 +22,7 @@ import 'photo_platform.dart';
 import 'place_names.dart';
 import 'profile.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 
 /// How a sync is run; the app passes the core's [lanSync], tests a fake.
 typedef Join = Future<SyncResult> Function(
@@ -273,6 +274,8 @@ class _SyncScreenState extends State<SyncScreen> {
     // Syncing by hand ends a pause Abort began on the page Running
     // (obf-1078), as on the desktop.
     AutoSyncScope.of(context)?.goOn();
+    // Its end marks the tap that began it once more (obf-1204).
+    final tap = TapMarks.work(context);
     setState(() {
       _codeInvalid = false;
       _busy = true;
@@ -288,6 +291,7 @@ class _SyncScreenState extends State<SyncScreen> {
         () => join(widget.store, info, name: name),
       );
       joining = false;
+      tap.done();
       if (!mounted) return;
       // The root navigator outlives this screen: an announcement may be
       // tapped after leaving it.
@@ -335,6 +339,7 @@ class _SyncScreenState extends State<SyncScreen> {
       _code.clear();
       synced = true;
     } on Object catch (e) {
+      tap.done(failed: true);
       // Whatever else broke on the way: nothing half-taken stays.
       if (!mounted) return;
       if (joining && brokeOff(e)) {
@@ -444,7 +449,11 @@ class _SyncScreenState extends State<SyncScreen> {
         announceBundleNotSent(context, 'bundle: no path to write the file to');
         return;
       }
-      await writeBundle(store, path, forDevice: device);
+      // Its end marks the tap that began it once more (obf-1204).
+      await TapMarks.track(
+        context,
+        writeBundle(store, path, forDevice: device),
+      );
       final shared = await bundles.share(path);
       if (!mounted) return;
       if (shared == ShareOutcome.noApp) {

@@ -1922,11 +1922,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Text, icons and buttons show 1.3 times their size, on top of the system\'s font size, on the Agenda\'s widget too.';
 
   @override
-  String get tapMarks => 'Show button taps';
+  String get tapMarks => 'Show taps';
 
   @override
   String get tapMarksDetail =>
-      'A green \"!\" shows above the finger for a moment when a button takes a tap.';
+      'A green \"!\" shows above the finger for a moment when a tap does something. Where the action takes longer, a second one shows when it is done, a red one if it failed.';
 
   @override
   String get textSize => 'Text size';

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/src/app.dart';
@@ -116,13 +118,15 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  testWidgets('a tap on a card, no button, shows none', (tester) async {
+  testWidgets('a tap on a card, which opens something, shows one too '
+      '(obf-1204)', (tester) async {
     final marks = TapMarks();
     addTearDown(marks.dispose);
     await tester.pumpWidget(page(marks));
     await tester.tap(find.text('card'));
     await tester.pump();
-    expect(mark, findsNothing);
+    expect(mark, findsOneWidget);
+    await tester.pumpAndSettle();
   });
 
   testWidgets('shows over a dialog', (tester) async {
@@ -175,6 +179,274 @@ void main() {
     expect(mark, findsNothing);
   });
 
+  group('every tap that does something (obf-1204)', () {
+    /// A page with a menu, chips, a switch, a checkbox that selects, a
+    /// row with a checkbox, radio buttons, a text field, a card and
+    /// controls that are off, under the look's theme marking the taps
+    /// into [marks].
+    Widget controls(TapMarks marks, List<String> picked) => MaterialApp(
+      theme: lookTheme(
+        Brightness.light,
+        tapMarks: TapMarkSplashFactory(marks.show),
+      ),
+      builder: (context, child) =>
+          TapMarkLayer(marks: marks, child: child ?? const SizedBox()),
+      home: _Controls(picked: picked),
+    );
+
+    /// Room for all of them.
+    void tall(WidgetTester tester) {
+      tester.view.physicalSize = const Size(800, 2000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
+
+    Future<void> tapsOnce(WidgetTester tester, Finder target) async {
+      await tester.tap(target);
+      await tester.pump();
+      expect(mark, findsOneWidget, reason: '$target');
+      await tester.pumpAndSettle();
+      expect(mark, findsNothing);
+    }
+
+    testWidgets('a menu entry, a chip, a switch, a checkbox, a selection, '
+        'a row and a radio each show one "!"', (tester) async {
+      final marks = TapMarks();
+      addTearDown(marks.dispose);
+      final picked = <String>[];
+      tall(tester);
+      await tester.pumpWidget(controls(marks, picked));
+      await tester.tap(find.byKey(const ValueKey('menu')));
+      await tester.pumpAndSettle();
+      await tapsOnce(tester, find.text('entry'));
+      expect(picked, ['entry']);
+      for (final target in [
+        find.text('filter'),
+        find.text('action'),
+        find.byKey(const ValueKey('switch')),
+        find.byKey(const ValueKey('box')),
+        find.byKey(const ValueKey('select')),
+        // The row's ink and its box's change: one "!".
+        find.text('row'),
+        find.descendant(
+          of: find.byKey(const ValueKey('row-tile')),
+          matching: find.byType(Checkbox),
+        ),
+        find.text('second'),
+        find.descendant(
+          of: find.byKey(const ValueKey('first')),
+          matching: find.byType(Radio<int>),
+        ),
+        find.text('card'),
+      ]) {
+        await tapsOnce(tester, target);
+      }
+      expect(picked, [
+        'entry',
+        'filter',
+        'action',
+        'switch',
+        'box',
+        'select',
+        'row',
+        'row',
+        'radio',
+        'radio',
+        'card',
+      ]);
+    });
+
+    testWidgets('one that is off, a text field and a scroll show none', (
+      tester,
+    ) async {
+      final marks = TapMarks();
+      addTearDown(marks.dispose);
+      final picked = <String>[];
+      tall(tester);
+      await tester.pumpWidget(controls(marks, picked));
+      for (final target in [
+        find.text('chip off'),
+        find.byKey(const ValueKey('switch-off')),
+        find.byKey(const ValueKey('box-off')),
+        find.byType(TextField),
+      ]) {
+        await tester.tap(target, warnIfMissed: false);
+        await tester.pump();
+        expect(mark, findsNothing, reason: '$target');
+        await tester.pumpAndSettle();
+      }
+      expect(picked, isEmpty);
+      await tester.drag(find.text('card'), const Offset(0, -200));
+      await tester.pump();
+      expect(mark, findsNothing);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a switch in Settings off shows none, for a control without '
+        'ink either', (tester) async {
+      final marks = TapMarks(on: () => false);
+      addTearDown(marks.dispose);
+      final picked = <String>[];
+      tall(tester);
+      await tester.pumpWidget(controls(marks, picked));
+      for (final target in [
+        find.text('filter'),
+        find.byKey(const ValueKey('switch')),
+        find.text('card'),
+      ]) {
+        await tester.tap(target);
+        await tester.pump();
+        expect(mark, findsNothing, reason: '$target');
+        await tester.pumpAndSettle();
+      }
+      expect(picked, ['filter', 'switch', 'card']);
+    });
+  });
+
+  group('the work of a tap (obf-1204)', () {
+    /// A page whose button starts [work], tracked.
+    Widget workPage(TapMarks marks, Future<Object?> Function() work) =>
+        MaterialApp(
+          theme: lookTheme(
+            Brightness.light,
+            tapMarks: TapMarkSplashFactory(marks.show),
+          ),
+          builder: (context, child) =>
+              TapMarkLayer(marks: marks, child: child ?? const SizedBox()),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: FilledButton(
+                  onPressed: () => unawaited(
+                    TapMarks.track(
+                      context,
+                      work(),
+                    ).then((_) {}, onError: (Object _) {}),
+                  ),
+                  child: const Text('work'),
+                ),
+              ),
+            ),
+          ),
+        );
+
+    final error = lookTheme(Brightness.light).colorScheme.error;
+
+    /// Taps "work", lets [took] pass and gives the colours of the marks
+    /// shown then, oldest first.
+    Future<List<Color?>> tapAndWait(
+      WidgetTester tester,
+      TapMarks marks,
+      Duration took,
+      Future<Object?> Function() work,
+    ) async {
+      await tester.pumpWidget(workPage(marks, work));
+      final at = tester.getCenter(find.text('work'));
+      await tester.tap(find.text('work'));
+      await tester.pump(took);
+      await tester.pump();
+      final colours = [
+        for (final icon in tester.widgetList<Icon>(mark)) icon.color,
+      ];
+      // The second where the first was, both above the finger.
+      for (final shown in tester.widgetList<Icon>(mark)) {
+        final centre = tester.getCenter(find.byWidget(shown));
+        expect((centre.dx - at.dx).abs(), lessThan(1));
+      }
+      await tester.pumpAndSettle();
+      expect(mark, findsNothing);
+      return colours;
+    }
+
+    testWidgets('work that takes longer than half a second shows a second '
+        'green "!" when it is done', (tester) async {
+      final marks = TapMarks();
+      addTearDown(marks.dispose);
+      final colours = await tapAndWait(
+        tester,
+        marks,
+        const Duration(milliseconds: 600),
+        () => Future<void>.delayed(const Duration(milliseconds: 600)),
+      );
+      expect(colours, [Colors.green.shade600, Colors.green.shade600]);
+    });
+
+    testWidgets('a red one when it fails or ends as false', (tester) async {
+      final marks = TapMarks();
+      addTearDown(marks.dispose);
+      expect(
+        await tapAndWait(
+          tester,
+          marks,
+          const Duration(milliseconds: 600),
+          () => Future<void>.delayed(
+            const Duration(milliseconds: 600),
+            () => throw StateError('broken'),
+          ),
+        ),
+        [Colors.green.shade600, error],
+      );
+      expect(
+        await tapAndWait(
+          tester,
+          marks,
+          const Duration(milliseconds: 600),
+          () => Future.delayed(const Duration(milliseconds: 600), () => false),
+        ),
+        [Colors.green.shade600, error],
+      );
+    });
+
+    testWidgets('work done within half a second shows no second one', (
+      tester,
+    ) async {
+      final marks = TapMarks();
+      addTearDown(marks.dispose);
+      final colours = await tapAndWait(
+        tester,
+        marks,
+        const Duration(milliseconds: 300),
+        () => Future<void>.delayed(const Duration(milliseconds: 300)),
+      );
+      expect(colours, [Colors.green.shade600]);
+    });
+
+    testWidgets('none with the switch in Settings off', (tester) async {
+      final marks = TapMarks(on: () => false);
+      addTearDown(marks.dispose);
+      final colours = await tapAndWait(
+        tester,
+        marks,
+        const Duration(milliseconds: 600),
+        () => Future<void>.delayed(const Duration(milliseconds: 600)),
+      );
+      expect(colours, isEmpty);
+    });
+
+    testWidgets('without the layer the work only runs', (tester) async {
+      var ran = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => FilledButton(
+              onPressed: () => unawaited(
+                TapMarks.track(
+                  context,
+                  Future<void>.delayed(const Duration(milliseconds: 600)),
+                ).then((_) => ran = true),
+              ),
+              child: const Text('work'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('work'));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(ran, isTrue);
+      expect(mark, findsNothing);
+    });
+  });
+
   group('the app', () {
     late Store store;
 
@@ -199,7 +471,7 @@ void main() {
       final toggle = find.byKey(const ValueKey('tapMarks'));
       await tester.ensureVisible(toggle);
       await tester.pumpAndSettle();
-      expect(find.text('Show button taps'), findsOneWidget);
+      expect(find.text('Show taps'), findsOneWidget);
       expect(tester.widget<Switch>(toggle).value, isTrue);
       await tester.tap(toggle);
       await tester.pumpAndSettle();
@@ -226,4 +498,121 @@ void main() {
       await tester.pumpAndSettle();
     });
   });
+}
+
+/// The controls of [main]'s "every tap" tests; [picked] says which did
+/// something, in order.
+class _Controls extends StatefulWidget {
+  final List<String> picked;
+
+  const _Controls({required this.picked});
+
+  @override
+  State<_Controls> createState() => _ControlsState();
+}
+
+class _ControlsState extends State<_Controls> {
+  var _on = false;
+  var _box = false;
+  var _selected = false;
+  var _row = false;
+  var _radio = 1;
+
+  void _did(String what) => setState(() => widget.picked.add(what));
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      actions: [
+        PopupMenuButton<String>(
+          key: const ValueKey('menu'),
+          onSelected: _did,
+          itemBuilder: (context) => const [
+            PopupMenuItem(value: 'entry', child: Text('entry')),
+          ],
+        ),
+      ],
+    ),
+    body: ListView(
+      children: [
+        Wrap(
+          children: [
+            FilterChip(
+              label: const Text('filter'),
+              selected: false,
+              onSelected: (_) => _did('filter'),
+            ),
+            ActionChip(
+              label: const Text('action'),
+              onPressed: () => _did('action'),
+            ),
+            const ActionChip(label: Text('chip off')),
+          ],
+        ),
+        SwitchBelow(
+          switchKey: const ValueKey('switch'),
+          title: const Text('switch'),
+          value: _on,
+          onChanged: (on) {
+            _on = on;
+            _did('switch');
+          },
+        ),
+        const SwitchBelow(
+          switchKey: ValueKey('switch-off'),
+          title: Text('switch off'),
+          value: false,
+          onChanged: null,
+        ),
+        StartCheckbox(
+          boxKey: const ValueKey('box'),
+          value: _box,
+          onChanged: (on) {
+            _box = on;
+            _did('box');
+          },
+        ),
+        const StartCheckbox(
+          boxKey: ValueKey('box-off'),
+          value: false,
+          onChanged: null,
+        ),
+        // A card ticked into a selection, as the lists do.
+        Checkbox(
+          key: const ValueKey('select'),
+          value: _selected,
+          onChanged: markedChange(context, (on) {
+            _selected = on ?? false;
+            _did('select');
+          }),
+        ),
+        CheckboxListTile(
+          key: const ValueKey('row-tile'),
+          controlAffinity: ListTileControlAffinity.leading,
+          value: _row,
+          title: const Text('row'),
+          onChanged: markedChange(context, (on) {
+            _row = on ?? false;
+            _did('row');
+          }),
+        ),
+        RadioColumn<int>(
+          value: _radio,
+          options: const [
+            RadioOption(key: ValueKey('first'), value: 1, title: Text('first')),
+            RadioOption(value: 2, title: Text('second')),
+          ],
+          onChanged: (picked) {
+            _radio = picked;
+            _did('radio');
+          },
+        ),
+        const TextField(),
+        InkWell(
+          onTap: () => _did('card'),
+          child: const SizedBox(height: 300, child: Text('card')),
+        ),
+      ],
+    ),
+  );
 }

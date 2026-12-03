@@ -120,7 +120,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// switches off too.
   late final _tips = TipsSwitch.of(widget.store);
 
-  /// Show button taps (obf-1143).
+  /// Show taps (obf-1143, obf-1204).
   late final _tapMarks = TapMarkSwitch.of(widget.store);
 
   /// Show tips again (obf-1043): every screen of this Device shows its

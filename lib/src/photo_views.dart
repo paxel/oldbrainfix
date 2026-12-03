@@ -9,6 +9,7 @@ import 'l10n.dart';
 import 'page_bar.dart';
 import 'photo_out.dart';
 import 'photo_platform.dart';
+import 'tap_mark.dart';
 
 /// One stored photo, by its hash: square-cropped at [size] for a
 /// thumbnail, or at full width when [size] is null. With [maxHeight] it
@@ -136,7 +137,7 @@ class _NotePhotoState extends State<NotePhoto> {
     );
     final onTap = widget.onTap;
     if (onTap == null) return framed;
-    return GestureDetector(onTap: onTap, child: framed);
+    return GestureDetector(onTap: markedTap(context, onTap), child: framed);
   }
 }
 

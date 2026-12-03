@@ -247,7 +247,7 @@ class OldBrainFixApp extends StatefulWidget {
   /// tip unless it switches them on.
   final bool spotlights;
 
-  /// Whether a button tap shows its green "!" (obf-1143); only the app
+  /// Whether a tap shows its green "!" (obf-1143, obf-1204); only the app
   /// `main.dart` starts, so no test or screenshot shows one unless it
   /// switches them on.
   final bool tapMarks;
@@ -312,10 +312,14 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
   late var _fatFingers = widget.store.fatFingers;
   late var _textSize = widget.store.textSize;
 
-  /// The green "!" of the button taps (obf-1143), and the ink that shows
-  /// them while this Device has them on.
-  final _tapMarks = TapMarks();
-  late final _tapInk = widget.tapMarks ? TapMarkSplashFactory(_tapped) : null;
+  /// The "!" of the taps (obf-1143, obf-1204) while this Device has them
+  /// on, and the ink that shows them.
+  late final _tapMarks = TapMarks(
+    on: () => TapMarkSwitch.of(widget.store).value,
+  );
+  late final _tapInk = widget.tapMarks
+      ? TapMarkSplashFactory(_tapMarks.show)
+      : null;
   late var _light = lookTheme(
     Brightness.light,
     fatFingers: _fatFingers,
@@ -328,10 +332,6 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
     textSize: _textSize,
     tapMarks: _tapInk,
   );
-
-  void _tapped(Offset at) {
-    if (TapMarkSwitch.of(widget.store).value) _tapMarks.show(at);
-  }
 
   late final _announcements = widget.announcements ?? Announcements();
   late final _drafts = widget.drafts ?? MemoryDrafts();
@@ -562,7 +562,7 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
     await _links.open(context, AppLink(AppLinkKind.note, noteId));
   }
 
-  /// [child] with the green "!" of the button taps over it while they
+  /// [child] with the green "!" of the taps over it while they
   /// are on (obf-1143).
   Widget _marked(Widget child) => LinkedFromScope(
     linkedFrom: _linkedFrom,

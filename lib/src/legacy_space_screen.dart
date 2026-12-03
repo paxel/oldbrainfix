@@ -19,6 +19,7 @@ import 'photo_platform.dart';
 import 'place_names.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
 import 'system_bars.dart';
+import 'tap_mark.dart';
 import 'voice_platform.dart';
 
 /// How a Legacy space is named (CONTEXT.md, "Legacy space"): "Legacy of"
@@ -85,7 +86,7 @@ class _LegacyOpenScreenState extends State<LegacyOpenScreen> {
     await _open();
   }
 
-  Future<void> _open() async {
+  Future<void> _open({TapWork? tap}) async {
     if (_busy) return;
     final t = context.t;
     final code = _key.text.trim();
@@ -109,6 +110,7 @@ class _LegacyOpenScreenState extends State<LegacyOpenScreen> {
       );
     } on BackupException catch (e) {
       if (e.problem == BackupProblem.wrongSecret) {
+        tap?.done(failed: true);
         if (mounted) {
           setState(() {
             _busy = false;
@@ -128,6 +130,7 @@ class _LegacyOpenScreenState extends State<LegacyOpenScreen> {
     } on Object catch (e) {
       failure = (t.legacyOpenFailedCause, t.nothingLostFix, '$e');
     }
+    tap?.done(failed: space == null);
     if (!mounted) return;
     setState(() => _busy = false);
     if (space != null) {
@@ -223,7 +226,9 @@ class _LegacyOpenScreenState extends State<LegacyOpenScreen> {
                   )
                 : FilledButton(
                     key: const ValueKey('legacy-open-go'),
-                    onPressed: () => unawaited(_open()),
+                    // Its end marks the tap once more (obf-1204).
+                    onPressed: () =>
+                        unawaited(_open(tap: TapMarks.work(context))),
                     child: Text(t.legacyOpen),
                   ),
           ),

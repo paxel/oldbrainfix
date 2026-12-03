@@ -10,6 +10,7 @@ import 'folder_platform.dart';
 import 'import_run.dart';
 import 'l10n.dart';
 import 'login_secrets.dart';
+import 'tap_mark.dart';
 
 /// AXT files (obf-1145, ADR 0056): "Export as AXT file…" beside every
 /// "Export as Pack…", on a Note, a selection of Notes, a Topic and an
@@ -79,6 +80,7 @@ Future<void> exportAxt(
   final navigator = Navigator.of(context, rootNavigator: true);
   final files = BundleScope.of(context);
   final runner = ImportJobsScope.of(context)?.runner;
+  final marks = TapMarks.maybeOf(context);
   void notSent(String cause, String fix, String details) => announceFailureWith(
     announcements,
     navigator,
@@ -111,16 +113,21 @@ Future<void> exportAxt(
   }
   final job = axtFileJob(going, path, secrets: secrets);
   final stop = JobStop();
+  // Its end marks the tap that began it once more (obf-1204).
+  final tap = marks?.begin();
   try {
     if (runner == null) {
       await job(store, const NoFolders(), (_, _) {}, () => false);
     } else {
       await runner.run(store, job, (_, _) {}, stop);
     }
+    tap?.done();
   } on Exception catch (e) {
+    tap?.done(failed: true);
     notSent(t.axtNotWrittenCause, t.nothingLostFix, '$e');
     return;
   } on Error catch (e) {
+    tap?.done(failed: true);
     // What the AXT library refuses as an Error, such as a record it
     // cannot write, is told at the top as any failure.
     notSent(t.axtNotWrittenCause, t.nothingLostFix, '$e');

@@ -18,6 +18,7 @@ import 'place_names.dart';
 import 'profile.dart';
 import 'sync_screen.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 
 /// How an invite is run; the app passes the core's [lanSync], tests a
 /// fake.
@@ -361,7 +362,9 @@ class _ShareAreaScreenState extends State<ShareAreaScreen> {
             RadioGroup<AreaRole>(
               groupValue: _role,
               onChanged: (role) {
-                if (role != null && !_busy) setState(() => _role = role);
+                if (role == null || _busy) return;
+                TapMarks.markTap(context);
+                setState(() => _role = role);
               },
               child: Column(
                 children: [
@@ -567,7 +570,9 @@ class _TransportDialogState extends State<TransportDialog> {
       content: RadioGroup<Transport>(
         groupValue: _transport,
         onChanged: (how) {
-          if (how != null) setState(() => _transport = how);
+          if (how == null) return;
+          TapMarks.markTap(context);
+          setState(() => _transport = how);
         },
         child: Column(
           mainAxisSize: MainAxisSize.min,

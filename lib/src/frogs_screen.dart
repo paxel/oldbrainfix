@@ -13,6 +13,7 @@ import 'look.dart';
 import 'note_editor_screen.dart';
 import 'page_bar.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 import 'tick_saves.dart';
 
 /// The frog that marks Frogs, silent: there is none among the Material
@@ -193,10 +194,10 @@ class FrogRow extends StatelessWidget {
                         // 40 by 40, as on the Agenda's rows (#208).
                         materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         visualDensity: sizes.density,
-                        onChanged: switch (onToggle) {
+                        onChanged: markedChange(context, switch (onToggle) {
                           null => null,
                           final onToggle => (_) => onToggle(),
-                        },
+                        }),
                       ),
                       const SizedBox(width: 4),
                       Expanded(

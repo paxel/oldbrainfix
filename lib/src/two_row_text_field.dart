@@ -19,6 +19,7 @@ import 'photo_views.dart';
 import 'selection_toolbar.dart';
 import 'table_grid.dart';
 import 'table_screen.dart';
+import 'tap_mark.dart';
 import 'text_images.dart';
 import 'text_marks_view.dart';
 
@@ -2856,10 +2857,13 @@ class _FormatButton extends StatelessWidget {
       child: GestureDetector(
         key: ValueKey(format.key),
         behavior: HitTestBehavior.opaque,
-        onTap: format.run,
+        onTap: markedTap(context, format.run),
         onTapUp: pick == null
             ? null
-            : (details) => pick(details.globalPosition),
+            : (details) {
+                TapMarks.markTap(context);
+                pick(details.globalPosition);
+              },
         child: Padding(
           padding: const EdgeInsets.all(4),
           child: DecoratedBox(
@@ -3039,7 +3043,10 @@ class _MoreButton extends StatelessWidget {
     excludeSemantics: true,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapUp: (details) => onTap(details.globalPosition),
+      onTapUp: (details) {
+        TapMarks.markTap(context);
+        onTap(details.globalPosition);
+      },
       child: SizedBox(
         width: _FormatButton.width,
         height: double.infinity,

@@ -6,6 +6,7 @@ import 'app_lock.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'schedule_text.dart';
+import 'tap_mark.dart';
 
 /// The Missed Summary (CONTEXT.md) on top of the Agenda: each Routine
 /// that Missed something since the user last tapped "seen", how often,
@@ -107,9 +108,12 @@ class MissedSummaryCard extends StatelessWidget {
                           Checkbox(
                             value: done,
                             semanticLabel: t.markDone,
-                            onChanged: done
-                                ? null
-                                : (_) => onCheck(missed.routine, occurrence),
+                            onChanged: markedChange(
+                              context,
+                              done
+                                  ? null
+                                  : (_) => onCheck(missed.routine, occurrence),
+                            ),
                           ),
                           // Wraps on a narrow phone rather than running off.
                           Expanded(

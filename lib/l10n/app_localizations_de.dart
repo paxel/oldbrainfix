@@ -1935,11 +1935,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Schrift, Symbole und Knöpfe erscheinen 1,3-mal so groß, zusätzlich zur Schriftgröße des Systems, auch im Widget der Agenda.';
 
   @override
-  String get tapMarks => 'Tippen auf Knöpfe zeigen';
+  String get tapMarks => 'Tippen zeigen';
 
   @override
   String get tapMarksDetail =>
-      'Ein grünes „!“ erscheint kurz über dem Finger, wenn ein Knopf ein Tippen annimmt.';
+      'Ein grünes „!“ erscheint kurz über dem Finger, wenn ein Tippen etwas bewirkt. Dauert die Aktion länger, erscheint ein zweites, wenn sie fertig ist, ein rotes, wenn sie fehlschlug.';
 
   @override
   String get textSize => 'Textgröße';

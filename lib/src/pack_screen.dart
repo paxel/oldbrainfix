@@ -24,6 +24,7 @@ import 'profile_card.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
 import 'schedule_text.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 
 /// Packs (#164, ADR 0043): "Export as Pack…" in the menu of an Area, a
 /// Topic and a Note opens the tree of what the Pack may hold, everything
@@ -151,6 +152,7 @@ class _PackExportScreenState extends State<PackExportScreen> {
     final announcements = AnnouncementsScope.of(context);
     final navigator = Navigator.of(context, rootNavigator: true);
     final files = BundleScope.of(context);
+    final marks = TapMarks.maybeOf(context);
     void notSent(String cause, String fix, String details) =>
         announceFailureWith(
           announcements,
@@ -172,9 +174,13 @@ class _PackExportScreenState extends State<PackExportScreen> {
       addProfile: _profile,
     );
     setState(() => _busy = true);
+    // Its end marks the tap that began it once more (obf-1204).
+    final tap = marks?.begin();
     try {
       await writePackFile(job, path);
+      tap?.done();
     } on Exception catch (e) {
+      tap?.done(failed: true);
       notSent(t.packNotWrittenCause, t.nothingLostFix, '$e');
       return;
     } finally {
@@ -581,9 +587,10 @@ class PackTreeView extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
                 value: ticked,
-                onChanged: enabled
-                    ? (on) => onTick(item.key, on ?? false)
-                    : null,
+                onChanged: markedChange(
+                  context,
+                  enabled ? (on) => onTick(item.key, on ?? false) : null,
+                ),
                 secondary: _icon(item),
                 title: Text(
                   _label(t, locale, item),

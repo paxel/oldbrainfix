@@ -9,6 +9,7 @@ import 'note_editor_screen.dart';
 import 'page_bar.dart';
 import 'system_bars.dart';
 import 'tally_view.dart';
+import 'tap_mark.dart';
 import 'unit_system.dart';
 
 /// "Add entry" (#103): the entry page for a new entry of the Tally of
@@ -516,8 +517,12 @@ class _TallyEntryScreenState extends State<TallyEntryScreen> {
                             controlAffinity: ListTileControlAffinity.leading,
                             title: Text(field.name),
                             value: _ticked[field.id] ?? false,
-                            onChanged: (on) =>
-                                setState(() => _ticked[field.id] = on ?? false),
+                            onChanged: markedChange(
+                              context,
+                              (on) => setState(
+                                () => _ticked[field.id] = on ?? false,
+                              ),
+                            ),
                           ),
                       ],
                     ),

@@ -4,6 +4,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'area_look.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'tap_mark.dart';
 
 /// How the Agenda's rows are measured (#208): tighter than 0.3.1's, not
 /// as tight as the widget's, every box and button still [box] wide and
@@ -79,7 +80,10 @@ class AgendaBox extends StatelessWidget {
       // 40 by 40, not 48, so the rows lie closer (#208).
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       visualDensity: AgendaSizes.of(context).density,
-      onChanged: changed == null ? null : (on) => changed(on ?? false),
+      onChanged: markedChange(
+        context,
+        changed == null ? null : (on) => changed(on ?? false),
+      ),
       fillColor: changed == null
           ? WidgetStateProperty.resolveWith(
               (states) => states.contains(WidgetState.selected)
@@ -372,7 +376,10 @@ class AgendaEntry extends StatelessWidget {
                 semanticLabel: text,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 visualDensity: sizes.density,
-                onChanged: onBox == null ? null : (_) => onBox(),
+                onChanged: markedChange(
+                  context,
+                  onBox == null ? null : (_) => onBox(),
+                ),
               ),
               const SizedBox(width: 4),
               Expanded(
