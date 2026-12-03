@@ -6435,6 +6435,90 @@ fn the_phones_question_is_written_and_read_as_the_dart_core_does() -> TestResult
     Ok(())
 }
 
+/// The generator's `ask-tools` fixture (obf-1192, ADR 0063): every tool
+/// of Ask hands out the same bytes as the Dart core's for the same store,
+/// Hidden from AI left out alike, and the model is told the same.
+#[test]
+fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
+    use oldbrainfix_core::ai_tools::{ToolContent, ask_tools};
+    use oldbrainfix_core::ask::{
+        SYSTEM, answer_now, checked, linked_notes, read_first, search_first, url_allowed,
+    };
+    let dir = fixtures().join("ask-tools");
+    let fixture = read_json(&dir.join("ask_tools.json"))?;
+    let text = |v: &Value| -> Result<String, Box<dyn std::error::Error>> {
+        Ok(v.as_str().ok_or(format!("{v} is text"))?.to_string())
+    };
+    let ids = |v: &Value| -> Vec<String> {
+        v.as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(str::to_string)
+            .collect()
+    };
+    let now = parse_time(&text(&fixture["now"])?)?;
+    let store = Store::in_memory(Box::new(move || now), || Ok(writer_key()))?;
+    insert_lines(&store, &dir.join("notes.jsonl"))?;
+
+    assert_eq!(text(&fixture["system"])?, SYSTEM);
+    assert_eq!(fixture["tools"], json!(ask_tools()));
+    assert_eq!(
+        text(&fixture["searchFirst"])?,
+        search_first("Wo ist mein Pass? 🛂")
+    );
+    assert_eq!(
+        text(&fixture["answerNow"])?,
+        answer_now("Where is my \"passport\"?")
+    );
+    let first: Vec<String> = fixture["calls"]
+        .as_array()
+        .ok_or("calls")?
+        .iter()
+        .take(4)
+        .filter_map(|c| c["args"]["id"].as_str().map(str::to_string))
+        .collect();
+    assert_eq!(text(&fixture["readFirst"])?, read_first(&first));
+    assert_eq!(
+        text(&fixture["askNow"])?,
+        berlin(now).format("%Y-%m-%d %H:%M, %A").to_string()
+    );
+    for item in fixture["checked"].as_array().ok_or("checked")? {
+        let read = ids(&item["read"]);
+        let (shown, unchecked) = checked(&text(&item["text"])?, &read);
+        assert_eq!(shown, text(&item["checked"])?, "{item}");
+        assert_eq!(json!(unchecked), item["unchecked"], "{item}");
+        assert_eq!(linked_notes(&shown), ids(&item["linked"]), "{item}");
+    }
+    for (url, allowed) in fixture["urls"].as_object().ok_or("urls")? {
+        assert_eq!(json!(url_allowed(url)), *allowed, "{url}");
+    }
+    let calls = fixture["calls"].as_array().ok_or("calls")?;
+    assert!(calls.len() > 40);
+    for call in calls {
+        let name = text(&call["name"])?;
+        let out = store.ask_tool(&name, &call["args"], &berlin);
+        let said: Vec<&str> = out
+            .content
+            .iter()
+            .map(|ToolContent::Text(t)| t.as_str())
+            .collect();
+        assert_eq!(
+            said.join("\n"),
+            text(&call["output"])?,
+            "{name} {}",
+            call["args"]
+        );
+        assert_eq!(
+            json!(out.is_error),
+            call["isError"],
+            "{name} {}",
+            call["args"]
+        );
+    }
+    Ok(())
+}
+
 #[test]
 fn files_and_values_of_a_later_version_read_as_the_dart_core_reads_them() -> TestResult {
     use oldbrainfix_core::Error;

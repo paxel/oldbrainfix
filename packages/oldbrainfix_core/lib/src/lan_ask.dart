@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'ask.dart';
 import 'lan.dart';
 import 'pairing.dart';
 import 'shared_areas.dart';
@@ -45,15 +46,6 @@ const askStatusPath = '/ask/status';
 
 /// Where the phone stops its question on the desktop (#317).
 const askStopPath = '/ask/stop';
-
-/// How the desktop talks to its provider: Anthropic's Messages API, or
-/// the OpenAI-compatible Chat Completions API at an address.
-enum AskProtocol { anthropic, openai }
-
-/// Why the desktop's provider cannot be asked yet: no model is named,
-/// Anthropic has no key, the address is not one it may ask, or the user
-/// switched off "AI (experimental)" on the desktop (#334).
-enum AskUnready { noModel, noKey, badUrl, aiOff }
 
 /// The provider the desktop asks, as the phone may learn it: the
 /// protocol, the model, and the host of its address with its port; never
@@ -117,15 +109,6 @@ class DesktopProvider {
 
   @override
   String toString() => 'DesktopProvider(${jsonEncode(toJson())})';
-}
-
-/// An earlier question of the same conversation and its answer, which a
-/// follow-up is asked after.
-class AskExchange {
-  final String question;
-  final String answer;
-
-  const AskExchange(this.question, this.answer);
 }
 
 /// The body of `POST /ask`: [question] after the [earlier] exchanges of
@@ -219,41 +202,6 @@ class DesktopAnswer {
     }
     return out;
   }
-}
-
-/// Why the desktop gave no answer to the question.
-enum AskFailure {
-  /// No provider is set up on the desktop yet, or its AI is switched
-  /// off ([AskReply.unready]).
-  unready,
-
-  /// The provider refused the desktop's API key ([AskReply.message]).
-  key,
-
-  /// The provider answered with another error ([AskReply.status] and
-  /// [AskReply.message]).
-  provider,
-
-  /// The desktop got no reply from the provider ([AskReply.message]).
-  network,
-
-  /// The provider's reply could not be read ([AskReply.message]).
-  unreadable,
-
-  /// The model called its tools too often.
-  rounds,
-
-  /// The model declined to answer.
-  refused,
-
-  /// The desktop stopped waiting.
-  stopped,
-
-  /// The desktop answers another question now.
-  busy,
-
-  /// A kind a later desktop gives, which this build does not know.
-  unknown,
 }
 
 /// The desktop's reply to the question: the [answer], or the [failure]

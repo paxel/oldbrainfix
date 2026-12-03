@@ -8751,6 +8751,279 @@ Map<String, Object?> _ask() {
   };
 }
 
+/// What the tools of Ask hand out (obf-1192, ADR 0063): Ada's log with
+/// Notes of every kind, some Hidden from AI (`notes.jsonl`), and at a
+/// held clock on the European wall clock each tool called with sample
+/// arguments, its output as text and whether it is an error, beside the
+/// system prompt, the tools' schemas, the words the model is told, the
+/// time as it is told it, links checked against the Notes read, and
+/// addresses a provider may or may not be asked at
+/// (`ask-tools/ask_tools.json`).
+void _askToolsFixture(Directory root) {
+  final out = Directory('${root.path}/ask-tools')..createSync(recursive: true);
+  final store = _store();
+  try {
+    final places = Places(store);
+    final notes = Notes(store);
+    final routines = Routines(store);
+    final health = places.addArea('Health');
+    final back = places.addTopic(health.id, 'Back');
+    final home = places.addArea('Home');
+    final diary = places.addArea('Diary');
+    final passport = notes.capture(
+      'Passport\nIn the blue folder 📁 in the desk drawer. #home/papers',
+      place: home.id,
+    );
+    notes.amend(passport.id, 'Moved: the passport is in the safe now.');
+    store.append(passport.id, 'location', '52.52,13.40');
+    final wifi = notes.capture(
+      '# Wifi\nThe password is **kiwi-42** ☐ change it',
+      format: TextFormats.markdown,
+    );
+    final lease = notes.capture(
+      'Lease',
+      place: home.id,
+      photos: [_photo(1)],
+      recordings: [_recording(1)],
+      files: [
+        NewFile(
+          name: 'Lease.pdf',
+          bytes: Uint8List.fromList(utf8.encode('%PDF-1.4 lease')),
+          pages: 2,
+        ),
+        NewFile(name: 'plan.dwg', bytes: Uint8List.fromList([1, 2, 3])),
+      ],
+    );
+    final pdf = lease.attachments.first.hash;
+    final dwg = lease.attachments.last.hash;
+    notes.setAttachmentText(
+      lease.id,
+      pdf,
+      '🙂 ${'Rent is due on the first. ' * 200}A passport copy is at the end.',
+    );
+    notes.setPhotoText(lease.id, lease.photos.first, 'LEASE AGREEMENT');
+    notes.setTranscript(lease.id, lease.recordings.first, 'Call the landlord');
+    final physio = notes.capture(
+      'Physio exercises #health/back',
+      place: back.id,
+    );
+    final daily = Schedule(
+      start: Day(2026, 1, 1),
+      times: [ClockTime(8, 0)],
+      rule: Recurrence.parse('FREQ=DAILY'),
+    );
+    final stretch = routines.spawn(physio.id, daily);
+    routines.setHeadsUps(stretch.id, [15]);
+    routines.markDone(stretch.id, Occurrence(Day(2026, 1, 1), ClockTime(8, 0)));
+    final dentist = notes.capture(
+      'Dentist on Friday at 9:00',
+      place: health.id,
+    );
+    final reminder = routines.spawn(
+      dentist.id,
+      Schedule(start: Day(2026, 1, 2), times: [ClockTime(9, 0)]),
+    );
+    routines.trash(reminder.id);
+    final trip = notes.capture('Trip\nBag\n Socks');
+    Checklists(store).make(trip.id);
+    Checklists(store).check(Checklists(store).byNote(trip.id)!.lines.first.id);
+    final shop = notes.capture('Shop\nMilk\nEggs');
+    final shopping = ShoppingLists(store);
+    shopping.make(shop.id);
+    final [milk, eggs] = shopping.byNote(shop.id, _europe)!.lines;
+    shopping.setReappear(milk.id, Reappear.after(2, ReappearUnit.week));
+    shopping.check(milk.id, _europe);
+    shopping.setReappear(eggs.id, Reappear.once);
+    shopping.check(eggs.id, _europe);
+    final tallies = Tallies(store);
+    final run = notes.capture('Run\nMornings in the park');
+    final distance = tallies.addField(run.id, name: 'Distance', unit: 'km');
+    tallies.setTarget(run.id, distance, 5000);
+    tallies.addField(run.id, name: 'Stretched', check: true);
+    final weight = notes.capture('Weight');
+    tallies.addField(weight.id, name: 'Weight', unit: 'kg');
+    store.setHiddenFromAi(weight.id, true);
+    final workout = notes.capture('Workout');
+    Sessions(store).spawn(
+      workout.id,
+      daily,
+      pool: [run.id, weight.id],
+      count: 1,
+      rule: SessionRule.least,
+    );
+    final bank = notes.capture('Call the bank about the passport fee');
+    Frogs(store).spawn(bank.id);
+    final secret = notes.capture('Kidney results, private #health');
+    final pills = routines.spawn(secret.id, daily);
+    routines.markDone(pills.id, Occurrence(Day(2026, 1, 1), ClockTime(8, 0)));
+    store.setHiddenFromAi(secret.id, true);
+    final letter = notes.capture('Kidney letter #health', place: diary.id);
+    store.setHiddenFromAi(diary.id, true);
+    final garden = notes.capture('Garden: plant the tulips', place: home.id);
+    store.append(garden.id, ImportKeys.source, 'Keep/Garden.json');
+    store.append(garden.id, ImportKeys.importArea, diary.id);
+    store.append(
+      garden.id,
+      AxtKeys.from,
+      AxtFrom(
+        sender: 'ab' * 32,
+        id: '3e4f5a6b-7c8d-4e9f-a0b1-c2d3e4f5a6b7',
+        type: 'Note',
+        version: 1,
+      ).encode(),
+    );
+    final water = notes.capture('Drink water', place: health.id);
+    store.append(water.id, ImportKeys.source, 'Notes/Water.md');
+    store.append(water.id, ImportKeys.importArea, health.id);
+    store.append(
+      water.id,
+      PackKeys.from,
+      jsonEncode({'id': 'person:${'0b' * 16}', 'name': 'Ben'}),
+    );
+    final older = notes.capture('Older diary page #health/back');
+    notes.merge(older.id, passport.id);
+    final gone = notes.capture('Gone #gone');
+    notes.trash(gone.id);
+    final since = _iso(physio.captured);
+    final calls = <(String, Object?)>[
+      for (final id in [
+        passport.id,
+        wifi.id,
+        lease.id,
+        physio.id,
+        dentist.id,
+        trip.id,
+        shop.id,
+        run.id,
+        weight.id,
+        workout.id,
+        bank.id,
+        secret.id,
+        letter.id,
+        garden.id,
+        water.id,
+        older.id,
+        gone.id,
+        'note:gone',
+      ])
+        ('read_note', {'id': id}),
+      ('read_note', {'note': passport.id}),
+      ('read_note', 'id'),
+      ('read_attachment_text', {'note': lease.id, 'file': pdf}),
+      (
+        'read_attachment_text',
+        {'note': lease.id, 'file': pdf, 'from': 5200, 'size': 100},
+      ),
+      (
+        'read_attachment_text',
+        {'note': lease.id, 'file': pdf, 'from': -1, 'size': 2.5},
+      ),
+      ('read_attachment_text', {'note': lease.id, 'file': dwg}),
+      ('read_attachment_text', {'note': secret.id, 'file': 'abc'}),
+      ('list_places', <String, Object?>{}),
+      ('list_tags', <String, Object?>{}),
+      (
+        'find_notes',
+        {
+          'words': ['passport', 'safe', '  '],
+        },
+      ),
+      (
+        'find_notes',
+        {
+          'words': ['kidney', 'health', 'tulips'],
+        },
+      ),
+      (
+        'find_notes',
+        {
+          'words': ['passport'],
+          'limit': 1,
+        },
+      ),
+      (
+        'find_notes',
+        {
+          'words': ['passport'],
+          'place': home.id,
+        },
+      ),
+      ('find_notes', {'words': <String>[]}),
+      (
+        'find_notes',
+        {
+          'words': [
+            1,
+            {'b': 1, 'a': 2},
+          ],
+        },
+      ),
+      ('list_new', {'since': '2026-01-01'}),
+      ('list_new', {'since': '2026-01-02'}),
+      ('list_new', {'since': since, 'limit': 3}),
+      ('list_new', {'since': 'soon'}),
+      ('list_routines', <String, Object?>{}),
+      ('list_routines', {'note': physio.id}),
+      ('list_routines', {'note': secret.id}),
+      ('list_routines', {'trash': true}),
+      ('read_check_offs', <String, Object?>{}),
+      ('read_check_offs', {'note': secret.id}),
+      ('read_check_offs', {'routine': pills.id}),
+      ('read_check_offs', {'from': '2026-01-02'}),
+      ('read_check_offs', {'until': '2026-01-01', 'routine': stretch.id}),
+      ('read_check_offs', {'from': 'October'}),
+      ('file_note', {'id': passport.id, 'place': health.id}),
+    ];
+    final log = StringBuffer();
+    for (final entry in store.allEntries()) {
+      log.writeln(jsonEncode(entry.toJson()));
+    }
+    _write(File('${out.path}/notes.jsonl'), log.toString());
+    _held = _tick;
+    final now = _held!;
+    final links =
+        'See [Passport](oldbrainfix://note/${passport.id}), '
+        '**[bank](OLDBRAINFIX://note/${bank.id})**, '
+        '[[x](oldbrainfix://note/note:c)](oldbrainfix://note/${secret.id}), '
+        '`[code](oldbrainfix://note/note:d)` and [Home](oldbrainfix://area/${home.id}).';
+    _write(
+      File('${out.path}/ask_tools.json'),
+      '${_json.convert({
+        'now': _iso(now),
+        'system': askSystem,
+        'tools': askTools(),
+        'searchFirst': searchFirst('Wo ist mein Pass? 🛂'),
+        'readFirst': readFirst([passport.id, wifi.id, lease.id, physio.id]),
+        'answerNow': answerNow('Where is my "passport"?'),
+        'askNow': askNow(now, _europe),
+        'checked': [
+          for (final read in [
+            <String>[],
+            [passport.id],
+            [passport.id, bank.id, secret.id],
+          ]) () {
+              final (text, unchecked) = checkedAnswer(links, read);
+              return {'text': links, 'read': read, 'checked': text, 'unchecked': unchecked, 'linked': linkedNotes(text)};
+            }(),
+        ],
+        'urls': {
+          for (final url in ['https://api.deepseek.com', 'http://localhost:11434/v1', 'http://127.0.0.1:1234/v1', 'http://[::1]:8080/v1', 'http://[fe80::1%25eth0]/v1', 'http://[fd00::5]/v1', 'http://[::ffff:192.168.1.2]/v1', 'http://192.168.1.20:11434/v1', 'http://172.31.0.1/v1', 'http://172.32.0.1/v1', 'http://169.254.1.1/v1', 'http://010.0.0.5/v1', 'http://10.0.0.5/v1', 'http://nas.local:11434/v1', 'HTTP://LOCALHOST/v1', 'http://user:pw@localhost/v1', 'http://api.example.com/v1', 'http://8.8.8.8/v1', 'ftp://localhost/v1', 'localhost:11434', 'https://', '']) url: askUrlAllowed(url),
+        },
+        'calls': [
+          for (final (name, args) in calls) () {
+              final output = store.askTool(name, args, _europe);
+              return {'name': name, 'args': args, 'output': output.text, 'isError': output.isError};
+            }(),
+        ],
+      })}\n',
+    );
+  } finally {
+    store.close();
+  }
+}
+
+String _iso(DateTime at) => at.toUtc().toIso8601String();
+
 Map<String, Object?> _pairCodes() {
   final fp = [for (var i = 0; i < 32; i++) (i * 7 + 3) & 0xff];
   final codes = [
@@ -14202,6 +14475,19 @@ Future<void> main(List<String> args) async {
     'as bodies with what they hold, replies of a later desktop and of one '
     'before #314, which names no Note read, and addresses typed by '
     'hand for a paired Device as read or refused.\n'
+    '- `ask-tools/`: the tools of Ask on each Device (obf-1192, ADR 0063): '
+    'Ada\'s log (`notes.jsonl`) with Notes in Areas and Topics, an Amend, '
+    'a merged Note, a photo, a recording and files with their texts, one '
+    'over 4000 characters, a Checklist, a Shopping List with a Line '
+    'checked Once, Tallies, a Session, a Frog, Routines with check-offs '
+    'and Heads-ups, a Reminder in the trash, Notes an Import, an AXT file '
+    'and a Pack brought, and a Note, a Tally and an Area Hidden from AI; '
+    'at a held clock on the European wall clock each tool called with '
+    'sample arguments, its output as text and whether it is an error, '
+    'with the system prompt, the tools\' schemas, the words the model is '
+    'told, the time as it is told it, answers\' links checked against the '
+    'Notes read, and addresses a provider may be asked at or not '
+    '(`ask_tools.json`).\n'
     '- `later_formats.json`: what files and values of a later version '
     '(ADR 0034) come to: Sent Items, Backup header lines, the opened keys '
     'and Profiles files of the shared folder and local settings, with '
@@ -14872,6 +15158,8 @@ Future<void> main(List<String> args) async {
       store.close();
     }
   }
+  // Last: it reads no counted bytes the others take after it.
+  _askToolsFixture(root);
   _write(File('${root.path}/README.md'), index.toString());
   stdout.writeln('Wrote ${_scenarios.length} scenarios to ${root.path}');
 }

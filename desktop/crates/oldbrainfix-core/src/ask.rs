@@ -98,7 +98,7 @@ pub fn search_first(question: &str) -> String {
 
 /// What the model hears, once per question, when it answered without
 /// words having read Notes (#315).
-fn answer_now(question: &str) -> String {
+pub fn answer_now(question: &str) -> String {
     format!("Answer my question \"{question}\" from the Notes you read.")
 }
 
@@ -106,7 +106,7 @@ fn answer_now(question: &str) -> String {
 /// Notes find_notes or list_new showed it (#314), with the calls to make
 /// for the first [`READ_NAMED`] of them: a small model otherwise answers
 /// from an excerpt.
-fn read_first(shown: &[String]) -> String {
+pub fn read_first(shown: &[String]) -> String {
     let calls: Vec<String> = shown
         .iter()
         .take(READ_NAMED)

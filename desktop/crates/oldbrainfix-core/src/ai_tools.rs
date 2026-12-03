@@ -65,9 +65,16 @@ pub struct ToolOutput {
 }
 
 impl ToolOutput {
+    /// `value` as JSON, the keys of every object in it sorted, no spaces:
+    /// the same bytes whether or not `serde_json` keeps the order keys
+    /// were inserted in, which another crate of the build may switch on,
+    /// and the Dart core's `AskToolOutput.json` for the same value (ADR
+    /// 0063).
     fn json(value: &Value) -> ToolOutput {
+        let mut sorted = value.clone();
+        sorted.sort_all_objects();
         ToolOutput {
-            content: vec![ToolContent::Text(value.to_string())],
+            content: vec![ToolContent::Text(sorted.to_string())],
             is_error: false,
         }
     }

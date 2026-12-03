@@ -10,6 +10,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'blobs.dart';
 import 'conflicts.dart';
 import 'entry.dart';
+import 'hidden_from_ai.dart';
 import 'pending.dart';
 import 'photos.dart';
 import 'shared_areas.dart';
@@ -583,11 +584,17 @@ class Store {
         if (e.field.startsWith(prefix) && seen.add((e.entity, e.field)))
           (e.entity, e.field),
     ];
-    if (pending.isEmpty) return logged;
-    return [...logged, ...pending]..sort((a, b) {
-      final byEntity = _compareBytes(a.$1, b.$1);
-      return byEntity != 0 ? byEntity : _compareBytes(a.$2, b.$2);
-    });
+    final all = pending.isEmpty
+        ? logged
+        : ([...logged, ...pending]..sort((a, b) {
+            final byEntity = _compareBytes(a.$1, b.$1);
+            return byEntity != 0 ? byEntity : _compareBytes(a.$2, b.$2);
+          }));
+    if (!readsForAi) return all;
+    return [
+      for (final pair in all)
+        if (!aiHides(pair.$1)) pair,
+    ];
   }
 
   /// Which Device wrote which of [fields] on which entity, as (entity,
@@ -869,7 +876,7 @@ class Store {
   /// applies, and nothing an edit of the user's own made since gives way
   /// to at Accept ([PendingChanges.givesWay]): the reads show what Accept
   /// will keep.
-  List<Entry> get _shown => _overlay ??= () {
+  List<Entry> get _shown => _overlay ??= _seeingAll<List<Entry>>(() {
     if (_pending.isEmpty) return const <Entry>[];
     final self = deviceId;
     final name = author;
@@ -911,7 +918,7 @@ class Store {
       }
     }
     return out;
-  }();
+  });
 
   /// What the roles allow with the shown pending sets on top of the log:
   /// what the reads leave out, nothing else.
@@ -1049,9 +1056,86 @@ class Store {
       for (final e in _shown)
         if (e.entity.startsWith(prefix) && seen.add(e.entity)) e.entity,
     ];
-    if (pending.isEmpty) return logged;
-    return [...logged, ...pending]..sort(_compareBytes);
+    final all = pending.isEmpty
+        ? logged
+        : ([...logged, ...pending]..sort(_compareBytes));
+    if (!readsForAi) return all;
+    return [
+      for (final id in all)
+        if (!aiHides(id)) id,
+    ];
   }
+
+  // ---------------------------------------------------- as the AI sees it
+
+  /// How deep the reads are in [forAi], and in a walk inside it that
+  /// works out what is hidden ([_seeingAll]), which reads everything.
+  var _aiDepth = 0;
+  var _aiSeeingAll = 0;
+
+  /// The marks, read once per [forAi], and what was found hidden so far.
+  Set<String>? _aiMarks;
+  final _aiHidden = <String, bool>{};
+
+  /// Runs [body] as the AI sees the store (#267, ADR 0049, ADR 0063):
+  /// every read leaves out what is Hidden from AI, as if it had never
+  /// been, and nothing worked out from the reads is kept or taken from
+  /// what was kept ([workedOut]). Every tool of Ask runs so
+  /// ([AskTools.askTool]), as in the desktop core's `Store::for_ai`. The
+  /// marks are read once per scope. [body] runs at once and to its end:
+  /// what it leaves for later, such as a future, reads everything again.
+  T forAi<T>(T Function() body) {
+    _aiDepth++;
+    try {
+      return body();
+    } finally {
+      _aiDepth--;
+      if (_aiDepth == 0) {
+        _aiMarks = null;
+        _aiHidden.clear();
+      }
+    }
+  }
+
+  /// Runs [body] reading everything inside [forAi]: what works out what
+  /// is hidden.
+  T _seeingAll<T>(T Function() body) {
+    if (_aiDepth == 0) return body();
+    _aiSeeingAll++;
+    try {
+      return body();
+    } finally {
+      _aiSeeingAll--;
+    }
+  }
+
+  /// Whether the reads leave out what is Hidden from AI now ([forAi]).
+  @internal
+  bool get readsForAi => _aiDepth > 0 && _aiSeeingAll == 0;
+
+  /// Whether the reads leave [entity] out now: inside [forAi], when it is
+  /// Hidden from AI ([HiddenFromAi.hiddenFromAiBy]).
+  @internal
+  bool aiHides(String entity) {
+    if (!readsForAi) return false;
+    if (_aiHidden[entity] case final held?) return held;
+    final marks = _aiMarks ??= _seeingAll<Set<String>>(
+      () => hiddenFromAiMarks(),
+    );
+    if (marks.isEmpty) return false;
+    final hidden = _seeingAll(() => hiddenFromAiBy(entity, marks)).isNotEmpty;
+    _aiHidden[entity] = hidden;
+    return hidden;
+  }
+
+  /// [entities] but those the reads leave out now ([aiHides]), each once,
+  /// in their order.
+  Set<String> _unhidden(Iterable<String> entities) => readsForAi
+      ? {
+          for (final id in entities)
+            if (!aiHides(id)) id,
+        }
+      : entities.toSet();
 
   /// How often [history] was read: what a test counts reads by.
   @visibleForTesting
@@ -1134,6 +1218,7 @@ class Store {
   /// out, judged with those sets too.
   List<Entry> history(String entity) {
     historyReads++;
+    if (aiHides(entity)) return [];
     final shown = _shown;
     if (shown.isEmpty) return loggedHistory(entity);
     final all = [
@@ -1154,6 +1239,7 @@ class Store {
   /// and what the user's own Devices wrote.
   List<Entry> loggedHistory(String entity) {
     loggedReads++;
+    if (aiHides(entity)) return [];
     final all = _loggedEntries(entity);
     final ignored = judged.ignored;
     // A list of its own: the caller may change it.
@@ -1196,6 +1282,8 @@ class Store {
   /// returns is shared by every caller, so nobody changes it.
   @internal
   T workedOut<T>(Object key, T Function() build) {
+    // Inside [forAi] worked out anew and not kept.
+    if (readsForAi) return build();
     final seq = currentSeq();
     if (seq != _workedSeq) {
       _forgetWorkedOut();
@@ -1215,7 +1303,7 @@ class Store {
   /// null when nothing is kept.
   @internal
   T? workedOutHeld<T>(Object key) =>
-      currentSeq() == _workedSeq ? _workedOut[key] as T? : null;
+      !readsForAi && currentSeq() == _workedSeq ? _workedOut[key] as T? : null;
 
   void _forgetWorkedOut() {
     _generation++;
@@ -1362,7 +1450,7 @@ class Store {
   /// few hundred rather than one each (obf-1069); those without an entry
   /// that counts are left out. It counts as one [history] read.
   Map<String, List<Entry>> historiesOf(Iterable<String> entities) {
-    final ids = entities.toSet();
+    final ids = _unhidden(entities);
     if (ids.isEmpty) return {};
     historyReads++;
     final shown = _shown;
@@ -1379,7 +1467,7 @@ class Store {
   /// entry that counts are left out. It counts as one [loggedHistory]
   /// read.
   Map<String, List<Entry>> loggedHistoriesOf(Iterable<String> entities) {
-    final ids = entities.toSet();
+    final ids = _unhidden(entities);
     if (ids.isEmpty) return {};
     loggedReads++;
     return _grouped(_loggedOf(ids), judged.ignored);
@@ -1393,7 +1481,7 @@ class Store {
     Iterable<String> entities,
     Set<String> fields,
   ) {
-    final ids = entities.toSet();
+    final ids = _unhidden(entities);
     if (ids.isEmpty || fields.isEmpty) return {};
     historyReads++;
     final shown = _shown;
@@ -1413,7 +1501,7 @@ class Store {
     Iterable<String> entities,
     Set<String> fields,
   ) {
-    final ids = entities.toSet();
+    final ids = _unhidden(entities);
     if (ids.isEmpty || fields.isEmpty) return {};
     loggedReads++;
     return _grouped(_loggedFields(ids, fields), judged.ignored);
@@ -1507,7 +1595,8 @@ class Store {
   /// read from their `$type` entries alone in one query rather than one
   /// history per entity (obf-1069); those without one that counts are
   /// left out. It counts as one [history] read.
-  Map<String, String?> _typesOf(Set<String> entities) {
+  Map<String, String?> _typesOf(Set<String> among) {
+    final entities = _unhidden(among);
     if (entities.isEmpty) return {};
     historyReads++;
     final list = entities.toList();
@@ -1564,7 +1653,10 @@ class Store {
 
   /// Entities whose `$type` was [type] at some time, the shown pending
   /// sets included.
-  Set<String> _everOfType(String type) => everWith(r'$type', type);
+  Set<String> _everOfType(String type) {
+    final ever = everWith(r'$type', type);
+    return readsForAi ? _unhidden(ever) : ever;
+  }
 
   /// Entities whose [field] held [value] at some time, the shown pending
   /// sets included, in the order [entitiesOfType] keeps: those that may
