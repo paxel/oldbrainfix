@@ -7924,4 +7924,132 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginSecretsInclude => 'Include them';
+
+  @override
+  String get legacyTitle => 'Legacy Contacts';
+
+  @override
+  String get backupLegacyIntro =>
+      'People you trust can open your Backups once you are gone, each with a Legacy Sheet of their own and their Device together.';
+
+  @override
+  String backupLegacyCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Legacy Contacts named.',
+      one: '1 Legacy Contact named.',
+      zero: 'No Legacy Contact named yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupLegacyOpen => 'Show Legacy Contacts';
+
+  @override
+  String get legacyIntro =>
+      'A Legacy Contact is a Device of another person. Whenever it syncs with one of your Devices, it receives your newest Backup, sealed again for it, and keeps only the newest. It opens it only together with that person\'s Legacy Sheet, every lock included; neither opens anything alone.';
+
+  @override
+  String get legacyNoBackups =>
+      'A Legacy copy is made with each Backup, and Backups are not set up yet. Without them, a Legacy Contact receives nothing.';
+
+  @override
+  String get legacySetUpBackups => 'Set up Backups';
+
+  @override
+  String get legacyStale =>
+      'The last Legacy copy was made for other Legacy Contacts than those named now. The next Backup makes a new one.';
+
+  @override
+  String get legacyNameTitle => 'Name a Legacy Contact';
+
+  @override
+  String get legacyNameText =>
+      'Their Device receives your newest Backup at every sync and opens it only with the Legacy Sheet you give them.';
+
+  @override
+  String legacyDevice(String name) {
+    return 'Device: $name';
+  }
+
+  @override
+  String get legacyPersonUnknown => 'Unknown person';
+
+  @override
+  String legacyRemoveTitle(String name) {
+    return 'Remove $name as a Legacy Contact?';
+  }
+
+  @override
+  String get legacyRemoveText =>
+      'Their Legacy Sheet then opens no Backup made after this. Their Device is told to delete the copy it holds.';
+
+  @override
+  String get legacyWaitingForBackup => 'Waiting for the next Backup.';
+
+  @override
+  String get legacyWaitingToMeet =>
+      'Waiting to meet: the copy goes over at the next sync with their Device.';
+
+  @override
+  String legacySent(String date) {
+    return 'Copy sent: the Backup of $date.';
+  }
+
+  @override
+  String get legacySheetTitle => 'Legacy Sheet';
+
+  @override
+  String get legacySheetIntro =>
+      'Print it for this person, or save it somewhere safe for them. Its key opens their copy only on their Device.';
+
+  @override
+  String get legacyNoCandidates =>
+      'Only the Devices of people you share an Area with can be named.';
+
+  @override
+  String get legacySheetNotOut => 'The Legacy Sheet was not printed or shared.';
+
+  @override
+  String get legacySheetNotOutTitle => 'Legacy Sheet not handed over';
+
+  @override
+  String get legacySheetNoApp => 'No app here can take the Legacy Sheet.';
+
+  @override
+  String get legacySheetFailedCause =>
+      'The file for the Legacy Sheet could not be written.';
+
+  @override
+  String get legacySheetPdfTitle => 'Old Brain Fix: Legacy Sheet';
+
+  @override
+  String legacySheetFrom(String name) {
+    return 'From: $name';
+  }
+
+  @override
+  String legacySheetFor(String person, String device) {
+    return 'For: $person, Device $device';
+  }
+
+  @override
+  String legacySheetPdfIntro(String owner) {
+    return '$owner named you a Legacy Contact. Your Device receives the newest Backup of $owner whenever it syncs with one of their Devices. This key and that Device together open it, every lock included; neither opens anything alone. Keep this sheet apart from the Device.';
+  }
+
+  @override
+  String get legacySheetKey => 'Legacy key';
+
+  @override
+  String legacySheetStepOpen(String owner) {
+    return 'When the time comes, open the Legacy copy of $owner in Old Brain Fix on that Device, and type this key or scan the QR code.';
+  }
+
+  @override
+  String legacySheetStepRemoved(String owner) {
+    return 'Should $owner remove you as a Legacy Contact, this key opens no Backup made after that.';
+  }
 }

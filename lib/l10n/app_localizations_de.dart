@@ -8019,4 +8019,134 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get loginSecretsInclude => 'Mitgeben';
+
+  @override
+  String get legacyTitle => 'Nachlasskontakte';
+
+  @override
+  String get backupLegacyIntro =>
+      'Menschen, denen du vertraust, können deine Sicherungen öffnen, wenn du nicht mehr da bist: jeder mit einem eigenen Nachlassblatt und seinem Gerät zusammen.';
+
+  @override
+  String backupLegacyCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Nachlasskontakte benannt.',
+      one: '1 Nachlasskontakt benannt.',
+      zero: 'Noch kein Nachlasskontakt benannt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupLegacyOpen => 'Nachlasskontakte zeigen';
+
+  @override
+  String get legacyIntro =>
+      'Ein Nachlasskontakt ist ein Gerät eines anderen Menschen. Immer wenn es sich mit einem deiner Geräte synchronisiert, bekommt es deine neueste Sicherung, für dieses Gerät neu verschlüsselt, und behält nur die neueste. Es öffnet sie nur zusammen mit dem Nachlassblatt dieses Menschen, alle Sperren eingeschlossen; keins von beiden öffnet allein etwas.';
+
+  @override
+  String get legacyNoBackups =>
+      'Eine Nachlasskopie entsteht mit jeder Sicherung, und Sicherungen sind noch nicht eingerichtet. Ohne sie bekommt ein Nachlasskontakt nichts.';
+
+  @override
+  String get legacySetUpBackups => 'Sicherungen einrichten';
+
+  @override
+  String get legacyStale =>
+      'Die letzte Nachlasskopie wurde für andere Nachlasskontakte gemacht als die jetzt benannten. Die nächste Sicherung macht eine neue.';
+
+  @override
+  String get legacyNameTitle => 'Nachlasskontakt benennen';
+
+  @override
+  String get legacyNameText =>
+      'Das Gerät bekommt bei jeder Synchronisierung deine neueste Sicherung und öffnet sie nur mit dem Nachlassblatt, das du dem Menschen gibst.';
+
+  @override
+  String legacyDevice(String name) {
+    return 'Gerät: $name';
+  }
+
+  @override
+  String get legacyPersonUnknown => 'Unbekannter Mensch';
+
+  @override
+  String legacyRemoveTitle(String name) {
+    return '$name als Nachlasskontakt entfernen?';
+  }
+
+  @override
+  String get legacyRemoveText =>
+      'Das Nachlassblatt öffnet dann keine Sicherung mehr, die danach entsteht. Das Gerät wird aufgefordert, seine Kopie zu löschen.';
+
+  @override
+  String get legacyWaitingForBackup => 'Wartet auf die nächste Sicherung.';
+
+  @override
+  String get legacyWaitingToMeet =>
+      'Wartet auf die nächste Synchronisierung: Dann geht die Kopie an das Gerät dieses Menschen.';
+
+  @override
+  String legacySent(String date) {
+    return 'Kopie übergeben: die Sicherung vom $date.';
+  }
+
+  @override
+  String get legacySheetTitle => 'Nachlassblatt';
+
+  @override
+  String get legacySheetIntro =>
+      'Drucke es für diesen Menschen aus oder bewahre es sicher für ihn auf. Sein Schlüssel öffnet die Kopie nur auf seinem Gerät.';
+
+  @override
+  String get legacyNoCandidates =>
+      'Benennen lassen sich nur Geräte von Menschen, mit denen du einen Bereich teilst.';
+
+  @override
+  String get legacySheetNotOut =>
+      'Das Nachlassblatt wurde weder gedruckt noch geteilt.';
+
+  @override
+  String get legacySheetNotOutTitle => 'Nachlassblatt nicht übergeben';
+
+  @override
+  String get legacySheetNoApp =>
+      'Keine App hier kann das Nachlassblatt annehmen.';
+
+  @override
+  String get legacySheetFailedCause =>
+      'Die Datei für das Nachlassblatt konnte nicht geschrieben werden.';
+
+  @override
+  String get legacySheetPdfTitle => 'Old Brain Fix: Nachlassblatt';
+
+  @override
+  String legacySheetFrom(String name) {
+    return 'Von: $name';
+  }
+
+  @override
+  String legacySheetFor(String person, String device) {
+    return 'Für: $person, Gerät $device';
+  }
+
+  @override
+  String legacySheetPdfIntro(String owner) {
+    return '$owner hat dich als Nachlasskontakt benannt. Dein Gerät bekommt die neueste Sicherung von $owner, sooft es sich mit einem der Geräte von $owner synchronisiert. Dieser Schlüssel und dieses Gerät öffnen sie nur zusammen, alle Sperren eingeschlossen; keins von beiden öffnet allein etwas. Bewahre dieses Blatt getrennt vom Gerät auf.';
+  }
+
+  @override
+  String get legacySheetKey => 'Nachlassschlüssel';
+
+  @override
+  String legacySheetStepOpen(String owner) {
+    return 'Wenn es so weit ist, öffne in Old Brain Fix auf diesem Gerät die Nachlasskopie von $owner und tippe diesen Schlüssel ein oder scanne den QR-Code.';
+  }
+
+  @override
+  String legacySheetStepRemoved(String owner) {
+    return 'Entfernt $owner dich als Nachlasskontakt, öffnet dieser Schlüssel keine Sicherung mehr, die danach entsteht.';
+  }
 }

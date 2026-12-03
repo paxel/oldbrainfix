@@ -12715,6 +12715,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Include them'**
   String get loginSecretsInclude;
+
+  /// Title of the Legacy Contacts' card on the Backups page and of their page (obf-1201, ADR 0066).
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy Contacts'**
+  String get legacyTitle;
+
+  /// What Legacy Contacts are, on their card on the Backups page (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'People you trust can open your Backups once you are gone, each with a Legacy Sheet of their own and their Device together.'**
+  String get backupLegacyIntro;
+
+  /// How many Legacy Contacts are named, on their card on the Backups page (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No Legacy Contact named yet.} =1{1 Legacy Contact named.} other{{count} Legacy Contacts named.}}'**
+  String backupLegacyCount(int count);
+
+  /// Button on the Backups page that opens the page 'legacyTitle' (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Show Legacy Contacts'**
+  String get backupLegacyOpen;
+
+  /// The intro of the page 'legacyTitle' (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'A Legacy Contact is a Device of another person. Whenever it syncs with one of your Devices, it receives your newest Backup, sealed again for it, and keeps only the newest. It opens it only together with that person\'s Legacy Sheet, every lock included; neither opens anything alone.'**
+  String get legacyIntro;
+
+  /// On the page 'legacyTitle' while Backups are not set up (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'A Legacy copy is made with each Backup, and Backups are not set up yet. Without them, a Legacy Contact receives nothing.'**
+  String get legacyNoBackups;
+
+  /// Button under 'legacyNoBackups': goes back to the Backups page, which sets them up (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Set up Backups'**
+  String get legacySetUpBackups;
+
+  /// On the page 'legacyTitle' while the Legacy copy made last is not for the contacts named now (obf-1201); 'Back up now' follows where this Device writes Backups.
+  ///
+  /// In en, this message translates to:
+  /// **'The last Legacy copy was made for other Legacy Contacts than those named now. The next Backup makes a new one.'**
+  String get legacyStale;
+
+  /// The main button of the page 'legacyTitle', and the title of the dialog it opens, which lists the Devices that can be named (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Name a Legacy Contact'**
+  String get legacyNameTitle;
+
+  /// Text of the dialog 'legacyNameTitle', over the Devices to pick (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Their Device receives your newest Backup at every sync and opens it only with the Legacy Sheet you give them.'**
+  String get legacyNameText;
+
+  /// Which Device a Legacy Contact is, by the name it was paired under or its key's short code (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Device: {name}'**
+  String legacyDevice(String name);
+
+  /// The name of a Legacy Contact whose person is not kept in People here (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown person'**
+  String get legacyPersonUnknown;
+
+  /// Asked before a Legacy Contact is removed (obf-1201); its main button is 'remove'.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} as a Legacy Contact?'**
+  String legacyRemoveTitle(String name);
+
+  /// Text of the dialog 'legacyRemoveTitle' (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Their Legacy Sheet then opens no Backup made after this. Their Device is told to delete the copy it holds.'**
+  String get legacyRemoveText;
+
+  /// How a Legacy Contact's copy stands: no copy made on this Device is for them yet (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the next Backup.'**
+  String get legacyWaitingForBackup;
+
+  /// How a Legacy Contact's copy stands: made, not handed to their Device yet (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to meet: the copy goes over at the next sync with their Device.'**
+  String get legacyWaitingToMeet;
+
+  /// How a Legacy Contact's copy stands: their Device took the newest copy, of the Backup made at {date} (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy sent: the Backup of {date}.'**
+  String legacySent(String date);
+
+  /// Heading over a Legacy Contact's Legacy Sheet buttons on the page 'legacyTitle' (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy Sheet'**
+  String get legacySheetTitle;
+
+  /// What a Legacy Contact's Legacy Sheet is for, over its buttons (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Print it for this person, or save it somewhere safe for them. Its key opens their copy only on their Device.'**
+  String get legacySheetIntro;
+
+  /// On the page 'legacyTitle' in place of 'legacyNameTitle' while no Device can be named (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Only the Devices of people you share an Area with can be named.'**
+  String get legacyNoCandidates;
+
+  /// Announced when a Legacy Sheet could not be made or no app took it (obf-1201); the tap shows why and what to do.
+  ///
+  /// In en, this message translates to:
+  /// **'The Legacy Sheet was not printed or shared.'**
+  String get legacySheetNotOut;
+
+  /// Title of the dialog behind 'legacySheetNotOut'.
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy Sheet not handed over'**
+  String get legacySheetNotOutTitle;
+
+  /// Why the Legacy Sheet did not go out: no app took it (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'No app here can take the Legacy Sheet.'**
+  String get legacySheetNoApp;
+
+  /// Why the Legacy Sheet did not go out: its file could not be written (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'The file for the Legacy Sheet could not be written.'**
+  String get legacySheetFailedCause;
+
+  /// Title printed on the Legacy Sheet (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Old Brain Fix: Legacy Sheet'**
+  String get legacySheetPdfTitle;
+
+  /// Under the title of the Legacy Sheet: whose Backups it opens, by their Profile's name (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'From: {name}'**
+  String legacySheetFrom(String name);
+
+  /// Under the title of the Legacy Sheet: the Legacy Contact and their Device (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'For: {person}, Device {device}'**
+  String legacySheetFor(String person, String device);
+
+  /// The paragraph before the key on the Legacy Sheet (obf-1201); {owner} is the name of the person who made it.
+  ///
+  /// In en, this message translates to:
+  /// **'{owner} named you a Legacy Contact. Your Device receives the newest Backup of {owner} whenever it syncs with one of their Devices. This key and that Device together open it, every lock included; neither opens anything alone. Keep this sheet apart from the Device.'**
+  String legacySheetPdfIntro(String owner);
+
+  /// The words over the key on the Legacy Sheet (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy key'**
+  String get legacySheetKey;
+
+  /// What to do with the Legacy Sheet, after its QR code (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'When the time comes, open the Legacy copy of {owner} in Old Brain Fix on that Device, and type this key or scan the QR code.'**
+  String legacySheetStepOpen(String owner);
+
+  /// The last paragraph of the Legacy Sheet (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Should {owner} remove you as a Legacy Contact, this key opens no Backup made after that.'**
+  String legacySheetStepRemoved(String owner);
 }
 
 class _AppLocalizationsDelegate

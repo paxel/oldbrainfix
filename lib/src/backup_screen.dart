@@ -14,6 +14,7 @@ import 'bundle_platform.dart';
 import 'failure_dialog.dart';
 import 'folder_platform.dart';
 import 'l10n.dart';
+import 'legacy_screen.dart';
 import 'look.dart';
 import 'page_bar.dart';
 import 'system_bars.dart';
@@ -57,8 +58,9 @@ Uint8List recoverySheetBytes(
 /// sync, as the backup key belongs to the Profile; then the opt-in to
 /// keep the newest one in the user's Google account where the platform
 /// has one, the folder they go into, the weekly switch, "Back up now"
-/// and how the last one went; and "Open a Backup…" to take Notes back
-/// from one (#285). What happened, or why not, is announced at the top.
+/// and how the last one went; the Legacy Contacts (ADR 0066), on a page
+/// of their own; and "Open a Backup…" to take Notes back from one
+/// (#285). What happened, or why not, is announced at the top.
 class BackupScreen extends StatefulWidget {
   final Store store;
 
@@ -68,11 +70,16 @@ class BackupScreen extends StatefulWidget {
   /// How the passphrase's key is derived; in an isolate by default.
   final PassKeyDeriver derive;
 
+  /// Where the Legacy copy of each Backup goes; the app's by default,
+  /// tests hand in one.
+  final String? legacyDir;
+
   const BackupScreen({
     super.key,
     required this.store,
     this.kdf = BackupKdf.standard,
     this.derive = isolatePassKey,
+    this.legacyDir,
   });
 
   @override
@@ -90,6 +97,10 @@ class _BackupScreenState extends State<BackupScreen> {
   String? _folderName;
   var _named = false;
 
+  /// How many Legacy Contacts are named, read again on the way back from
+  /// their page.
+  var _legacyCount = 0;
+
   /// The directory Auto Backup takes the newest Backup from, where the
   /// platform has one.
   String? _autoDir;
@@ -104,6 +115,7 @@ class _BackupScreenState extends State<BackupScreen> {
     super.didChangeDependencies();
     if (!_named) {
       _named = true;
+      _legacyCount = _store.legacyContacts.length;
       unawaited(_nameFolder());
       unawaited(_findAutoDir());
     }
@@ -281,7 +293,7 @@ class _BackupScreenState extends State<BackupScreen> {
     final folders = FolderScope.of(context);
     final work =
         AutoSyncScope.of(context)?.workDir ?? Directory.systemTemp.path;
-    final legacy = AutoSyncScope.of(context)?.legacy?.own;
+    final legacy = widget.legacyDir ?? AutoSyncScope.of(context)?.legacy?.own;
     setState(() => _backingUp = true);
     try {
       await backUpNow(
@@ -323,6 +335,43 @@ class _BackupScreenState extends State<BackupScreen> {
         ? t.backupNotYet
         : t.backupLast(when.format(last.toLocal()));
   }
+
+  /// Opens the Legacy Contacts, with "Back up now" where this Device
+  /// writes Backups.
+  Future<void> _openLegacy() async {
+    final writes = _store.backupFolder != null || _store.autoBackupOn;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => LegacyContactsScreen(
+          store: _store,
+          backUp: writes ? _backUp : null,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _legacyCount = _store.legacyContacts.length);
+  }
+
+  /// The Legacy Contacts' card: what they are, how many are named, and
+  /// the way to their page.
+  Widget _legacyCard(AppLocalizations t) => _Card(
+    title: t.legacyTitle,
+    children: [
+      Text(t.backupLegacyIntro),
+      const SizedBox(height: 4),
+      Text(t.backupLegacyCount(_legacyCount)),
+      const SizedBox(height: 8),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: OutlinedButton.icon(
+          key: const ValueKey('legacy-open'),
+          onPressed: () => unawaited(_openLegacy()),
+          icon: const Icon(Icons.people_outline),
+          label: Text(t.backupLegacyOpen),
+        ),
+      ),
+    ],
+  );
 
   List<Widget> _setUpForm(AppLocalizations t) => [
     Text(t.backupSetUpElsewhere),
@@ -399,6 +448,7 @@ class _BackupScreenState extends State<BackupScreen> {
           ),
         ],
       ),
+      _legacyCard(t),
       if (_autoDir != null)
         _Card(
           title: t.backupAutoTitle,
@@ -480,8 +530,11 @@ class _BackupScreenState extends State<BackupScreen> {
           Text(t.backupsIntro),
           const SizedBox(height: 16),
           if (_store.backupsSetUp) ..._setUpDone(t, when) else ..._setUpForm(t),
+          if (!_store.backupsSetUp) ...[
+            const SizedBox(height: 16),
+            _legacyCard(t),
+          ],
           if (BundleScope.of(context).available) ...[
-            if (!_store.backupsSetUp) const SizedBox(height: 16),
             _Card(
               title: t.backupOpenTitle,
               children: [

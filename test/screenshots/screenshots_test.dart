@@ -50,6 +50,7 @@ import 'package:oldbrainfix/src/first_start_screen.dart';
 import 'package:oldbrainfix/src/folder_platform.dart';
 import 'package:oldbrainfix/src/frogs_screen.dart';
 import 'package:oldbrainfix/src/help_notes.dart';
+import 'package:oldbrainfix/src/legacy_screen.dart';
 import 'package:oldbrainfix/src/lock_settings.dart';
 import 'package:oldbrainfix/src/look.dart';
 import 'package:oldbrainfix/src/missed_summary_card.dart';
@@ -2731,6 +2732,31 @@ void main() {
             );
             await openBackups(tester, t);
             expect(find.byKey(const ValueKey('backup-now')), findsOneWidget);
+          });
+
+          // Legacy Contacts (obf-1201): their page from the Backups page,
+          // Lena's Device named, its copy waiting for the next Backup.
+          boxFrame(privacy177, 'legacy', (tester) async {
+            final seeded = _Seeded(texts, people: true)
+              ..store.themeChoice = choice;
+            await setUpBackups(seeded.store, 'correct horse', derive: quickKey);
+            seeded.store.nameLegacyContact(
+              seeded.store.legacyCandidates.single,
+            );
+            final t = await _start(
+              tester,
+              boundary,
+              language,
+              seeded.store,
+              _guideDpr,
+              bundles: FakeBundles(Directory('build')),
+            );
+            await openBackups(tester, t);
+            final open = find.byKey(const ValueKey('legacy-open'));
+            await tester.ensureVisible(open);
+            await _tap(tester, open);
+            expect(find.byType(LegacyContactsScreen), findsOneWidget);
+            expect(find.text('Lena'), findsOneWidget);
           });
 
           boxFrame(privacy177, 'app-lock', (tester) async {
