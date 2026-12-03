@@ -11426,6 +11426,36 @@ abstract class AppLocalizations {
   /// **'No app here can take the answer.'**
   String get phoneAskShareNoApp;
 
+  /// Button under each answer of Ask (obf-1193): opens the mail app with a mail to the developer holding the question, the answer, the provider and the model; nothing goes before the user sends it.
+  ///
+  /// In en, this message translates to:
+  /// **'Report answer'**
+  String get phoneAskReport;
+
+  /// Announced when Report answer found no mail app to take the mail (obf-1193); the tap shows why and what to do.
+  ///
+  /// In en, this message translates to:
+  /// **'The answer was not reported.'**
+  String get phoneAskNotReported;
+
+  /// Title of the dialog behind 'phoneAskNotReported'.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer not reported'**
+  String get phoneAskNotReportedTitle;
+
+  /// Why an answer was not reported: no app takes a mailto: link (obf-1193).
+  ///
+  /// In en, this message translates to:
+  /// **'No mail app here can take the report.'**
+  String get phoneAskReportNoApp;
+
+  /// What to do when no mail app took Report answer's mail (obf-1193).
+  ///
+  /// In en, this message translates to:
+  /// **'Install a mail app, then report the answer again.'**
+  String get phoneAskReportNoAppFix;
+
   /// Line under an answer the provider cut off.
   ///
   /// In en, this message translates to:

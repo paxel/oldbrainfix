@@ -24,13 +24,17 @@ import 'open_settings.dart';
 /// provider entered on it directly, through the Dart core, only once the
 /// user allowed that provider; no computer is involved. Answers link
 /// their Notes, which open here, and can be kept as a Note, copied, added
-/// to a Note and shared (#316); a question not answered says why under
-/// it. The questions stand as a thread, the oldest first, each with Edit
-/// (#315).
+/// to a Note and shared (#316), and reported by mail (obf-1193); a
+/// question not answered says why under it. The questions stand as a
+/// thread, the oldest first, each with Edit (#315).
 void main() {
   late Store store;
   late Announcements announcements;
   late List<AppLink> opened;
+
+  /// The links Report answer opened, and whether a mail app takes them.
+  late List<Uri> mailed;
+  late bool mailOpens;
 
   setUp(() {
     store = Store.inMemory(clock: () => DateTime.utc(2026, 11, 13, 9))
@@ -38,6 +42,8 @@ void main() {
       ..alarmSetupDone = true;
     announcements = Announcements();
     opened = [];
+    mailed = [];
+    mailOpens = true;
   });
   tearDown(() {
     store.close();
@@ -80,7 +86,16 @@ void main() {
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () => openAsk(context, store, transport: provider),
+              onPressed: () => openAsk(
+                context,
+                store,
+                transport: provider,
+                mail: (url) async {
+                  mailed.add(url);
+                  return mailOpens;
+                },
+                version: () async => '1.0.0+7',
+              ),
               child: const Text('open'),
             ),
           ),
@@ -439,21 +454,28 @@ void main() {
     const answer = '**Tuesday** at 9, see [Dentist](https://example.org/d).';
     FakeProvider dentist() => FakeProvider(answer: (_) => answer);
 
-    testWidgets('offers Copy text, Keep as Note, Add to Note… and Share to '
-        'an app in a row, in that order', (tester) async {
+    testWidgets('offers Copy text, Keep as Note, Add to Note…, Share to '
+        'an app and Report answer, in that order', (tester) async {
       store.allowAsking(fakeClaude);
       await pumpAsk(tester, dentist());
       await ask(tester, 'When is the dentist?');
-      final xs = [
+      // In reading order: a button the row wraps onto the next line
+      // comes after those above it.
+      final at = [
         'ask-copy-0',
         'ask-keep-0',
         'ask-add-to-note-0',
         'ask-share-0',
-      ].map((k) => tester.getTopLeft(key(k)).dx).toList();
-      expect(xs, orderedEquals([...xs]..sort()));
+        'ask-report-0',
+      ].map<Offset>((k) => tester.getTopLeft(key(k))).toList();
+      int before(Offset a, Offset b) =>
+          a.dy != b.dy ? a.dy.compareTo(b.dy) : a.dx.compareTo(b.dx);
+      final sorted = [...at]..sort(before);
+      expect(at, orderedEquals(sorted));
       expect(find.text('Copy text'), findsOneWidget);
       expect(find.text('Add to Note…'), findsOneWidget);
       expect(find.text('Share to an app'), findsOneWidget);
+      expect(find.text('Report answer'), findsOneWidget);
     });
 
     testWidgets('Copy text puts the answer on the clipboard as Markdown, its '
@@ -556,6 +578,103 @@ void main() {
       await tester.pumpAndSettle();
       expect(Notes(store).all().map((n) => n.text).toList(), before);
       expect(key('ask-added-0'), findsNothing);
+    });
+  });
+
+  group('Report answer (obf-1193)', () {
+    testWidgets('opens a mail to the developer holding the question, the '
+        'answer, the provider, the model and the version, nothing else', (
+      tester,
+    ) async {
+      store.allowAsking(fakeClaude);
+      await pumpAsk(tester, FakeProvider(answer: (_) => '**Tuesday** at 9.'));
+      await ask(tester, 'When is the dentist?');
+      await tester.tap(key('ask-report-0'));
+      await tester.pumpAndSettle();
+      final mail = mailed.single;
+      expect(mail.scheme, 'mailto');
+      expect(mail.path, 'taum@tuta.io');
+      expect(mail.queryParameters.keys, unorderedEquals(['subject', 'body']));
+      expect(
+        mail.queryParameters['subject'],
+        'Old Brain Fix: an answer of Ask',
+      );
+      expect(
+        mail.queryParameters['body'],
+        'Question:\nWhen is the dentist?\n\n'
+        'Answer:\n**Tuesday** at 9.\n\n'
+        'Provider: Anthropic\n'
+        'Model: claude-opus-5-5\n'
+        'Version: 1.0.0+7',
+      );
+      expect(announcements.visible, isNull);
+    });
+
+    testWidgets('cuts a long answer with "…" so that the link stays short, '
+        'and the mail says so', (tester) async {
+      store.allowAsking(fakeClaude);
+      final long = List.filled(150, 'Zähne über Öl').join(' ');
+      await pumpAsk(tester, FakeProvider(answer: (_) => long));
+      await ask(tester, 'When is the dentist?');
+      await tester.tap(key('ask-report-0'));
+      await tester.pumpAndSettle();
+      final mail = mailed.single;
+      expect(mail.toString().length, lessThanOrEqualTo(1800));
+      final body = mail.queryParameters['body']!;
+      expect(body, startsWith('Question:\nWhen is the dentist?\n\nAnswer:\n'));
+      expect(
+        body,
+        endsWith(
+          '\n\nThe answer is cut to fit into this mail.\n\n'
+          'Provider: Anthropic\n'
+          'Model: claude-opus-5-5\n'
+          'Version: 1.0.0+7',
+        ),
+      );
+      final start = body.indexOf('Answer:\n') + 'Answer:\n'.length;
+      final end = body.indexOf('\n\nThe answer is cut');
+      final kept = body.substring(start, end);
+      expect(kept, endsWith('…'));
+      final words = kept.substring(0, kept.length - 1);
+      expect(words, isNotEmpty);
+      expect(long, startsWith(words));
+      expect(words.length, lessThan(long.length));
+    });
+
+    test('a long question in another script is cut too, the link still '
+        'within its limit', () {
+      final question = List.filled(400, 'Когда').join(' ');
+      final answer = List.filled(400, 'зубной врач').join(' ');
+      final mail = askReportMail(
+        question: question,
+        answer: answer,
+        provider: 'Anthropic',
+        model: 'claude-opus-5-5',
+        version: '1.0.0+7',
+      );
+      expect(mail.toString().length, lessThanOrEqualTo(1800));
+      final body = mail.queryParameters['body']!;
+      final asked = body.substring(
+        'Question:\n'.length,
+        body.indexOf('\n\nAnswer:\n'),
+      );
+      expect(asked, endsWith('…'));
+      expect(question, startsWith(asked.substring(0, asked.length - 1)));
+      expect(body, contains('The answer is cut to fit into this mail.'));
+      expect(body, endsWith('Version: 1.0.0+7'));
+    });
+
+    testWidgets('no mail app taking it is announced at the top', (
+      tester,
+    ) async {
+      store.allowAsking(fakeClaude);
+      mailOpens = false;
+      await pumpAsk(tester, FakeProvider(answer: (_) => 'Tuesday.'));
+      await ask(tester, 'When is the dentist?');
+      await tester.tap(key('ask-report-0'));
+      await tester.pumpAndSettle();
+      expect(mailed, hasLength(1));
+      expect(announcements.visible, 'The answer was not reported.');
     });
   });
 

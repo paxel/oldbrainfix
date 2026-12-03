@@ -7215,6 +7215,23 @@ class AppLocalizationsDe extends AppLocalizations {
   String get phoneAskShareNoApp => 'Keine App hier kann die Antwort annehmen.';
 
   @override
+  String get phoneAskReport => 'Antwort melden';
+
+  @override
+  String get phoneAskNotReported => 'Die Antwort wurde nicht gemeldet.';
+
+  @override
+  String get phoneAskNotReportedTitle => 'Antwort nicht gemeldet';
+
+  @override
+  String get phoneAskReportNoApp =>
+      'Keine Mail-App hier kann die Meldung annehmen.';
+
+  @override
+  String get phoneAskReportNoAppFix =>
+      'Installiere eine Mail-App und melde die Antwort dann noch einmal.';
+
+  @override
   String get phoneAskCut =>
       'Die Antwort wurde an ihrer Längengrenze abgeschnitten.';
 

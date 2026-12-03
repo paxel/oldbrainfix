@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
 import 'announcements.dart';
@@ -12,6 +14,7 @@ import 'ask_bot.dart';
 import 'ask_bot_screen.dart';
 import 'bundle_platform.dart';
 import 'covered_text.dart';
+import 'crash_guard.dart' show mailBodyLimit, mailUri;
 import 'failure_dialog.dart';
 import 'l10n.dart';
 import 'look.dart';
@@ -23,18 +26,112 @@ import 'text_marks_view.dart';
 
 /// Opens the Ask page, asking the provider entered on this phone
 /// (obf-1192, ADR 0063) through [transport], the network unless a test
-/// hands in another.
+/// hands in another; Report answer opens its mail through [mail] and
+/// names the [version] (obf-1193).
 Future<void> openAsk(
   BuildContext context,
   Store store, {
   AskTransport transport = const WebTransport(),
+  Future<bool> Function(Uri url) mail = openMail,
+  Future<String> Function() version = readAppVersion,
 }) {
   final bot = AskBotScope.of(context);
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => AskScreen(store: store, bot: bot, transport: transport),
+      builder: (_) => AskScreen(
+        store: store,
+        bot: bot,
+        transport: transport,
+        mail: mail,
+        version: version,
+      ),
     ),
   );
+}
+
+/// Opens [url], a `mailto:` link, in the mail app; false when none took
+/// it.
+Future<bool> openMail(Uri url) async {
+  try {
+    return await launchUrl(url);
+  } catch (_) {
+    return false;
+  }
+}
+
+/// This app's version and build, "unknown" where it cannot be read.
+Future<String> readAppVersion() async {
+  try {
+    final info = await PackageInfo.fromPlatform();
+    return '${info.version}+${info.buildNumber}';
+  } catch (_) {
+    return 'unknown';
+  }
+}
+
+/// The subject of Report answer's mail (obf-1193).
+const askReportSubject = 'Old Brain Fix: an answer of Ask';
+
+/// Report answer's mail to the developer (obf-1193): the question, the
+/// answer, the provider, the model and the app's [version], nothing
+/// else. The whole link stays within [limit] characters, as mail apps
+/// cap it: a longer answer is cut with "…" and the mail says so; a
+/// question longer than a third of the link is cut with "…" first.
+Uri askReportMail({
+  required String question,
+  required String answer,
+  required String provider,
+  required String model,
+  required String version,
+  int limit = mailBodyLimit,
+}) {
+  final asked = _encodedCut(question.trim(), limit ~/ 3);
+  String body(String answer, {required bool cut}) => [
+    'Question:\n$asked',
+    'Answer:\n$answer',
+    if (cut) 'The answer is cut to fit into this mail.',
+    'Provider: $provider\nModel: $model\nVersion: $version',
+  ].join('\n\n');
+  final whole = answer.trim();
+  final full = mailUri(askReportSubject, body(whole, cut: false));
+  if (full.toString().length <= limit) return full;
+  // The longest start of the answer that fits, whole characters only.
+  final runes = whole.runes.toList();
+  Uri cutAt(int n) => mailUri(
+    askReportSubject,
+    body('${String.fromCharCodes(runes.take(n))}…', cut: true),
+  );
+  var low = 0;
+  var high = runes.length;
+  while (low < high) {
+    final middle = (low + high + 1) ~/ 2;
+    if (cutAt(middle).toString().length <= limit) {
+      low = middle;
+    } else {
+      high = middle - 1;
+    }
+  }
+  return cutAt(low);
+}
+
+/// [text] cut with "…" to the longest start whose link-encoded form
+/// fits into [room] characters, whole characters only.
+String _encodedCut(String text, int room) {
+  bool fits(String s) => Uri.encodeComponent(s).length <= room;
+  if (fits(text)) return text;
+  final runes = text.runes.toList();
+  String cutAt(int n) => '${String.fromCharCodes(runes.take(n))}…';
+  var low = 0;
+  var high = runes.length;
+  while (low < high) {
+    final middle = (low + high + 1) ~/ 2;
+    if (fits(cutAt(middle))) {
+      low = middle;
+    } else {
+      high = middle - 1;
+    }
+  }
+  return cutAt(low);
 }
 
 /// A question not answered (#317): why, how to fix it, and what the
@@ -61,6 +158,9 @@ class _Asked {
   /// order read: "Also read" (#314).
   final List<(String, String)> alsoRead;
 
+  /// The provider that answered it, which Report answer names.
+  final AskProvider provider;
+
   /// The Note it was kept as.
   String? kept;
 
@@ -68,7 +168,13 @@ class _Asked {
   /// its first line.
   (String, String)? added;
 
-  _Asked(this.question, this.answer, this.sources, this.alsoRead);
+  _Asked(
+    this.question,
+    this.answer,
+    this.sources,
+    this.alsoRead,
+    this.provider,
+  );
 }
 
 /// What the page shows above its answers: nothing while the phone's
@@ -90,7 +196,10 @@ enum _Phase { reading, consent, ready }
 /// them, as leaving the page does. Keep as Note saves a question and its answer
 /// as a Markdown Note in Unsorted, with no Nudge; Add to Note… adds the same
 /// to a Note picked as a Section, and Copy text and Share to an app hand
-/// the answer on as Markdown (#316). While the provider cannot be asked,
+/// the answer on as Markdown (#316); Report answer opens the mail app with
+/// a mail to the developer that holds the question, the answer, the
+/// provider and its model, which the user still sends or discards
+/// (obf-1193). While the provider cannot be asked,
 /// the field says why and what to do, and Set up provider opens its page.
 /// While a question runs, a status line under it says whom it asks and
 /// how many Notes were read, with Stop (#317). A question not answered
@@ -106,12 +215,20 @@ class AskScreen extends StatefulWidget {
   /// This phone's clock as the tools and the question tell the time.
   final WallClock wall;
 
+  /// Opens Report answer's mail; false when no app took it.
+  final Future<bool> Function(Uri url) mail;
+
+  /// The app's version, which Report answer's mail names.
+  final Future<String> Function() version;
+
   const AskScreen({
     super.key,
     required this.store,
     required this.bot,
     this.transport = const WebTransport(),
     this.wall = deviceWallClock,
+    this.mail = openMail,
+    this.version = readAppVersion,
   });
 
   @override
@@ -260,6 +377,7 @@ class _AskScreenState extends State<AskScreen> {
             answer,
             _sources(answer.notes),
             _sources(answer.alsoRead),
+            provider,
           ),
         );
       });
@@ -430,6 +548,36 @@ class _AskScreenState extends State<AskScreen> {
       cause: t.phoneAskShareNoApp,
       fix: t.shareNoAppFix,
       details: 'share: no app took the answer',
+    );
+  }
+
+  /// Report answer (obf-1193): opens the mail app with a mail to the
+  /// developer holding the question, the answer, the provider that gave
+  /// it and its model; nothing goes before the user sends it. No mail
+  /// app taking it is announced.
+  Future<void> _report(_Asked asked) async {
+    final t = context.t;
+    final announcements = AnnouncementsScope.of(context);
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final version = await widget.version();
+    final opened = await widget.mail(
+      askReportMail(
+        question: asked.question,
+        answer: asked.answer.text,
+        provider: asked.provider.name,
+        model: asked.provider.model,
+        version: version,
+      ),
+    );
+    if (opened || !mounted) return;
+    announceFailureWith(
+      announcements,
+      navigator,
+      t.phoneAskNotReported,
+      title: t.phoneAskNotReportedTitle,
+      cause: t.phoneAskReportNoApp,
+      fix: t.phoneAskReportNoAppFix,
+      details: 'report: no mail app took the answer',
     );
   }
 
@@ -817,7 +965,8 @@ class _AskScreenState extends State<AskScreen> {
           ],
         const SizedBox(height: 8),
         // Copy text, Keep as Note, Add to Note… and Share to an app
-        // (#316), Copy and Share only for an answer with words.
+        // (#316), Copy and Share only for an answer with words, then
+        // Report answer (obf-1193) under every answer.
         Wrap(
           spacing: 8,
           runSpacing: 4,
@@ -856,6 +1005,12 @@ class _AskScreenState extends State<AskScreen> {
                 icon: const Icon(Icons.share_outlined),
                 label: Text(t.shareToApp),
               ),
+            TextButton.icon(
+              key: ValueKey('ask-report-$i'),
+              onPressed: () => unawaited(_report(asked)),
+              icon: const Icon(Icons.flag_outlined),
+              label: Text(t.phoneAskReport),
+            ),
           ],
         ),
         if (added case (final id, final title))

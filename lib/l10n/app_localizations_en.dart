@@ -7132,6 +7132,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneAskShareNoApp => 'No app here can take the answer.';
 
   @override
+  String get phoneAskReport => 'Report answer';
+
+  @override
+  String get phoneAskNotReported => 'The answer was not reported.';
+
+  @override
+  String get phoneAskNotReportedTitle => 'Answer not reported';
+
+  @override
+  String get phoneAskReportNoApp => 'No mail app here can take the report.';
+
+  @override
+  String get phoneAskReportNoAppFix =>
+      'Install a mail app, then report the answer again.';
+
+  @override
   String get phoneAskCut => 'The answer was cut off at its length limit.';
 
   @override
