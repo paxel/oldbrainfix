@@ -478,7 +478,8 @@ pub struct Offers {
     /// here, an engine runs and the Note may change: `Some(true)` while
     /// it is being made, when the button rests.
     pub again: Option<bool>,
-    /// The button that removes the file and keeps its text (ADR 0020).
+    /// The button that removes the file: a photo's or file's text stays
+    /// (ADR 0020), a recording's Transcript too (obf-1207).
     pub remove_file: bool,
 }
 
@@ -648,7 +649,7 @@ pub fn removed_texts(
 pub enum Recording {
     /// Its play or stop button.
     Play(String),
-    /// Removing it and keeping its Transcript (ADR 0020).
+    /// Removing it; its Transcript stays (obf-1207).
     Remove(String),
     /// Something of its Transcript.
     Text(Generated),
@@ -662,9 +663,9 @@ pub enum Recording {
 /// choose from, and its Transcript, "Transcribing…" while it is being
 /// made, or "No words heard." for an empty one, none for a removed one;
 /// under it the buttons it `offers` for its Transcript and the one that
-/// removes it and keeps its Transcript. What was clicked comes back,
-/// `None` without buttons. With `selects`, in the Note dialog, each
-/// Transcript selects to be copied (#255).
+/// removes the recording while its Transcript stays (obf-1207). What
+/// was clicked comes back, `None` without buttons. With `selects`, in
+/// the Note dialog, each Transcript selects to be copied (#255).
 pub fn recordings(
     ui: &mut Ui,
     t: &L10n,
@@ -724,9 +725,7 @@ pub fn recordings(
         if let Some(asked) = generated_buttons(ui, t, hash, said, offered, false) {
             clicked = Some(Recording::Text(asked));
         }
-        if offered.remove_file
-            && theme::destructive(ui, true, t.remove_recording_keep_text()).clicked()
-        {
+        if offered.remove_file && theme::destructive(ui, true, t.remove_recording()).clicked() {
             clicked = Some(Recording::Remove(hash.clone()));
         }
     }

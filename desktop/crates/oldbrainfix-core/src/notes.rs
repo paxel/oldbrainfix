@@ -344,8 +344,8 @@ pub struct Note {
     /// removal now puts the text into the Note's text.
     pub removed_photos: Vec<String>,
     /// The hashes of its voice recordings that were removed while their
-    /// Transcript stays, in the order they were added; the text is in
-    /// `transcripts`. Only versions before obf-1084 removed one so.
+    /// Transcript stays (obf-1207), in the order they were added; the
+    /// text is in `transcripts`.
     pub removed_recordings: Vec<String>,
     /// The hashes of its voice recordings whose Transcript was removed
     /// while the recording stays, in the order they were added; they are
@@ -1236,10 +1236,17 @@ impl<'a> Notes<'a> {
     }
 
     /// Whether this Device may remove the voice recording `hash` of the
-    /// Note `note_id`, a merged one included, and keep its Transcript in
-    /// the Note's text, as for [`Notes::may_remove_photo`].
+    /// Note `note_id`, a merged one included: the recording is there,
+    /// with or without a Transcript, and the Note is this Device's to
+    /// change ([`Store::may_change`]).
     pub fn may_remove_recording(&self, note_id: &str, hash: &str) -> Result<bool> {
-        self.may_remove(note_id, hash, true, |n| (&n.recordings, &n.transcripts))
+        let held = self
+            .by_id(note_id)?
+            .is_some_and(|n| n.recordings.iter().any(|h| h == hash));
+        if !held {
+            return Ok(false);
+        }
+        self.store.may_change(note_id)
     }
 
     /// Whether the file or the text `hash` of `of` may go: the file is
@@ -1291,38 +1298,33 @@ impl<'a> Notes<'a> {
         self.store.drop_removed_blobs().map(drop)
     }
 
-    /// Removes the voice recording `hash` from the Note `note_id` and
-    /// keeps its Transcript as a paragraph of the Note's own text, as
-    /// [`Notes::remove_photo`] does. Refused unless
-    /// [`Notes::may_remove_recording`].
+    /// Removes the voice recording `hash` from the Note `note_id`; its
+    /// Transcript, if any, stays as it is, beside the Note among
+    /// [`Note::removed_recordings`] (ADR 0020, obf-1207). The edit syncs
+    /// like any other; every Device lets the bytes go once no Note refers
+    /// to them. Refused unless [`Notes::may_remove_recording`].
     pub fn remove_recording(&self, note_id: &str, hash: &str) -> Result<()> {
-        let Some(note) = self
+        let held = self
             .by_id(note_id)?
-            .filter(|n| n.recordings.iter().any(|h| h == hash))
-        else {
+            .is_some_and(|n| n.recordings.iter().any(|h| h == hash));
+        if !held {
             return Err(Error::Invalid(format!(
                 "not a recording of {note_id}: {hash}"
             )));
-        };
+        }
         if !self.may_remove_recording(note_id, hash)? {
             return Err(Error::Invalid(format!(
                 "the recording {hash} of {note_id} may not be removed here"
             )));
         }
-        let words = note.transcripts.get(hash).map_or("", String::as_str);
-        self.store.batch(|| {
-            self.keep_in_text(&note, words)?;
-            self.store
-                .append(note_id, &keys::transcript(hash), None, None)?;
-            self.store.append(note_id, &keys::audio(hash), None, None)
-        })?;
+        self.store.append(note_id, &keys::audio(hash), None, None)?;
         self.store.drop_removed_blobs().map(drop)
     }
 
-    /// Adds the Transcript or Photo Text `words` of a file removed from
-    /// `note` to its text (obf-1084): a paragraph of its own after the
-    /// text, a blank line between, or the whole text when it has none.
-    /// Into a formatted text it goes escaped, reading as itself, as
+    /// Adds the Photo Text `words` of a photo removed from `note` to its
+    /// text (obf-1084): a paragraph of its own after the text, a blank
+    /// line between, or the whole text when it has none. Into a
+    /// formatted text it goes escaped, reading as itself, as
     /// [`Notes::take_over`] writes it.
     fn keep_in_text(&self, note: &Note, words: &str) -> Result<()> {
         let taken = text_format::literal(&note.text_format, words);
@@ -1344,9 +1346,16 @@ impl<'a> Notes<'a> {
 
     /// Whether this Device may remove the Transcript of the voice
     /// recording `hash` of the Note `note_id` and keep the recording, as
-    /// for [`Notes::may_remove_photo_text`].
+    /// for [`Notes::may_remove_photo_text`]; the Transcript of a recording
+    /// removed while it stays too (obf-1207).
     pub fn may_remove_transcript(&self, note_id: &str, hash: &str) -> Result<bool> {
-        self.may_remove(note_id, hash, false, |n| (&n.recordings, &n.transcripts))
+        let Some(note) = self.by_id(note_id)? else {
+            return Ok(false);
+        };
+        if !held_or_removed(&note, hash) || !has_text(note.transcripts.get(hash)) {
+            return Ok(false);
+        }
+        self.store.may_change(note_id)
     }
 
     /// Removes the Photo Text of the photo `hash` from the Note
@@ -1373,12 +1382,13 @@ impl<'a> Notes<'a> {
 
     /// Removes the Transcript of the voice recording `hash` from the
     /// Note `note_id` and keeps the recording, as
-    /// [`Notes::remove_photo_text`] does. Refused unless
+    /// [`Notes::remove_photo_text`] does. Of a recording removed before,
+    /// nothing is left then (obf-1207). Refused unless
     /// [`Notes::may_remove_transcript`].
     pub fn remove_transcript(&self, note_id: &str, hash: &str) -> Result<()> {
         let held = self
             .by_id(note_id)?
-            .is_some_and(|n| n.recordings.iter().any(|h| h == hash));
+            .is_some_and(|n| held_or_removed(&n, hash));
         if !held {
             return Err(Error::Invalid(format!(
                 "not a recording of {note_id}: {hash}"
@@ -2041,8 +2051,8 @@ impl<'a> Notes<'a> {
         };
         let photos = added(fields, keys::PHOTO_PREFIX);
         let recordings = added(fields, keys::AUDIO_PREFIX);
-        // Only while the file stays: a text is removed from it, never
-        // from a file that is gone.
+        // Only while the file stays: of a file that is gone, nothing is
+        // left once its text is removed (obf-1207).
         let removed_texts = |blobs: &[String], field: fn(&str) -> String| -> Vec<String> {
             blobs
                 .iter()
@@ -2829,6 +2839,15 @@ fn removed_text(fields: &Fields, field: &str) -> bool {
 /// nothing was found.
 fn has_text(text: Option<&String>) -> bool {
     text.is_some_and(|t| !t.trim().is_empty())
+}
+
+/// Whether `hash` is a voice recording of `note`, or one removed while
+/// its Transcript stays (obf-1207).
+fn held_or_removed(note: &Note, hash: &str) -> bool {
+    note.recordings
+        .iter()
+        .chain(&note.removed_recordings)
+        .any(|h| h == hash)
 }
 
 /// A stored JSON list of names, its strings in their order; empty when

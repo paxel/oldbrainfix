@@ -3373,14 +3373,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Move this Note and its 1 Reminder to the trash?';
 
   @override
-  String get removeRecordingKeepText => 'Remove recording, keep text';
+  String get removeRecording => 'Remove recording';
 
   @override
   String get removePhotoKeepText => 'Remove photo, keep text';
 
   @override
-  String get removeRecordingQuestion =>
-      'Remove this recording and keep its words in the text?';
+  String get removeRecordingQuestion => 'Remove this recording?';
 
   @override
   String get removePhotoQuestion =>
@@ -3393,6 +3392,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get removeAttachmentDetail =>
       'The file goes from all your Devices and from everyone you share the Note\'s Area with. The text stays on the Note.';
+
+  @override
+  String get removeRecordingDetail =>
+      'The recording goes from all your Devices and from everyone you share the Note\'s Area with.';
 
   @override
   String get remove => 'Remove';
@@ -3472,6 +3475,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get removeGeneratedTextDetail =>
       'Search no longer finds the text, on all your Devices. The file stays, and the text can be made from it again.';
+
+  @override
+  String get removeLoneTranscriptDetail =>
+      'Search no longer finds it, on all your Devices. Its recording was removed, so it cannot be made again.';
 
   @override
   String get transcribeAgainFailed => 'A recording could not be transcribed.';

@@ -518,8 +518,8 @@ class Note {
   final List<String> removedPhotos;
 
   /// The hashes of its voice recordings that were removed while their
-  /// Transcript stays, in the order they were added; the text is in
-  /// [transcripts]. Only versions before obf-1084 removed one so.
+  /// Transcript stays (obf-1207), in the order they were added; the text
+  /// is in [transcripts].
   final List<String> removedRecordings;
 
   /// The hashes of its voice recordings whose Transcript was removed
@@ -1223,14 +1223,13 @@ class Notes {
   }
 
   /// Whether this Device may remove the voice recording [hash] of the
-  /// Note [noteId], a merged one included, and keep its Transcript in the
-  /// Note's text, as for [mayRemovePhoto].
+  /// Note [noteId], a merged one included: the recording is there, with
+  /// or without a Transcript, and the Note is this Device's to change
+  /// ([SharedAreas.mayChange]).
   bool mayRemoveRecording(String noteId, String hash) {
     final note = byId(noteId);
     return note != null &&
         note.recordings.contains(hash) &&
-        _hasText(note.transcripts[hash]) &&
-        note.textEditable &&
         store.mayChange(noteId);
   }
 
@@ -1255,12 +1254,13 @@ class Notes {
     store.dropRemovedBlobs();
   }
 
-  /// Removes the voice recording [hash] from the Note [noteId] and keeps
-  /// its Transcript as a paragraph of the Note's own text, as
-  /// [removePhoto] does. Refused unless [mayRemoveRecording].
+  /// Removes the voice recording [hash] from the Note [noteId]; its
+  /// Transcript, if any, stays as it is, beside the Note among
+  /// [Note.removedRecordings] (ADR 0020, obf-1207). The edit syncs like
+  /// any other; every Device lets the bytes go once no Note refers to
+  /// them. Refused unless [mayRemoveRecording].
   void removeRecording(String noteId, String hash) {
-    final note = byId(noteId);
-    if (note == null || !note.recordings.contains(hash)) {
+    if (byId(noteId)?.recordings.contains(hash) != true) {
       throw ArgumentError.value(hash, 'hash', 'not a recording of $noteId');
     }
     if (!mayRemoveRecording(noteId, hash)) {
@@ -1268,19 +1268,14 @@ class Notes {
         'the recording $hash of $noteId may not be removed here',
       );
     }
-    store.batch(() {
-      _keepInText(note, note.transcripts[hash] ?? '');
-      store.append(noteId, NoteKeys.transcript(hash), null);
-      store.append(noteId, NoteKeys.audio(hash), null);
-    });
+    store.append(noteId, NoteKeys.audio(hash), null);
     store.dropRemovedBlobs();
   }
 
-  /// Adds the Transcript or Photo Text [words] of a file removed from
-  /// [note] to its text (obf-1084): a paragraph of its own after the
-  /// text, a blank line between, or the whole text when it has none.
-  /// Into a formatted text it goes escaped, reading as itself, as
-  /// [takeOver] writes it.
+  /// Adds the Photo Text [words] of a photo removed from [note] to its
+  /// text (obf-1084): a paragraph of its own after the text, a blank line
+  /// between, or the whole text when it has none. Into a formatted text
+  /// it goes escaped, reading as itself, as [takeOver] writes it.
   void _keepInText(Note note, String words) {
     final taken = TextFormats.literal(note.textFormat, words);
     final text = note.text;
@@ -1304,11 +1299,13 @@ class Notes {
 
   /// Whether this Device may remove the Transcript of the voice
   /// recording [hash] of the Note [noteId] and keep the recording, as
-  /// for [mayRemovePhotoText].
+  /// for [mayRemovePhotoText]; the Transcript of a recording removed
+  /// while it stays too (obf-1207).
   bool mayRemoveTranscript(String noteId, String hash) {
     final note = byId(noteId);
     return note != null &&
-        note.recordings.contains(hash) &&
+        (note.recordings.contains(hash) ||
+            note.removedRecordings.contains(hash)) &&
         _hasText(note.transcripts[hash]) &&
         store.mayChange(noteId);
   }
@@ -1328,10 +1325,14 @@ class Notes {
   }
 
   /// Removes the Transcript of the voice recording [hash] from the Note
-  /// [noteId] and keeps the recording, as [removePhotoText] does.
-  /// Refused unless [mayRemoveTranscript].
+  /// [noteId] and keeps the recording, as [removePhotoText] does. Of a
+  /// recording removed before, nothing is left then (obf-1207). Refused
+  /// unless [mayRemoveTranscript].
   void removeTranscript(String noteId, String hash) {
-    if (byId(noteId)?.recordings.contains(hash) != true) {
+    final note = byId(noteId);
+    if (note == null ||
+        !(note.recordings.contains(hash) ||
+            note.removedRecordings.contains(hash))) {
       throw ArgumentError.value(hash, 'hash', 'not a recording of $noteId');
     }
     if (!mayRemoveTranscript(noteId, hash)) {
@@ -2099,8 +2100,8 @@ class Notes {
         for (final hash in _blobs(fields, NoteKeys.audioPrefix, null))
           if (_hasText(transcripts[hash])) hash,
       ],
-      // Only while the file stays: a text is removed from it, never
-      // from a file that is gone.
+      // Only while the file stays: of a file that is gone, nothing is
+      // left once its text is removed (obf-1207).
       removedTranscripts: [
         for (final hash in recordings)
           if (_removedText(fields, NoteKeys.transcript(hash))) hash,

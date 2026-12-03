@@ -49,7 +49,7 @@ Ein Ort, dem du einen Namen gegeben hast ("Zuhause", "Arbeit", "Bei Mama"). Eine
 _Avoid_: Standort, Geofence, Favorit
 
 **Transkript** [Transcript]:
-Der aus der Sprachaufnahme einer Notiz erkannte Text, neben der Aufnahme aufbewahrt, nie an ihrer Stelle.
+Der aus der Sprachaufnahme einer Notiz erkannte Text, neben der Aufnahme aufbewahrt, nie an ihrer Stelle. Aufnahme und Transkript werden jedes für sich entfernt; ohne seine Aufnahme bleibt das Transkript, wie es war.
 
 **Fototext** [Photo Text]:
 Der in einem Foto oder Bildschirmfoto einer Notiz erkannte Text, neben dem Foto aufbewahrt, nie an seiner Stelle.

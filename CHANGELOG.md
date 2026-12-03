@@ -27,6 +27,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Desktop: the editor replaces words (Ctrl+H), counts words and characters, and lists a text's headings under Outline to jump to one ([obf-1180](https://github.com/paxel/oldbrainfix/issues/504)).
 
 ### Changed
+- A recording and its Transcript are removed each on its own; removing the recording keeps the Transcript ([obf-1207](https://github.com/paxel/oldbrainfix/issues/531)).
 - The green ! shows on every tap that does something, and a second green or red ! when a slow action ends ([obf-1204](https://github.com/paxel/oldbrainfix/issues/528)).
 - The privacy policy and the store texts say what Ask sends to the provider you enter ([obf-1194](https://github.com/paxel/oldbrainfix/issues/518)).
 - The phone's Ask asks the provider you enter on the phone, no longer through the desktop ([obf-1192](https://github.com/paxel/oldbrainfix/issues/516)).

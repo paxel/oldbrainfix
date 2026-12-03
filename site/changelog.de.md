@@ -28,6 +28,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Geändert
 
+- Eine Aufnahme und ihr Transkript werden jedes für sich entfernt; das Entfernen der Aufnahme behält das Transkript. ([obf-1207](https://github.com/paxel/oldbrainfix/issues/531))
 - Das grüne „!“ erscheint bei jedem Tippen, das etwas tut, und ein zweites grünes oder rotes, wenn eine langsame Aktion endet. ([obf-1204](https://github.com/paxel/oldbrainfix/issues/528))
 - Die Datenschutzerklärung und die Store-Texte sagen, was Fragen an den Anbieter schickt, den du einträgst. ([obf-1194](https://github.com/paxel/oldbrainfix/issues/518))
 - Fragen auf dem Handy fragt den Anbieter, den du auf dem Handy einträgst, nicht mehr über den Desktop. ([obf-1192](https://github.com/paxel/oldbrainfix/issues/516))

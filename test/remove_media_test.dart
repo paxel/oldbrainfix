@@ -89,7 +89,7 @@ void main() {
   }
 
   group('the card\'s ⋮', () {
-    testWidgets('offers only photos and recordings with a text', (
+    testWidgets('offers photos with a text and every recording', (
       tester,
     ) async {
       final note = mixed();
@@ -101,10 +101,12 @@ void main() {
       final [read, blank] = note.photos;
       final [spoken, silent] = note.recordings;
       expect(find.byKey(ValueKey('note-remove-$read')), findsOneWidget);
-      expect(find.byKey(ValueKey('note-remove-$spoken')), findsOneWidget);
       expect(find.byKey(ValueKey('note-remove-$blank')), findsNothing);
-      expect(find.byKey(ValueKey('note-remove-$silent')), findsNothing);
-      // Each entry says which one it is by the start of its text.
+      // A recording goes with or without words (obf-1207).
+      expect(find.byKey(ValueKey('note-remove-$spoken')), findsOneWidget);
+      expect(find.byKey(ValueKey('note-remove-$silent')), findsOneWidget);
+      // Each entry says which one it is by the start of its text, where
+      // it has one.
       expect(find.text('Remove photo, keep text'), findsOneWidget);
       expect(
         find.descendant(
@@ -113,7 +115,14 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Remove recording, keep text'), findsOneWidget);
+      expect(find.text('Remove recording'), findsNWidgets(2));
+      expect(
+        find.descendant(
+          of: find.byKey(ValueKey('note-remove-$silent')),
+          matching: find.byType(Text),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('removes the photo after asking; its words go into the '
@@ -195,8 +204,12 @@ void main() {
       await tap(tester, find.byKey(const ValueKey('note-menu')));
       await openCardGroup(tester, 'note-remove-');
       await tap(tester, find.byKey(ValueKey('note-remove-$spoken')));
+      expect(find.text('Remove this recording?'), findsOneWidget);
       expect(
-        find.text('Remove this recording and keep its words in the text?'),
+        find.text(
+          'The recording goes from all your Devices and from everyone you '
+          'share the Note\'s Area with.',
+        ),
         findsOneWidget,
       );
       await tap(tester, find.text('Cancel'));
@@ -210,8 +223,8 @@ void main() {
   });
 
   group('the editor', () {
-    testWidgets('has the button only under a recording with a Transcript; '
-        'removed, its words show in the text field and stay there', (
+    testWidgets('has the button under every recording; removed, its '
+        'Transcript stays beside the text, which stays as it was', (
       tester,
     ) async {
       final note = mixed();
@@ -232,10 +245,7 @@ void main() {
             .color,
         Theme.of(tester.element(button)).colorScheme.error,
       );
-      expect(
-        find.byKey(ValueKey('remove:$silent'), skipOffstage: false),
-        findsNothing,
-      );
+      expect(find.text('Remove recording'), findsWidgets);
       Finder recording(String hash) => find.byWidgetPredicate(
         (w) => w is RecordingButton && w.hash == hash,
         // Just above the button, maybe scrolled out of view.
@@ -245,49 +255,41 @@ void main() {
       await tap(tester, button);
       await tap(tester, find.byKey(const ValueKey('remove-media-confirm')));
 
-      const words = 'doctor\n\nBring the insurance card';
       final after = notes.byId(note.id)!;
-      expect(after.text, words);
-      expect(after.transcripts.keys, [silent]);
+      expect(after.text, 'doctor');
+      expect(after.recordings, [silent]);
+      expect(after.removedRecordings, [spoken]);
+      expect(after.transcripts[spoken], 'Bring the insurance card');
       expect(recording(spoken), findsNothing);
       expect(
         find.byKey(ValueKey('remove:$spoken'), skipOffstage: false),
         findsNothing,
       );
-      // The page grew shorter: from the top again.
+      // The silent one keeps its own button (obf-1207); under it the
+      // Transcript shows where the recording was, with its Remove.
       await top(tester);
-      expect(inEditor(find.text(words)), findsOneWidget);
+      await reveal(tester, find.byKey(ValueKey('remove:$silent')));
+      expect(find.byKey(ValueKey('remove:$silent')), findsOneWidget);
+      await reveal(tester, find.byKey(ValueKey('remove-text:$spoken')));
+      expect(
+        inEditor(
+          find.textContaining('Bring the insurance card', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+      await top(tester);
+      expect(inEditor(find.text('doctor')), findsOneWidget);
 
-      // Leaving saves the field, the words in it.
+      // Leaving keeps the text as it was.
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(notes.byId(note.id)!.text, words);
+      expect(notes.byId(note.id)!.text, 'doctor');
       await tap(tester, find.text('1 Unsorted'));
       expect(inCard(find.byType(RecordingButton)), findsOneWidget);
       expect(
         inCard(find.textContaining('Bring the insurance', findRichText: true)),
         findsOneWidget,
       );
-    });
-
-    testWidgets('Undo takes the words out of the text again; the recording '
-        'stays removed', (tester) async {
-      final note = mixed();
-      final spoken = note.recordings.first;
-      await start(tester);
-      await edit(tester, note.id);
-      await reveal(tester, find.byKey(ValueKey('remove:$spoken')));
-      await tap(tester, find.byKey(ValueKey('remove:$spoken')));
-      await tap(tester, find.byKey(const ValueKey('remove-media-confirm')));
-      expect(notes.byId(note.id)!.text, 'doctor\n\nBring the insurance card');
-
-      await tap(tester, find.byKey(const ValueKey('editor-undo')));
-      expect(notes.byId(note.id)!.text, 'doctor');
-      await top(tester);
-      expect(inEditor(find.text('doctor')), findsOneWidget);
-      await tap(tester, find.byKey(const ValueKey('editor-redo')));
-      expect(notes.byId(note.id)!.text, 'doctor\n\nBring the insurance card');
-      expect(notes.byId(note.id)!.recordings, [note.recordings.last]);
     });
 
     testWidgets('Cancel keeps the photo', (tester) async {
@@ -361,8 +363,11 @@ void main() {
 
       final spoken = note.recordings.first;
       await reveal(tester, find.byKey(ValueKey('remove:$spoken')));
-      expect(find.text('Aufnahme entfernen, Text behalten'), findsOneWidget);
+      expect(find.text('Aufnahme entfernen'), findsWidgets);
+      await tap(tester, find.byKey(ValueKey('remove:$spoken')));
+      expect(find.text('Diese Aufnahme entfernen?'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      await tap(tester, find.text('Abbrechen'));
 
       // The card's ⋮ holds both, each with the start of its text.
       await tester.binding.handlePopRoute();
@@ -370,7 +375,7 @@ void main() {
       await tap(tester, find.text('1 unsortiert'));
       await tap(tester, find.byKey(const ValueKey('note-menu')));
       await openCardGroup(tester, 'note-remove-');
-      await reveal(tester, find.text('Aufnahme entfernen, Text behalten'));
+      await reveal(tester, find.byKey(ValueKey('note-remove-$spoken')));
       expect(find.text('Foto entfernen, Text behalten'), findsOneWidget);
       expect(
         find.descendant(

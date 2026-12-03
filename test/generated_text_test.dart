@@ -262,6 +262,8 @@ void main() {
       expect(key('append-text', spoken), findsNothing);
       expect(key('remove-text', spoken), findsNothing);
       expect(key('again', spoken), findsOneWidget);
+      // The recording keeps its own Remove (obf-1207).
+      expect(key('remove', spoken), findsOneWidget);
     });
 
     testWidgets('the announcement at the top brings a removed Photo Text '
@@ -408,19 +410,65 @@ void main() {
       expect(find.text('Room 14'), findsOneWidget);
     });
 
-    testWidgets('the text of a recording removed by an earlier version can '
-        'still be taken over, not removed or made again', (tester) async {
+    testWidgets('a recording and its Transcript each have a Remove of '
+        'their own; removed, the recording leaves its Transcript, to take '
+        'over or remove, never to make again (obf-1207)', (tester) async {
       final note = mixed();
       final spoken = note.recordings.first;
-      // An earlier version took only the file and kept the Transcript.
-      store.append(note.id, NoteKeys.audio(spoken), null);
       await start(tester);
       await edit(tester, note.id);
-      await seek(tester, key('replace-text', spoken));
-      expect(key('remove-text', spoken), findsNothing);
+      await seek(tester, key('remove', spoken));
+      expect(key('remove-text', spoken), findsOneWidget);
+      expect(key('again', spoken), findsOneWidget);
+      await tap(tester, key('remove', spoken));
+      expect(find.text('Remove this recording?'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('remove-media-confirm')));
+      await tester.pumpAndSettle();
+
+      final after = notes.byId(note.id)!;
+      expect(after.removedRecordings, [spoken]);
+      expect(after.transcripts[spoken], 'Bring the insurance card');
+      expect(after.text, 'doctor');
+      await seek(tester, key('remove-text', spoken));
+      expect(key('remove', spoken), findsNothing);
       expect(key('again', spoken), findsNothing);
+      expect(key('replace-text', spoken), findsOneWidget);
       await tap(tester, key('append-text', spoken));
       expect(notes.byId(note.id)!.text, 'doctor\nBring the insurance card');
+    });
+
+    testWidgets('the Transcript of a removed recording goes after asking '
+        'once, as it cannot be made again (obf-1207)', (tester) async {
+      final note = mixed();
+      final spoken = note.recordings.first;
+      notes.removeRecording(note.id, spoken);
+      await start(tester);
+      await edit(tester, note.id);
+      await tap(tester, key('remove-text', spoken));
+      expect(find.text('Remove this Transcript?'), findsOneWidget);
+      expect(
+        find.text(
+          'Search no longer finds it, on all your Devices. Its recording '
+          'was removed, so it cannot be made again.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(
+        notes.byId(note.id)!.transcripts[spoken],
+        'Bring the insurance card',
+      );
+
+      await tap(tester, key('remove-text', spoken));
+      await tester.tap(find.byKey(const ValueKey('remove-media-confirm')));
+      await tester.pumpAndSettle();
+      final after = notes.byId(note.id)!;
+      expect(after.transcripts.containsKey(spoken), isFalse);
+      expect(after.removedRecordings, isEmpty);
+      expect(find.text('Transcript removed'), findsNothing, reason: 'no undo');
+      expect(key('remove-text', spoken), findsNothing);
+      expect(find.text('Bring the insurance card'), findsNothing);
     });
   });
 

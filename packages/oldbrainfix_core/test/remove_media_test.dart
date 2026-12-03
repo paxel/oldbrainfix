@@ -64,27 +64,32 @@ void main() {
   }
 
   group('removing a photo or recording', () {
-    test('the file goes, its text becomes a paragraph of the Note\'s text '
-        'and search finds it', () {
+    test('the photo goes and its text becomes a paragraph of the Note\'s '
+        'text; the recording goes and its Transcript stays; search finds '
+        'both', () {
       final m = withTexts(ann);
       expect(notes.mayRemovePhoto(m.note, m.photo), isTrue);
       expect(notes.mayRemoveRecording(m.note, m.recording), isTrue);
       notes.removePhoto(m.note, m.photo);
+      final mark = ann.currentSeq();
       notes.removeRecording(m.note, m.recording);
       final note = notes.byId(m.note)!;
       expect(note.photos, isEmpty);
       expect(note.recordings, isEmpty);
-      expect(
-        note.text,
-        'Dentist\n\nDr. Weber, Mon 9-12\n\nBring the old X-ray',
-      );
-      // No Photo Text or Transcript is left of them (obf-1084).
+      expect(note.text, 'Dentist\n\nDr. Weber, Mon 9-12');
+      // No Photo Text is left of the photo (obf-1084).
       expect(note.removedPhotos, isEmpty);
-      expect(note.removedRecordings, isEmpty);
       expect(note.photoTexts, isEmpty);
-      expect(note.transcripts, isEmpty);
       expect(ann.current(m.note, NoteKeys.ocr(m.photo)), isNull);
-      expect(ann.current(m.note, NoteKeys.transcript(m.recording)), isNull);
+      // The Transcript stays as it was, its recording gone (obf-1207).
+      expect(note.removedRecordings, [m.recording]);
+      expect(note.transcripts, {m.recording: 'Bring the old X-ray'});
+      expect(note.removedTranscripts, isEmpty);
+      expect(
+        [for (final e in ann.entriesAfter(mark)) e.field],
+        [NoteKeys.audio(m.recording)],
+        reason: 'the recording\'s field alone',
+      );
       expect(notes.photoBytes(m.photo), isNull);
       expect(notes.recordingBytes(m.recording), isNull);
       expect(ann.missingBlobs(), isEmpty, reason: 'not wanted back');
@@ -97,8 +102,8 @@ void main() {
       expect(ann.history(m.note).last.field, NoteKeys.audio(m.recording));
     });
 
-    test('a photo or recording without a text, or with an empty one, is '
-        'refused', () {
+    test('a photo without a text, or with an empty one, is refused; a '
+        'recording goes with or without a Transcript', () {
       final note = notes.capture(
         '',
         photos: [photo(1), photo(2)],
@@ -111,8 +116,6 @@ void main() {
         expect(notes.mayRemovePhoto(note.id, hash), isFalse);
         expect(() => notes.removePhoto(note.id, hash), throwsStateError);
       }
-      expect(notes.mayRemoveRecording(note.id, r), isFalse);
-      expect(() => notes.removeRecording(note.id, r), throwsStateError);
       expect(
         () => notes.removePhoto(note.id, r),
         throwsArgumentError,
@@ -121,17 +124,65 @@ void main() {
       expect(notes.mayRemovePhoto('note:none', p1), isFalse);
       expect(notes.byId(note.id)!.photos, [p1, p2]);
       expect(notes.photoBytes(p1), isNotNull);
+      // Not transcribed, or its Transcript removed: it goes all the same,
+      // and nothing is left of it (obf-1207).
+      final other = notes.capture('Hum', recordings: [voice(2)]);
+      final heard = other.recordings.single;
+      notes.setTranscript(other.id, heard, 'Words');
+      notes.removeTranscript(other.id, heard);
+      for (final (id, hash) in [(note.id, r), (other.id, heard)]) {
+        expect(notes.mayRemoveRecording(id, hash), isTrue);
+        notes.removeRecording(id, hash);
+        final read = notes.byId(id)!;
+        expect(read.recordings, isEmpty);
+        expect(read.removedRecordings, isEmpty);
+        expect(read.removedTranscripts, isEmpty);
+        expect(notes.recordingBytes(hash), isNull);
+        expect(notes.mayRemoveTranscript(id, hash), isFalse);
+      }
+      expect(
+        () => notes.removeRecording(note.id, r),
+        throwsArgumentError,
+        reason: 'gone already',
+      );
+      expect(notes.mayRemoveRecording('note:none', r), isFalse);
     });
 
-    test('into an empty text the words go as the text', () {
+    test('a Transcript kept beside its removed recording still names a '
+        'Note without text', () {
       final note = notes.capture('', recordings: [voice(1)]);
       final r = note.recordings.single;
-      notes.setTranscript(note.id, r, 'Call the bank');
+      notes.setTranscript(note.id, r, 'Call the bank\nabout the loan');
       notes.removeRecording(note.id, r);
       final read = notes.byId(note.id)!;
-      expect(read.text, 'Call the bank');
+      expect(read.text, isEmpty);
       expect(read.shownName, 'Call the bank');
-      expect(read.transcripts, isEmpty);
+      expect(read.calendarText, 'Call the bank\nabout the loan');
+      expect(read.wordless, Wordless.voiceRecording);
+      expect(found(ann, 'loan'), [note.id]);
+    });
+
+    test('the Transcript of a removed recording may be removed; nothing '
+        'is left of the recording then', () {
+      final m = withTexts(ann);
+      expect(notes.mayRemoveTranscript(m.note, m.recording), isTrue);
+      notes.removeRecording(m.note, m.recording);
+      expect(notes.mayRemoveTranscript(m.note, m.recording), isTrue);
+      notes.removeTranscript(m.note, m.recording);
+      final note = notes.byId(m.note)!;
+      expect(note.recordings, isEmpty);
+      expect(note.removedRecordings, isEmpty);
+      expect(note.removedTranscripts, isEmpty);
+      expect(note.transcripts, isEmpty);
+      expect(ann.current(m.note, NoteKeys.transcript(m.recording)), isNull);
+      expect(found(ann, 'x-ray'), isEmpty);
+      expect(notes.mayRemoveTranscript(m.note, m.recording), isFalse);
+      expect(
+        () => notes.removeTranscript(m.note, m.recording),
+        throwsArgumentError,
+      );
+      // Nothing transcribes it again: its bytes are gone.
+      expect(notes.untranscribed(), isEmpty);
     });
 
     test('into a formatted text the words go escaped, reading as '
@@ -148,37 +199,36 @@ void main() {
     test('the words are edited and deleted as typed text, and nothing '
         'of them is left', () {
       final m = withTexts(ann);
-      notes.removeRecording(m.note, m.recording);
-      expect(found(ann, 'x-ray'), [m.note]);
-      notes.edit(m.note, 'Dentist\n\nBring the new X-ray');
-      expect(notes.byId(m.note)!.text, 'Dentist\n\nBring the new X-ray');
+      notes.removePhoto(m.note, m.photo);
+      expect(found(ann, 'weber'), [m.note]);
+      notes.edit(m.note, 'Dentist\n\nDr. Weber, Tue 9-12');
+      expect(notes.byId(m.note)!.text, 'Dentist\n\nDr. Weber, Tue 9-12');
       notes.edit(m.note, 'Dentist');
       final note = notes.byId(m.note)!;
       expect(note.text, 'Dentist');
-      expect(note.transcripts, isEmpty);
-      expect(note.removedRecordings, isEmpty);
-      expect(found(ann, 'x-ray'), isEmpty);
+      expect(note.photoTexts, isEmpty);
+      expect(note.removedPhotos, isEmpty);
+      expect(found(ann, 'weber'), isEmpty);
     });
 
-    test('a text in a format not known here refuses the removal and '
-        'writes nothing', () {
+    test('a text in a format not known here refuses the photo\'s removal '
+        'and writes nothing; the recording goes all the same', () {
       final m = withTexts(ann);
       ann.append(m.note, NoteKeys.text, '{"format":"x-future","text":"T"}');
       expect(notes.mayRemovePhoto(m.note, m.photo), isFalse);
-      expect(notes.mayRemoveRecording(m.note, m.recording), isFalse);
       final mark = ann.currentSeq();
       expect(() => notes.removePhoto(m.note, m.photo), throwsStateError);
-      expect(
-        () => notes.removeRecording(m.note, m.recording),
-        throwsStateError,
-      );
       expect(ann.entriesAfter(mark), isEmpty);
       // Its texts may still go on their own; the files stay.
-      expect(notes.mayRemoveTranscript(m.note, m.recording), isTrue);
+      expect(notes.mayRemovePhotoText(m.note, m.photo), isTrue);
+      // The recording's removal leaves the text alone (obf-1207).
+      expect(notes.mayRemoveRecording(m.note, m.recording), isTrue);
+      notes.removeRecording(m.note, m.recording);
+      expect(notes.byId(m.note)!.removedRecordings, [m.recording]);
     });
 
     test('a recording or photo removed before keeps its text beside the '
-        'Note as it did', () {
+        'Note as it did; the Transcript may go, the Photo Text not', () {
       final m = withTexts(ann);
       // As versions before obf-1084 wrote a removal.
       ann.append(m.note, NoteKeys.photo(m.photo), null);
@@ -191,6 +241,7 @@ void main() {
       expect(note.transcripts, {m.recording: 'Bring the old X-ray'});
       expect(found(ann, 'weber'), [m.note]);
       expect(notes.mayRemovePhotoText(m.note, m.photo), isFalse);
+      expect(notes.mayRemoveTranscript(m.note, m.recording), isTrue);
     });
 
     test('the bytes stay while another Note shows the same photo', () {
@@ -209,11 +260,16 @@ void main() {
       notes.merge(m.note, target.id);
       expect(notes.mayRemovePhoto(m.note, m.photo), isTrue);
       notes.removePhoto(m.note, m.photo);
+      notes.removeRecording(m.note, m.recording);
       final section = notes.sections(target.id).single;
       expect(section.photos, isEmpty);
       expect(section.text, 'Dentist\n\nDr. Weber, Mon 9-12');
       expect(section.removedPhotos, isEmpty);
       expect(section.photoTexts, isEmpty);
+      expect(section.recordings, isEmpty);
+      expect(section.removedRecordings, [m.recording]);
+      expect(section.transcripts, {m.recording: 'Bring the old X-ray'});
+      expect(notes.mayRemoveTranscript(m.note, m.recording), isTrue);
       expect(notes.byId(target.id)!.text, 'Health');
       expect(notes.photoBytes(m.photo), isNull);
       expect(found(ann, 'weber'), [target.id]);
@@ -236,34 +292,40 @@ void main() {
         final note = Notes(store).byId(m.note)!;
         expect(note.photos, isEmpty);
         expect(note.recordings, isEmpty);
-        expect(
-          note.text,
-          'Dentist\n\nDr. Weber, Mon 9-12\n\nBring the old X-ray',
-        );
+        expect(note.text, 'Dentist\n\nDr. Weber, Mon 9-12');
         expect(note.photoTexts, isEmpty);
-        expect(note.transcripts, isEmpty);
+        expect(note.removedRecordings, [m.recording]);
+        expect(note.transcripts, {m.recording: 'Bring the old X-ray'});
         expect(store.photo(m.photo), isNull);
         expect(store.audio(m.recording), isNull);
         expect(store.missingBlobs(), isEmpty);
         expect(found(store, 'weber'), [m.note]);
+        expect(found(store, 'x-ray'), [m.note]);
       }
     });
 
-    test('removals on two Devices at once are a Conflict of the text that '
-        'keeps both', () {
+    test('photos removed on two Devices at once are a Conflict of the text '
+        'that keeps both; a recording removed meanwhile is none', () {
       final desk = Store.inMemory(clock: clock)
         ..applyProfileDefaults(name: 'Ann');
       addTearDown(desk.close);
       final m = withTexts(ann);
+      final second = notes.addPhoto(m.note, photo(2));
+      notes.setPhotoText(m.note, second, 'Room 4');
       syncAll(desk, ann);
       notes.removePhoto(m.note, m.photo);
-      Notes(desk).removeRecording(m.note, m.recording);
+      Notes(desk)
+        ..removePhoto(m.note, second)
+        ..removeRecording(m.note, m.recording);
       syncAll(desk, ann);
       final conflict = ann.conflictOn(m.note, NoteKeys.text);
       expect(
         {for (final v in conflict!.versions) v.text.text},
-        {'Dentist\n\nDr. Weber, Mon 9-12', 'Dentist\n\nBring the old X-ray'},
+        {'Dentist\n\nDr. Weber, Mon 9-12', 'Dentist\n\nRoom 4'},
       );
+      expect(notes.byId(m.note)!.transcripts, {
+        m.recording: 'Bring the old X-ray',
+      });
     });
 
     test('a removed photo leaves the shared folder', () async {
@@ -329,15 +391,34 @@ void main() {
       syncAll(ben, ann);
       for (final store in [ann, ben]) {
         final note = Notes(store).byId(own.note)!;
-        expect(
-          note.text,
-          'Dentist\n\nDr. Weber, Mon 9-12\n\nBring the old X-ray',
-        );
+        expect(note.text, 'Dentist\n\nDr. Weber, Mon 9-12');
         expect(note.photoTexts, isEmpty);
-        expect(note.transcripts, isEmpty);
+        expect(note.transcripts, {own.recording: 'Bring the old X-ray'});
         expect(store.photo(own.photo), isNull);
         expect(store.audio(own.recording), isNull);
       }
+    });
+
+    test('a Member may not remove the Transcript of another\'s removed '
+        'recording; written all the same, it is ignored everywhere', () {
+      final m = withTexts(ann, place: area);
+      notes.removeRecording(m.note, m.recording);
+      syncAll(ben, ann);
+      expect(Notes(ben).mayRemoveTranscript(m.note, m.recording), isFalse);
+      expect(
+        () => Notes(ben).removeTranscript(m.note, m.recording),
+        throwsStateError,
+      );
+      // As a modified app would write it.
+      ben.append(m.note, NoteKeys.transcript(m.recording), null);
+      syncAll(ben, ann);
+      for (final store in [ann, ben]) {
+        final note = Notes(store).byId(m.note)!;
+        expect(note.removedRecordings, [m.recording]);
+        expect(note.transcripts, {m.recording: 'Bring the old X-ray'});
+      }
+      // Its Manager may.
+      expect(notes.mayRemoveTranscript(m.note, m.recording), isTrue);
     });
 
     test('a Member\'s removal on another\'s Note is refused and, written '

@@ -183,12 +183,14 @@ String? whereCaptured(CaptureContext capture) =>
 /// events as one calendar file when there are any.
 typedef NoteCalendar = ({List<CalendarChoice> add, CalendarChoice? file});
 
-/// What a card's ⋮ menu offers to remove while its text stays.
+/// What a card's ⋮ menu offers to remove: a photo or file while its
+/// text stays, a recording while its Transcript stays (obf-1207).
 enum RemovedMedia { photo, recording, file }
 
 /// A photo, voice recording or Attachment (#267) [hash] of [kind] a
-/// card's ⋮ menu offers to remove while its [text] stays, shown to tell
-/// several apart; [run] asks once and removes it (ADR 0020).
+/// card's ⋮ menu offers to remove, with its [text], empty for a
+/// recording without a Transcript, shown to tell several apart; [run]
+/// asks once and removes it (ADR 0020).
 typedef MediaRemoval = ({
   RemovedMedia kind,
   String hash,
@@ -1323,20 +1325,24 @@ class _MoreButton extends StatelessWidget {
                       children: [
                         Text(switch (removal.kind) {
                           RemovedMedia.photo => t.removePhotoKeepText,
-                          RemovedMedia.recording => t.removeRecordingKeepText,
+                          RemovedMedia.recording => t.removeRecording,
                           RemovedMedia.file => t.removeFileKeepText,
                         }),
-                        // Which one, when there are several.
-                        Text(
-                          removal.text.trim().split('\n').first,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(button).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(button)
-                                .colorScheme
-                                .onSurfaceVariant,
+                        // Which one, when there are several; a recording
+                        // without a Transcript has no words to show.
+                        if (removal.text.trim() case final said
+                            when said.isNotEmpty)
+                          Text(
+                            said.split('\n').first,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(button).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(button)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
                           ),
-                        ),
                       ],
                     ),
                   ),

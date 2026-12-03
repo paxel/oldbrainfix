@@ -669,25 +669,44 @@ fn household(
     Ok((area, private))
 }
 
-const BOTH_KEPT: &str = "Dentist\n\nDr. Weber, Mon 9-12\n\nBring the old X-ray";
+const PHOTO_KEPT: &str = "Dentist\n\nDr. Weber, Mon 9-12";
+
+/// The Transcript `with_texts` gives a recording, by its hash.
+fn heard(r: &str) -> BTreeMap<String, String> {
+    BTreeMap::from([(r.to_string(), "Bring the old X-ray".to_string())])
+}
 
 #[test]
-fn a_removed_file_goes_and_its_text_becomes_a_paragraph_that_is_found() -> TestResult {
+fn a_removed_photos_text_becomes_a_paragraph_and_a_removed_recordings_transcript_stays()
+-> TestResult {
     let ann = Devices::new().device(1, "Ann")?;
     let notes = Notes::new(&ann);
     let (id, p, r) = with_texts(&ann, None, 1)?;
     assert!(notes.may_remove_photo(&id, &p)?);
     assert!(notes.may_remove_recording(&id, &r)?);
     notes.remove_photo(&id, &p)?;
+    let mark = ann.current_seq()?;
     notes.remove_recording(&id, &r)?;
     let read = note(&ann, &id)?;
     assert!(read.photos.is_empty() && read.recordings.is_empty());
-    assert_eq!(read.text, BOTH_KEPT);
-    // No Photo Text or Transcript is left of them (obf-1084).
-    assert!(read.removed_photos.is_empty() && read.removed_recordings.is_empty());
-    assert!(read.photo_texts.is_empty() && read.transcripts.is_empty());
+    assert_eq!(read.text, PHOTO_KEPT);
+    // No Photo Text is left of the photo (obf-1084).
+    assert!(read.removed_photos.is_empty() && read.photo_texts.is_empty());
     assert_eq!(ann.current(&id, &keys::ocr(&p))?, None);
-    assert_eq!(ann.current(&id, &keys::transcript(&r))?, None);
+    // The Transcript stays as it was, its recording gone (obf-1207).
+    assert_eq!(read.removed_recordings, vec![r.clone()]);
+    assert_eq!(read.transcripts, heard(&r));
+    assert!(read.removed_transcripts.is_empty());
+    let written: Vec<String> = ann
+        .entries_after(mark)?
+        .into_iter()
+        .map(|e| e.field)
+        .collect();
+    assert_eq!(
+        written,
+        vec![keys::audio(&r)],
+        "the recording's field alone"
+    );
     assert_eq!(ann.photo(&p), None);
     assert_eq!(ann.audio(&r), None);
     assert!(ann.missing_blobs()?.is_empty(), "not wanted back");
@@ -702,16 +721,39 @@ fn a_removed_file_goes_and_its_text_becomes_a_paragraph_that_is_found() -> TestR
 }
 
 #[test]
-fn into_an_empty_text_the_words_go_as_the_text() -> TestResult {
+fn a_transcript_kept_beside_its_removed_recording_still_names_the_note() -> TestResult {
     let ann = Devices::new().device(1, "Ann")?;
     let notes = Notes::new(&ann);
     let n = notes.capture_with("", None, None, &[], &[voice(1)])?;
-    notes.set_transcript(&n.id, &n.recordings[0], "Call the bank")?;
+    notes.set_transcript(&n.id, &n.recordings[0], "Call the bank\nabout the loan")?;
     notes.remove_recording(&n.id, &n.recordings[0])?;
     let read = note(&ann, &n.id)?;
-    assert_eq!(read.text, "Call the bank");
+    assert_eq!(read.text, "");
     assert_eq!(read.shown_name(), "Call the bank");
-    assert!(read.transcripts.is_empty());
+    assert_eq!(read.calendar_text(), "Call the bank\nabout the loan");
+    assert_eq!(read.wordless(), Wordless::VoiceRecording);
+    assert_eq!(found(&ann, "loan")?, vec![n.id.clone()]);
+    Ok(())
+}
+
+#[test]
+fn the_transcript_of_a_removed_recording_may_go_and_nothing_is_left() -> TestResult {
+    let ann = Devices::new().device(1, "Ann")?;
+    let notes = Notes::new(&ann);
+    let (id, _, r) = with_texts(&ann, None, 1)?;
+    assert!(notes.may_remove_transcript(&id, &r)?);
+    notes.remove_recording(&id, &r)?;
+    assert!(notes.may_remove_transcript(&id, &r)?);
+    notes.remove_transcript(&id, &r)?;
+    let read = note(&ann, &id)?;
+    assert!(read.recordings.is_empty() && read.removed_recordings.is_empty());
+    assert!(read.removed_transcripts.is_empty() && read.transcripts.is_empty());
+    assert_eq!(ann.current(&id, &keys::transcript(&r))?, None);
+    assert!(found(&ann, "x-ray")?.is_empty());
+    assert!(!notes.may_remove_transcript(&id, &r)?);
+    assert!(notes.remove_transcript(&id, &r).is_err());
+    // Nothing transcribes it again: its bytes are gone.
+    assert!(notes.untranscribed()?.is_empty());
     Ok(())
 }
 
@@ -733,34 +775,36 @@ fn into_a_formatted_text_the_words_go_escaped() -> TestResult {
 fn the_kept_words_are_edited_and_deleted_as_typed_text() -> TestResult {
     let ann = Devices::new().device(1, "Ann")?;
     let notes = Notes::new(&ann);
-    let (id, _, r) = with_texts(&ann, None, 1)?;
-    notes.remove_recording(&id, &r)?;
-    assert_eq!(found(&ann, "x-ray")?, vec![id.clone()]);
-    notes.edit(&id, "Dentist\n\nBring the new X-ray")?;
-    assert_eq!(note(&ann, &id)?.text, "Dentist\n\nBring the new X-ray");
+    let (id, p, _) = with_texts(&ann, None, 1)?;
+    notes.remove_photo(&id, &p)?;
+    assert_eq!(found(&ann, "weber")?, vec![id.clone()]);
+    notes.edit(&id, "Dentist\n\nDr. Weber, Tue 9-12")?;
+    assert_eq!(note(&ann, &id)?.text, "Dentist\n\nDr. Weber, Tue 9-12");
     notes.edit(&id, "Dentist")?;
     let read = note(&ann, &id)?;
     assert_eq!(read.text, "Dentist");
-    assert!(read.transcripts.is_empty() && read.removed_recordings.is_empty());
-    assert!(found(&ann, "x-ray")?.is_empty());
+    assert!(read.photo_texts.is_empty() && read.removed_photos.is_empty());
+    assert!(found(&ann, "weber")?.is_empty());
     Ok(())
 }
 
 #[test]
-fn a_text_in_a_format_not_known_here_refuses_the_removal() -> TestResult {
+fn a_text_in_a_format_not_known_here_refuses_the_photos_removal() -> TestResult {
     let ann = Devices::new().device(1, "Ann")?;
     let notes = Notes::new(&ann);
     let (id, p, r) = with_texts(&ann, None, 1)?;
     let future = r#"{"format":"x-future","text":"T"}"#;
     ann.append(&id, keys::TEXT, Some(future), None)?;
     assert!(!notes.may_remove_photo(&id, &p)?);
-    assert!(!notes.may_remove_recording(&id, &r)?);
     let mark = ann.current_seq()?;
     assert!(notes.remove_photo(&id, &p).is_err());
-    assert!(notes.remove_recording(&id, &r).is_err());
     assert!(ann.entries_after(mark)?.is_empty());
     // Its texts may still go on their own; the files stay.
-    assert!(notes.may_remove_transcript(&id, &r)?);
+    assert!(notes.may_remove_photo_text(&id, &p)?);
+    // The recording's removal leaves the text alone (obf-1207).
+    assert!(notes.may_remove_recording(&id, &r)?);
+    notes.remove_recording(&id, &r)?;
+    assert_eq!(note(&ann, &id)?.removed_recordings, vec![r.clone()]);
     Ok(())
 }
 
@@ -786,11 +830,12 @@ fn a_file_removed_before_keeps_its_text_beside_the_note() -> TestResult {
     );
     assert_eq!(found(&ann, "weber")?, vec![id.clone()]);
     assert!(!notes.may_remove_photo_text(&id, &p)?);
+    assert!(notes.may_remove_transcript(&id, &r)?);
     Ok(())
 }
 
 #[test]
-fn a_file_without_a_text_or_with_an_empty_one_is_not_removed() -> TestResult {
+fn a_photo_without_a_text_is_not_removed_and_a_recording_goes_without_one() -> TestResult {
     let ann = Devices::new().device(1, "Ann")?;
     let notes = Notes::new(&ann);
     let n = notes.capture_with("", None, None, &[photo(1), photo(2)], &[voice(1)])?;
@@ -800,8 +845,6 @@ fn a_file_without_a_text_or_with_an_empty_one_is_not_removed() -> TestResult {
         assert!(!notes.may_remove_photo(&n.id, hash)?);
         assert!(notes.remove_photo(&n.id, hash).is_err());
     }
-    assert!(!notes.may_remove_recording(&n.id, r)?);
-    assert!(notes.remove_recording(&n.id, r).is_err());
     assert!(
         notes.remove_photo(&n.id, r).is_err(),
         "a recording is no photo"
@@ -809,6 +852,23 @@ fn a_file_without_a_text_or_with_an_empty_one_is_not_removed() -> TestResult {
     assert!(!notes.may_remove_photo("note:none", p1)?);
     assert_eq!(note(&ann, &n.id)?.photos, n.photos);
     assert!(ann.photo(p1).is_some());
+    // Not transcribed, or its Transcript removed: it goes all the same,
+    // and nothing is left of it (obf-1207).
+    let other = notes.capture_with("Hum", None, None, &[], &[voice(2)])?;
+    let hum = &other.recordings[0];
+    notes.set_transcript(&other.id, hum, "Words")?;
+    notes.remove_transcript(&other.id, hum)?;
+    for (id, hash) in [(&n.id, r), (&other.id, hum)] {
+        assert!(notes.may_remove_recording(id, hash)?);
+        notes.remove_recording(id, hash)?;
+        let read = note(&ann, id)?;
+        assert!(read.recordings.is_empty() && read.removed_recordings.is_empty());
+        assert!(read.removed_transcripts.is_empty());
+        assert_eq!(ann.audio(hash), None);
+        assert!(!notes.may_remove_transcript(id, hash)?);
+    }
+    assert!(notes.remove_recording(&n.id, r).is_err(), "gone already");
+    assert!(!notes.may_remove_recording("note:none", r)?);
     Ok(())
 }
 
@@ -829,6 +889,20 @@ fn the_bytes_stay_while_another_note_shows_the_same_photo() -> TestResult {
     let section = notes.sections(&target.id)?;
     assert_eq!(section[0].text, "Same card\n\nSame card");
     assert!(section[0].removed_photos.is_empty() && section[0].photo_texts.is_empty());
+    // A merged Note's recording goes and its Transcript stays in its
+    // Section (obf-1207).
+    let (dentist, _, r) = with_texts(&ann, None, 2)?;
+    notes.merge(&dentist, &target.id)?;
+    notes.remove_recording(&dentist, &r)?;
+    let section = notes.sections(&target.id)?;
+    let merged = section
+        .iter()
+        .find(|s| s.id == dentist)
+        .ok_or("the merged Section")?;
+    assert!(merged.recordings.is_empty());
+    assert_eq!(merged.removed_recordings, vec![r.clone()]);
+    assert_eq!(merged.transcripts, heard(&r));
+    assert!(notes.may_remove_transcript(&dentist, &r)?);
     assert_eq!(note(&ann, &target.id)?.text, "Health");
     assert_eq!(ann.photo(&p), None, "gone with the last Note showing it");
     Ok(())
@@ -849,24 +923,31 @@ fn the_removal_reaches_another_own_device() -> TestResult {
     for store in [&ann, &desk] {
         let read = note(store, &id)?;
         assert!(read.photos.is_empty() && read.recordings.is_empty());
-        assert_eq!(read.text, BOTH_KEPT);
-        assert_eq!(read.photo_texts.len() + read.transcripts.len(), 0);
+        assert_eq!(read.text, PHOTO_KEPT);
+        assert!(read.photo_texts.is_empty());
+        assert_eq!(read.removed_recordings, vec![r.clone()]);
+        assert_eq!(read.transcripts, heard(&r));
         assert_eq!(store.photo(&p), None);
         assert_eq!(store.audio(&r), None);
         assert!(store.missing_blobs()?.is_empty());
         assert_eq!(found(store, "weber")?, vec![id.clone()]);
+        assert_eq!(found(store, "x-ray")?, vec![id.clone()]);
     }
     Ok(())
 }
 
 #[test]
-fn removals_on_two_devices_at_once_are_a_conflict_that_keeps_both() -> TestResult {
+fn photos_removed_on_two_devices_at_once_are_a_conflict_that_keeps_both() -> TestResult {
     let devices = Devices::new();
     let ann = devices.device(1, "Ann")?;
     let desk = devices.device(3, "Ann")?;
     let (id, p, r) = with_texts(&ann, None, 1)?;
+    let second = Notes::new(&ann).add_photo(&id, &photo(2))?;
+    Notes::new(&ann).set_photo_text(&id, &second, "Room 4")?;
     exchange(&desk, &ann, None)?;
     Notes::new(&ann).remove_photo(&id, &p)?;
+    Notes::new(&desk).remove_photo(&id, &second)?;
+    // A recording removed meanwhile is none of it (obf-1207).
     Notes::new(&desk).remove_recording(&id, &r)?;
     exchange(&desk, &ann, None)?;
     let conflict = ann.conflict_on(&id, keys::TEXT)?.ok_or("a Conflict")?;
@@ -874,11 +955,9 @@ fn removals_on_two_devices_at_once_are_a_conflict_that_keeps_both() -> TestResul
     texts.sort();
     assert_eq!(
         texts,
-        [
-            "Dentist\n\nBring the old X-ray",
-            "Dentist\n\nDr. Weber, Mon 9-12"
-        ]
+        ["Dentist\n\nDr. Weber, Mon 9-12", "Dentist\n\nRoom 4"]
     );
+    assert_eq!(note(&ann, &id)?.transcripts, heard(&r));
     Ok(())
 }
 
@@ -900,11 +979,12 @@ fn a_removal_in_a_shared_area_reaches_the_member_and_the_manager() -> TestResult
     Notes::new(&ann).remove_recording(&own, &own_r)?;
     exchange(&ben, &ann, None)?;
     for store in [&ann, &ben] {
-        assert_eq!(note(store, &id)?.text, "Dentist\n\nDr. Weber, Mon 9-12");
+        assert_eq!(note(store, &id)?.text, PHOTO_KEPT);
         assert!(note(store, &id)?.photo_texts.is_empty());
-        assert_eq!(note(store, &own)?.text, BOTH_KEPT);
+        assert_eq!(note(store, &own)?.text, PHOTO_KEPT);
         let own_note = note(store, &own)?;
-        assert!(own_note.photo_texts.is_empty() && own_note.transcripts.is_empty());
+        assert!(own_note.photo_texts.is_empty());
+        assert_eq!(own_note.transcripts, heard(&own_r));
         assert_eq!(store.photo(&p), None);
         assert_eq!(store.photo(&own_p), None);
         assert_eq!(store.audio(&own_r), None);
@@ -961,6 +1041,30 @@ fn another_persons_removal_outside_a_shared_area_keeps_the_bytes() -> TestResult
     assert_eq!(ann.current(&id, &keys::photo(&p))?, None);
     assert!(ann.removed_blobs()?.is_empty());
     assert_eq!(ann.photo(&p), Some(photo(1)));
+    Ok(())
+}
+
+#[test]
+fn a_members_removal_of_the_transcript_of_anothers_removed_recording_is_ignored() -> TestResult {
+    let devices = Devices::new();
+    let ann = devices.device(1, "Ann")?;
+    let ben = devices.device(2, "Ben")?;
+    let (area, _) = household(&ann, &ben)?;
+    let (id, _, r) = with_texts(&ann, Some(&area), 1)?;
+    Notes::new(&ann).remove_recording(&id, &r)?;
+    exchange(&ben, &ann, None)?;
+    assert!(!Notes::new(&ben).may_remove_transcript(&id, &r)?);
+    assert!(Notes::new(&ben).remove_transcript(&id, &r).is_err());
+    // As a modified app would write it.
+    ben.append(&id, &keys::transcript(&r), None, None)?;
+    exchange(&ben, &ann, None)?;
+    for store in [&ann, &ben] {
+        let read = note(store, &id)?;
+        assert_eq!(read.removed_recordings, vec![r.clone()]);
+        assert_eq!(read.transcripts, heard(&r));
+    }
+    // Its Manager may.
+    assert!(Notes::new(&ann).may_remove_transcript(&id, &r)?);
     Ok(())
 }
 

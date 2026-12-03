@@ -216,9 +216,10 @@ void removePackFrom(BuildContext context, Store store, String noteId) {
 }
 
 /// Asks once whether the photo ([photo]) or voice recording [hash] of
-/// the Note or Section [noteId] goes while its words go into the text
-/// there (obf-1084), with the verb on the button in the error colour,
-/// and removes it; whether it did. [removing] runs just before.
+/// the Note or Section [noteId] goes, with the verb on the button in the
+/// error colour, and removes it; whether it did. A photo's words go into
+/// the text there (obf-1084); a recording's Transcript stays as it is
+/// (obf-1207). [removing] runs just before.
 Future<bool> removeMedia(
   BuildContext context,
   Notes notes,
@@ -233,7 +234,9 @@ Future<bool> removeMedia(
       title: photo
           ? context.t.removePhotoQuestion
           : context.t.removeRecordingQuestion,
-      detail: context.t.removeMediaDetail,
+      detail: photo
+          ? context.t.removeMediaDetail
+          : context.t.removeRecordingDetail,
     ),
   );
   // A sync while the dialog was open may have taken it already.
@@ -347,9 +350,35 @@ bool removeGeneratedText(
   return true;
 }
 
+/// Asks once whether the Transcript [hash] of the Note or Section
+/// [noteId], whose recording was removed, goes (obf-1207): it cannot be
+/// made again, so it is no step to undo (#268). Removes it; whether it
+/// did.
+Future<bool> removeLoneTranscript(
+  BuildContext context,
+  Notes notes,
+  String noteId,
+  String hash,
+) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => _RemoveDialog(
+      title: context.t.removeTranscriptQuestion,
+      detail: context.t.removeLoneTranscriptDetail,
+    ),
+  );
+  // A sync while the dialog was open may have taken it already.
+  if (confirmed != true || !notes.mayRemoveTranscript(noteId, hash)) {
+    return false;
+  }
+  notes.removeTranscript(noteId, hash);
+  return true;
+}
+
 /// The photos and recordings of the Note [noteId] that this Device may
-/// remove while their texts stay, for its card's ⋮ menu; a merged
-/// Note's Sections are not on the card and are left to the editor.
+/// remove, a photo's text going into the Note's and a recording's
+/// Transcript staying, for its card's ⋮ menu; a merged Note's Sections
+/// are not on the card and are left to the editor.
 List<MediaRemoval> mediaRemovals(
   BuildContext context,
   Notes notes,
@@ -812,7 +841,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   Frog? _frog;
 
   /// The photos and recordings, by the Note or Section they belong to,
-  /// that this Device may remove while their texts stay.
+  /// that this Device may remove: a photo while its text goes into the
+  /// text there, a recording while its Transcript stays (obf-1207).
   Set<(String, String)> _removable = const {};
 
   /// The files of the Note and of its Sections, as for [_removable], this
@@ -823,7 +853,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   Set<(String, String)> _fileReadable = const {};
 
   /// The photos and recordings, as for [_removable], whose texts this
-  /// Device may remove while they stay.
+  /// Device may remove while they stay; the recordings removed while
+  /// their Transcripts stay too (obf-1207).
   Set<(String, String)> _textRemovable = const {};
 
   /// The photos and recordings, as for [_removable], whose texts this
@@ -1388,12 +1419,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final notes = widget.notes;
     final store = notes.store;
     final files = [
-      if (note != null) (note.id, note.photos, note.recordings),
+      if (note != null)
+        (note.id, note.photos, note.recordings, note.removedRecordings),
       for (final section in _sections)
-        (section.id, section.photos, section.recordings),
+        (
+          section.id,
+          section.photos,
+          section.recordings,
+          section.removedRecordings,
+        ),
     ];
     _removable = {
-      for (final (id, photos, recordings) in files) ...[
+      for (final (id, photos, recordings, _) in files) ...[
         for (final hash in photos)
           if (notes.mayRemovePhoto(id, hash)) (id, hash),
         for (final hash in recordings)
@@ -1401,15 +1438,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       ],
     };
     _textRemovable = {
-      for (final (id, photos, recordings) in files) ...[
+      for (final (id, photos, recordings, removed) in files) ...[
         for (final hash in photos)
           if (notes.mayRemovePhotoText(id, hash)) (id, hash),
-        for (final hash in recordings)
+        for (final hash in [...recordings, ...removed])
           if (notes.mayRemoveTranscript(id, hash)) (id, hash),
       ],
     };
+    // Not of a removed recording: its bytes are gone.
     _remakeable = {
-      for (final (id, photos, recordings) in files)
+      for (final (id, photos, recordings, _) in files)
         if (store.mayChange(id)) ...[
           for (final hash in photos)
             if (notes.photoBytes(hash) != null) (id, hash),
@@ -3287,10 +3325,23 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   /// Removes the photo ([photo]) or recording [hash] of the Note or
-  /// Section [id] after asking once; its words go into the text there,
-  /// which the fields then show, as one step for Undo (obf-1084).
+  /// Section [id] after asking once. A photo's words go into the text
+  /// there, which the fields then show, as one step for Undo (obf-1084);
+  /// a recording's Transcript stays as it is, no text changing
+  /// (obf-1207).
   Future<void> _removeMedia(String id, String hash, bool photo) async {
     _saveText();
+    if (!photo) {
+      final removed = await removeMedia(
+        context,
+        widget.notes,
+        id,
+        hash,
+        photo: false,
+      );
+      if (mounted && removed) _reload();
+      return;
+    }
     var stored = _storedTexts();
     final removed = await removeMedia(
       context,
@@ -3307,15 +3358,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   /// The button under the photo ([photo]) or recording [hash] of the
-  /// Note or Section [id] that removes it and keeps its words in the
-  /// text; none when it may not go.
+  /// Note or Section [id] that removes it, a photo keeping its words in
+  /// the text, a recording its Transcript; none when it may not go.
   List<Widget> _removeButton(String id, String hash, {required bool photo}) {
     if (!_removable.contains((id, hash))) return const [];
     final t = context.t;
     return [
       _groupButton(
         key: ValueKey('remove:$hash'),
-        label: photo ? t.removePhotoKeepText : t.removeRecordingKeepText,
+        label: photo ? t.removePhotoKeepText : t.removeRecording,
         onPressed: () => _removeMedia(id, hash, photo),
         icon: photo ? Icons.hide_image_outlined : Icons.mic_off_outlined,
         warns: true,
@@ -3419,10 +3470,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   /// Removes the Photo Text ([photo]) or Transcript of [hash] of the Note
   /// or Section [id] without asking; the file stays, and the announcement
-  /// at the top undoes it (#268).
-  void _removeGenerated(String id, String hash, bool photo) {
+  /// at the top undoes it (#268). The Transcript of a recording removed
+  /// before cannot be made again: it goes after asking once (obf-1207).
+  Future<void> _removeGenerated(String id, String hash, bool photo) async {
     _saveText();
-    if (removeGeneratedText(context, widget.notes, id, hash, photo: photo)) {
+    final notes = widget.notes;
+    if (!photo && notes.byId(id)?.removedRecordings.contains(hash) == true) {
+      if (await removeLoneTranscript(context, notes, id, hash) && mounted) {
+        _reload();
+      }
+      return;
+    }
+    if (removeGeneratedText(context, notes, id, hash, photo: photo)) {
       _reload();
     }
   }

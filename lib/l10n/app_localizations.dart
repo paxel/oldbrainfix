@@ -5324,11 +5324,11 @@ abstract class AppLocalizations {
   /// **'Move this Note and its 1 Reminder to the trash?'**
   String get deleteNoteReminderQuestion;
 
-  /// No description provided for @removeRecordingKeepText.
+  /// Button under a voice recording, and entry of the card's menu: removes the recording while its Transcript stays (obf-1207).
   ///
   /// In en, this message translates to:
-  /// **'Remove recording, keep text'**
-  String get removeRecordingKeepText;
+  /// **'Remove recording'**
+  String get removeRecording;
 
   /// No description provided for @removePhotoKeepText.
   ///
@@ -5339,7 +5339,7 @@ abstract class AppLocalizations {
   /// No description provided for @removeRecordingQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Remove this recording and keep its words in the text?'**
+  /// **'Remove this recording?'**
   String get removeRecordingQuestion;
 
   /// No description provided for @removePhotoQuestion.
@@ -5359,6 +5359,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The file goes from all your Devices and from everyone you share the Note\'s Area with. The text stays on the Note.'**
   String get removeAttachmentDetail;
+
+  /// No description provided for @removeRecordingDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording goes from all your Devices and from everyone you share the Note\'s Area with.'**
+  String get removeRecordingDetail;
 
   /// No description provided for @remove.
   ///
@@ -5461,6 +5467,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search no longer finds the text, on all your Devices. The file stays, and the text can be made from it again.'**
   String get removeGeneratedTextDetail;
+
+  /// Body of the question before removing the Transcript of a recording that was removed (obf-1207).
+  ///
+  /// In en, this message translates to:
+  /// **'Search no longer finds it, on all your Devices. Its recording was removed, so it cannot be made again.'**
+  String get removeLoneTranscriptDetail;
 
   /// Announcement when Transcribe again brought no Transcript.
   ///

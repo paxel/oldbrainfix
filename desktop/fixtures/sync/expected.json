@@ -199,7 +199,11 @@
       "hash": "7ee3b95c962c4e532bc59f2c831f1920a61e7f83dd213d8d38679b6ab44f9c66"
     }
   ],
-  "removable": {},
+  "removable": {
+    "note:00000000000000000000000000000001": [
+      "audio/dc71e8a1145dc55a601110bac83fd735449595d88a85e07740dcd04a0102c8fd"
+    ]
+  },
   "shares": {
     "note:00000000000000000000000000000003": {
       "html": null,

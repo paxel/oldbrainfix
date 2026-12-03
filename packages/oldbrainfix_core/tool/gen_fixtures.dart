@@ -1180,16 +1180,16 @@ final _scenarios = <Scenario>[
         'whose bytes are not here; a photo that may be removed; a photo '
         'removed and its Photo Text kept as the Note\'s text, '
         'its bytes kept for the other Note showing it; a merged Note\'s '
-        'photo and a recording removed, their bytes gone, their texts '
-        'kept as a paragraph of the text, none left beside it '
-        '(obf-1084); Notes without words titled as a photo or as a voice '
+        'photo removed, its bytes gone, its text kept as a paragraph of '
+        'the text, none left beside it (obf-1084); a recording removed, '
+        'its bytes gone, its Transcript kept beside the Note as it was '
+        '(obf-1207); Notes without words titled as a photo or as a voice '
         'recording, one with an empty Transcript; a Note merged into that '
         'one whose Photo Text was removed and whose Transcript was removed '
         'and transcribed again; Notes without text of their own named by '
         'their first Transcript with words before a Photo Text, by the '
         'order their recordings were added, and by a Transcript whose '
-        'recording was removed as versions before obf-1084 removed it '
-        '(obf-1049).',
+        'recording was removed (obf-1049).',
     build: (store) {
       final notes = Notes(store);
       final receipt = notes.capture('', photos: [_photo(1)]);
@@ -1281,7 +1281,8 @@ final _scenarios = <Scenario>[
       }
       final ferns = notes.capture('', recordings: [_recording(12)]);
       notes.setTranscript(ferns.id, ferns.recordings.single, 'Water the ferns');
-      // As versions before obf-1084 removed it: the Transcript stays.
+      // As versions before obf-1084 removed it, and removeRecording does
+      // again (obf-1207): the Transcript stays.
       store.append(ferns.id, NoteKeys.audio(ferns.recordings.single), null);
       store.dropRemovedBlobs();
     },
@@ -4590,10 +4591,10 @@ Map<String, Object?> _section(Section section) => {
   },
 };
 
-/// The photos and recordings of [note] this Device may remove and keep
-/// the text of, as `photo/<hash>` and `audio/<hash>`, and the texts it
-/// may remove and keep the file of, as `ocr/<hash>` and
-/// `transcript/<hash>`.
+/// The photos and recordings of [note] this Device may remove, as
+/// `photo/<hash>` and `audio/<hash>`, and the texts it may remove and
+/// keep the file of, as `ocr/<hash>` and `transcript/<hash>`, the
+/// Transcripts of removed recordings after them (obf-1207).
 List<String> _removable(Notes notes, Note note) => [
   for (final hash in note.photos)
     if (notes.mayRemovePhoto(note.id, hash)) 'photo/$hash',
@@ -4602,6 +4603,8 @@ List<String> _removable(Notes notes, Note note) => [
   for (final hash in note.photos)
     if (notes.mayRemovePhotoText(note.id, hash)) 'ocr/$hash',
   for (final hash in note.recordings)
+    if (notes.mayRemoveTranscript(note.id, hash)) 'transcript/$hash',
+  for (final hash in note.removedRecordings)
     if (notes.mayRemoveTranscript(note.id, hash)) 'transcript/$hash',
   for (final a in note.attachments)
     if (notes.mayRemoveAttachment(note.id, a.hash)) 'file/${a.hash}',

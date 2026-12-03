@@ -435,7 +435,7 @@ fn read(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
                     refs.push(format!("ocr/{hash}"));
                 }
             }
-            for hash in &note.recordings {
+            for hash in note.recordings.iter().chain(&note.removed_recordings) {
                 if notes.may_remove_transcript(id, hash)? {
                     refs.push(format!("transcript/{hash}"));
                 }
@@ -2901,7 +2901,8 @@ fn write_media(store: &Store) -> Built {
     }
     let ferns = notes.capture_with("", None, None, &[], &[recording(12)])?;
     notes.set_transcript(&ferns.id, &ferns.recordings[0], "Water the ferns")?;
-    // As versions before obf-1084 removed it: the Transcript stays.
+    // As versions before obf-1084 removed it, and remove_recording does
+    // again (obf-1207): the Transcript stays.
     store.append(
         &ferns.id,
         &note_keys::audio(&ferns.recordings[0]),

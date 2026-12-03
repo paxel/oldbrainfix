@@ -539,6 +539,14 @@ There are three kinds, and an action takes the first that fits.
   A Transcript or Photo Text shows whole under its recording or photo,
   dimmed and labelled "Transcript" or "Photo Text", so it never reads as
   typed text.
+- **A recording and its Transcript are removed each on its own**
+  (obf-1207, Q53, Q54), on the phone and the desktop alike: under a
+  recording with a Transcript stand Remove generated text, Remove
+  recording and Transcribe again. Remove recording, asked once and
+  naming the recording alone, leaves the Transcript as it was, where the
+  recording was, with Replace Note text, Append to Note text and Remove
+  generated text but no Transcribe again; the Note's text does not
+  change. A photo keeps "Remove photo, keep text" (obf-1084).
 - A photo in the detailed view fills the card's width in its own proportions,
   its height capped, and is decoded no larger than it shows, so an
   extreme picture (12 × 34,000 px) cannot break the card; a tap opens it
@@ -971,7 +979,8 @@ There are three kinds, and an action takes the first that fits.
   Deleting what comes back asks nothing: a Note moved to the Trash, a
   Routine or Reminder, a Frog, a Tally entry, a Checklist or Shopping
   List Line, the "From …" label, and a Transcript or Photo Text, which
-  can be made again. It goes at once and is undone at the moment of the
+  can be made again; the Transcript of a removed recording cannot and
+  asks once (obf-1207). It goes at once and is undone at the moment of the
   mistake: on the phone by the announcement at the top, on the desktop
   by Ctrl+Z and Edit ▸ Undo. Done that moves a Note to the Trash
   ("Done and move to trash", #211) is a check-off, not a delete: it
@@ -1998,8 +2007,8 @@ There are three kinds, and an action takes the first that fits.
   Copy text, Export as Pack…, Export as AXT file… (obf-1145), Add to
   calendar and Share as calendar file; **Tidy** Merge into… (compact card), Add to a Shopping List,
   Uncheck all, Move to trash, which asks nothing and is undone at the
-  top (#268), and Remove photo, keep text and its kin, one per photo,
-  recording or file. A group past seven entries shows six and More…,
+  top (#268), and Remove photo, keep text, Remove recording and Remove
+  Attachment, keep text, one per photo, recording or file. A group past seven entries shows six and More…,
   which opens the rest the same way.
 - **Hidden from AI** (#267, ADR 0049): a card's ⋮ and an Area's menu in
   the Areas list have the switch "Hidden from AI", the Note editor its
@@ -2251,8 +2260,8 @@ There are three kinds, and an action takes the first that fits.
   fingers too, greyed while there is nothing to undo or redo. They go
   step by step through everything changed since the editor opened: the
   text and the Sections' texts, a text History brought back or a
-  Transcript or Photo Text taken over, the words a removed recording or
-  photo put into the text (obf-1084; the file stays gone), a table's cells, the Lines (typed,
+  Transcript or Photo Text taken over, the words a removed photo put into
+  the text (obf-1084; the photo stays gone), a table's cells, the Lines (typed,
   added, deleted, checked, moved, in and out, a Shopping List's reappear
   time) and the badges (kind between Plain Note, Checklist and Shopping
   List, Importance, Area and Topic, text format, code language, Show on
@@ -3543,8 +3552,8 @@ There are three kinds, and an action takes the first that fits.
   "Open in its own window" and the cross, and so has a Note's own window
   before "Reading view", which shows none. They go step by step through
   everything changed since the Note opened: its text, its tables' cells,
-  its Sections' texts, the words a removed recording or photo put into
-  them (obf-1084; the file stays gone, an empty text stays as it is now),
+  its Sections' texts, the words a removed photo put into them
+  (obf-1084; the photo stays gone, an empty text stays as it is now),
   its Lines (their checks too, as on the phone), its
   Area and Topic and its badges, each greyed while it has
   nothing to do. Typing is one step until it rests for a second, a new

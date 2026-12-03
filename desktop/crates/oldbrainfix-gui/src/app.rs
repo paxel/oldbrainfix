@@ -930,11 +930,13 @@ struct View {
     /// What this Device may do to the selected Note.
     may: NoteMay,
     /// The photos and voice recordings of the selected Note and its
-    /// Sections this Device may remove while their texts stay
-    /// (ADR 0020), by Note id and hash.
+    /// Sections this Device may remove, a photo's text going into the
+    /// text (ADR 0020), a recording's Transcript staying (obf-1207), by
+    /// Note id and hash.
     removable: HashSet<(String, String)>,
     /// Those, as for `removable`, whose Transcripts and Photo Texts this
-    /// Device may remove while they stay (ADR 0025).
+    /// Device may remove while they stay (ADR 0025), and the recordings
+    /// removed while their Transcripts stay (obf-1207).
     text_removable: HashSet<(String, String)>,
     /// Those, as for `removable`, whose texts this Device may make
     /// again: their files are here and the Note is its to change.
@@ -1404,11 +1406,18 @@ enum Dialog {
         retry: Box<Action>,
     },
     /// Whether the photo, voice recording or file `hash` of the Note
-    /// `note` goes while its text stays (ADR 0020).
+    /// `note` goes while its text or Transcript stays (ADR 0020,
+    /// obf-1207).
     RemoveMedia {
         note: String,
         hash: String,
         made: Made,
+    },
+    /// Whether the Transcript of the recording `hash` of the Note `note`,
+    /// removed before, goes: it cannot be made again (obf-1207).
+    RemoveTranscript {
+        note: String,
+        hash: String,
     },
     /// Whether the captured `detail` of the Note or Section `id` goes
     /// while the capture time stays (ADR 0037).
@@ -2305,6 +2314,9 @@ enum Action {
     },
     /// Removes the photo or recording asked about and keeps its text.
     RemoveMedia,
+    /// Removes the Transcript asked about, its recording removed before
+    /// (obf-1207).
+    RemoveTranscript,
     /// Asks whether the captured `detail` of the Note or Section `id`,
     /// the selected Note or one of its Sections, goes (ADR 0037).
     AskRemoveCaptured {
@@ -2323,7 +2335,9 @@ enum Action {
         append: bool,
     },
     /// Removes the Photo Text (`photo`) or Transcript of `hash` of the
-    /// Note `note` while its file stays, without asking (#268).
+    /// Note `note` while its file stays, without asking (#268); asks
+    /// first for the Transcript of a recording removed before
+    /// (obf-1207).
     RemoveText {
         note: String,
         hash: String,
@@ -8973,6 +8987,17 @@ impl App {
                     }
                 }
             }
+            // The Transcripts of recordings removed while they stay
+            // (obf-1207): removed after asking, never made again.
+            let note = (&p.note.id, &p.note.removed_recordings);
+            let merged = sections.iter().map(|s| (&s.id, &s.removed_recordings));
+            for (id, removed) in std::iter::once(note).chain(merged) {
+                for hash in removed {
+                    if notes.may_remove_transcript(id, hash)? {
+                        text_removable.insert((id.clone(), hash.clone()));
+                    }
+                }
+            }
             // The Attachments the same way (#267), a file without text of
             // its kind read again never.
             let note = (&p.note.id, &p.note.attachments);
@@ -11222,13 +11247,22 @@ impl App {
                             }
                             self.playing = None;
                         }
+                        // Its Transcript stays as it is (obf-1207).
                         notes.remove_recording(&note, &hash)?;
-                        into_text = true;
                     }
-                    // Its words went into the text (obf-1084): the field
-                    // shows them, a step Ctrl+Z takes back.
+                    // A photo's words went into the text (obf-1084): the
+                    // field shows them, a step Ctrl+Z takes back.
                     if into_text && let Some(removed) = notes.by_id(&note)? {
                         self.show_written(&note, removed.text);
+                    }
+                }
+            }
+            Action::RemoveTranscript => {
+                if let Some(Dialog::RemoveTranscript { note, hash }) = self.dialog.take() {
+                    // A sync while the dialog was open may have taken it
+                    // already.
+                    if notes.may_remove_transcript(&note, &hash)? {
+                        notes.remove_transcript(&note, &hash)?;
                     }
                 }
             }
@@ -11271,6 +11305,16 @@ impl App {
             Action::RemoveText { note, hash, made } => {
                 self.save_text()?;
                 let notes = Notes::new(&self.store);
+                // Without its recording it cannot be made again: asked
+                // once, no step to undo (obf-1207).
+                let lone = made == Made::Recording
+                    && notes
+                        .by_id(&note)?
+                        .is_some_and(|n| n.removed_recordings.contains(&hash));
+                if lone {
+                    self.dialog = Some(Dialog::RemoveTranscript { note, hash });
+                    return Ok(());
+                }
                 // The text is kept for the undo, which writes it back.
                 let held = notes.by_id(&note)?.and_then(|n| {
                     let texts = match made {
@@ -21137,13 +21181,26 @@ impl App {
                         let text = ui.visuals().text_color();
                         let detail = match made {
                             Made::File => t.remove_attachment_detail(),
-                            Made::Photo | Made::Recording => t.remove_media_detail(),
+                            Made::Photo => t.remove_media_detail(),
+                            Made::Recording => t.remove_recording_detail(),
                         };
                         ui.label(RichText::new(detail).color(text));
                         ui.horizontal(|ui| {
                             cancel(ui, &t, actions);
                             if destructive(ui, t.remove()) {
                                 actions.push(Action::RemoveMedia);
+                            }
+                        });
+                    }
+                    Dialog::RemoveTranscript { .. } => {
+                        title(ui, t.remove_transcript_question());
+                        let text = ui.visuals().text_color();
+                        let detail = t.remove_lone_transcript_detail();
+                        ui.label(RichText::new(detail).color(text));
+                        ui.horizontal(|ui| {
+                            cancel(ui, &t, actions);
+                            if destructive(ui, t.remove()) {
+                                actions.push(Action::RemoveTranscript);
                             }
                         });
                     }

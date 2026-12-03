@@ -721,12 +721,12 @@
 <guide-box name="generated">
 <h2>Use or remove a Transcript or Photo Text</h2>
 <p>Take a Transcript or Photo Text into the Note's text, or remove it.</p>
-<box-tab device="phone" alt="The Note editor of a voice Note with its Transcript and the buttons Replace Note text, Append to Note text, Remove generated text, Transcribe again and Remove recording, keep text">
+<box-tab device="phone" alt="The Note editor of a voice Note with its Transcript and the buttons Replace Note text, Append to Note text, Remove generated text, Transcribe again and Remove recording">
 <li>Long-press the Note's card.</li>
 <li>Tap <strong>Replace Note text</strong> or <strong>Append to Note text</strong>.</li>
 <li>Tap <strong>Remove generated text</strong> instead.</li>
 </box-tab>
-<box-tab device="desktop" alt="The Note dialog of a voice Note with its Transcript and the buttons Replace Note text, Append to Note text, Remove generated text and Remove recording, keep text">
+<box-tab device="desktop" alt="The Note dialog of a voice Note with its Transcript and the buttons Replace Note text, Append to Note text, Remove generated text and Remove recording">
 <li>Double-click the Note's card.</li>
 <li>Click <strong>Replace Note text</strong> or <strong>Append to Note text</strong>.</li>
 <li>Click <strong>Remove generated text</strong> instead.</li>
@@ -738,23 +738,28 @@
 </p>
 <ul>
   <li><strong>Replace Note text</strong> makes it the text; <strong>Append to Note text</strong> adds it on a line of its own after the text. Under a Section's Transcript or Photo Text they change that Section's text. The text is then edited as usual. Into a formatted text it goes as plain text, written so that it reads as itself. Both show while the generated text has words and the text may be changed.</li>
-  <li><strong>Remove generated text</strong> asks nothing. On the phone the announcement at the top, "Transcript removed" or "Photo Text removed", brings the text back with a tap; on the desktop Ctrl+Z or Edit ▸ Undo does. Then the search no longer finds the text, on all your Devices, and the recording or photo stays, so the text can be made from it again. The text of a recording or photo removed with an earlier version stays under it and cannot be removed; it is all that is left of it.</li>
+  <li><strong>Remove generated text</strong> asks nothing. On the phone the announcement at the top, "Transcript removed" or "Photo Text removed", brings the text back with a tap; on the desktop Ctrl+Z or Edit ▸ Undo does. Then the search no longer finds the text, on all your Devices, and the recording or photo stays, so the text can be made from it again. The Transcript of a removed recording cannot be made again: removing it asks once ("Remove this Transcript?") and cannot be undone. The Photo Text of a photo removed with an earlier version stays under it and cannot be removed; it is all that is left of it.</li>
   <li><strong>Transcribe again</strong> and <strong>Read the text again</strong> make the text anew from the file, in place of the one before or of a removed one. They show while the file is on this Device and the speech model or RustO runs there. When nothing comes of it, an announcement at the top says so and its tap tells why; the file stays.</li>
 </ul>
 <p>
-  <strong>Remove recording, keep text</strong> and <strong>Remove photo, keep text</strong>, in the
-  editor and under Tidy in the card's ⋮, do the opposite for a recording or photo that has a text: they ask
-  once ("Remove this recording and keep its words in the text?" or "Remove this photo and keep its
-  words in the text?"), then the file goes from all your Devices and from everyone you share the Note's Area
-  with. Its text goes into the Note's text as a paragraph of its own, after a blank line, or
-  becomes the text when the Note has none; it is then edited or deleted like typed text, and no
-  Transcript or Photo Text is left. The card's ⋮ offers them for the Note's own files, the editor
-  also for its Sections'. In a Shared Area a Member does all of this only on their own Notes.
+  <strong>Remove recording</strong>, in the editor and under Tidy in the card's ⋮, is under every
+  recording, with a Transcript or without: it asks once ("Remove this recording?"), then the
+  recording goes from all your Devices and from everyone you share the Note's Area with. Its
+  Transcript stays as it was, where the recording was, with Replace, Append and Remove generated
+  text but no Transcribe again; the Note's text does not change.
+</p>
+<p>
+  <strong>Remove photo, keep text</strong> does the same for a photo that has a Photo Text, asking
+  "Remove this photo and keep its words in the text?". Its text goes into the Note's text as a
+  paragraph of its own, after a blank line, or becomes the text when the Note has none; it is then
+  edited or deleted like typed text, and no Photo Text is left. The card's ⋮ offers both for the
+  Note's own files, the editor also for its Sections'. In a Shared Area a Member does all of this
+  only on their own Notes.
 </p>
 <p>
   On the desktop all these buttons are in the Note dialog, under each photo and recording; the
-  card's ⋮ has none of them. There Ctrl+Z or Edit ▸ Undo takes a removed file's words out of the
-  text again, unless the text was empty; the file stays gone.
+  card's ⋮ has none of them. There Ctrl+Z or Edit ▸ Undo takes a removed photo's words out of the
+  text again, unless the text was empty; the photo stays gone.
 </p>
 </box-more>
 </guide-box>

@@ -766,12 +766,12 @@
 <guide-box name="generated">
 <h2>Ein Transkript oder einen Fototext übernehmen oder entfernen</h2>
 <p>Nimm ein Transkript oder einen Fototext in den Text der Notiz, oder entferne ihn.</p>
-<box-tab device="phone" alt="Der Notiz-Editor einer Sprachnotiz mit ihrem Transkript und den Tasten Notiztext ersetzen, An Notiztext anhängen, Erkannten Text entfernen, Erneut transkribieren und Aufnahme entfernen, Text behalten">
+<box-tab device="phone" alt="Der Notiz-Editor einer Sprachnotiz mit ihrem Transkript und den Tasten Notiztext ersetzen, An Notiztext anhängen, Erkannten Text entfernen, Erneut transkribieren und Aufnahme entfernen">
 <li>Drücke lange auf die Karte der Notiz.</li>
 <li>Tippe <strong>Notiztext ersetzen</strong> oder <strong>An Notiztext anhängen</strong>.</li>
 <li>Tippe stattdessen <strong>Erkannten Text entfernen</strong>.</li>
 </box-tab>
-<box-tab device="desktop" alt="Der Notiz-Dialog einer Sprachnotiz mit ihrem Transkript und den Tasten Notiztext ersetzen, An Notiztext anhängen, Erkannten Text entfernen und Aufnahme entfernen, Text behalten">
+<box-tab device="desktop" alt="Der Notiz-Dialog einer Sprachnotiz mit ihrem Transkript und den Tasten Notiztext ersetzen, An Notiztext anhängen, Erkannten Text entfernen und Aufnahme entfernen">
 <li>Doppelklicke die Karte der Notiz.</li>
 <li>Klicke <strong>Notiztext ersetzen</strong> oder <strong>An Notiztext anhängen</strong>.</li>
 <li>Klicke stattdessen <strong>Erkannten Text entfernen</strong>.</li>
@@ -784,25 +784,29 @@
 </p>
 <ul>
   <li><strong>Notiztext ersetzen</strong> macht ihn zum Text; <strong>An Notiztext anhängen</strong> fügt ihn auf einer eigenen Zeile nach dem Text an. Unter dem Transkript oder Fototext eines Abschnitts ändern sie den Text dieses Abschnitts. Der Text wird dann wie gewohnt bearbeitet. In einen formatierten Text geht er als einfacher Text, so geschrieben, dass er sich selbst liest. Beide erscheinen, solange der erkannte Text Worte hat und der Text geändert werden darf.</li>
-  <li><strong>Erkannten Text entfernen</strong> fragt nichts. Auf dem Handy holt die Meldung oben, „Transkript entfernt“ oder „Fototext entfernt“, den Text mit einem Tippen zurück, auf dem Desktop Strg+Z oder Bearbeiten ▸ Rückgängig. Dann findet die Suche den Text auf keinem deiner Geräte mehr, und Aufnahme oder Foto bleiben, sodass sich der Text daraus neu erkennen lässt. Der Text einer Aufnahme oder eines Fotos, die mit einer früheren Version entfernt wurden, bleibt darunter stehen und lässt sich nicht entfernen; er ist alles, was davon bleibt.</li>
+  <li><strong>Erkannten Text entfernen</strong> fragt nichts. Auf dem Handy holt die Meldung oben, „Transkript entfernt“ oder „Fototext entfernt“, den Text mit einem Tippen zurück, auf dem Desktop Strg+Z oder Bearbeiten ▸ Rückgängig. Dann findet die Suche den Text auf keinem deiner Geräte mehr, und Aufnahme oder Foto bleiben, sodass sich der Text daraus neu erkennen lässt. Das Transkript einer entfernten Aufnahme lässt sich nicht neu erkennen: Es zu entfernen fragt einmal nach („Dieses Transkript entfernen?“) und lässt sich nicht rückgängig machen. Der Fototext eines Fotos, das mit einer früheren Version entfernt wurde, bleibt darunter stehen und lässt sich nicht entfernen; er ist alles, was davon bleibt.</li>
   <li><strong>Erneut transkribieren</strong> und <strong>Text erneut lesen</strong> erzeugen den Text neu aus der Datei, anstelle des vorigen oder eines entfernten. Sie erscheinen, solange die Datei auf diesem Gerät ist und das Sprachmodell oder RustO dort läuft. Kommt nichts dabei heraus, sagt eine Meldung oben das, und ein Tippen darauf nennt den Grund; die Datei bleibt.</li>
 </ul>
 <p>
-  <strong>Aufnahme entfernen, Text behalten</strong> und <strong>Foto entfernen, Text
-  behalten</strong>, im Editor und unter Aufräumen im ⋮ der Karte, tun das Umgekehrte für eine Aufnahme oder ein Foto
-  mit Text: Sie fragen einmal nach („Diese Aufnahme entfernen und ihre Worte im Text behalten?“ oder
-  „Dieses Foto entfernen und seine Worte im Text behalten?“), dann verschwindet die Datei von all deinen
-  Geräten und bei allen, mit denen du den Bereich der Notiz teilst. Ihr Text kommt als eigener
+  <strong>Aufnahme entfernen</strong>, im Editor und unter Aufräumen im ⋮ der Karte, steht unter
+  jeder Aufnahme, mit Transkript oder ohne: Es fragt einmal nach („Diese Aufnahme entfernen?“), dann
+  verschwindet die Aufnahme von all deinen Geräten und bei allen, mit denen du den Bereich der
+  Notiz teilst. Ihr Transkript bleibt, wie es war, dort, wo die Aufnahme war, mit Ersetzen,
+  Anhängen und Erkannten Text entfernen, aber ohne Erneut transkribieren; der Text der Notiz
+  ändert sich nicht.
+</p>
+<p>
+  <strong>Foto entfernen, Text behalten</strong> tut das Gleiche für ein Foto mit Fototext und
+  fragt „Dieses Foto entfernen und seine Worte im Text behalten?“. Sein Text kommt als eigener
   Absatz nach einer Leerzeile in den Text der Notiz, oder wird ihr Text, wenn sie keinen hat; er
-  wird dann wie getippter Text bearbeitet oder gelöscht, und kein Transkript oder Fototext bleibt.
-  Das ⋮ der Karte bietet sie für die eigenen Dateien der Notiz an, der Editor auch für die
-  ihrer Abschnitte. In einem geteilten Bereich tut ein Mitglied all das nur bei seinen eigenen
-  Notizen.
+  wird dann wie getippter Text bearbeitet oder gelöscht, und kein Fototext bleibt. Das ⋮ der Karte
+  bietet beide für die eigenen Dateien der Notiz an, der Editor auch für die ihrer Abschnitte. In
+  einem geteilten Bereich tut ein Mitglied all das nur bei seinen eigenen Notizen.
 </p>
 <p>
   Auf dem Desktop stehen all diese Tasten im Notiz-Dialog, unter jedem Foto und jeder Aufnahme; das ⋮
-  der Karte hat keine davon. Dort nimmt Strg+Z oder Bearbeiten ▸ Rückgängig die Worte einer
-  entfernten Datei wieder aus dem Text, außer der Text war leer; die Datei bleibt entfernt.
+  der Karte hat keine davon. Dort nimmt Strg+Z oder Bearbeiten ▸ Rückgängig die Worte eines
+  entfernten Fotos wieder aus dem Text, außer der Text war leer; das Foto bleibt entfernt.
 </p>
 </box-more>
 </guide-box>

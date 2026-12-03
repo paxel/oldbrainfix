@@ -3404,14 +3404,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Diese Notiz und ihre 1 Erinnerung in den Papierkorb verschieben?';
 
   @override
-  String get removeRecordingKeepText => 'Aufnahme entfernen, Text behalten';
+  String get removeRecording => 'Aufnahme entfernen';
 
   @override
   String get removePhotoKeepText => 'Foto entfernen, Text behalten';
 
   @override
-  String get removeRecordingQuestion =>
-      'Diese Aufnahme entfernen und ihre Worte im Text behalten?';
+  String get removeRecordingQuestion => 'Diese Aufnahme entfernen?';
 
   @override
   String get removePhotoQuestion =>
@@ -3424,6 +3423,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get removeAttachmentDetail =>
       'Die Datei verschwindet von all deinen Geräten und bei allen, mit denen du den Bereich der Notiz teilst. Der Text bleibt in der Notiz.';
+
+  @override
+  String get removeRecordingDetail =>
+      'Die Aufnahme verschwindet von all deinen Geräten und bei allen, mit denen du den Bereich der Notiz teilst.';
 
   @override
   String get remove => 'Entfernen';
@@ -3504,6 +3507,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get removeGeneratedTextDetail =>
       'Die Suche findet den Text auf keinem deiner Geräte mehr. Die Datei bleibt, und der Text lässt sich daraus neu erkennen.';
+
+  @override
+  String get removeLoneTranscriptDetail =>
+      'Die Suche findet es auf keinem deiner Geräte mehr. Seine Aufnahme wurde entfernt, es lässt sich also nicht neu erkennen.';
 
   @override
   String get transcribeAgainFailed =>
