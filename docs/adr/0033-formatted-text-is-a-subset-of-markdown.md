@@ -84,6 +84,10 @@ The allow-list of `Markdown.mayOpen` gains one scheme, `oldbrainfix://`, and onl
 
 Amended by ADR 0059 (obf-1181): the subset grows by underline, `++text++`, and by a bracketed span holding a text colour of a fixed set and a font size of fixed steps, `[text]{.red .large}`, read, shown, edited and written as HTML alike by both cores; and by coloured highlights, `==text==` and `==text=={.green}`, from a fixed set of their own (#506, obf-1182, amending ADR 0059).
 
+## Amended by ADR 0060: images
+
+Amended by ADR 0060 (obf-1183, #507): a line that is, without the spaces and tabs at its ends, `![alt](photo:<hash>)` is an image, one of the Note's photos placed in the text by its hash, a block of its own that ends a table; any other image still shows as written. It reads as its alt text, is written as HTML as that text in a `<p>`, and is put in, removed and moved by the cores' edits. A table and an image are the blocks that stand in place of their lines (`MarkdownEmbed`, `markdown::Embed`).
+
 ## Considered Options
 
 - A Markdown library in each core (rejected: two libraries never read the same text into the same parts, and the cards of both apps must agree).

@@ -8,6 +8,7 @@ import 'checklists.dart';
 import 'entry.dart';
 import 'file_text.dart';
 import 'hidden_from_ai.dart';
+import 'markdown.dart';
 import 'named_places.dart';
 import 'nudges.dart';
 import 'places.dart';
@@ -596,6 +597,12 @@ class Note {
   /// [shownText] as it reads without its marks, for search and previews.
   String get visibleText => TextFormats.visible(textFormat, shownText);
 
+  /// Its photos shown beside its text (obf-1183, ADR 0060): those its
+  /// formatted text does not place as images, in the order they were
+  /// added; every one beside a text of another format.
+  List<String> get photosBeside =>
+      MarkdownImages.beside(textFormat, text, photos);
+
   bool get isTrashed => trashed != null;
 
   bool get isMerged => mergedInto != null;
@@ -789,6 +796,10 @@ class Section {
   /// [shownText] as it reads without its marks, as for
   /// [Note.visibleText].
   String get visibleText => TextFormats.visible(textFormat, shownText);
+
+  /// Its photos shown beside its text, as for [Note.photosBeside].
+  List<String> get photosBeside =>
+      MarkdownImages.beside(textFormat, text, photos);
 }
 
 /// [text] with each of [boxes] in the glyph of its state and no ids,

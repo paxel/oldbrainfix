@@ -11704,6 +11704,16 @@ bool _regexRefused(String regex) {
 /// counted in code points, so that the cores' UTF-16 and UTF-8 offsets
 /// compare.
 Map<String, Object?> _markdown() {
+  // Photos' hashes for images (obf-1183), and one in upper case, which
+  // is none.
+  const photoA =
+      '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+  const photoB =
+      'fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210';
+  const photoC =
+      'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc';
+  const upper =
+      'ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789';
   const texts = [
     '',
     'plain words, nothing more',
@@ -11793,6 +11803,21 @@ Map<String, Object?> _markdown() {
         '[x]{.yellow}\n\\==a==\n`==b==`\n==c=={.orange\n==d== {.blue}',
     '# ==h=={.orange}\n- ==i==\n> [==j==]{.red} [==k==](https://x.org)\n'
         '| ==l=={.pink} | m |\n|---|---|\n```\n==n==\n```\nx=={.green}',
+    // Images (obf-1183, ADR 0060), and what is none.
+    'Before\n![A photo 🧠 ü #tag ☐ https://x.org](photo:$photoA)\n'
+        '  ![](photo:$photoB)\t\nafter #t\n'
+        r'![x \] y \\ \a](photo:'
+        '$photoA)',
+    '![x](photo:$photoA) more\nx ![x](photo:$photoA)\n'
+        '![x](https://x.org/a.png)\n![x](photo:${photoA}0)\n'
+        '![x](photo:$upper)\n\\![x](photo:$photoA)\n- ![x](photo:$photoA)\n'
+        '> ![x](photo:$photoA)\n'
+        r'![x\](photo:'
+        '$photoA)\n![x](Photo:$photoA)\n![x](photo:$photoA',
+    '| a |\r\n|---|\r\n![x | y](photo:$photoA)\r\nb\r\n```\r\n'
+        '![c](photo:$photoB)\r\n```',
+    '![x | y](photo:$photoA)\n-|-\n1. one\n![](photo:$photoB)\n2. two\n'
+        '![<b>&</b>](photo:$photoA)',
   ];
   int cp(String text, int offset) => text.substring(0, offset).runes.length;
   int u16(String text, int point) =>
@@ -11897,6 +11922,79 @@ Map<String, Object?> _markdown() {
       Markdown.codeBlock(text, u16(text, start), u16(text, end)),
     ),
   });
+  // Images put in, taken out and moved (obf-1183), `start` and `end` the
+  // cursor.
+  void imageEdit(
+    String op,
+    String text,
+    int at,
+    MarkdownChange Function(int at) edit, [
+    String? photo,
+  ]) => edits.add({
+    'op': op,
+    'photo': ?photo,
+    'start': at,
+    'end': at,
+    'text': text,
+    'result': change(text, edit(u16(text, at))),
+  });
+  for (final (text, at, photo) in [
+    ('a\n\nb', 2, photoA),
+    ('a\n', 2, photoA),
+    ('', 0, photoA),
+    ('abc def', 0, photoA),
+    ('abc def', 4, photoA),
+    ('abc\ndef', 3, photoA),
+    ('abc', 3, photoA),
+    ('  abc  ', 1, photoA),
+    ('  abc  ', 6, photoA),
+    ('a\r\nb', 1, photoA),
+    ('🧠 ü x', 2, photoA),
+    ('| a |\n|---|\nb', 2, photoA),
+    ('| a |\n|---|\n\nb', 2, photoA),
+    ('```\nx\n```', 4, photoA),
+    ('x\n```\ny', 6, photoA),
+    ('![](photo:$photoB)', 3, photoA),
+    ('abc', 1, 'not a hash'),
+    ('abc', 1, upper),
+  ]) {
+    imageEdit(
+      'insertImage',
+      text,
+      at,
+      (at) => MarkdownImages.insert(text, at, photo),
+      photo,
+    );
+  }
+  for (final (text, at) in [
+    ('a\n![x](photo:$photoA)\nb', 3),
+    ('a\n![x](photo:$photoA)', 3),
+    ('a\r\n![x](photo:$photoA)', 4),
+    ('![x](photo:$photoA)', 0),
+    ('abc', 1),
+    ('🧠\n![ü](photo:$photoA)\r\nz', 3),
+  ]) {
+    imageEdit('removeImage', text, at, (at) => MarkdownImages.remove(text, at));
+  }
+  for (final (text, at) in [
+    ('a\n![x](photo:$photoA)\nb', 2),
+    ('![x](photo:$photoA)\n| a |\n|---|\nb', 0),
+    ('| a |\n|---|\n![x](photo:$photoA)', 12),
+    ('![x](photo:$photoA)\na', 0),
+    ('a\n![x](photo:$photoA)', 2),
+    ('![x](photo:$photoA)\n```\nx', 0),
+    ('a\nb', 2),
+    ('🧠\n![ü](photo:$photoA)\r\n```\r\nc\r\n```\r\nz', 2),
+    ('x\r\n```\r\nc\r\n```\r\n![ü](photo:$photoA)', 16),
+  ]) {
+    imageEdit('moveImageUp', text, at, (at) => MarkdownImages.moveUp(text, at));
+    imageEdit(
+      'moveImageDown',
+      text,
+      at,
+      (at) => MarkdownImages.moveDown(text, at),
+    );
+  }
   void taskBoxes(String text, int start, int end) => edits.add({
     'op': 'taskBoxes',
     'start': start,
@@ -12338,6 +12436,34 @@ Map<String, Object?> _markdown() {
                 'start': cp(text, b.start),
               },
           ],
+          // The tables and images, the blocks that stand in place of
+          // their lines (ADR 0060).
+          'embeds': [
+            for (final e in Markdown.embeds(text))
+              {
+                'end': cp(text, e.end),
+                'firstLine': e.firstLine,
+                'kind': switch (e) {
+                  MarkdownTable() => 'table',
+                  MarkdownImage() => 'image',
+                },
+                'lastLine': e.lastLine,
+                'start': cp(text, e.start),
+              },
+          ],
+          'images': [
+            for (final i in MarkdownImages.all(text))
+              {
+                'alt': i.alt,
+                'altEnd': cp(text, i.altEnd),
+                'altStart': cp(text, i.altStart),
+                'end': cp(text, i.end),
+                'line': i.line,
+                'photo': i.photo,
+                'start': cp(text, i.start),
+              },
+          ],
+          'photos': MarkdownImages.photos(text),
           'codeBlocks': [
             for (final b in Markdown.parse(text))
               if (b.code case final c? when b.line == c.firstLine)
@@ -12463,6 +12589,25 @@ Map<String, Object?> _markdown() {
         },
     ],
     'sorts': sorts,
+    // The photos shown beside a text: those it does not place (obf-1183).
+    'imagesBeside': [
+      for (final (format, text, photos) in [
+        (
+          TextFormats.markdown,
+          '![](photo:$photoB)\nx\n![y](photo:$photoB)\n![](photo:$upper)',
+          [photoA, photoB, photoC],
+        ),
+        (TextFormats.plain, '![](photo:$photoB)', [photoA, photoB]),
+        (TextFormats.markdown, '', [photoA]),
+        (TextFormats.markdown, '```\n![](photo:$photoA)\n```', [photoA]),
+      ])
+        {
+          'beside': MarkdownImages.beside(format, text, photos),
+          'format': format,
+          'photos': photos,
+          'text': text,
+        },
+    ],
     'mayOpen': {
       for (final url in [
         'https://x.org',
@@ -13887,14 +14032,17 @@ Future<void> main(List<String> args) async {
     'pipes, alignment and the line marking the first column as headings, '
     'and what is no format: three hashes, code blocks, images, raw HTML, a '
     'link inside a link, what is no table; underline, colours and sizes '
-    '(obf-1181), highlights (obf-1182) and what is none of them. Then the '
+    '(obf-1181), highlights (obf-1182) and what is none of them; images '
+    '(obf-1183) and what is none, with the tables and images that stand '
+    'in place of their lines and the photos placed. Then the '
     'edits: each format '
     'put on and taken off at a cursor, on a word, a selection and lines, '
     'links put on, changed and taken off, colours, sizes and highlights '
     'put on, changed and taken off, every line format on and off, '
     'items in and out, a table\'s cell set, its rows and columns put in, '
     'moved and deleted, its first column marked, its rows sorted by each '
-    'column both ways (obf-1052), a new table put in, the '
+    'column both ways (obf-1052), a new table put in, an image put in, '
+    'taken out and moved up and down, the '
     'task list items of the lines a selection touches made boxes, with '
     'the text and the selection they gave; for tables the order each '
     'column sorts the rows under the header row in, ascending and '
@@ -13903,7 +14051,8 @@ Future<void> main(List<String> args) async {
     'calendar and not, folded letters, marks, boxes, empty cells and '
     'equal keys; the colours with their shades and the sizes with their '
     'steps, and the colour and the size a selection shows; the '
-    'highlights with their shades, and the one a selection shows; which link '
+    'highlights with their shades, and the one a selection shows; the '
+    'photos shown beside a text, those it does not place; which link '
     'destinations may be opened; and which pasted texts look like code (#213): a '
     'shebang, lines of code punctuation or indented, and lists, prose, '
     'Markdown and short texts that do not. Offsets are counted in '

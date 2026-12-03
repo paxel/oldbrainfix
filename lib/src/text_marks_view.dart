@@ -1036,7 +1036,8 @@ class TagTextController extends TextEditingController {
           } else {
             set(block.start, block.end, _code | _codeLine);
           }
-        case MarkdownBlockKind.paragraph:
+        // An image shows as written until the editors draw it (obf-1183).
+        case MarkdownBlockKind.paragraph || MarkdownBlockKind.image:
           break;
       }
       block.spans.forEach(walk);
@@ -1731,7 +1732,8 @@ class _MarkedTextState extends State<MarkedText> with _InlineSpans {
     return switch (block.kind) {
       MarkdownBlockKind.paragraph ||
       MarkdownBlockKind.table ||
-      MarkdownBlockKind.code => words,
+      MarkdownBlockKind.code ||
+      MarkdownBlockKind.image => words,
       MarkdownBlockKind.heading1 ||
       MarkdownBlockKind.heading2 => Semantics(header: true, child: words),
       MarkdownBlockKind.bullet => _item(

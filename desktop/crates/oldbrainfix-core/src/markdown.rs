@@ -39,7 +39,7 @@
 //! `==text=={.green}`. A `[` with its `]` and `{…}` right after it,
 //! holding a colour's name and a size's mark, `[text]{.red .large}`, is
 //! a bracketed span (ADR 0059). A `[` right after a `!` is neither a
-//! link nor a span, so an image shows as written.
+//! link nor a span, so an image within a line shows as written.
 //!
 //! A table (GFM, #128) takes a line of its own per row: a header row,
 //! the delimiter row under it, `| --- | :-: |`, with as many cells, and
@@ -53,7 +53,14 @@
 //! with only spaces and tabs after them, or to the end of the text. Its
 //! lines are [`BlockKind::Code`] blocks, shown as written; nothing in
 //! them is read as a format, a table, a tag or a box.
+//!
+//! An image (obf-1183, ADR 0060) is a line that is, without the spaces
+//! and tabs at its ends, `![alt](photo:<hash>)`: one of the Note's photos
+//! placed in the text by its hash; [`image`] reads and edits them, each a
+//! [`BlockKind::Image`] block. A table and an image are the blocks that
+//! stand in place of their lines ([`Embed`]).
 
+pub mod image;
 pub mod table;
 
 use std::borrow::Cow;
@@ -62,6 +69,7 @@ use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use self::image::Image;
 use crate::text_tags::{self, FoundTag};
 use crate::{Error, Result};
 use table::Table;
@@ -81,6 +89,9 @@ pub enum BlockKind {
     /// A line of a fenced code block: one of its fences or a line between
     /// them, shown as written.
     Code,
+    /// A line that is one of the Note's photos placed in the text
+    /// (obf-1183, ADR 0060).
+    Image,
 }
 
 impl BlockKind {
@@ -95,6 +106,7 @@ impl BlockKind {
             BlockKind::Quote => "quote",
             BlockKind::Table => "table",
             BlockKind::Code => "code",
+            BlockKind::Image => "image",
         }
     }
 
@@ -433,6 +445,9 @@ impl CodeBlock {
 ///
 /// A line of a fenced code block holds the code block it belongs to; a
 /// line of its content is one part shown as written, a fence none.
+///
+/// An image holds the image it is; its spans are those of its alt text,
+/// runs shown as written and escaped characters.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Block {
     pub kind: BlockKind,
@@ -448,6 +463,54 @@ pub struct Block {
     pub table: Option<Arc<Table>>,
     pub row: Option<usize>,
     pub code: Option<Arc<CodeBlock>>,
+    pub image: Option<Arc<Image>>,
+}
+
+/// A block of a formatted text that stands in place of its lines, drawn
+/// as a thing of its own rather than as lines of words (ADR 0060): a
+/// table on the lines from its first to its last, or an image on its
+/// one line. A later kind of such a block is another variant here, so
+/// every place that draws them is told of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Embed {
+    Table(Arc<Table>),
+    Image(Arc<Image>),
+}
+
+impl Embed {
+    /// Where it lies in the text, from the start of its first line, in
+    /// bytes.
+    pub fn start(&self) -> usize {
+        match self {
+            Embed::Table(table) => table.start,
+            Embed::Image(image) => image.start,
+        }
+    }
+
+    /// Where it ends in the text, at the end of its last line without its
+    /// line break, in bytes.
+    pub fn end(&self) -> usize {
+        match self {
+            Embed::Table(table) => table.end,
+            Embed::Image(image) => image.end,
+        }
+    }
+
+    /// Its first line, counted as [`line_at`] counts lines.
+    pub fn first_line(&self) -> usize {
+        match self {
+            Embed::Table(table) => table.first_line,
+            Embed::Image(image) => image.line,
+        }
+    }
+
+    /// Its last line.
+    pub fn last_line(&self) -> usize {
+        match self {
+            Embed::Table(table) => table.last_line,
+            Embed::Image(image) => image.line,
+        }
+    }
 }
 
 impl Block {
@@ -467,9 +530,23 @@ impl Block {
         }
     }
 
+    /// The table or the image it is a line of ([`Embed`]).
+    pub fn embed(&self) -> Option<Embed> {
+        if let Some(table) = &self.table {
+            return Some(Embed::Table(Arc::clone(table)));
+        }
+        self.image.as_ref().map(|i| Embed::Image(Arc::clone(i)))
+    }
+
     /// Whether it is one of a code block's fences.
     fn is_fence(&self) -> bool {
         self.code.as_ref().is_some_and(|c| c.is_fence(self.line))
+    }
+
+    /// Whether formats, links and line formats leave it as it is: a line
+    /// of a code block or an image.
+    fn as_written(&self) -> bool {
+        self.code.is_some() || self.image.is_some()
     }
 
     /// Whether it shows nothing and goes with a line break: a table's
@@ -505,6 +582,24 @@ pub fn parse(text: &str) -> Vec<Block> {
             blocks.extend(table::blocks(table, &lines));
             continue;
         }
+        if let Some(image) = image::image_at(text, (start, end), i) {
+            blocks.push(Block {
+                kind: BlockKind::Image,
+                line: i,
+                level: 0,
+                number: 0,
+                start,
+                end,
+                content_start: start,
+                spans: image::alt_spans(text, image.alt_start, image.alt_end),
+                table: None,
+                row: None,
+                code: None,
+                image: Some(Arc::new(image)),
+            });
+            i += 1;
+            continue;
+        }
         let (kind, level, written, content) = block(text, start, end);
         let number = if kind == BlockKind::Numbered {
             match number_after(&blocks, blocks.len(), level) {
@@ -534,10 +629,19 @@ pub fn parse(text: &str) -> Vec<Block> {
             table: None,
             row: None,
             code: None,
+            image: None,
         });
         i += 1;
     }
     blocks
+}
+
+/// Every table and image of `text`, top first, each once ([`Embed`]).
+pub fn embeds(text: &str) -> Vec<Embed> {
+    parsed(text)
+        .iter()
+        .filter_map(|b| b.embed().filter(|e| e.first_line() == b.line))
+        .collect()
 }
 
 /// How long a text is, in bytes, before what is read of it is kept for
@@ -615,7 +719,8 @@ pub fn parsed(text: &str) -> Arc<Vec<Block>> {
 /// and the line marking its first column as headings go with a line
 /// break; each of its rows reads as its cells that show something, a
 /// space between them. So does a code block's fence, its other lines
-/// reading as written.
+/// reading as written. An image reads as its alt text, its escapes
+/// resolved, an empty line when it has none.
 pub fn plain(text: &str) -> String {
     let mut out = String::new();
     let mut at = 0;
@@ -656,7 +761,9 @@ pub fn plain(text: &str) -> String {
 /// `<mark>` with its colour's light shade as its background (ADR 0059);
 /// a link is an `<a>` only when its destination is a web or
 /// e-mail address [`may_open`] allows, else its label alone, an app
-/// link's too (ADR 0046). Every character of the text is
+/// link's too (ADR 0046). An image is its alt text as a `<p>` of its own,
+/// nothing when it has none: no `<img>`, as no address of the text names
+/// a photo another app could load (ADR 0060). Every character of the text is
 /// escaped, so nothing in it is markup; status marks and tags are text. A
 /// line break follows each part at the top.
 pub fn html(text: &str) -> String {
@@ -669,8 +776,9 @@ pub fn html(text: &str) -> String {
 /// line they cut with its parts cut there too, in their formats, a part
 /// shown other than written (an escaped character) whole; a code block
 /// its lines they touch, cut there too; a table its rows they touch,
-/// each whole, its header row in `<thead>` only when touched. Over all
-/// of `text` it is [`html`]; a range that touches no line is empty.
+/// each whole, its header row in `<thead>` only when touched; an image
+/// its alt text whole. Over all of `text` it is [`html`]; a range that
+/// touches no line is empty.
 pub fn html_part(text: &str, (from, to): (usize, usize)) -> String {
     let bytes = text.as_bytes();
     let mut html = Html::default();
@@ -730,6 +838,15 @@ pub fn html_part(text: &str, (from, to): (usize, usize)) -> String {
                 }
                 html.close();
                 html_table(&mut html.out, table, |row| touches(row.start, row.end));
+            }
+            BlockKind::Image => {
+                // Its alt text whole, wherever the range cuts it.
+                html.close();
+                if !block.spans.is_empty() {
+                    html.out.push_str("<p>");
+                    html_spans(&mut html.out, &block.spans);
+                    html.out.push_str("</p>\n");
+                }
             }
             BlockKind::Paragraph => {
                 if skip_blank(bytes, block.start, block.end) == block.end {
@@ -1114,7 +1231,7 @@ fn autolinks_in(text: &str, blocks: &[Block]) -> Vec<(usize, usize)> {
     }
     let mut found = Vec::new();
     for block in blocks {
-        if block.code.is_none() {
+        if !block.as_written() {
             walk(text, &block.spans, &mut found);
         }
     }
@@ -1174,8 +1291,8 @@ fn addresses(text: &str, (from, to): (usize, usize), found: &mut Vec<(usize, usi
 }
 
 /// Where `text` holds characters taken as written, so no tag and no box:
-/// code, a code block, its fences included, a link's destination and a
-/// web address ([`autolinks`]), as (start, end) in bytes.
+/// code, a code block, its fences included, a link's destination, a web
+/// address ([`autolinks`]) and an image's line, as (start, end) in bytes.
 pub fn literal_ranges(text: &str) -> Vec<(usize, usize)> {
     match kept(text) {
         Some(read) => read
@@ -1205,6 +1322,11 @@ fn literal_in(text: &str, blocks: &[Block]) -> Vec<(usize, usize)> {
             if block.line == code.first_line {
                 hidden.push((code.start, code.end));
             }
+            continue;
+        }
+        if block.image.is_some() {
+            // Its alt text holds no tag and no box (ADR 0060).
+            hidden.push((block.start, block.end));
             continue;
         }
         hide(&block.spans, &mut hidden);
@@ -1283,7 +1405,7 @@ pub fn word_at(text: &str, offset: usize) -> (usize, usize) {
 /// otherwise every piece that does not gets them. Code gets more
 /// backticks than any run inside it, and a space inside when it starts
 /// or ends with one. The selection keeps what it selected. The lines of
-/// a code block stay as they are.
+/// a code block and an image stay as they are.
 pub fn toggle(text: &str, start: usize, end: usize, kind: SpanKind) -> Result<Change> {
     if !matches!(
         kind,
@@ -1300,7 +1422,7 @@ pub fn toggle(text: &str, start: usize, end: usize, kind: SpanKind) -> Result<Ch
         let Some(block) = blocks.get(line_at(text, s)) else {
             return Ok(unchanged(text, s, e));
         };
-        if block.code.is_some() {
+        if block.as_written() {
             return Ok(unchanged(text, s, e));
         }
         if let Some(inside) = deepest(&block.spans, kind, &|span| {
@@ -1325,7 +1447,7 @@ pub fn toggle(text: &str, start: usize, end: usize, kind: SpanKind) -> Result<Ch
     }
     let pieces: Vec<_> = pieces(text, &blocks, s, e)
         .into_iter()
-        .filter(|(block, _, _)| block.code.is_none())
+        .filter(|(block, _, _)| !block.as_written())
         .collect();
     if pieces.is_empty() {
         return Ok(unchanged(text, s, e));
@@ -1356,8 +1478,8 @@ pub fn toggle(text: &str, start: usize, end: usize, kind: SpanKind) -> Result<Ch
 /// destination becomes `url`, and a blank `url` takes the link off.
 /// Without a word, the link is put at the cursor with `url` as its
 /// label, selected. Spaces and control characters in `url` are written
-/// %-encoded, `(`, `)` and `\` escaped. A code block's lines stay as
-/// they are.
+/// %-encoded, `(`, `)` and `\` escaped. A code block's lines and an
+/// image stay as they are.
 pub fn link(text: &str, start: usize, end: usize, url: &str) -> Change {
     link_labelled(text, start, end, url, None)
 }
@@ -1376,7 +1498,7 @@ pub fn link_labelled(
     let Some(block) = blocks.get(line_at(text, s)) else {
         return unchanged(text, s, e);
     };
-    if block.code.is_some() {
+    if block.as_written() {
         return unchanged(text, s, e);
     }
     let e = e.min(block.end);
@@ -1448,8 +1570,8 @@ pub fn link_labelled(
 /// their colours. Taking the colour off a piece that holds no span with
 /// one takes it off the innermost span around it that has one. A span is
 /// written `{.colour .size}`, and one left with neither loses its marks.
-/// The selection keeps what it selected. The lines of a code block stay
-/// as they are.
+/// The selection keeps what it selected. The lines of a code block and
+/// an image stay as they are.
 pub fn colour(text: &str, start: usize, end: usize, colour: Option<Colour>) -> Change {
     styled_change(text, start, end, Styling::Colour(colour))
 }
@@ -1499,7 +1621,8 @@ pub fn style_at(text: &str, start: usize, end: usize) -> (Option<Colour>, Option
 /// marks, as a highlight is neither split nor put in another by an edit;
 /// any other piece gets one, or with `None` stays as it is; the
 /// highlights lying within a piece lose their marks. The selection keeps
-/// what it selected. The lines of a code block stay as they are.
+/// what it selected. The lines of a code block and an image stay as they
+/// are.
 pub fn highlight(text: &str, start: usize, end: usize, highlight: Option<Highlight>) -> Change {
     let (s, e) = ordered(text, start, end);
     let blocks = parse(text);
@@ -1507,7 +1630,7 @@ pub fn highlight(text: &str, start: usize, end: usize, highlight: Option<Highlig
         let Some(block) = blocks.get(line_at(text, s)) else {
             return unchanged(text, s, e);
         };
-        if block.code.is_some() {
+        if block.as_written() {
             return unchanged(text, s, e);
         }
         if let Some(holder) = deepest(&block.spans, SpanKind::Highlight, &|span| {
@@ -1531,7 +1654,7 @@ pub fn highlight(text: &str, start: usize, end: usize, highlight: Option<Highlig
     }
     let edits: Vec<Edit> = pieces(text, &blocks, s, e)
         .into_iter()
-        .filter(|(block, _, _)| block.code.is_none())
+        .filter(|(block, _, _)| !block.as_written())
         .flat_map(|(block, from, to)| highlighted_piece(block, from, to, highlight))
         .collect();
     if edits.is_empty() {
@@ -1696,7 +1819,7 @@ fn styled_change(text: &str, start: usize, end: usize, styling: Styling) -> Chan
         let Some(block) = blocks.get(line_at(text, s)) else {
             return unchanged(text, s, e);
         };
-        if block.code.is_some() {
+        if block.as_written() {
             return unchanged(text, s, e);
         }
         let around = |span: &Span| span.start < s && s < span.end;
@@ -1726,7 +1849,7 @@ fn styled_change(text: &str, start: usize, end: usize, styling: Styling) -> Chan
     }
     let edits: Vec<Edit> = pieces(text, &blocks, s, e)
         .into_iter()
-        .filter(|(block, _, _)| block.code.is_none())
+        .filter(|(block, _, _)| !block.as_written())
         .flat_map(|(block, from, to)| styled_piece(block, from, to, styling))
         .collect();
     if edits.is_empty() {
@@ -1829,12 +1952,12 @@ fn attributes((colour, size): Style) -> String {
 /// The old mark goes and the new one comes at the line's start, an item
 /// keeping how far in it is; numbered items count on from one of their
 /// level right above, or from 1. A cursor in a line's mark goes after
-/// the new one. A table's and a code block's lines stay as they are, and
-/// [`BlockKind::Table`] and [`BlockKind::Code`] change nothing;
-/// [`code_block`] makes one.
+/// the new one. A table's, a code block's and an image's lines stay as
+/// they are, and [`BlockKind::Table`], [`BlockKind::Code`] and
+/// [`BlockKind::Image`] change nothing; [`code_block`] makes one.
 pub fn toggle_line(text: &str, start: usize, end: usize, kind: BlockKind) -> Change {
     let (s, e) = ordered(text, start, end);
-    if matches!(kind, BlockKind::Table | BlockKind::Code) {
+    if matches!(kind, BlockKind::Table | BlockKind::Code | BlockKind::Image) {
         return unchanged(text, s, e);
     }
     let bytes = text.as_bytes();
@@ -1843,10 +1966,15 @@ pub fn toggle_line(text: &str, start: usize, end: usize, kind: BlockKind) -> Cha
     let Some(lines) = blocks.get(first..=last) else {
         return unchanged(text, s, e);
     };
-    // A table's and a code block's lines stay their own.
+    // A table's, a code block's and an image's lines stay their own.
     let lines: Vec<&Block> = lines
         .iter()
-        .filter(|b| !matches!(b.kind, BlockKind::Table | BlockKind::Code))
+        .filter(|b| {
+            !matches!(
+                b.kind,
+                BlockKind::Table | BlockKind::Code | BlockKind::Image
+            )
+        })
         .collect();
     let target = if kind != BlockKind::Paragraph && lines.iter().all(|b| b.kind == kind) {
         BlockKind::Paragraph
@@ -1867,7 +1995,9 @@ pub fn toggle_line(text: &str, start: usize, end: usize, kind: BlockKind) -> Cha
             ""
         };
         let prefix = match target {
-            BlockKind::Paragraph | BlockKind::Table | BlockKind::Code => String::new(),
+            BlockKind::Paragraph | BlockKind::Table | BlockKind::Code | BlockKind::Image => {
+                String::new()
+            }
             BlockKind::Heading1 => "# ".into(),
             BlockKind::Heading2 => "## ".into(),
             BlockKind::Quote => "> ".into(),
@@ -2344,6 +2474,7 @@ fn code_blocks(text: &str, code: CodeBlock, lines: &[(usize, usize)]) -> Vec<Blo
                 table: None,
                 row: None,
                 code: Some(Arc::clone(&code)),
+                image: None,
             }
         })
         .collect()

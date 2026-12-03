@@ -389,6 +389,13 @@ impl Note {
         text_format::visible(&self.text_format, &self.shown_text())
     }
 
+    /// Its photos shown beside its text (obf-1183, ADR 0060): those its
+    /// formatted text does not place as images, in the order they were
+    /// added; every one beside a text of another format.
+    pub fn photos_beside(&self) -> Vec<String> {
+        crate::markdown::image::beside(&self.text_format, &self.text, &self.photos)
+    }
+
     pub fn is_trashed(&self) -> bool {
         self.trashed.is_some()
     }
@@ -602,6 +609,11 @@ impl Section {
     /// [`Note::visible_text`].
     pub fn visible_text(&self) -> String {
         text_format::visible(&self.text_format, &self.shown_text())
+    }
+
+    /// Its photos shown beside its text, as for [`Note::photos_beside`].
+    pub fn photos_beside(&self) -> Vec<String> {
+        crate::markdown::image::beside(&self.text_format, &self.text, &self.photos)
     }
 }
 

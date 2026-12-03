@@ -9300,8 +9300,8 @@ fn markdown_table(text: &str, table: &oldbrainfix_core::markdown::table::Table) 
 #[test]
 fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
     use oldbrainfix_core::markdown::{
-        self, BlockKind, Change, Colour, Highlight, Size, SpanKind, code_block, indent, may_open,
-        table, toggle, toggle_line,
+        self, BlockKind, Change, Colour, Embed, Highlight, Size, SpanKind, code_block, image,
+        indent, may_open, table, toggle, toggle_line,
     };
     use table::Align;
     let fixture = read_json(&fixtures().join("markdown.json"))?;
@@ -9363,6 +9363,38 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
             .iter()
             .map(|t| markdown_table(text, t))
             .collect();
+        // The tables and images, the blocks that stand in place of their
+        // lines (ADR 0060), and the images with the photos they place.
+        let embeds: Vec<Value> = markdown::embeds(text)
+            .iter()
+            .map(|e| {
+                let kind = match e {
+                    Embed::Table(_) => "table",
+                    Embed::Image(_) => "image",
+                };
+                json!({
+                    "end": points(e.end()),
+                    "firstLine": e.first_line(),
+                    "kind": kind,
+                    "lastLine": e.last_line(),
+                    "start": points(e.start()),
+                })
+            })
+            .collect();
+        let images: Vec<Value> = image::all(text)
+            .iter()
+            .map(|i| {
+                json!({
+                    "alt": i.alt,
+                    "altEnd": points(i.alt_end),
+                    "altStart": points(i.alt_start),
+                    "end": points(i.end),
+                    "line": i.line,
+                    "photo": i.photo,
+                    "start": points(i.start),
+                })
+            })
+            .collect();
         let tags: Vec<Value> = markdown::tags(text)
             .iter()
             .map(|t| json!({"end": points(t.end), "start": points(t.start), "tag": t.tag}))
@@ -9402,9 +9434,12 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
             "plainTags": plain_tags,
             "blocks": blocks,
             "codeBlocks": code_blocks,
+            "embeds": embeds,
             "escaped": markdown::escape(text),
             "html": markdown::html(text),
+            "images": images,
             "lines": lines,
+            "photos": image::photos(text),
             "plain": markdown::plain(text),
             "shortcuts": shortcuts,
             "tables": tables,
@@ -9434,6 +9469,7 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
         "quote" => Ok(BlockKind::Quote),
         "table" => Ok(BlockKind::Table),
         "code" => Ok(BlockKind::Code),
+        "image" => Ok(BlockKind::Image),
         _ => Err(format!("a block kind: {name}")),
     };
     let edits = fixture["edits"].as_array().ok_or("edits")?;
@@ -9490,6 +9526,11 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
                 edit["descending"].as_bool().ok_or("descending")?,
             ),
             "insertTable" => table::insert(text, start),
+            // Images (obf-1183).
+            "insertImage" => image::insert(text, start, edit["photo"].as_str().ok_or("photo")?),
+            "removeImage" => image::remove(text, start),
+            "moveImageUp" => image::move_up(text, start),
+            "moveImageDown" => image::move_down(text, start),
             "taskBoxes" => markdown::task_boxes(text, start, end),
             // Colours and sizes (obf-1181); no value takes them off.
             "colour" => {
@@ -9558,6 +9599,26 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
             .collect();
         let ours = json!({"columns": columns, "text": text});
         assert_eq!(&ours, sort, "{text:?}");
+    }
+    // The photos shown beside a text (obf-1183).
+    let beside = fixture["imagesBeside"].as_array().ok_or("imagesBeside")?;
+    assert!(beside.len() >= 3);
+    for one in beside {
+        let format = one["format"].as_str().ok_or("format")?;
+        let text = one["text"].as_str().ok_or("text")?;
+        let photos: Vec<String> = one["photos"]
+            .as_array()
+            .ok_or("photos")?
+            .iter()
+            .filter_map(|p| p.as_str().map(str::to_string))
+            .collect();
+        let ours = json!({
+            "beside": image::beside(format, text, &photos),
+            "format": format,
+            "photos": photos,
+            "text": text,
+        });
+        assert_eq!(&ours, one, "{text:?}");
     }
     // The colours and sizes (obf-1181, ADR 0059), and those a selection
     // shows.

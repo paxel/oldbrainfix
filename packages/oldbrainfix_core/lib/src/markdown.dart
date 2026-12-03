@@ -38,7 +38,7 @@
 /// `==text=={.green}`. A `[` with its `]` and `{…}` right after it,
 /// holding a colour's name and a size's mark, `[text]{.red .large}`, is
 /// a bracketed span (ADR 0059). A `[` right after a `!` is neither a
-/// link nor a span, so an image shows as written.
+/// link nor a span, so an image within a line shows as written.
 ///
 /// A table (GFM, #128) takes a line of its own per row: a header row,
 /// the delimiter row under it, `| --- | :-: |`, with as many cells, and
@@ -53,13 +53,21 @@
 /// text. Its lines are [MarkdownBlockKind.code] blocks, shown as
 /// written; nothing in them is read as a format, a table, a tag or a
 /// box.
+///
+/// An image (obf-1183, ADR 0060) is a line that is, without the spaces
+/// and tabs at its ends, `![alt](photo:<hash>)`: one of the Note's photos
+/// placed in the text by its hash; [MarkdownImages] reads and edits them,
+/// each a [MarkdownBlockKind.image] block. A table and an image are the
+/// blocks that stand in place of their lines ([MarkdownEmbed]).
 library;
 
 import 'app_link.dart';
 import 'findings.dart';
 import 'text_boxes.dart';
+import 'text_format.dart';
 import 'text_tags.dart';
 
+part 'markdown_image.dart';
 part 'markdown_table.dart';
 part 'markdown_table_sort.dart';
 
@@ -79,6 +87,10 @@ enum MarkdownBlockKind {
   /// A line of a fenced code block: one of its fences or a line between
   /// them, shown as written.
   code,
+
+  /// A line that is one of the Note's photos placed in the text
+  /// (obf-1183, ADR 0060).
+  image,
 }
 
 /// A fenced code block: where it lies in the text from [start] to [end],
@@ -270,6 +282,9 @@ class MarkdownSpan {
 ///
 /// A line of a fenced code block holds the [code] block it belongs to;
 /// a line of its content is one part shown as written, a fence none.
+///
+/// An image holds the [image] it is; its [spans] are those of its alt
+/// text, runs shown as written and escaped characters.
 class MarkdownBlock {
   final MarkdownBlockKind kind;
   final int line;
@@ -286,6 +301,7 @@ class MarkdownBlock {
   final MarkdownTable? table;
   final int? row;
   final MarkdownCodeBlock? code;
+  final MarkdownImage? image;
 
   const MarkdownBlock(
     this.kind, {
@@ -299,6 +315,7 @@ class MarkdownBlock {
     this.table,
     this.row,
     this.code,
+    this.image,
   });
 
   /// The text this line shows, without its marks: a table's row its
@@ -311,11 +328,42 @@ class MarkdownBlock {
     _ => spans.map((s) => s.visible).join(),
   };
 
+  /// The table or the image it is a line of ([MarkdownEmbed]).
+  MarkdownEmbed? get embed {
+    if (table case final table?) return table;
+    return image;
+  }
+
   /// Whether it shows nothing and goes with a line break: a table's
   /// delimiter row and the line marking its first column as headings,
   /// and a code block's fence.
   bool get _hidden =>
       (table != null && row == null) || (code?.isFence(line) ?? false);
+
+  /// Whether formats, links and line formats leave it as it is: a line
+  /// of a code block or an image.
+  bool get _asWritten => code != null || image != null;
+}
+
+/// A block of a formatted text that stands in place of its lines, drawn
+/// as a thing of its own rather than as lines of words (ADR 0060): a
+/// [MarkdownTable] on the lines from its first to its last, or a
+/// [MarkdownImage] on its one line. A later kind of such a block is
+/// another class here, so every switch that draws them is told of it.
+sealed class MarkdownEmbed {
+  /// Where it lies in the text, from the start of its first line, in
+  /// UTF-16 code units.
+  int get start;
+
+  /// Where it ends in the text, at the end of its last line without its
+  /// line break.
+  int get end;
+
+  /// Its first line, counted as [Markdown.lineAt] counts lines.
+  int get firstLine;
+
+  /// Its last line.
+  int get lastLine;
 }
 
 /// A text after an edit and the selection in it, in UTF-16 code units;
@@ -389,6 +437,22 @@ abstract final class Markdown {
         continue;
       }
       final (start, end) = lines[i];
+      if (_imageAt(text, start, end, i) case final image?) {
+        blocks.add(
+          MarkdownBlock(
+            MarkdownBlockKind.image,
+            line: i,
+            level: 0,
+            number: 0,
+            start: start,
+            end: end,
+            contentStart: start,
+            spans: _altSpans(text, image.altStart, image.altEnd),
+            image: image,
+          ),
+        );
+        continue;
+      }
       final (kind, level, written, content) = _block(text, start, end);
       blocks.add(
         MarkdownBlock(
@@ -408,12 +472,20 @@ abstract final class Markdown {
     return blocks;
   }
 
+  /// Every table and image of [text], top first, each once
+  /// ([MarkdownEmbed]).
+  static List<MarkdownEmbed> embeds(String text) => [
+    for (final b in parse(text))
+      if (b.embed case final e? when e.firstLine == b.line) e,
+  ];
+
   /// [text] as it reads without its marks, its line breaks as they are:
   /// what search looks in and what a preview shows. A table's delimiter
   /// row and the line marking its first column as headings go with a
   /// line break; each of its rows reads as its cells that show
   /// something, a space between them. So does a code block's fence, its
-  /// other lines reading as written.
+  /// other lines reading as written. An image reads as its alt text, its
+  /// escapes resolved, an empty line when it has none.
   static String plain(String text) {
     final out = StringBuffer();
     var at = 0;
@@ -451,10 +523,12 @@ abstract final class Markdown {
   /// from their fixed tables, a highlight a `<mark>` with its colour's
   /// light shade as its background (ADR 0059); a link is an `<a>` only when
   /// its destination is a web or e-mail address [mayOpen] allows, else
-  /// its label alone, an app link's too (ADR 0046). Every
-  /// character of the text is escaped, so nothing in it is markup;
-  /// status marks and tags are text. A line break follows each part at
-  /// the top.
+  /// its label alone, an app link's too (ADR 0046). An image is its alt
+  /// text as a `<p>` of its own, nothing when it has none: no `<img>`, as
+  /// no address of the text names a photo another app could load (ADR
+  /// 0060). Every character of the text is escaped, so nothing in it is
+  /// markup; status marks and tags are text. A line break follows each
+  /// part at the top.
   static String html(String text) {
     final out = StringBuffer();
     // The paragraph or quote open, and the kinds of the lists open, the
@@ -513,6 +587,13 @@ abstract final class Markdown {
           if (table == null || block.line != table.firstLine) continue;
           close();
           _htmlTable(out, table);
+        case MarkdownBlockKind.image:
+          close();
+          if (block.spans.isNotEmpty) {
+            out.write('<p>');
+            _htmlSpans(out, block.spans);
+            out.write('</p>\n');
+          }
         case MarkdownBlockKind.paragraph:
           if (_skipBlank(text, block.start, block.end) == block.end) {
             close();
@@ -743,7 +824,7 @@ abstract final class Markdown {
     }
 
     for (final block in parse(text)) {
-      if (block.code == null) walk(block.spans);
+      if (!block._asWritten) walk(block.spans);
     }
     return found;
   }
@@ -834,9 +915,9 @@ abstract final class Markdown {
       c == 0x3000;
 
   /// Where [text] holds characters taken as written, so no tag and no
-  /// box: code, a code block, its fences included, a link's destination
-  /// and a web address ([autolinks]), as (start, end) in UTF-16 code
-  /// units.
+  /// box: code, a code block, its fences included, a link's destination,
+  /// a web address ([autolinks]) and an image's line, as (start, end) in
+  /// UTF-16 code units.
   static List<(int, int)> literalRanges(String text) {
     final hidden = <(int, int)>[...autolinks(text)];
     void hide(List<MarkdownSpan> spans) {
@@ -850,6 +931,11 @@ abstract final class Markdown {
     for (final block in parse(text)) {
       if (block.code case final code?) {
         if (block.line == code.firstLine) hidden.add((code.start, code.end));
+        continue;
+      }
+      if (block.image != null) {
+        // Its alt text holds no tag and no box (ADR 0060).
+        hidden.add((block.start, block.end));
         continue;
       }
       hide(block.spans);
@@ -938,7 +1024,7 @@ abstract final class Markdown {
   /// marks; otherwise every piece that does not gets them. Code gets more
   /// backticks than any run inside it, and a space inside when it starts
   /// or ends with one. The selection keeps what it selected. The lines
-  /// of a code block stay as they are.
+  /// of a code block and an image stay as they are.
   static MarkdownChange toggle(
     String text,
     int start,
@@ -956,7 +1042,7 @@ abstract final class Markdown {
     final blocks = parse(text);
     if (s == e) {
       final block = blocks[lineAt(text, s)];
-      if (block.code != null) return (text: text, start: s, end: e);
+      if (block._asWritten) return (text: text, start: s, end: e);
       final inside = _deepest(
         block.spans,
         kind,
@@ -976,7 +1062,7 @@ abstract final class Markdown {
     }
     final pieces = [
       for (final piece in _pieces(text, blocks, s, e))
-        if (piece.$1.code == null) piece,
+        if (!piece.$1._asWritten) piece,
     ];
     if (pieces.isEmpty) return (text: text, start: s, end: e);
     final within = [
@@ -1008,7 +1094,7 @@ abstract final class Markdown {
   /// off. Without a word, the link is put at the cursor with [label],
   /// or [url] without one, as its label, selected. Spaces and control
   /// characters in [url] are written %-encoded, `(`, `)` and `\`
-  /// escaped. A code block's lines stay as they are.
+  /// escaped. A code block's lines and an image stay as they are.
   static MarkdownChange link(
     String text,
     int start,
@@ -1018,7 +1104,7 @@ abstract final class Markdown {
   }) {
     var (s, e) = _ordered(text, start, end);
     final block = parse(text)[lineAt(text, s)];
-    if (block.code != null) return (text: text, start: s, end: e);
+    if (block._asWritten) return (text: text, start: s, end: e);
     if (e > block.end) e = block.end;
     final address = _trimmedUrl(url);
     final destination = _destination(address);
@@ -1077,7 +1163,7 @@ abstract final class Markdown {
   /// that holds no span with one takes it off the innermost span around
   /// it that has one. A span is written `{.colour .size}`, and one left
   /// with neither loses its marks. The selection keeps what it selected.
-  /// The lines of a code block stay as they are.
+  /// The lines of a code block and an image stay as they are.
   static MarkdownChange colour(
     String text,
     int start,
@@ -1140,7 +1226,7 @@ abstract final class Markdown {
   /// in another by an edit; any other piece gets one, or with null
   /// stays as it is; the highlights lying within a piece lose their
   /// marks. The selection keeps what it selected. The lines of a code
-  /// block stay as they are.
+  /// block and an image stay as they are.
   static MarkdownChange highlight(
     String text,
     int start,
@@ -1151,7 +1237,7 @@ abstract final class Markdown {
     final blocks = parse(text);
     if (s == e) {
       final block = blocks[lineAt(text, s)];
-      if (block.code != null) return (text: text, start: s, end: e);
+      if (block._asWritten) return (text: text, start: s, end: e);
       final holder = _deepest(
         block.spans,
         MarkdownSpanKind.highlight,
@@ -1170,8 +1256,7 @@ abstract final class Markdown {
     }
     final edits = [
       for (final (block, from, to) in _pieces(text, blocks, s, e))
-        if (block.code == null)
-          ..._highlightedPiece(block, from, to, highlight),
+        if (!block._asWritten) ..._highlightedPiece(block, from, to, highlight),
     ];
     if (edits.isEmpty) return (text: text, start: s, end: e);
     return _apply(text, edits, s, e);
@@ -1270,7 +1355,7 @@ abstract final class Markdown {
     final blocks = parse(text);
     if (s == e) {
       final block = blocks[lineAt(text, s)];
-      if (block.code != null) return (text: text, start: s, end: e);
+      if (block._asWritten) return (text: text, start: s, end: e);
       bool around(MarkdownSpan span) => span.start < s && s < span.end;
       final holder = _deepest(
         block.spans,
@@ -1298,7 +1383,7 @@ abstract final class Markdown {
     }
     final edits = [
       for (final (block, from, to) in _pieces(text, blocks, s, e))
-        if (block.code == null) ..._styledPiece(block, from, to, styling),
+        if (!block._asWritten) ..._styledPiece(block, from, to, styling),
     ];
     if (edits.isEmpty) return (text: text, start: s, end: e);
     return _apply(text, edits, s, e);
@@ -1378,9 +1463,10 @@ abstract final class Markdown {
   /// line out. The old mark goes and the new one comes at the line's
   /// start, an item keeping how far in it is; numbered items count on
   /// from one of their level right above, or from 1. A cursor in a
-  /// line's mark goes after the new one. A table's and a code block's
-  /// lines stay as they are, and [MarkdownBlockKind.table] and
-  /// [MarkdownBlockKind.code] change nothing; [codeBlock] makes one.
+  /// line's mark goes after the new one. A table's, a code block's and an
+  /// image's lines stay as they are, and [MarkdownBlockKind.table],
+  /// [MarkdownBlockKind.code] and [MarkdownBlockKind.image] change
+  /// nothing; [codeBlock] makes one.
   static MarkdownChange toggleLine(
     String text,
     int start,
@@ -1388,16 +1474,19 @@ abstract final class Markdown {
     MarkdownBlockKind kind,
   ) {
     final (s, e) = _ordered(text, start, end);
-    if (kind == MarkdownBlockKind.table || kind == MarkdownBlockKind.code) {
+    if (kind == MarkdownBlockKind.table ||
+        kind == MarkdownBlockKind.code ||
+        kind == MarkdownBlockKind.image) {
       return (text: text, start: s, end: e);
     }
     final blocks = parse(text);
     final (first, last) = _touched(text, blocks, s, e);
-    // A table's and a code block's lines stay their own.
+    // A table's, a code block's and an image's lines stay their own.
     final lines = [
       for (final b in blocks.sublist(first, last + 1))
         if (b.kind != MarkdownBlockKind.table &&
-            b.kind != MarkdownBlockKind.code)
+            b.kind != MarkdownBlockKind.code &&
+            b.kind != MarkdownBlockKind.image)
           b,
     ];
     final target =
@@ -1422,7 +1511,8 @@ abstract final class Markdown {
       final prefix = switch (target) {
         MarkdownBlockKind.paragraph ||
         MarkdownBlockKind.table ||
-        MarkdownBlockKind.code => '',
+        MarkdownBlockKind.code ||
+        MarkdownBlockKind.image => '',
         MarkdownBlockKind.heading1 => '# ',
         MarkdownBlockKind.heading2 => '## ',
         MarkdownBlockKind.quote => '> ',
