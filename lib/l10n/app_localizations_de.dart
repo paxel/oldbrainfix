@@ -5508,6 +5508,15 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get formatCover => 'Verdecken';
+
+  @override
+  String get coveredText => 'Verdeckter Text';
+
+  @override
+  String get coveredTextShow => 'anzeigen';
+
+  @override
   String get textImageMissing => 'Foto noch nicht da';
 
   @override

@@ -10,6 +10,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import '../l10n/app_localizations.dart';
 import 'app_links.dart';
 import 'box_ids.dart';
+import 'covered_text.dart';
 import 'doodles.dart';
 import 'edit_history.dart';
 import 'l10n.dart';
@@ -695,6 +696,16 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     return view.viewInsets.bottom / view.devicePixelRatio;
   }
 
+  /// Going into the background covers the covered text the cursor is in
+  /// (obf-1190).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) return;
+    if (widget.controller case final TagTextController controller) {
+      controller.cover();
+    }
+  }
+
   @override
   void didChangeMetrics() {
     if (!mounted) return;
@@ -709,13 +720,22 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
   }
 
   void _focusChanged() {
-    if (!_focus.hasFocus) {
+    if (_focus.hasFocus) {
+      // Back in the field: the covered text the cursor is in shows again.
+      if (widget.controller case final TagTextController controller) {
+        controller.uncover();
+      }
+    } else {
       _stopRepeat();
       _selecting = false;
       // A table shown as its lines is a grid again; not for a dialog or a
-      // menu, after which the field has the focus back.
+      // menu, after which the field has the focus back. Covered text the
+      // cursor is in is covered again (obf-1190).
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _focus.hasFocus) return;
+        if (widget.controller case final TagTextController controller) {
+          controller.cover();
+        }
         final primary = FocusManager.instance.primaryFocus?.context;
         if (primary != null && ModalRoute.of(primary) != _route) return;
         _formatting?.rawTable = null;
@@ -1273,7 +1293,9 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
 
   /// The words of [anchor] of [text] as they show, cut short when long.
   static String _wordsOf(String text, MarkdownAnchor anchor) {
-    final words = Markdown.plain(
+    // Covered text in them as dots (obf-1190).
+    final words = coveredVisible(
+      TextFormats.markdown,
       text.substring(anchor.contentStart, anchor.contentEnd),
     ).trim();
     final cut = words.characters;
@@ -1504,6 +1526,11 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
   /// and selecting in the bottom row ends.
   void _tapped() {
     if (_selecting) setState(() => _selecting = false);
+    // A tap on covered text shows it, also where the cursor already was
+    // (obf-1190).
+    if (widget.controller case final TagTextController controller) {
+      controller.uncover();
+    }
   }
 
   bool get _inserts => widget.boxes && !widget.readOnly && !_code;
@@ -2409,6 +2436,19 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
             active: arrowsHere.isNotEmpty,
             pick: (place) => unawaited(_arrow(place, arrowsHere)),
           ),
+          // Last, so that no other button moves for it; not in a table's
+          // cell, whose bars would split it, and greyed on a table's line
+          // (obf-1190, ADR 0062).
+          _Format(
+            key: 'format-cover',
+            label: t.formatCover,
+            icon: (_) => const Icon(Icons.visibility_off_outlined),
+            toggles: true,
+            active: at.spans.contains(MarkdownSpanKind.covered),
+            run: at.line == MarkdownBlockKind.table
+                ? null
+                : () => toggle(MarkdownSpanKind.covered),
+          ),
         ],
       ],
     ];
@@ -2472,6 +2512,10 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
                     _ => null,
                   },
                   embeds: _embeds,
+                  covered: switch (widget.controller) {
+                    final TagTextController controller => controller.coveredNow,
+                    _ => const [],
+                  },
                 ),
               ),
             ),
@@ -3096,13 +3140,30 @@ class _CursorLine extends StatelessWidget {
   /// photos.
   final List<MarkdownEmbed> embeds;
 
+  /// Where the words of the covered text the field draws covered lie
+  /// (obf-1190): a dot each here.
+  final List<(int, int)> covered;
+
   const _CursorLine({
     required this.value,
     required this.selecting,
     required this.onLongPress,
     this.boxes,
     this.embeds = const [],
+    this.covered = const [],
   });
+
+  /// [text] with each character of [covered] a dot: the offsets stay.
+  static String _masked(String text, List<(int, int)> covered) {
+    if (covered.isEmpty) return text;
+    final units = text.codeUnits.toList();
+    for (final (from, to) in covered) {
+      for (var i = from; i < to && i < units.length; i++) {
+        units[i] = 0x2022;
+      }
+    }
+    return String.fromCharCodes(units);
+  }
 
   /// [text] from [from] to [to], the selection highlighted.
   static List<TextSpan> _spans(
@@ -3129,7 +3190,10 @@ class _CursorLine extends StatelessWidget {
     final scheme = theme.colorScheme;
     final boxes = this.boxes;
     // Each glyph is one code unit: the offsets stay.
-    final text = boxes == null ? value.text : tickedGlyphs(value.text, boxes);
+    final text = _masked(
+      boxes == null ? value.text : tickedGlyphs(value.text, boxes),
+      covered,
+    );
     final selection = value.selection.isValid
         ? value.selection
         : TextSelection.collapsed(offset: text.length);

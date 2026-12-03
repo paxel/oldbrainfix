@@ -5439,6 +5439,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get formatCover => 'Cover';
+
+  @override
+  String get coveredText => 'Covered text';
+
+  @override
+  String get coveredTextShow => 'show';
+
+  @override
   String get textImageMissing => 'Photo not here yet';
 
   @override

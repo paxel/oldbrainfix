@@ -10,6 +10,7 @@ import 'app_links.dart';
 import 'app_lock.dart';
 import 'auto_sync.dart';
 import 'bundle_platform.dart';
+import 'covered_text.dart';
 import 'failure_dialog.dart';
 import 'l10n.dart';
 import 'look.dart';
@@ -614,7 +615,7 @@ class _AskScreenState extends State<AskScreen> {
   }
 
   static String _title(Note note) {
-    final line = note.visibleText.split('\n').first.trim();
+    final line = coveredName(note).split('\n').first.trim();
     return line.isEmpty ? note.id : line;
   }
 

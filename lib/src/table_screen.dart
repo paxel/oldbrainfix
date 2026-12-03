@@ -560,6 +560,9 @@ class _TableScreenState extends State<TableScreen> {
         TagTextController(
             text: MarkdownTables.cell(_text, _at, cell.row, cell.column) ?? '',
             hideMarks: widget.edit?.twoRows ?? false,
+            // Its bars are written escaped: nothing in it is covered
+            // (obf-1190).
+            covers: false,
           )
           ..markdown = true
           ..boxes = _ticking;

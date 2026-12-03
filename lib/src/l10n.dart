@@ -4,6 +4,8 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
 
+import 'covered_text.dart';
+
 /// The app's localizations delegates and material_ui's, whose own
 /// MaterialLocalizations cover only English without them.
 const List<LocalizationsDelegate<dynamic>> appLocalizationsDelegates = [
@@ -17,10 +19,11 @@ extension L10nContext on BuildContext {
 }
 
 /// [note] where only its words fit, as in a row or an alarm: its text
-/// as it reads, without the marks of a formatted one, else the first
-/// line of its Transcript or Photo Text ([Note.shownName], obf-1049), or
-/// what it holds when it has neither ([Note.wordless]).
-String noteText(AppLocalizations t, Note note) => switch (note.shownName) {
+/// as it reads, without the marks of a formatted one, its covered text
+/// as dots ([coveredName], obf-1190), else the first line of its
+/// Transcript or Photo Text ([Note.shownName], obf-1049), or what it
+/// holds when it has neither ([Note.wordless]).
+String noteText(AppLocalizations t, Note note) => switch (coveredName(note)) {
   '' => wordlessTitle(t, note.wordless, note.wordlessName),
   final name => name,
 };

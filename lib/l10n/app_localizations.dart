@@ -8678,6 +8678,24 @@ abstract class AppLocalizations {
   /// **'Remove the arrow from “{words}”'**
   String doodleRemoveArrowFrom(String words);
 
+  /// Format bar button (obf-1190): covers the selection or the word at the cursor, written ||words||, so it shows as a block until tapped, as protection from looks at the screen; in covered text it takes the cover off.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover'**
+  String get formatCover;
+
+  /// What a screen reader reads for covered text (obf-1190) in place of its words, which stay hidden until it is tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered text'**
+  String get coveredText;
+
+  /// Screen reader hint after coveredText (obf-1190): the action of a double tap, read as 'double tap to show'. Lower case, a verb.
+  ///
+  /// In en, this message translates to:
+  /// **'show'**
+  String get coveredTextShow;
+
   /// Placeholder of an image in a formatted text (obf-1183) whose photo the Note does not have, has not received yet by sync, or whose file is not on this Device, shown when the image has no alt text.
   ///
   /// In en, this message translates to:

@@ -9,6 +9,7 @@ import 'announcements.dart';
 import 'axt_open_screen.dart';
 import 'bundle_platform.dart';
 import 'checklist_view.dart';
+import 'covered_text.dart';
 import 'failure_dialog.dart';
 import 'hidden_from_ai_view.dart';
 import 'l10n.dart';
@@ -593,7 +594,7 @@ class _SentItemScreenState extends State<SentItemScreen> {
                       _Line(
                         icon: Icons.event_busy,
                         text: t.sentItemCancelled(
-                          TextFormats.visible(item.textFormat, item.text),
+                          coveredVisible(item.textFormat, item.text),
                         ),
                       ),
                       _Line(
@@ -660,7 +661,7 @@ class _SentItemScreenState extends State<SentItemScreen> {
                       _Line(
                         icon: Icons.edit_note,
                         text: t.sentItemTextNow(
-                          TextFormats.visible(item.textFormat, item.text),
+                          coveredVisible(item.textFormat, item.text),
                         ),
                       ),
                       if (changes.textEdited)
@@ -700,7 +701,7 @@ class _SentItemScreenState extends State<SentItemScreen> {
                       _Line(
                         icon: Icons.add,
                         text: t.sentItemSectionAdded(
-                          TextFormats.visible(s.format, s.text),
+                          coveredVisible(s.format, s.text),
                         ),
                       ),
                     for (final r in changes.rescheduled)

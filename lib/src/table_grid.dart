@@ -285,7 +285,9 @@ class TableGridState extends State<TableGrid> {
   void edit(GridCell cell, {bool atEnd = false}) {
     final words = MarkdownTables.cell(_text, _at, cell.row, cell.column);
     if (words == null) return;
-    final draft = _draft ?? (TagTextController()..addListener(_typed));
+    // Its bars are written escaped: nothing in it is covered (obf-1190).
+    final draft =
+        _draft ?? (TagTextController(covers: false)..addListener(_typed));
     _draft = draft;
     draft
       ..markdown = true

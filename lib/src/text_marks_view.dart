@@ -12,6 +12,7 @@ import '../l10n/app_localizations.dart';
 import 'app_links.dart';
 import 'box_ids.dart';
 import 'cell_selection.dart';
+import 'covered_text.dart';
 import 'doodles.dart';
 import 'found_marks.dart';
 import 'l10n.dart';
@@ -577,10 +578,63 @@ TextStyle tagStyle(BuildContext context, [TextStyle? style]) =>
 ///
 /// A doodle's span (obf-1184, ADR 0061) shows its words, its marks
 /// dimmed; the field draws its [drawnDoodles] over them ([DoodleLayer]).
+///
+/// Covered text (obf-1190, ADR 0062) is drawn as a block of its words'
+/// width, its marks dimmed, while the cursor is outside its words; the
+/// cursor in them shows them, until [cover] covers them again. Without
+/// [covers], as in a table's cell edited on its own, where its bars are
+/// written escaped, it shows its words.
 class TagTextController extends TextEditingController {
   final bool hideMarks;
+  final bool covers;
 
-  TagTextController({super.text, this.hideMarks = false});
+  TagTextController({super.text, this.hideMarks = false, this.covers = true});
+
+  bool _held = false;
+
+  /// Covers the covered text the cursor is in, as when the app goes into
+  /// the background or the field loses the focus; the cursor moving, or
+  /// [uncover], shows it again.
+  void cover() {
+    if (_held) return;
+    _held = true;
+    if (_markdown && covers && mayHoldCovered(text)) notifyListeners();
+  }
+
+  /// Shows the covered text the cursor is in again after [cover], as a tap
+  /// in the field does.
+  void uncover() {
+    if (!_held) return;
+    _held = false;
+    if (_markdown && covers && mayHoldCovered(text)) notifyListeners();
+  }
+
+  /// Whether the covered text [span] shows its words: while the cursor or
+  /// the selection lies in them, and nothing covered it since.
+  bool _opens(MarkdownSpan span) {
+    final selection = value.selection;
+    return !_held &&
+        selection.isValid &&
+        span.contentStart <= selection.start &&
+        selection.end <= span.contentEnd;
+  }
+
+  String? _coversText;
+  List<MarkdownSpan> _coversOf = const [];
+
+  /// Where the words of the covered text drawn covered lie in [text], as
+  /// the bottom row hides them too: none in a text not formatted.
+  List<(int, int)> get coveredNow {
+    if (!_markdown || !covers || !mayHoldCovered(text)) return const [];
+    if (_coversText != text) {
+      _coversOf = coveredSpans(Markdown.parse(text));
+      _coversText = text;
+    }
+    return [
+      for (final span in _coversOf)
+        if (!_opens(span)) (span.contentStart, span.contentEnd),
+    ];
+  }
 
   /// The places the find bar found in [text] (obf-1047). Set, they show
   /// once the field is built again, as the page that sets them does: no
@@ -764,6 +818,8 @@ class TagTextController extends TextEditingController {
   @override
   set value(TextEditingValue newValue) {
     final before = super.value.selection;
+    // The cursor moved: what it is in shows again.
+    if (newValue.selection != before) _held = false;
     var selection = snapSelection(
       newValue.text,
       newValue.selection,
@@ -952,6 +1008,9 @@ class TagTextController extends TextEditingController {
   static const _foundNow = 65536;
   static const _underline = 131072;
 
+  /// A covered text's words, drawn as a block (obf-1190).
+  static const _covered = 1 << 26;
+
   /// A text colour's [MarkdownColour], one more than its index, or 0, in
   /// the three bits from here.
   static const _textShift = 18;
@@ -969,7 +1028,7 @@ class TagTextController extends TextEditingController {
 
   /// Above the other bits: a code block's character's [CodeColour], one
   /// more than its index, or 0.
-  static const _colourShift = 26;
+  static const _colourShift = 27;
 
   /// The text formatted, character for character: each one gets the bits
   /// of what it is, and neighbours with the same bits share a span. A
@@ -1069,11 +1128,14 @@ class TagTextController extends TextEditingController {
           set(span.contentEnd, span.end, _mark);
           span.children.forEach(walk);
         // Covered text (obf-1190, ADR 0062): its marks dimmed, its words
-        // as they are until the editor covers them.
+        // a block while the cursor is outside them.
         case MarkdownSpanKind.covered:
           set(span.start, span.contentStart, _mark);
           set(span.contentEnd, span.end, _mark);
           span.children.forEach(walk);
+          if (covers && !_opens(span)) {
+            set(span.contentStart, span.contentEnd, _covered);
+          }
       }
     }
 
@@ -1185,6 +1247,8 @@ class TagTextController extends TextEditingController {
         }
       }
     }
+    // Who ticked a box in covered words is covered with them.
+    labels.removeWhere((at, _) => bits[at] & _covered != 0);
     if (composing.isValid) set(composing.start, composing.end, _composing);
     // The places the find bar found.
     if (found case final marks?) {
@@ -1359,6 +1423,16 @@ class TagTextController extends TextEditingController {
           : null,
       decoration: lines.isEmpty ? null : TextDecoration.combine(lines),
     );
+    // Covered words: their glyphs unseen on a block, which keeps their
+    // width and the cursor's places; a find's tint never shows them. A
+    // mark hidden or an id stays as small as ever.
+    if (has(_covered) && !has(_id) && !(has(_mark) && hideMarks)) {
+      return style.copyWith(
+        color: Colors.transparent,
+        backgroundColor: coverColour(scheme),
+        decoration: TextDecoration.none,
+      );
+    }
     if (has(_found) || has(_foundNow)) {
       // Found: on its tint; a mark and an id are drawn as they are.
       final tinted = has(_foundNow)
@@ -2735,12 +2809,57 @@ mixin _InlineSpans<T extends StatefulWidget> on State<T> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _dropLinks();
+    // Left for a page on top: what was shown is covered (obf-1190).
+    if (_shown.isNotEmpty && ModalRoute.isCurrentOf(context) == false) {
+      _shown.clear();
+    }
   }
 
   @override
   void dispose() {
     _dropLinks();
+    _lifecycle?.dispose();
     super.dispose();
+  }
+
+  /// The covered texts shown, by where they start in [_shownIn]
+  /// (obf-1190): covered again by a tap, a page on top, the app going
+  /// into the background or another text.
+  final _shown = <int>{};
+  String? _shownIn;
+
+  /// Hears the app go into the background while any is shown.
+  AppLifecycleListener? _lifecycle;
+
+  /// Whether the covered text starting at [at] of [_source] shows its
+  /// words.
+  bool _shows(int at) => _shownIn == _source && _shown.contains(at);
+
+  void _uncover(int at) {
+    if (!mounted) return;
+    // A page put on top of this one covers it: its route is heard from
+    // now on.
+    ModalRoute.isCurrentOf(context);
+    _lifecycle ??= AppLifecycleListener(
+      onStateChange: (state) {
+        if (state != AppLifecycleState.resumed) _coverAll();
+      },
+    );
+    setState(() {
+      if (_shownIn != _source) _shown.clear();
+      _shownIn = _source;
+      _shown.add(at);
+    });
+  }
+
+  void _cover(int at) {
+    if (!mounted) return;
+    setState(() => _shown.remove(at));
+  }
+
+  void _coverAll() {
+    if (!mounted || _shown.isEmpty) return;
+    setState(_shown.clear);
   }
 
   void _dropLinks() {
@@ -2856,10 +2975,33 @@ mixin _InlineSpans<T extends StatefulWidget> on State<T> {
           _inline(context, child, style, link, boxes, tags, words);
         }
         out.add(DoodleSpan(start: span.contentStart, children: words));
-      // Covered text (obf-1190, ADR 0062): its words as they are until
-      // the views cover them.
+      // Covered text (obf-1190, ADR 0062): a bar of its words' width, a
+      // tap showing them; shown, a tap on them, not on a link among them,
+      // covers them again.
       case MarkdownSpanKind.covered:
-        inner(style);
+        final at = span.start;
+        if (_shows(at)) {
+          final cover = TapGestureRecognizer()..onTap = () => _cover(at);
+          _links.add(cover);
+          inner(style, link ?? cover);
+        } else {
+          out.add(
+            WidgetSpan(
+              alignment: PlaceholderAlignment.baseline,
+              baseline: TextBaseline.alphabetic,
+              child: CoveredWords(
+                key: ValueKey('covered-$at'),
+                words: TextSpan(
+                  text: Markdown.plain(
+                    _source.substring(span.contentStart, span.contentEnd),
+                  ),
+                  style: style,
+                ),
+                onTap: () => _uncover(at),
+              ),
+            ),
+          );
+        }
       case MarkdownSpanKind.link:
         // Another person may have written it: only the web, e-mail and
         // the app's own links (ADR 0046).

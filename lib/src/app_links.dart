@@ -12,6 +12,7 @@ import 'areas_screen.dart';
 import 'backup_screen.dart';
 import 'big_screen.dart';
 import 'browser.dart';
+import 'covered_text.dart';
 import 'folder_platform.dart';
 import 'frogs_screen.dart';
 import 'l10n.dart';
@@ -436,10 +437,11 @@ class LinkedFrom extends StatelessWidget {
 
   /// The first line with words of [note] as it reads, without the spaces
   /// around it; empty when it has none.
-  static String nameOf(Note note) => note.visibleText
-      .split('\n')
-      .map((line) => line.trim())
-      .firstWhere((line) => line.isNotEmpty, orElse: () => '');
+  static String nameOf(Note note) =>
+      coveredName(note)
+          .split('\n')
+          .map((line) => line.trim())
+          .firstWhere((line) => line.isNotEmpty, orElse: () => '');
 
   @override
   Widget build(BuildContext context) {

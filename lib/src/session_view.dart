@@ -3,6 +3,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
 
+import 'covered_text.dart';
 import 'l10n.dart';
 import 'tally_entry_screen.dart';
 import 'tally_view.dart';
@@ -51,7 +52,7 @@ String pickName(AppLocalizations t, Note? note) {
     at = tag.end;
   }
   kept.write(name.substring(at));
-  final words = TextFormats.visible(
+  final words = coveredVisible(
     note.textFormat,
     kept.toString(),
   ).trim().split(RegExp(r'\s+')).join(' ');

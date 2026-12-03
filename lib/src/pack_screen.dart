@@ -10,6 +10,7 @@ import '../l10n/app_localizations.dart';
 import 'announcements.dart';
 import 'app_lock.dart' show LockScope;
 import 'bundle_platform.dart';
+import 'covered_text.dart';
 import 'failure_dialog.dart';
 import 'frogs_screen.dart' show FrogIcon;
 import 'hidden_from_ai_view.dart';
@@ -673,7 +674,7 @@ class PackTreeView extends StatelessWidget {
 
   /// The first line with words of [note]'s text as it reads.
   static String _firstLine(PackNote note) {
-    final shown = TextFormats.visible(note.format, note.text);
+    final shown = coveredVisible(note.format, note.text);
     for (final line in shown.split('\n')) {
       if (line.trim().isNotEmpty) return line.trim();
     }

@@ -10,6 +10,7 @@ import '../l10n/app_localizations.dart';
 
 import 'announcements.dart';
 import 'app_lock.dart' show LockScope;
+import 'covered_text.dart';
 import 'failure_dialog.dart';
 import 'folder_platform.dart';
 import 'import_run.dart';
@@ -182,7 +183,8 @@ class _AxtOpenScreenState extends State<AxtOpenScreen> {
     _noteNames = {
       for (final r in file.records)
         if (r.noteId case final id?)
-          if (notes.byId(id) case final note?) id: _firstLine(note.visibleText),
+          if (notes.byId(id) case final note?)
+            id: _firstLine(coveredVisible(note.textFormat, note.shownText)),
     };
   }
 
@@ -449,7 +451,7 @@ class _AxtOpenScreenState extends State<AxtOpenScreen> {
   String _title(AppLocalizations t, AxtRecord record) {
     final draft = record.draft;
     if (draft == null) return _noteName(t, record);
-    return _firstLine(TextFormats.visible(draft.format, draft.text));
+    return _firstLine(coveredVisible(draft.format, draft.text));
   }
 
   /// The first line of the Note [record] changes or leaves alone, or its
