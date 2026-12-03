@@ -10,8 +10,9 @@
 /// the Missed Summary, the Nudge and the Agenda come to at a few held
 /// moments (`alarms.json`), on a European wall clock; the Frog scenario
 /// what its lists and the Agenda's "Eat a frog" come to (`frogs.json`);
-/// the Tally scenario its fields, entries and charts, with the units
-/// converted, shown and read (`tallies.json`); the Session scenario its
+/// the Tally scenario its fields, entries and charts, when its Check
+/// fields were ticked, with the units converted, shown and read
+/// (`tallies.json`); the Session scenario its
 /// pools, picks and what is Done (`sessions.json`); the Checklist
 /// scenario its Lines, what goes back into a plain Note's text, lines of
 /// text read as Lines and the keys that place them, and with a Routine
@@ -1499,7 +1500,11 @@ final _scenarios = <Scenario>[
         'a Tally of three sets (obf-1159) with an entry of two, one switched '
         'on with a number no app writes, read as its newest entry, and one '
         'of four sets an older app switched off; an Unsorted Note beside '
-        'them.',
+        'them; then two "Met with" Tallies of one Check field (obf-1203), '
+        'one in German, the first with ticks back-dated, two on one day, '
+        'one at 00:30 on New Year\'s Day in Central Europe, one after most '
+        'moments read, a line alone, one removed, one a modified app made 0 '
+        'and one it made 2.',
     build: (store) {
       final notes = Notes(store);
       final tallies = Tallies(store);
@@ -1707,6 +1712,46 @@ final _scenarios = <Scenario>[
       tallies.add(steps, values: {count: 8000});
       notes.trash(steps);
       notes.capture('Unsorted thought');
+      // "Met with" (obf-1203): ticks back-dated, two on one day, one at
+      // 00:30 on New Year's Day in Central Europe, one after most held
+      // moments, a line alone, one removed, one a modified app made 0
+      // and one it made 2.
+      final anna = tallies.makeMetWith(
+        ' Anna ',
+        prefix: 'Met with ',
+        check: ' Met ',
+      );
+      final met = tallies.byNote(anna)!.fields.single.id;
+      for (final at in [
+        DateTime.utc(2025, 11, 30, 12),
+        DateTime.utc(2025, 12, 30, 18),
+        DateTime.utc(2025, 12, 31, 23, 30),
+        DateTime.utc(2026, 1, 2, 8),
+        DateTime.utc(2026, 1, 2, 20),
+        DateTime.utc(2026, 3, 1, 9),
+      ]) {
+        tallies.add(anna, values: {met: 1}, at: at);
+      }
+      tallies.add(anna, line: 'Coffee', at: DateTime.utc(2026, 1, 3, 9));
+      final gone = tallies.add(
+        anna,
+        values: {met: 1},
+        at: DateTime.utc(2026, 1, 3, 10),
+      );
+      tallies.trashEntry(gone.id);
+      final zero = tallies.add(
+        anna,
+        values: {met: 1},
+        at: DateTime.utc(2026, 1, 4, 10),
+      );
+      store.append(zero.id, TallyKeys.value(met), '0');
+      final two = tallies.add(
+        anna,
+        values: {met: 1},
+        at: DateTime.utc(2026, 1, 5, 10),
+      );
+      store.append(two.id, TallyKeys.value(met), '2');
+      tallies.makeMetWith('Ben', prefix: 'Treffen mit', check: 'Getroffen');
     },
   ),
   (
@@ -4124,7 +4169,75 @@ Map<String, Object?> _tallies(Store store) {
             },
         },
     },
+    'checkMoments': [for (final now in _checkMoments) now.toIso8601String()],
+    'checks': {
+      for (final tally in tallies.all())
+        if (tally.fields.any((f) => f.check))
+          tally.noteId: {
+            for (final field in tally.fields)
+              if (field.check)
+                field.id: [
+                  for (final now in _checkMoments)
+                    _checks(
+                      tally,
+                      field.id,
+                      tallies.entries(tally.noteId),
+                      now,
+                    ),
+                ],
+          },
+    },
     'units': _units(),
+  };
+}
+
+/// The moments the Check fields of Tallies are read at (obf-1203), on the
+/// European wall clock: the last second of 2025 there and its New Year's
+/// Day, a Saturday, Sunday and Monday of a week begun in 2025, a Sunday
+/// in February and one in March.
+final _checkMoments = [
+  DateTime.utc(2025, 12, 31, 22, 59, 59),
+  DateTime.utc(2025, 12, 31, 23),
+  DateTime.utc(2026, 1, 3, 12),
+  DateTime.utc(2026, 1, 4, 12),
+  DateTime.utc(2026, 1, 5, 12),
+  DateTime.utc(2026, 2, 1, 12),
+  DateTime.utc(2026, 3, 1, 12),
+];
+
+/// The days weeks start on the Check fields are counted with (obf-1203).
+const _checkWeekStarts = [DateTime.monday, DateTime.saturday, DateTime.sunday];
+
+/// When the Check field [id] of [tally] was last ticked among [entries]
+/// and how often this week, month and year, at [now] on the European wall
+/// clock, weeks from each of [_checkWeekStarts] (obf-1203).
+Map<String, Object?> _checks(
+  Tally tally,
+  String id,
+  List<TallyEntry> entries,
+  DateTime now,
+) {
+  final last = tally.lastCheck(id, entries, now, _europe);
+  return {
+    'now': now.toIso8601String(),
+    'last': last == null ? null : '${last.day}',
+    'daysAgo': last?.daysAgo,
+    'counts': {
+      for (final weekStart in _checkWeekStarts)
+        '$weekStart': switch (tally.checkCounts(
+          id,
+          entries,
+          now,
+          _europe,
+          weekStart: weekStart,
+        )) {
+          (:final week, :final month, :final year) => {
+            'week': week,
+            'month': month,
+            'year': year,
+          },
+        },
+    },
   };
 }
 
@@ -14835,7 +14948,10 @@ Future<void> main(List<String> args) async {
     'entries of each with what each counts for its fields in millionths, '
     'everyone\'s '
     'and the user\'s own, its removed entries, its charts by day, week, month and year on the '
-    'same clock, and the known units and a typed one converted both ways, '
+    'same clock, for each Check field at each of a few moments on the same '
+    'clock the day it was last ticked, how many days ago, and how often '
+    'this calendar week, from Monday, Saturday and Sunday, month and year '
+    '(obf-1203), and the known units and a typed one converted both ways, '
     'shown and read in both systems, numbers kept and read back, and the '
     'system of a few regions.\n'
     '- `checklists/checklists.json`: each Checklist of the `checklists` '

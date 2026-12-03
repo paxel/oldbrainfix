@@ -154,6 +154,36 @@
           "mayUse": false
         }
       ]
+    },
+    {
+      "id": "note:00000000000000000000000000000033",
+      "history": [
+        {
+          "at": "2026-01-01T10:05:10.000Z",
+          "entity": "note:00000000000000000000000000000033",
+          "kind": "captured",
+          "before": null,
+          "after": "Met with Anna",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:0000000000000000000000000000003f",
+      "history": [
+        {
+          "at": "2026-01-01T10:06:14.000Z",
+          "entity": "note:0000000000000000000000000000003f",
+          "kind": "captured",
+          "before": null,
+          "after": "Treffen mit Ben",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
     }
   ]
 }

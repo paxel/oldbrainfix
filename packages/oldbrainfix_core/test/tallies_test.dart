@@ -669,6 +669,165 @@ void main() {
     });
   });
 
+  group('when a Check field was ticked (obf-1203)', () {
+    test('"Met with" makes a Tally of one Check field', () {
+      final tallies = Tallies(ann);
+      final friends = Places(ann).addArea('Friends').id;
+      final note = tallies.makeMetWith(
+        ' Anna ',
+        prefix: 'Met with ',
+        check: ' Met ',
+        place: friends,
+      );
+      expect(Notes(ann).byId(note)?.text, 'Met with Anna');
+      expect(Notes(ann).byId(note)?.place, friends);
+      final tally = tallies.byNote(note)!;
+      expect(
+        [for (final f in tally.fields) (f.name, f.check)],
+        [('Met', true)],
+      );
+      final german = tallies.makeMetWith(
+        'Ben',
+        prefix: 'Treffen mit',
+        check: 'Getroffen',
+      );
+      expect(Notes(ann).byId(german)?.text, 'Treffen mit Ben');
+      // Nothing is written for a name or field missing.
+      final before = ann.allEntries().length;
+      expect(
+        () => tallies.makeMetWith(' ', prefix: 'Met with', check: 'Met'),
+        throwsArgumentError,
+      );
+      expect(
+        () => tallies.makeMetWith('Ben', prefix: 'Met with', check: ' '),
+        throwsArgumentError,
+      );
+      expect(ann.allEntries(), hasLength(before));
+    });
+
+    test('the last day and the counts of the calendar week, month and year '
+        'go by the day an entry counts for', () {
+      final tallies = Tallies(ann);
+      final note = tallies.makeMetWith(
+        'Anna',
+        prefix: 'Met with',
+        check: 'Met',
+      );
+      final met = tallies.byNote(note)!.fields.single.id;
+      final minutes = tallies.addField(note, name: 'Minutes', unit: 'min');
+      TallyEntry add(DateTime at, {Map<String, double>? values}) =>
+          tallies.add(note, values: values ?? {met: 1}, at: at);
+      final tally = tallies.byNote(note)!;
+      TallyLastCheck? last(DateTime now) =>
+          tally.lastCheck(met, tallies.entries(note), now, utcWall);
+      TallyCheckCounts counts(
+        DateTime now, [
+        int weekStart = DateTime.monday,
+      ]) => tally.checkCounts(
+        met,
+        tallies.entries(note),
+        now,
+        utcWall,
+        weekStart: weekStart,
+      );
+      // No entry yet.
+      final saturday = DateTime.utc(2026, 1, 3, 12);
+      expect(last(saturday), isNull);
+      expect(counts(saturday), (week: 0, month: 0, year: 0));
+      // Back-dated, the store's clock being in March: last year, the
+      // Tuesday and twice on the Thursday of a week begun in December.
+      add(DateTime.utc(2025, 6, 15, 12));
+      add(DateTime.utc(2025, 12, 30, 18));
+      add(DateTime.utc(2026, 1, 1, 8));
+      add(DateTime.utc(2026, 1, 1, 20));
+      // A line alone, a number alone and a tick a modified app made 0
+      // tick nothing; a removed one never counts, one after today not yet.
+      tallies.add(note, line: 'Coffee', at: DateTime.utc(2026, 1, 2, 9));
+      add(DateTime.utc(2026, 1, 2, 10), values: {minutes: 30});
+      final zero = add(DateTime.utc(2026, 1, 2, 11));
+      ann.append(zero.id, TallyKeys.value(met), '0');
+      final removed = add(DateTime.utc(2026, 1, 2, 12));
+      tallies.trashEntry(removed.id);
+      add(DateTime.utc(2026, 1, 10, 8));
+      expect(last(saturday), (day: Day(2026, 1, 1), daysAgo: 2));
+      expect(
+        tally.lastCheck(
+          met,
+          [...tallies.entries(note), ...tallies.removedEntries(note)],
+          saturday,
+          utcWall,
+        ),
+        (day: Day(2026, 1, 1), daysAgo: 2),
+      );
+      // The week from Monday the 29th, from Sunday the 28th, from
+      // Saturday today.
+      expect(counts(saturday), (week: 3, month: 2, year: 2));
+      expect(counts(saturday, DateTime.sunday), (week: 3, month: 2, year: 2));
+      expect(counts(saturday, DateTime.saturday), (week: 0, month: 2, year: 2));
+      // New Year's Day: the Tuesday counts in the week alone, and the
+      // entry later today counts.
+      final newYear = DateTime.utc(2026, 1, 1, 12);
+      expect(last(newYear), (day: Day(2026, 1, 1), daysAgo: 0));
+      expect(counts(newYear), (week: 3, month: 2, year: 2));
+      // New Year's Eve: last year's.
+      final eve = DateTime.utc(2025, 12, 31, 12);
+      expect(last(eve), (day: Day(2025, 12, 30), daysAgo: 1));
+      expect(counts(eve), (week: 1, month: 1, year: 2));
+      // In February the entry of the 10th is past; a new week and month.
+      final february = DateTime.utc(2026, 2, 1, 12);
+      expect(last(february), (day: Day(2026, 1, 10), daysAgo: 22));
+      expect(counts(february), (week: 0, month: 0, year: 3));
+      expect(counts(february, DateTime.sunday), (week: 0, month: 0, year: 3));
+      // A field that is no Check field has neither.
+      final entries = tallies.entries(note);
+      expect(tally.lastCheck(minutes, entries, saturday, utcWall), isNull);
+      expect(tally.checkCounts(minutes, entries, saturday, utcWall), (
+        week: 0,
+        month: 0,
+        year: 0,
+      ));
+      expect(tally.lastCheck('none', entries, saturday, utcWall), isNull);
+    });
+
+    test('the days are those of the wall clock', () {
+      final tallies = Tallies(ann);
+      final note = tallies.makeMetWith(
+        'Anna',
+        prefix: 'Met with',
+        check: 'Met',
+      );
+      final met = tallies.byNote(note)!.fields.single.id;
+      // 23:30 UTC on New Year's Eve is 00:30 on New Year's Day at UTC+1.
+      tallies.add(
+        note,
+        values: {met: 1},
+        at: DateTime.utc(2025, 12, 31, 23, 30),
+      );
+      DateTime plusOne(DateTime utc) => utc.add(const Duration(hours: 1));
+      final tally = tallies.byNote(note)!;
+      final entries = tallies.entries(note);
+      final now = DateTime.utc(2026, 1, 1, 12);
+      expect(tally.lastCheck(met, entries, now, plusOne), (
+        day: Day(2026, 1, 1),
+        daysAgo: 0,
+      ));
+      expect(tally.checkCounts(met, entries, now, plusOne), (
+        week: 1,
+        month: 1,
+        year: 1,
+      ));
+      expect(tally.lastCheck(met, entries, now, utcWall), (
+        day: Day(2025, 12, 31),
+        daysAgo: 1,
+      ));
+      expect(tally.checkCounts(met, entries, now, utcWall), (
+        week: 1,
+        month: 0,
+        year: 0,
+      ));
+    });
+  });
+
   group('in a Shared Area', () {
     late Store ben;
     late String area;

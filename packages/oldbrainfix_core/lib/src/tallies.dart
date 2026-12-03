@@ -318,6 +318,72 @@ class Tally {
     ], field.rule);
   }
 
+  /// The day the Check field [id] was last ticked among [entries] and how
+  /// many days before today that is, 0 for today (obf-1203), on
+  /// [wallClock] at [now]: by the day each entry counts for, so a
+  /// back-dated entry counts on its day; one after today counts not yet,
+  /// a removed one never. Null while none is ticked, or [id] is no Check
+  /// field.
+  TallyLastCheck? lastCheck(
+    String id,
+    Iterable<TallyEntry> entries,
+    DateTime now,
+    WallClock wallClock,
+  ) {
+    final today = Day.today(now, wallClock);
+    Day? last;
+    for (final day in _tickDays(id, entries, wallClock)) {
+      if (day > today) continue;
+      if (last == null || day > last) last = day;
+    }
+    return last == null ? null : (day: last, daysAgo: last.daysUntil(today));
+  }
+
+  /// How many of [entries] ticked the Check field [id] in today's
+  /// calendar week, month and year (obf-1203), on [wallClock] at [now],
+  /// weeks from [weekStart], `DateTime.monday` to `DateTime.sunday`: each
+  /// from its first day up to today, not the last seven days, so a week
+  /// begun in December counts in the week but not in January. By the day
+  /// each entry counts for; each entry once, several on one day each; one
+  /// after today counts not yet, a removed one never. None for a field
+  /// that is no Check field.
+  TallyCheckCounts checkCounts(
+    String id,
+    Iterable<TallyEntry> entries,
+    DateTime now,
+    WallClock wallClock, {
+    int weekStart = DateTime.monday,
+  }) {
+    final today = Day.today(now, wallClock);
+    final week = today.addDays(-((today.weekday - weekStart) % 7));
+    var (inWeek, inMonth, inYear) = (0, 0, 0);
+    for (final day in _tickDays(id, entries, wallClock)) {
+      if (day > today) continue;
+      if (week <= day) inWeek++;
+      if (day.year != today.year) continue;
+      inYear++;
+      if (day.month == today.month) inMonth++;
+    }
+    return (week: inWeek, month: inMonth, year: inYear);
+  }
+
+  /// The days the entries among [entries] that tick the Check field [id]
+  /// count for, on [wallClock]: a tick is a value above 0, as a modified
+  /// app may write another; none for a field that is no Check field.
+  Iterable<Day> _tickDays(
+    String id,
+    Iterable<TallyEntry> entries,
+    WallClock wallClock,
+  ) sync* {
+    if (field(id)?.check != true) return;
+    for (final entry in entries) {
+      if (entry.isTrashed) continue;
+      if (countedMicro(entry, id) case final micro? when micro > 0) {
+        yield Day.today(entry.at, wallClock);
+      }
+    }
+  }
+
   /// Whether the setting of [field] names a shown field other than it:
   /// such a field is never multiplied, so no chain forms.
   bool _wouldMultiply(TallyField field) => _named(field) != null;
@@ -382,6 +448,14 @@ class TallyEntry {
 
   bool get isTrashed => trashed != null;
 }
+
+/// When a Check field was last ticked (obf-1203): the day, and how many
+/// days before today, 0 for today.
+typedef TallyLastCheck = ({Day day, int daysAgo});
+
+/// How often a Check field was ticked in today's calendar week, month and
+/// year (obf-1203).
+typedef TallyCheckCounts = ({int week, int month, int year});
 
 /// How long one bar of a chart is.
 enum TallyPeriod { day, week, month, year }
@@ -539,6 +613,33 @@ class Tallies {
       }
     });
     return id;
+  }
+
+  /// Makes a Tally of the times the user met [person] (obf-1203): a new
+  /// Note in [place] named [prefix] and [person], such as "Met with Anna",
+  /// with one Check field [check], such as "Met"; returns its Note's id.
+  /// The apps pass [prefix] and [check] in their language; the name is
+  /// the user's text from then on.
+  String makeMetWith(
+    String person, {
+    required String prefix,
+    required String check,
+    String? place,
+  }) {
+    final who = person.trim();
+    if (who.isEmpty) {
+      throw ArgumentError.value(person, 'person', 'must not be empty');
+    }
+    _name(check);
+    final name = [
+      for (final part in [prefix.trim(), who])
+        if (part.isNotEmpty) part,
+    ].join(' ');
+    return store.batch(() {
+      final note = Notes(store).capture(name, place: place);
+      addField(note.id, name: check, check: true);
+      return note.id;
+    });
   }
 
   /// Renames the field [fieldId] of the Tally of [noteId].

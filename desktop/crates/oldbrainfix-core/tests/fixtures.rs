@@ -5881,6 +5881,39 @@ fn write_tallies(store: &Store) -> Built {
     tallies.add(&steps, &by_field(&[(&count, 8000.0)]), "", None)?;
     notes.trash(&steps)?;
     notes.capture("Unsorted thought", None, None)?;
+    // "Met with" (obf-1203): ticks back-dated, two on one day, one at
+    // 00:30 on New Year's Day in Central Europe, one after most held
+    // moments, a line alone, one removed, one a modified app made 0 and
+    // one it made 2.
+    let anna = tallies.make_met_with(" Anna ", "Met with ", " Met ", None)?;
+    let met = tallies
+        .by_note(&anna)?
+        .ok_or("a Tally")?
+        .fields
+        .first()
+        .ok_or("its field")?
+        .id
+        .clone();
+    let tick = by_field(&[(&met, 1.0)]);
+    for at in [
+        utc(2025, 11, 30, 12)?,
+        utc(2025, 12, 30, 18)?,
+        utc_at(2025, 12, 31, 23, 30)?,
+        utc(2026, 1, 2, 8)?,
+        utc(2026, 1, 2, 20)?,
+        utc(2026, 3, 1, 9)?,
+    ] {
+        tallies.add(&anna, &tick, "", Some(at))?;
+    }
+    tallies.add(&anna, &BTreeMap::new(), "Coffee", Some(utc(2026, 1, 3, 9)?))?;
+    let gone = tallies.add(&anna, &tick, "", Some(utc(2026, 1, 3, 10)?))?;
+    tallies.trash_entry(&gone.id)?;
+    let value = oldbrainfix_core::tallies::keys::value;
+    let zero = tallies.add(&anna, &tick, "", Some(utc(2026, 1, 4, 10)?))?;
+    store.append(&zero.id, &value(&met), Some("0"), None)?;
+    let two = tallies.add(&anna, &tick, "", Some(utc(2026, 1, 5, 10)?))?;
+    store.append(&two.id, &value(&met), Some("2"), None)?;
+    tallies.make_met_with("Ben", "Treffen mit", "Getroffen", None)?;
     Ok(())
 }
 
@@ -6121,6 +6154,42 @@ fn tallies_come_to_what_the_dart_core_says(scenario: &str) -> TestResult {
         charts.insert(tally.note_id.clone(), Value::Object(by_field));
     }
     assert_eq!(Value::Object(charts), expected["charts"], "{scenario}");
+    // When each Check field was last ticked and how often this week,
+    // month and year, at each moment (obf-1203).
+    let mut moments = Vec::new();
+    for moment in expected["checkMoments"].as_array().ok_or("checkMoments")? {
+        moments.push(parse_time(moment.as_str().ok_or("a moment")?)?);
+    }
+    let mut checks = serde_json::Map::new();
+    for tally in tallies.all()? {
+        let entries = tallies.entries(&tally.note_id, &PersonFilter::default())?;
+        let mut by_field = serde_json::Map::new();
+        for field in tally.fields.iter().filter(|f| f.check) {
+            let mut at = Vec::new();
+            for now in &moments {
+                let last = tally.last_check(&field.id, &entries, *now, &berlin);
+                let mut counts = serde_json::Map::new();
+                for week_start in [1, 6, 7] {
+                    let c = tally.check_counts(&field.id, &entries, *now, &berlin, week_start);
+                    counts.insert(
+                        week_start.to_string(),
+                        json!({"week": c.week, "month": c.month, "year": c.year}),
+                    );
+                }
+                at.push(json!({
+                    "now": dart_iso(*now),
+                    "last": last.map(|l| l.day.to_string()),
+                    "daysAgo": last.map(|l| l.days_ago),
+                    "counts": counts,
+                }));
+            }
+            by_field.insert(field.id.clone(), json!(at));
+        }
+        if !by_field.is_empty() {
+            checks.insert(tally.note_id.clone(), Value::Object(by_field));
+        }
+    }
+    assert_eq!(Value::Object(checks), expected["checks"], "{scenario}");
     assert_eq!(store.all_entries()?.len(), before, "reading writes nothing");
     assert_eq!(units_json(), expected["units"]);
     Ok(())

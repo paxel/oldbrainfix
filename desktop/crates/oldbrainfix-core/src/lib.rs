@@ -172,7 +172,10 @@ pub use signing::{ImportReport, KeyRecord, KeyTrust, PinnedKey, SigningKey};
 pub use store::{Clock, Fields, IdMaker, MomentRow, RefusalMark, RefusedRun, STORE_VERSION, Store};
 pub use sync::Moment;
 pub use tag_tree::{TagNode, TagTree};
-pub use tallies::{Tallies, Tally, TallyBucket, TallyEntry, TallyField, TallyPeriod};
+pub use tallies::{
+    Tallies, Tally, TallyBucket, TallyCheckCounts, TallyEntry, TallyField, TallyLastCheck,
+    TallyPeriod,
+};
 pub use tally_units::{TallyRule, UnitKind, UnitSystem};
 pub use text_boxes::{BoxState, BoxTick, FoundBox, ShownBox, ShownText};
 pub use text_format::StoredText;

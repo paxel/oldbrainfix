@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-02T10:05:09.000Z",
+  "now": "2026-01-02T10:06:23.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [],
   "notes": [
@@ -272,9 +272,71 @@
       "removedTranscripts": [],
       "removedPhotoTexts": [],
       "wordless": "photo"
+    },
+    {
+      "id": "note:00000000000000000000000000000033",
+      "text": "Met with Anna",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:05:10.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:0000000000000000000000000000003f",
+      "text": "Treffen mit Ben",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:06:14.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
     }
   ],
   "all": [
+    "note:0000000000000000000000000000003f",
+    "note:00000000000000000000000000000033",
     "note:00000000000000000000000000000032",
     "note:0000000000000000000000000000002d",
     "note:0000000000000000000000000000002a",
@@ -291,6 +353,8 @@
   ],
   "inside": {},
   "sections": {
+    "note:0000000000000000000000000000003f": [],
+    "note:00000000000000000000000000000033": [],
     "note:00000000000000000000000000000032": [],
     "note:0000000000000000000000000000002d": [],
     "note:0000000000000000000000000000002a": [],
@@ -332,6 +396,18 @@
   "unreadPhotos": [],
   "removable": {},
   "shares": {
+    "note:0000000000000000000000000000003f": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Treffen mit Ben"
+    },
+    "note:00000000000000000000000000000033": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Met with Anna"
+    },
     "note:00000000000000000000000000000032": {
       "html": null,
       "photos": [],
@@ -383,6 +459,8 @@
   },
   "search": {
     "": [
+      "note:0000000000000000000000000000003f",
+      "note:00000000000000000000000000000033",
       "note:00000000000000000000000000000032",
       "note:0000000000000000000000000000002d",
       "note:0000000000000000000000000000002a",
@@ -401,6 +479,8 @@
     "called": [],
     "loop": [],
     " e ": [
+      "note:0000000000000000000000000000003f",
+      "note:00000000000000000000000000000033",
       "note:00000000000000000000000000000032",
       "note:0000000000000000000000000000001f",
       "note:00000000000000000000000000000011",

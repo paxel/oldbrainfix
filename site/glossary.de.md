@@ -264,7 +264,7 @@ Eine Reihe eines Eintrags über die Zahlenfelder seiner Strichliste, etwa 60 kg 
 _Avoid_: Runde, Wiederholung, Multiplikator
 
 **Abhakfeld** [Check field]:
-Ein Feld einer Strichliste, das in jedem Eintrag ein Kästchen ist, einmal je Eintrag über seinen Sätzen abgehakt; ein Haken zählt als 1, so zeigt ein Balken, wie oft es getan wurde, etwa eine Strichliste je Raum für eine Einheit fürs Putzen.
+Ein Feld einer Strichliste, das in jedem Eintrag ein Kästchen ist, einmal je Eintrag über seinen Sätzen abgehakt; ein Haken zählt als 1, so zeigt ein Balken, wie oft es getan wurde, etwa eine Strichliste je Raum für eine Einheit fürs Putzen. Die Strichliste zeigt den Tag, an dem es zuletzt abgehakt wurde, „Zuletzt: vor 12 Tagen“, und wie oft es in dieser Kalenderwoche, diesem Monat und diesem Jahr abgehakt wurde, „Diese Woche 1 · diesen Monat 2 · dieses Jahr 3“, die Woche ab dem Tag, mit dem die Sprache des Geräts sie beginnt: jeden Eintrag einmal, nach dem Tag, für den er zählt, so zählt einer, der auf einen früheren Tag gesetzt ist, an diesem Tag und einer nach heute noch nicht (obf-1203). „Treffen mit …“ macht eine Strichliste, nach einer Person benannt, mit einem Abhakfeld „Getroffen“, um festzuhalten, wann du sie getroffen hast.
 _Avoid_: Checkbox, Statuskästchen (ein Statuskästchen ist ein ☐ in einem Text), Zeile
 
 **Einheit** [Session]:

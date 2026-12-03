@@ -266,7 +266,7 @@ One row of an Entry across its Tally's number fields, such as 60 kg × 10 and th
 _Avoid_: round, repetition, multiplier
 
 **Check field**:
-A field of a Tally that is a box in each Entry, ticked once per Entry above its Sets; a tick counts as 1, so a bar shows how often it was done, such as one Tally per room for a cleaning Session. German: Abhakfeld.
+A field of a Tally that is a box in each Entry, ticked once per Entry above its Sets; a tick counts as 1, so a bar shows how often it was done, such as one Tally per room for a cleaning Session. The Tally shows the day it was last ticked, "Last: 12 days ago", and how often it was ticked this calendar week, month and year, "This week 1 · this month 2 · this year 3", the week starting on the day the Device's language starts it: each Entry once, by the day it counts for, so one set to an earlier day counts on that day and one after today not yet (obf-1203). "Met with …" makes a Tally named after a person with one Check field, "Met", for noting when the user met them. German: Abhakfeld.
 _Avoid_: checkbox, Box (a Box is a ☐ in a text), Line
 
 **Session**:
