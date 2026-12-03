@@ -5319,6 +5319,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get formatSizeVeryLarge => 'Very large';
 
   @override
+  String get formatLineKind => 'Line kind';
+
+  @override
+  String get formatLineNormal => 'Normal text';
+
+  @override
+  String get formatLineMixed => 'Mixed';
+
+  @override
   String get formatHeading1 => 'Large heading';
 
   @override

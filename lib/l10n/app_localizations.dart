@@ -8450,31 +8450,49 @@ abstract class AppLocalizations {
   /// **'Very large'**
   String get formatSizeVeryLarge;
 
-  /// Format bar button: makes the cursor's line a large heading.
+  /// Format bar button (obf-1189): opens a menu at the finger with the kinds of a line (Normal text, the two headings, bulleted and numbered list, quote) for every line the selection touches; shows the kind of the cursor's line.
+  ///
+  /// In en, this message translates to:
+  /// **'Line kind'**
+  String get formatLineKind;
+
+  /// A line kind in the format bar's Line kind menu (obf-1189): a plain line; takes a heading, list or quote off.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal text'**
+  String get formatLineNormal;
+
+  /// What a screen reader hears for the format bar's Line kind button (obf-1189) while the selection touches lines of different kinds.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed'**
+  String get formatLineMixed;
+
+  /// A line kind in the format bar's Line kind menu (obf-1189): makes the lines a large heading.
   ///
   /// In en, this message translates to:
   /// **'Large heading'**
   String get formatHeading1;
 
-  /// Format bar button: makes the cursor's line a small heading.
+  /// A line kind in the format bar's Line kind menu (obf-1189): makes the lines a small heading.
   ///
   /// In en, this message translates to:
   /// **'Small heading'**
   String get formatHeading2;
 
-  /// Format bar button: makes the lines a bulleted list.
+  /// A line kind in the format bar's Line kind menu (obf-1189): makes the lines a bulleted list.
   ///
   /// In en, this message translates to:
   /// **'Bulleted list'**
   String get formatBullets;
 
-  /// Format bar button: makes the lines a numbered list.
+  /// A line kind in the format bar's Line kind menu (obf-1189): makes the lines a numbered list.
   ///
   /// In en, this message translates to:
   /// **'Numbered list'**
   String get formatNumbers;
 
-  /// Format bar button: makes the lines a quote.
+  /// A line kind in the format bar's Line kind menu (obf-1189): makes the lines a quote.
   ///
   /// In en, this message translates to:
   /// **'Quote'**

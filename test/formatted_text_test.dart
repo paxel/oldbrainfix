@@ -680,6 +680,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    /// Picks [kind] in Line kind's menu (obf-1189).
+    Future<void> lineKind(WidgetTester tester, String kind) async {
+      await press(tester, 'format-line-kind');
+      await press(tester, 'format-line-$kind');
+    }
+
     testWidgets('sits above the bottom row on the keyboard, ☐ first', (
       tester,
     ) async {
@@ -753,34 +759,150 @@ void main() {
         extentOffset: 12,
       );
       await tester.pump();
-      await press(tester, 'format-bullet');
+      await lineKind(tester, 'bullets');
       expect(controller.text, '- *one two*\n- three');
       expect(
-        tester.getSemantics(key('format-bullet')),
-        isSemantics(hasToggledState: true, isToggled: true),
+        tester.getSemantics(key('format-line-kind')),
+        isSemantics(
+          label: 'Line kind',
+          value: 'Bulleted list',
+          hasToggledState: true,
+          isToggled: true,
+        ),
       );
       // The first item has none above it to go under (obf-1187).
       await press(tester, 'format-indent');
       expect(controller.text, '- *one two*\n  - three');
-      // Out of room at 800 px since Highlight (obf-1182).
-      await press(tester, 'format-more');
-      await press(tester, 'format-outdent-more');
+      // In room at 800 px again since Line kind (obf-1189).
+      await press(tester, 'format-outdent');
       expect(controller.text, '- *one two*\n- three');
       controller.selection = const TextSelection.collapsed(offset: 1);
       await tester.pump();
-      await press(tester, 'format-heading1');
+      await lineKind(tester, 'h1');
       expect(controller.text, '# *one two*\n- three');
-      await press(tester, 'format-heading2');
+      await lineKind(tester, 'h2');
       expect(controller.text, '## *one two*\n- three');
-      await press(tester, 'format-quote');
+      await lineKind(tester, 'quote');
       expect(controller.text, '> *one two*\n- three');
-      await press(tester, 'format-numbered');
+      await lineKind(tester, 'numbers');
       expect(controller.text, '1. *one two*\n- three');
       controller.selection = const TextSelection.collapsed(offset: 17);
       await tester.pump();
       await press(tester, 'format-code');
       expect(controller.text, '1. *one two*\n- `three`');
       semantics.dispose();
+    });
+
+    testWidgets('Line kind shows the kind of the lines the cursor or the '
+        'selection is on, Mixed for several (obf-1189)', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final controller = await pumpField(
+        tester,
+        text: '# a\n- b\nc\n```\nd\n```',
+        markdown: true,
+      );
+      Future<void> shows(
+        int start,
+        int end,
+        String value,
+        String? ticked,
+      ) async {
+        controller.selection = TextSelection(
+          baseOffset: start,
+          extentOffset: end,
+        );
+        await tester.pump();
+        final reason = '$start-$end';
+        expect(
+          tester.getSemantics(key('format-line-kind')),
+          isSemantics(
+            label: 'Line kind',
+            value: value,
+            isButton: true,
+            hasEnabledState: true,
+            isEnabled: true,
+          ),
+          reason: reason,
+        );
+        await press(tester, 'format-line-kind');
+        for (final kind in [
+          'normal',
+          'h1',
+          'h2',
+          'bullets',
+          'numbers',
+          'quote',
+        ]) {
+          expect(
+            find.descendant(
+              of: key('format-line-$kind'),
+              matching: find.byIcon(Icons.check),
+            ),
+            kind == ticked ? findsOneWidget : findsNothing,
+            reason: '$reason $kind',
+          );
+        }
+        await tester.tapAt(Offset.zero);
+        await tester.pumpAndSettle();
+      }
+
+      await shows(1, 1, 'Large heading', 'h1');
+      await shows(5, 5, 'Bulleted list', 'bullets');
+      await shows(8, 8, 'Normal text', 'normal');
+      await shows(0, 5, 'Mixed', null);
+      // A selection ending at a line's start leaves that line out.
+      await shows(4, 8, 'Bulleted list', 'bullets');
+      // A code block's lines take no kind.
+      controller.selection = const TextSelection.collapsed(offset: 14);
+      await tester.pump();
+      expect(
+        tester.getSemantics(key('format-line-kind')),
+        isSemantics(
+          label: 'Line kind',
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      expect(controller.text, '# a\n- b\nc\n```\nd\n```');
+      semantics.dispose();
+    });
+
+    testWidgets('Line kind makes every line the selection touches one of '
+        'the kind picked, keeps it when picked again, and Normal text takes '
+        'it off (obf-1189)', (tester) async {
+      final controller = await pumpField(tester, text: 'milk\nbread\neggs');
+      controller.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 7,
+      );
+      await tester.pump();
+      await lineKind(tester, 'bullets');
+      expect(controller.text, '- milk\n- bread\neggs');
+      expect(controller.markdown, isTrue);
+      // A picker sets the kind: picked again, nothing changes.
+      await lineKind(tester, 'bullets');
+      expect(controller.text, '- milk\n- bread\neggs');
+      await lineKind(tester, 'normal');
+      expect(controller.text, 'milk\nbread\neggs');
+    });
+
+    testWidgets('Line kind Numbers numbers the lines, also lines of '
+        'different kinds (obf-1189)', (tester) async {
+      final controller = await pumpField(tester, text: 'one\ntwo\nthree');
+      controller.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 13,
+      );
+      await tester.pump();
+      await lineKind(tester, 'numbers');
+      expect(controller.text, '1. one\n2. two\n3. three');
+      controller.value = const TextEditingValue(
+        text: '# a\n- b\nc',
+        selection: TextSelection(baseOffset: 0, extentOffset: 9),
+      );
+      await tester.pump();
+      await lineKind(tester, 'numbers');
+      expect(controller.text, '1. a\n2. b\n3. c');
     });
 
     testWidgets('Code block puts the lines touched into a fence, drawn as '
@@ -1128,7 +1250,18 @@ void main() {
       controller.selection = const TextSelection.collapsed(offset: 2);
       await tester.pump();
       await press(tester, 'format-more');
-      await press(tester, 'format-quote-more');
+      await press(tester, 'format-code-block-more');
+      expect(controller.text, '```\nline\n```');
+      controller.selection = const TextSelection.collapsed(offset: 6);
+      await tester.pump();
+      await press(tester, 'format-more');
+      await press(tester, 'format-code-block-more');
+      expect(controller.text, 'line');
+      controller.selection = const TextSelection.collapsed(offset: 2);
+      await tester.pump();
+      // Line kind has room before ⋮ (obf-1189).
+      await press(tester, 'format-line-kind');
+      await press(tester, 'format-line-quote');
       expect(controller.text, '> line');
       // A button with choices opens them where ⋮ was.
       controller.selection = const TextSelection.collapsed(offset: 4);
@@ -1396,8 +1529,7 @@ void main() {
       await press(tester, 'format-indent');
       expect(controller.text, '- a\n  - b\n    - c');
       expect(Markdown.parse(controller.text).map((b) => b.level), [0, 1, 2]);
-      await press(tester, 'format-more');
-      await press(tester, 'format-outdent-more');
+      await press(tester, 'format-outdent');
       expect(controller.text, '- a\n  - b\n  - c');
     });
 

@@ -46,11 +46,11 @@ int graphemeBefore(String text, int offset) {
 }
 
 /// The line of [text] that [offset] is on, counted from 0; `\r\n` is
-/// one break.
-int _lineAt(String text, int offset) {
+/// one break. With [from], the breaks from there on only are counted.
+int _lineAt(String text, int offset, {int from = 0}) {
   final stop = offset.clamp(0, text.length);
   var line = 0;
-  for (var i = 0; i < stop; i++) {
+  for (var i = from; i < stop; i++) {
     final c = text.codeUnitAt(i);
     if (c == 0x0D && i + 1 < text.length && text.codeUnitAt(i + 1) == 0x0A) {
       if (i + 1 < stop) line++;
@@ -1111,6 +1111,43 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
           Markdown.highlight(text, start, end, picked.highlight),
       at: selection,
     );
+  }
+
+  /// Offers the kinds of a line at [at], [current] ticked, and makes
+  /// every line the selection touches one of the kind picked; Normal
+  /// text takes the line format off (obf-1189).
+  Future<void> _pickLineKind(Offset at, MarkdownBlockKind? current) async {
+    final t = context.t;
+    final selection = widget.controller.selection;
+    final picked = await _menuAt<MarkdownBlockKind>(at, [
+      for (final kind in _lineKinds)
+        PopupMenuItem(
+          key: ValueKey('format-line-${_lineKindKey(kind)}'),
+          value: kind,
+          child: _Choice(
+            leading: _lineKindIcon(kind),
+            label: _lineKindName(t, kind),
+            chosen: kind == current,
+          ),
+        ),
+    ]);
+    if (!mounted) return;
+    // Back to typing, also when nothing was picked.
+    _focus.requestFocus();
+    if (picked == null) return;
+    _format((text, start, end) {
+      // Read as toggleLine reads it, also in a text not formatted yet.
+      final first = _lineAt(text, start);
+      final blocks = _blocks(text);
+      final kinds = first < blocks.length
+          ? _FormatsAt.lineKindsOf(text, blocks, start, end, first: first)
+          : const {MarkdownBlockKind.paragraph};
+      // Lines of that kind already stay so: toggleLine would take it off.
+      if (kinds.length == 1 && kinds.single == picked) {
+        return (text: text, start: start, end: end);
+      }
+      return Markdown.toggleLine(text, start, end, picked);
+    }, at: selection);
   }
 
   /// Offers the font sizes at [at], [current] ticked, and puts the one
@@ -2182,13 +2219,6 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     final arrowsHere = here.whereType<MarkdownArrow>().toList();
     void toggle(MarkdownSpanKind kind) =>
         _format((text, start, end) => Markdown.toggle(text, start, end, kind));
-    void line(MarkdownBlockKind kind) => _format(
-      (text, start, end) => Markdown.toggleLine(text, start, end, kind),
-    );
-    Widget glyph(String text) => Text(
-      text,
-      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-    );
     final formats = [
       for (final action in widget.actions)
         _Format(
@@ -2263,48 +2293,24 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
             ),
           ),
         ),
-        if (widget.lineFormats) ...[
-          _Format(
-            key: 'format-heading1',
-            label: t.formatHeading1,
-            icon: (_) => glyph('H1'),
-            toggles: true,
-            active: at.line == MarkdownBlockKind.heading1,
-            run: () => line(MarkdownBlockKind.heading1),
+        // One picker for the kind of the lines touched (obf-1189); none
+        // in a table's cell.
+        if (widget.lineFormats)
+          _Format.picker(
+            key: 'format-line-kind',
+            label: t.formatLineKind,
+            icon: (_) => _LineKindButton(kind: at.lineKind),
+            active: at.lineKinds.any((k) => k != MarkdownBlockKind.paragraph),
+            value: switch (at.lineKinds.length) {
+              0 => null,
+              1 => _lineKindName(t, at.lineKinds.single),
+              _ => t.formatLineMixed,
+            },
+            // A code block's, a table's or an image's lines take no kind.
+            pick: at.lineKinds.isEmpty
+                ? null
+                : (place) => unawaited(_pickLineKind(place, at.lineKind)),
           ),
-          _Format(
-            key: 'format-heading2',
-            label: t.formatHeading2,
-            icon: (_) => glyph('H2'),
-            toggles: true,
-            active: at.line == MarkdownBlockKind.heading2,
-            run: () => line(MarkdownBlockKind.heading2),
-          ),
-          _Format(
-            key: 'format-bullet',
-            label: t.formatBullets,
-            icon: (_) => const Icon(Icons.format_list_bulleted),
-            toggles: true,
-            active: at.line == MarkdownBlockKind.bullet,
-            run: () => line(MarkdownBlockKind.bullet),
-          ),
-          _Format(
-            key: 'format-numbered',
-            label: t.formatNumbers,
-            icon: (_) => const Icon(Icons.format_list_numbered),
-            toggles: true,
-            active: at.line == MarkdownBlockKind.numbered,
-            run: () => line(MarkdownBlockKind.numbered),
-          ),
-          _Format(
-            key: 'format-quote',
-            label: t.formatQuote,
-            icon: (_) => const Icon(Icons.format_quote),
-            toggles: true,
-            active: at.line == MarkdownBlockKind.quote,
-            run: () => line(MarkdownBlockKind.quote),
-          ),
-        ],
         _Format(
           key: 'format-link',
           label: t.formatLink,
@@ -2625,6 +2631,9 @@ class _Format {
   /// at [at] (global), where the finger is.
   final void Function(Offset at)? pick;
 
+  /// What a screen reader hears after [label]: the choice shown.
+  final String? value;
+
   const _Format({
     required this.key,
     required this.label,
@@ -2632,15 +2641,18 @@ class _Format {
     required this.run,
     this.toggles = false,
     this.active = false,
-  }) : pick = null;
+  }) : pick = null,
+       value = null;
 
-  /// A button that opens its choices in a menu at the finger.
+  /// A button that opens its choices in a menu at the finger; null
+  /// [pick] while it can do nothing.
   const _Format.picker({
     required this.key,
     required this.label,
     required this.icon,
-    required void Function(Offset at) this.pick,
+    required this.pick,
     this.active = false,
+    this.value,
   }) : run = null,
        toggles = true;
 
@@ -2665,6 +2677,12 @@ class _FormatsAt {
   /// [Markdown.highlightAt], read so too.
   final MarkdownHighlight? highlight;
 
+  /// The kinds of the lines the selection touches, by the rule of
+  /// [Markdown.toggleLine]: a selection ending at a line's start leaves
+  /// that line out, and a table's, a code block's and an image's lines
+  /// have none (obf-1189).
+  final Set<MarkdownBlockKind> lineKinds;
+
   const _FormatsAt(
     this.line,
     this.spans,
@@ -2672,9 +2690,14 @@ class _FormatsAt {
     this.colour,
     this.size,
     this.highlight,
+    this.lineKinds = const {MarkdownBlockKind.paragraph},
   ]);
 
   static const none = _FormatsAt(MarkdownBlockKind.paragraph, {}, null);
+
+  /// The one kind of the lines touched; null for none or several.
+  MarkdownBlockKind? get lineKind =>
+      lineKinds.length == 1 ? lineKinds.single : null;
 
   static _FormatsAt of(
     TextEditingValue value, {
@@ -2716,7 +2739,38 @@ class _FormatsAt {
     }
 
     walk(block.spans);
-    return _FormatsAt(block.kind, spans, url, colour, size, highlight);
+    return _FormatsAt(
+      block.kind,
+      spans,
+      url,
+      colour,
+      size,
+      highlight,
+      lineKindsOf(text, parsed, start, end, first: line),
+    );
+  }
+
+  /// The kinds of the lines of [text], parsed into [blocks], that the
+  /// selection from [start] to [end] touches, [first] the line [start]
+  /// is on; see [lineKinds].
+  static Set<MarkdownBlockKind> lineKindsOf(
+    String text,
+    List<MarkdownBlock> blocks,
+    int start,
+    int end, {
+    required int first,
+  }) {
+    var last = start == end ? first : first + _lineAt(text, end, from: start);
+    if (last >= blocks.length) last = blocks.length - 1;
+    if (last > first && end == blocks[last].start) last--;
+    return {
+      for (var i = first; i <= last; i++)
+        if (blocks[i].kind case final kind
+            when kind != MarkdownBlockKind.table &&
+                kind != MarkdownBlockKind.code &&
+                kind != MarkdownBlockKind.image)
+          kind,
+    };
   }
 }
 
@@ -2743,6 +2797,7 @@ class _FormatButton extends StatelessWidget {
       button: true,
       enabled: format.enabled,
       label: format.label,
+      value: format.value,
       toggled: format.toggles ? active : null,
       onTap: switch (pick) {
         // A screen reader has no finger: the menu opens at the button.
@@ -2799,6 +2854,84 @@ String _colourName(AppLocalizations t, MarkdownColour colour) =>
       MarkdownColour.grey => t.formatColourGrey,
     };
 
+/// The kinds a line takes from the bar's Line kind, in its menu's order.
+const _lineKinds = [
+  MarkdownBlockKind.paragraph,
+  MarkdownBlockKind.heading1,
+  MarkdownBlockKind.heading2,
+  MarkdownBlockKind.bullet,
+  MarkdownBlockKind.numbered,
+  MarkdownBlockKind.quote,
+];
+
+/// A line kind's part of its menu entry's key.
+String _lineKindKey(MarkdownBlockKind kind) => switch (kind) {
+  MarkdownBlockKind.heading1 => 'h1',
+  MarkdownBlockKind.heading2 => 'h2',
+  MarkdownBlockKind.bullet => 'bullets',
+  MarkdownBlockKind.numbered => 'numbers',
+  MarkdownBlockKind.quote => 'quote',
+  _ => 'normal',
+};
+
+/// A line kind's name.
+String _lineKindName(AppLocalizations t, MarkdownBlockKind kind) =>
+    switch (kind) {
+      MarkdownBlockKind.heading1 => t.formatHeading1,
+      MarkdownBlockKind.heading2 => t.formatHeading2,
+      MarkdownBlockKind.bullet => t.formatBullets,
+      MarkdownBlockKind.numbered => t.formatNumbers,
+      MarkdownBlockKind.quote => t.formatQuote,
+      _ => t.formatLineNormal,
+    };
+
+/// A line kind's icon; null [kind] for lines of several kinds or none.
+Widget _lineKindIcon(MarkdownBlockKind? kind) {
+  Widget glyph(String text) => Text(
+    text,
+    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+  );
+  return switch (kind) {
+    MarkdownBlockKind.heading1 => glyph('H1'),
+    MarkdownBlockKind.heading2 => glyph('H2'),
+    MarkdownBlockKind.bullet => const Icon(Icons.format_list_bulleted),
+    MarkdownBlockKind.numbered => const Icon(Icons.format_list_numbered),
+    MarkdownBlockKind.quote => const Icon(Icons.format_quote),
+    MarkdownBlockKind.paragraph => const Icon(Icons.notes),
+    _ => const Icon(Icons.more_horiz),
+  };
+}
+
+/// Line kind's face on the bar: the icon of the kind shown with a
+/// dropdown's arrow at its corner, in one button's room.
+class _LineKindButton extends StatelessWidget {
+  final MarkdownBlockKind? kind;
+
+  const _LineKindButton({required this.kind});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 32,
+    height: 28,
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          right: 8,
+          child: Center(
+            child: FittedBox(fit: BoxFit.scaleDown, child: _lineKindIcon(kind)),
+          ),
+        ),
+        const Positioned(
+          right: -4,
+          bottom: -2,
+          child: Icon(Icons.arrow_drop_down, size: 18),
+        ),
+      ],
+    ),
+  );
+}
+
 /// A highlight's name.
 String _highlightName(AppLocalizations t, MarkdownHighlight highlight) =>
     switch (highlight) {
@@ -2810,8 +2943,8 @@ String _highlightName(AppLocalizations t, MarkdownHighlight highlight) =>
       MarkdownHighlight.purple => t.formatHighlightPurple,
     };
 
-/// A choice of a text colour, a highlight or a font size in its menu, ticked while it
-/// is the one shown.
+/// A choice of a text colour, a highlight, a font size or a line kind in
+/// its menu, ticked while it is the one shown.
 class _Choice extends StatelessWidget {
   final Widget? leading;
   final String label;

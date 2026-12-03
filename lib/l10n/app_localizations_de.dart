@@ -5388,6 +5388,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get formatSizeVeryLarge => 'Sehr groß';
 
   @override
+  String get formatLineKind => 'Zeilenart';
+
+  @override
+  String get formatLineNormal => 'Normaler Text';
+
+  @override
+  String get formatLineMixed => 'Gemischt';
+
+  @override
   String get formatHeading1 => 'Große Überschrift';
 
   @override

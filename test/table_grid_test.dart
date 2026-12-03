@@ -702,9 +702,7 @@ void main() {
       expect(key(format), findsOneWidget, reason: format);
     }
     for (final format in [
-      'format-heading1',
-      'format-bullet',
-      'format-quote',
+      'format-line-kind',
       'format-code-block',
       'format-table',
     ]) {
