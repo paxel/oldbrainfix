@@ -29,4 +29,11 @@
          be kept. -->
     <string name="print_printer" translatable="false">Old Brain Fix</string>
     <string name="print_failed">Old Brain Fix could not keep the printed pages.</string>
+    <!-- Filling Logins into other apps (obf-1197): the Autofill service's
+         name, its one row before the fingerprint or PIN, the prompt's
+         title, and what shows when no Login is for the app or page. -->
+    <string name="autofill_service" translatable="false">Old Brain Fix</string>
+    <string name="autofill_unlock">Old Brain Fix: unlock to fill</string>
+    <string name="autofill_prompt">Fill a Login</string>
+    <string name="autofill_no_match">No Login for this app</string>
 </resources>

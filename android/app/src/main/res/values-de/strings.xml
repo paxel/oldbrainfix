@@ -19,4 +19,7 @@
     <string name="crash_send_report">Bericht an den Entwickler senden</string>
     <string name="crash_close">Schließen</string>
     <string name="print_failed">Old Brain Fix konnte die gedruckten Seiten nicht aufbewahren.</string>
+    <string name="autofill_unlock">Old Brain Fix: entsperren zum Ausfüllen</string>
+    <string name="autofill_prompt">Zugang ausfüllen</string>
+    <string name="autofill_no_match">Kein Zugang für diese App</string>
 </resources>

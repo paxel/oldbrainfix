@@ -3146,6 +3146,30 @@ abstract class AppLocalizations {
   /// **'Open print settings'**
   String get printServiceOpen;
 
+  /// Settings ▸ Capture, Android only (obf-1197): the row of the app as Android's Autofill service, with which a password field of another app or a web page offers the Logins for it after the fingerprint or screen lock.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill passwords in other apps'**
+  String get autofillService;
+
+  /// The Autofill row's line while Old Brain Fix is Android's Autofill service (obf-1197).
+  ///
+  /// In en, this message translates to:
+  /// **'On. Password fields in other apps and the browser offer your Logins after the fingerprint or screen lock. Android\'s settings turn it off.'**
+  String get autofillServiceOn;
+
+  /// The Autofill row's line while another or no Autofill service is picked (obf-1197).
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Make Old Brain Fix the Autofill service to fill your Logins in other apps and the browser.'**
+  String get autofillServiceOff;
+
+  /// The Autofill row's button while it is off (obf-1197): opens Android's screen that makes Old Brain Fix the Autofill service.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get autofillServiceTurnOn;
+
   /// No description provided for @settingsCalendar.
   ///
   /// In en, this message translates to:

@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [1.0.0]
 
 ### Added
+- On Android, the phone fills Logins into other apps and the browser after the fingerprint or screen lock, as the Autofill service ([obf-1197](https://github.com/paxel/oldbrainfix/issues/521)).
 - Grooming also offers to merge older versions, conflict copies and Notes about one subject into one Note ([obf-1210](https://github.com/paxel/oldbrainfix/issues/534)).
 - Grooming finds exact duplicates, empty Notes, done Checklists and Notes left in an import Area, and tidies each group on request ([obf-1209](https://github.com/paxel/oldbrainfix/issues/533)).
 - Favourites: star Areas, Topics and Notes; a Favourites place at the top lists them, each person's own ([obf-1208](https://github.com/paxel/oldbrainfix/issues/532)).

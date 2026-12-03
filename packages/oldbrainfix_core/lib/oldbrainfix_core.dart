@@ -9,6 +9,7 @@ export 'src/area_offers.dart';
 export 'src/ask.dart';
 export 'src/ask_tools.dart';
 export 'src/auto_sync.dart';
+export 'src/autofill.dart';
 export 'src/axt.dart';
 export 'src/backlinks.dart';
 export 'src/backup.dart';

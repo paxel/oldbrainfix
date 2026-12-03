@@ -11,6 +11,7 @@ import 'app_lock.dart';
 import 'areas_screen.dart';
 import 'ask_bot.dart';
 import 'ask_bot_screen.dart';
+import 'autofill_platform.dart';
 import 'big_screen.dart';
 import 'browser.dart';
 import 'calendar_screen.dart';
@@ -791,6 +792,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ],
                                 child: _PrintServiceRow(printing: printing),
                               ),
+                            if (AutofillScope.of(context) case final autofill
+                                when autofill.available)
+                              SettingsRow(
+                                words: [
+                                  t.autofillService,
+                                  t.autofillServiceOn,
+                                  t.autofillServiceOff,
+                                  t.autofillServiceTurnOn,
+                                ],
+                                child: _AutofillServiceRow(autofill: autofill),
+                              ),
                           ],
                         ),
                       ],
@@ -1145,6 +1157,80 @@ class _PrintServiceRowState extends State<_PrintServiceRow> {
         label: Text(t.printServiceOpen),
       ),
     );
+  }
+}
+
+/// Filling Logins into other apps (obf-1197): whether Android has the
+/// app as its Autofill service, read again each time the app comes back,
+/// and while it is not, the button that opens Android's screen to make
+/// it so. Android lets no app pick itself, and only its own settings
+/// turn it off. Where this Device cannot fill there is no row.
+class _AutofillServiceRow extends StatefulWidget {
+  final AutofillPlatform autofill;
+
+  const _AutofillServiceRow({required this.autofill});
+
+  @override
+  State<_AutofillServiceRow> createState() => _AutofillServiceRowState();
+}
+
+class _AutofillServiceRowState extends State<_AutofillServiceRow> {
+  /// What Android said last; null until it answered.
+  AutofillServiceState? _state;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_read()));
+    unawaited(_read());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _read() async {
+    final state = await widget.autofill.serviceState();
+    if (!mounted || state == _state) return;
+    setState(() => _state = state);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    const key = ValueKey('autofillService');
+    const icon = Icon(Icons.password_outlined);
+    final title = Text(t.autofillService);
+    return switch (_state) {
+      null || AutofillServiceState.unavailable => const SizedBox.shrink(),
+      AutofillServiceState.on => ListTile(
+        key: key,
+        leading: icon,
+        title: title,
+        subtitle: Text(
+          t.autofillServiceOn,
+          key: const ValueKey('autofillService-state'),
+        ),
+      ),
+      AutofillServiceState.off => ControlBelow(
+        key: key,
+        leading: icon,
+        title: title,
+        subtitle: Text(
+          t.autofillServiceOff,
+          key: const ValueKey('autofillService-state'),
+        ),
+        control: TextButton.icon(
+          key: const ValueKey('autofillService-open'),
+          onPressed: () => unawaited(widget.autofill.openSettings()),
+          icon: const Icon(Icons.open_in_new),
+          label: Text(t.autofillServiceTurnOn),
+        ),
+      ),
+    };
   }
 }
 

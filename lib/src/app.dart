@@ -15,6 +15,7 @@ import 'announcements.dart';
 import 'app_links.dart';
 import 'attachment_reader.dart';
 import 'attachment_views.dart';
+import 'autofill_platform.dart';
 import 'axt_open_screen.dart' show isAxtFile;
 import 'app_lock.dart';
 import 'ask_bot.dart';
@@ -136,6 +137,10 @@ class OldBrainFixApp extends StatefulWidget {
   /// Android's print service for Print to Old Brain Fix (#293); none when
   /// not given, as on the iPhone.
   final PrintPlatform printing;
+
+  /// Android's Autofill service for filling Logins into other apps
+  /// (obf-1197); none when not given, as on the iPhone.
+  final AutofillPlatform autofill;
 
   /// The Device's microphone and playback of voice recordings; none when
   /// not given.
@@ -270,6 +275,7 @@ class OldBrainFixApp extends StatefulWidget {
     this.photos = const NoPhotos(),
     this.files = const NoFiles(),
     this.printing = const NoPrinting(),
+    this.autofill = const NoAutofill(),
     this.voice = const NoVoice(),
     this.context = const NoContext(),
     this.requests = const NoCaptureRequests(),
@@ -708,7 +714,7 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
                                                                                 _running,
                                                                             child: _spotlit(
                                                                               _big(
-                                                                                child ?? const SizedBox.shrink(),
+                                                                                AutofillScope(autofill: widget.autofill, child: child ?? const SizedBox.shrink()),
                                                                               ),
                                                                             ),
                                                                           ),

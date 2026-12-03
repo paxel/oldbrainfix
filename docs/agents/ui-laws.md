@@ -1816,6 +1816,22 @@ There are three kinds, and an action takes the first that fits.
   Settings ▸ Capture ▸ "Print to Old Brain Fix", in Simple and Advanced,
   says whether Android has the service on and opens Android's print
   settings, where only the user turns it on; the iPhone has no row.
+- **Logins fill other apps and web pages through Android's Autofill**
+  (obf-1197): Settings ▸ Capture ▸ "Fill passwords in other apps", in
+  Simple and Advanced, from Android 10 on and not on the iPhone, says
+  whether Old Brain Fix is Android's Autofill service; while it is not,
+  its button Turn on opens Android's screen to pick it, and while it
+  is, the row offers nothing, as only Android's settings turn it off.
+  In a form of another app or a browser, a username, password or
+  one-time code field offers one row, "Old Brain Fix: unlock to fill",
+  which holds no Login. A tap asks for the fingerprint, face or screen
+  lock every time; given, the Logins for that app's package, or for the
+  page's domain in a known browser, show as rows of name and username,
+  locked Areas included, and the one picked fills its username,
+  password and current one-time code. Refused, nothing happens; without
+  a Login a short Android toast says "No Login for this app", the one
+  announcement not at the top, as it shows over another app. Nothing
+  is saved from other apps.
 - **The quick note is the text, the Nudge buttons and Open in the
   editor** (#142, #352, obf-1080): nothing else, in Simple and Advanced
   alike, on every capture path (text, Voice, Photo, Gallery, Paste,

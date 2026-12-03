@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Filling Logins into other apps (obf-1197): the service has no
+     settings screen of its own; it is turned on in Settings in the app. -->
+<autofill-service xmlns:android="http://schemas.android.com/apk/res/android" />

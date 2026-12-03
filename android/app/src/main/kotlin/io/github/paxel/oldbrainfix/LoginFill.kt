@@ -1,0 +1,288 @@
+package io.github.paxel.oldbrainfix
+
+import android.annotation.SuppressLint
+import android.annotation.TargetApi
+import android.app.Activity
+import android.app.PendingIntent
+import android.app.assist.AssistStructure
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.service.autofill.AutofillService
+import android.service.autofill.Dataset
+import android.service.autofill.FillCallback
+import android.service.autofill.FillRequest
+import android.service.autofill.FillResponse
+import android.service.autofill.SaveCallback
+import android.service.autofill.SaveRequest
+import android.view.View
+import android.view.autofill.AutofillId
+import android.view.autofill.AutofillManager
+import android.view.autofill.AutofillValue
+import android.widget.RemoteViews
+import android.widget.Toast
+import io.flutter.FlutterInjector
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.embedding.engine.dart.DartExecutor
+import io.flutter.plugin.common.MethodChannel
+
+/**
+ * Filling Logins into other apps and web pages (obf-1197): Settings'
+ * row asks whether Old Brain Fix is Android's Autofill service and opens
+ * Android's screen to make it so. Before Android 10 the fingerprint or
+ * device PIN cannot be asked for, so there is no fill and no row.
+ */
+object LoginFill {
+    /** The channel of Settings' row in the app, and of the fill's engine. */
+    const val CHANNEL = "io.github.paxel.oldbrainfix/autofill"
+
+    /** The fill's own engine runs this (lib/main.dart). */
+    const val ENTRYPOINT = "autofillMain"
+
+    const val EXTRA_USERNAME = "io.github.paxel.oldbrainfix.autofill.USERNAME"
+    const val EXTRA_PASSWORD = "io.github.paxel.oldbrainfix.autofill.PASSWORD"
+    const val EXTRA_CODE = "io.github.paxel.oldbrainfix.autofill.CODE"
+    const val EXTRA_PACKAGE = "io.github.paxel.oldbrainfix.autofill.PACKAGE"
+    const val EXTRA_WEB_DOMAIN = "io.github.paxel.oldbrainfix.autofill.WEB_DOMAIN"
+
+    /** Whether this Device can fill at all: Autofill and the fingerprint or PIN prompt. */
+    fun usable(sdk: Int): Boolean = sdk >= Build.VERSION_CODES.O && Biometrics.mode(sdk) != Biometrics.Mode.NONE
+
+    /** "on", "off", or "unavailable" where this Device cannot fill. */
+    @SuppressLint("NewApi")
+    fun state(context: Context): String {
+        if (!usable(Build.VERSION.SDK_INT)) return "unavailable"
+        val manager = context.getSystemService(AutofillManager::class.java) ?: return "unavailable"
+        if (!manager.isAutofillSupported) return "unavailable"
+        return if (manager.hasEnabledAutofillServices()) "on" else "off"
+    }
+
+    /** Opens Android's screen that makes the app the Autofill service; false where there is none. */
+    @SuppressLint("NewApi")
+    fun openSettings(context: Context): Boolean {
+        if (!usable(Build.VERSION.SDK_INT)) return false
+        return try {
+            context.startActivity(
+                Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE)
+                    .setData(Uri.parse("package:${context.packageName}"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        }
+    }
+
+    /** A row of the fill's list: [title], and [detail] under it where there is one. */
+    fun row(context: Context, title: String, detail: String?): RemoteViews =
+        RemoteViews(context.packageName, R.layout.autofill_row).apply {
+            setTextViewText(R.id.autofill_title, title)
+            if (detail.isNullOrEmpty()) {
+                setViewVisibility(R.id.autofill_detail, View.GONE)
+            } else {
+                setTextViewText(R.id.autofill_detail, detail)
+            }
+        }
+}
+
+/**
+ * The Autofill service: finds the username, password and one-time code
+ * fields of a form ([AutofillFields]) and offers one row, "Old Brain
+ * Fix: unlock to fill", which opens [LoginFillActivity]. Nothing of a
+ * Login is in this first answer; only that Activity, after the
+ * fingerprint or PIN, hands Logins over. It saves nothing.
+ */
+@TargetApi(Build.VERSION_CODES.O)
+class LoginFillService : AutofillService() {
+    override fun onFillRequest(request: FillRequest, cancellationSignal: CancellationSignal, callback: FillCallback) {
+        val structure = request.fillContexts.lastOrNull()?.structure ?: return callback.onSuccess(null)
+        val app = structure.activityComponent?.packageName
+        if (app == null || app == packageName || !Biometrics.available(this)) return callback.onSuccess(null)
+        val form = Form()
+        for (i in 0 until structure.windowNodeCount) form.walk(structure.getWindowNodeAt(i).rootViewNode)
+        if (form.empty) return callback.onSuccess(null)
+        val intent = Intent(this, LoginFillActivity::class.java)
+            .putParcelableArrayListExtra(LoginFill.EXTRA_USERNAME, form.ids(AutofillFields.Role.USERNAME))
+            .putParcelableArrayListExtra(LoginFill.EXTRA_PASSWORD, form.ids(AutofillFields.Role.PASSWORD))
+            .putParcelableArrayListExtra(LoginFill.EXTRA_CODE, form.ids(AutofillFields.Role.CODE))
+            .putExtra(LoginFill.EXTRA_PACKAGE, app)
+            .putExtra(LoginFill.EXTRA_WEB_DOMAIN, form.webDomain)
+        // Mutable: Android adds the form's structure to it before the Activity starts.
+        val flags = PendingIntent.FLAG_CANCEL_CURRENT or
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+        val pending = PendingIntent.getActivity(this, request.id, intent, flags)
+        val row = LoginFill.row(this, getString(R.string.autofill_unlock), null)
+        val response = try {
+            @Suppress("DEPRECATION")
+            FillResponse.Builder()
+                .setAuthentication(form.all().toTypedArray(), pending.intentSender, row)
+                .build()
+        } catch (_: RuntimeException) {
+            null
+        }
+        callback.onSuccess(response)
+    }
+
+    override fun onSaveRequest(request: SaveRequest, callback: SaveCallback) {
+        callback.onSuccess()
+    }
+
+    /** The fields of a form by their [AutofillFields.Role], and the first web domain shown. */
+    private class Form {
+        private val byRole = linkedMapOf<AutofillFields.Role, ArrayList<AutofillId>>()
+        var webDomain: String? = null
+            private set
+
+        val empty get() = byRole.isEmpty()
+
+        fun ids(role: AutofillFields.Role): ArrayList<AutofillId> = byRole[role] ?: arrayListOf()
+
+        fun all(): List<AutofillId> = byRole.values.flatten()
+
+        fun walk(node: AssistStructure.ViewNode) {
+            if (webDomain == null) webDomain = node.webDomain?.takeIf(String::isNotBlank)
+            val id = node.autofillId
+            if (id != null && node.autofillType == View.AUTOFILL_TYPE_TEXT) {
+                val field = AutofillFields.Field(
+                    hints = node.autofillHints?.toList().orEmpty(),
+                    inputType = node.inputType,
+                    html = node.htmlInfo?.takeIf { it.tag.equals("input", ignoreCase = true) }
+                        ?.attributes.orEmpty()
+                        .mapNotNull { pair -> pair.first?.let { it to pair.second.orEmpty() } }
+                        .toMap(),
+                    idEntry = node.idEntry,
+                    hint = node.hint,
+                )
+                AutofillFields.roleOf(field)?.let { byRole.getOrPut(it) { arrayListOf() }.add(id) }
+            }
+            for (i in 0 until node.childCount) walk(node.getChildAt(i))
+        }
+    }
+}
+
+/**
+ * Where "Old Brain Fix: unlock to fill" leads: asks for the fingerprint,
+ * face or device PIN every time ([Biometrics]); given, it starts a Flutter
+ * engine of its own without any screen and runs `autofillMain`
+ * (lib/main.dart), which asks for the form's app and web page and answers
+ * with the Logins for them. Each becomes a row of name and username that
+ * fills its username, password and one-time code. Refused, without a
+ * device lock, or without a Login, nothing is filled. The engine is gone
+ * on every way out, and after [LIMIT_MS] at the latest the fill gives up.
+ */
+@TargetApi(Build.VERSION_CODES.O)
+class LoginFillActivity : Activity() {
+    private val main = Handler(Looper.getMainLooper())
+    private var engine: FlutterEngine? = null
+    private var done = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (!LoginFill.usable(Build.VERSION.SDK_INT)) return cancel()
+        Biometrics.authenticate(this, getString(R.string.autofill_prompt)) { granted ->
+            if (granted) start() else cancel()
+        }
+    }
+
+    override fun onDestroy() {
+        main.removeCallbacksAndMessages(null)
+        engine?.destroy()
+        engine = null
+        super.onDestroy()
+    }
+
+    private fun start() {
+        if (done) return
+        val started = try {
+            FlutterEngine(applicationContext)
+        } catch (_: RuntimeException) {
+            return cancel()
+        }
+        engine = started
+        main.postDelayed({ cancel() }, LIMIT_MS)
+        MethodChannel(started.dartExecutor.binaryMessenger, LoginFill.CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "request" -> result.success(
+                    mapOf(
+                        "package" to intent.getStringExtra(LoginFill.EXTRA_PACKAGE),
+                        "webDomain" to intent.getStringExtra(LoginFill.EXTRA_WEB_DOMAIN),
+                    ),
+                )
+                "matches" -> {
+                    result.success(null)
+                    answer((call.arguments as? List<*>).orEmpty().mapNotNull { it as? Map<*, *> })
+                }
+                else -> result.notImplemented()
+            }
+        }
+        val bundle = FlutterInjector.instance().flutterLoader().findAppBundlePath()
+        started.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint(bundle, LoginFill.ENTRYPOINT))
+    }
+
+    /** Hands the [logins] over as rows to fill; without one, says so and fills nothing. */
+    private fun answer(logins: List<Map<*, *>>) {
+        if (done) return
+        val username = ids(LoginFill.EXTRA_USERNAME)
+        val password = ids(LoginFill.EXTRA_PASSWORD)
+        val code = ids(LoginFill.EXTRA_CODE)
+        val builder = FillResponse.Builder()
+        var any = false
+        for (login in logins) {
+            val name = login["name"] as? String
+            val user = login["username"] as? String
+            val title = name?.takeIf(String::isNotBlank) ?: user.orEmpty()
+            val row = LoginFill.row(this, title, user?.takeIf { it != title })
+            @Suppress("DEPRECATION")
+            val dataset = Dataset.Builder(row)
+            var values = 0
+            for ((fields, value) in listOf(username to user, password to login["password"], code to login["code"])) {
+                val text = (value as? String)?.takeIf(String::isNotEmpty) ?: continue
+                for (field in fields) {
+                    @Suppress("DEPRECATION")
+                    dataset.setValue(field, AutofillValue.forText(text))
+                    values++
+                }
+            }
+            if (values == 0) continue
+            try {
+                builder.addDataset(dataset.build())
+                any = true
+            } catch (_: RuntimeException) {
+                // A Login the form cannot take is left out.
+            }
+        }
+        val response = if (any) runCatching { builder.build() }.getOrNull() else null
+        if (response == null) {
+            Toast.makeText(applicationContext, R.string.autofill_no_match, Toast.LENGTH_SHORT).show()
+            return cancel()
+        }
+        finish(RESULT_OK, Intent().putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, response))
+    }
+
+    @Suppress("DEPRECATION")
+    private fun ids(extra: String): List<AutofillId> = intent.getParcelableArrayListExtra<AutofillId>(extra).orEmpty()
+
+    private fun cancel() = finish(RESULT_CANCELED, null)
+
+    private fun finish(code: Int, data: Intent?) {
+        if (done) return
+        done = true
+        main.removeCallbacksAndMessages(null)
+        setResult(code, data)
+        engine?.destroy()
+        engine = null
+        finish()
+    }
+
+    companion object {
+        /** How long the fill waits for the Logins before it gives up. */
+        const val LIMIT_MS = 20_000L
+    }
+}

@@ -16,6 +16,7 @@ import 'src/announcements.dart';
 import 'src/app.dart';
 import 'src/appointments.dart';
 import 'src/auto_sync.dart';
+import 'src/autofill_platform.dart';
 import 'src/bundle_platform.dart';
 import 'src/calendar_mirror.dart';
 import 'src/calendar_platform.dart';
@@ -143,6 +144,8 @@ Future<void> _openAndRun(Directory dir) async {
       files: const AndroidFiles(),
       // Only Android lets an app be a printer (#293).
       printing: Platform.isIOS ? const NoPrinting() : const AndroidPrinting(),
+      // Only Android's Autofill service is built (obf-1197).
+      autofill: Platform.isIOS ? const NoAutofill() : const AndroidAutofill(),
       voice: AndroidVoice(),
       context: const AndroidContext(),
       requests: AndroidCaptureRequests(),
@@ -272,4 +275,27 @@ Future<void> backgroundSyncMain() async {
   } finally {
     await sync.finished();
   }
+}
+
+/// One fill of a Login into another app or a web page (obf-1197), in the
+/// engine android/…/LoginFill.kt starts once the fingerprint or PIN was
+/// given: the Logins for the form's app or page, locked Areas included,
+/// handed over, the store closed again. A store not made yet is not made
+/// here, and a database a newer version saved is left alone: both fill
+/// nothing.
+@pragma('vm:entry-point')
+Future<void> autofillMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await answerAutofill(
+    open: () async {
+      final dir = await getApplicationSupportDirectory();
+      final path = '${dir.path}/oldbrainfix.db';
+      if (!File(path).existsSync()) return null;
+      try {
+        return Store.open(path);
+      } on StoreNeedsUpdate {
+        return null;
+      }
+    },
+  );
 }

@@ -477,6 +477,16 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // Filling Logins into other apps (obf-1197): whether the app is
+        // Android's Autofill service, and Android's screen to make it so.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LoginFill.CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "state" -> result.success(LoginFill.state(this))
+                    "openSettings" -> result.success(LoginFill.openSettings(this))
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, OCR_CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {

@@ -2021,6 +2021,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String get printServiceOpen => 'Druckeinstellungen öffnen';
 
   @override
+  String get autofillService => 'Passwörter in anderen Apps ausfüllen';
+
+  @override
+  String get autofillServiceOn =>
+      'Ein. Passwortfelder in anderen Apps und im Browser bieten deine Zugänge nach Fingerabdruck oder Displaysperre an. Ausschalten lässt es sich in den Einstellungen von Android.';
+
+  @override
+  String get autofillServiceOff =>
+      'Aus. Mach Old Brain Fix zum Autofill-Dienst, um deine Zugänge in anderen Apps und im Browser auszufüllen.';
+
+  @override
+  String get autofillServiceTurnOn => 'Einschalten';
+
+  @override
   String get settingsCalendar => 'Kalender';
 
   @override

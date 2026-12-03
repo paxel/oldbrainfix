@@ -1,0 +1,199 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/autofill_platform.dart';
+import 'package:oldbrainfix_core/oldbrainfix_core.dart';
+
+import 'fake_alarms.dart';
+import 'open_settings.dart';
+
+/// Filling Logins into other apps (obf-1197): Settings says whether Old
+/// Brain Fix is Android's Autofill service, over the app's channel, and
+/// while it is not opens Android's screen to make it so; only Android
+/// has the row. The fill's engine answers with the Logins of the form's
+/// app or page, and with none whenever it cannot.
+void main() {
+  final now = DateTime.utc(2026, 11, 13, 9);
+  late Store store;
+
+  setUp(() {
+    store = Store.inMemory(clock: () => now)
+      ..starterSetOffered = true
+      ..alarmSetupDone = true;
+  });
+  tearDown(() => store.close());
+
+  Finder key(String value) => find.byKey(ValueKey(value));
+
+  /// What the channel answers to "state", and the methods called on it.
+  late String? state;
+  late List<String> calls;
+
+  void mockChannel() {
+    state = 'off';
+    calls = [];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(autofillChannel, (call) async {
+      calls.add(call.method);
+      return switch (call.method) {
+        'state' => state,
+        'openSettings' => true,
+        _ => null,
+      };
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(autofillChannel, null),
+    );
+  }
+
+  Future<void> start(
+    WidgetTester tester, {
+    AutofillPlatform autofill = const AndroidAutofill(),
+  }) async {
+    tester.view.physicalSize = const Size(2400, 3600);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      OldBrainFixApp(store: store, alarms: FakeAlarms(), autofill: autofill),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  /// Settings, at the Autofill row.
+  Future<void> openRow(WidgetTester tester) async {
+    await openDeviceSettings(tester);
+    await tester.scrollUntilVisible(
+      key('autofillService'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  String stateLine(WidgetTester tester) =>
+      tester.widget<Text>(key('autofillService-state')).data!;
+
+  void comeBack(WidgetTester tester) {
+    for (final next in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(next);
+    }
+  }
+
+  group('the Settings row', () {
+    testWidgets('off, its button opens Android\'s screen; coming back on, '
+        'it says so and offers nothing more', (tester) async {
+      mockChannel();
+      await start(tester);
+      await openRow(tester);
+      expect(find.text('Fill passwords in other apps'), findsOneWidget);
+      expect(stateLine(tester), startsWith('Off.'));
+      await tester.tap(key('autofillService-open'));
+      await tester.pumpAndSettle();
+      expect(calls.where((c) => c == 'openSettings'), hasLength(1));
+
+      // Picked there, the app comes back.
+      state = 'on';
+      comeBack(tester);
+      await tester.pumpAndSettle();
+      expect(stateLine(tester), startsWith('On.'));
+      expect(key('autofillService-open'), findsNothing);
+    });
+
+    testWidgets('is not there where the phone cannot fill', (tester) async {
+      mockChannel();
+      state = 'unavailable';
+      await start(tester);
+      await openDeviceSettings(tester);
+      expect(
+        find.text('Fill passwords in other apps', skipOffstage: false),
+        findsNothing,
+      );
+    });
+
+    testWidgets('is not there without the service, as on the iPhone', (
+      tester,
+    ) async {
+      await start(tester, autofill: const NoAutofill());
+      await openDeviceSettings(tester);
+      expect(
+        find.text('Fill passwords in other apps', skipOffstage: false),
+        findsNothing,
+      );
+    });
+  });
+
+  group('the fill', () {
+    const channel = MethodChannel('test/autofill');
+    late Map<String, Object?>? request;
+    late List<Object?>? answered;
+
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      request = {'package': 'de.bank.app', 'webDomain': null};
+      answered = null;
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'request') return request;
+        if (call.method == 'matches') answered = call.arguments as List?;
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    });
+
+    /// A store of its own with the Login Bank for the app de.bank.app;
+    /// the fill closes it.
+    Store bank() {
+      final fill = Store.inMemory(clock: () => now);
+      final id = Notes(fill).capture('Bank').id;
+      final logins = Logins(fill)..make(id);
+      logins.setUsername(id, 'emil');
+      logins.setPassword(id, 'secret');
+      logins.setAddresses(id, ['androidapp://de.bank.app']);
+      return fill;
+    }
+
+    test('answers with the Logins of the form\'s app, and closes the '
+        'store', () async {
+      final fill = bank();
+      await answerAutofill(open: () async => fill, channel: channel);
+      expect(answered, [
+        {
+          'name': 'Bank',
+          'username': 'emil',
+          'password': 'secret',
+          'code': null,
+        },
+      ]);
+      expect(() => Notes(fill).all(), throwsA(anything));
+    });
+
+    test('answers with none for another app, without a store, and when '
+        'the store fails', () async {
+      request = {'package': 'com.shop', 'webDomain': null};
+      final fill = bank();
+      await answerAutofill(open: () async => fill, channel: channel);
+      expect(answered, isEmpty);
+
+      answered = null;
+      await answerAutofill(open: () async => null, channel: channel);
+      expect(answered, isEmpty);
+
+      answered = null;
+      await answerAutofill(
+        open: () async => throw StateError('no file'),
+        channel: channel,
+      );
+      expect(answered, isEmpty);
+    });
+  });
+}

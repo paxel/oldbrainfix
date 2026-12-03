@@ -16,7 +16,8 @@ import org.w3c.dom.Element
  * where no other app reaches (#284). The print service only the system
  * binds, in the app's own process (#293). A recording runs under no
  * microphone foreground service, which Google Play would ask to declare
- * (#368).
+ * (#368). The Autofill service only the system binds, and its unlock no
+ * other app starts (obf-1197).
  */
 class ManifestTest {
     private val android = "http://schemas.android.com/apk/res/android"
@@ -135,6 +136,25 @@ class ManifestTest {
         assertEquals("android.printservice", meta.getAttributeNS(android, "name"))
         assertEquals("@xml/print_service", meta.getAttributeNS(android, "resource"))
         assertTrue(File("src/main/res/xml/print_service.xml").isFile)
+    }
+
+    @Test
+    fun theAutofillServiceIsBoundOnlyByTheSystemAndItsUnlockStartsFromNoOtherApp() {
+        val service = elements(manifest.documentElement, "service")
+            .single { it.getAttributeNS(android, "name") == ".LoginFillService" }
+        assertEquals("android.permission.BIND_AUTOFILL_SERVICE", service.getAttributeNS(android, "permission"))
+        val actions = elements(service, "action").map { it.getAttributeNS(android, "name") }
+        assertEquals(listOf("android.service.autofill.AutofillService"), actions)
+        val meta = elements(service, "meta-data").single()
+        assertEquals("android.autofill", meta.getAttributeNS(android, "name"))
+        assertEquals("@xml/autofill_service", meta.getAttributeNS(android, "resource"))
+        assertTrue(File("src/main/res/xml/autofill_service.xml").isFile)
+        val unlock = activity(".LoginFillActivity")
+        assertEquals("false", unlock.getAttributeNS(android, "exported"))
+        assertEquals("true", unlock.getAttributeNS(android, "excludeFromRecents"))
+        // The PIN screen stops it a while; it must still be there to answer.
+        assertEquals("", unlock.getAttributeNS(android, "noHistory"))
+        assertTrue(elements(unlock, "intent-filter").isEmpty())
     }
 
     @Test

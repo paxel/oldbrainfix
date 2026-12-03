@@ -308,7 +308,9 @@
   The Agenda widget on the home screen shows a Masked Area's rows as the Agenda does. In a Note's
   History, an Area or Topic of a locked Area that is not open is named "A locked Area", never by its
   name. A Routine of a Masked Area written into your calendar shows there as "Private Routine". A
-  Note of a locked Area is never handed to another app while the Area is closed.
+  Note of a locked Area is never handed to another app while the Area is closed; only filling a
+  password into another app hands a Login's username, password and one-time code over, after the
+  fingerprint or screen lock (see <a href="#keep-a-password">Keep a password</a>).
 </p>
 </box-more>
 </guide-box>
@@ -384,6 +386,18 @@
   file; rows without a password and an address, and notes, are skipped and counted. The app then
   offers to hide that Area from AI and, on the phone with a PIN, to lock it. The exported file holds
   your passwords readable by anyone: delete it once they are in.
+</p>
+<p>
+  On an Android phone, Old Brain Fix can fill your Logins into other apps and the browser. Settings
+  ▸ Capture ▸ <strong>Fill passwords in other apps</strong> says whether it is Android's Autofill
+  service; <strong>Turn on</strong> opens Android's screen to pick it, and Android's own settings
+  turn it off again. A username, password or one-time code field then offers "Old Brain Fix:
+  unlock to fill". It asks for the fingerprint, face or screen lock every time, then shows the
+  Logins whose app or web address matches, those in locked Areas too, and fills the username, the
+  password and the current one-time code of the one you tap. Without a match it says "No Login for
+  this app". A web address is only trusted from a known browser, so another app cannot ask for your
+  bank's password. Nothing is saved from other apps. It needs Android 10 or later; the desktop has
+  no Autofill.
 </p>
 </box-more>
 </guide-box>
