@@ -339,6 +339,15 @@ impl Grids {
         Some((editing.draft.clone(), selected))
     }
 
+    /// What [`Grids::hide`] goes by besides the text: whether each table
+    /// shows as a grid, and how high.
+    pub fn hides(&self) -> Vec<Option<u32>> {
+        self.shown
+            .iter()
+            .map(|s| s.grid.as_ref().map(|g| g.height.to_bits()))
+            .collect()
+    }
+
     /// `job`, laid out from the source `typed`, with the lines of every
     /// table shown as a grid invisible and as high together as the grid,
     /// which is drawn over them.

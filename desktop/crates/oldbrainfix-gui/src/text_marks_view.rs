@@ -180,7 +180,7 @@ pub struct BoxSpot {
 /// How the boxes of a text show (ADR 0035): the state each shows now, by
 /// its id, a box not among them in the state its glyph was written in;
 /// and, with Show ticks on, what each ticked box says after it.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, Hash)]
 pub struct BoxLook {
     pub states: BTreeMap<String, BoxState>,
     pub after: BTreeMap<String, String>,

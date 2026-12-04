@@ -29686,8 +29686,7 @@ fn edited_text(
             true => covered::field_cursor(ui, id, edited),
             false => None,
         };
-        let mut layouter = |ui: &Ui, typed: &dyn egui::TextBuffer, width: f32| {
-            let typed = typed.as_str();
+        let build = |ui: &Ui, typed: &str, width: f32| {
             let font = FontId::proportional(typed_size);
             // A Code text as written in the fixed-width font, unwrapped,
             // coloured by its language (obf-1036).
@@ -29746,6 +29745,43 @@ fn edited_text(
                 text_images::make_room(typed, &mut lines, sizes, width, per_point);
             }
             text_marks_view::source_spread(galley, &lines, typed_size, extra)
+        };
+        // Laid out once for the same text and the same look: the field
+        // lays out the text it holds before the keys of a frame, the same
+        // as the frame before, and only once more after a change
+        // (obf-1179). Not while the find bar marks places in it.
+        let photo_sizes = sizes.as_ref().map(|sizes| {
+            let mut all: Vec<_> = sizes.iter().collect();
+            all.sort();
+            Id::unique(all)
+        });
+        let hides = grids.as_ref().map(Grids::hides);
+        let look = Id::unique((
+            (typed_size.to_bits(), as_code, formatted, dark, typed_format),
+            (written, accent, weak, code, &small),
+            (edit.language, laid, boxes, hides, photo_sizes),
+        ));
+        let laid_out = id.with("laid out");
+        let mut layouter = |ui: &Ui, typed: &dyn egui::TextBuffer, width: f32| {
+            let typed = typed.as_str();
+            let key = Id::unique((
+                typed,
+                width.to_bits(),
+                ui.ctx().pixels_per_point().to_bits(),
+                look,
+            ));
+            if find_marks::marks(ui.ctx()).is_some() {
+                return build(ui, typed, width);
+            }
+            let kept = ui.data(|d| d.get_temp::<(Id, Arc<egui::Galley>)>(laid_out));
+            if let Some((was, galley)) = kept
+                && was == key
+            {
+                return galley;
+            }
+            let galley = build(ui, typed, width);
+            ui.data_mut(|d| d.insert_temp(laid_out, (key, galley.clone())));
+            galley
         };
         // Pasted, a text that looks like code offers it and formats
         // nothing (#213); else pasted with a format, a plain text
