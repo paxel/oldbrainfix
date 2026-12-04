@@ -740,83 +740,112 @@ pub fn picture_label(
     let mut spots = Spots::default();
     let size = look.font.size;
     let extra = line_extra(ui, &look.font, LINE_HEIGHT);
-    ui.scope(|ui| {
-        ui.spacing_mut().item_spacing.y = 0.0;
-        // The kind of the line drawn last and the blank lines since.
-        let mut drawn: Option<BlockKind> = None;
-        let mut blank = 0;
-        // Room before each line drawn (#327): by the kinds of the two,
-        // or a blank line's; cut off, only the line height.
-        let mut room = |ui: &mut Ui, kind: BlockKind, blank: &mut usize| {
-            let gap = match drawn {
-                _ if truncate => 0.0,
-                _ if *blank > 0 => *blank as f32 * BLANK_GAP,
-                Some(prev) => line_gap(prev, kind),
-                None => 0.0,
+    // Under the Note dialog, a text drawn in full before is drawn only
+    // down to the edge of what shows, its room below kept (obf-1179).
+    let height = egui::Id::unique((
+        TEXT_HEIGHT,
+        Arc::as_ptr(&parsed) as usize,
+        text.len(),
+        ui.available_width().to_bits(),
+        size.to_bits(),
+    ));
+    let known = (!truncate && under_dialog(ui.ctx()))
+        .then(|| ui.ctx().data(|d| d.get_temp::<f32>(height)))
+        .flatten();
+    let mut cut = false;
+    let drawn_rect = ui
+        .scope(|ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            let top = ui.cursor().top();
+            // The kind of the line drawn last and the blank lines since.
+            let mut drawn: Option<BlockKind> = None;
+            let mut blank = 0;
+            // Room before each line drawn (#327): by the kinds of the two,
+            // or a blank line's; cut off, only the line height.
+            let mut room = |ui: &mut Ui, kind: BlockKind, blank: &mut usize| {
+                let gap = match drawn {
+                    _ if truncate => 0.0,
+                    _ if *blank > 0 => *blank as f32 * BLANK_GAP,
+                    Some(prev) => line_gap(prev, kind),
+                    None => 0.0,
+                };
+                if drawn.is_some() || *blank > 0 {
+                    ui.add_space(extra + gap * size);
+                }
+                *blank = 0;
+                drawn = Some(kind);
             };
-            if drawn.is_some() || *blank > 0 {
-                ui.add_space(extra + gap * size);
-            }
-            *blank = 0;
-            drawn = Some(kind);
-        };
-        for block in blocks.get(first..=last).unwrap_or_default() {
-            if let Some(code) = &block.code {
-                if !truncate {
-                    if block.line == code.first_line.max(first) {
-                        room(ui, BlockKind::Code, &mut blank);
-                        code_label(ui, text, (blocks, code), (first, last), &look);
-                    }
-                } else if !code.is_fence(block.line) {
-                    room(ui, BlockKind::Code, &mut blank);
-                    let line = (block.line, block.line);
-                    let colours = block_colours(ui.ctx(), text, (blocks, code), line);
-                    let drawn = block_label(ui, (text, block), &found, &look, (truncate, &colours));
-                    spots.extend(drawn);
-                }
-                continue;
-            }
-            match block.embed() {
-                // A table is drawn once, at its first line shown; cut
-                // off, each line as its row reads.
-                Some(Embed::Table(table)) if !truncate => {
-                    if block.line == table.first_line.max(first) {
-                        room(ui, BlockKind::Table, &mut blank);
-                        let moves = whole_tables::moves(text, &table);
-                        let table = (text, table.as_ref(), moves);
-                        spots.extend(table_label(ui, table, (&found, &look), tables));
-                    }
-                }
-                // An image as a block of its own (obf-1183), where the
-                // photos it may show are known.
-                Some(Embed::Image(image)) if !truncate && photos.is_some() => {
-                    room(ui, BlockKind::Image, &mut blank);
-                    if let Some(photos) = photos.as_deref_mut() {
-                        let spot = text_images::block(ui, &image, text.len(), photos);
-                        spots.images.push(spot);
-                    }
-                }
-                // A blank line reads as room, not as a line.
-                None if !truncate
-                    && block.kind == BlockKind::Paragraph
-                    && text
-                        .get(block.start..block.end)
-                        .is_some_and(|l| l.trim().is_empty()) =>
+            for block in blocks.get(first..=last).unwrap_or_default() {
+                if let Some(known) = known
+                    && ui.cursor().top() > ui.clip_rect().bottom()
                 {
-                    blank += 1;
+                    ui.add_space((top + known - ui.cursor().top()).max(0.0));
+                    cut = true;
+                    break;
                 }
-                _ => {
-                    room(ui, block.kind, &mut blank);
-                    let drawn = block_label(ui, (text, block), &found, &look, (truncate, &[]));
-                    spots.extend(drawn);
+                if let Some(code) = &block.code {
+                    if !truncate {
+                        if block.line == code.first_line.max(first) {
+                            room(ui, BlockKind::Code, &mut blank);
+                            code_label(ui, text, (blocks, code), (first, last), &look);
+                        }
+                    } else if !code.is_fence(block.line) {
+                        room(ui, BlockKind::Code, &mut blank);
+                        let line = (block.line, block.line);
+                        let colours = block_colours(ui.ctx(), text, (blocks, code), line);
+                        let drawn =
+                            block_label(ui, (text, block), &found, &look, (truncate, &colours));
+                        spots.extend(drawn);
+                    }
+                    continue;
+                }
+                match block.embed() {
+                    // A table is drawn once, at its first line shown; cut
+                    // off, each line as its row reads.
+                    Some(Embed::Table(table)) if !truncate => {
+                        if block.line == table.first_line.max(first) {
+                            room(ui, BlockKind::Table, &mut blank);
+                            let moves = whole_tables::moves(text, &table);
+                            let table = (text, table.as_ref(), moves);
+                            spots.extend(table_label(ui, table, (&found, &look), tables));
+                        }
+                    }
+                    // An image as a block of its own (obf-1183), where the
+                    // photos it may show are known.
+                    Some(Embed::Image(image)) if !truncate && photos.is_some() => {
+                        room(ui, BlockKind::Image, &mut blank);
+                        if let Some(photos) = photos.as_deref_mut() {
+                            let spot = text_images::block(ui, &image, text.len(), photos);
+                            spots.images.push(spot);
+                        }
+                    }
+                    // A blank line reads as room, not as a line.
+                    None if !truncate
+                        && block.kind == BlockKind::Paragraph
+                        && text
+                            .get(block.start..block.end)
+                            .is_some_and(|l| l.trim().is_empty()) =>
+                    {
+                        blank += 1;
+                    }
+                    _ => {
+                        room(ui, block.kind, &mut blank);
+                        let drawn = block_label(ui, (text, block), &found, &look, (truncate, &[]));
+                        spots.extend(drawn);
+                    }
                 }
             }
-        }
-        // Blank lines at the end keep their room.
-        if blank > 0 {
-            ui.add_space(blank as f32 * BLANK_GAP * size);
-        }
-    });
+            // Blank lines at the end keep their room.
+            if blank > 0 && !cut {
+                ui.add_space(blank as f32 * BLANK_GAP * size);
+            }
+        })
+        .response
+        .rect;
+    if !truncate && !cut {
+        let drawn = drawn_rect.height();
+        ui.ctx().data_mut(|d| d.insert_temp(height, drawn));
+    }
     // Its doodles over its words, where they are laid out (obf-1184); a
     // line cut off shows none, as an arrow's other end may be cut off.
     if !truncate {
@@ -1468,6 +1497,26 @@ type ParsedTexts = FrameCache<Arc<Parsed>, Parser>;
 
 /// Where [`parses`] counts.
 const PARSES: &str = "text parses";
+
+/// Where the height a formatted text took when drawn in full is kept,
+/// and whether the texts drawn now lie under the Note dialog (obf-1179).
+const TEXT_HEIGHT: &str = "text height";
+const UNDER_DIALOG: &str = "text under the dialog";
+
+/// Has the texts drawn in `ctx` from now on lie under the Note dialog
+/// or not (obf-1179): beneath it, where nothing in them takes a click, a
+/// long one drawn in full before is drawn only down to the edge of what
+/// shows, so a letter typed in the dialog does not wait for the
+/// thousands of lines of its own card below.
+pub fn set_under_dialog(ctx: &egui::Context, under: bool) {
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(UNDER_DIALOG), under));
+}
+
+/// Whether the texts drawn now lie under the Note dialog.
+fn under_dialog(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp::<bool>(egui::Id::unique(UNDER_DIALOG)))
+        .unwrap_or_default()
+}
 
 /// `text` parsed, as Markdown or plain, from what was drawn the frame
 /// before where it was.

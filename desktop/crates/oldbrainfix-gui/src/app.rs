@@ -15420,7 +15420,10 @@ impl App {
                 if self.list_hint().is_none() {
                     self.nav_row(ui, &mut actions);
                 }
+                // Beneath the Note open, which takes every click.
+                text_marks_view::set_under_dialog(ui.ctx(), self.note_open());
                 self.notes_pane(ui, tones, &mut actions);
+                text_marks_view::set_under_dialog(ui.ctx(), false);
             });
         if let Some(offset) = ui.data_mut(|d| d.remove_temp::<f32>(Id::unique(LIST_OFFSET))) {
             self.list_offset = offset;

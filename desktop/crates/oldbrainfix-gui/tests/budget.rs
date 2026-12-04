@@ -872,6 +872,14 @@ fn typed_letters(
 
 /// Each letter's frame held against a tap's time, printed with `name`.
 fn within_a_tap(name: &str, times: &[Elapsed]) {
+    if let Some(over) = over_a_tap(name, times) {
+        panic!("{over}");
+    }
+}
+
+/// Each letter's frame held against a tap's time, printed with `name`:
+/// the frames over it, said, for an assert once every place was timed.
+fn over_a_tap(name: &str, times: &[Elapsed]) -> Option<String> {
     println!(
         "{name:<36} median {:>9.1?}  min {:>9.1?}  max {:>9.1?}  budget {TAP:?}",
         times[times.len() / 2],
@@ -879,7 +887,7 @@ fn within_a_tap(name: &str, times: &[Elapsed]) {
         times[times.len() - 1],
     );
     let over: Vec<_> = times.iter().filter(|t| **t > TAP).collect();
-    assert!(over.is_empty(), "{name}: frames over {TAP:?}: {over:?}");
+    (!over.is_empty()).then(|| format!("{name}: frames over {TAP:?}: {over:?}"))
 }
 
 /// Once the typing rested, Undo has the typed words to take back.
@@ -926,7 +934,7 @@ fn a_letter_typed_into_500000_characters_shows_in_its_frame() -> TestResult {
     assert!(harness.state().note_open());
     into_long_text(&mut harness)?;
     let times = typed_letters(&mut harness)?;
-    within_a_tap("A letter typed in the Note dialog", &times);
+    let dialog = over_a_tap("A letter typed in the Note dialog", &times);
     undo_kept_up(&mut harness);
     drop(harness);
 
@@ -946,8 +954,11 @@ fn a_letter_typed_into_500000_characters_shows_in_its_frame() -> TestResult {
     harness.run();
     into_long_text(&mut harness)?;
     let times = typed_letters(&mut harness)?;
-    within_a_tap("A letter typed in a Note's window", &times);
+    let window = over_a_tap("A letter typed in a Note's window", &times);
     undo_kept_up(&mut harness);
+    // Both timed before either fails.
+    let over: Vec<String> = [dialog, window].into_iter().flatten().collect();
+    assert!(over.is_empty(), "{}", over.join("\n"));
     Ok(())
 }
 
