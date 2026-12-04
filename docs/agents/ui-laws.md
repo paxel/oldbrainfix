@@ -89,7 +89,9 @@ There are three kinds, and an action takes the first that fits.
   back, forward and the path with the place as its title (22), then
   the search field (its text 16), the view switch, "Show Notes by…"
   with its chips, and "+ New Note", all one height (36), wrapping under
-  the field below 200 wide.
+  the field below 200 wide; while two or more cards are selected, the
+  selection bar is its last row (obf-1205, Desktop ▸ Cards and
+  selection).
 - Phone: `SearchBand`, and `SearchHeaderSliver` for a list that scrolls
   it away, followed by `SearchHeaderLine`, whose line stays under the
   bar once the band is gone (obf-1129), in `browser.dart`; its fill is
@@ -253,16 +255,30 @@ There are three kinds, and an action takes the first that fits.
   the frame that shows it. A notification tapped while the app runs
   opens what it is about within the 500 ms (obf-1039). On the phone and
   on the desktop.
-- **A button tap shows a green "!"** (obf-1143), as cat(a)log's paw:
-  every tap of a button of any kind, filled, outlined, text and icon
-  buttons and the "+", shows a green "!" 56 high above the finger, on
-  the desktop above the pointer, growing and fading out over 0.9 s,
-  silent, drawn over dialogs too, taking no touch and saying nothing to
-  a screen reader. With the system's "remove animations" it stands still
-  and goes after 0.9 s, on the phone; the desktop reads no such setting.
-  A switch in Settings ▸ Look (on the desktop Settings ▸ This computer)
-  turns it off on that Device; it is on from the start. Cards, rows, chips, switches and
-  menu entries are no buttons and show none.
+- **A tap that does something shows a green "!"** (obf-1143,
+  obf-1204), as cat(a)log's paw: every tap or click that does
+  something shows a green "!" 56 high above the finger, on the desktop
+  above the pointer. That is a button of any kind (filled, outlined,
+  text and icon buttons and the "+"), a card, a row, a menu's entry, a
+  chip, a switch, a checkbox, a choice and a selection. A tap into a
+  text field or on plain text, a drag and a greyed control show none.
+  It grows and fades out over 0.9 s, silent, drawn over dialogs too,
+  taking no touch and saying nothing to a screen reader. An action
+  that ends more than half a second after its tap shows a second "!"
+  where it was tapped once it is done: green when it went, red in the
+  error colour when it failed; one stopped by Abort or Stop shows
+  none. With the system's "remove animations" it stands still and goes
+  after 0.9 s, on the phone; the desktop reads no such setting. A
+  switch in Settings ▸ Look (on the desktop Settings ▸ This computer)
+  turns both off on that Device; it is on from the start.
+- **The desktop's "!"** (obf-1143, obf-1204): a click with the mouse
+  shows it, also in a Note's own window and the capture popup; a click
+  by the keyboard or a screen reader shows none. The second "!" follows
+  a click in the main window that starts an Import, writing or
+  rebuilding the vault, saving or opening a Pack or an AXT file,
+  opening or adding a Backup's Notes, Back up now, a question to Ask,
+  reading a recording, photo or file again, opening a Legacy copy,
+  emptying the trash or deleting an Area.
 
 ### Announcements
 
@@ -437,9 +453,9 @@ There are three kinds, and an action takes the first that fits.
 - The Missed Summary stays until the user taps "seen"; opening the app
   never clears it.
 - **A quiet day shows everything and rings nothing** (obf-1044, ADR
-  0053): **Quiet today** in the Agenda's menu, offered while today is
-  not quiet (on the phone a bar action with a bell, in ⋮ when the bar
-  is full; on the desktop a button last in the Agenda's top row, which
+  0053): **Quiet today** in the Agenda's bar, offered while today is
+  not quiet (on the phone a bar action with a bell, in ⋮ only after
+  All Routines and Running when the bar is full, obf-1185; on the desktop a button last in the Agenda's top row, which
   reads "End quiet day" while the day is quiet, obf-1066), makes today quiet on all of the person's own Devices,
   without an announcement. While it holds, the Agenda's first line reads
   "Quiet day until midnight" with **End**; End ends it at once and
@@ -502,8 +518,9 @@ There are three kinds, and an action takes the first that fits.
   the left, another person's picture and where the Note is filed (its
   Area's icon and "Household / Kitchen", or "Unsorted"), and on the
   right the card's buttons; no divider follows, and the text starts in
-  the second row. On the desktop the buttons (Hidden from AI, the view
-  button, ⋮, the pencil) stand in a column of their own on the right,
+  the second row. On the desktop the buttons (the star of a Favourite,
+  obf-1208, Hidden from AI, the view button, ⋮, the pencil) stand in a
+  column of their own on the right,
   the check mark of a card selected along at its head, its place kept
   while the card is not selected, so selecting moves nothing; on the
   phone the compact view's ⋮ and the Important and Hidden from AI marks
@@ -523,6 +540,14 @@ There are three kinds, and an action takes the first that fits.
   A Transcript or Photo Text shows whole under its recording or photo,
   dimmed and labelled "Transcript" or "Photo Text", so it never reads as
   typed text.
+- **A recording and its Transcript are removed each on its own**
+  (obf-1207, Q53, Q54), on the phone and the desktop alike: under a
+  recording with a Transcript stand Remove generated text, Remove
+  recording and Transcribe again. Remove recording, asked once and
+  naming the recording alone, leaves the Transcript as it was, where the
+  recording was, with Replace Note text, Append to Note text and Remove
+  generated text but no Transcribe again; the Note's text does not
+  change. A photo keeps "Remove photo, keep text" (obf-1084).
 - A photo in the detailed view fills the card's width in its own proportions,
   its height capped, and is decoded no larger than it shows, so an
   extreme picture (12 × 34,000 px) cannot break the card; a tap opens it
@@ -955,7 +980,8 @@ There are three kinds, and an action takes the first that fits.
   Deleting what comes back asks nothing: a Note moved to the Trash, a
   Routine or Reminder, a Frog, a Tally entry, a Checklist or Shopping
   List Line, the "From …" label, and a Transcript or Photo Text, which
-  can be made again. It goes at once and is undone at the moment of the
+  can be made again; the Transcript of a removed recording cannot and
+  asks once (obf-1207). It goes at once and is undone at the moment of the
   mistake: on the phone by the announcement at the top, on the desktop
   by Ctrl+Z and Edit ▸ Undo. Done that moves a Note to the Trash
   ("Done and move to trash", #211) is a check-off, not a delete: it
@@ -980,9 +1006,87 @@ There are three kinds, and an action takes the first that fits.
   into the one at the cursor. On the phone
   it sits directly above the bottom row while the keyboard is open, and
   the buttons without room go into ⋮ at its end, opening at the finger.
+  There the two headings, bullets, numbers and quote are one Line kind
+  button after code (obf-1189): it shows the kind of the line the cursor
+  is on with a dropdown's arrow, a screen reader hearing "Line kind,
+  Bulleted list" or Mixed for lines of several kinds, and opens at the
+  finger, never a sheet, Normal text, Large heading, Small heading,
+  Bulleted list, Numbered list and Quote, the kind shown ticked; the one
+  picked goes on every line the selection touches, a kind they all have
+  already stays, and Normal text takes the kind off. Line kind is dimmed
+  on a code block's, a table's or an image's line and is not offered in a
+  table's cell. The phone bar's underline follows strike-through, and
+  Text colour (the six colours and No colour), Highlight (yellow, green,
+  blue, pink, orange, purple and No highlight, obf-1182) and Font size (Small, Normal, Large, Very
+  large) follow "Link to…" (obf-1181): each opens its choices in a menu
+  at the finger, or where ⋮ was, never a sheet, the colour, highlight or
+  size the cursor's words show ticked and its button highlighted.
+  Ring and Arrow (obf-1184) end the phone's bar, after Image, and are
+  not offered in a table's cell: Ring rings the selection or the word at
+  the cursor and, highlighted in a ring's words, takes that ring off;
+  Arrow starts at the selection or the word at the cursor, the bar then
+  shows "Tap the words the arrow points to" with Cancel in its place,
+  and the next tap or selection is the end (words it cannot end at keep
+  it waiting, typing stops it). In words an arrow starts or ends at,
+  Arrow opens a menu at the finger: "New arrow from here" and "Remove
+  the arrow to/from …" for each arrow there. Doodles are drawn over
+  their words in the field, on cards and in the text being read, never
+  on a compact line, and follow the words wherever the lines wrap.
   On the desktop it sits above the field, which shows a formatted text's
-  Markdown while it is edited and the text as it reads otherwise. Its ☐
+  Markdown while it is edited and the text as it reads otherwise, and
+  stays in view on a long text (see Desktop ▸ Text editor and Lines).
+  There Line kind replaces the two headings, bullets, numbers and quote
+  after underline (obf-1189): a button with the short name of the kind
+  of the lines the selection touches, "Normal", "H1", "H2", "• List",
+  "1. List", "Quote" or "Mixed", and a dropdown's arrow, as wide as its
+  widest name, its menu under it holding the phone's names, the
+  headings each in its size, the kind shown marked; a screen reader
+  hears "Line kind, Bulleted list". It is greyed on a code block's, a
+  table's or an image's lines and in a table's cell.
+  There its underline follows strike-through and its Text colour and
+  Font size follow "Link to…", each opening a menu under its button
+  (obf-1181): the colours with a round swatch in the theme's shade and
+  No colour, the sizes each in its size, the one the cursor's words
+  show marked; the button is highlighted while they show one, Text
+  colour with a line in that colour under its "A", and a screen reader
+  hears the button's name and what is shown, "Text colour, Red". A
+  menu closed with nothing picked gives the field its keyboard back,
+  unless a click beside it closed it. Ctrl+U underlines, Ctrl+K is Link
+  (obf-1188). Highlight
+  follows Text colour (obf-1182), its menu the six highlights with a
+  round swatch in the theme's shade and No highlight, its button with a
+  line in the highlight's shade under its pen, "Highlight, Yellow"; a
+  place a find or a search found on a highlight is underlined beside its
+  tint, which is near the yellow and the orange. Its ☐
   puts ☐ in at the cursor, also in the middle of a word.
+- **Enter in a list item starts the next item** (obf-1186), on both
+  apps, in Simple and Advanced: in a formatted text the next line gets
+  the item's indent and mark, a numbered item the next number, an item
+  with a box a fresh ☐ and an item in a quote the quote's marks; the
+  words after the cursor go with it. Enter in an empty item, its mark
+  and box alone, ends the list: the mark goes and the line stays empty;
+  an empty item further in moves one level out first (obf-1187), as
+  Outdent does. In a code block, a table, a plain text and a Code text
+  Enter starts no item; on the desktop Shift+Enter breaks the line
+  alone, starting no item and carrying no box.
+- **Lists behave as in usual editors and nest three levels**
+  (obf-1187), on both apps, in Simple and Advanced. An item indented by
+  two or more beyond the item above it is one level further in; a
+  fourth level shows on the third, and a line that is no item ends the
+  list. Read, the phone and the desktop draw • on the first level, ◦ on
+  the second and ▪ on the third, each level 20 further in, a numbered
+  item counting per level; the field shows the text as written, the
+  phone's with the bullet of its level for the mark. Indent and Outdent
+  move the items the selection touches one level, Indent under the
+  words of the item above and never past the third level or for the
+  first item of a list, the items further in under one going along;
+  a numbered item first of its new level counts from 1. Backspace right
+  after an item's mark takes the bullet or number off, the words and a
+  box staying as a plain line; anywhere else it deletes as it does.
+  "- " or "1. " typed at a line's start makes it an item, and makes a
+  plain text formatted. On the phone the format bar's Indent and
+  Outdent do the moving; on the desktop Tab and Shift+Tab do it too
+  (see Desktop ▸ Text editor and Lines).
 - **In Simple there is no format bar** (#197): no ☐ and no formats
   over any field, while a field's own buttons, such as a Line's in and
   out, stay. Typed and pasted Markdown still formats, a formatted text
@@ -1002,7 +1106,11 @@ There are three kinds, and an action takes the first that fits.
   Delete column and First column as headings; full screen Insert ▸,
   Move ▸, Delete column, Show sorted ▸ and First column as headings. While a
   cell is edited, the format bar, where the field has one, holds only ☐,
-  bold, italic, strike-through, link and code, on the cell's words.
+  bold, italic, strike-through, link and code, on the cell's words (on
+  the phone also underline, Text colour and Font size, obf-1181; on the
+  desktop also underline, Text colour, Highlight and Font size greyed,
+  obf-1182, Ring and Arrow, obf-1184, and Cover, obf-1190, as a click
+  on them would end the cell's editing).
   Every change writes the table's lines anew (ADR 0033); the Markdown
   stays the source. **Show as lines** on the grid shows that table's
   lines as text until the cursor leaves them, the field loses focus or
@@ -1277,9 +1385,7 @@ There are three kinds, and an action takes the first that fits.
   another dialog is open), and egui's own zoom keys are off: Ctrl+0 does
   nothing. The Agenda's widget keeps Fat fingers alone. Phone:
   `TextSizeScale` and `ContentText` in `look.dart`; desktop:
-  `theme::content` and `Look::of` in `text_marks_view.rs`. The AI port
-  reads it in read_settings (`textSize`) and, as every setting, does not
-  set it.
+  `theme::content` and `Look::of` in `text_marks_view.rs`.
 - **Formatted text reads calm** (#327, obf-1020): wherever a formatted
   text shows, on both apps, every measure in parts of its font's size,
   so a bigger text keeps the look. Its lines lie 1.5 sizes apart. Between
@@ -1395,6 +1501,35 @@ There are three kinds, and an action takes the first that fits.
   a tag in a text does. Wider than the page the row moves sideways under
   the finger. It leaves out the Notes of a locked Area while it is
   closed, and is read only while the Areas list shows.
+- **Favourites lead the Areas list** (obf-1208): over the Areas, while
+  no search runs, a row with a star, "Favourites" and how many it lists
+  ("Nothing starred yet" at first), which never moves with the Areas. It
+  opens a page with the groups Areas, Topics and Notes, a group with
+  none left out: an Area opens its page, a locked one after its PIN; a
+  Topic, named with its Area under it, its page; the Notes are cards as
+  in every list, with their ⋮, Select and the compact view. With nothing
+  starred the page says "Star Areas, Topics and Notes to find them
+  here." It reads only what is starred, and leaves out the Topics and
+  Notes of a locked Area while it is closed.
+- **Grooming under Favourites** (obf-1209, ADR 0067): the next row,
+  a broom and "Grooming" with no count, which never moves with the
+  Areas either. While a locked Area is closed, its tap first asks for
+  the fingerprint or PIN ("Search the locked Areas too"): given, the
+  locked Areas open as an Area's unlock opens it; refused, only the
+  open Areas are searched. The page says "Searching…" while the search
+  runs beside the app, in an isolate of its own, and leaving the page
+  stops it; nothing runs for it at any other time. Each group then
+  shows its title, what Do it does, its Notes as compact cards naming
+  their place (a tap opens the Note), the Note kept first, and Later
+  (text with icon) and Do it (outlined). Later hides the group until the
+  page is opened again; Do it on duplicates or junk moves Notes to the
+  trash and offers them back at the top ("Moved to the trash"), on an
+  import Area opens the Area. Older versions ("2 versions of one Note")
+  and one subject ("3 Notes about one subject", obf-1210) say why they
+  were found and that Do it merges the others into the first; Do it
+  merges them and says at the top "1 Note merged into Garden plan"
+  with Undo, which makes each merged Note its own again. With nothing
+  found it says "Nothing to tidy up."
 - **The tag tree** (#267, Q623, Q639): "All tags…" at the end of the row
   of tags opens every tag of the Notes by its levels, the top
   level as written (`#life`), a level below by its own part (`health`),
@@ -1406,26 +1541,36 @@ There are three kinds, and an action takes the first that fits.
   twelve, the one typed exactly left out; a tap fills it in. The tree
   and the chips leave out the Notes of a locked Area while it is closed,
   as every list does.
-- **Ask** (#267, ADR 0051) is experimental and off until "Ask
+- **Ask** (#267, ADR 0051, obf-1192, ADR 0063) is experimental and off until "Ask
   (experimental)" (#333), a switch of the phone in Settings offered in
   Advanced only, is on; while it is off there is no Ask button, no Ask
   page and no address by hand, and nothing else of pairing or sync
-  changes. It is a `BarAction` in the Agenda's bar after
-  the folder, shown once a Device of the user's own that hosts is
-  paired, and opens the Ask page, which asks the user's computer as the
-  desktop's Ask panel does (see Desktop, "Menu bar and keys"). Before
-  the first question to a provider, protocol, host and model alike, the
-  page shows in place of the question field the computer, the provider,
-  its model and host and what is sent, with Allow and Not now; nothing
-  is sent before Allow, and a provider not allowed is asked about again
-  before the next question, which stays in the field. While no computer
-  of the user's answers, the page says why and what to do in the error
-  colour, with Try again; while its provider is not set up or its AI is
-  off, the question field says so with the fix as its error, Ask cannot
-  be pressed, and Try again asks again (#317). While a question runs, a
-  status line under it says "Asking Desk…", once Notes were read
-  "Asking Desk… reading 3 Notes", with Stop, which puts the question
-  back into the field. A question not answered goes back into the field,
+  changes. While it is on, its group shows in Simple too, and under the
+  switch the row **Provider** names the provider and model ("Not set up
+  yet" while it cannot be asked) and opens its page, the phone's twin
+  of the desktop's provider card: the protocol as radio buttons, the
+  base URL only for an OpenAI-compatible provider with its error under
+  it, the model, the API key hidden as typed with an eye button that
+  shows it and the line that it stays on this phone, and for an
+  OpenAI-compatible provider "Let the model think". What is typed counts
+  at once and is kept in the phone's secure storage (Keychain, Android
+  Keystore), never synced and in no Backup; a storage that did not keep
+  it is announced at the top. It is a `BarAction` in the Agenda's bar
+  after the folder, shown while Ask is on, and opens the Ask page, which
+  asks the phone's own provider directly as the desktop's Ask panel
+  does (see Desktop, "Menu bar and keys"), no computer involved. Before
+  the first question to a provider, protocol, address and model alike,
+  the page shows in place of the question field the provider, its model
+  and address and what is sent, with Allow and Not now; nothing is sent
+  before Allow, and a provider not allowed is asked about again before
+  the next question, which stays in the field. While the provider is not
+  set up, the question field says what is missing with the fix as its
+  error, Ask cannot be pressed, and "Set up provider" beside it opens
+  the provider's page, read again on the way back (#317). While a
+  question runs, a status line under it says "Asking Anthropic…", once
+  Notes were read "Asking Anthropic… 3 Notes read", with Stop, which
+  puts the question back into the field and ends the question at its
+  next round. A question not answered goes back into the field,
   and its cause and fix stay under it, with Details, until the next is
   asked (#317). **The questions stand as a thread above the field, the
   oldest first** (#315), each with Edit, greyed while a question runs,
@@ -1437,11 +1582,16 @@ There are three kinds, and an action takes the first that fits.
   Add to Note… adds the question and answer, as Keep as Note keeps them,
   to the Note picked as a Section, then "Added to “…”" opens that Note;
   Copy text and Share only for an answer with words, none of them under
-  a question not answered; the question asked, or
+  a question not answered. Report answer (obf-1193) ends the row under
+  every answer: it opens the mail app with a mail to the developer
+  holding the question, the answer, the provider and its model and the
+  app's version, nothing else, a long answer cut with "…" and the mail
+  saying so; nothing goes before the user sends it, and no mail app
+  taking it is announced at the top. The question asked, or
   the last one not answered, ends the thread, which scrolls to it once
   it is asked and once it comes back. Start over in the bar drops
-  them, and so does leaving the page. **An address by hand** sits under each such
-  paired Device on the Sync page, a field with its line of what it is
+  them, and so does leaving the page. **An address by hand** sits under each
+  paired Device of the user's own that hosts on the Sync page, a field with its line of what it is
   for and its error under it once it is left or submitted; one kept
   while Ask is off is still tried by sync.
 - Settings, Backups, Sync and About are reached only through the
@@ -1476,11 +1626,22 @@ There are three kinds, and an action takes the first that fits.
 
 ### Gestures
 
-- **The green "!" comes with the buttons' ink** (obf-1143): every
-  button of the look's theme, and each "+" and fan entry through
-  TapMarked, marks a tap once it is a tap, not a press that became a
-  scroll. "Show button taps" in Settings ▸ Look, under Fat fingers,
-  switches it off on this phone; tests and screenshots start without it.
+- **The green "!" comes with the ink** (obf-1143, obf-1204): the look's
+  theme gives every ink its mark, of buttons, menu entries, chips, cards
+  and rows, and each "+" and fan entry takes it through TapMarked; it
+  marks a tap once it is a tap, not a press that became a scroll, and a
+  long press where the ink itself takes it. A switch, a checkbox, a radio, a
+  card's selection box and a button of the bar of formats have no ink:
+  their change marks the last touch (`markedChange`, `markedTap`), once
+  per touch, so a row with a box shows one "!". A tap into a text field,
+  a drag and a control that is off show none. Work a tap begins that
+  can take longer, Sync, Back up now, an Import, a bundle, an AXT or
+  Pack file, Ask, Restore, opening a Legacy, and Read the text or
+  Transcribe again, runs through `TapMarks.work` or `TapMarks.track`:
+  past half a second its end shows a second "!" where the tap was,
+  green, or red in the theme's error colour where it failed. "Show taps"
+  in Settings ▸ Look, under Fat fingers, switches all of it off on this
+  phone; tests and screenshots start without it.
 - **Tap is the primary action.** On a list row it opens the thing; on a
   checkbox it checks. **A tap on a Note card switches that card** between
   its compact and its detailed view, in place (#189); in "merge into…" it
@@ -1655,6 +1816,43 @@ There are three kinds, and an action takes the first that fits.
   Settings ▸ Capture ▸ "Print to Old Brain Fix", in Simple and Advanced,
   says whether Android has the service on and opens Android's print
   settings, where only the user turns it on; the iPhone has no row.
+- **Logins fill other apps and web pages through Android's Autofill**
+  (obf-1197): Settings ▸ Capture ▸ "Fill passwords in other apps", in
+  Simple and Advanced, from Android 10 on and not on the iPhone, says
+  whether Old Brain Fix is Android's Autofill service; while it is not,
+  its button Turn on opens Android's screen to pick it, and while it
+  is, the row offers nothing, as only Android's settings turn it off.
+  In a form of another app or a browser, a username, password or
+  one-time code field offers one row, "Old Brain Fix: unlock to fill",
+  which holds no Login. A tap asks for the fingerprint, face or screen
+  lock every time; given, the Logins for that app's package, or for the
+  page's domain in a known browser, show as rows of name and username,
+  locked Areas included, and the one picked fills its username,
+  password and current one-time code. Refused, nothing happens; without
+  a Login a short Android toast says "No Login for this app"; such a
+  toast over another app or the browser, here and for passkeys below,
+  is the one kind of announcement not at the top. Nothing is saved from
+  other apps.
+- **Passkeys live in their Login and serve the browser alone**
+  (obf-1198, ADR 0068): Settings ▸ Capture ▸ "Use passkeys from Old
+  Brain Fix", below the Autofill row, in Simple and Advanced, from
+  Android 14 on and not on the iPhone, says what it does and that
+  Android's settings turn it on and off, and its button Turn on opens
+  Android's screen of passkey providers (Android's settings where that
+  screen is missing); it shows no on or off, which Android does not
+  tell reliably. A site's sign-in in a browser on Google's list of
+  privileged browsers offers one action, "Old Brain Fix: unlock for
+  passkeys", which holds no passkey; a tap asks for the fingerprint,
+  face or screen lock, then lists the site's passkeys by username and
+  Login name, and the one picked signs in without asking again within
+  two minutes. Making a passkey offers one place, "Old Brain Fix",
+  asks the same, and writes the passkey into the Login of that site and
+  username, or a new Login in Unsorted. A native app, or a browser off
+  the list, gets the toast "Passkeys from Old Brain Fix work in the
+  browser"; an origin that is not `https` on the site is refused
+  without one; a Login the phone may not change gets "This Login can't
+  be changed on this phone"; without a passkey for the site "No passkey
+  for this site". The desktop shows only "Has a passkey".
 - **The quick note is the text, the Nudge buttons and Open in the
   editor** (#142, #352, obf-1080): nothing else, in Simple and Advanced
   alike, on every capture path (text, Voice, Photo, Gallery, Paste,
@@ -1719,18 +1917,23 @@ There are three kinds, and an action takes the first that fits.
 
 ### Agenda
 
-- **The Agenda's bar**, in this order: All Routines and Reminders,
-  Month calendar (obf-1167), new Routine, New Session (only in Advanced,
-  #246), then the
-  Profile picture in the corner; the desktop's has the same without
-  Month calendar, which is in its sidebar, and a ⋮ last with Quiet today while today is not quiet
-  (#354). When the phone's bar is full, the last of All Routines,
-  Month calendar, new Routine and New Session go into ⋮, after the Profile
-  picture (see The bar); the folder and the Profile picture never do. All
-  Routines and Reminders lists every one alphabetically by name, also
-  those beyond the week, and a tap opens its editor; its bar's New
-  Session opens the editor of a new Session whose Note is the text typed
-  there, and its Export writes one calendar file of all of them. **Month
+- **The Agenda's bar on the phone holds 7 at most** (obf-1185), in this
+  order: the folder, Ask (once switched on and paired), All Routines and
+  Reminders, Month calendar (obf-1167), Quiet today (while today is not
+  quiet), Running, then the Profile picture in the corner. New Routine
+  and New Session are not on it: they are on All Routines and Reminders.
+  The desktop's holds All Routines and Reminders, new Routine and New
+  Session (only in Advanced, #246), without Month calendar, which is in
+  its sidebar, and Quiet today last (see Desktop). When the phone's bar
+  is full, as with Fat fingers on a narrow phone, All Routines and
+  Running go into ⋮ first, in this order, then the last of the others,
+  after the Profile picture (see The bar); the folder and the Profile
+  picture never do. All Routines and Reminders lists every one
+  alphabetically by name, also those beyond the week, and a tap opens its
+  editor; its bar's **New Routine or Reminder** (obf-1185) opens the
+  editor of a new Routine whose Note is the text typed there, its New
+  Session (only in Advanced) the editor of a new Session made the same
+  way, and its Export writes one calendar file of all of them. **Month
   calendar** (obf-1167) opens a month's grid, Monday first, today in a
   ring, a dot under each day with a Reminder, a Routine due once a week
   or rarer (`Routines.monthMarks`, on the desktop `month_marks`: more
@@ -1817,6 +2020,10 @@ There are three kinds, and an action takes the first that fits.
 
 ### Cards
 
+- **A Login's card shows its name, its username and its first address**
+  (obf-1195, ADR 0064), in the compact and the detailed view, an app's
+  address as its package; never its password, its one-time code or a
+  passkey. A Login without a name shows "Login" there.
 - **A photo gets out of the Note** (#149): full screen its ⋮ offers
   Save photo, Copy photo and Share to an app on the phone (obf-1014),
   Save photo putting it into the phone's Pictures in the album "Old
@@ -1858,7 +2065,8 @@ There are three kinds, and an action takes the first that fits.
   editor's Add (obf-1073) picks more files.
 - **What each group of a card's ⋮ holds on the phone** (obf-1014), each
   opening as a second menu at the ⋮, one thumb's reach from the first:
-  **This Note** File into… (compact card), Show ticks, Hidden from AI,
+  **This Note** File into… (compact card), Add to Favourites or Remove
+  from Favourites (obf-1208), Show ticks, Hidden from AI,
   Remove "From …", a Tally's Add to home screen, Make it a Tally, Make
   it a Checklist, Make it a Shopping List, Show on the Agenda ▸ (its
   choices in a menu of their own) and Back to a plain Note; **Add**
@@ -1867,8 +2075,8 @@ There are three kinds, and an action takes the first that fits.
   Copy text, Export as Pack…, Export as AXT file… (obf-1145), Add to
   calendar and Share as calendar file; **Tidy** Merge into… (compact card), Add to a Shopping List,
   Uncheck all, Move to trash, which asks nothing and is undone at the
-  top (#268), and Remove photo, keep text and its kin, one per photo,
-  recording or file. A group past seven entries shows six and More…,
+  top (#268), and Remove photo, keep text, Remove recording and Remove
+  Attachment, keep text, one per photo, recording or file. A group past seven entries shows six and More…,
   which opens the rest the same way.
 - **Hidden from AI** (#267, ADR 0049): a card's ⋮ and an Area's menu in
   the Areas list have the switch "Hidden from AI", the Note editor its
@@ -1877,6 +2085,15 @@ There are three kinds, and an action takes the first that fits.
   beside the Important marker on a card and on an Area's row shows what
   is hidden, a Note by its own mark or its Area's; the editor's badge
   says "Off, hidden by its Area" when only the Area hides it.
+- **Favourites** (obf-1208): a card's ⋮ ▸ This Note, the menu of an
+  Area in the Areas list and of a Topic on its Area's page offer "Add to
+  Favourites", once starred "Remove from Favourites", read as the menu
+  opens; the Note editor has the badge Favourite, a switch. Anyone may
+  star, in a Shared Area too, each person for themselves; a Note in the
+  trash offers none. A small star beside the Important marker on a card
+  shows a starred Note. The Area's menu keeps to seven entries with
+  Export ▸, which opens Export as Pack… and Export as AXT file… as a
+  second menu at its ⋮.
 - The editor opens only through a long press on the card, Edit in its
   ⋮ or the pencil of a detailed card's action row (#281). Only a
   search's card that lists places found opens on a tap, at its first
@@ -1893,11 +2110,15 @@ There are three kinds, and an action takes the first that fits.
   (ADR 0013); only the box ticks, a tap and a long press on the card
   still do what they do. While it selects the bar's title says how many
   are ticked ("3 selected") and its buttons are, in this order, Stop
-  selecting, File into…, Merge into…, Importance, Export as AXT file…
-  (obf-1145; a single Note names the file, several go under the day's
-  name) and Move to trash, in
-  the Trash Stop selecting and Restore, each greyed while none is
-  ticked. File into… opens the picker of #272, marking the place when
+  selecting, Select all, File into…, Merge into…, Importance, Export as
+  AXT file… (obf-1145; a single Note names the file, several go under
+  the day's name) and Move to trash, in
+  the Trash Stop selecting, Select all and Restore. The actions after
+  Select all are greyed while none is ticked. Select all ticks every card the list
+  shows after its filter and search; once all of them are ticked it
+  reads Select none and unticks them, the boxes staying (obf-1206). On
+  a narrow bar Select all stays before the actions, which go into ⋮
+  first. File into… opens the picker of #272, marking the place when
   all of them sit in one; Merge into… opens the Note picker with every
   Note, the ticked ones included, and a ticked Note picked takes the
   others in, all in one go; Importance opens its three at the button.
@@ -1940,6 +2161,56 @@ There are three kinds, and an action takes the first that fits.
   mark is only named with the Area, and the question says the mark
   comes off in the Area's menu; one tap never shows the other Notes of
   that Area to the AI. Send and sharing an Area ask before whom.
+- **An export of a Login asks whether its secrets go along** (obf-1200,
+  ADR 0064): Send to a person, Share to an app, Copy text, Export as
+  Pack… and Export as AXT file…, on a Note, a selection, a Topic or an
+  Area holding a Login, ask once, after the question Hidden from AI and
+  before whom or the Pack's tree: "Include the passwords and one-time
+  codes of 3 Logins?" with "Include them" and **No**, filled and
+  focused. Without them each Login goes with its name, username and
+  addresses. Back or a tap beside it exports nothing. An export without
+  a Login asks nothing; the Backup is no export and asks nothing.
+- **Legacy Contacts have a page of their own** (obf-1201, ADR 0066):
+  on the Backups page, right after the Recovery Sheet, and before
+  "Take Notes back" while Backups are not set up, a card "Legacy
+  Contacts" says how many are named, and "Show Legacy Contacts" opens
+  the page. It lists each contact on a card: the person, their Device
+  by the name it was paired under or its key's short code, and how its
+  copy stands ("Waiting for the next Backup.", "Waiting to meet…",
+  "Copy sent: the Backup of <date>."), then their Legacy Sheet with
+  "Print or save" and "Share" as the Recovery Sheet has them, and
+  Remove, which asks once ("Remove Ben as a Legacy Contact?") with
+  Remove in the error colour. "Name a Legacy Contact", the page's one
+  filled button, opens a dialog listing the Devices of other people
+  that can be named; a tap names one, Cancel names nobody. With none to
+  name, the page says only the Devices of people one shares an Area
+  with can be named. Without Backups set up, the page says a Legacy
+  copy is made with each Backup and "Set up Backups" goes back to the
+  Backups page; while the copy made last is for other contacts than
+  those named now, it says so, with "Back up now" where this phone
+  writes Backups.
+- **A Legacy held opens into a space of its own** (obf-1202, ADR 0066):
+  under them, while this phone holds a copy for another person or has
+  opened one, "Legacies you hold" lists each copy, the person and
+  "Backup of <date>", with Open, and each space opened, "Legacy of Ann"
+  and "Opened on <date>", with Open and Close. Open on a copy leads to a
+  page asking for the key of their Legacy Sheet: typed, or "Scan the
+  Legacy Sheet" with the camera app, or "QR code from a picture", both
+  opening the copy as soon as the key is read. A key that is none, one
+  that does not open the copy on this phone, or a picture without one is
+  said under the field; a damaged copy at the top. A copy opened shows
+  as its space. The space's page starts with a card "Legacy of Ann:
+  nothing here syncs or rings.", then each of its Areas with how many
+  Notes, "Show Notes", which lists them as cards to read, a tap showing
+  one in full, and "Take over into my Notes", which copies the Area as a
+  new Area of one's own, its Routines, Reminders and Frogs left behind,
+  and says "3 Notes taken over" at the top; its Unsorted Notes can be
+  read. Nothing in the space is changed there; an Area taken over is
+  changed in one's own Notes; a recording plays only on its Notes page.
+  Close asks once ("Close Legacy of Ann?") with Close in the error
+  colour; the copy held then opens again. The space's store is opened by
+  its page alone and closed with it: no alarm, widget, sync or calendar
+  of the phone ever reads it.
 - **Running, last in the ⋮ of the Agenda and of the Areas list, and a
   tap on a moving line open the page Running** (obf-1078, C21): the
   line under a bar takes the tap a little above itself, never on the
@@ -1978,6 +2249,49 @@ There are three kinds, and an action takes the first that fits.
   Abort, a failure is announced at the top, success is not, and the
   Trash reads itself again once the log changed. Notes this Device may
   not change and Frogs stay.
+- **A Login's page** (obf-1195, ADR 0064): the kind badge offers Login
+  on a Plain Note and Plain Note on a Login. Its fields sit in the card
+  of its name, before its description: Addresses, one a line, a web
+  address opening on a tap and an app's showing its package beside the
+  Android icon; Username; Password, a bar of one width for any password
+  until a tap shows it and a second tap covers it, covered again when a
+  page opens on top, the page is left or the app goes into the
+  background; One-time code (obf-1196), "Not set up" or the current
+  code openly in two halves ("123 456"), a ring emptying beside it and
+  the seconds it still holds, the next code showing when they run out,
+  or "Set up, but no code can be computed from it" with why under it;
+  "Has a passkey" while it holds one. Under each value its text buttons
+  with an icon: Copy (username, password, one-time code), Change
+  (addresses, username, password), which opens a dialog with one field
+  and Save, the password's hidden until its eye, and Make a password;
+  under the one-time code Scan QR code (a photo with the camera app),
+  QR code from a picture, Paste link (a dialog with one field for the
+  otpauth:// link or the secret alone, what is wrong with it under the
+  field and nothing saved) and, while it holds one, Remove, which asks
+  first. A scanned QR code that holds no one-time code, or a photo
+  without one, says so under the field, no announcement. Copy of the
+  password or the code says under it that the clipboard is cleared in
+  30 seconds, and takes it off then if the clipboard still holds it or
+  does not say; no announcement. Make a
+  password opens a small page: the password, Length (20 at first) with
+  − and +, Letters, Digits and Symbols as switches, the last one on
+  greyed, "Make another" and "Use this password". The first Login made
+  asks "An Area for your passwords?" with Not now and "Make Passwords
+  Area", which makes the Area Passwords hidden from AI with the Login in
+  it; with a PIN it is locked, left open until the Agenda shows or the
+  app locks, and the top says so; without one a dialog says it is not locked and how to lock
+  it. The History shows a password's and a one-time code's values
+  covered as the Login's page does.
+- **"Met with someone…" sits on the New Tally page from "+"**
+  (obf-1203), a button above the page's card, clear of the keyboard: it
+  asks only the person's name in a name dialog, Create makes "Met with
+  Anna" with one Check field "Met" where the page files, and closes the
+  page; Cancel makes nothing and stays on the page. The page from a
+  Session's "New Tally" does not offer it. Under each Check field, on
+  the Tally's detailed card above its chart and on its compact view
+  under its total, "Last: 3 days ago" ("Last: today", "Last:
+  yesterday", "Not yet") and "This week 1 · this month 2 · this year
+  3", of the entries the card counts.
 
 ### Text editor
 
@@ -2023,8 +2337,8 @@ There are three kinds, and an action takes the first that fits.
   fingers too, greyed while there is nothing to undo or redo. They go
   step by step through everything changed since the editor opened: the
   text and the Sections' texts, a text History brought back or a
-  Transcript or Photo Text taken over, the words a removed recording or
-  photo put into the text (obf-1084; the file stays gone), a table's cells, the Lines (typed,
+  Transcript or Photo Text taken over, the words a removed photo put into
+  the text (obf-1084; the photo stays gone), a table's cells, the Lines (typed,
   added, deleted, checked, moved, in and out, a Shopping List's reappear
   time) and the badges (kind between Plain Note, Checklist and Shopping
   List, Importance, Area and Topic, text format, code language, Show on
@@ -2066,6 +2380,26 @@ There are three kinds, and an action takes the first that fits.
   its cells hold words. While a cell is edited the bottom row is hidden,
   the cell's own field shows its words, and Show as table sits on the
   bar above the keyboard while the cursor is in a table shown as lines.
+- **On the phone an image in the field is its photo** (obf-1183, ADR
+  0060), never its Markdown, a block of its own as wide as the photo
+  and never wider than the field; a photo the Note lacks or whose file
+  is not here yet is a framed placeholder with the image's alt text, or
+  "Photo not here yet". For the text around it, it is one block as a
+  table is: the cursor and a selection never end inside its line, ◀ and
+  ▶ pass it, the bottom row shows its sign, what is typed right before
+  or after it goes on a line of its own, and deleting any of it deletes
+  its line without asking, the photo staying beside the text. A tap or
+  long press on it opens Open, Move up, Move down (greyed with nowhere
+  to go) and Remove from the text at the finger, each a step of Undo;
+  where the text is only read a tap opens the photo full screen. Image,
+  last on the format bar and in ⋮ without room, opens at the finger the
+  Note's photos beside its text, each by its thumbnail, then Take a
+  photo and Pick a photo, which add to the Note as the editor's Photo
+  and Gallery do; what is picked goes in at the cursor, on a line of
+  its own, and a plain text becomes formatted. A placed photo shows in
+  the text and not again under it, its Photo Text and buttons staying
+  there; on a card's detailed view and in a text being read it stands
+  in the text in the same way, its tap opening it full screen.
 - **A table's ⋮ sits at its top right corner** (obf-1050), beside its
   header row on a card, in a text being read and on the editor's grid,
   and full screen above the table beside the bar that moves it sideways,
@@ -2109,6 +2443,20 @@ There are three kinds, and an action takes the first that fits.
   selection, the tap doing nothing else. A selection that starts
   outside a table runs through its cells as through the rest of the
   text and copies as text.
+- **Covered text shows as a block of its words' width** on the phone
+  (obf-1190, ADR 0062), on a card, in a text being read, in the
+  preview and in the field, never its words; a screen reader reads
+  "Covered text, double tap to show". Where it is read, a tap on the
+  block shows the words and a second tap on them covers them again; in
+  the field the words show while the cursor is in them, a tap putting
+  it there, and the bottom row shows dots for covered words the cursor
+  is not in. Each is covered again when the cursor leaves it, the field
+  loses the focus, a page opens on top or the page is left, and when
+  the app goes into the background. Where only a Note's words fit, such
+  as an Agenda row, the home screen widget or a title, they read as
+  "•••". Cover, last on the format bar and in ⋮ without room, covers
+  the selection or the word at the cursor and takes it off in covered
+  text; a table's cell has no Cover, and it is greyed on a table's line.
 
 ### Checklist and Shopping List Lines
 
@@ -2140,15 +2488,17 @@ There are three kinds, and an action takes the first that fits.
   title sits beside them.
 - **An action goes into ⋮ only when the bar is full.** A page lists its
   actions in a fixed order; the bar shows as many as fit at the width it
-  has, the rest overflow into ⋮, and ⋮ exists only when it holds
-  something. ⋮ is last. The one exception is the Areas list's ⋮
+  has, the rest overflow into ⋮, from the end unless the page names
+  those that go first (the Agenda, obf-1185), and ⋮ exists only when it
+  holds something. ⋮ is last. The one exception is the Areas list's ⋮
   (obf-1089, obf-1096), which stands whenever nothing is searched, also
   with fewer than two Areas, and gives way to Done while rearranging:
   Rearrange with two Areas or more, Import… where a folder can be
   picked, Running last. The Agenda has no ⋮ of its own (obf-1172):
   Running and Quiet today are icons in its bar, Running also when
-  nothing runs, and the Profile picture is last; only a screen too
-  narrow for all of them still folds the rest into ⋮.
+  nothing runs, and the Profile picture is last; its 7 fit a phone 360
+  wide (obf-1185). Only a bar too narrow for all of them, as with Fat
+  fingers, folds into ⋮, All Routines and Running first.
   Nothing adapts to use. Settings, Backups and
   Sync never go into ⋮; they stay behind the Profile picture. A page
   gives such an action as a `BarAction`; the bar counts a button 48
@@ -2226,9 +2576,9 @@ There are three kinds, and an action takes the first that fits.
   counted as shown; "No more tips" on every tip's card turns it off at
   once. "Show tips again" brings every tip back and turns the switch on.
 - **The phone's Imports are actions, not settings** (obf-1096): a
-  folder and Google Keep sit on the page Import… in the Areas list's ⋮
-  opens, each a row that shows its running Import and opens its page
-  again. Settings has no Import section; a search there for the Imports
+  folder, Google Keep and, where a file can be picked, passwords
+  (obf-1199) sit on the page Import… in the Areas list's ⋮ opens, each
+  a row that shows its running Import and opens its page again. Settings has no Import section; a search there for the Imports
   shows the line "Import… is in the Areas list's ⋮", which opens the
   Areas list. The desktop keeps File ▸ Import….
 - **An Import of a source imported before asks once** (obf-1078):
@@ -2244,6 +2594,20 @@ There are three kinds, and an action takes the first that fits.
   first Import, makes a new Area with every item. A name alone never
   matches. On the iPhone the pickers hand no stable location yet, so
   the question does not come there and a second Import makes a new Area.
+- **An Import of passwords offers its Area for passwords** (obf-1199):
+  "Import passwords" picks one file with the system's file picker (the
+  first, when several are picked), and each row of a CSV export of
+  Chrome, Google Password Manager, Apple Passwords, Firefox, Bitwarden
+  or KeePass becomes a Login in the new Area "From <file name>"; the
+  picker's copy is deleted once read. The top says "Import finished.",
+  behind the tap how many Notes went in and how many rows were skipped
+  and why, never a value; a file that is no such export says "This file
+  is no password export." and makes no Area. Once it ended, and the App
+  Lock no longer stands in front, a dialog asks "Lock this Area and hide
+  it from AI?" with Not now and "Lock and hide", which gives the Area
+  the key icon, hides it from AI and, with a PIN, locks it, left open
+  until the Agenda shows or the app locks, and the top says so; without
+  one a dialog says it is not locked and how to lock it.
 - **A search field sits at the top of Settings** (#282), under the bar,
   staying there while the page scrolls, on the band of the list pages'
   search bar (obf-1088); nothing focuses it on opening.
@@ -2319,9 +2683,10 @@ There are three kinds, and an action takes the first that fits.
 
 - The desktop window is a classic desktop window (#145): **the menu
   bar** on top (File, Edit, View, AI, Sync, Help); **the
-  sidebar** on the left with the Agenda, the Month calendar (obf-1167),
+  sidebar** on the left with Favourites (obf-1208), the Agenda, the
+  Month calendar (obf-1167),
   Unsorted, All Notes, Frogs, the
-  Areas with their Topics and the Trash, marking the place shown (the
+  Areas with their Topics, Grooming (obf-1209) and the Trash, marking the place shown (the
   tag tree opens from All Notes, obf-1074); **the list** in
   the middle. **A Note opens as a dialog over the window** (#146), one at
   a time, over the list and the sidebar but not the menu bar, which
@@ -2334,6 +2699,19 @@ There are three kinds, and an action takes the first that fits.
   New Tally page and the Session pages once something changed, and ask
   "Discard changes?" only about a change that can't be saved; Cancel
   leaves without saving.
+- **"Met with someone…" sits on the New Tally page from "+"**
+  (obf-1203), a text button under Save and Cancel while no field is
+  typed: a click turns the page into one that asks only the person's
+  name, titled "Who did you meet?", without a field row; a name already
+  typed stays as the person's, and "New Tally" in the button's place
+  turns the page back, the name kept. Save, or leaving as Save does, makes "Met
+  with Anna" with one Check field "Met" where the page files; Cancel
+  makes nothing. The page from a Session's "New Tally" does not offer
+  it. Under each Check field, on the detailed card above its chart, on
+  the compact card under its total and under the field's row in the
+  Note dialog's setup, "Last: 3 days ago" ("Last: today", "Last:
+  yesterday", "Not yet") and "This week 1 · this month 2 · this year
+  3", of the entries the card counts.
 - **A Note can open in a window of its own** (#287): "Open in its own
   window" beside the Note dialog's cross and in a card's ⋮ and
   right-click menu opens it beside the main window, which stays usable,
@@ -2361,16 +2739,17 @@ There are three kinds, and an action takes the first that fits.
   as the way back. Recordings, files, Transcripts, Photo Texts, the Due
   lines and a Tally's or Session's content stay in the Note to edit. Boxes
   and Lines tick as on a card; tags, links, tables and photos open as
-  there. What was typed is saved as it opens. The text stands in a column
-  in the middle, at most 35 sizes of its text wide (about 70 characters,
-  `note_window::measure`), so it grows with Text size. The wheel, Page Up
+  there. What was typed is saved as it opens. It lies on one card
+  (`embossed`) that runs from the window's left border to its right
+  (obf-1176), so the window's size sets how wide the text reads; a table
+  takes the card's width. The editor's text lies on a card too. The wheel, Page Up
   and Page Down, Home and End scroll it, and Space and Shift+Space, Up and
   Down while no widget has the keyboard (a Line ticked by keyboard keeps
   Space for itself). Esc, Alt+Left, the mouse's back button, F9 and the
   button lead back, after closing a menu, photo, table or dialog that lies
   over it. It opens off in every new window and stays as switched while
-  the window is open; nothing is stored, so the AI port has nothing to
-  read or set.
+  the window is open; nothing is stored. Its texts select and copy as
+  a text only read in the Note dialog does (obf-1175).
 - **A Markdown file opens in a viewer of its own** (obf-1056, Q1–Q7):
   from the command line (`oldbrainfix notes.md more.md`, several at
   once, into the running app, no second app), from "Open with" for `.md`
@@ -2381,12 +2760,12 @@ There are three kinds, and an action takes the first that fits.
   pipe on Windows that only the user may open, a pipe run by another
   user being handed nothing; the Finder hands them over as the open
   documents Apple Event (Q12). It is a window beside the main one, one per file, drawn as the reading view
-  draws a Note: all of CommonMark with GitHub's tables (as obf-1048 draws
+  draws a Note, though in a column in the middle at most 35 sizes of its
+  text wide (about 70 characters, `md_view::measure`): all of CommonMark with GitHub's tables (as obf-1048 draws
   them), task lists, strike-through and footnotes, six heading levels,
   the front matter as a small table of properties at the top, Obsidian's
-  callouts and highlights. Nothing goes into the store or syncs, so the
-  AI port has nothing to read or set; it shows the file again as it
-  changes on disk. `[[Name]]`, `[[Name|label]]` and `[[Name#Heading]]`
+  callouts and highlights. Nothing goes into the store or syncs; it
+  shows the file again as it changes on disk. `[[Name]]`, `[[Name|label]]` and `[[Name#Heading]]`
   open Name.md in the same window at that heading, found in the nearest
   folder above holding `.obsidian`, else the file's own, and their
   folders; a name not found is dimmed, and nothing outside that folder is
@@ -2409,6 +2788,55 @@ There are three kinds, and an action takes the first that fits.
   (#279), a click on it selecting nothing; this Device keeps each fold
   (ADR 0008), as lists keep theirs, Areas starting unfolded. A folded
   Area still shows the Topic shown under it, marked.
+- **Favourites lead the sidebar** (obf-1208): its first row, a star
+  and "Favourites", shows in the list what the user starred, under the
+  arrows and the path as the places without a band, in the groups Areas,
+  Topics and Notes, a group with none left out. An Area's and a Topic's
+  row are drawn as in the sidebar, a Topic named with its Area
+  ("Household / Repairs"); a click shows the place, a right-click offers
+  Remove from Favourites. The Notes are cards as in every list, newest
+  capture first, with their menu, the view button and the selection by
+  click; no band, so no search, no person filter, no "+" and no
+  selection bar, and the list's keys (Up, Down, Ctrl+A, Delete, 1 to 3)
+  rest there. With nothing starred
+  the list says "Star Areas, Topics and Notes to find them here." It
+  reads only what is starred, read again as a star changes; a Note in
+  the trash or merged is left out, its star kept. The desktop has no
+  Area Locks, so nothing else is left out.
+- **Grooming above the Trash** (obf-1209, ADR 0067): a row with a broom
+  (`cleaning_services_outlined`, as the phone's) and "Grooming", no
+  count. It searches only once it shows: on a thread of its own with
+  the Import's connection to the database, the window usable meanwhile,
+  under its heading a spinner and "Searching…"; leaving the place stops
+  the search and forgets what it found, and coming back searches anew.
+  Each group is a card: what Do it does ("Keep the one in Household and
+  move 1 to the Trash", "Move 3 empty Notes to the Trash", "From Notes:
+  120 Notes since 3 Nov. Do it opens the Area to file them.", and for
+  older versions and Notes of one subject (obf-1210) what is merged and
+  why in brackets: "Merge 1 older version into the newest one (one is
+  named as a copy of another)" or "(one holds at least 80 % of the lines
+  of another)", "Merge 2 Notes about the same subject into the newest
+  one (same title)", "(same tags)", "(many rare words in common)" or
+  "(same username for one website or app)"; the desktop has no Area
+  Locks, so the one kept is the newest),
+  its Notes as rows (the Area's icon in its colour, the first line,
+  "Empty Note" for one without any, and under it the place, the day
+  captured and "Kept" on the one a group of duplicates keeps or a merge
+  takes the others into; a click opens the Note dialog), then Later
+  (text with icon) and Do it (outlined). Later hides the group until the
+  place shows again. Do it on duplicates or junk moves the Notes to the
+  Trash and says at the top how many ("2 Notes moved to the Trash.",
+  "Nothing was moved: these Notes changed since the search."); on older
+  versions or one subject it merges them into the one kept as Merge
+  into… does, each becoming a Section of it, and says so at the top ("2
+  Notes merged into “Garden plan”.", "Nothing was merged: these Notes
+  changed since the search."); Ctrl+Z brings them back or undoes the
+  Merge and takes that line away; on an import Area it shows the Area
+  and moves nothing. With
+  nothing found the place says "Nothing to tidy up."; with the rest put
+  off by Later, "Nothing else for now. What you put off with Later shows
+  again when you next open Grooming."; a search that broke off says so,
+  never that nothing was found. Not in a Legacy space's window.
 - **Tags under All Notes' search** (obf-1074): the desktop's Areas
   list is its sidebar, which has no search; All Notes' search, over
   every Note as the Areas list's on the phone, has the row of tags. While
@@ -2545,7 +2973,7 @@ There are three kinds, and an action takes the first that fits.
   dialog on a new Note filed there, obf-1140), Quick note, Import…, Open ▸ (Markdown file…, Pack…, AXT file…
   (obf-1146), A Backup…), Export as vault… and Quit; **Edit** Undo, Cut, Copy, Paste,
   Find in Note (Ctrl+F) where it opens the Note's find bar, else Search,
-  and Settings…; **View** Go to ▸ (Agenda, Unsorted, All Notes, Frogs,
+  and Settings…; **View** Go to ▸ (Favourites, Agenda, Unsorted, All Notes, Frogs,
   All Routines and Reminders, the one shown marked), Running, Detailed
   views, Compact views, Theme ▸ and Text size ▸. Attach a file… and
   Save as Markdown… are the Note dialog's, under Add and Share. The
@@ -2562,8 +2990,12 @@ There are three kinds, and an action takes the first that fits.
   (All Notes, Unsorted, an Area, a Topic, the Trash, whose search also
   finds its Routines, Reminders and Frogs by their Note), else All
   Notes'; over the Note dialog and in a Note's own window it opens the
-  Note's find bar (obf-1047); over the Settings dialog it searches the
-  Settings (#282). On the desktop the menu bar leads to Settings, Backups and
+  Note's find bar (obf-1047), and Ctrl+H (Cmd+Option+F on macOS) opens it
+  with its replace row where the Note is edited (obf-1180); over the
+  Settings dialog it searches the Settings (#282). Ctrl+J opens Ask…
+  while the AI is on (obf-1188), and in the editor of a Note's text
+  Ctrl+K is the format bar's Link, as Ctrl+B, Ctrl+I and Ctrl+U are
+  its bold, italic and underline. On the desktop the menu bar leads to Settings, Backups and
   Sync in place of the Profile picture, and only Help ▸ About Old Brain
   Fix to About, which the Settings do not show (#325, Q728).
 - **View ▸ Text size** (#326, obf-1019): Normal, Larger and Largest,
@@ -2599,15 +3031,17 @@ There are three kinds, and an action takes the first that fits.
   obf-1065, obf-1014): a right-click on an Area in the sidebar and the
   ⋮ last in its list band's second row ("More for this Area" to a
   screen reader) offer New Topic (in Advanced), **Name, colour and
-  icon…** (F2), **Share with people…**, Move ▸ (Move up with Alt+Up,
-  Move down with Alt+Down), Export ▸ (Export as Pack… and Export as AXT
-  file…, obf-1145), the switch Hidden from AI
+  icon…** (F2), **Share with people…**, Add to Favourites (Remove from
+  Favourites once starred, obf-1208), More… ▸ (Move up with Alt+Up,
+  Move down with Alt+Down, Export as Pack… and Export as AXT file…,
+  obf-1145), the switch Hidden from AI
   (#267) and Delete, seven entries. The right-click leaves out what this
   Device may not do there, the band's ⋮ greys it, and greys all of it
   while a dialog lies over the list, the Note dialog included, so that
   none acts on a place behind it; its keys rest there too. A Topic's
   right-click and band ⋮ ("More for this Topic") offer Rename (F2),
-  Export as Pack…, Export as AXT file… (obf-1145) and Delete. F2 rests in a text field and while a menu
+  Export as Pack…, Export as AXT file… (obf-1145), Add to Favourites
+  and Delete. F2 rests in a text field and while a menu
   is open. Name, colour and icon… is one dialog: the name, the colours
   and the icons, each marked as it is picked, kept with Save or Enter
   and dropped with Cancel. Share with people… is offered to whoever
@@ -2626,34 +3060,17 @@ There are three kinds, and an action takes the first that fits.
 - **The AI menu leads to every AI setting** (#279, #335): its main
   switch "AI (experimental)" (#334) comes first, off by default and
   also at the top of the AI settings; only while it is on are there
-  Ask… (Ctrl+K, #267), the Ask panel and its provider's card, and does
-  the desktop answer the phone's questions. The AI port works either
-  way. Ask… shows the Ask panel, AI settings… opens the page with every
-  AI setting, and Review the AI Task shows the review of the AI Task,
-  never greyed (obf-1077): with no change yet it says "No changes yet",
-  and while the port is open "Close the port" stands in for Accept all
-  and Reject all, under the changes so far.
+  Ask… (Ctrl+J, #267, obf-1188), the Ask panel and its provider's card.
+  Ask… shows the Ask panel, and AI settings… opens the page with every
+  AI setting. No AI model changes anything: Ask only reads (ADR 0058).
 - **The AI settings are one page** (#335, Q748): a Page dialog like
-  the Settings, with "AI (experimental)" on top, under it the
-  provider's card only while it is on, then the AI port's card with its
-  token's client config to copy. The Settings keep one row "AI…" in
-  its place, which opens the page with the arrow back to the Settings;
-  the Settings' search finds the row by the words of every setting on
-  the page. The announcement of the open AI port opens the page at the
-  port's card. The standing line at the top says "AI port open" or "AI
-  Task waits for review", no word of a pause: sync goes on (obf-1076),
-  the drafts sent nowhere until Accept. On every page and dialog it
-  offers "Review (3 changes)" while the AI Task holds changes, which
-  closes the dialogs over the list and opens the review, and with
-  none yet "Close the port" (obf-1075, C18); the count is the one
-  value an announcement holds, replacing "Values never go into an
-  announcement" for this line. A Note window shows the line alone.
-  The review marks each change a
-  later edit synced in touches: one of the user's other Devices' as
-  staying, another person's, in the warning colour, as written over by
-  Accept.
+  the Settings, with "AI (experimental)" on top and under it the
+  provider's card only while it is on. The Settings keep one row "AI…"
+  in its place, which opens the page with the arrow back to the
+  Settings; the Settings' search finds the row by the words of every
+  setting on the page.
 - **The Ask panel is a place in the list** (#267, ADR 0051), reached
-  by Ask… and Ctrl+K, which also work while typing and over the Note
+  by Ask… and Ctrl+J (obf-1188), which also work while typing and over the Note
   dialog and put the cursor into its question field. Under its heading
   a line names the provider and the model and says that only what the
   model finds and reads is sent, never what is Hidden from AI; while
@@ -2675,7 +3092,13 @@ There are three kinds, and an action takes the first that fits.
   Note… adds the question and answer, as Keep as Note keeps them, to the
   Note picked as a Section, then "Added to “…”" opens that Note; Copy
   and Save only for an answer with words, none of them under a question
-  not answered; the question asked,
+  not answered. Last in the row, Report answer (obf-1193) opens the mail
+  app through a `mailto:` link with a mail to the developer's address,
+  as Report and Send feedback have it, the question, the answer, the provider and the model
+  it was asked of and the app's version, nothing else, the answer cut
+  with "…" and a line saying so where the link would be longer than
+  1800 characters; nothing goes anywhere until the user sends it. The
+  question asked,
   or the last one not answered, ends the thread, which scrolls to it
   once it is asked and once it comes back. Up in the empty field
   fetches the last question. A question not answered goes back into the field, and
@@ -2683,10 +3106,8 @@ There are three kinds, and an action takes the first that fits.
   opening them with the provider's message and Report (#317). A Note
   opens in the Note dialog over the panel, which stays. A follow-up is
   asked after the earlier answers; Start over drops them, and so does
-  showing another place. While an AI Task waits, a line says that its
-  changes wait for review and stay on this computer until decided,
-  beside Review. The provider's
-  card in the AI settings sits before the AI port's: the protocol as
+  showing another place. The provider's
+  card in the AI settings: the protocol as
   radio buttons, the base URL only for an OpenAI-compatible provider
   with its error under it, the model, the API key hidden as typed, and
   that the key stays on this computer; for an OpenAI-compatible provider
@@ -2709,7 +3130,8 @@ There are three kinds, and an action takes the first that fits.
   other widget holding the keyboard, Up and Down select the next card
   alone (with nothing selected Down the first, Up the last), Shift+Up
   and Shift+Down run the selection on from where it started, Ctrl+A
-  selects every card, Enter opens the Note of the card reached last,
+  selects every card (in a field it is the field's; the selection
+  bar's Select all works there too, obf-1205), Enter opens the Note of the card reached last,
   Delete moves the cards selected to the Trash asking nothing (Ctrl+Z
   undoes it), and 1, 2 and 3 make them Important, Normal or
   Unimportant; in the Trash Delete and the digits do nothing. Down in
@@ -2737,8 +3159,9 @@ There are three kinds, and an action takes the first that fits.
   popup Ctrl+1, Ctrl+2 and Ctrl+3 save with the Nudge buttons' 10 min,
   30 min and 1 h while those show, named in the hint under them; the
   list's 1 to 3 take no Ctrl and rest while a dialog is open. Enter in
-  a one-line field of a dialog takes it; Ctrl+B and Ctrl+I make bold
-  and italic while the Note's text is edited.
+  a one-line field of a dialog takes it; Ctrl+B, Ctrl+I and Ctrl+U make
+  bold, italic and underlined while the Note's text is edited
+  (obf-1181), and Ctrl+K opens Link there (obf-1188).
 - **Esc closes what lies on top** (draft, #196): a menu, a photo or
   table full screen, a Note's find bar (obf-1047), the top dialog, the quick note keeping what was
   typed, a Note window's reading view (#322), and over the list without a
@@ -2800,6 +3223,13 @@ There are three kinds, and an action takes the first that fits.
   was asked; a Note hidden by another Area's mark only names that Area,
   with Close, and its mark comes off in the Area's menu. A Merge refused
   keeps the cards selected, and nothing waits for Ctrl+Z.
+- **An export of a Login asks whether its secrets go along on the
+  desktop too** (obf-1200), as on the phone: Copy text, Save as
+  Markdown…, Export as Pack…, Export as AXT file…, Send to a person and
+  File ▸ Export as vault… ask once in a dialog over the window before
+  the save dialog, the Pack's tree or whom, "Include them" a text button
+  and **No** on the accent holding the keyboard, so Enter picks it; Esc
+  and a click beside it export nothing.
 - **A Pack's tree is a dialog on the desktop** (#165): "Tick all" and
   "Untick all" stand over the tree under its size, in place of the
   phone's bar; every box, "Add my Profile" and "Claim as mine" too,
@@ -2866,6 +3296,73 @@ There are three kinds, and an action takes the first that fits.
   a first Import does. Cancel, Esc and a click beside it import
   nothing and say nothing; another dialog in its place puts the
   question off until it closes. A first Import asks nothing.
+- **An Import of passwords offers to hide its Area from AI**
+  (obf-1199): File ▸ Import… ▸ "Passwords (CSV)…" picks a `.csv` file
+  with the system's dialog, and each row of a CSV export of Chrome,
+  Google Password Manager, Apple Passwords, Firefox, Bitwarden or
+  KeePass becomes a Login in the new Area "From <file name>". The top
+  says "Import finished.", behind the click how many Notes went in and
+  how many rows were skipped and why, never a value; a file that is no
+  such export says "This file is no password export." and makes no
+  Area. Once it ended, unless another dialog shows, a dialog asks "Hide
+  the imported passwords from AI?" with Not now and "Hide from AI" on
+  the accent, which gives the Area the key icon and hides it from AI;
+  Esc and a click beside it leave it as it is. The desktop locks no
+  Area.
+- **Legacy Contacts are a card of the Backups dialog** (obf-1201, ADR
+  0066): under the Backups card and over "Take Notes back", "Legacy
+  Contacts" lists each contact, the person and the name their Device
+  was paired under ("Ben · Ben's phone"), its key's short code without
+  one,
+  with how its copy stands under it ("No copy yet: the next Backup
+  makes one", "Waiting to meet their Device", "Copy of <date> handed
+  over") and the buttons "Save the Legacy Sheet" and Remove, which
+  asks once ("Remove Ben · Ben's phone as a Legacy Contact?") with
+  Cancel and Remove in the error colour. "Name a Legacy Contact…" opens
+  a dialog with the Devices of other people that can be named as a
+  column of radio buttons, the first picked, Cancel and Name on the
+  accent; Name names it and asks at once where to save its Legacy Sheet,
+  as setting up Backups saves the Recovery Sheet, and "The Legacy Sheet
+  is saved." shows at the top. With none to name, the dialog says only
+  the Devices of people one shares an Area with can be named, with
+  Close. Without Backups set up the card says a Legacy copy is made with
+  each Backup and to set up Backups above first, and offers no naming;
+  while the copy made last is for other contacts than those named now,
+  it says the next Backup brings it up to date, with "Back up now" when
+  this computer has a folder for Backups, else asks for one. What this
+  computer holds as someone's Legacy Contact is the next card.
+- **A Legacy held opens into a window of its own** (obf-1202, ADR
+  0066): under "Legacy Contacts", while this computer holds a copy for
+  another person or has opened one, a card "Legacies you hold" lists
+  each copy, the person and "Backup of <date>", with "Open…", and each
+  space opened, "Legacy of Ann" and "Opened on <date>", with Open and
+  "Close…". "Open…" asks "Open the Legacy of Ann" with the field
+  "Legacy key" (typed or pasted; the desktop scans nothing), Cancel and
+  Open on the accent, Enter opening as Open does. The copy opens on a
+  thread with a connection of its own, a spinner and "Opening…" beside
+  Open meanwhile; a key that does not open it says so under the field
+  in the error colour, what was typed kept; another failure is
+  announced at the top. Once open, the dialog closes and the space
+  shows in a window of its own beside the main window: an App over the
+  space's store, the main window's look, at All Notes, its Notes read
+  and changed as in the main window. Under its menu bar a band in the
+  marks' tone says "Legacy of Ann: nothing here syncs or rings." with
+  "Take “Accounts” over into my Notes" for the Area shown (a Topic
+  shown counts as its Area), else "Pick one of its Areas on the left to
+  take it over into your Notes."; taking over copies the Area as a new
+  Area of the user's own, its Routines, Reminders and Frogs left in the
+  space, and says "The Area “Accounts” is now in your Notes." at the
+  top of the space's window. That window starts no sync host, invites
+  nobody, asks no AI, opens no Note or Markdown windows of its own (its
+  Notes open in its dialog), and nothing of it reaches the alarms,
+  which plan from the user's own store alone; its File ▸ Quick note
+  opens the quick note for the user's own Notes, its File ▸ Quit and
+  its cross close only it, what was typed saved into the space, which
+  stays open. Open on the card shows it again or brings it forward. "Close…"
+  asks once ("Close Legacy of Ann?": what was changed in it is lost
+  unless its Area was taken over; the copy stays and opens again) with
+  Cancel and Close in the error colour; Close shuts its window and
+  deletes the space.
 - **A search field over what it lists sits on a band** (obf-1088, as
   the phone's): the Settings', File into…'s, Merge into…'s, Add to
   Note…'s and Link to…'s field, and the main window's over a list of
@@ -2890,6 +3387,47 @@ There are three kinds, and an action takes the first that fits.
   a Note in the trash shows This Note and Restore only. While a
   recording runs, its time and the big stop button stand over the
   groups. The desktop takes no photo, so Add has no Photo.
+- **A Login shows its fields under its name and description**
+  (obf-1195, ADR 0064), in the Note dialog and a Note's own window, as
+  a list's Lines do: Addresses (a field, one a line, and under it each
+  web address or domain a link the browser opens, an Android app as
+  "App:" and its package), Username with Copy username, Password with
+  Show password, Copy password and Make a password, One-time code
+  (obf-1196) and, only where it has one, Passkey ("Saved"). The
+  one-time code shows openly, 6 digits as "123 456" and 8 as
+  "1234 5678", with "12 s left" and Copy one-time code beside it, the
+  seconds counting down and the next code showing when they run out;
+  under it Replace code and Remove code, which asks "Remove the
+  one-time code?" with Cancel and Remove in the error colour. Without
+  one, or after Replace code, a field takes the otpauth:// link pasted
+  or the secret typed (the desktop has no camera) with Save code, Enter
+  too, and Cancel after Replace code; what gives no code is not saved
+  and says why under the field in the error colour until it is typed
+  into again. A secret alone is kept as a link under the Login's name.
+  A value kept that gives no code says why in its place. Read only, the
+  code shows with Copy, or "None".
+  The password is covered: its field masks every character, also to a
+  screen reader, and takes no Copy; the eye shows it until it is
+  clicked again, the Login is not drawn for a frame or its window does
+  not have the keyboard, as covered text. Make a password opens a
+  popover with Length (20, 4 to 128) and the switches Letters, Digits
+  and Symbols; Generate puts a new password into the field and keeps
+  it. A field is written when it is left, Generate is clicked or the
+  Note is, never a key at a time; read only, the fields are words and
+  the password dots. Copy password and Copy one-time code put the
+  password or the code of now, its digits alone, on the clipboard and,
+  30 seconds later, empty it if it still holds them, so what was copied
+  since stays; Copy says nothing. The kind badge
+  makes a plain Note a Login, its lines starting with "user:",
+  "pass:" or a web address filling the fields, and a Login a plain
+  Note again; there is no Make it a Tally on a Login. After the first
+  Login is made, a dialog asks "Keep your passwords in an Area of
+  their own, hidden from AI?" with Not now and Make Passwords Area,
+  which makes the Area Passwords with the icon `key`, Hidden from AI,
+  and files the Login into it; the desktop locks no Area. A Note's
+  History names a Login's field changed and shows the password and
+  the one-time code before and after it as dots, each shown by a
+  click, never selected with the rest.
 
 ### Cards and selection
 
@@ -2902,13 +3440,16 @@ There are three kinds, and an action takes the first that fits.
   list's order (#148). The selected cards carry a check mark and a
   thicker outline, and say so to a screen reader; Esc and showing
   another place drop the selection. Up, Down, Shift and Ctrl+A select
-  from the keyboard (#274, see Menu bar and keys). A double-click, Edit
+  from the keyboard (#274, see Menu bar and keys), and two or more
+  selected show the selection bar (obf-1205, below). A double-click, Edit
   or Enter opens the Note dialog.
 - **A card's menu has the Note dialog's groups** (obf-1014): the ⋮
   and the right-click are one menu in both views, **Edit**, Open in its
-  own window, then **This Note ▸** (File into…, Importance ▸ Important,
+  own window, Add to Favourites (Remove from Favourites once starred,
+  obf-1208; for that card alone, not in the Trash), then **This Note ▸** (File into…, Importance ▸ Important,
   Normal or Unimportant, Kind ▸ with Make it a Checklist, Make it a
-  Shopping List and Back to a plain Note, a list's Show on the Agenda ▸,
+  Shopping List, Make it a Login (obf-1195) and Back to a plain Note, a
+  list's Show on the Agenda ▸,
   Remove “From …”, Show ticks and Hidden from AI), **Add ▸** (Remind me…,
   in Advanced Frog while the Note has no open Frog and Session… on a
   plain Note, Attach a file… and Add a part, which opens the Note dialog
@@ -2918,6 +3459,10 @@ There are three kinds, and an action takes the first that fits.
   this Device may do it and a group without one left out. Voice, Paste
   and Add to a Shopping List act on the Note open and stay in the
   dialog.
+- **A Login's card shows its name, its username and its first
+  address** (obf-1195), in both views, small under the name and
+  description as a list's Lines are; never its password, its one-time
+  code or a passkey.
 - **A selection is acted on from a card's right-click** (#273, Q656):
   File into…, Importance ▸, Merge into… (on an Unsorted Note's card
   picked as a capture picks its Note, #308) and Move to trash, each only
@@ -2928,12 +3473,34 @@ There are three kinds, and an action takes the first that fits.
   alone, selected or not. On a selected card each acts on all
   the cards selected, on another on that card alone, as File into…
   does, and Ctrl+M, Ctrl+Shift+M, Delete and 1 to 3 do the same while
-  no Note is open (see Menu bar and keys). Merge into… opens the Note picker with every Note,
+  no Note is open (see Menu bar and keys). While two or more are
+  selected, a selected card's entries say how many they act on, those
+  this Device may change, for File into…, whose dialog names them all,
+  and Export as AXT file… all of them ("File 3 Notes into…", "Importance of 3
+  Notes", "Merge 3 Notes into…", "Export 3 Notes as AXT file…", "Move 3
+  Notes to trash", in the Trash "Restore 3 Notes", obf-1205). Merge into… opens the Note picker with every Note,
   the selected ones included, and a selected Note picked takes the
   others in, all in one go, the list staying shown; Move to trash asks
   nothing. A Note this Device may not change stays as it is, without an
   announcement. An action ends the selection; Ctrl+Z takes back the
   trash or the Merge of all of them at once.
+- **Two or more cards selected show the selection bar** (obf-1205, Q51,
+  Q52): the last row of the list's band, under the search and the tags,
+  so no second band stands under it. It says how many are selected ("3
+  selected") and has, in this order, Select all, Stop selecting, File
+  into…, Merge into…, Importance (Important, Normal or Unimportant at
+  the button), Export as AXT file… and Move to trash, filled on the
+  error colour; in the Trash Select all, Stop selecting and Restore,
+  filled on the accent. Each does what the right-click on a selected
+  card does to all of them, File into…, Merge into…, Importance, Move to
+  trash and Restore only where this Device may change one of them; Move
+  to trash asks nothing and Ctrl+Z takes it back. Select all selects
+  every card the list shows after its search and filter, as Ctrl+A,
+  but also while a field has the keyboard, where Ctrl+A stays the
+  field's; Stop selecting drops the selection, as Esc. Its buttons wrap
+  onto a second line where the list is narrow, and are greyed while a
+  dialog lies over the list, the Note dialog included. One card
+  selected shows no bar.
 - **In the Note dialog a text that is only read selects with the
   mouse** and copies with Ctrl+C (Cmd on macOS): another person's text,
   the Note's in the trash, a Section's (#183), a Transcript, a Photo
@@ -2942,7 +3509,20 @@ There are three kinds, and an action takes the first that fits.
   it still does what it does. A right-click on it opens Copy, greyed
   while nothing is selected, and Select all, which selects that whole
   text; the right-click and the menu keep the selection. The cards in
-  the list stay click-to-select. A Section this Device may edit has its
+  the list stay click-to-select.
+  The Note's or a Section's own text as it reads before it is edited
+  selects the same way (obf-1175), in the dialog and in a Note's own
+  window: a drag selects, a click without one still edits it, and its
+  right-click has the same menu; its tables' cells are not selected by
+  a drag there (obf-1054). Ctrl+C and Copy of words of a formatted text,
+  there, in a text only read and in the reading view, put the words as
+  they show on the clipboard with the formatted text as HTML beside
+  them, the boxes as glyphs: an app that takes formatted text (a word
+  processor, a chat, a mail) keeps bold, italic, struck-through, code,
+  headings, quotes, lists, tables and links; a plain field takes the
+  words. A table's rows go whole into the HTML, a code block's lines as
+  far as selected. Words of a plain text, a Code text, a Transcript, a
+  Photo Text, the History and the Markdown viewer copy as words alone. A Section this Device may edit has its
   own field and format bar there. "Copy text" in a card's menu and
   the dialog puts on the clipboard the Note and
   its Sections as they show, a list's Lines as a Markdown task list
@@ -2984,6 +3564,17 @@ There are three kinds, and an action takes the first that fits.
   and the ⋮ of its band have the checkbox "Hidden from AI", the Note dialog its badge, offered
   as on the phone (Phone ▸ Cards) and read as the menu opens; the badge
   says "Off, hidden by its Area" while only another mark hides it.
+- **Favourites on the desktop** (obf-1208): Add to Favourites, once
+  starred Remove from Favourites, stands in a card's ⋮ and right-click
+  after Open in its own window, so no group passes seven, in an Area's
+  and a Topic's right-click in the sidebar and in the ⋮ of its band, read
+  as the menu opens; an Area's menu keeps to seven with More… ▸, which
+  holds Move up, Move down, Export as Pack… and Export as AXT file…. The
+  Note dialog's This Note group has the badge Favourite, On or Off, a
+  click switching it at once. Anyone may star, in a Shared Area too,
+  each person for themselves; a Note in the trash or merged offers none,
+  a starred one only Remove. A starred card shows a star before its
+  other buttons, named "Favourite" to a screen reader and in a tooltip.
 - **A photo gets out of the Note** (#149): on the desktop a right-click
   on a photo in the Note editor or full screen offers "Save photo…",
   "Copy photo" and "Open in another app" (obf-1014). Saved and copied say
@@ -3039,14 +3630,52 @@ There are three kinds, and an action takes the first that fits.
 ### Text editor and Lines
 
 - The desktop keeps its own field, not the phone's two rows. The
-  desktop's field shows a formatted text's Markdown, except a table,
+  desktop's field shows a formatted text's Markdown, its marks dimmed,
+  underlined words underlined and words in a text colour or a font size
+  in it (obf-1181), a highlight's words and the marks among them on its
+  ground, its own `==` and colour bare (obf-1182), except a table,
   which it shows as its grid (see "In the editor a table is edited as
   its grid"), whose column widths are dragged at their borders. As on
   the phone, what is typed right before or after a table goes on a line
   of its own, so the table keeps its rows.
+- **On a long text the format bar and Save stay in view** (obf-1177),
+  in the Note dialog and in a Note's own window alike: while the field
+  reaches there, its format bar stays at the top of what the dialog or
+  the window shows and the row of its Save (Add in "Add a part") at
+  the bottom, each on the field's ground with a thin line towards the
+  text, which scrolls under them; a text that fits shows them where
+  they always are. The line typed on scrolls clear of both. The
+  dialog's and the window's own bar, with Undo, Redo, ⋮ and the cross,
+  stays above the text in any case.
+- **What is typed survives a crash** (obf-1178): while text is typed
+  into a Note's text or a Section's in the Note dialog or a Note's own
+  window and is not saved, a Crash copy of it is written beside the
+  database once typing rests for two seconds, off the window's thread,
+  outside the log: never synced, in no History, no step of Undo. It
+  goes once the text is saved (Ctrl+Enter, Save, leaving the Note,
+  closing the window) or typed back to what is stored; nothing goes
+  into the log any sooner than before. A start that finds one asks
+  once the main window is free, one copy at a time, in a dialog naming
+  the Note by its first line: **Restore unsaved text?**, with
+  **Discard** outlined and **Restore** on the accent, which Ctrl+Enter
+  also runs.
+  Restore opens the Note in the Note dialog with the copy in its fields,
+  not saved yet, the keyboard in its text, Undo and Revert all changes
+  going back to what is stored; Discard deletes the copy. Until it is
+  answered, and after Esc or a click beside it, the copy stays as it
+  is, nothing typed this time written over it nor deleted, and Esc
+  asks again at the next start. A copy
+  of a Note that is gone, in the trash or merged, or holding what is
+  stored, is deleted without a question. The phone has none.
 - On the desktop **Tab and Shift+Tab** put a Line under the Line above
   or back at the top, in place of the in and out buttons, and Up and
   Down move the cursor to the Line above and below.
+- In a formatted text on the desktop, **Tab and Shift+Tab move list
+  items one level in and out** (obf-1187) wherever the selection
+  touches an item, as Indent and Outdent do; the keyboard stays in the
+  field, also at the third level or the first, where nothing moves.
+  Where the selection touches no item, Tab moves the keyboard on as
+  before; a table's cells keep their own Tab (#257).
 - **Alt+Up and Alt+Down move a Checklist's Line** the cursor is in
   (#283, Q678), as ⋮ Move up and Move down do, which name the keys: a
   Line of a group within its group, a Line at the top past the next one
@@ -3064,8 +3693,8 @@ There are three kinds, and an action takes the first that fits.
   "Open in its own window" and the cross, and so has a Note's own window
   before "Reading view", which shows none. They go step by step through
   everything changed since the Note opened: its text, its tables' cells,
-  its Sections' texts, the words a removed recording or photo put into
-  them (obf-1084; the file stays gone, an empty text stays as it is now),
+  its Sections' texts, the words a removed photo put into them
+  (obf-1084; the photo stays gone, an empty text stays as it is now),
   its Lines (their checks too, as on the phone), its
   Area and Topic and its badges, each greyed while it has
   nothing to do. Typing is one step until it rests for a second, a new
@@ -3131,6 +3760,81 @@ There are three kinds, and an action takes the first that fits.
   holds words. Move and Delete are each a step of the bar's Undo; done
   on the text as it reads, the text is then edited, its cursor outside
   the table.
+- **A photo placed in a text is a picture of its own between two
+  lines** (obf-1183, ADR 0060): on a full card, in a Section, in the
+  Note dialog's text as it reads, in the reading view, as wide as the
+  column or as its own pixels, whichever is less, in its proportions,
+  no higher than 800 points, its Photo Text dimmed and labelled under
+  it where the text reads; a click opens it full screen, as a photo of
+  the card. Only a photo of that Note or Section shows: one it lacks, or
+  whose bytes have not arrived, is a placeholder on the tint of code
+  with the photo icon and the image's words, or "Photo not here yet".
+  The photos under a text are those it does not place; a compact card,
+  a Note of a kind's description and other read views without its
+  photos show the image's words. The format bar of the Note dialog's
+  text and a Section's has Image after Table, opening a menu under it
+  (as Text colour's, keeping the field edited) of the photos not in the
+  text, each with a thumbnail and its Photo Text's first line or "Photo
+  n", scrolling past 360 points, and, in the Note's own text, Add a
+  photo… after them, which picks a picture file, adds it as a photo and
+  places it; greyed in a cell. The photo goes in at the cursor on a line
+  of its own, the text formatted from then on, a step of Undo. Where the
+  text is edited, a ⋮ on a round ground at the picture's top right
+  corner offers Open, Remove from the text (the photo stays, under the
+  text again), Move up and Move down (past the line, table or code block
+  above or below, greyed at the text's edge), each a step of Undo. In the
+  field the image's line stays as written, its marks dimmed and its
+  words as typed, the picture in room under it; a click on it or its ⋮
+  keeps the field edited, and a menu closed with nothing picked gives it
+  its keyboard back.
+- **Doodles hang on words** (obf-1184, ADR 0061): a ring around some
+  words, an arrow from some words to others, drawn as by hand in the red
+  of the text colours over the text, taking no click, from where the
+  words are laid out each frame, so they go with their words at any
+  window width: on full cards, in Sections, in the Note dialog and a
+  Note's own window as the text reads, in the reading view and in the
+  field while the Markdown is edited (its marks dimmed; not over a table
+  edited as its grid). A ring goes around each row its words are on; an
+  arrow is a curve from the row of its start nearest its end to that
+  end, with an open head, and is drawn only while both ends are drawn,
+  never on a compact card's cut-off line. The format bar of the Note
+  dialog's text and a Section's has Ring and Arrow after Image (after
+  Table where Image is not), greyed in a cell, not in Add a part: Ring
+  rings the selection or the word at the cursor, the first format
+  making the text formatted, and is highlighted in a ring's words,
+  where it takes that ring off. Arrow keeps the selection or the word
+  at the cursor as the start and puts a line under the bar's buttons,
+  "Select the words the arrow points to", Put the arrow and Cancel;
+  Put the arrow ends it at the selection or the word at the cursor
+  then (words it cannot end at keep it waiting), and Cancel, Esc (before
+  the find bar and the dialog) and typing in the text or leaving it
+  drop it, nothing written. A right-click on the words of a doodle in
+  the field offers Remove ring and Remove arrow for each doodle hanging
+  there, below the formats; the words stay.
+- **Covered text shows as dots on a grey ground** on the desktop
+  (obf-1190, ADR 0062), a dot for each character of its words, on full
+  and compact cards, in Sections, in the Note dialog and a Note's own
+  window as the text reads, in the reading view and in Sent Items;
+  never its words, and a screen reader hears "Covered text, click to
+  show". A click on the dots shows the words of that covered text alone,
+  where it was clicked, and a second click on them covers them again
+  ("Covered text shown, click to cover"); the click is the covered
+  text's, never the card's or the text's. They are covered again once
+  that text is not drawn there for a frame (the dialog or the window
+  closed, another Note shown, the text edited, a card scrolled away)
+  and while their window does not have the keyboard or is minimised. In
+  the field its words are drawn invisibly on that ground, every
+  character there for the cursor, its own `||` dimmed, and show as they
+  are while the cursor or the selection lies in them and the field and
+  its window have the keyboard. Where only words fit, a window's or a
+  dialog's title, a card's name to a screen reader, an Agenda row, a
+  Routine's or a Session's name, a Link to… target, a Linked from row,
+  the History of a formatted Note and a Sent Item's changes, each
+  covered text reads "•••". Cover, the eye crossed out, is last on the
+  format bar of the Note's and a Section's text and of Add a part,
+  highlighted in covered words, where it takes the cover off; it is
+  greyed in a table's cell and changes nothing on a table's line. No
+  key covers.
 - **A click on a cell of the header row sorts a table being read** by
   its column (obf-1052), as on the phone: on a card, the search's
   included, in a Section, in the reading view, in the Markdown viewer
@@ -3203,6 +3907,43 @@ There are three kinds, and an action takes the first that fits.
   card's right-click stays its ⋮ menu. The find bar has **Search all
   Notes**, an icon button beside ✕, greyed while its field is empty: All
   Notes' search finds its words in the main window.
+- **The find bar replaces where the Note is edited** (obf-1180): in
+  the Note dialog and a Note's own window, over a Note this Device may
+  change, a button before the bar's field ("Find and replace", Ctrl+H;
+  Cmd+Option+F on macOS, where Cmd+H hides the app) opens and closes a
+  second row under it: the field "Replace with", **Replace** and
+  **Replace all**, greyed while no place found lies in a text that may
+  change here. Ctrl+H also works while typing in the Note's text, whose
+  Backspace it then is not, and opens the bar with the cursor in its
+  field while that is empty, else in "Replace with"; without a Note open
+  a field keeps it. Replace saves what was typed, replaces the current
+  place, or the first after it that may change, and goes on to the next
+  place after the words put in; Enter in "Replace with" does the same,
+  the field keeping the cursor. Replace all replaces every place in the
+  Note's text and in each Section with a field of its own, once each, so
+  words that hold the ones found are not replaced again. Each is saved
+  at once and is one step of the bar's Undo, Replace all too. A
+  Transcript, a Photo Text, a file's name or text and a text only read
+  keep their words; the reading view, the Markdown viewer and a Note
+  only read have no replace row. A replace that empties a text leaves it
+  as it was, as an emptied text always does.
+- **The bar of the Note dialog and of a Note's own window counts the
+  text** (obf-1180): after Undo, small and in the weak colour, "120
+  words · 734 characters" of a Plain Note's text this Device edits,
+  following the typing; words are runs between spaces and line breaks
+  with a letter or a digit, characters all but line breaks, a box's id
+  none. A Note of a kind, a text only read and the reading view show no
+  count, and a bar without room for it leaves it out. It is counted again
+  only as the text changes.
+- **The Outline of a formatted text** (obf-1180): in the same bar,
+  before the count, an icon button ("Outline") over a Plain Note's
+  formatted text opens a menu listing its headings top first, those of
+  the second level indented, as a list of choices (Both apps ▸
+  Wording), scrolling where it is long; "No headings yet" while there is
+  none. A click on one closes the menu and goes there: the text is
+  edited, the cursor before the heading's words, and the heading shows
+  at the top, under the format bar. It is read only while the menu is
+  open.
 - **A selection scrolls while it is dragged** (#256): in every text
   field and in the Note dialog's texts that are only read, while the
   button is held the wheel scrolls and the selection follows the
@@ -3276,7 +4017,7 @@ There are three kinds, and an action takes the first that fits.
   a menu's entry show none, nor does a click by the keyboard or a
   screen reader, which has no pointer to stand above. As the parallax,
   it always grows and fades, the desktop reading no "remove
-  animations". "Show button taps", the phone's words, is a switch in
+  animations". "Show taps", the phone's words, is a switch in
   Settings ▸ This computer, the desktop having no Look card, after Text
   size; it is kept on this computer only, as the phone keeps it.
 
@@ -3314,7 +4055,8 @@ There are three kinds, and an action takes the first that fits.
 ### What the desktop does not have
 
 - **No App Lock, no Area Locks, no Calendar** (draft, #196): the
-  desktop has no App Lock and no Area Locks, so nothing on it is Masked;
+  desktop has no App Lock and no Area Locks, so nothing on it is Masked
+  and Grooming asks for no PIN before it searches (obf-1209);
   no Calendar page and no appointments on the Agenda; no camera, photos
   coming from a file, the clipboard or a drop. The laws of Both apps
   about these hold where they arise and ask nothing of the desktop

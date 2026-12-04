@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -22,6 +23,7 @@ import 'context_platform.dart';
 import 'drafts.dart';
 import 'edit_history.dart';
 import 'failure_dialog.dart';
+import 'favourites_view.dart';
 import 'file_platform.dart';
 import 'found_marks.dart';
 import 'frogs_screen.dart';
@@ -31,6 +33,8 @@ import 'l10n.dart';
 import 'linked_from_reader.dart';
 import 'line_editing.dart';
 import 'location.dart';
+import 'login_secrets.dart';
+import 'login_view.dart';
 import 'look.dart';
 import 'merge_into_screen.dart';
 import 'note_card.dart';
@@ -58,6 +62,8 @@ import 'sorting_unsorted.dart';
 import 'speech_platform.dart';
 import 'spotlight.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
+import 'text_images.dart';
 import 'tally_entry_screen.dart';
 import 'tally_field_screen.dart';
 import 'table_screen.dart';
@@ -211,9 +217,10 @@ void removePackFrom(BuildContext context, Store store, String noteId) {
 }
 
 /// Asks once whether the photo ([photo]) or voice recording [hash] of
-/// the Note or Section [noteId] goes while its words go into the text
-/// there (obf-1084), with the verb on the button in the error colour,
-/// and removes it; whether it did. [removing] runs just before.
+/// the Note or Section [noteId] goes, with the verb on the button in the
+/// error colour, and removes it; whether it did. A photo's words go into
+/// the text there (obf-1084); a recording's Transcript stays as it is
+/// (obf-1207). [removing] runs just before.
 Future<bool> removeMedia(
   BuildContext context,
   Notes notes,
@@ -228,7 +235,9 @@ Future<bool> removeMedia(
       title: photo
           ? context.t.removePhotoQuestion
           : context.t.removeRecordingQuestion,
-      detail: context.t.removeMediaDetail,
+      detail: photo
+          ? context.t.removeMediaDetail
+          : context.t.removeRecordingDetail,
     ),
   );
   // A sync while the dialog was open may have taken it already.
@@ -342,9 +351,35 @@ bool removeGeneratedText(
   return true;
 }
 
+/// Asks once whether the Transcript [hash] of the Note or Section
+/// [noteId], whose recording was removed, goes (obf-1207): it cannot be
+/// made again, so it is no step to undo (#268). Removes it; whether it
+/// did.
+Future<bool> removeLoneTranscript(
+  BuildContext context,
+  Notes notes,
+  String noteId,
+  String hash,
+) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => _RemoveDialog(
+      title: context.t.removeTranscriptQuestion,
+      detail: context.t.removeLoneTranscriptDetail,
+    ),
+  );
+  // A sync while the dialog was open may have taken it already.
+  if (confirmed != true || !notes.mayRemoveTranscript(noteId, hash)) {
+    return false;
+  }
+  notes.removeTranscript(noteId, hash);
+  return true;
+}
+
 /// The photos and recordings of the Note [noteId] that this Device may
-/// remove while their texts stay, for its card's ⋮ menu; a merged
-/// Note's Sections are not on the card and are left to the editor.
+/// remove, a photo's text going into the Note's and a recording's
+/// Transcript staying, for its card's ⋮ menu; a merged Note's Sections
+/// are not on the card and are left to the editor.
 List<MediaRemoval> mediaRemovals(
   BuildContext context,
   Notes notes,
@@ -381,17 +416,36 @@ List<MediaRemoval> mediaRemovals(
 /// The text of the Note [noteId] and of each of its Sections, oldest
 /// first, as they show, the ids of their boxes left out, a blank line
 /// between them, for "Copy text" (#183); a Checklist's or Shopping List's
-/// Lines after its text as a task list (#323); a text that is empty is
-/// left out.
-String noteCopyText(Notes notes, String noteId) {
+/// Lines after its text as a task list (#323); a Login's fields as lines
+/// after its name, its password and one-time code only with [secrets]
+/// (obf-1200); a text that is empty is left out.
+String noteCopyText(Notes notes, String noteId, {bool secrets = false}) {
   final note = notes.byId(noteId);
   if (note == null) return '';
   final lines = NoteShare.taskLines(notes.store, noteId, deviceWallClock);
   return [
-    note.shownText,
+    Logins(notes.store).exportText(noteId, secrets: secrets) ?? note.shownText,
     if (lines != null) NoteShare.taskList(lines),
     for (final section in notes.sections(noteId)) section.shownText,
   ].map((text) => text.trim()).where((text) => text.isNotEmpty).join('\n\n');
+}
+
+/// "Copy text" on the Note [noteId] ([noteCopyText]): a Login asks first
+/// whether its password and one-time code go along (obf-1200), and
+/// nothing is copied when the question is left without an answer.
+Future<void> copyNoteText(
+  BuildContext context,
+  Notes notes,
+  String noteId,
+) async {
+  final secrets = await askLoginSecrets(
+    context,
+    Logins(notes.store).holdsLogins([noteId]),
+  );
+  if (secrets == null) return;
+  await Clipboard.setData(
+    ClipboardData(text: noteCopyText(notes, noteId, secrets: secrets)),
+  );
 }
 
 /// The ⋮ menu of [placed]'s card: [onEdit] opening the editor, and what
@@ -436,9 +490,7 @@ NoteActions noteActions(
             changed();
           },
     // Copied says nothing: the text is on the screen (UI laws).
-    onCopy: () => unawaited(
-      Clipboard.setData(ClipboardData(text: noteCopyText(notes, id))),
-    ),
+    onCopy: () => unawaited(copyNoteText(context, notes, id)),
     calendar: () => noteCalendar(context, Routines(notes.store), placed.note),
     onAmend: placed.amends
         ? () => then(
@@ -488,7 +540,8 @@ NoteActions noteActions(
       }
 
       return (
-        isList: list != null || shops,
+        // A Login becomes no Tally either (obf-1195).
+        isList: list != null || shops || Logins(notes.store).isLogin(id),
         make: lists.mayMake(id) ? () => run(makeChecklist) : null,
         makeShopping: shopping.mayMake(id) ? () => run(makeShoppingList) : null,
         toPlain:
@@ -511,6 +564,7 @@ NoteActions noteActions(
     },
     showTicks: () => showTicksEntry(notes, id, changed),
     hideFromAi: () => hiddenFromAiEntry(notes.store, id, changed),
+    star: () => starEntry(notes.store, id, changed),
     onDelete: placed.changes
         ? () {
             if (deleteNote(context, notes, id)) changed();
@@ -789,7 +843,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   Frog? _frog;
 
   /// The photos and recordings, by the Note or Section they belong to,
-  /// that this Device may remove while their texts stay.
+  /// that this Device may remove: a photo while its text goes into the
+  /// text there, a recording while its Transcript stays (obf-1207).
   Set<(String, String)> _removable = const {};
 
   /// The files of the Note and of its Sections, as for [_removable], this
@@ -800,7 +855,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   Set<(String, String)> _fileReadable = const {};
 
   /// The photos and recordings, as for [_removable], whose texts this
-  /// Device may remove while they stay.
+  /// Device may remove while they stay; the recordings removed while
+  /// their Transcripts stay too (obf-1207).
   Set<(String, String)> _textRemovable = const {};
 
   /// The photos and recordings, as for [_removable], whose texts this
@@ -836,6 +892,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// as its Area.
   ({bool on, VoidCallback toggle})? _hiddenFromAi;
   bool _hiddenByOther = false;
+
+  /// The Note's star, and switching it, while it is a Favourite or may
+  /// become one (obf-1208).
+  ({bool on, VoidCallback toggle})? _star;
   late final _routineBook = Routines(widget.notes.store);
   late final _frogs = Frogs(widget.notes.store);
 
@@ -871,6 +931,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// Whether the last Paste found nothing to paste, said above the text
   /// until the user types or pastes again.
   final _pasteEmpty = ValueNotifier(false);
+
+  /// The photos the text in the field places as images (obf-1183), as it
+  /// is typed: they show in the text, not again beside it.
+  final _placedPhotos = ValueNotifier<List<String>>(const []);
+
+  /// The photos of each Section shown beside its text, by its id.
+  var _sectionBeside = <String, List<String>>{};
 
   /// The App Lock, whose closed locked Areas keep their Shopping Lists
   /// out of Add to a Shopping List.
@@ -927,7 +994,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _text
       ..addListener(_typed)
       ..addListener(_findTyped)
-      ..addListener(_textChanged);
+      ..addListener(_textChanged)
+      ..addListener(_placedChanged);
+    _placedChanged();
     _name
       ..addListener(_typed)
       ..addListener(_nameTyped)
@@ -986,6 +1055,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _name.dispose();
     _descriptionFocus.dispose();
     _pasteEmpty.dispose();
+    _placedPhotos.dispose();
     _findWords.dispose();
     _findFocus.dispose();
     _scroll.dispose();
@@ -1275,10 +1345,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   void _load() {
     final note = widget.notes.byId(widget.noteId);
     _placed = note == null ? null : placeNote(widget.places, note);
+    // An image of the text shows only one of the Note's photos (ADR 0060).
+    _text.photos = note?.photos ?? const [];
     _readShopping();
     _amends = widget.notes.store.mayWriteIn(widget.noteId);
     final lists = Checklists(widget.notes.store);
     final shopping = ShoppingLists(widget.notes.store);
+    final logins = Logins(widget.notes.store);
     _onAgenda =
         checklistOnAgendaEntry(lists, widget.noteId, _reload) ??
         shoppingOnAgendaEntry(shopping, widget.noteId, _reload);
@@ -1310,6 +1383,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         // Made only in Advanced (#197).
         if (listed && advanced) NoteKind.tally,
         if (listed && advanced) NoteKind.session,
+        if (logins.mayMake(widget.noteId)) NoteKind.login,
       },
       NoteKind.checklist => {
         if (plainable) NoteKind.plain,
@@ -1322,8 +1396,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       // No way leads out of a Tally.
       NoteKind.tally => const {},
       NoteKind.session => {if (listed) NoteKind.plain},
+      // Back to a Plain Note, its fields lines of its text (obf-1195).
+      NoteKind.login => {if (logins.mayChange(widget.noteId)) NoteKind.plain},
     };
     _sections = widget.notes.sections(widget.noteId);
+    _sectionBeside = {
+      for (final section in _sections)
+        section.id: photosBesideText(
+          section.textFormat,
+          section.text,
+          section.photos,
+        ),
+    };
     _readLinkedFromSoon();
     _routines = _routineBook.ofNote(widget.noteId);
     _open = note == null || note.isTrashed
@@ -1341,12 +1425,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final notes = widget.notes;
     final store = notes.store;
     final files = [
-      if (note != null) (note.id, note.photos, note.recordings),
+      if (note != null)
+        (note.id, note.photos, note.recordings, note.removedRecordings),
       for (final section in _sections)
-        (section.id, section.photos, section.recordings),
+        (
+          section.id,
+          section.photos,
+          section.recordings,
+          section.removedRecordings,
+        ),
     ];
     _removable = {
-      for (final (id, photos, recordings) in files) ...[
+      for (final (id, photos, recordings, _) in files) ...[
         for (final hash in photos)
           if (notes.mayRemovePhoto(id, hash)) (id, hash),
         for (final hash in recordings)
@@ -1354,15 +1444,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       ],
     };
     _textRemovable = {
-      for (final (id, photos, recordings) in files) ...[
+      for (final (id, photos, recordings, removed) in files) ...[
         for (final hash in photos)
           if (notes.mayRemovePhotoText(id, hash)) (id, hash),
-        for (final hash in recordings)
+        for (final hash in [...recordings, ...removed])
           if (notes.mayRemoveTranscript(id, hash)) (id, hash),
       ],
     };
+    // Not of a removed recording: its bytes are gone.
     _remakeable = {
-      for (final (id, photos, recordings) in files)
+      for (final (id, photos, recordings, _) in files)
         if (store.mayChange(id)) ...[
           for (final hash in photos)
             if (notes.photoBytes(hash) != null) (id, hash),
@@ -1406,6 +1497,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final ticks = note != null && !note.isTrashed;
     final shows = _showsTicks = showsTicks(store, widget.noteId);
     _hiddenFromAi = hiddenFromAiEntry(store, widget.noteId, _reload);
+    _star = starEntry(store, widget.noteId, _reload);
     _hiddenByOther = store
         .hiddenFromAiBy(widget.noteId)
         .any((mark) => mark != widget.noteId);
@@ -1702,6 +1794,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           ..addListener(_textChanged),
       );
       field.boxes = _sectionTicking[section.id];
+      field.photos = section.photos;
     }
   }
 
@@ -1834,6 +1927,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     // A name and description left as they were write nothing (#188).
     if (typed == _asTyped(note.text) && !formats) return;
     final text = typed.trim();
+    // An emptied text keeps the stored one.
     if (text.isEmpty || (text == note.text && !formats)) return;
     widget.notes.edit(
       note.id,
@@ -2335,6 +2429,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final text = notes.byId(id)?.text;
     final changed = switch ((_kind, kind)) {
       (NoteKind.session, NoteKind.plain) => _unmakeSession(),
+      (NoteKind.login, NoteKind.plain) => _unmakeLogin(),
+      (NoteKind.plain, NoteKind.login) => _makeLogin(),
       (NoteKind.shoppingList, NoteKind.plain) => shoppingListToPlain(notes, id),
       (_, NoteKind.plain) => checklistToPlain(notes, id),
       (NoteKind.plain, NoteKind.checklist) => makeChecklist(notes, id),
@@ -2354,9 +2450,37 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         redo: () => _putKind(from, kind, after, fromText: true),
       );
     }
-    if (!mounted || !changed || _movedOn(before)) return;
+    if (!mounted || !changed) return;
+    // The first Login offers the Area for passwords (obf-1195), before
+    // a sorting moves on from the Note it left Unsorted with.
+    if (kind == NoteKind.login) {
+      setState(_load);
+      _show();
+      await offerPasswordsArea(context, widget.notes.store, id);
+      if (!mounted) return;
+    }
+    if (_movedOn(before)) return;
     setState(_load);
     _show();
+  }
+
+  /// Makes the Plain Note a Login of its text (obf-1195): its lines with
+  /// a label or an address fill its fields, the rest stays its name and
+  /// description. Whether it did.
+  bool _makeLogin() {
+    final logins = Logins(widget.notes.store);
+    if (!logins.mayMake(widget.noteId)) return false;
+    logins.make(widget.noteId);
+    return true;
+  }
+
+  /// Makes the Login a Plain Note again (obf-1195), its fields lines of
+  /// its text. Whether it did.
+  bool _unmakeLogin() {
+    final logins = Logins(widget.notes.store);
+    if (!logins.mayChange(widget.noteId)) return false;
+    logins.toPlain(widget.noteId);
+    return true;
   }
 
   /// Makes the Note of the kind [from] the kind [to] again for Undo and
@@ -2771,6 +2895,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               on,
               () => _toggleHiddenFromAi(toggle),
             ),
+          ),
+        // Not offered for a Note in the trash (obf-1208).
+        if (_star case (:final on, :final toggle))
+          SettingBadge(
+            key: const ValueKey('badge-favourite'),
+            setting: t.favourite,
+            icon: Icons.star_border,
+            value: on ? t.settingOn : t.settingOff,
+            valueIcon: switchIcon(on),
+            onTap: (_) =>
+                _editSwitch(t.favourite, Icons.star_border, on, toggle),
           ),
       ],
     );
@@ -3208,10 +3343,23 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   /// Removes the photo ([photo]) or recording [hash] of the Note or
-  /// Section [id] after asking once; its words go into the text there,
-  /// which the fields then show, as one step for Undo (obf-1084).
+  /// Section [id] after asking once. A photo's words go into the text
+  /// there, which the fields then show, as one step for Undo (obf-1084);
+  /// a recording's Transcript stays as it is, no text changing
+  /// (obf-1207).
   Future<void> _removeMedia(String id, String hash, bool photo) async {
     _saveText();
+    if (!photo) {
+      final removed = await removeMedia(
+        context,
+        widget.notes,
+        id,
+        hash,
+        photo: false,
+      );
+      if (mounted && removed) _reload();
+      return;
+    }
     var stored = _storedTexts();
     final removed = await removeMedia(
       context,
@@ -3228,15 +3376,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   /// The button under the photo ([photo]) or recording [hash] of the
-  /// Note or Section [id] that removes it and keeps its words in the
-  /// text; none when it may not go.
+  /// Note or Section [id] that removes it, a photo keeping its words in
+  /// the text, a recording its Transcript; none when it may not go.
   List<Widget> _removeButton(String id, String hash, {required bool photo}) {
     if (!_removable.contains((id, hash))) return const [];
     final t = context.t;
     return [
       _groupButton(
         key: ValueKey('remove:$hash'),
-        label: photo ? t.removePhotoKeepText : t.removeRecordingKeepText,
+        label: photo ? t.removePhotoKeepText : t.removeRecording,
         onPressed: () => _removeMedia(id, hash, photo),
         icon: photo ? Icons.hide_image_outlined : Icons.mic_off_outlined,
         warns: true,
@@ -3340,10 +3488,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   /// Removes the Photo Text ([photo]) or Transcript of [hash] of the Note
   /// or Section [id] without asking; the file stays, and the announcement
-  /// at the top undoes it (#268).
-  void _removeGenerated(String id, String hash, bool photo) {
+  /// at the top undoes it (#268). The Transcript of a recording removed
+  /// before cannot be made again: it goes after asking once (obf-1207).
+  Future<void> _removeGenerated(String id, String hash, bool photo) async {
     _saveText();
-    if (removeGeneratedText(context, widget.notes, id, hash, photo: photo)) {
+    final notes = widget.notes;
+    if (!photo && notes.byId(id)?.removedRecordings.contains(hash) == true) {
+      if (await removeLoneTranscript(context, notes, id, hash) && mounted) {
+        _reload();
+      }
+      return;
+    }
+    if (removeGeneratedText(context, notes, id, hash, photo: photo)) {
       _reload();
     }
   }
@@ -3497,6 +3653,46 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (mounted) _reload();
   }
 
+  /// The photos the text in the field places now (obf-1183).
+  void _placedChanged() {
+    final text = _text.text;
+    final placed = _text.markdown ? placedPhotos(text) : const <String>[];
+    if (listEquals(placed, _placedPhotos.value)) return;
+    _placedPhotos.value = placed;
+  }
+
+  /// What the format bar's Image places (obf-1183), asked at [at], the
+  /// finger: one of the Note's photos beside its text, or a photo taken
+  /// or pictures picked into the Note first, as the editor's Photo and
+  /// Gallery add them. A photo taken is kept also when the editor was
+  /// left meanwhile; it is placed only while it is open.
+  Future<List<String>> _imagesToPlace(Offset at) async {
+    final note = _placed?.note;
+    if (note == null) return const [];
+    final platform = PhotoScope.of(context);
+    final format = _text.markdown ? TextFormats.markdown : TextFormats.plain;
+    final picked = await pickTextImage(
+      context,
+      at,
+      beside: photosBesideText(format, _text.text, note.photos),
+      take: platform.available,
+      pick: platform.pickable,
+    );
+    if (picked == null) return const [];
+    if (picked.photo case final photo?) return [photo];
+    final bytes = switch (picked.source) {
+      NewTextImage.take => [?await platform.takePhoto()],
+      NewTextImage.pick => await platform.pickPhotos(),
+      null => const <Uint8List>[],
+    };
+    // Written also when the editor was left meanwhile: nothing is lost.
+    final added = [
+      for (final photo in bytes) widget.notes.addPhoto(widget.noteId, photo),
+    ];
+    if (mounted && added.isNotEmpty) _reload();
+    return added;
+  }
+
   /// Takes a photo with the camera into the Note (#352), as the quick
   /// note's Photo did; closing the camera changes nothing.
   Future<void> _takePhoto() async {
@@ -3647,10 +3843,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final navigator = Navigator.of(context);
     final reader = PhotoReaderScope.of(context);
     final transcriber = SpeechScope.of(context)?.transcriber;
+    // Its end marks the tap that began it once more (obf-1204).
+    final tap = TapMarks.work(context);
     setState(() => _remaking.add((id, hash)));
     final made = photo
         ? await reader?.readAgain(id, hash) ?? false
         : await transcriber?.transcribeAgain(id, hash) ?? false;
+    tap.done(failed: !made);
     if (mounted) {
       setState(() {
         _remaking.remove((id, hash));
@@ -3837,15 +4036,19 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             found: _findMarks[(section.id, FindingPart.text, '')],
             // A long press on a cell selects cells to copy (obf-1054).
             selectCells: true,
+            photos: section.photos,
           ),
         ),
       for (final hash in section.photos) ...[
         const SizedBox(height: 8),
-        NotePhoto(
-          key: ValueKey(hash),
-          hash: hash,
-          onTap: () => viewPhoto(context, hash),
-        ),
+        // A photo placed in the text shows there (obf-1183); its Photo
+        // Text and buttons stay here.
+        if (_sectionBeside[section.id]?.contains(hash) ?? true)
+          NotePhoto(
+            key: ValueKey(hash),
+            hash: hash,
+            onTap: () => viewPhoto(context, hash),
+          ),
         PhotoText(
           key: ValueKey('ocr:$hash'),
           noteId: section.id,
@@ -3976,6 +4179,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               onBox: _tapBox,
               formats: true,
               onFormatted: () => setState(_saveText),
+              onImage: _imagesToPlace,
               style: small,
               decoration: InputDecoration(
                 filled: false,
@@ -4064,6 +4268,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             hintText: t.noteName,
           ),
         ),
+        // A Login's fields come before its description (obf-1195).
+        if (_kind == NoteKind.login)
+          LoginSection(
+            key: const ValueKey('login-fields'),
+            notes: widget.notes,
+            noteId: widget.noteId,
+          ),
         shown,
       ],
     );
@@ -4366,6 +4577,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     // The first format is written at once (ADR 0033).
                     formats: true,
                     onFormatted: () => setState(_saveText),
+                    // Image places one of its photos in it (obf-1183).
+                    onImage: _imagesToPlace,
                     // A paste that looks like code offers it (#213).
                     onCodePasted:
                         editable &&
@@ -4442,10 +4655,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         ],
         for (final hash in note.photos) ...[
           const SizedBox(height: 16),
-          NotePhoto(
-            key: ValueKey(hash),
-            hash: hash,
-            onTap: () => viewPhoto(context, hash),
+          // A photo placed in the text shows there, not again here
+          // (obf-1183); its Photo Text and buttons stay.
+          ValueListenableBuilder(
+            key: ValueKey('beside:$hash'),
+            valueListenable: _placedPhotos,
+            builder: (context, placed, _) => placed.contains(hash)
+                ? const SizedBox.shrink()
+                : NotePhoto(
+                    key: ValueKey(hash),
+                    hash: hash,
+                    onTap: () => viewPhoto(context, hash),
+                  ),
           ),
           PhotoText(
             key: ValueKey('ocr:$hash'),
@@ -4605,6 +4826,7 @@ IconData kindIcon(NoteKind kind) => switch (kind) {
   NoteKind.shoppingList => Icons.shopping_cart_outlined,
   NoteKind.tally => Icons.bar_chart,
   NoteKind.session => Icons.event_repeat,
+  NoteKind.login => Icons.vpn_key,
 };
 
 /// The kind [kind] in words.
@@ -4614,6 +4836,7 @@ String kindName(AppLocalizations t, NoteKind kind) => switch (kind) {
   NoteKind.shoppingList => t.shoppingHeading,
   NoteKind.tally => t.tallyHeading,
   NoteKind.session => t.session,
+  NoteKind.login => t.kindLogin,
 };
 
 /// Says that a text is in a format this version does not know and shows

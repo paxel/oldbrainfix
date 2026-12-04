@@ -20,7 +20,7 @@
 <li>Tap <strong>Set up Backups</strong>.</li>
 <li>Tap <strong>Print or save</strong> and keep the sheet somewhere safe.</li>
 </box-tab>
-<box-tab device="desktop" alt="The Backups dialog in the desktop app, not set up yet: the fields Passphrase and Passphrase again with Set up Backups, below them Take Notes back with Open a Backup…">
+<box-tab device="desktop" alt="The Backups dialog in the desktop app, not set up yet: the fields Passphrase and Passphrase again with Set up Backups, below them Legacy Contacts, which need Backups first, and Take Notes back with Open a Backup…">
 <li>Click <strong>Sync ▸ Backups…</strong>.</li>
 <li>Type a passphrase into both fields.</li>
 <li>Click <strong>Set up Backups</strong>.</li>
@@ -112,7 +112,7 @@
 <li>Tap <strong>Choose folder</strong> and pick a folder.</li>
 <li>Leave <strong>Back up every week</strong> switched on.</li>
 </box-tab>
-<box-tab device="desktop" alt="The Backups dialog set up: the Recovery Sheet with Save the Recovery Sheet, and the folder with Back up every week, the last Backup and Back up now, below them Take Notes back with Open a Backup…">
+<box-tab device="desktop" alt="The Backups dialog set up: the Recovery Sheet with Save the Recovery Sheet, and the folder with Back up every week, the last Backup and Back up now, below them Legacy Contacts with Name a Legacy Contact… and Take Notes back with Open a Backup…">
 <li>Click <strong>Sync ▸ Backups…</strong>.</li>
 <li>Click <strong>Choose folder</strong> and pick a folder.</li>
 <li>Leave <strong>Back up every week</strong> ticked.</li>
@@ -139,6 +139,88 @@
   back with your apps, and the app asks for the passphrase or the recovery key." With it on, the
   weekly Backup needs no folder. Google takes at most 25 MB: a larger Backup is not kept there, and
   the page says so; a folder still takes it. The desktop has no Google backup.
+</p>
+</box-more>
+</guide-box>
+
+<guide-box name="legacy">
+<h2>Name a legacy contact</h2>
+<p>Let a person you trust open your Backups once you are gone.</p>
+<box-tab device="phone" alt="Legacy Contacts on the phone: Lena's Device named, how its copy stands, its Legacy Sheet with Print or save and Share, and Remove">
+<li>Tap your Profile picture on the Agenda.</li>
+<li>Tap <strong>Back up this Device</strong>.</li>
+<li>Tap <strong>Show Legacy Contacts</strong>.</li>
+<li>Tap <strong>Name a Legacy Contact</strong> and tap their Device.</li>
+<li>Tap <strong>Print or save</strong> and give them the sheet.</li>
+</box-tab>
+<box-tab device="desktop" alt="The dialog Name a Legacy Contact over the Backups dialog: Lena's Device picked, with Cancel and Name">
+<li>Click <strong>Sync ▸ Backups…</strong>.</li>
+<li>Click <strong>Name a Legacy Contact…</strong>.</li>
+<li>Pick their Device and click <strong>Name</strong>.</li>
+<li>Save the Legacy Sheet, print it and give it to them.</li>
+</box-tab>
+<box-more>
+<p>
+  A Legacy Contact is a Device of another person. Whenever it syncs with one of your Devices, it
+  receives your newest Backup, sealed again for it, and keeps only the newest. It opens it only
+  together with that person's Legacy Sheet, every lock included; neither the sheet nor the Device
+  opens anything alone. Each contact has a Legacy Sheet of their own, apart from your Recovery Sheet.
+</p>
+<p>
+  Only the Devices of people you share an Area with can be named.
+  A copy is made with each Backup, so Backups must be set up first; the desktop makes it in the
+  folder for Backups chosen on this computer. Each contact shows how their copy stands: no copy yet,
+  waiting to meet their Device, or the copy handed over with the date of its Backup. While the last
+  copy is for other contacts than those named now, the page says the next Backup brings it up to
+  date and offers <strong>Back up now</strong>. Copies go over when the contact's Device syncs with
+  one of yours; two desktops hand each other none.
+</p>
+<p>
+  <strong>Remove</strong> asks once. Their Legacy Sheet then opens nothing made after that, and their
+  Device is told to delete the copy it holds. A contact with a new phone needs to be named again,
+  with a new sheet.
+</p>
+</box-more>
+</guide-box>
+
+<guide-box name="open-legacy">
+<h2>Open a legacy</h2>
+<p>Open what a person who named you their Legacy Contact left you.</p>
+<box-tab device="phone" alt="Legacy Contacts on the phone: under Legacies you hold, Lena with the date of her Backup and Open">
+<li>Tap your Profile picture on the Agenda.</li>
+<li>Tap <strong>Back up this Device</strong>.</li>
+<li>Tap <strong>Show Legacy Contacts</strong>.</li>
+<li>Tap <strong>Open</strong> under their name in Legacies you hold.</li>
+<li>Type the Legacy key, or tap <strong>Scan the Legacy Sheet</strong>.</li>
+</box-tab>
+<box-tab device="desktop" alt="The dialog Open the Legacy of Lena over the Backups dialog: the field Legacy key, with Cancel and Open">
+<li>Click <strong>Sync ▸ Backups…</strong>.</li>
+<li>Click <strong>Open…</strong> under their name in Legacies you hold.</li>
+<li>Type the key from the Legacy Sheet and click <strong>Open</strong>.</li>
+<li>Pick an Area and click <strong>Take … over into my Notes</strong>.</li>
+</box-tab>
+<box-more>
+<p>
+  Legacies you hold shows only on a Device that holds a copy for someone. The key opens the copy
+  only on the Device it was handed to, and only with the Legacy Sheet made for you. A wrong key is
+  said under the field; nothing is opened and nothing is lost.
+</p>
+<p>
+  The copy opens as "Legacy of" and the person's name, a space of its own apart from your Notes. It
+  holds their Areas, Notes, Logins and files, every lock open. Nothing in it syncs, pairs, goes out
+  in their name or rings: their Routines and Reminders stay silent. On the phone it is read on its
+  page; on the desktop it opens in a window of its own, where its Notes can also be changed. A band
+  at the top of that window says what it is.
+</p>
+<p>
+  Taking an Area over copies it as a new Area of your own, with its Notes, Logins, photos,
+  recordings and files; its Routines, Reminders and Frogs stay in the legacy. When you already have
+  an Area of that name, the new one gets "(Legacy)" after it. The legacy stays as it was.
+</p>
+<p>
+  <strong>Close</strong> asks once and deletes the space from this Device. What was changed in it
+  is lost unless its Area was taken over; the copy you hold stays and opens again with the Legacy
+  Sheet.
 </p>
 </box-more>
 </guide-box>
@@ -226,7 +308,110 @@
   The Agenda widget on the home screen shows a Masked Area's rows as the Agenda does. In a Note's
   History, an Area or Topic of a locked Area that is not open is named "A locked Area", never by its
   name. A Routine of a Masked Area written into your calendar shows there as "Private Routine". A
-  Note of a locked Area is never handed to another app while the Area is closed.
+  Note of a locked Area is never handed to another app while the Area is closed; only filling a
+  password into another app hands a Login's username, password and one-time code over, after the
+  fingerprint or screen lock (see <a href="#keep-a-password">Keep a password</a>).
+</p>
+</box-more>
+</guide-box>
+
+<guide-box name="passwords">
+<h2>Keep a password</h2>
+<p>Keep a password with its web address, username and one-time code, the password covered until you show it.</p>
+<box-tab device="phone" alt="A Login in the Note editor: its address, its username and its password covered">
+<li>Write a Note with a <code>user:</code> line and a <code>pass:</code> line.</li>
+<li>Long-press the Note's card.</li>
+<li>Tap the <strong>Kind</strong> badge ▸ <strong>Login</strong>.</li>
+<li>Tap <strong>Scan QR code</strong> or <strong>Paste link</strong> for the site's one-time code.</li>
+<li>Tap copy beside the password or the code when you need it.</li>
+</box-tab>
+<box-tab device="desktop" alt="A Login in the Note dialog: its address, its username, its password covered with Show password, Copy password and Make a password beside it, and its one-time code with the seconds it still holds">
+<li>Write a Note with a <code>user:</code> line and a <code>pass:</code> line.</li>
+<li>Double-click the Note's card.</li>
+<li>Click the <strong>Kind</strong> badge ▸ <strong>Login</strong>.</li>
+<li>Paste the otpauth:// link or type the secret, then click <strong>Save code</strong>.</li>
+<li>Click <strong>Copy password</strong> or <strong>Copy one-time code</strong> when you need it.</li>
+</box-tab>
+<box-more>
+<p>
+  A <strong>Login</strong> is a kind of Note: its first line is its name, the rest its description,
+  and under them its addresses, its username, its password, its one-time code and, if it has one, a
+  passkey. Made from a plain Note, its lines fill the fields: a line starting with
+  <code>user:</code>, <code>username:</code>, <code>login:</code> or <code>email:</code> the username,
+  <code>pass:</code>, <code>password:</code> or <code>pw:</code> the password, <code>otp:</code> the
+  one-time code, <code>url:</code> or a line that is a web address alone an address; several go on one line after a comma, as in
+  <code>user: emil, pass: secret</code>. Everything else stays the description, and a line it cannot
+  use stays as written. Back to a plain Note with the Kind badge, the fields become lines of its
+  text again, the password covered in a formatted text.
+</p>
+<p>
+  The password is covered: dots until the eye beside it shows it, and covered again when you leave
+  the Note or the app goes into the background. <strong>Copy password</strong> puts it on the
+  clipboard and empties the clipboard 30 seconds later, unless you copied something else meanwhile.
+  <strong>Make a password</strong> beside it makes one: 20 characters of letters, digits and
+  symbols, each switchable, 4 to 128 long. A web address opens in the browser.
+</p>
+<p>
+  The <strong>one-time code</strong> is the second step of signing in that many sites ask for after
+  the password. When you switch it on, the site shows a QR code, which holds a link starting with
+  <code>otpauth://</code>, and often the secret as letters and digits to type in instead. The phone
+  scans the QR code with <strong>Scan QR code</strong>, reads it from a picture or takes the pasted
+  link; the desktop has no camera and takes the link pasted or the secret typed into the field under
+  One-time code. The Login then shows the current code, 6 or 8 digits, with the seconds it still
+  holds, and the next code when they run out. Copy puts the code on the clipboard and empties it 30
+  seconds later, as for the password. Only codes that change with the time (TOTP) work; a link or
+  secret that gives no code is not saved, and the reason shows under the field. Removing the code
+  asks first.
+</p>
+<p>
+  The password, the one-time code and the passkeys never lie in the Note's text. Search and the AI
+  find a Login by its name, description, username and addresses, never by a secret; the AI only
+  learns whether it has one. The card shows the name, the username and the first address. A Note's
+  History shows each change of the password and the one-time code covered until tapped or clicked. Copy text, Share to an
+  app, Send to a person, Export as Pack…, Export as AXT file…, Save as Markdown… and the vault first
+  ask whether the passwords and one-time codes go along; with <strong>No</strong>, picked at the start, a
+  Login goes with its name, username and addresses only. A Backup holds everything.
+</p>
+<p>
+  When you make your first Login, the app offers an Area of its own: "Keep your passwords in an Area
+  of their own, hidden from AI?" <strong>Make Passwords Area</strong> makes the Area Passwords,
+  Hidden from AI, and moves the Login into it. On the phone it is also locked with the Area Lock
+  when a PIN is set; the desktop has no Area Locks.
+</p>
+<p>
+  To bring your passwords from elsewhere, export them as a CSV file from Chrome, Google Password
+  Manager, Apple Passwords, Firefox, Bitwarden or KeePass, then pick the file with <strong>⋮ ▸
+  Import… ▸ Import passwords</strong> in the Areas list on the phone or <strong>File ▸ Import… ▸
+  Passwords (CSV)…</strong> on the desktop. Each row becomes a Login in a new Area named after the
+  file; rows without a password and an address, and notes, are skipped and counted. The app then
+  offers to hide that Area from AI and, on the phone with a PIN, to lock it. The exported file holds
+  your passwords readable by anyone: delete it once they are in.
+</p>
+<p>
+  On an Android phone, Old Brain Fix can fill your Logins into other apps and the browser. Settings
+  ▸ Capture ▸ <strong>Fill passwords in other apps</strong> says whether it is Android's Autofill
+  service; <strong>Turn on</strong> opens Android's screen to pick it, and Android's own settings
+  turn it off again. A username, password or one-time code field then offers "Old Brain Fix:
+  unlock to fill". It asks for the fingerprint, face or screen lock every time, then shows the
+  Logins whose app or web address matches, those in locked Areas too, and fills the username, the
+  password and the current one-time code of the one you tap. Without a match it says "No Login for
+  this app". A web address is only trusted from a known browser, so another app cannot ask for your
+  bank's password. Nothing is saved from other apps. It needs Android 10 or later; the desktop has
+  no Autofill.
+</p>
+<p>
+  From Android 14 on, the phone also keeps <strong>passkeys</strong>, the sign-in without a password
+  that many sites offer. Settings ▸ Capture ▸ <strong>Use passkeys from Old Brain Fix</strong>
+  ▸ <strong>Turn on</strong> opens Android's screen where you switch it on and off; the app cannot
+  see whether it is on. When a site in the browser offers to make a passkey, pick "Old Brain Fix":
+  it asks for the fingerprint, face or screen lock and keeps the passkey in the Login of that site
+  and username, or in a new Login in Unsorted. To sign in, tap "Old Brain Fix: unlock for
+  passkeys"; it asks again every time, then lists the site's passkeys by username and Login. A
+  passkey lives in its Login and syncs with it to your other Devices; it never goes along with an
+  export. It works in the browser only, not in other apps: an app gets "Passkeys from Old Brain Fix
+  work in the browser". A Login in a Shared Area that you may not change says "This Login can't be
+  changed on this phone". The desktop keeps no passkey for sites; it only shows "Has a passkey" in
+  the Login.
 </p>
 </box-more>
 </guide-box>
@@ -246,8 +431,8 @@
 </box-tab>
 <box-more>
 <p>
-  A Note or an Area marked <strong>Hidden from AI</strong> does not exist for the AI: neither the
-  computer's AI port nor any AI Task reads it, searches it, counts it or sees its Routines and
+  A Note or an Area marked <strong>Hidden from AI</strong> does not exist for the AI: no question
+  asked on the computer or from the phone reads it, searches it, counts it or sees its Routines and
   Reminders. A Note in a hidden Area is hidden with it. The mark goes to your own Devices only, never
   to other people, and you see and back up everything as before. A shield beside the Note's card or
   the Area's name shows it; in the Note editor the badge <strong>Hidden from AI</strong> switches it,
@@ -317,7 +502,8 @@
 <p>
   Everything you capture stays on your own Devices: on the Device you captured it on, on the Devices
   you paired with it, and, for a Note in a Shared Area, on the Devices of that Area's people. There
-  is no server and no account. The <a href="../reference/privacy-policy.html">privacy policy</a>
+  is no server and no account. Ask sends the question and the Notes the model
+  reads to the AI provider you entered. The <a href="../reference/privacy-policy.html">privacy policy</a>
   lists what the app stores, when it goes online and what each permission is used for.
 </p>
 <p>

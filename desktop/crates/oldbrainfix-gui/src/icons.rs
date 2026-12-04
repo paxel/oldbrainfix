@@ -106,6 +106,8 @@ pub const SHOPPING_CART: char = '\u{f37f}';
 /// `checklist`, as the phone marks a Checklist's row on the Agenda
 /// (#143).
 pub const CHECKLIST: char = '\u{e15b}';
+/// `flag_outlined`, Report answer under an answer of Ask (obf-1193).
+pub const REPORT: char = '\u{f07b}';
 /// The format bar's, as the phone's (#127): `format_bold`,
 /// `format_italic`, `format_strikethrough`, `format_list_bulleted`,
 /// `format_list_numbered`, `format_quote`, `link`, `code`,
@@ -113,6 +115,21 @@ pub const CHECKLIST: char = '\u{e15b}';
 pub const FORMAT_BOLD: char = '\u{e2af}';
 pub const FORMAT_ITALIC: char = '\u{e2b6}';
 pub const FORMAT_STRIKE: char = '\u{e2bf}';
+/// `format_underlined`, `format_color_text`, `format_color_reset` and
+/// `format_size` (obf-1181).
+pub const FORMAT_UNDERLINE: char = '\u{e2c2}';
+pub const FORMAT_COLOUR: char = '\u{e2b3}';
+pub const FORMAT_NO_COLOUR: char = '\u{e2b2}';
+pub const FORMAT_SIZE: char = '\u{e2be}';
+/// `border_color`, a pen over a line, the phone's highlight (obf-1182).
+pub const FORMAT_HIGHLIGHT: char = '\u{e0fa}';
+/// Cover in the format bar (obf-1190), `visibility_off_outlined`, as
+/// [`TALLY_HIDDEN`].
+pub const FORMAT_COVER: char = TALLY_HIDDEN;
+/// `circle_outlined` and `north_east`, the format bar's Ring and Arrow,
+/// a doodle on the words (obf-1184).
+pub const DOODLE_RING: char = '\u{ef53}';
+pub const DOODLE_ARROW: char = '\u{e443}';
 pub const FORMAT_BULLETS: char = '\u{e2b8}';
 pub const FORMAT_NUMBERS: char = '\u{e2b9}';
 pub const FORMAT_QUOTE: char = '\u{e2bc}';
@@ -172,6 +189,15 @@ pub const TALLY_CHECK: char = CHECKED;
 pub const SESSION_COUNT: char = '\u{e640}';
 pub const SESSION_RULE: char = '\u{e5a1}';
 pub const SESSION: char = '\u{f04fb}';
+/// A Login (obf-1195), `vpn_key`, as the Area icon `key`.
+pub const LOGIN: char = '\u{e6c7}';
+/// A Login's password shown and covered again (obf-1195),
+/// `visibility_outlined` and `visibility_off_outlined`.
+pub const SHOW_SECRET: char = '\u{f4a1}';
+pub const HIDE_SECRET: char = TALLY_HIDDEN;
+/// The password generator beside a Login's password (obf-1195),
+/// `password`.
+pub const GENERATE_PASSWORD: char = '\u{e47a}';
 /// A Session's weekdays' own counts (#191), `calendar_view_week`.
 pub const SESSION_WEEKDAYS: char = '\u{e125}';
 pub const TALLY: char = '\u{e0cc}';
@@ -216,6 +242,8 @@ pub const FILE_OTHER: char = '\u{f12d}';
 pub const ATTACH_FILE: char = '\u{e0b1}';
 /// `shield_outlined`: Hidden from AI (#267).
 pub const HIDDEN_FROM_AI: char = '\u{f379}';
+/// `star`: Favourites in the sidebar and a starred card (obf-1208).
+pub const STAR: char = '\u{e5f9}';
 /// `tag`: the sidebar's Tags (#267).
 pub const TAG: char = '\u{e640}';
 pub const EXPAND_LESS: char = '\u{e245}';
@@ -231,6 +259,14 @@ pub const SAVE_FILE: char = '\u{f05b}';
 /// as the phone's (obf-1111).
 pub const SHOW_LINES: char = '\u{e44c}';
 pub const SHOW_GRID: char = '\u{e2e9}';
+/// `find_replace`: the find bar's replace row (obf-1180).
+pub const FIND_REPLACE: char = '\u{e286}';
+/// `toc`: the Outline of a Note's headings (obf-1180).
+pub const OUTLINE: char = '\u{e669}';
+/// `cleaning_services_outlined`: the place Grooming (obf-1209), as the
+/// phone's row; `schedule`: its Later.
+pub const GROOMING: char = '\u{ef56}';
+pub const LATER: char = '\u{e556}';
 
 /// How the phone draws each of the core's Area and Topic icons: the
 /// codepoints of the Material icons named, as Flutter's `icons.dart`

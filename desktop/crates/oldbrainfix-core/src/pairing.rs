@@ -212,8 +212,12 @@ impl Store {
     /// Remembers `device`, as the Dart core's `rememberDevice`: a Device
     /// that only joined keeps the fingerprint it had when it hosted, and
     /// a Device whose address is not known now the address it had with
-    /// that fingerprint; one paired by invite stays shared.
+    /// that fingerprint; one paired by invite stays shared. A Legacy
+    /// space pairs with nobody (obf-1202).
     pub fn remember_device(&self, device: &PairedDevice) -> Result<()> {
+        if self.is_legacy_space()? {
+            return Err(Error::Invalid("a Legacy space pairs with nobody".into()));
+        }
         let mut kept = device.clone();
         if let Some(held) = self.paired_device(&device.id)? {
             kept.shared |= held.shared;

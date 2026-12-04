@@ -7,6 +7,7 @@ import 'l10n.dart';
 import 'line_editing.dart';
 import 'look.dart';
 import 'routine_editor_screen.dart';
+import 'tap_mark.dart';
 import 'tick_saves.dart';
 
 /// A Line as it is drawn: its id, its text, whether it is in the group of
@@ -208,7 +209,10 @@ class _LineRow extends StatelessWidget {
       value: line.checked,
       // 40 by 40 in the editor, not 48, so the rows read as one block.
       materialTapTargetSize: compact ? MaterialTapTargetSize.shrinkWrap : null,
-      onChanged: check == null ? null : (on) => check(line.id, on ?? false),
+      onChanged: markedChange(
+        context,
+        check == null ? null : (on) => check(line.id, on ?? false),
+      ),
     );
     final text = Expanded(
       child: Padding(

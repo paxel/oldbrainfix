@@ -8,6 +8,7 @@ use chrono::{DateTime, Utc};
 use crate::checklists::{keys as line_keys, parse_list_kind};
 use crate::entry::Entry;
 use crate::error::{Error, Result};
+use crate::logins::keys as login_keys;
 use crate::notes::{Notes, keys};
 use crate::profile::Profile;
 use crate::shopping_lists::keys as shopping_keys;
@@ -51,9 +52,22 @@ pub enum NoteChangeKind {
     /// The Note was filed from the Area or Topic `before` into `after`,
     /// by id; none is Unsorted.
     Filed,
-    /// The Note became another kind of list: `checklist`, `shopping` or
-    /// none for a plain Note.
+    /// The Note became another kind of list or a Login: `checklist`,
+    /// `shopping`, `login` or none for a plain Note.
     Kind,
+    /// A Login's username went from `before` to `after` (obf-1195); none
+    /// is none.
+    LoginUsername,
+    /// A Login's addresses went from `before` to `after`, a line each;
+    /// none is none.
+    LoginAddresses,
+    /// A Login's password went from `before` to `after`; none is none. A
+    /// secret ([`NoteChangeKind::secret`]).
+    LoginPassword,
+    /// A Login's one-time code went from `before` to `after`, its
+    /// `otpauth://` link; none is none. A secret
+    /// ([`NoteChangeKind::secret`]).
+    LoginOneTimeCode,
     /// The Note went to the trash.
     Trashed,
     /// The Note came back from the trash.
@@ -83,6 +97,10 @@ impl NoteChangeKind {
             NoteChangeKind::Importance => "importance",
             NoteChangeKind::Filed => "filed",
             NoteChangeKind::Kind => "kind",
+            NoteChangeKind::LoginUsername => "loginUsername",
+            NoteChangeKind::LoginAddresses => "loginAddresses",
+            NoteChangeKind::LoginPassword => "loginPassword",
+            NoteChangeKind::LoginOneTimeCode => "loginOneTimeCode",
             NoteChangeKind::Trashed => "trashed",
             NoteChangeKind::Restored => "restored",
             NoteChangeKind::PhotoAdded => "photoAdded",
@@ -90,6 +108,17 @@ impl NoteChangeKind {
             NoteChangeKind::RecordingAdded => "recordingAdded",
             NoteChangeKind::RecordingRemoved => "recordingRemoved",
         }
+    }
+
+    /// Whether `before` and `after` are a secret of a Login (ADR 0064):
+    /// its password or its one-time code, which the apps show covered
+    /// until they are tapped, as covered text (ADR 0062), so that an
+    /// earlier one lost to a later edit is found again here.
+    pub fn secret(self) -> bool {
+        matches!(
+            self,
+            NoteChangeKind::LoginPassword | NoteChangeKind::LoginOneTimeCode
+        )
     }
 
     /// Whether `after` is a text the change set: one "Use this version"
@@ -217,6 +246,10 @@ impl<'a> NoteHistory<'a> {
             (keys::IMPORTANCE, NoteChangeKind::Importance),
             (keys::PLACE, NoteChangeKind::Filed),
             (line_keys::KIND, NoteChangeKind::Kind),
+            (login_keys::USERNAME, NoteChangeKind::LoginUsername),
+            (login_keys::ADDRESSES, NoteChangeKind::LoginAddresses),
+            (login_keys::PASSWORD, NoteChangeKind::LoginPassword),
+            (login_keys::ONE_TIME_CODE, NoteChangeKind::LoginOneTimeCode),
         ] {
             let mut held: Option<String> = None;
             for e in self.by_field(note_id, field)? {
@@ -419,10 +452,15 @@ fn shown(text: &StoredText) -> String {
     }
 }
 
-/// The list a value of the Note's `kind` names; none for none.
+/// The list or the Login a value of the Note's `kind` names; none for
+/// none.
 fn list(value: Option<&str>) -> Option<String> {
     match parse_list_kind(value) {
-        Some((list, _)) if list == line_keys::CHECKLIST || list == shopping_keys::SHOPPING => {
+        Some((list, _))
+            if list == line_keys::CHECKLIST
+                || list == shopping_keys::SHOPPING
+                || list == login_keys::LOGIN =>
+        {
             Some(list.to_string())
         }
         _ => None,

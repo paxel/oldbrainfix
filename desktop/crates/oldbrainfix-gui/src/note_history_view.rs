@@ -5,7 +5,9 @@
 //! this Device may edit, which writes it as a new change.
 
 use chrono::{DateTime, Local, Utc};
-use oldbrainfix_core::{NoteChange, NoteChangeKind, NoteHistory, Places, Store, text_format};
+use oldbrainfix_core::{
+    NoteChange, NoteChangeKind, NoteHistory, Notes, Places, Store, text_format,
+};
 
 use crate::l10n::L10n;
 use crate::names::{area_name, topic_name};
@@ -22,6 +24,10 @@ pub struct ChangeRow {
     /// The value before and after it, in words, where it has them.
     pub before: Option<String>,
     pub after: Option<String>,
+    /// Whether they are a secret, a Login's password or one-time code
+    /// (obf-1195): shown covered until clicked, both, none of them
+    /// "None".
+    pub secret: bool,
     /// Whether "Use this version" brings its text back.
     pub may_use: bool,
     pub change: NoteChange,
@@ -31,6 +37,10 @@ pub struct ChangeRow {
 /// first.
 pub fn rows(store: &Store, t: &L10n, note_id: &str) -> oldbrainfix_core::Result<Vec<ChangeRow>> {
     let history = NoteHistory::new(store);
+    // The covered text of a formatted Note's texts as dots (obf-1190).
+    let formatted = Notes::new(store)
+        .by_id(note_id)?
+        .is_some_and(|n| n.text_format == text_format::MARKDOWN);
     let mut out = Vec::new();
     for change in history.of(note_id)? {
         let at = when(t, change.at);
@@ -40,11 +50,25 @@ pub fn rows(store: &Store, t: &L10n, note_id: &str) -> oldbrainfix_core::Result<
             None => at,
         };
         let (title, before, after) = said_of(store, t, &change)?;
+        let texts = matches!(
+            change.kind,
+            NoteChangeKind::Captured
+                | NoteChangeKind::Text
+                | NoteChangeKind::Amended
+                | NoteChangeKind::AmendEdited
+                | NoteChangeKind::MergedIn
+        );
+        let shown = |text: Option<String>| match formatted && texts {
+            true => text.map(|w| crate::covered::screen_source(text_format::MARKDOWN, &w)),
+            false => text,
+        };
+        let (before, after) = (shown(before), shown(after));
         out.push(ChangeRow {
             title,
             said,
             before,
             after,
+            secret: change.kind.secret(),
             may_use: history.may_use(note_id, &change)?,
             change,
         });
@@ -110,6 +134,12 @@ fn said_of(store: &Store, t: &L10n, change: &NoteChange) -> oldbrainfix_core::Re
             kind_name(t, before.as_deref()),
             kind_name(t, after.as_deref()),
         ),
+        // Each field of a Login by its name (obf-1195); a secret's values
+        // show covered.
+        LoginUsername => text(t.desk_login_username(), before),
+        LoginAddresses => text(t.desk_login_addresses(), before),
+        LoginPassword => (t.desk_login_password().to_string(), before, after),
+        LoginOneTimeCode => (t.desk_login_one_time_code().to_string(), before, after),
         Trashed => (t.note_history_trashed().to_string(), None, None),
         Restored => (t.note_history_restored().to_string(), None, None),
         PhotoAdded => (t.note_history_photo_added().to_string(), None, None),
@@ -141,6 +171,7 @@ fn kind_name(t: &L10n, list: Option<&str>) -> String {
     match list {
         Some("checklist") => t.checklist_heading(),
         Some("shopping") => t.shopping_heading(),
+        Some("login") => t.kind_login(),
         _ => t.kind_plain(),
     }
     .to_string()

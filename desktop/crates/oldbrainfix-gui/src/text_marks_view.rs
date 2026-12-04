@@ -21,7 +21,10 @@
 //! places the cursor.
 //!
 //! A formatted text (#127, ADR 0033) is drawn as it reads, without its
-//! marks: bold, italic, struck through, two sizes of heading, bulleted
+//! marks: bold, italic, struck through, underlined, in a text colour in
+//! the shade of the theme and in a font size a step from the line's
+//! (obf-1181, ADR 0059), on the ground of a highlight in the shade of
+//! the theme (obf-1182), two sizes of heading, bulleted
 //! and numbered items, quotes, links and code, line by line as the core
 //! reads it. Its boxes and tags are found in its source and take clicks
 //! as in a plain text; a link to a web or e-mail address opens in the
@@ -42,6 +45,19 @@
 //! its header row stays in view while its rows scroll. On a card it
 //! shows its first rows until "Show all" unfolds the rest in place. A
 //! click elsewhere on it opens it in the full-screen table view.
+//!
+//! Covered text of a formatted text (obf-1190, ADR 0062), `||secret||`,
+//! is drawn as a dot for each of its characters on a grey ground until a
+//! click uncovers it ([`cover_clicks`], [`covered`]); a screen reader
+//! hears "Covered text, click to show", never its words. In the edit
+//! field its words are drawn invisibly on that ground until the cursor
+//! is in them.
+//!
+//! An image of a formatted text (obf-1183, ADR 0060), one of the Note's
+//! photos placed in it, is drawn as a block of its own between two lines
+//! where the photos of its Note or Section are handed in
+//! ([`picture_label`], [`text_images`]); elsewhere, and cut off, it reads
+//! as its words.
 //!
 //! Code is coloured by its language (obf-1036, ADR 0054): a Code text by
 //! the language its Note keeps, a fenced code block by the one its fence
@@ -65,12 +81,16 @@ use egui::{
 use oldbrainfix_core::app_link::{self, AppLink};
 use oldbrainfix_core::highlight::{CodeSpan, Grammar, Grammars};
 use oldbrainfix_core::markdown::table::{Align, Cell, Table};
-use oldbrainfix_core::markdown::{self, Block, BlockKind, CodeBlock, Span, SpanKind};
+use oldbrainfix_core::markdown::{
+    self, Block, BlockKind, CodeBlock, Colour, Embed, Highlight, Size, Span, SpanKind,
+};
 use oldbrainfix_core::text_boxes::{self, FoundBox};
 use oldbrainfix_core::{BoxState, BoxTick, FoundTag, ShownBox, text_format};
 
+use crate::doodles::{self, DoodleSpot};
 use crate::l10n::L10n;
-use crate::{cell_pick, find_marks, icons, schedule_text, theme, whole_tables};
+use crate::text_images::{self, ImageSpot, TextPhotos};
+use crate::{cell_pick, covered, find_marks, icons, schedule_text, theme, whole_tables};
 
 /// How far apart the lines of a formatted text lie (#327, obf-1020), as
 /// on the phone: a line's height in parts of its font's size.
@@ -160,7 +180,7 @@ pub struct BoxSpot {
 /// How the boxes of a text show (ADR 0035): the state each shows now, by
 /// its id, a box not among them in the state its glyph was written in;
 /// and, with Show ticks on, what each ticked box says after it.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, Hash)]
 pub struct BoxLook {
     pub states: BTreeMap<String, BoxState>,
     pub after: BTreeMap<String, String>,
@@ -251,12 +271,15 @@ pub const CARD_ROWS: usize = 10;
 /// Note or Section whose clicks [`table_clicks`] takes as `card`, each
 /// folded to its first [`CARD_ROWS`] rows under its header; elsewhere
 /// whole. `wide` is the room across a table may take beyond the text's
-/// column, centred on it, as the reading view gives the window's width;
+/// column, centred on it, as the Markdown viewer gives the window's width;
 /// without it a table takes the column's.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct TableRoom {
     pub card: Option<Id>,
     pub wide: Option<egui::Rangef>,
+    /// Whether a click on the text edits it, as the Note dialog's text as
+    /// it reads: its cells are picked by no drag (obf-1054, obf-1175).
+    pub edits: bool,
 }
 
 /// What is kept of a table drawn between frames, under its
@@ -439,8 +462,20 @@ pub struct CellSpot {
     pub rect: Rect,
 }
 
+/// Covered text drawn (obf-1190): where the uncovering of its text is
+/// kept ([`covered::Shown::key`]), where it starts in the source, whether
+/// it is uncovered, and where it lies, a rectangle on each row.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CoverSpot {
+    pub key: Id,
+    pub start: usize,
+    pub open: bool,
+    pub rects: Vec<Rect>,
+}
+
 /// The boxes, the tags, the links and the tables of a text as it is
-/// drawn, and the tables' cells.
+/// drawn, and the tables' cells; its images (obf-1183); the words of its
+/// doodles' spans (obf-1184); its covered text (obf-1190).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Spots {
     pub boxes: Vec<BoxSpot>,
@@ -448,6 +483,9 @@ pub struct Spots {
     pub links: Vec<LinkSpot>,
     pub tables: Vec<TableSpot>,
     pub cells: Vec<CellSpot>,
+    pub images: Vec<ImageSpot>,
+    pub doodles: Vec<DoodleSpot>,
+    pub covers: Vec<CoverSpot>,
 }
 
 impl Spots {
@@ -458,6 +496,9 @@ impl Spots {
         self.links.extend(other.links);
         self.tables.extend(other.tables);
         self.cells.extend(other.cells);
+        self.images.extend(other.images);
+        self.doodles.extend(other.doodles);
+        self.covers.extend(other.covers);
     }
 
     /// The cell of the table at `at` drawn under `pos`, by row and
@@ -655,12 +696,28 @@ pub fn note_label(
 /// card, as wide as the reading view's window.
 pub fn room_label(
     ui: &mut Ui,
-    (text, format, boxes): (&str, &str, &BoxLook),
+    text: (&str, &str, &BoxLook),
     language: Option<&str>,
     shown: (usize, usize),
     look: (Option<f32>, Color32),
     truncate: bool,
     tables: TableRoom,
+) -> Spots {
+    picture_label(ui, text, language, shown, look, (truncate, tables), None)
+}
+
+/// As [`room_label`], its images drawn with `photos`, those of the Note
+/// or Section whose text it is (obf-1183, [`text_images`]): each a block
+/// of its own between two lines, its picture or its placeholder. Without
+/// them, and cut off, an image reads as its words.
+pub fn picture_label(
+    ui: &mut Ui,
+    (text, format, boxes): (&str, &str, &BoxLook),
+    language: Option<&str>,
+    shown: (usize, usize),
+    look: (Option<f32>, Color32),
+    (truncate, tables): (bool, TableRoom),
+    mut photos: Option<&mut TextPhotos<'_>>,
 ) -> Spots {
     if format == text_format::CODE {
         code_text_label(ui, (text, language), shown, look, (truncate, false));
@@ -673,82 +730,127 @@ pub fn room_label(
     if text.get(from..to).is_none() {
         return Spots::default();
     }
-    let look = Look::of(ui, look).finding(ui.ctx(), text, format);
+    let look = Look::of(ui, look)
+        .finding(ui.ctx(), text, format)
+        .covering(ui, text);
     let parsed = parsed(ui.ctx(), text, true);
     let found = Found::in_parsed(&parsed, boxes);
-    let blocks = &parsed.blocks;
+    let blocks: &[Block] = &parsed.blocks;
     let (first, last) = (line_at(text, from), line_at(text, to));
     let mut spots = Spots::default();
     let size = look.font.size;
     let extra = line_extra(ui, &look.font, LINE_HEIGHT);
-    ui.scope(|ui| {
-        ui.spacing_mut().item_spacing.y = 0.0;
-        // The kind of the line drawn last and the blank lines since.
-        let mut drawn: Option<BlockKind> = None;
-        let mut blank = 0;
-        // Room before each line drawn (#327): by the kinds of the two,
-        // or a blank line's; cut off, only the line height.
-        let mut room = |ui: &mut Ui, kind: BlockKind, blank: &mut usize| {
-            let gap = match drawn {
-                _ if truncate => 0.0,
-                _ if *blank > 0 => *blank as f32 * BLANK_GAP,
-                Some(prev) => line_gap(prev, kind),
-                None => 0.0,
+    // Under the Note dialog, a text drawn in full before is drawn only
+    // down to the edge of what shows, its room below kept (obf-1179).
+    let height = egui::Id::unique((
+        TEXT_HEIGHT,
+        Arc::as_ptr(&parsed) as usize,
+        text.len(),
+        ui.available_width().to_bits(),
+        size.to_bits(),
+    ));
+    let known = (!truncate && under_dialog(ui.ctx()))
+        .then(|| ui.ctx().data(|d| d.get_temp::<f32>(height)))
+        .flatten();
+    let mut cut = false;
+    let drawn_rect = ui
+        .scope(|ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            let top = ui.cursor().top();
+            // The kind of the line drawn last and the blank lines since.
+            let mut drawn: Option<BlockKind> = None;
+            let mut blank = 0;
+            // Room before each line drawn (#327): by the kinds of the two,
+            // or a blank line's; cut off, only the line height.
+            let mut room = |ui: &mut Ui, kind: BlockKind, blank: &mut usize| {
+                let gap = match drawn {
+                    _ if truncate => 0.0,
+                    _ if *blank > 0 => *blank as f32 * BLANK_GAP,
+                    Some(prev) => line_gap(prev, kind),
+                    None => 0.0,
+                };
+                if drawn.is_some() || *blank > 0 {
+                    ui.add_space(extra + gap * size);
+                }
+                *blank = 0;
+                drawn = Some(kind);
             };
-            if drawn.is_some() || *blank > 0 {
-                ui.add_space(extra + gap * size);
-            }
-            *blank = 0;
-            drawn = Some(kind);
-        };
-        for block in blocks.get(first..=last).unwrap_or_default() {
-            if let Some(code) = &block.code {
-                if !truncate {
-                    if block.line == code.first_line.max(first) {
-                        room(ui, BlockKind::Code, &mut blank);
-                        code_label(ui, text, (blocks, code), (first, last), &look);
-                    }
-                } else if !code.is_fence(block.line) {
-                    room(ui, BlockKind::Code, &mut blank);
-                    let line = (block.line, block.line);
-                    let colours = block_colours(ui.ctx(), text, (blocks, code), line);
-                    let drawn = block_label(ui, (text, block), &found, &look, (truncate, &colours));
-                    spots.extend(drawn);
-                }
-                continue;
-            }
-            match &block.table {
-                // A table is drawn once, at its first line shown; cut
-                // off, each line as its row reads.
-                Some(table) if !truncate => {
-                    if block.line == table.first_line.max(first) {
-                        room(ui, BlockKind::Table, &mut blank);
-                        let moves = whole_tables::moves(text, table);
-                        let table = (text, table.as_ref(), moves);
-                        spots.extend(table_label(ui, table, (&found, &look), tables));
-                    }
-                }
-                // A blank line reads as room, not as a line.
-                None if !truncate
-                    && block.kind == BlockKind::Paragraph
-                    && text
-                        .get(block.start..block.end)
-                        .is_some_and(|l| l.trim().is_empty()) =>
+            for block in blocks.get(first..=last).unwrap_or_default() {
+                if let Some(known) = known
+                    && ui.cursor().top() > ui.clip_rect().bottom()
                 {
-                    blank += 1;
+                    ui.add_space((top + known - ui.cursor().top()).max(0.0));
+                    cut = true;
+                    break;
                 }
-                _ => {
-                    room(ui, block.kind, &mut blank);
-                    let drawn = block_label(ui, (text, block), &found, &look, (truncate, &[]));
-                    spots.extend(drawn);
+                if let Some(code) = &block.code {
+                    if !truncate {
+                        if block.line == code.first_line.max(first) {
+                            room(ui, BlockKind::Code, &mut blank);
+                            code_label(ui, text, (blocks, code), (first, last), &look);
+                        }
+                    } else if !code.is_fence(block.line) {
+                        room(ui, BlockKind::Code, &mut blank);
+                        let line = (block.line, block.line);
+                        let colours = block_colours(ui.ctx(), text, (blocks, code), line);
+                        let drawn =
+                            block_label(ui, (text, block), &found, &look, (truncate, &colours));
+                        spots.extend(drawn);
+                    }
+                    continue;
+                }
+                match block.embed() {
+                    // A table is drawn once, at its first line shown; cut
+                    // off, each line as its row reads.
+                    Some(Embed::Table(table)) if !truncate => {
+                        if block.line == table.first_line.max(first) {
+                            room(ui, BlockKind::Table, &mut blank);
+                            let moves = whole_tables::moves(text, &table);
+                            let table = (text, table.as_ref(), moves);
+                            spots.extend(table_label(ui, table, (&found, &look), tables));
+                        }
+                    }
+                    // An image as a block of its own (obf-1183), where the
+                    // photos it may show are known.
+                    Some(Embed::Image(image)) if !truncate && photos.is_some() => {
+                        room(ui, BlockKind::Image, &mut blank);
+                        if let Some(photos) = photos.as_deref_mut() {
+                            let spot = text_images::block(ui, &image, text.len(), photos);
+                            spots.images.push(spot);
+                        }
+                    }
+                    // A blank line reads as room, not as a line.
+                    None if !truncate
+                        && block.kind == BlockKind::Paragraph
+                        && text
+                            .get(block.start..block.end)
+                            .is_some_and(|l| l.trim().is_empty()) =>
+                    {
+                        blank += 1;
+                    }
+                    _ => {
+                        room(ui, block.kind, &mut blank);
+                        let drawn = block_label(ui, (text, block), &found, &look, (truncate, &[]));
+                        spots.extend(drawn);
+                    }
                 }
             }
-        }
-        // Blank lines at the end keep their room.
-        if blank > 0 {
-            ui.add_space(blank as f32 * BLANK_GAP * size);
-        }
-    });
+            // Blank lines at the end keep their room.
+            if blank > 0 && !cut {
+                ui.add_space(blank as f32 * BLANK_GAP * size);
+            }
+        })
+        .response
+        .rect;
+    if !truncate && !cut {
+        let drawn = drawn_rect.height();
+        ui.ctx().data_mut(|d| d.insert_temp(height, drawn));
+    }
+    // Its doodles over its words, where they are laid out (obf-1184); a
+    // line cut off shows none, as an arrow's other end may be cut off.
+    if !truncate {
+        doodles::paint_read(ui, text, &spots.doodles);
+    }
     spots
 }
 
@@ -881,7 +983,21 @@ fn code_label(
                 FontSelection::Default,
             );
             let galley = spread(galley, |_, _| extra);
-            crate::read_text::label(ui, egui::Label::new(galley));
+            // Each line the bytes it shows, for a copy's formats
+            // (obf-1175).
+            let mut runs = Vec::new();
+            let mut at = 0;
+            for (block, line) in shown.iter().zip(&lines) {
+                let chars = line.chars().count();
+                runs.push(((at, at + chars), (block.start, block.end)));
+                at += chars + 1;
+            }
+            let from = crate::read_text::Source {
+                text,
+                runs: &runs,
+                boxes: &BTreeMap::<String, BoxState>::new,
+            };
+            crate::read_text::label_from(ui, egui::Label::new(galley), Some(from));
         });
     if let Some(marks) = reveals {
         find_marks::reveal(ui, &marks, framed.response.rect);
@@ -902,6 +1018,9 @@ pub(crate) struct Look {
     dark: bool,
     /// The places a find found in the text drawn (obf-1047).
     found: Option<Arc<TextFound>>,
+    /// Its covered text uncovered where it is drawn (obf-1190); none
+    /// uncovered while `None`.
+    covers: Option<Arc<covered::Shown>>,
 }
 
 /// The places the find marks set found in a text drawn, and which of them
@@ -968,6 +1087,7 @@ impl Look {
             code: visuals.code_bg_color,
             dark: visuals.dark_mode,
             found: None,
+            covers: None,
         }
     }
 
@@ -975,6 +1095,13 @@ impl Look {
     /// `format` (obf-1047).
     pub(crate) fn finding(mut self, ctx: &egui::Context, text: &str, format: &str) -> Look {
         self.found = TextFound::of(ctx, text, format);
+        self
+    }
+
+    /// As it is, with the covered text of the source `text` uncovered
+    /// where `ui` draws it (obf-1190).
+    pub(crate) fn covering(mut self, ui: &Ui, text: &str) -> Look {
+        self.covers = covered::shown(ui, text);
         self
     }
 
@@ -1226,11 +1353,11 @@ pub fn paint_code(job: &mut LayoutJob, from: usize, spans: &[CodeSpan], dark: bo
 /// of `text`, for its edit field: each block's lines between its fences
 /// coloured as one text, as written.
 pub fn fence_colours(ctx: &egui::Context, text: &str) -> Vec<CodeSpan> {
-    let blocks = markdown::parse(text);
+    let blocks = markdown::parsed(text);
     let grammars = grammars(ctx);
     let mut spans = Vec::new();
     let mut done = None;
-    for block in &blocks {
+    for block in blocks.iter() {
         let Some(code) = &block.code else {
             continue;
         };
@@ -1292,6 +1419,14 @@ impl Found {
         Found::in_parsed(&Parsed::of(text, markdown), look)
     }
 
+    /// The states its boxes show, by their ids.
+    fn states(&self) -> BTreeMap<String, BoxState> {
+        self.boxes
+            .iter()
+            .map(|(b, state, _)| (b.id.clone(), *state))
+            .collect()
+    }
+
     /// Those `parsed` holds, its boxes as `look` says.
     fn in_parsed(parsed: &Parsed, look: &BoxLook) -> Found {
         let links = parsed.links.clone();
@@ -1316,7 +1451,8 @@ impl Found {
 /// What a text is parsed into before it is drawn: its lines, its web
 /// addresses, boxes and tags, as Markdown or as plain text.
 struct Parsed {
-    blocks: Vec<Block>,
+    /// Shared with the other reads of the same long text (obf-1179).
+    blocks: Arc<Vec<Block>>,
     links: Vec<(usize, usize)>,
     boxes: Vec<FoundBox>,
     tags: Vec<FoundTag>,
@@ -1326,13 +1462,13 @@ impl Parsed {
     fn of(text: &str, markdown: bool) -> Parsed {
         let (blocks, links, tags) = if markdown {
             (
-                markdown::parse(text),
+                markdown::parsed(text),
                 markdown::autolinks(text),
                 markdown::tags(text),
             )
         } else {
             (
-                Vec::new(),
+                Arc::default(),
                 markdown::plain_autolinks(text),
                 markdown::plain_tags(text),
             )
@@ -1362,6 +1498,26 @@ type ParsedTexts = FrameCache<Arc<Parsed>, Parser>;
 /// Where [`parses`] counts.
 const PARSES: &str = "text parses";
 
+/// Where the height a formatted text took when drawn in full is kept,
+/// and whether the texts drawn now lie under the Note dialog (obf-1179).
+const TEXT_HEIGHT: &str = "text height";
+const UNDER_DIALOG: &str = "text under the dialog";
+
+/// Has the texts drawn in `ctx` from now on lie under the Note dialog
+/// or not (obf-1179): beneath it, where nothing in them takes a click, a
+/// long one drawn in full before is drawn only down to the edge of what
+/// shows, so a letter typed in the dialog does not wait for the
+/// thousands of lines of its own card below.
+pub fn set_under_dialog(ctx: &egui::Context, under: bool) {
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(UNDER_DIALOG), under));
+}
+
+/// Whether the texts drawn now lie under the Note dialog.
+fn under_dialog(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp::<bool>(egui::Id::unique(UNDER_DIALOG)))
+        .unwrap_or_default()
+}
+
 /// `text` parsed, as Markdown or plain, from what was drawn the frame
 /// before where it was.
 fn parsed(ctx: &egui::Context, text: &str, markdown: bool) -> Arc<Parsed> {
@@ -1390,9 +1546,18 @@ struct Style {
     bold: bool,
     italic: bool,
     strike: bool,
+    underline: bool,
     /// Inside a link that may be opened.
     link: bool,
     quote: bool,
+    /// The text colour and the font size of the innermost bracketed
+    /// spans around it that have one (obf-1181, ADR 0059).
+    colour: Option<Colour>,
+    size: Option<Size>,
+    /// The colour of the innermost highlight around it (obf-1182).
+    highlight: Option<Highlight>,
+    /// On a line cut off, which keeps one size, as its heading does.
+    flat: bool,
 }
 
 /// A line of a formatted text laid out: what it shows, in `job`; its bold
@@ -1408,9 +1573,19 @@ struct Line {
     boxes: Vec<(String, BoxState, (usize, usize))>,
     tags: Vec<(usize, String, (usize, usize))>,
     links: Vec<(usize, String, (usize, usize))>,
+    /// Where the words of its doodles' spans lie in it, in characters,
+    /// each span by where it starts in the source (obf-1184).
+    doodles: Vec<(usize, (usize, usize))>,
     /// Where the current place a find found lies in it, in characters,
     /// while it is to come into view (obf-1047).
     current: Option<(usize, usize)>,
+    /// Which of its characters show which bytes of the source, for the
+    /// formats a copy takes along (obf-1175).
+    runs: Vec<crate::read_text::Run>,
+    /// Where its covered text lies in it, in characters, each span by
+    /// where its uncovering is kept, where it starts in the source and
+    /// whether it is uncovered (obf-1190).
+    covers: Vec<(Id, usize, bool, (usize, usize))>,
 }
 
 impl Line {
@@ -1420,6 +1595,21 @@ impl Line {
     /// a box's glyph or a link without an id. Gives where it lies, in
     /// characters.
     fn push_src(
+        &mut self,
+        shown: &str,
+        format: (TextFormat, bool),
+        source: (usize, usize),
+        look: &Look,
+    ) -> (usize, usize) {
+        let chars = self.push_found(shown, format, source, look);
+        if chars.1 > chars.0 {
+            self.runs.push((chars, source));
+        }
+        chars
+    }
+
+    /// [`Line::push_src`] without noting where its characters come from.
+    fn push_found(
         &mut self,
         shown: &str,
         (format, bold): (TextFormat, bool),
@@ -1489,32 +1679,43 @@ impl Line {
 }
 
 /// The format of a part inside `style`, code in the fixed-width font on
-/// its background.
+/// its background. A text colour is drawn in the shade of the look's
+/// theme, but in a link, which keeps the link's colour; a font size is
+/// a step from the size of the line (obf-1181). A highlight is a ground
+/// in the shade of the theme behind the words, which keep their colour;
+/// code in one has its tint over that ground (obf-1182).
 fn part_format(look: &Look, style: Style, code: bool) -> TextFormat {
-    let font = if code {
-        FontId::monospace(look.font.size * CODE_SCALE)
-    } else {
-        look.font.clone()
-    };
-    let colour = if style.link {
-        look.accent
-    } else if style.quote {
-        look.weak
-    } else {
-        look.colour
+    let mut font = look.font.clone();
+    if let Some(size) = style.size.filter(|_| !style.flat) {
+        font.size *= size.scale() as f32;
+    }
+    if code {
+        font = FontId::monospace(font.size * CODE_SCALE);
+    }
+    let colour = match style.colour {
+        _ if style.link => look.accent,
+        Some(colour) => theme::text_colour(look.dark, colour),
+        None if style.quote => look.weak,
+        None => look.colour,
     };
     let mut format = TextFormat::simple(font, colour);
     format.italics = style.italic;
     if style.strike {
         format.strikethrough = Stroke::new(1.0, colour);
     }
-    if style.link {
+    if style.link || style.underline {
         format.underline = Stroke::new(1.0, colour);
     }
+    let ground = style
+        .highlight
+        .map(|h| theme::highlight_ground(look.dark, h));
     if code {
         // A light tint behind the word, a little wider than it (#327).
-        format.background = look.code;
+        format.background = ground.map_or(look.code, |g| g.blend(look.code));
         format.expand_bg = CODE_PAD * look.font.size;
+    } else if let Some(ground) = ground {
+        format.background = ground;
+        format.expand_bg = 1.0;
     }
     format
 }
@@ -1559,6 +1760,66 @@ fn add_spans(line: &mut Line, text: &str, spans: &[Span], style: Style, ctx: (&F
                     ..style
                 };
                 add_spans(line, text, &span.children, inner, ctx);
+            }
+            SpanKind::Underline => {
+                let inner = Style {
+                    underline: true,
+                    ..style
+                };
+                add_spans(line, text, &span.children, inner, ctx);
+            }
+            // Its own colour and size, in place of those of a span around
+            // it (obf-1181, ADR 0059).
+            SpanKind::Styled => {
+                let inner = Style {
+                    colour: span.colour.or(style.colour),
+                    size: span.size.or(style.size),
+                    ..style
+                };
+                add_spans(line, text, &span.children, inner, ctx);
+            }
+            // On its own ground, in place of that of a highlight around
+            // it (obf-1182, ADR 0059).
+            SpanKind::Highlight => {
+                let inner = Style {
+                    highlight: span.highlight.or(style.highlight),
+                    ..style
+                };
+                add_spans(line, text, &span.children, inner, ctx);
+            }
+            // A doodle's span (obf-1184, ADR 0061): its words as they are,
+            // and where they lie, for the doodle drawn over them.
+            SpanKind::Doodle => {
+                let from = line.chars;
+                add_spans(line, text, &span.children, style, ctx);
+                line.doodles.push((span.start, (from, line.chars)));
+            }
+            // Covered text (obf-1190, ADR 0062): a dot for each character
+            // of its words on the covered ground, its words once a click
+            // uncovered it where it is drawn; where it lies, for that
+            // click. Its whole source stands behind the dots, so a copy
+            // takes its words, as a copy does (ADR 0062).
+            SpanKind::Covered => {
+                let from = line.chars;
+                let shown = look.covers.as_deref();
+                let open = shown.is_some_and(|s| s.is_open(span.start));
+                if open {
+                    add_spans(line, text, &span.children, style, ctx);
+                } else {
+                    let dots = covered::dots(&text_boxes::strip(&span.visible()));
+                    let mut format = part_format(look, style, false);
+                    format.color = look.weak;
+                    format.background = covered::ground(look.dark);
+                    format.expand_bg = 1.0;
+                    format.underline = Stroke::NONE;
+                    format.strikethrough = Stroke::NONE;
+                    let source = (span.start, span.end);
+                    line.push_src(&dots, (format, style.bold), source, look);
+                }
+                if let Some(shown) = shown.filter(|_| line.chars > from) {
+                    line.covers
+                        .push((shown.key, span.start, open, (from, line.chars)));
+                }
             }
             SpanKind::Link => {
                 // Only to a web or e-mail address; any other is its words.
@@ -1669,10 +1930,14 @@ fn add_written(
     line.push_src(rest, (format, style.bold), (at, end), look);
 }
 
-/// What goes before an item's words: its bullet or its number.
+/// What goes before an item's words: its bullet, one of its level, or
+/// its number.
 fn item_prefix(block: &Block, look: &Look, colour: Color32) -> Option<LayoutJob> {
     let (shown, font) = match block.kind {
-        // The proportional font has no "◦"; the fixed-width one has.
+        // The proportional font has no "◦" and "▪"; the fixed-width one has.
+        BlockKind::Bullet if block.level > 1 => {
+            ("▪".to_string(), FontId::monospace(look.font.size))
+        }
         BlockKind::Bullet if block.level > 0 => {
             ("◦".to_string(), FontId::monospace(look.font.size))
         }
@@ -1713,10 +1978,12 @@ fn block_label(
         code: look.code,
         dark: look.dark,
         found: look.found.clone(),
+        covers: look.covers.clone(),
     };
     let style = Style {
         bold: heading.is_some(),
         quote: block.kind == BlockKind::Quote,
+        flat: truncate,
         ..Style::default()
     };
     let mut line = Line::default();
@@ -1765,7 +2032,8 @@ fn block_label(
     }
     let quote = block.kind == BlockKind::Quote;
     let indent = match block.kind {
-        BlockKind::Bullet | BlockKind::Numbered if block.level > 0 => 20.0,
+        // Each level further in by as much (obf-1187).
+        BlockKind::Bullet | BlockKind::Numbered => 20.0 * block.level as f32,
         _ if quote => 12.0,
         _ => 0.0,
     };
@@ -1806,7 +2074,15 @@ fn block_label(
         // Its rows as far apart as the line height says (#327).
         let extra = line_extra(ui, &look.font, LINE_HEIGHT);
         let galley = spread(galley, |_, _| extra);
-        let response = crate::read_text::label(ui, egui::Label::new(galley.clone()));
+        // A copy of it takes its formats along (obf-1175).
+        let states = || found.states();
+        let from = crate::read_text::Source {
+            text,
+            runs: &line.runs,
+            boxes: &states,
+        };
+        let label = egui::Label::new(galley.clone());
+        let response = crate::read_text::label_from(ui, label, Some(from));
         let origin = response.rect.min;
         reveal_line(ui, (&galley, origin), &line, look.found.as_deref());
         if line.bold && ui.is_rect_visible(response.rect) {
@@ -1847,11 +2123,27 @@ impl LaidCell {
     }
 
     /// Draws it with its top left at `pos`, as a label to a screen reader
-    /// while `label`, and gives where its marks, tags and links lie.
-    pub(crate) fn paint(&self, ui: &mut Ui, pos: Pos2, colour: Color32, label: bool) -> Spots {
+    /// while it is a cell of the source `text` in `label`, whose boxes
+    /// show as `found` says, and gives where its marks, tags and links
+    /// lie.
+    pub(crate) fn paint(
+        &self,
+        ui: &mut Ui,
+        pos: Pos2,
+        colour: Color32,
+        label: Option<(&str, &Found)>,
+    ) -> Spots {
         let rect = Rect::from_min_size(pos, self.galley.size());
-        if label {
-            ui.put(rect, egui::Label::new(self.galley.clone()));
+        if let Some((text, found)) = label {
+            let response = ui.put(rect, egui::Label::new(self.galley.clone()));
+            // A copy through it takes its formats along (obf-1175).
+            let states = || found.states();
+            let from = crate::read_text::Source {
+                text,
+                runs: &self.line.runs,
+                boxes: &states,
+            };
+            crate::read_text::note(ui, response.rect, self.galley.text(), Some(from));
         } else if ui.is_rect_visible(rect) {
             ui.painter().galley(pos, self.galley.clone(), colour);
         }
@@ -2067,6 +2359,23 @@ fn spots_in(spots: Spots, clip: Rect) -> Spots {
             .collect(),
         tables: spots.tables,
         cells: spots.cells,
+        images: spots.images,
+        doodles: spots
+            .doodles
+            .into_iter()
+            .filter_map(|mut spot| {
+                spot.rects = spot.rects.into_iter().filter_map(cut).collect();
+                (!spot.rects.is_empty()).then_some(spot)
+            })
+            .collect(),
+        covers: spots
+            .covers
+            .into_iter()
+            .filter_map(|mut spot| {
+                spot.rects = spot.rects.into_iter().filter_map(cut).collect();
+                (!spot.rects.is_empty()).then_some(spot)
+            })
+            .collect(),
     }
 }
 
@@ -2259,7 +2568,7 @@ fn table_label(
     }
     let split = (rect.left() + pinned, header_top + head);
     // Its cells picked (obf-1054), by their row as shown.
-    let picks = ui.style().interaction.selectable_labels && room.card.is_none();
+    let picks = ui.style().interaction.selectable_labels && room.card.is_none() && !room.edits;
     let pick_id = key.with("cells");
     let offset = state.offset;
     let cell_at = |pos: Pos2| -> Option<(usize, usize)> {
@@ -2380,7 +2689,8 @@ fn table_label(
             let words = cell.size(ui, look);
             let inset = aligned(align, width - beside(r, c), words.x, pad.x);
             let pos = egui::pos2(x + inset, y + pad.y);
-            spots.extend(spots_in(cell.paint(cells, pos, look.colour, true), part));
+            let from = Some((text, found));
+            spots.extend(spots_in(cell.paint(cells, pos, look.colour, from), part));
             if let Some(sort) = state.sort.filter(|s| r == 0 && s.column == c) {
                 let arrow = (sort.descending, look.font.size, pad);
                 paint_sort_arrow(cells, at, arrow, look.colour);
@@ -2687,6 +2997,34 @@ fn line_spots(galley: &Galley, origin: Pos2, line: &Line) -> Spots {
             .collect(),
         tables: Vec::new(),
         cells: Vec::new(),
+        images: Vec::new(),
+        doodles: line
+            .doodles
+            .iter()
+            .filter_map(|&(start, chars)| {
+                let rects: Vec<Rect> = row_rects(galley, chars)
+                    .into_iter()
+                    .map(|r| r.translate(origin.to_vec2()))
+                    .collect();
+                (!rects.is_empty()).then_some(DoodleSpot { start, rects })
+            })
+            .collect(),
+        covers: line
+            .covers
+            .iter()
+            .filter_map(|&(key, start, open, chars)| {
+                let rects: Vec<Rect> = row_rects(galley, chars)
+                    .into_iter()
+                    .map(|r| r.translate(origin.to_vec2()))
+                    .collect();
+                (!rects.is_empty()).then_some(CoverSpot {
+                    key,
+                    start,
+                    open,
+                    rects,
+                })
+            })
+            .collect(),
     }
 }
 
@@ -2755,30 +3093,113 @@ pub fn link_clicks(ui: &mut Ui, of: Id, spots: &[LinkSpot]) {
     }
 }
 
+/// Takes the covered text `spots` of the text `of` (obf-1190) as buttons
+/// over what was drawn under them: a click uncovers it where it is drawn,
+/// and a click on its words covers it again. A screen reader hears that,
+/// never its words.
+pub fn cover_clicks(ui: &mut Ui, t: &L10n, of: Id, spots: &[CoverSpot]) {
+    for spot in spots {
+        let said = match spot.open {
+            true => t.desk_covered_shown(),
+            false => t.desk_covered_text(),
+        };
+        for (i, rect) in spot.rects.iter().enumerate() {
+            let resp = ui.interact(*rect, of.with(("covered", spot.start, i)), Sense::click());
+            resp.widget_info(|| WidgetInfo::labeled(Role::Button, true, said));
+            if resp
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .on_hover_text(said)
+                .clicked()
+            {
+                covered::toggle(ui.ctx(), spot.key, spot.start);
+            }
+        }
+    }
+}
+
+/// What a byte of a formatted text's source is in its edit field: the
+/// low two bits 0 words, 1 a mark, 2 a tag, 3 code; for words, the bit
+/// [`UNDERLINED`], a text colour by its place in [`Colour::ALL`] plus one
+/// at [`COLOUR_AT`], and a font size by its place in [`Size::ALL`] plus
+/// one at [`SIZE_AT`] (obf-1181); for words, marks and tags, a highlight
+/// by its place in [`Highlight::ALL`] plus one at [`HIGHLIGHT_AT`]
+/// (obf-1182); for words, marks and tags, whether they lie in covered
+/// text drawn covered, [`COVERED`] (obf-1190).
+const KIND: u16 = 0b11;
+const UNDERLINED: u16 = 0b100;
+const COLOUR_AT: u16 = 3;
+const SIZE_AT: u16 = 6;
+const HIGHLIGHT_AT: u16 = 8;
+const COVERED: u16 = 1 << 11;
+/// The bits of a highlight, and of the rest but the kind, which only
+/// words take.
+const HIGHLIGHT_BITS: u16 = 0b111 << HIGHLIGHT_AT;
+const WORD_BITS: u16 = !KIND & !HIGHLIGHT_BITS;
+
 /// The source `text` of a formatted text laid out for its edit field in
 /// `font` and `colour`: every character where it is, its marks in `dim`
 /// and its tags in `accent`, unwrapped. A table's pipes, its delimiter
 /// row and the line marking its first column as headings are marks; so
 /// are a code block's fences, its lines in the fixed-width font on the
-/// background `code`. Gives with it what each line is, for
-/// [`source_spread`].
+/// background `code`. Underlined words are underlined, and words in a
+/// text colour or a font size show it, the colour in the dark look's
+/// shade while `dark`, as they read (obf-1181). A highlight's ground lies
+/// behind its words and the marks and tags among them, its own `==` and
+/// colour bare (obf-1182). The words of covered text, and the marks and
+/// tags among them, are drawn invisibly on the covered ground, every
+/// character still there, its own `||` bare (obf-1190). Gives with it
+/// what each line is, for [`source_spread`].
 pub fn source_job(
     text: &str,
     font: FontId,
-    (colour, accent, dim, code): (Color32, Color32, Color32, Color32),
+    colours: (Color32, Color32, Color32, Color32),
+    dark: bool,
 ) -> (LayoutJob, Vec<SourceLine>) {
-    // What each byte is: 0 words, 1 a mark, 2 a tag, 3 code.
-    let mut kind = vec![0u8; text.len()];
-    let mut mark = |a: usize, b: usize, k: u8| {
+    source_job_at(text, font, colours, dark, None)
+}
+
+/// As [`source_job`], the words of the covered text the selection
+/// `cursor` of the field lies in shown as they are (obf-1190): while the
+/// field has the keyboard ([`covered::field_cursor`]).
+pub fn source_job_at(
+    text: &str,
+    font: FontId,
+    (colour, accent, dim, code): (Color32, Color32, Color32, Color32),
+    dark: bool,
+    cursor: Option<(usize, usize)>,
+) -> (LayoutJob, Vec<SourceLine>) {
+    // What each byte is, as [`KIND`] and the bits after it tell.
+    let mut kind = vec![0u16; text.len()];
+    let mut mark = |a: usize, b: usize, k: u16| {
         for slot in kind.get_mut(a..b).unwrap_or_default() {
             *slot = k;
         }
     };
-    fn marks_of(spans: &[Span], out: &mut Vec<(usize, usize)>) {
+    // The marks of the parts, and the underline, the colour, the size and
+    // the highlight of their words, the outer before the inner.
+    // The words of covered text, by where they lie, too.
+    type Styled = (usize, usize, u16, u16);
+    fn marks_of(
+        spans: &[Span],
+        out: &mut Vec<(usize, usize)>,
+        styles: &mut Vec<Styled>,
+        covers: &mut Vec<(usize, usize)>,
+    ) {
         for s in spans {
+            if s.kind == SpanKind::Covered {
+                covers.push((s.content_start, s.content_end));
+            }
             match s.kind {
                 SpanKind::Text => out.push((s.start, s.content_start)),
-                SpanKind::Code | SpanKind::Bold | SpanKind::Italic | SpanKind::Strike => {
+                SpanKind::Code
+                | SpanKind::Bold
+                | SpanKind::Italic
+                | SpanKind::Strike
+                | SpanKind::Underline
+                | SpanKind::Styled
+                | SpanKind::Highlight
+                | SpanKind::Doodle
+                | SpanKind::Covered => {
                     out.push((s.start, s.content_start));
                     out.push((s.content_end, s.end));
                 }
@@ -2787,20 +3208,50 @@ pub fn source_job(
                     out.push((s.content_end, s.end));
                 }
             }
-            marks_of(&s.children, out);
+            let (mut keep, mut set) = (!0u16, 0u16);
+            if s.kind == SpanKind::Underline {
+                set |= UNDERLINED;
+            }
+            if let Some(i) = s
+                .colour
+                .and_then(|c| Colour::ALL.iter().position(|&x| x == c))
+            {
+                keep &= !(0b111 << COLOUR_AT);
+                set |= ((i as u16) + 1) << COLOUR_AT;
+            }
+            if let Some(i) = s.size.and_then(|z| Size::ALL.iter().position(|&x| x == z)) {
+                keep &= !(0b11 << SIZE_AT);
+                set |= ((i as u16) + 1) << SIZE_AT;
+            }
+            if let Some(i) = s
+                .highlight
+                .and_then(|h| Highlight::ALL.iter().position(|&x| x == h))
+            {
+                keep &= !HIGHLIGHT_BITS;
+                set |= ((i as u16) + 1) << HIGHLIGHT_AT;
+            }
+            if set != 0 {
+                styles.push((s.content_start, s.content_end, keep, set));
+            }
+            marks_of(&s.children, out, styles, covers);
         }
     }
     // A line's mark, or a table's line whole; then its cells' words
     // again; then the marks of its words.
     let (mut lines, mut cells, mut inline) = (Vec::new(), Vec::new(), Vec::new());
     let mut code_lines = Vec::new();
+    let mut styles = Vec::new();
+    let mut covers = Vec::new();
     let mut kinds = Vec::new();
-    for block in markdown::parse(text) {
+    // Shared with the other reads of the same text in the frame, and with
+    // the frame before while nothing was typed (obf-1179).
+    for block in markdown::parsed(text).iter() {
         kinds.push(match (&block.code, &block.table) {
             (Some(_), _) => SourceLine::Code,
             (None, Some(table)) => SourceLine::Table {
                 first: block.line == table.first_line,
             },
+            _ if block.image.is_some() => SourceLine::Image { below: 0.0 },
             _ if text
                 .get(block.start..block.end)
                 .is_some_and(|l| l.trim().is_empty()) =>
@@ -2826,9 +3277,16 @@ pub fn source_job(
                         .flat_map(|r| r.cells.iter().map(|c| (c.start, c.end))),
                 );
             }
-            (None, _) => lines.push((block.start, block.content_start)),
+            // An image's line is its marks around its words (obf-1183).
+            (None, _) => match &block.image {
+                Some(image) => {
+                    lines.push((block.start, image.alt_start));
+                    lines.push((image.alt_end, block.end));
+                }
+                None => lines.push((block.start, block.content_start)),
+            },
         }
-        marks_of(&block.spans, &mut inline);
+        marks_of(&block.spans, &mut inline, &mut styles, &mut covers);
     }
     for (a, b) in lines {
         mark(a, b, 1);
@@ -2845,15 +3303,73 @@ pub fn source_job(
     for tag in markdown::tags(text) {
         mark(tag.start, tag.end, 2);
     }
-    let format = |k: u8| match k {
-        1 => TextFormat::simple(font.clone(), dim),
-        2 => TextFormat::simple(font.clone(), accent),
+    // Only words take them, but a highlight, which marks and tags among
+    // its words take too: the inner part's after the outer's.
+    for (a, b, keep, set) in styles {
+        for slot in kind.get_mut(a..b).unwrap_or_default() {
+            match *slot & KIND {
+                0 => *slot = (*slot & keep) | set,
+                1 | 2 => *slot = (*slot & (keep | WORD_BITS)) | (set & HIGHLIGHT_BITS),
+                _ => {}
+            }
+        }
+    }
+    // Covered, but where the cursor is in it; never a code block's line.
+    for (a, b) in covers {
+        if covered::holds((a, b), cursor) {
+            continue;
+        }
+        for slot in kind.get_mut(a..b).unwrap_or_default() {
+            if *slot & KIND != 3 {
+                *slot |= COVERED;
+            }
+        }
+    }
+    // The ground of the highlight a byte lies in, if any.
+    let ground = |k: u16| {
+        usize::from((k >> HIGHLIGHT_AT) & 0b111)
+            .checked_sub(1)
+            .and_then(|i| Highlight::ALL.get(i))
+            .map(|&h| theme::highlight_ground(dark, h))
+    };
+    let grounded = |mut format: TextFormat, k: u16| {
+        if let Some(ground) = ground(k) {
+            format.background = ground;
+            format.expand_bg = 1.0;
+        }
+        format
+    };
+    let shown = |k: u16| match k & KIND {
+        1 => grounded(TextFormat::simple(font.clone(), dim), k),
+        2 => grounded(TextFormat::simple(font.clone(), accent), k),
         3 => {
             let mut format = TextFormat::simple(FontId::monospace(font.size * CODE_SCALE), colour);
             format.background = code;
             format
         }
-        _ => TextFormat::simple(font.clone(), colour),
+        _ => {
+            let shade = usize::from((k >> COLOUR_AT) & 0b111)
+                .checked_sub(1)
+                .and_then(|i| Colour::ALL.get(i))
+                .map_or(colour, |&c| theme::text_colour(dark, c));
+            let mut sized = font.clone();
+            if let Some(size) = usize::from((k >> SIZE_AT) & 0b11)
+                .checked_sub(1)
+                .and_then(|i| Size::ALL.get(i))
+            {
+                sized.size *= size.scale() as f32;
+            }
+            let mut format = TextFormat::simple(sized, shade);
+            if k & UNDERLINED != 0 {
+                format.underline = Stroke::new(1.0, shade);
+            }
+            grounded(format, k)
+        }
+    };
+    // Covered: on its ground, nothing of it drawn but that.
+    let format = |k: u16| match k & COVERED {
+        0 => shown(k),
+        _ => covered::hidden(&shown(k), dark),
     };
     let mut job = LayoutJob::default();
     let mut run = 0;
@@ -2882,6 +3398,9 @@ pub enum SourceLine {
     Code,
     /// A line of a table, its first one or another.
     Table { first: bool },
+    /// An image's line (obf-1183), with the room its picture takes under
+    /// it, which the field sets ([`crate::text_images::make_room`]).
+    Image { below: f32 },
 }
 
 /// `galley`, laid out from a formatted text's source whose lines are
@@ -2890,7 +3409,8 @@ pub enum SourceLine {
 /// gives in parts of `size`. A blank line only has the line height;
 /// a code block's rows lie together on their background, and so do the
 /// rows of a table, of which only the first has room before it, so a
-/// grid drawn over them keeps its place.
+/// grid drawn over them keeps its place. Under an image's line lies the
+/// room its picture takes (obf-1183), also at the text's end.
 pub fn source_spread(
     galley: Arc<Galley>,
     lines: &[SourceLine],
@@ -2900,9 +3420,14 @@ pub fn source_spread(
     let kind = |line: SourceLine| match line {
         SourceLine::Words(kind) => kind,
         SourceLine::Code => BlockKind::Code,
+        SourceLine::Image { .. } => BlockKind::Image,
         SourceLine::Table { .. } | SourceLine::Blank => BlockKind::Table,
     };
-    spread(galley, |line, first| {
+    let below = |line: SourceLine| match line {
+        SourceLine::Image { below } => below,
+        _ => 0.0,
+    };
+    let mut galley = spread(galley, |line, first| {
         let at = lines.get(line).copied().unwrap_or(SourceLine::Blank);
         if !first {
             return match at {
@@ -2915,13 +3440,22 @@ pub fn source_spread(
             .and_then(|l| lines.get(l))
             .copied()
             .unwrap_or(SourceLine::Blank);
-        match (prev, at) {
+        let room = match (prev, at) {
             (SourceLine::Code, SourceLine::Code)
             | (SourceLine::Table { .. }, SourceLine::Table { first: false }) => 0.0,
             (SourceLine::Blank, _) | (_, SourceLine::Blank) => extra,
             (prev, at) => extra + line_gap(kind(prev), kind(at)) * size,
-        }
-    })
+        };
+        room + below(prev)
+    });
+    // An image on the text's last line has its room after it.
+    let last = lines.last().copied().map_or(0.0, below);
+    if last > 0.0 {
+        let laid = Arc::make_mut(&mut galley);
+        laid.rect.max.y += last;
+        laid.mesh_bounds.max.y += last;
+    }
+    galley
 }
 
 /// Where the bytes `start..end` of `text`, laid out in `galley` from its
@@ -2947,18 +3481,75 @@ fn place_chars(galley: &Galley, (start_at, end_at): (usize, usize)) -> Option<Re
             prefer_next_row: true,
         })
     };
-    let (a, b) = (at(start_at), at(end_at));
+    Some(span_rect(galley, at(start_at), at(end_at)))
+}
+
+/// Where the characters from the cursor at `a` to the one at `b` lie in
+/// `galley`, on the row `a` is on.
+fn span_rect(galley: &Galley, a: Rect, b: Rect) -> Rect {
     if b.min.y > a.min.y {
         // Broken over two rows: the part on the first.
-        return Some(Rect::from_min_max(
+        return Rect::from_min_max(
             a.min,
             egui::pos2(galley.rect.max.x.max(a.min.x + 4.0), a.max.y),
-        ));
+        );
     }
-    Some(Rect::from_min_max(
-        a.min,
-        egui::pos2(b.max.x.max(a.min.x + 4.0), a.max.y),
-    ))
+    Rect::from_min_max(a.min, egui::pos2(b.max.x.max(a.min.x + 4.0), a.max.y))
+}
+
+/// [`place_chars`] of each of `ranges`, in characters, in the order of
+/// the text and apart: found in one walk down the rows of `galley`, not
+/// one walk for each (obf-1179), as a text of 500,000 characters has
+/// thousands of rows and may have hundreds of boxes.
+fn places_chars(galley: &Galley, ranges: &[(usize, usize)]) -> Vec<Option<Rect>> {
+    let shown = galley.end().index.0;
+    let ends: Vec<usize> = ranges.iter().flat_map(|&(a, b)| [a, b]).collect();
+    let at = cursor_places(galley, &ends);
+    ranges
+        .iter()
+        .enumerate()
+        .map(|(i, &(_, end_at))| {
+            if end_at > shown || (galley.elided && end_at >= shown) {
+                return None;
+            }
+            let a = at.get(2 * i).copied()?;
+            let b = at.get(2 * i + 1).copied()?;
+            Some(span_rect(galley, a, b))
+        })
+        .collect()
+}
+
+/// Where a cursor before each character of `at`, counted in the order of
+/// the text, lies in `galley`, as [`Galley::pos_from_cursor`] puts one
+/// that prefers the next row: in one walk down its rows.
+pub(crate) fn cursor_places(galley: &Galley, at: &[usize]) -> Vec<Rect> {
+    use egui::epaint::text::cursor::LayoutCursor;
+    let mut rows = galley.rows.iter().enumerate().peekable();
+    // The characters of the rows passed.
+    let mut before = 0;
+    at.iter()
+        .map(|&index| {
+            while let Some(&(nr, row)) = rows.peek() {
+                let count = row.char_count_excluding_newline().0;
+                let within = before <= index && index <= before + count;
+                // At the end of a row broken by wrapping, it goes on to
+                // the next row.
+                if within && (row.ends_with_newline || index - before < count) {
+                    let column = CharIndex(index - before);
+                    return galley.pos_from_layout_cursor(&LayoutCursor { row: nr, column });
+                }
+                before += row.char_count_including_newline().0;
+                rows.next();
+            }
+            // Past every row: at the end of the last, as egui clamps it.
+            let last = galley.rows.len().saturating_sub(1);
+            let column = galley
+                .rows
+                .last()
+                .map_or(CharIndex(0), |row| row.char_count_including_newline());
+            galley.pos_from_layout_cursor(&LayoutCursor { row: last, column })
+        })
+        .collect()
 }
 
 /// Where the tags of `text` lie in `galley`, laid out at `origin` from
@@ -3047,8 +3638,14 @@ pub fn field_job(mut job: LayoutJob, look: &BoxLook, gap: &dyn Fn(&str) -> f32) 
     }
     let sections = std::mem::take(&mut job.sections);
     let mut out = Vec::with_capacity(sections.len() + hidden.len() * 2);
+    // Both in the order of the text: each section looks at the ids from
+    // the first not behind it on, up to the first past it (obf-1179).
+    let mut first = 0;
     for section in sections {
         let (from, to) = (section.byte_range.start.0, section.byte_range.end.0);
+        while hidden.get(first).is_some_and(|&(_, h_to, _)| h_to <= from) {
+            first += 1;
+        }
         let mut at = from;
         let mut piece = |a: usize, b: usize, format: TextFormat, lead: f32| {
             if a < b {
@@ -3059,8 +3656,11 @@ pub fn field_job(mut job: LayoutJob, look: &BoxLook, gap: &dyn Fn(&str) -> f32) 
                 });
             }
         };
-        for &(h_from, h_to, after) in &hidden {
-            if h_to <= at || h_from >= to {
+        for &(h_from, h_to, after) in hidden.get(first..).unwrap_or_default() {
+            if h_from >= to {
+                break;
+            }
+            if h_to <= at {
                 continue;
             }
             let lead = if at == from {
@@ -3117,10 +3717,14 @@ fn text_last_char(text: &str, end: usize) -> usize {
 /// `galley` at `origin` with [`field_job`], lie on the screen, each as
 /// `look` says it shows.
 pub fn field_spots(galley: &Arc<Galley>, origin: Pos2, text: &str, look: &BoxLook) -> Vec<BoxSpot> {
-    text_boxes::find(text)
+    let boxes = boxes_in_chars(text);
+    let ranges: Vec<(usize, usize)> = boxes.iter().map(|(_, (a, b, _))| (*a, *b)).collect();
+    let places = places_chars(galley, &ranges);
+    boxes
         .into_iter()
-        .filter_map(|b| {
-            let rect = place(galley, text, 0, (b.start, b.id_start))?;
+        .zip(places)
+        .filter_map(|((b, _), rect)| {
+            let rect = rect?;
             Some(BoxSpot {
                 state: look.state(&b),
                 id: b.id,
@@ -3139,11 +3743,17 @@ pub fn paint_after(
     (text, look): (&str, &BoxLook),
     (font, colour): (FontId, Color32),
 ) {
-    for b in text_boxes::find(text) {
+    if look.after.is_empty() {
+        return;
+    }
+    let boxes = boxes_in_chars(text);
+    let ranges: Vec<(usize, usize)> = boxes.iter().map(|(_, (a, b, _))| (*a, *b)).collect();
+    let places = places_chars(galley, &ranges);
+    for ((b, _), glyph) in boxes.into_iter().zip(places) {
         let Some(after) = look.after.get(&b.id) else {
             continue;
         };
-        let Some(glyph) = place(galley, text, 0, (b.start, b.id_start)) else {
+        let Some(glyph) = glyph else {
             continue;
         };
         let pos = origin + egui::vec2(glyph.right() + 2.0, glyph.center().y);
@@ -3229,12 +3839,27 @@ pub fn box_clicks(
 /// Where each box of the source `text` lies, in characters: its glyph's
 /// first and the one after its id.
 pub fn box_chars(text: &str) -> Vec<(usize, usize)> {
+    boxes_in_chars(text)
+        .into_iter()
+        .map(|(_, (start, _, end))| (start, end))
+        .collect()
+}
+
+/// The boxes of `text` in the order they come, each with where it lies
+/// in characters: its glyph's first, the first of its id and the one
+/// after the id; counted once through the text, not from its start for
+/// each box (obf-1179).
+fn boxes_in_chars(text: &str) -> Vec<(FoundBox, (usize, usize, usize))> {
+    let count = |from: usize, to: usize| text.get(from..to).map(|s| s.chars().count());
+    let (mut byte, mut chars) = (0, 0);
     text_boxes::find(text)
         .into_iter()
         .filter_map(|b| {
-            let start = text.get(..b.start)?.chars().count();
-            let end = start + text.get(b.start..b.end)?.chars().count();
-            Some((start, end))
+            let start = chars + count(byte, b.start)?;
+            let id_start = start + count(b.start, b.id_start)?;
+            let end = id_start + count(b.id_start, b.end)?;
+            (byte, chars) = (b.start, start);
+            Some((b, (start, id_start, end)))
         })
         .collect()
 }
@@ -3287,17 +3912,27 @@ pub fn followed(old: &str, new: &str, at: usize) -> usize {
 /// `text` without the characters of an id that belongs to no box, as a
 /// cut through one leaves them; those of a flag's emoji stay.
 pub fn without_stray_ids(text: &str) -> Option<String> {
+    let tag = |c: char| ('\u{E0020}'..='\u{E007F}').contains(&c);
+    // Most texts hold no id at all, and are not copied (obf-1179).
+    if !text.chars().any(tag) {
+        return None;
+    }
+    // In the order they come: each character looks at the next one only.
     let kept: Vec<(usize, usize)> = text_boxes::find(text)
         .iter()
         .map(|b| (b.id_start, b.end))
         .collect();
-    let tag = |c: char| ('\u{E0020}'..='\u{E007F}').contains(&c);
+    let mut next = 0;
     let mut out = String::with_capacity(text.len());
     let mut stray = false;
     let mut flag = false;
     for (i, c) in text.char_indices() {
         if tag(c) {
-            if flag || kept.iter().any(|&(a, b)| a <= i && i < b) {
+            while kept.get(next).is_some_and(|&(_, b)| b <= i) {
+                next += 1;
+            }
+            let inside = kept.get(next).is_some_and(|&(a, b)| a <= i && i < b);
+            if flag || inside {
                 out.push(c);
             } else {
                 stray = true;
@@ -3329,10 +3964,9 @@ pub fn guard_field(ui: &mut Ui, id: Id, text: &mut String, follow: bool) -> bool
         None => return false,
     };
     // A field with the keyboard and no cursor yet has it at its end.
-    let end = CCursorRange::one(CCursor::new(text.chars().count()));
     let mut range = match state.cursor.char_range() {
         Some(range) => range,
-        None if focused => end,
+        None if focused => CCursorRange::one(CCursor::new(text.chars().count())),
         None => return false,
     };
     if let Some(seen) = seen.filter(|s| follow && s != text) {
@@ -3345,21 +3979,25 @@ pub fn guard_field(ui: &mut Ui, id: Id, text: &mut String, follow: bool) -> bool
         return false;
     }
     let at = range.primary.index.0;
-    let boxes = text_boxes::find(text);
-    let chars = box_chars(text);
     let (back, forward) = ui.input(|i| {
         (
             i.key_pressed(egui::Key::Backspace) && i.modifiers.is_none(),
             i.key_pressed(egui::Key::Delete) && i.modifiers.is_none(),
         )
     });
-    let hit = chars
+    // Only those keys look for a box: no frame reads the whole text for
+    // nothing (obf-1179).
+    if !back && !forward {
+        return false;
+    }
+    let boxes = boxes_in_chars(text);
+    let hit = boxes
         .iter()
-        .zip(&boxes)
-        .find(|((start, end), _)| (back && *end == at) || (forward && *start == at));
-    let Some((&(start, _), found)) = hit else {
+        .find(|(_, (start, _, end))| (back && *end == at) || (forward && *start == at));
+    let Some((found, (start, _, _))) = hit else {
         return false;
     };
+    let start = *start;
     let key = if back {
         egui::Key::Backspace
     } else {

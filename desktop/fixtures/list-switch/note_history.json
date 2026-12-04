@@ -524,6 +524,186 @@
           "mayUse": true
         }
       ]
+    },
+    {
+      "id": "note:00000000000000000000000000000027",
+      "history": [
+        {
+          "at": "2026-01-01T10:03:38.000Z",
+          "entity": "note:00000000000000000000000000000027",
+          "kind": "loginPassword",
+          "before": "Kiwi-42",
+          "after": "Kiwi-43",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:03:37.000Z",
+          "entity": "note:00000000000000000000000000000027",
+          "kind": "loginOneTimeCode",
+          "before": null,
+          "after": "otpauth://totp/Bank?secret=JBSWY3DP",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:03:36.000Z",
+          "entity": "note:00000000000000000000000000000027",
+          "kind": "loginAddresses",
+          "before": null,
+          "after": "https://bank.example\nandroidapp://example.bank",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:03:35.000Z",
+          "entity": "note:00000000000000000000000000000027",
+          "kind": "loginPassword",
+          "before": null,
+          "after": "Kiwi-42",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:03:34.000Z",
+          "entity": "note:00000000000000000000000000000027",
+          "kind": "loginUsername",
+          "before": null,
+          "after": "ada",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:03:31.000Z",
+          "entity": "note:00000000000000000000000000000027",
+          "kind": "text",
+          "before": "Bank\nuser: ada, pass: Kiwi-42\nhttps://bank.example\napp: example.bank\nCard in the drawer",
+          "after": "Bank\nCard in the drawer",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:03:30.000Z",
+          "entity": "note:00000000000000000000000000000027",
+          "kind": "kind",
+          "before": null,
+          "after": "login",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:03:26.000Z",
+          "entity": "note:00000000000000000000000000000027",
+          "kind": "captured",
+          "before": null,
+          "after": "Bank\nuser: ada, pass: Kiwi-42\nhttps://bank.example\napp: example.bank\nCard in the drawer",
+          "format": "plain",
+          "by": null,
+          "mayUse": true
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000029",
+      "history": [
+        {
+          "at": "2026-01-01T10:03:52.000Z",
+          "entity": "note:00000000000000000000000000000029",
+          "kind": "loginPassword",
+          "before": "a*b",
+          "after": null,
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:03:51.000Z",
+          "entity": "note:00000000000000000000000000000029",
+          "kind": "loginUsername",
+          "before": "ada",
+          "after": null,
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:03:50.000Z",
+          "entity": "note:00000000000000000000000000000029",
+          "kind": "kind",
+          "before": "login",
+          "after": null,
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:03:49.000Z",
+          "entity": "note:00000000000000000000000000000029",
+          "kind": "text",
+          "before": "# Mail",
+          "after": "# Mail\nuser: ada\npass: ||a\\*b||",
+          "format": "markdown",
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:03:48.000Z",
+          "entity": "note:00000000000000000000000000000029",
+          "kind": "loginPassword",
+          "before": null,
+          "after": "a*b",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:03:47.000Z",
+          "entity": "note:00000000000000000000000000000029",
+          "kind": "loginUsername",
+          "before": null,
+          "after": "ada",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:03:44.000Z",
+          "entity": "note:00000000000000000000000000000029",
+          "kind": "text",
+          "before": "# Mail\n**user:** ada\npass: ||a\\*b||",
+          "after": "# Mail",
+          "format": "markdown",
+          "by": null,
+          "mayUse": true
+        },
+        {
+          "at": "2026-01-01T10:03:43.000Z",
+          "entity": "note:00000000000000000000000000000029",
+          "kind": "kind",
+          "before": null,
+          "after": "login",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:03:39.000Z",
+          "entity": "note:00000000000000000000000000000029",
+          "kind": "captured",
+          "before": null,
+          "after": "# Mail\n**user:** ada\npass: ||a\\*b||",
+          "format": "markdown",
+          "by": null,
+          "mayUse": true
+        }
+      ]
     }
   ]
 }

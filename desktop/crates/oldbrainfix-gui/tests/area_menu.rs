@@ -106,23 +106,25 @@ fn pick(harness: &mut Harness<'_, App>, menu: &str, entry: &str) {
 }
 
 /// The entries of an Area's band ⋮ (obf-1014), Name, colour and icon…
-/// with its key, Hidden from AI being a switch, Export ▸ holding Export
-/// as Pack… and Export as AXT file… (obf-1145).
+/// with its key, Hidden from AI being a switch, More… ▸ holding Move up,
+/// Move down, Export as Pack… and Export as AXT file… (obf-1145,
+/// obf-1208).
 const ENTRIES: [&str; 6] = [
     "New Topic",
     "Name, colour and icon… F2",
     "Share with people…",
-    "Move",
-    "Export",
+    "Add to Favourites",
+    "More…",
     "Delete",
 ];
 
 /// The entries of a Topic's band ⋮, Name and icon… (obf-1156) with its
 /// key.
-const TOPIC_ENTRIES: [&str; 4] = [
+const TOPIC_ENTRIES: [&str; 5] = [
     "Name and icon… F2",
     "Export as Pack…",
     "Export as AXT file…",
+    "Add to Favourites",
     "Delete",
 ];
 
@@ -161,10 +163,10 @@ fn the_bands_menu_acts_on_the_area_shown_and_closes() -> TestResult {
     let mut app = App::new(store, "en");
     app.select(Selection::Place(household));
     let mut harness = window(app);
-    // The one Area: Move is greyed, the rest may be done.
+    // The one Area: all of them may be done, More… for its exports.
     assert_eq!(
         enabled(&mut harness, AREA, ENTRIES),
-        [true, true, true, false, true, true]
+        [true, true, true, true, true, true]
     );
     assert!(!shows(&harness, TOPIC));
     pick(&mut harness, AREA, "Name, colour and icon… F2");
@@ -212,10 +214,10 @@ fn a_topics_menu_renames_exports_and_deletes() -> TestResult {
     // As its right-click in the sidebar (obf-1014), none of the Area's.
     assert_eq!(
         enabled(&mut harness, TOPIC, TOPIC_ENTRIES),
-        [true, true, true, true]
+        [true, true, true, true, true]
     );
     open(&mut harness, TOPIC);
-    for gone in ["Name, colour and icon… F2", "Share with people…", "Move"] {
+    for gone in ["Name, colour and icon… F2", "Share with people…", "More…"] {
         assert!(!shows(&harness, gone), "{gone}");
     }
     bar(&harness, TOPIC).click();

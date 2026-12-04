@@ -11,6 +11,11 @@
 //! page change's 500 ms, its Agenda read on its thread meanwhile
 //! (obf-1090). Each step is timed from the event to the frame that shows
 //! its effect, a few times, and its median held against the budget.
+//! Typed into a formatted Note of 500,000 characters, in the Note dialog
+//! and in a window of its own, each letter shows in the frame it is typed
+//! in within a tap's time, and its Undo keeps up; so it does while
+//! another connection holds the database's write lock, as an Import does
+//! (obf-1179).
 //!
 //! Timed in a release build only, as the app ships; CI runs it in a step
 //! of its own:
@@ -29,11 +34,12 @@ use std::io::Cursor;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
+use std::sync::mpsc::sync_channel;
 use std::time::{Duration as Elapsed, Instant};
 
 use chrono::{DateTime, Duration, Utc};
 use egui::accesskit::Role;
-use egui::{Key, Modifiers};
+use egui::{Event, Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::checklists::keys as list_keys;
@@ -734,6 +740,302 @@ fn the_first_frame_comes_before_the_agenda_is_read_on_5000_notes() -> TestResult
         frames[1] <= PAGE,
         "the first frame: {:.1?} over {PAGE:?}",
         frames[1]
+    );
+    Ok(())
+}
+
+/// How long the long Note's text is, in characters: about 250 pages,
+/// the most the Note editor is built for (obf-1179).
+const LONG: usize = 500_000;
+
+/// What is typed into it, a letter a frame: new words among them, each
+/// a step of its Undo.
+const TYPED: &str = " quick words typed";
+
+/// A formatted text of [`LONG`] characters: chapters with headings,
+/// paragraphs with bold, italic, a link and a tag, bulleted and numbered
+/// items, an item with a box, quotes, now and then a code block, one
+/// table, and a paragraph at its end.
+fn long_text() -> String {
+    let mut text = String::with_capacity(LONG + 4096);
+    let mut n = 0;
+    while text.chars().count() < LONG {
+        text.push_str(&format!("# Chapter {n}\n\n"));
+        for p in 0..4 {
+            let s = n * 10 + p;
+            text.push_str(&format!(
+                "## Part {n}.{p}\n\n{} **{}** *{}* [{}](https://example.org/{s}) #topic{} {}\n\n",
+                words(s, 40),
+                words(s + 1, 2),
+                words(s + 2, 2),
+                words(s + 3, 2),
+                s % 13,
+                words(s + 4, 30),
+            ));
+            for i in 0..5 {
+                text.push_str(&format!("- {}\n", words(s * 7 + i, 8)));
+            }
+            text.push_str(&format!("- ☐ {}\n\n", words(s * 3, 4)));
+            for i in 0..3 {
+                text.push_str(&format!("{}. {}\n", i + 1, words(s * 11 + i, 10)));
+            }
+            text.push_str(&format!("\n> {}\n\n", words(s + 5, 15)));
+        }
+        if n % 20 == 0 {
+            text.push_str(&format!("```\nlet total = {n};\nprint(total);\n```\n\n"));
+        }
+        if n == 5 {
+            text.push_str("| Item | Price |\n| --- | --- |\n| milk | 1 |\n| bread | 2 |\n\n");
+        }
+        n += 1;
+    }
+    text.push_str("The end of the text");
+    text
+}
+
+/// A store holding [`long_text`] as a formatted Note, in memory or in
+/// the database at `path`, on a clock that moves on by a microsecond a
+/// read and by `skipped` seconds: the store and the Note's id.
+fn long_store(
+    path: Option<&Path>,
+    skipped: Arc<AtomicI64>,
+) -> Result<(Arc<Store>, String), Box<dyn std::error::Error>> {
+    let start = DateTime::parse_from_rfc3339("2026-03-02T11:00:00Z")?.with_timezone(&Utc);
+    let ticks = Arc::new(AtomicI64::new(0));
+    let clock = Box::new(move || {
+        start
+            + Duration::seconds(skipped.load(Ordering::SeqCst))
+            + Duration::microseconds(ticks.fetch_add(1, Ordering::SeqCst))
+    });
+    let key = || Ok(SigningKey::from_seed([7; 32]));
+    let store = match path {
+        Some(path) => Store::open(path, clock, key)?,
+        None => Store::in_memory(clock, key)?,
+    };
+    OwnProfile::new(&store).apply_defaults("Desk", None)?;
+    let text = long_text();
+    assert!(text.chars().count() >= LONG);
+    let note = Notes::new(&store)
+        .capture_as(&text, MARKDOWN, None, None)?
+        .id;
+    Ok((Arc::new(store), note))
+}
+
+/// What the Note's field holds.
+fn field_text(harness: &Harness<'_, App>) -> String {
+    harness
+        .get_by_label("Note text")
+        .value()
+        .unwrap_or_default()
+}
+
+/// Edits the long Note's text as written, its cursor at the end, and
+/// types a letter there once, untimed.
+fn into_long_text(harness: &mut Harness<'_, App>) -> TestResult {
+    harness
+        .query_all_by_role_and_label(Role::Button, "Edit")
+        .last()
+        .ok_or("the text as it reads")?
+        .click_accesskit();
+    harness.run();
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::End);
+    harness.run();
+    harness.event(Event::Text(".".into()));
+    harness.run();
+    assert!(field_text(harness).ends_with("The end of the text."));
+    Ok(())
+}
+
+/// Types [`TYPED`], a letter a frame, each timed from its key to the end
+/// of the frame it shows in: those times, sorted.
+fn typed_letters(
+    harness: &mut Harness<'_, App>,
+) -> Result<Vec<Elapsed>, Box<dyn std::error::Error>> {
+    let mut typed = String::new();
+    let mut times = Vec::new();
+    for letter in TYPED.chars() {
+        typed.push(letter);
+        let start = Instant::now();
+        harness.event(Event::Text(letter.to_string()));
+        harness.step();
+        times.push(start.elapsed());
+        let shown = field_text(harness);
+        assert!(
+            shown.ends_with(&typed),
+            "{typed:?} shows in the frame it was typed in, not {:?}",
+            shown.get(shown.len().saturating_sub(40)..)
+        );
+    }
+    times.sort();
+    Ok(times)
+}
+
+/// Each letter's frame held against a tap's time, printed with `name`.
+fn within_a_tap(name: &str, times: &[Elapsed]) {
+    if let Some(over) = over_a_tap(name, times) {
+        panic!("{over}");
+    }
+}
+
+/// Each letter's frame held against a tap's time, printed with `name`:
+/// the frames over it, said, for an assert once every place was timed.
+fn over_a_tap(name: &str, times: &[Elapsed]) -> Option<String> {
+    println!(
+        "{name:<36} median {:>9.1?}  min {:>9.1?}  max {:>9.1?}  budget {TAP:?}",
+        times[times.len() / 2],
+        times[0],
+        times[times.len() - 1],
+    );
+    let over: Vec<_> = times.iter().filter(|t| **t > TAP).collect();
+    (!over.is_empty()).then(|| format!("{name}: frames over {TAP:?}: {over:?}"))
+}
+
+/// Once the typing rested, Undo has the typed words to take back.
+fn undo_kept_up(harness: &mut Harness<'_, App>) {
+    harness.run_steps(8);
+    assert!(
+        !harness
+            .get_by_role_and_label(Role::Button, "Undo")
+            .accesskit_node()
+            .is_disabled(),
+        "Undo has the typing"
+    );
+}
+
+#[test]
+#[ignore = "a timing test: run in release by CI's own step"]
+fn a_letter_typed_into_500000_characters_shows_in_its_frame() -> TestResult {
+    if cfg!(debug_assertions) {
+        return Err("timed in a release build only: cargo test --release".into());
+    }
+    let built = Instant::now();
+    let (store, note) = long_store(None, Arc::new(AtomicI64::new(0)))?;
+    println!(
+        "A Note of {LONG} characters written in {:?}",
+        built.elapsed()
+    );
+
+    // In the Note dialog, over All Notes.
+    let mut app = App::new(store.clone(), "en");
+    app.select(Selection::All);
+    app.select_note(&note);
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1280.0, 900.0))
+        .with_max_steps(200)
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        );
+    harness.run();
+    assert!(harness.state().note_open());
+    into_long_text(&mut harness)?;
+    let times = typed_letters(&mut harness)?;
+    let dialog = over_a_tap("A letter typed in the Note dialog", &times);
+    undo_kept_up(&mut harness);
+    drop(harness);
+
+    // In a window of its own.
+    let app = App::for_note_window(store.clone(), "en", &note, true);
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1000.0, 900.0))
+        .with_max_steps(200)
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show_note_window(ui);
+            },
+            app,
+        );
+    harness.run();
+    into_long_text(&mut harness)?;
+    let times = typed_letters(&mut harness)?;
+    let window = over_a_tap("A letter typed in a Note's window", &times);
+    undo_kept_up(&mut harness);
+    // Both timed before either fails.
+    let over: Vec<String> = [dialog, window].into_iter().flatten().collect();
+    assert!(over.is_empty(), "{}", over.join("\n"));
+    Ok(())
+}
+
+/// Another connection holds the database's write lock, as an Import does
+/// within a Note (obf-1061), after it wrote one Note the window's search
+/// index has not taken in, and the window's read on the clock falls due:
+/// each letter typed into the long Note in its own window still shows in
+/// the frame it is typed in within a tap's time, the read waiting for
+/// the typing to rest, and then waiting for no lock (obf-1179).
+#[test]
+#[ignore = "a timing test: run in release by CI's own step"]
+fn a_letter_typed_shows_in_its_frame_while_another_connection_writes() -> TestResult {
+    if cfg!(debug_assertions) {
+        return Err("timed in a release build only: cargo test --release".into());
+    }
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("oldbrainfix.db");
+    let skipped = Arc::new(AtomicI64::new(0));
+    let (store, note) = long_store(Some(&path), skipped.clone())?;
+    let later = DateTime::parse_from_rfc3339("2026-03-02T12:00:00Z")?.with_timezone(&Utc);
+    let ticks = Arc::new(AtomicI64::new(0));
+    let beside = Arc::new(Store::open(
+        &path,
+        Box::new(move || later + Duration::microseconds(ticks.fetch_add(1, Ordering::SeqCst))),
+        || Ok(SigningKey::from_seed([7; 32])),
+    )?);
+
+    let app = App::for_note_window(store.clone(), "en", &note, true);
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1000.0, 900.0))
+        .with_max_steps(200)
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show_note_window(ui);
+            },
+            app,
+        );
+    harness.run();
+    into_long_text(&mut harness)?;
+
+    // One Note written beside, then the write lock held within the next.
+    Notes::new(&beside).capture("Written beside", None, None)?;
+    let (holding, held) = sync_channel::<()>(0);
+    let (go, waits) = sync_channel::<()>(0);
+    let writer = {
+        let beside = beside.clone();
+        std::thread::spawn(move || {
+            beside.batch(|| {
+                Notes::new(&beside).capture("Held beside", None, None)?;
+                let _ = holding.send(());
+                // Let go of when `go` is sent or dropped.
+                let _ = waits.recv();
+                Ok(())
+            })
+        })
+    };
+    held.recv()?;
+    // The window's read on the clock is due.
+    skipped.fetch_add(31, Ordering::SeqCst);
+    let times = typed_letters(&mut harness)?;
+    within_a_tap("A letter typed beside a write", &times);
+
+    // Rested, the window reads, the lock still held: it waits for none.
+    let (reads, _) = harness.state().reads();
+    let start = Instant::now();
+    harness.run_steps(8);
+    let rested = start.elapsed();
+    let (read, _) = harness.state().reads();
+    println!("The read after the typing, the lock held: {rested:.1?}");
+    drop(go);
+    writer.join().map_err(|_| "the writer")??;
+    assert!(read > reads, "the window read once the typing rested");
+    assert!(
+        rested < Elapsed::from_secs(2),
+        "the read waited: {rested:.1?}"
     );
     Ok(())
 }

@@ -1,0 +1,40 @@
+{
+  "notes": [
+    {
+      "alarm": "Bank PIN •••\nat the •••",
+      "calendarText": "Bank PIN •••\nat the •••",
+      "headsUp": "Bank PIN •••\nat the •••",
+      "screen": "Bank PIN •••\nat the •••",
+      "shownName": "Bank PIN •••\nat the •••",
+      "text": "Bank PIN ||4711||\nat the **||desk||**",
+      "visible": "Bank PIN 4711\nat the desk"
+    },
+    {
+      "alarm": "•••",
+      "calendarText": "•••",
+      "headsUp": "•••",
+      "screen": "•••",
+      "shownName": "•••",
+      "text": "||only covered||",
+      "visible": "only covered"
+    },
+    {
+      "alarm": "Wifi\npass: ••• ok",
+      "calendarText": "Wifi\npass: ••• ok",
+      "headsUp": "Wifi\npass: ••• ok",
+      "screen": "Wifi\npass: ••• ok",
+      "shownName": "Wifi\npass: ••• ok",
+      "text": "# Wifi\n- pass: ||kiwi 42|| ok",
+      "visible": "Wifi\npass: kiwi 42 ok"
+    },
+    {
+      "alarm": "a || b, ||x|| and ||y||",
+      "calendarText": "a || b, ||x|| and ||y||",
+      "headsUp": "a || b, ||x|| and ||y||",
+      "screen": "a || b, ||x|| and ||y||",
+      "shownName": "a || b, ||x|| and ||y||",
+      "text": "a || b, `||x||` and \\||y||",
+      "visible": "a || b, ||x|| and ||y||"
+    }
+  ]
+}

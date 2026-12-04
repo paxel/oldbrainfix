@@ -223,6 +223,9 @@ dependencies {
     // The shared sync folder through the document tree the picker
     // grants (Storage Access Framework); AndroidX only.
     implementation("androidx.documentfile:documentfile:1.0.1")
+    // The phone as a passkey provider (Credential Manager's provider
+    // API); not credentials-play-services-auth, so no Google Play services.
+    implementation("androidx.credentials:credentials:1.5.0")
     testImplementation("junit:junit:4.13.2")
     // The JSON the unit tests read stored values with: android.jar's
     // org.json is only a stub off the device.

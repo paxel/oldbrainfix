@@ -95,10 +95,12 @@ void main() {
       int? start,
       int? end,
       int? maxLines,
+      ThemeData? theme,
     }) async {
       opened.clear();
       await tester.pumpWidget(
         MaterialApp(
+          theme: theme,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
@@ -171,6 +173,89 @@ void main() {
       semantics.dispose();
     });
 
+    testWidgets('underline, a text colour in the theme\'s shade and a '
+        'font size show without their marks (obf-1181)', (tester) async {
+      await pump(
+        tester,
+        '# Big [up]{.large}\n++under++ [red]{.red .large} '
+        '[a [b]{.small} c]{.blue .x-large}',
+      );
+      expect(
+        styleOf(tester, text, 'under')?.decoration,
+        TextDecoration.underline,
+      );
+      final red = styleOf(tester, text, 'red');
+      expect(red?.color, const Color(0xFFA31515));
+      expect(red?.fontSize, 16 * 1.25);
+      // The innermost wins, a step from the words around the outer span.
+      expect(styleOf(tester, text, 'a ')?.fontSize, 16 * 1.5);
+      expect(styleOf(tester, text, 'b')?.fontSize, 16 * 0.85);
+      expect(styleOf(tester, text, 'b')?.color, const Color(0xFF0D47A1));
+      // In a heading, a step from the heading's size.
+      expect(styleOf(tester, text, 'up')?.fontSize, 16 * heading1Scale * 1.25);
+      final shown = shownUnder(tester, text);
+      expect(shown, isNot(contains('++')));
+      expect(shown, isNot(contains('{')));
+      expect(shown, isNot(contains('[')));
+
+      // The dark theme draws the dark shade.
+      await pump(
+        tester,
+        '[red]{.red}',
+        theme: ThemeData(brightness: Brightness.dark),
+      );
+      await tester.pumpAndSettle();
+      expect(styleOf(tester, text, 'red')?.color, const Color(0xFFFF9A9A));
+
+      // A compact card's line keeps one size, as its heading does.
+      await pump(tester, '[big]{.red .large}', maxLines: 2);
+      expect(styleOf(tester, text, 'big')?.fontSize, isNot(16 * 1.25));
+    });
+
+    testWidgets('a highlight shows its ground in the theme\'s shade '
+        'behind words that keep their colour, without its marks '
+        '(obf-1182)', (tester) async {
+      await pump(tester, 'buy ==milk== and ==[oat]{.red} x=={.green} now');
+      expect(
+        styleOf(tester, text, 'milk')?.backgroundColor,
+        const Color(0xFFFFF176),
+      );
+      final oat = styleOf(tester, text, 'oat');
+      expect(oat?.backgroundColor, const Color(0xFFC5E1A5));
+      expect(oat?.color, const Color(0xFFA31515));
+      expect(
+        styleOf(tester, text, ' x')?.backgroundColor,
+        const Color(0xFFC5E1A5),
+      );
+      expect(styleOf(tester, text, ' now')?.backgroundColor, isNull);
+      final shown = shownUnder(tester, text);
+      expect(shown, isNot(contains('==')));
+      expect(shown, isNot(contains('{')));
+
+      // A compact card's line shows it too.
+      await pump(tester, 'buy ==milk=={.pink}', maxLines: 2);
+      expect(
+        styleOf(tester, text, 'milk')?.backgroundColor,
+        const Color(0xFFF8BBD0),
+      );
+
+      // The dark theme draws the dark shade.
+      await pump(
+        tester,
+        'buy ==milk== and ==oat=={.green} now',
+        theme: ThemeData(brightness: Brightness.dark),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        styleOf(tester, text, 'milk')?.backgroundColor,
+        const Color(0xFF6B5B00),
+      );
+      expect(
+        styleOf(tester, text, 'oat')?.backgroundColor,
+        const Color(0xFF2E5E30),
+      );
+    });
+
     testWidgets('a list shows bullets and its numbers counted on, one '
         'level in', (tester) async {
       await pump(tester, '- milk\n  - oat\n1. one\n1. two\n  1. inner');
@@ -185,6 +270,24 @@ void main() {
         tester.getTopLeft(find.text('◦')).dx,
         greaterThan(tester.getTopLeft(find.text('•')).dx),
       );
+    });
+
+    testWidgets('a list nests three levels, a fourth on the third '
+        '(obf-1187)', (tester) async {
+      await pump(
+        tester,
+        '- a\n  - b\n    - c\n      - d\n1. one\n   1. sub\n      1. deep',
+      );
+      final shown = shownUnder(tester, text);
+      expect(shown, contains('•|a'));
+      expect(shown, contains('◦|b'));
+      expect(shown, contains('▪|c'));
+      expect(shown, contains('▪|d'));
+      expect(shown, contains('1.|sub'));
+      expect(shown, contains('1.|deep'));
+      final third = tester.getTopLeft(find.text('▪').first).dx;
+      expect(third, greaterThan(tester.getTopLeft(find.text('◦')).dx));
+      expect(tester.getTopLeft(find.text('▪').last).dx, third);
     });
 
     testWidgets('a plain text shows as written', (tester) async {
@@ -540,12 +643,14 @@ void main() {
       bool twoRows = true,
       bool markdown = false,
       void Function()? onFormatted,
+      ThemeData? theme,
     }) async {
       final controller = TagTextController(text: text, hideMarks: twoRows)
         ..markdown = markdown;
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(
+          theme: theme,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
@@ -573,6 +678,12 @@ void main() {
     Future<void> press(WidgetTester tester, String button) async {
       await tester.tap(key(button));
       await tester.pumpAndSettle();
+    }
+
+    /// Picks [kind] in Line kind's menu (obf-1189).
+    Future<void> lineKind(WidgetTester tester, String kind) async {
+      await press(tester, 'format-line-kind');
+      await press(tester, 'format-line-$kind');
     }
 
     testWidgets('sits above the bottom row on the keyboard, ☐ first', (
@@ -648,31 +759,150 @@ void main() {
         extentOffset: 12,
       );
       await tester.pump();
-      await press(tester, 'format-bullet');
+      await lineKind(tester, 'bullets');
       expect(controller.text, '- *one two*\n- three');
       expect(
-        tester.getSemantics(key('format-bullet')),
-        isSemantics(hasToggledState: true, isToggled: true),
+        tester.getSemantics(key('format-line-kind')),
+        isSemantics(
+          label: 'Line kind',
+          value: 'Bulleted list',
+          hasToggledState: true,
+          isToggled: true,
+        ),
       );
+      // The first item has none above it to go under (obf-1187).
       await press(tester, 'format-indent');
-      expect(controller.text, '  - *one two*\n  - three');
+      expect(controller.text, '- *one two*\n  - three');
+      // In room at 800 px again since Line kind (obf-1189).
       await press(tester, 'format-outdent');
       expect(controller.text, '- *one two*\n- three');
       controller.selection = const TextSelection.collapsed(offset: 1);
       await tester.pump();
-      await press(tester, 'format-heading1');
+      await lineKind(tester, 'h1');
       expect(controller.text, '# *one two*\n- three');
-      await press(tester, 'format-heading2');
+      await lineKind(tester, 'h2');
       expect(controller.text, '## *one two*\n- three');
-      await press(tester, 'format-quote');
+      await lineKind(tester, 'quote');
       expect(controller.text, '> *one two*\n- three');
-      await press(tester, 'format-numbered');
+      await lineKind(tester, 'numbers');
       expect(controller.text, '1. *one two*\n- three');
       controller.selection = const TextSelection.collapsed(offset: 17);
       await tester.pump();
       await press(tester, 'format-code');
       expect(controller.text, '1. *one two*\n- `three`');
       semantics.dispose();
+    });
+
+    testWidgets('Line kind shows the kind of the lines the cursor or the '
+        'selection is on, Mixed for several (obf-1189)', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final controller = await pumpField(
+        tester,
+        text: '# a\n- b\nc\n```\nd\n```',
+        markdown: true,
+      );
+      Future<void> shows(
+        int start,
+        int end,
+        String value,
+        String? ticked,
+      ) async {
+        controller.selection = TextSelection(
+          baseOffset: start,
+          extentOffset: end,
+        );
+        await tester.pump();
+        final reason = '$start-$end';
+        expect(
+          tester.getSemantics(key('format-line-kind')),
+          isSemantics(
+            label: 'Line kind',
+            value: value,
+            isButton: true,
+            hasEnabledState: true,
+            isEnabled: true,
+          ),
+          reason: reason,
+        );
+        await press(tester, 'format-line-kind');
+        for (final kind in [
+          'normal',
+          'h1',
+          'h2',
+          'bullets',
+          'numbers',
+          'quote',
+        ]) {
+          expect(
+            find.descendant(
+              of: key('format-line-$kind'),
+              matching: find.byIcon(Icons.check),
+            ),
+            kind == ticked ? findsOneWidget : findsNothing,
+            reason: '$reason $kind',
+          );
+        }
+        await tester.tapAt(Offset.zero);
+        await tester.pumpAndSettle();
+      }
+
+      await shows(1, 1, 'Large heading', 'h1');
+      await shows(5, 5, 'Bulleted list', 'bullets');
+      await shows(8, 8, 'Normal text', 'normal');
+      await shows(0, 5, 'Mixed', null);
+      // A selection ending at a line's start leaves that line out.
+      await shows(4, 8, 'Bulleted list', 'bullets');
+      // A code block's lines take no kind.
+      controller.selection = const TextSelection.collapsed(offset: 14);
+      await tester.pump();
+      expect(
+        tester.getSemantics(key('format-line-kind')),
+        isSemantics(
+          label: 'Line kind',
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      expect(controller.text, '# a\n- b\nc\n```\nd\n```');
+      semantics.dispose();
+    });
+
+    testWidgets('Line kind makes every line the selection touches one of '
+        'the kind picked, keeps it when picked again, and Normal text takes '
+        'it off (obf-1189)', (tester) async {
+      final controller = await pumpField(tester, text: 'milk\nbread\neggs');
+      controller.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 7,
+      );
+      await tester.pump();
+      await lineKind(tester, 'bullets');
+      expect(controller.text, '- milk\n- bread\neggs');
+      expect(controller.markdown, isTrue);
+      // A picker sets the kind: picked again, nothing changes.
+      await lineKind(tester, 'bullets');
+      expect(controller.text, '- milk\n- bread\neggs');
+      await lineKind(tester, 'normal');
+      expect(controller.text, 'milk\nbread\neggs');
+    });
+
+    testWidgets('Line kind Numbers numbers the lines, also lines of '
+        'different kinds (obf-1189)', (tester) async {
+      final controller = await pumpField(tester, text: 'one\ntwo\nthree');
+      controller.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 13,
+      );
+      await tester.pump();
+      await lineKind(tester, 'numbers');
+      expect(controller.text, '1. one\n2. two\n3. three');
+      controller.value = const TextEditingValue(
+        text: '# a\n- b\nc',
+        selection: TextSelection(baseOffset: 0, extentOffset: 9),
+      );
+      await tester.pump();
+      await lineKind(tester, 'numbers');
+      expect(controller.text, '1. a\n2. b\n3. c');
     });
 
     testWidgets('Code block puts the lines touched into a fence, drawn as '
@@ -730,6 +960,285 @@ void main() {
       expect(controller.text, 'see the site');
     });
 
+    testWidgets('Underline wraps the word at the cursor in ++ and shows '
+        'it underlined (obf-1181)', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final controller = await pumpField(tester, text: 'buy milk now');
+      controller.selection = const TextSelection.collapsed(offset: 6);
+      await tester.pump();
+      await press(tester, 'format-underline');
+      expect(controller.text, 'buy ++milk++ now');
+      expect(controller.markdown, isTrue);
+      expect(
+        tester.getSemantics(key('format-underline')),
+        isSemantics(
+          label: 'Underline',
+          isButton: true,
+          hasToggledState: true,
+          isToggled: true,
+        ),
+      );
+      final field = find.byType(EditableText);
+      expect(
+        fieldStyleOf(tester, field, 'milk')?.decoration,
+        TextDecoration.underline,
+      );
+      await press(tester, 'format-underline');
+      expect(controller.text, 'buy milk now');
+      semantics.dispose();
+    });
+
+    testWidgets('Text colour and Font size open their choices at the '
+        'finger and write a span, the bar showing them (obf-1181)', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final controller = await pumpField(tester, text: 'buy milk now');
+      controller.selection = const TextSelection.collapsed(offset: 6);
+      await tester.pump();
+      expect(
+        tester.getSemantics(key('format-colour')),
+        isSemantics(
+          label: 'Text colour',
+          isButton: true,
+          hasToggledState: true,
+          isToggled: false,
+        ),
+      );
+      final finger = tester.getCenter(key('format-colour'));
+      await press(tester, 'format-colour');
+      // Six colours and No colour, at the finger.
+      for (final name in [
+        'red',
+        'orange',
+        'green',
+        'blue',
+        'purple',
+        'grey',
+        'none',
+      ]) {
+        expect(key('format-colour-$name'), findsOneWidget, reason: name);
+      }
+      expect(find.text('No colour'), findsOneWidget);
+      expect(
+        (tester.getCenter(key('format-colour-red')) - finger).distance,
+        lessThan(400),
+      );
+      await press(tester, 'format-colour-red');
+      expect(controller.text, 'buy [milk]{.red} now');
+      expect(controller.markdown, isTrue);
+      expect(
+        tester.getSemantics(key('format-colour')),
+        isSemantics(hasToggledState: true, isToggled: true),
+      );
+      final field = find.byType(EditableText);
+      expect(
+        fieldStyleOf(tester, field, 'milk')?.color,
+        const Color(0xFFA31515),
+      );
+
+      await press(tester, 'format-size');
+      for (final name in ['small', 'normal', 'large', 'x-large']) {
+        expect(key('format-size-$name'), findsOneWidget, reason: name);
+      }
+      await press(tester, 'format-size-large');
+      expect(controller.text, 'buy [milk]{.red .large} now');
+      expect(
+        tester.getSemantics(key('format-size')),
+        isSemantics(hasToggledState: true, isToggled: true),
+      );
+
+      // The menus tick what the cursor's words show.
+      await press(tester, 'format-size');
+      expect(
+        find.descendant(
+          of: key('format-size-large'),
+          matching: find.byIcon(Icons.check),
+        ),
+        findsOneWidget,
+      );
+      await press(tester, 'format-size-normal');
+      expect(controller.text, 'buy [milk]{.red} now');
+      expect(
+        tester.getSemantics(key('format-size')),
+        isSemantics(hasToggledState: true, isToggled: false),
+      );
+      await press(tester, 'format-colour');
+      expect(
+        find.descendant(
+          of: key('format-colour-red'),
+          matching: find.byIcon(Icons.check),
+        ),
+        findsOneWidget,
+      );
+      await press(tester, 'format-colour-none');
+      expect(controller.text, 'buy milk now');
+      semantics.dispose();
+    });
+
+    testWidgets('the bar shows the innermost span\'s colour and size, as '
+        'Markdown.styleAt tells', (tester) async {
+      const written = '[a [b]{.blue} c]{.red .large}';
+      final controller = await pumpField(tester, text: written, markdown: true);
+      for (final at in [1, 4, 14]) {
+        controller.selection = TextSelection.collapsed(offset: at);
+        await tester.pump();
+        final style = Markdown.styleAt(written, at, at);
+        await press(tester, 'format-colour');
+        expect(
+          find.descendant(
+            of: key('format-colour-${style.colour?.name ?? 'none'}'),
+            matching: find.byIcon(Icons.check),
+          ),
+          findsOneWidget,
+          reason: '$at',
+        );
+        await tester.tapAt(Offset.zero);
+        await tester.pumpAndSettle();
+        await press(tester, 'format-size');
+        expect(
+          find.descendant(
+            of: key('format-size-${style.size?.mark ?? 'normal'}'),
+            matching: find.byIcon(Icons.check),
+          ),
+          findsOneWidget,
+          reason: '$at',
+        );
+        await tester.tapAt(Offset.zero);
+        await tester.pumpAndSettle();
+      }
+      expect(controller.text, written);
+    });
+
+    testWidgets('Highlight opens its choices at the finger and writes '
+        '==, the bar showing it and the field its ground (obf-1182)', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final controller = await pumpField(tester, text: 'buy milk now');
+      controller.selection = const TextSelection.collapsed(offset: 6);
+      await tester.pump();
+      expect(
+        tester.getSemantics(key('format-highlight')),
+        isSemantics(
+          label: 'Highlight',
+          isButton: true,
+          hasToggledState: true,
+          isToggled: false,
+        ),
+      );
+      final finger = tester.getCenter(key('format-highlight'));
+      await press(tester, 'format-highlight');
+      // Six colours and No highlight, at the finger.
+      for (final name in [
+        'yellow',
+        'green',
+        'blue',
+        'pink',
+        'orange',
+        'purple',
+        'none',
+      ]) {
+        expect(key('format-highlight-$name'), findsOneWidget, reason: name);
+      }
+      expect(find.text('No highlight'), findsOneWidget);
+      expect(
+        (tester.getCenter(key('format-highlight-yellow')) - finger).distance,
+        lessThan(400),
+      );
+      await press(tester, 'format-highlight-yellow');
+      expect(controller.text, 'buy ==milk== now');
+      expect(controller.markdown, isTrue);
+      expect(
+        tester.getSemantics(key('format-highlight')),
+        isSemantics(hasToggledState: true, isToggled: true),
+      );
+      final field = find.byType(EditableText);
+      expect(
+        fieldStyleOf(tester, field, 'milk')?.backgroundColor,
+        const Color(0xFFFFF176),
+      );
+      expect(fieldStyleOf(tester, field, ' now')?.backgroundColor, isNull);
+
+      // The menu ticks the one shown; another colour changes it.
+      await press(tester, 'format-highlight');
+      expect(
+        find.descendant(
+          of: key('format-highlight-yellow'),
+          matching: find.byIcon(Icons.check),
+        ),
+        findsOneWidget,
+      );
+      await press(tester, 'format-highlight-green');
+      expect(controller.text, 'buy ==milk=={.green} now');
+      expect(
+        fieldStyleOf(tester, field, 'milk')?.backgroundColor,
+        const Color(0xFFC5E1A5),
+      );
+      await press(tester, 'format-highlight');
+      expect(
+        find.descendant(
+          of: key('format-highlight-green'),
+          matching: find.byIcon(Icons.check),
+        ),
+        findsOneWidget,
+      );
+      await press(tester, 'format-highlight-none');
+      expect(controller.text, 'buy milk now');
+      expect(
+        tester.getSemantics(key('format-highlight')),
+        isSemantics(hasToggledState: true, isToggled: false),
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('the field draws a highlight\'s dark shade in the dark '
+        'theme, its marks dimmed (obf-1182)', (tester) async {
+      await pumpField(
+        tester,
+        text: 'buy ==milk=={.green} now',
+        twoRows: false,
+        markdown: true,
+        theme: ThemeData(brightness: Brightness.dark),
+      );
+      final field = find.byType(EditableText);
+      expect(
+        fieldStyleOf(tester, field, 'milk')?.backgroundColor,
+        const Color(0xFF2E5E30),
+      );
+      // The marks dimmed, off the ground.
+      final scheme = ThemeData(brightness: Brightness.dark).colorScheme;
+      for (final mark in ['==', '=={.green}']) {
+        final style = fieldStyleOf(tester, field, mark);
+        expect(style?.color, scheme.outline, reason: mark);
+        expect(style?.backgroundColor, isNull, reason: mark);
+      }
+    });
+
+    testWidgets('the bar shows the innermost highlight, as '
+        'Markdown.highlightAt tells (obf-1182)', (tester) async {
+      const written = '==a ==b=={.green} c==';
+      expect(Markdown.highlightAt(written, 6, 6), MarkdownHighlight.green);
+      final controller = await pumpField(tester, text: written, markdown: true);
+      for (final at in [2, 6, 18]) {
+        controller.selection = TextSelection.collapsed(offset: at);
+        await tester.pump();
+        final shown = Markdown.highlightAt(written, at, at);
+        await press(tester, 'format-highlight');
+        expect(
+          find.descendant(
+            of: key('format-highlight-${shown?.name ?? 'none'}'),
+            matching: find.byIcon(Icons.check),
+          ),
+          findsOneWidget,
+          reason: '$at',
+        );
+        await tester.tapAt(Offset.zero);
+        await tester.pumpAndSettle();
+      }
+      expect(controller.text, written);
+    });
+
     testWidgets('a narrow screen keeps the rest in ⋮, opened at the '
         'finger', (tester) async {
       tester.view.physicalSize = const Size(360, 2000);
@@ -741,8 +1250,31 @@ void main() {
       controller.selection = const TextSelection.collapsed(offset: 2);
       await tester.pump();
       await press(tester, 'format-more');
-      await press(tester, 'format-quote-more');
+      await press(tester, 'format-code-block-more');
+      expect(controller.text, '```\nline\n```');
+      controller.selection = const TextSelection.collapsed(offset: 6);
+      await tester.pump();
+      await press(tester, 'format-more');
+      await press(tester, 'format-code-block-more');
+      expect(controller.text, 'line');
+      controller.selection = const TextSelection.collapsed(offset: 2);
+      await tester.pump();
+      // Line kind has room before ⋮ (obf-1189).
+      await press(tester, 'format-line-kind');
+      await press(tester, 'format-line-quote');
       expect(controller.text, '> line');
+      // A button with choices opens them where ⋮ was.
+      controller.selection = const TextSelection.collapsed(offset: 4);
+      await tester.pump();
+      await press(tester, 'format-more');
+      await press(tester, 'format-colour-more');
+      await press(tester, 'format-colour-green');
+      expect(controller.text, '> [line]{.green}');
+      await press(tester, 'format-more');
+      await press(tester, 'format-highlight-more');
+      expect(key('format-highlight-yellow'), findsOneWidget);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('Code shows on a narrow screen without ⋮', (tester) async {
@@ -927,6 +1459,143 @@ void main() {
       await tester.pump();
       expect(controller.text, '☐ milk\n☐ ');
       expect(controller.selection, const TextSelection.collapsed(offset: 9));
+    });
+
+    testWidgets('Return in a list item starts the next item, and in an '
+        'empty one ends the list (obf-1186)', (tester) async {
+      final controller = await pumpField(
+        tester,
+        text: '- milk',
+        markdown: true,
+      );
+      await tester.enterText(find.byType(TextField), '- milk\n');
+      await tester.pump();
+      expect(controller.text, '- milk\n- ');
+      expect(controller.selection, const TextSelection.collapsed(offset: 9));
+      await tester.enterText(find.byType(TextField), '- milk\n- eggs');
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), '- milk\n- eggs\n');
+      await tester.pump();
+      expect(controller.text, '- milk\n- eggs\n- ');
+      // Return in the empty item ends the list.
+      await tester.enterText(find.byType(TextField), '- milk\n- eggs\n- \n');
+      await tester.pump();
+      expect(controller.text, '- milk\n- eggs\n');
+      expect(controller.selection, const TextSelection.collapsed(offset: 14));
+      // A numbered item, split in the middle of its words.
+      controller.value = const TextEditingValue(
+        text: '1. milk and eggs',
+        selection: TextSelection.collapsed(offset: 11),
+      );
+      await tester.pump();
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: '1. milk and\n eggs',
+          selection: TextSelection.collapsed(offset: 12),
+        ),
+      );
+      await tester.pump();
+      expect(controller.text, '1. milk and\n2. eggs');
+      expect(controller.selection, const TextSelection.collapsed(offset: 15));
+      // An item with a box gets a fresh ☐, also after a number.
+      controller.value = const TextEditingValue(
+        text: '1. ✅ bread',
+        selection: TextSelection.collapsed(offset: 10),
+      );
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), '1. ✅ bread\n');
+      await tester.pump();
+      expect(controller.text, '1. ✅ bread\n2. ☐ ');
+    });
+
+    testWidgets('Indent and Outdent move an item through three levels '
+        '(obf-1187)', (tester) async {
+      final controller = await pumpField(
+        tester,
+        text: '- a\n- b\n- c',
+        markdown: true,
+      );
+      controller.selection = const TextSelection.collapsed(offset: 11);
+      await tester.pump();
+      await press(tester, 'format-indent');
+      expect(controller.text, '- a\n- b\n  - c');
+      // Under b, not as far in as the third level yet.
+      controller.selection = const TextSelection.collapsed(offset: 7);
+      await tester.pump();
+      await press(tester, 'format-indent');
+      expect(controller.text, '- a\n  - b\n    - c');
+      controller.selection = const TextSelection.collapsed(offset: 17);
+      await tester.pump();
+      await press(tester, 'format-indent');
+      expect(controller.text, '- a\n  - b\n    - c');
+      expect(Markdown.parse(controller.text).map((b) => b.level), [0, 1, 2]);
+      await press(tester, 'format-outdent');
+      expect(controller.text, '- a\n  - b\n  - c');
+    });
+
+    testWidgets('Return in an item further in keeps its level, and in an '
+        'empty one goes one level out (obf-1187)', (tester) async {
+      final controller = await pumpField(
+        tester,
+        text: '- a\n  - b',
+        markdown: true,
+      );
+      controller.selection = const TextSelection.collapsed(offset: 9);
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), '- a\n  - b\n');
+      await tester.pump();
+      expect(controller.text, '- a\n  - b\n  - ');
+      await tester.enterText(find.byType(TextField), '- a\n  - b\n  - \n');
+      await tester.pump();
+      expect(controller.text, '- a\n  - b\n- ');
+      expect(controller.selection, const TextSelection.collapsed(offset: 12));
+    });
+
+    testWidgets('Backspace where an item\'s words start takes its mark off '
+        '(obf-1187)', (tester) async {
+      final controller = await pumpField(
+        tester,
+        text: '- a\n  - milk',
+        markdown: true,
+      );
+      controller.selection = const TextSelection.collapsed(offset: 8);
+      await tester.pump();
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: '- a\n  -milk',
+          selection: TextSelection.collapsed(offset: 7),
+        ),
+      );
+      await tester.pump();
+      expect(controller.text, '- a\nmilk');
+      expect(controller.selection, const TextSelection.collapsed(offset: 4));
+      // Anywhere else Backspace deletes as it does.
+      controller.selection = const TextSelection.collapsed(offset: 3);
+      await tester.pump();
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: '- \nmilk',
+          selection: TextSelection.collapsed(offset: 2),
+        ),
+      );
+      await tester.pump();
+      expect(controller.text, '- \nmilk');
+    });
+
+    testWidgets('"1. " typed at a line\'s start makes the text formatted '
+        '(obf-1187)', (tester) async {
+      final controller = await pumpField(tester, text: 'Shop');
+      await tester.enterText(find.byType(TextField), 'Shop\n1. ');
+      await tester.pump();
+      expect(controller.markdown, isTrue);
+    });
+
+    testWidgets('Return in a plain text\'s list line breaks it alone '
+        '(obf-1186)', (tester) async {
+      final controller = await pumpField(tester, text: '- milk');
+      await tester.enterText(find.byType(TextField), '- milk\n');
+      await tester.pump();
+      expect(controller.text, '- milk\n');
     });
 
     testWidgets('Return keeps a Code text as it is (obf-1154, #213)', (

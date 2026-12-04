@@ -363,7 +363,7 @@ List<String> _unitFields(String field) => switch (conflictUnit(field)) {
 /// Opening, filling, accepting and declining pending sets.
 extension PendingChanges on Store {
   /// Opens an empty pending set for [kind] (what it is for, such as
-  /// `ai-task` or `area-offer`) and returns its id. A [shown] set is read
+  /// `bundle` or `area-offer`) and returns its id. A [shown] set is read
   /// through at once; any other only through [pendingSet]. [payload] is
   /// kept as it is for the caller to apply at Accept.
   String openPending(String kind, {required bool shown, String? payload}) {

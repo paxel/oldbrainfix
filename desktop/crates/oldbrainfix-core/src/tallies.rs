@@ -283,6 +283,82 @@ impl Tally {
         fold(&micros, field.rule)
     }
 
+    /// The day the Check field `id` was last ticked among `entries` and
+    /// how many days before today that is, 0 for today (obf-1203), on
+    /// `wall` at `now`: by the day each entry counts for, so a back-dated
+    /// entry counts on its day; one after today counts not yet, a removed
+    /// one never. `None` while none is ticked, or `id` is no Check field.
+    pub fn last_check(
+        &self,
+        id: &str,
+        entries: &[TallyEntry],
+        now: DateTime<Utc>,
+        wall: &WallClock,
+    ) -> Option<TallyLastCheck> {
+        let today = Day::today(now, wall);
+        let day = self
+            .tick_days(id, entries, wall)
+            .into_iter()
+            .filter(|day| *day <= today)
+            .max()?;
+        Some(TallyLastCheck {
+            day,
+            days_ago: day.days_until(today),
+        })
+    }
+
+    /// How many of `entries` ticked the Check field `id` in today's
+    /// calendar week, month and year (obf-1203), on `wall` at `now`, weeks
+    /// from `week_start`, 1 for Monday to 7 for Sunday: each from its
+    /// first day up to today, not the last seven days, so a week begun in
+    /// December counts in the week but not in January. By the day each
+    /// entry counts for; each entry once, several on one day each; one
+    /// after today counts not yet, a removed one never. None for a field
+    /// that is no Check field.
+    pub fn check_counts(
+        &self,
+        id: &str,
+        entries: &[TallyEntry],
+        now: DateTime<Utc>,
+        wall: &WallClock,
+        week_start: u32,
+    ) -> TallyCheckCounts {
+        let today = Day::today(now, wall);
+        let week =
+            today.add_days(-(i64::from(today.weekday()) - i64::from(week_start)).rem_euclid(7));
+        let mut counts = TallyCheckCounts::default();
+        for day in self.tick_days(id, entries, wall) {
+            if day > today {
+                continue;
+            }
+            if week <= day {
+                counts.week += 1;
+            }
+            if day.year != today.year {
+                continue;
+            }
+            counts.year += 1;
+            if day.month == today.month {
+                counts.month += 1;
+            }
+        }
+        counts
+    }
+
+    /// The days the entries among `entries` that tick the Check field
+    /// `id` count for, on `wall`: a tick is a value above 0, as a modified
+    /// app may write another; none for a field that is no Check field.
+    fn tick_days(&self, id: &str, entries: &[TallyEntry], wall: &WallClock) -> Vec<Day> {
+        if !self.field(id).is_some_and(|f| f.check) {
+            return Vec::new();
+        }
+        entries
+            .iter()
+            .filter(|e| !e.is_trashed() && self.counted_micro(e, id).is_some_and(|m| m > 0))
+            .map(|e| Day::today(e.at, wall))
+            .collect()
+    }
+
     /// Whether the setting of `field` names a shown field other than it:
     /// such a field is never multiplied, so no chain forms.
     fn would_multiply(&self, field: &TallyField) -> bool {
@@ -351,6 +427,23 @@ impl TallyEntry {
     pub fn is_trashed(&self) -> bool {
         self.trashed.is_some()
     }
+}
+
+/// When a Check field was last ticked (obf-1203): the day, and how many
+/// days before today, 0 for today.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TallyLastCheck {
+    pub day: Day,
+    pub days_ago: i64,
+}
+
+/// How often a Check field was ticked in today's calendar week, month and
+/// year (obf-1203).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct TallyCheckCounts {
+    pub week: usize,
+    pub month: usize,
+    pub year: usize,
 }
 
 /// How long one bar of a chart is.
@@ -498,6 +591,34 @@ impl<'a> Tallies<'a> {
     /// it has no unit, sums its ticks and stays a Check field.
     pub fn add_check(&self, note_id: &str, name: &str, target: Option<f64>) -> Result<String> {
         self.add_any_field(note_id, name, "", target, None, true)
+    }
+
+    /// Makes a Tally of the times the user met `person` (obf-1203): a new
+    /// Note in `place` named `prefix` and `person`, such as "Met with
+    /// Anna", with one Check field `check`, such as "Met"; returns its
+    /// Note's id. The apps pass `prefix` and `check` in their language;
+    /// the name is the user's text from then on.
+    pub fn make_met_with(
+        &self,
+        person: &str,
+        prefix: &str,
+        check: &str,
+        place: Option<&str>,
+    ) -> Result<String> {
+        let who = person.trim();
+        if who.is_empty() {
+            return Err(Error::Invalid("a person's name must not be empty".into()));
+        }
+        checked_name(check)?;
+        let name = match prefix.trim() {
+            "" => who.to_string(),
+            prefix => format!("{prefix} {who}"),
+        };
+        self.store.batch(|| {
+            let note = Notes::new(self.store).capture(&name, place, None)?;
+            self.add_check(&note.id, check, None)?;
+            Ok(note.id)
+        })
     }
 
     fn add_any_field(

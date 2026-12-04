@@ -4,6 +4,8 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
 
+import 'covered_text.dart';
+
 /// The app's localizations delegates and material_ui's, whose own
 /// MaterialLocalizations cover only English without them.
 const List<LocalizationsDelegate<dynamic>> appLocalizationsDelegates = [
@@ -17,10 +19,11 @@ extension L10nContext on BuildContext {
 }
 
 /// [note] where only its words fit, as in a row or an alarm: its text
-/// as it reads, without the marks of a formatted one, else the first
-/// line of its Transcript or Photo Text ([Note.shownName], obf-1049), or
-/// what it holds when it has neither ([Note.wordless]).
-String noteText(AppLocalizations t, Note note) => switch (note.shownName) {
+/// as it reads, without the marks of a formatted one, its covered text
+/// as dots ([coveredName], obf-1190), else the first line of its
+/// Transcript or Photo Text ([Note.shownName], obf-1049), or what it
+/// holds when it has neither ([Note.wordless]).
+String noteText(AppLocalizations t, Note note) => switch (coveredName(note)) {
   '' => wordlessTitle(t, note.wordless, note.wordlessName),
   final name => name,
 };
@@ -38,7 +41,8 @@ String noteCalendarText(AppLocalizations t, Note note) =>
 /// "Photo" or "Voice recording" for a Note without words; for one of
 /// files by the [name] of its first file (#267, [Note.wordlessName]), or
 /// the word for an Attachment when it has none; "Checklist" or "Shopping
-/// List" for a list without a Name (#309).
+/// List" for a list without a Name (#309), "Login" for a Login
+/// (obf-1195).
 String wordlessTitle(AppLocalizations t, Wordless wordless, String name) =>
     switch (wordless) {
       Wordless.photo => t.photo,
@@ -46,14 +50,17 @@ String wordlessTitle(AppLocalizations t, Wordless wordless, String name) =>
       Wordless.file => name.isEmpty ? t.attachment : name,
       Wordless.checklist => t.checklistHeading,
       Wordless.shoppingList => t.shoppingHeading,
+      Wordless.login => t.kindLogin,
     };
 
 /// What a Note of the kind [kind] shows where its name would be while it
-/// has none (#309): "Checklist" or "Shopping List" for a list; null for
-/// any other kind, which shows nothing there.
+/// has none (#309): "Checklist" or "Shopping List" for a list, "Login"
+/// for a Login (ADR 0064); null for any other kind, which shows nothing
+/// there.
 String? untitledList(AppLocalizations t, NoteKind kind) => switch (kind) {
   NoteKind.checklist => t.checklistHeading,
   NoteKind.shoppingList => t.shoppingHeading,
+  NoteKind.login => t.kindLogin,
   _ => null,
 };
 

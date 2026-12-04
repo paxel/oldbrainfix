@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 
 import 'app_lock.dart';
 import 'l10n.dart';
+import 'login_view.dart';
 import 'note_editor_screen.dart';
 import 'page_bar.dart';
 import 'place_names.dart';
@@ -103,6 +104,11 @@ class _NoteHistoryScreenState extends State<NoteHistoryScreen> {
     final name = change.by?.name.trim() ?? '';
     final said = name.isEmpty ? at : t.boxTickBy(name, at);
     final (title, before, after) = _said(t, change);
+    // A Login's password and one-time code show covered until a tap
+    // (obf-1195).
+    Widget value(String side, String shown) => change.secret
+        ? CoveredSecret(key: ValueKey('note-change-$i-$side'), secret: shown)
+        : Text(shown);
     return Padding(
       key: ValueKey('note-change-$i'),
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -114,12 +120,12 @@ class _NoteHistoryScreenState extends State<NoteHistoryScreen> {
           if (before != null) ...[
             const SizedBox(height: 4),
             Text(t.noteHistoryBefore, style: weak),
-            Text(before),
+            value('before', before),
           ],
           if (after != null) ...[
             const SizedBox(height: 4),
             if (before != null) Text(t.noteHistoryAfter, style: weak),
-            Text(after),
+            value('after', after),
           ],
           if (_history.mayUse(widget.noteId, change))
             TextButton(
@@ -169,6 +175,11 @@ class _NoteHistoryScreenState extends State<NoteHistoryScreen> {
         kindName(t, _kind(before)),
         kindName(t, _kind(after)),
       ),
+      // Its secrets are covered where they show ([NoteChange.secret]).
+      NoteChangeKind.loginUsername => (t.loginUsername, before, after),
+      NoteChangeKind.loginAddresses => (t.loginAddresses, before, after),
+      NoteChangeKind.loginPassword => (t.loginPassword, before, after),
+      NoteChangeKind.loginOneTimeCode => (t.loginOneTimeCode, before, after),
       NoteChangeKind.trashed => (t.noteHistoryTrashed, null, null),
       NoteChangeKind.restored => (t.noteHistoryRestored, null, null),
       NoteChangeKind.photoAdded => (t.noteHistoryPhotoAdded, null, null),
@@ -195,6 +206,7 @@ class _NoteHistoryScreenState extends State<NoteHistoryScreen> {
   static NoteKind _kind(String? list) => switch (list) {
     ChecklistKeys.checklist => NoteKind.checklist,
     ShoppingKeys.shopping => NoteKind.shoppingList,
+    LoginKeys.login => NoteKind.login,
     _ => NoteKind.plain,
   };
 

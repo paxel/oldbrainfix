@@ -72,7 +72,6 @@ use egui::{
     Color32, FontId, Frame, Id, Key, Margin, Modifiers, PointerButton, PopupCloseBehavior,
     RichText, Role, Sense, TextEdit, Ui, WidgetInfo,
 };
-use oldbrainfix_core::ai_port::{AiPort, Reach, Wake, docker_bridge};
 use oldbrainfix_core::ai_tools::ToolOutput;
 use oldbrainfix_core::app_link::AppLink;
 use oldbrainfix_core::ask::{self, Conversation, Provider, ToolCall};
@@ -84,8 +83,10 @@ use oldbrainfix_core::findings::{self, Finding, FindingPart};
 use oldbrainfix_core::highlight::Grammars;
 use oldbrainfix_core::ics::routines_ics;
 use oldbrainfix_core::imports::{EarlierImport, ImportSummary};
+use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::note_kinds::{self, NoteKind};
 use oldbrainfix_core::offers::{self, HeldAreaOffer, OfferError, Transport};
+use oldbrainfix_core::one_time_codes::OneTimeCode;
 use oldbrainfix_core::packs::{self, OpenedPack, Pack, PackError, PackFrom, PackTicks};
 use oldbrainfix_core::profile::ProfileChoice;
 use oldbrainfix_core::routines::{HeadsUpUnit, heads_up_keys, routines_by_name};
@@ -109,7 +110,6 @@ use oldbrainfix_core::{
 
 use crate::about_view;
 use crate::add_to_note::{self, NoteAsk, NotePicker};
-use crate::ai_view::{self, AiAction, Client, ReviewShown};
 use crate::alerts::{AgendaWanted, CATCH_UP_KEY, CHANGES_KEY, Event, NUDGE_KEY, OccurrenceWanted};
 use crate::all_routines_view::{self, AllRoutinesAction};
 use crate::app_links;
@@ -133,7 +133,10 @@ use crate::checklist_view::{
     self, CardMenu, ChecklistAction, ChecklistShown, LineStep, RemovedAsk, ShownLine,
 };
 use crate::click_trace::ClickTrace;
+use crate::covered;
+use crate::crash_copies::{CrashCopies, CrashCopy, Offer};
 use crate::design;
+use crate::doodles;
 use crate::enrich::{self, Enricher};
 use crate::feedback_view::{self, FeedbackAsk, FeedbackFacts, FeedbackForm};
 use crate::file_into::{self, FileIntoPicker, Picked};
@@ -143,6 +146,9 @@ use crate::folder_import::{FillIn, FolderImport, Imported, Importing, folder_nam
 use crate::folder_sync;
 use crate::format_bar::{self, Format};
 use crate::frogs_view::{self, FrogAction, FrogShown, NoteFrog};
+use crate::grooming_view::{
+    self, GroomingAsked, GroomingPlace, GroomingShown, GroupShown, NoteShown,
+};
 use crate::help_notes;
 use crate::history_view::{self, HistoryShown};
 use crate::hotkey::{self, Chord};
@@ -150,8 +156,11 @@ use crate::icons;
 use crate::keep_import::KeepSource;
 use crate::l10n::{self, L10n};
 use crate::leave_saves::{self, Leaving};
+use crate::legacy_spaces;
+use crate::legacy_view;
 use crate::line_editing::{Listed, TypedLines};
 use crate::login;
+use crate::login_view::{self, LoginAsk, LoginCard, LoginShown};
 use crate::md_view;
 use crate::media::{
     Clipboard, FromFile, PauseWatch, Player, Recorder, SOUND_EXTENSIONS, from_file,
@@ -201,8 +210,10 @@ use crate::tally_page::{PageIntent, TallyPage};
 use crate::tally_view::{
     self, EntryForm, FieldForm, FormIntent, TallyAction, TallyBadge, TallyForm, TallyShown, Whose,
 };
-use crate::text_marks_view::{self, BoxAsk, BoxLook, Spots, TableAct, TableRoom};
+use crate::text_images::{self, ImageAct, ImagePick, TextPhotos};
+use crate::text_marks_view::{self, BoxAsk, BoxLook, SourceLine, Spots, TableAct, TableRoom};
 use crate::text_menu::{self, Clip, Pick as MenuPick};
+use crate::text_tools;
 use crate::theme::{self, AREA_PALETTE, Tones};
 use crate::tick_saves;
 use crate::trash_emptying::{self, TrashEmptying};
@@ -238,6 +249,9 @@ struct MadeHidden {
 /// What the middle pane shows.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Selection {
+    /// What the user starred (obf-1208): the Areas, the Topics and the
+    /// Notes, first in the sidebar.
+    Favourites,
     /// The Occurrences of today and the six days after, the Missed
     /// Summary and the Unsorted count.
     Agenda,
@@ -251,10 +265,6 @@ pub enum Selection {
     /// The Areas shared from afar waiting for Accept or Decline (#108),
     /// reached from the Agenda's "x shared Areas waiting" line.
     AreaOffersWaiting,
-    /// The review of the AI Task (#112): its changes by kind, Accept all
-    /// and Reject all; reached by "Done, review" in the Settings dialog,
-    /// and on start while one waits.
-    AiReview,
     /// The Frog view (#101): the open Frogs, oldest first, and the
     /// folded "Done" section; reached from the Agenda's "Eat a frog".
     Frogs,
@@ -274,10 +284,14 @@ pub enum Selection {
     /// Every tag of the Notes by its levels (#267), reached by Tags below
     /// the Areas.
     Tags,
+    /// What may be tidied up, group by group (obf-1209, ADR 0067): exact
+    /// duplicates, junk and the Notes left in an import Area, searched
+    /// only while it shows; above the Trash in the sidebar.
+    Grooming,
     Trash,
     /// The Ask panel (#267, ADR 0051): questions about the Notes to the
     /// provider the user entered, answered with links to the Notes they
-    /// came from; reached by AI ▸ Ask… (Ctrl+K).
+    /// came from; reached by AI ▸ Ask… (Ctrl+J).
     Ask,
 }
 
@@ -288,9 +302,8 @@ pub enum Selection {
 pub enum Page {
     /// This Device's settings: Edit ▸ Settings… (Ctrl+,).
     Settings,
-    /// Every AI setting on one page (#335): the main switch, the Ask
-    /// panel's provider and the AI port; AI ▸ AI settings…, and "AI…" in
-    /// the Settings.
+    /// Every AI setting on one page (#335): the main switch and the Ask
+    /// panel's provider; AI ▸ AI settings…, and "AI…" in the Settings.
     AiSettings,
     /// The version and the source: Help ▸ About, and from the Settings.
     About,
@@ -320,6 +333,33 @@ pub enum Page {
     /// Every job running beside the window, with Abort (obf-1078); View ▸
     /// Running, and a click on the line under the menu bar.
     Running,
+}
+
+/// An action a click starts that runs on beside the window, or holds
+/// the frame, and shows a second "!" when it ends after more than half a
+/// second (obf-1204), green or red.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Slow {
+    /// An Import of a folder, a Keep export or passwords.
+    Import,
+    /// The vault written or rebuilt.
+    Vault,
+    /// A Pack, an AXT file or a Backup's Notes saved, opened or added.
+    Pack,
+    /// A question to the AI.
+    Ask,
+    /// A Legacy copy opened (obf-1202).
+    Legacy,
+    /// The trash emptied (obf-1095).
+    TrashEmptying,
+    /// The Area of this id deleted (obf-1093).
+    AreaDeletion(String),
+    /// The recording, photo or file of this hash read again.
+    Again(String),
+    /// "Back up now".
+    Backup,
+    /// A shared folder's sync round run by the window itself.
+    FolderRound,
 }
 
 /// How a click on a card selects (#148): a plain click this card alone,
@@ -658,6 +698,23 @@ enum PackDid {
     AxtRead(std::result::Result<oldbrainfix_core::axt::AxtFile, String>),
 }
 
+impl PackDid {
+    /// Whether it did what was asked (obf-1204): its second "!" green,
+    /// else red.
+    fn went(&self) -> bool {
+        match self {
+            PackDid::Opened(Some(opened), _) => matches!(opened, Ok(Ok(_))),
+            // No Pack after all: imported as what it is.
+            PackDid::Opened(None, _) => true,
+            PackDid::Saved(saved, _) => saved.is_ok(),
+            PackDid::BackupOpened(_, opened) => matches!(opened, Ok(Some(_))),
+            PackDid::BackupAdded(added) => added.is_ok(),
+            PackDid::AxtSaved(saved) => saved.is_ok(),
+            PackDid::AxtRead(read) => read.is_ok(),
+        }
+    }
+}
+
 /// What a Pack's work off the window's thread is doing: opening a Pack,
 /// which the line under the menu bar says, saving one, which greys
 /// Save…, or reading a Backup opened (#285), which its page shows; or
@@ -735,6 +792,7 @@ struct CardsRead {
     glances: HashMap<String, Vec<String>>,
     card_tallies: HashMap<String, TallyShown>,
     card_sessions: HashMap<String, SessionCardShown>,
+    card_logins: HashMap<String, LoginCard>,
 }
 
 impl CardsRead {
@@ -762,6 +820,7 @@ impl CardsRead {
             glances: view.glances.clone(),
             card_tallies: view.card_tallies.clone(),
             card_sessions: view.card_sessions.clone(),
+            card_logins: view.card_logins.clone(),
         }
     }
 }
@@ -826,8 +885,12 @@ impl Reads {
             Action::MergeQuery | Action::AddToNotePicked(NoteAsk::Find) => Reads::Nothing,
             // Only the Note's steps, or a question about them (obf-1051).
             Action::WholeStep { .. } | Action::AskRevert => Reads::Nothing,
+            // Only the find bar or the cursor of the Note open (obf-1180).
+            Action::FindReplace | Action::GoToHeading(_) => Reads::Nothing,
             // Only a question, with the counts read beside (obf-1095).
             Action::AskEmptyTrash => Reads::Nothing,
+            // Only hides a group of Grooming's (obf-1209).
+            Action::Grooming(GroomingAsked::Later(_)) => Reads::Nothing,
             _ => Reads::All,
         }
     }
@@ -879,11 +942,13 @@ struct View {
     /// What this Device may do to the selected Note.
     may: NoteMay,
     /// The photos and voice recordings of the selected Note and its
-    /// Sections this Device may remove while their texts stay
-    /// (ADR 0020), by Note id and hash.
+    /// Sections this Device may remove, a photo's text going into the
+    /// text (ADR 0020), a recording's Transcript staying (obf-1207), by
+    /// Note id and hash.
     removable: HashSet<(String, String)>,
     /// Those, as for `removable`, whose Transcripts and Photo Texts this
-    /// Device may remove while they stay (ADR 0025).
+    /// Device may remove while they stay (ADR 0025), and the recordings
+    /// removed while their Transcripts stay (obf-1207).
     text_removable: HashSet<(String, String)>,
     /// Those, as for `removable`, whose texts this Device may make
     /// again: their files are here and the Note is its to change.
@@ -922,6 +987,9 @@ struct View {
     /// read for their pool, today's picks and last weeks on it.
     sessions: HashSet<String>,
     card_sessions: HashMap<String, SessionCardShown>,
+    /// The Notes listed that are a Login, with what their cards show
+    /// under their name: their username and first address (obf-1195).
+    card_logins: HashMap<String, LoginCard>,
     /// The Notes listed whose text this Device may change from their
     /// cards, a table full screen (#128): its to change, not in the
     /// trash, in a format known here.
@@ -1019,6 +1087,10 @@ struct View {
     /// The past runs of the selected Session Note (#264), for its page.
     session_runs: Vec<session_view::RunShown>,
     makes_session: bool,
+    /// The Login of the selected Note while it is one, and whether this
+    /// Device may make the selected Note one (obf-1195).
+    login: Option<LoginShown>,
+    makes_login: bool,
     /// The Frog view's open and Done Frogs, while it shows, and whether
     /// its "Done" section is open.
     frogs_open: Vec<FrogShown>,
@@ -1055,20 +1127,18 @@ struct View {
     profile_newer: bool,
     /// The other Profile "Which one is you?" asks about, if it does.
     profile_question: Option<ProfileChoice>,
-    /// The AI Task open or waiting for its review, by id (ADR 0026).
-    ai_task: Option<String>,
-    /// The AI Task's review, while it shows.
-    ai_review: Option<ReviewShown>,
-    /// How many Notes, Sections, Routines, Areas and Topics the AI Task
-    /// changes, as its review lists them: what the top line's Review
-    /// counts (obf-1075).
-    ai_changes: usize,
     /// The provider the Ask panel asks, while it shows (#267).
     ask_provider: Option<Provider>,
     /// Whether "AI (experimental)" is switched on on this computer
-    /// (#334): the Ask panel, its provider and the phone's questions;
-    /// the AI port works either way.
+    /// (#334): the Ask panel and its provider.
     ai_on: bool,
+    /// The ids of what the user starred (obf-1208), read from the stars
+    /// alone: the cards' marks, the menus' Add to Favourites or Remove
+    /// from Favourites and the Note dialog's badge.
+    starred: HashSet<String>,
+    /// The starred Areas and Topics, while Favourites shows (obf-1208);
+    /// its Notes are the list's cards.
+    favourite_places: (Vec<Area>, Vec<Topic>),
 }
 
 impl View {
@@ -1163,6 +1233,46 @@ enum Dialog {
     },
     /// "Revert all changes?" of the Note open (obf-1051).
     Revert,
+    /// The offer after the first Login, the Note with this id, was made
+    /// (obf-1195): an Area of their own for passwords, Hidden from AI.
+    PasswordsArea(String),
+    /// The offer after an Import of passwords made the Area with this id
+    /// (obf-1199): that Area Hidden from AI, as the Area for passwords is.
+    PasswordsImport(String),
+    /// "Remove the one-time code?" of the Login with this id (obf-1196),
+    /// which no step undoes.
+    RemoveOneTimeCode(String),
+    /// "Name a legacy contact" (obf-1201): the Devices that can be named,
+    /// each with who it is, as read when it opened, and the one picked.
+    NameLegacy {
+        candidates: Vec<(String, String)>,
+        picked: usize,
+    },
+    /// "Remove … as a legacy contact?" of the Legacy Contact `id`, said
+    /// as `who` (obf-1201), which no step undoes.
+    RemoveLegacy {
+        id: String,
+        who: String,
+    },
+    /// "Open the Legacy of …" (obf-1202): the Legacy copy held of the
+    /// person with the Profile id `owner`, said as `who`, the Legacy key
+    /// as typed, and whether the last one tried opened nothing.
+    OpenLegacy {
+        owner: String,
+        who: String,
+        code: String,
+        wrong: bool,
+    },
+    /// "Close Legacy of …?" of the Legacy space `id`, said as `name`
+    /// (obf-1202): what was changed in it goes with it.
+    CloseSpace {
+        id: String,
+        name: String,
+    },
+    /// A crash copy a crash left (obf-1178): Restore opens its Note with
+    /// it typed, Discard deletes it; left otherwise, it waits for the
+    /// next start.
+    CrashCopy(Offer),
     /// The one question before a file link opens (#261): the file, its
     /// path inside the synced folder, and the app that opens it, "" when
     /// the system does not tell.
@@ -1242,13 +1352,22 @@ enum Dialog {
     },
     /// Sending the Note `note`: to one of `recipients`, encrypted, or to
     /// anyone, signed only. One sent before (`update`) goes as an update,
-    /// or as its cancellation with `cancel`.
+    /// or as its cancellation with `cancel`. A Login's password and
+    /// one-time code go along with `secrets`, as asked before (obf-1200).
     Send {
         note: String,
         recipients: Vec<Recipient>,
         picked: SendTo,
         update: bool,
         cancel: bool,
+        secrets: bool,
+    },
+    /// Whether the passwords and one-time codes of the `count` Logins an
+    /// export holds go along (obf-1200, ADR 0064), asked once before
+    /// `then`, the export, runs with the answer.
+    LoginSecrets {
+        count: usize,
+        then: Box<Action>,
     },
     /// The preview of a Sent Item opened here, with what comparing its
     /// sender's short code came to; whether its sender may be blocked,
@@ -1306,11 +1425,18 @@ enum Dialog {
         retry: Box<Action>,
     },
     /// Whether the photo, voice recording or file `hash` of the Note
-    /// `note` goes while its text stays (ADR 0020).
+    /// `note` goes while its text or Transcript stays (ADR 0020,
+    /// obf-1207).
     RemoveMedia {
         note: String,
         hash: String,
         made: Made,
+    },
+    /// Whether the Transcript of the recording `hash` of the Note `note`,
+    /// removed before, goes: it cannot be made again (obf-1207).
+    RemoveTranscript {
+        note: String,
+        hash: String,
     },
     /// Whether the captured `detail` of the Note or Section `id` goes
     /// while the capture time stays (ADR 0037).
@@ -1385,8 +1511,6 @@ enum Dialog {
     ProfileQr {
         link: String,
     },
-    /// Whether every change of the AI Task is rejected (#112).
-    RejectAi,
     /// "Delete 128 Notes and 4 Routines for good?" (obf-1095): whether
     /// to empty the trash at once, with what it deletes.
     EmptyTrash {
@@ -1654,6 +1778,19 @@ enum Action {
     /// cursor in it (obf-1047); else the cursor into the list's search, of
     /// All Notes where the list has none.
     Find,
+    /// Ctrl+H (Cmd+Option+F on macOS) over a Note open: its find bar
+    /// with its replace row open (obf-1180).
+    FindReplace,
+    /// The find bar's Replace, or with `all` its Replace all (obf-1180):
+    /// in the Note's text and its Sections this Device edits, one step
+    /// of the Note's Undo.
+    Replace {
+        all: bool,
+    },
+    /// A heading picked in the Outline of the Note open (obf-1180): the
+    /// text edited, the cursor where the heading's words begin, at this
+    /// byte, shown at the top.
+    GoToHeading(usize),
     /// Edit ▸ Cut, Copy or Paste, on the field the cursor was in.
     Clip(Clip),
     /// Edit ▸ Undo, and Ctrl+Z outside a text field (#268): takes back
@@ -1670,6 +1807,12 @@ enum Action {
     /// The question's Revert: the Note back to what it was as it opened,
     /// every step taken back at once, for Redo to make again one by one.
     Revert,
+    /// The answer to a crash copy offered (obf-1178): Restore, or
+    /// Discard.
+    CrashCopy(bool),
+    /// The crash copy offered left unanswered, by Esc or a click beside
+    /// it: it waits for the next start.
+    CrashCopyLater,
     /// The text of the Note open, or of its Section `section`, changed
     /// whole by a menu, `before` what its field held just before (a
     /// table's row deleted, moved or its rows sorted): what was typed up
@@ -1735,11 +1878,10 @@ enum Action {
     Fold(String, bool),
     /// Opens the AI settings (#335), at the card of this section when
     /// one is named: AI ▸ AI settings… at the top, the Ask panel's
-    /// "AI settings…" at the provider, the AI port's announcement at the
-    /// port.
+    /// "AI settings…" at the provider.
     OpenAiSettings(Option<&'static str>),
     /// Shows the Ask panel in the list, the cursor in its question field:
-    /// AI ▸ Ask… and Ctrl+K (#267).
+    /// AI ▸ Ask… and Ctrl+J (#267, obf-1188).
     OpenAsk,
     /// What was asked of the Ask panel (#267).
     Ask(AskAsked),
@@ -1814,6 +1956,10 @@ enum Action {
     /// "Attach a file…" in a card's Add ▸ (obf-1014): asks for files and
     /// attaches them to that Note, as a drop on its dialog does.
     AttachFilesTo(String),
+    /// "Add a photo…" in the format bar's Image menu (obf-1183): asks
+    /// for a picture file, adds it to the Note open as its photo and
+    /// places it in its text at this byte.
+    PlaceNewPhoto(usize),
     /// "Add a part" in a card's Add ▸ (obf-1014): opens the Note in the
     /// Note dialog with its Amend box open.
     AddPartTo(String),
@@ -1831,9 +1977,16 @@ enum Action {
     /// Marks the Note or Area with this id Hidden from AI (`true`), where
     /// it may be marked, or takes the mark off (#267, ADR 0049).
     HideFromAi(String, bool),
+    /// Adds the Area, Topic or Note with this id to the user's Favourites
+    /// (`true`), where it may be starred, or takes it out (obf-1208).
+    Star(String, bool),
     /// "Show to the AI" in the question Hidden from AI asks: takes the
     /// marks it named off and does again what they were in the way of.
     ShowToAi,
+    /// "Include them" (`true`) or "No" in the question whether a Login's
+    /// password and one-time code go along (obf-1200): does the export
+    /// it asked before with that answer.
+    LoginSecrets(bool),
     /// Merges the Notes into the Note with this id as Merge into… does
     /// once one is picked: again, after the question Hidden from AI.
     MergeAgain(Vec<String>, String),
@@ -1979,6 +2132,40 @@ enum Action {
     MakeSession(String),
     /// Makes the Session Note with this id a plain Note again (#191).
     UnmakeSession(String),
+    /// Makes the plain Note with this id a Login of its lines (obf-1195).
+    MakeLogin(String),
+    /// Makes the Login with this id a plain Note again, its fields lines
+    /// of its text (obf-1195).
+    UnmakeLogin(String),
+    /// What the page of the Login open asked (obf-1195).
+    Login(LoginAsk),
+    /// Makes the Area for passwords, Hidden from AI, and files the Login
+    /// with this id into it, as the offer after the first Login asks
+    /// (obf-1195).
+    MakePasswordsArea(String),
+    /// Makes the Area with this id one for passwords, Hidden from AI with
+    /// the icon `key`, as the offer after an Import of passwords asks
+    /// (obf-1199).
+    MakePasswordsAreaOf(String),
+    /// Removes the one-time code of the Login with this id, as its
+    /// question asked (obf-1196).
+    RemoveOneTimeCode(String),
+    /// Names the Device with this id a Legacy Contact and saves its
+    /// Legacy Sheet, as "Name a legacy contact" asked (obf-1201).
+    NameLegacyContact(String),
+    /// Removes the Legacy Contact with this id, as its question asked
+    /// (obf-1201).
+    RemoveLegacyContact(String),
+    /// Opens the Legacy copy of "Open the Legacy of …" with the key
+    /// typed, beside the window (obf-1202).
+    OpenLegacy,
+    /// Closes the Legacy space with this id, as its question asked
+    /// (obf-1202), its window first.
+    CloseSpace(String),
+    /// Takes the Area with this id over from the Legacy space this App
+    /// shows into the user's own Notes (obf-1202): asked of the main
+    /// window, which holds them.
+    TakeOverArea(String),
     /// Writes what the open Session Note's page or one of its badges
     /// changed of its setup, at once (#191): the draft as changed, and
     /// the setup it was read from, which it is compared with. Carried
@@ -1992,6 +2179,8 @@ enum Action {
     RestoreRoutine(String),
     /// Something asked of a Frog or the Frog view (#101).
     Frog(FrogAction),
+    /// Something asked of a group of the place Grooming (obf-1209).
+    Grooming(GroomingAsked),
     /// Spawns a Frog from the Note with this id.
     SpawnFrog(String),
     RestoreFrog(String),
@@ -2149,6 +2338,9 @@ enum Action {
     },
     /// Removes the photo or recording asked about and keeps its text.
     RemoveMedia,
+    /// Removes the Transcript asked about, its recording removed before
+    /// (obf-1207).
+    RemoveTranscript,
     /// Asks whether the captured `detail` of the Note or Section `id`,
     /// the selected Note or one of its Sections, goes (ADR 0037).
     AskRemoveCaptured {
@@ -2167,7 +2359,9 @@ enum Action {
         append: bool,
     },
     /// Removes the Photo Text (`photo`) or Transcript of `hash` of the
-    /// Note `note` while its file stays, without asking (#268).
+    /// Note `note` while its file stays, without asking (#268); asks
+    /// first for the Transcript of a recording removed before
+    /// (obf-1207).
     RemoveText {
         note: String,
         hash: String,
@@ -2201,8 +2395,6 @@ enum Action {
     Person(PersonAction),
     /// Something asked of the first start's view.
     Welcome(WelcomeAction),
-    /// Something asked of the AI port's card or the AI Task's review.
-    Ai(AiAction),
 }
 
 /// How far "Bigger text and icons" zooms the window (#224), as "Fat
@@ -2269,6 +2461,16 @@ pub type Wall = Arc<dyn Fn(DateTime<Utc>) -> NaiveDateTime + Send + Sync>;
 /// The system's local time.
 pub fn local_wall(utc: DateTime<Utc>) -> NaiveDateTime {
     utc.with_timezone(&Local).naive_local()
+}
+
+/// A password put on the clipboard (obf-1195): what was put there, when
+/// in the window's seconds once a frame saw it, and whether it went onto
+/// the system's clipboard, which tells what it holds, or the window's,
+/// which does not.
+struct SecretCopy {
+    text: String,
+    at: Option<f64>,
+    system: bool,
 }
 
 pub struct App {
@@ -2392,14 +2594,29 @@ pub struct App {
     /// quick note's "Open in the editor": no "Add a part" until it is
     /// opened again (obf-1072).
     made_open: Option<String>,
-    /// Whether each button clicked shows the green "!" (obf-1143), "Show
-    /// button clicks" in the Settings; read once and kept as it changes.
+    /// Whether each click that does something shows the green "!"
+    /// (obf-1143), "Show button taps" in the Settings; read once and kept
+    /// as it changes.
     tap_marks: bool,
+    /// The pointer's click of this frame, until its actions are done
+    /// (obf-1204): where a slow action it starts shows its second "!".
+    frame_click: Option<egui::Pos2>,
+    /// When this frame began, in egui's time and as an instant: the
+    /// time of a slow action's start and end, also of one that holds the
+    /// frame, such as a file picker or "Back up now".
+    frame_time: (f64, std::time::Instant),
+    /// The actions a click started beside the window, waiting for their
+    /// end and its second "!" (obf-1204).
+    slow: design::SlowActions<Slow>,
     /// The Note "+ New Note ▸ Note", File ▸ New Note or Ctrl+N made empty
     /// in an Area or a Topic and opened in the dialog (obf-1140), and the
     /// log's mark before it was made: left as it was made, it goes.
     blank: Option<(String, i64)>,
     dialog: Option<Dialog>,
+    /// The answer to the question whether a Login's password and
+    /// one-time code go along (obf-1200), while the export it was asked
+    /// for runs again with it.
+    secrets: Option<bool>,
     /// Whether the dialog's text field is to take the keyboard, once, as
     /// it opens.
     focus: bool,
@@ -2463,6 +2680,8 @@ pub struct App {
     /// What the same menu offers of Routines, Reminders, Frogs and
     /// Sessions (#281).
     card_spawns: Option<CardSpawns>,
+    /// What is typed into the fields of the Login open (obf-1195).
+    login_typed: login_view::Typed,
     /// The region the system reports, an ISO country code, which picks
     /// the units Tallies show unless this Device chose them.
     region: Option<String>,
@@ -2490,6 +2709,10 @@ pub struct App {
     /// test counts the reads by (obf-1069).
     card_reads: std::cell::Cell<usize>,
     refreshes: usize,
+    /// When keys last came to a field of the Note open, in the window's
+    /// seconds: what the window reads on its own waits while it is typed
+    /// into (obf-1179).
+    typed_at: Option<f64>,
     /// The height each card of a list took when it was drawn last, for
     /// the room it takes out of view (obf-1069): by its Note, its view and
     /// the words searched, whose places found show under it (obf-1047).
@@ -2624,6 +2847,9 @@ pub struct App {
     import_picker: FolderPicker,
     /// Asks the system's dialog for the zip of a Google Takeout export.
     import_zip_picker: FolderPicker,
+    /// Asks the system's dialog for the CSV export of passwords
+    /// (obf-1199).
+    import_csv_picker: FolderPicker,
     import: FolderImport,
     /// Hands an Import its connection to the window's database
     /// (obf-1061), and deleting an Area (obf-1093); without it, the
@@ -2634,6 +2860,9 @@ pub struct App {
     /// "Empty the trash now" (obf-1095): what it deletes, counted while
     /// the Trash shows, and the emptying beside the window.
     trash_emptying: TrashEmptying,
+    /// The place Grooming's search and what it found, while it shows
+    /// (obf-1209).
+    grooming: GroomingPlace,
     /// The jobs Abort stopped on the page Running (obf-1078), while the
     /// app runs.
     stopped_jobs: running::Stopped,
@@ -2701,6 +2930,9 @@ pub struct App {
     card_form: CardForm,
     /// Text to put on the clipboard at the end of this frame.
     copy: Option<String>,
+    /// A password put on the clipboard (obf-1195), emptied after
+    /// [`login_view::CLIPBOARD_SECONDS`] if it still holds it.
+    secret_copy: Option<SecretCopy>,
     /// The picture of the other Profile "Which one is you?" shows.
     question_view: ProfileView,
     /// The square of a new picture for the person the dialog shows.
@@ -2742,17 +2974,12 @@ pub struct App {
     /// The tips explaining each screen (obf-1043): off unless the
     /// desktop binary switches them on, so tests see none.
     spotlights: Spotlights,
-    /// The AI port while it is open (#112, ADR 0026): closed by "Done,
-    /// review" or when the window goes.
-    ai_port: Option<AiPort>,
     /// Wakes the window from another thread, so what arrives there is
     /// answered without the window polling for it (#292).
     redraw: Option<Wake>,
     /// Whether the window is on screen: false while hidden into the tray,
     /// when nothing it draws is seen and no animation needs frames (#292).
     shown: bool,
-    /// The client whose config was copied last while the port is open.
-    ai_copied: Option<Client>,
     /// The Ask panel's questions and answers while it shows (#267).
     ask: AskPanel,
     /// The question asked off the window's thread, its tools answered
@@ -2806,19 +3033,54 @@ pub struct App {
     viewers_opened: u64,
     /// Asks for the Markdown file File ▸ Open Markdown file… shows.
     markdown_picker: FolderPicker,
+    /// What is typed into the Note open and not saved yet, copied on
+    /// this computer outside the log (obf-1178), and the copies a crash
+    /// left, offered to restore.
+    crash: CrashCopies,
+    /// Where this computer keeps the Legacy copies it holds for others
+    /// and the spaces opened from them (obf-1202); none in tests that do
+    /// not set it, and in a space's window.
+    legacy_dirs: Option<legacy_spaces::Dirs>,
+    /// A copy held being opened beside the window (obf-1202).
+    legacy_opening: Option<legacy_spaces::Opening>,
+    /// The Legacy spaces shown in windows of their own (obf-1202).
+    space_windows: Vec<SpaceWindow>,
+    /// What this App shows when it is a Legacy space's window
+    /// (obf-1202): "Legacy of Ann". Nothing of it then syncs, pairs,
+    /// asks AI or opens windows of its own.
+    legacy_space: Option<String>,
 }
+
+/// A Legacy space in a window of its own (obf-1202): the App over its
+/// store, its id and name, its viewport, and whether it is to come
+/// forward.
+struct SpaceWindow {
+    app: Box<App>,
+    id: String,
+    name: String,
+    viewport: egui::ViewportId,
+    forward: bool,
+    /// Opened this frame: drawn from the next, once the dialog it was
+    /// opened from is gone.
+    fresh: bool,
+}
+
+/// How large a Legacy space's window opens (obf-1202).
+const SPACE_WINDOW: egui::Vec2 = egui::vec2(1100.0, 760.0);
+
+/// What wakes the window from another thread (#292).
+pub type Wake = Arc<dyn Fn() + Send + Sync>;
 
 /// A question asked off the window's thread (#267): the provider's
 /// requests run there, the tools the model calls cross to the window,
-/// which answers them on its own thread as the AI port's are.
+/// which answers them on its own thread.
 struct AskRun {
     question: String,
+    /// The provider asked, as the panel names it, and its model, which
+    /// Report answer names (obf-1193).
+    by: (String, String),
     arrives: std::sync::mpsc::Receiver<AskArrived>,
     outputs: Sender<Vec<ToolOutput>>,
-    /// The AI Task waiting before it was asked.
-    before: Option<String>,
-    /// The AI Task its changes go into.
-    task: Option<String>,
     /// The Notes its model read in full so far, for the status line
     /// (#317).
     read: Vec<String>,
@@ -2965,6 +3227,13 @@ fn zip_dialog(title: &str) -> rfd::FileDialog {
         .add_filter(title, &["zip"])
 }
 
+/// The open dialog's filter for the CSV export of passwords (obf-1199).
+fn csv_dialog(title: &str) -> rfd::FileDialog {
+    rfd::FileDialog::new()
+        .set_title(title)
+        .add_filter(title, &["csv", "CSV"])
+}
+
 /// The open dialog's filter for a Profile picture.
 fn picture_dialog(title: &str) -> rfd::FileDialog {
     rfd::FileDialog::new()
@@ -3082,14 +3351,9 @@ impl App {
         app
     }
 
-    /// Reads the panes for the first time, and again for an AI Task left
-    /// waiting for its review when the window went.
+    /// Reads the panes for the first time.
     fn first_read(&mut self) {
         self.refresh();
-        match self.review_ai() {
-            Ok(()) => self.refresh(),
-            Err(e) => self.error = Some(e.to_string()),
-        }
     }
 
     /// The App over `store` before it read anything.
@@ -3167,8 +3431,12 @@ impl App {
             amend_open: false,
             made_open: None,
             tap_marks,
+            frame_click: None,
+            frame_time: (0.0, std::time::Instant::now()),
+            slow: design::SlowActions::default(),
             blank: None,
             dialog: None,
+            secrets: None,
             focus: false,
             editor: None,
             tally_form: None,
@@ -3189,6 +3457,7 @@ impl App {
             start_lines: false,
             tally_whose: HashMap::new(),
             lines: TypedLines::default(),
+            login_typed: login_view::Typed::default(),
             card_menu: None,
             card_spawns: None,
             region: region_of(sys_locale::get_locale().as_deref()),
@@ -3202,6 +3471,7 @@ impl App {
             search_mark: Arc::new(AtomicI64::new(-1)),
             card_reads: std::cell::Cell::new(0),
             refreshes: 0,
+            typed_at: None,
             card_heights: HashMap::new(),
             cards_laid_out: 0,
             wake: None,
@@ -3264,10 +3534,12 @@ impl App {
             bundle_opener: Box::new(|title| bundle_dialog(title).pick_file()),
             import_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).pick_folder()),
             import_zip_picker: Box::new(|title| zip_dialog(title).pick_file()),
+            import_csv_picker: Box::new(|title| csv_dialog(title).pick_file()),
             import: FolderImport::default(),
             import_open: None,
             deletions: AreaDeletions::default(),
             trash_emptying: TrashEmptying::default(),
+            grooming: GroomingPlace::default(),
             stopped_jobs: running::Stopped::default(),
             vault_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).pick_folder()),
             vault: VaultJob::default(),
@@ -3315,6 +3587,7 @@ impl App {
             profile_view: ProfileView::default(),
             card_form: CardForm::default(),
             copy: None,
+            secret_copy: None,
             question_view: ProfileView::default(),
             person_square: None,
             files_picker: Box::new(|title| files_dialog(title).pick_files().unwrap_or_default()),
@@ -3341,14 +3614,12 @@ impl App {
             profile_defaults: Box::new(login::apply_system_defaults),
             help_version: None,
             spotlights: Spotlights::default(),
-            ai_port: None,
             ask: AskPanel::default(),
             ask_run: None,
             ask_transport: Arc::new(ask::Web::new()),
             ask_fields: None,
             redraw: None,
             shown: true,
-            ai_copied: None,
             sound_picker: Box::new(|title| sound_dialog(title).pick_file()),
             // Any file: a grammar's name ends in `.sublime-syntax`, but
             // one saved under another is read all the same (obf-1037).
@@ -3367,6 +3638,11 @@ impl App {
             viewers: Vec::new(),
             viewers_opened: 0,
             markdown_picker: Box::new(|title| markdown_dialog(title).pick_file()),
+            crash: CrashCopies::default(),
+            legacy_dirs: None,
+            legacy_opening: None,
+            space_windows: Vec::new(),
+            legacy_space: None,
         };
         app.hotkey_text = DeviceSettings::new(&app.store)
             .capture_hotkey()
@@ -3382,6 +3658,47 @@ impl App {
         let mut app = App::alone_app(store, L10n::new(locale), note, (pin_works, 1));
         app.refresh();
         app
+    }
+
+    /// The App of the window of a Legacy space (obf-1202) over its store
+    /// `store`, shown as `name` ("Legacy of Ann"), speaking `locale`, at
+    /// All Notes. It has nothing outward set: no sync, alarms, hotkey,
+    /// tray or autostart, and it starts no sync host, asks no AI and
+    /// opens no windows of its own; the band under its menu bar says so
+    /// and takes the Area shown over into the user's own Notes.
+    pub fn for_legacy_space(store: Arc<Store>, locale: &str, name: &str) -> App {
+        let mut app = App::bare(store, locale);
+        app.legacy_space = Some(name.to_string());
+        app.selection = Selection::All;
+        app.first_read();
+        app
+    }
+
+    /// Where the app's database lies (obf-1202): the Legacy copies held
+    /// for others and the spaces opened from them are kept beside it.
+    /// Without it, the Backups page lists neither.
+    pub fn set_legacy_dir(&mut self, app_dir: &std::path::Path) {
+        match legacy_spaces::Dirs::in_dir(app_dir) {
+            Ok(dirs) => self.legacy_dirs = Some(dirs),
+            Err(e) => eprintln!("oldbrainfix: legacy: {e}"),
+        }
+    }
+
+    /// The Apps of the Legacy spaces shown in windows of their own
+    /// (obf-1202), in the order they opened.
+    pub fn space_windows(&self) -> Vec<&App> {
+        self.space_windows.iter().map(|w| &*w.app).collect()
+    }
+
+    /// The App of the `n`th Legacy space window (obf-1202), for tests.
+    pub fn space_window_mut(&mut self, n: usize) -> Option<&mut App> {
+        self.space_windows.get_mut(n).map(|w| &mut *w.app)
+    }
+
+    /// What this App shows as while it is a Legacy space's window
+    /// (obf-1202): "Legacy of Ann".
+    pub fn legacy_space_name(&self) -> Option<&str> {
+        self.legacy_space.as_deref()
     }
 
     /// Opens the Note `id` in a window of its own (#287), as the Note
@@ -3483,7 +3800,7 @@ impl App {
     /// The window this App's Note shows in, opened as large as `size`.
     fn note_window_builder(&self, size: egui::Vec2) -> egui::ViewportBuilder {
         let note = self.view.detail.as_ref().map(|(p, _)| &p.note);
-        let text = note.map(Note::shown_name).unwrap_or_default();
+        let text = note.map(covered::shown_name).unwrap_or_default();
         let title = note_window::title(&text, self.t.app_title());
         note_window::viewport(&title, size, self.kept_on_top().unwrap_or(false))
     }
@@ -3582,6 +3899,12 @@ impl App {
         self.import_zip_picker = picker;
     }
 
+    /// Asks `picker` for the CSV export of passwords instead of the
+    /// system's dialog (obf-1199); tests hand in a path.
+    pub fn set_import_csv_picker(&mut self, picker: FolderPicker) {
+        self.import_csv_picker = picker;
+    }
+
     /// Whether an Import is reading its folder or zip.
     pub fn importing(&self) -> bool {
         self.import.running()
@@ -3626,11 +3949,9 @@ impl App {
         self.vault.running()
     }
 
-    /// Whether File ▸ Export as vault… may start: none is written, and
-    /// neither is the AI port open nor an AI Task waiting for its review,
-    /// so no draft goes into the vault as a Note.
+    /// Whether File ▸ Export as vault… may start: none is written.
     fn may_export_vault(&self) -> bool {
-        !self.vault.running() && self.ai_port.is_none() && self.view.ai_task.is_none()
+        !self.vault.running()
     }
 
     /// Hands in the dialogs asking where to save the Recovery Sheet and
@@ -3657,6 +3978,50 @@ impl App {
     pub fn offer_restore(&mut self) {
         if backup_view::restore_due(&self.store).unwrap_or(false) {
             self.welcome = Some(Welcome::default());
+        }
+    }
+
+    /// Copies what is typed into a Note and not saved yet into the folder
+    /// `store_dir` of the database (obf-1178), and offers to restore each
+    /// copy a crash left there, one after the other; one of a Note that
+    /// is gone, in the trash or merged, or that holds nothing but what is
+    /// stored, is deleted.
+    pub fn set_crash_copies(&mut self, store_dir: &std::path::Path) {
+        self.crash = CrashCopies::in_folder(store_dir);
+        let notes = Notes::new(&self.store);
+        let mut offers = Vec::new();
+        for copy in self.crash.on_disk() {
+            let note = copy.note.clone();
+            match crash_offer(&notes, copy, self.t.app_title()) {
+                Ok(Some(offer)) => offers.push(offer),
+                Ok(None) => self.crash.discard(&note),
+                // Left on disk, for the next start.
+                Err(e) => eprintln!("crash copy: {e}"),
+            }
+        }
+        self.crash.offer(offers);
+    }
+
+    /// Waits until every crash copy asked to be written or deleted is
+    /// (obf-1178): as the app ends, and in tests.
+    pub fn settle_crash_copies(&self) {
+        self.crash.settle();
+    }
+
+    /// Asks about the next crash copy a crash left (obf-1178), once
+    /// nothing else is open over the main window.
+    fn offer_crash_copy(&mut self) {
+        let busy = self.alone.is_some()
+            || self.dialog.is_some()
+            || self.welcome.is_some()
+            || self.quick_open
+            || self.selected_note.is_some()
+            || !self.pages.is_empty();
+        if busy {
+            return;
+        }
+        if let Some(offer) = self.crash.next_offer() {
+            self.dialog = Some(Dialog::CrashCopy(offer));
         }
     }
 
@@ -3714,17 +4079,93 @@ impl App {
             }
             BackupAction::Weekly(on) => self.store.set_backups_weekly(on)?,
             BackupAction::OpenNotes => self.open_backup_notes()?,
-            BackupAction::Now => match backups::now(&self.store) {
-                // Shown as the last Backup on the card: no announcement
-                // (UI laws).
-                Ok(_) => {}
-                Err(e) => self.announce_failure(
-                    t.backup_not_written(),
-                    t.backup_not_written_title(),
-                    (t.backup_failed_cause(), t.backup_failed_fix()),
-                    format!("backup: {e}"),
-                ),
-            },
+            // The Devices are read as it opens (obf-1201).
+            BackupAction::NameLegacy => {
+                if self.dialog.is_none() {
+                    self.dialog = Some(Dialog::NameLegacy {
+                        candidates: legacy_view::candidates(&t, &self.store),
+                        picked: 0,
+                    });
+                }
+            }
+            BackupAction::RemoveLegacy(id) => {
+                if self.dialog.is_none()
+                    && let Some(contact) = self.store.legacy_contact(&id)?
+                {
+                    let profile = contact.profile.as_deref();
+                    let who = legacy_view::who(&t, &self.store, &contact.device, profile);
+                    self.dialog = Some(Dialog::RemoveLegacy { id, who });
+                }
+            }
+            // The key is asked of a copy still held (obf-1202).
+            BackupAction::OpenLegacy(owner) => {
+                if self.dialog.is_none()
+                    && let Some(dirs) = &self.legacy_dirs
+                    && oldbrainfix_core::legacy::held(&self.store, &owner, &dirs.held)?.is_some()
+                {
+                    let who = legacy_spaces::person(&t, &self.store, &owner);
+                    self.dialog = Some(Dialog::OpenLegacy {
+                        owner,
+                        who,
+                        code: String::new(),
+                        wrong: false,
+                    });
+                    self.focus = true;
+                }
+            }
+            BackupAction::ShowSpace(id) => self.show_space(&id)?,
+            BackupAction::CloseSpace(id) => {
+                if self.dialog.is_none()
+                    && let Some(space) = self.space_by_id(&id)?
+                {
+                    let name = legacy_spaces::space_name(&t, &self.store, &space);
+                    self.dialog = Some(Dialog::CloseSpace { id, name });
+                }
+            }
+            BackupAction::LegacySheet(id) => {
+                let Some(contact) = self.store.legacy_contact(&id)? else {
+                    return Ok(());
+                };
+                let who =
+                    legacy_view::who(&t, &self.store, &contact.device, contact.profile.as_deref());
+                let pdf = legacy_view::sheet(&t, &self.store, &self.wall, &contact);
+                let Some(mut path) = (self.sheet_saver)(
+                    t.desk_legacy_sheet_save_title(),
+                    &legacy_view::sheet_file(&who),
+                ) else {
+                    return Ok(());
+                };
+                if path.extension().is_none_or(|e| e != "pdf") {
+                    path.set_extension("pdf");
+                }
+                match std::fs::write(&path, pdf) {
+                    Ok(()) => self.notice = Some(t.desk_legacy_sheet_saved().to_string()),
+                    Err(e) => self.announce_failure(
+                        t.desk_legacy_sheet_not_out(),
+                        t.desk_legacy_sheet_not_out_title(),
+                        (t.desk_legacy_sheet_failed_cause(), t.nothing_lost_fix()),
+                        format!("legacy sheet: {e}"),
+                    ),
+                }
+            }
+            BackupAction::Now => {
+                // It holds the frame: its time counts for its second "!"
+                // (obf-1204).
+                self.slow_started(Slow::Backup);
+                let made = backups::now(&self.store);
+                self.slow_ended(&Slow::Backup, made.is_ok());
+                match made {
+                    // Shown as the last Backup on the card: no
+                    // announcement (UI laws).
+                    Ok(_) => {}
+                    Err(e) => self.announce_failure(
+                        t.backup_not_written(),
+                        t.backup_not_written_title(),
+                        (t.backup_failed_cause(), t.backup_failed_fix()),
+                        format!("backup: {e}"),
+                    ),
+                }
+            }
         }
         Ok(())
     }
@@ -3806,6 +4247,7 @@ impl App {
                 if let Some(folder) = (self.vault_picker)(t.vault_rebuild_pick_title()) {
                     let root = t.import_area_name(&folder_name(&folder));
                     self.vault.rebuild(self.store.clone(), folder, root);
+                    self.slow_started(Slow::Vault);
                     if let Some(welcome) = &mut self.welcome {
                         welcome.rebuilding = Some((0, 0));
                     }
@@ -4256,21 +4698,33 @@ impl App {
     }
 
     /// What the Note `id` hands to another app (#129), its Sections'
-    /// dates as the cards show them; `None` when it is gone.
-    fn note_share(&self, id: &str) -> oldbrainfix_core::Result<Option<NoteShare>> {
+    /// dates as the cards show them, a Login's fields as lines after its
+    /// name, its password and one-time code only with `secrets`
+    /// (obf-1200); `None` when it is gone.
+    fn note_share(&self, id: &str, secrets: bool) -> oldbrainfix_core::Result<Option<NoteShare>> {
         let notes = Notes::new(&self.store);
         let Some(note) = notes.by_id(id)? else {
             return Ok(None);
         };
         let t = self.t;
         let sections = notes.sections(id)?;
-        Ok(Some(share::note_share(&note, &sections, |at| when(&t, at))))
+        let date = |at| when(&t, at);
+        Ok(Some(
+            match Logins::new(&self.store).export_text(id, secrets)? {
+                Some(text) => share::login_share(&note, &text, &sections, date),
+                None => share::note_share(&note, &sections, date),
+            },
+        ))
     }
 
     /// What the Note `id` copies: what it hands to another app, a
     /// Checklist's or Shopping List's Lines after its text as a task list
-    /// (#323); `None` when it is gone.
-    fn copy_of(&self, id: &str) -> oldbrainfix_core::Result<Option<NoteShare>> {
+    /// (#323), a Login's fields as [`App::note_share`] gives them with
+    /// `secrets`; `None` when it is gone.
+    fn copy_of(&self, id: &str, secrets: bool) -> oldbrainfix_core::Result<Option<NoteShare>> {
+        if Logins::new(&self.store).is_login(id)? {
+            return self.note_share(id, secrets);
+        }
         let notes = Notes::new(&self.store);
         let Some(note) = notes.by_id(id)? else {
             return Ok(None);
@@ -4287,9 +4741,9 @@ impl App {
     /// task list (#323), with its HTML when it is formatted; through the
     /// window's clipboard, as plain text, when the system's cannot be
     /// reached. Copied says nothing (UI laws); a Note without words is
-    /// announced.
-    fn copy_as_text(&mut self, id: &str) -> oldbrainfix_core::Result<()> {
-        let Some(share) = self.copy_of(id)? else {
+    /// announced. A Login's password and one-time code go with `secrets`.
+    fn copy_as_text(&mut self, id: &str, secrets: bool) -> oldbrainfix_core::Result<()> {
+        let Some(share) = self.copy_of(id, secrets)? else {
             return Ok(());
         };
         let t = self.t;
@@ -4329,9 +4783,10 @@ impl App {
     /// Saves the Note `id` as a Markdown file where the user says, with
     /// its photos and recordings beside it (#129). Saved says nothing (UI
     /// laws); a failure, or nothing of the Note here, is announced, the
-    /// latter before the dialog.
-    fn save_as_markdown(&mut self, id: &str) -> oldbrainfix_core::Result<()> {
-        let Some(share) = self.note_share(id)? else {
+    /// latter before the dialog. A Login's password and one-time code go
+    /// with `secrets`.
+    fn save_as_markdown(&mut self, id: &str, secrets: bool) -> oldbrainfix_core::Result<()> {
+        let Some(share) = self.note_share(id, secrets)? else {
             return Ok(());
         };
         let t = self.t;
@@ -4741,6 +5196,7 @@ impl App {
         kind: PackWork,
         work: impl FnOnce(&Store) -> PackDid + Send + 'static,
     ) {
+        self.slow_started(Slow::Pack);
         let Some(open) = self.agenda_reads.as_ref().map(|reads| reads.open.clone()) else {
             let done = work(&self.store);
             self.pack_done(done);
@@ -4982,7 +5438,9 @@ impl App {
     /// What the Import `kind` is, as the page Running names it.
     fn import_what(&self, kind: &Importing) -> String {
         match kind {
-            Importing::Folder(name) | Importing::Markdown(name) => self.t.running_import(name),
+            Importing::Folder(name) | Importing::Markdown(name) | Importing::Passwords(name) => {
+                self.t.running_import(name)
+            }
             Importing::Keep => self.t.running_import_keep().to_string(),
         }
     }
@@ -5138,7 +5596,9 @@ impl App {
             if wrote {
                 self.store.changed_elsewhere();
             }
-            if !dropped {
+            if dropped {
+                self.slow.forget(&Slow::Pack);
+            } else {
                 self.pack_done(done);
             }
         }
@@ -5146,6 +5606,7 @@ impl App {
 
     /// Shows what a Pack's work did.
     fn pack_done(&mut self, done: PackDid) {
+        self.slow_ended(&Slow::Pack, done.went());
         match done {
             PackDid::Opened(Some(opened), _) => self.pack_opened(opened),
             // JSON larger than a Sent Item or a card, and no Pack.
@@ -5197,9 +5658,19 @@ impl App {
 
     /// Export as Pack… on the Area, Topic or Note `from` (#165): the tree
     /// of what it holds, ticked as an export starts. The desktop has no
-    /// Area Locks, so no Area is closed.
+    /// Area Locks, so no Area is closed. One holding Logins asks first
+    /// whether their passwords and one-time codes go along (obf-1200).
     fn export_pack(&mut self, from: &str) -> oldbrainfix_core::Result<()> {
         let pack = self.store.pack_of(from, &HashSet::new())?;
+        let again = Action::ExportPack(from.to_string());
+        let Some(secrets) = self.login_secrets(pack.logins(), again) else {
+            return Ok(());
+        };
+        let pack = if secrets {
+            self.store.pack_of_with(from, &HashSet::new(), true)?
+        } else {
+            pack
+        };
         let ticks = pack.export_ticks();
         self.dialog = Some(Dialog::PackExport {
             pack: Box::new(pack),
@@ -5214,10 +5685,13 @@ impl App {
     /// `of`, proposed under the Note's or the place's name as the phone
     /// names it, several Notes under the day's, and writes it off the
     /// window's thread; with no Note there, the trash and merged ones
-    /// left out, it says so at the top and asks nothing.
+    /// left out, it says so at the top and asks nothing. Logins among
+    /// them ask first whether their passwords and one-time codes go
+    /// along (obf-1200).
     fn export_axt(&mut self, of: AxtOf) -> oldbrainfix_core::Result<()> {
         let t = self.t;
         let notes = Notes::new(&self.store);
+        let again = Action::ExportAxt(of.clone());
         let (ids, title) = match of {
             AxtOf::Notes(ids) => {
                 let mut going = Vec::new();
@@ -5248,6 +5722,10 @@ impl App {
             self.notice = Some(t.axt_no_notes().to_string());
             return Ok(());
         }
+        let logins = Logins::new(&self.store).holds_logins(&ids)?;
+        let Some(secrets) = self.login_secrets(logins, again) else {
+            return Ok(());
+        };
         let day = Day::today(self.store.now(), &*self.wall);
         let name = axt_view::file_name(title.as_deref(), day);
         let Some(mut path) = (self.axt_saver)(t.desk_axt_save_title(), &name) else {
@@ -5257,7 +5735,7 @@ impl App {
             path.set_extension(axt_view::EXTENSION);
         }
         self.pack_aside(PackWork::AxtSaving, move |store| {
-            PackDid::AxtSaved(axt_view::write_file(store, &ids, &path))
+            PackDid::AxtSaved(axt_view::write_file(store, &ids, &path, secrets))
         });
         Ok(())
     }
@@ -5901,6 +6379,7 @@ impl App {
             recipients,
             picked,
             cancel,
+            secrets,
             ..
         }) = self.dialog.take()
         else {
@@ -5919,7 +6398,7 @@ impl App {
             SendTo::Person(i) => recipients.get(i),
             SendTo::Nobody | SendTo::Anyone => None,
         };
-        let bytes = match self.store.send_note(&note, to, cancel) {
+        let bytes = match self.store.send_note_with(&note, to, cancel, secrets) {
             // Marked on another Device meanwhile.
             Err(oldbrainfix_core::Error::HiddenFromAi(marks)) => {
                 self.ask_hidden(marks, None, Action::StartSend(note));
@@ -6421,6 +6900,77 @@ impl App {
         ));
     }
 
+    /// Announces how the Import of the passwords of the file `name` ended
+    /// (obf-1199), as [`App::announce_folder_imported`] does: what went
+    /// where behind the click, with the rows skipped and why; that the
+    /// file held no row to take, or is no password export; or that it
+    /// failed. Never a value of a row. The Area it made, when it made
+    /// one.
+    fn announce_passwords_imported(&mut self, name: &str, imported: Imported) -> Option<String> {
+        let t = self.t;
+        let summary = match imported {
+            Ok(summary) => summary,
+            Err(details) => {
+                self.announce_failure(
+                    t.import_passwords_failed(),
+                    t.import_failed_title(),
+                    (
+                        t.import_passwords_failed_cause(),
+                        t.import_passwords_failed_fix(),
+                    ),
+                    details,
+                );
+                return None;
+            }
+        };
+        let skipped =
+            t.import_passwords_skipped_details(summary.no_secret as i64, summary.not_login as i64);
+        let Some(area) = summary.area_id.clone() else {
+            if summary.password_export.is_none() {
+                self.announce_failure(
+                    t.import_passwords_not_export(),
+                    t.import_nothing_title(),
+                    (
+                        t.import_passwords_not_export_cause(),
+                        t.import_passwords_not_export_fix(),
+                    ),
+                    name.to_string(),
+                );
+            } else {
+                self.announce_failure(
+                    t.import_passwords_nothing(),
+                    t.import_nothing_title(),
+                    (
+                        t.import_passwords_nothing_cause(),
+                        t.import_passwords_nothing_fix(),
+                    ),
+                    skipped,
+                );
+            }
+            return None;
+        };
+        let shown = match Places::new(&self.store).area_by_id(&area) {
+            Ok(Some(made)) => area_name(&t, &made),
+            _ => t.import_area_name(name.rsplit_once('.').map_or(name, |(stem, _)| stem)),
+        };
+        let mut details = made_line(&t, &summary, None, &shown);
+        if summary.skipped() > 0 {
+            details.push_str("\n\n");
+            details.push_str(&t.import_passwords_skipped(summary.skipped() as i64));
+            details.push('\n');
+            details.push_str(&skipped);
+        }
+        self.notice = Some(t.import_finished().to_string());
+        self.notice_dialog = Some((
+            t.import_finished().to_string(),
+            Dialog::Imported {
+                details,
+                area: area.clone(),
+            },
+        ));
+        Some(area)
+    }
+
     /// Announces how the import from Google Keep ended, as
     /// [`App::announce_folder_imported`] does: what went where behind the
     /// click, the Checklists and photos among it and what was skipped
@@ -6659,6 +7209,33 @@ impl App {
         }
     }
 
+    /// Searches for Grooming's groups once it shows (obf-1209), beside
+    /// the window on a connection of its own where there is the Import's
+    /// opener, else at once on the window's; takes them in from their
+    /// thread once they are there, the window looking again shortly
+    /// meanwhile.
+    fn grooming_arrived(&mut self, ctx: &egui::Context) {
+        if self.selection != Selection::Grooming {
+            return;
+        }
+        if self.grooming.idle() {
+            if self.import_open.is_some() {
+                let open = self.import_store();
+                self.grooming.start(open, self.wall.clone());
+            } else {
+                self.grooming.search_now(&self.store, &*self.wall);
+            }
+        }
+        if !self.grooming.searching() {
+            return;
+        }
+        if self.grooming.arrived() {
+            ctx.request_repaint();
+        } else {
+            ctx.request_repaint_after(std::time::Duration::from_millis(30));
+        }
+    }
+
     /// Takes in the counts from their thread once they are in, and
     /// counts again where the log changed meanwhile. The window looks
     /// again shortly while they are counted.
@@ -6693,6 +7270,7 @@ impl App {
         if self.trash_emptying.running() {
             return;
         }
+        self.slow_started(Slow::TrashEmptying);
         if self.import_open.is_some() {
             let open = self.import_store();
             self.trash_emptying.start(open, counted);
@@ -6706,6 +7284,7 @@ impl App {
     /// what went wrong; the alarms plan anew, as Routines and Reminders
     /// went with their Notes.
     fn trash_emptied(&mut self, emptied: trash_emptying::Emptied) {
+        self.slow_ended(&Slow::TrashEmptying, emptied.is_ok());
         let t = self.t;
         if let Err(details) = emptied {
             self.announce_failure(
@@ -7015,13 +7594,64 @@ impl App {
     /// when there is none.
     fn folder_now(&mut self) -> oldbrainfix_core::Result<()> {
         self.sync_goes_on();
-        match &self.folder_wanted {
+        match self.folder_wanted.clone() {
             Some(wanted) => wanted.store(true, Ordering::SeqCst),
             None => {
-                folder_sync::round(&self.store)?;
+                // It holds the frame: its time counts for its second "!"
+                // (obf-1204).
+                self.slow_started(Slow::FolderRound);
+                let round = folder_sync::round(&self.store);
+                self.slow_ended(&Slow::FolderRound, round.is_ok());
+                round?;
             }
         }
         Ok(())
+    }
+
+    /// Now in egui's time, what passed of this frame counted in
+    /// (obf-1204): a file picker or a job that holds the frame counts.
+    fn slow_now(&self) -> f64 {
+        let (time, began) = self.frame_time;
+        time + began.elapsed().as_secs_f64()
+    }
+
+    /// Keeps `action` as started by this frame's click, for its second
+    /// "!" (obf-1204); started otherwise, it shows none.
+    fn slow_started(&mut self, action: Slow) {
+        let now = self.slow_now();
+        self.slow.started(action, self.frame_click, now);
+    }
+
+    /// Ends `action`, `went` whether it did what was asked: its second
+    /// "!" shows when it took more than half a second (obf-1204).
+    fn slow_ended(&mut self, action: &Slow, went: bool) {
+        let now = self.slow_now();
+        self.slow.ended(action, went, now);
+    }
+
+    /// Ends each reading again a click asked for (obf-1204): red when it
+    /// brought no text, `failed` naming those, green once nothing reads
+    /// or waits to read its recording, photo or file.
+    fn again_ended(&mut self, failed: &[String]) {
+        let waiting: Vec<String> = self
+            .slow
+            .waiting()
+            .filter_map(|action| match action {
+                Slow::Again(hash) => Some(hash.clone()),
+                _ => None,
+            })
+            .collect();
+        for hash in waiting {
+            let went = !failed.contains(&hash);
+            let busy = [&self.transcriber, &self.reader, &self.files_reader]
+                .into_iter()
+                .flatten()
+                .any(|e| e.busy_with(&hash));
+            if went && busy {
+                continue;
+            }
+            self.slow_ended(&Slow::Again(hash), went);
+        }
     }
 
     /// Ends a pause of the automatic syncs Abort began on the page
@@ -7032,143 +7662,13 @@ impl App {
         }
     }
 
-    /// The AI port while it is open (#112).
-    pub fn ai_port(&self) -> Option<&AiPort> {
-        self.ai_port.as_ref()
-    }
-
-    /// Shows the review of the AI Task that waits, if one does; one that
-    /// changed nothing is declined without asking.
-    fn review_ai(&mut self) -> oldbrainfix_core::Result<()> {
-        let Some(task) = self.store.ai_task()? else {
-            return Ok(());
-        };
-        if self.store.ai_review(&task)?.is_empty() {
-            self.store.decline_pending(&task)?;
-            if self.selection == Selection::AiReview {
-                self.go(Selection::Agenda);
-            }
-        } else {
-            // In the list, the dialogs over it closed.
-            self.pages.clear();
-            self.go(Selection::AiReview);
-        }
-        Ok(())
-    }
-
-    /// Closes the AI port, when open: what its client asked before still
-    /// counts.
-    fn close_ai_port(&mut self) {
-        if let Some(mut port) = self.ai_port.take() {
-            port.answer_waiting(&self.store, &*self.wall);
-            port.close();
-        }
-        self.ai_copied = None;
-    }
-
-    /// What was asked of the AI port's card or of the review (#112).
-    fn ai_action(&mut self, asked: AiAction) -> oldbrainfix_core::Result<()> {
-        let t = self.t;
-        match asked {
-            AiAction::Open => {
-                if self.ai_port.is_none() {
-                    let opened = match &self.redraw {
-                        Some(redraw) => AiPort::open_waking(&self.store, redraw.clone()),
-                        None => AiPort::open(&self.store),
-                    };
-                    match opened {
-                        Ok(port) => self.ai_port = Some(port),
-                        // The card says so; nothing opened.
-                        Err(oldbrainfix_core::Error::NoDockerBridge) => return Ok(()),
-                        Err(e) => return Err(e),
-                    }
-                    self.ai_copied = None;
-                }
-                // The review waits again until "Done, review".
-                if self.selection == Selection::AiReview {
-                    self.go(Selection::Agenda);
-                }
-            }
-            AiAction::Reach(reach) => {
-                if self.ai_port.is_none() {
-                    self.store.set_ai_reach(reach)?;
-                }
-            }
-            AiAction::Copy(client) => {
-                if let Some(port) = &self.ai_port {
-                    self.copy = Some(ai_view::client_text(client, &port.url(), port.token()));
-                    self.ai_copied = Some(client);
-                }
-            }
-            AiAction::Done => {
-                self.close_ai_port();
-                self.review_ai()?;
-            }
-            AiAction::Review => {
-                // Always the review page (obf-1077): one that changed
-                // nothing, with the port closed, is declined as at
-                // "Done, review", and the page says "No changes yet".
-                if self.ai_port.is_none()
-                    && let Some(task) = self.store.ai_task()?
-                    && self.store.ai_review(&task)?.is_empty()
-                {
-                    self.store.decline_pending(&task)?;
-                }
-                // In the list, the dialogs over it closed.
-                self.pages.clear();
-                self.go(Selection::AiReview);
-            }
-            AiAction::Accept => {
-                // Accept closes the port first (obf-1168).
-                self.close_ai_port();
-                if let Some(task) = self.store.ai_task()? {
-                    self.store.accept_pending(&task)?;
-                    self.notice = Some(t.ai_accepted().to_string());
-                }
-                self.go(Selection::Agenda);
-            }
-            AiAction::AskReject => self.dialog = Some(Dialog::RejectAi),
-            AiAction::Reject => {
-                self.dialog = None;
-                // Reject closes the port first (obf-1168).
-                self.close_ai_port();
-                if let Some(task) = self.store.ai_task()? {
-                    self.store.decline_pending(&task)?;
-                    self.notice = Some(t.ai_rejected().to_string());
-                }
-                self.go(Selection::Agenda);
-            }
-        }
-        Ok(())
-    }
-
-    /// The AI Task's review (#112), "No changes yet" without one, and
-    /// while the port is open the changes so far (obf-1077).
-    fn ai_review_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
-        let t = self.t;
-        let none = ReviewShown::default();
-        let shown = self.view.ai_review.as_ref().unwrap_or(&none);
-        let open = self.ai_port.is_some();
-        let mut asked = None;
-        if let Some(note) = ai_view::review_page(ui, &t, tones, shown, open, &mut asked) {
-            actions.push(Action::SelectNote(note));
-        }
-        if let Some(asked) = asked {
-            actions.push(Action::Ai(asked));
-        }
-    }
-
     /// The Ask panel (#267): its provider, the question field and the
     /// answers.
     fn ask_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         let Some(provider) = &self.view.ask_provider else {
             return;
         };
-        let shown = ask_view::PanelShown {
-            provider,
-            task_waits: self.view.ai_task.is_some(),
-            reviews: self.ai_port.is_none(),
-        };
+        let shown = ask_view::PanelShown { provider };
         let mut asked = Vec::new();
         ask_view::page(ui, &self.t, tones, &mut self.ask, shown, &mut asked);
         actions.extend(asked.into_iter().map(Action::Ask));
@@ -7251,8 +7751,13 @@ impl App {
                     self.ask.put(&question);
                 }
             }
+            // A mail the user still sends, nothing sent here (obf-1193).
+            AskAsked::Report(at) => {
+                if let Some(asked) = self.ask.exchanges.get(at) {
+                    self.open_url = Some(ask_view::report_url(asked));
+                }
+            }
             AskAsked::OpenNote(id) => self.act(Action::SelectNote(id))?,
-            AskAsked::Review => self.act(Action::Ai(AiAction::Review))?,
             AskAsked::Settings => self.act(Action::OpenAiSettings(Some(ASK_SECTION)))?,
             AskAsked::Details => {
                 if let Some(failed) = &self.ask.failed {
@@ -7274,8 +7779,10 @@ impl App {
     fn ask_question(&mut self) -> oldbrainfix_core::Result<()> {
         let question = self.ask.question.trim().to_string();
         let provider = self.store.ask_provider()?;
+        // A Legacy space's Notes go to no provider (obf-1202).
         if question.is_empty()
             || self.ask_run.is_some()
+            || self.legacy_space.is_some()
             || self.store.ask_unready(&provider)?.is_some()
         {
             return Ok(());
@@ -7283,6 +7790,7 @@ impl App {
         let now = (self.wall)(self.store.now())
             .format("%Y-%m-%d %H:%M, %A")
             .to_string();
+        let by = (provider.name(), provider.model.clone());
         let mut conversation = Conversation::new(provider, &self.ask.earlier(), &question, &now);
         self.ask.question.clear();
         // Asked again, the failure before goes (#317).
@@ -7290,11 +7798,12 @@ impl App {
         self.ask.read = 0;
         // The thread shows the question asked at its end (#315).
         self.ask.scroll = true;
+        self.slow_started(Slow::Ask);
         let Some(redraw) = self.redraw.clone() else {
             let asked = self
                 .store
                 .ask(&mut conversation, &*self.ask_transport, &*self.wall);
-            self.ask_answered(question, asked.map(|a| a.answer));
+            self.ask_answered(question, by, asked);
             return Ok(());
         };
         let (to_window, arrives) = std::sync::mpsc::channel();
@@ -7309,14 +7818,12 @@ impl App {
             drop(to_window.send(AskArrived::Done(done)));
             redraw();
         });
-        let before = self.store.ai_task()?;
         self.ask.asking = Some(question.clone());
         self.ask_run = Some(AskRun {
             question,
+            by,
             arrives,
             outputs,
-            task: before.clone(),
-            before,
             read: Vec::new(),
         });
         Ok(())
@@ -7334,7 +7841,7 @@ impl App {
         loop {
             match run.arrives.try_recv() {
                 Ok(AskArrived::Tools(calls)) => {
-                    let outputs = self.store.ask_calls(&calls, &*self.wall, &mut run.task);
+                    let outputs = self.store.ask_calls(&calls, &*self.wall);
                     for (call, output) in calls.iter().zip(&outputs) {
                         if let Some(id) = ask::note_read(call, output)
                             && !run.read.iter().any(|r| r == id)
@@ -7358,9 +7865,9 @@ impl App {
             }
         }
         if let Some(done) = done {
-            let question = run.question.clone();
+            let (question, by) = (run.question.clone(), run.by.clone());
             self.ask_finished();
-            self.ask_answered(question, done);
+            self.ask_answered(question, by, done);
             self.refresh();
         } else {
             if answered {
@@ -7370,19 +7877,11 @@ impl App {
         }
     }
 
-    /// Ends the question asked off the window's thread: an AI Task it
-    /// opened and left without a change is declined, so sync goes on.
-    /// Its question, if one was asked.
+    /// Ends the question asked off the window's thread. Its question, if
+    /// one was asked.
     fn ask_finished(&mut self) -> Option<String> {
         let run = self.ask_run.take()?;
         self.ask.asking = None;
-        if run.before.is_none()
-            && self.ai_port.is_none()
-            && let Some(task) = &run.task
-            && let Err(e) = self.store.drop_empty_ai_task(task)
-        {
-            self.error = Some(e.to_string());
-        }
         Some(run.question)
     }
 
@@ -7390,16 +7889,28 @@ impl App {
     /// next tools, and what it then brings is dropped. The question
     /// stopped.
     fn ask_stop(&mut self) -> oldbrainfix_core::Result<Option<String>> {
+        self.slow.forget(&Slow::Ask);
         let question = self.ask_finished();
         self.refresh();
         Ok(question)
     }
 
     /// Shows the answer to `question` in the Ask panel, with the Notes it
-    /// links that are here, by their titles. A question not answered goes
-    /// back into the field, and why stays under it with the fix until the
-    /// next is asked (#317), but for one stopped.
-    fn ask_answered(&mut self, question: String, done: Result<ask::Answer, ask::AskError>) {
+    /// links that are here, by their titles, and the provider and model
+    /// it came `by`. A question not answered goes back into the field,
+    /// and why stays under it with the fix until the next is asked
+    /// (#317), but for one stopped.
+    fn ask_answered(
+        &mut self,
+        question: String,
+        (provider, model): (String, String),
+        done: Result<ask::Answer, ask::AskError>,
+    ) {
+        // Its second "!" (obf-1204), none for one stopped.
+        match &done {
+            Err(ask::AskError::Stopped) => self.slow.forget(&Slow::Ask),
+            _ => self.slow_ended(&Slow::Ask, done.is_ok()),
+        }
         self.ask.focus = true;
         // The thread shows what came back (#315).
         self.ask.scroll = true;
@@ -7450,6 +7961,8 @@ impl App {
             also_read,
             kept: None,
             added: None,
+            provider,
+            model,
         });
     }
 
@@ -7487,8 +8000,8 @@ impl App {
         self.shown && ctx.input(|i| i.viewport().minimized != Some(true))
     }
 
-    /// How another thread wakes the window: the AI port's tool calls
-    /// are then answered when they come, not polled for.
+    /// How another thread wakes the window: the tools a question's model
+    /// calls are then answered when they come, not polled for.
     pub fn set_redraw(&mut self, redraw: Wake) {
         self.redraw = Some(redraw);
     }
@@ -7781,9 +8294,13 @@ impl App {
     /// phone's capture screen does, and the open Note's edited text.
     pub fn flush(&mut self) {
         // The Note windows go with the window (#287), the Markdown files'
-        // too (obf-1056).
+        // too (obf-1056); what was typed in a Legacy space's window is
+        // saved into it (obf-1202).
         self.close_note_windows();
         self.viewers.clear();
+        for window in &mut self.space_windows {
+            window.app.flush();
+        }
         if !self.capture.trim().is_empty() || self.recording() || self.holds_media() {
             self.apply(Action::Capture(Notes::default_nudge()));
         }
@@ -7796,6 +8313,9 @@ impl App {
         if blank {
             self.apply(Action::CloseNote);
         }
+        // What was saved takes its crash copy with it before the app ends
+        // (obf-1178).
+        self.crash.settle();
     }
 
     /// Installs the look and the fonts. Cheap enough to call every frame.
@@ -8300,6 +8820,7 @@ impl App {
             glances,
             card_tallies,
             card_sessions,
+            card_logins,
         } = cards;
         // A card in the trash shows none, also kept from the Note shown
         // last.
@@ -8402,7 +8923,7 @@ impl App {
                 store,
                 &p.note.id,
                 self.tally_whose.get(&p.note.id),
-                self.unit_system()?,
+                (self.unit_system()?, history_view::week_start(&self.t)),
                 &*self.wall,
             )?,
             _ => None,
@@ -8458,6 +8979,16 @@ impl App {
             Some((p, _)) => may.changes && !p.note.is_trashed() && !p.note.is_merged(),
             None => false,
         };
+        // Its fields only while it is a Login, in the trash too, to read
+        // (obf-1195).
+        let login = match &detail {
+            Some((p, _)) if kind == Some(NoteKind::Login) => login_view::read(store, &p.note.id)?,
+            _ => None,
+        };
+        let makes_login = match &detail {
+            Some((p, _)) if !p.note.is_trashed() => Logins::new(store).may_make(&p.note.id)?,
+            _ => false,
+        };
         let mut removable = HashSet::new();
         let mut text_removable = HashSet::new();
         let mut remakeable = HashSet::new();
@@ -8511,6 +9042,17 @@ impl App {
                     }
                 }
             }
+            // The Transcripts of recordings removed while they stay
+            // (obf-1207): removed after asking, never made again.
+            let note = (&p.note.id, &p.note.removed_recordings);
+            let merged = sections.iter().map(|s| (&s.id, &s.removed_recordings));
+            for (id, removed) in std::iter::once(note).chain(merged) {
+                for hash in removed {
+                    if notes.may_remove_transcript(id, hash)? {
+                        text_removable.insert((id.clone(), hash.clone()));
+                    }
+                }
+            }
             // The Attachments the same way (#267), a file without text of
             // its kind read again never.
             let note = (&p.note.id, &p.note.attachments);
@@ -8543,21 +9085,6 @@ impl App {
         let month = match self.selection {
             Selection::Month => Some(self.month_shown()?),
             _ => None,
-        };
-        let ai_task = self.store.ai_task()?;
-        let ai_review = match &ai_task {
-            Some(task) if self.selection == Selection::AiReview => {
-                Some(ai_view::read_review(&self.store, &self.t, task)?)
-            }
-            _ => None,
-        };
-        let ai_changes = match (&ai_review, &ai_task) {
-            (Some(shown), _) => shown.groups.iter().map(|(_, items)| items.len()).sum(),
-            (None, Some(task)) => {
-                let review = self.store.ai_review(task)?;
-                review.groups.iter().map(|(_, items)| items.len()).sum()
-            }
-            (None, None) => 0,
         };
         let mut trashed_routines = Vec::new();
         if self.selection == Selection::Trash {
@@ -8691,6 +9218,7 @@ impl App {
             card_tallies,
             sessions,
             card_sessions,
+            card_logins,
             card_changes,
             card_may,
             hidden_notes,
@@ -8731,6 +9259,8 @@ impl App {
             session_setup,
             session_runs,
             makes_session,
+            login,
+            makes_login,
             frogs_open,
             all_routines,
             all_newer,
@@ -8756,15 +9286,21 @@ impl App {
             profile_code: OwnProfile::new(&self.store).code()?,
             profile_newer: OwnProfile::new(&self.store).is_newer()?,
             profile_question: OwnProfile::new(&self.store).question()?,
-            ai_review,
-            ai_changes,
-            ai_task,
             ask_provider: if self.selection == Selection::Ask {
                 Some(self.store.ask_provider()?)
             } else {
                 None
             },
             ai_on: self.store.ai_on()?,
+            starred: self.store.starred_ids()?.into_iter().collect(),
+            favourite_places: if self.selection == Selection::Favourites {
+                // The desktop has no Area Locks: nothing is closed. The
+                // Areas in the sidebar's order.
+                let shown = store.favourites_by(&HashSet::new(), |a| area_name(&t, a))?;
+                (shown.areas, shown.topics)
+            } else {
+                (Vec::new(), Vec::new())
+            },
         })
     }
 
@@ -8871,6 +9407,9 @@ impl App {
     }
 
     fn apply(&mut self, action: Action) {
+        // Something asked of the window ends the typing that held back
+        // its reads on its own (obf-1179).
+        self.typed_at = None;
         // What it can change of what shows, told before it is done
         // (obf-1069): the read after it is no longer than that needs.
         let reads = match &action {
@@ -8938,7 +9477,8 @@ impl App {
         if (shown || adding) != self.sync.hosting() {
             if self.sync.hosting() {
                 self.sync.stop();
-            } else {
+            } else if self.legacy_space.is_none() {
+                // A Legacy space pairs and syncs with nobody (obf-1202).
                 self.sync.start(&self.store);
             }
         }
@@ -8977,6 +9517,13 @@ impl App {
             self.undo_later = true;
             self.slot_step = None;
         }
+        // A crash copy restored goes into its Note's fields once it shows,
+        // after its steps started, so Undo and Revert go back to what is
+        // stored (obf-1178); then what is typed is looked at for its copy.
+        if self.put_crash_copy() {
+            self.see_steps(See::After);
+        }
+        self.see_crash_copy(None);
         match done {
             Ok(()) => {}
             Err(e) => self.error = Some(e.to_string()),
@@ -9124,6 +9671,13 @@ impl App {
             // Over the Note open, its find bar takes the keyboard (obf-1047,
             // C7d), opened without words where it was closed.
             Action::Find if self.selected_note.is_some() => self.open_find(None),
+            Action::FindReplace => self.open_replace(),
+            Action::Replace { all } => self.replace_found(all)?,
+            Action::GoToHeading(at) => {
+                self.text_editing = true;
+                self.text_focus = true;
+                self.text_select = Some((at, at));
+            }
             Action::Find => {
                 self.leave_note()?;
                 // All Notes, Unsorted, an Area, a Topic and the trash have
@@ -9139,6 +9693,13 @@ impl App {
             Action::Undo if self.steps_undo_first() => self.note_step(Way::Undo)?,
             Action::Undo => {
                 if let Some(undo) = self.undo.take() {
+                    // What Grooming's Do it said at the top is no longer
+                    // so once its Notes are back (obf-1209, obf-1210).
+                    if self.selection == Selection::Grooming
+                        && matches!(undo, Undo::Notes(_) | Undo::Merged(_))
+                    {
+                        self.notice = None;
+                    }
                     self.save_text()?;
                     undo.apply(&self.store)?;
                     self.back_to_sorted()?;
@@ -9154,6 +9715,24 @@ impl App {
             Action::Revert => {
                 self.dialog = None;
                 self.note_step(Way::Revert)?;
+            }
+            Action::CrashCopy(restore) => {
+                let Some(Dialog::CrashCopy(offer)) = self.dialog.take() else {
+                    return Ok(());
+                };
+                let note = offer.copy.note.clone();
+                if restore {
+                    // Opened with it typed, not saved (obf-1178).
+                    self.crash.restore(offer.copy);
+                    self.act(Action::SelectNote(note))?;
+                } else {
+                    self.crash.discard(&note);
+                }
+            }
+            Action::CrashCopyLater => {
+                if let Some(Dialog::CrashCopy(offer)) = self.dialog.take() {
+                    self.crash.later(&offer.copy.note);
+                }
             }
             Action::WholeStep { section, before } => self.whole_step(section.as_deref(), before),
             Action::OpenGuide => self.open_url = Some(about_view::guide_url(self.t.locale())),
@@ -9325,6 +9904,7 @@ impl App {
                 let read = self.read_files(&paths);
                 return self.act(Action::Files(read));
             }
+            Action::PlaceNewPhoto(at) => self.place_new_photo(at)?,
             Action::AttachFilesTo(note) => {
                 let paths = (self.files_picker)(self.t.attach_file_title());
                 let read = self.read_files(&paths);
@@ -9368,6 +9948,21 @@ impl App {
                 // mark off is never refused.
                 if !on || self.store.may_hide_from_ai(&id)? {
                     self.store.set_hidden_from_ai(&id, on)?;
+                }
+            }
+            Action::Star(id, on) => {
+                // Gone or in the trash since it was read: nothing to star;
+                // taking the star off is never refused.
+                if !on || self.store.may_star(&id)? {
+                    self.store.set_starred(&id, on)?;
+                }
+            }
+            Action::LoginSecrets(answer) => {
+                if let Some(Dialog::LoginSecrets { then, .. }) = self.dialog.take() {
+                    self.secrets = Some(answer);
+                    let done = self.act(*then);
+                    self.secrets = None;
+                    return done;
                 }
             }
             Action::ShowToAi => {
@@ -9867,6 +10462,8 @@ impl App {
                         // far it is; a second start of it is not made.
                         let open = self.import_store();
                         self.deletions.start(open, &deleting.id, go);
+                        let id = deleting.id.clone();
+                        self.slow_started(Slow::AreaDeletion(id));
                     } else if deleting.area.is_none() {
                         places.delete_area(&deleting.id, go)?;
                     } else {
@@ -10033,6 +10630,75 @@ impl App {
                     Sessions::new(&self.store).unmake(&id)?;
                 }
             }
+            Action::MakeLogin(id) => {
+                // A sync while the dialog was open may have changed it.
+                if Logins::new(&self.store).may_make(&id)? {
+                    self.save_text()?;
+                    Logins::new(&self.store).make(&id)?;
+                    self.show_kind_written(&id)?;
+                    // The first one offers an Area for passwords, unless
+                    // another dialog shows.
+                    if self.dialog.is_none()
+                        && Logins::new(&self.store).offers_passwords_area(&id)?
+                    {
+                        self.dialog = Some(Dialog::PasswordsArea(id));
+                    }
+                }
+            }
+            Action::UnmakeLogin(id) => {
+                if Logins::new(&self.store).may_change(&id)? {
+                    // What is typed into its fields goes into its text.
+                    self.save_text()?;
+                    Logins::new(&self.store).to_plain(&id)?;
+                    self.show_kind_written(&id)?;
+                }
+            }
+            Action::Login(asked) => self.login_action(asked)?,
+            Action::RemoveOneTimeCode(id) => {
+                self.dialog = None;
+                let logins = Logins::new(&self.store);
+                if logins.may_change(&id)? {
+                    logins.set_one_time_code(&id, None)?;
+                    self.login_typed.code_done();
+                }
+            }
+            Action::NameLegacyContact(device) => {
+                self.dialog = None;
+                let named = self
+                    .store
+                    .name_legacy_contact(&device, &mut backup::system_random)?;
+                // Its Sheet is offered at once, as the Recovery Sheet is
+                // when Backups are set up.
+                self.backup(BackupAction::LegacySheet(named.id))?;
+            }
+            Action::RemoveLegacyContact(id) => {
+                self.dialog = None;
+                self.store.remove_legacy_contact(&id)?;
+            }
+            Action::OpenLegacy => self.open_legacy()?,
+            Action::CloseSpace(id) => {
+                self.dialog = None;
+                self.close_space(&id)?;
+            }
+            // The user's own Notes are the main window's (obf-1202).
+            Action::TakeOverArea(area) => {
+                if self.legacy_space.is_some() {
+                    self.for_main.push(Action::TakeOverArea(area));
+                }
+            }
+            Action::MakePasswordsArea(id) => {
+                self.dialog = None;
+                let name = self.t.desk_passwords_area_name();
+                Logins::new(&self.store).make_passwords_area(name, Some(&id))?;
+            }
+            Action::MakePasswordsAreaOf(area) => {
+                self.dialog = None;
+                let logins = Logins::new(&self.store);
+                // A sync while the dialog was open may have shared it.
+                if logins.offers_passwords_area_for(&area)? {
+                    logins.make_passwords_area_of(&area)?;
+                }
+            }
             Action::SessionSetup(changed) => {
                 let (draft, setup) = *changed;
                 draft.write(&self.store, &setup)?;
@@ -10131,6 +10797,7 @@ impl App {
             },
             Action::RestoreRoutine(id) => Routines::new(&self.store).restore(&id)?,
             Action::Frog(asked) => self.frog_action(asked)?,
+            Action::Grooming(asked) => self.grooming_asked(asked)?,
             Action::SpawnFrog(note) => {
                 self.save_text()?;
                 Frogs::new(&self.store).spawn(&note)?;
@@ -10257,14 +10924,23 @@ impl App {
                     let area = self.t.import_area_name(&name);
                     let open = self.import_store();
                     self.import.start(open, folder, name, area);
+                    self.slow_started(Slow::Import);
                 }
             }
             Action::ExportVault => {
+                let ids: Vec<String> = Notes::new(&self.store)
+                    .all()?
+                    .into_iter()
+                    .map(|n| n.id)
+                    .collect();
+                let logins = Logins::new(&self.store).holds_logins(&ids)?;
                 if self.may_export_vault()
+                    && let Some(secrets) = self.login_secrets(logins, Action::ExportVault)
                     && let Some(parent) = (self.vault_picker)(self.t.vault_export_pick_title())
                 {
-                    self.vault
-                        .export(self.store.clone(), parent, self.t, self.wall.clone());
+                    let (store, wall) = (self.store.clone(), self.wall.clone());
+                    self.vault.export(store, parent, self.t, wall, secrets);
+                    self.slow_started(Slow::Vault);
                     // Its dialog says how far it is meanwhile.
                     self.dialog = Some(Dialog::Vault);
                 }
@@ -10272,6 +10948,21 @@ impl App {
             Action::Sync(SyncAction::ImportKeep) => {
                 if !self.import.running() {
                     self.dialog = Some(Dialog::ImportKeep);
+                }
+            }
+            Action::Sync(SyncAction::ImportPasswords) => {
+                // One Import at a time; its button is greyed meanwhile.
+                if !self.import.running()
+                    && let Some(file) = (self.import_csv_picker)(self.t.import_passwords_title())
+                {
+                    let name = folder_name(&file);
+                    let stem = file
+                        .file_stem()
+                        .map_or_else(|| name.clone(), |s| s.to_string_lossy().into_owned());
+                    let area = self.t.import_area_name(&stem);
+                    let open = self.import_store();
+                    self.import.start_passwords(open, file, name, area);
+                    self.slow_started(Slow::Import);
                 }
             }
             Action::ImportKeep(zip) => {
@@ -10288,6 +10979,7 @@ impl App {
                         let area = t.import_keep_area_name().to_string();
                         let open = self.import_store();
                         self.import.start_keep(open, source, area);
+                        self.slow_started(Slow::Import);
                         // The Import dialog says it reads meanwhile.
                         self.dialog = Some(Dialog::Import);
                     }
@@ -10308,7 +11000,6 @@ impl App {
             Action::OpenPerson(id) => self.open_person(id, SendBack::No)?,
             Action::Person(asked) => self.person_action(asked)?,
             Action::Welcome(asked) => self.welcome_action(asked)?,
-            Action::Ai(asked) => self.ai_action(asked)?,
             Action::StartSend(id) => {
                 self.save_text()?;
                 // Asked before whom (#267).
@@ -10317,6 +11008,12 @@ impl App {
                     self.ask_hidden(marks, None, Action::StartSend(id));
                     return Ok(());
                 }
+                // Asked before whom too (obf-1200).
+                let logins = Logins::new(&self.store).holds_logins(std::slice::from_ref(&id))?;
+                let Some(secrets) = self.login_secrets(logins, Action::StartSend(id.clone()))
+                else {
+                    return Ok(());
+                };
                 let recipients = self.store.sent_item_recipients()?;
                 let sent_to = self.store.last_sent_to(&id)?;
                 let picked = SendTo::first(&recipients, sent_to.as_deref());
@@ -10327,16 +11024,24 @@ impl App {
                     picked,
                     update,
                     cancel: false,
+                    secrets,
                 });
             }
             Action::SendNote => self.send_note()?,
             Action::CopyAsText(id) => {
                 self.save_text()?;
-                self.copy_as_text(&id)?;
+                let logins = Logins::new(&self.store).holds_logins(std::slice::from_ref(&id))?;
+                if let Some(secrets) = self.login_secrets(logins, Action::CopyAsText(id.clone())) {
+                    self.copy_as_text(&id, secrets)?;
+                }
             }
             Action::SaveAsMarkdown(id) => {
                 self.save_text()?;
-                self.save_as_markdown(&id)?;
+                let logins = Logins::new(&self.store).holds_logins(std::slice::from_ref(&id))?;
+                let again = Action::SaveAsMarkdown(id.clone());
+                if let Some(secrets) = self.login_secrets(logins, again) {
+                    self.save_as_markdown(&id, secrets)?;
+                }
             }
             Action::ExportPack(from) => {
                 self.save_text()?;
@@ -10563,7 +11268,10 @@ impl App {
                     self.save_text()?;
                     // Whoever joins with this Device's code gets the Area.
                     self.pages = vec![Page::Pair];
-                    self.sync.start_inviting(&self.store, Invite { area, role });
+                    // A Legacy space invites nobody (obf-1202).
+                    if self.legacy_space.is_none() {
+                        self.sync.start_inviting(&self.store, Invite { area, role });
+                    }
                 }
             }
             Action::Sync(SyncAction::StopInviting) => self.sync.stop_inviting(&self.store),
@@ -10618,13 +11326,22 @@ impl App {
                             }
                             self.playing = None;
                         }
+                        // Its Transcript stays as it is (obf-1207).
                         notes.remove_recording(&note, &hash)?;
-                        into_text = true;
                     }
-                    // Its words went into the text (obf-1084): the field
-                    // shows them, a step Ctrl+Z takes back.
+                    // A photo's words went into the text (obf-1084): the
+                    // field shows them, a step Ctrl+Z takes back.
                     if into_text && let Some(removed) = notes.by_id(&note)? {
                         self.show_written(&note, removed.text);
+                    }
+                }
+            }
+            Action::RemoveTranscript => {
+                if let Some(Dialog::RemoveTranscript { note, hash }) = self.dialog.take() {
+                    // A sync while the dialog was open may have taken it
+                    // already.
+                    if notes.may_remove_transcript(&note, &hash)? {
+                        notes.remove_transcript(&note, &hash)?;
                     }
                 }
             }
@@ -10667,6 +11384,16 @@ impl App {
             Action::RemoveText { note, hash, made } => {
                 self.save_text()?;
                 let notes = Notes::new(&self.store);
+                // Without its recording it cannot be made again: asked
+                // once, no step to undo (obf-1207).
+                let lone = made == Made::Recording
+                    && notes
+                        .by_id(&note)?
+                        .is_some_and(|n| n.removed_recordings.contains(&hash));
+                if lone {
+                    self.dialog = Some(Dialog::RemoveTranscript { note, hash });
+                    return Ok(());
+                }
                 // The text is kept for the undo, which writes it back.
                 let held = notes.by_id(&note)?.and_then(|n| {
                     let texts = match made {
@@ -10705,8 +11432,9 @@ impl App {
                 if let Some(enricher) = enricher {
                     enricher.again(Blob {
                         note_id: note,
-                        hash,
+                        hash: hash.clone(),
                     });
+                    self.slow_started(Slow::Again(hash));
                 }
             }
             // Never over another dialog: the notice waits until it is
@@ -10784,6 +11512,75 @@ impl App {
                 self.sync.reload_conflicts(&self.store);
                 self.refresh();
             }
+        }
+        Ok(())
+    }
+
+    /// Does what was asked of a group of the place Grooming (obf-1209):
+    /// a Note opens in the Note dialog; Later hides its group until the
+    /// place shows again; Do it keeps one of the duplicates and moves the
+    /// others to the Trash, moves the junk to the Trash, merges older
+    /// versions or Notes of one subject into the one kept (obf-1210), or
+    /// shows the import Area, moving nothing. What went to the Trash or
+    /// was merged is said at the top, and Ctrl+Z brings it back; the
+    /// group goes either way, as Do it reads it again and does less where
+    /// it changed since.
+    fn grooming_asked(&mut self, asked: GroomingAsked) -> oldbrainfix_core::Result<()> {
+        let key = match asked {
+            GroomingAsked::Open(id) => return self.act(Action::SelectNote(id)),
+            GroomingAsked::Later(key) => {
+                self.grooming.put_off(&key);
+                return Ok(());
+            }
+            GroomingAsked::DoIt(key) => key,
+        };
+        let Some(group) = self.grooming.take(&key) else {
+            return Ok(());
+        };
+        if let oldbrainfix_core::GroomingGroup::ImportArea(area) = &group {
+            let to = Selection::Place(area.area_id.clone());
+            return self.act(Action::Select(to));
+        }
+        let kept = match &group {
+            oldbrainfix_core::GroomingGroup::OlderVersions(v) => Some((&v.keep, &v.notes)),
+            oldbrainfix_core::GroomingGroup::OneSubject(o) => Some((&o.keep, &o.notes)),
+            _ => None,
+        };
+        if let Some((keep, notes)) = kept {
+            // The kept Note's first line, as the phone names it.
+            let title = row_title(&self.t, notes.iter().find(|n| n.id == *keep));
+            let name = title.lines().next().unwrap_or_default().trim().to_string();
+            let merged = oldbrainfix_core::Grooming::new(&self.store).merge_group(&group)?;
+            let t = self.t;
+            self.notice = Some(match merged.len() {
+                0 => t.desk_grooming_nothing_merged().to_string(),
+                count => t.desk_grooming_merged(count as i64, &name),
+            });
+            if !merged.is_empty() {
+                self.undo = Some(Undo::Merged(merged));
+            }
+            return Ok(());
+        }
+        let trashed = {
+            let grooming = oldbrainfix_core::Grooming::new(&self.store);
+            let wall: &oldbrainfix_core::WallClock = &*self.wall;
+            match &group {
+                oldbrainfix_core::GroomingGroup::Duplicates(d) => {
+                    grooming.keep_duplicate(d, wall)?
+                }
+                oldbrainfix_core::GroomingGroup::Junk(j) => grooming.trash_junk(j, wall)?,
+                oldbrainfix_core::GroomingGroup::ImportArea(_)
+                | oldbrainfix_core::GroomingGroup::OlderVersions(_)
+                | oldbrainfix_core::GroomingGroup::OneSubject(_) => Vec::new(),
+            }
+        };
+        let t = self.t;
+        self.notice = Some(match trashed.len() {
+            0 => t.desk_grooming_nothing_moved().to_string(),
+            count => t.desk_grooming_trashed(count as i64),
+        });
+        if !trashed.is_empty() {
+            self.undo = Some(Undo::Notes(trashed));
         }
         Ok(())
     }
@@ -11206,6 +12003,127 @@ impl App {
             }
         }
         Ok(())
+    }
+
+    /// Puts the text the Note `note` holds after its kind changed into its
+    /// field where it shows, split as its kind is now (obf-1195): what was
+    /// typed went in before, and the next save writes nothing old back.
+    fn show_kind_written(&mut self, note: &str) -> oldbrainfix_core::Result<()> {
+        if self.text_of.as_deref() == Some(note)
+            && let Some(now) = Notes::new(&self.store).by_id(note)?
+        {
+            self.text_kinded = NoteKind::of(&self.store, note)? != NoteKind::Plain;
+            self.put_typed(now.text);
+        }
+        Ok(())
+    }
+
+    /// Does what the page of the Login open asked (obf-1195): keeps what
+    /// is typed into its fields; copies its username, or its password or
+    /// its one-time code of now for [`login_view::CLIPBOARD_SECONDS`], as
+    /// kept; opens an address; sets its one-time code to the link or the
+    /// secret typed, under the Login's name, or keeps why it is none, and
+    /// asks before removing it (obf-1196). Copied says nothing (UI laws).
+    fn login_action(&mut self, asked: LoginAsk) -> oldbrainfix_core::Result<()> {
+        if let LoginAsk::Open(url) = asked {
+            self.open_url = Some(url);
+            return Ok(());
+        }
+        self.login_typed.keep(&self.store)?;
+        let Some(note) = self.login_typed.note().map(str::to_string) else {
+            return Ok(());
+        };
+        let Some(login) = Logins::new(&self.store).by_note(&note)? else {
+            return Ok(());
+        };
+        match asked {
+            LoginAsk::CopyUsername => {
+                if let Some(username) = login.username {
+                    self.put_copy(username, None);
+                }
+            }
+            LoginAsk::CopyPassword => {
+                if let Some(password) = login.password {
+                    self.copy_secret(password);
+                }
+            }
+            LoginAsk::CopyCode => {
+                if let Some(code) = Logins::new(&self.store).one_time_code_of(&note)? {
+                    self.copy_secret(code.code(self.store.now()));
+                }
+            }
+            LoginAsk::SetCode => {
+                let logins = Logins::new(&self.store);
+                if !logins.may_change(&note)? {
+                    return Ok(());
+                }
+                let name = Notes::new(&self.store)
+                    .by_id(&note)?
+                    .map(|n| note_kinds::name(&n.text).trim().to_string())
+                    .unwrap_or_default();
+                match OneTimeCode::link_of(&self.login_typed.code, &name) {
+                    Ok(link) => {
+                        logins.set_one_time_code(&note, Some(&link))?;
+                        self.login_typed.code_done();
+                    }
+                    Err(problem) => self.login_typed.code_problem = Some(problem),
+                }
+            }
+            LoginAsk::RemoveCode => {
+                if self.dialog.is_none() && Logins::new(&self.store).may_change(&note)? {
+                    self.dialog = Some(Dialog::RemoveOneTimeCode(note));
+                }
+            }
+            LoginAsk::Keep | LoginAsk::Open(_) => {}
+        }
+        Ok(())
+    }
+
+    /// Puts the password or the one-time code `text` on the clipboard
+    /// (obf-1195, obf-1196), as text alone, to be emptied after
+    /// [`login_view::CLIPBOARD_SECONDS`].
+    fn copy_secret(&mut self, text: String) {
+        let system = self
+            .clipboard
+            .as_mut()
+            .is_some_and(|c| c.put_text(&text, None));
+        if !system {
+            self.copy = Some(text.clone());
+        }
+        self.secret_copy = Some(SecretCopy {
+            text,
+            at: None,
+            system,
+        });
+    }
+
+    /// Empties the clipboard [`login_view::CLIPBOARD_SECONDS`] after a
+    /// password or a one-time code went onto it (obf-1195, obf-1196), in
+    /// the window's seconds counted from the first frame after: the
+    /// system's only while it still holds it, so nothing copied since is
+    /// lost; the window's, which tells nothing of what it holds, all the
+    /// same. Wakes the window for it meanwhile.
+    fn clear_secret(&mut self, ctx: &egui::Context) {
+        let Some(copied) = self.secret_copy.as_mut() else {
+            return;
+        };
+        let now = ctx.input(|i| i.time);
+        let at = *copied.at.get_or_insert(now);
+        let left = login_view::CLIPBOARD_SECONDS - (now - at);
+        if left > 0.0 {
+            ctx.request_repaint_after_secs(left as f32);
+            return;
+        }
+        let Some(copied) = self.secret_copy.take() else {
+            return;
+        };
+        if !copied.system {
+            self.copy = Some(String::new());
+        } else if let Some(clipboard) = self.clipboard.as_mut()
+            && clipboard.text().as_deref() == Some(copied.text.as_str())
+        {
+            clipboard.clear();
+        }
     }
 
     /// Makes the Note `note` a Checklist or a Shopping List, or a plain
@@ -11923,6 +12841,12 @@ impl App {
         let listed = Notes::new(&self.store)
             .by_id(id)?
             .is_some_and(|n| !n.is_trashed() && !n.is_merged());
+        // A Legacy space's window opens its Notes in its dialog
+        // (obf-1202).
+        if self.legacy_space.is_some() && listed {
+            self.apply(Action::SelectNote(id.to_string()));
+            return Ok(());
+        }
         if self.alone.is_some() || !listed {
             return Ok(());
         }
@@ -11943,6 +12867,8 @@ impl App {
         app.redraw = self.redraw.clone();
         app.writes = self.writes.clone();
         app.seen_writes = self.writes.load(Ordering::SeqCst);
+        // Its crash copies on the same thread (obf-1178).
+        app.crash = self.crash.for_window();
         // Read with what is lent to it while it draws.
         self.lend(&mut app);
         app.refresh();
@@ -11969,6 +12895,9 @@ impl App {
         swap(&mut self.playing, &mut to.playing);
         swap(&mut self.playing_note, &mut to.playing_note);
         swap(&mut self.clipboard, &mut to.clipboard);
+        // A password a Note's window copied is emptied from here
+        // (obf-1195).
+        swap(&mut self.secret_copy, &mut to.secret_copy);
         swap(&mut self.transcriber, &mut to.transcriber);
         swap(&mut self.reader, &mut to.reader);
         swap(&mut self.files_reader, &mut to.files_reader);
@@ -12015,6 +12944,8 @@ impl App {
         // A recording running goes onto the Note first (#352).
         self.end_recording()?;
         self.save_text()?;
+        // Saved: its crash copy goes (obf-1178).
+        self.crash.forget(&left);
         if !self.amend.trim().is_empty() && self.view.may.amends {
             self.act(Action::Amend)?;
         }
@@ -12123,6 +13054,115 @@ impl App {
                 self.find = Some((note, bar));
             }
         }
+    }
+
+    /// Opens the find bar over the Note open with its replace row
+    /// (obf-1180), as Ctrl+F opens it.
+    fn open_replace(&mut self) {
+        self.open_find(None);
+        if let Some((_, bar)) = &mut self.find {
+            bar.open_replace();
+        }
+    }
+
+    /// Replace, or with `all` Replace all, of the find bar over the Note
+    /// open (obf-1180). What was typed is saved first, so the places the
+    /// bar finds in the Note as stored are those of its fields; then the
+    /// current place, or the first after it this Device may change, or
+    /// every such place, reads as the bar's replace row says, in the
+    /// Note's text and in its Sections edited here, and is saved: one
+    /// step of the Note's Undo. A Transcript, a Photo Text, a file and a
+    /// text only read here keep their words.
+    fn replace_found(&mut self, all: bool) -> oldbrainfix_core::Result<()> {
+        self.save_text()?;
+        self.refresh();
+        let Some((placed, sections)) = &self.view.detail else {
+            return Ok(());
+        };
+        let note = &placed.note;
+        let Some((of, bar)) = &self.find else {
+            return Ok(());
+        };
+        if *of != note.id || self.text_of.as_deref() != Some(note.id.as_str()) {
+            return Ok(());
+        }
+        let Some(with) = bar.replacement().map(str::to_string) else {
+            return Ok(());
+        };
+        let query = bar.query().to_string();
+        let writes = !note.is_trashed() && self.view.may.changes && note.text_editable;
+        // Each text that may change here: the Note's, `None`, and its
+        // Sections' with a field, as stored, and their formats.
+        let mut texts: Vec<(Option<String>, String, String)> = Vec::new();
+        if writes {
+            texts.push((None, note.text.clone(), note.text_format.clone()));
+        }
+        for section in sections {
+            if self.section_texts.contains_key(&section.id) {
+                let text = section.text.clone();
+                texts.push((Some(section.id.clone()), text, section.text_format.clone()));
+            }
+        }
+        let places = |text: &str, format: &str| find_marks::hits_in(text, format, &query).found;
+        let mut changed: Vec<(Option<String>, String)> = Vec::new();
+        if all {
+            for (section, text, format) in &texts {
+                let ranges: Vec<(usize, usize)> =
+                    places(text, format).iter().map(|h| h.source).collect();
+                if !ranges.is_empty() {
+                    let now = text_tools::replaced(text, &ranges, &with);
+                    changed.push((section.clone(), now));
+                }
+            }
+        } else {
+            let found = findings::of_note(note, &query, sections);
+            let count = found.len();
+            let current = bar.current();
+            let from = current
+                .and_then(|c| found.iter().position(|f| find_bar::same_place(f, c)))
+                .unwrap_or_else(|| bar.at().min(count.saturating_sub(1)));
+            let text_of = |f: &Finding| {
+                (f.part == FindingPart::Text)
+                    .then(|| texts.iter().find(|(section, ..)| *section == f.section))
+                    .flatten()
+            };
+            // The current place, or the next that may change here.
+            let picked = (0..count)
+                .map(|step| (from + step) % count)
+                .find_map(|i| Some((i, found.get(i)?, text_of(found.get(i)?)?)));
+            let Some((index, place, (section, text, format))) = picked else {
+                return Ok(());
+            };
+            let Some(hit) = places(text, format)
+                .into_iter()
+                .find(|h| h.shown == place.start)
+            else {
+                return Ok(());
+            };
+            let now = text_tools::replaced(text, &[hit.source], &with);
+            changed.push((section.clone(), now));
+            let place = place.clone();
+            if let Some((_, bar)) = &mut self.find {
+                bar.replaced(index, place, with.len());
+            }
+        }
+        if changed.is_empty() {
+            return Ok(());
+        }
+        for (section, now) in changed {
+            match section {
+                None => self.put_typed(now),
+                Some(id) => {
+                    if let Some(field) = self.section_texts.get_mut(&id) {
+                        field.text = now;
+                    }
+                }
+            }
+        }
+        self.save_text()?;
+        // Written whole: the fields forget their own typing, as after Undo.
+        self.fields_forget = true;
+        Ok(())
     }
 
     /// The words the search of the list shown found the Note `id` by
@@ -12457,6 +13497,46 @@ impl App {
         );
     }
 
+    /// "Add a photo…" (obf-1183): the picture file picked becomes a photo
+    /// of the Note open, kept as a pasted one is, and goes into its text
+    /// at the byte `at` on a line of its own, a step of the Note's Undo;
+    /// the text is formatted from then on. A file that is no picture, or
+    /// cannot be read, is announced at the top, and nothing is added.
+    fn place_new_photo(&mut self, at: usize) -> oldbrainfix_core::Result<()> {
+        let Some(note) = self.text_of.clone() else {
+            return Ok(());
+        };
+        let Some(path) = (self.picture_picker)(self.t.desk_image_add_title()) else {
+            return Ok(());
+        };
+        let read = self.read_files(std::slice::from_ref(&path));
+        let Some((name, bytes)) = read.into_iter().next() else {
+            return Ok(());
+        };
+        let Some(FromFile::Photo(photo)) = from_file(&name, &bytes) else {
+            let t = self.t;
+            self.announce_failure(
+                t.file_not_attached(),
+                t.file_not_attached_title(),
+                (t.file_unreadable_cause(), t.file_not_attached_fix()),
+                name,
+            );
+            return Ok(());
+        };
+        // Asked again: a sync while the dialog was open may have taken it.
+        if !self.store.may_change(&note)? {
+            return Ok(());
+        }
+        let hash = Notes::new(&self.store).add_photo(&note, &photo)?;
+        let before = self.text.clone();
+        let at = at.min(self.text.len());
+        self.text = markdown::image::insert(&self.text, at, &hash).text;
+        self.whole_step(None, before);
+        self.save_formatted()?;
+        self.kick();
+        Ok(())
+    }
+
     /// Adds `files` to the Note `note` open in the Note dialog (#267): a
     /// picture as its photo and a sound file as its voice recording, as
     /// they become one of a new Note, any other file as its Attachment.
@@ -12624,8 +13704,15 @@ impl App {
         // What was typed into its Lines first, by anyone who may add them
         // (#141).
         self.lines.keep(&self.store, &*self.wall)?;
+        // What is typed into a Login's fields (obf-1195).
+        self.login_typed.keep(&self.store)?;
         self.save_note_text()?;
-        self.save_sections()
+        self.save_sections()?;
+        // Kept in the log: its crash copy goes (obf-1178).
+        if let Some(note) = self.text_of.clone() {
+            self.crash.forget(&note);
+        }
+        Ok(())
     }
 
     /// The Note open as its steps hold it (obf-1051): what is typed into
@@ -13246,6 +14333,75 @@ impl App {
         Ok(())
     }
 
+    /// What the Note open holds typed, for its crash copy (obf-1178), and
+    /// whether a save would write any of it now, as
+    /// [`App::save_note_text`] and [`App::save_sections`] would: the
+    /// Note's text, and each Section's that differs from what is stored.
+    fn crash_open(&self) -> Option<(CrashCopy, bool)> {
+        let (placed, sections) = self.view.detail.as_ref()?;
+        let note = &placed.note;
+        if self.text_of.as_deref() != Some(note.id.as_str()) || note.is_trashed() {
+            return None;
+        }
+        let typed = self.typed_text();
+        let text = typed.trim();
+        let text_unsaved = note.text_editable
+            && !self.kinded_unchanged(&note.text)
+            && !text.is_empty()
+            && text != note.text;
+        let changed: BTreeMap<String, String> = self
+            .section_texts
+            .iter()
+            .filter(|(id, field)| {
+                let text = field.text.trim();
+                !text.is_empty() && sections.iter().any(|s| &s.id == *id && s.text != text)
+            })
+            .map(|(id, field)| (id.clone(), field.text.clone()))
+            .collect();
+        let unsaved = text_unsaved || !changed.is_empty();
+        let copy = CrashCopy {
+            note: note.id.clone(),
+            text: typed,
+            sections: changed,
+        };
+        Some((copy, unsaved))
+    }
+
+    /// Looks at what is typed into the Note open for its crash copy
+    /// (obf-1178), at the time of the frame drawn last: copied once it
+    /// rested, deleted once saved or left. `ctx` is asked to draw again
+    /// when the copy is due.
+    fn see_crash_copy(&mut self, ctx: Option<&egui::Context>) {
+        if !self.crash.on() {
+            return;
+        }
+        let open = self.crash_open();
+        if let Some(left) = self.crash.frame(self.steps_time, open)
+            && let Some(ctx) = ctx
+        {
+            // Never so soon that the window draws without a rest.
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(left.max(0.5)));
+        }
+    }
+
+    /// Puts the crash copy restored into the fields of its Note once that
+    /// shows (obf-1178), its text taking the keyboard; whether it did.
+    fn put_crash_copy(&mut self) -> bool {
+        let open = self.text_of.as_deref();
+        let Some(copy) = self.crash.take_wanted(open, self.selected_note.as_deref()) else {
+            return false;
+        };
+        self.put_typed(copy.text);
+        for (id, text) in copy.sections {
+            if let Some(field) = self.section_texts.get_mut(&id) {
+                field.text = text;
+            }
+        }
+        self.text_editing = true;
+        self.text_focus = true;
+        true
+    }
+
     /// Puts the shown Note's text into `format` (#213), what is typed kept
     /// first: a plain or formatted text becomes code and back, a formatted
     /// one never plain ([`Notes::set_format`]); the field then holds it as
@@ -13385,6 +14541,9 @@ impl App {
             self.ask_left();
         }
         if to != self.selection {
+            // Grooming's search stops once it is left, and what it found
+            // is forgotten: shown again, it searches anew (obf-1209).
+            self.grooming.leave();
             // The month calendar opens on today's month (UI laws).
             if to == Selection::Month {
                 self.month_at = None;
@@ -13410,12 +14569,14 @@ impl App {
         let agenda = || (t.agenda_title().to_string(), Some(Selection::Agenda));
         let here = |name: &str| (name.to_string(), None);
         match &self.selection {
+            Selection::Favourites => vec![here(t.favourites_title())],
             Selection::Agenda => vec![here(t.agenda_title())],
             Selection::Month => vec![here(t.month_calendar_title())],
             Selection::All => vec![here(t.all_notes_title())],
             Selection::Unsorted => vec![here(t.unsorted())],
             Selection::Frogs => vec![here(t.frogs_title())],
             Selection::Tags => vec![here(t.tags_title())],
+            Selection::Grooming => vec![here(t.desk_grooming_title())],
             Selection::Trash => vec![here(t.trash_title())],
             Selection::Ask => vec![here(t.ask_title())],
             Selection::AllRoutines => vec![agenda(), here(t.all_routines_title())],
@@ -13429,7 +14590,6 @@ impl App {
             ],
             Selection::SentItemsWaiting => vec![agenda(), here(t.sent_items_waiting_title())],
             Selection::AreaOffersWaiting => vec![agenda(), here(t.area_offers_waiting_title())],
-            Selection::AiReview => vec![agenda(), here(t.ai_review_title())],
             Selection::Place(id) => {
                 // The Areas live in the sidebar; their Notes in All Notes.
                 let mut path = vec![(t.areas_title().to_string(), Some(Selection::All))];
@@ -13582,14 +14742,23 @@ impl App {
 
     /// Draws one frame into `ui` and does what was asked in it.
     pub fn show(&mut self, ui: &mut Ui) {
+        // This frame's click and time, for the second "!" of a slow
+        // action it starts (obf-1204).
+        self.frame_time = (ui.ctx().input(|i| i.time), std::time::Instant::now());
+        self.frame_click = design::click_now(ui.ctx());
         self.save_ticks(ui.ctx());
+        // What a crash left typed, offered first (obf-1178).
+        self.offer_crash_copy();
         self.agenda_arrived(ui.ctx());
         self.place_notified();
         self.search_arrived(ui.ctx());
         self.tags_arrived(ui.ctx());
         self.trash_counts_arrived(ui.ctx());
+        self.grooming_arrived(ui.ctx());
         self.pack_arrived(ui.ctx());
         self.ask_arrived(ui.ctx());
+        // A Legacy copy opened beside the window (obf-1202).
+        self.legacy_arrived(ui.ctx());
         // However its page went, what a Backup opened held goes with it.
         self.backup_notes_left();
         self.feedback.busy = self.pack_saving();
@@ -13606,7 +14775,17 @@ impl App {
             .is_some_and(|c| c != self.seen_changes);
         // Or a Note window did something (#287).
         let changed = changed || self.writes.load(Ordering::SeqCst) != self.seen_writes;
-        if changed || self.store.now() - self.read_at >= Duration::seconds(30) {
+        let due = changed || self.store.now() - self.read_at >= Duration::seconds(30);
+        // Not while the Note open is typed into, here or in a window of its
+        // own, which this window's frame draws too (obf-1179): read once
+        // the typing rested.
+        let now = ui.ctx().input(|i| i.time);
+        let typing =
+            self.typing_note(ui.ctx()) || self.note_windows.iter().any(|w| w.app.typed_within(now));
+        if due && typing {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_secs_f64(note_steps::PAUSE));
+        } else if due {
             if let Some(c) = &self.changes {
                 self.seen_changes = c.load(Ordering::SeqCst);
             }
@@ -13624,14 +14803,18 @@ impl App {
             (&self.reader, Made::Photo),
             (&self.files_reader, Made::File),
         ];
+        let mut failed = Vec::new();
         for (enricher, made) in enrichers {
-            if enricher
+            let taken = enricher
                 .as_ref()
-                .is_some_and(|e| !e.take_failed().is_empty())
-            {
+                .map(Enricher::take_failed)
+                .unwrap_or_default();
+            if !taken.is_empty() {
                 self.again_failed = Some(made);
+                failed.extend(taken.into_iter().map(|blob| blob.hash));
             }
         }
+        self.again_ended(&failed);
         // A voice capture went into its Shopping List, or stayed a Note.
         let said = self.transcriber.as_ref().map(Enricher::take_said);
         if let Some(said) = said.filter(|said| !said.is_empty()) {
@@ -13666,18 +14849,6 @@ impl App {
             let pace = if self.drawn(ui.ctx()) { 100 } else { 1000 };
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(pace));
-        }
-        // The AI port's tool calls are answered on this thread, while the
-        // window idles too; what they drafted shows at once. The port wakes
-        // the window for each call; without a way to wake it, it is polled.
-        if let Some(port) = &self.ai_port {
-            if port.answer_waiting(&self.store, &*self.wall) > 0 {
-                self.refresh();
-            }
-            if self.redraw.is_none() {
-                ui.ctx()
-                    .request_repaint_after(std::time::Duration::from_millis(100));
-            }
         }
         // A typed code being joined, also after leaving the Sync dialogs: its
         // answer is taken in when it comes.
@@ -13733,17 +14904,29 @@ impl App {
                         .as_ref()
                         .ok()
                         .and_then(|s| s.stopped.map(|of| (s.notes, of)));
+                    // Its second "!" (obf-1204), none when it was aborted.
+                    if stopped.is_some() {
+                        self.slow.forget(&Slow::Import);
+                    } else {
+                        self.slow_ended(&Slow::Import, imported.is_ok());
+                    }
                     let what = self.import_what(&kind);
                     // Written on a connection of its own, a Note after
                     // another, also when it failed on the way: this one
                     // reads the log anew, the new Area too.
                     self.store.changed_elsewhere();
                     let fill_in = fill_in.as_deref();
+                    // The Area an Import of passwords made, offered for
+                    // passwords below (obf-1199).
+                    let mut offer = None;
                     match kind {
                         Importing::Folder(name) => {
                             self.announce_folder_imported(&name, imported, fill_in)
                         }
                         Importing::Keep => self.announce_keep_imported(imported, fill_in),
+                        Importing::Passwords(name) => {
+                            offer = self.announce_passwords_imported(&name, imported);
+                        }
                         Importing::Markdown(name) => {
                             self.announce_markdown_imported(&name, imported, fill_in);
                             // Asked in a viewer, it is said here: this
@@ -13762,6 +14945,17 @@ impl App {
                     // with the way into the new Area.
                     if self.dialog == Some(Dialog::Import) {
                         self.dialog = self.dialog_behind_notice().cloned();
+                    }
+                    // Its Area is offered Hidden from AI, as the first
+                    // Login's is, unless another dialog shows; what it
+                    // made stays behind the click on the top.
+                    if let Some(area) = offer
+                        && matches!(self.dialog, None | Some(Dialog::Imported { .. }))
+                        && Logins::new(&self.store)
+                            .offers_passwords_area_for(&area)
+                            .unwrap_or(false)
+                    {
+                        self.dialog = Some(Dialog::PasswordsImport(area));
                     }
                     self.refresh();
                     if made && let Some(wake) = &self.wake {
@@ -13788,6 +14982,12 @@ impl App {
                 self.store.changed_elsewhere();
                 let t = self.t;
                 for (area_id, deleted, moved) in finished {
+                    // Its second "!" (obf-1204), none when it was aborted.
+                    let slow = Slow::AreaDeletion(area_id.clone());
+                    match &deleted {
+                        Ok(false) => self.slow.forget(&slow),
+                        went => self.slow_ended(&slow, went.is_ok()),
+                    }
                     match deleted {
                         Ok(true) => {}
                         // Aborted on the page Running (obf-1078): the Area
@@ -13842,6 +15042,9 @@ impl App {
                     if self.dialog == Some(Dialog::Vault) {
                         self.dialog = None;
                     }
+                    let went =
+                        matches!(done, VaultDone::Exported(Ok(_)) | VaultDone::Rebuilt(Ok(_)));
+                    self.slow_ended(&Slow::Vault, went);
                     self.vault_done(done);
                     ui.ctx().request_repaint();
                 }
@@ -14017,6 +15220,12 @@ impl App {
                 if i.consume_key(Modifiers::COMMAND, Key::N) {
                     actions.push(Action::NewNoteHere);
                 }
+                // Over the Note open, its find bar with the replace row
+                // (obf-1180), taken before its fields see Ctrl+H; without
+                // one a field keeps it.
+                if note_open && find_bar::replace_key(i) {
+                    actions.push(Action::FindReplace);
+                }
                 if i.consume_key(Modifiers::COMMAND, Key::F) {
                     actions.push(Action::Find);
                 }
@@ -14043,10 +15252,9 @@ impl App {
                 if i.consume_key(Modifiers::COMMAND, Key::Minus) {
                     actions.push(Action::TextStep(false));
                 }
-                // The Ask panel (#267), taken before a text field's own
-                // Ctrl+K (delete to the line's end) sees it; while the AI
-                // is off (#334) the field keeps it.
-                if ai_on && i.consume_key(Modifiers::COMMAND, Key::K) {
+                // The Ask panel (#267) on Ctrl+J (obf-1188), which no text
+                // field takes; while the AI is off (#334) it does nothing.
+                if ai_on && i.consume_key(Modifiers::COMMAND, Key::J) {
                     actions.push(Action::OpenAsk);
                 }
                 // F2 renames the Area or Topic shown (#279); in a text
@@ -14141,6 +15349,29 @@ impl App {
                 }
             }
         }
+        // A Legacy space's window says what it is under its menu bar,
+        // with the Area shown to take over (obf-1202).
+        if let Some(name) = self.legacy_space.clone()
+            && self.welcome.is_none()
+        {
+            let area = self.shown_area().map(|id| (self.area_called(&id), id));
+            let t = self.t;
+            let band = egui::Panel::top("legacy band")
+                .frame(
+                    Frame::NONE
+                        .inner_margin(Margin::symmetric(12, 6))
+                        .fill(tones.mark),
+                )
+                .show(ui, |ui| {
+                    let area = area
+                        .as_ref()
+                        .map(|(called, id)| (id.as_str(), called.as_str()));
+                    legacy_spaces::band(ui, &t, &name, area)
+                });
+            if let Some(area) = band.inner {
+                actions.push(Action::TakeOverArea(area));
+            }
+        }
         // What the Note dialog lies over: all but the menu bar, which
         // stays at hand for its Note (#146).
         let below_menu = ui.available_rect_before_wrap();
@@ -14152,6 +15383,7 @@ impl App {
         // The first start's view, instead of the panes, until answered.
         if self.welcome.is_some() {
             self.welcome_view(ui, tones, actions);
+            self.marks(ui);
             return;
         }
         // As wide as it was left (#278), the list keeping room in a
@@ -14188,7 +15420,10 @@ impl App {
                 if self.list_hint().is_none() {
                     self.nav_row(ui, &mut actions);
                 }
+                // Beneath the Note open, which takes every click.
+                text_marks_view::set_under_dialog(ui.ctx(), self.note_open());
                 self.notes_pane(ui, tones, &mut actions);
+                text_marks_view::set_under_dialog(ui.ctx(), false);
             });
         if let Some(offset) = ui.data_mut(|d| d.remove_temp::<f32>(Id::unique(LIST_OFFSET))) {
             self.list_offset = offset;
@@ -14240,6 +15475,10 @@ impl App {
         if let Some(copy) = cell_pick::take_copy(ui.ctx()) {
             actions.push(Action::CopyTable(copy));
         }
+        // Words of a formatted text copied, with their HTML (obf-1175).
+        if let Some((text, html)) = read_text::take_copy(ui.ctx()) {
+            self.put_copy(text, Some(&html));
+        }
         // Search in a menu of the Note open (obf-1055).
         if let Some(words) = text_menu::take_searched(ui.ctx()) {
             self.open_find(Some(&words));
@@ -14260,16 +15499,21 @@ impl App {
                 self.apply(action);
             }
         }
+        // What other windows ask has no click of this one's.
+        self.frame_click = None;
         // The Notes in windows of their own, beside this one (#287), and
         // the Markdown files (obf-1056).
         self.show_note_windows(ui.ctx());
         self.show_viewers(ui.ctx());
+        // The Legacy spaces opened (obf-1202).
+        self.show_space_windows(ui.ctx());
         // Once the Settings no longer show Record keys, recording stops
         // (#283).
         if !std::mem::take(&mut self.hotkey_recording.drawn) {
             self.record_hotkey(false);
         }
         self.show_theme(ui.ctx());
+        self.clear_secret(ui.ctx());
         if let Some(text) = self.copy.take() {
             ui.ctx().copy_text(text);
         }
@@ -14286,8 +15530,15 @@ impl App {
                 None => ui.ctx().open_url(egui::OpenUrl::new_tab(url)),
             }
         }
-        // The green "!" of each button clicked (obf-1143), over it all,
-        // as this computer's setting has it.
+        self.marks(ui);
+    }
+
+    /// The green "!" of each click that does something (obf-1143), and
+    /// the second one of each slow action ended (obf-1204), over it all,
+    /// as this computer's setting has it.
+    fn marks(&mut self, ui: &Ui) {
+        self.frame_click = None;
+        self.slow.show(ui.ctx());
         design::set_tap_marks_on(ui.ctx(), self.tap_marks);
         design::tap_marks(ui);
     }
@@ -14357,6 +15608,12 @@ impl App {
     /// Shows the Markdown file `file` in a viewer of its own (obf-1056),
     /// or brings forward the one that shows it already.
     fn open_viewer(&mut self, file: std::path::PathBuf) {
+        // A Legacy space's window has none of its own (obf-1202): the
+        // main window shows it.
+        if self.legacy_space.is_some() {
+            self.for_main.push(Action::OpenFile(file));
+            return;
+        }
         if let Some(viewer) = self.viewers.iter_mut().find(|v| v.shows(&file)) {
             viewer.forward = true;
             return;
@@ -14432,6 +15689,283 @@ impl App {
         }
     }
 
+    /// Opens the copy of "Open the Legacy of …" with the key typed, on a
+    /// thread with a connection of its own (obf-1202): a whole Backup is
+    /// restored. Once more while it runs does nothing.
+    fn open_legacy(&mut self) -> oldbrainfix_core::Result<()> {
+        let Some(Dialog::OpenLegacy { owner, code, .. }) = &self.dialog else {
+            return Ok(());
+        };
+        if self.legacy_opening.is_some() || code.trim().is_empty() {
+            return Ok(());
+        }
+        let Some(dirs) = &self.legacy_dirs else {
+            return Ok(());
+        };
+        // Gone meanwhile: a removal from its owner came in.
+        let Some(held) = oldbrainfix_core::legacy::held(&self.store, owner, &dirs.held)? else {
+            self.dialog = None;
+            return Ok(());
+        };
+        let (code, spaces) = (code.trim().to_string(), dirs.spaces.clone());
+        let store = self.import_store();
+        let wake = self.redraw.clone();
+        self.legacy_opening = Some(legacy_spaces::Opening::start(
+            store, held, code, spaces, wake,
+        ));
+        self.slow_started(Slow::Legacy);
+        Ok(())
+    }
+
+    /// Takes in how opening a copy held ended (obf-1202): its space shows
+    /// in its window and the dialog closes; a wrong key says so under the
+    /// field, what was typed kept; another failure is announced at the
+    /// top.
+    fn legacy_arrived(&mut self, ctx: &egui::Context) {
+        let Some(opening) = &self.legacy_opening else {
+            return;
+        };
+        let Some(opened) = opening.arrived() else {
+            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+            return;
+        };
+        let owner = opening.owner.clone();
+        self.legacy_opening = None;
+        let went = matches!(opened, legacy_spaces::Opened::Space(_));
+        self.slow_ended(&Slow::Legacy, went);
+        // Its space was listed on a connection of its own.
+        self.store.changed_elsewhere();
+        let asking =
+            matches!(&self.dialog, Some(Dialog::OpenLegacy { owner: o, .. }) if *o == owner);
+        let t = self.t;
+        match opened {
+            legacy_spaces::Opened::Space(space) => {
+                if asking {
+                    self.dialog = None;
+                }
+                if let Err(e) = self.open_space_window(space) {
+                    self.announce_failure(
+                        t.desk_legacy_open_not_done(),
+                        t.desk_legacy_open_not_done_title(),
+                        (t.restore_failed_cause(), t.nothing_lost_fix()),
+                        format!("legacy space: {e}"),
+                    );
+                }
+            }
+            legacy_spaces::Opened::WrongKey => {
+                if let Some(Dialog::OpenLegacy { wrong, .. }) = &mut self.dialog
+                    && asking
+                {
+                    *wrong = true;
+                } else {
+                    let wrong = oldbrainfix_core::Error::Backup(backup::Problem::WrongSecret);
+                    let why = backup_view::restore_failure(&t, &wrong);
+                    self.announce_failure(
+                        t.desk_legacy_open_not_done(),
+                        t.desk_legacy_open_not_done_title(),
+                        why,
+                        "legacy: wrong key".to_string(),
+                    );
+                }
+            }
+            legacy_spaces::Opened::Failed(problem, details) => {
+                let refused = match problem {
+                    Some(problem) => oldbrainfix_core::Error::Backup(problem),
+                    None => oldbrainfix_core::Error::Invalid(details.clone()),
+                };
+                let why = backup_view::restore_failure(&t, &refused);
+                self.announce_failure(
+                    t.desk_legacy_open_not_done(),
+                    t.desk_legacy_open_not_done_title(),
+                    why,
+                    details,
+                );
+            }
+        }
+        ctx.request_repaint();
+    }
+
+    /// The Legacy space `id` opened here, while it is (obf-1202).
+    fn space_by_id(
+        &self,
+        id: &str,
+    ) -> oldbrainfix_core::Result<Option<oldbrainfix_core::legacy_space::LegacySpace>> {
+        let Some(dirs) = &self.legacy_dirs else {
+            return Ok(None);
+        };
+        oldbrainfix_core::legacy_space::space(&self.store, id, &dirs.spaces)
+    }
+
+    /// Shows the Legacy space `id` in its window (obf-1202), or brings
+    /// that forward.
+    fn show_space(&mut self, id: &str) -> oldbrainfix_core::Result<()> {
+        if let Some(window) = self.space_windows.iter_mut().find(|w| w.id == id) {
+            window.forward = true;
+            return Ok(());
+        }
+        match self.space_by_id(id)? {
+            Some(space) => self.open_space_window(space),
+            None => Ok(()),
+        }
+    }
+
+    /// Shows `space` in a window of its own (obf-1202): an App over its
+    /// store, drawn as this window draws, nothing outward set.
+    fn open_space_window(
+        &mut self,
+        space: oldbrainfix_core::legacy_space::LegacySpace,
+    ) -> oldbrainfix_core::Result<()> {
+        if let Some(window) = self.space_windows.iter_mut().find(|w| w.id == space.id) {
+            window.forward = true;
+            return Ok(());
+        }
+        let store = Arc::new(oldbrainfix_core::legacy_space::open_store(
+            &space,
+            Box::new(chrono::Utc::now),
+        )?);
+        let name = legacy_spaces::space_name(&self.t, &self.store, &space);
+        let mut app = App::for_legacy_space(store, self.t.locale(), &name);
+        // As this window looks and tells time; the theme and the zoom
+        // are this window's to set.
+        app.wall = self.wall.clone();
+        app.region = self.region.clone();
+        app.theme = self.theme;
+        app.theme_shown = true;
+        app.zoom_shown = true;
+        app.text_size = self.text_size;
+        app.tap_marks = self.tap_marks;
+        app.redraw = self.redraw.clone();
+        app.refresh();
+        self.space_windows.push(SpaceWindow {
+            app: Box::new(app),
+            viewport: egui::ViewportId::from_hash_of(("legacy space", &space.id)),
+            id: space.id,
+            name,
+            forward: false,
+            fresh: true,
+        });
+        Ok(())
+    }
+
+    /// Closes the Legacy space `id` for good (obf-1202): its window goes
+    /// first, what was typed there saved into it, then its store with it.
+    fn close_space(&mut self, id: &str) -> oldbrainfix_core::Result<()> {
+        if let Some(at) = self.space_windows.iter().position(|w| w.id == id) {
+            let mut window = self.space_windows.remove(at);
+            window.app.flush();
+            drop(window);
+        }
+        if let Some(space) = self.space_by_id(id)? {
+            oldbrainfix_core::legacy_space::close(&self.store, &space)?;
+        }
+        Ok(())
+    }
+
+    /// Takes the Area `area` of the Legacy space `space` over into the
+    /// user's own Notes (obf-1202), announced at the top of its window.
+    fn take_over_area(&mut self, space: &str, area: &str) {
+        let t = self.t;
+        let Some(window) = self.space_windows.iter_mut().find(|w| w.id == space) else {
+            return;
+        };
+        let called = window.app.area_called(area);
+        let taken = oldbrainfix_core::legacy_space::take_over_area(
+            &self.store,
+            &window.app.store,
+            area,
+            &*self.wall,
+            t.desk_legacy_suffix(),
+            t.desk_legacy_no_area(),
+        );
+        match taken {
+            Ok(_) => window.app.notice = Some(t.desk_legacy_taken_over(&called)),
+            Err(e) => window.app.announce_failure(
+                t.desk_legacy_take_over_not_done(),
+                t.desk_legacy_take_over_not_done_title(),
+                (t.desk_legacy_take_over_cause(), t.nothing_lost_fix()),
+                format!("take over: {e}"),
+            ),
+        }
+        // The new Area shows here at once, in the Note windows too.
+        self.seen_writes = self.writes.fetch_add(1, Ordering::SeqCst) + 1;
+        self.refresh();
+    }
+
+    /// Draws each Legacy space's window (obf-1202) as a viewport of this
+    /// window's and does what each asked of this one. Its cross, and its
+    /// File ▸ Quit, close the window, what was typed saved into the
+    /// space, which stays open.
+    fn show_space_windows(&mut self, ctx: &egui::Context) {
+        if self.space_windows.is_empty() {
+            return;
+        }
+        let mut windows = std::mem::take(&mut self.space_windows);
+        let mut asked = Vec::new();
+        let mut quick_note = false;
+        let title = self.t.app_title();
+        windows.retain_mut(|window| {
+            if std::mem::take(&mut window.fresh) {
+                ctx.request_repaint();
+                return true;
+            }
+            if std::mem::take(&mut window.forward) {
+                ctx.send_viewport_cmd_to(window.viewport, egui::ViewportCommand::Focus);
+            }
+            let builder =
+                note_window::viewport(&format!("{} – {title}", window.name), SPACE_WINDOW, false);
+            // The clipboard is lent, as to a Note window; the Undo slot
+            // stays this window's, as its steps are of the user's Notes.
+            std::mem::swap(&mut self.clipboard, &mut window.app.clipboard);
+            let app = &mut window.app;
+            let open = ctx.show_viewport_immediate(window.viewport, builder, |ui, class| {
+                let native = class != egui::ViewportClass::EmbeddedWindow;
+                if native && ui.input(|i| i.viewport().close_requested()) {
+                    return false;
+                }
+                app.show(ui);
+                // Quick note is the main window's popup, for the user's
+                // own Notes; Quit closes only this window.
+                quick_note |= app.take_quick_note();
+                !app.take_quit()
+            });
+            std::mem::swap(&mut self.clipboard, &mut window.app.clipboard);
+            asked.extend(
+                window
+                    .app
+                    .for_main
+                    .drain(..)
+                    .map(|a| (window.id.clone(), a)),
+            );
+            if !open {
+                window.app.flush();
+            }
+            open
+        });
+        windows.append(&mut self.space_windows);
+        self.space_windows = windows;
+        self.quick_note_wanted |= quick_note;
+        for (space, action) in asked {
+            match action {
+                Action::TakeOverArea(area) => self.take_over_area(&space, &area),
+                other => self.apply(other),
+            }
+            ctx.request_repaint();
+        }
+    }
+
+    /// The Area this Legacy space's window shows (obf-1202), the Area of
+    /// the Topic shown too.
+    fn shown_area(&self) -> Option<String> {
+        let Selection::Place(id) = &self.selection else {
+            return None;
+        };
+        self.view
+            .areas
+            .iter()
+            .find(|(area, topics)| area.id == *id || topics.iter().any(|t| t.id == *id))
+            .map(|(area, _)| area.id.clone())
+    }
+
     /// Draws this App's Note in its own window (#287), at the window's
     /// root, as the frames of the guide show it; whether it stays open.
     pub fn show_note_window(&mut self, ui: &mut Ui) -> Shown {
@@ -14455,7 +15989,14 @@ impl App {
             .map(|c| c.load(Ordering::SeqCst))
             .is_some_and(|c| c != self.seen_changes)
             || self.writes.load(Ordering::SeqCst) != self.seen_writes;
-        if changed || self.store.now() - self.read_at >= Duration::seconds(30) {
+        let due = changed || self.store.now() - self.read_at >= Duration::seconds(30);
+        // Not while its Note is typed into: read once the typing rested
+        // (obf-1179).
+        let typing = self.typing_note(ui.ctx());
+        if due && typing {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_secs_f64(note_steps::PAUSE));
+        } else if due {
             if let Some(c) = &self.changes {
                 self.seen_changes = c.load(Ordering::SeqCst);
             }
@@ -14527,11 +16068,18 @@ impl App {
             && !egui::Popup::is_any_open(ui.ctx());
         if bare {
             // Its find bar (obf-1047): Ctrl+F opens it or puts the cursor
-            // back into it, also while typing; Esc closes it first.
-            if ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::F)) {
+            // back into it, also while typing; Esc closes it first. Ctrl+H
+            // opens it with its replace row (obf-1180).
+            if ui.input_mut(find_bar::replace_key) {
+                actions.push(Action::FindReplace);
+            } else if ui.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::F)) {
                 actions.push(Action::Find);
             }
-            if self.find_open() && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
+            // An arrow being put on takes Esc before it (obf-1184).
+            if self.find_open()
+                && !doodles::arrow_shown(ui.ctx())
+                && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
+            {
                 self.find = None;
             }
             if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::F9)) {
@@ -14690,6 +16238,9 @@ impl App {
         if let Some(copy) = cell_pick::take_copy(&ctx) {
             actions.push(Action::CopyTable(copy));
         }
+        if let Some((text, html)) = read_text::take_copy(&ctx) {
+            self.put_copy(text, Some(&html));
+        }
         if let Some(words) = text_menu::take_searched(&ctx) {
             self.open_find(Some(&words));
         }
@@ -14789,11 +16340,11 @@ impl App {
     }
 
     /// The reading view of this Note window (#322, obf-1015): only what
-    /// the Note holds, in a column no wider than [`note_window::measure`]
-    /// in the middle of the window. Its text as it reads, a Note of a kind
-    /// its name as a heading over its description and a Checklist's or
-    /// Shopping List's Lines under them; its photos; each Section's text
-    /// under a tear line, with its photos. Boxes and Lines tick as on a
+    /// the Note holds, on one card from the window's left border to its
+    /// right, as wide as the window is sized (obf-1176). Its text as it
+    /// reads, a Note of a kind its name as a heading over its description
+    /// and a Checklist's or Shopping List's Lines under them; its photos;
+    /// each Section's text under a tear line, with its photos. Boxes and Lines tick as on a
     /// card, tags and links work, a table and a photo open full screen; no
     /// badge, field, button or capture line shows.
     fn reading_view(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
@@ -14831,7 +16382,6 @@ impl App {
         let shopping = self.view.shopping.as_ref();
         let shown = (&mut self.photos, &*self.store);
         let (cache, store) = shown;
-        let column = note_window::measure(theme::content(ui, READ_SIZE));
         let mut scroll = egui::ScrollArea::vertical()
             .id_salt("reading")
             .auto_shrink([false, false]);
@@ -14839,114 +16389,136 @@ impl App {
             scroll = scroll.vertical_scroll_offset(to);
         }
         let output = scroll.show(ui, |ui| {
-            let room = ui.available_width();
-            let width = room.min(column);
-            // A table may take the window's width beyond the column, all
-            // its rows shown (obf-1048).
-            let wide = ui.max_rect().x_range().shrink(READ_EDGE);
-            ui.horizontal_top(|ui| {
-                ui.spacing_mut().item_spacing.x = 0.0;
-                ui.add_space(((room - width) / 2.0).max(0.0));
-                ui.vertical(|ui| {
-                    ui.set_width(width);
-                    ui.spacing_mut().item_spacing = egui::vec2(8.0, 16.0);
-                    ui.add_space(8.0);
-                    let ticked = ticked_in(&note.boxes);
+            // The bar's width as room on the right, so the bar never
+            // draws over the card's edge (obf-1120).
+            let bar = ui.spacing().scroll.bar_width;
+            ui.set_max_width((ui.available_width() - bar).max(0.0));
+            ui.add_space(4.0);
+            // One card from the window's left border to its right
+            // (obf-1176), the window's size setting its width.
+            embossed(ui, tones, false, None, |ui| {
+                ui.spacing_mut().item_spacing = egui::vec2(8.0, 16.0);
+                // A table takes the card's width, all its rows shown
+                // (obf-1048).
+                let wide = ui.max_rect().x_range();
+                let ticked = ticked_in(&note.boxes);
+                let ticks: (bool, &dyn Fn(&str) -> bool) = (box_ticks.contains(&note.id), &ticked);
+                let part = (
+                    note.id.as_str(),
+                    note.text.as_str(),
+                    &*note.text_format,
+                    note.code_language.as_deref(),
+                );
+                let all = (0, note.text.len());
+                if kinded {
+                    // Its name as a heading, by its kind while it has
+                    // none (#309), its description under it (#188).
+                    let named = note_kinds::name(&note.text).len();
+                    let heading = READ_SIZE * text_marks_view::HEADING1;
+                    match l10n::untitled_list(&t, note)
+                        .filter(|_| note_kinds::name(&note.text).trim().is_empty())
+                    {
+                        Some(kind) => {
+                            let size = theme::content(ui, heading);
+                            let colour = ui.visuals().text_color();
+                            ui.label(RichText::new(kind).size(size).color(colour));
+                        }
+                        None => {
+                            let shown = ((0, named), heading);
+                            let shown = (shown, wide);
+                            let boxes = (looks(&note.id), ticks);
+                            read_part(ui, &t, part, shown, boxes, None, actions);
+                        }
+                    }
+                    let rest = (named, note.text.len());
+                    if !note_kinds::description(&note.text).trim().is_empty() {
+                        let shown = ((rest, READ_SIZE), wide);
+                        let boxes = (looks(&note.id), ticks);
+                        read_part(ui, &t, part, shown, boxes, None, actions);
+                    }
+                } else if !note.text.trim().is_empty() {
+                    let shown = ((all, READ_SIZE), wide);
+                    // Its images show its photos (obf-1183).
+                    let mut photos = TextPhotos {
+                        t,
+                        cache: &mut *cache,
+                        store,
+                        photos: &note.photos,
+                        texts: &note.photo_texts,
+                    };
+                    let boxes = (looks(&note.id), ticks);
+                    read_part(ui, &t, part, shown, boxes, Some(&mut photos), actions);
+                }
+                if let Some(shown) = checklist {
+                    let on = shown.list.on.as_ref();
+                    let lines = checklist_view::shown_lines(&shown.list);
+                    let lines = checklist_view::as_clicked(ui.ctx(), &lines, on);
+                    let boxes = checklist_view::card_lines(ui, tones, &lines);
+                    let of = format!("reading {}", note.id);
+                    if let Some((line, checked)) =
+                        checklist_view::card_checks(ui, tones, &of, &boxes, shown.checks)
+                    {
+                        let check = ChecklistAction::Check(line, checked, on.cloned());
+                        actions.push(Action::Checklist(check));
+                    }
+                }
+                if let Some(shown) = shopping {
+                    // Its open Lines, the struck ones under them.
+                    let lines = shopping_view::shown_lines(&t, &shown.list);
+                    let (open, struck): (Vec<_>, Vec<_>) =
+                        lines.into_iter().partition(|l| !l.checked);
+                    let open = checklist_view::as_clicked(ui.ctx(), &open, None);
+                    let struck = checklist_view::as_clicked(ui.ctx(), &struck, None);
+                    let mut boxes = checklist_view::card_lines(ui, tones, &open);
+                    if !struck.is_empty() {
+                        let said = t.shopping_struck_count(struck.len() as i64);
+                        let weak = ui.visuals().weak_text_color();
+                        ui.label(RichText::new(said).color(weak));
+                        boxes.extend(checklist_view::card_lines(ui, tones, &struck));
+                    }
+                    let of = format!("reading {}", note.id);
+                    if let Some((line, checked)) =
+                        checklist_view::card_checks(ui, tones, &of, &boxes, shown.checks)
+                    {
+                        actions.push(Action::Shopping(ShoppingAction::Check(line, checked)));
+                    }
+                }
+                // Those its text does not place (obf-1183).
+                let beside = match kinded {
+                    true => note.photos.clone(),
+                    false => note.photos_beside(),
+                };
+                read_photos(ui, &t, (cache, store), &note.id, &beside, actions);
+                for section in sections {
+                    theme::tear_line(ui);
+                    let ticked = ticked_in(&section.boxes);
                     let ticks: (bool, &dyn Fn(&str) -> bool) =
-                        (box_ticks.contains(&note.id), &ticked);
+                        (box_ticks.contains(&section.id), &ticked);
                     let part = (
-                        note.id.as_str(),
-                        note.text.as_str(),
-                        &*note.text_format,
-                        note.code_language.as_deref(),
+                        section.id.as_str(),
+                        section.text.as_str(),
+                        &*section.text_format,
+                        None,
                     );
-                    let all = (0, note.text.len());
-                    if kinded {
-                        // Its name as a heading, by its kind while it has
-                        // none (#309), its description under it (#188).
-                        let named = note_kinds::name(&note.text).len();
-                        let heading = READ_SIZE * text_marks_view::HEADING1;
-                        match l10n::untitled_list(&t, note)
-                            .filter(|_| note_kinds::name(&note.text).trim().is_empty())
-                        {
-                            Some(kind) => {
-                                let size = theme::content(ui, heading);
-                                let colour = ui.visuals().text_color();
-                                ui.label(RichText::new(kind).size(size).color(colour));
-                            }
-                            None => {
-                                let shown = ((0, named), heading);
-                                let shown = (shown, wide);
-                                read_part(ui, &t, part, shown, (looks(&note.id), ticks), actions);
-                            }
-                        }
-                        let rest = (named, note.text.len());
-                        if !note_kinds::description(&note.text).trim().is_empty() {
-                            let shown = ((rest, READ_SIZE), wide);
-                            read_part(ui, &t, part, shown, (looks(&note.id), ticks), actions);
-                        }
-                    } else if !note.text.trim().is_empty() {
-                        let shown = ((all, READ_SIZE), wide);
-                        read_part(ui, &t, part, shown, (looks(&note.id), ticks), actions);
+                    if !section.text.trim().is_empty() {
+                        let shown = (((0, section.text.len()), READ_SIZE), wide);
+                        let mut photos = TextPhotos {
+                            t,
+                            cache: &mut *cache,
+                            store,
+                            photos: &section.photos,
+                            texts: &section.photo_texts,
+                        };
+                        let boxes = (looks(&section.id), ticks);
+                        read_part(ui, &t, part, shown, boxes, Some(&mut photos), actions);
                     }
-                    if let Some(shown) = checklist {
-                        let on = shown.list.on.as_ref();
-                        let lines = checklist_view::shown_lines(&shown.list);
-                        let lines = checklist_view::as_clicked(ui.ctx(), &lines, on);
-                        let boxes = checklist_view::card_lines(ui, tones, &lines);
-                        let of = format!("reading {}", note.id);
-                        if let Some((line, checked)) =
-                            checklist_view::card_checks(ui, tones, &of, &boxes, shown.checks)
-                        {
-                            let check = ChecklistAction::Check(line, checked, on.cloned());
-                            actions.push(Action::Checklist(check));
-                        }
-                    }
-                    if let Some(shown) = shopping {
-                        // Its open Lines, the struck ones under them.
-                        let lines = shopping_view::shown_lines(&t, &shown.list);
-                        let (open, struck): (Vec<_>, Vec<_>) =
-                            lines.into_iter().partition(|l| !l.checked);
-                        let open = checklist_view::as_clicked(ui.ctx(), &open, None);
-                        let struck = checklist_view::as_clicked(ui.ctx(), &struck, None);
-                        let mut boxes = checklist_view::card_lines(ui, tones, &open);
-                        if !struck.is_empty() {
-                            let said = t.shopping_struck_count(struck.len() as i64);
-                            let weak = ui.visuals().weak_text_color();
-                            ui.label(RichText::new(said).color(weak));
-                            boxes.extend(checklist_view::card_lines(ui, tones, &struck));
-                        }
-                        let of = format!("reading {}", note.id);
-                        if let Some((line, checked)) =
-                            checklist_view::card_checks(ui, tones, &of, &boxes, shown.checks)
-                        {
-                            actions.push(Action::Shopping(ShoppingAction::Check(line, checked)));
-                        }
-                    }
-                    read_photos(ui, &t, (cache, store), &note.id, &note.photos, actions);
-                    for section in sections {
-                        theme::tear_line(ui);
-                        let ticked = ticked_in(&section.boxes);
-                        let ticks: (bool, &dyn Fn(&str) -> bool) =
-                            (box_ticks.contains(&section.id), &ticked);
-                        let part = (
-                            section.id.as_str(),
-                            section.text.as_str(),
-                            &*section.text_format,
-                            None,
-                        );
-                        if !section.text.trim().is_empty() {
-                            let shown = (((0, section.text.len()), READ_SIZE), wide);
-                            read_part(ui, &t, part, shown, (looks(&section.id), ticks), actions);
-                        }
-                        let (of, photos) = (&section.id, &section.photos);
-                        read_photos(ui, &t, (cache, store), of, photos, actions);
-                    }
-                    // At its end, after the Sections (obf-1035).
-                    app_links::linked_from(ui, &t, &note.id, linked_from);
-                    ui.add_space(24.0);
-                });
+                    let beside = section.photos_beside();
+                    read_photos(ui, &t, (cache, store), &section.id, &beside, actions);
+                }
+                // At its end, after the Sections (obf-1035).
+                app_links::linked_from(ui, &t, &note.id, linked_from);
             });
+            ui.add_space(24.0);
         });
         alone.scrolled = note_window::Scrolled {
             offset: output.state.clamped_offset().y,
@@ -14969,6 +16541,8 @@ impl App {
                     count => t.sidebar_unsorted(count as i64),
                 };
                 let rows = [
+                    // What the user starred, first (obf-1208).
+                    (Selection::Favourites, icons::STAR, t.favourites_title()),
                     (Selection::Agenda, icons::AGENDA, t.agenda_title()),
                     (Selection::Month, icons::MONTH, t.month_calendar_title()),
                     (Selection::Unsorted, icons::UNSORTED, unsorted.as_str()),
@@ -15089,6 +16663,9 @@ impl App {
                         if manages || people.is_some() {
                             items.push((t.share_area(), Action::Share(area.id.clone())));
                         }
+                        // The user's own star, whatever their role
+                        // (obf-1208).
+                        items.push(star_item(&t, &self.view, &area.id));
                         let mut picked = None;
                         for (label, action) in items {
                             if ui.button(RichText::new(label).color(text)).clicked() {
@@ -15105,21 +16682,16 @@ impl App {
                                 Some((label, Action::MoveArea(area.id.clone(), index)))
                             })
                             .collect();
-                        if !moves.is_empty() {
-                            let label = RichText::new(t.desk_area_move()).color(text);
-                            ui.menu_button(label, |ui| {
-                                for (label, action) in moves {
-                                    if ui.button(RichText::new(label).color(text)).clicked() {
-                                        picked = Some(action);
-                                    }
+                        // Moving it, copies of what anyone may read (#165)
+                        // and its Notes for another app (obf-1145) under
+                        // More…: the menu keeps to seven (obf-1208).
+                        let more = RichText::new(t.menu_more()).color(text);
+                        ui.menu_button(more, |ui| {
+                            for (label, action) in moves {
+                                if ui.button(RichText::new(label).color(text)).clicked() {
+                                    picked = Some(action);
                                 }
-                            });
-                        }
-                        // Copies of what anyone may read (#165), and its
-                        // Notes for another app (obf-1145), under one
-                        // entry: the menu keeps to seven.
-                        let export = RichText::new(t.desk_area_export()).color(text);
-                        ui.menu_button(export, |ui| {
+                            }
                             let pack = RichText::new(t.export_as_pack()).color(text);
                             if ui.button(pack).clicked() {
                                 picked = Some(Action::ExportPack(area.id.clone()));
@@ -15171,6 +16743,8 @@ impl App {
                             // Its Notes for another app (obf-1145).
                             let axt = Action::ExportAxt(AxtOf::Place(topic.id.clone()));
                             items.push((t.export_as_axt(), axt));
+                            // The user's own star (obf-1208).
+                            items.push(star_item(&t, &self.view, &topic.id));
                             if manages {
                                 items.push((t.delete(), Action::Delete(topic.id.clone())));
                             }
@@ -15192,6 +16766,18 @@ impl App {
                 // The tag tree opens from All Notes' row of tags
                 // (obf-1074).
                 ui.add_space(12.0);
+                // Grooming above the Trash (obf-1209), without a count:
+                // it searches only once it shows. Not in a Legacy space,
+                // whose Notes are another person's to take over.
+                if self.legacy_space.is_none() {
+                    let on = self.selection == Selection::Grooming;
+                    let grooming = Some((icons::GROOMING, text));
+                    let shown = (0.0, RowName::Plain);
+                    let label = t.desk_grooming_title();
+                    if row(ui, tones, on, shown, grooming, label, false).clicked() {
+                        actions.push(Action::Select(Selection::Grooming));
+                    }
+                }
                 let on = self.selection == Selection::Trash;
                 let trash = Some((icons::OPEN_TRASH, text));
                 if row(
@@ -15226,7 +16812,7 @@ impl App {
         let t = self.t;
         let found = note.and_then(|id| Notes::new(&self.store).by_id(id).ok().flatten());
         let name = match &found {
-            Some(note) => match note.shown_name() {
+            Some(note) => match covered::shown_name(note) {
                 name if name.is_empty() => {
                     l10n::wordless(&t, note.wordless(), &note.wordless_name())
                 }
@@ -15384,7 +16970,7 @@ impl App {
         } else if self.arrived > 0 && !self.pages.contains(&Page::Sync) {
             // One at a time: Conflicts from an automatic sync, a click
             // away from the Sync dialog that lists them; Review beside
-            // the words, the outlined button the AI line has (obf-1113).
+            // the words, an outlined button (obf-1113).
             let text = self.t.sync_conflicts_arrived(self.arrived as i64);
             let review = self.t.sync_conflicts_review();
             egui::Panel::top("announcement")
@@ -15429,69 +17015,6 @@ impl App {
                             .clicked()
                         {
                             actions.push(Action::SpeechOffer(false));
-                        }
-                    });
-                });
-        } else if self.ai_port.is_some() || self.view.ai_task.is_some() {
-            // The AI port open, or its AI Task waiting for its review,
-            // below every announcement that goes by a click; sync goes
-            // on meanwhile (obf-1076). The click leads to the port or the
-            // review; beside it Review with the count of changes, or
-            // with none yet "Close the port" (obf-1075).
-            let open = self.ai_port.is_some();
-            let (text, asked) = if open {
-                (
-                    self.t.ai_port_open_banner(),
-                    Action::OpenAiSettings(Some(AI_PORT_SECTION)),
-                )
-            } else {
-                (self.t.ai_review_banner(), Action::Ai(AiAction::Review))
-            };
-            // Not in a Note window, which has no list to review in.
-            let changes = self.view.ai_changes;
-            let offer = if self.alone.is_some() {
-                None
-            } else if changes > 0 {
-                Some((self.t.ai_review_changes(changes as i64), AiAction::Review))
-            } else if open {
-                Some((self.t.ai_port_close().to_string(), AiAction::Done))
-            } else {
-                None
-            };
-            // The review shows in the list: the Note dialog and the quick
-            // note close for it first, what was typed kept.
-            let mut leave = Vec::new();
-            if self.alone.is_none() {
-                if self.quick_open {
-                    leave.push(Action::CloseQuickNote);
-                }
-                if self.note_open() {
-                    leave.push(Action::CloseNote);
-                }
-            }
-            let reviews = |action: &Action| *action == Action::Ai(AiAction::Review);
-            egui::Panel::top("announcement")
-                .frame(Frame::NONE.inner_margin(Margin::same(12)).fill(tones.card))
-                .show(ui, |ui| {
-                    let colour = ui.visuals().text_color();
-                    ui.horizontal(|ui| {
-                        let label = egui::Label::new(RichText::new(text).strong().color(colour))
-                            .sense(egui::Sense::click());
-                        if ui.add(label).clicked() {
-                            if reviews(&asked) {
-                                actions.extend(leave.iter().cloned());
-                            }
-                            actions.push(asked);
-                        }
-                        if let Some((offered, action)) = offer {
-                            let button = RichText::new(offered).strong().color(colour);
-                            if ui.button(button).clicked() {
-                                let action = Action::Ai(action);
-                                if reviews(&action) {
-                                    actions.extend(leave.iter().cloned());
-                                }
-                                actions.push(action);
-                            }
                         }
                     });
                 });
@@ -16122,6 +17645,26 @@ impl App {
         });
     }
 
+    /// Whether the passwords and one-time codes of the `count` Logins an
+    /// export holds go along (obf-1200, ADR 0064): the answer given for
+    /// `then` while it runs again from the question, no without a Login,
+    /// else `None` while the question asks it once, "No" with the
+    /// keyboard. Esc and a click beside it export nothing.
+    fn login_secrets(&mut self, count: usize, then: Action) -> Option<bool> {
+        if let Some(answer) = self.secrets.take() {
+            return Some(answer);
+        }
+        if count == 0 {
+            return Some(false);
+        }
+        self.dialog = Some(Dialog::LoginSecrets {
+            count,
+            then: Box::new(then),
+        });
+        self.focus = true;
+        None
+    }
+
     /// What the marks `marks` stand for, as the question names them: an
     /// Area by its name, a Note by its first line; one gone by nothing.
     fn hidden_names(&self, marks: &[String]) -> String {
@@ -16188,9 +17731,7 @@ impl App {
                     ];
                     menu_entries(ui, items, actions);
                 });
-                // Greyed while one is written, and while the AI port is
-                // open or its Task waits, whose drafts are no Notes yet
-                // (#267).
+                // Greyed while one is written.
                 let vault = [(
                     t.menu_export_vault(),
                     None,
@@ -16238,6 +17779,7 @@ impl App {
                 // (obf-1014).
                 ui.menu_button(RichText::new(t.desk_menu_go_to()).color(text), |ui| {
                     let places = [
+                        (t.favourites_title(), Selection::Favourites),
                         (t.agenda_title(), Selection::Agenda),
                         (t.unsorted(), Selection::Unsorted),
                         (t.all_notes_title(), Selection::All),
@@ -16324,9 +17866,7 @@ impl App {
                 });
             });
             // The main switch first (#334), then the Ask panel (#267)
-            // only while it is on, every AI setting on one page (#335) and
-            // the review of the AI Task (#279), never greyed: with no change
-            // yet it says so (obf-1077).
+            // only while it is on, and every AI setting on one page (#335).
             ui.menu_button(RichText::new(t.menu_ai()).color(text), |ui| {
                 let mut on = self.view.ai_on;
                 if theme::checkbox(ui, &mut on, RichText::new(t.ai_switch()).color(text)).changed()
@@ -16336,23 +17876,15 @@ impl App {
                 }
                 ui.separator();
                 if self.view.ai_on {
-                    let ask = [(t.menu_ask(), keys(Key::K), true, Action::OpenAsk)];
+                    let ask = [(t.menu_ask(), keys(Key::J), true, Action::OpenAsk)];
                     menu_entries(ui, ask, actions);
                 }
-                let items = [
-                    (
-                        t.menu_ai_settings(),
-                        None,
-                        true,
-                        Action::OpenAiSettings(None),
-                    ),
-                    (
-                        t.ai_review_title(),
-                        None,
-                        true,
-                        Action::Ai(AiAction::Review),
-                    ),
-                ];
+                let items = [(
+                    t.menu_ai_settings(),
+                    None,
+                    true,
+                    Action::OpenAiSettings(None),
+                )];
                 menu_entries(ui, items, actions);
             });
             ui.menu_button(RichText::new(t.menu_sync()).color(text), |ui| {
@@ -16589,10 +18121,13 @@ impl App {
             && self.badge.is_none()
             && self.viewer.is_none()
             && self.table.is_none();
-        // In a cell of a table's grid (#257) it leaves the cell.
+        // In a cell of a table's grid (#257) it leaves the cell; while an
+        // arrow is being put on, the format bar's Esc cancels it
+        // (obf-1184).
         if top
             && !egui::Popup::is_any_open(ctx)
             && !table_grid::cell_had_keyboard(ctx)
+            && !doodles::arrow_shown(ctx)
             && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
         {
             // Its find bar closes first (obf-1047).
@@ -16612,7 +18147,7 @@ impl App {
             .view
             .detail
             .as_ref()
-            .filter(|(p, _)| !p.note.is_trashed())
+            .filter(|(p, _)| !p.note.is_trashed() && self.legacy_space.is_none())
             .map(|(p, _)| p.note.id.clone());
         let frame = Frame::NONE
             .fill(tones.background)
@@ -16702,6 +18237,8 @@ impl App {
         if self.steps.as_ref().is_some_and(Steps::typing) {
             ctx.request_repaint_after(std::time::Duration::from_secs_f64(note_steps::PAUSE));
         }
+        // What is typed, copied once it rests (obf-1178).
+        self.see_crash_copy(Some(ctx));
         if !std::mem::take(&mut self.fields_forget) {
             return;
         }
@@ -16724,6 +18261,38 @@ impl App {
                 state.store(ctx, id);
             }
         }
+    }
+
+    /// Whether the Note open is being typed into (obf-1179): keys come to
+    /// a field of it that has the keyboard in this frame, or came within
+    /// [`note_steps::PAUSE`]. What the window reads on its own, on the
+    /// clock or after a write elsewhere, waits meanwhile, so a character
+    /// typed shows in the frame it is typed in, whatever else runs.
+    fn typing_note(&mut self, ctx: &egui::Context) -> bool {
+        let now = ctx.input(|i| i.time);
+        let keys = self.note_open()
+            && ctx.text_edit_focused()
+            && ctx.input(|i| {
+                i.events.iter().any(|e| {
+                    matches!(
+                        e,
+                        egui::Event::Text(_)
+                            | egui::Event::Paste(_)
+                            | egui::Event::Ime(_)
+                            | egui::Event::Key { pressed: true, .. }
+                    )
+                })
+            });
+        if keys {
+            self.typed_at = Some(now);
+        }
+        self.typed_within(now)
+    }
+
+    /// Whether keys came to a field of the Note open within
+    /// [`note_steps::PAUSE`] before `now`, in the window's seconds.
+    fn typed_within(&self, now: f64) -> bool {
+        self.typed_at.is_some_and(|at| now - at < note_steps::PAUSE)
     }
 
     /// Undo, Redo and ⋮ with "Revert all changes" in the bar of the Note
@@ -16769,6 +18338,81 @@ impl App {
         let undo = format!("{} ({})", t.undo(), keys(Modifiers::COMMAND));
         if step_button(ui, (icons::UNDO, t.undo(), &undo), undoes, text).clicked() {
             actions.push(Action::NoteUndo);
+        }
+        self.outline_and_count(ui, actions);
+    }
+
+    /// After Undo in the bar of the Note open, drawn right to left
+    /// (obf-1180): the Outline of a formatted text's headings, a button
+    /// whose menu lists them and goes to the one picked, and how many
+    /// words and characters the text holds, small and weak; both only
+    /// for a Plain Note's text this Device edits here. The count is made
+    /// again only as the text changes, the Outline only while its menu is
+    /// open.
+    fn outline_and_count(&self, ui: &mut Ui, actions: &mut Vec<Action>) {
+        let Some((placed, _)) = &self.view.detail else {
+            return;
+        };
+        let note = &placed.note;
+        let kinded = self.view.kind.is_some_and(|k| k != NoteKind::Plain);
+        let writes = !note.is_trashed() && self.view.may.changes && note.text_editable;
+        if kinded || !writes || self.text_of.as_deref() != Some(note.id.as_str()) {
+            return;
+        }
+        let t = self.t;
+        let text = ui.visuals().text_color();
+        let weak = ui.visuals().weak_text_color();
+        let typed = self.text.as_str();
+        if note.text_format == text_format::MARKDOWN {
+            let outline = icon_button(ui, icons::OUTLINE, t.desk_outline(), text);
+            let field = Id::unique(("note text", &note.id));
+            egui::Popup::menu(&outline).show(|ui| {
+                let headings = text_tools::outline(typed);
+                if headings.is_empty() {
+                    ui.label(RichText::new(t.desk_outline_none()).color(weak));
+                    return;
+                }
+                egui::ScrollArea::vertical()
+                    .max_height(OUTLINE_HEIGHT)
+                    .show(ui, |ui| {
+                        for heading in headings {
+                            let picked = ui
+                                .horizontal(|ui| {
+                                    if heading.level > 1 {
+                                        ui.add_space(16.0);
+                                    }
+                                    ui.button(RichText::new(&heading.title).color(text))
+                                        .clicked()
+                                })
+                                .inner;
+                            if picked {
+                                actions.push(Action::GoToHeading(heading.at));
+                                // The field shows it at the top once the
+                                // cursor is there, in a later frame.
+                                let pass = ui.ctx().cumulative_pass_nr();
+                                ui.data_mut(|d| d.insert_temp(jump_id(field), pass));
+                                // Closed by keyboard and screen reader too.
+                                ui.close();
+                            }
+                        }
+                    });
+            });
+        }
+        let (words, characters) = text_tools::counts(ui.ctx(), typed);
+        let said = format!(
+            "{} · {}",
+            t.desk_words(words as i64),
+            t.desk_characters(characters as i64)
+        );
+        // Left out where the bar has no room for it, a narrow window's.
+        let said = egui::WidgetText::from(RichText::new(said).small().color(weak)).into_galley(
+            ui,
+            Some(egui::TextWrapMode::Extend),
+            f32::INFINITY,
+            egui::TextStyle::Small,
+        );
+        if said.size().x <= ui.available_width() {
+            ui.label(said);
         }
     }
 
@@ -17390,8 +19034,8 @@ impl App {
             Selection::Month => return self.month_pane(ui, tones, actions),
             Selection::SentItemsWaiting => return self.held_pane(ui, tones, actions),
             Selection::AreaOffersWaiting => return self.offers_pane(ui, tones, actions),
-            Selection::AiReview => return self.ai_review_pane(ui, tones, actions),
             Selection::Ask => return self.ask_pane(ui, tones, actions),
+            Selection::Grooming => return self.grooming_pane(ui, tones, actions),
             Selection::Frogs => {
                 let mut asked = Vec::new();
                 let view = &self.view;
@@ -17436,6 +19080,29 @@ impl App {
                     }
                 }
                 return;
+            }
+            // Its own heading under the path, as the Frogs' (obf-1208);
+            // without starred Notes its Areas and Topics alone, or what
+            // brings them here, else they go over the cards.
+            Selection::Favourites => {
+                let text = ui.visuals().text_color();
+                ui.horizontal(|ui| {
+                    icons::show(ui, icons::STAR, 22.0, text);
+                    ui.heading(RichText::new(self.t.favourites_title()).color(text));
+                });
+                ui.add_space(8.0);
+                if self.view.notes.is_empty() {
+                    let (areas, topics) = &self.view.favourite_places;
+                    if areas.is_empty() && topics.is_empty() {
+                        let weak = ui.visuals().weak_text_color();
+                        ui.label(RichText::new(self.t.favourites_empty()).color(weak));
+                        return;
+                    }
+                    list_scroll(ui, ("notes", Selection::Favourites), |ui| {
+                        self.favourite_places(ui, tones, actions);
+                    });
+                    return;
+                }
             }
             _ => {}
         }
@@ -17500,12 +19167,26 @@ impl App {
             true => 0,
             false => find_marks::text_key(&searched),
         };
+        let favourites = place == Selection::Favourites;
         let output = list_scroll(ui, ("notes", place), |ui| {
+            // Favourites' starred Areas and Topics over its Notes
+            // (obf-1208).
+            if favourites {
+                self.favourite_places(ui, tones, actions);
+            }
             // Room for the emboss around every card.
             ui.spacing_mut().item_spacing.y = 16.0;
             ui.add_space(4.0);
             let transcribing = self.transcriber.as_ref().and_then(|e| e.current());
             let order: Vec<String> = self.view.notes.iter().map(|p| p.note.id.clone()).collect();
+            // What a selected card's menu acts on, named in its entries
+            // while two or more are selected (obf-1205).
+            let chosen = self.cards.in_order(&order);
+            let count = |of: &HashSet<String>| chosen.iter().filter(|id| of.contains(*id)).count();
+            let along = (chosen.len() >= 2).then(|| Along {
+                changed: count(&self.view.card_may) as i64,
+                all: chosen.len() as i64,
+            });
             // Ctrl (Cmd on macOS) and Shift as the card is clicked (#148).
             let modifiers = ui.input(|i| i.modifiers);
             // A list with its switch has the view button on its cards
@@ -17618,10 +19299,12 @@ impl App {
                     tally_shown: self.view.card_tallies.get(id),
                     session: self.view.sessions.contains(id),
                     session_shown: self.view.card_sessions.get(id),
+                    login: self.view.card_logins.get(id),
                     menu: self.card_menu.as_ref(),
                     spawns: self.card_spawns.as_ref(),
                     changes: self.view.card_changes.contains(id),
                     may: self.view.card_may.contains(id),
+                    along: along.filter(|_| picked),
                     boxes: CardBoxes {
                         looks: &self.view.box_looks,
                         ticks: &self.view.box_ticks,
@@ -17629,6 +19312,7 @@ impl App {
                     },
                     today: self.view.card_today.get(id).map_or(&[], Vec::as_slice),
                     hidden: self.view.hidden_notes.contains(id),
+                    starred: self.view.starred.contains(id),
                     found: found.as_deref().map_or(&[], Vec::as_slice),
                     // A card names its place unless the list is of it: in
                     // an Area's search its Topics' hits name the Topic
@@ -17775,6 +19459,71 @@ impl App {
     /// The search hint of a list of Notes (All Notes, Unsorted, an Area,
     /// a Topic, the Trash), which have their header band (obf-1064);
     /// nothing elsewhere.
+    /// Favourites' starred Areas and Topics (obf-1208), each group under
+    /// its heading and only with something in it, as the sidebar draws
+    /// their rows: a click shows the place, the right-click takes it out
+    /// of Favourites. A Topic is named with its Area, as a card names its
+    /// place. Then the heading of the starred Notes, whose cards follow.
+    fn favourite_places(&self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        let t = self.t;
+        let (areas, topics) = &self.view.favourite_places;
+        ui.scope(|ui| {
+            // The sidebar's tight rows, also under the cards' spacing.
+            ui.spacing_mut().item_spacing.y = 4.0;
+            let text = ui.visuals().text_color();
+            let dark = ui.visuals().dark_mode;
+            let heading = |ui: &mut Ui, words: &str| {
+                ui.add_space(8.0);
+                ui.label(RichText::new(words).strong());
+                ui.add_space(4.0);
+            };
+            let mut rows = Vec::new();
+            if !areas.is_empty() {
+                heading(ui, t.favourites_areas());
+                for area in areas {
+                    let colour = area_colour(area.colour.as_deref(), dark).unwrap_or(text);
+                    let icon = icons::area_icon(area.icon.as_deref()).map(|i| (i, colour));
+                    let name = area_name(&t, area);
+                    let shown = (0.0, RowName::Area);
+                    rows.push((row(ui, tones, false, shown, icon, &name, false), &area.id));
+                }
+            }
+            if !topics.is_empty() {
+                heading(ui, t.favourites_topics());
+                for topic in topics {
+                    let area = self.view.area(&topic.area_id);
+                    let colour = area
+                        .and_then(|a| area_colour(a.colour.as_deref(), dark))
+                        .unwrap_or(text);
+                    let icon = icons::area_icon(topic.icon.as_deref()).map(|i| (i, colour));
+                    let name = match area {
+                        Some(area) => {
+                            format!("{} / {}", area_name(&t, area), topic_name(&t, topic))
+                        }
+                        None => topic_name(&t, topic),
+                    };
+                    let shown = (0.0, RowName::Plain);
+                    rows.push((row(ui, tones, false, shown, icon, &name, false), &topic.id));
+                }
+            }
+            for (resp, id) in rows {
+                if resp.clicked() {
+                    actions.push(Action::Select(Selection::Place(id.clone())));
+                }
+                resp.context_menu(|ui| {
+                    let label = RichText::new(t.remove_from_favourites()).color(text);
+                    if ui.button(label).clicked() {
+                        actions.push(Action::Star(id.clone(), false));
+                        ui.close();
+                    }
+                });
+            }
+            if !self.view.notes.is_empty() {
+                heading(ui, t.favourites_notes());
+            }
+        });
+    }
+
     fn list_hint(&self) -> Option<&'static str> {
         let t = self.t;
         match &self.selection {
@@ -17837,6 +19586,85 @@ impl App {
                     None => {}
                 }
             }
+            // Its last row while two or more cards are selected (obf-1205).
+            self.selection_bar(ui, actions);
+        });
+    }
+
+    /// The selection bar, the band's last row while two or more cards
+    /// are selected (obf-1205): how many, Select all, which takes every
+    /// card shown after the search and the filter, as Ctrl+A does but
+    /// also while a field has the keyboard, Stop selecting, as Esc, then
+    /// what a selected card's right-click does to all of them, each only
+    /// where this Device may do it to one of them: File into…, Merge
+    /// into…, Importance, Export as AXT file… and Move to trash,
+    /// which asks nothing; in the trash Restore alone. Greyed while a
+    /// dialog lies over the list, the Note dialog included.
+    fn selection_bar(&self, ui: &mut Ui, actions: &mut Vec<Action>) {
+        let chosen = self.cards.in_order(&self.shown_cards());
+        if chosen.len() < 2 {
+            return;
+        }
+        let t = self.t;
+        let trash = self.selection == Selection::Trash;
+        let files = chosen.iter().any(|id| self.view.card_changes.contains(id));
+        let changes = chosen.iter().any(|id| self.view.card_may.contains(id));
+        // As a selected card's Merge into…: on Unsorted Notes picked as a
+        // capture picks its Note (#308).
+        let unsorted = self
+            .view
+            .notes
+            .iter()
+            .filter(|p| chosen.contains(&p.note.id))
+            .all(|p| p.note.is_unsorted());
+        ui.add_enabled_ui(self.top_dialog().is_none(), |ui| {
+            ui.horizontal_wrapped(|ui| {
+                let text = ui.visuals().text_color();
+                let button = |ui: &mut Ui, words: &str| {
+                    ui.button(RichText::new(words).color(text)).clicked()
+                };
+                let count = t.notes_selected(chosen.len() as i64);
+                ui.label(RichText::new(count).strong());
+                if button(ui, t.desk_select_all_cards()) {
+                    actions.push(Action::SelectAllCards);
+                }
+                if button(ui, t.stop_selecting()) {
+                    actions.push(Action::ClearCards);
+                }
+                if trash {
+                    if changes && theme::primary(ui, true, t.restore()).clicked() {
+                        actions.push(Action::RestoreNotes(chosen.clone()));
+                    }
+                    return;
+                }
+                if files && button(ui, t.file_into()) {
+                    actions.push(Action::AskFileInto(chosen.clone()));
+                }
+                if changes && button(ui, t.merge_into()) {
+                    actions.push(if unsorted {
+                        Action::AskAddToNote(chosen.clone())
+                    } else {
+                        Action::AskMergeNotes(chosen.clone())
+                    });
+                }
+                if changes {
+                    // Its own id, so its menu stays open whatever shows
+                    // before it.
+                    ui.push_id("selection importance", |ui| {
+                        ui.menu_button(RichText::new(t.importance()).color(text), |ui| {
+                            if let Some(importance) = importance_entries(ui, &t, false) {
+                                actions.push(Action::ImportanceOf(chosen.clone(), importance));
+                            }
+                        });
+                    });
+                }
+                if button(ui, t.export_as_axt()) {
+                    actions.push(Action::ExportAxt(AxtOf::Notes(chosen.clone())));
+                }
+                if changes && theme::destructive(ui, true, t.move_to_trash()).clicked() {
+                    actions.push(Action::TrashNotes(chosen.clone()));
+                }
+            });
         });
     }
 
@@ -17955,9 +19783,11 @@ impl App {
     /// The ⋮ of the Area or Topic `place` the list shows (#279,
     /// obf-1065), as the sidebar's right-click offers them (obf-1014):
     /// for an Area New Topic, Name, colour and icon… (F2), Share with
-    /// people…, Move ▸ (Alt+Up, Alt+Down), Export as Pack…, Hidden from
+    /// people…, Add to Favourites, More… ▸ (Move up with Alt+Up, Move down
+    /// with Alt+Down, Export as Pack…, Export as AXT file…), Hidden from
     /// AI and Delete, each greyed where that leaves it out; for a Topic
-    /// Rename (F2), Export as Pack… and Delete. All of them greyed while a
+    /// Rename (F2), Export as Pack…, Export as AXT file…, Add to
+    /// Favourites and Delete. All of them greyed while a
     /// dialog lies over the list, so that none acts on a place behind it.
     fn place_more(
         &self,
@@ -18003,6 +19833,9 @@ impl App {
                 acts,
                 Action::ExportAxt(AxtOf::Place(id.clone())),
             )];
+            // The user's own star, whatever their role (obf-1208).
+            let (label, starred) = star_item(&t, &self.view, id);
+            let star = [(label, None, acts, starred)];
             if !place.area {
                 let rename = [(
                     t.desk_topic_look(),
@@ -18014,6 +19847,7 @@ impl App {
                 // Copies of what anyone may read (#165).
                 menu_entries(ui, pack, actions);
                 menu_entries(ui, axt, actions);
+                menu_entries(ui, star, actions);
                 ui.separator();
                 menu_entries(ui, delete, actions);
                 return;
@@ -18037,12 +19871,15 @@ impl App {
                 ),
             ];
             menu_entries(ui, items, actions);
+            menu_entries(ui, star, actions);
             // Any Area moves, a Shared one too; not past an end (#280).
             let step = |up| acts.then(|| self.view.area_step(id, up)).flatten();
             let (up, down) = (step(true), step(false));
-            let moves = up.is_some() || down.is_some();
-            ui.add_enabled_ui(moves, |ui| {
-                ui.menu_button(RichText::new(t.desk_area_move()).color(text), |ui| {
+            // Moving it, copies of what anyone may read (#165) and its
+            // Notes for another app (obf-1145) under More…: the menu keeps
+            // to seven (obf-1208).
+            ui.add_enabled_ui(acts, |ui| {
+                ui.menu_button(RichText::new(t.menu_more()).color(text), |ui| {
                     let items = [
                         (
                             t.area_move_up(),
@@ -18058,13 +19895,6 @@ impl App {
                         ),
                     ];
                     menu_entries(ui, items, actions);
-                });
-            });
-            // Copies of what anyone may read (#165), and its Notes for
-            // another app (obf-1145), under one entry: the menu keeps to
-            // seven.
-            ui.add_enabled_ui(acts, |ui| {
-                ui.menu_button(RichText::new(t.desk_area_export()).color(text), |ui| {
                     menu_entries(ui, pack, actions);
                     menu_entries(ui, axt, actions);
                 });
@@ -18258,11 +20088,32 @@ impl App {
             self.find = None;
         }
         let (_, bar) = self.find.as_mut()?;
-        match bar.show(ui, &self.t) {
+        // Where the Note is edited, it replaces too (obf-1180): in its
+        // text and its Sections with a field, not in the reading view.
+        let edits = !note.is_trashed()
+            && self.view.may.changes
+            && note.text_editable
+            && self.text_of.as_deref() == Some(note.id.as_str());
+        let section_texts = &self.section_texts;
+        let changes = |f: &Finding| {
+            f.part == FindingPart::Text
+                && match &f.section {
+                    None => edits,
+                    Some(id) => section_texts.contains_key(id),
+                }
+        };
+        let replaces = !texts && (edits || !section_texts.is_empty());
+        let changeable = bar.found().iter().any(changes);
+        let shown = match replaces {
+            true => bar.show_replacing(ui, &self.t, changeable),
+            false => bar.show(ui, &self.t),
+        };
+        match shown {
             Some(find_bar::Asked::Close) => {
                 self.find = None;
                 return None;
             }
+            Some(find_bar::Asked::Replace { all }) => actions.push(Action::Replace { all }),
             // As a tag clicked does, the Note left; from a Note's own
             // window, in the main window.
             Some(find_bar::Asked::SearchAll) => {
@@ -18289,6 +20140,11 @@ impl App {
     /// What the Note dialog and a Note's own window show of the Note open:
     /// its texts, its kind's content, its media and its badges.
     fn note_content(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        // The one-time code shows at the store's time (obf-1196).
+        let now = self.store.now();
+        // Its fields follow the Login open (obf-1195).
+        self.login_typed
+            .follow(self.view.login.as_ref().map(|shown| &shown.login));
         let Some((placed, sections)) = &self.view.detail else {
             return;
         };
@@ -18306,6 +20162,8 @@ impl App {
         let makes_session = self.view.makes_session;
         let session_draft = &mut self.session_draft;
         let typed = &mut self.lines;
+        let login = self.view.login.as_ref();
+        let login_typed = &mut self.login_typed;
         let note_frog = self.view.note_frog.as_ref();
         let may = self.view.may;
         let t = self.t;
@@ -18420,9 +20278,13 @@ impl App {
                     None => {}
                 }
                 // Each Section under a tear line, in no box of its own
-                // (#307), its text where the Note's begins.
+                // (#307), its text where the Note's begins, on `ground`,
+                // the card's or the page's (obf-1177).
                 let mut draw_sections =
-                    |ui: &mut Ui, cache: &mut PhotoCache, actions: &mut Vec<Action>| {
+                    |ui: &mut Ui,
+                     cache: &mut PhotoCache,
+                     ground: Color32,
+                     actions: &mut Vec<Action>| {
                         for (at, section) in sections.iter().enumerate() {
                             theme::tear_line(ui);
                             ui.scope(|ui| {
@@ -18450,6 +20312,17 @@ impl App {
                                         name: t.section_text_field_name(),
                                         look: (theme::CONTENT, text),
                                         hint: None,
+                                        ground,
+                                        // Its images show the Section's own
+                                        // photos (obf-1183).
+                                        pictures: Some(TextPhotos {
+                                            t,
+                                            cache: &mut *cache,
+                                            store,
+                                            photos: &section.photos,
+                                            texts: &section.photo_texts,
+                                        }),
+                                        adds_photo: false,
                                     };
                                     let state = (
                                         &mut field.text,
@@ -18465,16 +20338,31 @@ impl App {
                                     ui.style_mut().interaction.selectable_labels = true;
                                     let all = (0, section.text.len());
                                     let shown = (Some(theme::CONTENT), text);
+                                    // Its images show its photos (obf-1183).
+                                    let mut photos = TextPhotos {
+                                        t,
+                                        cache: &mut *cache,
+                                        store,
+                                        photos: &section.photos,
+                                        texts: &section.photo_texts,
+                                    };
                                     let spots = read_text::shown(ui, |ui| {
-                                        text_marks_view::formatted_label(
+                                        text_marks_view::picture_label(
                                             ui,
                                             (&section.text, &section.text_format, look),
+                                            None,
                                             all,
                                             shown,
-                                            false,
+                                            (false, TableRoom::default()),
+                                            Some(&mut photos),
                                         )
                                     });
                                     let of = Id::unique(("text", &section.id));
+                                    if let Some((spot, ImageAct::Open)) =
+                                        text_images::clicks(ui, &t, of, &spots.images, false)
+                                    {
+                                        actions.push(Action::ViewPhoto(spot.photo));
+                                    }
                                     if let Some((at, act)) = text_marks_view::table_clicks(
                                         ui,
                                         &t,
@@ -18495,6 +20383,9 @@ impl App {
                                             look,
                                         ));
                                     }
+                                    // Before the rest, so a box, a tag or a link in its words takes
+                                    // its own click once it is uncovered (obf-1190).
+                                    text_marks_view::cover_clicks(ui, &t, of, &spots.covers);
                                     if let Some(asked) = text_marks_view::box_clicks(
                                         ui,
                                         &t,
@@ -18512,10 +20403,12 @@ impl App {
                                     text_marks_view::link_clicks(ui, of, &spots.links);
                                     ui.style_mut().interaction.selectable_labels = false;
                                 }
+                                // Those its text does not place (obf-1183).
+                                let beside = section.photos_beside();
                                 let media = Media {
                                     id: &section.id,
                                     photos: (
-                                        &section.photos,
+                                        &beside,
                                         &section.removed_photos,
                                         &section.photo_texts,
                                     ),
@@ -18604,16 +20497,31 @@ impl App {
                                 });
                                 return;
                             }
+                            // Its images show its photos (obf-1183).
+                            let mut photos = TextPhotos {
+                                t,
+                                cache: &mut *cache,
+                                store,
+                                photos: &note.photos,
+                                texts: &note.photo_texts,
+                            };
                             let spots = read_text::shown(ui, |ui| {
-                                text_marks_view::formatted_label(
+                                text_marks_view::picture_label(
                                     ui,
                                     (&note.text, &note.text_format, boxes),
+                                    None,
                                     all,
                                     (Some(theme::CONTENT), text),
-                                    false,
+                                    (false, TableRoom::default()),
+                                    Some(&mut photos),
                                 )
                             });
                             let of = Id::unique(("text", &note.id));
+                            if let Some((spot, ImageAct::Open)) =
+                                text_images::clicks(ui, &t, of, &spots.images, false)
+                            {
+                                actions.push(Action::ViewPhoto(spot.photo));
+                            }
                             // Its tables open to read (#128).
                             if let Some((at, act)) =
                                 text_marks_view::table_clicks(ui, &t, of, &spots.tables, false)
@@ -18631,6 +20539,9 @@ impl App {
                                     boxes,
                                 ));
                             }
+                            // Before the rest, so a box, a tag or a link in its words takes
+                            // its own click once it is uncovered (obf-1190).
+                            text_marks_view::cover_clicks(ui, &t, of, &spots.covers);
                             // A Member ticks the boxes of a Note not theirs.
                             if let Some(asked) = text_marks_view::box_clicks(
                                 ui,
@@ -18667,6 +20578,17 @@ impl App {
                             name: t.note_text_field_name(),
                             look: (theme::CONTENT, text),
                             hint: None,
+                            ground: tones.card,
+                            // Its images show its photos, and Image adds
+                            // one (obf-1183).
+                            pictures: Some(TextPhotos {
+                                t,
+                                cache: &mut *cache,
+                                store,
+                                photos: &note.photos,
+                                texts: &note.photo_texts,
+                            }),
+                            adds_photo: true,
                         };
                         let state = (&mut *edited, &mut *editing, &mut *focus, &mut *select);
                         edited_text(ui, (t, tones), field, state, actions);
@@ -18675,7 +20597,7 @@ impl App {
                         }
                     });
                     if !kinded {
-                        draw_sections(ui, &mut *cache, actions);
+                        draw_sections(ui, &mut *cache, tones.card, actions);
                     }
                     // The kind's content under its name and description
                     // (#188), in their card as the Lines are under them on
@@ -18698,6 +20620,13 @@ impl App {
                         let mut asked = Vec::new();
                         tally_view::setup(ui, &t, tones, tally, &mut asked);
                         actions.extend(asked.into_iter().map(Action::Tally));
+                    }
+                    // Its fields, nothing while the Note is no Login
+                    // (obf-1195).
+                    if let Some(shown) = login {
+                        let mut asked = Vec::new();
+                        login_view::page(ui, (&t, now), shown, login_typed, &mut asked);
+                        actions.extend(asked.into_iter().map(Action::Login));
                     }
                 });
                 // A Session's pool and count, each change written at once;
@@ -18724,6 +20653,10 @@ impl App {
                     shopping_on_agenda: shopping.and_then(|s| s.on_agenda),
                     ticks: has_boxes.then_some(show_ticks),
                     hidden: self.view.note_hidden,
+                    starred: {
+                        let on = self.view.starred.contains(&note.id);
+                        (on || (!trashed && !note.is_merged())).then_some(on)
+                    },
                     session: session_setup.map(|s| (s, makes_session)),
                     may,
                     frog: note_frog,
@@ -18741,6 +20674,7 @@ impl App {
                     && checklist.is_none()
                     && shopping.is_none()
                     && session_setup.is_none()
+                    && login.is_none()
                     && !note.is_merged()
                     && note.text_format != text_format::CODE;
                 ui.vertical(|ui| {
@@ -18758,8 +20692,14 @@ impl App {
                         session_view::draw_runs(ui, &t, &self.view.session_runs, None);
                     });
                 }
+                // Its photos those its text does not place (obf-1183); a
+                // Note of a kind shows its description's images as words.
+                let beside = match kinded {
+                    true => note.photos.clone(),
+                    false => note.photos_beside(),
+                };
                 let media = [
-                    &note.photos,
+                    &beside,
                     &note.recordings,
                     &note.removed_photos,
                     &note.removed_recordings,
@@ -18769,7 +20709,7 @@ impl App {
                     embossed(ui, tones, false, None, |ui| {
                         let media = Media {
                             id: &note.id,
-                            photos: (&note.photos, &note.removed_photos, &note.photo_texts),
+                            photos: (&beside, &note.removed_photos, &note.photo_texts),
                             recordings: (
                                 &note.recordings,
                                 &note.removed_recordings,
@@ -18797,7 +20737,9 @@ impl App {
                 if kinded && !sections.is_empty() {
                     Frame::NONE
                         .inner_margin(Margin::symmetric(16, 0))
-                        .show(ui, |ui| draw_sections(ui, &mut *cache, actions));
+                        .show(ui, |ui| {
+                            draw_sections(ui, &mut *cache, tones.background, actions)
+                        });
                 }
                 // At the Note's end, after its Sections (obf-1035).
                 app_links::linked_from(ui, &t, &note.id, linked_from);
@@ -18842,18 +20784,42 @@ impl App {
                             Some((words, chosen)) => format_bar::At::of(&words, chosen, true),
                             None => format_bar::At::of(amend, selected, markdown::uses(amend)),
                         };
-                        let formats = &Format::ALL[1..];
-                        // Only in Advanced (#197).
+                        // No Ring and no Arrow (obf-1184): an arrow's two
+                        // steps are the Note's text's.
+                        let formats: Vec<Format> = Format::ALL[1..]
+                            .iter()
+                            .copied()
+                            .filter(|f| !matches!(f, Format::Ring | Format::Arrow))
+                            .collect();
+                        let formats = formats.as_slice();
+                        // Only in Advanced (#197). On a long text it stays
+                        // in view, and so does Add (obf-1177).
+                        let mut pins = Pins::new(ui, id, tones.card);
                         let mut picked = match self.view.advanced {
-                            true => format_bar::bar(ui, &t, &at, (text, tones.accent), formats),
+                            true => pins.bar(ui, |ui| {
+                                let field = (id, in_cell);
+                                let colours = (text, tones.accent);
+                                format_bar::bar(ui, &t, &at, colours, formats, field, None)
+                            }),
                             false => None,
                         };
+                        // A menu of the bar closed with nothing picked,
+                        // not by a click elsewhere, gives the keyboard
+                        // back (obf-1181).
+                        let menu = format_bar::menu_state(ui.ctx(), id);
+                        if menu.closed && picked.is_none() {
+                            format_bar::select(ui, id, amend, selected);
+                        }
                         if focused || in_cell {
                             ui.input_mut(|i| {
                                 if i.consume_key(Modifiers::COMMAND, Key::B) {
                                     picked = Some(Format::Bold);
                                 } else if i.consume_key(Modifiers::COMMAND, Key::I) {
                                     picked = Some(Format::Italic);
+                                } else if i.consume_key(Modifiers::COMMAND, Key::U) {
+                                    picked = Some(Format::Underline);
+                                } else if i.consume_key(Modifiers::COMMAND, Key::K) {
+                                    picked = Some(Format::Link);
                                 }
                             });
                         }
@@ -18866,6 +20832,9 @@ impl App {
                                 None => ui.memory_mut(|m| m.request_focus(id)),
                             }
                         }
+                        // Covered text shows its words while the cursor is
+                        // in them (obf-1190).
+                        let laid = covered::field_cursor(ui, id, amend);
                         let mut layouter = |ui: &Ui, typed: &dyn egui::TextBuffer, width: f32| {
                             let typed = typed.as_str();
                             let format = egui::TextFormat::simple(typed_font.clone(), text);
@@ -18874,9 +20843,15 @@ impl App {
                             if let Some(grids) = &grids {
                                 job = grids.hide(typed, job);
                             }
+                            if markdown::uses(typed) {
+                                let dark = ui.visuals().dark_mode;
+                                covered::hide_in_job(&mut job, typed, laid, dark);
+                            }
                             job.wrap.max_width = width;
                             ui.fonts_mut(|f| f.layout_job(job))
                         };
+                        let before = egui::widgets::text_edit::TextEditState::load(ui.ctx(), id)
+                            .and_then(|s| s.cursor.char_range());
                         let output = TextEdit::multiline(amend)
                             .id(id)
                             .hint_text(t.amend_hint())
@@ -18886,6 +20861,7 @@ impl App {
                             .desired_width(f32::INFINITY)
                             .frame(Frame::NONE)
                             .show(ui);
+                        covered::follow_cursor(ui, id, amend, laid);
                         let field = output.response.response.clone();
                         if let Some(grids) = grids {
                             let shown = (&output, &mut *amend);
@@ -18907,6 +20883,8 @@ impl App {
                                 });
                             }
                         }
+                        pins.keep_cursor(ui, &output, before, true);
+                        pins.field_end(ui);
                         // Its right-click menu, with the bar's formats while
                         // the bar shows (#253).
                         let offered: &[Format] = if self.view.advanced { formats } else { &[] };
@@ -18961,15 +20939,17 @@ impl App {
                             None => {}
                         }
                         let ready = !amend.trim().is_empty();
-                        ui.horizontal_wrapped(|ui| {
-                            let add = ui.add_enabled(
-                                ready,
-                                egui::Button::new(RichText::new(t.add()).color(text)),
-                            );
-                            if add.clicked() {
-                                actions.push(Action::Amend);
-                            }
+                        let added = pins.buttons(ui, true, |ui| {
+                            ui.horizontal_wrapped(|ui| {
+                                let add = egui::Button::new(RichText::new(t.add()).color(text));
+                                ui.add_enabled(ready, add).clicked()
+                            })
+                            .inner
                         });
+                        if added {
+                            actions.push(Action::Amend);
+                        }
+                        pins.keep(ui);
                     });
                 }
                 // A recording running ends by one big stop button, over
@@ -19084,6 +21064,7 @@ impl App {
     fn dialog(&mut self, ctx: &egui::Context, tones: Tones, actions: &mut Vec<Action>) {
         let focus = self.focus;
         let saving = self.pack_saving();
+        let legacy_opening = self.legacy_opening.is_some();
         let Some(dialog) = &mut self.dialog else {
             self.focus = false;
             return;
@@ -19441,6 +21422,27 @@ impl App {
                             });
                         }
                     }
+                    // Asked once before an export that holds Logins
+                    // (obf-1200): No, the main action, has the keyboard,
+                    // so Enter leaves the secrets out; Esc and a click
+                    // beside it export nothing.
+                    Dialog::LoginSecrets { count, .. } => {
+                        title(ui, &t.login_secrets_title(*count as i64));
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.login_secrets_text()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            if design::row_button(ui, t.login_secrets_include()).clicked() {
+                                actions.push(Action::LoginSecrets(true));
+                            }
+                            let no = theme::primary(ui, true, t.login_secrets_no());
+                            if focus {
+                                no.request_focus();
+                            }
+                            if no.clicked() || theme::ctrl_enter(ui) {
+                                actions.push(Action::LoginSecrets(false));
+                            }
+                        });
+                    }
                     Dialog::RemoveMedia { made, .. } => {
                         title(
                             ui,
@@ -19453,13 +21455,26 @@ impl App {
                         let text = ui.visuals().text_color();
                         let detail = match made {
                             Made::File => t.remove_attachment_detail(),
-                            Made::Photo | Made::Recording => t.remove_media_detail(),
+                            Made::Photo => t.remove_media_detail(),
+                            Made::Recording => t.remove_recording_detail(),
                         };
                         ui.label(RichText::new(detail).color(text));
                         ui.horizontal(|ui| {
                             cancel(ui, &t, actions);
                             if destructive(ui, t.remove()) {
                                 actions.push(Action::RemoveMedia);
+                            }
+                        });
+                    }
+                    Dialog::RemoveTranscript { .. } => {
+                        title(ui, t.remove_transcript_question());
+                        let text = ui.visuals().text_color();
+                        let detail = t.remove_lone_transcript_detail();
+                        ui.label(RichText::new(detail).color(text));
+                        ui.horizontal(|ui| {
+                            cancel(ui, &t, actions);
+                            if destructive(ui, t.remove()) {
+                                actions.push(Action::RemoveTranscript);
                             }
                         });
                     }
@@ -19610,6 +21625,12 @@ impl App {
                                 t.import_keep_open(),
                                 Action::Sync(SyncAction::ImportKeep),
                             ),
+                            (
+                                matches!(importing, Some(Importing::Passwords(_))),
+                                (t.import_passwords_detail(), t.import_passwords_reading()),
+                                t.import_passwords_open(),
+                                Action::Sync(SyncAction::ImportPasswords),
+                            ),
                         ];
                         for (running, (detail, reading), label, asked) in imports {
                             let button = egui::Button::new(RichText::new(label).color(text));
@@ -19703,14 +21724,159 @@ impl App {
                             }
                         });
                     }
-                    Dialog::RejectAi => {
-                        title(ui, t.ai_reject_question());
+                    // Asked once, after the first Login (obf-1195); Not
+                    // now, Esc and a click beside it leave it as it is.
+                    Dialog::PasswordsArea(note) => {
+                        title(ui, t.desk_passwords_area_question());
                         let text = ui.visuals().text_color();
-                        ui.label(RichText::new(t.ai_reject_detail()).color(text));
+                        ui.label(RichText::new(t.desk_passwords_area_detail()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            if design::row_button(ui, t.not_now()).clicked() {
+                                actions.push(Action::CloseDialog);
+                            }
+                            if theme::main_action(ui, true, t.desk_passwords_area_make()) {
+                                actions.push(Action::MakePasswordsArea(note.clone()));
+                            }
+                        });
+                    }
+                    // Asked once an Import of passwords made its Area
+                    // (obf-1199); Not now, Esc and a click beside it leave
+                    // it as it is.
+                    Dialog::PasswordsImport(area) => {
+                        title(ui, t.desk_passwords_import_question());
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.desk_passwords_import_detail()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            if design::row_button(ui, t.not_now()).clicked() {
+                                actions.push(Action::CloseDialog);
+                            }
+                            if theme::main_action(ui, true, t.desk_passwords_import_make()) {
+                                actions.push(Action::MakePasswordsAreaOf(area.clone()));
+                            }
+                        });
+                    }
+                    // Asked once (obf-1196): the History keeps the link
+                    // covered, but nothing here brings it back.
+                    Dialog::RemoveOneTimeCode(note) => {
+                        title(ui, t.desk_login_remove_code_question());
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.desk_login_remove_code_detail()).color(text));
                         ui.horizontal_wrapped(|ui| {
                             cancel(ui, &t, actions);
-                            if destructive(ui, t.ai_reject_all()) {
-                                actions.push(Action::Ai(AiAction::Reject));
+                            if destructive(ui, t.remove()) {
+                                actions.push(Action::RemoveOneTimeCode(note.clone()));
+                            }
+                        });
+                    }
+                    // A list of people's Devices: a column of radio
+                    // buttons, the first picked (obf-1201, #226); with none,
+                    // why none, and Close.
+                    Dialog::NameLegacy { candidates, picked } => {
+                        title(ui, t.desk_legacy_name_title());
+                        let text = ui.visuals().text_color();
+                        if candidates.is_empty() {
+                            ui.label(RichText::new(t.desk_legacy_none()).color(text));
+                            if design::row_button(ui, t.close()).clicked() {
+                                actions.push(Action::CloseDialog);
+                            }
+                        } else {
+                            ui.label(RichText::new(t.desk_legacy_name_detail()).color(text));
+                            let options = candidates
+                                .iter()
+                                .enumerate()
+                                .map(|(n, (_, who))| (n, who.clone()));
+                            radio_column(ui, picked, options);
+                            ui.horizontal_wrapped(|ui| {
+                                cancel(ui, &t, actions);
+                                if theme::main_action(ui, true, t.desk_legacy_name_confirm())
+                                    && let Some((device, _)) = candidates.get(*picked)
+                                {
+                                    actions.push(Action::NameLegacyContact(device.clone()));
+                                }
+                            });
+                        }
+                    }
+                    // Asked once (obf-1201): a contact named again gets a
+                    // new Legacy Sheet.
+                    Dialog::RemoveLegacy { id, who } => {
+                        title(ui, &t.desk_legacy_remove_question(who));
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.desk_legacy_remove_detail()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            cancel(ui, &t, actions);
+                            if destructive(ui, t.remove()) {
+                                actions.push(Action::RemoveLegacyContact(id.clone()));
+                            }
+                        });
+                    }
+                    // The Legacy key typed (obf-1202), Enter opening as
+                    // Open does; a key that opens nothing says so under
+                    // it, what was typed kept. It opens beside the window.
+                    Dialog::OpenLegacy {
+                        who, code, wrong, ..
+                    } => {
+                        title(ui, &t.desk_legacy_open_title(who));
+                        let text = ui.visuals().text_color();
+                        let weak = ui.visuals().weak_text_color();
+                        ui.label(RichText::new(t.desk_legacy_open_detail()).color(text));
+                        let field = focused_field(
+                            ui,
+                            &t,
+                            (&mut *code, focus),
+                            "legacy key",
+                            t.desk_legacy_sheet_key(),
+                        );
+                        if field.changed() {
+                            *wrong = false;
+                        }
+                        if *wrong {
+                            let error = ui.visuals().error_fg_color;
+                            ui.label(RichText::new(t.desk_legacy_wrong_key()).color(error));
+                        }
+                        let ready = !legacy_opening && !code.trim().is_empty();
+                        if ready && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+                            actions.push(Action::OpenLegacy);
+                        }
+                        ui.horizontal_wrapped(|ui| {
+                            cancel(ui, &t, actions);
+                            if theme::main_action(ui, ready, t.desk_legacy_open_confirm()) {
+                                actions.push(Action::OpenLegacy);
+                            }
+                            if legacy_opening {
+                                ui.spinner();
+                                ui.label(RichText::new(t.desk_legacy_opening()).color(weak));
+                            }
+                        });
+                    }
+                    // Asked once (obf-1202): what was changed in the space
+                    // goes with it; the copy held opens again.
+                    Dialog::CloseSpace { id, name } => {
+                        title(ui, &t.desk_legacy_close_question(name));
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.desk_legacy_close_detail()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            cancel(ui, &t, actions);
+                            if destructive(ui, t.close()) {
+                                actions.push(Action::CloseSpace(id.clone()));
+                            }
+                        });
+                    }
+                    // What a crash left typed (obf-1178), named by its
+                    // Note: Restore the main action, Ctrl+Enter too.
+                    Dialog::CrashCopy(offer) => {
+                        title(ui, t.desk_crash_copy_title());
+                        let text = ui.visuals().text_color();
+                        let detail = t.desk_crash_copy_detail(&offer.name);
+                        ui.label(RichText::new(detail).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            if ui
+                                .button(RichText::new(t.leave_discard()).color(text))
+                                .clicked()
+                            {
+                                actions.push(Action::CrashCopy(false));
+                            }
+                            if theme::main_action(ui, true, t.restore()) {
+                                actions.push(Action::CrashCopy(true));
                             }
                         });
                     }
@@ -19753,6 +21919,8 @@ impl App {
             // Put off, not lost: it waits in the Profile dialog.
             actions.push(match dialog {
                 Dialog::WhichProfile => Action::Profile(ProfileAction::Later),
+                // Put off, not lost: offered again at the next start.
+                Dialog::CrashCopy(_) => Action::CrashCopyLater,
                 // A question about blocking goes back to what asked it.
                 Dialog::SentItem {
                     blocking: Some(_), ..
@@ -20166,6 +22334,11 @@ impl App {
         let profile_newer = self.view.profile_newer;
         let people_newer = &self.view.people_newer;
         let question = self.view.profile_question.is_some();
+        // What this computer holds as others' Legacy Contact (obf-1202).
+        let held = match (&self.legacy_dirs, page) {
+            (Some(dirs), Page::Backups) => legacy_spaces::Held::read(&t, store, dirs),
+            _ => legacy_spaces::Held::default(),
+        };
         design::dialog_title(ui, page_title(&t, page));
         ui.add_space(8.0);
         egui::ScrollArea::vertical()
@@ -20203,6 +22376,21 @@ impl App {
                             backup_view::card(ui, &t, store, wall, backup_form, &mut backup);
                             actions.extend(backup.into_iter().map(Action::Backup));
                         });
+                        // Legacy contacts (obf-1201), set up or not.
+                        embossed(ui, tones, false, None, |ui| {
+                            let mut legacy = Vec::new();
+                            legacy_view::card(ui, &t, store, wall, &mut legacy);
+                            actions.extend(legacy.into_iter().map(Action::Backup));
+                        });
+                        // Legacies held for others (obf-1202), only once
+                        // there is one.
+                        if !held.is_empty() {
+                            embossed(ui, tones, false, None, |ui| {
+                                let mut legacy = Vec::new();
+                                legacy_spaces::card(ui, &t, wall, &held, &mut legacy);
+                                actions.extend(legacy.into_iter().map(Action::Backup));
+                            });
+                        }
                         // Take Notes back (#285), set up or not.
                         embossed(ui, tones, false, None, |ui| {
                             if backup_view::notes_card(ui, &t) {
@@ -20652,6 +22840,178 @@ impl App {
         });
     }
 
+    /// The place Grooming (obf-1209): "Searching…" while its search runs
+    /// beside the window, then its groups, each on a card with what Do it
+    /// does, its Notes, Later and Do it; "Nothing to tidy up." without
+    /// any.
+    fn grooming_pane(&self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        let shown = if self.grooming.searching() {
+            GroomingShown::Searching
+        } else if self.grooming.failed() {
+            GroomingShown::Failed
+        } else {
+            let visuals = ui.visuals();
+            let groups = self.grooming_groups(visuals.dark_mode, visuals.weak_text_color());
+            GroomingShown::Groups(groups, self.grooming.any_put_off())
+        };
+        let mut asked = Vec::new();
+        grooming_view::page(ui, &self.t, tones, &shown, &mut asked);
+        actions.extend(asked.into_iter().map(Action::Grooming));
+    }
+
+    /// Grooming's groups as they show (obf-1209): what Do it does in
+    /// words, for older versions and Notes of one subject (obf-1210) with
+    /// why they were found, and each Note with where it is filed and the
+    /// day it was captured. A kind of group the core adds gets its words
+    /// here.
+    fn grooming_groups(&self, dark: bool, weak: Color32) -> Vec<GroupShown> {
+        use oldbrainfix_core::{GroomingGroup, JunkKind, SubjectWhy, VersionWhy};
+        let t = self.t;
+        let notes = |notes: &[Note], kept: Option<&str>| -> Vec<NoteShown> {
+            notes
+                .iter()
+                .map(|note| {
+                    let kept = kept == Some(note.id.as_str());
+                    self.grooming_note(note, kept, (dark, weak))
+                })
+                .collect()
+        };
+        self.grooming
+            .groups()
+            .iter()
+            .map(|group| {
+                let key = grooming_view::group_key(group);
+                match group {
+                    GroomingGroup::Duplicates(d) => {
+                        let place = d
+                            .notes
+                            .iter()
+                            .find(|n| n.id == d.keep)
+                            .and_then(|n| self.grooming_place(n))
+                            .unwrap_or_else(|| t.unsorted().to_string());
+                        let going = d.notes.len().saturating_sub(1) as i64;
+                        GroupShown {
+                            key,
+                            proposal: t.desk_grooming_keep_one(going, &place),
+                            notes: notes(d.notes.as_slice(), Some(d.keep.as_str())),
+                        }
+                    }
+                    GroomingGroup::Junk(j) => {
+                        let count = j.notes.len() as i64;
+                        let proposal = match j.kind {
+                            JunkKind::Empty => t.desk_grooming_empty_notes(count),
+                            JunkKind::AllChecked => t.desk_grooming_all_checked(count),
+                        };
+                        GroupShown {
+                            key,
+                            proposal,
+                            notes: notes(j.notes.as_slice(), None),
+                        }
+                    }
+                    GroomingGroup::OlderVersions(v) => {
+                        let going = v.notes.len().saturating_sub(1) as i64;
+                        let proposal = match v.why {
+                            VersionWhy::CopyName => t.desk_grooming_merge_copies(going),
+                            VersionWhy::Lines => t.desk_grooming_merge_lines(going),
+                        };
+                        GroupShown {
+                            key,
+                            proposal,
+                            notes: notes(v.notes.as_slice(), Some(v.keep.as_str())),
+                        }
+                    }
+                    GroomingGroup::OneSubject(o) => {
+                        let going = o.notes.len().saturating_sub(1) as i64;
+                        let proposal = match o.why {
+                            SubjectWhy::Login => t.desk_grooming_merge_login(going),
+                            SubjectWhy::Title => t.desk_grooming_merge_title(going),
+                            SubjectWhy::Tags => t.desk_grooming_merge_tags(going),
+                            SubjectWhy::Words => t.desk_grooming_merge_words(going),
+                        };
+                        GroupShown {
+                            key,
+                            proposal,
+                            notes: notes(o.notes.as_slice(), Some(o.keep.as_str())),
+                        }
+                    }
+                    GroomingGroup::ImportArea(a) => {
+                        let since = Day::of((self.wall)(a.since));
+                        let today = Day::today(self.store.now(), &*self.wall);
+                        let since = grooming_view::since_text(&t, since, today);
+                        let name = self
+                            .view
+                            .area(&a.area_id)
+                            .map_or_else(|| a.name.clone(), |area| area_name(&t, area));
+                        GroupShown {
+                            key,
+                            proposal: t.desk_grooming_import_area(a.count as i64, &name, &since),
+                            notes: Vec::new(),
+                        }
+                    }
+                }
+            })
+            .collect()
+    }
+
+    /// A Note of a Grooming group as it shows (obf-1209): its first
+    /// line, "Empty Note" for one without any; under it where it is
+    /// filed, the day it was captured, and "Kept" on the one a group
+    /// keeps, or merges the others into (obf-1210). Its Area's icon in
+    /// the Area's colour, else in `weak`.
+    fn grooming_note(&self, note: &Note, kept: bool, (dark, weak): (bool, Color32)) -> NoteShown {
+        let t = self.t;
+        let blank = covered::shown_name(note).trim().is_empty()
+            && note.wordless() == oldbrainfix_core::Wordless::Photo
+            && note.photos.is_empty()
+            && note.removed_photos.is_empty();
+        let title = if blank {
+            t.desk_grooming_empty_note().to_string()
+        } else {
+            row_title(&t, Some(note))
+        };
+        let mut under = Vec::new();
+        if let Some(place) = self.grooming_place(note) {
+            under.push(place);
+        } else if !note.spawned {
+            under.push(t.unsorted().to_string());
+        }
+        under.push(day_text(&t, Day::of((self.wall)(note.captured))));
+        if kept {
+            under.push(t.desk_grooming_kept().to_string());
+        }
+        let area = note.place.as_deref().and_then(|id| {
+            self.view
+                .area(id)
+                .or_else(|| self.view.topic(id).and_then(|p| self.view.area(&p.area_id)))
+        });
+        // Its Area's icon in the Area's colour, as a card shows it.
+        let icon = area.and_then(|area| {
+            let colour = area_colour(area.colour.as_deref(), dark).unwrap_or(weak);
+            Some((icons::area_icon(area.icon.as_deref())?, colour))
+        });
+        NoteShown {
+            id: note.id.clone(),
+            title,
+            under: under.join(" · "),
+            icon,
+        }
+    }
+
+    /// Where the Note `note` is filed, as a card names it: its Area, or
+    /// its Area and Topic; `None` where it is filed nowhere.
+    fn grooming_place(&self, note: &Note) -> Option<String> {
+        let t = &self.t;
+        let id = note.place.as_deref()?;
+        if let Some(area) = self.view.area(id) {
+            return Some(area_name(t, area));
+        }
+        let topic = self.view.topic(id)?;
+        Some(match self.view.area(&topic.area_id) {
+            Some(area) => format!("{} / {}", area_name(t, area), topic_name(t, topic)),
+            None => topic_name(t, topic),
+        })
+    }
+
     /// The Areas shared from afar waiting (#108), the oldest first: who
     /// shares which Area as what, and when it came. A click opens its
     /// preview; those left undecided, or by a restart, wait here until
@@ -20688,23 +23048,14 @@ impl App {
         });
     }
 
-    /// The AI settings (#335): the main switch "AI (experimental)", the
-    /// Ask panel's provider under it only while it is on (#334), then the
-    /// AI port, which works either way. Scrolled to the card the section
-    /// asked for names, as the Settings are.
+    /// The AI settings (#335): the main switch "AI (experimental)", and
+    /// the Ask panel's provider under it only while it is on (#334).
+    /// Scrolled to the card the section asked for names, as the Settings
+    /// are.
     fn ai_settings_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         let t = self.t;
         let text = ui.visuals().text_color();
         let weak = ui.visuals().weak_text_color();
-        let ai_url = self.ai_port.as_ref().map(AiPort::url);
-        let ai_waiting = self.ai_port.is_none() && self.view.ai_task.is_some();
-        let ai_reach = self.store.ai_reach().unwrap_or_default();
-        // Looked for every frame while it matters: Docker started
-        // meanwhile shows at once.
-        let ai_no_bridge = self.ai_port.is_none()
-            && ai_reach == Reach::Docker
-            && cfg!(target_os = "linux")
-            && docker_bridge().is_none();
         let section = self.settings_section.as_ref().map(|(s, _)| s.clone());
         self.settings_section = self
             .settings_section
@@ -20741,17 +23092,6 @@ impl App {
                             actions.push(Action::AskSetting(changed));
                         }
                     }
-                }
-                let ai_shown = ai_view::PortShown {
-                    at: section.as_deref() == Some(AI_PORT_SECTION),
-                    url: ai_url.as_deref(),
-                    waiting: ai_waiting,
-                    copied: self.ai_copied,
-                    reach: ai_reach,
-                    no_bridge: ai_no_bridge,
-                };
-                if let Some(asked) = ai_view::port_card(ui, &t, tones, ai_shown) {
-                    actions.push(Action::Ai(asked));
                 }
             });
     }
@@ -21478,7 +23818,8 @@ impl App {
                             let many = self.t.notes_count(count as i64);
                             ui.label(RichText::new(many).strong());
                         }
-                        ui.label(RichText::new(placed.note.visible_text()).color(text));
+                        let words = covered::visible_text(&placed.note);
+                        ui.label(RichText::new(words).color(text));
                     });
             });
     }
@@ -21569,6 +23910,33 @@ fn hidden_entry(ui: &mut Ui, t: &L10n, view: &View, id: &str) -> Option<Action> 
         return None;
     }
     hidden_switch(ui, t, id, on)
+}
+
+/// The star of what the user starred at `rect` (obf-1208), which a
+/// screen reader and the tooltip name.
+fn star_mark(ui: &mut Ui, t: &L10n, rect: egui::Rect, id: Id) {
+    icons::paint(
+        ui.painter(),
+        rect,
+        icons::STAR,
+        ui.visuals().weak_text_color(),
+    );
+    let mark = ui.interact(rect, id, Sense::hover());
+    mark.widget_info(|| WidgetInfo::labeled(Role::Label, true, t.favourite()));
+    mark.on_hover_text(t.favourite());
+}
+
+/// The menu entry of the user's own star on the Area, Topic or Note `id`
+/// (obf-1208): Remove from Favourites while it is starred, else Add to
+/// Favourites; what its click asks.
+fn star_item(t: &L10n, view: &View, id: &str) -> (&'static str, Action) {
+    let on = view.starred.contains(id);
+    let label = if on {
+        t.remove_from_favourites()
+    } else {
+        t.add_to_favourites()
+    };
+    (label, Action::Star(id.to_string(), !on))
 }
 
 /// The checkbox "Hidden from AI" of the Note or Area `id`, ticked while
@@ -21760,7 +24128,7 @@ fn crumb(ui: &mut Ui, name: &str, (size, colour): (f32, Color32), up: Option<&st
 
 /// The words the Settings' row "AI…" is found by (#335): those of every
 /// setting on the AI settings page, so a search for any of them shows it.
-fn ai_settings_words(t: &L10n) -> [&'static str; 20] {
+fn ai_settings_words(t: &L10n) -> [&'static str; 14] {
     [
         t.ai_settings_open(),
         t.ai_settings_detail(),
@@ -21776,12 +24144,6 @@ fn ai_settings_words(t: &L10n) -> [&'static str; 20] {
         t.ask_thinks(),
         t.ask_thinks_detail(),
         t.ask_models_title(),
-        t.ai_port_title(),
-        t.ai_port_intro(),
-        t.ai_reach_heading(),
-        t.ai_reach_local(),
-        t.ai_reach_docker(),
-        t.ai_port_open(),
     ]
 }
 
@@ -21831,10 +24193,19 @@ fn sized_icon_button(
     resp.on_hover_text(label)
 }
 
+/// How tall the Outline's menu grows before it scrolls (obf-1180).
+const OUTLINE_HEIGHT: f32 = 420.0;
+
+/// Where the pass a heading was picked in the Outline lies for the field
+/// `field` (obf-1180), until it showed the heading.
+fn jump_id(field: Id) -> Id {
+    field.with("outline jump")
+}
+
 /// An icon button of the Note's bar (obf-1051): `label` to a screen
 /// reader, `said` in its tooltip, greyed and not clickable while not
 /// `on`.
-fn step_button(
+pub(crate) fn step_button(
     ui: &mut Ui,
     (icon, label, said): (char, &str, &str),
     on: bool,
@@ -21862,8 +24233,9 @@ pub(crate) fn name_field(ui: &Ui, field: &egui::Response, name: &str) {
 
 /// The heading of a dialog.
 /// One change of a Note's History (#193): what it changed, who made it
-/// and when, the values before and after it, and "Use this version"
-/// where it brings an old text back.
+/// and when, the values before and after it, a Login's password or
+/// one-time code covered (obf-1195), and "Use this version" where it
+/// brings an old text back.
 fn note_change(
     ui: &mut Ui,
     t: &L10n,
@@ -21879,6 +24251,9 @@ fn note_change(
             };
             says(ui, RichText::new(&row.title).strong());
             says(ui, RichText::new(&row.said).small().color(weak));
+            if row.secret {
+                return;
+            }
             if let Some(before) = &row.before {
                 says(
                     ui,
@@ -21896,6 +24271,18 @@ fn note_change(
                 says(ui, RichText::new(after).color(text));
             }
         });
+        // A password or a one-time code covered, each until clicked, and
+        // never selected with the rest (obf-1195).
+        if row.secret {
+            let at = row.change.at;
+            for (heading, value, side) in [
+                (t.note_history_before(), &row.before, "before"),
+                (t.note_history_after(), &row.after, "after"),
+            ] {
+                ui.label(RichText::new(heading).small().color(weak));
+                login_view::history_secret(ui, t, (i, at, side), value.as_deref());
+            }
+        }
         if row.may_use
             && ui
                 .button(RichText::new(t.use_this_version()).color(text))
@@ -21905,6 +24292,46 @@ fn note_change(
         }
     });
     ui.separator();
+}
+
+/// The offer of the crash copy `copy` found as the app started
+/// (obf-1178), named by its Note's first line, `fallback` where neither
+/// the Note nor the copy has one; `None` where its Note is gone, in the
+/// trash or merged, or holds what the copy does.
+fn crash_offer(
+    notes: &Notes<'_>,
+    copy: CrashCopy,
+    fallback: &str,
+) -> oldbrainfix_core::Result<Option<Offer>> {
+    let Some(note) = notes.by_id(&copy.note)? else {
+        return Ok(None);
+    };
+    if note.is_trashed() || note.is_merged() || !note.text_editable {
+        return Ok(None);
+    }
+    let typed = copy.text.trim();
+    let mut differs = !typed.is_empty() && typed != note.text.trim();
+    for (id, text) in &copy.sections {
+        let text = text.trim();
+        if let Some(section) = notes.section_by_id(id)?
+            && !text.is_empty()
+            && text != section.text.trim()
+        {
+            differs = true;
+        }
+    }
+    if !differs {
+        return Ok(None);
+    }
+    let named = if note.text.trim().is_empty() {
+        &copy.text
+    } else {
+        &note.text
+    };
+    // Its covered text as dots (obf-1190).
+    let named = covered::screen_source(&note.text_format, named);
+    let name = note_window::title(&named, fallback);
+    Ok(Some(Offer { copy, name }))
 }
 
 fn title(ui: &mut Ui, title: &str) {
@@ -22081,10 +24508,6 @@ fn cancel(ui: &mut Ui, t: &L10n, actions: &mut Vec<Action>) {
 /// open (#90), the phone's.
 const BLOCKED_OPEN: &str = "peopleBlockedOpen";
 
-/// Where the AI port's announcement opens the AI settings (#279, #335):
-/// at the AI port's card, which no app link names.
-const AI_PORT_SECTION: &str = "ai port";
-
 /// Where the Ask panel opens the AI settings when its provider cannot be
 /// asked (#267, #335): at the provider's card, which no app link names.
 const ASK_SECTION: &str = "ask";
@@ -22190,13 +24613,16 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         | Selection::Month
         | Selection::SentItemsWaiting
         | Selection::AreaOffersWaiting
-        | Selection::AiReview
         | Selection::Frogs
         | Selection::AllRoutines
         | Selection::Tags
+        | Selection::Grooming
         | Selection::Ask
         | Selection::History(_) => Vec::new(),
         Selection::All => store.notes_by(search.notes(&ask.query, None)?, &ask.people)?,
+        // Only what is starred is read (obf-1208), newest capture first;
+        // the desktop has no Area Locks, so nothing is closed.
+        Selection::Favourites => store.favourites(&HashSet::new())?.notes,
         Selection::Unsorted => {
             // Its search (#274) keeps the list's order, oldest first.
             let mut unsorted = notes.unsorted()?;
@@ -22313,7 +24739,8 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
             continue;
         }
         let whose = ask.tally_whose.get(id);
-        if let Some(shown) = tally_view::read(store, id, whose, units, &*ask.wall)? {
+        let counted = (units, history_view::week_start(&ask.t));
+        if let Some(shown) = tally_view::read(store, id, whose, counted, &*ask.wall)? {
             card_tallies.insert(id.clone(), shown);
         }
     }
@@ -22339,6 +24766,16 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
             card_sessions.insert(id.clone(), card);
         }
     }
+    // What a Login's card shows under its name (obf-1195).
+    let mut card_logins = HashMap::new();
+    for id in listed
+        .iter()
+        .filter(|id| !tallies.contains(*id) && !sessions.contains(*id))
+    {
+        if let Some(card) = login_view::card_of(store, id)? {
+            card_logins.insert(id.clone(), card);
+        }
+    }
     Ok(CardsRead {
         notes: placed,
         sections,
@@ -22355,18 +24792,21 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         glances,
         card_tallies,
         card_sessions,
+        card_logins,
     })
 }
 
 /// Which Note list `selection` shows, by the phone's names, each keeping
 /// its own compact/detailed choice (#114): all Notes, or a person's while
-/// `people` keeps only some, Unsorted, an Area (`area`) or a Topic. A
+/// `people` keeps only some, Unsorted, the Favourites' Notes (obf-1208),
+/// an Area (`area`) or a Topic. A
 /// search inside one follows its choice; the trash has none.
 fn cards_key(selection: &Selection, people: &PersonFilter, area: bool) -> Option<String> {
     Some(match selection {
         Selection::All if people.is_everyone() => "allNotes".to_string(),
         Selection::All => "personNotes".to_string(),
         Selection::Unsorted => "unsorted".to_string(),
+        Selection::Favourites => "favourites".to_string(),
         Selection::Place(id) if area => format!("area:{id}"),
         Selection::Place(id) => format!("topic:{id}"),
         _ => return None,
@@ -23033,7 +25473,7 @@ fn sent_item_form(
         SentItemState::Cancel => {
             ui.label(
                 RichText::new(
-                    t.sent_item_cancelled(&text_format::visible(&item.text_format, &item.text)),
+                    t.sent_item_cancelled(&covered::screen_text(&item.text_format, &item.text)),
                 )
                 .strong()
                 .color(ui.visuals().hyperlink_color),
@@ -23096,9 +25536,9 @@ fn sent_item_form(
                     line(t.sent_item_restores().to_string());
                 }
                 if let Some(before) = &changes.text_before {
-                    line(t.sent_item_text_was(before));
+                    line(t.sent_item_text_was(&covered::screen_text(&item.text_format, before)));
                     line(
-                        t.sent_item_text_now(&text_format::visible(&item.text_format, &item.text)),
+                        t.sent_item_text_now(&covered::screen_text(&item.text_format, &item.text)),
                     );
                     if changes.text_edited {
                         line(t.sent_item_text_yours().to_string());
@@ -23123,7 +25563,7 @@ fn sent_item_form(
                     line(t.sent_item_line_removed(&l.text));
                 }
                 for s in &changes.sections_added {
-                    line(t.sent_item_section_added(&text_format::visible(&s.format, &s.text)));
+                    line(t.sent_item_section_added(&covered::screen_text(&s.format, &s.text)));
                 }
                 for r in &changes.rescheduled {
                     line(t.sent_item_rescheduled(
@@ -23172,6 +25612,7 @@ fn sent_item_form(
                 ));
             }
             text_marks_view::link_clicks(ui, of, &spots.links);
+            text_marks_view::cover_clicks(ui, t, of, &spots.covers);
             if !full {
                 return;
             }
@@ -23214,6 +25655,7 @@ fn sent_item_form(
                     ));
                 }
                 text_marks_view::link_clicks(ui, of, &spots.links);
+                text_marks_view::cover_clicks(ui, t, of, &spots.covers);
             }
         });
 }
@@ -24332,7 +26774,7 @@ fn frogs_shown(
 /// obf-1049), what the Note holds when it has none of them, or that the
 /// Note is gone.
 pub(crate) fn row_title(t: &L10n, note: Option<&Note>) -> String {
-    match note.map(|n| (n, n.shown_name())) {
+    match note.map(|n| (n, covered::shown_name(n))) {
         Some((note, name)) if name.trim().is_empty() => {
             l10n::wordless(t, note.wordless(), &note.wordless_name())
         }
@@ -25360,6 +27802,9 @@ struct BadgesShown<'a> {
     /// Its own mark Hidden from AI and whether another hides it, while
     /// the badge is offered (#267).
     hidden: Option<(bool, bool)>,
+    /// Whether the user starred it, while the badge is offered: on a
+    /// starred Note, or one neither in the trash nor merged (obf-1208).
+    starred: Option<bool>,
     /// A Session Note's setup, for its rule and weekdays' badges, and
     /// whether this Device may change them (#191).
     session: Option<(&'a SessionSetup, bool)>,
@@ -25381,9 +27826,9 @@ enum Way {
 
 /// The kind of the Note open (#188), and the kinds this Device may make
 /// it from its kind badge, in the order offered: a plain Note a
-/// Checklist, a Shopping List, a Tally or a Session (#191), as it may make
-/// it one; a list a plain Note again or the other list; a Session a plain
-/// Note again; a Tally none.
+/// Checklist, a Shopping List, a Tally, a Session (#191) or a Login
+/// (obf-1195), as it may make it one; a list a plain Note again or the
+/// other list; a Session and a Login a plain Note again; a Tally none.
 #[derive(Debug, Clone, PartialEq)]
 struct KindShown {
     kind: NoteKind,
@@ -25417,6 +27862,7 @@ impl KindShown {
                     choices.extend((tally && view.advanced).then_some(NoteKind::Tally));
                     choices
                         .extend((view.makes_session && view.advanced).then_some(NoteKind::Session));
+                    choices.extend(view.makes_login.then_some(NoteKind::Login));
                 }
                 NoteKind::Checklist => {
                     choices.extend(plain(view.checklist.as_ref().is_some_and(|l| l.plain)));
@@ -25430,6 +27876,12 @@ impl KindShown {
                 NoteKind::Tally => {}
                 NoteKind::Session => {
                     choices.extend(view.makes_session.then_some(NoteKind::Plain));
+                }
+                // Back to a plain Note, its fields lines of its text
+                // (obf-1195).
+                NoteKind::Login => {
+                    let changes = view.login.as_ref().is_some_and(|l| l.changes);
+                    choices.extend(changes.then_some(NoteKind::Plain));
                 }
             }
         }
@@ -25452,6 +27904,7 @@ fn kind_action(id: &str, from: NoteKind, to: NoteKind) -> Action {
     let id = id.to_string();
     match to {
         NoteKind::Plain if from == NoteKind::Session => Action::UnmakeSession(id),
+        NoteKind::Plain if from == NoteKind::Login => Action::UnmakeLogin(id),
         NoteKind::Plain if from == NoteKind::ShoppingList => {
             Action::Shopping(ShoppingAction::ToPlain(id))
         }
@@ -25460,6 +27913,7 @@ fn kind_action(id: &str, from: NoteKind, to: NoteKind) -> Action {
         NoteKind::ShoppingList => Action::Shopping(ShoppingAction::Make(id)),
         NoteKind::Tally => Action::Tally(TallyAction::Make(id)),
         NoteKind::Session => Action::MakeSession(id),
+        NoteKind::Login => Action::MakeLogin(id),
     }
 }
 
@@ -25501,6 +27955,7 @@ fn kind_look(t: &L10n, kind: NoteKind) -> (char, &'static str) {
         NoteKind::ShoppingList => (icons::SHOPPING_CART, t.shopping_heading()),
         NoteKind::Tally => (icons::TALLY, t.tally_heading()),
         NoteKind::Session => (icons::SESSION, t.session()),
+        NoteKind::Login => (icons::LOGIN, t.kind_login()),
     }
 }
 
@@ -25798,6 +28253,21 @@ fn note_badges(
                 actions.push(Action::Badge(Some(NoteBadge::HiddenFromAi)));
             }
         }
+        // The user's own star, whatever their role (obf-1208): a click
+        // adds it to Favourites or takes it out at once.
+        if let Some(on) = shown.starred {
+            let value = if on { t.setting_on() } else { t.setting_off() };
+            let value = Some(BadgeValue::Icon(switch_icon(on), value));
+            let said = if on {
+                t.remove_from_favourites()
+            } else {
+                t.add_to_favourites()
+            };
+            let star = badge(ui, look, (icons::STAR, None), t.favourite(), value, true);
+            if star.on_hover_text(said).clicked() {
+                actions.push(Action::Star(note.id.clone(), !on));
+            }
+        }
     });
 }
 
@@ -26075,6 +28545,9 @@ struct CardLook<'a> {
     /// picks and last weeks (#191).
     session: bool,
     session_shown: Option<&'a SessionCardShown>,
+    /// What a Login shows under its name and description, its username
+    /// and first address (obf-1195); `None` for a Note that is no Login.
+    login: Option<&'a LoginCard>,
     menu: Option<&'a CardMenu>,
     /// What that menu offers of Routines, read as it opens (#281).
     spawns: Option<&'a CardSpawns>,
@@ -26084,6 +28557,9 @@ struct CardLook<'a> {
     /// Whether this Device may change it: merge, weight, trash or
     /// restore it with the cards selected (#273).
     may: bool,
+    /// How many of the cards selected its menu acts on, while it is one
+    /// of two or more selected (obf-1205); `None` for it alone.
+    along: Option<Along>,
     /// How the boxes of its text and its Sections' show, by id, those of
     /// them this Device may tick, and whether Show ticks is on for it
     /// (ADR 0035).
@@ -26094,9 +28570,22 @@ struct CardLook<'a> {
     /// Whether it is Hidden from AI, by its own mark or another's, which
     /// a shield in its top row shows (#267).
     hidden: bool,
+    /// Whether the user starred it (obf-1208), which a star in its top
+    /// row shows.
+    starred: bool,
     /// Whether its top row names where it is filed, or Unsorted: not in
     /// the list of the Area or Topic it is in (#330).
     place: bool,
+}
+
+/// How many of two or more cards selected a selected card's menu acts on
+/// (obf-1205), as its entries name them: `changed` this Device may
+/// merge, weight, trash or restore, and `all` of them, which File into…
+/// names as its dialog does and Export as AXT file… writes.
+#[derive(Debug, Clone, Copy)]
+struct Along {
+    changed: i64,
+    all: i64,
 }
 
 /// What a card's menu offers of the Note's Routines (#281): Remind me…
@@ -26623,17 +29112,362 @@ struct EditedText<'a> {
     look: (f32, Color32),
     /// What it says while empty.
     hint: Option<&'a str>,
+    /// What it lies on, a card's or the page's colour: the ground of
+    /// its bar and its Save where they stay in view (obf-1177).
+    ground: Color32,
+    /// The photos of the Note or Section whose text it is, which its
+    /// images show and the format bar's Image places (obf-1183); none
+    /// for a Note of a kind's description.
+    pictures: Option<TextPhotos<'a>>,
+    /// Whether Image's "Add a photo…" adds one to the Note: in its own
+    /// text, not a Section's.
+    adds_photo: bool,
+}
+
+/// How far a pinned format bar or Save stays from the edge of what
+/// shows, and how far the ground under it covers the text beside it
+/// (obf-1177).
+const PIN_ROOM: f32 = 6.0;
+
+/// The height guessed for the row of Save before it was drawn once.
+const BUTTONS_GUESS: f32 = 40.0;
+
+/// A text field's format bar and the row of its buttons as last drawn
+/// (obf-1177): the bar's height, how far the field reaches from the
+/// bar's top, and the row's height.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct PinSizes {
+    bar: f32,
+    reach: f32,
+    buttons: f32,
+}
+
+/// A text field's format bar over it and the row of its Save or Add
+/// under it, kept in view on a long text (obf-1177): while the field
+/// reaches there, the bar stays at the top of what the Note dialog or a
+/// Note's window shows and the row at its bottom, each on the field's
+/// ground, the text scrolling under them. Drawn in the layout's order,
+/// [`Pins::bar`], the field, [`Pins::field_end`], [`Pins::buttons`] and
+/// [`Pins::keep`].
+struct Pins {
+    key: Id,
+    ground: Color32,
+    was: PinSizes,
+    now: PinSizes,
+    /// Where the bar's and the field's tops lie in the layout.
+    top: f32,
+    field: f32,
+}
+
+impl Pins {
+    fn new(ui: &Ui, field: Id, ground: Color32) -> Self {
+        let key = field.with("pins");
+        let was = ui.data(|d| d.get_temp::<PinSizes>(key)).unwrap_or_default();
+        let top = ui.cursor().top();
+        Self {
+            key,
+            ground,
+            was,
+            // A row not shown keeps its height for when it shows again.
+            now: PinSizes {
+                buttons: was.buttons,
+                ..PinSizes::default()
+            },
+            top,
+            field: top,
+        }
+    }
+
+    /// The format bar, `content`: at the top of what shows while the
+    /// field under it reaches there.
+    fn bar<R>(&mut self, ui: &mut Ui, content: impl FnOnce(&mut Ui) -> R) -> R {
+        let view = ui.clip_rect().top() + PIN_ROOM;
+        let lowest = self.top + self.was.reach - self.was.bar;
+        let at =
+            (self.was.bar > 0.0 && view > self.top && lowest > self.top).then(|| view.min(lowest));
+        let (drawn, rect) = pinned(ui, self.key.with("bar"), (at, true), self.ground, content);
+        self.now.bar = rect.height();
+        self.field = ui.cursor().top();
+        drawn
+    }
+
+    /// The field drawn: how far it reaches.
+    fn field_end(&mut self, ui: &Ui) {
+        self.now.reach = ui.min_rect().bottom() - self.top;
+    }
+
+    /// Typed into or moved in, the field's cursor shows clear of the bar
+    /// and, while it shows, the row of `buttons`, as the field scrolls
+    /// to its cursor.
+    fn keep_cursor(
+        &self,
+        ui: &Ui,
+        output: &egui::widgets::text_edit::TextEditOutput,
+        before: Option<egui::text::CCursorRange>,
+        buttons: bool,
+    ) {
+        let field = &output.response.response;
+        if !field.has_focus() || (!field.changed() && output.cursor_range == before) {
+            return;
+        }
+        let Some(range) = output.cursor_range else {
+            return;
+        };
+        let cursor = output
+            .galley
+            .pos_from_cursor(range.primary)
+            .translate(output.galley_pos.to_vec2());
+        let above = self.now.bar + PIN_ROOM;
+        let below = match buttons {
+            true => self.was.buttons.max(BUTTONS_GUESS) + PIN_ROOM,
+            false => 0.0,
+        };
+        let room = egui::Rect::from_min_max(
+            cursor.min - egui::vec2(0.0, above),
+            cursor.max + egui::vec2(0.0, below),
+        );
+        ui.scroll_to_rect(room, None);
+    }
+
+    /// The place of the field's cursor `range` at the top of what shows,
+    /// clear of the bar (obf-1180): a heading picked in the Outline.
+    fn cursor_to_top(
+        &self,
+        ui: &Ui,
+        output: &egui::widgets::text_edit::TextEditOutput,
+        range: egui::text::CCursorRange,
+    ) {
+        let cursor = output
+            .galley
+            .pos_from_cursor(range.primary)
+            .translate(output.galley_pos.to_vec2());
+        let above = self.now.bar + PIN_ROOM;
+        let room = egui::Rect::from_min_max(cursor.min - egui::vec2(0.0, above), cursor.max);
+        ui.scroll_to_rect(room, Some(egui::Align::TOP));
+    }
+
+    /// The row of buttons, `content`, which shows something while
+    /// `shown`: at the bottom of what shows while the field over it
+    /// reaches there.
+    fn buttons<R>(&mut self, ui: &mut Ui, shown: bool, content: impl FnOnce(&mut Ui) -> R) -> R {
+        let height = self.was.buttons;
+        let view = ui.clip_rect().bottom() - PIN_ROOM - height;
+        let top = ui.cursor().top();
+        let at = (shown && height > 0.0 && view < top).then(|| view.max(self.field));
+        let key = self.key.with("buttons");
+        let (drawn, rect) = pinned(ui, key, (at, false), self.ground, content);
+        if shown {
+            self.now.buttons = rect.height();
+        }
+        drawn
+    }
+
+    /// Keeps the sizes drawn for the next frame, drawn again at once
+    /// where they changed.
+    fn keep(self, ui: &Ui) {
+        if ui.is_sizing_pass() {
+            return;
+        }
+        let (was, now) = (self.was, self.now);
+        let moved = (was.bar - now.bar).abs() > 0.5
+            || (was.reach - now.reach).abs() > 0.5
+            || (was.buttons - now.buttons).abs() > 0.5;
+        if moved {
+            ui.data_mut(|d| d.insert_temp(self.key, now));
+            ui.ctx().request_repaint();
+        }
+    }
+}
+
+/// `content` where the layout puts it, or, at `Some(y)`, pinned there
+/// over what scrolls under it (obf-1177): drawn above the field, its
+/// place in the layout kept, on `ground` from the edge of what shows,
+/// the `top` one or the bottom one, with a line along its side towards
+/// the text. What it drew and where it lies.
+fn pinned<R>(
+    ui: &mut Ui,
+    key: Id,
+    (at, top): (Option<f32>, bool),
+    ground: Color32,
+    content: impl FnOnce(&mut Ui) -> R,
+) -> (R, egui::Rect) {
+    let natural = ui.available_rect_before_wrap();
+    let at = at.filter(|_| !ui.is_sizing_pass());
+    let mut builder = egui::UiBuilder::new().scope_id(key);
+    if let Some(y) = at {
+        // On a layer of its own right above the field's, which takes the
+        // pointer before the field.
+        let layer = egui::LayerId::new(ui.layer_id().order, key.with("pinned"));
+        ui.ctx().set_sublayer(ui.layer_id(), layer);
+        let room = natural.translate(egui::vec2(0.0, y - natural.top()));
+        builder = builder.max_rect(room).layer_id(layer);
+    } else {
+        builder = builder.max_rect(natural);
+    }
+    let mut child = ui.new_child(builder);
+    let under = child.painter().add(egui::Shape::Noop);
+    let drawn = content(&mut child);
+    let rect = child.min_rect();
+    if at.is_some() {
+        let view = child.clip_rect();
+        let x = natural.x_range();
+        let (back, edge) = match top {
+            true => (
+                view.top()..=rect.bottom() + PIN_ROOM,
+                rect.bottom() + PIN_ROOM,
+            ),
+            false => (rect.top() - PIN_ROOM..=view.bottom(), rect.top() - PIN_ROOM),
+        };
+        let line = child.visuals().widgets.noninteractive.bg_stroke;
+        let shapes = vec![
+            egui::Shape::rect_filled(egui::Rect::from_x_y_ranges(x, back), 0.0, ground),
+            egui::Shape::hline(x, edge, line),
+        ];
+        child.painter().set(under, egui::Shape::Vec(shapes));
+    }
+    drop(child);
+    ui.advance_cursor_after_rect(egui::Rect::from_min_size(natural.min, rect.size()));
+    (drawn, rect)
+}
+
+/// Enter in a list item of the formatted text `edited` of the field `id`
+/// (obf-1186): the next item, or the list ended in an empty one
+/// (`markdown::enter`), in place of the line break the field would put
+/// in, the key taken from it so it puts in none. Shift+Enter, and Enter
+/// where the core gives nothing, are left to the field: a line break
+/// alone. Whether it did.
+fn next_item(ui: &Ui, id: Id, edited: &mut String) -> bool {
+    let enter = |e: &egui::Event| {
+        matches!(e, egui::Event::Key { key: Key::Enter, pressed: true, modifiers, .. }
+            if modifiers.is_none())
+    };
+    if !ui.input(|i| i.events.iter().any(enter)) {
+        return false;
+    }
+    // Without a cursor yet the field types at the text's end.
+    let placed = egui::widgets::text_edit::TextEditState::load(ui.ctx(), id)
+        .and_then(|s| s.cursor.char_range())
+        .is_some();
+    let (start, end) = match placed {
+        true => format_bar::selection(ui, id, edited),
+        false => (edited.len(), edited.len()),
+    };
+    let Some(change) = markdown::enter(edited, start, end) else {
+        return false;
+    };
+    ui.input_mut(|i| {
+        if let Some(at) = i.events.iter().position(enter) {
+            i.events.remove(at);
+        }
+    });
+    *edited = change.text;
+    format_bar::select(ui, id, edited, (change.start, change.end));
+    true
+}
+
+/// The selection of the field `id` holding `edited`, or the text's end
+/// where it has no cursor yet, as the field types there.
+fn field_selection(ui: &Ui, id: Id, edited: &str) -> (usize, usize) {
+    let placed = egui::widgets::text_edit::TextEditState::load(ui.ctx(), id)
+        .and_then(|s| s.cursor.char_range())
+        .is_some();
+    match placed {
+        true => format_bar::selection(ui, id, edited),
+        false => (edited.len(), edited.len()),
+    }
+}
+
+/// Backspace where the words of a list item of the formatted text
+/// `edited` of the field `id` start (obf-1187): the item's bullet or
+/// number taken off, its words kept (`markdown::unlist`), the key taken
+/// from the field so it deletes nothing more. Backspace anywhere else, or
+/// over a selection, is left to the field. Whether it did.
+fn unlist_item(ui: &Ui, id: Id, edited: &mut String) -> bool {
+    let backspace = |e: &egui::Event| {
+        matches!(e, egui::Event::Key { key: Key::Backspace, pressed: true, modifiers, .. }
+            if modifiers.is_none())
+    };
+    if !ui.input(|i| i.events.iter().any(backspace)) {
+        return false;
+    }
+    let (start, end) = field_selection(ui, id, edited);
+    if start != end {
+        return false;
+    }
+    let Some(change) = markdown::unlist(edited, start) else {
+        return false;
+    };
+    ui.input_mut(|i| {
+        if let Some(at) = i.events.iter().position(backspace) {
+            i.events.remove(at);
+        }
+    });
+    *edited = change.text;
+    format_bar::select(ui, id, edited, (change.start, change.end));
+    true
+}
+
+/// Tab and Shift+Tab where the selection of the field `id` touches an
+/// item of the formatted text `edited` (obf-1187): the items it touches
+/// one level in, or out (`markdown::indent`), the key taken from the
+/// field and the keyboard kept in it, also where nothing moves, at the
+/// third level or the first. Tab anywhere else is left to egui, which
+/// moves the keyboard on. Whether it did.
+fn tab_item(ui: &Ui, id: Id, edited: &mut String) -> bool {
+    let tab = |e: &egui::Event| {
+        matches!(e, egui::Event::Key { key: Key::Tab, pressed: true, modifiers, .. }
+            if modifiers.is_none() || modifiers.shift_only())
+    };
+    let shift = ui.input(|i| {
+        i.events.iter().find_map(|e| match e {
+            egui::Event::Key {
+                key: Key::Tab,
+                pressed: true,
+                modifiers,
+                ..
+            } if modifiers.is_none() || modifiers.shift_only() => Some(modifiers.shift),
+            _ => None,
+        })
+    });
+    let Some(out) = shift else {
+        return false;
+    };
+    let (start, end) = field_selection(ui, id, edited);
+    let blocks = markdown::parsed(edited);
+    let lines = markdown::line_at(edited, start)..=markdown::line_at(edited, end);
+    let in_item = blocks.get(lines).unwrap_or_default().iter().any(|b| {
+        matches!(
+            b.kind,
+            markdown::BlockKind::Bullet | markdown::BlockKind::Numbered
+        )
+    });
+    if !in_item {
+        return false;
+    }
+    let change = markdown::indent(edited, start, end, out);
+    ui.input_mut(|i| {
+        if let Some(at) = i.events.iter().position(tab) {
+            i.events.remove(at);
+        }
+    });
+    // egui took Tab as a move to the next field when the frame began; the
+    // field, drawn after this, keeps the keyboard.
+    ui.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
+    *edited = change.text;
+    format_bar::select(ui, id, edited, (change.start, change.end));
+    true
 }
 
 /// The field of a text of the Note dialog, `edit`, its format bar above
 /// it (#127): `edited` as it is being edited, whether it is (a formatted
 /// text shows its source meanwhile, as it reads otherwise), and whether
 /// it is to take the keyboard, once, with the selection `select`; a Save
-/// under it while it changed.
+/// under it while it changed. On a long text the bar and Save stay in
+/// view while the text scrolls under them (obf-1177).
 fn edited_text(
     ui: &mut Ui,
     (t, tones): (L10n, Tones),
-    edit: EditedText<'_>,
+    mut edit: EditedText<'_>,
     (edited, editing, focus, select): (
         &mut String,
         &mut bool,
@@ -26653,6 +29487,10 @@ fn edited_text(
     let id = edit.id;
     let of = edit.of;
     let as_code = edit.code;
+    // The photos its images show and Image places (obf-1183); a Code
+    // text has none.
+    let mut pictures = edit.pictures.take().filter(|_| !as_code);
+    let section = || edit.section.then(|| of.to_string());
     let focused = ui.memory(|m| m.has_focus(id));
     // Its tables as grids while it is edited (#257).
     let grids = (formatted && !as_code && (*editing || focused)).then(|| {
@@ -26680,32 +29518,85 @@ fn edited_text(
         Some((words, chosen)) => format_bar::At::of(&words, chosen, true),
         None => format_bar::At::of(edited, selected, formatted),
     };
-    // A Code text has none (#213).
+    // A Code text has none (#213). On a long text it stays in view, and so
+    // does Save (obf-1177). Image after its buttons where the photos are
+    // known, its menu those not in the text yet (obf-1183).
+    let mut pins = Pins::new(ui, id, edit.ground);
+    let mut image_pick = None;
+    let beside = pictures.as_ref().map(|p| match formatted {
+        _ if p.photos.is_empty() => Vec::new(),
+        true => markdown::image::beside(text_format::MARKDOWN, edited, p.photos),
+        false => p.photos.to_vec(),
+    });
+    let adds_photo = edit.adds_photo;
+    // An arrow being put on from its words is dropped once the text
+    // changed under it (obf-1184).
+    doodles::keep_arrow(ui.ctx(), id, edited);
     let mut picked = match as_code || !edit.bar {
         true => None,
-        false => format_bar::bar(ui, &t, &at, (text, tones.accent), &Format::ALL),
+        false => pins.bar(ui, |ui| {
+            let field = (id, in_cell);
+            let colours = (text, tones.accent);
+            let mut entries = |ui: &mut Ui| {
+                if let (Some(photos), Some(beside)) = (pictures.as_mut(), beside.as_deref())
+                    && let Some(pick) = text_images::entries(ui, photos, beside, adds_photo)
+                {
+                    image_pick = Some(pick);
+                }
+            };
+            let image = match beside.is_some() {
+                true => Some(&mut entries as &mut dyn FnMut(&mut Ui)),
+                false => None,
+            };
+            format_bar::bar(ui, &t, &at, colours, &Format::ALL, field, image)
+        }),
     };
+    // While a menu of the bar is open the field is still edited, though
+    // the click on its button took the keyboard. Closed with nothing
+    // picked, by a key or its button it gives the keyboard back, and by a
+    // click beside it it lets the field go, as that click would have
+    // (obf-1181).
+    let menu = format_bar::menu_state(ui.ctx(), id);
+    if menu.closed && picked.is_none() && *editing {
+        format_bar::select(ui, id, edited, selected);
+    }
     if (focused || in_cell) && !as_code {
         ui.input_mut(|i| {
             if i.consume_key(Modifiers::COMMAND, Key::B) {
                 picked = Some(Format::Bold);
             } else if i.consume_key(Modifiers::COMMAND, Key::I) {
                 picked = Some(Format::Italic);
+            } else if i.consume_key(Modifiers::COMMAND, Key::U) {
+                picked = Some(Format::Underline);
+            } else if i.consume_key(Modifiers::COMMAND, Key::K) {
+                // The bar's Link (obf-1188), before the field's own Ctrl+K
+                // deletes to the line's end.
+                picked = Some(Format::Link);
             }
         });
     }
     let mut took = false;
     if formatted && !*editing {
-        // As it reads; a click on it edits its source.
+        // As it reads; a click on it edits its source. A drag selects its
+        // words, as in a text only shown, and a copy takes their formats
+        // along (obf-1175); its tables' cells are picked by no drag.
         let all = (0, edited.len());
+        let tables = TableRoom {
+            edits: true,
+            ..TableRoom::default()
+        };
         let shown = ui.scope(|ui| {
-            text_marks_view::formatted_label(
-                ui,
-                (edited, text_format::MARKDOWN, boxes),
-                all,
-                (Some(size), written),
-                false,
-            )
+            read_text::shown(ui, |ui| {
+                text_marks_view::picture_label(
+                    ui,
+                    (edited, text_format::MARKDOWN, boxes),
+                    None,
+                    all,
+                    (Some(size), written),
+                    (false, tables),
+                    pictures.as_mut(),
+                )
+            })
         });
         let read = Id::unique(("read", of));
         let open = ui.interact(shown.response.rect, read, Sense::click());
@@ -26737,6 +29628,26 @@ fn edited_text(
             }
             None => {}
         }
+        // A click on an image shows it full screen; its ⋮ takes it out
+        // of the text or moves it, each a step of the Note's Undo
+        // (obf-1183).
+        match text_images::clicks(ui, &t, marked, &spots.images, true) {
+            Some((spot, ImageAct::Open)) => actions.push(Action::ViewPhoto(spot.photo)),
+            Some((spot, act)) => {
+                if let Some(change) = text_images::change(edited, spot.at, act) {
+                    let before = std::mem::replace(edited, change.text);
+                    actions.push(Action::WholeStep {
+                        section: section(),
+                        before,
+                    });
+                    actions.push(Action::SaveText);
+                }
+            }
+            None => {}
+        }
+        // Before the rest, so a box, a tag or a link in its words takes
+        // its own click once it is uncovered (obf-1190).
+        text_marks_view::cover_clicks(ui, &t, marked, &spots.covers);
         // A tick is no edit: what is typed stays.
         if let Some(asked) = text_marks_view::box_clicks(ui, &t, marked, &spots.boxes, edit.ticks) {
             actions.push(box_action(of.to_string(), asked));
@@ -26758,13 +29669,26 @@ fn edited_text(
         let small = egui::TextStyle::Small.resolve(ui.style());
         let grammars = text_marks_view::grammars(ui.ctx());
         let grammar = grammars.by_scope(edit.language);
+        // The sizes of the photos its images show, each read once, for
+        // the room under their lines (obf-1183).
+        let sizes = match (pictures.as_mut(), formatted) {
+            (Some(photos), true) => Some(photos.sizes(edited)),
+            _ => None,
+        };
         let typed_format = match (as_code, formatted) {
             (true, _) => text_format::CODE,
             (false, true) => text_format::MARKDOWN,
             (false, false) => text_format::PLAIN,
         };
-        let mut layouter = |ui: &Ui, typed: &dyn egui::TextBuffer, width: f32| {
-            let typed = typed.as_str();
+        // Covered text shows its words while the cursor is in them
+        // (obf-1190).
+        let laid = match formatted && !as_code {
+            true => covered::field_cursor(ui, id, edited),
+            false => None,
+        };
+        // The job the field's text is laid out from, and for a formatted
+        // text what each of its lines is, with room for its pictures.
+        let build = |ui: &Ui, typed: &str, width: f32| {
             let font = FontId::proportional(typed_size);
             // A Code text as written in the fixed-width font, unwrapped,
             // coloured by its language (obf-1036).
@@ -26777,11 +29701,12 @@ fn edited_text(
                 }
                 // The places the find bar found (obf-1047).
                 find_marks::mark_typed(ui.ctx(), &mut job, (typed, text_format::CODE), dark);
-                return ui.fonts_mut(|f| f.layout_job(job));
+                return (job, None);
             }
             let (job, lines) = if formatted {
                 let colours = (written, accent, weak, code);
-                let (mut job, lines) = text_marks_view::source_job(typed, font.clone(), colours);
+                let (mut job, lines) =
+                    text_marks_view::source_job_at(typed, font.clone(), colours, dark, laid);
                 // Its code blocks coloured by the language their fences
                 // name (obf-1036).
                 let fences = text_marks_view::fence_colours(ui.ctx(), typed);
@@ -26809,13 +29734,71 @@ fn edited_text(
             // source hidden under its grid.
             find_marks::mark_typed(ui.ctx(), &mut job, (typed, typed_format), dark);
             job.wrap.max_width = width;
-            let galley = ui.fonts_mut(|f| f.layout_job(job));
             if !formatted {
-                return galley;
+                return (job, None);
             }
-            // As far apart as the text reads (#327).
-            let extra = text_marks_view::line_extra(ui, &font, text_marks_view::LINE_HEIGHT);
-            text_marks_view::source_spread(galley, &lines, typed_size, extra)
+            // Each image's picture in room under its line (obf-1183).
+            let mut lines = lines;
+            if let Some(sizes) = &sizes {
+                let per_point = ui.ctx().pixels_per_point();
+                text_images::make_room(typed, &mut lines, sizes, width, per_point);
+            }
+            (job, Some(lines))
+        };
+        // Laid out, a formatted text's lines as far apart as the text
+        // reads (#327).
+        let lay_out = |ui: &Ui, (job, lines): (egui::text::LayoutJob, Option<&[SourceLine]>)| {
+            let galley = ui.fonts_mut(|f| f.layout_job(job));
+            match lines {
+                Some(lines) => {
+                    let font = FontId::proportional(typed_size);
+                    let extra =
+                        text_marks_view::line_extra(ui, &font, text_marks_view::LINE_HEIGHT);
+                    text_marks_view::source_spread(galley, lines, typed_size, extra)
+                }
+                None => galley,
+            }
+        };
+        // Its job made once for the same text and the same look: the field
+        // lays out the text it holds before the keys of a frame, the same
+        // as the frame before, and once more after a change (obf-1179).
+        // Laid out in every frame still, so egui keeps the rows it shaped
+        // and a key after a pause shapes only its paragraph. Not while
+        // the find bar marks places in it.
+        let photo_sizes = sizes.as_ref().map(|sizes| {
+            let mut all: Vec<_> = sizes.iter().collect();
+            all.sort();
+            Id::unique(all)
+        });
+        let hides = grids.as_ref().map(Grids::hides);
+        let look = Id::unique((
+            (typed_size.to_bits(), as_code, formatted, dark, typed_format),
+            (written, accent, weak, code, &small),
+            (edit.language, laid, boxes, hides, photo_sizes),
+        ));
+        let laid_out = id.with("laid out");
+        let mut layouter = |ui: &Ui, typed: &dyn egui::TextBuffer, width: f32| {
+            let typed = typed.as_str();
+            let key = Id::unique((
+                typed,
+                width.to_bits(),
+                ui.ctx().pixels_per_point().to_bits(),
+                look,
+            ));
+            if find_marks::marks(ui.ctx()).is_some() {
+                let (job, lines) = build(ui, typed, width);
+                return lay_out(ui, (job, lines.as_deref()));
+            }
+            type Made = Arc<(egui::text::LayoutJob, Option<Vec<SourceLine>>)>;
+            let made = match ui.data(|d| d.get_temp::<(Id, Made)>(laid_out)) {
+                Some((was, made)) if was == key => made,
+                _ => {
+                    let made: Made = Arc::new(build(ui, typed, width));
+                    ui.data_mut(|d| d.insert_temp(laid_out, (key, made.clone())));
+                    made
+                }
+            };
+            lay_out(ui, (made.0.clone(), made.1.as_deref()))
         };
         // Pasted, a text that looks like code offers it and formats
         // nothing (#213); else pasted with a format, a plain text
@@ -26862,6 +29845,26 @@ fn edited_text(
         // A box goes whole, its id with it, and the cursor
         // stays where it was as a save gives boxes ids.
         let cut = text_marks_view::guard_field(ui, id, edited, !placed);
+        let before = egui::widgets::text_edit::TextEditState::load(ui.ctx(), id)
+            .and_then(|s| s.cursor.char_range());
+        // Enter in a list item of a formatted text starts the next item,
+        // or ends the list in an empty one (obf-1186), in place of the
+        // line break the field would put in; the cursor moved from
+        // `before` keeps its line in view.
+        if focused && formatted && !as_code && theme::on_top(ui) && next_item(ui, id, edited) {
+            ui.ctx().request_repaint();
+        }
+        // Backspace where an item's words start takes its mark off, and
+        // Tab and Shift+Tab move items one level in and out (obf-1187),
+        // in place of what the field and egui would do with the key.
+        if focused
+            && formatted
+            && !as_code
+            && theme::on_top(ui)
+            && (unlist_item(ui, id, edited) || tab_item(ui, id, edited))
+        {
+            ui.ctx().request_repaint();
+        }
         // As wide as its longest line, for a Code text, which moves
         // sideways (#213).
         let widest = as_code.then(|| {
@@ -26912,12 +29915,23 @@ fn edited_text(
         };
         match text_menu::menu(ui, &t, &output.response.response, edited, offered) {
             Some(MenuPick::Format(format)) => picked = Some(format),
+            // Remove ring or Remove arrow (obf-1184), an edit of the text
+            // as a format is.
+            Some(MenuPick::Doodle(which)) => {
+                if let Some(changed) = doodles::remove(edited, which) {
+                    *edited = changed.text;
+                    format_bar::select(ui, id, edited, (changed.start, changed.end));
+                }
+            }
             Some(pick) => text_menu::apply(ui, id, edited, pick),
             None => {}
         }
         text_marks_view::guard_cursor(ui, id, edited);
         if cut {
             ui.ctx().request_repaint();
+        }
+        if formatted && !as_code {
+            covered::follow_cursor(ui, id, edited, laid);
         }
         let place = (&*output.galley, output.galley_pos);
         text_marks_view::reveal_typed(ui, place, (edited, typed_format));
@@ -26929,6 +29943,7 @@ fn edited_text(
         let mut spots =
             text_marks_view::field_spots(&output.galley, output.galley_pos, edited, boxes);
         let mut grid = table_grid::Outcome::default();
+        let gridded = grids.is_some();
         if let Some(grids) = grids {
             spots = grids.outside(&output, edited, spots);
             let outside = grids.look_outside(edited, boxes);
@@ -26964,13 +29979,62 @@ fn edited_text(
         }
         // A table's ⋮ Copy (obf-1050).
         actions.extend(grid.copy.take().map(Action::CopyTable));
+        // Its images in room under their lines (obf-1183): a click shows
+        // one full screen, its ⋮ takes it out of the text or moves it, a
+        // step of the Note's Undo; the field keeps the keyboard.
+        let mut images = text_images::FieldImages::default();
+        if let (Some(photos), Some(sizes)) = (pictures.as_mut(), sizes.as_ref()) {
+            let of_images = Id::unique(("field images", of));
+            let shown = (&output, edited.as_str());
+            images = text_images::over_field(ui, shown, photos, sizes, of_images);
+        }
+        // Its doodles over the words they hang on, where the field lays
+        // them out, its marks dimmed (obf-1184).
+        if formatted && !as_code {
+            let place = (&*output.galley, output.galley_pos);
+            doodles::paint_field(ui, edited, place, gridded);
+        }
+        match images.asked.take() {
+            Some((spot, act)) => {
+                let mut cursor = format_bar::selection(ui, id, edited);
+                match text_images::change(edited, spot.at, act) {
+                    Some(change) => {
+                        let before = std::mem::replace(edited, change.text);
+                        cursor = (change.start, change.start);
+                        actions.push(Action::WholeStep {
+                            section: section(),
+                            before,
+                        });
+                    }
+                    None if act == ImageAct::Open => actions.push(Action::ViewPhoto(spot.photo)),
+                    None => {}
+                }
+                format_bar::select(ui, id, edited, cursor);
+            }
+            // Closed with nothing picked, it gives the field its keyboard
+            // back, as a menu of the bar does.
+            None if images.closed => {
+                let cursor = format_bar::selection(ui, id, edited);
+                format_bar::select(ui, id, edited, cursor);
+            }
+            None => {}
+        }
         // A click on the bar keeps the field being edited,
         // and so does the keyboard going into a cell of its
         // grids or back.
-        let lost = output.response.response.lost_focus() && picked.is_none() && !grid.holds;
+        let away = menu.beside && picked.is_none() && !output.response.response.has_focus();
+        let lost = (output.response.response.lost_focus() || away)
+            && picked.is_none()
+            && !grid.holds
+            && !images.holds
+            && !menu.open;
         if lost || grid.left {
             *editing = false;
             actions.push(Action::SaveText);
+            // An arrow not put on yet goes with the editing (obf-1184).
+            if doodles::arrow_pending(ui.ctx(), id) {
+                doodles::cancel_arrow(ui.ctx());
+            }
         }
         if let Some(guess) = pasted_code.filter(|_| output.response.response.changed()) {
             actions.push(Action::OfferCode(true, guess));
@@ -27012,11 +30076,11 @@ fn edited_text(
         }
         // Return on a line that starts with a box carries a ☐ on to the
         // next line, or ends the boxes on a line with its box alone
-        // (obf-1154).
+        // (obf-1154); Shift+Enter is a line break alone (obf-1186).
         let returned = ui.input(|i| {
             i.events.iter().any(|e| {
                 matches!(e, egui::Event::Key { key: Key::Enter, pressed: true, modifiers, .. }
-                    if modifiers.matches_logically(Modifiers::NONE))
+                    if modifiers.matches_logically(Modifiers::NONE) && !modifiers.shift)
             })
         });
         if output.response.response.changed() && returned && !as_code {
@@ -27033,6 +30097,52 @@ fn edited_text(
         if let Some(asked) = text_marks_view::box_clicks(ui, &t, marked, &spots, edit.ticks) {
             actions.push(box_action(of.to_string(), asked));
         }
+        // The line typed on never hides under the bar or Save (obf-1177).
+        let saves = !edited.trim().is_empty() && edited.trim() != edit.stored;
+        pins.keep_cursor(ui, &output, before, saves);
+        // A heading picked in the Outline (obf-1180) shows at the top
+        // once the cursor is at it, in a pass after the pick.
+        let jump = ui.data(|d| d.get_temp::<u64>(jump_id(id)));
+        if let Some(pass) = jump
+            && !ui.is_sizing_pass()
+            && ui.ctx().cumulative_pass_nr() > pass
+        {
+            ui.data_mut(|d| d.remove_temp::<u64>(jump_id(id)));
+            if let Some(range) = output.cursor_range {
+                pins.cursor_to_top(ui, &output, range);
+            }
+        }
+    }
+    pins.field_end(ui);
+    // A photo picked in Image's menu goes in at the cursor on a line of
+    // its own, the text formatted from then on; "Add a photo…" asks for
+    // a picture file first (obf-1183).
+    match image_pick {
+        Some(ImagePick::Photo(hash)) => {
+            *editing = true;
+            let change = markdown::image::insert(edited, selected.0, &hash);
+            let before = std::mem::replace(edited, change.text);
+            let cursor = (change.start, change.start);
+            format_bar::select(ui, id, edited, cursor);
+            // From the text as it reads, the field takes the keyboard once
+            // it shows.
+            *focus = true;
+            *select = Some(cursor);
+            actions.push(Action::WholeStep {
+                section: section(),
+                before,
+            });
+            actions.push(if formatted {
+                Action::SaveText
+            } else {
+                format_text()
+            });
+        }
+        Some(ImagePick::Add) => {
+            *editing = true;
+            actions.push(Action::PlaceNewPhoto(selected.0));
+        }
+        None => {}
     }
     // What the bar did in a cell of a grid is done.
     let picked = if took { None } else { picked };
@@ -27082,9 +30192,27 @@ fn edited_text(
                 pick: true,
             });
         }
+        // An arrow's first step keeps its start, the selection or the
+        // word at the cursor, and the bar asks for its end; Cancel
+        // forgets it (obf-1184). The field keeps its selection.
+        Some(Format::Arrow) => {
+            *editing = true;
+            doodles::start_arrow(ui.ctx(), id, edited, selected);
+            format_bar::select(ui, id, edited, selected);
+        }
+        Some(Format::ArrowCancel) => {
+            doodles::cancel_arrow(ui.ctx());
+            format_bar::select(ui, id, edited, selected);
+        }
         Some(format) => {
             *editing = true;
-            match format_bar::change(format, edited, selected) {
+            // Put the arrow: from its start to the selection or the
+            // word at the cursor now (obf-1184).
+            let changed = match format {
+                Format::ArrowEnd => doodles::put_arrow(ui.ctx(), id, edited, selected),
+                _ => format_bar::change(format, edited, selected),
+            };
+            match changed {
                 Some(changed) => {
                     *edited = changed.text;
                     let range = (changed.start, changed.end);
@@ -27101,15 +30229,16 @@ fn edited_text(
         None => {}
     }
     text_marks_view::remember_text(ui, id, edited);
-    ui.horizontal(|ui| {
-        let changed = edited.trim();
-        if !changed.is_empty()
-            && changed != edit.stored
-            && theme::primary(ui, true, t.save()).clicked()
-        {
-            actions.push(Action::SaveText);
-        }
+    let changed = edited.trim();
+    let saves = !changed.is_empty() && changed != edit.stored;
+    let saved = pins.buttons(ui, saves, |ui| {
+        ui.horizontal(|ui| saves && theme::primary(ui, true, t.save()).clicked())
+            .inner
     });
+    if saved {
+        actions.push(Action::SaveText);
+    }
+    pins.keep(ui);
 }
 
 /// The size of the name of a Note of a kind (#188), a heading, and of
@@ -27226,6 +30355,9 @@ fn kinded_text(
                 shown.boxes,
             ));
         }
+        // Before the rest, so a box, a tag or a link in its words takes
+        // its own click once it is uncovered (obf-1190).
+        text_marks_view::cover_clicks(ui, &t, of, &spots.covers);
         // A Member ticks the boxes of a Note not theirs.
         if let Some(asked) = text_marks_view::box_clicks(ui, &t, of, &spots.boxes, shown.ticks) {
             actions.push(box_action(note.id.clone(), asked));
@@ -27260,6 +30392,9 @@ fn kinded_text(
             name: t.note_description(),
             look: (DESCRIPTION_SIZE, weak),
             hint: Some(t.note_description()),
+            ground: tones.card,
+            pictures: None,
+            adds_photo: false,
         };
         edited_text(
             ui,
@@ -27314,6 +30449,9 @@ fn kinded_text(
         // Its boxes tick and its tags and links open, folded too.
         let spots = drawn.inner;
         let marked = Id::unique(("field", &note.id));
+        // Before the rest, so a box, a tag or a link in its words takes
+        // its own click once it is uncovered (obf-1190).
+        text_marks_view::cover_clicks(ui, &t, marked, &spots.covers);
         if let Some(asked) = text_marks_view::box_clicks(ui, &t, marked, &spots.boxes, shown.ticks)
         {
             actions.push(box_action(note.id.clone(), asked));
@@ -27357,17 +30495,24 @@ fn name_edit(
     } else {
         text_format::PLAIN
     };
+    // Covered text shows its words while the cursor is in them
+    // (obf-1190).
+    let laid = match formatted {
+        true => covered::field_cursor(ui, id, name),
+        false => None,
+    };
     let mut layouter = |ui: &Ui, typed: &dyn egui::TextBuffer, width: f32| {
         let typed = typed.as_str();
         let font = FontId::proportional(theme::content(ui, NAME_SIZE));
+        let dark = ui.visuals().dark_mode;
         let job = if formatted {
-            text_marks_view::source_job(typed, font, (text, accent, weak, code)).0
+            let colours = (text, accent, weak, code);
+            text_marks_view::source_job_at(typed, font, colours, dark, laid).0
         } else {
             text_marks_view::tag_job(typed, (0, typed.len()), font, (text, accent))
         };
         let mut job = text_marks_view::field_job(job, boxes, &|_: &str| 0.0);
         // The places the find bar found (obf-1047).
-        let dark = ui.visuals().dark_mode;
         find_marks::mark_typed(ui.ctx(), &mut job, (typed, typed_format), dark);
         job.wrap.max_width = width;
         ui.fonts_mut(|f| f.layout_job(job))
@@ -27390,6 +30535,9 @@ fn name_edit(
     text_marks_view::guard_cursor(ui, id, name);
     if cut {
         ui.ctx().request_repaint();
+    }
+    if formatted {
+        covered::follow_cursor(ui, id, name, laid);
     }
     let place = (&*output.galley, output.galley_pos);
     text_marks_view::reveal_typed(ui, place, (name, typed_format));
@@ -27560,7 +30708,7 @@ type ReadPart<'a> = (&'a str, &'a str, &'a str, Option<&'a str>);
 /// them, with which have been ticked.
 type PartBoxes<'a> = (&'a BoxLook, (bool, &'a dyn Fn(&str) -> bool));
 
-/// How far from the window's edges a table in the reading view stays.
+/// How far from the window's edges a table in the Markdown viewer stays.
 pub(crate) const READ_EDGE: f32 = 12.0;
 
 /// Draws the bytes `range` of a Note's or Section's text in the reading
@@ -27568,13 +30716,15 @@ pub(crate) const READ_EDGE: f32 = 12.0;
 /// dialog: selectable to be copied, its boxes ticking where this Device
 /// may, its tags opening their search, its links their pages and its
 /// tables full screen to read, each with all its rows and as wide as
-/// `wide`, the window's width, allows (obf-1048); a Code text as code.
+/// `wide`, the card's width, allows (obf-1048); a Code text as code. Its
+/// images show `photos` and open full screen (obf-1183).
 fn read_part(
     ui: &mut Ui,
     t: &L10n,
     (of, text, format, language): ReadPart<'_>,
     ((range, size), wide): (((usize, usize), f32), egui::Rangef),
     (boxes, ticks): PartBoxes<'_>,
+    photos: Option<&mut TextPhotos<'_>>,
     actions: &mut Vec<Action>,
 ) {
     ui.scope(|ui| {
@@ -27589,12 +30739,17 @@ fn read_part(
         let tables = TableRoom {
             card: None,
             wide: Some(wide),
+            edits: false,
         };
         let spots = read_text::shown(ui, |ui| {
             let text = (text, format, boxes);
-            text_marks_view::room_label(ui, text, None, range, look, false, tables)
+            text_marks_view::picture_label(ui, text, None, range, look, (false, tables), photos)
         });
         let id = Id::unique(("reading", of));
+        // A click on an image shows it full screen (obf-1183).
+        if let Some((spot, ImageAct::Open)) = text_images::clicks(ui, t, id, &spots.images, false) {
+            actions.push(Action::ViewPhoto(spot.photo));
+        }
         if let Some((at, act)) = text_marks_view::table_clicks(ui, t, id, &spots.tables, false) {
             actions.extend(table_action(
                 act,
@@ -27609,6 +30764,9 @@ fn read_part(
                 boxes,
             ));
         }
+        // Before the rest, so a box, a tag or a link in its words takes
+        // its own click once it is uncovered (obf-1190).
+        text_marks_view::cover_clicks(ui, t, id, &spots.covers);
         if let Some(asked) = text_marks_view::box_clicks(ui, t, id, &spots.boxes, ticks) {
             actions.push(box_action(of.to_string(), asked));
         }
@@ -27620,7 +30778,7 @@ fn read_part(
 }
 
 /// The photos `hashes` of the Note or Section `of` in the reading view
-/// (#322), each as wide as the column as on a full card, a click showing
+/// (#322), each as wide as the card, as on a full card, a click showing
 /// it full screen.
 fn read_photos(
     ui: &mut Ui,
@@ -27703,7 +30861,8 @@ impl<'a> Part<'a> {
 
 /// The text, photos and recordings of a Note or Section in full on a
 /// card (#114), with their Transcripts and Photo Texts; the photos shown
-/// with where they lie.
+/// with where they lie, those placed in its text among them (obf-1183),
+/// the others under it.
 fn whole(
     ui: &mut Ui,
     t: &L10n,
@@ -27711,44 +30870,61 @@ fn whole(
     (cache, store, transcribing): ShownMedia,
     (look, marks): (&BoxLook, &mut Spots),
 ) -> Vec<(String, egui::Rect)> {
+    let (photos, removed, texts) = part.photos;
+    let mut placed = TextPhotos {
+        t: *t,
+        cache: &mut *cache,
+        store,
+        photos,
+        texts,
+    };
     card_text(
         ui,
         (part.id, part.text, part.format, look),
         part.language,
-        marks,
+        (&mut *marks, &mut placed),
     );
-    media_view::whole_media(
+    // A click on one opens it full screen, as on a photo of the card.
+    let mut shown: Vec<(String, egui::Rect)> = marks
+        .images
+        .drain(..)
+        .filter(|spot| spot.opens)
+        .map(|spot| (spot.photo, spot.rect))
+        .collect();
+    let beside = markdown::image::beside(part.format, part.text, photos);
+    shown.extend(media_view::whole_media(
         ui,
         t,
         (cache, store),
-        part.photos,
+        (&beside, removed, texts),
         part.recordings,
         transcribing,
-    )
+    ));
+    shown
 }
 
 /// The whole text `text` of the Note or Section `id` in `format` on a
 /// full card, its boxes as `look` says, where its boxes (ADR 0035), tags
 /// (#126) and links (#127) lie added to `marks`; a Code text coloured by
 /// `language` (obf-1036); its tables folded to their first rows
-/// (obf-1048).
+/// (obf-1048); its images showing `photos` (obf-1183).
 fn card_text(
     ui: &mut Ui,
     (id, text, format, look): (&str, &str, &str, &BoxLook),
     language: Option<&str>,
-    marks: &mut Spots,
+    (marks, photos): (&mut Spots, &mut TextPhotos<'_>),
 ) {
     if !text.is_empty() {
         let colour = ui.visuals().text_color();
         let shown = (0, text.len());
-        marks.extend(text_marks_view::room_label(
+        marks.extend(text_marks_view::picture_label(
             ui,
             (text, format, look),
             language,
             shown,
             (Some(16.0), colour),
-            false,
-            card_tables(id),
+            (false, card_tables(id)),
+            Some(photos),
         ));
     }
 }
@@ -27773,6 +30949,7 @@ fn card_tables(id: &str) -> TableRoom {
     TableRoom {
         card: Some(Id::unique(("card", id))),
         wide: None,
+        edits: false,
     }
 }
 
@@ -28013,6 +31190,7 @@ fn note_card(
     let mut more_rect = None;
     let mut view_rect = None;
     let mut hidden_rect = None;
+    let mut star_rect = None;
     // Where the fold of a Shopping List's struck Lines shows in the
     // detailed view, how many, and whether it is open (#189).
     let struck_id = Id::unique(("card struck", &note.id));
@@ -28066,7 +31244,7 @@ fn note_card(
             // the check mark of a card selected along, kept while it is
             // not, so selecting one moves nothing.
             let gap = ui.spacing().item_spacing.x;
-            let count = 2 + [!note.is_trashed(), look.switches, look.hidden]
+            let count = 2 + [!note.is_trashed(), look.switches, look.hidden, look.starred]
                 .into_iter()
                 .filter(|b| *b)
                 .count();
@@ -28133,7 +31311,8 @@ fn note_card(
                                 }
                                 (None, None) => None,
                             };
-                            if lines.is_some() || look.tally || look.session {
+                            if lines.is_some() || look.tally || look.session || look.login.is_some()
+                            {
                                 // Its name as its title, its description folded
                                 // under it (#188), its Lines right under them.
                                 let text =
@@ -28183,6 +31362,10 @@ fn note_card(
                                         session_view::card(ui, t, shown, &mut session_asked)
                                     });
                                     tally_rect = Some(drawn.response.rect);
+                                }
+                                // Never its password (obf-1195).
+                                if let Some(login) = look.login {
+                                    login_view::card_rows(ui, login);
                                 }
                                 shown.extend(media_view::whole_media(
                                     ui,
@@ -28253,6 +31436,7 @@ fn note_card(
                         || look.shopping.is_some()
                         || look.tally
                         || look.session
+                        || look.login.is_some()
                     {
                         // Its name, then how many Lines are open, or the Tally's
                         // totals today, or the Session's next run and week (#191).
@@ -28276,6 +31460,8 @@ fn note_card(
                             checklist_view::card_count(ui, t, list);
                         } else if let Some((list, _)) = look.shopping {
                             shopping_view::card_count(ui, t, list);
+                        } else if let Some(login) = look.login {
+                            login_view::card_rows(ui, login);
                         }
                         card_glance_lines(ui, look.glance);
                         return;
@@ -28377,6 +31563,13 @@ fn note_card(
                                     .0,
                             );
                         }
+                        // Starred by the user (obf-1208).
+                        if look.starred {
+                            star_rect = Some(
+                                ui.allocate_exact_size(egui::vec2(24.0, 24.0), Sense::hover())
+                                    .0,
+                            );
+                        }
                         let mark = ui
                             .allocate_exact_size(egui::vec2(24.0, 24.0), Sense::hover())
                             .0;
@@ -28436,12 +31629,9 @@ fn note_card(
         }
         None => ui.interact(rect, Id::unique(("card", &note.id)), sense),
     };
-    let label = note.shown_name();
+    // Its covered text as dots (obf-1190).
+    let label = covered::shown_name(note);
     resp.widget_info(|| WidgetInfo::selected(Role::Button, true, chosen, &label));
-    // A card is no button to mark (obf-1143).
-    if resp.clicked() {
-        design::no_tap_mark(ui.ctx());
-    }
     // The author's picture and Edit lie over the card: registered after
     // it, so they take the click.
     let author = author_rect
@@ -28457,6 +31647,9 @@ fn note_card(
     let edit = ui.interact(edit_rect, Id::unique(("edit", &note.id)), Sense::click());
     if let Some(rect) = hidden_rect {
         hidden_mark(ui, t, rect.shrink(2.0), Id::unique(("hidden", &note.id)));
+    }
+    if let Some(rect) = star_rect {
+        star_mark(ui, t, rect.shrink(2.0), Id::unique(("starred", &note.id)));
     }
     edit.widget_info(|| WidgetInfo::labeled(Role::Button, true, t.edit()));
     // A fold clicked open or closed, kept per Note on this Device (#189).
@@ -28546,11 +31739,45 @@ fn note_card(
         if !note.is_trashed() && entry(ui, t.note_window_open()) {
             picked = Some(Action::OpenWindow(note.id.clone()));
         }
-        // These with the cards selected along (#148, #273).
+        // The user's own star (obf-1208), whatever their role, for this
+        // card alone: seventh, so no group passes seven.
+        let star = if look.starred {
+            Some((t.remove_from_favourites(), false))
+        } else {
+            (!note.is_trashed() && !note.is_merged()).then(|| (t.add_to_favourites(), true))
+        };
+        if let Some((label, on)) = star
+            && entry(ui, label)
+        {
+            picked = Some(Action::Star(note.id.clone(), on));
+        }
+        // These with the cards selected along (#148, #273), named with
+        // how many they act on while it is one of them (obf-1205).
         let one = || vec![note.id.clone()];
+        let along = look.along;
+        let plain = |words: &str| words.to_string();
+        let file_into = along.map_or_else(|| plain(t.file_into()), |a| t.file_notes_into(a.all));
+        let importance = along.map_or_else(
+            || plain(t.importance()),
+            |a| t.desk_notes_importance(a.changed),
+        );
+        let export_axt = along.map_or_else(
+            || plain(t.export_as_axt()),
+            |a| t.desk_export_notes_axt(a.all),
+        );
+        let merge_into = along.map_or_else(
+            || plain(t.merge_into()),
+            |a| t.desk_merge_notes_into(a.changed),
+        );
+        let to_trash = along.map_or_else(
+            || plain(t.move_to_trash()),
+            |a| t.desk_move_notes_to_trash(a.changed),
+        );
         let pack_from = placed.pack_from.as_ref().filter(|_| look.changes);
         let hidden = spawns.and_then(|s| s.hidden);
-        let kinds = menu.is_some_and(|m| m.make || m.make_shopping || m.to_plain);
+        let kinds = menu.is_some_and(|m| {
+            m.make || m.make_shopping || m.to_plain || m.make_login || m.login_to_plain
+        });
         let on_agenda =
             menu.is_some_and(|m| m.on_agenda.is_some() || m.shopping_on_agenda.is_some());
         let this_note = look.changes
@@ -28564,11 +31791,11 @@ fn note_card(
             ui.menu_button(
                 RichText::new(t.editor_group_this_note()).color(text),
                 |ui| {
-                    if look.changes && entry(ui, t.file_into()) {
+                    if look.changes && entry(ui, &file_into) {
                         picked = Some(Action::AskFileInto(one()));
                     }
                     if look.may {
-                        ui.menu_button(RichText::new(t.importance()).color(text), |ui| {
+                        ui.menu_button(RichText::new(&importance).color(text), |ui| {
                             if let Some(importance) = importance_entries(ui, t, false) {
                                 picked = Some(Action::ImportanceOf(one(), importance));
                             }
@@ -28584,8 +31811,15 @@ fn note_card(
                             if let Some(asked) = shopping_view::card_menu_entry(ui, t, menu) {
                                 picked = Some(Action::Shopping(asked));
                             }
+                            // A Login's way in and out (obf-1195).
+                            if menu.make_login && entry(ui, t.desk_make_login()) {
+                                picked = Some(Action::MakeLogin(note.id.clone()));
+                            }
                             if let Some(asked) = checklist_view::card_to_plain(ui, t, menu) {
                                 picked = Some(Action::Checklist(asked));
+                            }
+                            if menu.login_to_plain && entry(ui, t.checklist_to_plain()) {
+                                picked = Some(Action::UnmakeLogin(note.id.clone()));
                             }
                         });
                     }
@@ -28678,7 +31912,7 @@ fn note_card(
                 picked = Some(Action::ExportPack(note.id.clone()));
             }
             // For another app, with the cards selected along (obf-1145).
-            if entry(ui, t.export_as_axt()) {
+            if entry(ui, &export_axt) {
                 picked = Some(Action::ExportAxt(AxtOf::Notes(one())));
             }
         });
@@ -28693,7 +31927,7 @@ fn note_card(
                     } else {
                         Action::AskMergeNotes(one())
                     };
-                    if entry(ui, t.merge_into()) {
+                    if entry(ui, &merge_into) {
                         picked = Some(merge);
                     }
                 }
@@ -28702,10 +31936,7 @@ fn note_card(
                 }
                 if look.may {
                     let error = ui.visuals().error_fg_color;
-                    if ui
-                        .button(RichText::new(t.move_to_trash()).color(error))
-                        .clicked()
-                    {
+                    if ui.button(RichText::new(&to_trash).color(error)).clicked() {
                         picked = Some(Action::TrashNotes(one()));
                     }
                 }
@@ -28737,9 +31968,13 @@ fn note_card(
     } else if note.is_trashed() && look.may {
         // In the trash a right-click restores it, with the cards selected
         // along (#273); it has no ⋮.
+        let restore = look.along.map_or_else(
+            || t.restore().to_string(),
+            |a| t.desk_restore_notes(a.changed),
+        );
         resp.context_menu(|ui| {
             let text = ui.visuals().text_color();
-            if ui.button(RichText::new(t.restore()).color(text)).clicked() {
+            if ui.button(RichText::new(&restore).color(text)).clicked() {
                 picked = Some(Action::RestoreNotes(vec![note.id.clone()]));
                 ui.close();
             }
@@ -28802,6 +32037,9 @@ fn note_card(
     // A box of its text, or of a Section's, ticks where this Device may
     // (ADR 0035).
     let ticks = look.boxes.ticks.contains(&note.id);
+    // Before the rest, so a box, a tag or a link in its words takes
+    // its own click once it is uncovered (obf-1190).
+    text_marks_view::cover_clicks(ui, t, of, &marks.covers);
     let mut tick =
         text_marks_view::box_clicks(ui, t, of, &marks.boxes, (ticks, &ticked_in(&note.boxes)))
             .map(|asked| (note.id.clone(), asked));
@@ -28813,6 +32051,9 @@ fn note_card(
         let of = Id::unique(("card", &section.id));
         let ticks = look.boxes.ticks.contains(&section.id);
         let ticked = ticked_in(&section.boxes);
+        // Before the rest, so a box, a tag or a link in its words takes
+        // its own click once it is uncovered (obf-1190).
+        text_marks_view::cover_clicks(ui, t, of, &spots.covers);
         if let Some(asked) = text_marks_view::box_clicks(ui, t, of, &spots.boxes, (ticks, &ticked))
         {
             tick = Some((section.id.clone(), asked));
@@ -28883,7 +32124,7 @@ fn next_lines(text: &str, from: usize) -> Option<(usize, usize)> {
 fn card_first_line(text: &str, formatted: bool) -> Option<(usize, usize)> {
     let line = first_line(text)?;
     if formatted
-        && let Some(block) = markdown::parse(text).get(markdown::line_at(text, line.0))
+        && let Some(block) = markdown::parsed(text).get(markdown::line_at(text, line.0))
         && block
             .code
             .as_ref()

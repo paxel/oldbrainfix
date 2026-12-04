@@ -91,7 +91,7 @@ fn a_shown_set_reads_as_stored_and_the_log_sees_none_of_it() -> TestResult {
     let milk = Notes::new(&ann).capture("Milk", None, None)?;
     let entries = ann.all_entries()?.len();
     let vector = ann.version_vector()?;
-    let id = ann.open_pending("ai-task", true, None)?;
+    let id = ann.open_pending("bundle", true, None)?;
     ann.draft_pending(
         &id,
         &milk.id,
@@ -144,7 +144,7 @@ fn accept_writes_them_numbered_and_signed_then_dated_when_drafted() -> TestResul
     let Two { ann, bob, .. } = two()?;
     let milk = Notes::new(&ann).capture("Milk", None, None)?;
     let routine = Routines::new(&ann).spawn(&milk.id, &pills()?)?;
-    let id = ann.open_pending("ai-task", true, None)?;
+    let id = ann.open_pending("bundle", true, None)?;
     ann.draft_pending(
         &id,
         &milk.id,
@@ -191,7 +191,7 @@ fn decline_leaves_the_log_as_it_was() -> TestResult {
     let Two { ann, .. } = two()?;
     let milk = Notes::new(&ann).capture("Milk", None, None)?;
     let entries = wires(&ann)?;
-    let id = ann.open_pending("ai-task", true, None)?;
+    let id = ann.open_pending("bundle", true, None)?;
     ann.draft_pending(
         &id,
         &milk.id,
@@ -216,7 +216,7 @@ fn own_edits_made_meanwhile_win_a_whole_schedule_too_and_the_review_lists_them()
     let milk = notes.capture("Milk", None, None)?;
     let bread = notes.capture("Bread", None, None)?;
     let routine = Routines::new(&ann).spawn(&milk.id, &pills()?)?;
-    let id = ann.open_pending("ai-task", true, None)?;
+    let id = ann.open_pending("bundle", true, None)?;
     ann.draft_pending(
         &id,
         &milk.id,
@@ -282,7 +282,7 @@ fn the_reads_show_what_accept_keeps_not_a_rule_the_user_changed_the_schedule_aft
     let Two { ann, .. } = two()?;
     let milk = Notes::new(&ann).capture("Milk", None, None)?;
     let routine = Routines::new(&ann).spawn(&milk.id, &pills()?)?;
-    let id = ann.open_pending("ai-task", true, None)?;
+    let id = ann.open_pending("bundle", true, None)?;
     ann.draft_pending(
         &id,
         &routine.id,
@@ -308,7 +308,7 @@ fn an_edit_another_person_wrote_meanwhile_does_not_stop_a_draft() -> TestResult 
     let Two { ann, bob, .. } = two()?;
     let milk = Notes::new(&ann).capture("Milk", None, None)?;
     hand_over(&ann, &bob)?;
-    let id = ann.open_pending("ai-task", true, None)?;
+    let id = ann.open_pending("bundle", true, None)?;
     ann.draft_pending(
         &id,
         &milk.id,
@@ -340,7 +340,7 @@ fn a_restart_finds_the_set_waiting_as_it_was() -> TestResult {
     let ticks = Arc::new(AtomicI64::new(0));
     let store = reopen(dir.path(), &ticks)?;
     let milk = Notes::new(&store).capture("Milk", None, None)?;
-    let id = store.open_pending("ai-task", true, None)?;
+    let id = store.open_pending("bundle", true, None)?;
     store.draft_pending(
         &id,
         &milk.id,
@@ -369,7 +369,7 @@ fn a_restart_after_an_accept_cut_short_before_its_file_went_finds_none() -> Test
     let dir = tempfile::tempdir()?;
     let ticks = Arc::new(AtomicI64::new(0));
     let store = reopen(dir.path(), &ticks)?;
-    let id = store.open_pending("ai-task", true, None)?;
+    let id = store.open_pending("bundle", true, None)?;
     store.draft_pending(&id, "note:x", note_keys::TEXT, Some(&text("Lost?")), None)?;
     // What an Accept writes with its entries, before the file goes.
     store.set_local_setting(&format!("{ACCEPTED_PENDING_PREFIX}{id}"), "accepted")?;
@@ -397,7 +397,7 @@ fn a_second_store_on_the_same_file_sees_what_the_other_did_to_a_set() -> TestRes
     let ticks = Arc::new(AtomicI64::new(0));
     let app = reopen(dir.path(), &ticks)?;
     let milk = Notes::new(&app).capture("Milk", None, None)?;
-    let id = app.open_pending("ai-task", true, None)?;
+    let id = app.open_pending("bundle", true, None)?;
     app.draft_pending(
         &id,
         &milk.id,
@@ -454,6 +454,46 @@ fn a_restart_leaves_a_file_it_cannot_read_where_it_is_unread() -> TestResult {
     let again = reopen(dir.path(), &ticks)?;
     assert!(again.pending_sets()?.is_empty());
     assert!(file.exists());
+    Ok(())
+}
+
+#[test]
+fn a_restart_rejects_an_ai_task_an_earlier_version_left_waiting() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let ticks = Arc::new(AtomicI64::new(0));
+    let store = reopen(dir.path(), &ticks)?;
+    let milk = Notes::new(&store).capture("Milk", None, None)?;
+    // As the AI port's AI Task left it (ADR 0026), beside a bundle.
+    let task = store.open_pending(AI_TASK_KIND, true, None)?;
+    store.draft_pending(
+        &task,
+        &milk.id,
+        note_keys::TEXT,
+        Some(&text("Oat milk")),
+        None,
+    )?;
+    let bundle = store.open_pending("bundle", true, None)?;
+    store.draft_pending(
+        &bundle,
+        &milk.id,
+        note_keys::IMPORTANCE,
+        Some("important"),
+        None,
+    )?;
+    let logged = store.all_entries()?.len();
+    drop(store);
+
+    let again = reopen(dir.path(), &ticks)?;
+    let left: Vec<String> = again.pending_sets()?.into_iter().map(|s| s.id).collect();
+    assert_eq!(left, [bundle]);
+    assert!(
+        !dir.path()
+            .join("pending")
+            .join(format!("{task}.json"))
+            .exists()
+    );
+    assert_eq!(text_of(&again, &milk.id)?.as_deref(), Some("Milk"));
+    assert_eq!(again.all_entries()?.len(), logged);
     Ok(())
 }
 
@@ -559,7 +599,7 @@ fn a_pending_change_is_trusted_for_nothing_no_block_no_area() -> TestResult {
     let carol = ann.new_id()?;
     let area = Places::new(&ann).add_area("Household")?.id;
     let milk = Notes::new(&ann).capture("Milk", None, None)?;
-    let id = ann.open_pending("ai-task", true, None)?;
+    let id = ann.open_pending("bundle", true, None)?;
     ann.draft_pending(
         &id,
         &format!("{BLOCK_PREFIX}{carol}"),

@@ -10,6 +10,7 @@ import 'conflicts.dart';
 import 'entry.dart';
 import 'host_identity.dart';
 import 'lan_host.dart' show LanHost, PairedHost, PairingHost;
+import 'legacy_transfer.dart';
 import 'pair_code.dart';
 import 'pairing.dart';
 import 'profiles.dart';
@@ -258,7 +259,8 @@ bool trustsPairedJoiner(
 /// The Profiles of the people of those Areas go along (ADR 0017); to a
 /// Device of this one's own group every Profile kept here.
 ///
-/// The body is written in [format], the newest both Devices speak.
+/// The body is written in [format], the newest both Devices speak. A
+/// Legacy space syncs with nobody (obf-1202): `failed`.
 Map<String, Object?> syncRequest(
   Store store,
   Map<String, int> hostVector, {
@@ -270,6 +272,7 @@ Map<String, Object?> syncRequest(
   Invite? invite,
   Object? hostProfile,
 }) {
+  if (store.isLegacySpace) throw const SyncException(SyncFailure.failed);
   store.ensureAreaKeys();
   final List<Entry> entries;
   final List<AreaKey> areaKeys;
@@ -398,6 +401,8 @@ List<String> _missingFor(Store store, String peer) {
 /// has none in ([SharedAreas.extendRolesTo]) before the answer is made,
 /// and its key is bound to the own Profile, whose version it sent is
 /// taken in ([OwnProfile.takeOwnProfile]).
+///
+/// Null as well in a Legacy space (obf-1202), which syncs with nobody.
 ({Map<String, Object?> answer, SyncSession session})? answerSync(
   Store store,
   Map<String, Object?> body, {
@@ -406,6 +411,7 @@ List<String> _missingFor(Store store, String peer) {
   bool Function(String peer)? isShared,
   String pin = '',
 }) {
+  if (store.isLegacySpace) return null;
   final format = formatOf(body);
   if (!speaksFormat(format)) return null;
   final peer = body['deviceId'] is String ? body['deviceId'] as String : '';
@@ -540,13 +546,14 @@ ProfileTaken _takeProfile(Store store, String peer, Map<String, Object?> body) {
 /// as its own is refused before anything is taken, as `declined`. A Device
 /// of this one's own group gets this one's roles in the Shared Areas it
 /// has none in, to go out with the next sync, and its own Profile is
-/// taken in.
+/// taken in. A Legacy space takes in nothing (obf-1202): `failed`.
 SyncSession applyAnswer(
   Store store,
   Map<String, Object?> answer, {
   bool shared = false,
   String? invitedBy,
 }) {
+  if (store.isLegacySpace) throw const SyncException(SyncFailure.failed);
   final host = answer['deviceId'] is String ? answer['deviceId'] as String : '';
   final name = answer['name'] is String ? answer['name'] as String : '';
   final invitedTo = _invitedTo(answer['invite']);
@@ -726,6 +733,9 @@ Future<SyncResult> lanSync(
 /// its statement is taken when the old Device's pinned key signed it for
 /// the very certificate shown ([Successors.takeSuccessor]), and the sync
 /// goes on with the successor, its certificate pinned.
+///
+/// With [legacy], Legacy copies go both ways after the session (ADR
+/// 0066, [legacyAfterSync]); whatever goes wrong there, the sync stands.
 Future<SyncResult> pairedSync(
   Store store,
   PairedDevice device, {
@@ -733,6 +743,7 @@ Future<SyncResult> pairedSync(
   required int port,
   required String name,
   Duration timeout = const Duration(seconds: 20),
+  LegacyDirs? legacy,
 }) async {
   if (!store.mayReachPaired(device, host)) {
     throw const SyncException(SyncFailure.notPrivate);
@@ -752,6 +763,7 @@ Future<SyncResult> pairedSync(
         byHand: store.isHandAddress(device, host),
         name: name,
         timeout: timeout,
+        legacy: legacy,
       );
     } on SyncException catch (e) {
       if (e.failure != SyncFailure.wrongHost) rethrow;
@@ -766,6 +778,7 @@ Future<SyncResult> pairedSync(
         byHand: store.isHandAddress(successor, host),
         name: name,
         timeout: timeout,
+        legacy: legacy,
       );
     }
   } on SyncException catch (e) {
@@ -846,7 +859,8 @@ Future<PairedDevice?> _successorAt(
 /// matches [fingerprint]: with the [pin] of a pair code, or as the
 /// [paired] Device's partner with a proof over the host's nonce, [byHand]
 /// at the address typed for it, which is not remembered as where it was
-/// found.
+/// found. A paired Device's session ends with the Legacy step when
+/// [legacy] is given.
 Future<SyncResult> _sync(
   Store store, {
   required String host,
@@ -859,6 +873,7 @@ Future<SyncResult> _sync(
   Invite? invite,
   Future<bool> Function(ProfileChoice other)? confirm,
   required Duration timeout,
+  LegacyDirs? legacy,
 }) async {
   List<int>? seen;
   // No root is trusted, so every certificate meets the fingerprint: a
@@ -954,14 +969,15 @@ Future<SyncResult> _sync(
       throw const SyncException(SyncFailure.failed);
     }
 
-    if (paired != null) {
+    // The paired Device's headers over a fresh nonce from the host.
+    Future<Map<String, String>> nonced(String paired) async {
       final challenge = await call('GET', '/challenge');
       if (challenge == null) throw const SyncException(SyncFailure.failed);
       final nonce = decode(challenge.$2)['nonce'];
       if (nonce is! String || nonce.isEmpty) {
         throw const SyncException(SyncFailure.failed);
       }
-      auth = {
+      return {
         ...formats,
         deviceHeader: store.deviceId,
         nonceHeader: nonce,
@@ -971,6 +987,8 @@ Future<SyncResult> _sync(
         ...store.successorHeaders,
       };
     }
+
+    if (paired != null) auth = await nonced(paired);
     final vectorCall = await call('GET', '/vector');
     if (vectorCall == null) throw const SyncException(SyncFailure.failed);
     final (headers, vectorBytes) = vectorCall;
@@ -1088,6 +1106,24 @@ Future<SyncResult> _sync(
       }
     } on SyncException {
       // Counted what landed; the rest waits for the next sync.
+    }
+    // Legacy copies after everything else, on a nonce of their own: the
+    // blobs may have outlasted the first.
+    if (paired != null && legacy != null && session.peer.isNotEmpty) {
+      final id = paired;
+      try {
+        await legacyAfterSync(
+          store,
+          legacy,
+          client: client,
+          base: Uri(scheme: 'https', host: host, port: port),
+          peer: session.peer,
+          named: syncCall.$1.value(legacyHeader),
+          auth: () => nonced(id),
+        );
+      } on Object {
+        // Never the sync's failure: tried again at the next meeting.
+      }
     }
     return SyncResult(
       session: session,

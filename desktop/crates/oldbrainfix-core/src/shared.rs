@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 use crate::boxes;
 use crate::checklists::{Checklists, keys as checklist_keys};
 use crate::entry::Entry;
+use crate::favourites::keys as star_keys;
 use crate::frogs::keys as frog_keys;
 use crate::keys::{AreaKey, PERSONAL_SCOPE};
 use crate::notes::keys as note_keys;
@@ -964,8 +965,8 @@ impl Store {
         Ok(!self.is_shared(area)? && !self.history(area)?.is_empty())
     }
 
-    /// Moves the Area `area` with its Topics to fresh ids, as the Dart
-    /// core's `_rehome`. Runs inside a batch.
+    /// Moves the Area `area` with its Topics to fresh ids, the stars
+    /// going along, as the Dart core's `_rehome`. Runs inside a batch.
     fn rehome(&self, area: &str) -> Result<String> {
         let places = Places::new(self);
         let Some(old) = places.area_by_id(area)? else {
@@ -1011,6 +1012,18 @@ impl Store {
                 .and_then(|p| moved.get(&p).cloned());
             if let Some(to) = to {
                 self.append(&note, note_keys::PLACE, Some(&to), None)?;
+            }
+        }
+        // A star stays on the Area and its Topics as they go on (obf-1208).
+        let starred = self.starred_ids()?;
+        for (old_id, to) in &moved {
+            if starred.contains(old_id) {
+                self.append(
+                    &star_keys::of(to),
+                    star_keys::STARRED,
+                    Some(star_keys::ON),
+                    None,
+                )?;
             }
         }
         for old_id in moved.keys() {

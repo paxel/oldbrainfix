@@ -343,7 +343,12 @@ impl Store {
 
     /// The own card, `<payload>.<signature>`, with the record as kept
     /// when `picture`, else without its picture.
+    /// None from a Legacy space (obf-1202): its own Profile is the
+    /// owner's.
     fn own_card(&self, back: bool, picture: bool) -> Result<Option<String>> {
+        if self.is_legacy_space()? {
+            return Ok(None);
+        }
         let Some(own) = OwnProfile::new(self).signed()? else {
             return Ok(None);
         };

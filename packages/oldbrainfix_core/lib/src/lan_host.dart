@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'host_identity.dart';
 import 'lan.dart';
+import 'legacy_transfer.dart';
 import 'pair_code.dart';
 import 'pairing.dart';
 import 'profiles.dart';
@@ -136,8 +137,16 @@ class LanHost {
         res.headers.set(HttpHeaders.contentTypeHeader, type);
       }
       response.headers.forEach(res.headers.set);
-      res.contentLength = response.body.length;
-      res.add(response.body);
+      if (response.file case final path?) {
+        // A Legacy copy, a piece at a time: never held in memory whole.
+        final file = File(path);
+        final length = file.lengthSync();
+        res.contentLength = length;
+        await res.addStream(file.openRead(0, length));
+      } else {
+        res.contentLength = response.body.length;
+        res.add(response.body);
+      }
       await res.close();
     } on Object {
       // The joiner left meanwhile.
@@ -146,6 +155,7 @@ class LanHost {
 
   Future<HostResponse> _answer(HttpRequest req) async {
     final path = req.uri.path;
+    if (req.method == 'POST' && path == legacyPath) return _legacyUpload(req);
     final limit = path.startsWith('/blob/') ? maxBlobBytes : maxEntriesBytes;
     if (req.contentLength > limit) return const HostResponse.status(413);
     final body = BytesBuilder(copy: false);
@@ -153,10 +163,7 @@ class LanHost {
       body.add(chunk);
       if (body.length > limit) return const HostResponse.status(413);
     }
-    final headers = <String, String>{};
-    req.headers.forEach((name, values) {
-      headers[name.toLowerCase()] = values.join(',');
-    });
+    final headers = _headersOf(req);
     final from = req.connectionInfo?.remoteAddress.address ?? '';
     // Nonces only on the paired host: on a pairing host they would let
     // anyone past the PIN. Asking there costs no PIN try.
@@ -170,14 +177,28 @@ class LanHost {
       final refusal = _check(from, headers[pinHeader]);
       if (refusal != null) return refusal;
     }
-    final request = HostRequest(
-      method: req.method,
-      path: path,
-      headers: headers,
-      body: body.takeBytes(),
-      from: from,
-      challenged: challenged,
+    return _handOver(
+      HostRequest(
+        method: req.method,
+        path: path,
+        headers: headers,
+        body: body.takeBytes(),
+        from: from,
+        challenged: challenged,
+      ),
     );
+  }
+
+  Map<String, String> _headersOf(HttpRequest req) {
+    final headers = <String, String>{};
+    req.headers.forEach((name, values) {
+      headers[name.toLowerCase()] = values.join(',');
+    });
+    return headers;
+  }
+
+  /// Hands [request] to whoever answers, and waits for the answer.
+  Future<HostResponse> _handOver(HostRequest request) async {
     if (_requests.isClosed) return const HostResponse.status(503);
     _pending.add(request);
     _requests.add(request);
@@ -186,6 +207,70 @@ class LanHost {
     } finally {
       _pending.remove(request);
     }
+  }
+
+  /// A `POST /legacy` (ADR 0066), whose body may be a Legacy copy of up
+  /// to [maxLegacyBytes]: only on the paired host and with a nonce that
+  /// holds. Its head is answered first, before a byte of the body is
+  /// taken, so that only a paired Device proven by its key and handing
+  /// over a copy wanted here fills the disk ([HostResponse.goOn]); the
+  /// body then goes to the file that answer names, and the request again,
+  /// with that file ([HostRequest.bodyFile]), which is deleted after. A
+  /// body not wanted is read and dropped, so the joiner hears why.
+  Future<HostResponse> _legacyUpload(HttpRequest req) async {
+    final headers = _headersOf(req);
+    if (pin.isNotEmpty || !_knows(headers[nonceHeader])) {
+      return const HostResponse.status(403);
+    }
+    final length = req.contentLength;
+    if (length < 0 || length > maxLegacyBytes) {
+      return const HostResponse.status(413);
+    }
+    HostRequest request({String? file}) => HostRequest(
+      method: req.method,
+      path: legacyPath,
+      headers: headers,
+      body: Uint8List(0),
+      from: req.connectionInfo?.remoteAddress.address ?? '',
+      challenged: true,
+      awaitsBody: length > 0 && file == null,
+      bodyFile: file,
+    );
+    final head = await _handOver(request());
+    final spool = head.file;
+    if (length == 0 ||
+        head.status != HostResponse.goOnStatus ||
+        spool == null) {
+      await req.drain<void>();
+      return head.status == HostResponse.goOnStatus
+          ? const HostResponse.status(500)
+          : head;
+    }
+    try {
+      if (!await _spool(req, spool, length)) {
+        return const HostResponse.status(400);
+      }
+      return await _handOver(request(file: spool));
+    } finally {
+      final file = File(spool);
+      if (file.existsSync()) file.deleteSync();
+    }
+  }
+
+  /// Writes the body of [req] to [path]; whether it was [length] bytes.
+  Future<bool> _spool(HttpRequest req, String path, int length) async {
+    final sink = File(path).openWrite();
+    var written = 0;
+    try {
+      await for (final chunk in req) {
+        written += chunk.length;
+        if (written > length) return false;
+        sink.add(chunk);
+      }
+    } finally {
+      await sink.close();
+    }
+    return written == length;
   }
 
   /// A fresh nonce, kept for [challengeTtl].
@@ -301,6 +386,15 @@ class HostRequest {
   /// holds; whose proof it is, [LanServing.pairedJoiner] checks.
   final bool challenged;
 
+  /// Whether this is the head alone of a `POST /legacy` whose body waits
+  /// for the answer: [HostResponse.goOn] takes it, anything else refuses
+  /// it (ADR 0066).
+  final bool awaitsBody;
+
+  /// Where the body of a `POST /legacy` lies once it was taken, instead
+  /// of [body]; deleted after the answer.
+  final String? bodyFile;
+
   final _reply = Completer<HostResponse>();
 
   HostRequest({
@@ -310,6 +404,8 @@ class HostRequest {
     required this.body,
     this.from = '',
     this.challenged = false,
+    this.awaitsBody = false,
+    this.bodyFile,
   });
 
   String? header(String name) => headers[name.toLowerCase()];
@@ -370,14 +466,47 @@ class HostResponse {
   final Map<String, String> headers;
   final List<int> body;
 
+  /// A file sent as the body instead of [body], a piece at a time: a
+  /// Legacy copy (ADR 0066). In a [goOn], where the body of the request
+  /// goes instead.
+  final String? file;
+
   const HostResponse(
     this.status, {
     this.contentType,
     this.headers = const {},
     this.body = const [],
+    this.file,
   });
 
   const HostResponse.status(int status) : this(status);
+
+  /// The status of [HostResponse.goOn].
+  static const goOnStatus = 100;
+
+  /// The answer to the head of a `POST /legacy` ([HostRequest.awaitsBody])
+  /// that takes its body, into [file]; never sent as such.
+  const HostResponse.goOn(String file) : this(goOnStatus, file: file);
+
+  /// The file [path] as the body.
+  const HostResponse.streamed(
+    String path, {
+    Map<String, String> headers = const {},
+  }) : this(
+         200,
+         contentType: 'application/octet-stream',
+         headers: headers,
+         file: path,
+       );
+
+  /// This answer with [more] headers.
+  HostResponse withHeaders(Map<String, String> more) => HostResponse(
+    status,
+    contentType: contentType,
+    headers: {...headers, ...more},
+    body: body,
+    file: file,
+  );
 
   HostResponse.text(int status, String text)
     : this(status, body: utf8.encode(text));
@@ -456,10 +585,14 @@ extension LanServing on Store {
   /// Answers one request on the paired host, going by [name]: only a
   /// paired Device that syncs on its own, proven by its key, and its
   /// `/sync` only in its own name. The Device is remembered as synced
-  /// after a completed `/sync` ([rememberJoiner]).
+  /// after a completed `/sync` ([rememberJoiner]). With [legacy], its
+  /// `/legacy` hands over Legacy copies both ways (ADR 0066,
+  /// [serveLegacy]); the notice the `/sync` answer names is
+  /// [PairedHost]'s to add, which also sees a merge made elsewhere.
   (HostResponse, SyncSession?) servePaired(
     HostRequest request, {
     required String name,
+    LegacyDirs? legacy,
   }) {
     // Anyone past the nonce may read that this Device succeeds another
     // (obf-1169): the old Device's signature is what counts.
@@ -473,6 +606,9 @@ extension LanServing on Store {
     if (device == null) return (HostResponse.declined(), null);
     if (request.joinAsk case final ask? when ask.device != device) {
       return (HostResponse.declined(), null);
+    }
+    if (legacy != null && request.path == legacyPath) {
+      return (serveLegacy(this, request, device, legacy), null);
     }
     final (response, session) = _serveAs(request, name, null, device);
     if (session != null) rememberJoiner(session);
@@ -798,7 +934,10 @@ typedef PairedMerge = Future<(HostResponse, SyncSession?)> Function(
 /// kept from run to run. The phone runs it while the app is open and
 /// during its background sync, and advertises it ([serviceType]). A
 /// `POST /sync`, where the joiner's entries merge, goes to [merging]
-/// when given; everything else is answered here.
+/// when given; everything else is answered here. With [legacy], Legacy
+/// copies go both ways (ADR 0066): a `/sync` answer names the copy or
+/// removal this Device has for the joiner ([legacyAnswer]), and
+/// `/legacy` hands it out or takes one in ([serveLegacy]).
 class PairedHost {
   final Store store;
   final LanHost host;
@@ -807,6 +946,9 @@ class PairedHost {
   final String name;
   final void Function(SyncSession session)? onSession;
   final PairedMerge? merging;
+
+  /// Where this Device keeps its own Legacy copy and those it holds.
+  final LegacyDirs? legacy;
   late final StreamSubscription<HostRequest> _subscription;
 
   PairedHost._(
@@ -815,6 +957,7 @@ class PairedHost {
     required this.name,
     this.onSession,
     this.merging,
+    this.legacy,
   }) {
     _subscription = host.requests.listen((r) => unawaited(_serve(r)));
   }
@@ -826,6 +969,7 @@ class PairedHost {
     InternetAddress? bind,
     void Function(SyncSession session)? onSession,
     PairedMerge? merging,
+    LegacyDirs? legacy,
   }) async {
     final host = await store.startPairedHost(bind ?? InternetAddress.anyIPv4);
     return PairedHost._(
@@ -834,6 +978,7 @@ class PairedHost {
       name: name,
       onSession: onSession,
       merging: merging,
+      legacy: legacy,
     );
   }
 
@@ -850,13 +995,21 @@ class PairedHost {
       done = switch (merging) {
         final merge? when request.method == 'POST' && request.path == '/sync' =>
           await merge(request),
-        _ => store.servePaired(request, name: name),
+        _ => store.servePaired(request, name: name, legacy: legacy),
       };
     } on Object {
       request.reply(const HostResponse.status(500));
       return;
     }
-    final (response, session) = done;
+    var (response, session) = done;
+    final dirs = legacy;
+    if (session != null && dirs != null) {
+      try {
+        response = legacyAnswer(store, response, session.peer, dirs);
+      } on Object {
+        // The sync stands; the copy is named at the next meeting.
+      }
+    }
     request.reply(response);
     if (session != null) onSession?.call(session);
   }

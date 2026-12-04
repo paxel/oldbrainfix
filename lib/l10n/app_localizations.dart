@@ -2996,16 +2996,16 @@ abstract class AppLocalizations {
   /// **'Text, icons and buttons show 1.3 times their size, on top of the system\'s font size, on the Agenda\'s widget too.'**
   String get fatFingersDetail;
 
-  /// Switch in Settings ▸ Look (obf-1143), on by default: every button tap shows a green exclamation mark above the finger for a moment.
+  /// Switch in Settings ▸ Look (obf-1143, obf-1204), on by default: every tap that does something shows a green exclamation mark above the finger for a moment, and a long action a second one when it is done, red if it failed.
   ///
   /// In en, this message translates to:
-  /// **'Show button taps'**
+  /// **'Show taps'**
   String get tapMarks;
 
   /// No description provided for @tapMarksDetail.
   ///
   /// In en, this message translates to:
-  /// **'A green \"!\" shows above the finger for a moment when a button takes a tap.'**
+  /// **'A green \"!\" shows above the finger for a moment when a tap does something. Where the action takes longer, a second one shows when it is done, a red one if it failed.'**
   String get tapMarksDetail;
 
   /// The choice in Settings > Look, on the desktop in Settings > This computer and View > Text size, of how large the text of Notes, Lines, Sections, the Agenda's rows and Ask's answers shows on this Device, apart from Fat fingers (#326, obf-1019).
@@ -3145,6 +3145,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open print settings'**
   String get printServiceOpen;
+
+  /// Settings ▸ Capture, Android only (obf-1197): the row of the app as Android's Autofill service, with which a password field of another app or a web page offers the Logins for it after the fingerprint or screen lock.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill passwords in other apps'**
+  String get autofillService;
+
+  /// The Autofill row's line while Old Brain Fix is Android's Autofill service (obf-1197).
+  ///
+  /// In en, this message translates to:
+  /// **'On. Password fields in other apps and the browser offer your Logins after the fingerprint or screen lock. Android\'s settings turn it off.'**
+  String get autofillServiceOn;
+
+  /// The Autofill row's line while another or no Autofill service is picked (obf-1197).
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Make Old Brain Fix the Autofill service to fill your Logins in other apps and the browser.'**
+  String get autofillServiceOff;
+
+  /// The Autofill row's button while it is off (obf-1197): opens Android's screen that makes Old Brain Fix the Autofill service.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get autofillServiceTurnOn;
+
+  /// Settings ▸ Capture, Android 14 and later only (obf-1198): the row of the app as Android's passkey provider, with which sites in the browser save passkeys in Logins and sign in with them after the fingerprint or screen lock.
+  ///
+  /// In en, this message translates to:
+  /// **'Use passkeys from Old Brain Fix'**
+  String get passkeyProvider;
+
+  /// The passkey row's line (obf-1198). Android does not tell the app whether it is on, so the line says what it does and where it is switched.
+  ///
+  /// In en, this message translates to:
+  /// **'Sites in the browser save their passkeys in your Logins and sign you in with them, after the fingerprint or screen lock. Android\'s settings turn it on and off.'**
+  String get passkeyProviderDetail;
+
+  /// The passkey row's button (obf-1198): opens Android's screen of passkey and password providers.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get passkeyProviderTurnOn;
 
   /// No description provided for @settingsCalendar.
   ///
@@ -5324,11 +5366,11 @@ abstract class AppLocalizations {
   /// **'Move this Note and its 1 Reminder to the trash?'**
   String get deleteNoteReminderQuestion;
 
-  /// No description provided for @removeRecordingKeepText.
+  /// Button under a voice recording, and entry of the card's menu: removes the recording while its Transcript stays (obf-1207).
   ///
   /// In en, this message translates to:
-  /// **'Remove recording, keep text'**
-  String get removeRecordingKeepText;
+  /// **'Remove recording'**
+  String get removeRecording;
 
   /// No description provided for @removePhotoKeepText.
   ///
@@ -5339,7 +5381,7 @@ abstract class AppLocalizations {
   /// No description provided for @removeRecordingQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Remove this recording and keep its words in the text?'**
+  /// **'Remove this recording?'**
   String get removeRecordingQuestion;
 
   /// No description provided for @removePhotoQuestion.
@@ -5359,6 +5401,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The file goes from all your Devices and from everyone you share the Note\'s Area with. The text stays on the Note.'**
   String get removeAttachmentDetail;
+
+  /// No description provided for @removeRecordingDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'The recording goes from all your Devices and from everyone you share the Note\'s Area with.'**
+  String get removeRecordingDetail;
 
   /// No description provided for @remove.
   ///
@@ -5461,6 +5509,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search no longer finds the text, on all your Devices. The file stays, and the text can be made from it again.'**
   String get removeGeneratedTextDetail;
+
+  /// Body of the question before removing the Transcript of a recording that was removed (obf-1207).
+  ///
+  /// In en, this message translates to:
+  /// **'Search no longer finds it, on all your Devices. Its recording was removed, so it cannot be made again.'**
+  String get removeLoneTranscriptDetail;
 
   /// Announcement when Transcribe again brought no Transcript.
   ///
@@ -6259,6 +6313,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{field} {total}'**
   String tallyCardTotalOnly(String field, String total);
+
+  /// Under a Tally's Check field, on its card and its compact view (obf-1203): the day it was last ticked, as how many days before today, such as 'Last: 12 days ago'.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =0{Last: today} =1{Last: yesterday} other{Last: {days} days ago}}'**
+  String tallyCheckLast(int days);
+
+  /// Under a Tally's Check field, on its card and its compact view (obf-1203), in place of 'Last: 12 days ago' while no entry ticks it.
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get tallyCheckNever;
+
+  /// Under a Tally's Check field, on its card and its compact view (obf-1203): how often it was ticked in this calendar week, month and year, each from its first day up to today.
+  ///
+  /// In en, this message translates to:
+  /// **'This week {week} · this month {month} · this year {year}'**
+  String tallyCheckCounts(int week, int month, int year);
+
+  /// A button at the top of the New Tally page opened from '+' (obf-1203): asks a person's name and makes a Tally of the times the user met them.
+  ///
+  /// In en, this message translates to:
+  /// **'Met with someone…'**
+  String get tallyMetWith;
+
+  /// The title of the dialog that asks the person's name for 'Met with someone…' (obf-1203).
+  ///
+  /// In en, this message translates to:
+  /// **'Who did you meet?'**
+  String get tallyMetWithTitle;
+
+  /// What the name of a Tally made by 'Met with someone…' starts with, followed by the person's name, such as 'Met with Anna' (obf-1203).
+  ///
+  /// In en, this message translates to:
+  /// **'Met with'**
+  String get tallyMetWithPrefix;
+
+  /// The name of the one Check field of a Tally made by 'Met with someone…' (obf-1203): ticked in an entry when the user met the person.
+  ///
+  /// In en, this message translates to:
+  /// **'Met'**
+  String get tallyMetField;
 
   /// The compact view of the card of a Note that runs a Session (#189): its next run, a date and a time.
   ///
@@ -8324,31 +8420,175 @@ abstract class AppLocalizations {
   /// **'Strike through'**
   String get formatStrike;
 
-  /// Format bar button: makes the cursor's line a large heading.
+  /// Format bar button (obf-1181): underlines the selection or the word at the cursor, written ++word++; a second tap takes it off.
+  ///
+  /// In en, this message translates to:
+  /// **'Underline'**
+  String get formatUnderline;
+
+  /// Format bar button (obf-1181): opens a menu at the finger with the six text colours and No colour, for the selection or the word at the cursor.
+  ///
+  /// In en, this message translates to:
+  /// **'Text colour'**
+  String get formatColour;
+
+  /// A text colour in the format bar's Text colour menu (obf-1181).
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get formatColourRed;
+
+  /// A text colour in the format bar's Text colour menu (obf-1181).
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get formatColourOrange;
+
+  /// A text colour in the format bar's Text colour menu (obf-1181).
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get formatColourGreen;
+
+  /// A text colour in the format bar's Text colour menu (obf-1181).
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get formatColourBlue;
+
+  /// A text colour in the format bar's Text colour menu (obf-1181).
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get formatColourPurple;
+
+  /// A text colour in the format bar's Text colour menu (obf-1181).
+  ///
+  /// In en, this message translates to:
+  /// **'Grey'**
+  String get formatColourGrey;
+
+  /// Format bar button (obf-1182): opens a menu at the finger with the six highlight colours and No highlight, a coloured ground behind the selection or the word at the cursor, as a highlighter leaves on paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlight'**
+  String get formatHighlight;
+
+  /// Last choice of the format bar's Highlight menu (obf-1182): takes the highlight off.
+  ///
+  /// In en, this message translates to:
+  /// **'No highlight'**
+  String get noHighlight;
+
+  /// A highlight colour in the format bar's Highlight menu (obf-1182): the ground behind the words, as a highlighter leaves on paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get formatHighlightYellow;
+
+  /// A highlight colour in the format bar's Highlight menu (obf-1182): the ground behind the words, as a highlighter leaves on paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get formatHighlightGreen;
+
+  /// A highlight colour in the format bar's Highlight menu (obf-1182): the ground behind the words, as a highlighter leaves on paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get formatHighlightBlue;
+
+  /// A highlight colour in the format bar's Highlight menu (obf-1182): the ground behind the words, as a highlighter leaves on paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get formatHighlightPink;
+
+  /// A highlight colour in the format bar's Highlight menu (obf-1182): the ground behind the words, as a highlighter leaves on paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get formatHighlightOrange;
+
+  /// A highlight colour in the format bar's Highlight menu (obf-1182): the ground behind the words, as a highlighter leaves on paper.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get formatHighlightPurple;
+
+  /// Format bar button (obf-1181): opens a menu at the finger with the font sizes Small, Normal, Large and Very large, for the selection or the word at the cursor. Not the Device's Text size setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Font size'**
+  String get formatSize;
+
+  /// A font size in the format bar's Font size menu (obf-1181): 0.85 times the words around it.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get formatSizeSmall;
+
+  /// A font size in the format bar's Font size menu (obf-1181): the size of the words around it; takes a size off.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get formatSizeNormal;
+
+  /// A font size in the format bar's Font size menu (obf-1181): 1.25 times the words around it.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get formatSizeLarge;
+
+  /// A font size in the format bar's Font size menu (obf-1181): 1.5 times the words around it.
+  ///
+  /// In en, this message translates to:
+  /// **'Very large'**
+  String get formatSizeVeryLarge;
+
+  /// Format bar button (obf-1189): opens a menu at the finger with the kinds of a line (Normal text, the two headings, bulleted and numbered list, quote) for every line the selection touches; shows the kind of the cursor's line.
+  ///
+  /// In en, this message translates to:
+  /// **'Line kind'**
+  String get formatLineKind;
+
+  /// A line kind in the format bar's Line kind menu (obf-1189): a plain line; takes a heading, list or quote off.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal text'**
+  String get formatLineNormal;
+
+  /// What a screen reader hears for the format bar's Line kind button (obf-1189) while the selection touches lines of different kinds.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed'**
+  String get formatLineMixed;
+
+  /// A line kind in the format bar's Line kind menu (obf-1189): makes the lines a large heading.
   ///
   /// In en, this message translates to:
   /// **'Large heading'**
   String get formatHeading1;
 
-  /// Format bar button: makes the cursor's line a small heading.
+  /// A line kind in the format bar's Line kind menu (obf-1189): makes the lines a small heading.
   ///
   /// In en, this message translates to:
   /// **'Small heading'**
   String get formatHeading2;
 
-  /// Format bar button: makes the lines a bulleted list.
+  /// A line kind in the format bar's Line kind menu (obf-1189): makes the lines a bulleted list.
   ///
   /// In en, this message translates to:
   /// **'Bulleted list'**
   String get formatBullets;
 
-  /// Format bar button: makes the lines a numbered list.
+  /// A line kind in the format bar's Line kind menu (obf-1189): makes the lines a numbered list.
   ///
   /// In en, this message translates to:
   /// **'Numbered list'**
   String get formatNumbers;
 
-  /// Format bar button: makes the lines a quote.
+  /// A line kind in the format bar's Line kind menu (obf-1189): makes the lines a quote.
   ///
   /// In en, this message translates to:
   /// **'Quote'**
@@ -8491,6 +8731,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Table'**
   String get formatTable;
+
+  /// Format bar button (obf-1183): opens a menu at the finger with the Note's photos beside its text, Take a photo and Pick a photo, and places the one picked in the text at the cursor as an image of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get formatImage;
+
+  /// Format bar button (obf-1184): draws a ring around the selection or the word at the cursor, as a pen would on paper; highlighted while the cursor is in ringed words, where it takes that ring off. The ring goes with its words when the text wraps otherwise.
+  ///
+  /// In en, this message translates to:
+  /// **'Ring'**
+  String get formatRing;
+
+  /// Format bar button (obf-1184): starts an arrow drawn from the selection or the word at the cursor to the words tapped next. In words an arrow starts or ends at, it opens a menu at the finger: a new arrow from here, or taking an arrow off.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrow'**
+  String get formatArrow;
+
+  /// Shown in place of the format bar while an arrow is drawn (obf-1184), after Arrow was pressed: the next tap or selection in the text is the arrow's end. Cancel beside it stops without drawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the words the arrow points to'**
+  String get doodleArrowHint;
+
+  /// Item of the menu of the format bar's Arrow when the cursor is in words an arrow starts or ends at (obf-1184): starts another arrow from these words.
+  ///
+  /// In en, this message translates to:
+  /// **'New arrow from here'**
+  String get doodleArrowNew;
+
+  /// Item of the menu of the format bar's Arrow (obf-1184): takes off the arrow that starts at the words at the cursor and points to {words}, the words at its other end. The words stay in the text.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the arrow to “{words}”'**
+  String doodleRemoveArrowTo(String words);
+
+  /// Item of the menu of the format bar's Arrow (obf-1184): takes off the arrow that points to the words at the cursor and starts at {words}, the words at its other end. The words stay in the text.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the arrow from “{words}”'**
+  String doodleRemoveArrowFrom(String words);
+
+  /// Format bar button (obf-1190): covers the selection or the word at the cursor, written ||words||, so it shows as a block until tapped, as protection from looks at the screen; in covered text it takes the cover off.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover'**
+  String get formatCover;
+
+  /// What a screen reader reads for covered text (obf-1190) in place of its words, which stay hidden until it is tapped.
+  ///
+  /// In en, this message translates to:
+  /// **'Covered text'**
+  String get coveredText;
+
+  /// Screen reader hint after coveredText (obf-1190): the action of a double tap, read as 'double tap to show'. Lower case, a verb.
+  ///
+  /// In en, this message translates to:
+  /// **'show'**
+  String get coveredTextShow;
+
+  /// Placeholder of an image in a formatted text (obf-1183) whose photo the Note does not have, has not received yet by sync, or whose file is not on this Device, shown when the image has no alt text.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo not here yet'**
+  String get textImageMissing;
+
+  /// Menu of an image in the Note editor's text (obf-1183): opens its photo full screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get textImageOpen;
+
+  /// Menu of an image in the Note editor's text (obf-1183): moves the image above the line, table or code block over it.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get textImageMoveUp;
+
+  /// Menu of an image in the Note editor's text (obf-1183): moves the image below the line, table or code block under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get textImageMoveDown;
+
+  /// Menu of an image in the Note editor's text (obf-1183): takes the image out of the text; the photo stays the Note's and shows beside the text again.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from the text'**
+  String get textImageRemove;
+
+  /// Menu of the format bar's Image (obf-1183): takes a photo with the camera into the Note and places it in the text.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get textImageTake;
+
+  /// Menu of the format bar's Image (obf-1183): picks pictures from the Device into the Note and places them in the text.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a photo'**
+  String get textImagePick;
+
+  /// Menu of the format bar's Image (obf-1183): one of the Note's photos beside its text, by its place among them, beside its thumbnail.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {number}'**
+  String textImagePhoto(int number);
 
   /// Title of the page that shows a table of a Note's text full screen.
   ///
@@ -9265,6 +9613,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Plain Note'**
   String get kindPlain;
+
+  /// The kind of a Note that keeps a password with its username and addresses (obf-1195): the value of the kind badge, and the name of a Login that has none.
+  ///
+  /// In en, this message translates to:
+  /// **'Login'**
+  String get kindLogin;
 
   /// The label of the one-line field for the name of a Note of a kind, a Checklist, Shopping List or Tally (#188): the first line of its text, shown as its title.
   ///
@@ -10628,6 +10982,18 @@ abstract class AppLocalizations {
   /// **'Stop selecting'**
   String get stopSelecting;
 
+  /// Bar button while a Note list selects on the phone (obf-1206): ticks every card the list shows after its filter and search.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get selectAll;
+
+  /// The same bar button once every card shown is ticked (obf-1206): unticks them all and keeps the boxes.
+  ///
+  /// In en, this message translates to:
+  /// **'Select none'**
+  String get selectNone;
+
   /// Title of a Note list while it selects (#273): how many Notes are selected.
   ///
   /// In en, this message translates to:
@@ -11054,23 +11420,11 @@ abstract class AppLocalizations {
   /// **'It stays where it was; take the mark off, then file it.'**
   String get captureNotFiledHiddenFix;
 
-  /// Title of the phone's Ask page and its button in the Agenda's bar (#267): asks the user's own computer about the Notes.
+  /// Title of the phone's Ask page and its button in the Agenda's bar (#267, obf-1192): asks the provider entered on this phone about the Notes.
   ///
   /// In en, this message translates to:
   /// **'Ask'**
   String get phoneAskTitle;
-
-  /// Shown on the Ask page while the phone looks for the user's own computer and the provider it asks.
-  ///
-  /// In en, this message translates to:
-  /// **'Looking for your computer…'**
-  String get phoneAskLooking;
-
-  /// Button on the Ask page that looks for the computer again.
-  ///
-  /// In en, this message translates to:
-  /// **'Try again'**
-  String get phoneAskTryAgain;
 
   /// Hint in the Ask page's question field.
   ///
@@ -11078,7 +11432,7 @@ abstract class AppLocalizations {
   /// **'Ask about your Notes'**
   String get phoneAskHint;
 
-  /// Button that sends the question to the computer.
+  /// Button that sends the question to the provider entered on this phone.
   ///
   /// In en, this message translates to:
   /// **'Ask'**
@@ -11090,17 +11444,17 @@ abstract class AppLocalizations {
   /// **'Start over'**
   String get phoneAskStartOver;
 
-  /// The status line under the question while the user's computer asks its provider (#317), before its model has read a Note.
+  /// The status line under the question while the phone asks its provider (#317, obf-1192), before its model has read a Note.
   ///
   /// In en, this message translates to:
-  /// **'Asking {computer}…'**
-  String phoneAskAsking(String computer);
+  /// **'Asking {provider}…'**
+  String phoneAskAsking(String provider);
 
-  /// The status line under the question while the user's computer asks its provider (#317): how many Notes its model has read in full so far.
+  /// The status line under the question while the phone asks its provider (#317, obf-1192): how many Notes its model has read in full so far.
   ///
   /// In en, this message translates to:
-  /// **'Asking {computer}… reading {count, plural, =1{1 Note} other{{count} Notes}}'**
-  String phoneAskAskingReading(String computer, int count);
+  /// **'Asking {provider}… {count, plural, =1{1 Note read} other{{count} Notes read}}'**
+  String phoneAskAskingReading(String provider, int count);
 
   /// Button in the status line under the question (#317): stops waiting for the answer and puts the question back into the field.
   ///
@@ -11114,41 +11468,29 @@ abstract class AppLocalizations {
   /// **'Details'**
   String get phoneAskFailureDetails;
 
-  /// Under the question field while the user's computer has its AI (experimental) switched off (#317).
+  /// Under the question field while the phone's provider names no model (#317, obf-1192).
   ///
   /// In en, this message translates to:
-  /// **'The AI is switched off on {computer}.'**
-  String phoneAskUnreadyAiOffCause(String computer);
+  /// **'No model is named for Ask on this phone.'**
+  String get phoneAskUnreadyModelCause;
 
-  /// Under the question field while the user's computer names no model for its provider (#317).
+  /// Under the question field while the phone's Anthropic provider has no API key (#317, obf-1192).
   ///
   /// In en, this message translates to:
-  /// **'No model is named on {computer}.'**
-  String phoneAskUnreadyModelCause(String computer);
+  /// **'{provider} has no API key on this phone.'**
+  String phoneAskUnreadyKeyCause(String provider);
 
-  /// Under the question field while the user's computer has no API key for its provider (#317).
+  /// Under the question field while the phone's provider address is not https:// nor on this phone or the home network (#317, obf-1192).
   ///
   /// In en, this message translates to:
-  /// **'{provider} has no API key on {computer}.'**
-  String phoneAskUnreadyKeyCause(String provider, String computer);
+  /// **'This phone may not ask {provider} at its address.'**
+  String phoneAskUnreadyUrlCause(String provider);
 
-  /// Under the question field while the provider's address on the user's computer is not https:// nor on the home network (#317).
+  /// Line at the top of the Ask page naming the phone's provider and model (obf-1192).
   ///
   /// In en, this message translates to:
-  /// **'{computer} may not ask {provider} at its address.'**
-  String phoneAskUnreadyUrlCause(String provider, String computer);
-
-  /// Line at the top of the Ask page naming the computer, its provider and model.
-  ///
-  /// In en, this message translates to:
-  /// **'Questions go through {computer} to {provider}, model {model}. Only what the model finds and reads in your Notes is sent there, never what is Hidden from AI.'**
-  String phoneAskSends(String computer, String provider, String model);
-
-  /// Line on the Ask page when the answer says an AI Task waits for review on the desktop.
-  ///
-  /// In en, this message translates to:
-  /// **'Changes the AI made wait for your review on the computer. Sync with it waits until you decide there.'**
-  String get phoneAskTaskWaits;
+  /// **'Questions go from this phone to {provider}, model {model}. Only what the model finds and reads in your Notes is sent there, never what is Hidden from AI.'**
+  String phoneAskSends(String provider, String model);
 
   /// Heading over the Notes an answer links, each opening its Note.
   ///
@@ -11198,53 +11540,77 @@ abstract class AppLocalizations {
   /// **'No app here can take the answer.'**
   String get phoneAskShareNoApp;
 
+  /// Button under each answer of Ask (obf-1193): opens the mail app with a mail to the developer holding the question, the answer, the provider and the model; nothing goes before the user sends it.
+  ///
+  /// In en, this message translates to:
+  /// **'Report answer'**
+  String get phoneAskReport;
+
+  /// Announced when Report answer found no mail app to take the mail (obf-1193); the tap shows why and what to do.
+  ///
+  /// In en, this message translates to:
+  /// **'The answer was not reported.'**
+  String get phoneAskNotReported;
+
+  /// Title of the dialog behind 'phoneAskNotReported'.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer not reported'**
+  String get phoneAskNotReportedTitle;
+
+  /// Why an answer was not reported: no app takes a mailto: link (obf-1193).
+  ///
+  /// In en, this message translates to:
+  /// **'No mail app here can take the report.'**
+  String get phoneAskReportNoApp;
+
+  /// What to do when no mail app took Report answer's mail (obf-1193).
+  ///
+  /// In en, this message translates to:
+  /// **'Install a mail app, then report the answer again.'**
+  String get phoneAskReportNoAppFix;
+
   /// Line under an answer the provider cut off.
   ///
   /// In en, this message translates to:
   /// **'The answer was cut off at its length limit.'**
   String get phoneAskCut;
 
-  /// Line under an answer that linked a Note the computer's model did not read in this question: the computer removed the link and kept its words (#294).
+  /// Line under an answer that linked a Note the model did not read in this question: the link was removed and its words kept (#294).
   ///
   /// In en, this message translates to:
   /// **'A source could not be checked.'**
   String get phoneAskUnchecked;
 
-  /// Why the computer cannot ask its provider yet.
+  /// Why the phone cannot ask its provider yet (obf-1192).
   ///
   /// In en, this message translates to:
-  /// **'{provider} is not set up on the computer yet.'**
+  /// **'{provider} is not set up on this phone yet.'**
   String phoneAskUnreadyCause(String provider);
 
-  /// Fix when the computer's provider is not set up, for a reason this version does not know.
+  /// Fix when the phone's provider is not set up.
   ///
   /// In en, this message translates to:
-  /// **'Set up the provider under Ask panel in the computer\'s AI settings.'**
+  /// **'Set it up under Settings ▸ Ask ▸ Provider.'**
   String get phoneAskUnreadyFix;
 
-  /// Fix: the computer's provider has no model.
+  /// Fix: the phone's provider has no model.
   ///
   /// In en, this message translates to:
-  /// **'Name a model under Ask panel in the computer\'s AI settings.'**
+  /// **'Name a model under Settings ▸ Ask ▸ Provider.'**
   String get phoneAskUnreadyModel;
 
-  /// Fix: the computer's Anthropic provider has no key.
+  /// Fix: the phone's Anthropic provider has no key.
   ///
   /// In en, this message translates to:
-  /// **'Enter the API key under Ask panel in the computer\'s AI settings.'**
+  /// **'Enter the API key under Settings ▸ Ask ▸ Provider.'**
   String get phoneAskUnreadyKey;
 
-  /// Fix: the computer's provider address may not be asked.
+  /// Fix: the phone's provider address may not be asked.
   ///
   /// In en, this message translates to:
-  /// **'Give the provider an https:// address under Ask panel in the computer\'s AI settings; http:// only on the computer or the home network.'**
+  /// **'Use an https:// address under Settings ▸ Ask ▸ Provider; http:// only on this phone or the home network.'**
   String get phoneAskUnreadyUrl;
-
-  /// Fix: the computer's main switch 'AI (experimental)' is off (#334).
-  ///
-  /// In en, this message translates to:
-  /// **'Switch on AI (experimental) in the computer\'s AI menu.'**
-  String get phoneAskUnreadyAiOff;
 
   /// The phone's switch for Ask in Settings, Advanced only (#333); off by default. Ask is the phone's Ask page (phoneAskTitle).
   ///
@@ -11255,8 +11621,128 @@ abstract class AppLocalizations {
   /// Under the switch phoneAskSwitch in the phone's Settings.
   ///
   /// In en, this message translates to:
-  /// **'Ask in the Agenda\'s bar, which asks your computer about your Notes, and Address by hand on the Sync page. An address typed before stays, and sync still tries it.'**
+  /// **'Ask in the Agenda\'s bar, which asks the provider you enter here about your Notes, and Address by hand on the Sync page. An address typed before stays, and sync still tries it.'**
   String get phoneAskSwitchDetail;
+
+  /// Row under the switch phoneAskSwitch in the phone's Settings and title of its page (obf-1192): the AI provider this phone's Ask asks, its address, model and API key.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider'**
+  String get phoneAskProvider;
+
+  /// Under the row phoneAskProvider: the provider set up.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider}, model {model}'**
+  String phoneAskProviderShown(String provider, String model);
+
+  /// Under the row phoneAskProvider while the provider cannot be asked yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up yet'**
+  String get phoneAskProviderNone;
+
+  /// Button beside Ask on the Ask page while the phone's provider cannot be asked (obf-1192): opens the page phoneAskProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up provider'**
+  String get phoneAskSetUp;
+
+  /// Top of the page phoneAskProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask asks a provider of your choice about your Notes, with your own API key. Old Brain Fix provides no model and no account.'**
+  String get phoneAskBotIntro;
+
+  /// Choice of protocol on the page phoneAskProvider: Anthropic's Messages API.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic (Claude)'**
+  String get phoneAskBotAnthropic;
+
+  /// Choice of protocol on the page phoneAskProvider: an OpenAI-compatible Chat Completions API at a base URL.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenAI-compatible: DeepSeek, OpenRouter, Ollama, LM Studio and others'**
+  String get phoneAskBotOpenai;
+
+  /// Field label: the base URL of an OpenAI-compatible provider.
+  ///
+  /// In en, this message translates to:
+  /// **'Base URL'**
+  String get phoneAskBotUrl;
+
+  /// Helper line under the base URL field.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty asks Ollama on this phone. A model on your computer is reached by its address on the home network, such as http://192.168.1.20:11434/v1.'**
+  String get phoneAskBotUrlDetail;
+
+  /// Error under the base URL field while it may not be asked.
+  ///
+  /// In en, this message translates to:
+  /// **'Use an https:// address; http:// only on this phone or the home network.'**
+  String get phoneAskBotUrlBad;
+
+  /// Field label: the model's name.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get phoneAskBotModel;
+
+  /// Hint in the model field of an OpenAI-compatible provider.
+  ///
+  /// In en, this message translates to:
+  /// **'Such as deepseek-chat or llama3.2'**
+  String get phoneAskBotModelHint;
+
+  /// Field label: the API key, hidden as it is typed.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get phoneAskBotKey;
+
+  /// Hint in the API key field of an OpenAI-compatible provider.
+  ///
+  /// In en, this message translates to:
+  /// **'None needed for a model on your home network'**
+  String get phoneAskBotKeyNone;
+
+  /// Tooltip of the eye button in the API key field: shows the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the key'**
+  String get phoneAskBotKeyShow;
+
+  /// Tooltip of the eye button in the API key field while the key shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the key'**
+  String get phoneAskBotKeyHide;
+
+  /// Line under the API key field.
+  ///
+  /// In en, this message translates to:
+  /// **'The key stays on this phone, in its secure storage: it is not synced and is in no Backup.'**
+  String get phoneAskBotKeyStays;
+
+  /// Switch of an OpenAI-compatible provider (#318), off by default.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the model think'**
+  String get phoneAskBotThinks;
+
+  /// Under the switch phoneAskBotThinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Off asks the model to answer without thinking first. A model that always thinks, such as qwen3:4b, thinks anyway.'**
+  String get phoneAskBotThinksDetail;
+
+  /// Announced at the top when the phone's secure storage did not keep the provider entered; it is used until the app closes.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider could not be kept on this phone.'**
+  String get phoneAskBotNotSaved;
 
   /// Heading of the permission asked on the Ask page before the first question to a provider (App Store guideline 5.1.2(i)).
   ///
@@ -11264,16 +11750,11 @@ abstract class AppLocalizations {
   /// **'Before your first question'**
   String get phoneAskConsentTitle;
 
-  /// Names the computer and the third-party AI provider it sends the questions to.
+  /// Names the third-party AI provider the phone sends the questions to, its model and its address (obf-1192).
   ///
   /// In en, this message translates to:
-  /// **'Your questions go from this phone to your computer {computer}, which sends them to {provider}, model {model}, at {host}.'**
-  String phoneAskConsentIntro(
-    String computer,
-    String provider,
-    String model,
-    String host,
-  );
+  /// **'Your questions go from this phone to {provider}, model {model}, at {url}.'**
+  String phoneAskConsentIntro(String provider, String model, String url);
 
   /// Heading over the list of what is sent to the provider.
   ///
@@ -11320,7 +11801,7 @@ abstract class AppLocalizations {
   /// Says that nothing goes without the permission, and when it is asked again.
   ///
   /// In en, this message translates to:
-  /// **'Nothing is sent until you allow it. When the computer asks another provider or model, this phone asks you again.'**
+  /// **'Nothing is sent until you allow it. When you enter another provider, address or model, this phone asks you again.'**
   String get phoneAskConsentAgain;
 
   /// Button that allows questions to the provider named.
@@ -11338,49 +11819,49 @@ abstract class AppLocalizations {
   /// Why a question was not answered.
   ///
   /// In en, this message translates to:
-  /// **'{provider} refused the computer\'s API key.'**
+  /// **'{provider} refused the API key.'**
   String phoneAskKeyRefused(String provider);
 
   /// Fix for a refused key.
   ///
   /// In en, this message translates to:
-  /// **'Check the API key under Ask panel in the computer\'s AI settings.'**
+  /// **'Check the API key under Settings ▸ Ask ▸ Provider.'**
   String get phoneAskKeyFix;
 
   /// Why a question was not answered.
   ///
   /// In en, this message translates to:
-  /// **'{provider} answered the computer with an error.'**
+  /// **'{provider} answered with an error.'**
   String phoneAskProviderFailed(String provider);
 
   /// Fix for an error of the provider.
   ///
   /// In en, this message translates to:
-  /// **'Check the model\'s name in the computer\'s AI settings, or ask again later.'**
+  /// **'Check the model\'s name under Settings ▸ Ask ▸ Provider, or ask again later.'**
   String get phoneAskProviderFix;
 
   /// Why a question was not answered.
   ///
   /// In en, this message translates to:
-  /// **'No answer came from {provider} to the computer.'**
+  /// **'No answer came from {provider}.'**
   String phoneAskNoReply(String provider);
 
   /// Fix for no reply from the provider.
   ///
   /// In en, this message translates to:
-  /// **'Check the computer\'s network and the provider\'s address in its AI settings, then ask again.'**
+  /// **'Check this phone\'s network and the provider\'s address under Settings ▸ Ask ▸ Provider, then ask again.'**
   String get phoneAskNoReplyFix;
 
   /// Why a question was not answered.
   ///
   /// In en, this message translates to:
-  /// **'The answer from {provider} could not be read on the computer.'**
+  /// **'The answer from {provider} could not be read.'**
   String phoneAskUnreadable(String provider);
 
   /// Fix for an unreadable reply.
   ///
   /// In en, this message translates to:
-  /// **'Check that the base URL in the computer\'s AI settings leads to an OpenAI-compatible API.'**
+  /// **'Check that the base URL under Settings ▸ Ask ▸ Provider leads to an OpenAI-compatible API.'**
   String get phoneAskUnreadableFix;
 
   /// Why a question was not answered.
@@ -11410,7 +11891,7 @@ abstract class AppLocalizations {
   /// Why a question was not answered.
   ///
   /// In en, this message translates to:
-  /// **'The computer stopped waiting for the answer.'**
+  /// **'The question was stopped.'**
   String get phoneAskStopped;
 
   /// Fix: ask again.
@@ -11419,107 +11900,11 @@ abstract class AppLocalizations {
   /// **'Ask again.'**
   String get phoneAskAgainFix;
 
-  /// Why a question was not answered: one at a time on the desktop.
+  /// Why a question was not answered: anything else on the way. Its fix is 'phoneAskAgainFix'.
   ///
   /// In en, this message translates to:
-  /// **'The computer is answering another question.'**
-  String get phoneAskBusy;
-
-  /// Fix for a busy computer.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask again in a moment.'**
-  String get phoneAskBusyFix;
-
-  /// Why a question was not answered: a failure of a later desktop.
-  ///
-  /// In en, this message translates to:
-  /// **'The computer answered in a way this version cannot read.'**
+  /// **'The question broke off without an answer.'**
   String get phoneAskUnknown;
-
-  /// Fix for that.
-  ///
-  /// In en, this message translates to:
-  /// **'Install the latest Old Brain Fix on this phone.'**
-  String get phoneAskUpdatePhoneFix;
-
-  /// Why the phone cannot ask: no own paired Device that hosts.
-  ///
-  /// In en, this message translates to:
-  /// **'No computer of yours is paired with this phone.'**
-  String get phoneAskNoComputer;
-
-  /// Fix for that.
-  ///
-  /// In en, this message translates to:
-  /// **'Pair your computer under Profile ▸ Sync with another Device, then ask.'**
-  String get phoneAskNoComputerFix;
-
-  /// Why the phone cannot ask: no address of the computer answered.
-  ///
-  /// In en, this message translates to:
-  /// **'No computer of yours answered.'**
-  String get phoneAskUnreachable;
-
-  /// Fix for that.
-  ///
-  /// In en, this message translates to:
-  /// **'Start Old Brain Fix on the computer and join its network or your VPN; through Tailscale, give it an address by hand under Profile ▸ Sync with another Device.'**
-  String get phoneAskUnreachableFix;
-
-  /// Why the phone cannot ask: the pinned certificate did not match.
-  ///
-  /// In en, this message translates to:
-  /// **'Another device answered at your computer\'s address.'**
-  String get phoneAskWrongHost;
-
-  /// Fix for that.
-  ///
-  /// In en, this message translates to:
-  /// **'Check the address by hand under Profile ▸ Sync with another Device, or pair the computer again.'**
-  String get phoneAskWrongHostFix;
-
-  /// Why the phone cannot ask: the computer declined it.
-  ///
-  /// In en, this message translates to:
-  /// **'Your computer does not let this phone ask.'**
-  String get phoneAskDeclined;
-
-  /// Fix for that.
-  ///
-  /// In en, this message translates to:
-  /// **'On the computer, switch on Sync automatically for this phone under Sync.'**
-  String get phoneAskDeclinedFix;
-
-  /// Why the phone cannot ask: only phones or older desktops answered.
-  ///
-  /// In en, this message translates to:
-  /// **'None of your paired Devices answers questions.'**
-  String get phoneAskNotOffered;
-
-  /// Fix for that.
-  ///
-  /// In en, this message translates to:
-  /// **'Install the latest Old Brain Fix on your computer; a phone answers no questions.'**
-  String get phoneAskNotOfferedFix;
-
-  /// Why the phone cannot ask: a timeout.
-  ///
-  /// In en, this message translates to:
-  /// **'Your computer did not answer in time.'**
-  String get phoneAskTimedOut;
-
-  /// Fix for that.
-  ///
-  /// In en, this message translates to:
-  /// **'Check that the computer is on and awake, then ask again.'**
-  String get phoneAskTimedOutFix;
-
-  /// Why the phone cannot ask: anything else on the way.
-  ///
-  /// In en, this message translates to:
-  /// **'The connection to your computer broke off.'**
-  String get phoneAskBrokeOff;
 
   /// Field under an own paired Device on the Sync page (#267): an address such as a Tailscale name, tried when the local network does not find it.
   ///
@@ -12036,6 +12421,996 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Emptying the trash'**
   String get jobsTrashEmptying;
+
+  /// Screen reader hint on a Login's password shown after a tap (obf-1195): the action of a double tap, read as 'double tap to cover'. Lower case, a verb.
+  ///
+  /// In en, this message translates to:
+  /// **'cover'**
+  String get loginCover;
+
+  /// Heading of a Login's addresses in the Note editor (obf-1195): web addresses, domains and Android apps, one a line; also the title of a change of them in a Note's History.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses'**
+  String get loginAddresses;
+
+  /// Help under the field that changes a Login's addresses (obf-1195). 'androidapp://' stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'One a line: a web address, a domain or an app as androidapp:// and its package.'**
+  String get loginAddressesHint;
+
+  /// Heading of a Login's username in the Note editor (obf-1195); also the title of a change of it in a Note's History.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get loginUsername;
+
+  /// Heading of a Login's password in the Note editor (obf-1195), where it shows covered; also the title of a change of it in a Note's History.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get loginPassword;
+
+  /// Heading of a Login's one-time code (TOTP) in the Note editor (obf-1195, obf-1196), where the current code shows; also the title of the field that takes its link and of a change of it in a Note's History.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time code'**
+  String get loginOneTimeCode;
+
+  /// Under 'loginOneTimeCode': the Login holds no one-time code (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up'**
+  String get loginOneTimeCodeNotSet;
+
+  /// Beside a Login's current one-time code (obf-1196), next to a ring that empties: how many seconds the code still holds before the next one shows.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds} s left'**
+  String loginCodeLeft(int seconds);
+
+  /// Under 'loginOneTimeCode' while the Login holds a one-time code link no code is computed of, such as one typed into its text (obf-1196); why shows under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up, but no code can be computed from it.'**
+  String get loginCodeUnusable;
+
+  /// Button under a Login's one-time code (obf-1196): takes a photo of the QR code the site shows for two-step sign-in and takes its secret.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get loginCodeScan;
+
+  /// Button under a Login's one-time code (obf-1196): reads the QR code in a picture the user picks, such as a screenshot of the site.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code from a picture'**
+  String get loginCodePicture;
+
+  /// Button under a Login's one-time code (obf-1196): opens a field to paste the site's otpauth:// link or type its secret. 'Link' as in a web link.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste link'**
+  String get loginCodePaste;
+
+  /// Help under the field opened by 'loginCodePaste' (obf-1196). 'otpauth://' stays as it is; the secret is the key in letters and digits sites show beside the QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'The otpauth:// link the site gives, or the secret alone as it shows it.'**
+  String get loginCodeHint;
+
+  /// Title of the question before a Login's one-time code is removed (obf-1196).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the one-time code?'**
+  String get loginCodeRemoveTitle;
+
+  /// Text of the question before a Login's one-time code is removed (obf-1196); the buttons are Cancel and Remove.
+  ///
+  /// In en, this message translates to:
+  /// **'This Login no longer shows codes. The site still asks for one when you sign in until two-step sign-in is switched off there. The Note\'s History keeps the old secret.'**
+  String get loginCodeRemoveText;
+
+  /// Under a Login's one-time code or its field (obf-1196): what was pasted or scanned is some other address, or a broken link. 'otpauth://' stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'This is neither an otpauth:// link nor a secret.'**
+  String get loginCodeNotALink;
+
+  /// Under a Login's one-time code or its field (obf-1196): the link is otpauth://hotp/…, which the app does not compute.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a counter-based code (HOTP). Only codes that change with the time (TOTP) are supported.'**
+  String get loginCodeCounterBased;
+
+  /// Under a Login's one-time code or its field (obf-1196): the link is neither totp nor hotp. 'otpauth://' stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'This otpauth:// link is of a kind no code is computed of.'**
+  String get loginCodeUnknownKind;
+
+  /// Under a Login's one-time code or its field (obf-1196): no secret, or one with other characters. 'base32' stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'The secret is missing or is not base32: letters A to Z and digits 2 to 7.'**
+  String get loginCodeSecret;
+
+  /// Under a Login's one-time code or its field (obf-1196): the link's algorithm is not supported.
+  ///
+  /// In en, this message translates to:
+  /// **'The link names a hash other than SHA1, SHA256 and SHA512.'**
+  String get loginCodeAlgorithm;
+
+  /// Under a Login's one-time code or its field (obf-1196): the link's digits are not supported.
+  ///
+  /// In en, this message translates to:
+  /// **'The link asks for codes of other than 6 or 8 digits.'**
+  String get loginCodeDigits;
+
+  /// Under a Login's one-time code or its field (obf-1196): the link's period is not supported.
+  ///
+  /// In en, this message translates to:
+  /// **'The link asks for a code to hold other than 1 to 300 seconds.'**
+  String get loginCodePeriod;
+
+  /// In a Login's fields in the Note editor while it holds a passkey (obf-1195); nothing more of it shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Has a passkey'**
+  String get loginHasPasskey;
+
+  /// In place of a Login's username, password or addresses while it has none (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get loginEmpty;
+
+  /// Button under a Login's username, password or one-time code (obf-1195, obf-1196): puts it on the clipboard; a password or a code is taken off again after 30 seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get loginCopy;
+
+  /// Button under a Login's addresses, username or password (obf-1195): opens a field to change it.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get loginChange;
+
+  /// Under a Login's password or one-time code after Copy, until the clipboard is cleared (obf-1195, obf-1196).
+  ///
+  /// In en, this message translates to:
+  /// **'Copied. The clipboard is cleared in {seconds} seconds.'**
+  String loginCopiedClears(int seconds);
+
+  /// Tooltip of the eye in the field that changes a Login's password, while it hides what is typed (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get loginShowPassword;
+
+  /// Tooltip of the eye in the field that changes a Login's password, while it shows what is typed (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get loginHidePassword;
+
+  /// Tooltip of the button beside a Login's password and title of the page that makes a new random password (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Make a password'**
+  String get loginGenerate;
+
+  /// On the page 'loginGenerate': how many characters the password has (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get loginGenerateLength;
+
+  /// On the page 'loginGenerate': a switch for letters a to z and A to Z (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Letters'**
+  String get loginGenerateLetters;
+
+  /// On the page 'loginGenerate': a switch for the digits 0 to 9 (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Digits'**
+  String get loginGenerateDigits;
+
+  /// On the page 'loginGenerate': a switch for symbols such as ! # $ % (obf-1195); the symbols show under it.
+  ///
+  /// In en, this message translates to:
+  /// **'Symbols'**
+  String get loginGenerateSigns;
+
+  /// On the page 'loginGenerate', above its buttons (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Using it replaces the password. The old one stays in the Note\'s History.'**
+  String get loginGenerateKept;
+
+  /// Button on the page 'loginGenerate': draws a new password by the same rules (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Make another'**
+  String get loginGenerateAgain;
+
+  /// Button on the page 'loginGenerate': sets the password shown as the Login's and closes the page (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Use this password'**
+  String get loginGenerateUse;
+
+  /// The name of the Area for passwords the app offers when the first Login is made (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords'**
+  String get passwordsAreaName;
+
+  /// Title of the offer after the first Login is made (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'An Area for your passwords?'**
+  String get passwordsAreaOfferTitle;
+
+  /// Text of the offer after the first Login is made (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'An Area named Passwords keeps your Logins together, locked with the Area Lock and hidden from AI. This Login moves into it.'**
+  String get passwordsAreaOfferText;
+
+  /// Button of the offer after the first Login is made (obf-1195): makes the Area and files the Login into it.
+  ///
+  /// In en, this message translates to:
+  /// **'Make Passwords Area'**
+  String get passwordsAreaMake;
+
+  /// Announcement after 'passwordsAreaMake' where a PIN is set, so the Area Lock is on (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'The Area Passwords is made and locked.'**
+  String get passwordsAreaLocked;
+
+  /// Title of the dialog after 'passwordsAreaMake' where no PIN is set (obf-1195).
+  ///
+  /// In en, this message translates to:
+  /// **'Area Passwords made'**
+  String get passwordsAreaMadeTitle;
+
+  /// Text of the dialog after 'passwordsAreaMake' where no PIN is set (obf-1195): the Area is not locked, and how to lock it.
+  ///
+  /// In en, this message translates to:
+  /// **'It is hidden from AI but not locked, as no PIN is set yet. To lock it, switch it on under Settings, Privacy, Area Locks: that asks for a new PIN first.'**
+  String get passwordsAreaNotLocked;
+
+  /// Row of the Imports page under 'importKeep' that imports the CSV export of a password manager (obf-1199); also the title of its page. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Import passwords'**
+  String get importPasswords;
+
+  /// Subtitle of 'importPasswords' (obf-1199). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Each row of a CSV export of Chrome, Google Password Manager, Apple Passwords, Firefox, Bitwarden or KeePass becomes a Login in a new Area.'**
+  String get importPasswordsDetail;
+
+  /// Subtitle of 'importPasswords' while the picked file is read and imported. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading the passwords…'**
+  String get importPasswordsReading;
+
+  /// In the dialog behind 'importFinished' after an Import of passwords that skipped rows (obf-1199), above 'importPasswordsSkippedDetails'. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 row was skipped:} other{{count} rows were skipped:}}'**
+  String importPasswordsSkipped(int count);
+
+  /// What an Import of passwords skipped, by reason (obf-1199), in the dialogs behind 'importFinished' and 'importPasswordsNothing'; never a value of a row. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'No password and no address: {noSecret}\nNot a login, such as a note: {notLogin}'**
+  String importPasswordsSkippedDetails(int noSecret, int notLogin);
+
+  /// Announced when an Import of passwords found no row to make a Login of (obf-1199); the tap opens the dialog with the cause and the fix, titled 'importNothingTitle'. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'No password found to import.'**
+  String get importPasswordsNothing;
+
+  /// The cause in the dialog behind 'importPasswordsNothing'. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'The file holds no row with a password or an address; rows of another kind, such as notes, are skipped.'**
+  String get importPasswordsNothingCause;
+
+  /// The fix in the dialog behind 'importPasswordsNothing'. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Export the passwords again and pick that file. Nothing was changed.'**
+  String get importPasswordsNothingFix;
+
+  /// Announced when the file picked for an Import of passwords is no export known here (obf-1199); the tap opens the dialog with the cause and the fix, titled 'importNothingTitle'. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is no password export.'**
+  String get importPasswordsNotExport;
+
+  /// The cause in the dialog behind 'importPasswordsNotExport'. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Its first row names none of the columns that Chrome, Google Password Manager, Apple Passwords, Firefox, Bitwarden, KeePassXC or KeePass write, or it is larger than 16 MB.'**
+  String get importPasswordsNotExportCause;
+
+  /// The fix in the dialog behind 'importPasswordsNotExport'. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Export the passwords as a CSV file from one of them and pick that file. Nothing was changed.'**
+  String get importPasswordsNotExportFix;
+
+  /// Announced when the file picked for an Import of passwords could not be read (obf-1199); the tap opens the dialog with the cause and the fix. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'The passwords could not be imported.'**
+  String get importPasswordsFailed;
+
+  /// The cause in the dialog behind 'importPasswordsFailed'. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be read.'**
+  String get importPasswordsFailedCause;
+
+  /// The fix in the dialog behind 'importPasswordsFailed' on the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was imported. Save the file on the phone and import it from there.'**
+  String get importPasswordsFailedFix;
+
+  /// Title of the offer after an Import of passwords made its Area (obf-1199).
+  ///
+  /// In en, this message translates to:
+  /// **'Lock this Area and hide it from AI?'**
+  String get passwordsImportOfferTitle;
+
+  /// Text of 'passwordsImportOfferTitle' (obf-1199): the Area the Import made, by its name.
+  ///
+  /// In en, this message translates to:
+  /// **'The Area {area} holds the imported Logins. With the Area Lock it opens only with the PIN, and no AI reads it.'**
+  String passwordsImportOfferText(String area);
+
+  /// Main button of 'passwordsImportOfferTitle' (obf-1199): hides the Area from AI, gives it the key icon and locks it when a PIN is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock and hide'**
+  String get passwordsImportOfferMake;
+
+  /// Announced after 'passwordsImportOfferMake' locked the Area (obf-1199).
+  ///
+  /// In en, this message translates to:
+  /// **'The Area is locked and hidden from AI.'**
+  String get passwordsImportLocked;
+
+  /// Title of the dialog after 'passwordsImportOfferMake' where no PIN is set (obf-1199), over 'passwordsAreaNotLocked'.
+  ///
+  /// In en, this message translates to:
+  /// **'Area hidden from AI'**
+  String get passwordsImportHiddenTitle;
+
+  /// Asked once before an export that holds Logins runs (obf-1200): Send to a person, Share to an app, Copy text, Export as Pack…, Export as AXT file…, Save as Markdown… and Export as vault…. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Include the password and one-time code of 1 Login?} other{Include the passwords and one-time codes of {count} Logins?}}'**
+  String loginSecretsTitle(int count);
+
+  /// Body of 'loginSecretsTitle' (obf-1200). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Without them, a Login goes with its name, username and addresses.'**
+  String get loginSecretsText;
+
+  /// The main button of 'loginSecretsTitle', picked at the start (obf-1200): the export goes without the passwords and one-time codes. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get loginSecretsNo;
+
+  /// The other button of 'loginSecretsTitle' (obf-1200): the passwords and one-time codes go along. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Include them'**
+  String get loginSecretsInclude;
+
+  /// Title of the Legacy Contacts' card on the Backups page and of their page (obf-1201, ADR 0066).
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy Contacts'**
+  String get legacyTitle;
+
+  /// What Legacy Contacts are, on their card on the Backups page (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'People you trust can open your Backups once you are gone, each with a Legacy Sheet of their own and their Device together.'**
+  String get backupLegacyIntro;
+
+  /// How many Legacy Contacts are named, on their card on the Backups page (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No Legacy Contact named yet.} =1{1 Legacy Contact named.} other{{count} Legacy Contacts named.}}'**
+  String backupLegacyCount(int count);
+
+  /// Button on the Backups page that opens the page 'legacyTitle' (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Show Legacy Contacts'**
+  String get backupLegacyOpen;
+
+  /// The intro of the page 'legacyTitle' (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'A Legacy Contact is a Device of another person. Whenever it syncs with one of your Devices, it receives your newest Backup, sealed again for it, and keeps only the newest. It opens it only together with that person\'s Legacy Sheet, every lock included; neither opens anything alone.'**
+  String get legacyIntro;
+
+  /// On the page 'legacyTitle' while Backups are not set up (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'A Legacy copy is made with each Backup, and Backups are not set up yet. Without them, a Legacy Contact receives nothing.'**
+  String get legacyNoBackups;
+
+  /// Button under 'legacyNoBackups': goes back to the Backups page, which sets them up (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Set up Backups'**
+  String get legacySetUpBackups;
+
+  /// On the page 'legacyTitle' while the Legacy copy made last is not for the contacts named now (obf-1201); 'Back up now' follows where this Device writes Backups.
+  ///
+  /// In en, this message translates to:
+  /// **'The last Legacy copy was made for other Legacy Contacts than those named now. The next Backup makes a new one.'**
+  String get legacyStale;
+
+  /// The main button of the page 'legacyTitle', and the title of the dialog it opens, which lists the Devices that can be named (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Name a Legacy Contact'**
+  String get legacyNameTitle;
+
+  /// Text of the dialog 'legacyNameTitle', over the Devices to pick (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Their Device receives your newest Backup at every sync and opens it only with the Legacy Sheet you give them.'**
+  String get legacyNameText;
+
+  /// Which Device a Legacy Contact is, by the name it was paired under or its key's short code (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Device: {name}'**
+  String legacyDevice(String name);
+
+  /// The name of a Legacy Contact whose person is not kept in People here (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown person'**
+  String get legacyPersonUnknown;
+
+  /// Asked before a Legacy Contact is removed (obf-1201); its main button is 'remove'.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} as a Legacy Contact?'**
+  String legacyRemoveTitle(String name);
+
+  /// Text of the dialog 'legacyRemoveTitle' (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Their Legacy Sheet then opens no Backup made after this. Their Device is told to delete the copy it holds.'**
+  String get legacyRemoveText;
+
+  /// How a Legacy Contact's copy stands: no copy made on this Device is for them yet (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the next Backup.'**
+  String get legacyWaitingForBackup;
+
+  /// How a Legacy Contact's copy stands: made, not handed to their Device yet (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to meet: the copy goes over at the next sync with their Device.'**
+  String get legacyWaitingToMeet;
+
+  /// How a Legacy Contact's copy stands: their Device took the newest copy, of the Backup made at {date} (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Copy sent: the Backup of {date}.'**
+  String legacySent(String date);
+
+  /// Heading over a Legacy Contact's Legacy Sheet buttons on the page 'legacyTitle' (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy Sheet'**
+  String get legacySheetTitle;
+
+  /// What a Legacy Contact's Legacy Sheet is for, over its buttons (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Print it for this person, or save it somewhere safe for them. Its key opens their copy only on their Device.'**
+  String get legacySheetIntro;
+
+  /// On the page 'legacyTitle' in place of 'legacyNameTitle' while no Device can be named (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Only the Devices of people you share an Area with can be named.'**
+  String get legacyNoCandidates;
+
+  /// Announced when a Legacy Sheet could not be made or no app took it (obf-1201); the tap shows why and what to do.
+  ///
+  /// In en, this message translates to:
+  /// **'The Legacy Sheet was not printed or shared.'**
+  String get legacySheetNotOut;
+
+  /// Title of the dialog behind 'legacySheetNotOut'.
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy Sheet not handed over'**
+  String get legacySheetNotOutTitle;
+
+  /// Why the Legacy Sheet did not go out: no app took it (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'No app here can take the Legacy Sheet.'**
+  String get legacySheetNoApp;
+
+  /// Why the Legacy Sheet did not go out: its file could not be written (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'The file for the Legacy Sheet could not be written.'**
+  String get legacySheetFailedCause;
+
+  /// Title printed on the Legacy Sheet (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Old Brain Fix: Legacy Sheet'**
+  String get legacySheetPdfTitle;
+
+  /// Under the title of the Legacy Sheet: whose Backups it opens, by their Profile's name (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'From: {name}'**
+  String legacySheetFrom(String name);
+
+  /// Under the title of the Legacy Sheet: the Legacy Contact and their Device (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'For: {person}, Device {device}'**
+  String legacySheetFor(String person, String device);
+
+  /// The paragraph before the key on the Legacy Sheet (obf-1201); {owner} is the name of the person who made it.
+  ///
+  /// In en, this message translates to:
+  /// **'{owner} named you a Legacy Contact. Your Device receives the newest Backup of {owner} whenever it syncs with one of their Devices. This key and that Device together open it, every lock included; neither opens anything alone. Keep this sheet apart from the Device.'**
+  String legacySheetPdfIntro(String owner);
+
+  /// The words over the key on the Legacy Sheet (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy key'**
+  String get legacySheetKey;
+
+  /// What to do with the Legacy Sheet, after its QR code (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'When the time comes, open the Legacy copy of {owner} in Old Brain Fix on that Device, and type this key or scan the QR code.'**
+  String legacySheetStepOpen(String owner);
+
+  /// The last paragraph of the Legacy Sheet (obf-1201).
+  ///
+  /// In en, this message translates to:
+  /// **'Should {owner} remove you as a Legacy Contact, this key opens no Backup made after that.'**
+  String legacySheetStepRemoved(String owner);
+
+  /// Heading of the Legacy Contacts page's section listing the Legacy copies this Device holds for other people and the Legacy spaces opened from them (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Legacies you hold'**
+  String get legacyHeldTitle;
+
+  /// Under 'Legacies you hold' (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Copies of other people\'s Backups that this Device holds as their Legacy Contact. Each opens with the key on the Legacy Sheet they gave you, into a space of its own beside your Notes.'**
+  String get legacyHeldIntro;
+
+  /// Under the person on a Legacy copy held here: when the Backup in it was made (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Backup of {date}'**
+  String legacyHeldBackup(String date);
+
+  /// Button on a Legacy copy held here, or on a Legacy space opened, that opens it (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get legacyOpen;
+
+  /// The name of a Legacy space: the Backup of the person {name} opened on this Device with their Legacy Sheet (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy of {name}'**
+  String legacySpaceName(String name);
+
+  /// Under a Legacy space on the Legacy Contacts page: when it was opened here (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Opened on {date}'**
+  String legacySpaceOpenedOn(String date);
+
+  /// Asked before a Legacy space is closed; {space} is its name, such as 'Legacy of Ann' (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Close {space}?'**
+  String legacySpaceCloseTitle(String space);
+
+  /// The text of the question before a Legacy space is closed (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'It is deleted from this Device. Areas you took over stay in your Notes, and the copy you hold opens again with the Legacy Sheet.'**
+  String get legacySpaceCloseText;
+
+  /// Announced when a Legacy space could not be closed (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'The Legacy was not closed.'**
+  String get legacySpaceNotClosed;
+
+  /// Title of the details of a Legacy space that could not be closed (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy not closed'**
+  String get legacySpaceNotClosedTitle;
+
+  /// Why a Legacy space was not closed (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Its files on this Device could not be deleted.'**
+  String get legacySpaceNotClosedCause;
+
+  /// Title of the page that opens a Legacy copy held here with the key of its Legacy Sheet (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Open the Legacy of {person}'**
+  String legacyOpenTitle(String person);
+
+  /// On the page that opens a Legacy copy, over the key's field (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Type the Legacy key from the Legacy Sheet of {person}, or scan its QR code. The key opens the copy only on this Device.'**
+  String legacyOpenIntro(String person);
+
+  /// Button that takes a photo of the Legacy Sheet with the camera app and reads the key in its QR code (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the Legacy Sheet'**
+  String get legacyOpenScan;
+
+  /// Beside the spinner while a Legacy copy is opened (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Opening… this takes a moment.'**
+  String get legacyOpening;
+
+  /// Under the key's field when what was typed cannot be a Legacy key (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'That is not a Legacy key. Check it against the Legacy Sheet.'**
+  String get legacyOpenNotAKey;
+
+  /// Under the key's field when the key is not the one of this copy's Legacy Sheet, or the copy is for another Device (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'This key does not open the copy on this Device. Check it against the Legacy Sheet of this person.'**
+  String get legacyOpenWrong;
+
+  /// Under the key's field when a photo or picture held no QR code with a Legacy key (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'No Legacy key was found in the picture. Try again a little closer, or type the key.'**
+  String get legacyOpenNoKey;
+
+  /// Announced when a Legacy copy or space could not be opened (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'The Legacy was not opened.'**
+  String get legacyNotOpened;
+
+  /// Title of the details of a Legacy copy or space that could not be opened (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy not opened'**
+  String get legacyNotOpenedTitle;
+
+  /// Why a Legacy copy was not opened (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'The Legacy copy is damaged or incomplete.'**
+  String get legacyDamagedCause;
+
+  /// What to do about a damaged Legacy copy (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was changed. A new copy comes only with a Backup of this person.'**
+  String get legacyDamagedFix;
+
+  /// Why a Legacy copy was not opened, when anything else went wrong (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'The Legacy copy could not be read into a space of its own.'**
+  String get legacyOpenFailedCause;
+
+  /// Why a Legacy space opened before could not be opened again (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Its files on this Device could not be read.'**
+  String get legacySpaceUnreadable;
+
+  /// What to do about a Legacy space that could not be opened again (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Close it, and open the copy you hold again with the Legacy Sheet.'**
+  String get legacySpaceUnreadableFix;
+
+  /// The band at the top of a Legacy space; {space} is its name, such as 'Legacy of Ann' (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'{space}: nothing here syncs or rings.'**
+  String legacySpaceBand(String space);
+
+  /// Under the band of a Legacy space, over its Areas (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Take an Area over to keep its Notes, Logins and files in your own Notes. Routines, Reminders and Frogs stay here.'**
+  String get legacySpaceIntro;
+
+  /// A Legacy space without Areas or Notes (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'There are no Notes in it.'**
+  String get legacySpaceEmpty;
+
+  /// Under an Area of a Legacy space: how many Notes it holds, its Topics' included (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No Notes} =1{1 Note} other{{count} Notes}}'**
+  String legacyAreaNotes(int count);
+
+  /// Button on an Area of a Legacy space that lists its Notes to read (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Show Notes'**
+  String get legacyShowNotes;
+
+  /// Button on an Area of a Legacy space that copies it into the user's own Notes as a new Area (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Take over into my Notes'**
+  String get legacyTakeOver;
+
+  /// Announced after an Area of a Legacy space was taken over into the user's own Notes (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Note taken over} other{{count} Notes taken over}}'**
+  String legacyTakenOver(int count);
+
+  /// Announced when an Area of a Legacy space could not be taken over (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'The Area was not taken over.'**
+  String get legacyNotTakenOver;
+
+  /// Title of the details of an Area of a Legacy space that could not be taken over (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Area not taken over'**
+  String get legacyNotTakenOverTitle;
+
+  /// Why an Area of a Legacy space was not taken over (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'A photo, recording or file of it is missing in the Legacy.'**
+  String get legacyNotTakenOverCause;
+
+  /// Put after the name of an Area taken over from a Legacy space when an Area has that name: 'Health (Legacy)' (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy'**
+  String get legacySuffix;
+
+  /// The name of the new Area for Notes taken over from a Legacy space that were in no Area (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'From a Legacy'**
+  String get legacyNoArea;
+
+  /// Over the Notes of a Legacy space (obf-1202).
+  ///
+  /// In en, this message translates to:
+  /// **'Read here. To change these Notes, take their Area over into your own Notes.'**
+  String get legacyNotesReadOnly;
+
+  /// The place at the top of the Areas list that lists what the user starred, and the title of its page (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get favouritesTitle;
+
+  /// The Note editor's badge for whether the Note is starred, and what a screen reader says for the small star on a starred Note's card (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'Favourite'**
+  String get favourite;
+
+  /// The entry in a Note card's This Note group and in the menu of an Area and a Topic that stars it, for this person on all their Devices (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Favourites'**
+  String get addToFavourites;
+
+  /// The entry that takes the star off a starred Note, Area or Topic, where Add to Favourites stands otherwise (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from Favourites'**
+  String get removeFromFavourites;
+
+  /// The page Favourites while nothing is starred (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'Star Areas, Topics and Notes to find them here.'**
+  String get favouritesEmpty;
+
+  /// Under Favourites at the top of the Areas list: how many Areas, Topics and Notes it lists (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing starred yet} =1{1 starred} other{{count} starred}}'**
+  String favouritesCount(int count);
+
+  /// The heading of the starred Areas on the page Favourites (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'Areas'**
+  String get favouritesAreas;
+
+  /// The heading of the starred Topics on the page Favourites (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'Topics'**
+  String get favouritesTopics;
+
+  /// The heading of the starred Notes on the page Favourites (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get favouritesNotes;
+
+  /// The entry of an Area's menu in the Areas list that opens Export as Pack… and Export as AXT file… in a second menu, so the menu keeps to seven entries (obf-1208).
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get areaExport;
+
+  /// The place on the Areas list under Favourites that finds duplicates, empty Notes and import Areas when opened, and the title of its page (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'Grooming'**
+  String get groomingTitle;
+
+  /// Asked with the fingerprint or PIN before Grooming searches, while a locked Area is closed; refused, only the open Areas are searched (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'Search the locked Areas too'**
+  String get groomingUnlock;
+
+  /// On the page Grooming while its search runs (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'Searching…'**
+  String get groomingSearching;
+
+  /// On the page Grooming when the search found nothing (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to tidy up.'**
+  String get groomingNothing;
+
+  /// On the page Grooming when its search failed (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'The search did not finish. Open Grooming again to search anew.'**
+  String get groomingFailed;
+
+  /// The title of a group of exact duplicates on the page Grooming (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Notes with the same content'**
+  String groomingDuplicates(int count);
+
+  /// What Do it does to a group of exact duplicates on the page Grooming (obf-1209); others is how many go to the trash.
+  ///
+  /// In en, this message translates to:
+  /// **'{others, plural, =1{Do it keeps the first and moves the other one to the trash.} other{Do it keeps the first and moves the other {others} to the trash.}} Their Routines, Reminders and links go to the one kept.'**
+  String groomingDuplicatesProposal(int others);
+
+  /// The title of the group of empty Notes on the page Grooming (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 empty Note} other{{count} empty Notes}}'**
+  String groomingEmpty(int count);
+
+  /// The title of the group of Checklists whose every Line is checked on the page Grooming (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Checklist with every Line checked} other{{count} Checklists with every Line checked}}'**
+  String groomingAllChecked(int count);
+
+  /// What Do it does to a group of empty Notes or of Checklists with every Line checked on the page Grooming (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Do it moves it to the trash.} other{Do it moves them to the trash.}}'**
+  String groomingJunkProposal(int count);
+
+  /// The title of the group of an Area an Import made that still holds Notes on the page Grooming, such as "From Notes: 120 Notes since 3 Nov 2026" (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'{area}: {count, plural, =1{1 Note} other{{count} Notes}} since {date}'**
+  String groomingImportArea(String area, int count, String date);
+
+  /// What Do it does to the group of an import Area on the page Grooming (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'Do it opens the Area, where its Notes can be filed or deleted. Nothing is moved by itself.'**
+  String get groomingImportProposal;
+
+  /// The button of a group on the page Grooming that does what the group proposes (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'Do it'**
+  String get groomingDoIt;
+
+  /// The button of a group on the page Grooming that hides it until the place is opened again (obf-1209).
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get groomingLater;
+
+  /// The title of a group of older versions of one Note and its conflict copies on the page Grooming (obf-1210).
+  ///
+  /// In en, this message translates to:
+  /// **'{count} versions of one Note'**
+  String groomingVersions(int count);
+
+  /// Under 'groomingVersions' on the page Grooming (obf-1210): why the Notes were found, then what Do it does. why is copyName (one is named like a sync copy) or lines (one holds 80 % of the lines of another); others is the number of Notes merged into the first.
+  ///
+  /// In en, this message translates to:
+  /// **'{why, select, copyName{One is named as a copy of another, as “(conflicted copy)” or “(1)”.} lines{One holds at least 80 % of the lines of another.} other{They are versions of one Note.}} {others, plural, =1{Do it merges the other one into the first, where it becomes a Section.} other{Do it merges the other {others} into the first, where they become Sections.}} Their Routines and Reminders show under the one kept, and links go to it.'**
+  String groomingVersionsProposal(String why, int others);
+
+  /// The title of a group of Notes of one subject on the page Grooming (obf-1210).
+  ///
+  /// In en, this message translates to:
+  /// **'{count} Notes about one subject'**
+  String groomingSubject(int count);
+
+  /// Under 'groomingSubject' on the page Grooming (obf-1210): why the Notes were found, then what Do it does. why is login, title, tags or words; others is the number of Notes merged into the first.
+  ///
+  /// In en, this message translates to:
+  /// **'{why, select, login{They are Logins with the same username for one website or app.} title{They have the same title.} tags{They have the same tags.} words{They have many rare words in common.} other{They are about one subject.}} {others, plural, =1{Do it merges the other one into the first, where it becomes a Section.} other{Do it merges the other {others} into the first, where they become Sections.}} Their Routines and Reminders show under the one kept, and links go to it.'**
+  String groomingSubjectProposal(String why, int others);
+
+  /// Announced at the top after Do it on older versions or one subject on the page Grooming merged Notes (obf-1210); name is the first line of the Note kept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Note merged into {name}} other{{count} Notes merged into {name}}}'**
+  String groomingMerged(int count, String name);
 }
 
 class _AppLocalizationsDelegate

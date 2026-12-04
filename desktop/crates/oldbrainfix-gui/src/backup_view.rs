@@ -52,6 +52,19 @@ pub enum BackupAction {
     Now,
     /// Open a Backup… to take Notes back from it (#285).
     OpenNotes,
+    /// Name a legacy contact…: the Devices to pick from (obf-1201).
+    NameLegacy,
+    /// Save the Legacy Sheet of the Legacy Contact with this id.
+    LegacySheet(String),
+    /// Remove the Legacy Contact with this id, once asked.
+    RemoveLegacy(String),
+    /// Open… the Legacy copy held of the person with this Profile id
+    /// (obf-1202): the Legacy key is asked.
+    OpenLegacy(String),
+    /// Show the Legacy space with this id in its window.
+    ShowSpace(String),
+    /// Close the Legacy space with this id, once asked.
+    CloseSpace(String),
 }
 
 /// The passphrase as typed into the Backups card, and why it was not

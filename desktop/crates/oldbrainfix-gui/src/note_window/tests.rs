@@ -66,14 +66,6 @@ fn the_window_can_be_maximized_and_resized() {
 }
 
 #[test]
-fn the_reading_column_is_about_seventy_characters_at_its_size() {
-    assert_eq!(measure(18.0), MEASURE * 18.0);
-    // It grows with the text: Largest's column is 1.3 times Normal's.
-    assert!((measure(18.0 * 1.3) - 1.3 * measure(18.0)).abs() < 0.01);
-    assert!((600.0..=700.0).contains(&measure(18.0)));
-}
-
-#[test]
 fn a_reading_view_opens_off_and_switches() {
     let alone = Alone::of("n1", true);
     assert!(!alone.reading);

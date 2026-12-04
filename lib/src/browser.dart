@@ -1137,6 +1137,10 @@ List<Widget> diaryCards(
   // its Note.
   bool hiddenFromAi(Note note) =>
       (reads.hidden ??= notes.store.hiddenFromAiAmong(ids())).contains(note.id);
+  // The Favourites (obf-1208), read once for the list from the stars
+  // alone, never from every Note.
+  bool starred(Note note) =>
+      (reads.starred ??= notes.store.starredIds()).contains(note.id);
   // The Notes linking to each full card's Note (obf-1035), from what the
   // core keeps until the log changes; a closed locked Area's left out.
   final backlinks = Backlinks(notes.store);
@@ -1232,7 +1236,11 @@ List<Widget> diaryCards(
               session: notes,
               kind: () =>
                   reads.kinds[note.id] ??= NoteKinds(notes.store).of(note.id),
-              glance: () => reads.glances[note.id] ??= glances.of(note.id),
+              glance: () => reads.glances[note.id] ??= glances.of(
+                note.id,
+                kind: reads.kinds[note.id] ??= NoteKinds(notes.store)
+                    .of(note.id),
+              ),
               boxes: boxTicks(notes, placed, onChanged),
               onTable: tableEdit(notes, placed, onChanged),
               occurrences: (read: () => todayOf(note), routines: routines),
@@ -1245,6 +1253,7 @@ List<Widget> diaryCards(
                 _ => () => onOpen(note),
               },
               hiddenFromAi: hiddenFromAi(note),
+              starred: starred(note),
               onSelect: selected == null || onSelect == null || !changes
                   ? null
                   : (on) => onSelect(note, on),
@@ -1334,6 +1343,7 @@ class _ListReads {
   Map<String, ShoppingList>? shopping;
   Map<String, List<AgendaRow>>? today;
   Set<String>? hidden;
+  Set<String>? starred;
   Set<String>? closed;
   bool? advanced;
   final linked = <String, List<Note>>{};

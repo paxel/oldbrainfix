@@ -1,0 +1,1399 @@
+import 'dart:convert';
+import 'dart:math' show max, min;
+
+import 'app_link.dart';
+import 'backlinks.dart';
+import 'checklists.dart';
+import 'findings.dart';
+import 'frogs.dart';
+import 'imports.dart';
+import 'logins.dart';
+import 'notes.dart';
+import 'places.dart';
+import 'profiles.dart';
+import 'routines.dart';
+import 'schedule.dart';
+import 'sessions.dart';
+import 'shared_areas.dart';
+import 'shopping_lists.dart';
+import 'store.dart';
+import 'tag_tree.dart';
+import 'tallies.dart';
+import 'text_format.dart';
+
+/// Why a Note is offered to the Trash as junk (obf-1209, ADR 0067).
+enum JunkKind {
+  /// It holds nothing: no text, recording, photo, file, Reminder or
+  /// Line.
+  empty,
+
+  /// A Checklist whose every Line is checked.
+  allChecked,
+}
+
+/// What Grooming found (obf-1209, ADR 0067): a group the place Grooming
+/// shows with the Notes it is about, a proposal, Do it and Later. Each
+/// kind of finding is a subclass; obf-1210 adds its own beside these.
+sealed class GroomingGroup {
+  const GroomingGroup();
+}
+
+/// Notes of the same content in different places: Do it keeps [keep]
+/// and moves the others to the Trash ([Grooming.keepDuplicate]).
+final class Duplicates extends GroomingGroup {
+  /// The Note Do it keeps: one in a locked Area first, then the oldest.
+  final String keep;
+
+  /// The Notes, the one kept first, the others oldest capture first.
+  final List<Note> notes;
+
+  const Duplicates({required this.keep, required this.notes});
+}
+
+/// Notes of one [kind] of junk, oldest capture first: Do it moves them
+/// all to the Trash ([Grooming.trashJunk]).
+final class Junk extends GroomingGroup {
+  final JunkKind kind;
+  final List<Note> notes;
+
+  const Junk({required this.kind, required this.notes});
+}
+
+/// An Area an Import made that still holds Notes: Do it opens it, and
+/// nothing is moved by itself.
+final class ImportArea extends GroomingGroup {
+  final String areaId;
+
+  /// Its name as stored.
+  final String name;
+
+  /// How many Notes are filed directly in it.
+  final int count;
+
+  /// When the Area was made.
+  final DateTime since;
+
+  const ImportArea({
+    required this.areaId,
+    required this.name,
+    required this.count,
+    required this.since,
+  });
+}
+
+/// Why Notes are offered as versions of one Note (obf-1210), the first
+/// that joined two of them in this order.
+enum VersionWhy {
+  /// One is named as a copy of the other: "(conflicted copy …)",
+  /// "sync-conflict", "(1)", "Copy", "Kopie".
+  copyName,
+
+  /// One holds at least 80 % of the lines of the other.
+  lines,
+}
+
+/// Why Notes are offered as one subject (obf-1210), the first that
+/// joined two of them in this order.
+enum SubjectWhy {
+  /// Logins of the same username for one web domain or Android app.
+  login,
+
+  /// The same title.
+  title,
+
+  /// The same tags.
+  tags,
+
+  /// Many rare words in common.
+  words,
+}
+
+/// Notes Do it merges into one ([Grooming.mergeGroup], obf-1210): the
+/// others become Sections of [keep].
+sealed class MergeGroup extends GroomingGroup {
+  const MergeGroup();
+
+  /// The Note the others are merged into: one in a locked Area first,
+  /// then the newest.
+  String get keep;
+
+  /// The Notes, the one kept first, the others oldest capture first.
+  List<Note> get notes;
+}
+
+/// Older versions of one Note and its conflict copies: Do it merges
+/// them into the one kept.
+final class OlderVersions extends MergeGroup {
+  @override
+  final String keep;
+  @override
+  final List<Note> notes;
+  final VersionWhy why;
+
+  const OlderVersions({
+    required this.keep,
+    required this.notes,
+    required this.why,
+  });
+}
+
+/// Notes of one subject: Do it merges them into the one kept.
+final class OneSubject extends MergeGroup {
+  @override
+  final String keep;
+  @override
+  final List<Note> notes;
+  final SubjectWhy why;
+
+  const OneSubject({
+    required this.keep,
+    required this.notes,
+    required this.why,
+  });
+}
+
+/// Two Notes found alike by their indexes in a list and why, as the
+/// index of a [VersionWhy] or [SubjectWhy].
+typedef _Edge = (int, int, int);
+
+/// Grooming (obf-1209, ADR 0067): finds exact duplicates, junk and the
+/// Notes left in an import Area, and since obf-1210 older versions and
+/// Notes of one subject, only when asked, and does what a group
+/// proposes. It reads the user's own Notes: those filed nowhere and
+/// those of an Area neither shared nor closed; a Shared Area is
+/// everyone's in it and is left alone. The same in both cores
+/// (`grooming.rs`).
+class Grooming {
+  final Store store;
+
+  Grooming(this.store);
+
+  /// The groups found, in this order: the duplicates by the capture of
+  /// the Note kept, oldest first; the junk, empty Notes before Checklists
+  /// with every Line checked; the import Areas by when they were made;
+  /// the older versions, then the Notes of one subject, each by the
+  /// capture of the Note kept, oldest first. The Notes of an Area of
+  /// [closed], the locked Areas not open now, are left out; a Note in an
+  /// Area of [locked], the Areas with a lock, is the one a group keeps
+  /// first. Days are the days of [wallClock]. [stop] is asked between the
+  /// Notes; once it says so, the search ends with null. Nothing is
+  /// written.
+  List<GroomingGroup>? search({
+    required WallClock wallClock,
+    Set<String> closed = const {},
+    Set<String> locked = const {},
+    Stopping? stop,
+  }) {
+    bool stopped() => stop?.call() ?? false;
+    final read = _Read(store, closed);
+    final notes = [
+      for (final note in Notes(store).all())
+        if (read.takesPart(note)) note,
+    ];
+    if (stopped()) return null;
+    final contents = read.contents(notes, wallClock);
+    final busy = read.busy();
+    final junk = <Note>[];
+    final buckets = <String, List<Note>>{};
+    for (final note in notes) {
+      if (stopped()) return null;
+      final content = contents[note.id];
+      if (content == null) continue;
+      if (content.junk(busy.contains(note.id)) != null) {
+        junk.add(note);
+      } else if (!content.empty) {
+        (buckets[content.key] ??= []).add(note);
+      }
+    }
+    final alike = [
+      for (final bucket in buckets.values)
+        if (bucket.length > 1) bucket,
+    ];
+    final sections = Notes(store).sectionsOf([
+      for (final note in junk) note.id,
+      for (final bucket in alike)
+        for (final note in bucket) note.id,
+    ]);
+    bool plain(Note note) => sections[note.id]?.isEmpty ?? true;
+
+    final duplicates = <Duplicates>[];
+    for (final bucket in alike) {
+      if (stopped()) return null;
+      final kept = [
+        for (final note in bucket)
+          if (plain(note)) note,
+      ];
+      if (kept.length < 2 || _diary(kept, wallClock)) continue;
+      duplicates.add(_duplicates(kept, read, locked));
+    }
+    duplicates.sort((a, b) => _byCapture(a.notes.first, b.notes.first));
+
+    final junkGroups = <Junk>[];
+    for (final kind in JunkKind.values) {
+      final listed = [
+        for (final note in junk)
+          if (plain(note) &&
+              contents[note.id]?.junk(busy.contains(note.id)) == kind)
+            note,
+      ]..sort(_byCapture);
+      if (listed.isNotEmpty) junkGroups.add(Junk(kind: kind, notes: listed));
+    }
+
+    // Exact duplicates, a diary's same entries and junk are never found
+    // again as versions or subjects.
+    final left = <String>{
+      for (final note in junk) note.id,
+      for (final bucket in alike)
+        for (final note in bucket) note.id,
+    };
+    final merging = _merging(
+      notes,
+      contents,
+      left,
+      read,
+      locked,
+      wallClock,
+      stopped,
+    );
+    if (merging == null || stopped()) return null;
+    return [
+      ...duplicates,
+      ...junkGroups,
+      ..._importAreas(notes, read),
+      ...merging.versions,
+      ...merging.subjects,
+    ];
+  }
+
+  /// The older versions and the Notes of one subject among [notes]
+  /// (obf-1210, ADR 0067), those of [left] aside; null once [stopped]
+  /// says so. Plain Notes are versions of one Note when one is named as
+  /// a copy of another ([uncopied]) or holds at least 80 % of the lines
+  /// of another of at least three; of the rest, those of the same title
+  /// or the same tags, both with a few Notes only and the diary rule
+  /// kept, or with many rare words in common are one subject, and so are
+  /// Logins of one username for one web domain or app. Each group is a
+  /// set of Notes joined so, one Note in one group only.
+  ({List<OlderVersions> versions, List<OneSubject> subjects})? _merging(
+    List<Note> notes,
+    Map<String, _Content> contents,
+    Set<String> left,
+    _Read read,
+    Set<String> locked,
+    WallClock wallClock,
+    bool Function() stopped,
+  ) {
+    final plain = <Note>[];
+    final logins = <(Note, Login)>[];
+    for (final note in notes) {
+      final content = contents[note.id];
+      if (content == null || left.contains(note.id)) continue;
+      if (content.kind == _plain && note.textEditable) plain.add(note);
+      // A Login holding a passkey is never merged: a merged Login offers
+      // its passkeys no more (ADR 0068), which would lock its person out.
+      if (content.kind == LoginKeys.login) {
+        if (content.login case final login? when login.passkeys.isEmpty) {
+          logins.add((note, login));
+        }
+      }
+    }
+    if (stopped()) return null;
+    final texts = [for (final note in plain) _Text.of(note)];
+
+    // Versions: named as a copy, or most lines in another.
+    final edges = <_Edge>[];
+    final byTitle = <String, List<int>>{};
+    final byLine = <String, List<int>>{};
+    for (final (i, text) in texts.indexed) {
+      if (text.title.isNotEmpty) (byTitle[text.title] ??= []).add(i);
+      for (final line in text.lines) {
+        (byLine[line] ??= []).add(i);
+      }
+    }
+    for (final (i, text) in texts.indexed) {
+      if (stopped()) return null;
+      for (final key in text.copyOf) {
+        // A title many Notes have names a kind of Note, no original.
+        final named = byTitle[key] ?? const <int>[];
+        if (named.length > _fewNotes) continue;
+        for (final j in named) {
+          if (j != i) edges.add((i, j, VersionWhy.copyName.index));
+        }
+      }
+      final size = text.lines.length;
+      if (size < _fewestLines) continue;
+      // A line many Notes hold finds no candidates, but counts.
+      var common = 0;
+      final counts = <int, int>{};
+      for (final line in text.lines) {
+        final holders = byLine[line] ?? const <int>[];
+        if (holders.length > _commonLine) {
+          common++;
+          continue;
+        }
+        for (final j in holders) {
+          if (j != i) counts[j] = (counts[j] ?? 0) + 1;
+        }
+      }
+      final need = (4 * size + 4) ~/ 5 - common;
+      if (need <= 0) continue;
+      for (final MapEntry(key: j, value: shared) in counts.entries) {
+        final other = texts[j];
+        if (shared < need || other.lines.length < size) continue;
+        var held = 0;
+        for (final line in text.lines) {
+          if (other.lineSet.contains(line)) held++;
+        }
+        if (5 * held >= 4 * size) edges.add((i, j, VersionWhy.lines.index));
+      }
+    }
+    final versions = <OlderVersions>[];
+    final versioned = <int>{};
+    for (final (:members, :why) in _components(texts.length, edges)) {
+      versioned.addAll(members);
+      final (keep, listed) = _newestKept(
+        [for (final i in members) plain[i]],
+        read,
+        locked,
+      );
+      versions.add(
+        OlderVersions(
+          keep: keep,
+          notes: listed,
+          why: VersionWhy.values[_lowest(why)],
+        ),
+      );
+    }
+
+    // One subject: the same title, the same tags, rare words in common.
+    edges.clear();
+    final subject = [
+      for (var i = 0; i < texts.length; i++)
+        if (!versioned.contains(i)) i,
+    ];
+    final titles = <String, List<int>>{};
+    final tags = <String, List<int>>{};
+    final counted = <String, int>{};
+    for (final i in subject) {
+      final text = texts[i];
+      if (text.lines.length > 1 && text.title.runes.length >= _shortestTitle) {
+        (titles[text.title] ??= []).add(i);
+      }
+      if (text.tags case final key?) (tags[key] ??= []).add(i);
+      for (final word in text.words) {
+        counted[word] = (counted[word] ?? 0) + 1;
+      }
+    }
+    for (final (bucket, why) in [
+      for (final bucket in titles.values) (bucket, SubjectWhy.title),
+      for (final bucket in tags.values) (bucket, SubjectWhy.tags),
+    ]) {
+      if (stopped()) return null;
+      if (bucket.length > _fewNotes) continue;
+      for (var a = 0; a < bucket.length; a++) {
+        for (var b = a + 1; b < bucket.length; b++) {
+          final (x, y) = (bucket[a], bucket[b]);
+          if (_diaryPair(plain[x], plain[y], wallClock)) continue;
+          edges.add((x, y, why.index));
+        }
+      }
+    }
+    final most = min(_rareMost, max(2, subject.length ~/ 50));
+    final rare = <int, int>{};
+    final holding = <String, List<int>>{};
+    for (final i in subject) {
+      for (final word in texts[i].words) {
+        final count = counted[word] ?? 0;
+        if (count < 2 || count > most) continue;
+        rare[i] = (rare[i] ?? 0) + 1;
+        (holding[word] ??= []).add(i);
+      }
+    }
+    final pairs = <int, int>{};
+    for (final held in holding.values) {
+      if (stopped()) return null;
+      for (var a = 0; a < held.length; a++) {
+        for (var b = a + 1; b < held.length; b++) {
+          final pair = held[a] * texts.length + held[b];
+          pairs[pair] = (pairs[pair] ?? 0) + 1;
+        }
+      }
+    }
+    for (final MapEntry(key: pair, value: shared) in pairs.entries) {
+      final (x, y) = (pair ~/ texts.length, pair % texts.length);
+      final fewer = min(rare[x] ?? 0, rare[y] ?? 0);
+      if (shared >= _manyWords || (shared >= 3 && 2 * shared >= fewer)) {
+        edges.add((x, y, SubjectWhy.words.index));
+      }
+    }
+    final subjects = <OneSubject>[];
+    for (final (:members, :why) in _components(texts.length, edges)) {
+      final (keep, listed) = _newestKept(
+        [for (final i in members) plain[i]],
+        read,
+        locked,
+      );
+      subjects.add(
+        OneSubject(
+          keep: keep,
+          notes: listed,
+          why: SubjectWhy.values[_lowest(why)],
+        ),
+      );
+    }
+
+    // Logins of one username for one site or app.
+    if (stopped()) return null;
+    final sites = <String, List<int>>{};
+    for (final (i, (_, login)) in logins.indexed) {
+      for (final site in _sites(login)) {
+        (sites[site] ??= []).add(i);
+      }
+    }
+    final joined = <_Edge>[
+      for (final bucket in sites.values)
+        for (var a = 1; a < bucket.length; a++)
+          (bucket[a - 1], bucket[a], SubjectWhy.login.index),
+    ];
+    for (final (:members, :why) in _components(logins.length, joined)) {
+      final (keep, listed) = _newestKept(
+        [for (final i in members) logins[i].$1],
+        read,
+        locked,
+      );
+      subjects.add(
+        OneSubject(
+          keep: keep,
+          notes: listed,
+          why: SubjectWhy.values[_lowest(why)],
+        ),
+      );
+    }
+
+    int byKept(MergeGroup a, MergeGroup b) =>
+        _byCapture(a.notes.first, b.notes.first);
+    return (versions: versions..sort(byKept), subjects: subjects..sort(byKept));
+  }
+
+  /// Does what the group [group] proposes (obf-1210): merges its other
+  /// Notes into its Note to keep, in one batch, as Merge does, so each
+  /// becomes a Section of it and its Routines, Reminders and Frogs show
+  /// there. First every app link to one of them, in the texts of the
+  /// Notes and Sections this Device may change, is pointed at the one
+  /// kept, as [keepDuplicate] does. Each Note is read again first: one
+  /// whose text changed since, of another kind now, moved into a Shared
+  /// Area, in the trash, merged, or not this Device's to change stays as
+  /// it is, and nothing is done when the one to keep is no longer there.
+  /// The ids of the Notes merged, in the group's order.
+  List<String> mergeGroup(MergeGroup group) {
+    final notes = Notes(store);
+    final read = _Read(store, const {});
+    final kind = switch (group) {
+      OneSubject(why: SubjectWhy.login) => LoginKeys.login,
+      _ => _plain,
+    };
+    bool fits(Note note) =>
+        read.takesPart(note) &&
+        read.kindOf(note) == kind &&
+        (kind != _plain || note.textEditable);
+    final now = notes.byIds([for (final note in group.notes) note.id]);
+    final kept = now[group.keep];
+    if (kept == null || !fits(kept)) return const [];
+    final going = [
+      for (final note in group.notes)
+        if (note.id != kept.id)
+          if (now[note.id] case final other?
+              when fits(other) &&
+                  other.textFormat == note.textFormat &&
+                  other.shownText == note.shownText &&
+                  store.mayChange(other.id))
+            other.id,
+    ];
+    if (going.isEmpty) return const [];
+    final gone = going.toSet();
+    final linking = <String>{
+      for (final id in going)
+        for (final note in Backlinks(store).to(id)) note.id,
+    }.toList()..sort();
+    final linkingSections = notes.sectionsOf(linking);
+    store.batch(() {
+      for (final id in linking) {
+        if (store.mayChange(id)) _relink(id, gone, kept.id);
+        for (final section in linkingSections[id] ?? const <Section>[]) {
+          if (notes.mayEditSection(section.id)) {
+            _relink(section.id, gone, kept.id);
+          }
+        }
+      }
+      notes.mergeAll(going, kept.id);
+    });
+    return going;
+  }
+
+  /// Does what the group [group] proposes: keeps its Note to keep and
+  /// moves the others to the Trash, in one batch. First the Routines and
+  /// Reminders of each Note moved away go to the one kept, which then
+  /// leaves Unsorted as a Note that spawned one does, and every app link
+  /// to a Note moved away, in the texts of the Notes and Sections this
+  /// Device may change, is pointed at the one kept. Each Note is read
+  /// again first: one no longer of the same content, given an Amend,
+  /// moved into a Shared Area, in the trash or merged stays as it is, and
+  /// nothing is done when the one to keep is no longer there. The ids of
+  /// the Notes moved to the Trash, in the group's order.
+  List<String> keepDuplicate(Duplicates group, {required WallClock wallClock}) {
+    final notes = Notes(store);
+    final read = _Read(store, const {});
+    final now = notes.byIds([for (final note in group.notes) note.id]);
+    final kept = now[group.keep];
+    if (kept == null || !read.takesPart(kept)) return const [];
+    final others = [
+      for (final note in group.notes)
+        if (note.id != kept.id)
+          if (now[note.id] case final other? when read.takesPart(other)) other,
+    ];
+    final contents = read.contents([kept, ...others], wallClock);
+    final sections = notes.sectionsOf([kept.id, ...others.map((n) => n.id)]);
+    final key = switch (contents[kept.id]) {
+      final content? when !content.empty => content.key,
+      _ => null,
+    };
+    final going = [
+      for (final other in others)
+        if (key != null &&
+            contents[other.id]?.key == key &&
+            (sections[other.id]?.isEmpty ?? true))
+          other,
+    ];
+    if (going.isEmpty) return const [];
+    final gone = {for (final note in going) note.id};
+    final linking = <String>{
+      for (final id in gone)
+        for (final note in Backlinks(store).to(id))
+          if (!gone.contains(note.id)) note.id,
+    }.toList()..sort();
+    final linkingSections = notes.sectionsOf(linking);
+    final routines = Routines(store);
+    store.batch(() {
+      var moved = false;
+      for (final note in going) {
+        for (final routine in routines.ofNote(note.id)) {
+          store.append(routine.id, RoutineKeys.note, kept.id);
+          moved = true;
+        }
+      }
+      if (moved && !kept.spawned) {
+        store.append(
+          kept.id,
+          NoteKeys.spawned,
+          store.clock().toUtc().toIso8601String(),
+        );
+      }
+      for (final id in linking) {
+        if (store.mayChange(id)) _relink(id, gone, kept.id);
+        for (final section in linkingSections[id] ?? const <Section>[]) {
+          if (notes.mayEditSection(section.id)) {
+            _relink(section.id, gone, kept.id);
+          }
+        }
+      }
+      for (final note in going) {
+        notes.trash(note.id);
+      }
+    });
+    return [for (final note in going) note.id];
+  }
+
+  /// Does what the group [group] proposes: moves its Notes to the Trash,
+  /// in one batch. Each is read again first: one that holds something
+  /// now, got a Routine, Reminder, Frog or Amend, was moved into a Shared
+  /// Area, is in the trash or merged stays as it is. The ids of the Notes
+  /// moved to the Trash, in the group's order.
+  List<String> trashJunk(Junk group, {required WallClock wallClock}) {
+    final notes = Notes(store);
+    final read = _Read(store, const {});
+    final now = notes.byIds([for (final note in group.notes) note.id]);
+    final listed = [
+      for (final note in group.notes)
+        if (now[note.id] case final held? when read.takesPart(held)) held,
+    ];
+    if (listed.isEmpty) return const [];
+    final contents = read.contents(listed, wallClock);
+    final sections = notes.sectionsOf([for (final note in listed) note.id]);
+    final busy = read.busy();
+    final going = [
+      for (final note in listed)
+        if ((sections[note.id]?.isEmpty ?? true) &&
+            contents[note.id]?.junk(busy.contains(note.id)) == group.kind)
+          note.id,
+    ];
+    if (going.isEmpty) return const [];
+    store.batch(() {
+      for (final id in going) {
+        notes.trash(id);
+      }
+    });
+    return going;
+  }
+
+  /// Points every app link to a Note of [from] in the text of the Note or
+  /// Section [id] at [to]: only in a formatted text this version may
+  /// change, as only there a link is one; nothing is written when none
+  /// is found.
+  void _relink(String id, Set<String> from, String to) {
+    final stored = StoredText.read(store.current(id, NoteKeys.text));
+    if (!stored.editable || stored.format != TextFormats.markdown) return;
+    final text = relinked(stored.text, from, to);
+    if (text == stored.text) return;
+    store.append(
+      id,
+      NoteKeys.text,
+      StoredText.of(stored.format, text, stored.version).encode(),
+    );
+  }
+
+  /// [text] with every app link to a Note of [from] pointing at the Note
+  /// [to] instead, written as [AppLink.url] writes it: each run of
+  /// characters from the app's scheme, in any case of ASCII letters, up
+  /// to a blank, a control character or one of `"'()<>[]\|` and the
+  /// backtick, read by [AppLink.parse]. Any other text stays as it is.
+  static String relinked(String text, Set<String> from, String to) {
+    final lower = String.fromCharCodes([
+      for (final c in text.codeUnits) c >= 0x41 && c <= 0x5A ? c | 0x20 : c,
+    ]);
+    final out = StringBuffer();
+    var at = 0;
+    while (true) {
+      final start = lower.indexOf(AppLink.scheme, at);
+      if (start < 0) break;
+      var end = start;
+      while (end < text.length && !_endsLink(text.codeUnitAt(end))) {
+        end++;
+      }
+      out.write(text.substring(at, start));
+      final run = text.substring(start, end);
+      final link = AppLink.parse(run);
+      if (link != null &&
+          link.kind == AppLinkKind.note &&
+          from.contains(link.target)) {
+        out.write(AppLink(AppLinkKind.note, to).url);
+      } else {
+        out.write(run);
+      }
+      at = end;
+    }
+    out.write(text.substring(at));
+    return out.toString();
+  }
+
+  /// [text] as Grooming compares it: `\r\n` and `\r` made `\n`, and the
+  /// blanks and control characters of ASCII at its ends gone.
+  static String normal(String text) {
+    final lines = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+    var start = 0;
+    var end = lines.length;
+    while (start < end && lines.codeUnitAt(start) <= 0x20) {
+      start++;
+    }
+    while (end > start && lines.codeUnitAt(end - 1) <= 0x20) {
+      end--;
+    }
+    return lines.substring(start, end);
+  }
+
+  /// Whether [c] ends a link's run for [relinked].
+  static bool _endsLink(int c) =>
+      c <= 0x20 ||
+      c == 0x7F ||
+      c == 0x22 || // "
+      c == 0x27 || // '
+      c == 0x28 || // (
+      c == 0x29 || // )
+      c == 0x3C || // <
+      c == 0x3E || // >
+      c == 0x5B || // [
+      c == 0x5C || // \
+      c == 0x5D || // ]
+      c == 0x60 || // `
+      c == 0x7C; // |
+
+  /// Whether the Notes [bucket], of the same content, are entries of a
+  /// diary rather than duplicates: two of them lie in one place, an Area,
+  /// a Topic or nowhere, and were captured on different days.
+  static bool _diary(List<Note> bucket, WallClock wallClock) {
+    final days = <String, Day>{};
+    for (final note in bucket) {
+      final day = Day.of(wallClock(note.captured));
+      final place = note.place ?? '';
+      final held = days[place];
+      if (held != null && held != day) return true;
+      days[place] = day;
+    }
+    return false;
+  }
+
+  /// The group of the Notes [bucket]: the one to keep is one in an Area
+  /// of [locked] first, then the oldest, by id among equals.
+  static Duplicates _duplicates(
+    List<Note> bucket,
+    _Read read,
+    Set<String> locked,
+  ) {
+    bool isLocked(Note note) => switch (read.areaOf(note.place)) {
+      final area? => locked.contains(area),
+      null => false,
+    };
+    final keep =
+        ([...bucket]..sort((a, b) {
+              final byLock = (isLocked(a) ? 0 : 1).compareTo(
+                isLocked(b) ? 0 : 1,
+              );
+              return byLock != 0 ? byLock : _byCapture(a, b);
+            }))
+            .first;
+    final rest = [
+      for (final note in bucket)
+        if (note.id != keep.id) note,
+    ]..sort(_byCapture);
+    return Duplicates(keep: keep.id, notes: [keep, ...rest]);
+  }
+
+  /// Oldest capture first, by id among equals.
+  static int _byCapture(Note a, Note b) {
+    final byCapture = a.captured.compareTo(b.captured);
+    return byCapture != 0 ? byCapture : a.id.compareTo(b.id);
+  }
+
+  /// The fewest different lines a Note has for another holding most of
+  /// them to be a newer version of it.
+  static const _fewestLines = 3;
+
+  /// A line more Notes hold than this finds no Notes holding it.
+  static const _commonLine = 20;
+
+  /// The most Notes of one title or tags that are one subject; more are
+  /// a kind of Note, as "Meeting" or "#work".
+  static const _fewNotes = 5;
+
+  /// The fewest characters of a title that names a subject.
+  static const _shortestTitle = 4;
+
+  /// The fewest characters of a word counted for a subject.
+  static const _shortestWord = 4;
+
+  /// The most Notes a rare word is in, whatever their number.
+  static const _rareMost = 10;
+
+  /// The rare words two Notes have in common that make them one subject
+  /// however many each has.
+  static const _manyWords = 5;
+
+  /// The kind of a Plain Note, as [_Read.kindOf] names it.
+  static const _plain = 'plain';
+
+  /// Whether [a] and [b] are entries of a diary rather than one subject:
+  /// they lie in one place, an Area, a Topic or nowhere, and were
+  /// captured on different days.
+  static bool _diaryPair(Note a, Note b, WallClock wallClock) =>
+      (a.place ?? '') == (b.place ?? '') &&
+      Day.of(wallClock(a.captured)) != Day.of(wallClock(b.captured));
+
+  /// The groups [edges] join among [count] Notes by their indexes: each
+  /// set of two or more joined, its indexes in order, with the bits of
+  /// the reasons that joined them.
+  static List<({List<int> members, int why})> _components(
+    int count,
+    List<_Edge> edges,
+  ) {
+    final up = List<int>.generate(count, (i) => i);
+    int root(int i) {
+      var at = i;
+      while (up[at] != at) {
+        up[at] = up[up[at]];
+        at = up[at];
+      }
+      return at;
+    }
+
+    for (final (a, b, _) in edges) {
+      final (x, y) = (root(a), root(b));
+      if (x < y) {
+        up[y] = x;
+      } else if (y < x) {
+        up[x] = y;
+      }
+    }
+    final members = <int, List<int>>{};
+    for (var i = 0; i < count; i++) {
+      (members[root(i)] ??= []).add(i);
+    }
+    final why = <int, int>{};
+    for (final (a, _, reason) in edges) {
+      final at = root(a);
+      why[at] = (why[at] ?? 0) | (1 << reason);
+    }
+    return [
+      for (final MapEntry(key: at, value: list) in members.entries)
+        if (list.length > 1) (members: list, why: why[at] ?? 0),
+    ];
+  }
+
+  /// The index of the lowest bit set in [bits]; 0 for none.
+  static int _lowest(int bits) {
+    var at = 0;
+    while (at < 62 && bits & (1 << at) == 0) {
+      at++;
+    }
+    return at < 62 ? at : 0;
+  }
+
+  /// The Note of [members] a merge keeps, one in an Area of [locked]
+  /// first, then the newest capture, by id among equals, and [members]
+  /// with it first, the others oldest capture first.
+  static (String, List<Note>) _newestKept(
+    List<Note> members,
+    _Read read,
+    Set<String> locked,
+  ) {
+    bool isLocked(Note note) => switch (read.areaOf(note.place)) {
+      final area? => locked.contains(area),
+      null => false,
+    };
+    final keep =
+        ([...members]..sort((a, b) {
+              final byLock = (isLocked(a) ? 0 : 1).compareTo(
+                isLocked(b) ? 0 : 1,
+              );
+              if (byLock != 0) return byLock;
+              final byCapture = b.captured.compareTo(a.captured);
+              return byCapture != 0 ? byCapture : a.id.compareTo(b.id);
+            }))
+            .first;
+    final rest = [
+      for (final note in members)
+        if (note.id != keep.id) note,
+    ]..sort(_byCapture);
+    return (keep.id, [keep, ...rest]);
+  }
+
+  /// What makes Logins one subject: their username, its blanks at the
+  /// ends gone and in lower case, with each web domain of their
+  /// addresses ([hostOfAddresses]) and each Android app, in lower case.
+  static Set<String> _sites(Login login) {
+    final user = _asciiLower(_trimmed(login.username ?? ''));
+    return {
+      for (final address in login.addresses)
+        if (_site(address) case final site? when site.isNotEmpty)
+          '$user\n$site',
+    };
+  }
+
+  /// The web domain or the Android app [address] names, `web:` or
+  /// `app:` before it in lower case; null for none.
+  static String? _site(String address) {
+    const app = LoginKeys.appScheme;
+    if (address.length >= app.length &&
+        _asciiLower(address.substring(0, app.length)) == app) {
+      final package = _asciiLower(_trimmed(address.substring(app.length)));
+      return package.isEmpty ? null : 'app:$package';
+    }
+    final host = _asciiLower(hostOfAddresses([address]));
+    return host.isEmpty ? null : 'web:$host';
+  }
+
+  /// [text] with its ASCII capitals in lower case, nothing else changed.
+  static String _asciiLower(String text) => String.fromCharCodes([
+    for (final c in text.codeUnits) c >= 0x41 && c <= 0x5A ? c | 0x20 : c,
+  ]);
+
+  /// [text] without the blanks and control characters of ASCII at its
+  /// ends.
+  static String _trimmed(String text) {
+    var start = 0;
+    var end = text.length;
+    while (start < end && text.codeUnitAt(start) <= 0x20) {
+      start++;
+    }
+    while (end > start && text.codeUnitAt(end - 1) <= 0x20) {
+      end--;
+    }
+    return text.substring(start, end);
+  }
+
+  /// The name [name], already folded ([Findings.fold]), trimmed and
+  /// without the marks of a copy at its end or start: "sync-conflict" and
+  /// all after it; "(…)" at its end around a text with "conflict" or
+  /// "konflikt", around a number of one or two digits, or around "copy"
+  /// or "kopie" with or without such a number; "copy" or "kopie" at its
+  /// end after a blank, "-", "_" or a dash, with or without such a
+  /// number; "copy of " or "kopie von " at its start. Each mark is taken off again while one is
+  /// found, up to four times. Null when it has none, or nothing is left.
+  static String? uncopied(String name) {
+    var s = _trimmed(name);
+    var found = false;
+    for (var round = 0; round < 4; round++) {
+      final t = _uncopiedOnce(s);
+      if (t == null || t.isEmpty) break;
+      s = t;
+      found = true;
+    }
+    return found ? s : null;
+  }
+
+  /// [s] with one mark of a copy taken off as [uncopied] says, null for
+  /// none.
+  static String? _uncopiedOnce(String s) {
+    final sync = s.lastIndexOf('sync-conflict');
+    if (sync > 0) return _cutEnd(s.substring(0, sync));
+    if (s.endsWith(')')) {
+      final open = s.lastIndexOf('(');
+      if (open > 0) {
+        final inner = _trimmed(s.substring(open + 1, s.length - 1));
+        if (_copyMark(inner)) return _cutEnd(s.substring(0, open));
+      }
+    }
+    var u = s;
+    final space = s.lastIndexOf(' ');
+    if (space > 0 && _number(s.substring(space + 1))) {
+      u = _trimmed(s.substring(0, space));
+    }
+    for (final word in const ['copy', 'kopie']) {
+      if (!u.endsWith(word) || u.length == word.length) continue;
+      final before = u.codeUnitAt(u.length - word.length - 1);
+      if (_separator(before)) {
+        return _cutEnd(u.substring(0, u.length - word.length));
+      }
+    }
+    for (final start in const ['copy of ', 'kopie von ']) {
+      if (s.startsWith(start)) return _trimmed(s.substring(start.length));
+    }
+    return null;
+  }
+
+  /// Whether [inner], in brackets at a name's end, marks a copy.
+  static bool _copyMark(String inner) {
+    if (inner.contains('conflict') || inner.contains('konflikt')) return true;
+    if (_number(inner)) return true;
+    for (final word in const ['copy', 'kopie']) {
+      if (inner == word) return true;
+      if (inner.startsWith('$word ') &&
+          _number(inner.substring(word.length + 1))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Whether [text] is a number of one or two ASCII digits, not zero.
+  static bool _number(String text) =>
+      (text.length == 1 || text.length == 2) &&
+      text.codeUnits.every((c) => c >= 0x30 && c <= 0x39) &&
+      text.codeUnits.any((c) => c != 0x30);
+
+  /// Whether [c] parts a copy's mark from the name before it: a blank or
+  /// control character of ASCII, `-`, `_`, an en or em dash.
+  static bool _separator(int c) =>
+      c <= 0x20 || c == 0x2D || c == 0x5F || c == 0x2013 || c == 0x2014;
+
+  /// [text] without the separators ([_separator]) and dots at its end.
+  static String _cutEnd(String text) {
+    var end = text.length;
+    while (end > 0 &&
+        (_separator(text.codeUnitAt(end - 1)) ||
+            text.codeUnitAt(end - 1) == 0x2E)) {
+      end--;
+    }
+    return text.substring(0, end);
+  }
+
+  /// [text] without a date or time at its end, the ASCII digits and the
+  /// blanks, `.`, `-`, `_`, `/` and `:` there, once a digit is among them
+  /// and something is left before them; else [text].
+  static String _undated(String text) {
+    var end = text.length;
+    var digit = false;
+    while (end > 0) {
+      final c = text.codeUnitAt(end - 1);
+      final isDigit = c >= 0x30 && c <= 0x39;
+      if (!isDigit &&
+          c != 0x20 &&
+          c != 0x2E &&
+          c != 0x2D &&
+          c != 0x5F &&
+          c != 0x2F &&
+          c != 0x3A) {
+        break;
+      }
+      digit = digit || isDigit;
+      end--;
+    }
+    final rest = _trimmed(text.substring(0, end));
+    return digit && rest.isNotEmpty ? rest : text;
+  }
+
+  /// The words of [folded], a text folded ([Findings.fold]): each run of
+  /// characters that are no ASCII other than its digits and small
+  /// letters, none of Latin-1 below "À" nor "×" and "÷", and none of the
+  /// punctuation, symbols, arrows and emoji (U+2000 to U+2BFF, U+3000 to
+  /// U+303F, U+FE10 to U+FE6F, U+FF00 to U+FF0F, U+1F000 to U+1FAFF and
+  /// U+FFFD). The same in both cores, so no table of Unicode decides it.
+  static List<String> words(String folded) {
+    final out = <String>[];
+    final word = StringBuffer();
+    for (final c in folded.runes) {
+      if (_wordChar(c)) {
+        word.writeCharCode(c);
+      } else if (word.isNotEmpty) {
+        out.add(word.toString());
+        word.clear();
+      }
+    }
+    if (word.isNotEmpty) out.add(word.toString());
+    return out;
+  }
+
+  /// Whether [c] is part of a word for [words].
+  static bool _wordChar(int c) {
+    if (c < 0x80) {
+      return (c >= 0x30 && c <= 0x39) || (c >= 0x61 && c <= 0x7A);
+    }
+    return c >= 0xC0 &&
+        c != 0xD7 &&
+        c != 0xF7 &&
+        !(c >= 0x2000 && c <= 0x2BFF) &&
+        !(c >= 0x3000 && c <= 0x303F) &&
+        !(c >= 0xFE10 && c <= 0xFE6F) &&
+        !(c >= 0xFF00 && c <= 0xFF0F) &&
+        !(c >= 0x1F000 && c <= 0x1FAFF) &&
+        c != 0xFFFD;
+  }
+
+  /// The import Areas among the places of [notes]: an Area a Note of an
+  /// Import names as the Area that Import made, as one of the user's own
+  /// Devices wrote it, that holds Notes filed directly in it, by when it
+  /// was made, by id among equals.
+  List<ImportArea> _importAreas(List<Note> notes, _Read read) {
+    final counts = <String, int>{};
+    for (final note in notes) {
+      if (note.place case final place?) {
+        counts[place] = (counts[place] ?? 0) + 1;
+      }
+    }
+    final own = <String, bool>{};
+    final found = <ImportArea>[];
+    for (final area in Places(store).areas()) {
+      final count = counts[area.id];
+      if (count == null) continue;
+      final logged = store.loggedFieldsOf(
+        store.everWith(ImportKeys.importArea, area.id),
+        {ImportKeys.importArea},
+      );
+      final made = logged.values.any(
+        (entries) =>
+            store.latestByOwn(entries, ImportKeys.importArea, own) == area.id,
+      );
+      if (!made) continue;
+      DateTime? since;
+      for (final e in store.loggedHistory(area.id)) {
+        if (e.field != PlaceKeys.type || e.value != PlaceKeys.typeArea) {
+          continue;
+        }
+        if (since == null || e.date.isBefore(since)) since = e.date;
+      }
+      if (since == null) continue;
+      found.add(
+        ImportArea(
+          areaId: area.id,
+          name: area.name,
+          count: count,
+          since: since,
+        ),
+      );
+    }
+    found.sort((a, b) {
+      final bySince = a.since.compareTo(b.since);
+      return bySince != 0 ? bySince : a.areaId.compareTo(b.areaId);
+    });
+    return found;
+  }
+}
+
+/// What a search or a Do it reads of the store, each part once.
+class _Read {
+  final Store store;
+
+  /// The locked Areas not open now.
+  final Set<String> closed;
+
+  final Places places;
+
+  /// The Area of each place asked about: the place itself for an Area,
+  /// its Area for a Topic.
+  final Map<String, String> _areas = {};
+
+  _Read(this.store, this.closed) : places = Places(store);
+
+  /// The Area [place] lies in, null for none.
+  String? areaOf(String? place) {
+    if (place == null) return null;
+    return _areas[place] ??= places.topicById(place)?.areaId ?? place;
+  }
+
+  /// Whether [note] takes part: in the lists, and filed nowhere or in an
+  /// Area that is neither shared nor in [closed].
+  bool takesPart(Note note) {
+    if (note.isTrashed || note.isMerged) return false;
+    final area = areaOf(note.place);
+    return area == null || (!closed.contains(area) && !store.isShared(area));
+  }
+
+  late final Tallies _tallies = Tallies(store);
+  late final Sessions _sessions = Sessions(store);
+
+  /// The kind Grooming reads [note] as: `plain`, a Checklist, a Shopping
+  /// List or a Login; null for a Tally, a Session and a kind this version
+  /// does not know, which Grooming leaves alone.
+  String? kindOf(Note note) {
+    if (_tallies.isTally(note.id) || _sessions.isSessionNote(note.id)) {
+      return null;
+    }
+    return switch (note.listKind) {
+      null => Grooming._plain,
+      ChecklistKeys.checklist ||
+      ShoppingKeys.shopping ||
+      LoginKeys.login => note.listKind,
+      _ => null,
+    };
+  }
+
+  /// The ids of the Notes with a Routine or Reminder or an open Frog.
+  Set<String> busy() {
+    final routines = Routines(store);
+    final frogs = Frogs(store);
+    return {
+      for (final routine in routines.all()) ?routines.note(routine)?.id,
+      for (final frog in frogs.open()) ?frogs.note(frog)?.id,
+    };
+  }
+
+  /// What each of [notes] holds, by id; none for a Tally, a Session and a
+  /// kind this version does not know, which Grooming leaves alone.
+  Map<String, _Content> contents(List<Note> notes, WallClock wallClock) {
+    final kinds = <String, String>{};
+    for (final note in notes) {
+      if (kindOf(note) case final kind?) kinds[note.id] = kind;
+    }
+    List<String> ofKind(String kind) => [
+      for (final note in notes)
+        if (kinds[note.id] == kind) note.id,
+    ];
+    final checklists = Checklists(store)
+        .ofNotes(ofKind(ChecklistKeys.checklist));
+    final shopping = ofKind(ShoppingKeys.shopping);
+    final shoppingLists = shopping.isEmpty
+        ? const <String, ShoppingList>{}
+        : ShoppingLists(store).ofNotes(shopping, wallClock);
+    final logins = Logins(store);
+    return {
+      for (final note in notes)
+        if (kinds[note.id] case final kind?)
+          note.id: _Content.of(
+            note,
+            kind,
+            lines: switch (kind) {
+              ChecklistKeys.checklist => [
+                for (final line in checklists[note.id]?.lines ?? const <Line>[])
+                  (text: line.text, checked: line.checked, more: line.inGroup),
+              ],
+              ShoppingKeys.shopping => [
+                for (final line
+                    in shoppingLists[note.id]?.lines ?? const <ShoppingLine>[])
+                  (
+                    text: line.text,
+                    checked: line.struck,
+                    more: line.reappear.code,
+                  ),
+              ],
+              _ => const [],
+            },
+            login: kind == LoginKeys.login ? logins.byNote(note.id) : null,
+          ),
+    };
+  }
+}
+
+/// A Line as Grooming compares it: its text, whether it is checked or
+/// struck, and on a Checklist whether it is in a group, on a Shopping
+/// List its reappear time.
+typedef _Line = ({String text, bool checked, Object more});
+
+/// What a Note holds, as Grooming compares it.
+class _Content {
+  /// Equal for Notes of the same content: the kind, the format, the text
+  /// as it shows with its line breaks made `\n` and the blanks at its
+  /// ends gone, the photos, recordings and files, those removed whose
+  /// text stays too, the Lines in their order and a Login's fields, its
+  /// secrets among them, so that keeping one loses nothing.
+  final String key;
+
+  /// It holds nothing: no text as it reads, no photo, recording or file,
+  /// no Line and no field of a Login.
+  final bool empty;
+
+  /// A Checklist with Lines, each of them checked.
+  final bool allChecked;
+
+  /// It has a photo, a recording or a file, or one removed whose text
+  /// stays.
+  final bool blobs;
+
+  /// Its kind, as [_Read.kindOf] names it.
+  final String kind;
+
+  /// The Login it is; null for any other kind.
+  final Login? login;
+
+  const _Content(
+    this.key,
+    this.empty,
+    this.allChecked,
+    this.blobs,
+    this.kind,
+    this.login,
+  );
+
+  factory _Content.of(
+    Note note,
+    String kind, {
+    required List<_Line> lines,
+    required Login? login,
+  }) {
+    List<String> sorted(Iterable<String> hashes) => hashes.toList()..sort();
+    final blobs = [
+      sorted(note.photos),
+      sorted(note.recordings),
+      sorted(note.attachments.map((a) => a.hash)),
+      sorted(note.removedPhotos),
+      sorted(note.removedRecordings),
+      sorted(note.removedAttachments.map((a) => a.hash)),
+    ];
+    final loginFields = login == null
+        ? null
+        : [
+            login.username,
+            login.password,
+            login.addresses,
+            login.oneTimeCode,
+            login.passkeys,
+          ];
+    final noLogin =
+        login == null ||
+        ((login.username ?? '').isEmpty &&
+            login.password == null &&
+            login.addresses.isEmpty &&
+            login.oneTimeCode == null &&
+            login.passkeys.isEmpty);
+    final hasBlobs = blobs.any((hashes) => hashes.isNotEmpty);
+    return _Content(
+      jsonEncode([
+        kind,
+        note.textFormat,
+        Grooming.normal(note.shownText),
+        blobs,
+        [
+          for (final line in lines) [line.text, line.checked, line.more],
+        ],
+        loginFields,
+      ]),
+      Grooming.normal(note.visibleText).isEmpty &&
+          !hasBlobs &&
+          lines.isEmpty &&
+          noLogin,
+      kind == ChecklistKeys.checklist &&
+          lines.isNotEmpty &&
+          lines.every((line) => line.checked),
+      hasBlobs,
+      kind,
+      login,
+    );
+  }
+
+  /// The kind of junk it is, given whether its Note is [busy] with a
+  /// Routine, a Reminder or an open Frog; null when it is none. The
+  /// Sections are asked apart.
+  JunkKind? junk(bool busy) {
+    if (busy || blobs) return null;
+    if (empty) return JunkKind.empty;
+    if (allChecked) return JunkKind.allChecked;
+    return null;
+  }
+}
+
+/// What the older versions and the subjects read of a Plain Note's text
+/// (obf-1210): its text as it reads ([Note.visibleText]).
+class _Text {
+  /// Its lines, each without the blanks and control characters of ASCII
+  /// at its ends, those left empty and those said before left out.
+  final List<String> lines;
+
+  /// [lines] as a set.
+  final Set<String> lineSet;
+
+  /// Its first line folded ([Findings.fold]), its words ([Grooming.words])
+  /// apart by one blank: what a title is compared by.
+  final String title;
+
+  /// The titles of the Notes its first line names it a copy of
+  /// ([Grooming.uncopied]): as it is and, for a conflict's copy, without
+  /// the date at its end, those left empty out; none when it is named as
+  /// no copy.
+  final List<String> copyOf;
+
+  /// Its words of four characters or more, folded, each once.
+  final Set<String> words;
+
+  /// Its tags in lower case, sorted and apart by a blank, when it has two
+  /// or more; else null.
+  final String? tags;
+
+  const _Text(
+    this.lines,
+    this.lineSet,
+    this.title,
+    this.copyOf,
+    this.words,
+    this.tags,
+  );
+
+  factory _Text.of(Note note) {
+    final visible = note.visibleText;
+    final lines = <String>[];
+    final lineSet = <String>{};
+    for (final line
+        in visible
+            .replaceAll('\r\n', '\n')
+            .replaceAll('\r', '\n')
+            .split('\n')) {
+      final trimmed = Grooming._trimmed(line);
+      if (trimmed.isNotEmpty && lineSet.add(trimmed)) lines.add(trimmed);
+    }
+    final name = lines.isEmpty ? '' : Findings.fold(lines.first);
+    final title = Grooming.words(name).join(' ');
+    final copyOf = <String>[];
+    if (Grooming.uncopied(name) case final base?) {
+      // Only a conflict's copy has the date of the conflict at its end.
+      final conflict = name.contains('conflict') || name.contains('konflikt');
+      for (final stem in [base, if (conflict) Grooming._undated(base)]) {
+        final key = Grooming.words(stem).join(' ');
+        if (key.isNotEmpty && !copyOf.contains(key)) copyOf.add(key);
+      }
+    }
+    final found = {
+      for (final tag in TagTree.tagsIn(note.textFormat, note.shownText))
+        tag.tag,
+    };
+    return _Text(lines, lineSet, title, copyOf, {
+      for (final word in Grooming.words(Findings.fold(visible)))
+        if (word.runes.length >= Grooming._shortestWord) word,
+    }, found.length < 2 ? null : (found.toList()..sort()).join(' '));
+  }
+}

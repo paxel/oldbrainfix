@@ -4,6 +4,7 @@ import 'area_deletion.dart';
 import 'auto_sync.dart';
 import 'import_run.dart';
 import 'running.dart';
+import 'tap_mark.dart';
 import 'trash_emptying.dart';
 
 /// How thick the line is.
@@ -124,7 +125,7 @@ class _OpensRunning extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       // Out of the screen reader's way, which reaches it through ⋮.
       excludeFromSemantics: true,
-      onTap: () => openRunning(context),
+      onTap: markedTap(context, () => openRunning(context)),
       child: padded,
     );
   }

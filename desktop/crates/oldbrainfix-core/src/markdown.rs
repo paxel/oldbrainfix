@@ -19,11 +19,15 @@
 //!   then a space, a tab or the line's end;
 //! - a paragraph line otherwise, its spaces at the start included.
 //!
-//! Spaces count one and a tab four; an item indented by two or more is
-//! one level in, deeper ones too. The spaces and tabs after an item's or
-//! a heading's mark belong to the mark. A numbered item right after one
-//! of its level, with only items further in between, shows the number
-//! after that one's; any other shows its own.
+//! Spaces count one and a tab four. Lists nest three levels (obf-1187):
+//! an item indented by two or more beyond the item above it, with only
+//! items between them, is one level further in than that one; any other
+//! line ends the list, so the item after it starts on the first level.
+//! An item deeper than the third level shows on the third. The spaces
+//! and tabs after an item's or a heading's mark belong to the mark. A
+//! numbered item right after one of its level, with only items further
+//! in between, shows the number after that one's; any other shows its
+//! own.
 //!
 //! Within a line: `\` before ASCII punctuation shows that character; a
 //! run of backticks up to the next run of as many is code, shown as it
@@ -33,8 +37,18 @@
 //! link inside; `*` and `_` runs are emphasis by CommonMark's flanking
 //! rules, ASCII punctuation counting as punctuation and the start and
 //! end of the line as space, one for italic and two for bold; a run of
-//! exactly two `~` is strike-through, by the flanking rules of `*`. A
-//! `[` right after a `!` is no link, so an image shows as written.
+//! exactly two `~` is strike-through, of exactly two `+` underline, of
+//! exactly two `=` a highlight (ADR 0059) and of exactly two `|` covered
+//! text (ADR 0062), by the flanking rules of `*`, a highlight's closing
+//! `==` followed by `{.name}` of its colour, `==text=={.green}`. A line of
+//! a table is split into its cells first, at every `|`, so no covered
+//! text is read there. A `[` with its `]` and `{…}` right after it,
+//! holding a colour's name and a size's mark, `[text]{.red .large}`, is
+//! a bracketed span (ADR 0059); one holding the names of doodles,
+//! `[word]{.ring}`, `[a]{.from-1}` and `[b]{.to-1}`, is a doodle's span,
+//! a ring around its words or an end of an arrow (ADR 0061, [`doodle`]).
+//! A `[` right after a `!` is neither a link nor a span, so an image
+//! within a line shows as written.
 //!
 //! A table (GFM, #128) takes a line of its own per row: a header row,
 //! the delimiter row under it, `| --- | :-: |`, with as many cells, and
@@ -48,11 +62,25 @@
 //! with only spaces and tabs after them, or to the end of the text. Its
 //! lines are [`BlockKind::Code`] blocks, shown as written; nothing in
 //! them is read as a format, a table, a tag or a box.
+//!
+//! An image (obf-1183, ADR 0060) is a line that is, without the spaces
+//! and tabs at its ends, `![alt](photo:<hash>)`: one of the Note's photos
+//! placed in the text by its hash; [`image`] reads and edits them, each a
+//! [`BlockKind::Image`] block. A table and an image are the blocks that
+//! stand in place of their lines ([`Embed`]).
 
+pub mod doodle;
+pub mod image;
 pub mod table;
 
+use std::borrow::Cow;
+use std::cell::{OnceCell, RefCell};
+use std::collections::{HashMap, VecDeque};
+use std::rc::Rc;
 use std::sync::Arc;
 
+use self::image::Image;
+use crate::text_boxes::{self, BoxState};
 use crate::text_tags::{self, FoundTag};
 use crate::{Error, Result};
 use table::Table;
@@ -72,6 +100,9 @@ pub enum BlockKind {
     /// A line of a fenced code block: one of its fences or a line between
     /// them, shown as written.
     Code,
+    /// A line that is one of the Note's photos placed in the text
+    /// (obf-1183, ADR 0060).
+    Image,
 }
 
 impl BlockKind {
@@ -86,6 +117,7 @@ impl BlockKind {
             BlockKind::Quote => "quote",
             BlockKind::Table => "table",
             BlockKind::Code => "code",
+            BlockKind::Image => "image",
         }
     }
 
@@ -95,7 +127,11 @@ impl BlockKind {
 }
 
 /// What a part of a line is: `Text` and `Code` hold what shows, the
-/// others the parts inside them.
+/// others the parts inside them. `Styled` is a bracketed span with a
+/// colour, a size or both, `Highlight` a ground of a colour behind its
+/// words (ADR 0059), `Doodle` a bracketed span a ring or an arrow's end
+/// hangs on (ADR 0061), `Covered` words covered on the screen until
+/// tapped (ADR 0062).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpanKind {
     Text,
@@ -104,6 +140,11 @@ pub enum SpanKind {
     Strike,
     Code,
     Link,
+    Underline,
+    Styled,
+    Highlight,
+    Doodle,
+    Covered,
 }
 
 impl SpanKind {
@@ -116,6 +157,199 @@ impl SpanKind {
             SpanKind::Strike => "strike",
             SpanKind::Code => "code",
             SpanKind::Link => "link",
+            SpanKind::Underline => "underline",
+            SpanKind::Styled => "styled",
+            SpanKind::Highlight => "highlight",
+            SpanKind::Doodle => "doodle",
+            SpanKind::Covered => "covered",
+        }
+    }
+}
+
+/// A text colour of formatted text (ADR 0059), written as `.` and its
+/// name in a bracketed span, `[text]{.red}`. The text holds only the
+/// name; each app draws it in its [`Colour::light`] or [`Colour::dark`]
+/// shade by its theme, each at least 4.5:1 against the ground, the
+/// question marks and the cards of that theme.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Colour {
+    Red,
+    Orange,
+    Green,
+    Blue,
+    Purple,
+    Grey,
+}
+
+impl Colour {
+    /// Every colour, in the Dart core's order.
+    pub const ALL: [Colour; 6] = [
+        Colour::Red,
+        Colour::Orange,
+        Colour::Green,
+        Colour::Blue,
+        Colour::Purple,
+        Colour::Grey,
+    ];
+
+    /// The name the Dart core gives it, as it is written in a text.
+    pub fn name(self) -> &'static str {
+        match self {
+            Colour::Red => "red",
+            Colour::Orange => "orange",
+            Colour::Green => "green",
+            Colour::Blue => "blue",
+            Colour::Purple => "purple",
+            Colour::Grey => "grey",
+        }
+    }
+
+    /// Its shade on the light theme, `0xRRGGBB`.
+    pub fn light(self) -> u32 {
+        match self {
+            Colour::Red => 0xA31515,
+            Colour::Orange => 0x9A4000,
+            Colour::Green => 0x1B5E20,
+            Colour::Blue => 0x0D47A1,
+            Colour::Purple => 0x7B1FA2,
+            Colour::Grey => 0x455A64,
+        }
+    }
+
+    /// Its shade on the dark theme, `0xRRGGBB`.
+    pub fn dark(self) -> u32 {
+        match self {
+            Colour::Red => 0xFF9A9A,
+            Colour::Orange => 0xFFB74D,
+            Colour::Green => 0x81C784,
+            Colour::Blue => 0x90CAF9,
+            Colour::Purple => 0xDBA8E5,
+            Colour::Grey => 0xB0BEC5,
+        }
+    }
+
+    /// Its light shade as CSS, `#a31515`, for [`html`].
+    pub fn css(self) -> String {
+        format!("#{:06x}", self.light())
+    }
+}
+
+/// The colour of a highlight of formatted text (ADR 0059), the ground
+/// behind its words: `Yellow` for `==text==`, any other written as `.`
+/// and its name after the closing `==`, `==text=={.green}`. The text
+/// holds only the name; each app draws it in its [`Highlight::light`] or
+/// [`Highlight::dark`] shade by its theme, the words keeping the colour
+/// they have, the text's own at least 4.5:1 on each.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Highlight {
+    Yellow,
+    Green,
+    Blue,
+    Pink,
+    Orange,
+    Purple,
+}
+
+impl Highlight {
+    /// Every highlight's colour, in the Dart core's order.
+    pub const ALL: [Highlight; 6] = [
+        Highlight::Yellow,
+        Highlight::Green,
+        Highlight::Blue,
+        Highlight::Pink,
+        Highlight::Orange,
+        Highlight::Purple,
+    ];
+
+    /// The name the Dart core gives it, as it is written in a text.
+    pub fn name(self) -> &'static str {
+        match self {
+            Highlight::Yellow => "yellow",
+            Highlight::Green => "green",
+            Highlight::Blue => "blue",
+            Highlight::Pink => "pink",
+            Highlight::Orange => "orange",
+            Highlight::Purple => "purple",
+        }
+    }
+
+    /// Its shade on the light theme, `0xRRGGBB`.
+    pub fn light(self) -> u32 {
+        match self {
+            Highlight::Yellow => 0xFFF176,
+            Highlight::Green => 0xC5E1A5,
+            Highlight::Blue => 0xBBDEFB,
+            Highlight::Pink => 0xF8BBD0,
+            Highlight::Orange => 0xFFCC80,
+            Highlight::Purple => 0xE1BEE7,
+        }
+    }
+
+    /// Its shade on the dark theme, `0xRRGGBB`.
+    pub fn dark(self) -> u32 {
+        match self {
+            Highlight::Yellow => 0x6B5B00,
+            Highlight::Green => 0x2E5E30,
+            Highlight::Blue => 0x1F4E79,
+            Highlight::Pink => 0x7A2E4E,
+            Highlight::Orange => 0x7A4500,
+            Highlight::Purple => 0x5B3470,
+        }
+    }
+
+    /// Its light shade as CSS, `#fff176`, for [`html`].
+    pub fn css(self) -> String {
+        format!("#{:06x}", self.light())
+    }
+}
+
+/// A font size of formatted text (ADR 0059), a fixed step from the size
+/// of the text around it, written as `.` and its [`Size::mark`] in a
+/// bracketed span, `[text]{.large}`; the normal size has no mark.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Size {
+    Small,
+    Large,
+    VeryLarge,
+}
+
+impl Size {
+    /// Every size, in the Dart core's order.
+    pub const ALL: [Size; 3] = [Size::Small, Size::Large, Size::VeryLarge];
+
+    /// The name the Dart core gives it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Size::Small => "small",
+            Size::Large => "large",
+            Size::VeryLarge => "veryLarge",
+        }
+    }
+
+    /// How it is written in a text.
+    pub fn mark(self) -> &'static str {
+        match self {
+            Size::Small => "small",
+            Size::Large => "large",
+            Size::VeryLarge => "x-large",
+        }
+    }
+
+    /// The factor of the size of the text around it.
+    pub fn scale(self) -> f64 {
+        match self {
+            Size::Small => 0.85,
+            Size::Large => 1.25,
+            Size::VeryLarge => 1.5,
+        }
+    }
+
+    /// The same as CSS, for [`html`].
+    pub fn css(self) -> &'static str {
+        match self {
+            Size::Small => "0.85em",
+            Size::Large => "1.25em",
+            Size::VeryLarge => "1.5em",
         }
     }
 }
@@ -123,7 +357,9 @@ impl SpanKind {
 /// A part of a line: its kind, where it lies in the text, `start..end`
 /// with its marks, and its content between them,
 /// `content_start..content_end`: a link's label, the characters between
-/// a code part's backticks. Offsets are bytes of the whole text.
+/// a code part's backticks, a bracketed span's between `[` and `]`, a
+/// highlight's between its `==`, its end after its `{…}` when it has
+/// one. Offsets are bytes of the whole text.
 ///
 /// A `Text` part is either a run of characters shown as written, `text`
 /// the same as the source `start..end`, or one escaped character, `\*`
@@ -140,7 +376,16 @@ pub struct Span {
     /// Where a link goes, its escapes resolved, as written by whoever
     /// wrote the text; empty for the others.
     pub url: String,
-    /// The parts inside bold, italic, strike-through and a link's label.
+    /// The colour and the size of a bracketed span, one of them at least;
+    /// `None` for the others. A span inside another shows its own.
+    pub colour: Option<Colour>,
+    pub size: Option<Size>,
+    /// The colour of a highlight, [`Highlight::Yellow`] when none is
+    /// written; `None` for the others.
+    pub highlight: Option<Highlight>,
+    /// The parts inside bold, italic, strike-through, underline, a
+    /// bracketed span, a highlight, a doodle's span, covered text and a
+    /// link's label.
     pub children: Vec<Span>,
 }
 
@@ -153,6 +398,15 @@ impl Span {
         }
     }
 
+    /// [`Span::visible`], but covered text as [`COVERED_MASK`] (obf-1190).
+    fn screen(&self) -> String {
+        match self.kind {
+            SpanKind::Covered => COVERED_MASK.to_string(),
+            SpanKind::Text | SpanKind::Code => self.text.clone(),
+            _ => self.children.iter().map(Span::screen).collect(),
+        }
+    }
+
     fn literal(text: &str, start: usize, end: usize) -> Span {
         Span {
             kind: SpanKind::Text,
@@ -162,6 +416,9 @@ impl Span {
             content_end: end,
             text: text.get(start..end).unwrap_or_default().to_string(),
             url: String::new(),
+            colour: None,
+            size: None,
+            highlight: None,
             children: Vec::new(),
         }
     }
@@ -215,11 +472,14 @@ impl CodeBlock {
 ///
 /// A line of a fenced code block holds the code block it belongs to; a
 /// line of its content is one part shown as written, a fence none.
+///
+/// An image holds the image it is; its spans are those of its alt text,
+/// runs shown as written and escaped characters.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Block {
     pub kind: BlockKind,
     pub line: usize,
-    /// How far in an item is: 0 or 1; 0 for any other line.
+    /// How far in an item is: 0, 1 or 2 (obf-1187); 0 for any other line.
     pub level: usize,
     /// The number a numbered item shows; 0 for any other line.
     pub number: u64,
@@ -230,6 +490,54 @@ pub struct Block {
     pub table: Option<Arc<Table>>,
     pub row: Option<usize>,
     pub code: Option<Arc<CodeBlock>>,
+    pub image: Option<Arc<Image>>,
+}
+
+/// A block of a formatted text that stands in place of its lines, drawn
+/// as a thing of its own rather than as lines of words (ADR 0060): a
+/// table on the lines from its first to its last, or an image on its
+/// one line. A later kind of such a block is another variant here, so
+/// every place that draws them is told of it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Embed {
+    Table(Arc<Table>),
+    Image(Arc<Image>),
+}
+
+impl Embed {
+    /// Where it lies in the text, from the start of its first line, in
+    /// bytes.
+    pub fn start(&self) -> usize {
+        match self {
+            Embed::Table(table) => table.start,
+            Embed::Image(image) => image.start,
+        }
+    }
+
+    /// Where it ends in the text, at the end of its last line without its
+    /// line break, in bytes.
+    pub fn end(&self) -> usize {
+        match self {
+            Embed::Table(table) => table.end,
+            Embed::Image(image) => image.end,
+        }
+    }
+
+    /// Its first line, counted as [`line_at`] counts lines.
+    pub fn first_line(&self) -> usize {
+        match self {
+            Embed::Table(table) => table.first_line,
+            Embed::Image(image) => image.line,
+        }
+    }
+
+    /// Its last line.
+    pub fn last_line(&self) -> usize {
+        match self {
+            Embed::Table(table) => table.last_line,
+            Embed::Image(image) => image.line,
+        }
+    }
 }
 
 impl Block {
@@ -249,9 +557,33 @@ impl Block {
         }
     }
 
+    /// The table or the image it is a line of ([`Embed`]).
+    pub fn embed(&self) -> Option<Embed> {
+        if let Some(table) = &self.table {
+            return Some(Embed::Table(Arc::clone(table)));
+        }
+        self.image.as_ref().map(|i| Embed::Image(Arc::clone(i)))
+    }
+
+    /// [`Block::visible`], but each covered text as [`COVERED_MASK`]
+    /// (obf-1190); a table's row, which never holds any, as it reads.
+    fn screen(&self) -> String {
+        if self.table.is_none() && !self.is_fence() {
+            self.spans.iter().map(Span::screen).collect()
+        } else {
+            self.visible()
+        }
+    }
+
     /// Whether it is one of a code block's fences.
     fn is_fence(&self) -> bool {
         self.code.as_ref().is_some_and(|c| c.is_fence(self.line))
+    }
+
+    /// Whether formats, links and line formats leave it as it is: a line
+    /// of a code block or an image.
+    fn as_written(&self) -> bool {
+        self.code.is_some() || self.image.is_some()
     }
 
     /// Whether it shows nothing and goes with a line break: a table's
@@ -273,21 +605,66 @@ pub struct Change {
 
 /// Every line of `text` as a block, top line first.
 pub fn parse(text: &str) -> Vec<Block> {
-    let mut blocks: Vec<Block> = Vec::new();
-    let lines = lines(text);
-    let mut i = 0;
+    parse_from(text, &lines(text), Vec::new(), 0)
+}
+
+/// The blocks of `text`, whose `lines` they are, from the line `from` on
+/// after `blocks`, the blocks of the lines above it. The lines above
+/// pass nothing on to it but through `blocks`, whose last one, if any,
+/// is a blank line outside a code block and a table ([`reparse`]).
+fn parse_from(
+    text: &str,
+    lines: &[(usize, usize)],
+    mut blocks: Vec<Block>,
+    from: usize,
+) -> Vec<Block> {
+    // How far in each item of the list above is written, the outer
+    // first: the items it is further in than (obf-1187). A blank line
+    // above ends the list, as the first item below clears them.
+    let mut widths: Vec<usize> = Vec::new();
+    let mut i = from;
     while let Some(&(start, end)) = lines.get(i) {
-        if let Some(code) = code_at(text, &lines, i) {
+        if let Some(code) = code_at(text, lines, i) {
             i = code.last_line + 1;
-            blocks.extend(code_blocks(text, code, &lines));
+            blocks.extend(code_blocks(text, code, lines));
             continue;
         }
-        if let Some(table) = table::table_at(text, &lines, i) {
+        if let Some(table) = table::table_at(text, lines, i) {
             i = table.last_line + 1;
-            blocks.extend(table::blocks(table, &lines));
+            blocks.extend(table::blocks(table, lines));
             continue;
         }
-        let (kind, level, written, content) = block(text, start, end);
+        if let Some(image) = image::image_at(text, (start, end), i) {
+            blocks.push(Block {
+                kind: BlockKind::Image,
+                line: i,
+                level: 0,
+                number: 0,
+                start,
+                end,
+                content_start: start,
+                spans: image::alt_spans(text, image.alt_start, image.alt_end),
+                table: None,
+                row: None,
+                code: None,
+                image: Some(Arc::new(image)),
+            });
+            i += 1;
+            continue;
+        }
+        let (kind, width, written, content) = block(text, start, end);
+        let mut level = 0;
+        if kind.listed() {
+            // A line that is no item ends the list above.
+            if blocks.last().is_some_and(|b| !b.kind.listed()) {
+                widths.clear();
+            }
+            while widths.last().is_some_and(|&w| width < w + 2) {
+                widths.pop();
+            }
+            level = widths.len().min(2);
+            widths.push(width);
+        }
         let number = if kind == BlockKind::Numbered {
             match number_after(&blocks, blocks.len(), level) {
                 0 => written,
@@ -316,10 +693,146 @@ pub fn parse(text: &str) -> Vec<Block> {
             table: None,
             row: None,
             code: None,
+            image: None,
         });
         i += 1;
     }
     blocks
+}
+
+/// [`parse`] of `text`, which reads as `before`, whose blocks are
+/// `read`, up to the byte where they first differ: the blocks of the
+/// lines above the last blank line before that byte are taken from
+/// `read` and only the lines from there on read again (obf-1179), as a
+/// key typed into a long text changes nothing above it. A blank line
+/// outside a code block and a table passes nothing on to the lines
+/// below it: a code block, a table and an image are read from their
+/// first line down, a list ends at it and a number counts on from no
+/// item above it.
+fn reparse(text: &str, before: &str, read: &[Block]) -> Vec<Block> {
+    let from = restart(text, before, read);
+    let kept = read.get(..from).unwrap_or_default().to_vec();
+    parse_from(text, &lines(text), kept, from)
+}
+
+/// The line [`reparse`] reads `text` again from: the last one below a
+/// blank line that starts, its line break above too, within the bytes
+/// `text` and `before` have the same; 0 for none.
+fn restart(text: &str, before: &str, read: &[Block]) -> usize {
+    let same = text
+        .bytes()
+        .zip(before.bytes())
+        .take_while(|(a, b)| a == b)
+        .count();
+    let blank = |b: &Block| {
+        b.kind == BlockKind::Paragraph
+            && b.code.is_none()
+            && b.table.is_none()
+            && b.image.is_none()
+            && before
+                .get(b.start..b.end)
+                .is_some_and(|l| l.trim().is_empty())
+    };
+    // The last line that starts within what is the same, its line break
+    // above too, and below a blank line.
+    let mut from = read.partition_point(|b| b.start <= same).saturating_sub(1);
+    while from > 0 && !read.get(from - 1).is_some_and(blank) {
+        from -= 1;
+    }
+    from
+}
+
+/// Every table and image of `text`, top first, each once ([`Embed`]).
+pub fn embeds(text: &str) -> Vec<Embed> {
+    parsed(text)
+        .iter()
+        .filter_map(|b| b.embed().filter(|e| e.first_line() == b.line))
+        .collect()
+}
+
+/// How long a text is, in bytes, before what is read of it is kept for
+/// the next read of the same text ([`parsed`]).
+const KEPT_FROM: usize = 16 * 1024;
+
+/// How many long texts a thread keeps what was read of: the text a field
+/// showed before a key and the one after it, and a few others drawn
+/// beside them.
+const KEPT: usize = 4;
+
+/// What was read of a long text: its blocks, and its web addresses and
+/// the characters taken as written once they were asked for.
+struct Kept {
+    blocks: Arc<Vec<Block>>,
+    autolinks: OnceCell<Vec<(usize, usize)>>,
+    literal: OnceCell<Vec<(usize, usize)>>,
+}
+
+/// A long text and what was read of it.
+type KeptText = (String, Rc<Kept>);
+
+thread_local! {
+    /// The long texts read last in this thread, the latest last.
+    static KEPT_TEXTS: RefCell<VecDeque<KeptText>> = const { RefCell::new(VecDeque::new()) };
+}
+
+/// What is read of `text` while it is long, read once in this thread
+/// (obf-1179): the editor and its format bar, tables and marks read a
+/// Note of 500,000 characters several times in each frame, and a key
+/// typed makes only the text after it a new one. `None` for a short text,
+/// read anew each time.
+fn kept(text: &str) -> Option<Rc<Kept>> {
+    if text.len() < KEPT_FROM {
+        return None;
+    }
+    let found = KEPT_TEXTS.with(|texts| {
+        let mut texts = texts.borrow_mut();
+        let at = texts.iter().position(|(t, _)| t.as_str() == text)?;
+        // Read again: the last to go.
+        let entry = texts.remove(at)?;
+        let read = entry.1.clone();
+        texts.push_back(entry);
+        Some(read)
+    });
+    if found.is_some() {
+        return found;
+    }
+    // Read from the text kept that is the same for longest, as the text
+    // a field showed before the key typed into it (obf-1179).
+    let blocks = KEPT_TEXTS.with(|texts| {
+        let texts = texts.borrow();
+        let same = |t: &str| {
+            t.bytes()
+                .zip(text.bytes())
+                .take_while(|(a, b)| a == b)
+                .count()
+        };
+        texts
+            .iter()
+            .max_by_key(|(t, _)| same(t))
+            .map(|(t, read)| reparse(text, t, &read.blocks))
+    });
+    let read = Rc::new(Kept {
+        blocks: Arc::new(blocks.unwrap_or_else(|| parse(text))),
+        autolinks: OnceCell::new(),
+        literal: OnceCell::new(),
+    });
+    KEPT_TEXTS.with(|texts| {
+        let mut texts = texts.borrow_mut();
+        while texts.len() >= KEPT {
+            texts.pop_front();
+        }
+        texts.push_back((text.to_string(), read.clone()));
+    });
+    Some(read)
+}
+
+/// Every line of `text` as a block, as [`parse`] gives them, shared: a
+/// long text read again in the same thread is parsed once (obf-1179).
+pub fn parsed(text: &str) -> Arc<Vec<Block>> {
+    match kept(text) {
+        Some(read) => read.blocks.clone(),
+        None => Arc::new(parse(text)),
+    }
 }
 
 /// `text` as it reads without its marks, its line breaks as they are:
@@ -327,8 +840,31 @@ pub fn parse(text: &str) -> Vec<Block> {
 /// and the line marking its first column as headings go with a line
 /// break; each of its rows reads as its cells that show something, a
 /// space between them. So does a code block's fence, its other lines
-/// reading as written.
+/// reading as written. An image reads as its alt text, its escapes
+/// resolved, an empty line when it has none.
 pub fn plain(text: &str) -> String {
+    read(text, Block::visible)
+}
+
+/// What covered text reads as where a text shows as a plain string
+/// (obf-1190, ADR 0062): the same three dots for any words, so their
+/// length tells nothing either.
+pub const COVERED_MASK: &str = "•••";
+
+/// `text` as it reads on the screen where no tap uncovers it, such as a
+/// notification, a row of the Agenda or a calendar entry (obf-1190, ADR
+/// 0062): [`plain`], but each covered text as [`COVERED_MASK`]. Search,
+/// Copy, Share, the AI and the sync go on taking [`plain`].
+pub fn screen_text(text: &str) -> String {
+    if text.contains("||") {
+        read(text, Block::screen)
+    } else {
+        plain(text)
+    }
+}
+
+/// `text` as [`plain`] reads it, each line that shows as `shows` gives it.
+fn read(text: &str, shows: fn(&Block) -> String) -> String {
     let mut out = String::new();
     let mut at = 0;
     let blocks = parse(text);
@@ -344,7 +880,7 @@ pub fn plain(text: &str) -> String {
             continue;
         }
         out.push_str(slice(text, at, block.start));
-        out.push_str(&block.visible());
+        out.push_str(&shows(block));
         at = block.end;
     }
     out
@@ -356,27 +892,60 @@ pub fn plain(text: &str) -> String {
 /// between them; a line of only spaces and tabs ends either and shows
 /// nothing. Headings are `<h1>` and `<h2>`. Items in a row are one `<ul>`
 /// or `<ol>`, `start` its first number unless that is 1, those one level
-/// in a list inside the item above them; another kind of item starts a
-/// list of its own. A table is a `<table>`, its header row in `<thead>`
-/// with `<th>` cells, the first cell of each other row a `<th>` too when
-/// its first column holds headings, a column's alignment as `align`. A
+/// further in a list inside the item above them, three levels deep at
+/// most (obf-1187); another kind of item starts a list of its own. A
+/// table is a `<table>`, its header row in `<thead>` with `<th>` cells,
+/// the first cell of each other row a `<th>` too when its first column
+/// holds headings, a column's alignment as `align`. A
 /// code block is a `<pre><code>`, `class="language-…"` its language when
 /// it has one, each line of its content followed by a line break. Bold
-/// is `<strong>`, italic `<em>`, strike-through `<del>`, code
-/// `<code>`; a link is an `<a>` only when its destination is a web or
+/// is `<strong>`, italic `<em>`, strike-through `<del>`, underline `<u>`,
+/// code `<code>`, a bracketed span a `<span>` styled with its colour's
+/// light shade and its size from their fixed tables, a highlight a
+/// `<mark>` with its colour's light shade as its background (ADR 0059),
+/// a doodle's span its words alone (ADR 0061), covered text its words in
+/// a `<span>`, not covered (ADR 0062); a link is an `<a>` only
+/// when its destination is a web or
 /// e-mail address [`may_open`] allows, else its label alone, an app
-/// link's too (ADR 0046). Every character of the text is
+/// link's too (ADR 0046). An image is its alt text as a `<p>` of its own,
+/// nothing when it has none: no `<img>`, as no address of the text names
+/// a photo another app could load (ADR 0060). Every character of the text is
 /// escaped, so nothing in it is markup; status marks and tags are text. A
 /// line break follows each part at the top.
 pub fn html(text: &str) -> String {
+    html_part(text, (0, text.len()))
+}
+
+/// As [`html`], only the bytes `from..to` of `text`, as words selected
+/// where it shows are copied (obf-1175), the one HTML writer of a
+/// formatted text: the lines they touch, each as [`html`] writes it, a
+/// line they cut with its parts cut there too, in their formats, a part
+/// shown other than written (an escaped character) whole; a code block
+/// its lines they touch, cut there too; a table its rows they touch,
+/// each whole, its header row in `<thead>` only when touched; an image
+/// its alt text whole. Over all of `text` it is [`html`]; a range that
+/// touches no line is empty.
+pub fn html_part(text: &str, (from, to): (usize, usize)) -> String {
     let bytes = text.as_bytes();
     let mut html = Html::default();
     let blocks = parse(text);
+    let all = from == 0 && to >= text.len();
+    let touches = |start: usize, end: usize| {
+        all || (start < to && end > from) || (start == end && from <= start && start < to)
+    };
+    let Some(first) = blocks.iter().position(|b| touches(b.start, b.end)) else {
+        return String::new();
+    };
+    // A line's parts, cut where the range cuts it.
+    let range = if all { (0, text.len()) } else { (from, to) };
     for block in &blocks {
+        if !touches(block.start, block.end) {
+            continue;
+        }
         match block.kind {
             BlockKind::Code => {
                 let Some(code) = &block.code else { continue };
-                if block.line != code.first_line {
+                if block.line != code.first_line.max(first) {
                     continue;
                 }
                 html.close();
@@ -392,8 +961,17 @@ pub fn html(text: &str) -> String {
                     if code.is_fence(line) {
                         continue;
                     }
-                    if let Some(b) = blocks.get(line) {
-                        html_escape(&mut html.out, slice(text, b.start, b.end));
+                    match blocks.get(line) {
+                        Some(b) if !touches(b.start, b.end) => continue,
+                        Some(b) => {
+                            let shown = text
+                                .get(b.start.max(from)..b.end.min(to))
+                                .filter(|_| !all)
+                                .unwrap_or(slice(text, b.start, b.end));
+                            html_escape(&mut html.out, shown);
+                        }
+                        None if !all => continue,
+                        None => {}
                     }
                     html.out.push('\n');
                 }
@@ -401,11 +979,20 @@ pub fn html(text: &str) -> String {
             }
             BlockKind::Table => {
                 let Some(table) = &block.table else { continue };
-                if block.line != table.first_line {
+                if block.line != table.first_line.max(first) {
                     continue;
                 }
                 html.close();
-                html_table(&mut html.out, table);
+                html_table(&mut html.out, table, |row| touches(row.start, row.end));
+            }
+            BlockKind::Image => {
+                // Its alt text whole, wherever the range cuts it.
+                html.close();
+                if !block.spans.is_empty() {
+                    html.out.push_str("<p>");
+                    html_spans(&mut html.out, &block.spans);
+                    html.out.push_str("</p>\n");
+                }
             }
             BlockKind::Paragraph => {
                 if skip_blank(bytes, block.start, block.end) == block.end {
@@ -413,11 +1000,11 @@ pub fn html(text: &str) -> String {
                     continue;
                 }
                 html.open_as("p");
-                html_spans(&mut html.out, &block.spans);
+                html_spans(&mut html.out, &line_parts(text, block, range));
             }
             BlockKind::Quote => {
                 html.open_as("blockquote");
-                html_spans(&mut html.out, &block.spans);
+                html_spans(&mut html.out, &line_parts(text, block, range));
             }
             BlockKind::Heading1 | BlockKind::Heading2 => {
                 html.close();
@@ -427,14 +1014,14 @@ pub fn html(text: &str) -> String {
                     "h2"
                 };
                 html.out.push_str(&format!("<{tag}>"));
-                html_spans(&mut html.out, &block.spans);
+                html_spans(&mut html.out, &line_parts(text, block, range));
                 html.out.push_str(&format!("</{tag}>\n"));
             }
             BlockKind::Bullet | BlockKind::Numbered => {
                 if html.open.is_some() {
                     html.close();
                 }
-                // One level in only inside an item.
+                // One level further in only inside an item.
                 let level = block.level.min(html.lists.len());
                 html.close_lists(level + 1);
                 if html.lists.len() == level + 1 && html.lists.get(level) == Some(&block.kind) {
@@ -451,12 +1038,67 @@ pub fn html(text: &str) -> String {
                     }
                     html.lists.push(block.kind);
                 }
-                html_spans(&mut html.out, &block.spans);
+                html_spans(&mut html.out, &line_parts(text, block, range));
             }
         }
     }
     html.close();
     html.out
+}
+
+/// The parts of the line `block` of `text` within its bytes `from..to`,
+/// all of them when it lies within.
+fn line_parts<'a>(text: &str, block: &'a Block, (from, to): (usize, usize)) -> Cow<'a, [Span]> {
+    if block.start >= from && block.end <= to {
+        Cow::Borrowed(&block.spans)
+    } else {
+        Cow::Owned(cut_spans(text, &block.spans, (from, to)))
+    }
+}
+
+/// The parts of `spans`, of `text`, within its bytes `from..to`: a run
+/// shown as written, or code, cut there, any other kept whole; bold,
+/// italic, strike-through and a link with the parts of theirs within,
+/// gone with none.
+fn cut_spans(text: &str, spans: &[Span], (from, to): (usize, usize)) -> Vec<Span> {
+    let mut out = Vec::new();
+    for s in spans {
+        if s.end <= from || s.start >= to {
+            continue;
+        }
+        if s.start >= from && s.end <= to {
+            out.push(s.clone());
+            continue;
+        }
+        match s.kind {
+            SpanKind::Text | SpanKind::Code => {
+                let (start, end) = (s.content_start.max(from), s.content_end.min(to));
+                let written = text.get(s.content_start..s.content_end) == Some(s.text.as_str());
+                match text.get(start..end).filter(|_| written) {
+                    Some("") => {}
+                    Some(part) => out.push(Span {
+                        text: part.to_string(),
+                        start,
+                        end,
+                        content_start: start,
+                        content_end: end,
+                        ..s.clone()
+                    }),
+                    None => out.push(s.clone()),
+                }
+            }
+            _ => {
+                let children = cut_spans(text, &s.children, (from, to));
+                if !children.is_empty() {
+                    out.push(Span {
+                        children,
+                        ..s.clone()
+                    });
+                }
+            }
+        }
+    }
+    out
 }
 
 /// What [`html`] has written and has open: the paragraph or quote, and
@@ -501,7 +1143,8 @@ impl Html {
     }
 }
 
-fn html_table(out: &mut String, table: &Table) {
+/// `table` as a `<table>`, only its rows `shows` keeps.
+fn html_table(out: &mut String, table: &Table, shows: impl Fn(&table::Row) -> bool) {
     let row = |out: &mut String, row: &table::Row, header: bool| {
         out.push_str("<tr>");
         for (c, cell) in row.cells.iter().enumerate() {
@@ -519,14 +1162,16 @@ fn html_table(out: &mut String, table: &Table) {
         }
         out.push_str("</tr>");
     };
-    out.push_str("<table><thead>");
-    if let Some(header) = table.rows.first() {
+    out.push_str("<table>");
+    if let Some(header) = table.rows.first().filter(|h| shows(h)) {
+        out.push_str("<thead>");
         row(&mut *out, header, true);
+        out.push_str("</thead>");
     }
-    out.push_str("</thead>");
-    if table.rows.len() > 1 {
+    let body: Vec<&table::Row> = table.rows.iter().skip(1).filter(|r| shows(r)).collect();
+    if !body.is_empty() {
         out.push_str("<tbody>");
-        for r in table.rows.iter().skip(1) {
+        for r in body {
             row(&mut *out, r, false);
         }
         out.push_str("</tbody>");
@@ -551,15 +1196,43 @@ fn html_spans(out: &mut String, spans: &[Span]) {
                 out.push_str("</a>");
             }
             SpanKind::Link => html_spans(out, &s.children),
-            SpanKind::Bold | SpanKind::Italic | SpanKind::Strike => {
+            SpanKind::Bold | SpanKind::Italic | SpanKind::Strike | SpanKind::Underline => {
                 let tag = match s.kind {
                     SpanKind::Bold => "strong",
                     SpanKind::Italic => "em",
+                    SpanKind::Underline => "u",
                     _ => "del",
                 };
                 out.push_str(&format!("<{tag}>"));
                 html_spans(out, &s.children);
                 out.push_str(&format!("</{tag}>"));
+            }
+            SpanKind::Styled => {
+                // Only the tables' own values, never a character of the text.
+                let style: Vec<String> = s
+                    .colour
+                    .map(|c| format!("color:{}", c.css()))
+                    .into_iter()
+                    .chain(s.size.map(|z| format!("font-size:{}", z.css())))
+                    .collect();
+                out.push_str(&format!("<span style=\"{}\">", style.join(";")));
+                html_spans(out, &s.children);
+                out.push_str("</span>");
+            }
+            SpanKind::Highlight => {
+                let ground = s.highlight.unwrap_or(Highlight::Yellow).css();
+                out.push_str(&format!("<mark style=\"background:{ground}\">"));
+                html_spans(out, &s.children);
+                out.push_str("</mark>");
+            }
+            // Its words alone: a doodle is drawn by the apps, and nothing
+            // of its braces is written (ADR 0061).
+            SpanKind::Doodle => html_spans(out, &s.children),
+            // Its words, not covered: a copy takes them as text (ADR 0062).
+            SpanKind::Covered => {
+                out.push_str("<span>");
+                html_spans(out, &s.children);
+                out.push_str("</span>");
             }
         }
     }
@@ -580,8 +1253,9 @@ fn html_escape(out: &mut String, text: &str) {
 }
 
 /// Whether `text` uses any format: a line other than a paragraph line,
-/// or bold, italic, strike-through, code or a link. An escaped character
-/// is none.
+/// or bold, italic, strike-through, underline, code, a link, a bracketed
+/// span, a highlight, a doodle's span or covered text. An escaped
+/// character is none.
 pub fn uses(text: &str) -> bool {
     parse(text)
         .iter()
@@ -591,11 +1265,11 @@ pub fn uses(text: &str) -> bool {
 /// `text`, taken as plain text, written so that it reads as itself:
 /// [`plain`] of the result is `text`, and it uses no format. For a
 /// Transcript or Photo Text put into a formatted text. A `\` goes before
-/// a line's mark, every `*`, `` ` ``, `[` and `|`, a `~` next to another,
-/// a `_` not between two characters that are neither space nor
-/// punctuation, and a `\` before ASCII punctuation. With every `|`
-/// escaped no line is a table's, so a line's mark is the one it has as a
-/// line of its own.
+/// a line's mark, every `*`, `` ` ``, `[` and `|`, a `~`, a `+` or a `=`
+/// next to another of its kind, a `_` not between two characters that are
+/// neither space nor punctuation, and a `\` before ASCII punctuation.
+/// With every `|` escaped no line is a table's, so a line's mark is the
+/// one it has as a line of its own, and none is covered text.
 pub fn escape(text: &str) -> String {
     let bytes = text.as_bytes();
     let mut out = String::new();
@@ -641,9 +1315,27 @@ pub fn plain_tags(text: &str) -> Vec<FoundTag> {
 }
 
 fn outside(hidden: &[(usize, usize)], text: &str) -> Vec<FoundTag> {
+    // By where they start, each with the farthest end of those up to it:
+    // a tag is looked up, not held against every range (obf-1179).
+    let mut sorted = hidden.to_vec();
+    sorted.sort_unstable();
+    let reach: Vec<usize> = sorted
+        .iter()
+        .scan(0, |far, &(_, b)| {
+            *far = b.max(*far);
+            Some(*far)
+        })
+        .collect();
     text_tags::find(text)
         .into_iter()
-        .filter(|t| !hidden.iter().any(|&(a, b)| t.start < b && a < t.end))
+        .filter(|t| {
+            // Those starting before the tag ends; one of them reaches into it.
+            let before = sorted.partition_point(|&(a, _)| a < t.end);
+            !before
+                .checked_sub(1)
+                .and_then(|last| reach.get(last))
+                .is_some_and(|&far| far > t.start)
+        })
         .collect()
 }
 
@@ -667,21 +1359,37 @@ pub fn plain_autolinks(text: &str) -> Vec<(usize, usize)> {
 /// shows as written: none in code, in a code block or in a link, its
 /// label included.
 pub fn autolinks(text: &str) -> Vec<(usize, usize)> {
+    match kept(text) {
+        Some(read) => read
+            .autolinks
+            .get_or_init(|| autolinks_in(text, &read.blocks))
+            .clone(),
+        None => autolinks_in(text, &parse(text)),
+    }
+}
+
+/// [`autolinks`] of `text`, whose lines are `blocks`.
+fn autolinks_in(text: &str, blocks: &[Block]) -> Vec<(usize, usize)> {
     fn walk(text: &str, spans: &[Span], found: &mut Vec<(usize, usize)>) {
         for s in spans {
             match s.kind {
                 // An escaped character starts none.
                 SpanKind::Text => addresses(text, (s.start, s.end), found),
-                SpanKind::Bold | SpanKind::Italic | SpanKind::Strike => {
-                    walk(text, &s.children, found);
-                }
+                SpanKind::Bold
+                | SpanKind::Italic
+                | SpanKind::Strike
+                | SpanKind::Underline
+                | SpanKind::Styled
+                | SpanKind::Highlight
+                | SpanKind::Doodle
+                | SpanKind::Covered => walk(text, &s.children, found),
                 SpanKind::Code | SpanKind::Link => {}
             }
         }
     }
     let mut found = Vec::new();
-    for block in parse(text) {
-        if block.code.is_none() {
+    for block in blocks {
+        if !block.as_written() {
             walk(text, &block.spans, &mut found);
         }
     }
@@ -741,9 +1449,20 @@ fn addresses(text: &str, (from, to): (usize, usize), found: &mut Vec<(usize, usi
 }
 
 /// Where `text` holds characters taken as written, so no tag and no box:
-/// code, a code block, its fences included, a link's destination and a
-/// web address ([`autolinks`]), as (start, end) in bytes.
+/// code, a code block, its fences included, a link's destination, a web
+/// address ([`autolinks`]) and an image's line, as (start, end) in bytes.
 pub fn literal_ranges(text: &str) -> Vec<(usize, usize)> {
+    match kept(text) {
+        Some(read) => read
+            .literal
+            .get_or_init(|| literal_in(text, &read.blocks))
+            .clone(),
+        None => literal_in(text, &parse(text)),
+    }
+}
+
+/// [`literal_ranges`] of `text`, whose lines are `blocks`.
+fn literal_in(text: &str, blocks: &[Block]) -> Vec<(usize, usize)> {
     fn hide(spans: &[Span], hidden: &mut Vec<(usize, usize)>) {
         for s in spans {
             if s.kind == SpanKind::Code {
@@ -756,11 +1475,16 @@ pub fn literal_ranges(text: &str) -> Vec<(usize, usize)> {
         }
     }
     let mut hidden = autolinks(text);
-    for block in parse(text) {
+    for block in blocks {
         if let Some(code) = &block.code {
             if block.line == code.first_line {
                 hidden.push((code.start, code.end));
             }
+            continue;
+        }
+        if block.image.is_some() {
+            // Its alt text holds no tag and no box (ADR 0060).
+            hidden.push((block.start, block.end));
             continue;
         }
         hide(&block.spans, &mut hidden);
@@ -827,9 +1551,9 @@ pub fn word_at(text: &str, offset: usize) -> (usize, usize) {
     (start, end)
 }
 
-/// `text` with bold, italic, strike-through or code (`kind`) put on the
-/// selection `start..end`, or taken off when it has it; an error for any
-/// other kind.
+/// `text` with bold, italic, strike-through, underline, code or covered
+/// text (`kind`) put on the selection `start..end`, or taken off when it
+/// has it; an error for any other kind.
 ///
 /// A cursor takes the format off the part its content holds the cursor
 /// in, puts it on the word at the cursor, or, without a word, puts both
@@ -839,24 +1563,32 @@ pub fn word_at(text: &str, offset: usize) -> (usize, usize) {
 /// otherwise every piece that does not gets them. Code gets more
 /// backticks than any run inside it, and a space inside when it starts
 /// or ends with one. The selection keeps what it selected. The lines of
-/// a code block stay as they are.
+/// a code block and an image stay as they are, and for covered text the
+/// lines of a table too, as its `||` would split a cell there (ADR 0062).
 pub fn toggle(text: &str, start: usize, end: usize, kind: SpanKind) -> Result<Change> {
     if !matches!(
         kind,
-        SpanKind::Bold | SpanKind::Italic | SpanKind::Strike | SpanKind::Code
+        SpanKind::Bold
+            | SpanKind::Italic
+            | SpanKind::Strike
+            | SpanKind::Underline
+            | SpanKind::Code
+            | SpanKind::Covered
     ) {
         return Err(Error::Invalid(format!(
-            "not bold, italic, strike or code: {}",
+            "not bold, italic, strike, underline, code or covered: {}",
             kind.name()
         )));
     }
+    let kept =
+        |block: &Block| block.as_written() || (kind == SpanKind::Covered && block.table.is_some());
     let (s, e) = ordered(text, start, end);
     let blocks = parse(text);
     if s == e {
         let Some(block) = blocks.get(line_at(text, s)) else {
             return Ok(unchanged(text, s, e));
         };
-        if block.code.is_some() {
+        if kept(block) {
             return Ok(unchanged(text, s, e));
         }
         if let Some(inside) = deepest(&block.spans, kind, &|span| {
@@ -881,7 +1613,7 @@ pub fn toggle(text: &str, start: usize, end: usize, kind: SpanKind) -> Result<Ch
     }
     let pieces: Vec<_> = pieces(text, &blocks, s, e)
         .into_iter()
-        .filter(|(block, _, _)| block.code.is_none())
+        .filter(|&(block, _, _)| !kept(block))
         .collect();
     if pieces.is_empty() {
         return Ok(unchanged(text, s, e));
@@ -912,8 +1644,8 @@ pub fn toggle(text: &str, start: usize, end: usize, kind: SpanKind) -> Result<Ch
 /// destination becomes `url`, and a blank `url` takes the link off.
 /// Without a word, the link is put at the cursor with `url` as its
 /// label, selected. Spaces and control characters in `url` are written
-/// %-encoded, `(`, `)` and `\` escaped. A code block's lines stay as
-/// they are.
+/// %-encoded, `(`, `)` and `\` escaped. A code block's lines and an
+/// image stay as they are.
 pub fn link(text: &str, start: usize, end: usize, url: &str) -> Change {
     link_labelled(text, start, end, url, None)
 }
@@ -932,7 +1664,7 @@ pub fn link_labelled(
     let Some(block) = blocks.get(line_at(text, s)) else {
         return unchanged(text, s, e);
     };
-    if block.code.is_some() {
+    if block.as_written() {
         return unchanged(text, s, e);
     }
     let e = e.min(block.end);
@@ -990,18 +1722,408 @@ pub fn link_labelled(
     apply(text, edits, s, e)
 }
 
+/// `text` with the colour `colour` put on the selection `start..end` as a
+/// bracketed span, or a colour taken off with `None` (ADR 0059).
+///
+/// At a cursor, the innermost bracketed span around it that has a colour
+/// gets `colour` in place of its own, or loses it; else, putting one on,
+/// a span whose `]{…}` holds the cursor gets it, else the word at the
+/// cursor, and without a word an empty span goes at the cursor, the
+/// cursor in it. A selection is taken line by line without the spaces at
+/// its ends: a piece that is a bracketed span, with or without its marks,
+/// gets `colour` in place of its own or loses it, and any other piece
+/// becomes a span with `colour`; the spans lying within a piece lose
+/// their colours. Taking the colour off a piece that holds no span with
+/// one takes it off the innermost span around it that has one. A span is
+/// written `{.colour .size}`, and one left with neither loses its marks.
+/// The selection keeps what it selected. The lines of a code block and
+/// an image stay as they are.
+pub fn colour(text: &str, start: usize, end: usize, colour: Option<Colour>) -> Change {
+    styled_change(text, start, end, Styling::Colour(colour))
+}
+
+/// `text` with the size `size` put on the selection `start..end` as a
+/// bracketed span, or a size taken off with `None`, as [`colour`] puts on
+/// a colour (ADR 0059).
+pub fn size(text: &str, start: usize, end: usize, size: Option<Size>) -> Change {
+    styled_change(text, start, end, Styling::Size(size))
+}
+
+/// The colour and the size the selection `start..end` shows, for the
+/// format bars: those of the innermost bracketed spans on the line of
+/// `start` whose content holds the selection; `None` for none.
+pub fn style_at(text: &str, start: usize, end: usize) -> (Option<Colour>, Option<Size>) {
+    fn walk(spans: &[Span], (s, e): (usize, usize), found: &mut Style) {
+        for span in spans {
+            if span.kind == SpanKind::Text || s < span.content_start || span.content_end < e {
+                continue;
+            }
+            found.0 = span.colour.or(found.0);
+            found.1 = span.size.or(found.1);
+            walk(&span.children, (s, e), found);
+        }
+    }
+    let (s, e) = ordered(text, start, end);
+    let blocks = parsed(text);
+    let mut found = (None, None);
+    if let Some(block) = blocks.get(line_at(text, s)) {
+        walk(&block.spans, (s, e), &mut found);
+    }
+    found
+}
+
+/// `text` with the highlight `highlight` put on the selection
+/// `start..end`, or a highlight taken off with `None` (ADR 0059): `==`
+/// around it, its colour's `{.name}` after the closing one but for
+/// [`Highlight::Yellow`].
+///
+/// At a cursor, the innermost highlight around it, its marks included,
+/// gets `highlight` in place of its own colour, or loses its marks; else,
+/// putting one on, the word at the cursor gets it, and without a word an
+/// empty highlight goes at the cursor, the cursor in it. A selection is
+/// taken line by line without the spaces at its ends: a piece within a
+/// highlight, its marks included, changes the innermost highlight around
+/// it, which gets `highlight` in place of its own colour or loses its
+/// marks, as a highlight is neither split nor put in another by an edit;
+/// any other piece gets one, or with `None` stays as it is; the
+/// highlights lying within a piece lose their marks. The selection keeps
+/// what it selected. The lines of a code block and an image stay as they
+/// are.
+pub fn highlight(text: &str, start: usize, end: usize, highlight: Option<Highlight>) -> Change {
+    let (s, e) = ordered(text, start, end);
+    let blocks = parse(text);
+    if s == e {
+        let Some(block) = blocks.get(line_at(text, s)) else {
+            return unchanged(text, s, e);
+        };
+        if block.as_written() {
+            return unchanged(text, s, e);
+        }
+        if let Some(holder) = deepest(&block.spans, SpanKind::Highlight, &|span| {
+            span.start < s && s < span.end
+        }) {
+            return apply(text, rehighlighted(holder, highlight), s, e);
+        }
+        let Some(on) = highlight else {
+            return unchanged(text, s, e);
+        };
+        let (from, to) = word_at(text, s);
+        if from == to {
+            let mark = format!("===={}", highlight_mark(on));
+            return Change {
+                text: format!("{}{mark}{}", slice(text, 0, s), slice(text, s, text.len())),
+                start: s + 2,
+                end: s + 2,
+            };
+        }
+        return apply(text, highlighted_piece(block, from, to, highlight), s, e);
+    }
+    let edits: Vec<Edit> = pieces(text, &blocks, s, e)
+        .into_iter()
+        .filter(|(block, _, _)| !block.as_written())
+        .flat_map(|(block, from, to)| highlighted_piece(block, from, to, highlight))
+        .collect();
+    if edits.is_empty() {
+        return unchanged(text, s, e);
+    }
+    apply(text, edits, s, e)
+}
+
+/// The colour of the highlight the selection `start..end` shows, for the
+/// format bars: that of the innermost highlight on the line of `start`
+/// whose content holds the selection; `None` for none.
+pub fn highlight_at(text: &str, start: usize, end: usize) -> Option<Highlight> {
+    fn walk(spans: &[Span], (s, e): (usize, usize), found: &mut Option<Highlight>) {
+        for span in spans {
+            if span.kind == SpanKind::Text || s < span.content_start || span.content_end < e {
+                continue;
+            }
+            *found = span.highlight.or(*found);
+            walk(&span.children, (s, e), found);
+        }
+    }
+    let (s, e) = ordered(text, start, end);
+    let blocks = parsed(text);
+    let mut found = None;
+    if let Some(block) = blocks.get(line_at(text, s)) {
+        walk(&block.spans, (s, e), &mut found);
+    }
+    found
+}
+
+/// The edits that put `highlight` on the piece `from..to` of the line
+/// `block`, or take a highlight off with `None`.
+fn highlighted_piece(
+    block: &Block,
+    from: usize,
+    to: usize,
+    highlight: Option<Highlight>,
+) -> Vec<Edit> {
+    fn within(
+        spans: &[Span],
+        (from, to): (usize, usize),
+        holder: Option<usize>,
+        edits: &mut Vec<Edit>,
+    ) {
+        for span in spans {
+            if span.kind == SpanKind::Highlight
+                && Some(span.start) != holder
+                && from <= span.start
+                && span.end <= to
+            {
+                edits.extend(unwrap_span(span));
+            }
+            within(&span.children, (from, to), holder, edits);
+        }
+    }
+    let holder = deepest(&block.spans, SpanKind::Highlight, &|span| {
+        span.start <= from && to <= span.end
+    });
+    let mut edits = Vec::new();
+    within(
+        &block.spans,
+        (from, to),
+        holder.map(|h| h.start),
+        &mut edits,
+    );
+    if let Some(holder) = holder {
+        edits.extend(rehighlighted(holder, highlight));
+        return edits;
+    }
+    if let Some(on) = highlight {
+        edits.push(Edit {
+            at: from,
+            remove: 0,
+            insert: "==".into(),
+            after: true,
+        });
+        edits.push(Edit {
+            at: to,
+            remove: 0,
+            insert: format!("=={}", highlight_mark(on)),
+            after: false,
+        });
+    }
+    edits
+}
+
+/// The edits that give the highlight `span` the colour `highlight`, its
+/// `{…}` after the closing `==` written anew, or take its marks off with
+/// `None`.
+fn rehighlighted(span: &Span, highlight: Option<Highlight>) -> Vec<Edit> {
+    let Some(on) = highlight else {
+        return unwrap_span(span);
+    };
+    // The closing `==` is two bytes.
+    vec![Edit {
+        at: span.content_end + 2,
+        remove: span.end - span.content_end - 2,
+        insert: highlight_mark(on),
+        after: true,
+    }]
+}
+
+/// What follows a highlight's closing `==`: nothing for yellow, else
+/// `{.name}`.
+fn highlight_mark(highlight: Highlight) -> String {
+    if highlight == Highlight::Yellow {
+        String::new()
+    } else {
+        format!("{{.{}}}", highlight.name())
+    }
+}
+
+/// The colour and the size of a bracketed span.
+type Style = (Option<Colour>, Option<Size>);
+
+/// A colour or a size to put on, or to take off when it is `None`.
+#[derive(Clone, Copy)]
+enum Styling {
+    Colour(Option<Colour>),
+    Size(Option<Size>),
+}
+
+impl Styling {
+    /// Whether it takes its colour or size off.
+    fn off(self) -> bool {
+        matches!(self, Styling::Colour(None) | Styling::Size(None))
+    }
+
+    /// Whether `span` has a colour, or a size.
+    fn has(self, span: &Span) -> bool {
+        match self {
+            Styling::Colour(_) => span.colour.is_some(),
+            Styling::Size(_) => span.size.is_some(),
+        }
+    }
+
+    /// The style of `span` with it put on, or taken off when [`off`]; of
+    /// a new span with `None`.
+    ///
+    /// [`off`]: Styling::off
+    fn onto(self, span: Option<&Span>) -> Style {
+        let (colour, size) = span.map_or((None, None), |s| (s.colour, s.size));
+        match self {
+            Styling::Colour(to) => (to, size),
+            Styling::Size(to) => (colour, to),
+        }
+    }
+
+    /// The style of `span` with its colour, or its size, taken off.
+    fn without(self, span: &Span) -> Style {
+        match self {
+            Styling::Colour(_) => (None, span.size),
+            Styling::Size(_) => (span.colour, None),
+        }
+    }
+}
+
+fn styled_change(text: &str, start: usize, end: usize, styling: Styling) -> Change {
+    let (s, e) = ordered(text, start, end);
+    let blocks = parse(text);
+    if s == e {
+        let Some(block) = blocks.get(line_at(text, s)) else {
+            return unchanged(text, s, e);
+        };
+        if block.as_written() {
+            return unchanged(text, s, e);
+        }
+        let around = |span: &Span| span.start < s && s < span.end;
+        if let Some(holder) = deepest(&block.spans, SpanKind::Styled, &|span| {
+            around(span) && styling.has(span)
+        }) {
+            return apply(text, restyled(holder, styling.onto(Some(holder))), s, e);
+        }
+        if styling.off() {
+            return unchanged(text, s, e);
+        }
+        if let Some(marked) = deepest(&block.spans, SpanKind::Styled, &|span| {
+            around(span) && s > span.content_end
+        }) {
+            return apply(text, restyled(marked, styling.onto(Some(marked))), s, e);
+        }
+        let (from, to) = word_at(text, s);
+        if from == to {
+            let mark = format!("[]{}", attributes(styling.onto(None)));
+            return Change {
+                text: format!("{}{mark}{}", slice(text, 0, s), slice(text, s, text.len())),
+                start: s + 1,
+                end: s + 1,
+            };
+        }
+        return apply(text, styled_piece(block, from, to, styling), s, e);
+    }
+    let edits: Vec<Edit> = pieces(text, &blocks, s, e)
+        .into_iter()
+        .filter(|(block, _, _)| !block.as_written())
+        .flat_map(|(block, from, to)| styled_piece(block, from, to, styling))
+        .collect();
+    if edits.is_empty() {
+        return unchanged(text, s, e);
+    }
+    apply(text, edits, s, e)
+}
+
+/// The edits that put `styling` on the piece `from..to` of the line
+/// `block`, or take it off.
+fn styled_piece(block: &Block, from: usize, to: usize, styling: Styling) -> Vec<Edit> {
+    fn within(
+        spans: &[Span],
+        (from, to): (usize, usize),
+        fit: Option<usize>,
+        styling: Styling,
+        edits: &mut Vec<Edit>,
+    ) {
+        for span in spans {
+            if span.kind == SpanKind::Styled
+                && Some(span.start) != fit
+                && from <= span.start
+                && span.end <= to
+                && styling.has(span)
+            {
+                edits.extend(restyled(span, styling.without(span)));
+            }
+            within(&span.children, (from, to), fit, styling, edits);
+        }
+    }
+    let fit = deepest(&block.spans, SpanKind::Styled, &|span| {
+        span.start <= from && to <= span.end && from <= span.content_start && span.content_end <= to
+    });
+    let mut edits = Vec::new();
+    within(
+        &block.spans,
+        (from, to),
+        fit.map(|f| f.start),
+        styling,
+        &mut edits,
+    );
+    if let Some(fit) = fit {
+        edits.extend(restyled(fit, styling.onto(Some(fit))));
+        return edits;
+    }
+    if !styling.off() {
+        edits.push(Edit {
+            at: from,
+            remove: 0,
+            insert: "[".into(),
+            after: true,
+        });
+        edits.push(Edit {
+            at: to,
+            remove: 0,
+            insert: format!("]{}", attributes(styling.onto(None))),
+            after: false,
+        });
+        return edits;
+    }
+    if !edits.is_empty() {
+        return edits;
+    }
+    deepest(&block.spans, SpanKind::Styled, &|span| {
+        span.start <= from && to <= span.end && styling.has(span)
+    })
+    .map(|holder| restyled(holder, styling.without(holder)))
+    .unwrap_or_default()
+}
+
+/// The edits that give the bracketed span `span` the colour and the size
+/// of `style`, its `{…}` written anew, or take its marks off when it has
+/// neither.
+fn restyled(span: &Span, style: Style) -> Vec<Edit> {
+    if style.0.is_none() && style.1.is_none() {
+        return unwrap_span(span);
+    }
+    // The `]` is one byte.
+    vec![Edit {
+        at: span.content_end + 1,
+        remove: span.end - span.content_end - 1,
+        insert: attributes(style),
+        after: true,
+    }]
+}
+
+/// The `{…}` of a bracketed span of `style`: the colour first.
+fn attributes((colour, size): Style) -> String {
+    let names: Vec<String> = colour
+        .map(|c| format!(".{}", c.name()))
+        .into_iter()
+        .chain(size.map(|z| format!(".{}", z.mark())))
+        .collect();
+    format!("{{{}}}", names.join(" "))
+}
+
 /// `text` with every line the selection `start..end` touches made a
 /// `kind` line, or made paragraph lines when they all are of `kind`
 /// already. A selection ending at a line's start leaves that line out.
 /// The old mark goes and the new one comes at the line's start, an item
 /// keeping how far in it is; numbered items count on from one of their
 /// level right above, or from 1. A cursor in a line's mark goes after
-/// the new one. A table's and a code block's lines stay as they are, and
-/// [`BlockKind::Table`] and [`BlockKind::Code`] change nothing;
-/// [`code_block`] makes one.
+/// the new one. A table's, a code block's and an image's lines stay as
+/// they are, and [`BlockKind::Table`], [`BlockKind::Code`] and
+/// [`BlockKind::Image`] change nothing; [`code_block`] makes one.
 pub fn toggle_line(text: &str, start: usize, end: usize, kind: BlockKind) -> Change {
     let (s, e) = ordered(text, start, end);
-    if matches!(kind, BlockKind::Table | BlockKind::Code) {
+    if matches!(kind, BlockKind::Table | BlockKind::Code | BlockKind::Image) {
         return unchanged(text, s, e);
     }
     let bytes = text.as_bytes();
@@ -1010,17 +2132,22 @@ pub fn toggle_line(text: &str, start: usize, end: usize, kind: BlockKind) -> Cha
     let Some(lines) = blocks.get(first..=last) else {
         return unchanged(text, s, e);
     };
-    // A table's and a code block's lines stay their own.
+    // A table's, a code block's and an image's lines stay their own.
     let lines: Vec<&Block> = lines
         .iter()
-        .filter(|b| !matches!(b.kind, BlockKind::Table | BlockKind::Code))
+        .filter(|b| {
+            !matches!(
+                b.kind,
+                BlockKind::Table | BlockKind::Code | BlockKind::Image
+            )
+        })
         .collect();
     let target = if kind != BlockKind::Paragraph && lines.iter().all(|b| b.kind == kind) {
         BlockKind::Paragraph
     } else {
         kind
     };
-    let mut next = [0, 1].map(|level| match number_after(&blocks, first, level) {
+    let mut next = [0, 1, 2].map(|level| match number_after(&blocks, first, level) {
         0 => 1,
         n => n,
     });
@@ -1034,21 +2161,25 @@ pub fn toggle_line(text: &str, start: usize, end: usize, kind: BlockKind) -> Cha
             ""
         };
         let prefix = match target {
-            BlockKind::Paragraph | BlockKind::Table | BlockKind::Code => String::new(),
+            BlockKind::Paragraph | BlockKind::Table | BlockKind::Code | BlockKind::Image => {
+                String::new()
+            }
             BlockKind::Heading1 => "# ".into(),
             BlockKind::Heading2 => "## ".into(),
             BlockKind::Quote => "> ".into(),
             BlockKind::Bullet => format!("{lead}- "),
             BlockKind::Numbered => {
-                let [top, inner] = &mut next;
-                let counter = if level == 0 { top } else { inner };
-                let n = *counter;
-                *counter += 1;
+                let mut n = 1;
+                if let Some(counter) = next.get_mut(level) {
+                    n = *counter;
+                    *counter += 1;
+                }
                 format!("{lead}{n}. ")
             }
         };
-        if level == 0 {
-            next[1] = 1;
+        // The levels further in count anew under it.
+        for counter in next.iter_mut().skip(level + 1) {
+            *counter = 1;
         }
         if target == BlockKind::Paragraph && b.kind == BlockKind::Paragraph {
             continue;
@@ -1072,25 +2203,144 @@ pub fn toggle_line(text: &str, start: usize, end: usize, kind: BlockKind) -> Cha
 }
 
 /// `text` with every item the selection `start..end` touches one level
-/// in, or one level out with `out`; other lines stay as they are.
+/// in, or one level out with `out` (obf-1187); other lines stay as they
+/// are. An item goes in under the item of its level above it, its start
+/// under that one's words, as CommonMark nests it, and only up to the
+/// third level; the first item of a list, or of the items under another,
+/// stays. An item goes out to where the item it is in starts. The items
+/// further in under one that moves go along, each under the words of the
+/// item it is in, so the list keeps its shape. A numbered item that moves
+/// and is then the first of its level is numbered 1. The selection moves
+/// along.
 pub fn indent(text: &str, start: usize, end: usize, out: bool) -> Change {
     let (s, e) = ordered(text, start, end);
     let bytes = text.as_bytes();
     let blocks = parse(text);
     let (first, last) = touched(text, &blocks, s, e);
-    let edits = blocks
-        .get(first..=last)
-        .unwrap_or_default()
-        .iter()
-        .filter(|b| b.kind.listed() && b.level == usize::from(out))
-        .map(|b| Edit {
+    // The indent each item that moves gets, by its line, and the lines of
+    // those that move by themselves rather than along.
+    let mut leads: HashMap<usize, String> = HashMap::new();
+    let mut own = Vec::new();
+    let mut edits = Vec::new();
+    for (i, b) in blocks.iter().enumerate().skip(first) {
+        if !b.kind.listed() {
+            if i > last {
+                break;
+            }
+            continue;
+        }
+        let parent = b
+            .level
+            .checked_sub(1)
+            .and_then(|level| item_above(&blocks, i, level));
+        let along = parent.and_then(|p| leads.get(&p.line).cloned());
+        let lead = match (parent, along.as_deref()) {
+            // Along with the item it is in.
+            (Some(p), Some(moved)) => Some(format!("{moved}{}", under(text, p))),
+            _ if i > last => break,
+            (parent, _) if out => parent.map(|p| lead_of(text, p).to_string()),
+            _ if b.level < 2 => item_above(&blocks, i, b.level)
+                .filter(|sibling| sibling.level == b.level)
+                .map(|sibling| format!("{}{}", lead_of(text, sibling), under(text, sibling))),
+            _ => None,
+        };
+        let Some(lead) = lead else {
+            continue;
+        };
+        let lead_end = skip_blank(bytes, b.start, b.end);
+        let same = slice(text, b.start, lead_end) == lead;
+        leads.insert(i, lead.clone());
+        if same {
+            continue;
+        }
+        if along.is_none() {
+            own.push(i);
+        }
+        edits.push(Edit {
             at: b.start,
-            remove: skip_blank(bytes, b.start, b.end) - b.start,
-            insert: if out { String::new() } else { "  ".into() },
-            after: !out,
-        })
-        .collect();
-    apply(text, edits, s, e)
+            remove: lead_end - b.start,
+            insert: lead,
+            after: true,
+        });
+    }
+    let moved = apply(text, edits, s, e);
+    // A numbered item now the first of its level counts from 1.
+    let now = parse(&moved.text);
+    let bytes = moved.text.as_bytes();
+    let mut numbers = Vec::new();
+    for line in own {
+        let Some(b) = now.get(line) else {
+            continue;
+        };
+        if b.kind != BlockKind::Numbered || number_after(&now, line, b.level) != 0 {
+            continue;
+        }
+        let digits = skip_blank(bytes, b.start, b.end);
+        let dot = digits
+            + bytes
+                .get(digits..b.end)
+                .unwrap_or_default()
+                .iter()
+                .take_while(|c| c.is_ascii_digit())
+                .count();
+        if slice(&moved.text, digits, dot) == "1" {
+            continue;
+        }
+        numbers.push(Edit {
+            at: digits,
+            remove: dot - digits,
+            insert: "1".into(),
+            after: true,
+        });
+    }
+    if numbers.is_empty() {
+        return moved;
+    }
+    apply(&moved.text, numbers, moved.start, moved.end)
+}
+
+/// The nearest item above the line `line` of `blocks` whose level is
+/// `level` or less, only items further in between; `None` when a line
+/// that is no item comes first.
+fn item_above(blocks: &[Block], line: usize, level: usize) -> Option<&Block> {
+    for b in blocks.get(..line).unwrap_or_default().iter().rev() {
+        if !b.kind.listed() {
+            return None;
+        }
+        if b.level <= level {
+            return Some(b);
+        }
+    }
+    None
+}
+
+/// The spaces and tabs `item` of `text` starts with.
+fn lead_of<'t>(text: &'t str, item: &Block) -> &'t str {
+    slice(
+        text,
+        item.start,
+        skip_blank(text.as_bytes(), item.start, item.end),
+    )
+}
+
+/// What puts an item under the words of `item` of `text` after its lead:
+/// a space for each character of its mark and the spaces after it, a tab
+/// kept a tab, two at least.
+fn under(text: &str, item: &Block) -> String {
+    let bytes = text.as_bytes();
+    let from = skip_blank(bytes, item.start, item.end);
+    let mut out = String::new();
+    let mut width = 0;
+    for &c in bytes.get(from..item.content_start).unwrap_or_default() {
+        let tab = c == b'\t';
+        out.push(if tab { '\t' } else { ' ' });
+        width += if tab { 4 } else { 1 };
+    }
+    while width < 2 {
+        out.push(' ');
+        width += 1;
+    }
+    out
 }
 
 /// `text` with the lines the selection `start..end` touches put into a
@@ -1206,12 +2456,13 @@ fn unfence(text: &str, blocks: &[Block], code: &CodeBlock, s: usize, e: usize) -
 
 /// Whether a shortcut ends at the byte offset `cursor` of `text`: a
 /// line's mark with its space typed just before it, such as "# ", "- "
-/// or "1. ", or the closing mark of bold, italic, strike-through, code
-/// or a link, or a code block's closing fence. A plain text becomes
-/// formatted when one is typed.
+/// or "1. ", or the closing mark of bold, italic, strike-through,
+/// underline, code, a link, a bracketed span, a highlight, its `{…}`
+/// when it has one, or covered text, or a code block's closing fence. A
+/// plain text becomes formatted when one is typed.
 pub fn shortcut_at(text: &str, cursor: usize) -> bool {
     let at = floor(text, cursor);
-    let blocks = parse(text);
+    let blocks = parsed(text);
     let Some(block) = blocks.get(line_at(text, at)) else {
         return false;
     };
@@ -1253,7 +2504,7 @@ pub fn shortcut_at(text: &str, cursor: usize) -> bool {
 /// marks are, so no offset after them moves.
 pub fn task_boxes(text: &str, start: usize, end: usize) -> Change {
     let (s, e) = ordered(text, start, end);
-    let blocks = parse(text);
+    let blocks = parsed(text);
     let (first, last) = touched(text, &blocks, s, e);
     let edits: Vec<Edit> = blocks
         .get(first..=last)
@@ -1341,6 +2592,162 @@ pub fn task_lists(text: &str) -> String {
         return text.to_string();
     }
     apply(text, edits, 0, 0).text
+}
+
+/// What Enter does in a list item of `text` (obf-1186): the selection
+/// `start..end` replaced by a line break and the next item's mark, the
+/// cursor after it; `None` where Enter puts in a line break alone. The
+/// next item has the indent, the mark and the spaces after it as
+/// written, a numbered one the number after the one the item shows, and
+/// in a quote, `> - a`, the quote's marks in front, a numbered item there
+/// the number after the written one. An item whose content starts with a
+/// box ([`text_boxes::box_end`]) gives the next one a ☐ and a space when
+/// the cursor is after the box. The words after the cursor go into the
+/// next item, the blanks in front of them dropped. Enter in an empty
+/// item, its mark and its box alone, ends the list: they go, the line
+/// stays, empty but for a quote's marks, the cursor on it; an empty item
+/// further in goes one level out instead ([`indent`], obf-1187). A
+/// selection over more than one line, a cursor before an item's content
+/// or inside its box, a line of a code block, a line that is no item and
+/// a number past nine digits give `None`. The line break is the text's
+/// first kind, `\n` when it has none. The same in both cores
+/// (`markdown.dart`), the offsets in bytes.
+pub fn enter(text: &str, start: usize, end: usize) -> Option<Change> {
+    let (s, e) = ordered(text, start, end);
+    let bytes = text.as_bytes();
+    // The cursor's line read alone first: a long text is parsed only for
+    // a line that is an item.
+    let breaks = |c: &u8| *c == b'\n' || *c == b'\r';
+    let line_start = bytes
+        .get(..s)?
+        .iter()
+        .rposition(breaks)
+        .map_or(0, |at| at + 1);
+    let line_end = bytes
+        .get(s..)?
+        .iter()
+        .position(breaks)
+        .map_or(text.len(), |at| s + at);
+    if e > line_end {
+        return None;
+    }
+    let mut from = line_start;
+    let mut read = block(text, from, line_end);
+    let quoted = read.0 == BlockKind::Quote;
+    while read.0 == BlockKind::Quote {
+        from = read.3;
+        read = block(text, from, line_end);
+    }
+    let (kind, _, written, content) = read;
+    if !kind.listed() {
+        return None;
+    }
+    let blocks = parsed(text);
+    let line = blocks.get(line_at(text, s))?;
+    let expected = if quoted { BlockKind::Quote } else { kind };
+    if line.kind != expected {
+        return None;
+    }
+    let box_end = text_boxes::box_end(text, content);
+    let head = box_end.map_or(content, |at| skip_blank(bytes, at, line_end));
+    if skip_blank(bytes, head, line_end) == line_end {
+        if s < content {
+            return None;
+        }
+        if !quoted && line.level > 0 {
+            return Some(indent(text, s, s, true));
+        }
+        let out = format!("{}{}", text.get(..from)?, text.get(line_end..)?);
+        return Some(Change {
+            text: out,
+            start: from,
+            end: from,
+        });
+    }
+    if s < content || box_end.is_some_and(|at| s > content && s < at) {
+        return None;
+    }
+    let indent = skip_blank(bytes, from, line_end);
+    let mut mark = slice(text, line_start, content).to_string();
+    if kind == BlockKind::Numbered {
+        let shown = if quoted { written } else { line.number };
+        let next = shown + 1;
+        if next > 999_999_999 {
+            return None;
+        }
+        let digits = indent
+            + bytes
+                .get(indent..line_end)?
+                .iter()
+                .take_while(|c| c.is_ascii_digit())
+                .count();
+        mark = format!(
+            "{}{next}{}",
+            slice(text, line_start, indent),
+            slice(text, digits, content)
+        );
+    }
+    if box_end.is_some_and(|at| s >= at) {
+        mark.push(BoxState::Open.glyph());
+        mark.push(' ');
+    }
+    let put = format!("{}{mark}", table::first_break(text));
+    let rest = skip_blank(bytes, e, line_end);
+    let out = format!("{}{put}{}", text.get(..s)?, text.get(rest..)?);
+    let cursor = s + put.len();
+    Some(Change {
+        text: out,
+        start: cursor,
+        end: cursor,
+    })
+}
+
+/// What Backspace does at the byte offset `at` of `text` when it is where
+/// an item's words start, right after its mark (obf-1187): the bullet or
+/// number taken off with the spaces and tabs in front of it and after
+/// it, the words staying as a paragraph line, the cursor where the mark
+/// began; an item in a quote, `> - a`, keeps the quote's marks. A box at
+/// the start of the words stays with them. `None` anywhere else, where
+/// Backspace deletes as it does: elsewhere in an item, on a line of a
+/// code block or a table, on an image's line, on a line that is no item,
+/// and on `1)`, which shows as written. The same in both cores
+/// (`markdown.dart`).
+pub fn unlist(text: &str, at: usize) -> Option<Change> {
+    let a = floor(text, at);
+    let bytes = text.as_bytes();
+    let breaks = |c: &u8| *c == b'\n' || *c == b'\r';
+    let line_start = bytes
+        .get(..a)?
+        .iter()
+        .rposition(breaks)
+        .map_or(0, |at| at + 1);
+    let line_end = bytes
+        .get(a..)?
+        .iter()
+        .position(breaks)
+        .map_or(text.len(), |at| a + at);
+    let mut from = line_start;
+    let mut read = block(text, from, line_end);
+    let quoted = read.0 == BlockKind::Quote;
+    while read.0 == BlockKind::Quote {
+        from = read.3;
+        read = block(text, from, line_end);
+    }
+    let (kind, _, _, content) = read;
+    if !kind.listed() || a != content {
+        return None;
+    }
+    let blocks = parsed(text);
+    let line = blocks.get(line_at(text, a))?;
+    let expected = if quoted { BlockKind::Quote } else { kind };
+    if line.kind != expected {
+        return None;
+    }
+    Some(Change {
+        text: format!("{}{}", text.get(..from)?, text.get(content..)?),
+        start: from,
+        end: from,
+    })
 }
 
 /// `text` from `start` to `end`, empty where they are no character
@@ -1510,13 +2917,15 @@ fn code_blocks(text: &str, code: CodeBlock, lines: &[(usize, usize)]) -> Vec<Blo
                 table: None,
                 row: None,
                 code: Some(Arc::clone(&code)),
+                image: None,
             }
         })
         .collect()
 }
 
-/// A line's kind, level, the number written for a numbered item and
-/// where its content starts.
+/// A line's kind, how far in an item is written, spaces counting one and
+/// a tab four, the number written for a numbered item and where its
+/// content starts.
 fn block(text: &str, start: usize, end: usize) -> (BlockKind, usize, u64, usize) {
     let bytes = text.as_bytes();
     let byte = |i: usize| bytes.get(i).copied().unwrap_or(0);
@@ -1552,9 +2961,8 @@ fn block(text: &str, start: usize, end: usize) -> (BlockKind, usize, u64, usize)
             return (BlockKind::Quote, 0, 0, content);
         }
     }
-    let level = usize::from(width >= 2);
     if at < end && matches!(byte(at), b'-' | b'*' | b'+') && ends_mark(at + 1) {
-        return (BlockKind::Bullet, level, 0, skip_blank(bytes, at + 1, end));
+        return (BlockKind::Bullet, width, 0, skip_blank(bytes, at + 1, end));
     }
     let mut digits = 0;
     while at + digits < end && byte(at + digits).is_ascii_digit() {
@@ -1567,7 +2975,7 @@ fn block(text: &str, start: usize, end: usize) -> (BlockKind, usize, u64, usize)
     {
         let number = slice(text, at, at + digits).parse().unwrap_or(0);
         let content = skip_blank(bytes, at + digits + 1, end);
-        return (BlockKind::Numbered, level, number, content);
+        return (BlockKind::Numbered, width, number, content);
     }
     (BlockKind::Paragraph, 0, 0, start)
 }
@@ -1606,7 +3014,9 @@ fn needs_escape(text: &str, i: usize, start: usize, end: usize) -> bool {
     match byte(i) {
         b'\\' => i + 1 < end && byte(i + 1).is_ascii_punctuation(),
         b'*' | b'`' | b'[' | b'|' => true,
-        b'~' => (i > start && byte(i - 1) == b'~') || (i + 1 < end && byte(i + 1) == b'~'),
+        c @ (b'~' | b'+' | b'=') => {
+            (i > start && byte(i - 1) == c) || (i + 1 < end && byte(i + 1) == c)
+        }
         b'_' => {
             let plain = |c: Option<char>| c.is_some_and(|c| !white(c) && !punct(c));
             let before = slice(text, start, i).chars().next_back();
@@ -1686,6 +3096,8 @@ fn span_marks(kind: SpanKind, content: &str) -> (String, String) {
     match kind {
         SpanKind::Bold => ("**".into(), "**".into()),
         SpanKind::Strike => ("~~".into(), "~~".into()),
+        SpanKind::Underline => ("++".into(), "++".into()),
+        SpanKind::Covered => ("||".into(), "||".into()),
         SpanKind::Code => {
             let (mut longest, mut run) = (0, 0);
             for c in content.bytes() {
@@ -1748,9 +3160,10 @@ fn unwrap_span(span: &Span) -> Vec<Edit> {
     ]
 }
 
-/// `text` with `edits` made, and the selection `s..e` moved along.
+/// `text` with `edits` made, and the selection `s..e` moved along; of two
+/// edits at one offset, one that only puts in comes first.
 fn apply(text: &str, mut edits: Vec<Edit>, s: usize, e: usize) -> Change {
-    edits.sort_by_key(|edit| edit.at);
+    edits.sort_by_key(|edit| (edit.at, edit.remove != 0));
     let mut out = String::new();
     let mut at = 0;
     for edit in &edits {
@@ -1806,13 +3219,16 @@ fn destination(url: &str) -> String {
     out
 }
 
-/// A run of `*`, `_` or `~` that may open or close emphasis, as far as it
-/// is not used yet: `start..end`.
+/// A run of `*`, `_`, `~`, `+`, `=` or `|` that may open or close
+/// emphasis, as far as it is not used yet: `start..end`. A highlight's
+/// closing `==` may have its colour's `{…}` after it, the `attribute`
+/// with where it ends.
 struct Delim {
     char: u8,
     length: usize,
     open: bool,
     close: bool,
+    attribute: Option<(Highlight, usize)>,
     start: usize,
     end: usize,
 }
@@ -1873,6 +3289,9 @@ impl Inline<'_> {
                     content_end: p + 2,
                     text: slice(self.text, p + 1, p + 2).to_string(),
                     url: String::new(),
+                    colour: None,
+                    size: None,
+                    highlight: None,
                     children: Vec::new(),
                 }));
                 p += 2;
@@ -1891,18 +3310,19 @@ impl Inline<'_> {
                 continue;
             }
             if c == b'['
-                && self.links
                 && bang.is_none_or(|b| b + 1 != p)
-                && let Some(link) = self.link(p)
+                && let Some(span) = self.bracket(p)
             {
                 flush(&mut items, &mut literal, p);
-                p = link.end;
-                items.push(Item::Span(link));
+                p = span.end;
+                items.push(Item::Span(span));
                 continue;
             }
-            if matches!(c, b'*' | b'_' | b'~') {
+            // A `|` is never one of a table's here: its line is split into
+            // cells first (ADR 0062).
+            if matches!(c, b'*' | b'_' | b'~' | b'+' | b'=' | b'|') {
                 let n = self.run(p);
-                if c != b'~' || n == 2 {
+                if !matches!(c, b'~' | b'+' | b'=' | b'|') || n == 2 {
                     flush(&mut items, &mut literal, p);
                     items.push(Item::Delim(self.delim(c, p, p + n)));
                 } else {
@@ -1974,12 +3394,28 @@ impl Inline<'_> {
             content_end: close,
             text: content.to_string(),
             url: String::new(),
+            colour: None,
+            size: None,
+            highlight: None,
             children: Vec::new(),
         }
     }
 
-    /// The link at the `[` at `p`, if there is one.
-    fn link(&self, p: usize) -> Option<Span> {
+    /// The link at the `[` at `p` when links are read here, else the
+    /// bracketed span there, if there is either.
+    fn bracket(&self, p: usize) -> Option<Span> {
+        let label_end = self.label_end(p)?;
+        let link = if self.links {
+            self.link(p, label_end)
+        } else {
+            None
+        };
+        link.or_else(|| self.styled(p, label_end))
+    }
+
+    /// Where the `]` of the `[` at `p` is, past escapes, code and the
+    /// brackets in between.
+    fn label_end(&self, p: usize) -> Option<usize> {
         let mut depth = 1;
         let mut q = p + 1;
         while q < self.to {
@@ -2004,11 +3440,13 @@ impl Inline<'_> {
             }
             q += 1;
         }
-        if q >= self.to {
-            return None;
-        }
-        let label_end = q;
-        q += 1;
+        (q < self.to).then_some(q)
+    }
+
+    /// The link at the `[` at `p`, its `]` at `label_end`, if there is
+    /// one.
+    fn link(&self, p: usize, label_end: usize) -> Option<Span> {
+        let mut q = label_end + 1;
         if q >= self.to || self.byte(q) != b'(' {
             return None;
         }
@@ -2063,6 +3501,89 @@ impl Inline<'_> {
             content_end: label_end,
             text: String::new(),
             url,
+            colour: None,
+            size: None,
+            highlight: None,
+            children,
+        })
+    }
+
+    /// The bracketed span at the `[` at `p`, its `]` at `label_end`, if
+    /// there is one (ADR 0059): `{` right after the `]`, then `.` and a
+    /// name for each of a colour and a size, at most one of each and one
+    /// at least, spaces and tabs between them and inside the braces, and
+    /// `}`. A name is matched as written; any other `{…}` is no span, so
+    /// the whole shows as written. Braces holding only the names of
+    /// doodles, each once, make a doodle's span instead (ADR 0061,
+    /// [`doodle`]); with a colour or a size among them, none.
+    fn styled(&self, p: usize, label_end: usize) -> Option<Span> {
+        let mut q = label_end + 1;
+        if q >= self.to || self.byte(q) != b'{' {
+            return None;
+        }
+        q += 1;
+        let (mut colour, mut size) = (None, None);
+        let mut doodles: Vec<&str> = Vec::new();
+        loop {
+            q = skip_blank(self.text.as_bytes(), q, self.to);
+            if q >= self.to {
+                return None;
+            }
+            match self.byte(q) {
+                b'}' => break,
+                b'.' => {}
+                _ => return None,
+            }
+            let mut name_end = q + 1;
+            while name_end < self.to && !blank(self.byte(name_end)) && self.byte(name_end) != b'}' {
+                name_end += 1;
+            }
+            let name = slice(self.text, q + 1, name_end);
+            if let Some(found) = Colour::ALL.into_iter().find(|c| c.name() == name) {
+                if colour.replace(found).is_some() {
+                    return None;
+                }
+            } else if let Some(found) = Size::ALL.into_iter().find(|z| z.mark() == name) {
+                if size.replace(found).is_some() {
+                    return None;
+                }
+            } else if doodle::is_name(name) && !doodles.contains(&name) {
+                doodles.push(name);
+            } else {
+                return None;
+            }
+            q = name_end;
+        }
+        if !doodles.is_empty() && (colour.is_some() || size.is_some()) {
+            return None;
+        }
+        if colour.is_none() && size.is_none() && doodles.is_empty() {
+            return None;
+        }
+        let children = Inline {
+            text: self.text,
+            from: p + 1,
+            to: label_end,
+            links: self.links,
+            cell: self.cell,
+        }
+        .parse();
+        let kind = if doodles.is_empty() {
+            SpanKind::Styled
+        } else {
+            SpanKind::Doodle
+        };
+        Some(Span {
+            kind,
+            start: p,
+            end: q + 1,
+            content_start: p + 1,
+            content_end: label_end,
+            text: String::new(),
+            url: String::new(),
+            colour,
+            size,
+            highlight: None,
             children,
         })
     }
@@ -2083,7 +3604,7 @@ impl Inline<'_> {
         };
         let left = !white(after) && (!punct(after) || white(before) || punct(before));
         let right = !white(before) && (!punct(before) || white(after) || punct(after));
-        let (open, close) = if c == b'_' {
+        let (open, mut close) = if c == b'_' {
             (
                 left && (!right || punct(before)),
                 right && (!left || punct(after)),
@@ -2091,14 +3612,48 @@ impl Inline<'_> {
         } else {
             (left, right)
         };
+        let mut attribute = None;
+        if c == b'=' {
+            // A `{…}` naming no colour of a highlight keeps it from
+            // closing one, so the whole shows as written.
+            match self.attribute(end) {
+                Some((Some(highlight), to)) => attribute = Some((highlight, to)),
+                Some((None, _)) => close = false,
+                None => {}
+            }
+        }
         Delim {
             char: c,
             length: end - start,
             open,
             close,
+            attribute,
             start,
             end,
         }
+    }
+
+    /// The `{…}` at `p`, right after a run of `==`, as a highlight's
+    /// colour (ADR 0059): `None` when there is none, no `{` there or no
+    /// `}` after it within the line; else the colour, `None` when it does
+    /// not name exactly one, as `.` and its name with spaces and tabs
+    /// around, and where it ends.
+    fn attribute(&self, p: usize) -> Option<(Option<Highlight>, usize)> {
+        if p >= self.to || self.byte(p) != b'{' {
+            return None;
+        }
+        let close = p + slice(self.text, p, self.to).find('}')?;
+        let names: Vec<&str> = slice(self.text, p + 1, close)
+            .split([' ', '\t'])
+            .filter(|name| !name.is_empty())
+            .collect();
+        let found = match names.as_slice() {
+            [name] => name
+                .strip_prefix('.')
+                .and_then(|name| Highlight::ALL.into_iter().find(|h| h.name() == name)),
+            _ => None,
+        };
+        Some((found, close + 1))
     }
 }
 
@@ -2119,6 +3674,14 @@ fn emphasis(text: &str, items: &mut Vec<Item>) {
                 continue;
             }
         };
+        // A highlight's `{…}` is the start of the run shown as written
+        // after its closing `==`; it goes with the highlight.
+        let attribute = match (items.get(c), items.get(c + 1)) {
+            (Some(Item::Delim(d)), Some(Item::Span(next))) => d
+                .attribute
+                .filter(|&(_, to)| next.written() && next.start == d.end && next.end >= to),
+            _ => None,
+        };
         let opener = (0..c).rev().find(|&o| match items.get(o) {
             Some(Item::Delim(d)) => {
                 d.char == char
@@ -2136,13 +3699,18 @@ fn emphasis(text: &str, items: &mut Vec<Item>) {
             Some(Item::Delim(d)) => d.count(),
             Some(Item::Span(_)) | None => 0,
         };
-        let used = if char == b'~' || (opener_count >= 2 && closer_count >= 2) {
+        let used = if matches!(char, b'~' | b'+' | b'=' | b'|')
+            || (opener_count >= 2 && closer_count >= 2)
+        {
             2
         } else {
             1
         };
         let kind = match (char, used) {
             (b'~', _) => SpanKind::Strike,
+            (b'+', _) => SpanKind::Underline,
+            (b'=', _) => SpanKind::Highlight,
+            (b'|', _) => SpanKind::Covered,
             (_, 2) => SpanKind::Bold,
             _ => SpanKind::Italic,
         };
@@ -2165,11 +3733,15 @@ fn emphasis(text: &str, items: &mut Vec<Item>) {
         let span = Span {
             kind,
             start,
-            end,
+            end: attribute.map_or(end, |(_, to)| to),
             content_start,
             content_end,
             text: String::new(),
             url: String::new(),
+            colour: None,
+            size: None,
+            highlight: (kind == SpanKind::Highlight)
+                .then_some(attribute.map_or(Highlight::Yellow, |(h, _)| h)),
             children: merged(text, inner),
         };
         items.insert(o + 1, Item::Span(span));
@@ -2181,11 +3753,28 @@ fn emphasis(text: &str, items: &mut Vec<Item>) {
         if matches!(items.get(c), Some(Item::Delim(d)) if d.count() == 0) {
             items.remove(c);
         }
+        if let Some((_, to)) = attribute {
+            let rest = match items.get(c) {
+                Some(Item::Span(next)) => Some(next.end),
+                _ => None,
+            };
+            match rest {
+                Some(rest) if rest > to => {
+                    if let Some(slot) = items.get_mut(c) {
+                        *slot = Item::Span(Span::literal(text, to, rest));
+                    }
+                }
+                Some(_) => {
+                    items.remove(c);
+                }
+                None => {}
+            }
+        }
     }
 }
 
 fn third(char: u8, opener: usize, opener_closes: bool, closer: usize, closer_opens: bool) -> bool {
-    if char == b'~' {
+    if matches!(char, b'~' | b'+' | b'=' | b'|') {
         return false;
     }
     (opener_closes || closer_opens)
@@ -2217,6 +3806,15 @@ fn merged(text: &str, spans: Vec<Span>) -> Vec<Span> {
     }
     out
 }
+
+#[cfg(test)]
+mod covered_tests;
+
+#[cfg(test)]
+mod enter_tests;
+
+#[cfg(test)]
+mod lists_tests;
 
 #[cfg(test)]
 mod tests;

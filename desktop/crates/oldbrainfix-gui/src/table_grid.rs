@@ -278,10 +278,16 @@ impl Grids {
 
     /// Lays out every table of `text` not shown as lines.
     fn lay(&mut self, ui: &Ui, text: &str, boxes: &BoxLook) {
+        let tables = table::all(text);
+        // Without a table, nothing else of the text is read (obf-1179).
+        if tables.is_empty() {
+            self.shown = Vec::new();
+            return;
+        }
         let look = Look::of(ui, (Some(self.size), self.colour));
         let found = Found::of(text, text_format::MARKDOWN, boxes);
         let lowest = ui.fonts_mut(|f| f.row_height(&look.font())) + PAD.y * 2.0;
-        self.shown = table::all(text)
+        self.shown = tables
             .into_iter()
             .enumerate()
             .map(|(index, table)| {
@@ -331,6 +337,15 @@ impl Grids {
         let editing = self.state.editing.as_ref()?;
         let selected = format_bar::selection(ui, cell_id(self.id), &editing.draft);
         Some((editing.draft.clone(), selected))
+    }
+
+    /// What [`Grids::hide`] goes by besides the text: whether each table
+    /// shows as a grid, and how high.
+    pub fn hides(&self) -> Vec<Option<u32>> {
+        self.shown
+            .iter()
+            .map(|s| s.grid.as_ref().map(|g| g.height.to_bits()))
+            .collect()
     }
 
     /// `job`, laid out from the source `typed`, with the lines of every
@@ -751,7 +766,12 @@ impl Grids {
         let selected = format_bar::selection(ui, cell, &editing.draft);
         let end = editing.draft.chars().count();
         match format {
-            Format::Mark | Format::Bold | Format::Italic | Format::Strike | Format::Code => {
+            Format::Mark
+            | Format::Bold
+            | Format::Italic
+            | Format::Strike
+            | Format::Underline
+            | Format::Code => {
                 if let Some(changed) = format_bar::change(format, &editing.draft, selected) {
                     editing.draft = changed.text;
                     let chars =
@@ -1973,7 +1993,7 @@ fn paint_cell(
     let colour = ui.visuals().text_color();
     let mut clipped = ui.new_child(egui::UiBuilder::new().max_rect(rect));
     clipped.set_clip_rect(rect.intersect(ui.clip_rect()));
-    laid.paint(&mut clipped, pos, colour, false)
+    laid.paint(&mut clipped, pos, colour, None)
 }
 
 /// Where each of the lengths `sizes` begins, one after another from

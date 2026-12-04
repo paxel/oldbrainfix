@@ -41,6 +41,12 @@ Notes whose file was removed before obf-1084 are left as they are: their text st
 
 Attached files are not changed: removing one still keeps its Attachment Text beside the Note, since that text can be a whole document.
 
+## A recording goes on its own (obf-1207)
+
+Amended by obf-1207: a recording and its Transcript are removed each on its own, so a recording whose Transcript was removed, or that has none, can go too. `removeRecording` (`remove_recording`) writes `audio:<hash>` set to null and nothing else, as the first version of this ADR did: the Note's text and `transcript:<hash>` are not touched. A Transcript with words is then listed among `removedRecordings` (`removed_recordings`) and shown, found and named by (obf-1049) as before; an empty or missing one leaves nothing of the recording. `mayRemoveRecording` (`may_remove_recording`) asks only that the recording is there and that the Note is this Device's to change (`mayChange`); it no longer asks for a Transcript nor for a text format known here, since no text is written. The bytes go as before.
+
+The log format is unchanged: an older version reads the entry as it read a removal before obf-1084. Photos keep the obf-1084 rule: their Photo Text goes into the Note's text.
+
 ## Attached files (ADR 0047)
 
 Amended by #267: an attached file is removed as a photo is: `file:<hash>` set to null, refused unless the file has an Attachment Text that is not empty, which stays and is still found, and its bytes go once nothing in the log names them (`mayRemoveAttachment`, `removeAttachment`; `may_remove_attachment`, `remove_attachment`). `file` is a blob kind beside `photo` and `audio`, so `removedBlobs` and `dropRemovedBlobs` let its bytes go by the same rules. The Note lists such a file among its removed ones with the name and type it had (`removedAttachments`), read from the last value its field held.

@@ -189,6 +189,19 @@ void main() {
       expect(typed(tester), 'teas');
     });
 
+    testWidgets('Return in a list item and the next item it starts are one '
+        'step (obf-1186)', (tester) async {
+      final id = notes.capture('- milk').id;
+      notes.setFormat(id, TextFormats.markdown);
+      await edit(tester, id);
+      await tester.enterText(field(), '- milk\n');
+      await tester.pump();
+      expect(typed(tester), '- milk\n- ');
+      await undo(tester);
+      expect(typed(tester), '- milk');
+      expect(enabled(tester, 'editor-undo'), isFalse);
+    });
+
     testWidgets('a text with a box goes back and forth, its box kept', (
       tester,
     ) async {

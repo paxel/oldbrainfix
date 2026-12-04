@@ -398,8 +398,8 @@ fn the_editor_shows_photos_recordings_and_their_transcripts() -> TestResult {
     let store = media_store()?;
     let devices: Shared = Rc::default();
     let mut harness = window(store, &devices);
-    // Shed: two Photos, an empty Transcript; Groceries: its removed
-    // recording's words in its text (obf-1084).
+    // Shed: two Photos, an empty Transcript; Groceries: the Transcript
+    // of its removed recording beside its text (obf-1207).
     harness
         .state_mut()
         .select_note("note:00000000000000000000000000000003");
@@ -409,9 +409,10 @@ fn the_editor_shows_photos_recordings_and_their_transcripts() -> TestResult {
         .state_mut()
         .select_note("note:00000000000000000000000000000002");
     harness.run();
+    assert!(shows(&harness, "Milk, eggs and bread"));
     assert_eq!(
-        field_with(&harness, "Milk, eggs and bread").as_deref(),
-        Some("Groceries\n\nMilk, eggs and bread")
+        field_with(&harness, "Groceries").as_deref(),
+        Some("Groceries")
     );
     // Dentist: a photo from another Device whose bytes are not here, and
     // the merged Notes' photo and recording in its Sections.
@@ -784,12 +785,13 @@ const SHED: &str = "note:00000000000000000000000000000003";
 const DENTIST: &str = "note:00000000000000000000000000000004";
 
 #[test]
-fn only_a_photo_or_recording_with_a_text_offers_its_removal() -> TestResult {
+fn a_photo_with_a_text_and_every_recording_offer_their_removal() -> TestResult {
     let store = media_store()?;
     let devices: Shared = Rc::default();
     let mut harness = window(store, &devices);
     // Shed: a photo with a Photo Text, one with an empty one and one
-    // without; a recording with an empty Transcript and one without.
+    // without; a recording with an empty Transcript and one without,
+    // which go all the same (obf-1207).
     harness.state_mut().select_note(SHED);
     harness.run();
     assert_eq!(
@@ -798,16 +800,22 @@ fn only_a_photo_or_recording_with_a_text_offers_its_removal() -> TestResult {
             .count(),
         1
     );
-    assert!(!shows(&harness, "Remove recording, keep text"));
-    // Groceries: a photo without a Photo Text, its recording removed and
-    // its words in the text (obf-1084).
+    assert_eq!(harness.query_all_by_label("Remove recording").count(), 2);
+    // Groceries: a photo without a Photo Text; its recording removed, its
+    // Transcript kept beside the text with a Remove of its own
+    // (obf-1207).
     harness
         .state_mut()
         .select_note("note:00000000000000000000000000000002");
     harness.run();
     assert!(!shows(&harness, "Remove photo, keep text"));
-    assert!(!shows(&harness, "Remove recording, keep text"));
-    assert!(field_with(&harness, "Milk, eggs and bread").is_some());
+    assert!(!shows(&harness, "Remove recording"));
+    assert!(!shows(&harness, "Transcribe again"));
+    assert_eq!(
+        harness.query_all_by_label("Remove generated text").count(),
+        1
+    );
+    assert!(field_with(&harness, "Milk, eggs and bread").is_none());
     // A Note whose only photo was removed has its words as its text.
     harness
         .state_mut()
@@ -825,7 +833,8 @@ fn only_a_photo_or_recording_with_a_text_offers_its_removal() -> TestResult {
         field_with(&harness, "Dr. Müller").as_deref(),
         Some("Dr. Müller, Tuesday 9:00")
     );
-    assert!(!shows(&harness, "Remove recording, keep text"));
+    // And the untranscribed recording of the other merged Note.
+    assert_eq!(harness.query_all_by_label("Remove recording").count(), 1);
     Ok(())
 }
 
@@ -936,7 +945,7 @@ fn removing_a_photo_asks_once_and_puts_its_words_into_the_text() -> TestResult {
 }
 
 #[test]
-fn removing_a_recording_of_a_merged_note_puts_its_words_into_its_section() -> TestResult {
+fn removing_a_recording_of_a_merged_note_keeps_its_transcript_in_its_section() -> TestResult {
     let store = media_store()?;
     let merged = "note:00000000000000000000000000000006";
     let recording = "f30aa31ce85ada5e75454198abfd7a73294f261d712e5ec3dbe7a8846606879d";
@@ -946,83 +955,152 @@ fn removing_a_recording_of_a_merged_note_puts_its_words_into_its_section() -> Te
     harness.state_mut().select_note(DENTIST);
     harness.run();
     // The Capture Context above takes room: it lies at the bottom.
-    harness
-        .get_by_label("Remove recording, keep text")
-        .scroll_to_me();
+    harness.get_by_label("Remove recording").scroll_to_me();
     harness.run();
-    harness.get_by_label("Remove recording, keep text").click();
+    harness.get_by_label("Remove recording").click();
     harness.run();
+    // Asked once, about the recording alone (obf-1207).
+    assert!(shows(&harness, "Remove this recording?"));
     assert!(shows(
         &harness,
-        "Remove this recording and keep its words in the text?"
+        "The recording goes from all your Devices and from everyone you share the Note's Area with."
     ));
     harness.get_by_label("Cancel").click();
     harness.run();
     let note = Notes::new(&store).by_id(merged)?.ok_or("merged")?;
     assert_eq!(note.recordings, vec![recording.to_string()]);
-    harness.get_by_label("Remove recording, keep text").click();
+    harness.get_by_label("Remove recording").click();
     harness.run();
     harness.get_by_label("Remove").click();
     harness.run();
+    assert_eq!(harness.state().error(), None);
     let note = Notes::new(&store).by_id(merged)?.ok_or("merged")?;
     assert!(note.recordings.is_empty());
-    assert!(note.transcripts.is_empty(), "no Transcript is left");
-    assert_eq!(note.text, "Bring the X-ray");
-    // The Section's field shows it, and leaving writes no old text back.
+    assert_eq!(note.removed_recordings, vec![recording.to_string()]);
     assert_eq!(
-        field_with(&harness, "X-ray").as_deref(),
+        note.transcripts.get(recording).map(String::as_str),
         Some("Bring the X-ray")
     );
-    assert!(!shows(&harness, "Remove recording, keep text"));
-    // Its text was empty: as on the phone, Ctrl+Z empties no text, and
-    // the field keeps showing what is stored.
-    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
-    harness.run();
-    let note = Notes::new(&store).by_id(merged)?.ok_or("merged")?;
-    assert_eq!(note.text, "Bring the X-ray");
-    assert_eq!(
-        field_with(&harness, "X-ray").as_deref(),
-        Some("Bring the X-ray")
-    );
-    assert_eq!(harness.state().error(), None);
+    assert_eq!(note.text, "", "the Section's text stays as it was");
+    assert!(store.audio(recording).is_none(), "its bytes go");
+    assert!(shows(&harness, "Bring the X-ray"));
+    assert!(!shows(&harness, "Remove recording"));
+    // Leaving writes nothing over it.
     harness.state_mut().close_note();
     harness.run();
     let note = Notes::new(&store).by_id(merged)?.ok_or("merged")?;
-    assert_eq!(note.text, "Bring the X-ray");
+    assert_eq!(note.text, "");
+    assert_eq!(note.removed_recordings, vec![recording.to_string()]);
+    Ok(())
+}
+
+/// The window over `store` with a transcriber that hears every
+/// recording, so "Transcribe again" shows where it may.
+fn window_transcribing(store: Arc<Store>) -> Harness<'static, App> {
+    let transcriber = Enricher::spawn(
+        store.clone(),
+        Kind::Transcripts,
+        Box::new(FakeEngine {
+            fail_over: usize::MAX,
+        }),
+        Box::new(|| {}),
+    );
+    let mut app = App::new(store, "en");
+    app.set_enrichers(Some(transcriber), None, None);
+    app.select(Selection::All);
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1280.0, 900.0))
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        );
+    harness.run();
+    harness
+}
+
+/// The Note "Bike" with a recording and its Transcript "Lock code 1234":
+/// its id and the recording's hash.
+fn bike_with_recording(store: &Store) -> Result<(String, String), Box<dyn std::error::Error>> {
+    let notes = Notes::new(store);
+    let note = notes.capture("Bike", None, None)?;
+    let hash = notes.add_recording(&note.id, &heard())?;
+    notes.set_transcript(&note.id, &hash, "Lock code 1234")?;
+    Ok((note.id, hash))
+}
+
+#[test]
+fn removing_a_recording_keeps_its_transcript_which_goes_on_its_own() -> TestResult {
+    let store = empty_store()?;
+    let (id, hash) = bike_with_recording(&store)?;
+    let mut harness = window_transcribing(store.clone());
+    harness.state_mut().select_note(&id);
+    harness.run();
+    // A recording with a Transcript offers all three (obf-1207).
+    assert!(shows(&harness, "Remove generated text"));
+    assert!(shows(&harness, "Remove recording"));
+    assert!(shows(&harness, "Transcribe again"));
+    harness.get_by_label("Remove recording").click();
+    harness.run();
+    assert!(shows(&harness, "Remove this recording?"));
+    harness.get_by_label("Remove").click();
+    harness.run();
+    assert_eq!(harness.state().error(), None);
+    let bike = Notes::new(&store).by_id(&id)?.ok_or("Bike")?;
+    assert!(bike.recordings.is_empty());
+    assert_eq!(bike.removed_recordings, vec![hash.clone()]);
+    assert_eq!(bike.text, "Bike");
+    assert!(store.audio(&hash).is_none(), "its bytes go");
+    // Its Transcript stays with its Remove; nothing makes it again, and
+    // the text is as it was.
+    assert!(shows(&harness, "Lock code 1234"));
+    assert!(shows(&harness, "Remove generated text"));
+    assert!(!shows(&harness, "Remove recording"));
+    assert!(!shows(&harness, "Transcribe again"));
+    assert_eq!(field_with(&harness, "Bike").as_deref(), Some("Bike"));
+    // It cannot be made again: removing it asks once; Cancel keeps it.
+    harness.get_by_label("Remove generated text").click();
+    harness.run();
+    assert!(shows(&harness, "Remove this Transcript?"));
+    assert!(shows(
+        &harness,
+        "Search no longer finds it, on all your Devices. Its recording was removed, so it cannot be made again."
+    ));
+    harness.get_by_label("Cancel").click();
+    harness.run();
+    let bike = Notes::new(&store).by_id(&id)?.ok_or("Bike")?;
+    assert_eq!(bike.removed_recordings, vec![hash.clone()]);
+    harness.get_by_label("Remove generated text").click();
+    harness.run();
+    harness.get_by_label("Remove").click();
+    harness.run();
+    let bike = Notes::new(&store).by_id(&id)?.ok_or("Bike")?;
+    assert!(bike.transcripts.is_empty() && bike.removed_recordings.is_empty());
+    assert!(!shows(&harness, "Lock code 1234"));
+    assert!(!shows(&harness, "Remove generated text"));
     Ok(())
 }
 
 #[test]
-fn ctrl_z_takes_a_removed_recordings_words_out_of_the_text_again() -> TestResult {
+fn removing_a_transcript_keeps_the_recording_with_its_remove_and_transcribe_again() -> TestResult {
     let store = empty_store()?;
-    let notes = Notes::new(&store);
-    let note = notes.capture("Bike", None, None)?;
-    let hash = notes.add_recording(&note.id, &heard())?;
-    notes.set_transcript(&note.id, &hash, "Lock code 1234")?;
-    let devices: Shared = Rc::default();
-    let mut harness = window(store.clone(), &devices);
-    harness.state_mut().select_note(&note.id);
+    let (id, hash) = bike_with_recording(&store)?;
+    let mut harness = window_transcribing(store.clone());
+    harness.state_mut().select_note(&id);
     harness.run();
-    harness.get_by_label("Remove recording, keep text").click();
+    harness.get_by_label("Remove generated text").click();
     harness.run();
-    harness.get_by_label("Remove").click();
-    harness.run();
-    let text = |store: &Store| -> Result<String, Box<dyn std::error::Error>> {
-        Ok(Notes::new(store).by_id(&note.id)?.ok_or("Bike")?.text)
-    };
-    assert_eq!(text(&store)?, "Bike\n\nLock code 1234");
-    assert_eq!(
-        field_with(&harness, "Bike").as_deref(),
-        Some("Bike\n\nLock code 1234")
-    );
-    // One step: the text as it was; the recording stays gone.
-    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
-    harness.run();
-    assert_eq!(text(&store)?, "Bike");
-    assert_eq!(field_with(&harness, "Bike").as_deref(), Some("Bike"));
-    let bike = Notes::new(&store).by_id(&note.id)?.ok_or("Bike")?;
-    assert!(bike.recordings.is_empty());
-    assert!(bike.transcripts.is_empty());
+    let bike = Notes::new(&store).by_id(&id)?.ok_or("Bike")?;
+    assert_eq!(bike.recordings, vec![hash.clone()]);
+    assert_eq!(bike.removed_transcripts, vec![hash.clone()]);
+    assert!(store.audio(&hash).is_some());
+    assert!(!shows(&harness, "Lock code 1234"));
+    assert!(!shows(&harness, "Remove generated text"));
+    assert!(shows(&harness, "Remove recording"));
+    assert!(shows(&harness, "Transcribe again"));
     Ok(())
 }
 

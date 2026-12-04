@@ -1,0 +1,419 @@
+{
+  "now": "2026-01-02T10:01:19.000Z",
+  "device": "65b60673d6ed884bf01c2c222d82ada0",
+  "areas": [
+    {
+      "id": "area:00000000000000000000000000000001",
+      "name": "From Chrome Passwords",
+      "starter": null,
+      "colour": null,
+      "icon": "key",
+      "topics": []
+    },
+    {
+      "id": "area:0000000000000000000000000000000f",
+      "name": "From Database",
+      "starter": null,
+      "colour": null,
+      "icon": null,
+      "topics": []
+    },
+    {
+      "id": "area:00000000000000000000000000000012",
+      "name": "From KeePass",
+      "starter": null,
+      "colour": null,
+      "icon": null,
+      "topics": []
+    },
+    {
+      "id": "area:00000000000000000000000000000009",
+      "name": "From Passwords",
+      "starter": null,
+      "colour": null,
+      "icon": null,
+      "topics": []
+    },
+    {
+      "id": "area:0000000000000000000000000000000c",
+      "name": "From bitwarden_export",
+      "starter": null,
+      "colour": null,
+      "icon": null,
+      "topics": []
+    },
+    {
+      "id": "area:00000000000000000000000000000006",
+      "name": "From logins",
+      "starter": null,
+      "colour": null,
+      "icon": null,
+      "topics": []
+    }
+  ],
+  "notes": [
+    {
+      "id": "note:00000000000000000000000000000002",
+      "text": "Example\nLine one\nsays \"hi\", too",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:01.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "login"
+    },
+    {
+      "id": "note:00000000000000000000000000000004",
+      "text": "",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:01.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "login"
+    },
+    {
+      "id": "note:00000000000000000000000000000007",
+      "text": "firefox.example",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:19.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000006",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "login"
+    },
+    {
+      "id": "note:0000000000000000000000000000000a",
+      "text": "apple.example (ann)\nShared with Bo",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:30.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000009",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "login"
+    },
+    {
+      "id": "note:0000000000000000000000000000000d",
+      "text": "Webmail\nOld account\nPIN: 1234\nCode: 9\nMail",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:42.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:0000000000000000000000000000000c",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "login"
+    },
+    {
+      "id": "note:00000000000000000000000000000010",
+      "text": "Intranet\nRoot/Work",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:54.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:0000000000000000000000000000000f",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "login"
+    },
+    {
+      "id": "note:00000000000000000000000000000013",
+      "text": "Bank\nBranch Mitte",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:01:06.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000012",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "login"
+    }
+  ],
+  "all": [
+    "note:00000000000000000000000000000013",
+    "note:00000000000000000000000000000010",
+    "note:0000000000000000000000000000000d",
+    "note:0000000000000000000000000000000a",
+    "note:00000000000000000000000000000007",
+    "note:00000000000000000000000000000002",
+    "note:00000000000000000000000000000004"
+  ],
+  "unsorted": [],
+  "trashed": [],
+  "inside": {
+    "area:00000000000000000000000000000001": [
+      "note:00000000000000000000000000000002",
+      "note:00000000000000000000000000000004"
+    ],
+    "area:0000000000000000000000000000000f": [
+      "note:00000000000000000000000000000010"
+    ],
+    "area:00000000000000000000000000000012": [
+      "note:00000000000000000000000000000013"
+    ],
+    "area:00000000000000000000000000000009": [
+      "note:0000000000000000000000000000000a"
+    ],
+    "area:0000000000000000000000000000000c": [
+      "note:0000000000000000000000000000000d"
+    ],
+    "area:00000000000000000000000000000006": [
+      "note:00000000000000000000000000000007"
+    ]
+  },
+  "sections": {
+    "note:00000000000000000000000000000013": [],
+    "note:00000000000000000000000000000010": [],
+    "note:0000000000000000000000000000000d": [],
+    "note:0000000000000000000000000000000a": [],
+    "note:00000000000000000000000000000007": [],
+    "note:00000000000000000000000000000002": [],
+    "note:00000000000000000000000000000004": []
+  },
+  "untranscribed": [],
+  "unreadPhotos": [],
+  "removable": {},
+  "shares": {
+    "note:00000000000000000000000000000013": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Bank\nBranch Mitte"
+    },
+    "note:00000000000000000000000000000010": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Intranet\nRoot/Work"
+    },
+    "note:0000000000000000000000000000000d": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Webmail\nOld account\nPIN: 1234\nCode: 9\nMail"
+    },
+    "note:0000000000000000000000000000000a": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "apple.example (ann)\nShared with Bo"
+    },
+    "note:00000000000000000000000000000007": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "firefox.example"
+    },
+    "note:00000000000000000000000000000002": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Example\nLine one\nsays \"hi\", too"
+    },
+    "note:00000000000000000000000000000004": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": ""
+    }
+  },
+  "search": {
+    "": [
+      "note:00000000000000000000000000000013",
+      "note:00000000000000000000000000000010",
+      "note:0000000000000000000000000000000d",
+      "note:0000000000000000000000000000000a",
+      "note:00000000000000000000000000000007",
+      "note:00000000000000000000000000000002",
+      "note:00000000000000000000000000000004"
+    ],
+    "sauce": [],
+    "MILK": [],
+    "receipt": [],
+    "dentist": [],
+    "x-ray": [],
+    "müller": [],
+    "MULLER": [],
+    "called": [],
+    "loop": [],
+    " e ": [
+      "note:00000000000000000000000000000013",
+      "note:00000000000000000000000000000010",
+      "note:0000000000000000000000000000000d",
+      "note:0000000000000000000000000000000a",
+      "note:00000000000000000000000000000007",
+      "note:00000000000000000000000000000002",
+      "note:00000000000000000000000000000004"
+    ],
+    "heading": [],
+    "format": [],
+    "**": [],
+    "milk #code": [],
+    "4711": []
+  },
+  "searchWithin": {
+    "area:00000000000000000000000000000001": [
+      "note:00000000000000000000000000000002",
+      "note:00000000000000000000000000000004"
+    ],
+    "area:0000000000000000000000000000000f": [
+      "note:00000000000000000000000000000010"
+    ],
+    "area:00000000000000000000000000000012": [
+      "note:00000000000000000000000000000013"
+    ],
+    "area:00000000000000000000000000000009": [
+      "note:0000000000000000000000000000000a"
+    ],
+    "area:0000000000000000000000000000000c": [
+      "note:0000000000000000000000000000000d"
+    ],
+    "area:00000000000000000000000000000006": [
+      "note:00000000000000000000000000000007"
+    ]
+  },
+  "findings": {
+    "MULLER": {},
+    "dentist": {},
+    "receipt": {},
+    "called": {},
+    "loop": {},
+    "lease": {},
+    "rent due": {}
+  },
+  "conflicts": []
+}

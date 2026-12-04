@@ -396,7 +396,8 @@ fn formatted(store: &Store, note: &Note) -> oldbrainfix_core::Result<()> {
 /// its text, else of its Transcript or Photo Text ([`Note::shown_name`],
 /// obf-1049), "Shopping List" while that is blank.
 pub fn shopping_title(t: &L10n, note: &Note) -> String {
-    match note.shown_name().trim().split('\n').next().map(str::trim) {
+    let name = crate::covered::shown_name(note);
+    match name.trim().split('\n').next().map(str::trim) {
         Some(title) if !title.is_empty() => title.to_string(),
         _ => t.shopping_heading().to_string(),
     }

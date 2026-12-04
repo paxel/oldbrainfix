@@ -302,13 +302,21 @@ pub fn mark_job(job: &mut LayoutJob, ranges: &[(usize, usize, bool)], dark: bool
     job.sections = out;
 }
 
-/// `format` on the tint of a place found.
+/// `format` on the tint of a place found. On a highlight, whose yellow
+/// and orange grounds are near the tints, it is underlined too, thick in
+/// the words' colour (obf-1182).
 pub(crate) fn marked(format: &egui::TextFormat, dark: bool, current: bool) -> egui::TextFormat {
     let mut marked = format.clone();
+    if theme::is_highlight_ground(format.background) {
+        marked.underline = egui::Stroke::new(FOUND_ON_HIGHLIGHT, format.color);
+    }
     marked.background = tint(dark, current);
     marked.expand_bg = 1.0;
     marked
 }
+
+/// How thick the line under a place found on a highlight is.
+pub const FOUND_ON_HIGHLIGHT: f32 = 2.0;
 
 /// The places the marks set find in the text `typed` of an edit field in
 /// `format`, laid out in `job` byte for byte: on their tints. Gives where

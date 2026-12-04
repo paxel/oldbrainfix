@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The passkey provider (obf-1198) from Android 14 on. -->
+    <bool name="passkey_provider">true</bool>
+</resources>

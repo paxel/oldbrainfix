@@ -56,7 +56,7 @@ pub struct NewerRow {
 /// it holds, or that the Note is gone; the phone's `noteText` and
 /// `noteGone`.
 pub fn routine_name(t: &L10n, note: Option<&Note>) -> String {
-    match note.map(|n| (n, n.shown_name())) {
+    match note.map(|n| (n, crate::covered::shown_name(n))) {
         Some((note, name)) if name.trim().is_empty() => {
             l10n::wordless(t, note.wordless(), &note.wordless_name())
         }

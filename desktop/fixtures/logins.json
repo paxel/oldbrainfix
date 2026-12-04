@@ -1,0 +1,381 @@
+{
+  "cases": [
+    {
+      "text": "Amazon\nuser: emil@example.org\nPass: geheim 42\nhttps://www.amazon.de/login\nCustomer 123",
+      "markdown": false,
+      "made": {
+        "name": "Amazon",
+        "description": "Customer 123",
+        "username": "emil@example.org",
+        "password": "geheim 42",
+        "addresses": [
+          "https://www.amazon.de/login"
+        ],
+        "oneTimeCode": null
+      },
+      "back": "Amazon\nuser: emil@example.org\npass: geheim 42\nhttps://www.amazon.de/login\nCustomer 123",
+      "again": {
+        "name": "Amazon",
+        "description": "Customer 123",
+        "username": "emil@example.org",
+        "password": "geheim 42",
+        "addresses": [
+          "https://www.amazon.de/login"
+        ],
+        "oneTimeCode": null
+      }
+    },
+    {
+      "text": "Mail\nuser: emil, pass: link->locked/emailpass.md",
+      "markdown": false,
+      "made": {
+        "name": "Mail",
+        "description": "",
+        "username": "emil",
+        "password": "link->locked/emailpass.md",
+        "addresses": [],
+        "oneTimeCode": null
+      },
+      "back": "Mail\nuser: emil\npass: link->locked/emailpass.md",
+      "again": {
+        "name": "Mail",
+        "description": "",
+        "username": "emil",
+        "password": "link->locked/emailpass.md",
+        "addresses": [],
+        "oneTimeCode": null
+      }
+    },
+    {
+      "text": "X\npw: a, b, c\nUSER:emil ,  PASSWORD : x, y",
+      "markdown": false,
+      "made": {
+        "name": "X",
+        "description": "USER:emil ,  PASSWORD : x, y",
+        "username": null,
+        "password": "a, b, c",
+        "addresses": [],
+        "oneTimeCode": null
+      },
+      "back": "X\npass: a, b, c\nUSER:emil ,  PASSWORD : x, y",
+      "again": {
+        "name": "X",
+        "description": "USER:emil ,  PASSWORD : x, y",
+        "username": null,
+        "password": "a, b, c",
+        "addresses": [],
+        "oneTimeCode": null
+      }
+    },
+    {
+      "text": "Bank\nBenutzername: 4711\nKENNWORT: x y\napp: de.bank.app\nurl: bank.de\notpauth://totp/Bank?secret=ABC\nTOTP: otpauth://x",
+      "markdown": false,
+      "made": {
+        "name": "Bank",
+        "description": "TOTP: otpauth://x",
+        "username": "4711",
+        "password": "x y",
+        "addresses": [
+          "androidapp://de.bank.app",
+          "bank.de"
+        ],
+        "oneTimeCode": "otpauth://totp/Bank?secret=ABC"
+      },
+      "back": "Bank\nuser: 4711\npass: x y\notp: otpauth://totp/Bank?secret=ABC\nandroidapp://de.bank.app\nurl: bank.de\nTOTP: otpauth://x",
+      "again": {
+        "name": "Bank",
+        "description": "TOTP: otpauth://x",
+        "username": "4711",
+        "password": "x y",
+        "addresses": [
+          "androidapp://de.bank.app",
+          "bank.de"
+        ],
+        "oneTimeCode": "otpauth://totp/Bank?secret=ABC"
+      }
+    },
+    {
+      "text": "X\n\npass: one\nnote: two\npass: two\nuser:\nuser: a, pass: b\n\n",
+      "markdown": false,
+      "made": {
+        "name": "X",
+        "description": "note: two\npass: two\nuser:\nuser: a, pass: b",
+        "username": null,
+        "password": "one",
+        "addresses": [],
+        "oneTimeCode": null
+      },
+      "back": "X\npass: one\nnote: two\npass: two\nuser:\nuser: a, pass: b",
+      "again": {
+        "name": "X",
+        "description": "note: two\npass: two\nuser:\nuser: a, pass: b",
+        "username": null,
+        "password": "one",
+        "addresses": [],
+        "oneTimeCode": null
+      }
+    },
+    {
+      "text": "androidapp://org.example\nhttps://user@WWW.example.org:8080/a?b\nuser: x",
+      "markdown": false,
+      "made": {
+        "name": "example.org",
+        "description": "",
+        "username": "x",
+        "password": null,
+        "addresses": [
+          "androidapp://org.example",
+          "https://user@WWW.example.org:8080/a?b"
+        ],
+        "oneTimeCode": null
+      },
+      "back": "example.org\nuser: x\nandroidapp://org.example\nhttps://user@WWW.example.org:8080/a?b",
+      "again": {
+        "name": "example.org",
+        "description": "",
+        "username": "x",
+        "password": null,
+        "addresses": [
+          "androidapp://org.example",
+          "https://user@WWW.example.org:8080/a?b"
+        ],
+        "oneTimeCode": null
+      }
+    },
+    {
+      "text": "user: x",
+      "markdown": false,
+      "made": {
+        "name": "",
+        "description": "",
+        "username": "x",
+        "password": null,
+        "addresses": [],
+        "oneTimeCode": null
+      },
+      "back": "user: x",
+      "again": {
+        "name": "",
+        "description": "",
+        "username": "x",
+        "password": null,
+        "addresses": [],
+        "oneTimeCode": null
+      }
+    },
+    {
+      "text": "Site\r\nuser: x\r\n\r\nDesc\rmore",
+      "markdown": false,
+      "made": {
+        "name": "Site",
+        "description": "Desc\nmore",
+        "username": "x",
+        "password": null,
+        "addresses": [],
+        "oneTimeCode": null
+      },
+      "back": "Site\nuser: x\nDesc\nmore",
+      "again": {
+        "name": "Site",
+        "description": "Desc\nmore",
+        "username": "x",
+        "password": null,
+        "addresses": [],
+        "oneTimeCode": null
+      }
+    },
+    {
+      "text": "Café\nBENUTZER: Zoë\nPasswort: ÄÖü ß\nhttps://café.example/ü\nNotiz",
+      "markdown": false,
+      "made": {
+        "name": "Café",
+        "description": "Notiz",
+        "username": "Zoë",
+        "password": "ÄÖü ß",
+        "addresses": [
+          "https://café.example/ü"
+        ],
+        "oneTimeCode": null
+      },
+      "back": "Café\nuser: Zoë\npass: ÄÖü ß\nhttps://café.example/ü\nNotiz",
+      "again": {
+        "name": "Café",
+        "description": "Notiz",
+        "username": "Zoë",
+        "password": "ÄÖü ß",
+        "addresses": [
+          "https://café.example/ü"
+        ],
+        "oneTimeCode": null
+      }
+    },
+    {
+      "text": "\n\n  Wiki  \n User :  bob \npw:\tsecret\t\n",
+      "markdown": false,
+      "made": {
+        "name": "Wiki",
+        "description": "",
+        "username": "bob",
+        "password": "secret",
+        "addresses": [],
+        "oneTimeCode": null
+      },
+      "back": "Wiki\nuser: bob\npass: secret",
+      "again": {
+        "name": "Wiki",
+        "description": "",
+        "username": "bob",
+        "password": "secret",
+        "addresses": [],
+        "oneTimeCode": null
+      }
+    },
+    {
+      "text": "https://a.example.\nwww.b.example\nhttps://c.example/x y",
+      "markdown": false,
+      "made": {
+        "name": "https://a.example.",
+        "description": "www.b.example\nhttps://c.example/x y",
+        "username": null,
+        "password": null,
+        "addresses": [],
+        "oneTimeCode": null
+      },
+      "back": "https://a.example.\nwww.b.example\nhttps://c.example/x y",
+      "again": {
+        "name": "https://a.example.",
+        "description": "www.b.example\nhttps://c.example/x y",
+        "username": null,
+        "password": null,
+        "addresses": [],
+        "oneTimeCode": null
+      }
+    },
+    {
+      "text": "# Shop\n**pass:** ||a\\*b||\n- user: emil\n> https://shop.example",
+      "markdown": true,
+      "made": {
+        "name": "# Shop",
+        "description": "",
+        "username": "emil",
+        "password": "a*b",
+        "addresses": [
+          "https://shop.example"
+        ],
+        "oneTimeCode": null
+      },
+      "back": "# Shop\nuser: emil\npass: ||a\\*b||\nhttps://shop.example",
+      "again": {
+        "name": "# Shop",
+        "description": "",
+        "username": "emil",
+        "password": "a*b",
+        "addresses": [
+          "https://shop.example"
+        ],
+        "oneTimeCode": null
+      }
+    },
+    {
+      "text": "Notes\n`user: code`\npass: p|q\nurl: a_b.example\n1. text",
+      "markdown": true,
+      "made": {
+        "name": "Notes",
+        "description": "1. text",
+        "username": "code",
+        "password": "p|q",
+        "addresses": [
+          "a_b.example"
+        ],
+        "oneTimeCode": null
+      },
+      "back": "Notes\nuser: code\npass: ||p\\|q||\nurl: a_b.example\n1. text",
+      "again": {
+        "name": "Notes",
+        "description": "1. text",
+        "username": "code",
+        "password": "p|q",
+        "addresses": [
+          "a_b.example"
+        ],
+        "oneTimeCode": null
+      }
+    },
+    {
+      "text": "",
+      "markdown": false,
+      "made": {
+        "name": "",
+        "description": "",
+        "username": null,
+        "password": null,
+        "addresses": [],
+        "oneTimeCode": null
+      },
+      "back": "",
+      "again": {
+        "name": "",
+        "description": "",
+        "username": null,
+        "password": null,
+        "addresses": [],
+        "oneTimeCode": null
+      }
+    }
+  ],
+  "given": [
+    {
+      "text": "Site\nDesc",
+      "format": "plain",
+      "login": {
+        "username": "a|b *c*",
+        "password": " pw ",
+        "addresses": [
+          "androidapp://a.b",
+          "bank.de",
+          "https://x.example/a_b*c"
+        ],
+        "oneTimeCode": "otpauth://totp/X?secret=A_B"
+      },
+      "back": "Site\nuser: a|b *c*\npass:  pw \notp: otpauth://totp/X?secret=A_B\nandroidapp://a.b\nurl: bank.de\nhttps://x.example/a_b*c\nDesc"
+    },
+    {
+      "text": "Site\nDesc",
+      "format": "markdown",
+      "login": {
+        "username": "a|b *c*",
+        "password": " pw ",
+        "addresses": [
+          "androidapp://a.b",
+          "bank.de",
+          "https://x.example/a_b*c"
+        ],
+        "oneTimeCode": "otpauth://totp/X?secret=A_B"
+      },
+      "back": "Site\nuser: a\\|b \\*c\\*\npass:  pw \notp: ||otpauth://totp/X?secret=A_B||\nandroidapp://a.b\nurl: bank.de\nhttps://x.example/a_b\\*c\nDesc"
+    },
+    {
+      "text": "Site\nDesc",
+      "format": "code",
+      "login": {
+        "username": "a|b *c*",
+        "password": " pw ",
+        "addresses": [
+          "androidapp://a.b",
+          "bank.de",
+          "https://x.example/a_b*c"
+        ],
+        "oneTimeCode": "otpauth://totp/X?secret=A_B"
+      },
+      "back": "Site\nuser: a|b *c*\npass:  pw \notp: otpauth://totp/X?secret=A_B\nandroidapp://a.b\nurl: bank.de\nhttps://x.example/a_b*c\nDesc"
+    }
+  ],
+  "passwords": {
+    "letters": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
+    "digits": "0123456789",
+    "signs": "!#$%&*+-.:=?@^_~",
+    "defaultLength": 20,
+    "minLength": 4,
+    "maxLength": 128
+  }
+}

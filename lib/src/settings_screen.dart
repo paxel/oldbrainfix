@@ -9,6 +9,9 @@ import 'alarm_sync.dart';
 import 'announcements.dart';
 import 'app_lock.dart';
 import 'areas_screen.dart';
+import 'ask_bot.dart';
+import 'ask_bot_screen.dart';
+import 'autofill_platform.dart';
 import 'big_screen.dart';
 import 'browser.dart';
 import 'calendar_screen.dart';
@@ -23,6 +26,7 @@ import 'lock_settings.dart';
 import 'look.dart';
 import 'named_places_screen.dart';
 import 'page_bar.dart';
+import 'passkey_platform.dart';
 import 'print_platform.dart';
 import 'recording_pause.dart';
 import 'routine_editor_screen.dart';
@@ -118,7 +122,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// switches off too.
   late final _tips = TipsSwitch.of(widget.store);
 
-  /// Show button taps (obf-1143).
+  /// Show taps (obf-1143, obf-1204).
   late final _tapMarks = TapMarkSwitch.of(widget.store);
 
   /// Show tips again (obf-1043): every screen of this Device shows its
@@ -259,6 +263,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _setAsk(bool on) {
     widget.store.askOn = on;
     setState(() => _askOn = on);
+  }
+
+  /// Where the provider Ask asks is kept (obf-1192), and the provider,
+  /// once read, for its row.
+  AskBotStore? _askBots;
+  AskProvider? _askProvider;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_askBots != null) return;
+    _askBots = AskBotScope.of(context);
+    unawaited(_readAskProvider());
+  }
+
+  Future<void> _readAskProvider() async {
+    final bots = _askBots;
+    if (bots == null) return;
+    final bot = await bots.read();
+    if (!mounted) return;
+    setState(() => _askProvider = bot.provider);
+  }
+
+  /// The provider's page, its row read again on the way back.
+  Future<void> _openAskProvider() async {
+    final bots = _askBots;
+    if (bots == null) return;
+    await _push(AskBotScreen(bot: bots));
+    if (!mounted) return;
+    await _readAskProvider();
   }
 
   /// End a recording after a pause (obf-1053): its seconds, 0 for Off;
@@ -759,6 +793,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ],
                                 child: _PrintServiceRow(printing: printing),
                               ),
+                            if (AutofillScope.of(context) case final autofill
+                                when autofill.available)
+                              SettingsRow(
+                                words: [
+                                  t.autofillService,
+                                  t.autofillServiceOn,
+                                  t.autofillServiceOff,
+                                  t.autofillServiceTurnOn,
+                                ],
+                                child: _AutofillServiceRow(autofill: autofill),
+                              ),
+                            if (PasskeyScope.of(context) case final passkeys
+                                when passkeys.available)
+                              SettingsRow(
+                                words: [
+                                  t.passkeyProvider,
+                                  t.passkeyProviderDetail,
+                                  t.passkeyProviderTurnOn,
+                                ],
+                                child: _PasskeyProviderRow(passkeys: passkeys),
+                              ),
                           ],
                         ),
                       ],
@@ -872,10 +927,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ],
                       ),
-                    // Asking the computer is experimental and offered
-                    // in Advanced only (#333); switched on, it stays on
-                    // in Simple, where what exists still works.
-                    if (_advanced)
+                    // Ask is experimental and offered in Advanced only
+                    // (#333); switched on, it stays on in Simple, where
+                    // what exists still works, its provider with it
+                    // (obf-1192).
+                    if (_advanced || _askOn)
                       SettingsGroup(
                         heading: t.phoneAskTitle,
                         children: [
@@ -897,6 +953,41 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   subtitle: Text(t.phoneAskSwitchDetail),
                                 ),
                               ),
+                              // The provider the phone asks, its address,
+                              // model and key (obf-1192), as the
+                              // desktop's AI settings have them.
+                              if (_askOn)
+                                SettingsRow(
+                                  words: [
+                                    t.phoneAskProvider,
+                                    t.phoneAskBotAnthropic,
+                                    t.phoneAskBotOpenai,
+                                    t.phoneAskBotUrl,
+                                    t.phoneAskBotModel,
+                                    t.phoneAskBotKey,
+                                    t.phoneAskBotThinks,
+                                  ],
+                                  child: ListTile(
+                                    key: const ValueKey('ask-provider'),
+                                    leading: const Icon(
+                                      Icons.smart_toy_outlined,
+                                    ),
+                                    title: Text(t.phoneAskProvider),
+                                    subtitle: switch (_askProvider) {
+                                      null => null,
+                                      AskProvider(unready: _?) => Text(
+                                        t.phoneAskProviderNone,
+                                      ),
+                                      final AskProvider provider => Text(
+                                        t.phoneAskProviderShown(
+                                          provider.name,
+                                          provider.model,
+                                        ),
+                                      ),
+                                    },
+                                    onTap: () => unawaited(_openAskProvider()),
+                                  ),
+                                ),
                             ],
                           ),
                         ],
@@ -1075,6 +1166,129 @@ class _PrintServiceRowState extends State<_PrintServiceRow> {
         onPressed: () => unawaited(widget.printing.openSettings()),
         icon: const Icon(Icons.open_in_new),
         label: Text(t.printServiceOpen),
+      ),
+    );
+  }
+}
+
+/// Filling Logins into other apps (obf-1197): whether Android has the
+/// app as its Autofill service, read again each time the app comes back,
+/// and while it is not, the button that opens Android's screen to make
+/// it so. Android lets no app pick itself, and only its own settings
+/// turn it off. Where this Device cannot fill there is no row.
+class _AutofillServiceRow extends StatefulWidget {
+  final AutofillPlatform autofill;
+
+  const _AutofillServiceRow({required this.autofill});
+
+  @override
+  State<_AutofillServiceRow> createState() => _AutofillServiceRowState();
+}
+
+class _AutofillServiceRowState extends State<_AutofillServiceRow> {
+  /// What Android said last; null until it answered.
+  AutofillServiceState? _state;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_read()));
+    unawaited(_read());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _read() async {
+    final state = await widget.autofill.serviceState();
+    if (!mounted || state == _state) return;
+    setState(() => _state = state);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.t;
+    const key = ValueKey('autofillService');
+    const icon = Icon(Icons.password_outlined);
+    final title = Text(t.autofillService);
+    return switch (_state) {
+      null || AutofillServiceState.unavailable => const SizedBox.shrink(),
+      AutofillServiceState.on => ListTile(
+        key: key,
+        leading: icon,
+        title: title,
+        subtitle: Text(
+          t.autofillServiceOn,
+          key: const ValueKey('autofillService-state'),
+        ),
+      ),
+      AutofillServiceState.off => ControlBelow(
+        key: key,
+        leading: icon,
+        title: title,
+        subtitle: Text(
+          t.autofillServiceOff,
+          key: const ValueKey('autofillService-state'),
+        ),
+        control: TextButton.icon(
+          key: const ValueKey('autofillService-open'),
+          onPressed: () => unawaited(widget.autofill.openSettings()),
+          icon: const Icon(Icons.open_in_new),
+          label: Text(t.autofillServiceTurnOn),
+        ),
+      ),
+    };
+  }
+}
+
+/// The phone as a passkey provider (obf-1198): what it does, and the
+/// button that opens Android's screen of providers, where it is turned
+/// on and off. Android does not tell the app reliably whether it is on,
+/// so the row shows no state. Only from Android 14 on; there is no row
+/// before Android answered.
+class _PasskeyProviderRow extends StatefulWidget {
+  final PasskeyPlatform passkeys;
+
+  const _PasskeyProviderRow({required this.passkeys});
+
+  @override
+  State<_PasskeyProviderRow> createState() => _PasskeyProviderRowState();
+}
+
+class _PasskeyProviderRowState extends State<_PasskeyProviderRow> {
+  /// Whether Android has providers; false until it answered.
+  bool _supported = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_read());
+  }
+
+  Future<void> _read() async {
+    final supported = await widget.passkeys.supported();
+    if (!mounted || !supported) return;
+    setState(() => _supported = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_supported) return const SizedBox.shrink();
+    final t = context.t;
+    return ControlBelow(
+      key: const ValueKey('passkeyProvider'),
+      leading: const Icon(Icons.key_outlined),
+      title: Text(t.passkeyProvider),
+      subtitle: Text(t.passkeyProviderDetail),
+      control: TextButton.icon(
+        key: const ValueKey('passkeyProvider-open'),
+        onPressed: () => unawaited(widget.passkeys.openSettings()),
+        icon: const Icon(Icons.open_in_new),
+        label: Text(t.passkeyProviderTurnOn),
       ),
     );
   }

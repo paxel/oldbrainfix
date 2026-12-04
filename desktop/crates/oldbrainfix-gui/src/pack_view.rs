@@ -11,9 +11,7 @@ use std::cell::Cell;
 use std::collections::BTreeSet;
 
 use egui::{RichText, Ui};
-use oldbrainfix_core::{
-    OpenedPack, Pack, PackItem, PackItemKind, PackNote, PackTicks, text_format,
-};
+use oldbrainfix_core::{OpenedPack, Pack, PackItem, PackItemKind, PackNote, PackTicks};
 
 use crate::design;
 use crate::icons;
@@ -443,7 +441,7 @@ fn label(t: &L10n, pack: &Pack, item: &PackItem) -> String {
 
 /// The first line with words of `note`'s text as it reads.
 fn first_line(note: &PackNote) -> String {
-    let shown = text_format::visible(&note.format, &note.text);
+    let shown = crate::covered::screen_text(&note.format, &note.text);
     shown
         .split('\n')
         .map(str::trim)

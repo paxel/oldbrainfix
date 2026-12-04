@@ -95,6 +95,49 @@ fn a_place_in_a_table_names_its_table_row_and_column() {
 }
 
 #[test]
+fn covered_text_is_found_its_context_showing_it_as_dots() {
+    // obf-1190: search finds its words, the card shows none of them.
+    let text = "Bank ||pin 4711|| at the **desk**";
+    let marked = |f: &Finding| f.context[f.context_start..f.context_end].to_string();
+    let pin = in_text(text, MARKDOWN, "4711");
+    assert_eq!(pin.len(), 1);
+    assert_eq!(&text[pin[0].start..pin[0].end], "4711");
+    assert_eq!(pin[0].context, "Bank ••• at the desk");
+    assert_eq!(marked(&pin[0]), "•••");
+    for (query, shown) in [
+        ("bank pin", "Bank •••"),
+        ("4711 at", "••• at"),
+        ("desk", "desk"),
+    ] {
+        let found = in_text(text, MARKDOWN, query);
+        assert_eq!(found.len(), 1, "{query}");
+        assert_eq!(found[0].context, "Bank ••• at the desk", "{query}");
+        assert_eq!(marked(&found[0]), shown, "{query}");
+    }
+    // Two side by side, and letters beyond the basic plane.
+    let two = in_text("||a1|| and **||b2||**", MARKDOWN, "a1 and b2");
+    assert_eq!(
+        (two[0].context.as_str(), marked(&two[0])),
+        ("••• and •••", "••• and •••".to_string())
+    );
+    let brain = in_text("||🧠 Grüße|| x", MARKDOWN, "grusse");
+    assert_eq!(
+        (brain[0].context.as_str(), marked(&brain[0])),
+        ("••• x", "•••".to_string())
+    );
+    // A long line is cut as it shows.
+    let words: Vec<String> = (0..40).map(|i| format!("word{i}")).collect();
+    let long = in_text(
+        &format!("{} ||word40 geheim||", words.join(" ")),
+        MARKDOWN,
+        "geheim",
+    );
+    assert!(long[0].context.starts_with('…'));
+    assert!(long[0].context.ends_with(" word39 •••"));
+    assert_eq!(marked(&long[0]), "•••");
+}
+
+#[test]
 fn a_long_line_is_cut_around_the_place_at_whole_words() {
     let words: Vec<String> = (0..40).map(|i| format!("word{i}")).collect();
     let found = in_text(&words.join(" "), PLAIN, "word20");

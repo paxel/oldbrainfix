@@ -121,6 +121,21 @@ void main() {
       expect(alarms.plan(europe).first.text, 'pills now');
     });
 
+    test('shows covered text as dots, as a lock screen shows it', () {
+      // obf-1190: no tap uncovers it there.
+      final note = notes.capture(
+        'Bank PIN ||4711||\nat the **||desk||**',
+        format: TextFormats.markdown,
+      );
+      final id = routines.spawn(note.id, daily([at(20)])).id;
+      routines.setHeadsUps(id, [20]);
+      const shown = 'Bank PIN •••\nat the •••';
+      expect(alarms.plan(europe).first.text, shown);
+      expect(alarms.headsUps(europe).first.text, shown);
+      // Search and the AI still read the words.
+      expect(note.visibleText, 'Bank PIN 4711\nat the desk');
+    });
+
     test('looks ahead the horizon, so alarms go on without the app', () {
       routines.spawn(notes.capture('pills').id, daily([at(20)]));
       final planned = alarms.plan(europe);

@@ -14,6 +14,7 @@ import 'backup_settings.dart';
 import 'device_settings.dart';
 import 'entry.dart';
 import 'host_identity.dart';
+import 'legacy.dart';
 import 'packs.dart';
 import 'pairing.dart';
 import 'places.dart';
@@ -525,13 +526,17 @@ extension Backups on Store {
 /// Profile, sealed with the key [passphrase] derives, one version above
 /// the one held, so it reaches the user's other Devices. Returns the
 /// recovery key for the Recovery Sheet. Backups set up before keep
-/// opening with their own passphrase and recovery key.
+/// opening with their own passphrase and recovery key. A Legacy space
+/// makes no Backups (obf-1202): a [StateError].
 Future<String> setUpBackups(
   Store store,
   String passphrase, {
   BackupKdf kdf = BackupKdf.standard,
   PassKeyDeriver derive = backupPassKey,
 }) async {
+  if (store.isLegacySpace) {
+    throw StateError('a Legacy space makes no Backups');
+  }
   if (passphrase.trim().length < minPassphraseLength) {
     throw ArgumentError.value(passphrase, 'passphrase', 'too short');
   }
@@ -1081,6 +1086,51 @@ Future<RestoreResult> restoreBackup(
     throw const BackupException(BackupProblem.notEmpty);
   }
   final (header, contentKey) = _opened(path, backupKey);
+  return _restore(
+    store,
+    path,
+    header,
+    contentKey,
+    backupKey: backupKey,
+    complete: complete,
+  );
+}
+
+/// Restores the content of the Backup at [path], opened with its
+/// [contentKey], into the empty log of [store] (obf-1202, ADR 0066): a
+/// Legacy copy's, whose backup key nobody but its owner holds. As
+/// [restoreBackup] it takes in the entries, Moments, blobs, Area keys and
+/// pinned keys, the own Profile with this Device's key bound to it by the
+/// old Device's, and signs the old Device's roles in the Shared Areas for
+/// this one; it keeps no backup key and takes none of the old Device's
+/// settings, locks, folders or paired Devices. The same refusals:
+/// [BackupProblem.notABackup], [BackupProblem.needsUpdate],
+/// [BackupProblem.notEmpty], and [BackupProblem.damaged] for a file the
+/// key does not open to its end.
+Future<RestoreResult> restoreBackupContent(
+  Store store,
+  String path,
+  Uint8List contentKey,
+) async {
+  if (store.currentSeq() != 0) {
+    throw const BackupException(BackupProblem.notEmpty);
+  }
+  final header = readBackupHeader(path);
+  if (header == null) throw const BackupException(BackupProblem.notABackup);
+  return _restore(store, path, header, contentKey, complete: false);
+}
+
+/// [restoreBackup] once the Backup at [path] is opened: with [backupKey]
+/// this Device takes the old one's place, keeping that key and the old
+/// Device's settings; without it only the content comes.
+Future<RestoreResult> _restore(
+  Store store,
+  String path,
+  BackupHeader header,
+  Uint8List contentKey, {
+  Uint8List? backupKey,
+  required bool complete,
+}) async {
   final payload = await _readPayload(path, header, contentKey, (
     kind,
     hash,
@@ -1119,12 +1169,17 @@ Future<RestoreResult> restoreBackup(
         p.record,
       ], verifiedDevice: p.trust == KeyTrust.verified ? p.record.device : null);
     }
-    store
-      ..restoreOwnProfile(payload.profile, old: from)
-      ..keepBackupKeys(backupKey, header.pass, version: payload.version ?? 1);
-    if (payload.speed case final speed?) store.playbackSpeed = speed;
-    for (final (key, value) in payload.settings) {
-      store.setLocalSetting(key, value);
+    store.restoreOwnProfile(payload.profile, old: from);
+    if (backupKey != null) {
+      store.keepBackupKeys(
+        backupKey,
+        header.pass,
+        version: payload.version ?? 1,
+      );
+      if (payload.speed case final speed?) store.playbackSpeed = speed;
+      for (final (key, value) in payload.settings) {
+        store.setLocalSetting(key, value);
+      }
     }
     if (complete) {
       for (final (key, value) in payload.local) {
@@ -1510,13 +1565,16 @@ bool isBackupOf(String name, String device) => RegExp(
 /// when given, into [autoBackup], the directory the platform's own
 /// backup takes it from; only the newest [backupsKept] of this Device
 /// stay in [folder], and nothing but it in [autoBackup] (a Backup of an
-/// older Device restored from there included). Returns its name; a
-/// failure is kept for the screen and thrown on.
+/// older Device restored from there included). With [legacyDir], the
+/// Legacy copy of it for the Legacy Contacts goes there ([makeLegacyCopy],
+/// ADR 0066). Returns its name; a failure is kept for the screen and
+/// thrown on.
 Future<String> backUpNow(
   Store store,
   BackupFolder? folder,
   String workDir, {
   BackupFolder? autoBackup,
+  String? legacyDir,
 }) async {
   if (folder == null && autoBackup == null) {
     throw ArgumentError('A Backup needs somewhere to go');
@@ -1542,6 +1600,13 @@ Future<String> backUpNow(
         if (n != name) await autoBackup.delete(n);
       }
     }
+    if (legacyDir != null) {
+      try {
+        await makeLegacyCopy(store, tmp.path, legacyDir);
+      } on Object {
+        // The Backup stands; the next one makes the copy again.
+      }
+    }
   } on Object {
     store._failedAt(now);
     rethrow;
@@ -1554,12 +1619,14 @@ Future<String> backUpNow(
 
 /// Writes the scheduled Backup when it is due, into the folder [open]
 /// makes of the one chosen and, while Auto Backup is on, into
-/// [autoBackup]; returns its name, or null when none was due.
+/// [autoBackup], with its Legacy copy into [legacyDir]; returns its
+/// name, or null when none was due.
 Future<String?> backUpIfDue(
   Store store,
   BackupFolder Function(String folder) open,
   String workDir, {
   BackupFolder? autoBackup,
+  String? legacyDir,
 }) async {
   if (!store.backupDue(store.clock())) return null;
   final folder = store.backupFolder;
@@ -1570,5 +1637,6 @@ Future<String?> backUpIfDue(
     folder == null ? null : open(folder),
     workDir,
     autoBackup: auto,
+    legacyDir: legacyDir,
   );
 }

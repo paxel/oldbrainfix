@@ -40,6 +40,32 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
     setState(() => on ? selected.add(note.id) : selected.remove(note.id));
   }
 
+  /// Whether every card of [shown] this Device may change is ticked, and
+  /// there is one at all: then Select all reads Select none (obf-1206).
+  bool allTicked(Iterable<PlacedNote> shown) {
+    final ids = [
+      for (final placed in shown)
+        if (placed.changes) placed.note.id,
+    ];
+    return ids.isNotEmpty && ids.every(selected.contains);
+  }
+
+  /// Ticks every card of [shown] this Device may change, the cards the
+  /// filter and the search show, or none when all of them are ticked
+  /// already (obf-1206).
+  void selectAll(Iterable<PlacedNote> shown) {
+    final selected = _selected;
+    if (selected == null) return;
+    final all = allTicked(shown);
+    setState(() {
+      selected.clear();
+      if (all) return;
+      for (final placed in shown) {
+        if (placed.changes) selected.add(placed.note.id);
+      }
+    });
+  }
+
   /// Keeps ticked only what [shown] still shows and this Device may
   /// change, so nothing unseen is acted on; for the list's reading.
   void keepShown(Iterable<PlacedNote> shown) {
@@ -80,11 +106,13 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
     onPressed: startSelecting,
   );
 
-  /// The bar while the list selects: Stop selecting, then what the
-  /// selection offers, each greyed while nothing is ticked; Move to trash
-  /// last, or in the Trash Restore alone.
+  /// The bar while the list selects: Stop selecting, Select all on the
+  /// cards of [shown] (obf-1206), then what the selection offers, each
+  /// greyed while nothing is ticked; Move to trash last, or in the Trash
+  /// Restore alone.
   List<Widget> selectionActions(
-    BuildContext context, {
+    BuildContext context,
+    Iterable<PlacedNote> shown, {
     VoidCallback? onFile,
     VoidCallback? onMerge,
     ValueChanged<Importance>? onImportance,
@@ -103,6 +131,20 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
         icon: const Icon(Icons.library_add_check_outlined),
         selectedIcon: const Icon(Icons.close),
       ),
+      if (allTicked(shown))
+        BarAction(
+          key: const ValueKey('selection-all'),
+          icon: Icons.deselect,
+          label: t.selectNone,
+          onPressed: () => selectAll(shown),
+        )
+      else
+        BarAction(
+          key: const ValueKey('selection-all'),
+          icon: Icons.select_all,
+          label: t.selectAll,
+          onPressed: mayTick(shown) ? () => selectAll(shown) : null,
+        ),
       if (onFile != null)
         BarAction(
           key: const ValueKey('selection-file'),
@@ -160,6 +202,7 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
 
     return selectionActions(
       context,
+      shown,
       onFile: () => then(fileSelected(notes, places, shown)),
       onMerge: () => then(mergeSelected(notes, places, shown)),
       onImportance: (importance) {

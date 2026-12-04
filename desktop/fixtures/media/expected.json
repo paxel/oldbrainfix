@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-02T10:01:57.000Z",
+  "now": "2026-01-02T10:01:55.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [],
   "notes": [
@@ -35,7 +35,7 @@
     },
     {
       "id": "note:00000000000000000000000000000002",
-      "text": "Groceries\n\nMilk, eggs and bread",
+      "text": "Groceries",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
@@ -57,10 +57,14 @@
         "49ef0140b3d9715c2016cef8da04fbfb1cb913d6ec53c7e9bb29f414f2efbbbb"
       ],
       "recordings": [],
-      "transcripts": {},
+      "transcripts": {
+        "bd1898f18f38946acbf9a54575f929632db9b4e01e79fbb635fe382437a5e5d0": "Milk, eggs and bread"
+      },
       "photoTexts": {},
       "removedPhotos": [],
-      "removedRecordings": [],
+      "removedRecordings": [
+        "bd1898f18f38946acbf9a54575f929632db9b4e01e79fbb635fe382437a5e5d0"
+      ],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
       "wordless": "photo"
@@ -241,7 +245,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:01:02.000Z",
+      "captured": "2026-01-01T10:01:00.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -273,7 +277,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:01:07.000Z",
+      "captured": "2026-01-01T10:01:05.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -307,7 +311,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:01:13.000Z",
+      "captured": "2026-01-01T10:01:11.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -345,7 +349,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:01:25.000Z",
+      "captured": "2026-01-01T10:01:23.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -387,7 +391,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:01:35.000Z",
+      "captured": "2026-01-01T10:01:33.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -425,7 +429,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:01:41.000Z",
+      "captured": "2026-01-01T10:01:39.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -463,7 +467,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:01:51.000Z",
+      "captured": "2026-01-01T10:01:49.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -535,7 +539,7 @@
         "textFormat": "plain",
         "textVersion": 1,
         "textEditable": true,
-        "captured": "2026-01-01T10:01:13.000Z",
+        "captured": "2026-01-01T10:01:11.000Z",
         "context": {
           "location": null,
           "namedPlace": null,
@@ -657,9 +661,23 @@
     }
   ],
   "removable": {
+    "note:00000000000000000000000000000002": [
+      "transcript/bd1898f18f38946acbf9a54575f929632db9b4e01e79fbb635fe382437a5e5d0"
+    ],
     "note:00000000000000000000000000000003": [
       "photo/0b6a0c7fce2f928971ccdff4431e34871dabb53e11455a29afc2fd5bed4d2e90",
+      "audio/dc71e8a1145dc55a601110bac83fd735449595d88a85e07740dcd04a0102c8fd",
+      "audio/1ea0b82fcff189743ed6ce83a48c90e6804df158c4d6f34e6eecaf556a3173bc",
       "ocr/0b6a0c7fce2f928971ccdff4431e34871dabb53e11455a29afc2fd5bed4d2e90"
+    ],
+    "note:00000000000000000000000000000006": [
+      "audio/f30aa31ce85ada5e75454198abfd7a73294f261d712e5ec3dbe7a8846606879d"
+    ],
+    "note:00000000000000000000000000000007": [
+      "audio/52f0f855e3f6ef7cfd85ef214bcf3b80db8af56da1f0cc1811655661c1aeb442"
+    ],
+    "note:00000000000000000000000000000009": [
+      "audio/acc46e54dc1fb67e91de5283bcb4adc566cdf6b5ee4b24e47565e00e2bacf4d4"
     ],
     "note:0000000000000000000000000000000a": [
       "audio/d759190e4e60e44f152b196c4e9bc710e6e5aabe0ceb0c486a12aa8d17222d58",
@@ -667,6 +685,7 @@
     ],
     "note:0000000000000000000000000000000b": [
       "photo/0bc4334e5e65486ee581a16b55aecf1faec6cd5f5e28a7e4a9a2e6fb0bad32e7",
+      "audio/98945068172a0463cddca60309d3f78259b2acb25cd3e0aef8b12bf3dcdc2aa5",
       "audio/6b19a45a0b2581c81270acb7e9eefb624714b8b238d4626c4ef1cbe8cce36216",
       "ocr/0bc4334e5e65486ee581a16b55aecf1faec6cd5f5e28a7e4a9a2e6fb0bad32e7",
       "transcript/6b19a45a0b2581c81270acb7e9eefb624714b8b238d4626c4ef1cbe8cce36216"
@@ -682,6 +701,9 @@
       "audio/c4d5bfb8981cdd0e8f808acb9b573eb086e896febb075dc979814e796a74fd99",
       "transcript/d5ff5e2f0a53ea36b1aaee83d1183b3ffa9dc47ade2dc8e129b3a6588bec8785",
       "transcript/c4d5bfb8981cdd0e8f808acb9b573eb086e896febb075dc979814e796a74fd99"
+    ],
+    "note:0000000000000000000000000000000e": [
+      "transcript/e40fd9795873210f465b369ab11db5ca2981e30069f574f9eb7121988d7c6712"
     ]
   },
   "shares": {
@@ -729,7 +751,7 @@
         "acc46e54dc1fb67e91de5283bcb4adc566cdf6b5ee4b24e47565e00e2bacf4d4",
         "d759190e4e60e44f152b196c4e9bc710e6e5aabe0ceb0c486a12aa8d17222d58"
       ],
-      "text": "2026-01-01T10:01:13.000Z\nBike"
+      "text": "2026-01-01T10:01:11.000Z\nBike"
     },
     "note:00000000000000000000000000000008": {
       "html": null,
@@ -768,7 +790,7 @@
         "49ef0140b3d9715c2016cef8da04fbfb1cb913d6ec53c7e9bb29f414f2efbbbb"
       ],
       "recordings": [],
-      "text": "Groceries\n\nMilk, eggs and bread"
+      "text": "Groceries"
     },
     "note:00000000000000000000000000000001": {
       "html": null,

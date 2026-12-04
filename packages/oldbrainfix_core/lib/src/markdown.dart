@@ -18,11 +18,15 @@
 ///   then a space, a tab or the line's end;
 /// - a paragraph line otherwise, its spaces at the start included.
 ///
-/// Spaces count one and a tab four; an item indented by two or more is
-/// one level in, deeper ones too. The spaces and tabs after an item's or
-/// a heading's mark belong to the mark. A numbered item right after one
-/// of its level, with only items further in between, shows the number
-/// after that one's; any other shows its own.
+/// Spaces count one and a tab four. Lists nest three levels (obf-1187):
+/// an item indented by two or more beyond the item above it, with only
+/// items between them, is one level further in than that one; any other
+/// line ends the list, so the item after it starts on the first level.
+/// An item deeper than the third level shows on the third. The spaces
+/// and tabs after an item's or a heading's mark belong to the mark. A
+/// numbered item right after one of its level, with only items further
+/// in between, shows the number after that one's; any other shows its
+/// own.
 ///
 /// Within a line: `\` before ASCII punctuation shows that character; a
 /// run of backticks up to the next run of as many is code, shown as it
@@ -32,8 +36,18 @@
 /// link inside; `*` and `_` runs are emphasis by CommonMark's flanking
 /// rules, ASCII punctuation counting as punctuation and the start and
 /// end of the line as space, one for italic and two for bold; a run of
-/// exactly two `~` is strike-through, by the flanking rules of `*`. A
-/// `[` right after a `!` is no link, so an image shows as written.
+/// exactly two `~` is strike-through, of exactly two `+` underline, of
+/// exactly two `=` a highlight (ADR 0059) and of exactly two `|` covered
+/// text (ADR 0062), by the flanking rules of `*`, a highlight's closing
+/// `==` followed by `{.name}` of its colour, `==text=={.green}`. A line
+/// of a table is split into its cells first, at every `|`, so no covered
+/// text is read there. A `[` with its `]` and `{…}` right after it,
+/// holding a colour's name and a size's mark, `[text]{.red .large}`, is
+/// a bracketed span (ADR 0059); one holding the names of doodles,
+/// `[word]{.ring}`, `[a]{.from-1}` and `[b]{.to-1}`, is a doodle's span,
+/// a ring around its words or an end of an arrow (ADR 0061,
+/// [MarkdownDoodles]). A `[` right after a `!` is neither a link nor a
+/// span, so an image within a line shows as written.
 ///
 /// A table (GFM, #128) takes a line of its own per row: a header row,
 /// the delimiter row under it, `| --- | :-: |`, with as many cells, and
@@ -48,13 +62,22 @@
 /// text. Its lines are [MarkdownBlockKind.code] blocks, shown as
 /// written; nothing in them is read as a format, a table, a tag or a
 /// box.
+///
+/// An image (obf-1183, ADR 0060) is a line that is, without the spaces
+/// and tabs at its ends, `![alt](photo:<hash>)`: one of the Note's photos
+/// placed in the text by its hash; [MarkdownImages] reads and edits them,
+/// each a [MarkdownBlockKind.image] block. A table and an image are the
+/// blocks that stand in place of their lines ([MarkdownEmbed]).
 library;
 
 import 'app_link.dart';
 import 'findings.dart';
 import 'text_boxes.dart';
+import 'text_format.dart';
 import 'text_tags.dart';
 
+part 'markdown_doodle.dart';
+part 'markdown_image.dart';
 part 'markdown_table.dart';
 part 'markdown_table_sort.dart';
 
@@ -74,6 +97,10 @@ enum MarkdownBlockKind {
   /// A line of a fenced code block: one of its fences or a line between
   /// them, shown as written.
   code,
+
+  /// A line that is one of the Note's photos placed in the text
+  /// (obf-1183, ADR 0060).
+  image,
 }
 
 /// A fenced code block: where it lies in the text from [start] to [end],
@@ -118,14 +145,92 @@ class MarkdownCodeBlock {
 }
 
 /// What a part of a line is: [text] and [code] hold what shows, the
-/// others the parts inside them.
-enum MarkdownSpanKind { text, bold, italic, strike, code, link }
+/// others the parts inside them. [styled] is a bracketed span with a
+/// colour, a size or both, [highlight] a ground of a colour behind its
+/// words (ADR 0059), [doodle] a bracketed span a ring or an arrow's end
+/// hangs on (ADR 0061), [covered] words covered on the screen until
+/// tapped (ADR 0062).
+enum MarkdownSpanKind {
+  text,
+  bold,
+  italic,
+  strike,
+  code,
+  link,
+  underline,
+  styled,
+  highlight,
+  doodle,
+  covered,
+}
+
+/// A text colour of formatted text (ADR 0059), written as `.` and its
+/// name in a bracketed span, `[text]{.red}`. The text holds only the
+/// name; each app draws it in its [light] or [dark] shade, as
+/// `0xRRGGBB`, by its theme, each at least 4.5:1 against the ground, the
+/// question marks and the cards of that theme.
+enum MarkdownColour {
+  red(0xA31515, 0xFF9A9A),
+  orange(0x9A4000, 0xFFB74D),
+  green(0x1B5E20, 0x81C784),
+  blue(0x0D47A1, 0x90CAF9),
+  purple(0x7B1FA2, 0xDBA8E5),
+  grey(0x455A64, 0xB0BEC5);
+
+  final int light;
+  final int dark;
+
+  const MarkdownColour(this.light, this.dark);
+
+  /// Its light shade as CSS, `#a31515`, for [Markdown.html].
+  String get css => '#${light.toRadixString(16).padLeft(6, '0')}';
+}
+
+/// The colour of a highlight of formatted text (ADR 0059), the ground
+/// behind its words: [yellow] for `==text==`, any other written as `.`
+/// and its name after the closing `==`, `==text=={.green}`. The text
+/// holds only the name; each app draws it in its [light] or [dark]
+/// shade, as `0xRRGGBB`, by its theme, the words keeping the colour they
+/// have, the text's own at least 4.5:1 on each.
+enum MarkdownHighlight {
+  yellow(0xFFF176, 0x6B5B00),
+  green(0xC5E1A5, 0x2E5E30),
+  blue(0xBBDEFB, 0x1F4E79),
+  pink(0xF8BBD0, 0x7A2E4E),
+  orange(0xFFCC80, 0x7A4500),
+  purple(0xE1BEE7, 0x5B3470);
+
+  final int light;
+  final int dark;
+
+  const MarkdownHighlight(this.light, this.dark);
+
+  /// Its light shade as CSS, `#fff176`, for [Markdown.html].
+  String get css => '#${light.toRadixString(16).padLeft(6, '0')}';
+}
+
+/// A font size of formatted text (ADR 0059), a fixed step from the size
+/// of the text around it, written as `.` and its [mark] in a bracketed
+/// span, `[text]{.large}`; the normal size has no mark. [scale] is the
+/// step's factor, [css] the same for [Markdown.html].
+enum MarkdownSize {
+  small('small', 0.85, '0.85em'),
+  large('large', 1.25, '1.25em'),
+  veryLarge('x-large', 1.5, '1.5em');
+
+  final String mark;
+  final double scale;
+  final String css;
+
+  const MarkdownSize(this.mark, this.scale, this.css);
+}
 
 /// A part of a line: its [kind], where it lies in the text from [start]
 /// to [end] with its marks, and its content between them, from
 /// [contentStart] to [contentEnd]: a link's label, the characters
-/// between a code part's backticks. Offsets are UTF-16 code units of
-/// the whole text.
+/// between a code part's backticks, a bracketed span's between `[` and
+/// `]`, a highlight's between its `==`, its end after its `{…}` when it
+/// has one. Offsets are UTF-16 code units of the whole text.
 ///
 /// A [MarkdownSpanKind.text] part is either a run of characters shown as
 /// written, [text] the same as the source from [start] to [end], or one
@@ -145,7 +250,18 @@ class MarkdownSpan {
   /// the text; empty for the others.
   final String url;
 
-  /// The parts inside bold, italic, strike-through and a link's label.
+  /// The colour and the size of a bracketed span, one of them at least;
+  /// null for the others. A span inside another shows its own.
+  final MarkdownColour? colour;
+  final MarkdownSize? size;
+
+  /// The colour of a highlight, [MarkdownHighlight.yellow] when none is
+  /// written; null for the others.
+  final MarkdownHighlight? highlight;
+
+  /// The parts inside bold, italic, strike-through, underline, a
+  /// bracketed span, a highlight, a doodle's span, covered text and a
+  /// link's label.
   final List<MarkdownSpan> children;
 
   const MarkdownSpan(
@@ -156,6 +272,9 @@ class MarkdownSpan {
     required this.contentEnd,
     this.text = '',
     this.url = '',
+    this.colour,
+    this.size,
+    this.highlight,
     this.children = const [],
   });
 
@@ -164,6 +283,13 @@ class MarkdownSpan {
       kind == MarkdownSpanKind.text || kind == MarkdownSpanKind.code
       ? text
       : children.map((c) => c.visible).join();
+
+  /// [visible], but covered text as [Markdown.coveredMask] (obf-1190).
+  String get _screen => switch (kind) {
+    MarkdownSpanKind.covered => Markdown.coveredMask,
+    MarkdownSpanKind.text || MarkdownSpanKind.code => text,
+    _ => children.map((c) => c._screen).join(),
+  };
 }
 
 /// A line of a formatted text: its [kind], the [line] it is, counted as
@@ -178,11 +304,14 @@ class MarkdownSpan {
 ///
 /// A line of a fenced code block holds the [code] block it belongs to;
 /// a line of its content is one part shown as written, a fence none.
+///
+/// An image holds the [image] it is; its [spans] are those of its alt
+/// text, runs shown as written and escaped characters.
 class MarkdownBlock {
   final MarkdownBlockKind kind;
   final int line;
 
-  /// How far in an item is: 0 or 1; 0 for any other line.
+  /// How far in an item is: 0, 1 or 2 (obf-1187); 0 for any other line.
   final int level;
 
   /// The number a numbered item shows; 0 for any other line.
@@ -194,6 +323,7 @@ class MarkdownBlock {
   final MarkdownTable? table;
   final int? row;
   final MarkdownCodeBlock? code;
+  final MarkdownImage? image;
 
   const MarkdownBlock(
     this.kind, {
@@ -207,6 +337,7 @@ class MarkdownBlock {
     this.table,
     this.row,
     this.code,
+    this.image,
   });
 
   /// The text this line shows, without its marks: a table's row its
@@ -219,11 +350,48 @@ class MarkdownBlock {
     _ => spans.map((s) => s.visible).join(),
   };
 
+  /// [visible], but each covered text as [Markdown.coveredMask]
+  /// (obf-1190); a table's row, which never holds any, as it reads.
+  String get _screen => table == null && !(code?.isFence(line) ?? false)
+      ? spans.map((s) => s._screen).join()
+      : visible;
+
+  /// The table or the image it is a line of ([MarkdownEmbed]).
+  MarkdownEmbed? get embed {
+    if (table case final table?) return table;
+    return image;
+  }
+
   /// Whether it shows nothing and goes with a line break: a table's
   /// delimiter row and the line marking its first column as headings,
   /// and a code block's fence.
   bool get _hidden =>
       (table != null && row == null) || (code?.isFence(line) ?? false);
+
+  /// Whether formats, links and line formats leave it as it is: a line
+  /// of a code block or an image.
+  bool get _asWritten => code != null || image != null;
+}
+
+/// A block of a formatted text that stands in place of its lines, drawn
+/// as a thing of its own rather than as lines of words (ADR 0060): a
+/// [MarkdownTable] on the lines from its first to its last, or a
+/// [MarkdownImage] on its one line. A later kind of such a block is
+/// another class here, so every switch that draws them is told of it.
+sealed class MarkdownEmbed {
+  /// Where it lies in the text, from the start of its first line, in
+  /// UTF-16 code units.
+  int get start;
+
+  /// Where it ends in the text, at the end of its last line without its
+  /// line break.
+  int get end;
+
+  /// Its first line, counted as [Markdown.lineAt] counts lines.
+  int get firstLine;
+
+  /// Its last line.
+  int get lastLine;
 }
 
 /// A text after an edit and the selection in it, in UTF-16 code units;
@@ -236,6 +404,9 @@ abstract final class Markdown {
   static List<MarkdownBlock> parse(String text) {
     final blocks = <MarkdownBlock>[];
     final lines = _lines(text);
+    // How far in each item of the list above is written, the outer
+    // first: the items it is further in than (obf-1187).
+    final widths = <int>[];
     for (var i = 0; i < lines.length; i++) {
       if (_codeAt(text, lines, i) case final code?) {
         for (; i <= code.lastLine; i++) {
@@ -297,7 +468,33 @@ abstract final class Markdown {
         continue;
       }
       final (start, end) = lines[i];
-      final (kind, level, written, content) = _block(text, start, end);
+      if (_imageAt(text, start, end, i) case final image?) {
+        blocks.add(
+          MarkdownBlock(
+            MarkdownBlockKind.image,
+            line: i,
+            level: 0,
+            number: 0,
+            start: start,
+            end: end,
+            contentStart: start,
+            spans: _altSpans(text, image.altStart, image.altEnd),
+            image: image,
+          ),
+        );
+        continue;
+      }
+      final (kind, width, written, content) = _block(text, start, end);
+      var level = 0;
+      if (_listed(kind)) {
+        // A line that is no item ends the list above.
+        if (blocks.isNotEmpty && !_listed(blocks.last.kind)) widths.clear();
+        while (widths.isNotEmpty && width < widths.last + 2) {
+          widths.removeLast();
+        }
+        level = widths.length < 2 ? widths.length : 2;
+        widths.add(width);
+      }
       blocks.add(
         MarkdownBlock(
           kind,
@@ -316,13 +513,36 @@ abstract final class Markdown {
     return blocks;
   }
 
+  /// Every table and image of [text], top first, each once
+  /// ([MarkdownEmbed]).
+  static List<MarkdownEmbed> embeds(String text) => [
+    for (final b in parse(text))
+      if (b.embed case final e? when e.firstLine == b.line) e,
+  ];
+
   /// [text] as it reads without its marks, its line breaks as they are:
   /// what search looks in and what a preview shows. A table's delimiter
   /// row and the line marking its first column as headings go with a
   /// line break; each of its rows reads as its cells that show
   /// something, a space between them. So does a code block's fence, its
-  /// other lines reading as written.
-  static String plain(String text) {
+  /// other lines reading as written. An image reads as its alt text, its
+  /// escapes resolved, an empty line when it has none.
+  static String plain(String text) => _read(text, (block) => block.visible);
+
+  /// What covered text reads as where a text shows as a plain string
+  /// (obf-1190, ADR 0062): the same three dots for any words, so their
+  /// length tells nothing either.
+  static const coveredMask = '•••';
+
+  /// [text] as it reads on the screen where no tap uncovers it, such as
+  /// a notification, a row of the Agenda or a calendar entry (obf-1190,
+  /// ADR 0062): [plain], but each covered text as [coveredMask]. Search,
+  /// Copy, Share, the AI and the sync go on taking [plain].
+  static String screenText(String text) =>
+      text.contains('||') ? _read(text, (block) => block._screen) : plain(text);
+
+  /// [text] as [plain] reads it, each line that shows as [shows] gives it.
+  static String _read(String text, String Function(MarkdownBlock) shows) {
     final out = StringBuffer();
     var at = 0;
     final blocks = parse(text);
@@ -335,7 +555,7 @@ abstract final class Markdown {
       }
       out
         ..write(text.substring(at, block.start))
-        ..write(block.visible);
+        ..write(shows(block));
       at = block.end;
     }
     return out.toString();
@@ -347,19 +567,27 @@ abstract final class Markdown {
   /// with `<br>` between them; a line of only spaces and tabs ends either
   /// and shows nothing. Headings are `<h1>` and `<h2>`. Items in a row
   /// are one `<ul>` or `<ol>`, `start` its first number unless that is
-  /// 1, those one level in a list inside the item above them; another
-  /// kind of item starts a list of its own. A table is a `<table>`, its
-  /// header row in `<thead>` with `<th>` cells, the first cell of each
-  /// other row a `<th>` too when its first column holds headings, a
-  /// column's alignment as `align`. A code block is a `<pre><code>`,
+  /// 1, those one level further in a list inside the item above them,
+  /// three levels deep at most (obf-1187); another kind of item starts a
+  /// list of its own. A table is a `<table>`, its header row in `<thead>`
+  /// with `<th>` cells, the first cell of each other row a `<th>` too
+  /// when its first column holds headings, a column's alignment as
+  /// `align`. A code block is a `<pre><code>`,
   /// `class="language-…"` its language when it has one, each line of its
   /// content followed by a line break. Bold is `<strong>`, italic `<em>`,
-  /// strike-through `<del>`, code `<code>`; a link is an `<a>` only when
+  /// strike-through `<del>`, underline `<u>`, code `<code>`, a bracketed
+  /// span a `<span>` styled with its colour's light shade and its size
+  /// from their fixed tables, a highlight a `<mark>` with its colour's
+  /// light shade as its background (ADR 0059), a doodle's span its words
+  /// alone (ADR 0061), covered text its words in a `<span>`, not covered
+  /// (ADR 0062); a link is an `<a>` only when
   /// its destination is a web or e-mail address [mayOpen] allows, else
-  /// its label alone, an app link's too (ADR 0046). Every
-  /// character of the text is escaped, so nothing in it is markup;
-  /// status marks and tags are text. A line break follows each part at
-  /// the top.
+  /// its label alone, an app link's too (ADR 0046). An image is its alt
+  /// text as a `<p>` of its own, nothing when it has none: no `<img>`, as
+  /// no address of the text names a photo another app could load (ADR
+  /// 0060). Every character of the text is escaped, so nothing in it is
+  /// markup; status marks and tags are text. A line break follows each
+  /// part at the top.
   static String html(String text) {
     final out = StringBuffer();
     // The paragraph or quote open, and the kinds of the lists open, the
@@ -418,6 +646,13 @@ abstract final class Markdown {
           if (table == null || block.line != table.firstLine) continue;
           close();
           _htmlTable(out, table);
+        case MarkdownBlockKind.image:
+          close();
+          if (block.spans.isNotEmpty) {
+            out.write('<p>');
+            _htmlSpans(out, block.spans);
+            out.write('</p>\n');
+          }
         case MarkdownBlockKind.paragraph:
           if (_skipBlank(text, block.start, block.end) == block.end) {
             close();
@@ -436,7 +671,7 @@ abstract final class Markdown {
           out.write('</$tag>\n');
         case MarkdownBlockKind.bullet || MarkdownBlockKind.numbered:
           if (open != null) close();
-          // One level in only inside an item.
+          // One level further in only inside an item.
           final level = block.level < lists.length ? block.level : lists.length;
           closeLists(level + 1);
           if (lists.length == level + 1 && lists[level] == block.kind) {
@@ -505,15 +740,40 @@ abstract final class Markdown {
           _htmlSpans(out, s.children);
         case MarkdownSpanKind.bold ||
             MarkdownSpanKind.italic ||
-            MarkdownSpanKind.strike:
+            MarkdownSpanKind.strike ||
+            MarkdownSpanKind.underline:
           final tag = switch (s.kind) {
             MarkdownSpanKind.bold => 'strong',
             MarkdownSpanKind.italic => 'em',
+            MarkdownSpanKind.underline => 'u',
             _ => 'del',
           };
           out.write('<$tag>');
           _htmlSpans(out, s.children);
           out.write('</$tag>');
+        case MarkdownSpanKind.styled:
+          // Only the tables' own values, never a character of the text.
+          final style = [
+            if (s.colour case final colour?) 'color:${colour.css}',
+            if (s.size case final size?) 'font-size:${size.css}',
+          ].join(';');
+          out.write('<span style="$style">');
+          _htmlSpans(out, s.children);
+          out.write('</span>');
+        case MarkdownSpanKind.highlight:
+          final ground = (s.highlight ?? MarkdownHighlight.yellow).css;
+          out.write('<mark style="background:$ground">');
+          _htmlSpans(out, s.children);
+          out.write('</mark>');
+        // Its words alone: a doodle is drawn by the apps, and nothing of
+        // its braces is written (ADR 0061).
+        case MarkdownSpanKind.doodle:
+          _htmlSpans(out, s.children);
+        // Its words, not covered: a copy takes them as text (ADR 0062).
+        case MarkdownSpanKind.covered:
+          out.write('<span>');
+          _htmlSpans(out, s.children);
+          out.write('</span>');
       }
     }
   }
@@ -535,8 +795,9 @@ abstract final class Markdown {
   }
 
   /// Whether [text] uses any format: a line other than a paragraph line,
-  /// or bold, italic, strike-through, code or a link. An escaped
-  /// character is none.
+  /// or bold, italic, strike-through, underline, code, a link, a
+  /// bracketed span, a highlight, a doodle's span or covered text. An
+  /// escaped character is none.
   static bool uses(String text) => parse(text).any(
     (b) =>
         b.kind != MarkdownBlockKind.paragraph ||
@@ -546,11 +807,12 @@ abstract final class Markdown {
   /// [text], taken as plain text, written so that it reads as itself:
   /// [plain] of the result is [text], and it uses no format. For a
   /// Transcript or Photo Text put into a formatted text. A `\` goes
-  /// before a line's mark, every `*`, `` ` ``, `[` and `|`, a `~` next to
-  /// another, a `_` not between two characters that are neither space
-  /// nor punctuation, and a `\` before ASCII punctuation. With every `|`
-  /// escaped no line is a table's, so a line's mark is the one it has
-  /// as a line of its own.
+  /// before a line's mark, every `*`, `` ` ``, `[` and `|`, a `~`, a `+`
+  /// or a `=` next to another of its kind, a `_` not between two characters
+  /// that are neither space nor punctuation, and a `\` before ASCII
+  /// punctuation. With every `|` escaped no line is a table's, so a
+  /// line's mark is the one it has as a line of its own, and none is
+  /// covered text.
   static String escape(String text) {
     final out = StringBuffer();
     var at = 0;
@@ -620,7 +882,12 @@ abstract final class Markdown {
             _addresses(text, s.start, s.end, found);
           case MarkdownSpanKind.bold ||
               MarkdownSpanKind.italic ||
-              MarkdownSpanKind.strike:
+              MarkdownSpanKind.strike ||
+              MarkdownSpanKind.underline ||
+              MarkdownSpanKind.styled ||
+              MarkdownSpanKind.highlight ||
+              MarkdownSpanKind.doodle ||
+              MarkdownSpanKind.covered:
             walk(s.children);
           case MarkdownSpanKind.code || MarkdownSpanKind.link:
             break;
@@ -629,7 +896,7 @@ abstract final class Markdown {
     }
 
     for (final block in parse(text)) {
-      if (block.code == null) walk(block.spans);
+      if (!block._asWritten) walk(block.spans);
     }
     return found;
   }
@@ -720,9 +987,9 @@ abstract final class Markdown {
       c == 0x3000;
 
   /// Where [text] holds characters taken as written, so no tag and no
-  /// box: code, a code block, its fences included, a link's destination
-  /// and a web address ([autolinks]), as (start, end) in UTF-16 code
-  /// units.
+  /// box: code, a code block, its fences included, a link's destination,
+  /// a web address ([autolinks]) and an image's line, as (start, end) in
+  /// UTF-16 code units.
   static List<(int, int)> literalRanges(String text) {
     final hidden = <(int, int)>[...autolinks(text)];
     void hide(List<MarkdownSpan> spans) {
@@ -736,6 +1003,11 @@ abstract final class Markdown {
     for (final block in parse(text)) {
       if (block.code case final code?) {
         if (block.line == code.firstLine) hidden.add((code.start, code.end));
+        continue;
+      }
+      if (block.image != null) {
+        // Its alt text holds no tag and no box (ADR 0060).
+        hidden.add((block.start, block.end));
         continue;
       }
       hide(block.spans);
@@ -812,8 +1084,9 @@ abstract final class Markdown {
     return (start, end);
   }
 
-  /// [text] with bold, italic, strike-through or code ([kind]) put on
-  /// the selection from [start] to [end], or taken off when it has it.
+  /// [text] with bold, italic, strike-through, underline, code or covered
+  /// text ([kind]) put on the selection from [start] to [end], or taken
+  /// off when it has it.
   ///
   /// A cursor takes the format off the part its content holds the cursor
   /// in, puts it on the word at the cursor, or, without a word, puts both
@@ -823,7 +1096,9 @@ abstract final class Markdown {
   /// marks; otherwise every piece that does not gets them. Code gets more
   /// backticks than any run inside it, and a space inside when it starts
   /// or ends with one. The selection keeps what it selected. The lines
-  /// of a code block stay as they are.
+  /// of a code block and an image stay as they are, and for covered text
+  /// the lines of a table too, as its `||` would split a cell there (ADR
+  /// 0062).
   static MarkdownChange toggle(
     String text,
     int start,
@@ -834,14 +1109,17 @@ abstract final class Markdown {
       throw ArgumentError.value(
         kind,
         'kind',
-        'not bold, italic, strike or code',
+        'not bold, italic, strike, underline, code or covered',
       );
     }
+    bool kept(MarkdownBlock block) =>
+        block._asWritten ||
+        (kind == MarkdownSpanKind.covered && block.table != null);
     final (s, e) = _ordered(text, start, end);
     final blocks = parse(text);
     if (s == e) {
       final block = blocks[lineAt(text, s)];
-      if (block.code != null) return (text: text, start: s, end: e);
+      if (kept(block)) return (text: text, start: s, end: e);
       final inside = _deepest(
         block.spans,
         kind,
@@ -861,7 +1139,7 @@ abstract final class Markdown {
     }
     final pieces = [
       for (final piece in _pieces(text, blocks, s, e))
-        if (piece.$1.code == null) piece,
+        if (!kept(piece.$1)) piece,
     ];
     if (pieces.isEmpty) return (text: text, start: s, end: e);
     final within = [
@@ -893,7 +1171,7 @@ abstract final class Markdown {
   /// off. Without a word, the link is put at the cursor with [label],
   /// or [url] without one, as its label, selected. Spaces and control
   /// characters in [url] are written %-encoded, `(`, `)` and `\`
-  /// escaped. A code block's lines stay as they are.
+  /// escaped. A code block's lines and an image stay as they are.
   static MarkdownChange link(
     String text,
     int start,
@@ -903,7 +1181,7 @@ abstract final class Markdown {
   }) {
     var (s, e) = _ordered(text, start, end);
     final block = parse(text)[lineAt(text, s)];
-    if (block.code != null) return (text: text, start: s, end: e);
+    if (block._asWritten) return (text: text, start: s, end: e);
     if (e > block.end) e = block.end;
     final address = _trimmedUrl(url);
     final destination = _destination(address);
@@ -946,15 +1224,326 @@ abstract final class Markdown {
     );
   }
 
+  /// [text] with the colour [colour] put on the selection from [start] to
+  /// [end] as a bracketed span, or a colour taken off with null (ADR
+  /// 0059).
+  ///
+  /// At a cursor, the innermost bracketed span around it that has a
+  /// colour gets [colour] in place of its own, or loses it; else, putting
+  /// one on, a span whose `]{…}` holds the cursor gets it, else the word
+  /// at the cursor, and without a word an empty span goes at the cursor,
+  /// the cursor in it. A selection is taken line by line without the
+  /// spaces at its ends: a piece that is a bracketed span, with or
+  /// without its marks, gets [colour] in place of its own or loses it,
+  /// and any other piece becomes a span with [colour]; the spans lying
+  /// within a piece lose their colours. Taking the colour off a piece
+  /// that holds no span with one takes it off the innermost span around
+  /// it that has one. A span is written `{.colour .size}`, and one left
+  /// with neither loses its marks. The selection keeps what it selected.
+  /// The lines of a code block and an image stay as they are.
+  static MarkdownChange colour(
+    String text,
+    int start,
+    int end,
+    MarkdownColour? colour,
+  ) => _style(text, start, end, _Styling(true, colour, null));
+
+  /// [text] with the size [size] put on the selection from [start] to
+  /// [end] as a bracketed span, or a size taken off with null, as
+  /// [colour] puts on a colour (ADR 0059).
+  static MarkdownChange size(
+    String text,
+    int start,
+    int end,
+    MarkdownSize? size,
+  ) => _style(text, start, end, _Styling(false, null, size));
+
+  /// The colour and the size the selection from [start] to [end] shows,
+  /// for the format bars: those of the innermost bracketed spans on the
+  /// line of [start] whose content holds the selection; null for none.
+  static ({MarkdownColour? colour, MarkdownSize? size}) styleAt(
+    String text,
+    int start,
+    int end,
+  ) {
+    final (s, e) = _ordered(text, start, end);
+    final block = parse(text)[lineAt(text, s)];
+    MarkdownColour? colour;
+    MarkdownSize? size;
+    void walk(List<MarkdownSpan> spans) {
+      for (final span in spans) {
+        if (span.kind == MarkdownSpanKind.text ||
+            s < span.contentStart ||
+            span.contentEnd < e) {
+          continue;
+        }
+        colour = span.colour ?? colour;
+        size = span.size ?? size;
+        walk(span.children);
+      }
+    }
+
+    walk(block.spans);
+    return (colour: colour, size: size);
+  }
+
+  /// [text] with the highlight [highlight] put on the selection from
+  /// [start] to [end], or a highlight taken off with null (ADR 0059):
+  /// `==` around it, its colour's `{.name}` after the closing one but for
+  /// [MarkdownHighlight.yellow].
+  ///
+  /// At a cursor, the innermost highlight around it, its marks included,
+  /// gets [highlight] in place of its own colour, or loses its marks;
+  /// else, putting one on, the word at the cursor gets it, and without a
+  /// word an empty highlight goes at the cursor, the cursor in it. A
+  /// selection is taken line by line without the spaces at its ends: a
+  /// piece within a highlight, its marks included, changes the innermost
+  /// highlight around it, which gets [highlight] in place of its own
+  /// colour or loses its marks, as a highlight is neither split nor put
+  /// in another by an edit; any other piece gets one, or with null
+  /// stays as it is; the highlights lying within a piece lose their
+  /// marks. The selection keeps what it selected. The lines of a code
+  /// block and an image stay as they are.
+  static MarkdownChange highlight(
+    String text,
+    int start,
+    int end,
+    MarkdownHighlight? highlight,
+  ) {
+    final (s, e) = _ordered(text, start, end);
+    final blocks = parse(text);
+    if (s == e) {
+      final block = blocks[lineAt(text, s)];
+      if (block._asWritten) return (text: text, start: s, end: e);
+      final holder = _deepest(
+        block.spans,
+        MarkdownSpanKind.highlight,
+        (span) => span.start < s && s < span.end,
+      );
+      if (holder != null) {
+        return _apply(text, _rehighlighted(holder, highlight), s, e);
+      }
+      if (highlight == null) return (text: text, start: s, end: e);
+      final (from, to) = wordAt(text, s);
+      if (from == to) {
+        final mark = '====${_highlightMark(highlight)}';
+        return (text: text.replaceRange(s, s, mark), start: s + 2, end: s + 2);
+      }
+      return _apply(text, _highlightedPiece(block, from, to, highlight), s, e);
+    }
+    final edits = [
+      for (final (block, from, to) in _pieces(text, blocks, s, e))
+        if (!block._asWritten) ..._highlightedPiece(block, from, to, highlight),
+    ];
+    if (edits.isEmpty) return (text: text, start: s, end: e);
+    return _apply(text, edits, s, e);
+  }
+
+  /// The colour of the highlight the selection from [start] to [end]
+  /// shows, for the format bars: that of the innermost highlight on the
+  /// line of [start] whose content holds the selection; null for none.
+  static MarkdownHighlight? highlightAt(String text, int start, int end) {
+    final (s, e) = _ordered(text, start, end);
+    final block = parse(text)[lineAt(text, s)];
+    MarkdownHighlight? found;
+    void walk(List<MarkdownSpan> spans) {
+      for (final span in spans) {
+        if (span.kind == MarkdownSpanKind.text ||
+            s < span.contentStart ||
+            span.contentEnd < e) {
+          continue;
+        }
+        found = span.highlight ?? found;
+        walk(span.children);
+      }
+    }
+
+    walk(block.spans);
+    return found;
+  }
+
+  /// The edits that put [highlight] on the piece from [from] to [to] of
+  /// the line [block], or take a highlight off with null.
+  static List<_Edit> _highlightedPiece(
+    MarkdownBlock block,
+    int from,
+    int to,
+    MarkdownHighlight? highlight,
+  ) {
+    final holder = _deepest(
+      block.spans,
+      MarkdownSpanKind.highlight,
+      (span) => span.start <= from && to <= span.end,
+    );
+    final edits = <_Edit>[];
+    void within(List<MarkdownSpan> spans) {
+      for (final span in spans) {
+        if (span.kind == MarkdownSpanKind.highlight &&
+            span.start != holder?.start &&
+            from <= span.start &&
+            span.end <= to) {
+          edits.addAll(_unwrap(span));
+        }
+        within(span.children);
+      }
+    }
+
+    within(block.spans);
+    if (holder != null) {
+      return [...edits, ..._rehighlighted(holder, highlight)];
+    }
+    if (highlight == null) return edits;
+    return [
+      ...edits,
+      _Edit(from, 0, '==', after: true),
+      _Edit(to, 0, '==${_highlightMark(highlight)}'),
+    ];
+  }
+
+  /// The edits that give the highlight [span] the colour [highlight], its
+  /// `{…}` after the closing `==` written anew, or take its marks off with
+  /// null.
+  static List<_Edit> _rehighlighted(
+    MarkdownSpan span,
+    MarkdownHighlight? highlight,
+  ) => highlight == null
+      ? _unwrap(span)
+      : [
+          _Edit(
+            span.contentEnd + 2,
+            span.end - span.contentEnd - 2,
+            _highlightMark(highlight),
+            after: true,
+          ),
+        ];
+
+  /// What follows a highlight's closing `==`: nothing for yellow, else
+  /// `{.name}`.
+  static String _highlightMark(MarkdownHighlight highlight) =>
+      highlight == MarkdownHighlight.yellow ? '' : '{.${highlight.name}}';
+
+  static MarkdownChange _style(
+    String text,
+    int start,
+    int end,
+    _Styling styling,
+  ) {
+    final (s, e) = _ordered(text, start, end);
+    final blocks = parse(text);
+    if (s == e) {
+      final block = blocks[lineAt(text, s)];
+      if (block._asWritten) return (text: text, start: s, end: e);
+      bool around(MarkdownSpan span) => span.start < s && s < span.end;
+      final holder = _deepest(
+        block.spans,
+        MarkdownSpanKind.styled,
+        (span) => around(span) && styling.has(span),
+      );
+      if (holder != null) {
+        return _apply(text, _restyled(holder, styling.onto(holder)), s, e);
+      }
+      if (styling.off) return (text: text, start: s, end: e);
+      final marked = _deepest(
+        block.spans,
+        MarkdownSpanKind.styled,
+        (span) => around(span) && s > span.contentEnd,
+      );
+      if (marked != null) {
+        return _apply(text, _restyled(marked, styling.onto(marked)), s, e);
+      }
+      final (from, to) = wordAt(text, s);
+      if (from == to) {
+        final mark = '[]${_attributes(styling.onto(null))}';
+        return (text: text.replaceRange(s, s, mark), start: s + 1, end: s + 1);
+      }
+      return _apply(text, _styledPiece(block, from, to, styling), s, e);
+    }
+    final edits = [
+      for (final (block, from, to) in _pieces(text, blocks, s, e))
+        if (!block._asWritten) ..._styledPiece(block, from, to, styling),
+    ];
+    if (edits.isEmpty) return (text: text, start: s, end: e);
+    return _apply(text, edits, s, e);
+  }
+
+  /// The edits that put [styling] on the piece from [from] to [to] of the
+  /// line [block], or take it off.
+  static List<_Edit> _styledPiece(
+    MarkdownBlock block,
+    int from,
+    int to,
+    _Styling styling,
+  ) {
+    final fit = _deepest(
+      block.spans,
+      MarkdownSpanKind.styled,
+      (span) =>
+          span.start <= from &&
+          to <= span.end &&
+          from <= span.contentStart &&
+          span.contentEnd <= to,
+    );
+    final edits = <_Edit>[];
+    void within(List<MarkdownSpan> spans) {
+      for (final span in spans) {
+        if (span.kind == MarkdownSpanKind.styled &&
+            span.start != fit?.start &&
+            from <= span.start &&
+            span.end <= to &&
+            styling.has(span)) {
+          edits.addAll(_restyled(span, styling.without(span)));
+        }
+        within(span.children);
+      }
+    }
+
+    within(block.spans);
+    if (fit != null) return [...edits, ..._restyled(fit, styling.onto(fit))];
+    if (!styling.off) {
+      return [
+        ...edits,
+        _Edit(from, 0, '[', after: true),
+        _Edit(to, 0, ']${_attributes(styling.onto(null))}'),
+      ];
+    }
+    if (edits.isNotEmpty) return edits;
+    final holder = _deepest(
+      block.spans,
+      MarkdownSpanKind.styled,
+      (span) => span.start <= from && to <= span.end && styling.has(span),
+    );
+    return holder == null ? edits : _restyled(holder, styling.without(holder));
+  }
+
+  /// The edits that give the bracketed span [span] the colour and the
+  /// size of [style], its `{…}` written anew, or take its marks off when
+  /// it has neither.
+  static List<_Edit> _restyled(MarkdownSpan span, _Style style) =>
+      style.colour == null && style.size == null
+      ? _unwrap(span)
+      : [
+          _Edit(
+            span.contentEnd + 1,
+            span.end - span.contentEnd - 1,
+            _attributes(style),
+            after: true,
+          ),
+        ];
+
+  /// The `{…}` of a bracketed span of [style]: the colour first.
+  static String _attributes(_Style style) =>
+      '{${[if (style.colour case final colour?) '.${colour.name}', if (style.size case final size?) '.${size.mark}'].join(' ')}}';
+
   /// [text] with every line the selection from [start] to [end] touches
   /// made a [kind] line, or made paragraph lines when they all are of
   /// [kind] already. A selection ending at a line's start leaves that
   /// line out. The old mark goes and the new one comes at the line's
   /// start, an item keeping how far in it is; numbered items count on
   /// from one of their level right above, or from 1. A cursor in a
-  /// line's mark goes after the new one. A table's and a code block's
-  /// lines stay as they are, and [MarkdownBlockKind.table] and
-  /// [MarkdownBlockKind.code] change nothing; [codeBlock] makes one.
+  /// line's mark goes after the new one. A table's, a code block's and an
+  /// image's lines stay as they are, and [MarkdownBlockKind.table],
+  /// [MarkdownBlockKind.code] and [MarkdownBlockKind.image] change
+  /// nothing; [codeBlock] makes one.
   static MarkdownChange toggleLine(
     String text,
     int start,
@@ -962,16 +1551,19 @@ abstract final class Markdown {
     MarkdownBlockKind kind,
   ) {
     final (s, e) = _ordered(text, start, end);
-    if (kind == MarkdownBlockKind.table || kind == MarkdownBlockKind.code) {
+    if (kind == MarkdownBlockKind.table ||
+        kind == MarkdownBlockKind.code ||
+        kind == MarkdownBlockKind.image) {
       return (text: text, start: s, end: e);
     }
     final blocks = parse(text);
     final (first, last) = _touched(text, blocks, s, e);
-    // A table's and a code block's lines stay their own.
+    // A table's, a code block's and an image's lines stay their own.
     final lines = [
       for (final b in blocks.sublist(first, last + 1))
         if (b.kind != MarkdownBlockKind.table &&
-            b.kind != MarkdownBlockKind.code)
+            b.kind != MarkdownBlockKind.code &&
+            b.kind != MarkdownBlockKind.image)
           b,
     ];
     final target =
@@ -980,7 +1572,7 @@ abstract final class Markdown {
         ? MarkdownBlockKind.paragraph
         : kind;
     final next = [
-      for (final level in [0, 1])
+      for (final level in [0, 1, 2])
         switch (_numberAfter(blocks, first, level)) {
           0 => 1,
           final n => n,
@@ -996,14 +1588,18 @@ abstract final class Markdown {
       final prefix = switch (target) {
         MarkdownBlockKind.paragraph ||
         MarkdownBlockKind.table ||
-        MarkdownBlockKind.code => '',
+        MarkdownBlockKind.code ||
+        MarkdownBlockKind.image => '',
         MarkdownBlockKind.heading1 => '# ',
         MarkdownBlockKind.heading2 => '## ',
         MarkdownBlockKind.quote => '> ',
         MarkdownBlockKind.bullet => '$lead- ',
         MarkdownBlockKind.numbered => '$lead${next[level]++}. ',
       };
-      if (level == 0) next[1] = 1;
+      // The levels further in count anew under it.
+      for (var l = level + 1; l < next.length; l++) {
+        next[l] = 1;
+      }
       if (target == MarkdownBlockKind.paragraph &&
           b.kind == MarkdownBlockKind.paragraph) {
         continue;
@@ -1018,8 +1614,15 @@ abstract final class Markdown {
   }
 
   /// [text] with every item the selection from [start] to [end] touches
-  /// one level in, or one level out with [out]; other lines stay as
-  /// they are.
+  /// one level in, or one level out with [out] (obf-1187); other lines
+  /// stay as they are. An item goes in under the item of its level above
+  /// it, its start under that one's words, as CommonMark nests it, and
+  /// only up to the third level; the first item of a list, or of the
+  /// items under another, stays. An item goes out to where the item it
+  /// is in starts. The items further in under one that moves go along,
+  /// each under the words of the item it is in, so the list keeps its
+  /// shape. A numbered item that moves and is then the first of its
+  /// level is numbered 1. The selection moves along.
   static MarkdownChange indent(
     String text,
     int start,
@@ -1029,17 +1632,100 @@ abstract final class Markdown {
     final (s, e) = _ordered(text, start, end);
     final blocks = parse(text);
     final (first, last) = _touched(text, blocks, s, e);
-    final edits = <_Edit>[
-      for (final b in blocks.sublist(first, last + 1))
-        if (_listed(b.kind) && b.level == (out ? 1 : 0))
-          _Edit(
-            b.start,
-            _skipBlank(text, b.start, b.end) - b.start,
-            out ? '' : '  ',
-            after: !out,
-          ),
-    ];
-    return _apply(text, edits, s, e);
+    // The indent each item that moves gets, by its line, and the lines
+    // of those that move by themselves rather than along.
+    final leads = <int, String>{};
+    final own = <int>[];
+    final edits = <_Edit>[];
+    for (var i = first; i < blocks.length; i++) {
+      final b = blocks[i];
+      if (!_listed(b.kind)) {
+        if (i > last) break;
+        continue;
+      }
+      final parent = _itemAbove(blocks, i, b.level - 1);
+      final along = parent == null ? null : leads[parent.line];
+      String? lead;
+      if (parent != null && along != null) {
+        // Along with the item it is in.
+        lead = '$along${_under(text, parent)}';
+      } else if (i > last) {
+        break;
+      } else if (out) {
+        if (parent != null) lead = _lead(text, parent);
+      } else if (b.level < 2) {
+        if (_itemAbove(blocks, i, b.level) case final sibling?
+            when sibling.level == b.level) {
+          lead = '${_lead(text, sibling)}${_under(text, sibling)}';
+        }
+      }
+      if (lead == null) continue;
+      leads[i] = lead;
+      final leadEnd = _skipBlank(text, b.start, b.end);
+      if (text.substring(b.start, leadEnd) == lead) continue;
+      if (along == null) own.add(i);
+      edits.add(_Edit(b.start, leadEnd - b.start, lead, after: true));
+    }
+    final moved = _apply(text, edits, s, e);
+    // A numbered item now the first of its level counts from 1.
+    final now = parse(moved.text);
+    final numbers = <_Edit>[];
+    for (final line in own) {
+      final b = now[line];
+      if (b.kind != MarkdownBlockKind.numbered ||
+          _numberAfter(now, line, b.level) != 0) {
+        continue;
+      }
+      final digits = _skipBlank(moved.text, b.start, b.end);
+      final dot = moved.text.indexOf('.', digits);
+      if (moved.text.substring(digits, dot) == '1') continue;
+      numbers.add(_Edit(digits, dot - digits, '1', after: true));
+    }
+    return numbers.isEmpty
+        ? moved
+        : _apply(moved.text, numbers, moved.start, moved.end);
+  }
+
+  /// The nearest item above the line [line] of [blocks] whose level is
+  /// [level] or less, only items further in between; null when a line
+  /// that is no item comes first, or for a [level] below 0.
+  static MarkdownBlock? _itemAbove(
+    List<MarkdownBlock> blocks,
+    int line,
+    int level,
+  ) {
+    if (level < 0) return null;
+    for (var i = line - 1; i >= 0; i--) {
+      final b = blocks[i];
+      if (!_listed(b.kind)) return null;
+      if (b.level <= level) return b;
+    }
+    return null;
+  }
+
+  /// The spaces and tabs [item] of [text] starts with.
+  static String _lead(String text, MarkdownBlock item) =>
+      text.substring(item.start, _skipBlank(text, item.start, item.end));
+
+  /// What puts an item under the words of [item] of [text] after its
+  /// lead: a space for each character of its mark and the spaces after
+  /// it, a tab kept a tab, two at least.
+  static String _under(String text, MarkdownBlock item) {
+    final out = StringBuffer();
+    var width = 0;
+    for (
+      var i = _skipBlank(text, item.start, item.end);
+      i < item.contentStart;
+      i++
+    ) {
+      final tab = text.codeUnitAt(i) == _tab;
+      out.write(tab ? '\t' : ' ');
+      width += tab ? 4 : 1;
+    }
+    for (; width < 2; width++) {
+      out.write(' ');
+    }
+    return out.toString();
   }
 
   /// [text] with the lines the selection from [start] to [end] touches
@@ -1115,8 +1801,10 @@ abstract final class Markdown {
   /// Whether a shortcut ends at the UTF-16 offset [cursor] of [text]: a
   /// line's mark with its space typed just before it, such as "# ",
   /// "- " or "1. ", or the closing mark of bold, italic,
-  /// strike-through, code or a link, or a code block's closing fence. A
-  /// plain text becomes formatted when one is typed.
+  /// strike-through, underline, code, a link, a bracketed span, a
+  /// highlight, its `{…}` when it has one, or covered text, or a code
+  /// block's closing fence. A plain text becomes formatted when one is
+  /// typed.
   static bool shortcutAt(String text, int cursor) {
     final at = cursor.clamp(0, text.length);
     final block = parse(text)[lineAt(text, at)];
@@ -1226,11 +1914,127 @@ abstract final class Markdown {
     return edits.isEmpty ? text : _apply(text, edits, 0, 0).text;
   }
 
+  /// What Enter does in a list item of [text] (obf-1186): the selection
+  /// from [start] to [end] replaced by a line break and the next item's
+  /// mark, the cursor after it; null where Enter puts in a line break
+  /// alone. The next item has the indent, the mark and the spaces after
+  /// it as written, a numbered one the number after the one the item
+  /// shows, and in a quote, `> - a`, the quote's marks in front, a
+  /// numbered item there the number after the written one. An item
+  /// whose content starts with a box ([TextBoxes.boxEnd]) gives the next
+  /// one a ☐ and a space when the cursor is after the box. The words
+  /// after the cursor go into the next item, the blanks in front of them
+  /// dropped. Enter in an empty item, its mark and its box alone, ends
+  /// the list: they go, the line stays, empty but for a quote's marks,
+  /// the cursor on it; an empty item further in goes one level out
+  /// instead ([indent], obf-1187). A selection over more than one line,
+  /// a cursor before an item's content or inside its box, a line of a
+  /// code block, a line that is no item and a number past nine digits
+  /// give null. The line break is the text's first kind, `\n` when it
+  /// has none.
+  static MarkdownChange? enter(String text, int start, int end) {
+    final (s, e) = _ordered(text, start, end);
+    // The cursor's line read alone first: a long text is parsed only
+    // for a line that is an item.
+    bool breaks(int c) => c == _lf || c == _cr;
+    var lineStart = s;
+    while (lineStart > 0 && !breaks(text.codeUnitAt(lineStart - 1))) {
+      lineStart--;
+    }
+    var lineEnd = s;
+    while (lineEnd < text.length && !breaks(text.codeUnitAt(lineEnd))) {
+      lineEnd++;
+    }
+    if (e > lineEnd) return null;
+    var from = lineStart;
+    var read = _block(text, from, lineEnd);
+    final quoted = read.$1 == MarkdownBlockKind.quote;
+    while (read.$1 == MarkdownBlockKind.quote) {
+      from = read.$4;
+      read = _block(text, from, lineEnd);
+    }
+    final (kind, _, written, content) = read;
+    if (!_listed(kind)) return null;
+    final block = parse(text)[lineAt(text, s)];
+    if (block.kind != (quoted ? MarkdownBlockKind.quote : kind)) return null;
+    final boxEnd = TextBoxes.boxEnd(text, content);
+    final head = boxEnd == null ? content : _skipBlank(text, boxEnd, lineEnd);
+    if (_skipBlank(text, head, lineEnd) == lineEnd) {
+      if (s < content) return null;
+      if (!quoted && block.level > 0) return indent(text, s, s, out: true);
+      return (
+        text: text.replaceRange(from, lineEnd, ''),
+        start: from,
+        end: from,
+      );
+    }
+    if (s < content || (boxEnd != null && s > content && s < boxEnd)) {
+      return null;
+    }
+    final marked = _skipBlank(text, from, lineEnd);
+    var mark = text.substring(lineStart, content);
+    if (kind == MarkdownBlockKind.numbered) {
+      final next = (quoted ? written : block.number) + 1;
+      if (next > 999999999) return null;
+      var digits = marked;
+      while (digits < lineEnd && _digit(text.codeUnitAt(digits))) {
+        digits++;
+      }
+      mark =
+          '${text.substring(lineStart, marked)}$next'
+          '${text.substring(digits, content)}';
+    }
+    if (boxEnd != null && s >= boxEnd) mark = '$mark${BoxState.open.glyph} ';
+    final put = '${MarkdownTables._firstBreak(text)}$mark';
+    final rest = _skipBlank(text, e, lineEnd);
+    return (
+      text: text.replaceRange(s, rest, put),
+      start: s + put.length,
+      end: s + put.length,
+    );
+  }
+
+  /// What Backspace does at [at] of [text] when it is where an item's
+  /// words start, right after its mark (obf-1187): the bullet or number
+  /// taken off with the spaces and tabs in front of it and after it, the
+  /// words staying as a paragraph line, the cursor where the mark began;
+  /// an item in a quote, `> - a`, keeps the quote's marks. A box at the
+  /// start of the words stays with them. Null anywhere else, where
+  /// Backspace deletes as it does: elsewhere in an item, on a line of a
+  /// code block or a table, on an image's line, on a line that is no
+  /// item, and on `1)`, which shows as written.
+  static MarkdownChange? unlist(String text, int at) {
+    final a = at.clamp(0, text.length);
+    bool breaks(int c) => c == _lf || c == _cr;
+    var lineStart = a;
+    while (lineStart > 0 && !breaks(text.codeUnitAt(lineStart - 1))) {
+      lineStart--;
+    }
+    var lineEnd = a;
+    while (lineEnd < text.length && !breaks(text.codeUnitAt(lineEnd))) {
+      lineEnd++;
+    }
+    var from = lineStart;
+    var read = _block(text, from, lineEnd);
+    final quoted = read.$1 == MarkdownBlockKind.quote;
+    while (read.$1 == MarkdownBlockKind.quote) {
+      from = read.$4;
+      read = _block(text, from, lineEnd);
+    }
+    final (kind, _, _, content) = read;
+    if (!_listed(kind) || a != content) return null;
+    final block = parse(text)[lineAt(text, a)];
+    if (block.kind != (quoted ? MarkdownBlockKind.quote : kind)) return null;
+    return (text: text.replaceRange(from, content, ''), start: from, end: from);
+  }
+
   static const _inline = {
     MarkdownSpanKind.bold,
     MarkdownSpanKind.italic,
     MarkdownSpanKind.strike,
+    MarkdownSpanKind.underline,
     MarkdownSpanKind.code,
+    MarkdownSpanKind.covered,
   };
 
   static const _lf = 0x0A;
@@ -1243,6 +2047,8 @@ abstract final class Markdown {
   static const _star = 0x2A;
   static const _underscore = 0x5F;
   static const _tilde = 0x7E;
+  static const _plus = 0x2B;
+  static const _equals = 0x3D;
 
   static final _alphabetic = RegExp(r'^\p{Alphabetic}$', unicode: true);
   static final _number = RegExp(r'^\p{N}$', unicode: true);
@@ -1360,8 +2166,9 @@ abstract final class Markdown {
     );
   }
 
-  /// A line's kind, level, the number written for a numbered item and
-  /// where its content starts.
+  /// A line's kind, how far in an item is written, spaces counting one
+  /// and a tab four, the number written for a numbered item and where its
+  /// content starts.
   static (MarkdownBlockKind, int, int, int) _block(
     String text,
     int start,
@@ -1395,10 +2202,9 @@ abstract final class Markdown {
         return (MarkdownBlockKind.quote, 0, 0, content);
       }
     }
-    final level = width >= 2 ? 1 : 0;
     if (at < end && '-*+'.contains(text[at]) && endsMark(at + 1)) {
       final content = _skipBlank(text, at + 1, end);
-      return (MarkdownBlockKind.bullet, level, 0, content);
+      return (MarkdownBlockKind.bullet, width, 0, content);
     }
     var digits = 0;
     while (at + digits < end && _digit(text.codeUnitAt(at + digits))) {
@@ -1411,7 +2217,7 @@ abstract final class Markdown {
         endsMark(at + digits + 1)) {
       final number = int.parse(text.substring(at, at + digits));
       final content = _skipBlank(text, at + digits + 1, end);
-      return (MarkdownBlockKind.numbered, level, number, content);
+      return (MarkdownBlockKind.numbered, width, number, content);
     }
     return (MarkdownBlockKind.paragraph, 0, 0, start);
   }
@@ -1467,9 +2273,9 @@ abstract final class Markdown {
         return i + 1 < end && _punct(text.codeUnitAt(i + 1));
       case _star || _backtick || 0x5B || 0x7C:
         return true;
-      case _tilde:
-        return (i > start && text.codeUnitAt(i - 1) == _tilde) ||
-            (i + 1 < end && text.codeUnitAt(i + 1) == _tilde);
+      case _tilde || _plus || _equals:
+        return (i > start && text.codeUnitAt(i - 1) == c) ||
+            (i + 1 < end && text.codeUnitAt(i + 1) == c);
       case _underscore:
         bool plain(int j) {
           final d = text.codeUnitAt(j);
@@ -1583,6 +2389,10 @@ abstract final class Markdown {
         return ('**', '**');
       case MarkdownSpanKind.strike:
         return ('~~', '~~');
+      case MarkdownSpanKind.underline:
+        return ('++', '++');
+      case MarkdownSpanKind.covered:
+        return ('||', '||');
       case MarkdownSpanKind.code:
         var longest = 0;
         var run = 0;
@@ -1614,9 +2424,14 @@ abstract final class Markdown {
   ];
 
   /// [text] with [edits] made, and the selection from [s] to [e] moved
-  /// along.
+  /// along; of two edits at one offset, one that only puts in comes
+  /// first.
   static MarkdownChange _apply(String text, List<_Edit> edits, int s, int e) {
-    edits.sort((a, b) => a.at.compareTo(b.at));
+    edits.sort(
+      (a, b) => a.at != b.at
+          ? a.at.compareTo(b.at)
+          : (a.remove == 0 ? 0 : 1).compareTo(b.remove == 0 ? 0 : 1),
+    );
     final out = StringBuffer();
     var at = 0;
     for (final edit in edits) {
@@ -1691,13 +2506,47 @@ class _Edit {
   _Edit(this.at, this.remove, this.insert, {this.after = false});
 }
 
-/// A run of `*`, `_` or `~` that may open or close emphasis, as far as
-/// it is not used yet: from [start] to [end].
+/// The colour and the size of a bracketed span (ADR 0059).
+typedef _Style = ({MarkdownColour? colour, MarkdownSize? size});
+
+/// A colour, when [isColour], or a size to put on, or to take off when
+/// it is null.
+class _Styling {
+  final bool isColour;
+  final MarkdownColour? colour;
+  final MarkdownSize? size;
+
+  _Styling(this.isColour, this.colour, this.size);
+
+  /// Whether it takes its colour or size off.
+  bool get off => isColour ? colour == null : size == null;
+
+  /// Whether [span] has a colour, or a size.
+  bool has(MarkdownSpan span) =>
+      isColour ? span.colour != null : span.size != null;
+
+  /// The style of [span] with it put on, or taken off when [off]; of a
+  /// new span when [span] is null.
+  _Style onto(MarkdownSpan? span) => isColour
+      ? (colour: colour, size: span?.size)
+      : (colour: span?.colour, size: size);
+
+  /// The style of [span] with its colour, or its size, taken off.
+  _Style without(MarkdownSpan span) => isColour
+      ? (colour: null, size: span.size)
+      : (colour: span.colour, size: null);
+}
+
+/// A run of `*`, `_`, `~`, `+`, `=` or `|` that may open or close
+/// emphasis, as far as it is not used yet: from [start] to [end]. A
+/// highlight's closing `==` may have its colour's `{…}` after it, the
+/// [attribute] with where it ends.
 class _Delim {
   final int char;
   final int length;
   final bool open;
   final bool close;
+  final (MarkdownHighlight, int)? attribute;
   int start;
   int end;
 
@@ -1707,6 +2556,7 @@ class _Delim {
     this.end, {
     required this.open,
     required this.close,
+    this.attribute,
   }) : length = end - start;
 
   int get count => end - start;
@@ -1774,19 +2624,28 @@ class _Inline {
         }
         continue;
       }
-      if (c == 0x5B && links && bang != p - 1) {
-        if (_link(p) case final link?) {
+      if (c == 0x5B && bang != p - 1) {
+        if (_bracket(p) case final span?) {
           flush(p);
-          items.add(link);
-          p = link.end;
+          items.add(span);
+          p = span.end;
           continue;
         }
       }
+      // A `|` is never one of a table's here: its line is split into
+      // cells first (ADR 0062).
       if (c == Markdown._star ||
           c == Markdown._underscore ||
-          c == Markdown._tilde) {
+          c == Markdown._tilde ||
+          c == Markdown._plus ||
+          c == Markdown._equals ||
+          c == _pipe) {
         final n = _run(p);
-        if (c != Markdown._tilde || n == 2) {
+        if ((c != Markdown._tilde &&
+                c != Markdown._plus &&
+                c != Markdown._equals &&
+                c != _pipe) ||
+            n == 2) {
           flush(p);
           items.add(_delim(c, p, p + n));
         } else if (literal < 0) {
@@ -1849,8 +2708,17 @@ class _Inline {
     );
   }
 
-  /// The link at the `[` at [p], or null when there is none.
-  MarkdownSpan? _link(int p) {
+  /// The link at the `[` at [p] when links are read here, else the
+  /// bracketed span there, or null when there is neither.
+  MarkdownSpan? _bracket(int p) {
+    final labelEnd = _labelEnd(p);
+    if (labelEnd < 0) return null;
+    return (links ? _link(p, labelEnd) : null) ?? _styled(p, labelEnd);
+  }
+
+  /// Where the `]` of the `[` at [p] is, or -1: past escapes, code and
+  /// the brackets in between.
+  int _labelEnd(int p) {
     var depth = 1;
     var q = p + 1;
     while (q < to) {
@@ -1871,9 +2739,13 @@ class _Inline {
       if (c == 0x5D && --depth == 0) break;
       q++;
     }
-    if (q >= to) return null;
-    final labelEnd = q;
-    q++;
+    return q >= to ? -1 : q;
+  }
+
+  /// The link at the `[` at [p], its `]` at [labelEnd], or null when
+  /// there is none.
+  MarkdownSpan? _link(int p, int labelEnd) {
+    var q = labelEnd + 1;
     if (q >= to || text.codeUnitAt(q) != 0x28) return null;
     q = Markdown._skipBlank(text, q + 1, to);
     final url = StringBuffer();
@@ -1917,6 +2789,82 @@ class _Inline {
     );
   }
 
+  /// The bracketed span at the `[` at [p], its `]` at [labelEnd], or
+  /// null when there is none (ADR 0059): `{` right after the `]`, then
+  /// `.` and a name for each of a colour and a size, at most one of
+  /// each and one at least, spaces and tabs between them and inside the
+  /// braces, and `}`. A name is matched as written; any other `{…}` is
+  /// no span, so the whole shows as written. Braces holding only the
+  /// names of doodles, each once, make a doodle's span instead (ADR
+  /// 0061, [MarkdownDoodles]); with a colour or a size among them, none.
+  MarkdownSpan? _styled(int p, int labelEnd) {
+    var q = labelEnd + 1;
+    if (q >= to || text.codeUnitAt(q) != 0x7B) return null;
+    q++;
+    MarkdownColour? colour;
+    MarkdownSize? size;
+    final doodles = <String>{};
+    while (true) {
+      q = Markdown._skipBlank(text, q, to);
+      if (q >= to) return null;
+      if (text.codeUnitAt(q) == 0x7D) break;
+      if (text.codeUnitAt(q) != 0x2E) return null;
+      var nameEnd = q + 1;
+      while (nameEnd < to &&
+          !Markdown._blank(text.codeUnitAt(nameEnd)) &&
+          text.codeUnitAt(nameEnd) != 0x7D) {
+        nameEnd++;
+      }
+      final name = text.substring(q + 1, nameEnd);
+      if (MarkdownColour.values.where((c) => c.name == name).firstOrNull
+          case final found?) {
+        if (colour != null) return null;
+        colour = found;
+      } else if (MarkdownSize.values.where((s) => s.mark == name).firstOrNull
+          case final found?) {
+        if (size != null) return null;
+        size = found;
+      } else if (!MarkdownDoodles._isName(name) || !doodles.add(name)) {
+        return null;
+      }
+      q = nameEnd;
+    }
+    if (doodles.isNotEmpty) {
+      if (colour != null || size != null) return null;
+      return MarkdownSpan(
+        MarkdownSpanKind.doodle,
+        start: p,
+        end: q + 1,
+        contentStart: p + 1,
+        contentEnd: labelEnd,
+        children: _Inline(
+          text,
+          p + 1,
+          labelEnd,
+          links: links,
+          cell: cell,
+        ).parse(),
+      );
+    }
+    if (colour == null && size == null) return null;
+    return MarkdownSpan(
+      MarkdownSpanKind.styled,
+      start: p,
+      end: q + 1,
+      contentStart: p + 1,
+      contentEnd: labelEnd,
+      colour: colour,
+      size: size,
+      children: _Inline(
+        text,
+        p + 1,
+        labelEnd,
+        links: links,
+        cell: cell,
+      ).parse(),
+    );
+  }
+
   _Delim _delim(int c, int start, int end) {
     final before = start == from ? Markdown._space : text.codeUnitAt(start - 1);
     final after = end == to ? Markdown._space : text.codeUnitAt(end);
@@ -1939,7 +2887,46 @@ class _Inline {
         close: right && (!left || Markdown._punct(after)),
       );
     }
+    if (c == Markdown._equals) {
+      // A `{…}` naming no colour of a highlight keeps it from closing
+      // one, so the whole shows as written.
+      return switch (_attribute(end)) {
+        (final highlight?, final to) => _Delim(
+          c,
+          start,
+          end,
+          open: left,
+          close: right,
+          attribute: (highlight, to),
+        ),
+        (null, _) => _Delim(c, start, end, open: left, close: false),
+        null => _Delim(c, start, end, open: left, close: right),
+      };
+    }
     return _Delim(c, start, end, open: left, close: right);
+  }
+
+  /// The `{…}` at [p], right after a run of `==`, as a highlight's colour
+  /// (ADR 0059): null when there is none, no `{` there or no `}` after it
+  /// within the line; else the colour, null when it does not name
+  /// exactly one, as `.` and its name with spaces and tabs around, and
+  /// where it ends.
+  (MarkdownHighlight?, int)? _attribute(int p) {
+    if (p >= to || text.codeUnitAt(p) != 0x7B) return null;
+    final close = text.indexOf('}', p);
+    if (close < 0 || close >= to) return null;
+    final names = [
+      for (final name in text.substring(p + 1, close).split(RegExp('[ \t]')))
+        if (name.isNotEmpty) name,
+    ];
+    final found = switch (names) {
+      [final name] when name.startsWith('.') =>
+        MarkdownHighlight.values
+            .where((h) => h.name == name.substring(1))
+            .firstOrNull,
+      _ => null,
+    };
+    return (found, close + 1);
   }
 
   /// Matches openers and closers, as CommonMark's emphasis does: each
@@ -1973,20 +2960,43 @@ class _Inline {
       final opener = items[o] as _Delim;
       final use =
           closer.char == Markdown._tilde ||
+              closer.char == Markdown._plus ||
+              closer.char == Markdown._equals ||
+              closer.char == _pipe ||
               (opener.count >= 2 && closer.count >= 2)
           ? 2
           : 1;
       final kind = closer.char == Markdown._tilde
           ? MarkdownSpanKind.strike
+          : closer.char == Markdown._plus
+          ? MarkdownSpanKind.underline
+          : closer.char == Markdown._equals
+          ? MarkdownSpanKind.highlight
+          : closer.char == _pipe
+          ? MarkdownSpanKind.covered
           : use == 2
           ? MarkdownSpanKind.bold
           : MarkdownSpanKind.italic;
+      // A highlight's `{…}` is the start of the run shown as written
+      // after its closing `==`; it goes with the highlight.
+      final attribute = switch ((
+        closer.attribute,
+        items.elementAtOrNull(c + 1),
+      )) {
+        ((final highlight, final to), final MarkdownSpan next)
+            when _written(next) && next.start == closer.end && next.end >= to =>
+          (highlight, to),
+        _ => null,
+      };
       final span = MarkdownSpan(
         kind,
         start: opener.end - use,
-        end: closer.start + use,
+        end: attribute?.$2 ?? closer.start + use,
         contentStart: opener.end,
         contentEnd: closer.start,
+        highlight: kind == MarkdownSpanKind.highlight
+            ? attribute?.$1 ?? MarkdownHighlight.yellow
+            : null,
         children: _merged([
           for (final item in items.sublist(o + 1, c)) _span(item),
         ]),
@@ -2000,11 +3010,24 @@ class _Inline {
         c--;
       }
       if (closer.count == 0) items.removeAt(c);
+      // Right after it, as it was found above.
+      if (attribute case (_, final to)) {
+        if (items[c] case final MarkdownSpan next when next.end > to) {
+          items[c] = _literal(to, next.end);
+        } else {
+          items.removeAt(c);
+        }
+      }
     }
   }
 
   static bool _third(_Delim opener, _Delim closer) {
-    if (opener.char == Markdown._tilde) return false;
+    if (opener.char == Markdown._tilde ||
+        opener.char == Markdown._plus ||
+        opener.char == Markdown._equals ||
+        opener.char == _pipe) {
+      return false;
+    }
     final sum = opener.length + closer.length;
     return (opener.close || closer.open) &&
         sum % 3 == 0 &&

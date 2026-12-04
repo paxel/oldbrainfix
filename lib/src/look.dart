@@ -311,8 +311,9 @@ ThemeData lookTheme(
   final buttonIcon = WidgetStatePropertyAll(18 * scale);
   final density = kMinInteractiveDimension * (scale - 1) / 4;
   final grown = VisualDensity(horizontal: density, vertical: density);
-  // Every button's ink marks its taps with [tapMarks] (obf-1143); the
-  // "+" takes it through [TapMarked].
+  // Every button's ink marks its taps with [tapMarks] (obf-1143), and so
+  // does every other ink, of menu entries, chips, cards and rows, set as
+  // the theme's (obf-1204); the "+" takes it through [TapMarked].
   ButtonStyle? marked(ButtonStyle? style) => tapMarks == null
       ? style
       : (style ?? const ButtonStyle()).copyWith(splashFactory: tapMarks);
@@ -343,6 +344,7 @@ ThemeData lookTheme(
       TextSizeScale(textSize.factor),
       if (tapMarks != null) TapMarkTheme(tapMarks),
     ],
+    splashFactory: tapMarks,
     visualDensity: fatFingers ? grown : null,
     iconTheme: fatFingers ? IconThemeData(size: icon) : null,
     // Material 3's icon buttons take no density: their target is set
@@ -649,7 +651,10 @@ class StartCheckbox extends StatelessWidget {
       child: Checkbox(
         key: boxKey,
         value: value,
-        onChanged: changed == null ? null : (on) => changed(on ?? false),
+        onChanged: markedChange(
+          context,
+          changed == null ? null : (on) => changed(on ?? false),
+        ),
       ),
     );
   }
@@ -692,7 +697,11 @@ class SwitchBelow extends StatelessWidget {
       padding: padding,
       onTap: onTap,
       control: LookGrown(
-        child: Switch(key: switchKey, value: value, onChanged: onChanged),
+        child: Switch(
+          key: switchKey,
+          value: value,
+          onChanged: markedChange(context, onChanged),
+        ),
       ),
     ),
   );
@@ -742,6 +751,7 @@ class RadioColumn<T> extends StatelessWidget {
       onChanged: (picked) {
         // A tap on the chosen option changes nothing.
         if (onChanged == null || picked == null || picked == value) return;
+        TapMarks.markTap(context);
         onChanged(picked);
       },
       // Its own transparent Material, so the ink shows on an [Embossed]

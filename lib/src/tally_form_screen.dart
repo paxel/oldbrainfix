@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
+import 'areas_screen.dart';
 import 'l10n.dart';
 import 'leave_saves.dart';
 import 'look.dart';
@@ -74,7 +75,9 @@ class _FieldDraft {
 /// without one are dropped. It pops the new Tally's Note id. Leaving by
 /// Back saves as Save does (#275); without a name or a named field, or
 /// with a target that is no number, it asks once whether to discard what
-/// was typed. Left as it opened, it makes nothing.
+/// was typed. Left as it opened, it makes nothing. With [metWith], "Met
+/// with someone…" above it asks a person's name only and makes their
+/// Tally of one Check field (obf-1203), "Met with Anna", instead.
 class TallyFormScreen extends StatefulWidget {
   final Notes notes;
 
@@ -85,11 +88,15 @@ class TallyFormScreen extends StatefulWidget {
   /// filtered by (#220).
   final String text;
 
+  /// Whether it offers "Met with someone…" (obf-1203), as from "+".
+  final bool metWith;
+
   const TallyFormScreen({
     super.key,
     required this.notes,
     this.place,
     this.text = '',
+    this.metWith = false,
   });
 
   @override
@@ -193,6 +200,22 @@ class _TallyFormScreenState extends State<TallyFormScreen> {
       }
       return note.id;
     });
+    Navigator.of(context).pop(id);
+  }
+
+  /// "Met with someone…" (obf-1203): asks the person's name and makes
+  /// their Tally in the page's place, which the page pops; what was typed
+  /// on the page goes. Leaving the name's dialog makes nothing.
+  Future<void> _metWith() async {
+    final t = context.t;
+    final person = await askName(context, title: t.tallyMetWithTitle);
+    if (!mounted || person == null) return;
+    final id = Tallies(widget.notes.store).makeMetWith(
+      person,
+      prefix: t.tallyMetWithPrefix,
+      check: t.tallyMetField,
+      place: widget.place,
+    );
     Navigator.of(context).pop(id);
   }
 
@@ -410,6 +433,21 @@ class _TallyFormScreenState extends State<TallyFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Above the page's card, clear of the keyboard the name
+              // brings up.
+              if (widget.metWith)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('tally-form-met-with'),
+                      onPressed: _metWith,
+                      icon: const Icon(Icons.people_outline),
+                      label: Text(t.tallyMetWith),
+                    ),
+                  ),
+                ),
               // One card for the page, its fields in headed groups
               // (obf-1118).
               EditorPanel(

@@ -22,6 +22,10 @@ An older version reads the null as absent: the recording or photo has no text, s
 
 Amended by obf-1084 (ADR 0020): removing a recording or photo now puts its text into the Note's text and removes the Transcript or Photo Text with it, so a text with no file left exists only on Notes whose file was removed before. Refusing to remove that text stays as it was.
 
+## The Transcript of a removed recording (obf-1207)
+
+Amended by obf-1207 (ADR 0020): removing a recording keeps its Transcript beside the Note again, and that Transcript may now be removed too: `mayRemoveTranscript` / `removeTranscript` (`may_remove_transcript` / `remove_transcript`) take the hash of a recording among `removedRecordings` as of one that is there, with the same rules (a text with words, `mayChange`), and write the same null. Nothing of the recording is left then: it is in neither `removedRecordings` nor `removedTranscripts`, which lists only recordings that are there. It cannot be transcribed again, as its bytes are gone, so the apps ask once before removing it instead of offering an undo (UI laws, "Deleting for good confirms once"), and show no "Transcribe again" under it. A Member's null on another person's Note is ignored as any other. The Photo Text of a photo removed before obf-1084 still may not be removed.
+
 ## Formatted text (ADR 0033)
 
 Amended by ADR 0033 (#127): "Replace Note text" and "Append to Note text" go through `takeOver` in both cores, which writes the generated text escaped into a formatted Note's text, so it reads as the plain text it is; into a plain Note it goes as it is.

@@ -1,8 +1,9 @@
-//! The Ask panel on the desktop (#267, ADR 0051): AI ▸ Ask… and Ctrl+K
+//! The Ask panel on the desktop (#267, ADR 0051): AI ▸ Ask… and Ctrl+J
 //! show it; it names the provider and what is sent, asks a fake provider
 //! whose tools are answered as the AI sees the store, shows the answer
 //! with links that open the Notes it came from, keeps it as a Note,
-//! copies it, adds it to a Note and saves it as Markdown (#316), and
+//! copies it, adds it to a Note and saves it as Markdown (#316), reports
+//! it in a mail the user still sends (obf-1193), and
 //! leaves a change the model made waiting for its review; the provider's
 //! card in the Settings keeps it all on this computer. The questions
 //! stand as a thread, the oldest first, each with Edit, and Up in the
@@ -137,9 +138,9 @@ fn field<'a>(harness: &'a Harness<'_, App>, name: &'a str) -> egui_kittest::Node
     }
 }
 
-/// Opens the panel with Ctrl+K and asks `question` with Enter.
+/// Opens the panel with Ctrl+J and asks `question` with Enter.
 fn ask(harness: &mut Harness<'_, App>, question: &str) {
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     let hint = L10n::new("en").ask_hint();
     field(harness, hint).type_text(question);
@@ -149,13 +150,13 @@ fn ask(harness: &mut Harness<'_, App>, question: &str) {
 }
 
 #[test]
-fn ai_ask_and_ctrl_k_show_the_panel_with_the_cursor_in_its_field() -> TestResult {
+fn ai_ask_and_ctrl_j_show_the_panel_with_the_cursor_in_its_field() -> TestResult {
     let (store, _) = store()?;
     let mut harness = harness(store, &Fake::default());
     harness.get_all_by_label("AI").next().unwrap().click();
     harness.run();
     harness
-        .get_all_by_label("Ask… Ctrl+K")
+        .get_all_by_label("Ask… Ctrl+J")
         .last()
         .unwrap()
         .click();
@@ -166,7 +167,7 @@ fn ai_ask_and_ctrl_k_show_the_panel_with_the_cursor_in_its_field() -> TestResult
 
     harness.state_mut().select(Selection::Agenda);
     harness.run();
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     assert_eq!(harness.state().selection(), &Selection::Ask);
     Ok(())
@@ -176,7 +177,7 @@ fn ai_ask_and_ctrl_k_show_the_panel_with_the_cursor_in_its_field() -> TestResult
 fn the_question_field_is_as_tall_as_the_ask_button_beside_it() -> TestResult {
     let (store, _) = store()?;
     let mut harness = harness(store, &Fake::default());
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     let t = L10n::new("en");
     let at = field(&harness, t.ask_hint()).rect();
@@ -206,11 +207,11 @@ fn the_ai_is_off_by_default_also_with_a_provider_set_up_before() -> TestResult {
     assert!(labelled(&harness, t.menu_ai_settings()));
     harness.key_press(Key::Escape);
     harness.run();
-    // Ctrl+K does nothing.
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    // Ctrl+J does nothing.
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     assert_eq!(harness.state().selection(), &Selection::Agenda);
-    // In a text field it is the field's again: it deletes to the end.
+    // Ctrl+K in a text field is the field's: it deletes to the end.
     harness.state_mut().select(Selection::All);
     harness.run();
     harness.get_by_role(Role::TextInput).click();
@@ -223,13 +224,10 @@ fn the_ai_is_off_by_default_also_with_a_provider_set_up_before() -> TestResult {
     harness.run();
     assert_eq!(harness.state().query(), "");
     assert_eq!(harness.state().selection(), &Selection::All);
-    // The AI settings (#335): the switch and the AI port's card, no
-    // provider's.
+    // The AI settings (#335): the switch, no provider's.
     harness.state_mut().open(Page::AiSettings);
     harness.run();
     assert!(labelled(&harness, t.ai_switch()));
-    assert!(labelled(&harness, t.ai_port_title()));
-    assert!(labelled(&harness, t.ai_port_open()));
     assert!(!labelled(&harness, t.ask_settings_title()));
     assert!(!labelled(&harness, t.ask_key()));
     // Found by a search of the Settings, the page still has none.
@@ -269,10 +267,10 @@ fn switched_on_in_the_ai_menu_all_comes_back_and_off_the_panel_goes() -> TestRes
     ai_menu(&mut harness);
     let switch = harness.get_by_label(t.ai_switch());
     assert_eq!(switch.accesskit_node().toggled(), Some(Toggled::True));
-    assert!(labelled(&harness, "Ask… Ctrl+K"));
+    assert!(labelled(&harness, "Ask… Ctrl+J"));
     harness.key_press(Key::Escape);
     harness.run();
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     assert_eq!(harness.state().selection(), &Selection::Ask);
     harness.state_mut().open(Page::AiSettings);
@@ -295,7 +293,7 @@ fn switched_on_in_the_ai_menu_all_comes_back_and_off_the_panel_goes() -> TestRes
     harness.key_press_modifiers(Modifiers::ALT, Key::ArrowRight);
     harness.run();
     assert_eq!(harness.state().selection(), &Selection::Agenda);
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     assert_eq!(harness.state().selection(), &Selection::Agenda);
     Ok(())
@@ -306,7 +304,7 @@ fn the_panel_names_the_provider_and_what_is_sent_or_what_is_missing() -> TestRes
     let (store, _) = store()?;
     let t = L10n::new("en");
     let mut harness = harness(store, &Fake::default());
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     assert!(shows(
         &harness,
@@ -316,7 +314,7 @@ fn the_panel_names_the_provider_and_what_is_sent_or_what_is_missing() -> TestRes
     harness.state().store().set_ask_key("")?;
     harness.state_mut().select(Selection::Agenda);
     harness.run();
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     assert!(shows(&harness, t.ask_unready_key()));
     // Typed, the question still cannot be asked (#317).
@@ -337,7 +335,7 @@ fn the_panel_names_the_provider_and_what_is_sent_or_what_is_missing() -> TestRes
     let reopen_typed = |harness: &mut Harness<'_, App>| {
         harness.state_mut().select(Selection::Agenda);
         harness.run();
-        harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+        harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
         harness.run();
         field(harness, t.ask_hint()).type_text("Where is my passport?");
         harness.run();
@@ -499,7 +497,7 @@ fn keep_as_note_saves_the_question_and_its_answer_and_leaving_drops_the_rest() -
 
     harness.state_mut().select(Selection::Agenda);
     harness.run();
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     assert!(harness.state().ask_panel().exchanges.is_empty());
     assert!(!shows(&harness, "And the ID card?"));
@@ -540,32 +538,21 @@ fn a_note_hidden_from_ai_is_in_no_request() -> TestResult {
 }
 
 #[test]
-fn a_change_the_model_makes_waits_for_its_review() -> TestResult {
+fn a_change_the_model_asks_for_is_refused_and_nothing_waits() -> TestResult {
     let (store, passport) = store()?;
     let area = Places::new(&store).add_area("Papers")?;
     let fake = Fake::new(vec![
-        tool_use("find_notes", json!({"words": ["passport"]})),
-        end_turn("Nothing to change."),
-        // Told to read the Note found (#314), it answers the same.
-        end_turn("Nothing to change."),
         tool_use("file_note", json!({"id": passport, "place": area.id})),
-        end_turn("Filed into Papers; it waits for your review."),
+        end_turn("I cannot file it."),
     ]);
-    let t = L10n::new("en");
     let mut harness = harness(store, &fake);
-    ask(&mut harness, "Where is my passport?");
-    // Asking reads only: no AI Task.
-    assert_eq!(harness.state().store().ai_task()?, None);
-    assert!(!shows(&harness, t.ask_task_waits()));
-
     ask(&mut harness, "Sort what's new");
-    assert!(harness.state().store().ai_task()?.is_some());
-    assert!(shows(&harness, t.ask_task_waits()));
-    harness
-        .get_by_role_and_label(Role::Button, t.ai_review_open())
-        .click();
-    harness.run();
-    assert_eq!(harness.state().selection(), &Selection::AiReview);
+    // The model only reads (ADR 0058): nothing is written or waits.
+    let store = harness.state().store();
+    assert!(store.pending_sets()?.is_empty());
+    let kept = Notes::new(store).by_id(&passport)?.ok_or("the passport")?;
+    assert_eq!(kept.place, None);
+    assert!(fake.sent().contains("no tool file_note"));
     Ok(())
 }
 
@@ -670,12 +657,14 @@ fn a_question_not_answered_stays_under_it_with_its_cause_and_fix_until_asked_aga
         assert!(labelled(&harness, "Tell me something"), "{cause}");
         assert_eq!(harness.state().ask_panel().question, "Tell me something");
         assert!(harness.state().ask_panel().exchanges.is_empty());
-        // Nothing to copy, keep, add or save under a failure (#316).
+        // Nothing to copy, keep, add, save or report under a failure (#316,
+        // obf-1193).
         for action in [
             t.copy_text(),
             t.ask_keep(),
             t.add_to_note(),
             t.save_as_markdown(),
+            t.desk_ask_report(),
         ] {
             let offered = harness
                 .query_all_by_role_and_label(Role::Button, action)
@@ -839,7 +828,7 @@ fn let_the_model_think_is_off_and_shown_for_an_openai_compatible_provider_only()
 /// Asks `question` as [`ask`] does, off the window's thread: frames
 /// stepped, as the spinner keeps asking for them.
 fn ask_off_thread(harness: &mut Harness<'_, App>, question: &str) {
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     let hint = L10n::new("en").ask_hint();
     field(harness, hint).type_text(question);
@@ -1144,7 +1133,7 @@ fn up_in_the_empty_field_fetches_the_last_question() -> TestResult {
     );
     let hint = L10n::new("en").ask_hint();
     let mut harness = harness(store, &fake);
-    harness.key_press_modifiers(Modifiers::COMMAND, Key::K);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     // Nothing asked yet: Up fetches nothing.
     harness.key_press(Key::ArrowUp);
@@ -1344,6 +1333,7 @@ fn the_answers_lesser_actions_are_text_buttons_in_the_accent() -> TestResult {
         t.ask_keep(),
         t.add_to_note(),
         t.save_as_markdown(),
+        t.desk_ask_report(),
     ] {
         assert!(
             words
@@ -1451,5 +1441,113 @@ fn add_to_note_adds_the_question_and_answer_to_the_note_picked_as_a_section() ->
     harness.get_all_by_label(&added).next().unwrap().click();
     harness.run();
     assert_eq!(harness.state().selected_note(), Some(papers.id.as_str()));
+    Ok(())
+}
+
+/// Catches the addresses `harness` opens instead of the system.
+fn opened_urls(harness: &mut Harness<'_, App>) -> Arc<Mutex<Vec<String>>> {
+    let opened = Arc::new(Mutex::new(Vec::new()));
+    let seen = opened.clone();
+    harness.state_mut().set_url_opener(Box::new(move |url| {
+        seen.lock().unwrap().push(url.to_string())
+    }));
+    opened
+}
+
+/// `text` with its percent-encoded bytes decoded.
+fn decoded(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = Vec::new();
+    let mut at = 0;
+    while at < bytes.len() {
+        if bytes[at] == b'%' {
+            out.push(u8::from_str_radix(&text[at + 1..at + 3], 16).unwrap());
+            at += 3;
+        } else {
+            out.push(bytes[at]);
+            at += 1;
+        }
+    }
+    String::from_utf8(out).unwrap()
+}
+
+/// The subject and the body of the one `mailto:` link to the developer
+/// opened, which has nothing else.
+fn report_mail(opened: &Mutex<Vec<String>>) -> (String, String) {
+    let opened = opened.lock().unwrap();
+    let [url] = opened.as_slice() else {
+        panic!("one address opened: {opened:?}");
+    };
+    let query = url
+        .strip_prefix("mailto:taum@tuta.io?")
+        .unwrap_or_else(|| panic!("not to the developer: {url}"));
+    let (subject, body) = query
+        .strip_prefix("subject=")
+        .and_then(|rest| rest.split_once("&body="))
+        .unwrap_or_else(|| panic!("not a subject and a body alone: {url}"));
+    assert!(!body.contains('&'), "{url}");
+    (decoded(subject), decoded(body))
+}
+
+#[test]
+fn report_answer_opens_a_mail_with_the_question_answer_provider_and_model_alone() -> TestResult {
+    let (store, passport) = store()?;
+    store.set_ask_model("claude-test-model")?;
+    let answer = format!("In the **blue folder**, see [Passport](oldbrainfix://note/{passport}).");
+    let fake = Fake::new(read_then(&passport, &answer).to_vec());
+    let t = L10n::new("en");
+    let mut harness = harness(store, &fake);
+    let opened = opened_urls(&mut harness);
+    ask(&mut harness, "Where is my passport?");
+    // The model the answer came from is named, not one set afterwards.
+    harness.state().store().set_ask_model("another-model")?;
+    assert!(opened.lock().unwrap().is_empty());
+    press(&mut harness, t.desk_ask_report());
+    let (subject, body) = report_mail(&opened);
+    assert_eq!(subject, "Old Brain Fix: an answer of Ask");
+    // The question, the answer as written, the provider, the model and
+    // the app's version: no key, no Note read, no system.
+    assert_eq!(
+        body,
+        format!(
+            "Question:\nWhere is my passport?\n\nAnswer:\n{answer}\n\n\
+             Provider: Anthropic\nModel: claude-test-model\nVersion: {}",
+            env!("CARGO_PKG_VERSION")
+        )
+    );
+    assert!(!body.contains("sk-ant-test-key") && !body.contains(PASSPORT));
+    // Nothing else happened: no Note kept, nothing said.
+    assert!(!shows(&harness, t.ask_kept()));
+    assert_eq!(harness.state().notice(), None);
+    Ok(())
+}
+
+#[test]
+fn report_answer_cuts_a_long_answer_to_fit_a_mail_and_says_so() -> TestResult {
+    let (store, passport) = store()?;
+    let answer = "Über dem Schrank, im blauen Ordner. ".repeat(40);
+    let fake = Fake::new(read_then(&passport, &answer).to_vec());
+    let t = L10n::new("en");
+    let mut harness = harness(store, &fake);
+    let opened = opened_urls(&mut harness);
+    ask(&mut harness, "Wo ist mein Pass?");
+    press(&mut harness, t.desk_ask_report());
+    let url = opened.lock().unwrap().first().cloned().ok_or("no mail")?;
+    assert!(url.len() <= 1800, "{} long", url.len());
+    let (_, body) = report_mail(&opened);
+    // The question whole, the answer's start, cut with "…" and the line
+    // that says so, then the provider, the model and the version.
+    assert!(
+        body.starts_with(
+            "Question:\nWo ist mein Pass?\n\nAnswer:\nÜber dem Schrank, im blauen Ordner. "
+        ),
+        "{body}"
+    );
+    assert!(
+        body.contains("…\n(The answer was cut to fit a mail.)\n\nProvider: Anthropic\nModel: "),
+        "{body}"
+    );
+    assert!(body.ends_with(&format!("\nVersion: {}", env!("CARGO_PKG_VERSION"))));
+    assert!(body.len() < answer.len(), "{body}");
     Ok(())
 }

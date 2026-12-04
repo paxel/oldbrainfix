@@ -6,6 +6,7 @@ import 'area_keys.dart';
 import 'boxes.dart';
 import 'checklists.dart';
 import 'entry.dart';
+import 'favourites.dart';
 import 'frogs.dart';
 import 'hidden_from_ai.dart';
 import 'notes.dart';
@@ -719,9 +720,10 @@ extension SharedAreas on Store {
   }
 
   /// Moves the Area [areaId] with its Topics to fresh ids, files every
-  /// Note in them again (trashed ones too) and deletes the old ones; the
-  /// old Area points at the new one, so an Area Lock follows. Returns
-  /// the new id. Runs inside a batch.
+  /// Note in them again (trashed ones too), stars the new ones that were
+  /// starred and deletes the old ones; the old Area points at the new
+  /// one, so an Area Lock follows. Returns the new id. Runs inside a
+  /// batch.
   String _rehome(String areaId) {
     final places = Places(this);
     final area = places.areaById(areaId);
@@ -749,6 +751,14 @@ extension SharedAreas on Store {
     for (final note in entitiesOfType(NoteKeys.typeNote)..sort()) {
       final to = moved[current(note, NoteKeys.place)];
       if (to != null) append(note, NoteKeys.place, to);
+    }
+    // A star stays on the Area and its Topics as they go on (obf-1208).
+    final starred = starredIds();
+    for (final MapEntry(key: old, value: to)
+        in moved.entries.toList()..sort((a, b) => a.key.compareTo(b.key))) {
+      if (starred.contains(old)) {
+        append(StarKeys.of(to), StarKeys.starred, StarKeys.on);
+      }
     }
     for (final old in moved.keys.toList()..sort()) {
       if (old != areaId) append(old, PlaceKeys.type, null);

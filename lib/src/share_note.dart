@@ -8,6 +8,7 @@ import 'announcements.dart';
 import 'bundle_platform.dart';
 import 'failure_dialog.dart';
 import 'l10n.dart';
+import 'login_secrets.dart';
 
 /// Hands the Note [noteId] to the app the user picks on the share sheet
 /// (#129): its text and its Sections, each under its date as the editor
@@ -16,7 +17,8 @@ import 'l10n.dart';
 /// screens show gets here, so a locked Area's are never handed along.
 /// Announces a failure when no file could be written, nothing of the
 /// Note is here yet or no app takes it, why behind the tap; a share
-/// sheet left without an app says nothing.
+/// sheet left without an app says nothing. A Login asks first whether
+/// its password and one-time code go along (obf-1200).
 Future<void> shareNoteToApp(
   BuildContext context,
   Notes notes,
@@ -40,12 +42,18 @@ Future<void> shareNoteToApp(
       );
   final note = notes.byId(noteId);
   if (note == null) return;
+  final store = notes.store;
+  final secrets = await askLoginSecrets(
+    context,
+    Logins(store).holdsLogins([noteId]),
+  );
+  if (secrets == null || !context.mounted) return;
   final share = NoteShare.of(
     note,
     notes.sections(noteId),
     date: (captured) => when.format(captured.toLocal()),
+    text: Logins(store).exportText(noteId, secrets: secrets),
   );
-  final store = notes.store;
   final shared = <SharedFile>[];
   try {
     for (final (hashes, name, read, kind) in [

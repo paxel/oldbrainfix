@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -13,6 +15,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'announced.dart';
 import 'fake_alarms.dart';
+import 'fake_files.dart';
 import 'fake_import.dart';
 import 'open_settings.dart';
 
@@ -926,6 +929,151 @@ void main() {
       expect(find.byType(ImportScreen), findsNothing);
       expect(folders.dropped, dropped + 1);
       expect(inside('From Google Keep'), hasLength(2));
+    });
+  });
+
+  group('Areas ▸ ⋮ ▸ Import… ▸ Import passwords (obf-1199)', () {
+    late FakeImportFolders folders;
+    late Directory dir;
+    late FakeFiles files;
+    late Announcements announcements;
+
+    setUp(() {
+      folders = FakeImportFolders();
+      dir = Directory.systemTemp.createTempSync('passwords_');
+      files = FakeFiles(dir);
+      announcements = Announcements();
+    });
+    tearDown(() {
+      announcements.dispose();
+      dir.deleteSync(recursive: true);
+    });
+
+    /// Picks [name] holding [text] on the Imports page.
+    Future<void> importPasswords(
+      WidgetTester tester,
+      String name,
+      String text,
+    ) async {
+      files.nextPicked = [
+        (
+          name: name,
+          bytes: Uint8List.fromList(utf8.encode(text)),
+          type: 'text/csv',
+        ),
+      ];
+      await tester.pumpWidget(
+        OldBrainFixApp(
+          store: store,
+          alarms: alarms,
+          folders: folders,
+          files: files,
+          announcements: announcements,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await openImports(tester);
+      await tap(tester, find.byKey(const ValueKey('importPasswords')));
+    }
+
+    testWidgets('is offered only where a file can be picked', (tester) async {
+      await tester.pumpWidget(
+        OldBrainFixApp(store: store, alarms: alarms, folders: folders),
+      );
+      await tester.pumpAndSettle();
+      await openImports(tester);
+      expect(find.byKey(const ValueKey('importKeep')), findsOneWidget);
+      expect(find.byKey(const ValueKey('importPasswords')), findsNothing);
+    });
+
+    testWidgets('makes a Login of each row of a Chrome export in a new Area, '
+        'deletes the copy and offers to hide the Area from AI', (tester) async {
+      await importPasswords(
+        tester,
+        'Chrome Passwords.csv',
+        'name,url,username,password,note\n'
+            'Example,https://example.com,emil,s3cret,Note\n'
+            ',https://second.example,ann,other,\n'
+            'Nothing,,ann,,\n',
+      );
+      // No values in the announcement (UI laws).
+      expect(announcements.visible, 'Import finished.');
+      final area = Places(store)
+          .areas()
+          .singleWhere((a) => a.name == 'From Chrome Passwords');
+      final inside = Notes(store).inside(area.id);
+      expect(
+        inside.map((n) => n.text),
+        unorderedEquals(['Example\nNote', 'second.example']),
+      );
+      final example = inside.singleWhere((n) => n.text.startsWith('Example'));
+      final login = Logins(store).byNote(example.id);
+      expect(login?.username, 'emil');
+      expect(login?.password, 's3cret');
+      expect(login?.addresses, ['https://example.com']);
+      expect(Notes(store).unsorted(), isEmpty);
+      // The picker's copy, which holds the passwords, is gone.
+      expect(dir.listSync(), isEmpty);
+
+      expect(
+        find.byKey(const ValueKey('passwords-import-offer')),
+        findsOneWidget,
+      );
+      expect(find.text('Lock this Area and hide it from AI?'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('passwords-import-make')));
+      await tester.pumpAndSettle();
+      // Without a PIN it is hidden from AI, not locked, and says so.
+      expect(
+        find.byKey(const ValueKey('passwords-import-not-locked')),
+        findsOneWidget,
+      );
+      expect(store.isMarkedHiddenFromAi(area.id), isTrue);
+      expect(Places(store).areaById(area.id)?.icon, 'key');
+      expect(store.isAreaLocked(area.id), isFalse);
+      await tester.tap(find.byKey(const ValueKey('passwords-import-ok')));
+      await tester.pumpAndSettle();
+
+      await tapVisible(tester, announcements);
+      expect(
+        inDialog(
+          '2 Notes went into the new Area From Chrome Passwords.\n\n'
+          '1 row was skipped:\n'
+          'No password and no address: 1\n'
+          'Not a login, such as a note: 0',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Not now leaves the Area as it is', (tester) async {
+      await importPasswords(
+        tester,
+        'logins.csv',
+        '"url","username","password","httpRealm","formActionOrigin","guid",'
+            '"timeCreated","timeLastUsed","timePasswordChanged"\n'
+            '"https://www.example.com","emil","pw","","","{a}","1","1","1"\n',
+      );
+      final area = Places(store)
+          .areas()
+          .singleWhere((a) => a.name == 'From logins');
+      await tester.tap(find.byKey(const ValueKey('passwords-import-not-now')));
+      await tester.pumpAndSettle();
+      expect(store.isMarkedHiddenFromAi(area.id), isFalse);
+      expect(Notes(store).inside(area.id).single.text, 'example.com');
+    });
+
+    testWidgets('a file that is no password export makes no Area, says why '
+        'and deletes the copy', (tester) async {
+      await importPasswords(tester, 'list.csv', 'item,count\nmilk,2\n');
+      expect(Places(store).areas(), isEmpty);
+      expect(dir.listSync(), isEmpty);
+      expect(announcements.visible, 'This file is no password export.');
+      expect(
+        find.byKey(const ValueKey('passwords-import-offer')),
+        findsNothing,
+      );
+      await tapVisible(tester, announcements);
+      expect(find.text('Nothing imported'), findsOneWidget);
     });
   });
 }

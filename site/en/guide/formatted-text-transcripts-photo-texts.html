@@ -30,8 +30,8 @@
 <box-more>
 <p>
   The text of a Note and of a Section can be bold, italic or struck through, have two heading
-  levels, bulleted and numbered lists one level in, quotes, links, inline code, code blocks and
-  tables. It is kept as Markdown, exactly as written. A text stays plain until it is first
+  levels, bulleted and numbered lists up to three levels deep, quotes, links, inline code, code
+  blocks and tables. It is kept as Markdown, exactly as written. A text stays plain until it is first
   formatted: by a button of the format bar, by a format typed as Markdown, by pasting a text that
   uses one, or by <strong>Formatted text</strong> in its <strong>Text format</strong> badge. A
   formatted text does not become plain again directly; it can become Code, and Code can become plain
@@ -50,12 +50,15 @@
 </p>
 <ul>
   <li>☐: <strong>Put in ☐</strong> at the cursor (in the Note editor and in a table's cell; not in Add a part; see "Tick a box in the text").</li>
-  <li><strong>Bold</strong>, <strong>Italic</strong>, <strong>Strike through</strong> and <strong>Code</strong>.</li>
-  <li><strong>H1</strong> and <strong>H2</strong>: <strong>Large heading</strong> and <strong>Small heading</strong>.</li>
-  <li><strong>Bulleted list</strong>, <strong>Numbered list</strong> and <strong>Quote</strong>.</li>
-  <li><strong>Link</strong>, <strong>Link to…</strong> and <strong>Code block</strong>.</li>
+  <li><strong>Bold</strong>, <strong>Italic</strong>, <strong>Strike through</strong>, <strong>Underline</strong> and <strong>Code</strong>.</li>
+  <li><strong>Line kind</strong>: <strong>Normal text</strong>, <strong>Large heading</strong>, <strong>Small heading</strong>, <strong>Bulleted list</strong>, <strong>Numbered list</strong> or <strong>Quote</strong>. The button shows the kind of the cursor's line; the kind picked goes on every line the selection touches, and <strong>Normal text</strong> takes it off.</li>
+  <li><strong>Link</strong> and <strong>Link to…</strong>.</li>
+  <li><strong>Text colour</strong>: red, orange, green, blue, purple, grey or <strong>No colour</strong>. <strong>Font size</strong>: <strong>Small</strong>, <strong>Normal</strong>, <strong>Large</strong> or <strong>Very large</strong>. Each opens its choices at the finger; what the words show already is ticked.</li>
+  <li><strong>Code block</strong>.</li>
   <li><strong>Indent list item</strong> and <strong>Move list item out</strong>.</li>
   <li><strong>Table</strong>.</li>
+  <li><strong>Ring</strong> and <strong>Arrow</strong> (see "Doodles" below).</li>
+  <li><strong>Cover</strong> (see "Covered text" below).</li>
 </ul>
 <p>
   The buttons that find no room go into ⋮ at the end of the bar, <strong>More formats</strong>,
@@ -66,7 +69,8 @@
   takes the block's fences off. A button shows highlighted while the cursor is in its format. A
   second tap takes the format off again, except for <strong>Link</strong>, which asks for the
   address again, and <strong>Table</strong>, which goes into the table; <strong>Indent list
-  item</strong> and <strong>Move list item out</strong> each move the item one way.
+  item</strong> and <strong>Move list item out</strong> each move the item one way. A line keeps
+  its kind until another kind or <strong>Normal text</strong> is picked.
 </p>
 <p>
   With <strong>Type in two rows</strong> on, the default in Settings under "Typing", the top row
@@ -77,18 +81,71 @@
 <p><strong>Typing Markdown.</strong> A format typed as Markdown takes effect as it is typed:</p>
 <ul>
   <li>At the start of a line, followed by a space: <code>#</code> for a large heading, <code>##</code> for a small one, <code>-</code>, <code>*</code> or <code>+</code> for a bulleted item, <code>1.</code> for a numbered item and <code>&gt;</code> for a quote.</li>
-  <li>Within a line: <code>**bold**</code>, <code>*italic*</code> or <code>_italic_</code>, <code>~~struck~~</code>, <code>`code`</code> and <code>[label](address)</code>.</li>
+  <li>Within a line: <code>**bold**</code>, <code>*italic*</code> or <code>_italic_</code>, <code>~~struck~~</code>, <code>++underlined++</code>, <code>`code`</code> and <code>[label](address)</code>.</li>
+  <li>A text colour or a font size: <code>[words]{.red}</code>, <code>[words]{.large}</code> or both, <code>[words]{.red .large}</code>. A highlight: <code>==words==</code> in yellow, <code>==words=={.green}</code> in another of its colours.</li>
+  <li>A doodle: <code>[words]{.ring}</code> rings the words; <code>[words]{.from-1}</code> and <code>[other words]{.to-1}</code> draw arrow 1 from the first to the second. A span may hold several, <code>[Mama]{.ring .from-1}</code>.</li>
+  <li>Covered text: <code>||words||</code> keeps the words covered on the screen until they are tapped or clicked.</li>
   <li>On a line of its own: <code>```</code> or <code>~~~</code> opens a code block, and the same fence on a later line closes it; typing the closing fence makes a plain text formatted.</li>
 </ul>
 <p>
-  Every line break shows as one, so lines typed one under the other stay apart. An item indented by
-  two spaces or more is one level in; deeper items show one level in. Numbered items that follow one
-  another count on, so <code>1.</code> on every line shows 1, 2, 3. Deeper headings
-  (<code>###</code>), images and other Markdown show as written.
+  Every line break shows as one, so lines typed one under the other stay apart. Lists nest three
+  levels: an item indented by two spaces or more beyond the item above it is one level further in,
+  and a deeper one shows on the third level. Numbered items that follow one another count on, so
+  <code>1.</code> on every line shows 1, 2, 3, each level on its own. Deeper headings
+  (<code>###</code>), pictures from web addresses and other Markdown show as written.
+</p>
+<p>
+  Enter in a list item starts the next item, with the next number in a numbered list and a new ☐
+  after an item with a box; Enter in an empty item ends the list, or moves an empty item further in
+  one level out. On the desktop, Shift+Enter starts a new line without an item.
+</p>
+<p>
+  Backspace right after an item's bullet or number takes the mark off and keeps the words.
+  <strong>Indent list item</strong> and <strong>Move list item out</strong> in the format bar move
+  the items the selection touches one level in and out, with the items under them; on the desktop,
+  Tab and Shift+Tab do the same in a list.
 </p>
 <p>
   On a capture screen without the format bar, a text typed or pasted with Markdown is saved as a
   formatted text.
+</p>
+<p><strong>Photos in the text.</strong></p>
+<p>
+  A Note's photo can stand in its text as a picture of its own between two lines, as wide as the
+  text or narrower when the photo is smaller. It stays one of the Note's photos: its Photo Text
+  shows under it, it syncs as before, and a tap or click on it opens it full screen. The photos not
+  placed in the text show under it as before. Taken out of the text, a photo stays the Note's and
+  shows under the text again. A photo removed from the Note, one another Device has not sent yet,
+  or one the Note does not have, shows "Photo not here yet" or the words written for it in its
+  place. In the Markdown a placed photo is a line <code>![words](photo:…)</code>: the words are
+  what search and a screen reader find for it, and other Markdown apps show them or a missing
+  picture.
+</p>
+<p><strong>Doodles.</strong></p>
+<p>
+  A ring around some words or an arrow from some words to others is drawn over the text, as with a
+  pen on paper. It hangs on its words: when the text wraps otherwise, on another screen or at
+  another window width, it goes with them. There is no free hand. <strong>Ring</strong> rings the
+  selection or the word at the cursor; in ringed words it shows highlighted and takes the ring off.
+  <strong>Arrow</strong> starts at the selection or the word at the cursor; the words picked next
+  are its end. An arrow whose other words are deleted is no longer drawn, and the marks stay around
+  the words left. Search, previews and the AI see only the words; other Markdown apps show the
+  marks around them. A compact card's first line shows no doodles.
+</p>
+<p><strong>Covered text.</strong></p>
+<p>
+  Words such as a password can be covered, so that someone looking at the screen does not read
+  them. Covered words never show as words: on cards, in the Note, in the reading view and in the
+  editor they are a covered block, and a preview, a title or a list row shows "•••" instead. A tap
+  or click on them shows them; a second tap or click covers them again, and so do leaving the page
+  and the app going into the background. In the editor they show while the cursor is in them.
+  <strong>Cover</strong> covers the selection or the word at the cursor; in covered words it shows
+  highlighted and takes the cover off. A screen reader says "Covered text" instead of the words.
+</p>
+<p>
+  Covering is no encryption. Search finds covered words, and Copy, Share, the AI and the sync take
+  them as text. Other Markdown apps show the marks around the words, and some chat apps show them as
+  a spoiler. A table's cell holds no covered text: in a table <code>||</code> separates cells.
 </p>
 <p><strong>Code blocks.</strong></p>
 <p>
@@ -150,13 +207,22 @@
 </p>
 <p><strong>On the desktop.</strong></p>
 <ul>
-  <li>The format bar sits above the text field of the Note dialog, with the same buttons; each shows its name as a tooltip. Buttons that find no room go onto a further line. Ctrl+B and Ctrl+I are bold and italic while typing.</li>
+  <li>The format bar sits above the text field of the Note dialog, with the same buttons; each shows its name as a tooltip. Buttons that find no room go onto a further line. Ctrl+B, Ctrl+I and Ctrl+U are bold, italic and underline while typing, and Ctrl+K is <strong>Link</strong>.</li>
+  <li><strong>Line kind</strong> shows the kind of the cursor's line in short, such as "H1" or "• List", or "Mixed" for lines of several kinds, and opens a menu under the button with the headings each in their size. On a code block, a table or a photo in the text it is greyed.</li>
+  <li><strong>Text colour</strong>, <strong>Highlight</strong> and <strong>Font size</strong> open a menu under the button: the colours and highlights each with a round swatch, the sizes each in its size, the one the words show already marked. While the words have a colour or a highlight, a line in it shows under the button. A menu closed with Esc gives the text back its cursor.</li>
   <li>A right-click on words selected in a formatted text offers the format bar's <strong>Bold</strong>, <strong>Italic</strong>, <strong>Code</strong>, <strong>Link</strong> and <strong>Code block</strong> for them, below Cut, Copy, Paste and Select all.</li>
-  <li>A formatted text shows as it reads; a click on it edits its Markdown, the marks dimmed. Leaving the field or Ctrl+Enter saves it.</li>
+  <li>A formatted text shows as it reads; a click on it edits its Markdown, the marks dimmed, underlined words underlined, words in a text colour or font size in it and highlighted words on their highlight. Leaving the field or Ctrl+Enter saves it.</li>
+  <li>A place the find bar or a search found on a highlight is underlined as well as tinted, as the tint is close to the yellow and the orange.</li>
   <li>A Markdown task such as <code>- [ ] milk</code> typed in the quick note or Add to Note becomes a box when the text is saved; in the Note dialog it does as the space after <code>]</code> is typed.</li>
   <li>Add to Note, which <strong>Add a part</strong> in the Note dialog opens, has the format bar too, without ☐, which only the Note's text puts in; a table in it is edited in the field as in the Note editor, and nothing is kept before <strong>Add to Note</strong>.</li>
   <li><strong>Link</strong> opens a dialog with the same field; Enter or <strong>Set link</strong> takes it. A click on a link opens it in the browser or the mail program; the mouse over it shows its address. A web address written into a text opens on a click too.</li>
   <li><strong>Link to…</strong>, beside <strong>Link</strong>, opens the same picker with its search; a click on a target puts the link in. A click on an app link opens its place in the window, the Settings at their section, a guide page in the browser.</li>
+  <li><strong>Image</strong>, after <strong>Table</strong>, opens a menu of the Note's photos not yet in its text, each with a small picture, and <strong>Add a photo…</strong>, which adds a picture file to the Note: the photo picked goes in at the cursor on a line of its own. In a Section's text it offers that Section's photos.</li>
+  <li>Where the Note is edited, ⋮ at the top right corner of a photo in the text holds <strong>Open</strong>, <strong>Remove from the text</strong>, <strong>Move up</strong> and <strong>Move down</strong>, which move it past the line, table or code block above or below; <strong>Undo</strong> takes each back. While the Markdown is edited, the photo's line stays as written and its picture shows under it.</li>
+  <li><strong>Ring</strong> and <strong>Arrow</strong> follow <strong>Image</strong>. After <strong>Arrow</strong> a line under the bar says "Select the words the arrow points to": select them or put the cursor in them, then click <strong>Put the arrow</strong>. <strong>Cancel</strong>, Esc, typing or leaving the text drops the arrow. Add to Note and a table's cell have no Ring and Arrow.</li>
+  <li>A right-click on ringed words, or on words an arrow starts or ends at, while the Markdown is edited offers <strong>Remove ring</strong> or <strong>Remove arrow</strong>; the words stay.</li>
+  <li>Doodles show on full cards, in the Note dialog, a Note's own window and its reading view, and over the Markdown while it is edited, except in a table edited as its grid.</li>
+  <li><strong>Cover</strong>, the crossed-out eye, is last on the bar, also in Add to Note, and greyed in a table's cell. Covered words show as dots on a grey ground, one for each character. A click on them shows them, a second click covers them again, and they are covered again when the Note is closed or the window is in the background. While the Markdown is edited, their words are hidden until the cursor is in them.</li>
 </ul>
 </box-more>
 </guide-box>
@@ -227,7 +293,7 @@
 </p>
 <ul>
   <li>A tap or click on a cell edits it in place. Tab and Shift+Tab go to the next and the previous cell row by row, ↵ to the cell below, and the arrow keys at a cell's edge to the cell beside it. Past the first or the last cell the cursor goes into the text before or after the table, and the arrow keys (on the phone also ◀ and ▶) go from the text into it.</li>
-  <li>While a cell is edited, the format bar holds ☐, bold, italic, strike-through, link and code for its words. A cell holds one line.</li>
+  <li>While a cell is edited, the format bar holds ☐, bold, italic, strike-through, link and code for its words, on the phone also underline, text colour and font size, on the desktop also underline, with line kind, text colour, highlight and font size greyed. A cell holds one line.</li>
   <li><strong>+</strong> under the last row and beside the last column adds a row or a column.</li>
   <li>A tap or click on a row's number opens <strong>Insert a row above</strong>, <strong>Insert a row below</strong>, <strong>Move up</strong>, <strong>Move down</strong> and <strong>Delete row</strong>; a column's letter opens <strong>Insert</strong> ▸ (<strong>Insert a column to the left</strong>, <strong>Insert a column to the right</strong>), <strong>Move</strong> ▸ (<strong>Move left</strong>, <strong>Move right</strong>), <strong>Align</strong> ▸ (<strong>Align left</strong>, <strong>Centre</strong>, <strong>Align right</strong>), <strong>Sort rows</strong> ▸, <strong>Delete column</strong>, and for column A the switch <strong>First column as headings</strong>.</li>
   <li>Deleting a row or column that holds words asks once, "Delete this row?" or "Delete this column?": "The words in its cells are deleted from the Note." Deleting the last row or column deletes the table, and asks "Delete the table?".</li>
@@ -655,12 +721,12 @@
 <guide-box name="generated">
 <h2>Use or remove a Transcript or Photo Text</h2>
 <p>Take a Transcript or Photo Text into the Note's text, or remove it.</p>
-<box-tab device="phone" alt="The Note editor of a voice Note with its Transcript and the buttons Replace Note text, Append to Note text, Remove generated text, Transcribe again and Remove recording, keep text">
+<box-tab device="phone" alt="The Note editor of a voice Note with its Transcript and the buttons Replace Note text, Append to Note text, Remove generated text, Transcribe again and Remove recording">
 <li>Long-press the Note's card.</li>
 <li>Tap <strong>Replace Note text</strong> or <strong>Append to Note text</strong>.</li>
 <li>Tap <strong>Remove generated text</strong> instead.</li>
 </box-tab>
-<box-tab device="desktop" alt="The Note dialog of a voice Note with its Transcript and the buttons Replace Note text, Append to Note text, Remove generated text and Remove recording, keep text">
+<box-tab device="desktop" alt="The Note dialog of a voice Note with its Transcript and the buttons Replace Note text, Append to Note text, Remove generated text and Remove recording">
 <li>Double-click the Note's card.</li>
 <li>Click <strong>Replace Note text</strong> or <strong>Append to Note text</strong>.</li>
 <li>Click <strong>Remove generated text</strong> instead.</li>
@@ -672,23 +738,28 @@
 </p>
 <ul>
   <li><strong>Replace Note text</strong> makes it the text; <strong>Append to Note text</strong> adds it on a line of its own after the text. Under a Section's Transcript or Photo Text they change that Section's text. The text is then edited as usual. Into a formatted text it goes as plain text, written so that it reads as itself. Both show while the generated text has words and the text may be changed.</li>
-  <li><strong>Remove generated text</strong> asks nothing. On the phone the announcement at the top, "Transcript removed" or "Photo Text removed", brings the text back with a tap; on the desktop Ctrl+Z or Edit ▸ Undo does. Then the search no longer finds the text, on all your Devices, and the recording or photo stays, so the text can be made from it again. The text of a recording or photo removed with an earlier version stays under it and cannot be removed; it is all that is left of it.</li>
+  <li><strong>Remove generated text</strong> asks nothing. On the phone the announcement at the top, "Transcript removed" or "Photo Text removed", brings the text back with a tap; on the desktop Ctrl+Z or Edit ▸ Undo does. Then the search no longer finds the text, on all your Devices, and the recording or photo stays, so the text can be made from it again. The Transcript of a removed recording cannot be made again: removing it asks once ("Remove this Transcript?") and cannot be undone. The Photo Text of a photo removed with an earlier version stays under it and cannot be removed; it is all that is left of it.</li>
   <li><strong>Transcribe again</strong> and <strong>Read the text again</strong> make the text anew from the file, in place of the one before or of a removed one. They show while the file is on this Device and the speech model or RustO runs there. When nothing comes of it, an announcement at the top says so and its tap tells why; the file stays.</li>
 </ul>
 <p>
-  <strong>Remove recording, keep text</strong> and <strong>Remove photo, keep text</strong>, in the
-  editor and under Tidy in the card's ⋮, do the opposite for a recording or photo that has a text: they ask
-  once ("Remove this recording and keep its words in the text?" or "Remove this photo and keep its
-  words in the text?"), then the file goes from all your Devices and from everyone you share the Note's Area
-  with. Its text goes into the Note's text as a paragraph of its own, after a blank line, or
-  becomes the text when the Note has none; it is then edited or deleted like typed text, and no
-  Transcript or Photo Text is left. The card's ⋮ offers them for the Note's own files, the editor
-  also for its Sections'. In a Shared Area a Member does all of this only on their own Notes.
+  <strong>Remove recording</strong>, in the editor and under Tidy in the card's ⋮, is under every
+  recording, with a Transcript or without: it asks once ("Remove this recording?"), then the
+  recording goes from all your Devices and from everyone you share the Note's Area with. Its
+  Transcript stays as it was, where the recording was, with Replace, Append and Remove generated
+  text but no Transcribe again; the Note's text does not change.
+</p>
+<p>
+  <strong>Remove photo, keep text</strong> does the same for a photo that has a Photo Text, asking
+  "Remove this photo and keep its words in the text?". Its text goes into the Note's text as a
+  paragraph of its own, after a blank line, or becomes the text when the Note has none; it is then
+  edited or deleted like typed text, and no Photo Text is left. The card's ⋮ offers both for the
+  Note's own files, the editor also for its Sections'. In a Shared Area a Member does all of this
+  only on their own Notes.
 </p>
 <p>
   On the desktop all these buttons are in the Note dialog, under each photo and recording; the
-  card's ⋮ has none of them. There Ctrl+Z or Edit ▸ Undo takes a removed file's words out of the
-  text again, unless the text was empty; the file stays gone.
+  card's ⋮ has none of them. There Ctrl+Z or Edit ▸ Undo takes a removed photo's words out of the
+  text again, unless the text was empty; the photo stays gone.
 </p>
 </box-more>
 </guide-box>

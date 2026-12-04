@@ -122,15 +122,16 @@ impl Table {
 
 /// Every table of `text`, top first.
 pub fn all(text: &str) -> Vec<Arc<Table>> {
-    super::parse(text)
-        .into_iter()
-        .filter_map(|b| b.table.filter(|t| t.first_line == b.line))
+    super::parsed(text)
+        .iter()
+        .filter_map(|b| b.table.as_ref().filter(|t| t.first_line == b.line))
+        .cloned()
         .collect()
 }
 
 /// The table the line of the byte offset `offset` belongs to.
 pub fn at(text: &str, offset: usize) -> Option<Arc<Table>> {
-    let blocks = super::parse(text);
+    let blocks = super::parsed(text);
     blocks.get(line_at(text, offset))?.table.clone()
 }
 
@@ -171,7 +172,7 @@ pub fn copy(text: &str, at: usize, states: &BTreeMap<String, BoxState>) -> Optio
         headings: table.heading_column,
     };
     let mut html = String::new();
-    super::html_table(&mut html, &table);
+    super::html_table(&mut html, &table, |_| true);
     Some(TableCopy {
         markdown: grid.write("\n"),
         html,
@@ -453,7 +454,7 @@ fn change(text: &str, at: usize, edit: impl FnOnce(&mut Grid) -> bool) -> Change
 }
 
 /// The line break at `at` of `text`.
-fn break_at(text: &str, at: usize) -> &'static str {
+pub(super) fn break_at(text: &str, at: usize) -> &'static str {
     let bytes = text.as_bytes();
     match bytes.get(at) {
         Some(b'\r') if bytes.get(at + 1) == Some(&b'\n') => "\r\n",
@@ -535,8 +536,8 @@ impl Grid {
 /// many cells, and every line under those that is a row too; before its
 /// header row may come [`HEADING_COLUMN_LINE`]. A row is a line of at
 /// least one cell that would be a paragraph line, indented by at most
-/// three, not blank, no comment (`<!--`), no code block's fence and no
-/// rule (three `-`, `*` or `_`). The delimiter row holds a
+/// three, not blank, no comment (`<!--`), no code block's fence, no
+/// rule (three `-`, `*` or `_`) and no image. The delimiter row holds a
 /// `|` and cells of `-`, a `:` at either end telling the alignment.
 pub(super) fn table_at(text: &str, lines: &[(usize, usize)], first: usize) -> Option<Table> {
     let flagged = is_heading_column_line(text, *lines.get(first)?);
@@ -634,6 +635,7 @@ pub(super) fn blocks(table: Table, lines: &[(usize, usize)]) -> Vec<Block> {
                 table: Some(Arc::clone(&table)),
                 row,
                 code: None,
+                image: None,
             }
         })
         .collect()
@@ -657,6 +659,10 @@ fn is_row(text: &str, start: usize, end: usize) -> bool {
         return false;
     }
     if super::block(text, start, end).0 != BlockKind::Paragraph {
+        return false;
+    }
+    // An image is a block of its own, so it ends a table (ADR 0060).
+    if super::image::image_at(text, (start, end), 0).is_some() {
         return false;
     }
     let rest = slice(text, at, end);

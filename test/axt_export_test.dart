@@ -158,6 +158,7 @@ void main() {
     await start(tester);
     await browse(tester);
     await tap(tester, key('area-menu-${health.id}'));
+    await tap(tester, key('area-export-${health.id}'));
     await tap(tester, key('area-axt-${health.id}'));
 
     expect(shared(), 'Health.axt');
@@ -215,6 +216,7 @@ void main() {
     await start(tester);
     await browse(tester);
     await tap(tester, key('area-menu-${health.id}'));
+    await tap(tester, key('area-export-${health.id}'));
     await tap(tester, key('area-axt-${health.id}'));
 
     expect(files.shared, isEmpty);

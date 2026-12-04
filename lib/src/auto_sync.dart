@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
@@ -19,13 +20,15 @@ typedef PairedJoin = Future<SyncResult> Function(
 });
 
 /// The core's [pairedSync], giving up soon on a Device that does not
-/// answer: it is tried again later anyway.
+/// answer: it is tried again later anyway. With [legacy], Legacy copies
+/// go both ways after the session (ADR 0066).
 Future<SyncResult> quickPairedSync(
   Store store,
   PairedDevice device, {
   required String host,
   required int port,
   required String name,
+  LegacyDirs? legacy,
 }) => pairedSync(
   store,
   device,
@@ -33,7 +36,33 @@ Future<SyncResult> quickPairedSync(
   port: port,
   name: name,
   timeout: const Duration(seconds: 5),
+  legacy: legacy,
 );
+
+/// [quickPairedSync] with [legacy]. A top-level function, so the join it
+/// makes holds nothing but [legacy] when it crosses into the sync's
+/// isolate.
+PairedJoin pairedJoinWith(LegacyDirs? legacy) =>
+    (store, device, {required host, required port, required name}) =>
+        quickPairedSync(
+          store,
+          device,
+          host: host,
+          port: port,
+          name: name,
+          legacy: legacy,
+        );
+
+/// Where Legacy copies lie in the app's directory [dir] (ADR 0066), made
+/// when missing; none when they cannot be made: Backups and syncs go on
+/// without them.
+LegacyDirs? legacyDirsOf(Directory dir) {
+  try {
+    return legacyDirsIn(dir.path);
+  } on FileSystemException {
+    return null;
+  }
+}
 
 /// This Device's paired host as automatic sync runs it: where it
 /// answers, and the way to stop it. The app wraps the core's
@@ -53,20 +82,33 @@ typedef StartPairedHost = Future<PairedHosting> Function(
   PairedMerge? merging,
 });
 
-/// The core's [PairedHost] on every IPv4 address of this Device.
+/// The core's [PairedHost] on every IPv4 address of this Device, with
+/// [legacy] handing Legacy copies over both ways (ADR 0066).
 Future<PairedHosting> startPairedHosting(
   Store store, {
   required String name,
   required void Function(SyncSession session) onSession,
   PairedMerge? merging,
+  LegacyDirs? legacy,
 }) async => _PairedHosting(
   await PairedHost.start(
     store,
     name: name,
     onSession: onSession,
     merging: merging,
+    legacy: legacy,
   ),
 );
+
+/// [startPairedHosting] with [legacy].
+StartPairedHost pairedHostingWith(LegacyDirs? legacy) =>
+    (store, {required name, required onSession, merging}) => startPairedHosting(
+      store,
+      name: name,
+      onSession: onSession,
+      merging: merging,
+      legacy: legacy,
+    );
 
 class _PairedHosting implements PairedHosting {
   final PairedHost _host;
@@ -126,6 +168,10 @@ class AutoSync extends ChangeNotifier {
   /// one, the weekly Backup waits for the background work.
   final String? workDir;
 
+  /// Where the Legacy copy of each Backup goes (ADR 0066), and the copies
+  /// this Device holds; none without them.
+  final LegacyDirs? legacy;
+
   /// Starts the paired host; without one, this Device only joins.
   final StartPairedHost? host;
 
@@ -180,6 +226,7 @@ class AutoSync extends ChangeNotifier {
     this.folders = const NoFolders(),
     this.clock = DateTime.now,
     this.workDir,
+    this.legacy,
     this.host,
     SyncRunner? runner,
   }) {
@@ -245,7 +292,13 @@ class AutoSync extends ChangeNotifier {
           // Stopped meanwhile, its store may be closed (obf-1059).
           (auto) => _disposed
               ? null
-              : backUpIfDue(store, folders.openBackups, work, autoBackup: auto),
+              : backUpIfDue(
+                  store,
+                  folders.openBackups,
+                  work,
+                  autoBackup: auto,
+                  legacyDir: legacy?.own,
+                ),
         )
         .then(
           (_) {},
@@ -602,7 +655,8 @@ class AutoSync extends ChangeNotifier {
 /// Device is; Conflicts they brought are kept to be announced when the
 /// app opens; and the alarms are armed anew, so a Done on another Device
 /// silences the alarm here. A weekly Backup due is written through
-/// [workDir] (ADR 0016). [alarms] has its texts already. Where the
+/// [workDir] (ADR 0016), its Legacy copy into [legacy] (ADR 0066).
+/// [alarms] has its texts already. Where the
 /// platform does not host out of sight (the iPhone, #240), nothing is
 /// hosted and the paired Devices are tried once: iOS grants seconds.
 Future<void> backgroundSync({
@@ -617,6 +671,7 @@ Future<void> backgroundSync({
   Duration window = hostWindow,
   DateTime Function() clock = DateTime.now,
   String? workDir,
+  LegacyDirs? legacy,
 }) async {
   await alarms.refresh();
   final out = platform.hostsOutOfSight;
@@ -649,6 +704,7 @@ Future<void> backgroundSync({
         folders.openBackups,
         workDir,
         autoBackup: await openAutoBackup(folders),
+        legacyDir: legacy?.own,
       );
     } on Object {
       // Kept as the Backups page's status; the next run tries again.

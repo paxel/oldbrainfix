@@ -27,9 +27,9 @@ Future<void> openAllRoutines(
 );
 
 /// Every Routine and Reminder in alphabetical order of its name, also
-/// those beyond the Agenda's week; a tap opens its editor. New Session
-/// opens the editor of a Session whose Note is made from the text typed
-/// there. Export hands
+/// those beyond the Agenda's week; a tap opens its editor. New Routine or
+/// Reminder and New Session open the editor of a new one whose Note is
+/// made from the text typed there. Export hands
 /// one calendar file of all of them to the app the user chooses. Those
 /// of closed locked Areas stay out, of the file too. Each card carries
 /// its Area's colour and icon, as on the Agenda. Those whose schedule a
@@ -116,6 +116,12 @@ class _AllRoutinesScreenState extends State<AllRoutinesScreen>
     setState(_load);
   }
 
+  Future<void> _newRoutine() async {
+    await newRoutine(context, widget.notes, widget.places);
+    if (!mounted) return;
+    setState(_load);
+  }
+
   Future<void> _newSession() async {
     await newSession(context, widget.notes, widget.places);
     if (!mounted) return;
@@ -137,6 +143,14 @@ class _AllRoutinesScreenState extends State<AllRoutinesScreen>
         context,
         title: t.allRoutinesTitle,
         actions: [
+          // Here, not on the Agenda's bar, which has no room for them on
+          // a phone (obf-1185).
+          IconButton(
+            key: const ValueKey('new-routine'),
+            tooltip: t.newRoutineTooltip,
+            onPressed: _newRoutine,
+            icon: const Icon(Icons.add_alarm),
+          ),
           // Sessions are made only in Advanced (#197).
           if (widget.notes.store.advanced)
             IconButton(

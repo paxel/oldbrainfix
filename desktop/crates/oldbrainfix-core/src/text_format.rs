@@ -39,6 +39,17 @@ pub fn visible(format: &str, text: &str) -> String {
     }
 }
 
+/// `text` in `format` as it reads on the screen where no tap uncovers it:
+/// [`visible`], but each covered text of a formatted text as
+/// [`markdown::COVERED_MASK`] ([`markdown::screen_text`], obf-1190).
+pub fn screen(format: &str, text: &str) -> String {
+    if format == MARKDOWN {
+        markdown::screen_text(&text_boxes::strip(text))
+    } else {
+        visible(format, text)
+    }
+}
+
 /// The plain text `text` as it is written into a text in `format` to
 /// read as itself, such as a Transcript put into a Note's text.
 pub fn literal(format: &str, text: &str) -> String {

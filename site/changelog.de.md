@@ -2,7 +2,54 @@
 
 Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `CHANGELOG.md` und `OLDER_CHANGES.md` im Wurzelverzeichnis, in einer Datei: die aktuelle Version oben ohne Datum, die veröffentlichten darunter mit dem Datum ihres Tags. Die Seite "Was ist neu" der Dokumentation wird daraus gebaut; eine englische Version ohne deutschen Abschnitt lässt den Bau fehlschlagen.
 
-## [0.11.0]
+## [1.0.0]
+
+### Neu
+
+- Ab Android 14 speichern Websites im Browser Passkeys in Zugängen und melden dich damit an, nach Fingerabdruck oder Displaysperre. ([obf-1198](https://github.com/paxel/oldbrainfix/issues/522))
+- Auf Android füllt das Handy als Autofill-Dienst Zugänge in anderen Apps und im Browser aus, nach Fingerabdruck oder Displaysperre. ([obf-1197](https://github.com/paxel/oldbrainfix/issues/521))
+- Aufräumen bietet auch an, ältere Fassungen, Konfliktkopien und Notizen über dieselbe Sache zu einer Notiz zusammenzuführen. ([obf-1210](https://github.com/paxel/oldbrainfix/issues/534))
+- Aufräumen findet genaue Doppel, leere Notizen, erledigte Checklisten und Notizen in einem Import-Bereich und räumt jede Gruppe auf Wunsch auf. ([obf-1209](https://github.com/paxel/oldbrainfix/issues/533))
+- Favoriten: Bereiche, Themen und Notizen mit Stern markieren; der Ort Favoriten ganz oben listet sie, für jeden Menschen seine eigenen. ([obf-1208](https://github.com/paxel/oldbrainfix/issues/532))
+- Auf dem Handy hakt „Alle auswählen“ in der Auswahlleiste jede Karte an, die die Liste nach Filter und Suche zeigt. ([obf-1206](https://github.com/paxel/oldbrainfix/issues/530))
+- Desktop: Zwei oder mehr ausgewählte Karten zeigen eine Leiste mit Alle auswählen und dem, was sich mit allen tun lässt. ([obf-1205](https://github.com/paxel/oldbrainfix/issues/529))
+- Eine Strichliste mit Abhakfeld zeigt, wann es zuletzt abgehakt wurde und wie oft je Woche, Monat und Jahr; Treffen mit legt eine an. ([obf-1203](https://github.com/paxel/oldbrainfix/issues/527))
+- Nachlasskontakte: Das Gerät eines anderen Menschen bekommt deine Sicherungen, für ihn versiegelt, und öffnet sie nur mit seinem gedruckten Nachlassblatt. ([obf-1201](https://github.com/paxel/oldbrainfix/issues/525))
+- Ein Nachlasskontakt öffnet einen verwahrten Nachlass mit dem Nachlassblatt getrennt von seinen Notizen und übernimmt Bereiche daraus in seine Notizen. ([obf-1202](https://github.com/paxel/oldbrainfix/issues/526))
+- Exporte von Zugängen fragen, ob ihre Passwörter und Einmalcodes mitgehen; Nein ist vorgewählt. ([obf-1200](https://github.com/paxel/oldbrainfix/issues/524))
+- Import nimmt die CSV-Exporte der Passwörter von Chrome, Google, Apple, Firefox, Bitwarden und KeePass, jede Zeile ein Zugang in einem neuen Bereich. ([obf-1199](https://github.com/paxel/oldbrainfix/issues/523))
+- Einmalcodes in einem Zugang: den otpauth-Link scannen oder einfügen, der Code erscheint mit der Zeit, die er noch gilt, auf dem Handy und dem Desktop. ([obf-1196](https://github.com/paxel/oldbrainfix/issues/520))
+- Zugänge: eine Art für Passwörter mit Adressen, Benutzername, einem verdeckten Passwort und einem Generator, auf dem Handy und dem Desktop. ([obf-1195](https://github.com/paxel/oldbrainfix/issues/519))
+- Antwort melden unter jeder Antwort von Fragen öffnet eine Mail mit Frage, Antwort, Anbieter und Modell, auf dem Handy und dem Desktop. ([obf-1193](https://github.com/paxel/oldbrainfix/issues/517))
+- Verdeckter Text, auf dem Bildschirm verborgen, bis er angetippt oder angeklickt wird, als `||geheim||`, auf dem Handy und dem Desktop. ([obf-1190](https://github.com/paxel/oldbrainfix/issues/514))
+- Die Eingabetaste in einem Listenpunkt beginnt den nächsten Punkt; in einem leeren Punkt beendet sie die Liste. ([obf-1186](https://github.com/paxel/oldbrainfix/issues/510))
+- Kritzeleien: Kreise um Wörter und Pfeile von Wort zu Wort, die mit ihren Wörtern mitgehen, auf dem Handy und dem Desktop. ([obf-1184](https://github.com/paxel/oldbrainfix/issues/508))
+- Fotos stehen als Bilder zwischen den Absätzen im Text, auf dem Handy und dem Desktop. ([obf-1183](https://github.com/paxel/oldbrainfix/issues/507))
+- Farbige Hervorhebungen in formatiertem Text, auf dem Handy und dem Desktop. ([obf-1182](https://github.com/paxel/oldbrainfix/issues/506))
+- Unterstrichen, sechs Textfarben und vier Größen in formatiertem Text, auf dem Handy und dem Desktop. ([obf-1181](https://github.com/paxel/oldbrainfix/issues/505))
+- Desktop: Der Text einer Notiz lässt sich mit der Maus auswählen, und Kopieren behält Fett, Listen und Links für Textprogramm, Chat oder E-Mail. ([obf-1175](https://github.com/paxel/oldbrainfix/issues/499))
+- Desktop: Getippter, noch nicht gespeicherter Text bleibt auf diesem Computer, und nach einem Absturz bietet der nächste Start an, ihn wiederherzustellen. ([obf-1178](https://github.com/paxel/oldbrainfix/issues/502))
+- Desktop: Der Editor ersetzt Wörter (Strg+H), zählt Wörter und Zeichen und listet unter Gliederung die Überschriften, um zu einer zu springen. ([obf-1180](https://github.com/paxel/oldbrainfix/issues/504))
+
+### Geändert
+
+- Eine Aufnahme und ihr Transkript werden jedes für sich entfernt; das Entfernen der Aufnahme behält das Transkript. ([obf-1207](https://github.com/paxel/oldbrainfix/issues/531))
+- Das grüne „!“ erscheint bei jedem Tippen, das etwas tut, und ein zweites grünes oder rotes, wenn eine langsame Aktion endet. ([obf-1204](https://github.com/paxel/oldbrainfix/issues/528))
+- Die Datenschutzerklärung und die Store-Texte sagen, was Fragen an den Anbieter schickt, den du einträgst. ([obf-1194](https://github.com/paxel/oldbrainfix/issues/518))
+- Fragen auf dem Handy fragt den Anbieter, den du auf dem Handy einträgst, nicht mehr über den Desktop. ([obf-1192](https://github.com/paxel/oldbrainfix/issues/516))
+- Eine Auswahl für die Art einer Zeile in der Formatleiste ersetzt fünf Tasten, auf dem Handy und dem Desktop. ([obf-1189](https://github.com/paxel/oldbrainfix/issues/513))
+- Desktop: Strg+K im Text einer Notiz setzt oder ändert einen Link, und Fragen … liegt jetzt auf Strg+J. ([obf-1188](https://github.com/paxel/oldbrainfix/issues/512))
+- Listen verhalten sich wie in üblichen Editoren, mit Rücktaste, Tab und Umschalt+Tab, und haben bis zu drei Ebenen. ([obf-1187](https://github.com/paxel/oldbrainfix/issues/511))
+- Die Leiste der Agenda passt ohne ⋮ auf ein schmales Handy, da Neue Routine und Neue Einheit nach Alle Routinen und Erinnerungen gezogen sind. ([obf-1185](https://github.com/paxel/oldbrainfix/issues/509))
+- Desktop: Die Leseansicht im eigenen Fenster einer Notiz liegt auf einer Karte, so breit wie das Fenster. ([obf-1176](https://github.com/paxel/oldbrainfix/issues/500))
+- Desktop: Bei einem langen Text im Notiz-Dialog und im eigenen Fenster einer Notiz bleiben die Formatleiste und Speichern sichtbar, während der Text darunter scrollt. ([obf-1177](https://github.com/paxel/oldbrainfix/issues/501))
+- Desktop: Das Tippen bleibt unmittelbar in Notizen bis 500.000 Zeichen, auch während ein Import schreibt. ([obf-1179](https://github.com/paxel/oldbrainfix/issues/503))
+
+### Entfernt
+
+- Desktop: Der KI-Port und die KI-Aufgaben sind weg, Fragen liest deine Notizen nur, und eine noch wartende KI-Aufgabe wird abgelehnt. ([obf-1191](https://github.com/paxel/oldbrainfix/issues/515))
+
+## [0.11.0] - 2026-12-01
 
 ### Neu
 

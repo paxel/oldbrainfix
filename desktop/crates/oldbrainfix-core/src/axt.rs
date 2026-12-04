@@ -23,6 +23,7 @@ use sha2::{Digest, Sha256};
 
 use crate::box_keys::box_secret_of;
 use crate::entry::{dart_iso, parse_time};
+use crate::logins::Logins;
 use crate::notes::{Note, Notes, keys as note_keys};
 use crate::places::Places;
 use crate::routines::{Routine, Routines, heads_up_keys, keys as routine_keys};
@@ -456,8 +457,17 @@ impl Store {
     /// AXT `Note`, or as a `Task` when it has a Reminder or Routine. An
     /// id that is no Note, or one in the trash or merged into another, is
     /// left out. Its record id is [`record_id`], its version a stamp of
-    /// the store's now, above every version a file of it had before.
+    /// the store's now, above every version a file of it had before. A
+    /// Login goes with its username and addresses as lines of its text,
+    /// as [`Store::axt_write_with`] without its secrets.
     pub fn axt_write(&self, note_ids: &[String]) -> Result<Vec<u8>> {
+        self.axt_write_with(note_ids, false)
+    }
+
+    /// [`Store::axt_write`], a Login's password and one-time code in its
+    /// text when `secrets` (obf-1200), the person's answer to the question
+    /// the export asks.
+    pub fn axt_write_with(&self, note_ids: &[String], secrets: bool) -> Result<Vec<u8>> {
         let descriptions = type_descriptions()?;
         let notes = Notes::new(self);
         let by_note = self.axt_routines_by_note()?;
@@ -471,7 +481,8 @@ impl Store {
             }
             let routines = by_note.get(id).map(Vec::as_slice).unwrap_or(&[]);
             let changed = self.axt_latest_change(&note, routines)?;
-            let (type_name, value) = record_of(&note, routines, changed);
+            let login = Logins::new(self).export_text(id, secrets)?;
+            let (type_name, value) = record_of(&note, routines, changed, login.as_deref());
             values.push((record_id(id, type_name), type_name, value));
         }
         let at = self.now();
@@ -499,6 +510,16 @@ impl Store {
     /// The AXT type and value the Note `note_id` goes as
     /// ([`Store::axt_write`]); `None` when it is no Note in the lists.
     pub fn axt_record_of(&self, note_id: &str) -> Result<Option<(&'static str, Value)>> {
+        self.axt_record_with(note_id, false)
+    }
+
+    /// [`Store::axt_record_of`], a Login's password and one-time code in
+    /// its text when `secrets` (obf-1200).
+    pub fn axt_record_with(
+        &self,
+        note_id: &str,
+        secrets: bool,
+    ) -> Result<Option<(&'static str, Value)>> {
         let Some(note) = Notes::new(self).by_id(note_id)? else {
             return Ok(None);
         };
@@ -508,7 +529,8 @@ impl Store {
         let by_note = self.axt_routines_by_note()?;
         let routines = by_note.get(note_id).map(Vec::as_slice).unwrap_or(&[]);
         let changed = self.axt_latest_change(&note, routines)?;
-        Ok(Some(record_of(&note, routines, changed)))
+        let login = Logins::new(self).export_text(note_id, secrets)?;
+        Ok(Some(record_of(&note, routines, changed, login.as_deref())))
     }
 
     /// The Routines and Reminders of each Note, those of the Notes merged
@@ -1034,10 +1056,19 @@ impl Store {
     }
 }
 
-fn record_of(note: &Note, routines: &[Routine], changed: DateTime<Utc>) -> (&'static str, Value) {
-    let shown = note.shown_text();
-    let visible = note.visible_text();
-    let title = first_line(&visible);
+/// The record `note` with its `routines`, changed last at `changed`, goes
+/// as; a Login with `login`, its export text (obf-1200), as its text, its
+/// title and Tags still those of its own text.
+fn record_of(
+    note: &Note,
+    routines: &[Routine],
+    changed: DateTime<Utc>,
+    login: Option<&str>,
+) -> (&'static str, Value) {
+    let own = note.shown_text();
+    let shown = login.map_or_else(|| own.clone(), str::to_string);
+    let visible = text_format::visible(&note.text_format, &shown);
+    let title = first_line(&note.visible_text());
     let Some(routine) = chosen(routines) else {
         let value = ax::Note {
             title,
@@ -1049,7 +1080,7 @@ fn record_of(note: &Note, routines: &[Routine], changed: DateTime<Utc>) -> (&'st
             },
             created: Some(instant(note.captured)),
             updated: Some(instant(changed)),
-            tags: tags_of(&shown),
+            tags: tags_of(&own),
             relations: Vec::new(),
             extensions: Vec::new(),
         };
@@ -1059,8 +1090,13 @@ fn record_of(note: &Note, routines: &[Routine], changed: DateTime<Utc>) -> (&'st
     let first = schedule.next(schedule.start, 1).first().copied();
     let done_at = first.and_then(|f| routine.done_at(&f));
     let value = ax::Task {
+        // A Login without a name keeps its first line.
+        notes: if first_line(&visible) == title {
+            rest(&visible)
+        } else {
+            visible.trim().to_string()
+        },
         title,
-        notes: rest(&visible),
         due: first.map(floating),
         due_all_day: first.is_some_and(|f| f.time.is_none()),
         repeat: first.and_then(|f| repeat(schedule, f)),

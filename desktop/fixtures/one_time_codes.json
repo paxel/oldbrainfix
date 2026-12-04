@@ -1,0 +1,1153 @@
+{
+  "read": [
+    {
+      "value": "otpauth://totp/RFC?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&algorithm=SHA1&digits=8",
+      "issuer": null,
+      "account": "RFC",
+      "algorithm": "SHA1",
+      "digits": 8,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "84755224",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "94287082",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "07081804",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "89005924",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "12807840",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "65353130",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/RFC?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA====&algorithm=SHA256&digits=8",
+      "issuer": null,
+      "account": "RFC",
+      "algorithm": "SHA256",
+      "digits": 8,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "18920136",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "46119246",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "68084774",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "91819424",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "82315029",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "77737706",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/RFC?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNA=&algorithm=SHA512&digits=8",
+      "issuer": null,
+      "account": "RFC",
+      "algorithm": "SHA512",
+      "digits": 8,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "53550594",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "90693936",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "25091201",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "93441116",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "35638967",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "47863826",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/ACME%20Co:john.doe%40email.com?secret=HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ&issuer=ACME%20Co&algorithm=SHA1&digits=6&period=30",
+      "issuer": "ACME Co",
+      "account": "john.doe@email.com",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "818800",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "320382",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "362012",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "566657",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "115373",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "842397",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/Big+Bank:emil?secret=JBSWY3DP&issuer=Big+Bank",
+      "issuer": "Big Bank",
+      "account": "emil",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "050147",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "409098",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "618649",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "317958",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "702832",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "607509",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/X?secret=JBSWY3DP&secret=GEZDGNBV&digits=8&digits=6",
+      "issuer": null,
+      "account": "X",
+      "algorithm": "SHA1",
+      "digits": 8,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "65050147",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "80409098",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "74618649",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "70317958",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "60702832",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "47607509",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "OTPAUTH://TOTP/x?SECRET=jbswy3dp&ALGORITHM=Sha512&Digits=8&PERIOD=15",
+      "issuer": null,
+      "account": "x",
+      "algorithm": "SHA512",
+      "digits": 8,
+      "period": 15,
+      "codes": [
+        {
+          "at": 0,
+          "code": "02741273",
+          "secondsLeft": 15
+        },
+        {
+          "at": 59,
+          "code": "20682746",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "94328879",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "23550654",
+          "secondsLeft": 15
+        },
+        {
+          "at": 1765432109,
+          "code": "23879183",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "39452829",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/X?&&secret=JBSWY3DP&issuer=&algorithm=&digits=&period=",
+      "issuer": null,
+      "account": "X",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "050147",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "409098",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "618649",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "317958",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "702832",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "607509",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/Bank%3A%20%20emil%20?secret=OTTERSECRET#frag",
+      "issuer": "Bank",
+      "account": "emil",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "263099",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "458576",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "126332",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "372892",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "893563",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "884422",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/Caf%C3%A9:Zo%C3%AB?secret=JBSWY3DPEE======",
+      "issuer": "Café",
+      "account": "Zoë",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "914136",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "945916",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "229219",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "621183",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "772162",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "606551",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/Café: Zoë ?secret=jbsw y3dp&period=60",
+      "issuer": "Café",
+      "account": "Zoë",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 60,
+      "codes": [
+        {
+          "at": 0,
+          "code": "050147",
+          "secondsLeft": 60
+        },
+        {
+          "at": 59,
+          "code": "050147",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "968598",
+          "secondsLeft": 31
+        },
+        {
+          "at": 1234567890,
+          "code": "092120",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "201824",
+          "secondsLeft": 31
+        },
+        {
+          "at": 20000000000,
+          "code": "531935",
+          "secondsLeft": 40
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp?secret=JBSWY3DP&period=300",
+      "issuer": null,
+      "account": "",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 300,
+      "codes": [
+        {
+          "at": 0,
+          "code": "050147",
+          "secondsLeft": 300
+        },
+        {
+          "at": 59,
+          "code": "050147",
+          "secondsLeft": 241
+        },
+        {
+          "at": 1111111109,
+          "code": "176977",
+          "secondsLeft": 91
+        },
+        {
+          "at": 1234567890,
+          "code": "809150",
+          "secondsLeft": 210
+        },
+        {
+          "at": 1765432109,
+          "code": "510487",
+          "secondsLeft": 91
+        },
+        {
+          "at": 20000000000,
+          "code": "491232",
+          "secondsLeft": 100
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/?secret=JBSWY3DP&period=1",
+      "issuer": null,
+      "account": "",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 1,
+      "codes": [
+        {
+          "at": 0,
+          "code": "050147",
+          "secondsLeft": 1
+        },
+        {
+          "at": 59,
+          "code": "334145",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "284960",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "516837",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1765432109,
+          "code": "950073",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "888066",
+          "secondsLeft": 1
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/Bank?secret=ABC",
+      "issuer": null,
+      "account": "Bank",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "328482",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "812658",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "743009",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "712049",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "363427",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "373122",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/Bank?secret=JBSWY3DP",
+      "issuer": null,
+      "account": "Bank",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "050147",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "409098",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "618649",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "317958",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "702832",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "607509",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/Bank?secret=OTTERSECRET",
+      "issuer": null,
+      "account": "Bank",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "263099",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "458576",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "126332",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "372892",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "893563",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "884422",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/%E2%82?secret=JBSWY3DP",
+      "problem": "notALink"
+    },
+    {
+      "value": "otpauth://totp/%ED%A0%80?secret=JBSWY3DP",
+      "problem": "notALink"
+    },
+    {
+      "value": "otpauth://totp/%EF%BB%BFBank:emil?secret=JBSWY3DP",
+      "issuer": "Bank",
+      "account": "emil",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "050147",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "409098",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "618649",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "317958",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "702832",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "607509",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/﻿Bank?secret=JBSWY3DP",
+      "issuer": null,
+      "account": "Bank",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "050147",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "409098",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "618649",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "317958",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "702832",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "607509",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/X?%EF%BB%BFsecret=JBSWY3DP",
+      "issuer": null,
+      "account": "X",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "050147",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "409098",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "618649",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "317958",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "702832",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "607509",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/X?secret=%EF%BB%BFJBSWY3DP&issuer=A%EF%BB%BFB",
+      "issuer": "A﻿B",
+      "account": "X",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "050147",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "409098",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "618649",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "317958",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "702832",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "607509",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/X?secret=JBSW%0AY3DP",
+      "issuer": null,
+      "account": "X",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "050147",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "409098",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "618649",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "317958",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "702832",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "607509",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/X?secret=JBSWY3DP&issuer=%G1",
+      "problem": "notALink"
+    },
+    {
+      "value": "otpauth://totp/X?secret=JBSWY3DP&algorithm=SHA384",
+      "problem": "algorithm"
+    },
+    {
+      "value": "otpauth://totp/X?secret=JBSWY3DP&algorithm=SHA-1",
+      "problem": "algorithm"
+    },
+    {
+      "value": "otpauth://totp/X?secret=JBSWY3DP&digits=7",
+      "problem": "digits"
+    },
+    {
+      "value": "otpauth://totp/X?secret=JBSWY3DP&digits=06",
+      "issuer": null,
+      "account": "X",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "050147",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "409098",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "618649",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "317958",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "702832",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "607509",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "otpauth://totp/X?secret=JBSWY3DP&digits=0x8",
+      "problem": "digits"
+    },
+    {
+      "value": "otpauth://totp/X?secret=JBSWY3DP&period=0",
+      "problem": "period"
+    },
+    {
+      "value": "otpauth://totp/X?secret=JBSWY3DP&period=301",
+      "problem": "period"
+    },
+    {
+      "value": "otpauth://totp/X?secret=JBSWY3DP&period=1e2",
+      "problem": "period"
+    },
+    {
+      "value": "otpauth://totp/X?secret=JBSWY3DP&period=9999999999",
+      "problem": "period"
+    },
+    {
+      "value": "otpauth://totp/X?secret=",
+      "problem": "secret"
+    },
+    {
+      "value": "otpauth://totp/X",
+      "problem": "secret"
+    },
+    {
+      "value": "otpauth://totp/X?secret=A_B",
+      "problem": "secret"
+    },
+    {
+      "value": "otpauth://totp/X?secret=====",
+      "problem": "secret"
+    },
+    {
+      "value": "otpauth://totp/X?secret=JB=SW",
+      "problem": "secret"
+    },
+    {
+      "value": "otpauth://hotp/X?secret=JBSWY3DP&counter=1",
+      "problem": "counterBased"
+    },
+    {
+      "value": "otpauth://x",
+      "problem": "unknownKind"
+    },
+    {
+      "value": "otpauth://",
+      "problem": "unknownKind"
+    },
+    {
+      "value": "JBSWY3DPEHPK3PXP",
+      "issuer": null,
+      "account": "",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "282760",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "996554",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "071271",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "742275",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "392398",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "752434",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": " gezd gnbv gy3t qojq ",
+      "issuer": null,
+      "account": "",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "891490",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "263420",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "343526",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "919219",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "710761",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "112572",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": " JBSWY3DP　",
+      "issuer": null,
+      "account": "",
+      "algorithm": "SHA1",
+      "digits": 6,
+      "period": 30,
+      "codes": [
+        {
+          "at": 0,
+          "code": "050147",
+          "secondsLeft": 30
+        },
+        {
+          "at": 59,
+          "code": "409098",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1111111109,
+          "code": "618649",
+          "secondsLeft": 1
+        },
+        {
+          "at": 1234567890,
+          "code": "317958",
+          "secondsLeft": 30
+        },
+        {
+          "at": 1765432109,
+          "code": "702832",
+          "secondsLeft": 1
+        },
+        {
+          "at": 20000000000,
+          "code": "607509",
+          "secondsLeft": 10
+        }
+      ]
+    },
+    {
+      "value": "JBSW-Y3DP",
+      "problem": "secret"
+    },
+    {
+      "value": "user:pass",
+      "problem": "notALink"
+    },
+    {
+      "value": "https://example.org/?secret=JBSWY3DP",
+      "problem": "notALink"
+    },
+    {
+      "value": "",
+      "problem": "secret"
+    }
+  ],
+  "links": [
+    {
+      "typed": "JBSWY3DPEHPK3PXP",
+      "label": "Bank",
+      "link": "otpauth://totp/Bank?secret=JBSWY3DPEHPK3PXP"
+    },
+    {
+      "typed": " jbsw y3dp= ",
+      "label": "Bank: Giro & Co ü",
+      "link": "otpauth://totp/Bank%3A%20Giro%20%26%20Co%20%C3%BC?secret=JBSWY3DP"
+    },
+    {
+      "typed": "JBSWY3DP",
+      "label": "",
+      "link": "otpauth://totp/?secret=JBSWY3DP"
+    },
+    {
+      "typed": "JBSWY3DP",
+      "label": "a/b?c#d+e~f_g.h-i",
+      "link": "otpauth://totp/a%2Fb%3Fc%23d%2Be~f_g.h-i?secret=JBSWY3DP"
+    },
+    {
+      "typed": "JBSWY3DP",
+      "label": "😀 Ω",
+      "link": "otpauth://totp/%F0%9F%98%80%20%CE%A9?secret=JBSWY3DP"
+    },
+    {
+      "typed": "  otpauth://totp/X?secret=JBSWY3DP&image=x ",
+      "label": "Bank",
+      "link": "otpauth://totp/X?secret=JBSWY3DP&image=x"
+    },
+    {
+      "typed": "otpauth://totp/X?secret=JBSW\nY3DP",
+      "label": "Bank",
+      "problem": "notALink"
+    },
+    {
+      "typed": "JBSW\nY3DP",
+      "label": "Bank",
+      "link": "otpauth://totp/Bank?secret=JBSWY3DP"
+    },
+    {
+      "typed": "otpauth://hotp/X?secret=JBSWY3DP",
+      "label": "Bank",
+      "problem": "counterBased"
+    },
+    {
+      "typed": "JBSW 1",
+      "label": "Bank",
+      "problem": "secret"
+    },
+    {
+      "typed": "",
+      "label": "Bank",
+      "problem": "secret"
+    }
+  ]
+}

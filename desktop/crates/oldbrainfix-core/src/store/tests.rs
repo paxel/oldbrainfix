@@ -36,7 +36,7 @@ fn it_reads_the_fields_of_many_entities_in_one_query_as_one_by_one() -> Result<(
         store.append(id, "text", Some(id), None)?;
     }
     // Shown pending changes count as they do one by one.
-    let set = store.open_pending("ai-task", true, None)?;
+    let set = store.open_pending("bundle", true, None)?;
     store.draft_pending(&set, "note:a", "place", Some("work"), None)?;
     store.draft_pending(&set, "note:c", "text", Some("drafted"), None)?;
     let mut all = vec!["note:a", "note:b", "note:c", "note:none"];
@@ -75,7 +75,7 @@ fn it_reads_the_fields_of_every_entity_of_a_type_in_one_query_as_one_by_one() ->
     store.append("thing:0", "$type", Some("other"), None)?;
     store.append("other:a", "$type", Some("other"), None)?;
     // Shown pending changes count as they do one by one.
-    let set = store.open_pending("ai-task", true, None)?;
+    let set = store.open_pending("bundle", true, None)?;
     store.draft_pending(&set, "thing:new", "$type", Some("thing"), None)?;
     store.draft_pending(&set, "thing:1", "text", Some("drafted"), None)?;
     let before = store.history_reads.load(AtomicOrdering::SeqCst);
@@ -413,7 +413,7 @@ fn it_lists_the_entities_of_a_type_in_one_read_as_one_by_one() -> Result<()> {
     store.append("thing:2", "$type", Some("other"), early)?;
     store.append("other:a", "$type", Some("other"), None)?;
     // Shown pending changes count as they do one by one.
-    let set = store.open_pending("ai-task", true, None)?;
+    let set = store.open_pending("bundle", true, None)?;
     store.draft_pending(&set, "thing:new", "$type", Some("thing"), None)?;
     store.draft_pending(&set, "thing:3", "$type", Some("other"), None)?;
     store.draft_pending(&set, "other:a", "$type", Some("thing"), None)?;

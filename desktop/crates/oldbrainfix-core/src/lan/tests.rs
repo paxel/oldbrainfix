@@ -382,6 +382,8 @@ fn a_joiner_sharing_no_format_is_refused_at_the_vector_and_announced_once() -> T
             from: IpAddr::V4(Ipv4Addr::LOCALHOST),
             challenged: false,
             reply,
+            body_file: None,
+            awaiting: 0,
         };
         Ok(desk.serve(&request, "Desk")?.0)
     };
@@ -418,6 +420,8 @@ fn a_joiner_sharing_no_format_is_refused_at_the_vector_and_announced_once() -> T
             from: IpAddr::V4(Ipv4Addr::LOCALHOST),
             challenged: false,
             reply,
+            body_file: None,
+            awaiting: 0,
         };
         Ok(desk.serve(&request, "Desk")?.0)
     };
@@ -740,6 +744,8 @@ fn a_switched_off_or_forgotten_device_and_a_borrowed_name_are_declined() -> Test
                 from: IpAddr::V4(Ipv4Addr::LOCALHOST),
                 challenged,
                 reply,
+                body_file: None,
+                awaiting: 0,
             })
         };
     let status = |r: &Request| -> Result<u16> { Ok(desk.serve_paired(r, "Desk")?.0.status) };
@@ -779,6 +785,8 @@ fn a_join_ask_names_the_device() {
         from: IpAddr::V4(Ipv4Addr::LOCALHOST),
         challenged: false,
         reply,
+        body_file: None,
+        awaiting: 0,
     };
     assert_eq!(
         request.join_ask(),
@@ -800,6 +808,8 @@ fn get(path: &str) -> Request {
         from: IpAddr::V4(Ipv4Addr::LOCALHOST),
         challenged: false,
         reply,
+        body_file: None,
+        awaiting: 0,
     }
 }
 

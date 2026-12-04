@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-02T10:03:25.000Z",
+  "now": "2026-01-02T10:03:52.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [],
   "notes": [
@@ -212,9 +212,71 @@
       "removedTranscripts": [],
       "removedPhotoTexts": [],
       "wordless": "shoppingList"
+    },
+    {
+      "id": "note:00000000000000000000000000000027",
+      "text": "Bank\nCard in the drawer",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:03:26.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "login"
+    },
+    {
+      "id": "note:00000000000000000000000000000029",
+      "text": "# Mail\nuser: ada\npass: ||a\\*b||",
+      "textFormat": "markdown",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:03:39.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
     }
   ],
   "all": [
+    "note:00000000000000000000000000000029",
+    "note:00000000000000000000000000000027",
     "note:00000000000000000000000000000023",
     "note:0000000000000000000000000000001f",
     "note:0000000000000000000000000000001e",
@@ -229,6 +291,8 @@
   "trashed": [],
   "inside": {},
   "sections": {
+    "note:00000000000000000000000000000029": [],
+    "note:00000000000000000000000000000027": [],
     "note:00000000000000000000000000000023": [],
     "note:0000000000000000000000000000001f": [],
     "note:0000000000000000000000000000001e": [],
@@ -241,6 +305,18 @@
   "unreadPhotos": [],
   "removable": {},
   "shares": {
+    "note:00000000000000000000000000000029": {
+      "html": "<h1>Mail</h1>\n<p>user: ada<br>pass: <span>a*b</span></p>\n",
+      "photos": [],
+      "recordings": [],
+      "text": "# Mail\nuser: ada\npass: ||a\\*b||"
+    },
+    "note:00000000000000000000000000000027": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Bank\nCard in the drawer"
+    },
     "note:00000000000000000000000000000023": {
       "html": null,
       "photos": [],
@@ -286,6 +362,8 @@
   },
   "search": {
     "": [
+      "note:00000000000000000000000000000029",
+      "note:00000000000000000000000000000027",
       "note:00000000000000000000000000000023",
       "note:0000000000000000000000000000001f",
       "note:0000000000000000000000000000001e",
@@ -306,6 +384,8 @@
     "called": [],
     "loop": [],
     " e ": [
+      "note:00000000000000000000000000000029",
+      "note:00000000000000000000000000000027",
       "note:00000000000000000000000000000023",
       "note:0000000000000000000000000000001e",
       "note:00000000000000000000000000000012",

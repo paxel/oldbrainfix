@@ -138,7 +138,7 @@ void main() {
       expect(voice.speed, 1.5);
     });
 
-    testWidgets('can be removed, its Transcript kept in the text', (
+    testWidgets('can be removed, its Transcript kept beside the Note', (
       tester,
     ) async {
       speech.transcripts[1] = 'pick up the parcel';
@@ -156,14 +156,16 @@ void main() {
 
       final after = notes.byId(note.id)!;
       expect(after.recordings, isEmpty);
-      expect(after.transcripts, isEmpty);
-      expect(after.text, 'pick up the parcel');
+      // Its Transcript stays as it was, the text too (obf-1207).
+      expect(after.removedRecordings, [hash]);
+      expect(after.transcripts, {hash: 'pick up the parcel'});
+      expect(after.text, note.text);
       // The card got shorter: the Agenda may have scrolled past it.
       await tester.drag(find.byType(Scrollable).first, const Offset(0, 5000));
       await tester.pumpAndSettle();
       expect(
         inCard(find.text('pick up the parcel', findRichText: true)),
-        findsOneWidget,
+        findsWidgets,
       );
     });
   });

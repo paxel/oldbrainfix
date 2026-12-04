@@ -18,6 +18,9 @@ serde_json = "1.0"
 thiserror = "2.0"
 chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 sha2 = "0.11"
+# A Login's one-time codes (obf-1196): most sites compute them with
+# HMAC-SHA1 (RFC 6238), as the Dart core's `crypto` does.
+sha1 = "0.11"
 hex = "0.4"
 getrandom = "0.4"
 ed25519-dalek = "3"

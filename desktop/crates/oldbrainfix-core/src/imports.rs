@@ -16,8 +16,11 @@ use crate::checklists::{
 use crate::entry::dart_iso;
 use crate::error::{Error, Result};
 use crate::import_formats::{self, ImportFormat};
+use crate::logins::keys as login_keys;
+use crate::note_kinds;
 use crate::notes::keys as note_keys;
 use crate::obsidian;
+use crate::password_exports::{self, PasswordExport};
 use crate::places::{Places, Stopping};
 use crate::search::lower_case;
 use crate::shopping_lists::ListOnAgenda;
@@ -40,6 +43,10 @@ pub const MAX_TOTAL_BYTES: usize = 32 << 20;
 
 /// The largest photo kept; the apps need not read a larger one.
 pub const MAX_PHOTO_BYTES: usize = 16 << 20;
+
+/// The largest password export read (obf-1199); the apps need not read
+/// a larger one.
+pub const MAX_PASSWORD_BYTES: usize = 16 << 20;
 
 /// The fields an Import keeps of where its Notes came from (obf-1078,
 /// ADR 0036), as the Dart core's `ImportKeys`, so the same source
@@ -130,11 +137,38 @@ pub struct ImportedLine {
     pub checked: Option<DateTime<Utc>>,
 }
 
+/// The fields of a Login an Import makes (obf-1199, ADR 0064), as its
+/// Note holds them ([`login_keys`]): each `None` for none, the
+/// `addresses` in their order.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ImportedLogin {
+    pub username: Option<String>,
+    pub password: Option<String>,
+    pub addresses: Vec<String>,
+    pub one_time_code: Option<String>,
+}
+
+impl ImportedLogin {
+    /// Its fields by their keys, in the order they are written.
+    fn fields(&self) -> [(&'static str, Option<String>); 4] {
+        [
+            (login_keys::USERNAME, self.username.clone()),
+            (login_keys::PASSWORD, self.password.clone()),
+            (
+                login_keys::ADDRESSES,
+                (!self.addresses.is_empty()).then(|| self.addresses.join("\n")),
+            ),
+            (login_keys::ONE_TIME_CODE, self.one_time_code.clone()),
+        ]
+    }
+}
+
 /// One Note an Import makes: its `text` in its `format`, when it was
 /// `captured`, and the `name` of what it came from, which orders Notes
 /// of the same date. With `lines` it is a Checklist of them, an empty
-/// one too; it holds the `photos`, as their bytes. Its `path` inside
-/// what was imported, when it has one, is kept on it ([`keys`]).
+/// one too; with `login` a Login of those fields (obf-1199); it holds
+/// the `photos`, as their bytes. Its `path` inside what was imported,
+/// when it has one, is kept on it ([`keys`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ImportedNote {
     pub name: String,
@@ -142,6 +176,7 @@ pub struct ImportedNote {
     pub format: String,
     pub captured: DateTime<Utc>,
     pub lines: Option<Vec<ImportedLine>>,
+    pub login: Option<ImportedLogin>,
     pub photos: Vec<Vec<u8>>,
     pub path: Option<String>,
 }
@@ -178,12 +213,32 @@ pub struct ImportSummary {
     /// one (obf-1078), as that one made a Note of their path already; not
     /// counted among the [`ImportSummary::skipped`].
     pub already: usize,
+    /// Which password export an Import of passwords read (obf-1199);
+    /// `None` for any other Import, and for a file that is none.
+    pub password_export: Option<PasswordExport>,
+    /// Rows of a password export skipped as they hold neither a password
+    /// nor an address (obf-1199).
+    pub no_secret: usize,
+    /// Rows of a password export skipped as they are no Login (obf-1199):
+    /// Bitwarden's notes, and rows whose username, password or one-time
+    /// code runs over several lines.
+    pub not_login: usize,
+    /// Files skipped as no password export known here (obf-1199): their
+    /// first row names the columns of none.
+    pub not_passwords: usize,
 }
 
 impl ImportSummary {
-    /// How many files and notes were skipped.
+    /// How many files, notes and rows were skipped.
     pub fn skipped(&self) -> usize {
-        self.not_text + self.too_large + self.trashed + self.missing + self.not_photo
+        self.not_text
+            + self.too_large
+            + self.trashed
+            + self.missing
+            + self.not_photo
+            + self.no_secret
+            + self.not_login
+            + self.not_passwords
     }
 }
 
@@ -461,6 +516,7 @@ impl<'a> Imports<'a> {
                 format: format.to_string(),
                 captured: at,
                 lines: None,
+                login: None,
                 photos: Vec::new(),
                 path: Some(slashed(&file.name)),
             });
@@ -542,6 +598,7 @@ impl<'a> Imports<'a> {
                         format: MARKDOWN.to_string(),
                         captured: *at,
                         lines: None,
+                        login: None,
                         photos: photos.clone(),
                         path: Some(path.clone()),
                     }
@@ -709,8 +766,11 @@ impl<'a> Imports<'a> {
                 for hash in photos {
                     s.append(&id, &note_keys::photo(hash), Some(note_keys::ADDED), date)?;
                 }
-                match &note.lines {
-                    Some(lines) => self.write_lines(&id, lines, *at),
+                if let Some(lines) = &note.lines {
+                    self.write_lines(&id, lines, *at)?;
+                }
+                match &note.login {
+                    Some(login) => self.write_login(&id, login, *at),
                     None => Ok(()),
                 }
             })?;
@@ -759,6 +819,79 @@ impl<'a> Imports<'a> {
             }
         }
         Checklists::new(s).set_on_agenda(note_id, ListOnAgenda::Off)
+    }
+
+    /// Makes the new Note `note_id` a Login of `login`'s fields (obf-1199),
+    /// each written at `at`, the kind first, as [`crate::Logins::make`]
+    /// writes them; a field without a value is not written.
+    fn write_login(&self, note_id: &str, login: &ImportedLogin, at: DateTime<Utc>) -> Result<()> {
+        let s = self.store;
+        let kind = login_keys::kind_of(&s.new_id()?);
+        s.append(note_id, checklist_keys::KIND, Some(&kind), Some(at))?;
+        for (field, value) in login.fields() {
+            if let Some(value) = value {
+                s.append(note_id, field, Some(&value), Some(at))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Makes one Login of each row of the CSV export of passwords `file`
+    /// (obf-1199) in a new Area named `area_name`, as [`Imports::notes`]
+    /// writes them, as the Dart core's `passwords`: the export of Chrome
+    /// or Google Password Manager, Firefox, Apple Passwords, Bitwarden,
+    /// KeePassXC or KeePass 2, known by its header row
+    /// ([`password_exports::read`]). Its text is the row's name and
+    /// description, plain; its username, password, addresses and one-time
+    /// code are its fields, never in its text. Each is dated now, in the
+    /// order of the rows. A file larger than [`MAX_PASSWORD_BYTES`] is
+    /// skipped as too large, one holding a zero byte as no text, one whose
+    /// header is no export's as [`ImportSummary::not_passwords`]; rows of
+    /// another kind and rows without a password and an address are
+    /// counted. Nothing of a row's values is in an error or what is said.
+    pub fn passwords(&self, area_name: &str, file: &ImportFile) -> Result<ImportSummary> {
+        let name = area(area_name)?;
+        let now = self.store.now();
+        if file.bytes.len() > MAX_PASSWORD_BYTES {
+            return Ok(ImportSummary {
+                too_large: 1,
+                ..ImportSummary::default()
+            });
+        }
+        let Some(text) = decode(&file.bytes) else {
+            return Ok(ImportSummary {
+                not_text: 1,
+                ..ImportSummary::default()
+            });
+        };
+        let Some(read) = password_exports::read(&text) else {
+            return Ok(ImportSummary {
+                not_passwords: 1,
+                ..ImportSummary::default()
+            });
+        };
+        let base = base(&file.name);
+        let made: Vec<ImportedNote> = read
+            .logins
+            .into_iter()
+            .map(|login| ImportedNote {
+                name: base.to_string(),
+                text: note_kinds::join(&login.name, &login.description),
+                format: PLAIN.to_string(),
+                captured: now,
+                lines: None,
+                login: Some(login.login),
+                photos: Vec::new(),
+                path: None,
+            })
+            .collect();
+        let skipped = ImportSummary {
+            password_export: Some(read.export),
+            no_secret: read.no_secret,
+            not_login: read.not_login,
+            ..ImportSummary::default()
+        };
+        self.write(name, &made, &skipped, None)
     }
 
     /// Makes one Note of each note of a Google Keep export in a new Area
@@ -870,6 +1003,7 @@ impl<'a> Imports<'a> {
                 format: PLAIN.to_string(),
                 captured: at,
                 lines,
+                login: None,
                 photos,
                 path: Some(slashed(&entry.name)),
             });
@@ -1144,6 +1278,9 @@ fn kept(
             .len();
         for line in note.lines.iter().flatten() {
             size += StoredText::plain(&line.text).encode().len();
+        }
+        for (_, value) in note.login.iter().flat_map(ImportedLogin::fields) {
+            size += value.map_or(0, |v| v.len());
         }
         if size > MAX_TEXT_BYTES || total + size > MAX_TOTAL_BYTES {
             large += 1;

@@ -379,14 +379,14 @@ void main() {
 
     testWidgets('the Agenda bar keeps its order', (tester) async {
       await start(tester);
-      // New Session after New Routine, in Advanced (#246).
+      // New Routine and New Session are on All Routines (obf-1185).
       final xs = [
         for (final key in [
           'browse',
           'allRoutines',
           'monthCalendar',
-          'newRoutine',
-          'newSession',
+          'quietToday',
+          'running',
           'profile',
         ])
           tester.getTopLeft(find.byKey(ValueKey(key))).dx,

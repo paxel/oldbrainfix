@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'lan_ask.dart';
+import 'ask.dart';
 import 'nudges.dart';
 import 'schedule.dart';
 import 'schedule_sentence.dart';
@@ -420,16 +420,16 @@ extension DeviceSettings on Store {
 
   set askOn(bool on) => setLocalSetting(_askOn, '$on');
 
-  /// Whether the user allowed this Device to send questions through the
-  /// desktop to [provider] (#267, App Store guideline 5.1.2(i)): once for
+  /// Whether the user allowed this Device to send questions to its own
+  /// [provider] (#267, obf-1192, App Store guideline 5.1.2(i)): once for
   /// each protocol, host and model, as an OpenAI-compatible host such as
   /// OpenRouter hands a question on to the model's maker. Another
-  /// provider asks again.
-  bool askAllowed(DesktopProvider provider) =>
+  /// provider asks again; the key plays no part.
+  bool askAllowed(AskProvider provider) =>
       _askAllowedList.contains(_askKey(provider));
 
   /// Keeps that the user allowed questions to [provider].
-  void allowAsking(DesktopProvider provider) {
+  void allowAsking(AskProvider provider) {
     final key = _askKey(provider);
     final kept = _askAllowedList;
     if (kept.contains(key)) return;
@@ -448,8 +448,11 @@ extension DeviceSettings on Store {
     return [];
   }
 
-  static String _askKey(DesktopProvider provider) =>
-      jsonEncode([provider.protocol.name, provider.host, provider.model]);
+  static String _askKey(AskProvider provider) => jsonEncode([
+    provider.protocol.name,
+    askHostOf(provider.url),
+    provider.model,
+  ]);
 
   /// The system this Device shows the known units of Tallies in, when
   /// one was chosen; null follows the region.

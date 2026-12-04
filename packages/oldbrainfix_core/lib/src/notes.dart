@@ -8,6 +8,8 @@ import 'checklists.dart';
 import 'entry.dart';
 import 'file_text.dart';
 import 'hidden_from_ai.dart';
+import 'logins.dart';
+import 'markdown.dart';
 import 'named_places.dart';
 import 'nudges.dart';
 import 'places.dart';
@@ -154,8 +156,9 @@ enum Importance { unimportant, normal, important }
 /// What a Note without words is titled as where only its words fit, as
 /// in a row or an alarm: a photo, a voice recording, or a file, which
 /// goes by its name ([Note.wordlessName]); a list without a Name and
-/// any of them by the list it is (#309).
-enum Wordless { photo, voiceRecording, file, checklist, shoppingList }
+/// any of them by the list it is (#309), and a Login by its kind
+/// (obf-1195).
+enum Wordless { photo, voiceRecording, file, checklist, shoppingList, login }
 
 /// The largest file that can be attached: the most a bundle, a Backup and
 /// the local network carry of one (ADR 0003, 0047).
@@ -515,8 +518,8 @@ class Note {
   final List<String> removedPhotos;
 
   /// The hashes of its voice recordings that were removed while their
-  /// Transcript stays, in the order they were added; the text is in
-  /// [transcripts]. Only versions before obf-1084 removed one so.
+  /// Transcript stays (obf-1207), in the order they were added; the text
+  /// is in [transcripts].
   final List<String> removedRecordings;
 
   /// The hashes of its voice recordings whose Transcript was removed
@@ -554,6 +557,11 @@ class Note {
   /// what a list without a Name is titled as ([wordless], #309).
   final String? listKind;
 
+  /// The username and the addresses of a Login (obf-1195, ADR 0064),
+  /// which search reads beside its text; never its password or one-time
+  /// code. Empty for any other Note.
+  final List<String> loginTexts;
+
   const Note({
     required this.id,
     required this.text,
@@ -582,6 +590,7 @@ class Note {
     this.removedAttachmentTexts = const [],
     this.boxes = const [],
     this.listKind,
+    this.loginTexts = const [],
   });
 
   /// When the Note was captured.
@@ -595,6 +604,17 @@ class Note {
 
   /// [shownText] as it reads without its marks, for search and previews.
   String get visibleText => TextFormats.visible(textFormat, shownText);
+
+  /// [visibleText] as it reads on the screen where no tap uncovers it,
+  /// each covered text as [Markdown.coveredMask] ([TextFormats.screen],
+  /// obf-1190).
+  String get screenText => TextFormats.screen(textFormat, shownText);
+
+  /// Its photos shown beside its text (obf-1183, ADR 0060): those its
+  /// formatted text does not place as images, in the order they were
+  /// added; every one beside a text of another format.
+  List<String> get photosBeside =>
+      MarkdownImages.beside(textFormat, text, photos);
 
   bool get isTrashed => trashed != null;
 
@@ -638,6 +658,7 @@ class Note {
     return switch (listKind) {
       ChecklistKeys.checklist => Wordless.checklist,
       ShoppingKeys.shopping => Wordless.shoppingList,
+      LoginKeys.login => Wordless.login,
       _ => Wordless.photo,
     };
   }
@@ -651,24 +672,27 @@ class Note {
 
   /// The name the Note is shown by where only its words fit: on cards,
   /// the Agenda, in the calendar and in notifications (obf-1049). Its text
-  /// as it reads ([visibleText]) while it has any; else the first line of
-  /// [calendarText], the Transcript or Photo Text it goes by; empty when it
-  /// has none of them, and then it is titled by [wordless]. Nothing of it
-  /// is copied into the Note.
+  /// as it reads on the screen ([screenText], its covered text as
+  /// [Markdown.coveredMask], obf-1190) while it has any; else the first
+  /// line of [calendarText], the Transcript or Photo Text it goes by;
+  /// empty when it has none of them, and then it is titled by [wordless].
+  /// Nothing of it is copied into the Note.
   String get shownName {
-    final visible = visibleText;
-    if (visible.trim().isNotEmpty) return visible;
+    final screen = screenText;
+    if (screen.trim().isNotEmpty) return screen;
     return _standIn.split(RegExp(r'\r?\n')).first.trim();
   }
 
   /// What a calendar entry of the Note reads, its first line the entry's
-  /// title and the whole its description: its text as it reads while it
-  /// has any; else the first Transcript of its recordings, else the first
-  /// Photo Text of its photos, removed ones included, each in the order
-  /// added (obf-1049); empty when it has none of them.
+  /// title and the whole its description: its text as it reads on the
+  /// screen ([screenText], obf-1190) while it has any, as a calendar
+  /// shows it where no tap uncovers it; else the first Transcript of its
+  /// recordings, else the first Photo Text of its photos, removed ones
+  /// included, each in the order added (obf-1049); empty when it has
+  /// none of them.
   String get calendarText {
-    final visible = visibleText;
-    return visible.trim().isNotEmpty ? visible : _standIn;
+    final screen = screenText;
+    return screen.trim().isNotEmpty ? screen : _standIn;
   }
 
   /// The first Transcript with words, else the first Photo Text with
@@ -789,6 +813,10 @@ class Section {
   /// [shownText] as it reads without its marks, as for
   /// [Note.visibleText].
   String get visibleText => TextFormats.visible(textFormat, shownText);
+
+  /// Its photos shown beside its text, as for [Note.photosBeside].
+  List<String> get photosBeside =>
+      MarkdownImages.beside(textFormat, text, photos);
 }
 
 /// [text] with each of [boxes] in the glyph of its state and no ids,
@@ -1195,14 +1223,13 @@ class Notes {
   }
 
   /// Whether this Device may remove the voice recording [hash] of the
-  /// Note [noteId], a merged one included, and keep its Transcript in the
-  /// Note's text, as for [mayRemovePhoto].
+  /// Note [noteId], a merged one included: the recording is there, with
+  /// or without a Transcript, and the Note is this Device's to change
+  /// ([SharedAreas.mayChange]).
   bool mayRemoveRecording(String noteId, String hash) {
     final note = byId(noteId);
     return note != null &&
         note.recordings.contains(hash) &&
-        _hasText(note.transcripts[hash]) &&
-        note.textEditable &&
         store.mayChange(noteId);
   }
 
@@ -1227,12 +1254,13 @@ class Notes {
     store.dropRemovedBlobs();
   }
 
-  /// Removes the voice recording [hash] from the Note [noteId] and keeps
-  /// its Transcript as a paragraph of the Note's own text, as
-  /// [removePhoto] does. Refused unless [mayRemoveRecording].
+  /// Removes the voice recording [hash] from the Note [noteId]; its
+  /// Transcript, if any, stays as it is, beside the Note among
+  /// [Note.removedRecordings] (ADR 0020, obf-1207). The edit syncs like
+  /// any other; every Device lets the bytes go once no Note refers to
+  /// them. Refused unless [mayRemoveRecording].
   void removeRecording(String noteId, String hash) {
-    final note = byId(noteId);
-    if (note == null || !note.recordings.contains(hash)) {
+    if (byId(noteId)?.recordings.contains(hash) != true) {
       throw ArgumentError.value(hash, 'hash', 'not a recording of $noteId');
     }
     if (!mayRemoveRecording(noteId, hash)) {
@@ -1240,19 +1268,14 @@ class Notes {
         'the recording $hash of $noteId may not be removed here',
       );
     }
-    store.batch(() {
-      _keepInText(note, note.transcripts[hash] ?? '');
-      store.append(noteId, NoteKeys.transcript(hash), null);
-      store.append(noteId, NoteKeys.audio(hash), null);
-    });
+    store.append(noteId, NoteKeys.audio(hash), null);
     store.dropRemovedBlobs();
   }
 
-  /// Adds the Transcript or Photo Text [words] of a file removed from
-  /// [note] to its text (obf-1084): a paragraph of its own after the
-  /// text, a blank line between, or the whole text when it has none.
-  /// Into a formatted text it goes escaped, reading as itself, as
-  /// [takeOver] writes it.
+  /// Adds the Photo Text [words] of a photo removed from [note] to its
+  /// text (obf-1084): a paragraph of its own after the text, a blank line
+  /// between, or the whole text when it has none. Into a formatted text
+  /// it goes escaped, reading as itself, as [takeOver] writes it.
   void _keepInText(Note note, String words) {
     final taken = TextFormats.literal(note.textFormat, words);
     final text = note.text;
@@ -1276,11 +1299,13 @@ class Notes {
 
   /// Whether this Device may remove the Transcript of the voice
   /// recording [hash] of the Note [noteId] and keep the recording, as
-  /// for [mayRemovePhotoText].
+  /// for [mayRemovePhotoText]; the Transcript of a recording removed
+  /// while it stays too (obf-1207).
   bool mayRemoveTranscript(String noteId, String hash) {
     final note = byId(noteId);
     return note != null &&
-        note.recordings.contains(hash) &&
+        (note.recordings.contains(hash) ||
+            note.removedRecordings.contains(hash)) &&
         _hasText(note.transcripts[hash]) &&
         store.mayChange(noteId);
   }
@@ -1300,10 +1325,14 @@ class Notes {
   }
 
   /// Removes the Transcript of the voice recording [hash] from the Note
-  /// [noteId] and keeps the recording, as [removePhotoText] does.
-  /// Refused unless [mayRemoveTranscript].
+  /// [noteId] and keeps the recording, as [removePhotoText] does. Of a
+  /// recording removed before, nothing is left then (obf-1207). Refused
+  /// unless [mayRemoveTranscript].
   void removeTranscript(String noteId, String hash) {
-    if (byId(noteId)?.recordings.contains(hash) != true) {
+    final note = byId(noteId);
+    if (note == null ||
+        !(note.recordings.contains(hash) ||
+            note.removedRecordings.contains(hash))) {
       throw ArgumentError.value(hash, 'hash', 'not a recording of $noteId');
     }
     if (!mayRemoveTranscript(noteId, hash)) {
@@ -2071,8 +2100,8 @@ class Notes {
         for (final hash in _blobs(fields, NoteKeys.audioPrefix, null))
           if (_hasText(transcripts[hash])) hash,
       ],
-      // Only while the file stays: a text is removed from it, never
-      // from a file that is gone.
+      // Only while the file stays: of a file that is gone, nothing is
+      // left once its text is removed (obf-1207).
       removedTranscripts: [
         for (final hash in recordings)
           if (_removedText(fields, NoteKeys.transcript(hash))) hash,
@@ -2090,6 +2119,13 @@ class Notes {
       ],
       boxes: _boxes(id, text, fields),
       listKind: parseListKind(fields[ChecklistKeys.kind])?.list,
+      loginTexts:
+          parseListKind(fields[ChecklistKeys.kind])?.list == LoginKeys.login
+          ? [
+              ?fields[LoginKeys.username],
+              ...Logins.addressesOf(fields[LoginKeys.addresses]),
+            ]
+          : const [],
     );
   }
 

@@ -11,21 +11,26 @@ import 'areas_screen.dart';
 import 'big_screen.dart';
 import 'browser.dart';
 import 'failure_dialog.dart';
+import 'file_platform.dart';
 import 'folder_import.dart';
 import 'folder_platform.dart';
 import 'import_run.dart';
 import 'import_screen.dart';
 import 'keep_import.dart';
 import 'l10n.dart';
+import 'login_view.dart';
 import 'page_bar.dart';
+import 'password_import.dart';
 import 'place_names.dart';
 import 'run_over.dart';
 import 'settings_search.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 
 /// The page Import… in the Areas list's ⋮ opens (obf-1096): the Import
-/// of a folder and of a Google Keep export (ADR 0036), each a row on one
-/// card, beside the app in [ImportJobsScope] (obf-1061). Offered only
+/// of a folder, of a Google Keep export (ADR 0036) and, where a file can
+/// be picked, of the CSV export of passwords (obf-1199), each a row on
+/// one card, beside the app in [ImportJobsScope] (obf-1061). Offered only
 /// where a folder can be picked ([offered]).
 class ImportsScreen extends StatefulWidget {
   final Store store;
@@ -198,6 +203,96 @@ class _ImportsScreenState extends State<ImportsScreen> {
     );
   }
 
+  /// Picks the CSV export of passwords with the system's file picker and
+  /// makes a Login of each of its rows in a new Area named after the file
+  /// (obf-1199), announced as [_runImport] does; then offers that Area
+  /// as one for passwords ([offerPasswordsAreaOf]). Only the first file
+  /// picked is read; the picker's copies, which hold the passwords as
+  /// plain text, are deleted in every case.
+  Future<void> _importPasswords(ImportJobs jobs) async {
+    if (jobs.running.value != null) return;
+    final t = context.t;
+    final files = FileScope.of(context);
+    final announcements = AnnouncementsScope.of(context);
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final store = widget.store;
+    final picked = await files.pickFiles();
+    if (picked.isEmpty) return;
+    for (final other in picked.skip(1)) {
+      unawaited(dropPickedCopy(other.path));
+    }
+    final file = picked.first;
+    if (!mounted || jobs.running.value != null) {
+      await dropPickedCopy(file.path);
+      return;
+    }
+    final dot = file.name.lastIndexOf('.');
+    final stem = dot > 0 ? file.name.substring(0, dot) : file.name;
+    await _runImport(
+      ImportKind.passwords,
+      t,
+      announcements,
+      navigator,
+      jobs,
+      name: file.name,
+      look: passwordsLook(),
+      work: (_, _) =>
+          passwordsImport(file.path, file.name, t.importAreaName(stem)),
+      finished: (summary, went) => [
+        went,
+        if (summary.skipped > 0) ...[
+          '',
+          t.importPasswordsSkipped(summary.skipped),
+          _passwordsSkipped(t, summary),
+        ],
+      ].join('\n'),
+      nothing: (summary) => summary.passwordExport == null
+          ? (
+              announced: t.importPasswordsNotExport,
+              cause: t.importPasswordsNotExportCause,
+              fix: t.importPasswordsNotExportFix,
+              details: file.name,
+            )
+          : (
+              announced: t.importPasswordsNothing,
+              cause: t.importPasswordsNothingCause,
+              fix: t.importPasswordsNothingFix,
+              details: _passwordsSkipped(t, summary),
+            ),
+      failed: (
+        announced: t.importPasswordsFailed,
+        cause: t.importPasswordsFailedCause,
+        fix: t.importPasswordsFailedFix,
+      ),
+      // The job deletes the copy once read; this one, when it never ran.
+      release: () => dropPickedCopy(file.path),
+      made: (area) => unawaited(_offerPasswordsArea(navigator, store, area)),
+    );
+  }
+
+  static String _passwordsSkipped(AppLocalizations t, ImportSummary s) =>
+      t.importPasswordsSkippedDetails(s.noSecret, s.notLogin);
+
+  /// Offers the [area] an Import of passwords made as an Area for
+  /// passwords (obf-1199), once the App Lock no longer stands in front,
+  /// over whatever page shows then.
+  static Future<void> _offerPasswordsArea(
+    NavigatorState navigator,
+    Store store,
+    Area area,
+  ) async {
+    await _unlocked(LockScope.of(navigator.context));
+    if (runOver(store) || !navigator.mounted) return;
+    await _offerOn(navigator, store, area);
+  }
+
+  /// [offerPasswordsAreaOf] over the page [navigator] shows.
+  static Future<bool> _offerOn(
+    NavigatorState navigator,
+    Store store,
+    Area area,
+  ) => offerPasswordsAreaOf(navigator.context, store, area);
+
   static String _keepSkipped(AppLocalizations t, ImportSummary summary) =>
       t.importKeepSkippedDetails(
         summary.trashed,
@@ -222,7 +317,9 @@ class _ImportsScreenState extends State<ImportsScreen> {
   /// Running (obf-1078), it announces "Import stopped.", its tap showing
   /// how many of how many Notes came in and, with any, what went where.
   /// The page says the same. Then gives up what was picked for it
-  /// ([release]). [name] is the folder's, for the page Running.
+  /// ([release]). [name] is the folder's or the file's, for the page
+  /// Running. [made] hears of the new Area once an Import that ran to its
+  /// end announced it.
   Future<void> _runImport<L>(
     ImportKind kind,
     AppLocalizations t,
@@ -239,9 +336,12 @@ class _ImportsScreenState extends State<ImportsScreen> {
     required ({String announced, String cause, String fix}) failed,
     required Future<void> Function() release,
     Future<void> Function()? cancelled,
+    void Function(Area area)? made,
   }) async {
     final store = widget.store;
     final trail = widget.trail;
+    // Its end marks the tap that began it once more (obf-1204).
+    final tap = TapMarks.work(context);
     final job = ImportJob(kind, name: name);
     _showImport(navigator, store, trail, job);
     // The Area of the earlier Import this one fills in, when the user
@@ -326,19 +426,23 @@ class _ImportsScreenState extends State<ImportsScreen> {
             ? said
             : '$said\n\n${finished(summary, went(area))}';
         job.ended(ImportEnd(details, area: area));
+        tap.done();
         announceEnd(t.jobsImportEnded, details, area);
+        if (area != null) made?.call(area);
         return;
       }
       // Each item the earlier Import made already: nothing new.
       if (area == null && summary.already > 0) {
         final said = t.importNothingNew(summary.already);
         job.ended(ImportEnd(said));
+        tap.done();
         announceEnd(t.importFinished, said, null);
         return;
       }
       if (area == null) {
         final why = nothing(summary);
         job.ended(ImportEnd('${why.announced}\n\n${why.cause} ${why.fix}'));
+        tap.done(failed: true);
         announceFailureWith(
           announcements,
           navigator,
@@ -352,12 +456,15 @@ class _ImportsScreenState extends State<ImportsScreen> {
       }
       final details = finished(summary, went(area));
       job.ended(ImportEnd(details, area: area));
+      tap.done();
       announceEnd(t.importFinished, details, area);
+      made?.call(area);
     } on Exception catch (e) {
       if (runOver(store)) return;
       job.ended(
         ImportEnd('${failed.announced}\n\n${failed.cause} ${failed.fix}'),
       );
+      tap.done(failed: true);
       announceFailureWith(
         announcements,
         navigator,
@@ -413,6 +520,7 @@ class _ImportsScreenState extends State<ImportsScreen> {
         title: Text(switch (kind) {
           ImportKind.folder => context.t.importFolder,
           ImportKind.keep => context.t.importKeep,
+          ImportKind.passwords => context.t.importPasswords,
         }),
         // The two answers stacked full width, Cancel below (UI laws).
         content: SingleChildScrollView(
@@ -582,6 +690,17 @@ class _ImportsScreenState extends State<ImportsScreen> {
                   reading: t.importKeepReading,
                   onTap: () => unawaited(_importKeep(imports)),
                 ),
+                if (FileScope.of(context).pickable)
+                  _importRow(
+                    imports,
+                    ImportKind.passwords,
+                    key: const ValueKey('importPasswords'),
+                    icon: Icons.key_outlined,
+                    title: t.importPasswords,
+                    detail: t.importPasswordsDetail,
+                    reading: t.importPasswordsReading,
+                    onTap: () => unawaited(_importPasswords(imports)),
+                  ),
               ],
             ),
         ],

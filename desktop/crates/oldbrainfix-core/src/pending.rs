@@ -21,6 +21,7 @@ use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::thread::ThreadId;
 
 use chrono::{DateTime, Utc};
 use serde_json::{Map, Value, json};
@@ -272,6 +273,37 @@ pub(crate) struct PendingState {
     pub(crate) judged: Option<Arc<JudgedLog>>,
 }
 
+/// The kind of pending set an AI Task was (ADR 0026): gone with the AI
+/// port (ADR 0058), so one a restart finds is rejected.
+pub(crate) const AI_TASK_KIND: &str = "ai-task";
+
+/// Which threads read the log alone ([`Store::log_only`]), and which read
+/// as the AI ([`Store::for_ai`]).
+#[derive(Default)]
+pub(crate) struct Scopes {
+    log_only: HashMap<ThreadId, usize>,
+    pub(crate) for_ai: HashMap<ThreadId, crate::hidden::AiView>,
+}
+
+/// Ends a scope of [`Store::log_only`] for the thread, also when its body
+/// panics.
+struct LogOnlyEnd<'a> {
+    store: &'a Store,
+}
+
+impl Drop for LogOnlyEnd<'_> {
+    fn drop(&mut self) {
+        let thread = std::thread::current().id();
+        let mut scopes = self.store.scopes.lock();
+        if let Some(depth) = scopes.log_only.get_mut(&thread) {
+            *depth -= 1;
+            if *depth == 0 {
+                scopes.log_only.remove(&thread);
+            }
+        }
+    }
+}
+
 /// Where the pending sets' files lie: a directory next to the database,
 /// or memory for in-memory stores.
 pub trait PendingFiles: Send + Sync {
@@ -442,7 +474,7 @@ fn signed_bytes(e: &WireEntry) -> Vec<u8> {
 /// core's `PendingChanges`.
 impl Store {
     /// Opens an empty pending set for `kind` (what it is for, such as
-    /// `ai-task` or `area-offer`) and returns its id. A `shown` set is
+    /// `bundle` or `area-offer`) and returns its id. A `shown` set is
     /// read through at once; any other only through
     /// [`Store::pending_set`]. `payload` is kept as it is for the caller
     /// to apply at Accept.
@@ -786,6 +818,21 @@ impl Store {
         }
         self.forget_pending_set(id)?;
         Ok(true)
+    }
+
+    /// Runs `body` with the reads seeing the log alone, without the shown
+    /// pending sets: what is kept, not what waits.
+    pub fn log_only<T>(&self, body: impl FnOnce() -> T) -> T {
+        let thread = std::thread::current().id();
+        *self.scopes.lock().log_only.entry(thread).or_insert(0) += 1;
+        let _end = LogOnlyEnd { store: self };
+        body()
+    }
+
+    /// Whether this thread reads the log alone ([`Store::log_only`]).
+    pub(crate) fn reads_log_only(&self) -> bool {
+        let thread = std::thread::current().id();
+        self.scopes.lock().log_only.contains_key(&thread)
     }
 }
 

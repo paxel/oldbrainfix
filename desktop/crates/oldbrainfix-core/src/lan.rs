@@ -25,8 +25,9 @@
 //! whether to trust the Device) and hands the response back.
 
 use std::collections::HashMap;
-use std::io::{BufRead, BufReader, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
@@ -42,6 +43,7 @@ use sha2::{Digest, Sha256};
 use crate::conflicts::Conflict;
 use crate::entry::WireEntry;
 use crate::keys::{AreaKey, area_keys_of};
+use crate::legacy_transfer::{self, LEGACY_PATH, LegacyDirs, MAX_LEGACY_BYTES};
 use crate::pairing::PairedDevice;
 use crate::profile::{OwnProfile, ProfileChoice, ProfileTaken};
 use crate::shared::Invite;
@@ -459,9 +461,21 @@ pub struct Request {
     /// holds; whose proof it is, [`Store::paired_joiner`] checks.
     challenged: bool,
     reply: Sender<Response>,
+    /// Where the body of a `POST /legacy` lies once it was taken, instead
+    /// of `body`; deleted after the answer (ADR 0066).
+    pub body_file: Option<PathBuf>,
+    /// The length of a `POST /legacy` body not taken yet.
+    awaiting: u64,
 }
 
 impl Request {
+    /// Whether this is the head alone of a `POST /legacy` whose body waits
+    /// for the answer: [`Response::go_on`] takes it, anything else
+    /// refuses it (ADR 0066).
+    pub fn awaits_body(&self) -> bool {
+        self.awaiting > 0 && self.body_file.is_none()
+    }
+
     pub fn header(&self, name: &str) -> Option<&str> {
         self.headers
             .iter()
@@ -493,8 +507,18 @@ impl Request {
             from: IpAddr::V4(Ipv4Addr::LOCALHOST),
             challenged,
             reply,
+            body_file: None,
+            awaiting: 0,
         };
         (request, answered)
+    }
+
+    /// This request as the head of a `POST /legacy` whose body of
+    /// `length` bytes waits, for the tests of what answers it.
+    #[cfg(test)]
+    pub(crate) fn awaiting(mut self, length: u64) -> Request {
+        self.awaiting = length;
+        self
     }
 
     /// The Profile the Device asking to sync sent of its person, for a
@@ -620,6 +644,9 @@ impl Store {
     }
 }
 
+/// The status of [`Response::go_on`].
+pub const GO_ON: u16 = 100;
+
 /// What goes back over the wire.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Response {
@@ -627,6 +654,10 @@ pub struct Response {
     pub content_type: Option<String>,
     pub headers: Vec<(String, String)>,
     pub body: Vec<u8>,
+    /// A file sent as the body instead of `body`, a piece at a time: a
+    /// Legacy copy (ADR 0066). In a [`Response::go_on`], where the body
+    /// of the request goes instead.
+    pub file: Option<PathBuf>,
 }
 
 impl Response {
@@ -636,6 +667,26 @@ impl Response {
             content_type: None,
             headers: Vec::new(),
             body: Vec::new(),
+            file: None,
+        }
+    }
+
+    /// The answer to the head of a `POST /legacy`
+    /// ([`Request::awaits_body`]) that takes its body, into `file`; never
+    /// sent as such.
+    pub fn go_on(file: PathBuf) -> Response {
+        Response {
+            file: Some(file),
+            ..Response::status(GO_ON)
+        }
+    }
+
+    /// The file at `path` as the body.
+    pub fn streamed(path: PathBuf) -> Response {
+        Response {
+            content_type: Some("application/octet-stream".to_string()),
+            file: Some(path),
+            ..Response::status(200)
         }
     }
 
@@ -684,6 +735,21 @@ impl Response {
     }
 
     pub(crate) fn write(&self, out: &mut impl Write) -> std::io::Result<()> {
+        // A go-on is the host's own, and never leaves it.
+        if self.status == GO_ON {
+            return Response::status(500).write(out);
+        }
+        // A Legacy copy, a piece at a time: never held in memory whole.
+        let file = match &self.file {
+            Some(path) => match open_sized(path) {
+                Ok(opened) => Some(opened),
+                Err(_) => return Response::status(404).write(out),
+            },
+            None => None,
+        };
+        let length = file
+            .as_ref()
+            .map_or(self.body.len() as u64, |(_, length)| *length);
         let mut head = format!("HTTP/1.1 {} {}\r\n", self.status, self.reason());
         if let Some(ct) = &self.content_type {
             head.push_str(&format!("Content-Type: {ct}\r\n"));
@@ -692,11 +758,15 @@ impl Response {
             head.push_str(&format!("{k}: {v}\r\n"));
         }
         head.push_str(&format!(
-            "Content-Length: {}\r\nConnection: close\r\n\r\n",
-            self.body.len()
+            "Content-Length: {length}\r\nConnection: close\r\n\r\n"
         ));
         out.write_all(head.as_bytes())?;
-        out.write_all(&self.body)?;
+        match file {
+            Some((file, length)) => {
+                std::io::copy(&mut file.take(length), out)?;
+            }
+            None => out.write_all(&self.body)?,
+        }
         out.flush()
     }
 }
@@ -990,19 +1060,14 @@ fn serve_connection(
             };
             match passed {
                 Err(refusal) => refusal,
-                Ok(()) => {
-                    let (reply_tx, reply_rx) = channel();
-                    let request = Request {
-                        reply: reply_tx,
-                        challenged,
-                        ..partial
-                    };
-                    if tx.send(request).is_err() {
-                        Response::status(503)
-                    } else {
-                        reply_rx.recv().unwrap_or_else(|_| Response::status(503))
-                    }
+                Ok(()) if partial.awaiting > 0 => {
+                    receive_legacy(&mut reader, partial, challenged, &tx)
                 }
+                Ok(()) => hand_over(&tx, |reply| Request {
+                    reply,
+                    challenged,
+                    ..partial
+                }),
             }
         }
         Ok(None) => Response::status(413),
@@ -1015,8 +1080,92 @@ fn serve_connection(
     Ok(())
 }
 
+/// Hands the request `make` makes to whoever polls the host, and waits
+/// for the answer.
+fn hand_over(tx: &Sender<Request>, make: impl FnOnce(Sender<Response>) -> Request) -> Response {
+    let (reply, answered) = channel();
+    if tx.send(make(reply)).is_err() {
+        return Response::status(503);
+    }
+    answered.recv().unwrap_or_else(|_| Response::status(503))
+}
+
+/// A `POST /legacy` whose body, a Legacy copy, waits (ADR 0066), as the
+/// Dart core's `LanHost` takes it: its head is handed over first, before
+/// a byte of the body is read, so that only a paired Device proven by its
+/// key and handing over a copy wanted here fills the disk; the body then
+/// goes to the file [`Response::go_on`] names, and the request again,
+/// with that file, which is deleted after. A body not wanted is read and
+/// dropped, so the joiner hears why.
+fn receive_legacy(
+    reader: &mut impl Read,
+    head: Request,
+    challenged: bool,
+    tx: &Sender<Request>,
+) -> Response {
+    let length = head.awaiting;
+    let (method, path, headers, from) = (
+        head.method.clone(),
+        head.path.clone(),
+        head.headers.clone(),
+        head.from,
+    );
+    let answer = hand_over(tx, |reply| Request {
+        reply,
+        challenged,
+        ..head
+    });
+    let spool = match answer.file.clone() {
+        Some(spool) if answer.status == GO_ON => spool,
+        _ => {
+            drop(std::io::copy(
+                &mut reader.by_ref().take(length),
+                &mut std::io::sink(),
+            ));
+            return if answer.status == GO_ON {
+                Response::status(500)
+            } else {
+                answer
+            };
+        }
+    };
+    let response = match spool_body(reader, &spool, length) {
+        Ok(true) => hand_over(tx, |reply| Request {
+            method,
+            path,
+            headers,
+            body: Vec::new(),
+            from,
+            challenged,
+            reply,
+            body_file: Some(spool.clone()),
+            awaiting: 0,
+        }),
+        Ok(false) | Err(_) => Response::status(400),
+    };
+    drop(std::fs::remove_file(&spool));
+    response
+}
+
+/// Writes the next `length` bytes of `reader` to `path`; whether there
+/// were that many.
+fn spool_body(reader: &mut impl Read, path: &Path, length: u64) -> std::io::Result<bool> {
+    let mut file = std::fs::File::create(path)?;
+    let copied = std::io::copy(&mut reader.by_ref().take(length), &mut file)?;
+    file.flush()?;
+    Ok(copied == length)
+}
+
+/// The file at `path`, opened, and its length then.
+fn open_sized(path: &Path) -> std::io::Result<(std::fs::File, u64)> {
+    let file = std::fs::File::open(path)?;
+    let length = file.metadata()?.len();
+    Ok((file, length))
+}
+
 /// Reads one request; `None` once its body exceeds the limit for its
-/// path (the rest is not read).
+/// path (the rest is not read). The body of a `POST /legacy` is not read
+/// here: it waits for its head's answer ([`receive_legacy`]).
 pub(crate) fn read_request<R: BufRead>(
     reader: &mut R,
     from: IpAddr,
@@ -1052,6 +1201,27 @@ pub(crate) fn read_request<R: BufRead>(
             .find(|(k, _)| k == name)
             .map(|(_, v)| v.as_str())
     };
+    if method == "POST" && path == LEGACY_PATH {
+        // Only a body that says its length, within the bound.
+        let length: Option<u64> = header("content-length").map_or(Some(0), |v| v.parse().ok());
+        let Some(length) =
+            length.filter(|l| *l <= MAX_LEGACY_BYTES && header("transfer-encoding").is_none())
+        else {
+            return Ok(None);
+        };
+        let (reply, _) = channel();
+        return Ok(Some(Request {
+            method,
+            path,
+            headers,
+            body: Vec::new(),
+            from,
+            challenged: false,
+            reply,
+            body_file: None,
+            awaiting: length,
+        }));
+    }
     let limit = if path.starts_with("/blob/") {
         MAX_BLOB_BYTES
     } else {
@@ -1083,6 +1253,8 @@ pub(crate) fn read_request<R: BufRead>(
         from,
         challenged: false,
         reply,
+        body_file: None,
+        awaiting: 0,
     }))
 }
 
@@ -1259,7 +1431,8 @@ pub fn sync_request(
 }
 
 /// [`sync_request`] as `joining` says: to another person's Device only
-/// what it shares.
+/// what it shares. A Legacy space syncs with nobody (obf-1202):
+/// [`SyncFailure::Failed`](crate::join::SyncFailure::Failed).
 pub fn sync_request_as(
     store: &Store,
     host_vector: &HashMap<String, i64>,
@@ -1268,6 +1441,9 @@ pub fn sync_request_as(
     pin: &str,
     joining: Joining,
 ) -> Result<Value> {
+    if store.is_legacy_space()? {
+        return Err(Error::Sync(crate::join::SyncFailure::Failed));
+    }
     store.ensure_area_keys()?;
     // The backup key goes to a Device of its own group only.
     let own = matches!(joining, Joining::Plain) && !store.is_shared_peer(host_device)?;
@@ -1412,7 +1588,8 @@ pub fn answer_sync_inviting(
 
 /// [`answer_sync_inviting`] for a joiner whose proof is over `pin`: the
 /// certificate fingerprint it names comes back in the session only when
-/// that proof holds ([`proven_fingerprint`]).
+/// that proof holds ([`proven_fingerprint`]). None as well in a Legacy
+/// space (obf-1202), which syncs with nobody.
 pub fn answer_sync_with(
     store: &Store,
     body: &Value,
@@ -1420,6 +1597,9 @@ pub fn answer_sync_with(
     inviting: Option<&Invite>,
     pin: &str,
 ) -> Result<Option<(Value, Session)>> {
+    if store.is_legacy_space()? {
+        return Ok(None);
+    }
     let format = format_of(body);
     if !speaks_format(format) {
         return Ok(None);
@@ -1581,13 +1761,18 @@ pub fn apply_answer(store: &Store, answer: &Value) -> Result<Session> {
 /// [`apply_answer`] from another person's Device when `shared`: only the
 /// keys of the Areas it shares are taken, and an invite to an Area this
 /// Device holds as its own is refused before anything is taken. A Device
-/// of this one's own group gets this one's roles it lacks.
+/// of this one's own group gets this one's roles it lacks. A Legacy
+/// space takes in nothing (obf-1202):
+/// [`SyncFailure::Failed`](crate::join::SyncFailure::Failed).
 pub fn apply_answer_as(
     store: &Store,
     answer: &Value,
     shared: bool,
     invited_by: Option<&str>,
 ) -> Result<Session> {
+    if store.is_legacy_space()? {
+        return Err(Error::Sync(crate::join::SyncFailure::Failed));
+    }
     let host = text_of(answer, "deviceId");
     let name = text_of(answer, "name");
     let invited = invited_to(answer.get("invite"));
@@ -1837,6 +2022,21 @@ impl Store {
         request: &Request,
         name: &str,
     ) -> Result<(Response, Option<Session>)> {
+        self.serve_paired_with(request, name, None)
+    }
+
+    /// [`Store::serve_paired`] with `legacy`, as the Dart core's
+    /// `PairedHost` with its Legacy directories (ADR 0066): `/legacy`
+    /// hands over Legacy copies both ways
+    /// ([`legacy_transfer::serve`]), and a `/sync` answer names the copy
+    /// or removal this Device has for the joiner in
+    /// [`legacy_transfer::LEGACY_HEADER`].
+    pub fn serve_paired_with(
+        &self,
+        request: &Request,
+        name: &str,
+        legacy: Option<&LegacyDirs>,
+    ) -> Result<(Response, Option<Session>)> {
         // Anyone past the nonce may read that this Device succeeds
         // another (obf-1169): the old Device's signature is what counts.
         if request.method == "GET" && request.path == SUCCESSOR_PATH {
@@ -1853,9 +2053,17 @@ impl Store {
         {
             return Ok((Response::declined(), None));
         }
-        let (response, session) = self.serve_as(request, name, None, Some(&device))?;
+        if let Some(dirs) = legacy
+            && request.path == LEGACY_PATH
+        {
+            return Ok((legacy_transfer::serve(self, request, &device, dirs)?, None));
+        }
+        let (mut response, session) = self.serve_as(request, name, None, Some(&device))?;
         if let Some(session) = &session {
             self.remember_joiner(session)?;
+            if let Some(dirs) = legacy {
+                legacy_transfer::name_in_answer(self, &mut response, &session.peer, dirs)?;
+            }
         }
         Ok((response, session))
     }

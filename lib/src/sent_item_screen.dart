@@ -9,9 +9,11 @@ import 'announcements.dart';
 import 'axt_open_screen.dart';
 import 'bundle_platform.dart';
 import 'checklist_view.dart';
+import 'covered_text.dart';
 import 'failure_dialog.dart';
 import 'hidden_from_ai_view.dart';
 import 'l10n.dart';
+import 'login_secrets.dart';
 import 'note_editor_screen.dart';
 import 'pack_screen.dart';
 import 'page_bar.dart';
@@ -21,14 +23,16 @@ import 'profile_card.dart';
 import 'schedule_text.dart';
 import 'shopping_list_view.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 import 'text_marks_view.dart';
 
 /// Sends the Note [noteId] as a Sent Item (ADR 0009, 0015): asks who
 /// gets it, writes the file, encrypted to that person or signed only,
 /// and offers it to the app the user picks. A Note sent before goes as
 /// an update, or as its cancellation, and starts at the person this
-/// Device last sent it to (#288). Announces a failure when no file
-/// could be written or no app takes it, why behind the tap.
+/// Device last sent it to (#288). A Login asks first whether its password
+/// and one-time code go along (obf-1200). Announces a failure when no
+/// file could be written or no app takes it, why behind the tap.
 Future<void> sendNoteFile(
   BuildContext context,
   Store store,
@@ -52,6 +56,11 @@ Future<void> sendNoteFile(
       !context.mounted) {
     return;
   }
+  final secrets = await askLoginSecrets(
+    context,
+    Logins(store).holdsLogins([noteId]),
+  );
+  if (secrets == null || !context.mounted) return;
   final picked = await showDialog<_Pick>(
     context: context,
     builder: (_) => SendNoteDialog(
@@ -75,7 +84,13 @@ Future<void> sendNoteFile(
   final bytes = await unlessHiddenFromAi(
     context,
     store,
-    () => sendNote(store, noteId, to: picked.to, cancel: picked.cancel),
+    () => sendNote(
+      store,
+      noteId,
+      to: picked.to,
+      cancel: picked.cancel,
+      secrets: secrets,
+    ),
   );
   if (bytes == null) return;
   File(path).writeAsBytesSync(bytes);
@@ -131,7 +146,10 @@ class _SendNoteDialogState extends State<SendNoteDialog> {
       content: SingleChildScrollView(
         child: RadioGroup<int>(
           groupValue: _picked,
-          onChanged: (i) => setState(() => _picked = i),
+          onChanged: (i) {
+            TapMarks.markTap(context);
+            setState(() => _picked = i);
+          },
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -158,7 +176,10 @@ class _SendNoteDialogState extends State<SendNoteDialog> {
                   key: const ValueKey('send-cancel'),
                   contentPadding: EdgeInsets.zero,
                   value: _cancel,
-                  onChanged: (on) => setState(() => _cancel = on ?? false),
+                  onChanged: markedChange(
+                    context,
+                    (on) => setState(() => _cancel = on ?? false),
+                  ),
                   title: Text(t.sendCancel),
                   subtitle: Text(t.sendCancelHint),
                 ),
@@ -593,7 +614,7 @@ class _SentItemScreenState extends State<SentItemScreen> {
                       _Line(
                         icon: Icons.event_busy,
                         text: t.sentItemCancelled(
-                          TextFormats.visible(item.textFormat, item.text),
+                          coveredVisible(item.textFormat, item.text),
                         ),
                       ),
                       _Line(
@@ -660,7 +681,7 @@ class _SentItemScreenState extends State<SentItemScreen> {
                       _Line(
                         icon: Icons.edit_note,
                         text: t.sentItemTextNow(
-                          TextFormats.visible(item.textFormat, item.text),
+                          coveredVisible(item.textFormat, item.text),
                         ),
                       ),
                       if (changes.textEdited)
@@ -700,7 +721,7 @@ class _SentItemScreenState extends State<SentItemScreen> {
                       _Line(
                         icon: Icons.add,
                         text: t.sentItemSectionAdded(
-                          TextFormats.visible(s.format, s.text),
+                          coveredVisible(s.format, s.text),
                         ),
                       ),
                     for (final r in changes.rescheduled)

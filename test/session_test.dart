@@ -272,41 +272,26 @@ void main() {
       expect(find.text('Morning sport'), findsOneWidget);
     });
 
-    testWidgets('"New Session" on the Agenda\'s bar opens the New Session '
-        'page and makes the Session (#246)', (tester) async {
-      final pushUps = tally('Push-ups');
+    testWidgets('"New Session" is on All Routines and Reminders, not on the '
+        'Agenda\'s bar (#246, obf-1185)', (tester) async {
       await start(tester);
-      final button = key('newSession');
+      expect(key('newSession'), findsNothing);
+      expect(find.byTooltip('New Session'), findsNothing);
+      await tap(tester, key('allRoutines'));
+      final button = key('new-session');
       expect(
         find.descendant(of: button, matching: find.byIcon(Icons.event_repeat)),
         findsOneWidget,
       );
       expect(find.byTooltip('New Session'), findsOneWidget);
-      await tap(tester, button);
-      expect(find.byType(RoutineEditorScreen), findsOneWidget);
-      expect(find.text('New Session'), findsOneWidget);
-      await tester.enterText(
-        find
-            .descendant(
-              of: find.byType(RoutineEditorScreen),
-              matching: find.byType(TextField),
-            )
-            .first,
-        'Morning sport',
-      );
-      await tester.pumpAndSettle();
-      await tap(tester, key('session-pool-$pushUps'));
-      await tap(tester, find.text('Save'));
-      expect(sessions.all().single.pool, [pushUps]);
-      expect(find.byType(AgendaScreen), findsOneWidget);
     });
 
-    testWidgets('in Simple the Agenda\'s bar has no "New Session" (#197)', (
-      tester,
-    ) async {
+    testWidgets('in Simple All Routines and Reminders has no "New Session", '
+        'only "New Routine or Reminder" (#197)', (tester) async {
       store.advanced = false;
       await start(tester);
-      expect(key('newSession'), findsNothing);
+      await tap(tester, key('allRoutines'));
+      expect(key('new-session'), findsNothing);
       expect(find.byTooltip('New Session'), findsNothing);
       expect(find.byTooltip('New Routine or Reminder'), findsOneWidget);
     });

@@ -156,7 +156,8 @@ impl Importance {
 /// What a Note without words is titled as where only its words fit, as
 /// in a row or an alarm: a photo, a voice recording, or a file, which
 /// goes by its name ([`Note::wordless_name`]); a list without a Name and
-/// any of them by the list it is (#309).
+/// any of them by the list it is (#309), and a Login by its kind
+/// (obf-1195).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Wordless {
     #[default]
@@ -165,6 +166,7 @@ pub enum Wordless {
     File,
     Checklist,
     ShoppingList,
+    Login,
 }
 
 impl Wordless {
@@ -176,6 +178,7 @@ impl Wordless {
             Wordless::File => "file",
             Wordless::Checklist => "checklist",
             Wordless::ShoppingList => "shoppingList",
+            Wordless::Login => "login",
         }
     }
 }
@@ -341,8 +344,8 @@ pub struct Note {
     /// removal now puts the text into the Note's text.
     pub removed_photos: Vec<String>,
     /// The hashes of its voice recordings that were removed while their
-    /// Transcript stays, in the order they were added; the text is in
-    /// `transcripts`. Only versions before obf-1084 removed one so.
+    /// Transcript stays (obf-1207), in the order they were added; the
+    /// text is in `transcripts`.
     pub removed_recordings: Vec<String>,
     /// The hashes of its voice recordings whose Transcript was removed
     /// while the recording stays, in the order they were added; they are
@@ -372,6 +375,10 @@ pub struct Note {
     /// `None`: what a list without a Name is titled as
     /// ([`Note::wordless`], #309).
     pub list_kind: Option<String>,
+    /// The username and the addresses of a Login (obf-1195, ADR 0064),
+    /// which search reads beside its text; never its password or
+    /// one-time code. Empty for any other Note.
+    pub login_texts: Vec<String>,
 }
 
 impl Note {
@@ -387,6 +394,20 @@ impl Note {
     /// previews.
     pub fn visible_text(&self) -> String {
         text_format::visible(&self.text_format, &self.shown_text())
+    }
+
+    /// [`Note::visible_text`] as it reads on the screen where no tap
+    /// uncovers it, each covered text as [`crate::markdown::COVERED_MASK`]
+    /// ([`text_format::screen`], obf-1190).
+    pub fn screen_text(&self) -> String {
+        text_format::screen(&self.text_format, &self.shown_text())
+    }
+
+    /// Its photos shown beside its text (obf-1183, ADR 0060): those its
+    /// formatted text does not place as images, in the order they were
+    /// added; every one beside a text of another format.
+    pub fn photos_beside(&self) -> Vec<String> {
+        crate::markdown::image::beside(&self.text_format, &self.text, &self.photos)
     }
 
     pub fn is_trashed(&self) -> bool {
@@ -441,6 +462,7 @@ impl Note {
             match self.list_kind.as_deref() {
                 Some(crate::checklists::keys::CHECKLIST) => Wordless::Checklist,
                 Some(crate::shopping_lists::keys::SHOPPING) => Wordless::ShoppingList,
+                Some(crate::logins::keys::LOGIN) => Wordless::Login,
                 _ => Wordless::Photo,
             }
         }
@@ -462,15 +484,16 @@ impl Note {
 
     /// The name the Note is shown by where only its words fit: on cards,
     /// the Agenda, in the calendar and in notifications (obf-1049). Its
-    /// text as it reads ([`Note::visible_text`]) while it has any; else
-    /// the first line of [`Note::calendar_text`], the Transcript or Photo
-    /// Text it goes by; empty when it has none of them, and then it is
-    /// titled by [`Note::wordless`]. Nothing of it is copied into the
-    /// Note. As the Dart core's `shownName`.
+    /// text as it reads on the screen ([`Note::screen_text`], its covered
+    /// text as [`crate::markdown::COVERED_MASK`], obf-1190) while it has
+    /// any; else the first line of [`Note::calendar_text`], the Transcript
+    /// or Photo Text it goes by; empty when it has none of them, and then
+    /// it is titled by [`Note::wordless`]. Nothing of it is copied into
+    /// the Note. As the Dart core's `shownName`.
     pub fn shown_name(&self) -> String {
-        let visible = self.visible_text();
-        if !dart_trim(&visible).is_empty() {
-            return visible;
+        let screen = self.screen_text();
+        if !dart_trim(&screen).is_empty() {
+            return screen;
         }
         let stand_in = self.stand_in();
         let first = stand_in.split('\n').next().unwrap_or_default();
@@ -479,16 +502,17 @@ impl Note {
 
     /// What a calendar entry of the Note reads, its first line the
     /// entry's title and the whole its description: its text as it reads
-    /// while it has any; else the first Transcript of its recordings,
-    /// else the first Photo Text of its photos, removed ones included,
-    /// each in the order added (obf-1049); empty when it has none of
-    /// them. As the Dart core's `calendarText`.
+    /// on the screen ([`Note::screen_text`], obf-1190) while it has any,
+    /// as a calendar shows it where no tap uncovers it; else the first
+    /// Transcript of its recordings, else the first Photo Text of its
+    /// photos, removed ones included, each in the order added (obf-1049);
+    /// empty when it has none of them. As the Dart core's `calendarText`.
     pub fn calendar_text(&self) -> String {
-        let visible = self.visible_text();
-        if dart_trim(&visible).is_empty() {
+        let screen = self.screen_text();
+        if dart_trim(&screen).is_empty() {
             self.stand_in().to_string()
         } else {
-            visible
+            screen
         }
     }
 
@@ -602,6 +626,11 @@ impl Section {
     /// [`Note::visible_text`].
     pub fn visible_text(&self) -> String {
         text_format::visible(&self.text_format, &self.shown_text())
+    }
+
+    /// Its photos shown beside its text, as for [`Note::photos_beside`].
+    pub fn photos_beside(&self) -> Vec<String> {
+        crate::markdown::image::beside(&self.text_format, &self.text, &self.photos)
     }
 }
 
@@ -1207,10 +1236,17 @@ impl<'a> Notes<'a> {
     }
 
     /// Whether this Device may remove the voice recording `hash` of the
-    /// Note `note_id`, a merged one included, and keep its Transcript in
-    /// the Note's text, as for [`Notes::may_remove_photo`].
+    /// Note `note_id`, a merged one included: the recording is there,
+    /// with or without a Transcript, and the Note is this Device's to
+    /// change ([`Store::may_change`]).
     pub fn may_remove_recording(&self, note_id: &str, hash: &str) -> Result<bool> {
-        self.may_remove(note_id, hash, true, |n| (&n.recordings, &n.transcripts))
+        let held = self
+            .by_id(note_id)?
+            .is_some_and(|n| n.recordings.iter().any(|h| h == hash));
+        if !held {
+            return Ok(false);
+        }
+        self.store.may_change(note_id)
     }
 
     /// Whether the file or the text `hash` of `of` may go: the file is
@@ -1262,38 +1298,33 @@ impl<'a> Notes<'a> {
         self.store.drop_removed_blobs().map(drop)
     }
 
-    /// Removes the voice recording `hash` from the Note `note_id` and
-    /// keeps its Transcript as a paragraph of the Note's own text, as
-    /// [`Notes::remove_photo`] does. Refused unless
-    /// [`Notes::may_remove_recording`].
+    /// Removes the voice recording `hash` from the Note `note_id`; its
+    /// Transcript, if any, stays as it is, beside the Note among
+    /// [`Note::removed_recordings`] (ADR 0020, obf-1207). The edit syncs
+    /// like any other; every Device lets the bytes go once no Note refers
+    /// to them. Refused unless [`Notes::may_remove_recording`].
     pub fn remove_recording(&self, note_id: &str, hash: &str) -> Result<()> {
-        let Some(note) = self
+        let held = self
             .by_id(note_id)?
-            .filter(|n| n.recordings.iter().any(|h| h == hash))
-        else {
+            .is_some_and(|n| n.recordings.iter().any(|h| h == hash));
+        if !held {
             return Err(Error::Invalid(format!(
                 "not a recording of {note_id}: {hash}"
             )));
-        };
+        }
         if !self.may_remove_recording(note_id, hash)? {
             return Err(Error::Invalid(format!(
                 "the recording {hash} of {note_id} may not be removed here"
             )));
         }
-        let words = note.transcripts.get(hash).map_or("", String::as_str);
-        self.store.batch(|| {
-            self.keep_in_text(&note, words)?;
-            self.store
-                .append(note_id, &keys::transcript(hash), None, None)?;
-            self.store.append(note_id, &keys::audio(hash), None, None)
-        })?;
+        self.store.append(note_id, &keys::audio(hash), None, None)?;
         self.store.drop_removed_blobs().map(drop)
     }
 
-    /// Adds the Transcript or Photo Text `words` of a file removed from
-    /// `note` to its text (obf-1084): a paragraph of its own after the
-    /// text, a blank line between, or the whole text when it has none.
-    /// Into a formatted text it goes escaped, reading as itself, as
+    /// Adds the Photo Text `words` of a photo removed from `note` to its
+    /// text (obf-1084): a paragraph of its own after the text, a blank
+    /// line between, or the whole text when it has none. Into a
+    /// formatted text it goes escaped, reading as itself, as
     /// [`Notes::take_over`] writes it.
     fn keep_in_text(&self, note: &Note, words: &str) -> Result<()> {
         let taken = text_format::literal(&note.text_format, words);
@@ -1315,9 +1346,16 @@ impl<'a> Notes<'a> {
 
     /// Whether this Device may remove the Transcript of the voice
     /// recording `hash` of the Note `note_id` and keep the recording, as
-    /// for [`Notes::may_remove_photo_text`].
+    /// for [`Notes::may_remove_photo_text`]; the Transcript of a recording
+    /// removed while it stays too (obf-1207).
     pub fn may_remove_transcript(&self, note_id: &str, hash: &str) -> Result<bool> {
-        self.may_remove(note_id, hash, false, |n| (&n.recordings, &n.transcripts))
+        let Some(note) = self.by_id(note_id)? else {
+            return Ok(false);
+        };
+        if !held_or_removed(&note, hash) || !has_text(note.transcripts.get(hash)) {
+            return Ok(false);
+        }
+        self.store.may_change(note_id)
     }
 
     /// Removes the Photo Text of the photo `hash` from the Note
@@ -1344,12 +1382,13 @@ impl<'a> Notes<'a> {
 
     /// Removes the Transcript of the voice recording `hash` from the
     /// Note `note_id` and keeps the recording, as
-    /// [`Notes::remove_photo_text`] does. Refused unless
+    /// [`Notes::remove_photo_text`] does. Of a recording removed before,
+    /// nothing is left then (obf-1207). Refused unless
     /// [`Notes::may_remove_transcript`].
     pub fn remove_transcript(&self, note_id: &str, hash: &str) -> Result<()> {
         let held = self
             .by_id(note_id)?
-            .is_some_and(|n| n.recordings.iter().any(|h| h == hash));
+            .is_some_and(|n| held_or_removed(&n, hash));
         if !held {
             return Err(Error::Invalid(format!(
                 "not a recording of {note_id}: {hash}"
@@ -2012,8 +2051,8 @@ impl<'a> Notes<'a> {
         };
         let photos = added(fields, keys::PHOTO_PREFIX);
         let recordings = added(fields, keys::AUDIO_PREFIX);
-        // Only while the file stays: a text is removed from it, never
-        // from a file that is gone.
+        // Only while the file stays: of a file that is gone, nothing is
+        // left once its text is removed (obf-1207).
         let removed_texts = |blobs: &[String], field: fn(&str) -> String| -> Vec<String> {
             blobs
                 .iter()
@@ -2076,6 +2115,7 @@ impl<'a> Notes<'a> {
                 fields.get(crate::checklists::keys::KIND),
             )
             .map(|(list, _)| list.to_string()),
+            login_texts: login_texts(fields),
         }))
     }
 
@@ -2801,6 +2841,15 @@ fn has_text(text: Option<&String>) -> bool {
     text.is_some_and(|t| !t.trim().is_empty())
 }
 
+/// Whether `hash` is a voice recording of `note`, or one removed while
+/// its Transcript stays (obf-1207).
+fn held_or_removed(note: &Note, hash: &str) -> bool {
+    note.recordings
+        .iter()
+        .chain(&note.removed_recordings)
+        .any(|h| h == hash)
+}
+
 /// A stored JSON list of names, its strings in their order; empty when
 /// absent or unreadable.
 fn names(json: Option<&str>) -> Vec<String> {
@@ -2823,6 +2872,23 @@ fn texts(fields: &Fields, prefix: &str) -> BTreeMap<String, String> {
         .filter_map(|(key, value)| {
             Some((key.strip_prefix(prefix)?.to_string(), value?.to_string()))
         })
+        .collect()
+}
+
+/// The username and the addresses of the Note of the current `fields`
+/// while it is a Login (ADR 0064), as the Dart core's `loginTexts`; none
+/// for any other Note.
+fn login_texts(fields: &Fields) -> Vec<String> {
+    use crate::logins::{addresses_of, keys as login_keys};
+    let kind = crate::checklists::parse_list_kind(fields.get(crate::checklists::keys::KIND));
+    if kind.map(|(list, _)| list) != Some(login_keys::LOGIN) {
+        return Vec::new();
+    }
+    fields
+        .get(login_keys::USERNAME)
+        .map(str::to_string)
+        .into_iter()
+        .chain(addresses_of(fields.get(login_keys::ADDRESSES)))
         .collect()
 }
 

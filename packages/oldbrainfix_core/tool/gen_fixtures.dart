@@ -10,8 +10,9 @@
 /// the Missed Summary, the Nudge and the Agenda come to at a few held
 /// moments (`alarms.json`), on a European wall clock; the Frog scenario
 /// what its lists and the Agenda's "Eat a frog" come to (`frogs.json`);
-/// the Tally scenario its fields, entries and charts, with the units
-/// converted, shown and read (`tallies.json`); the Session scenario its
+/// the Tally scenario its fields, entries and charts, when its Check
+/// fields were ticked, with the units converted, shown and read
+/// (`tallies.json`); the Session scenario its
 /// pools, picks and what is Done (`sessions.json`); the Checklist
 /// scenario its Lines, what goes back into a plain Note's text, lines of
 /// text read as Lines and the keys that place them, and with a Routine
@@ -308,6 +309,31 @@ final _scenarios = <Scenario>[
           from: 'content://downloads/takeout.zip',
         ),
       ];
+    },
+  ),
+  (
+    name: 'passwords',
+    about:
+        'An Import of passwords (obf-1199, ADR 0036): a CSV export each of '
+        'Chrome, Firefox, Apple Passwords, Bitwarden, KeePassXC and KeePass '
+        '2, with a byte order mark, quoted fields holding commas, quotes '
+        'and line breaks, an Android app, several '
+        'addresses, one-time codes, a group, Bitwarden\'s own fields and '
+        'notes, a row of neither password nor address and a password over '
+        'two lines, skipped; a file that is no export, which makes no Area; '
+        'and the Area of the first Import made one for passwords.',
+    build: (store) {
+      final imports = Imports(store);
+      _imported = [
+        for (final (name, text) in _passwordExports)
+          imports.passwords(
+            'From ${name.substring(0, name.lastIndexOf('.'))}',
+            ImportFile(name, null, _bytesOf(text)),
+          ),
+      ];
+      if (_imported.first.areaId case final area?) {
+        Logins(store).makePasswordsAreaOf(area);
+      }
     },
   ),
   (
@@ -868,6 +894,257 @@ final _scenarios = <Scenario>[
     },
   ),
   (
+    name: 'favourites',
+    about:
+        'Favourites (obf-1208): Areas Health with a Topic Back and Home with '
+        'a Topic Kitchen, an Area Family shared, Ben\'s Device given a role '
+        'there as a Member, and Notes in Back, Health, Kitchen and Family and '
+        'four filed nowhere: "Passport number", one to go into the trash and '
+        'two to be merged; Home, Health, Back and six Notes starred, Home '
+        'again, which writes nothing; a value no app writes on the Note '
+        'merged into; the star taken off Home; Home moved to the front and '
+        'starred again; a starred Note in the trash and another merged; the '
+        'Topic Back deleted, its Note into Health. `favourites.json` holds '
+        'after each length of the log what is starred, the place Favourites '
+        'and the same with Health closed, and where a star may be set; then, '
+        'read with the second Device of the writer paired as its own, its '
+        'stars (`desk.jsonl`: Kitchen starred, the star taken off "Passport '
+        'number") and Ben\'s, later and counting for nothing (`ben.jsonl`: '
+        'the Note of Family and Family starred, the star taken off the Note '
+        'of Kitchen), the same once more (`foreign`).',
+    build: (store) {
+      final places = Places(store);
+      final notes = Notes(store);
+      final health = places.addArea('Health').id;
+      final back = places.addTopic(health, 'Back').id;
+      final home = places.addArea('Home').id;
+      final kitchen = places.addTopic(home, 'Kitchen').id;
+      final family = store.share(places.addArea('Family').id);
+      final ben = deviceIdFromKey(SigningKey.fromSeed(_restoredSeed).publicKey);
+      store.invite(family, ben, role: AreaRole.member, profile: ben);
+      final physio = notes.capture('Physio', place: back).id;
+      final doctor = notes.capture('Doctor', place: health).id;
+      final recipe = notes.capture('Recipe', place: kitchen).id;
+      final milk = notes.capture('Milk', place: family).id;
+      final passport = notes.capture('Passport number').id;
+      final old = notes.capture('Old list').id;
+      final diary = notes.capture('Diary').id;
+      final later = notes.capture('Diary, later').id;
+      _favouriteIds
+        ..clear()
+        ..addAll({
+          'health': health,
+          'home': home,
+          'kitchen': kitchen,
+          'family': family,
+          'recipe': recipe,
+          'milk': milk,
+          'passport': passport,
+        });
+      _favouriteWatched
+        ..clear()
+        ..addAll([
+          health,
+          back,
+          home,
+          kitchen,
+          family,
+          physio,
+          doctor,
+          recipe,
+          milk,
+          passport,
+          old,
+          diary,
+          later,
+          'note:gone',
+        ]);
+      void read() => _favouriteReads.add({
+        'entries': store.allEntries().length,
+        ..._favouritesOf(store),
+      });
+      read();
+      for (final id in [
+        home,
+        health,
+        back,
+        physio,
+        doctor,
+        recipe,
+        passport,
+        old,
+        later,
+      ]) {
+        store.setStarred(id, true);
+      }
+      read();
+      store.setStarred(home, true);
+      read();
+      store.append(StarKeys.of(diary), StarKeys.starred, 'yes');
+      read();
+      store.setStarred(home, false);
+      read();
+      store.moveArea(home, 0);
+      store.setStarred(home, true);
+      read();
+      notes.trash(old);
+      notes.merge(later, diary);
+      read();
+      places.deleteTopic(back, NotesGo.area);
+      read();
+    },
+  ),
+  (
+    name: 'grooming',
+    about:
+        'Grooming (obf-1209): Areas From Keep, Secrets (locked), Diary and '
+        'Family (shared); in From Keep two Notes marked as made by its '
+        'Import, one "License ABC-123" with a Reminder, the same text in '
+        'Secrets and filed nowhere; a Note linking to that License in its '
+        'text and in an Amend; three Checklists "Packing", two with the same '
+        'Lines; four Logins "Mail", two with every field the same, one with '
+        'another password, one with another address; "Milk" twice in '
+        'Family; "Headache" twice in Diary a day apart; an empty Note, an '
+        'empty Checklist, a Checklist with its Line checked and a Shopping '
+        'List with its Line struck; then (obf-1210) "Garden plan" in four '
+        'lines with a Reminder, the same with a fifth line and a Note linking '
+        'to the first; "Recipes" in Secrets and its "(conflicted copy '
+        '2026-08-18)"; "Packing list" and its "18-08-2026 (conflict 2)"; two '
+        'Notes about a lighthouse with many rare words in common; two Logins '
+        'of "ada" for bank.example; a Checklist and a Plain Note "Holiday". '
+        '`grooming.json` holds the Area taken as locked, the groups Grooming '
+        'finds before and after Do it on each group of duplicates, junk, '
+        'older versions and one subject, with the length of the log each '
+        'read was made at, and the Notes each Do it moved to the Trash or '
+        'merged.',
+    build: (store) {
+      final places = Places(store);
+      final notes = Notes(store);
+      final checklists = Checklists(store);
+      final shopping = ShoppingLists(store);
+      final logins = Logins(store);
+      final grooming = Grooming(store);
+      final keep = places.addArea('From Keep').id;
+      final secrets = places.addArea('Secrets').id;
+      final diary = places.addArea('Diary').id;
+      final family = store.share(places.addArea('Family').id);
+      _groomingLocked = secrets;
+      final card = notes.capture('Library card 0815', place: keep).id;
+      final license = notes.capture('License ABC-123', place: keep).id;
+      for (final id in [card, license]) {
+        store.append(id, ImportKeys.importArea, keep);
+      }
+      notes.capture('License ABC-123', place: secrets);
+      notes.capture('License ABC-123\r\n');
+      Routines(store)
+          .spawn(license, Schedule(start: Day(2026, 2, 1), times: [_at(9)]));
+      final link = AppLink(AppLinkKind.note, license).url;
+      final pointing = notes
+          .capture('See [the license]($link)', format: TextFormats.markdown)
+          .id;
+      notes.amend(pointing, '[Again]($link)', format: TextFormats.markdown);
+      for (final lines in [
+        ['Socks', 'Shirt'],
+        ['Socks', 'Shirt'],
+        ['Socks', 'Towel'],
+      ]) {
+        final id = notes.capture('Packing').id;
+        checklists.make(id);
+        for (final line in lines) {
+          checklists.add(id, line);
+        }
+      }
+      for (final (password, address) in [
+        ('secret', 'mail.example'),
+        ('secret', 'mail.example'),
+        ('other', 'mail.example'),
+        ('secret', 'shop.example'),
+      ]) {
+        final id = notes.capture('Mail').id;
+        logins.make(id);
+        logins.setUsername(id, 'ada');
+        logins.setPassword(id, password);
+        logins.setAddresses(id, [address]);
+      }
+      notes.capture('Milk', place: family);
+      notes.capture('Milk', place: family);
+      notes.capture('Headache', place: diary);
+      _tick = _tick.add(const Duration(days: 1));
+      notes.capture('Headache', place: diary);
+      notes.capture('');
+      final emptyList = notes.capture('').id;
+      checklists.make(emptyList);
+      final trip = notes.capture('Trip').id;
+      checklists.make(trip);
+      checklists.check(checklists.add(trip, 'Socks'));
+      final groceries = notes.capture('Groceries').id;
+      shopping.make(groceries);
+      shopping.check(shopping.add(groceries, 'Milk', _europe), _europe);
+      final shorter = notes
+          .capture(
+            'Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs',
+          )
+          .id;
+      notes.capture(
+        'Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs\n'
+        'Water at seven',
+      );
+      Routines(store)
+          .spawn(shorter, Schedule(start: Day(2026, 2, 2), times: [_at(8)]));
+      notes.capture(
+        'See [the plan](${AppLink(AppLinkKind.note, shorter).url})',
+        format: TextFormats.markdown,
+      );
+      notes.capture('Recipes\nPancakes: flour, milk, eggs', place: secrets);
+      notes.capture('Recipes (conflicted copy 2026-08-18)\nPancakes: flour');
+      notes.capture('Packing list\nSocks\nShirt');
+      notes.capture('Packing list 18-08-2026 (conflict 2)\nSocks');
+      notes.capture(
+        'Lighthouse budget\nBrandt carpentry quote, scaffolding rental, '
+        'Kessler permit, Juniper lane',
+      );
+      notes.capture(
+        'Call Brandt about the scaffolding\nKessler permit due, Juniper lane '
+        'access, lighthouse paint',
+      );
+      for (final (password, address) in [
+        ('old', 'https://www.bank.example/login'),
+        ('new', 'bank.example'),
+      ]) {
+        final id = notes.capture('Bank').id;
+        logins.make(id);
+        logins.setUsername(id, 'ada');
+        logins.setPassword(id, password);
+        logins.setAddresses(id, [address]);
+      }
+      checklists.make(notes.capture('Holiday\nPack').id);
+      notes.capture('Holiday\nFlights booked');
+      void read() => _groomingReads.add({
+        'entries': store.allEntries().length,
+        'groups': _groomingOf(store),
+      });
+      read();
+      final groups =
+          grooming.search(wallClock: _europe, locked: {secrets}) ??
+          (throw StateError('stopped'));
+      for (final group in groups) {
+        switch (group) {
+          case Duplicates():
+            _groomingDone.add(
+              grooming.keepDuplicate(group, wallClock: _europe),
+            );
+          case Junk():
+            _groomingDone.add(grooming.trashJunk(group, wallClock: _europe));
+          case ImportArea():
+            break;
+          case MergeGroup():
+            _groomingDone.add(grooming.mergeGroup(group));
+        }
+      }
+      read();
+    },
+  ),
+  (
     name: 'help',
     about:
         'The help Notes (#180, ADR 0042, ADR 0055): a fresh install makes '
@@ -1154,16 +1431,16 @@ final _scenarios = <Scenario>[
         'whose bytes are not here; a photo that may be removed; a photo '
         'removed and its Photo Text kept as the Note\'s text, '
         'its bytes kept for the other Note showing it; a merged Note\'s '
-        'photo and a recording removed, their bytes gone, their texts '
-        'kept as a paragraph of the text, none left beside it '
-        '(obf-1084); Notes without words titled as a photo or as a voice '
+        'photo removed, its bytes gone, its text kept as a paragraph of '
+        'the text, none left beside it (obf-1084); a recording removed, '
+        'its bytes gone, its Transcript kept beside the Note as it was '
+        '(obf-1207); Notes without words titled as a photo or as a voice '
         'recording, one with an empty Transcript; a Note merged into that '
         'one whose Photo Text was removed and whose Transcript was removed '
         'and transcribed again; Notes without text of their own named by '
         'their first Transcript with words before a Photo Text, by the '
         'order their recordings were added, and by a Transcript whose '
-        'recording was removed as versions before obf-1084 removed it '
-        '(obf-1049).',
+        'recording was removed (obf-1049).',
     build: (store) {
       final notes = Notes(store);
       final receipt = notes.capture('', photos: [_photo(1)]);
@@ -1255,7 +1532,8 @@ final _scenarios = <Scenario>[
       }
       final ferns = notes.capture('', recordings: [_recording(12)]);
       notes.setTranscript(ferns.id, ferns.recordings.single, 'Water the ferns');
-      // As versions before obf-1084 removed it: the Transcript stays.
+      // As versions before obf-1084 removed it, and removeRecording does
+      // again (obf-1207): the Transcript stays.
       store.append(ferns.id, NoteKeys.audio(ferns.recordings.single), null);
       store.dropRemovedBlobs();
     },
@@ -1474,7 +1752,11 @@ final _scenarios = <Scenario>[
         'a Tally of three sets (obf-1159) with an entry of two, one switched '
         'on with a number no app writes, read as its newest entry, and one '
         'of four sets an older app switched off; an Unsorted Note beside '
-        'them.',
+        'them; then two "Met with" Tallies of one Check field (obf-1203), '
+        'one in German, the first with ticks back-dated, two on one day, '
+        'one at 00:30 on New Year\'s Day in Central Europe, one after most '
+        'moments read, a line alone, one removed, one a modified app made 0 '
+        'and one it made 2.',
     build: (store) {
       final notes = Notes(store);
       final tallies = Tallies(store);
@@ -1682,6 +1964,46 @@ final _scenarios = <Scenario>[
       tallies.add(steps, values: {count: 8000});
       notes.trash(steps);
       notes.capture('Unsorted thought');
+      // "Met with" (obf-1203): ticks back-dated, two on one day, one at
+      // 00:30 on New Year's Day in Central Europe, one after most held
+      // moments, a line alone, one removed, one a modified app made 0
+      // and one it made 2.
+      final anna = tallies.makeMetWith(
+        ' Anna ',
+        prefix: 'Met with ',
+        check: ' Met ',
+      );
+      final met = tallies.byNote(anna)!.fields.single.id;
+      for (final at in [
+        DateTime.utc(2025, 11, 30, 12),
+        DateTime.utc(2025, 12, 30, 18),
+        DateTime.utc(2025, 12, 31, 23, 30),
+        DateTime.utc(2026, 1, 2, 8),
+        DateTime.utc(2026, 1, 2, 20),
+        DateTime.utc(2026, 3, 1, 9),
+      ]) {
+        tallies.add(anna, values: {met: 1}, at: at);
+      }
+      tallies.add(anna, line: 'Coffee', at: DateTime.utc(2026, 1, 3, 9));
+      final gone = tallies.add(
+        anna,
+        values: {met: 1},
+        at: DateTime.utc(2026, 1, 3, 10),
+      );
+      tallies.trashEntry(gone.id);
+      final zero = tallies.add(
+        anna,
+        values: {met: 1},
+        at: DateTime.utc(2026, 1, 4, 10),
+      );
+      store.append(zero.id, TallyKeys.value(met), '0');
+      final two = tallies.add(
+        anna,
+        values: {met: 1},
+        at: DateTime.utc(2026, 1, 5, 10),
+      );
+      store.append(two.id, TallyKeys.value(met), '2');
+      tallies.makeMetWith('Ben', prefix: 'Treffen mit', check: 'Getroffen');
     },
   ),
   (
@@ -2150,7 +2472,10 @@ final _scenarios = <Scenario>[
         'becoming a Checklist, and one switched there and back; a Tally with '
         'a description and a plain Note beside them; then typed text made a '
         'Shopping List, one under a line ending in ":", its Name, and one of '
-        'every line (#309).',
+        'every line (#309); and Logins (obf-1195): one made of a Plain '
+        "Note's lines, two labels on one, an address and an app's, its "
+        'one-time code and password set after, and a formatted one made and '
+        'turned back into a Plain Note, its password covered.',
     build: (store) {
       final notes = Notes(store);
       final lists = ShoppingLists(store);
@@ -2181,6 +2506,25 @@ final _scenarios = <Scenario>[
       lists.makeFromText(shopping);
       final typed = notes.capture('Soap\n✓ Sponge').id;
       lists.makeFromText(typed);
+      // Logins (obf-1195): made of a Plain Note's lines, and back.
+      final logins = Logins(store);
+      final bank = notes
+          .capture(
+            'Bank\nuser: ada, pass: Kiwi-42\nhttps://bank.example\n'
+            'app: example.bank\nCard in the drawer',
+          )
+          .id;
+      logins.make(bank);
+      logins.setOneTimeCode(bank, 'otpauth://totp/Bank?secret=JBSWY3DP');
+      logins.setPassword(bank, 'Kiwi-43');
+      final mail = notes
+          .capture(
+            '# Mail\n**user:** ada\npass: ||a\\*b||',
+            format: TextFormats.markdown,
+          )
+          .id;
+      logins.make(mail);
+      logins.toPlain(mail);
     },
   ),
   (
@@ -4077,7 +4421,75 @@ Map<String, Object?> _tallies(Store store) {
             },
         },
     },
+    'checkMoments': [for (final now in _checkMoments) now.toIso8601String()],
+    'checks': {
+      for (final tally in tallies.all())
+        if (tally.fields.any((f) => f.check))
+          tally.noteId: {
+            for (final field in tally.fields)
+              if (field.check)
+                field.id: [
+                  for (final now in _checkMoments)
+                    _checks(
+                      tally,
+                      field.id,
+                      tallies.entries(tally.noteId),
+                      now,
+                    ),
+                ],
+          },
+    },
     'units': _units(),
+  };
+}
+
+/// The moments the Check fields of Tallies are read at (obf-1203), on the
+/// European wall clock: the last second of 2025 there and its New Year's
+/// Day, a Saturday, Sunday and Monday of a week begun in 2025, a Sunday
+/// in February and one in March.
+final _checkMoments = [
+  DateTime.utc(2025, 12, 31, 22, 59, 59),
+  DateTime.utc(2025, 12, 31, 23),
+  DateTime.utc(2026, 1, 3, 12),
+  DateTime.utc(2026, 1, 4, 12),
+  DateTime.utc(2026, 1, 5, 12),
+  DateTime.utc(2026, 2, 1, 12),
+  DateTime.utc(2026, 3, 1, 12),
+];
+
+/// The days weeks start on the Check fields are counted with (obf-1203).
+const _checkWeekStarts = [DateTime.monday, DateTime.saturday, DateTime.sunday];
+
+/// When the Check field [id] of [tally] was last ticked among [entries]
+/// and how often this week, month and year, at [now] on the European wall
+/// clock, weeks from each of [_checkWeekStarts] (obf-1203).
+Map<String, Object?> _checks(
+  Tally tally,
+  String id,
+  List<TallyEntry> entries,
+  DateTime now,
+) {
+  final last = tally.lastCheck(id, entries, now, _europe);
+  return {
+    'now': now.toIso8601String(),
+    'last': last == null ? null : '${last.day}',
+    'daysAgo': last?.daysAgo,
+    'counts': {
+      for (final weekStart in _checkWeekStarts)
+        '$weekStart': switch (tally.checkCounts(
+          id,
+          entries,
+          now,
+          _europe,
+          weekStart: weekStart,
+        )) {
+          (:final week, :final month, :final year) => {
+            'week': week,
+            'month': month,
+            'year': year,
+          },
+        },
+    },
   };
 }
 
@@ -4335,9 +4747,8 @@ Map<String, Object?> _note(Note note) => {
   if (note.attachments.isNotEmpty) 'aloneFile': note.aloneFile?.hash,
   if (note.wordless == Wordless.file) 'wordlessName': note.wordlessName,
   // The name a Note without text of its own is shown by (obf-1049): only
-  // when it is not its text.
-  if (note.calendarText.isNotEmpty &&
-      note.calendarText != note.visibleText) ...{
+  // when it is not its text as it shows (obf-1190).
+  if (note.calendarText.isNotEmpty && note.calendarText != note.screenText) ...{
     'shownName': note.shownName,
     'calendarText': note.calendarText,
   },
@@ -4431,10 +4842,10 @@ Map<String, Object?> _section(Section section) => {
   },
 };
 
-/// The photos and recordings of [note] this Device may remove and keep
-/// the text of, as `photo/<hash>` and `audio/<hash>`, and the texts it
-/// may remove and keep the file of, as `ocr/<hash>` and
-/// `transcript/<hash>`.
+/// The photos and recordings of [note] this Device may remove, as
+/// `photo/<hash>` and `audio/<hash>`, and the texts it may remove and
+/// keep the file of, as `ocr/<hash>` and `transcript/<hash>`, the
+/// Transcripts of removed recordings after them (obf-1207).
 List<String> _removable(Notes notes, Note note) => [
   for (final hash in note.photos)
     if (notes.mayRemovePhoto(note.id, hash)) 'photo/$hash',
@@ -4443,6 +4854,8 @@ List<String> _removable(Notes notes, Note note) => [
   for (final hash in note.photos)
     if (notes.mayRemovePhotoText(note.id, hash)) 'ocr/$hash',
   for (final hash in note.recordings)
+    if (notes.mayRemoveTranscript(note.id, hash)) 'transcript/$hash',
+  for (final hash in note.removedRecordings)
     if (notes.mayRemoveTranscript(note.id, hash)) 'transcript/$hash',
   for (final a in note.attachments)
     if (notes.mayRemoveAttachment(note.id, a.hash)) 'file/${a.hash}',
@@ -5785,6 +6198,140 @@ final _hiddenFromAiRefusals = <Map<String, Object>>[];
 /// What the `area-order-shown` scenario read after each of its steps.
 final _areaOrderShownReads = <Map<String, Object>>[];
 
+/// What the `favourites` scenario read after each of its steps.
+final _favouriteReads = <Map<String, Object>>[];
+
+/// The ids of the `favourites` scenario its later reads name.
+final _favouriteIds = <String, String>{};
+
+/// The ids of the `favourites` scenario each read asks about.
+final _favouriteWatched = <String>[];
+
+/// What the `grooming` scenario read after each of its steps.
+final _groomingReads = <Map<String, Object>>[];
+
+/// The Notes each Do it of the `grooming` scenario moved to the Trash.
+final _groomingDone = <List<String>>[];
+
+/// The Area the `grooming` scenario takes as locked.
+String? _groomingLocked;
+
+/// The groups Grooming finds in [store] (obf-1209), the Area of
+/// [_groomingLocked] taken as locked, nothing closed.
+List<Object> _groomingOf(Store store) => [
+  for (final group
+      in Grooming(store)
+              .search(wallClock: _europe, locked: {?_groomingLocked}) ??
+          (throw StateError('stopped')))
+    switch (group) {
+      Duplicates(:final keep, :final notes) => {
+        'kind': 'duplicates',
+        'keep': keep,
+        'notes': [for (final note in notes) note.id],
+      },
+      Junk(:final kind, :final notes) => {
+        'kind': 'junk',
+        'junk': kind.name,
+        'notes': [for (final note in notes) note.id],
+      },
+      ImportArea(:final areaId, :final name, :final count, :final since) => {
+        'kind': 'importArea',
+        'area': areaId,
+        'name': name,
+        'count': count,
+        'since': since.toIso8601String(),
+      },
+      OlderVersions(:final why, :final keep, :final notes) => {
+        'kind': 'olderVersions',
+        'why': why.name,
+        'keep': keep,
+        'notes': [for (final note in notes) note.id],
+      },
+      OneSubject(:final why, :final keep, :final notes) => {
+        'kind': 'oneSubject',
+        'why': why.name,
+        'keep': keep,
+        'notes': [for (final note in notes) note.id],
+      },
+    },
+];
+
+/// What [store] reads of the stars (obf-1208): what is starred, the place
+/// Favourites, the same with Health closed, and where a star may be set.
+Map<String, Object> _favouritesOf(Store store) {
+  Map<String, Object> shown(Favourites favourites) => {
+    'areas': [for (final a in favourites.areas) a.id],
+    'topics': [for (final t in favourites.topics) t.id],
+    'notes': [for (final n in favourites.notes) n.id],
+  };
+  return {
+    'starred': store.starredIds().toList()..sort(),
+    'favourites': shown(store.favourites()),
+    'closed': shown(store.favourites(closed: {?_favouriteIds['health']})),
+    'may': {for (final id in _favouriteWatched) id: store.mayStar(id)},
+  };
+}
+
+/// The `favourites` scenario read again with stars from elsewhere: the
+/// writer's second Device, paired as its own, stars Kitchen and takes the
+/// star off the Note filed nowhere (`desk.jsonl`); Ben's Device, as a
+/// modified app in the Shared Area would and later, stars the Note of
+/// Family and Family and takes the star off the Note of Kitchen
+/// (`ben.jsonl`), which counts for nothing.
+Map<String, Object> _favouritesForeign(Store writer, Directory out) {
+  String id(String name) =>
+      _favouriteIds[name] ?? (throw StateError('no $name'));
+  final desk = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 2, 9),
+    newKey: () => SigningKey.fromSeed(_joinerSeed),
+  )..setLocalSetting('author', 'Ada');
+  final ben = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 2, 10),
+    newKey: () => SigningKey.fromSeed(_restoredSeed),
+  )..setLocalSetting('author', 'Ben');
+  final reader = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 3),
+    newKey: () => SigningKey.fromSeed(_seed),
+  );
+  try {
+    desk.append(StarKeys.of(id('kitchen')), StarKeys.starred, StarKeys.on);
+    desk.append(StarKeys.of(id('passport')), StarKeys.starred, null);
+    ben.append(StarKeys.of(id('milk')), StarKeys.starred, StarKeys.on);
+    ben.append(StarKeys.of(id('family')), StarKeys.starred, StarKeys.on);
+    ben.append(StarKeys.of(id('recipe')), StarKeys.starred, null);
+    _write(File('${out.path}/desk.jsonl'), _log(desk));
+    _write(File('${out.path}/ben.jsonl'), _log(ben));
+    for (final e in [
+      ...writer.allEntries(),
+      ...desk.allEntries(),
+      ...ben.allEntries(),
+    ]) {
+      reader.insert(e);
+    }
+    reader.rememberDevice(
+      PairedDevice(
+        id: desk.deviceId,
+        name: 'Desk',
+        fingerprint: '',
+        host: null,
+        port: null,
+        lastSync: DateTime.utc(2026, 1, 2, 12),
+      ),
+    );
+    return {
+      'closed': [id('health')],
+      'reads': _favouriteReads,
+      'desk': desk.deviceId,
+      'ben': ben.deviceId,
+      'foreign': _favouritesOf(reader),
+    };
+  } finally {
+    desk.close();
+    ben.close();
+    reader.close();
+  }
+}
+
 /// The ids each step of the `help` scenario made.
 final _helpMade = <List<String>>[];
 
@@ -5826,6 +6373,104 @@ Map<String, Object?> _summary(ImportSummary s) => {
   'tooLarge': s.tooLarge,
   'trashed': s.trashed,
 };
+
+/// The CSV files the `passwords` scenario imports (obf-1199), in order,
+/// by their names: an export of each password manager, and one file that
+/// is none.
+const _passwordExports = [
+  (
+    'Chrome Passwords.csv',
+    '\uFEFFname,url,username,password,note\n'
+        'Example,https://www.example.com/login,emil,geheim,"Line one\n'
+        'says ""hi"", too"\n'
+        ',android://AbC-_x==@com.example.app/,,pin1234,\n'
+        'No secret,,someone,,\n'
+        ',,,,\n',
+  ),
+  (
+    'logins.csv',
+    '"url","username","password","httpRealm","formActionOrigin","guid",'
+        '"timeCreated","timeLastUsed","timePasswordChanged"\n'
+        '"https://www.firefox.example","ann","fx-pw","",'
+        '"https://www.firefox.example","{a1b2}","1700000000000",'
+        '"1700000000000","1700000000000"\n',
+  ),
+  (
+    'Passwords.csv',
+    'Title,URL,Username,Password,Notes,OTPAuth\n'
+        'apple.example (ann),https://apple.example/,ann,ap-pw,Shared with Bo,'
+        'otpauth://totp/apple.example:ann?secret=JBSWY3DPEHPK3PXP'
+        '&issuer=apple.example\n',
+  ),
+  (
+    'bitwarden_export.csv',
+    'folder,favorite,type,name,notes,fields,reprompt,login_uri,'
+        'login_username,login_password,login_totp\n'
+        'Mail,1,login,Webmail,"Old account","PIN: 1234\nCode: 9",0,'
+        '"https://a.example,androidapp://com.example.mail, https://a.example",'
+        ' emil ,"p,w ""q""",JBSWY3DPEHPK3PXP\n'
+        ',,note,Shopping list,milk,,0,,,,\n'
+        ',,login,Bank,,,0,https://bank.example,,"two\nlines",\n',
+  ),
+  (
+    'Database.csv',
+    '"Group","Title","Username","Password","URL","Notes","TOTP","Icon",'
+        '"Last Modified","Created"\n'
+        '"Root/Work","Intranet","emil","kx-pw","https://intranet.example",'
+        '"","otpauth://totp/Intranet:emil?secret=JBSWY3DPEHPK3PXP&period=30'
+        '&digits=6&issuer=Intranet","0","2024-01-01T00:00:00Z",'
+        '"2024-01-01T00:00:00Z"\n',
+  ),
+  (
+    'KeePass.csv',
+    '"Account","Login Name","Password","Web Site","Comments"\n'
+        '"Bank","emil","kp-pw","https://bank.example","Branch Mitte"\n',
+  ),
+  ('Shopping.csv', 'item,count\nmilk,2\n'),
+];
+
+/// What the `passwords` scenario made (obf-1199): the files in the order
+/// imported, what each Import came to, and every Login with its Area and
+/// fields, by its id.
+Map<String, Object?> _passwordsMade(Store store) {
+  final logins = Logins(store);
+  final notes = Notes(store);
+  final ids = store.entitiesOfType(NoteKeys.typeNote).toList()..sort();
+  return {
+    'files': [for (final (name, _) in _passwordExports) name],
+    'imports': [
+      for (final s in _imported)
+        {
+          'areaId': s.areaId,
+          'export': s.passwordExport?.name,
+          'noSecret': s.noSecret,
+          'notLogin': s.notLogin,
+          'notPasswords': s.notPasswords,
+          'notText': s.notText,
+          'notes': s.notes,
+          'skipped': s.skipped,
+          'tooLarge': s.tooLarge,
+        },
+    ],
+    'logins': [
+      for (final id in ids)
+        if ((logins.byNote(id), notes.byId(id)) case (
+          final login?,
+          final note?,
+        ))
+          {
+            'addresses': login.addresses,
+            'area': note.place,
+            'description': NoteKinds.description(note.text),
+            'id': id,
+            'name': NoteKinds.name(note.text),
+            'oneTimeCode': login.oneTimeCode,
+            'password': login.password,
+            'username': login.username,
+          },
+    ],
+  };
+}
 
 /// The Takeout the `keep` scenario imports, as an app hands its entries
 /// over.
@@ -6773,6 +7418,82 @@ Future<void> _backupFixture(Directory root) async {
     secretBytes = keep;
     ada.close();
     restored.close();
+  }
+}
+
+/// The bytes the legacy fixture seals as a Backup: 2500 of them, so the
+/// copy holds two whole chunks of 1024 and a shorter last one.
+Uint8List _legacyInner() =>
+    Uint8List.fromList(List.generate(2500, (i) => (i * 7 + 3) & 0xff));
+
+/// A Legacy copy (obf-1201, ADR 0066) of fixed bytes with a fixed content
+/// key, sealed at chunks of 1024 for two Legacy Contacts, the Devices of
+/// [_joinerSeed] and [_restoredSeed] with fixed Legacy keys, with random
+/// bytes counted from 9001 on; their Sheets, what each opens and the
+/// notices Ada's Device of [_seed] signs for the copy and a removal.
+Future<void> _legacyFixture(Directory root) async {
+  final out = Directory('${root.path}/legacy')..createSync(recursive: true);
+  final work = Directory.systemTemp.createTempSync('oldbrainfix_legacy_');
+  try {
+    final inner = File('${work.path}/inner.$backupExtension')
+      ..writeAsBytesSync(_legacyInner());
+    final contentKey = Uint8List.fromList(List.generate(32, (i) => 100 + i));
+    final contacts = [
+      (seed: _joinerSeed, key: List.generate(32, (i) => 140 + i)),
+      (seed: _restoredSeed, key: List.generate(32, (i) => 180 + i)),
+    ];
+    final created = DateTime.utc(2026, 1, 2, 10);
+    final file = '${out.path}/legacy.$legacyExtension';
+    final hash = await sealLegacyCopy(
+      backupPath: inner.path,
+      contentKey: contentKey,
+      to: [
+        for (final c in contacts)
+          (key: c.key, box: boxPublicOf(boxSecretOf(c.seed))),
+      ],
+      created: created,
+      outPath: file,
+      chunk: 1024,
+      random: _counted(9000),
+    );
+    // Each contact opens it with their Sheet on their own Device alone.
+    for (final (i, c) in contacts.indexed) {
+      final opened = '${work.path}/opened-$i';
+      final key = await openLegacyCopy(
+        file,
+        c.key,
+        boxSecretOf(c.seed),
+        opened,
+      );
+      if (hex(key) != hex(contentKey) ||
+          hex(File(opened).readAsBytesSync()) != hex(_legacyInner())) {
+        throw StateError('the legacy fixture does not open');
+      }
+    }
+    final ada = SigningKey.fromSeed(_seed);
+    final device = deviceIdFromKey(ada.publicKey);
+    final to = deviceIdFromKey(SigningKey.fromSeed(_joinerSeed).publicKey);
+    final at = created.toIso8601String();
+    final copy = ['copy', device, to, at, hash];
+    final removed = ['removed', device, to, '2026-01-03T10:00:00.000Z'];
+    _write(
+      File('${out.path}/expected.json'),
+      '${_json.convert({
+        'created': at,
+        'chunk': 1024,
+        'contentKey': hex(contentKey),
+        'innerLength': 2500,
+        'hash': hash,
+        'contacts': [
+          for (final c in contacts) {'seed': hex(c.seed), 'legacyKey': hex(c.key), 'sheetCode': encodeRecoveryCode(c.key)},
+        ],
+        'notices': [
+          for (final fields in [copy, removed]) {'fields': fields, 'bytes': utf8.decode(legacyNoticeBytes(fields)), 'sig': ada.sign(legacyNoticeBytes(fields))},
+        ],
+      })}\n',
+    );
+  } finally {
+    work.deleteSync(recursive: true);
   }
 }
 
@@ -8170,7 +8891,7 @@ void _blockFixture(Directory root) {
   }
 }
 
-/// Pending Changes (ADR 0022, #111): Ann's AI Task drafts changes and a
+/// Pending Changes (ADR 0022, #111): Ann drafts changes into a set and a
 /// bundle brings Bob's entries; Ann edits some of the same fields
 /// herself meanwhile, declines a third set and accepts the two. Every
 /// step at a held clock, so the desktop core can take the same steps.
@@ -8214,9 +8935,9 @@ void _pendingFixture(Directory root) {
     void tick() => _held = times[step++];
     final before = ann.currentSeq();
 
-    // The AI Task's changes, and the user's own edits among them.
+    // A set of drafts, and the user's own edits among them.
     tick();
-    final ai = ann.openPending('ai-task', shown: true);
+    final ai = ann.openPending('bundle', shown: true);
     tick();
     ann.draftPending(
       ai,
@@ -8262,7 +8983,7 @@ void _pendingFixture(Directory root) {
 
     // A third set, declined: the log stays as it was.
     tick();
-    final other = ann.openPending('ai-task', shown: true);
+    final other = ann.openPending('bundle', shown: true);
     ann.draftPending(
       other,
       bread.id,
@@ -8490,267 +9211,313 @@ Map<String, Object?> _crypto() {
   };
 }
 
-/// Pair codes the desktop must write and read the same.
-/// The phone's question through the desktop (#267): each body as the
-/// Dart core writes it, with what it holds, for the desktop core to write
-/// the same bytes and read the same back.
-Map<String, Object?> _ask() {
-  Map<String, Object?> reply(AskReply reply) => {
-    'body': jsonEncode(reply.toJson()),
-    if (reply.answer case final answer?)
-      'answer': {
-        'text': answer.text,
-        'notes': answer.notes,
-        'read': answer.read,
-        'alsoRead': answer.alsoRead,
-        'cut': answer.cut,
-        'unchecked': answer.unchecked,
-      }
-    else ...{
-      'failure': reply.failure?.name,
-      'message': reply.message,
-      'status': reply.status,
-      'unready': reply.unready?.name,
-    },
-    'review': reply.review,
-  };
-  const passport = 'note:0a1b2c3d4e5f60718293a4b5c6d7e8f9';
-  return {
-    'questions': [
-      for (final (question, earlier, id) in [
-        ('Where is my passport?', <AskExchange>[], null),
-        (
-          'Und jetzt? „Pass“ im Ordner 📁',
-          [
-            const AskExchange(
-              'Do I have a passport?',
-              'Yes: [Passport](oldbrainfix://note/$passport).\n'
-                  'It says "valid until 2031".',
-            ),
-            const AskExchange('Where?', 'In the blue folder.'),
+/// What the tools of Ask hand out (obf-1192, ADR 0063): Ada's log with
+/// Notes of every kind, some Hidden from AI, a Login among them whose
+/// secrets no tool hands out (obf-1195) (`notes.jsonl`), and at a
+/// held clock on the European wall clock each tool called with sample
+/// arguments, its output as text and whether it is an error, beside the
+/// system prompt, the tools' schemas, the words the model is told, the
+/// time as it is told it, links checked against the Notes read, and
+/// addresses a provider may or may not be asked at
+/// (`ask-tools/ask_tools.json`).
+void _askToolsFixture(Directory root) {
+  final out = Directory('${root.path}/ask-tools')..createSync(recursive: true);
+  final store = _store();
+  try {
+    final places = Places(store);
+    final notes = Notes(store);
+    final routines = Routines(store);
+    final health = places.addArea('Health');
+    final back = places.addTopic(health.id, 'Back');
+    final home = places.addArea('Home');
+    final diary = places.addArea('Diary');
+    final passport = notes.capture(
+      'Passport\nIn the blue folder 📁 in the desk drawer. #home/papers',
+      place: home.id,
+    );
+    notes.amend(passport.id, 'Moved: the passport is in the safe now.');
+    store.append(passport.id, 'location', '52.52,13.40');
+    final wifi = notes.capture(
+      '# Wifi\nThe password is **kiwi-42** ☐ change it',
+      format: TextFormats.markdown,
+    );
+    final lease = notes.capture(
+      'Lease',
+      place: home.id,
+      photos: [_photo(1)],
+      recordings: [_recording(1)],
+      files: [
+        NewFile(
+          name: 'Lease.pdf',
+          bytes: Uint8List.fromList(utf8.encode('%PDF-1.4 lease')),
+          pages: 2,
+        ),
+        NewFile(name: 'plan.dwg', bytes: Uint8List.fromList([1, 2, 3])),
+      ],
+    );
+    final pdf = lease.attachments.first.hash;
+    final dwg = lease.attachments.last.hash;
+    notes.setAttachmentText(
+      lease.id,
+      pdf,
+      '🙂 ${'Rent is due on the first. ' * 200}A passport copy is at the end.',
+    );
+    notes.setPhotoText(lease.id, lease.photos.first, 'LEASE AGREEMENT');
+    notes.setTranscript(lease.id, lease.recordings.first, 'Call the landlord');
+    final physio = notes.capture(
+      'Physio exercises #health/back',
+      place: back.id,
+    );
+    final daily = Schedule(
+      start: Day(2026, 1, 1),
+      times: [ClockTime(8, 0)],
+      rule: Recurrence.parse('FREQ=DAILY'),
+    );
+    final stretch = routines.spawn(physio.id, daily);
+    routines.setHeadsUps(stretch.id, [15]);
+    routines.markDone(stretch.id, Occurrence(Day(2026, 1, 1), ClockTime(8, 0)));
+    final dentist = notes.capture(
+      'Dentist on Friday at 9:00',
+      place: health.id,
+    );
+    final reminder = routines.spawn(
+      dentist.id,
+      Schedule(start: Day(2026, 1, 2), times: [ClockTime(9, 0)]),
+    );
+    routines.trash(reminder.id);
+    final trip = notes.capture('Trip\nBag\n Socks');
+    Checklists(store).make(trip.id);
+    Checklists(store).check(Checklists(store).byNote(trip.id)!.lines.first.id);
+    final shop = notes.capture('Shop\nMilk\nEggs');
+    final shopping = ShoppingLists(store);
+    shopping.make(shop.id);
+    final [milk, eggs] = shopping.byNote(shop.id, _europe)!.lines;
+    shopping.setReappear(milk.id, Reappear.after(2, ReappearUnit.week));
+    shopping.check(milk.id, _europe);
+    shopping.setReappear(eggs.id, Reappear.once);
+    shopping.check(eggs.id, _europe);
+    final tallies = Tallies(store);
+    final run = notes.capture('Run\nMornings in the park');
+    final distance = tallies.addField(run.id, name: 'Distance', unit: 'km');
+    tallies.setTarget(run.id, distance, 5000);
+    tallies.addField(run.id, name: 'Stretched', check: true);
+    final weight = notes.capture('Weight');
+    tallies.addField(weight.id, name: 'Weight', unit: 'kg');
+    store.setHiddenFromAi(weight.id, true);
+    final workout = notes.capture('Workout');
+    Sessions(store).spawn(
+      workout.id,
+      daily,
+      pool: [run.id, weight.id],
+      count: 1,
+      rule: SessionRule.least,
+    );
+    final bank = notes.capture('Call the bank about the passport fee');
+    Frogs(store).spawn(bank.id);
+    final secret = notes.capture('Kidney results, private #health');
+    final pills = routines.spawn(secret.id, daily);
+    routines.markDone(pills.id, Occurrence(Day(2026, 1, 1), ClockTime(8, 0)));
+    store.setHiddenFromAi(secret.id, true);
+    final letter = notes.capture('Kidney letter #health', place: diary.id);
+    store.setHiddenFromAi(diary.id, true);
+    final garden = notes.capture('Garden: plant the tulips', place: home.id);
+    store.append(garden.id, ImportKeys.source, 'Keep/Garden.json');
+    store.append(garden.id, ImportKeys.importArea, diary.id);
+    store.append(
+      garden.id,
+      AxtKeys.from,
+      AxtFrom(
+        sender: 'ab' * 32,
+        id: '3e4f5a6b-7c8d-4e9f-a0b1-c2d3e4f5a6b7',
+        type: 'Note',
+        version: 1,
+      ).encode(),
+    );
+    final water = notes.capture('Drink water', place: health.id);
+    store.append(water.id, ImportKeys.source, 'Notes/Water.md');
+    store.append(water.id, ImportKeys.importArea, health.id);
+    store.append(
+      water.id,
+      PackKeys.from,
+      jsonEncode({'id': 'person:${'0b' * 16}', 'name': 'Ben'}),
+    );
+    final older = notes.capture('Older diary page #health/back');
+    notes.merge(older.id, passport.id);
+    final gone = notes.capture('Gone #gone');
+    notes.trash(gone.id);
+    // A Login (obf-1195): Ask reads its username and addresses, never
+    // its password, one-time code or passkey.
+    final bankLogin = notes.capture(
+      'Bank\nuser: ada@example.org, pass: Tiger-Lily-58\n'
+      'https://bank.example\nCard in the desk drawer',
+      place: home.id,
+    );
+    final logins = Logins(store);
+    logins.make(bankLogin.id);
+    logins.setOneTimeCode(
+      bankLogin.id,
+      'otpauth://totp/Bank?secret=OTTERSECRET',
+    );
+    store.append(
+      bankLogin.id,
+      LoginKeys.passkey('cred-1'),
+      '{"key":"PASSKEYSECRET"}',
+    );
+    final since = _iso(physio.captured);
+    final calls = <(String, Object?)>[
+      for (final id in [
+        passport.id,
+        wifi.id,
+        lease.id,
+        physio.id,
+        dentist.id,
+        trip.id,
+        shop.id,
+        run.id,
+        weight.id,
+        workout.id,
+        bank.id,
+        secret.id,
+        letter.id,
+        garden.id,
+        water.id,
+        older.id,
+        gone.id,
+        bankLogin.id,
+        'note:gone',
+      ])
+        ('read_note', {'id': id}),
+      ('read_note', {'note': passport.id}),
+      ('read_note', 'id'),
+      ('read_attachment_text', {'note': lease.id, 'file': pdf}),
+      (
+        'read_attachment_text',
+        {'note': lease.id, 'file': pdf, 'from': 5200, 'size': 100},
+      ),
+      (
+        'read_attachment_text',
+        {'note': lease.id, 'file': pdf, 'from': -1, 'size': 2.5},
+      ),
+      ('read_attachment_text', {'note': lease.id, 'file': dwg}),
+      ('read_attachment_text', {'note': secret.id, 'file': 'abc'}),
+      ('list_places', <String, Object?>{}),
+      ('list_tags', <String, Object?>{}),
+      (
+        'find_notes',
+        {
+          'words': ['passport', 'safe', '  '],
+        },
+      ),
+      (
+        'find_notes',
+        {
+          'words': ['kidney', 'health', 'tulips'],
+        },
+      ),
+      (
+        'find_notes',
+        {
+          'words': ['passport'],
+          'limit': 1,
+        },
+      ),
+      (
+        'find_notes',
+        {
+          'words': ['passport'],
+          'place': home.id,
+        },
+      ),
+      (
+        'find_notes',
+        {
+          'words': ['ada@example.org', 'bank.example'],
+        },
+      ),
+      (
+        'find_notes',
+        {
+          'words': ['Tiger-Lily-58', 'OTTERSECRET', 'PASSKEYSECRET'],
+        },
+      ),
+      ('find_notes', {'words': <String>[]}),
+      (
+        'find_notes',
+        {
+          'words': [
+            1,
+            {'b': 1, 'a': 2},
           ],
-          null,
-        ),
-        // With the id its status and stop name (#317).
-        ('Where is my passport?', <AskExchange>[], 'ask:0a1b2c'),
-      ])
-        {
-          'question': question,
-          'earlier': [
-            for (final e in earlier) [e.question, e.answer],
-          ],
-          'id': ?id,
-          'body': jsonEncode(askBody(question, earlier, id: id)),
         },
-    ],
-    // How far the desktop is with a question (#317), and bodies of it
-    // whose count is none, read as 0.
-    'progress': [
-      for (final progress in const [
-        AskProgress(asking: true, read: 3),
-        AskProgress(asking: false),
-      ])
-        {
-          'asking': progress.asking,
-          'read': progress.read,
-          'body': jsonEncode(progress.toJson()),
+      ),
+      ('list_new', {'since': '2026-01-01'}),
+      ('list_new', {'since': '2026-01-02'}),
+      ('list_new', {'since': since, 'limit': 3}),
+      ('list_new', {'since': 'soon'}),
+      ('list_routines', <String, Object?>{}),
+      ('list_routines', {'note': physio.id}),
+      ('list_routines', {'note': secret.id}),
+      ('list_routines', {'trash': true}),
+      ('read_check_offs', <String, Object?>{}),
+      ('read_check_offs', {'note': secret.id}),
+      ('read_check_offs', {'routine': pills.id}),
+      ('read_check_offs', {'from': '2026-01-02'}),
+      ('read_check_offs', {'until': '2026-01-01', 'routine': stretch.id}),
+      ('read_check_offs', {'from': 'October'}),
+      ('file_note', {'id': passport.id, 'place': health.id}),
+    ];
+    final log = StringBuffer();
+    for (final entry in store.allEntries()) {
+      log.writeln(jsonEncode(entry.toJson()));
+    }
+    _write(File('${out.path}/notes.jsonl'), log.toString());
+    _held = _tick;
+    final now = _held!;
+    final links =
+        'See [Passport](oldbrainfix://note/${passport.id}), '
+        '**[bank](OLDBRAINFIX://note/${bank.id})**, '
+        '[[x](oldbrainfix://note/note:c)](oldbrainfix://note/${secret.id}), '
+        '`[code](oldbrainfix://note/note:d)` and [Home](oldbrainfix://area/${home.id}).';
+    _write(
+      File('${out.path}/ask_tools.json'),
+      '${_json.convert({
+        'now': _iso(now),
+        'system': askSystem,
+        'tools': askTools(),
+        'searchFirst': searchFirst('Wo ist mein Pass? 🛂'),
+        'readFirst': readFirst([passport.id, wifi.id, lease.id, physio.id]),
+        'answerNow': answerNow('Where is my "passport"?'),
+        'askNow': askNow(now, _europe),
+        'checked': [
+          for (final read in [
+            <String>[],
+            [passport.id],
+            [passport.id, bank.id, secret.id],
+          ]) () {
+              final (text, unchecked) = checkedAnswer(links, read);
+              return {'text': links, 'read': read, 'checked': text, 'unchecked': unchecked, 'linked': linkedNotes(text)};
+            }(),
+        ],
+        'urls': {
+          for (final url in ['https://api.deepseek.com', 'http://localhost:11434/v1', 'http://127.0.0.1:1234/v1', 'http://[::1]:8080/v1', 'http://[fe80::1%25eth0]/v1', 'http://[fd00::5]/v1', 'http://[::ffff:192.168.1.2]/v1', 'http://192.168.1.20:11434/v1', 'http://172.31.0.1/v1', 'http://172.32.0.1/v1', 'http://169.254.1.1/v1', 'http://010.0.0.5/v1', 'http://10.0.0.5/v1', 'http://nas.local:11434/v1', 'HTTP://LOCALHOST/v1', 'http://user:pw@localhost/v1', 'http://api.example.com/v1', 'http://8.8.8.8/v1', 'ftp://localhost/v1', 'localhost:11434', 'https://', '']) url: askUrlAllowed(url),
         },
-    ],
-    'laterProgress': [
-      for (final body in [
-        {'asking': true, 'read': -1},
-        {'asking': true, 'read': 2.5},
-        {'asking': true},
-      ])
-        {'asking': true, 'read': 0, 'body': jsonEncode(body)},
-    ],
-    'providers': [
-      for (final provider in const [
-        DesktopProvider(
-          protocol: AskProtocol.anthropic,
-          model: 'claude-opus-5-5',
-          host: 'api.anthropic.com',
-        ),
-        DesktopProvider(
-          protocol: AskProtocol.openai,
-          model: 'qwen3:32b',
-          host: 'llm.example.org:8443',
-        ),
-        DesktopProvider(
-          protocol: AskProtocol.openai,
-          model: '',
-          host: 'localhost:11434',
-          unready: AskUnready.noModel,
-        ),
-        DesktopProvider(
-          protocol: AskProtocol.anthropic,
-          model: 'claude-opus-5-5',
-          host: 'api.anthropic.com',
-          unready: AskUnready.noKey,
-        ),
-        DesktopProvider(
-          protocol: AskProtocol.anthropic,
-          model: 'claude-opus-5-5',
-          host: 'api.anthropic.com',
-          unready: AskUnready.aiOff,
-        ),
-      ])
-        {
-          'protocol': provider.protocol.name,
-          'model': provider.model,
-          'host': provider.host,
-          'unready': provider.unready?.name,
-          'body': jsonEncode(provider.toJson()),
-        },
-    ],
-    'replies': [
-      for (final r in const [
-        AskReply.answered(
-          DesktopAnswer(
-            text: 'In the [blue folder](oldbrainfix://note/$passport).',
-            notes: [passport],
-          ),
-        ),
-        AskReply.answered(
-          DesktopAnswer(
-            text: 'Filed into Health; it waits for your review. Ärzte: …',
-            notes: [passport, 'note:ffff'],
-            cut: true,
-          ),
-          review: true,
-        ),
-        AskReply.answered(
-          DesktopAnswer(
-            text: 'In the [blue folder](oldbrainfix://note/$passport), a scan.',
-            notes: [passport],
-            unchecked: true,
-          ),
-        ),
-        // The Notes read, linked or not, in the order read (#314).
-        AskReply.answered(
-          DesktopAnswer(
-            text: 'Your passport is in the blue folder.',
-            notes: [],
-            read: ['note:ffff', passport],
-          ),
-        ),
-        AskReply.answered(
-          DesktopAnswer(
-            text: 'In the [blue folder](oldbrainfix://note/$passport).',
-            notes: [passport],
-            read: [passport, 'note:ffff', 'note:eeee'],
-          ),
-        ),
-        AskReply.failed(AskFailure.unready, unready: AskUnready.noKey),
-        AskReply.failed(AskFailure.unready, unready: AskUnready.badUrl),
-        AskReply.failed(AskFailure.unready, unready: AskUnready.aiOff),
-        AskReply.failed(AskFailure.unready),
-        AskReply.failed(AskFailure.key, message: 'invalid x-api-key: …'),
-        AskReply.failed(
-          AskFailure.provider,
-          status: 529,
-          message: 'Overloaded "now"',
-          review: true,
-        ),
-        AskReply.failed(AskFailure.network, message: 'timed out'),
-        AskReply.failed(AskFailure.unreadable, message: 'no content'),
-        AskReply.failed(AskFailure.rounds),
-        AskReply.failed(AskFailure.refused),
-        AskReply.failed(AskFailure.stopped),
-        AskReply.failed(AskFailure.busy, review: true),
-        AskReply.failed(AskFailure.unknown),
-      ])
-        reply(r),
-    ],
-    // What a later desktop may say, as this build reads it.
-    'later': [
-      for (final body in [
-        {'failure': 'quota', 'message': 'later', 'review': true},
-        {'failure': 'unready', 'review': false, 'unready': 'noLicence'},
-        {'failure': 'provider', 'message': 'm', 'review': false, 'status': -1},
-        {
-          'answer': {
-            'cut': 'yes',
-            'notes': ['note:1', 2],
-            'text': 'T',
-          },
-          'review': 1,
-          'later': true,
-        },
-        {
-          'answer': {'notes': <String>[], 'text': 'T', 'unchecked': 'yes'},
-          'review': false,
-        },
-        // A desktop before #314 names no Note read; junk in it is none.
-        {
-          'answer': {
-            'cut': false,
-            'notes': [passport],
-            'text': 'T',
-            'unchecked': false,
-          },
-          'review': false,
-        },
-        {
-          'answer': {
-            'notes': <String>[],
-            'read': ['note:1', 2, null, passport],
-            'text': 'T',
-          },
-          'review': false,
-        },
-        {
-          'answer': {'notes': <String>[], 'read': 'note:1', 'text': 'T'},
-          'review': false,
-        },
-      ])
-        {...reply(AskReply.fromJson(body)!), 'body': jsonEncode(body)},
-    ],
-    'notReplies': [
-      for (final body in [
-        <String, Object?>{},
-        {'answer': 'text'},
-        {
-          'answer': <String, Object?>{'notes': <String>[]},
-        },
-        {'failure': 4},
-      ])
-        jsonEncode(body),
-    ],
-    'addresses': [
-      for (final typed in [
-        'Desk.Tail1234.ts.net',
-        ' 100.101.102.103:4711 ',
-        '[FD7A:115C::1]:80',
-        'fd7a::1',
-        'https://desk.local:4711/x?y',
-        'HTTP://192.168.1.5',
-        'desk.',
-        '',
-        'desk:0',
-        'desk:+80',
-        'desk:0x50',
-        'desk:65536',
-        'desk:080',
-        'a b',
-        'ftp://desk',
-        '[desk]:1',
-        '[fd7a::1]x',
-        'me@desk',
-        'desk:',
-        'des\u212A',
-        'dësk',
-      ])
-        {
-          'typed': typed,
-          'host': HandAddress.parse(typed)?.host,
-          'port': HandAddress.parse(typed)?.port,
-          'text': HandAddress.parse(typed)?.text,
-        },
-    ],
-  };
+        'calls': [
+          for (final (name, args) in calls) () {
+              final output = store.askTool(name, args, _europe);
+              return {'name': name, 'args': args, 'output': output.text, 'isError': output.isError};
+            }(),
+        ],
+      })}\n',
+    );
+  } finally {
+    store.close();
+  }
 }
 
+String _iso(DateTime at) => at.toUtc().toIso8601String();
+
+/// Pair codes the desktop must write and read the same, and addresses
+/// typed by hand for a paired Device (#267).
 Map<String, Object?> _pairCodes() {
   final fp = [for (var i = 0; i < 32; i++) (i * 7 + 3) & 0xff];
   final codes = [
@@ -8790,6 +9557,38 @@ Map<String, Object?> _pairCodes() {
       '2${'0' * 27}',
     ],
     'newer': ['2$typed', '9 ${typed.toUpperCase()} 00', '3${full}x'],
+    // Addresses typed by hand for a paired Device (#267), read or refused.
+    'addresses': [
+      for (final typed in [
+        'Desk.Tail1234.ts.net',
+        ' 100.101.102.103:4711 ',
+        '[FD7A:115C::1]:80',
+        'fd7a::1',
+        'https://desk.local:4711/x?y',
+        'HTTP://192.168.1.5',
+        'desk.',
+        '',
+        'desk:0',
+        'desk:+80',
+        'desk:0x50',
+        'desk:65536',
+        'desk:080',
+        'a b',
+        'ftp://desk',
+        '[desk]:1',
+        '[fd7a::1]x',
+        'me@desk',
+        'desk:',
+        'des\u212A',
+        'dësk',
+      ])
+        {
+          'typed': typed,
+          'host': HandAddress.parse(typed)?.host,
+          'port': HandAddress.parse(typed)?.port,
+          'text': HandAddress.parse(typed)?.text,
+        },
+    ],
   };
 }
 
@@ -9301,6 +10100,162 @@ void _packFixture(Directory root) {
         'badges': badges,
         'foreignBadges': foreignBadges,
         'refused': {'changed': refusedChanged, 'later': refusedLater, 'blocked': refusedBlocked},
+      })}\n',
+    );
+  } finally {
+    _held = null;
+    ada.close();
+    ben.close();
+  }
+}
+
+/// Logins going out (obf-1200, ADR 0064): Ada's Area Passwords with a
+/// plain Login holding a password and a one-time code, a formatted one
+/// with a covered password and a username that is a mark, and a Plain
+/// Note. Each export without and with the secrets: the export text, what
+/// Copy text and Share hand along and the AXT record; the Pack of the
+/// Area, Ben adding both; Sent Items of the plain Login, first without,
+/// then with the secrets as an update, and of the formatted one with
+/// them, Ben accepting each; and the Logins Ben holds then.
+void _loginExportsFixture(Directory root) {
+  final out = Directory('${root.path}/login-exports')
+    ..createSync(recursive: true);
+  final ada = _store();
+  final ben = Store.inMemory(
+    clock: _clock,
+    newKey: () => SigningKey.fromSeed(_joinerSeed),
+  )..setLocalSetting('author', 'Ben');
+  DateTime wall(DateTime utc) => utc;
+  try {
+    final notes = Notes(ada);
+    final area = Places(ada).addArea('Passwords');
+    final bank = notes.capture(
+      'Bank\nuser: emil\npass: geheim\nhttps://bank.example\n'
+      'otpauth://totp/Bank?secret=JBSWY3DP\nGiro',
+      place: area.id,
+    );
+    Logins(ada).make(bank.id);
+    final shop = notes.capture(
+      '# Shop\n**pass:** ||a\\*b||\nuser: em|il\nurl: shop.example',
+      format: TextFormats.markdown,
+      place: area.id,
+    );
+    Logins(ada).make(shop.id);
+    final milk = notes.capture('Milk', place: area.id);
+    _write(File('${out.path}/sender.jsonl'), _log(ada));
+    // Her Profile, which every Sent Item carries.
+    ada.applyProfileDefaults(name: 'Ada');
+    _write(
+      File('${out.path}/settings.json'),
+      '${_json.convert([
+        for (final (key, value) in ada.localSettingsWithPrefix('profile')) [key, value],
+      ])}\n',
+    );
+    final made = DateTime.utc(2026, 1, 10, 12);
+    _held = made;
+    final ids = [bank.id, shop.id, milk.id];
+    final logins = Logins(ada);
+    Map<String, Object?> both(Object? Function(bool secrets) of) => {
+      'without': of(false),
+      'with': of(true),
+    };
+    final texts = {
+      for (final id in ids)
+        id: both((secrets) => logins.exportText(id, secrets: secrets)),
+    };
+    final shares = {
+      for (final id in ids)
+        if (notes.byId(id) case final note?)
+          id: both(
+            (secrets) => _share(
+              NoteShare.of(
+                note,
+                notes.sections(id),
+                date: (captured) => captured.toUtc().toIso8601String(),
+                text: logins.exportText(id, secrets: secrets),
+              ),
+            ),
+          ),
+    };
+    final records = {
+      for (final id in ids)
+        id: both((secrets) {
+          final record = AxtFiles(ada).axtRecordOf(id, secrets: secrets);
+          return record == null
+              ? null
+              : {'type': record.$1, 'value': record.$2};
+        }),
+    };
+    final packs = {
+      for (final secrets in [false, true])
+        secrets: ada.packOf(area.id, secrets: secrets),
+    };
+    for (final MapEntry(key: secrets, value: pack) in packs.entries) {
+      File('${out.path}/${secrets ? 'with' : 'without'}.$packExtension')
+          .writeAsBytesSync(ada.writePack(pack, pack.exportTicks()));
+    }
+
+    // Sent Items, signed only: the plain Login without its secrets, then
+    // with them as an update, and the formatted one with them.
+    var counted = 0x500;
+    Store.idMaker = () => (++counted).toRadixString(16).padLeft(32, '0');
+    var mark = ada.currentSeq();
+    final sent = [(bank.id, false), (bank.id, true), (shop.id, true)];
+    final files = [
+      for (final (i, (id, secrets)) in sent.indexed)
+        (
+          '$i-${secrets ? 'with' : 'without'}',
+          encodeSentItem(sentItemOf(ada, id, secrets: secrets), ada.signingKey),
+        ),
+    ];
+    _writeAfter(ada, mark, File('${out.path}/sent.jsonl'));
+    for (final (name, bytes) in files) {
+      File('${out.path}/$name.$sentItemExtension').writeAsBytesSync(bytes);
+    }
+
+    // Ben accepts each Sent Item in turn, then adds both Packs.
+    final added = DateTime.utc(2026, 1, 11, 18);
+    _held = added;
+    counted = 0x600;
+    mark = ben.currentSeq();
+    final accepted = [
+      for (final (_, bytes) in files)
+        acceptSentItem(ben, openSentItem(ben, bytes).item),
+    ];
+    _writeAfter(ben, mark, File('${out.path}/accepted.jsonl'));
+    counted = 0x700;
+    mark = ben.currentSeq();
+    for (final secrets in [false, true]) {
+      final opened = ben.openPack(
+        File('${out.path}/${secrets ? 'with' : 'without'}.$packExtension')
+            .readAsBytesSync(),
+      );
+      ben.addPack(
+        opened,
+        opened.pack.allKeys(),
+        claim: true,
+        wallClock: wall,
+        suffix: 'Pack',
+        noArea: 'From a Pack',
+      );
+    }
+    _writeAfter(ben, mark, File('${out.path}/added.jsonl'));
+    final held = Logins(ben);
+    _write(
+      File('${out.path}/expected.json'),
+      '${_json.convert({
+        'times': {'made': made.toIso8601String(), 'added': added.toIso8601String()},
+        'notes': ids,
+        'holds': logins.holdsLogins([...ids, bank.id]),
+        'texts': texts,
+        'shares': shares,
+        'records': records,
+        'packLogins': {for (final MapEntry(:key, :value) in packs.entries) (key ? 'with' : 'without'): value.logins},
+        'accepted': accepted,
+        'logins': {
+          for (final n in Notes(ben).all())
+            if (held.byNote(n.id) case final login?) n.id: {'text': n.text, 'username': login.username, 'password': login.password, 'addresses': login.addresses, 'oneTimeCode': login.oneTimeCode},
+        },
       })}\n',
     );
   } finally {
@@ -10312,6 +11267,242 @@ Map<String, Object?> _noteHistory(Store store) {
 /// Tags in texts (ADR 0032): for each text the tags found, each as
 /// written, as searched and where it lies, counted in code points, so
 /// that the cores' UTF-16 and UTF-8 offsets compare.
+/// Logins read from texts and written back (obf-1195, ADR 0064): for
+/// each text, plain or formatted, the Login it becomes and the text it
+/// goes back to, read again; Logins given field by field written back;
+/// and the characters a password is made of.
+Map<String, Object?> _logins() {
+  const texts = [
+    (
+      'Amazon\nuser: emil@example.org\nPass: geheim 42\n'
+          'https://www.amazon.de/login\nCustomer 123',
+      false,
+    ),
+    ('Mail\nuser: emil, pass: link->locked/emailpass.md', false),
+    ('X\npw: a, b, c\nUSER:emil ,  PASSWORD : x, y', false),
+    (
+      'Bank\nBenutzername: 4711\nKENNWORT: x y\napp: de.bank.app\n'
+          'url: bank.de\notpauth://totp/Bank?secret=ABC\nTOTP: otpauth://x',
+      false,
+    ),
+    (
+      'X\n\npass: one\nnote: two\npass: two\nuser:\nuser: a, pass: b\n\n',
+      false,
+    ),
+    (
+      'androidapp://org.example\nhttps://user@WWW.example.org:8080/a?b\n'
+          'user: x',
+      false,
+    ),
+    ('user: x', false),
+    ('Site\r\nuser: x\r\n\r\nDesc\rmore', false),
+    (
+      'Café\nBENUTZER: Zoë\nPasswort: ÄÖü ß\nhttps://café.example/ü\nNotiz',
+      false,
+    ),
+    ('\n\n  Wiki  \n User :  bob \npw:\tsecret\t\n', false),
+    ('https://a.example.\nwww.b.example\nhttps://c.example/x y', false),
+    ('# Shop\n**pass:** ||a\\*b||\n- user: emil\n> https://shop.example', true),
+    ('Notes\n`user: code`\npass: p|q\nurl: a_b.example\n1. text', true),
+    ('', false),
+  ];
+  Map<String, Object?> fields(LoginOfText m) => {
+    'name': m.name,
+    'description': m.description,
+    'username': m.username,
+    'password': m.password,
+    'addresses': m.addresses,
+    'oneTimeCode': m.oneTimeCode,
+  };
+  Login loginOf(LoginOfText m) => Login(
+    noteId: 'note:x',
+    username: m.username,
+    password: m.password,
+    addresses: m.addresses,
+    oneTimeCode: m.oneTimeCode,
+  );
+  const given = Login(
+    noteId: 'note:x',
+    username: 'a|b *c*',
+    password: ' pw ',
+    addresses: ['androidapp://a.b', 'bank.de', 'https://x.example/a_b*c'],
+    oneTimeCode: 'otpauth://totp/X?secret=A_B',
+  );
+  return {
+    'cases': [
+      for (final (text, markdown) in texts)
+        {
+          'text': text,
+          'markdown': markdown,
+          'made': fields(loginOfText(text, markdown: markdown)),
+          'back': loginPlainText(
+            loginOfText(text, markdown: markdown).text,
+            loginOf(loginOfText(text, markdown: markdown)),
+            format: markdown ? TextFormats.markdown : TextFormats.plain,
+          ),
+          'again': fields(
+            loginOfText(
+              loginPlainText(
+                loginOfText(text, markdown: markdown).text,
+                loginOf(loginOfText(text, markdown: markdown)),
+                format: markdown ? TextFormats.markdown : TextFormats.plain,
+              ),
+              markdown: markdown,
+            ),
+          ),
+        },
+    ],
+    'given': [
+      for (final format in [
+        TextFormats.plain,
+        TextFormats.markdown,
+        TextFormats.code,
+      ])
+        {
+          'text': 'Site\nDesc',
+          'format': format,
+          'login': {
+            'username': given.username,
+            'password': given.password,
+            'addresses': given.addresses,
+            'oneTimeCode': given.oneTimeCode,
+          },
+          'back': loginPlainText('Site\nDesc', given, format: format),
+        },
+    ],
+    'passwords': {
+      'letters': PasswordRules.letterChars,
+      'digits': PasswordRules.digitChars,
+      'signs': PasswordRules.signChars,
+      'defaultLength': PasswordRules.defaultLength,
+      'minLength': PasswordRules.minLength,
+      'maxLength': PasswordRules.maxLength,
+    },
+  };
+}
+
+/// One-time codes (obf-1196, ADR 0064): links and secrets alone as
+/// read or refused, each read one with its code and the seconds it still
+/// holds at held times; and the links kept for what is typed or scanned.
+Map<String, Object?> _oneTimeCodes() {
+  const seeds = {
+    'SHA1': 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
+    'SHA256': 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZA====',
+    'SHA512':
+        'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'
+        'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQGEZDGNA=',
+  };
+  final values = [
+    for (final MapEntry(key: algorithm, value: seed) in seeds.entries)
+      'otpauth://totp/RFC?secret=$seed&algorithm=$algorithm&digits=8',
+    'otpauth://totp/ACME%20Co:john.doe%40email.com?'
+        'secret=HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ&issuer=ACME%20Co&'
+        'algorithm=SHA1&digits=6&period=30',
+    'otpauth://totp/Big+Bank:emil?secret=JBSWY3DP&issuer=Big+Bank',
+    'otpauth://totp/X?secret=JBSWY3DP&secret=GEZDGNBV&digits=8&digits=6',
+    'OTPAUTH://TOTP/x?SECRET=jbswy3dp&ALGORITHM=Sha512&Digits=8&PERIOD=15',
+    'otpauth://totp/X?&&secret=JBSWY3DP&issuer=&algorithm=&digits=&period=',
+    'otpauth://totp/Bank%3A%20%20emil%20?secret=OTTERSECRET#frag',
+    'otpauth://totp/Caf%C3%A9:Zo%C3%AB?secret=JBSWY3DPEE======',
+    'otpauth://totp/Café: Zoë ?secret=jbsw y3dp&period=60',
+    'otpauth://totp?secret=JBSWY3DP&period=300',
+    'otpauth://totp/?secret=JBSWY3DP&period=1',
+    'otpauth://totp/Bank?secret=ABC',
+    'otpauth://totp/Bank?secret=JBSWY3DP',
+    'otpauth://totp/Bank?secret=OTTERSECRET',
+    'otpauth://totp/%E2%82?secret=JBSWY3DP',
+    'otpauth://totp/%ED%A0%80?secret=JBSWY3DP',
+    'otpauth://totp/%EF%BB%BFBank:emil?secret=JBSWY3DP',
+    'otpauth://totp/\uFEFFBank?secret=JBSWY3DP',
+    'otpauth://totp/X?%EF%BB%BFsecret=JBSWY3DP',
+    'otpauth://totp/X?secret=%EF%BB%BFJBSWY3DP&issuer=A%EF%BB%BFB',
+    'otpauth://totp/X?secret=JBSW%0AY3DP',
+    'otpauth://totp/X?secret=JBSWY3DP&issuer=%G1',
+    'otpauth://totp/X?secret=JBSWY3DP&algorithm=SHA384',
+    'otpauth://totp/X?secret=JBSWY3DP&algorithm=SHA-1',
+    'otpauth://totp/X?secret=JBSWY3DP&digits=7',
+    'otpauth://totp/X?secret=JBSWY3DP&digits=06',
+    'otpauth://totp/X?secret=JBSWY3DP&digits=0x8',
+    'otpauth://totp/X?secret=JBSWY3DP&period=0',
+    'otpauth://totp/X?secret=JBSWY3DP&period=301',
+    'otpauth://totp/X?secret=JBSWY3DP&period=1e2',
+    'otpauth://totp/X?secret=JBSWY3DP&period=9999999999',
+    'otpauth://totp/X?secret=',
+    'otpauth://totp/X',
+    'otpauth://totp/X?secret=A_B',
+    'otpauth://totp/X?secret=====',
+    'otpauth://totp/X?secret=JB=SW',
+    'otpauth://hotp/X?secret=JBSWY3DP&counter=1',
+    'otpauth://x',
+    'otpauth://',
+    'JBSWY3DPEHPK3PXP',
+    ' gezd gnbv gy3t qojq ',
+    ' JBSWY3DP　',
+    'JBSW-Y3DP',
+    'user:pass',
+    'https://example.org/?secret=JBSWY3DP',
+    '',
+  ];
+  const times = [0, 59, 1111111109, 1234567890, 1765432109, 20000000000];
+  const typed = [
+    ('JBSWY3DPEHPK3PXP', 'Bank'),
+    (' jbsw y3dp= ', 'Bank: Giro & Co ü'),
+    ('JBSWY3DP', ''),
+    ('JBSWY3DP', 'a/b?c#d+e~f_g.h-i'),
+    ('JBSWY3DP', '😀 Ω'),
+    ('  otpauth://totp/X?secret=JBSWY3DP&image=x ', 'Bank'),
+    ('otpauth://totp/X?secret=JBSW\nY3DP', 'Bank'),
+    ('JBSW\nY3DP', 'Bank'),
+    ('otpauth://hotp/X?secret=JBSWY3DP', 'Bank'),
+    ('JBSW 1', 'Bank'),
+    ('', 'Bank'),
+  ];
+  Map<String, Object?> read(String value) {
+    try {
+      final code = OneTimeCode.parse(value);
+      return {
+        'value': value,
+        'issuer': code.issuer,
+        'account': code.account,
+        'algorithm': code.algorithm.linkName,
+        'digits': code.digits,
+        'period': code.period,
+        'codes': [
+          for (final t in times)
+            {
+              'at': t,
+              'code': code.code(
+                DateTime.fromMillisecondsSinceEpoch(t * 1000, isUtc: true),
+              ),
+              'secondsLeft': code.secondsLeft(
+                DateTime.fromMillisecondsSinceEpoch(t * 1000, isUtc: true),
+              ),
+            },
+        ],
+      };
+    } on OneTimeCodeRefused catch (e) {
+      return {'value': value, 'problem': e.problem.name};
+    }
+  }
+
+  Map<String, Object?> linked(String typed, String label) {
+    try {
+      return {
+        'typed': typed,
+        'label': label,
+        'link': OneTimeCode.linkOf(typed, label: label),
+      };
+    } on OneTimeCodeRefused catch (e) {
+      return {'typed': typed, 'label': label, 'problem': e.problem.name};
+    }
+  }
+
+  return {
+    'read': [for (final value in values) read(value)],
+    'links': [for (final (text, label) in typed) linked(text, label)],
+  };
+}
+
 Map<String, Object?> _textTags() {
   const texts = [
     '',
@@ -10476,6 +11667,16 @@ Map<String, Object?> _findings() {
     ),
     ('| a\\|b |\n|---|\n| c |', TextFormats.markdown, 'a|b'),
     ('Straße\r\n**STRASSE**\rstraße', TextFormats.markdown, 'strasse'),
+    // Covered text (obf-1190): found, its context showing it as dots, the
+    // place all of them when it lies in them.
+    ('Bank ||pin 4711|| at the **desk**', TextFormats.markdown, '4711'),
+    ('Bank ||pin 4711|| at the **desk**', TextFormats.markdown, 'bank pin'),
+    ('Bank ||pin 4711|| at the **desk**', TextFormats.markdown, '4711 at'),
+    ('Bank ||pin 4711|| at the **desk**', TextFormats.markdown, 'desk'),
+    ('||a1|| and **||b2||**', TextFormats.markdown, 'a1 and b2'),
+    ('||🧠 Grüße|| x', TextFormats.markdown, 'grusse'),
+    ('$long ||word40 geheim||', TextFormats.markdown, 'geheim'),
+    ('$long ||word40 geheim||', TextFormats.markdown, 'word3'),
   ];
   int points(String text, int at) => text.substring(0, at).runes.length;
   return {
@@ -10870,6 +12071,63 @@ Map<String, Object?> _monthMarks() {
       'days': days,
     },
   };
+}
+
+/// Formatted Notes holding covered text (obf-1190, ADR 0062), captured
+/// in a fresh store, each with a Reminder and a Heads-up: their text as
+/// it reads and as it shows, their name, their calendar entry and the
+/// texts of their alarm and Heads-up, which a lock screen shows where no
+/// tap uncovers it.
+Map<String, Object?> _covered() {
+  const texts = [
+    'Bank PIN ||4711||\nat the **||desk||**',
+    '||only covered||',
+    '# Wifi\n- pass: ||kiwi 42|| ok',
+    'a || b, `||x||` and \\||y||',
+  ];
+  var at = DateTime.utc(2026, 12, 3, 8);
+  final store = Store.inMemory(
+    clock: () => at,
+    newKey: () => SigningKey.fromSeed(_seed),
+  );
+  try {
+    final notes = Notes(store);
+    final routines = Routines(store);
+    final alarms = Alarms(store);
+    DateTime wall(DateTime utc) => utc;
+    final schedule = Schedule(
+      start: Day(2026, 12, 4),
+      times: [ClockTime(10, 0)],
+    );
+    return {
+      'notes': [
+        for (final text in texts)
+          () {
+            at = at.add(const Duration(minutes: 1));
+            final note = notes.capture(text, format: TextFormats.markdown);
+            final routine = routines.spawn(note.id, schedule);
+            routines.setHeadsUps(routine.id, [20]);
+            return {
+              'alarm': alarms
+                  .plan(wall)
+                  .firstWhere((a) => a.routineId == routine.id)
+                  .text,
+              'calendarText': note.calendarText,
+              'headsUp': alarms
+                  .headsUps(wall)
+                  .firstWhere((h) => h.routineId == routine.id)
+                  .text,
+              'screen': note.screenText,
+              'shownName': note.shownName,
+              'text': text,
+              'visible': note.visibleText,
+            };
+          }(),
+      ],
+    };
+  } finally {
+    store.close();
+  }
 }
 
 Map<String, Object?> _headsUps() {
@@ -11704,6 +12962,16 @@ bool _regexRefused(String regex) {
 /// counted in code points, so that the cores' UTF-16 and UTF-8 offsets
 /// compare.
 Map<String, Object?> _markdown() {
+  // Photos' hashes for images (obf-1183), and one in upper case, which
+  // is none.
+  const photoA =
+      '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+  const photoB =
+      'fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210';
+  const photoC =
+      'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc';
+  const upper =
+      'ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789';
   const texts = [
     '',
     'plain words, nothing more',
@@ -11772,19 +13040,102 @@ Map<String, Object?> _markdown() {
     '- ☐ milk\n2. ✅ bread\n  * ❌ call Ann  \n- ❌ \n- ❌ ~~gone~~\n'
         '- ❌ **a** b\n☐ line\n- ☐\n- ☐x\n- x ☐ y\n> ☐ q\n```\n- ☐ c\n```\n'
         '| ☐ b |\n|---|\n- ❌ 🧠 ü',
+    // Underline, colours and sizes (obf-1181, ADR 0059), and what is
+    // none of them.
+    '++under++ ++a **b** c++ C++ and C++ +++x+++ a ++ b ++ c x++y++z ++#t++',
+    '[red]{.red} [big]{.x-large} [both]{.green .small} '
+        '[sp]{ .blue\t.large } []{.grey} [https://x.org/a]{.orange} [#tag]{.red}',
+    '[x]{.Red} [x]{.red .blue} [x]{.pink} [x]{} [x]{red} [x] {.red} '
+        '![x]{.red} [x]{.red;color:x} [x]{style="color:red"} [x]{.red.large} '
+        '[x]{.small .large} [x]{.red',
+    '[**a** [b]{.large} ++c++]{.red} [[l](https://x.org)]{.blue} '
+        '[[m]{.purple}](https://x.org) [x](u){.red} ==mark== ==m=={.green}',
+    '# [Big]{.x-large}\n- [🧠 ü]{.orange}\n> ++q++\n| [a]{.red} | ++b++ |\n'
+        '|---|---|\n\n`[c]{.red}` \\[d]{.red} [e\\]{.red}]{.small}\n'
+        '```\n[f]{.red} ++g++\n```',
+    // Highlights (obf-1182, ADR 0059), and what is none of them.
+    '==mark== ==m=={.green} ==p=={ .pink\t} ==y=={.yellow} ==🧠 ü=={.blue} '
+        '==a ==b=={.purple} c== ==**d** [e]{.red}==',
+    'a == b == c\n===x===\n=x=\nx==y\n==a=={.Green}\n==a=={.red}\n'
+        '==a=={.green .large}\n==a=={}\n==a=={.green;background:red}\n'
+        '[x]{.yellow}\n\\==a==\n`==b==`\n==c=={.orange\n==d== {.blue}',
+    '# ==h=={.orange}\n- ==i==\n> [==j==]{.red} [==k==](https://x.org)\n'
+        '| ==l=={.pink} | m |\n|---|---|\n```\n==n==\n```\nx=={.green}',
+    // Images (obf-1183, ADR 0060), and what is none.
+    'Before\n![A photo 🧠 ü #tag ☐ https://x.org](photo:$photoA)\n'
+        '  ![](photo:$photoB)\t\nafter #t\n'
+        r'![x \] y \\ \a](photo:'
+        '$photoA)',
+    '![x](photo:$photoA) more\nx ![x](photo:$photoA)\n'
+        '![x](https://x.org/a.png)\n![x](photo:${photoA}0)\n'
+        '![x](photo:$upper)\n\\![x](photo:$photoA)\n- ![x](photo:$photoA)\n'
+        '> ![x](photo:$photoA)\n'
+        r'![x\](photo:'
+        '$photoA)\n![x](Photo:$photoA)\n![x](photo:$photoA',
+    '| a |\r\n|---|\r\n![x | y](photo:$photoA)\r\nb\r\n```\r\n'
+        '![c](photo:$photoB)\r\n```',
+    '![x | y](photo:$photoA)\n-|-\n1. one\n![](photo:$photoB)\n2. two\n'
+        '![<b>&</b>](photo:$photoA)',
+    // Doodles (obf-1184, ADR 0061), and what hangs none.
+    '[Mama]{.from-1} calls\n[🧠 ü]{.ring} and [Papa]{.to-1} '
+        '[x]{ .ring\t.from-2 } [y]{.to-2} [a]{.from-1} [z]{.to-1}',
+    '[**a** [b]{.red}]{.ring .from-3} ==[c]{.to-3}== '
+        '[[d](https://x.org)]{.ring} [[e]{.ring}](https://x.org) '
+        '[https://x.org/f]{.ring}.\n| [g]{.from-4} | h |\n|---|---|\n'
+        '| [i]{.to-4} | `[j]{.ring}` |\n```\n[k]{.ring}\n```\n'
+        '![l]{.ring} \\[m]{.ring} [#tag]{.ring} [☐ n]{.ring}',
+    '[x]{.Ring} [x]{.ring .ring} [x]{.red .ring} [x]{.ring.from-1} '
+        '[x]{.from-0} [x]{.from-01} [x]{.to-10000} [x]{.from-} [x]{#a1} '
+        '[ ]{.ring} []{.from-5} [b]{.to-5} [c]{.from-6 .to-6} [d]{.from-7}',
+    '++[a]{.ring}++ [++b++]{.ring} **[c]{.from-1}** [~~d~~]{.to-1}',
+    // Lists nested three levels (obf-1187), a fourth on the third, by
+    // spaces and tabs, under bullets and numbers, and what ends them.
+    '- a\n  - b\n    - c\n      - d\n- e\n\t- f\n\t\t- g\n - h',
+    '1. a\n   1. b\n      1. c\n         1. d\n         1. e\n'
+        '   2. f\n      - g\n2. h\n\n  - i\n    1. j\nx\n    - k',
+    '- a\n    - b\n  - c\n        - d\n> - e\n>   - f\n```\n  - g\n```\n'
+        '  - h',
+    // Covered text (obf-1190, ADR 0062), and what is none: bars that do
+    // not flank, not two of them, escaped, in code, and a table's.
+    '||pw|| a ||🧠 ü|| ||**b** [c]{.red} ==d==|| x||y and y||z\n'
+        '**||a||** [||b||](https://x.org) ==||c||== ||#tag ☐ https://x.org||',
+    'a || b\n|x|\n|||x|||\n||||\n\\||x||\n`||x||`\n|| x||\n||x ||\na||b\n'
+        '||a||b||\n# ||h||\n- ||i||\n> ||q||\n```\n||n||\n```',
+    '| a | b |\n|---|---|\n| ||c|| | d |\n| \\|\\|e\\|\\| | f |\n||g||\n'
+        '\n||h||\r\n![||x||](photo:$photoA)',
   ];
   int cp(String text, int offset) => text.substring(0, offset).runes.length;
   int u16(String text, int point) =>
       String.fromCharCodes(text.runes.take(point)).length;
   Map<String, Object?> span(String text, MarkdownSpan s) => {
     'children': [for (final c in s.children) span(text, c)],
+    'colour': ?s.colour?.name,
     'contentEnd': cp(text, s.contentEnd),
     'contentStart': cp(text, s.contentStart),
     'end': cp(text, s.end),
+    'highlight': ?s.highlight?.name,
     'kind': s.kind.name,
+    'size': ?s.size?.name,
     'start': cp(text, s.start),
     'text': s.text,
     'url': s.url,
+  };
+  // A doodle (obf-1184) and where it hangs.
+  Map<String, Object?> anchor(String text, MarkdownAnchor a) => {
+    'contentEnd': cp(text, a.contentEnd),
+    'contentStart': cp(text, a.contentStart),
+    'end': cp(text, a.end),
+    'line': a.line,
+    'start': cp(text, a.start),
+  };
+  Map<String, Object?> doodle(String text, MarkdownDoodle d) => switch (d) {
+    MarkdownArrow(:final number, :final from, :final to) => {
+      'from': anchor(text, from),
+      'kind': 'arrow',
+      'number': number,
+      'to': anchor(text, to),
+    },
+    MarkdownRing(:final at) => {'at': anchor(text, at), 'kind': 'ring'},
   };
   Map<String, Object?> change(String text, MarkdownChange c) => {
     'end': cp(c.text, c.end),
@@ -11873,6 +13224,79 @@ Map<String, Object?> _markdown() {
       Markdown.codeBlock(text, u16(text, start), u16(text, end)),
     ),
   });
+  // Images put in, taken out and moved (obf-1183), `start` and `end` the
+  // cursor.
+  void imageEdit(
+    String op,
+    String text,
+    int at,
+    MarkdownChange Function(int at) edit, [
+    String? photo,
+  ]) => edits.add({
+    'op': op,
+    'photo': ?photo,
+    'start': at,
+    'end': at,
+    'text': text,
+    'result': change(text, edit(u16(text, at))),
+  });
+  for (final (text, at, photo) in [
+    ('a\n\nb', 2, photoA),
+    ('a\n', 2, photoA),
+    ('', 0, photoA),
+    ('abc def', 0, photoA),
+    ('abc def', 4, photoA),
+    ('abc\ndef', 3, photoA),
+    ('abc', 3, photoA),
+    ('  abc  ', 1, photoA),
+    ('  abc  ', 6, photoA),
+    ('a\r\nb', 1, photoA),
+    ('🧠 ü x', 2, photoA),
+    ('| a |\n|---|\nb', 2, photoA),
+    ('| a |\n|---|\n\nb', 2, photoA),
+    ('```\nx\n```', 4, photoA),
+    ('x\n```\ny', 6, photoA),
+    ('![](photo:$photoB)', 3, photoA),
+    ('abc', 1, 'not a hash'),
+    ('abc', 1, upper),
+  ]) {
+    imageEdit(
+      'insertImage',
+      text,
+      at,
+      (at) => MarkdownImages.insert(text, at, photo),
+      photo,
+    );
+  }
+  for (final (text, at) in [
+    ('a\n![x](photo:$photoA)\nb', 3),
+    ('a\n![x](photo:$photoA)', 3),
+    ('a\r\n![x](photo:$photoA)', 4),
+    ('![x](photo:$photoA)', 0),
+    ('abc', 1),
+    ('🧠\n![ü](photo:$photoA)\r\nz', 3),
+  ]) {
+    imageEdit('removeImage', text, at, (at) => MarkdownImages.remove(text, at));
+  }
+  for (final (text, at) in [
+    ('a\n![x](photo:$photoA)\nb', 2),
+    ('![x](photo:$photoA)\n| a |\n|---|\nb', 0),
+    ('| a |\n|---|\n![x](photo:$photoA)', 12),
+    ('![x](photo:$photoA)\na', 0),
+    ('a\n![x](photo:$photoA)', 2),
+    ('![x](photo:$photoA)\n```\nx', 0),
+    ('a\nb', 2),
+    ('🧠\n![ü](photo:$photoA)\r\n```\r\nc\r\n```\r\nz', 2),
+    ('x\r\n```\r\nc\r\n```\r\n![ü](photo:$photoA)', 16),
+  ]) {
+    imageEdit('moveImageUp', text, at, (at) => MarkdownImages.moveUp(text, at));
+    imageEdit(
+      'moveImageDown',
+      text,
+      at,
+      (at) => MarkdownImages.moveDown(text, at),
+    );
+  }
   void taskBoxes(String text, int start, int end) => edits.add({
     'op': 'taskBoxes',
     'start': start,
@@ -11909,6 +13333,8 @@ Map<String, Object?> _markdown() {
     MarkdownSpanKind.italic,
     MarkdownSpanKind.strike,
     MarkdownSpanKind.code,
+    MarkdownSpanKind.underline,
+    MarkdownSpanKind.covered,
   ]) {
     toggle('buy milk now', 5, 5, kind);
     toggle('buy milk now', 4, 4, kind);
@@ -11934,6 +13360,207 @@ Map<String, Object?> _markdown() {
   toggle('`` a`b ``', 4, 4, MarkdownSpanKind.code);
   toggle('a\nb', 2, 0, MarkdownSpanKind.strike);
   toggle('abc', 9, 1, MarkdownSpanKind.bold);
+  toggle('buy ++milk++ now', 7, 7, MarkdownSpanKind.underline);
+  toggle('a ++b++\n++c++', 0, 13, MarkdownSpanKind.underline);
+  // Covered text (obf-1190): taken off, and a table's lines left as they
+  // are, as its bars would split a cell.
+  toggle('buy ||milk|| now', 7, 7, MarkdownSpanKind.covered);
+  toggle('||a||\n||b||', 0, 11, MarkdownSpanKind.covered);
+  toggle('| a | b |\n|---|---|\n| c | d |', 22, 22, MarkdownSpanKind.covered);
+  toggle('| a | b |\n|---|---|\n| c | d |', 0, 29, MarkdownSpanKind.covered);
+  toggle('x\n| a | b |\n|---|---|', 0, 21, MarkdownSpanKind.covered);
+  // Colours and sizes put on, changed and taken off (obf-1181).
+  void colour(String text, int start, int end, MarkdownColour? colour) =>
+      edits.add({
+        'op': 'colour',
+        'start': start,
+        'end': end,
+        'text': text,
+        'value': ?colour?.name,
+        'result': change(
+          text,
+          Markdown.colour(text, u16(text, start), u16(text, end), colour),
+        ),
+      });
+  void size(String text, int start, int end, MarkdownSize? size) => edits.add({
+    'op': 'size',
+    'start': start,
+    'end': end,
+    'text': text,
+    'value': ?size?.name,
+    'result': change(
+      text,
+      Markdown.size(text, u16(text, start), u16(text, end), size),
+    ),
+  });
+  colour('buy milk now', 5, 5, MarkdownColour.red);
+  size('buy [milk]{.red} now', 6, 6, MarkdownSize.large);
+  colour('buy [milk]{.red .large} now', 6, 6, null);
+  size('buy [milk]{.large} now', 6, 6, null);
+  colour('a  b', 2, 2, MarkdownColour.green);
+  colour('x', 0, 0, null);
+  colour('one\ntwo [x]{.red}', 0, 17, MarkdownColour.blue);
+  colour('[x]{.red .small}', 0, 16, MarkdownColour.purple);
+  colour('[ab cd]{.red}', 4, 6, null);
+  colour('a [b]{.red} c', 0, 13, MarkdownColour.blue);
+  colour('[b]{.red} c', 0, 11, MarkdownColour.blue);
+  colour('[a [b]{.blue} c]{.red}', 0, 22, MarkdownColour.green);
+  colour('[a [b]{.blue} c]{.red}', 4, 4, null);
+  colour('[x]{.large}', 2, 2, MarkdownColour.red);
+  size('[x]{.red}', 6, 6, MarkdownSize.veryLarge);
+  size('**bold** x', 0, 10, MarkdownSize.large);
+  size('🧠 ü x', 2, 3, MarkdownSize.small);
+  size('a\r\n[b]{.small}', 0, 14, MarkdownSize.small);
+  colour('```\nx\n```', 4, 4, MarkdownColour.red);
+  colour('a\n```\nb\n```', 0, 9, MarkdownColour.grey);
+  // Highlights put on, changed and taken off (obf-1182).
+  void highlight(
+    String text,
+    int start,
+    int end,
+    MarkdownHighlight? highlight,
+  ) => edits.add({
+    'op': 'highlight',
+    'start': start,
+    'end': end,
+    'text': text,
+    'value': ?highlight?.name,
+    'result': change(
+      text,
+      Markdown.highlight(text, u16(text, start), u16(text, end), highlight),
+    ),
+  });
+  highlight('buy milk now', 5, 5, MarkdownHighlight.yellow);
+  highlight('buy ==milk== now', 7, 7, MarkdownHighlight.green);
+  highlight('buy ==milk=={.green} now', 7, 7, MarkdownHighlight.yellow);
+  highlight('buy ==milk=={.green} now', 14, 14, MarkdownHighlight.pink);
+  highlight('buy ==milk=={.green} now', 7, 7, null);
+  highlight('a  b', 2, 2, MarkdownHighlight.pink);
+  highlight('x y', 1, 1, null);
+  highlight('one\ntwo ==x==', 0, 13, MarkdownHighlight.blue);
+  highlight('==ab cd==', 2, 7, MarkdownHighlight.green);
+  highlight('==ab cd==', 0, 9, null);
+  highlight('==ab cd==', 2, 4, MarkdownHighlight.pink);
+  highlight('==ab cd==', 5, 7, null);
+  highlight('a ==b== c', 0, 9, MarkdownHighlight.orange);
+  highlight('==a ==b=={.purple} c==', 6, 6, null);
+  highlight('🧠 ü x', 2, 3, MarkdownHighlight.purple);
+  highlight('a\r\n==b=={.blue}', 0, 15, null);
+  highlight('[x]{.red} y', 1, 1, MarkdownHighlight.green);
+  highlight('```\nx\n```', 4, 4, MarkdownHighlight.green);
+  highlight('a\n```\nb\n```', 0, 9, MarkdownHighlight.yellow);
+  // Doodles put on and taken off (obf-1184), `start` and `end` the
+  // selection of a ring or an arrow's end, `fromStart` and `fromEnd` that
+  // of its start; one taken off by its place among the text's doodles.
+  void ring(String text, int start, int end) => edits.add({
+    'op': 'ring',
+    'start': start,
+    'end': end,
+    'text': text,
+    'result': change(
+      text,
+      MarkdownDoodles.ring(text, u16(text, start), u16(text, end)),
+    ),
+  });
+  void arrow(String text, int fromStart, int fromEnd, int start, int end) =>
+      edits.add({
+        'fromEnd': fromEnd,
+        'fromStart': fromStart,
+        'op': 'arrow',
+        'start': start,
+        'end': end,
+        'text': text,
+        'result': change(
+          text,
+          MarkdownDoodles.arrow(
+            text,
+            u16(text, fromStart),
+            u16(text, fromEnd),
+            u16(text, start),
+            u16(text, end),
+          ),
+        ),
+      });
+  void removeDoodle(String text, int index) => edits.add({
+    'index': index,
+    'op': 'removeDoodle',
+    'start': 0,
+    'end': 0,
+    'text': text,
+    'result': change(
+      text,
+      MarkdownDoodles.remove(text, MarkdownDoodles.all(text)[index]),
+    ),
+  });
+  for (final (text, start, end) in [
+    ('call mum now', 6, 6),
+    ('call mum now', 4, 9),
+    ('- milk', 0, 6),
+    ('**mum**', 3, 3),
+    ('**mum**', 0, 7),
+    ('see #garten', 6, 6),
+    ('[mum]{.from-1}', 2, 2),
+    ('[mum]{ .red }', 2, 2),
+    ('| a | b |\n|---|---|', 2, 2),
+    ('🧠 ü x', 2, 3),
+    ('☐ milk ✅ done', 0, 6),
+    ('a\r\nb c', 3, 4),
+    // Nothing to hang on, or a ring there already.
+    ('a  b', 2, 2),
+    ('[mum]{.ring}', 2, 2),
+    ('one\ntwo', 0, 7),
+    ('a **b c** d', 0, 5),
+    ('`code` x', 2, 2),
+    ('```\nx\n```', 4, 4),
+    ('see https://x.org/a now', 6, 6),
+    ('#garten', 2, 4),
+    (r'\*y', 1, 3),
+    ('12. x', 1, 1),
+    ('| a | b |\n|---|---|', 2, 6),
+    ('| a | b |\n|---|---|', 12, 12),
+    ('![x](photo:$photoA)', 3, 3),
+  ]) {
+    ring(text, start, end);
+  }
+  for (final (text, fromStart, fromEnd, start, end) in [
+    ('Mama calls Papa', 1, 1, 12, 12),
+    ('Mama calls Papa', 12, 12, 1, 1),
+    ('[a]{.from-1} [b]{.to-1} c d', 24, 24, 26, 26),
+    ('[a]{.from-2} b c', 13, 13, 15, 15),
+    ('[a]{.ring} b', 1, 1, 11, 11),
+    ('ab', 0, 1, 1, 2),
+    ('a\n| b |\n|---|', 0, 0, 4, 4),
+    ('🧠 ü\nx', 2, 3, 4, 5),
+    // Ends that overlap or hang on nothing.
+    ('a b', 0, 0, 1, 1),
+    ('a b', 0, 3, 2, 2),
+    ('a `b`', 0, 0, 3, 3),
+    ('a\nb', 0, 3, 2, 2),
+    ('a  b', 2, 2, 3, 3),
+  ]) {
+    arrow(text, fromStart, fromEnd, start, end);
+  }
+  for (final (text, index) in [
+    ('[a]{.ring .from-1} [b]{.to-1}', 0),
+    ('[a]{.ring .from-1} [b]{.to-1}', 1),
+    ('[a]{ .ring }', 0),
+    ('[[c]{.ring}]{.from-1} [d]{.to-1}', 0),
+    ('[[c]{.ring}]{.from-1} [d]{.to-1}', 1),
+    ('🧠 [ü]{.from-1}\r\n[x]{.to-1 .ring}', 0),
+    ('🧠 [ü]{.from-1}\r\n[x]{.to-1 .ring}', 1),
+  ]) {
+    removeDoodle(text, index);
+  }
+  // The format bar's edits keep the doodles of the words they format.
+  const doodled = '[Mama]{.ring} calls [Papa]{.to-1} [x]{.from-1}';
+  toggle(doodled, 2, 2, MarkdownSpanKind.bold);
+  toggle(doodled, 0, 13, MarkdownSpanKind.bold);
+  toggle(doodled, 2, 2, MarkdownSpanKind.code);
+  toggle(doodled, 2, 2, MarkdownSpanKind.underline);
+  colour(doodled, 2, 2, MarkdownColour.red);
+  size(doodled, 21, 25, MarkdownSize.large);
+  highlight(doodled, 23, 23, MarkdownHighlight.green);
+  link(doodled, 23, 23, 'https://x.org');
   link('see docs here', 6, 6, ' https://x.org/a b(c)\\ ');
   link('see [docs](https://x.org) here', 6, 6, 'https://y.org');
   link('see [docs](https://x.org) here', 4, 25, '');
@@ -11984,6 +13611,21 @@ Map<String, Object?> _markdown() {
   indent('  - a\n\t- b\nc', 0, 12, true);
   indent('- a', 0, 0, true);
   indent('1. a', 4, 4, false);
+  // Three levels (obf-1187): under the words of the item above, the items
+  // further in going along, numbered from 1 when first of their level.
+  indent('- a\n  - b\n  - c', 15, 15, false);
+  indent('- a\n  - b\n    - c', 17, 17, false);
+  indent('- a\n- b\n  - c\n- d', 4, 13, false);
+  indent('1. a\n2. b\n3. c', 9, 9, false);
+  indent('10. a\n11. b', 11, 11, false);
+  indent('\t- a\n\t- b', 9, 9, false);
+  indent('-\tx\n- b', 7, 7, false);
+  indent('- 🧠\n- ü', 6, 6, false);
+  indent('- a\n  - b\n    - c', 17, 17, true);
+  indent('- a\n  - b\n    - c', 9, 9, true);
+  indent('- a\n  1. x\n  2. b', 17, 17, true);
+  indent('1. a\n   1. b\n   2. c', 19, 19, true);
+  indent('\t- a\n\t\t- b\r\n\t\t\t- c', 18, 18, true);
   // The table editor's edits, `start` and `end` a code point within the
   // table.
   void tableEdit(
@@ -12231,6 +13873,34 @@ Map<String, Object?> _markdown() {
                 'start': cp(text, b.start),
               },
           ],
+          // The tables and images, the blocks that stand in place of
+          // their lines (ADR 0060).
+          'embeds': [
+            for (final e in Markdown.embeds(text))
+              {
+                'end': cp(text, e.end),
+                'firstLine': e.firstLine,
+                'kind': switch (e) {
+                  MarkdownTable() => 'table',
+                  MarkdownImage() => 'image',
+                },
+                'lastLine': e.lastLine,
+                'start': cp(text, e.start),
+              },
+          ],
+          'images': [
+            for (final i in MarkdownImages.all(text))
+              {
+                'alt': i.alt,
+                'altEnd': cp(text, i.altEnd),
+                'altStart': cp(text, i.altStart),
+                'end': cp(text, i.end),
+                'line': i.line,
+                'photo': i.photo,
+                'start': cp(text, i.start),
+              },
+          ],
+          'photos': MarkdownImages.photos(text),
           'codeBlocks': [
             for (final b in Markdown.parse(text))
               if (b.code case final c? when b.line == c.firstLine)
@@ -12245,6 +13915,10 @@ Map<String, Object?> _markdown() {
                   'start': cp(text, c.start),
                 },
           ],
+          // Doodles (obf-1184, ADR 0061).
+          'doodles': [
+            for (final d in MarkdownDoodles.all(text)) doodle(text, d),
+          ],
           'escaped': Markdown.escape(text),
           'html': Markdown.html(text),
           'lines': [
@@ -12252,6 +13926,8 @@ Map<String, Object?> _markdown() {
               Markdown.lineAt(text, u16(text, p)),
           ],
           'plain': Markdown.plain(text),
+          // As it shows where no tap uncovers it (obf-1190).
+          'screen': Markdown.screenText(text),
           'shortcuts': [
             for (var p = 0; p <= text.runes.length; p++)
               if (Markdown.shortcutAt(text, u16(text, p))) p,
@@ -12297,7 +13973,185 @@ Map<String, Object?> _markdown() {
         },
     ],
     'edits': edits,
+    // The colours and sizes (obf-1181, ADR 0059), and those a selection
+    // shows.
+    'colours': [
+      for (final c in MarkdownColour.values)
+        {'css': c.css, 'dark': c.dark, 'light': c.light, 'name': c.name},
+    ],
+    'sizes': [
+      for (final s in MarkdownSize.values)
+        {'css': s.css, 'mark': s.mark, 'name': s.name, 'scale': s.scale},
+    ],
+    // The highlights' colours (obf-1182), and the one a selection shows.
+    'highlights': [
+      for (final h in MarkdownHighlight.values)
+        {'css': h.css, 'dark': h.dark, 'light': h.light, 'name': h.name},
+    ],
+    'highlightAt': [
+      for (final (text, start, end) in [
+        ('==a ==b=={.green} c==', 6, 6),
+        ('==a ==b=={.green} c==', 2, 2),
+        ('==a ==b=={.green} c==', 2, 7),
+        ('x', 0, 0),
+        ('[a]{.red}', 1, 1),
+        ('==a==\n==b=={.pink}', 2, 9),
+        ('**==x=={.blue}**', 4, 5),
+        ('==🧠=={.orange} ==ü==', 17, 17),
+        ('==🧠=={.orange} ==ü==', 2, 3),
+      ])
+        {
+          'end': end,
+          'highlight': ?Markdown.highlightAt(
+            text,
+            u16(text, start),
+            u16(text, end),
+          )?.name,
+          'start': start,
+          'text': text,
+        },
+    ],
+    'styleAt': [
+      for (final (text, start, end) in [
+        ('[a [b]{.large}]{.red}', 4, 4),
+        ('[a [b]{.large}]{.red}', 1, 1),
+        ('[a [b]{.large}]{.red}', 1, 5),
+        ('x', 0, 0),
+        ('[a]{.red}\n[b]{.blue}', 1, 11),
+        ('**[x]{.grey}**', 3, 4),
+        ('[🧠]{.small} [ü]{.orange .x-large}', 14, 14),
+      ])
+        switch (Markdown.styleAt(text, u16(text, start), u16(text, end))) {
+          final style => {
+            'colour': ?style.colour?.name,
+            'end': end,
+            'size': ?style.size?.name,
+            'start': start,
+            'text': text,
+          },
+        },
+    ],
     'sorts': sorts,
+    // The photos shown beside a text: those it does not place (obf-1183).
+    'imagesBeside': [
+      for (final (format, text, photos) in [
+        (
+          TextFormats.markdown,
+          '![](photo:$photoB)\nx\n![y](photo:$photoB)\n![](photo:$upper)',
+          [photoA, photoB, photoC],
+        ),
+        (TextFormats.plain, '![](photo:$photoB)', [photoA, photoB]),
+        (TextFormats.markdown, '', [photoA]),
+        (TextFormats.markdown, '```\n![](photo:$photoA)\n```', [photoA]),
+      ])
+        {
+          'beside': MarkdownImages.beside(format, text, photos),
+          'format': format,
+          'photos': photos,
+          'text': text,
+        },
+    ],
+    // Enter in a list item (obf-1186): the next item, or the list ended
+    // on an empty one; no result where Enter puts in a line break alone.
+    // `start` and `end` in code points.
+    'enters': [
+      for (final (text, start, end) in [
+        ('- milk', 6, 6),
+        ('* milk', 6, 6),
+        ('  + milk', 8, 8),
+        ('\t- milk', 7, 7),
+        ('-\tmilk', 6, 6),
+        ('- a\n- b', 3, 3),
+        ('1. milk', 7, 7),
+        ('1. a\n1. b', 9, 9),
+        ('  1. a\n  1. b', 13, 13),
+        ('007. x', 6, 6),
+        ('999999999. x', 12, 12),
+        ('1) a', 4, 4),
+        ('- milk and eggs', 10, 10),
+        ('- milk', 2, 2),
+        ('- milk', 1, 1),
+        ('- milk old', 6, 10),
+        ('- milk old', 10, 6),
+        ('- a\n- b', 2, 6),
+        ('- ', 2, 2),
+        ('-', 1, 1),
+        ('a\n  1. ', 7, 7),
+        ('- ☐ milk', 8, 8),
+        ('- ☐${TextBoxes.encodeId('a7k2')} milk', 13, 13),
+        ('1. ✅ milk', 9, 9),
+        ('- ☐ milk', 3, 3),
+        ('- ☐️ milk', 3, 3),
+        ('- ☐${TextBoxes.encodeId('a7k2')} ', 9, 9),
+        ('> - milk', 8, 8),
+        ('> 1. milk', 9, 9),
+        ('> - ', 4, 4),
+        ('> milk', 6, 6),
+        ('```\n- milk\n```', 10, 10),
+        ('| a |\n|---|\n- x', 15, 15),
+        ('🧠 x\n- ü', 7, 7),
+        ('- a\r\n- b', 8, 8),
+        ('# a', 3, 3),
+        ('', 0, 0),
+        // Further in (obf-1187): the next item keeps its level, an empty
+        // one goes one level out.
+        ('- a\n  - b', 9, 9),
+        ('1. a\n   1. b', 12, 12),
+        ('- a\n  - ', 8, 8),
+        ('- a\n  - b\n    - ', 16, 16),
+        ('1. a\n   1. b\n   2. ', 19, 19),
+        ('- a\n  - ☐ ', 10, 10),
+        ('> - a\n>   - ', 12, 12),
+      ])
+        {
+          'end': end,
+          'result': ?switch (Markdown.enter(
+            text,
+            u16(text, start),
+            u16(text, end),
+          )) {
+            final c? => change(text, c),
+            null => null,
+          },
+          'start': start,
+          'text': text,
+        },
+    ],
+    // Backspace where an item's words start (obf-1187): its mark taken
+    // off; no result where Backspace deletes as it does. `at` in code
+    // points.
+    'unlists': [
+      for (final (text, at) in [
+        ('- milk', 2),
+        ('* milk', 2),
+        ('1. milk', 3),
+        ('  - milk', 4),
+        ('- a\n  - b', 8),
+        ('\t-\ta', 3),
+        ('- ', 2),
+        ('- ☐ milk', 2),
+        ('- ☐ milk', 4),
+        ('> - a', 4),
+        ('- a\r\n- b', 7),
+        ('🧠\n- ü', 4),
+        ('- milk', 3),
+        ('- milk', 1),
+        ('- milk', 0),
+        ('1) a', 3),
+        ('```\n- a\n```', 6),
+        ('a b', 2),
+        ('> a', 2),
+        ('', 0),
+      ])
+        {
+          'at': at,
+          'result': ?switch (Markdown.unlist(text, u16(text, at))) {
+            final c? => change(text, c),
+            null => null,
+          },
+          'text': text,
+        },
+    ],
     'mayOpen': {
       for (final url in [
         'https://x.org',
@@ -13482,7 +15336,10 @@ Future<void> main(List<String> args) async {
     'entries of each with what each counts for its fields in millionths, '
     'everyone\'s '
     'and the user\'s own, its removed entries, its charts by day, week, month and year on the '
-    'same clock, and the known units and a typed one converted both ways, '
+    'same clock, for each Check field at each of a few moments on the same '
+    'clock the day it was last ticked, how many days ago, and how often '
+    'this calendar week, from Monday, Saturday and Sunday, month and year '
+    '(obf-1203), and the known units and a typed one converted both ways, '
     'shown and read in both systems, numbers kept and read back, and the '
     'system of a few regions.\n'
     '- `checklists/checklists.json`: each Checklist of the `checklists` '
@@ -13597,17 +15454,24 @@ Future<void> main(List<String> args) async {
     '`keep` log: the Area made, the Notes, Checklists and photos made, '
     'and what was skipped, by reason.\n'
     '- `pair_codes.json`: pair codes for a QR and for typing, codes as '
-    'typed, what is no code and codes of a later version (ADR 0034).\n'
-    '- `ask.json`: the phone\'s question through the desktop (#267, ADR '
-    '0051): question bodies with their earlier exchanges and the id the '
-    'phone gives one (#317), how far the desktop is with a question, the '
-    'provider as '
-    'the phone learns it, answers (one whose unread Note links were '
-    'removed, #294, and ones with the Notes read in the order read and '
-    'those of them shown as "Also read", #314) and every kind of failure '
-    'as bodies with what they hold, replies of a later desktop and of one '
-    'before #314, which names no Note read, and addresses typed by '
-    'hand for a paired Device as read or refused.\n'
+    'typed, what is no code and codes of a later version (ADR 0034), and '
+    'addresses typed by hand for a paired Device as read or refused '
+    '(#267).\n'
+    '- `ask-tools/`: the tools of Ask on each Device (obf-1192, ADR 0063): '
+    'Ada\'s log (`notes.jsonl`) with Notes in Areas and Topics, an Amend, '
+    'a merged Note, a photo, a recording and files with their texts, one '
+    'over 4000 characters, a Checklist, a Shopping List with a Line '
+    'checked Once, Tallies, a Session, a Frog, Routines with check-offs '
+    'and Heads-ups, a Reminder in the trash, Notes an Import, an AXT file '
+    'and a Pack brought, a Login with a password, a one-time code and a '
+    'passkey no tool hands out (obf-1195), and a Note, a Tally and an Area '
+    'Hidden from AI; '
+    'at a held clock on the European wall clock each tool called with '
+    'sample arguments, its output as text and whether it is an error, '
+    'with the system prompt, the tools\' schemas, the words the model is '
+    'told, the time as it is told it, answers\' links checked against the '
+    'Notes read, and addresses a provider may be asked at or not '
+    '(`ask_tools.json`).\n'
     '- `later_formats.json`: what files and values of a later version '
     '(ADR 0034) come to: Sent Items, Backup header lines, the opened keys '
     'and Profiles files of the shared folder and local settings, with '
@@ -13666,6 +15530,26 @@ Future<void> main(List<String> args) async {
     'numbers alone, headings, `##`, a `#` after a letter, a digit, `/`, '
     '`\\` or `&`, as in "C#" and web addresses; nested tags with a `/` '
     'inside, at the end, doubled and before a `-` (#267).\n'
+    '- `logins.json`: Logins read from texts and written back (obf-1195, '
+    'ADR 0064): for each text, plain or formatted, the Login it becomes '
+    '(`made`), the text it goes back to as a Plain Note (`back`) and that '
+    'read again (`again`); labels in any case, German ones, two on a '
+    'line, an app, a one-time code link, a second value, an empty one, '
+    'no name line, line breaks of every kind, spaces around labels and '
+    'what is no address; Logins given field by field written back in '
+    'each format (`given`), and the characters a password is made of '
+    '(`passwords`).\n'
+    '- `one_time_codes.json`: one-time codes (obf-1196, ADR 0064): '
+    '`otpauth://` links and secrets alone as read (issuer, account, '
+    'algorithm, digits, period and, at held times, the code and the '
+    'seconds it still holds) or refused with their reason; the seeds of '
+    'RFC 6238 with SHA1, SHA256 and SHA512, names and values in any case, '
+    '`+` and `%` escapes, broken ones, those that are no UTF-8 and those '
+    'starting with a byte order mark, a parameter twice or empty, base32 '
+    'with spaces, padding and bits short of a byte, digits and periods out '
+    'of range, counter-based and other kinds and other addresses; and the '
+    'links kept for what is typed or scanned under a Login\'s name, one '
+    'with a line break among them (`links`).\n'
     '- `tag_tree.json`: the tag tree (#267): Notes captured in a fresh '
     'store, plain, formatted and as code, some filed into two Areas, with '
     'Amends, Merges and one trashed, and the tree read from them by its '
@@ -13701,6 +15585,11 @@ Future<void> main(List<String> args) async {
     'a custom one is given in for each and the most of every unit, and '
     'the minutes a number of a unit makes, or none, at the edges; then '
     'offsets as stored, read and written back.\n'
+    '- `covered.json`: covered text where no tap uncovers it (obf-1190, '
+    'ADR 0062): formatted Notes captured in a fresh store, each with a '
+    'Reminder and a Heads-up, and their text as it reads, as it shows, '
+    'their name, their calendar entry and the texts of their alarm and '
+    'Heads-up, covered text as dots.\n'
     '- `month_marks.json`: the month calendar: schedules with whether '
     'each is due more than once a week (more than 52 Occurrences in the '
     '52 weeks from its start, COUNT and UNTIL left aside), daily, weekdays, '
@@ -13710,7 +15599,8 @@ Future<void> main(List<String> args) async {
     'in the Agenda\'s order, the daily one left out.\n'
     '- `markdown.json`: formatted text: for each text its lines with their '
     'kind, level, number and parts, as read, what it reads as without its '
-    'marks, whether it uses a format, the text escaped, as HTML, its '
+    'marks and as it shows with its covered text as dots, whether it uses '
+    'a format, the text escaped, as HTML, its '
     'tables with their rows and cells, its tags but those in code, link '
     'destinations and web addresses, its web addresses (#222) and those '
     'it holds as a plain text with the tags outside them, the offsets '
@@ -13718,23 +15608,44 @@ Future<void> main(List<String> args) async {
     'boxes and its boxes as task list items (#263), and the line and the '
     'word at every offset; '
     'bold, italic, strike-through, code, links, headings, quotes, bulleted '
-    'and numbered items one level in, tables with ragged rows, escaped '
+    'and numbered items nested three levels, a fourth on the third '
+    '(obf-1187), tables with ragged rows, escaped '
     'pipes, alignment and the line marking the first column as headings, '
     'and what is no format: three hashes, code blocks, images, raw HTML, a '
-    'link inside a link, what is no table. Then the edits: each format '
+    'link inside a link, what is no table; underline, colours and sizes '
+    '(obf-1181), highlights (obf-1182) and what is none of them; images '
+    '(obf-1183) and what is none, with the tables and images that stand '
+    'in place of their lines and the photos placed; doodles, arrows and '
+    'rings with where they hang (obf-1184), and what hangs none; covered '
+    'text (obf-1190) and what is none, a table\'s bars among them. Then the '
+    'edits: each format '
     'put on and taken off at a cursor, on a word, a selection and lines, '
-    'links put on, changed and taken off, every line format on and off, '
-    'items in and out, a table\'s cell set, its rows and columns put in, '
+    'covered text left off a table\'s lines, '
+    'links put on, changed and taken off, colours, sizes and highlights '
+    'put on, changed and taken off, every line format on and off, '
+    'items in and out, three levels deep, the items under them going '
+    'along (obf-1187), a table\'s cell set, its rows and columns put in, '
     'moved and deleted, its first column marked, its rows sorted by each '
-    'column both ways (obf-1052), a new table put in, the '
+    'column both ways (obf-1052), a new table put in, an image put in, '
+    'taken out and moved up and down, a ring and an arrow put on, a '
+    'doodle taken off, and the format bar on words that hang doodles, the '
     'task list items of the lines a selection touches made boxes, with '
     'the text and the selection they gave; for tables the order each '
     'column sorts the rows under the header row in, ascending and '
     'descending, and whether it compares them as numbers, dates or text: '
     'units, currency signs, decimal marks and groups, dates in the '
     'calendar and not, folded letters, marks, boxes, empty cells and '
-    'equal keys; which link destinations '
-    'may be opened; and which pasted texts look like code (#213): a '
+    'equal keys; the colours with their shades and the sizes with their '
+    'steps, and the colour and the size a selection shows; the '
+    'highlights with their shades, and the one a selection shows; the '
+    'photos shown beside a text, those it does not place; what Enter '
+    'does in a list item (obf-1186): the next item, by its mark, number, '
+    'box and quote, the words after the cursor in it, the list ended on '
+    'an empty item, an empty item further in moved one level out '
+    '(obf-1187), and where it puts in a line break alone; what Backspace '
+    'does where an item\'s words start (obf-1187): its mark taken off, '
+    'and where it deletes as it does; which link '
+    'destinations may be opened; and which pasted texts look like code (#213): a '
     'shebang, lines of code punctuation or indented, and lists, prose, '
     'Markdown and short texts that do not. Offsets are counted in '
     'code points.\n'
@@ -13755,7 +15666,8 @@ Future<void> main(List<String> args) async {
     'places found, each with its line, its table cell and its context: '
     'a letter folded to two, accents dropped, line breaks of every kind, '
     'a long line cut, marks inside a place, escapes, code, links, lists, '
-    'code blocks and tables. Offsets are counted in code points.\n'
+    'code blocks and tables, and covered text shown as dots (obf-1190). '
+    'Offsets are counted in code points.\n'
     '- `folder/`: two Devices that met once, so the joiner holds the '
     'host\'s keys; the host wrote more since, a new Area among it, and '
     'synced through the shared folder: both logs with their blobs and the '
@@ -13857,6 +15769,13 @@ Future<void> main(List<String> args) async {
     'the Areas made, the blobs she holds then, and the refusals of a wrong '
     'key, a later header, a flipped byte, a cut-off file and a file that '
     'is no Backup (`expected.json`).\n'
+    '- `legacy/`: a Legacy copy (obf-1201, ADR 0066) of 2500 fixed bytes '
+    'with a fixed content key, sealed in chunks of 1024 for two Legacy '
+    'Contacts, the Devices of the second and the restored seed with fixed '
+    'Legacy keys (`legacy.$legacyExtension`, random bytes counted from 9001 '
+    'on); the contacts\' seeds, Legacy keys and Sheets, and the notices '
+    'Ada\'s Device signs for the copy and for a removal, their fields, the '
+    'bytes signed and the signatures (`expected.json`).\n'
     '- `profiles/`: Profile names as typed and as kept, initials, '
     'placeholder colours, short codes from an id and a first key, records '
     'as they are written and records refused, the own Profile\'s local '
@@ -13912,6 +15831,21 @@ Future<void> main(List<String> args) async {
     'then refused: the signed one changed '
     '(`changed.obfpack`), a format to come (`later.obfpack`), and the '
     'signed one after he blocked her (`expected.json`).\n'
+    '- `login-exports/`: Logins going out (obf-1200, ADR 0064): Ada\'s '
+    'log (`sender.jsonl`) and her Profile settings (`settings.json`): her '
+    'Area Passwords with a plain Login holding a password and a one-time '
+    'code, a formatted one with a covered password and a username that '
+    'is a mark, and a Plain Note. At a held clock (`times`) each export '
+    'without and with the secrets: the export text (`texts`), what Copy '
+    'text and Share hand along (`shares`) and the AXT record (`records`); '
+    'the Pack of the Area (`without.obfpack`, `with.obfpack`) and how '
+    'many Logins it holds; Sent Items, signed only, of the plain Login '
+    'without its secrets, then with them as an update, and of the '
+    'formatted one with them (`0-without.oldbrain`, `1-with.oldbrain`, '
+    '`2-with.oldbrain`, her entries `sent.jsonl`, ids counted from '
+    '0x501); Ben accepting each (`accepted.jsonl`, ids from 0x601) and '
+    'adding both Packs (`added.jsonl`, ids from 0x701), and the Logins '
+    'he holds then (`expected.json`).\n'
     '- `axt/`: AXT files (obf-1144, ADR 0056): Ada\'s log '
     '(`sender.jsonl`) with a plain Note with Tags and a Box, a formatted '
     'one, a Reminder Done, Routines at two times of day that BYHOUR and '
@@ -13956,8 +15890,8 @@ Future<void> main(List<String> args) async {
     '- `pending/`: Pending Changes (ADR 0022): Ann\'s log '
     '(`before.jsonl`); Bob, who holds it, edits her Note and writes one of '
     'his own (`received.jsonl`, with his key record in `key.json`). At '
-    'held clocks (`times`), ids counted from 0x801, Ann opens an AI Task\'s '
-    'set and drafts a text, a filing, a new Note and a Routine\'s rule; '
+    'held clocks (`times`), ids counted from 0x801, Ann opens a set and '
+    'drafts a text, a filing, a new Note and a Routine\'s rule; '
     'she edits that text and the Routine\'s start herself; she opens a '
     'set for a bundle and takes Bob\'s entries into it, then edits the '
     'Note he edited (her edits: `edits.jsonl`). Both sets\' files '
@@ -14004,7 +15938,6 @@ Future<void> main(List<String> args) async {
     File('${root.path}/pair_codes.json'),
     '${_json.convert(_pairCodes())}\n',
   );
-  _write(File('${root.path}/ask.json'), '${_json.convert(_ask())}\n');
   _write(File('${root.path}/keys.json'), '${_json.convert(_keys())}\n');
   _write(File('${root.path}/crypto.json'), '${_json.convert(_crypto())}\n');
   _write(
@@ -14018,6 +15951,11 @@ Future<void> main(List<String> args) async {
   _write(
     File('${root.path}/text_tags.json'),
     '${_json.convert(_textTags())}\n',
+  );
+  _write(File('${root.path}/logins.json'), '${_json.convert(_logins())}\n');
+  _write(
+    File('${root.path}/one_time_codes.json'),
+    '${_json.convert(_oneTimeCodes())}\n',
   );
   _write(File('${root.path}/tag_tree.json'), '${_json.convert(_tagTree())}\n');
   _write(
@@ -14046,6 +15984,7 @@ Future<void> main(List<String> args) async {
     File('${root.path}/month_marks.json'),
     '${_json.convert(_monthMarks())}\n',
   );
+  _write(File('${root.path}/covered.json'), '${_json.convert(_covered())}\n');
   _sync(root);
   _conflictsFixture(root);
   await _folder(root);
@@ -14056,6 +15995,7 @@ Future<void> main(List<String> args) async {
   _sentShoppingFixture(root);
   await _backupFixture(root);
   _successorFixture(root);
+  await _legacyFixture(root);
   final later = Directory.systemTemp.createTempSync('oldbrainfix_later_');
   try {
     final backup = File('${root.path}/backup/backup.$backupExtension');
@@ -14075,6 +16015,7 @@ Future<void> main(List<String> args) async {
   _pendingFixture(root);
   await _offerFixture(root);
   _packFixture(root);
+  _loginExportsFixture(root);
   await _backupNotesFixture(root);
   await _axtFixture(root);
   for (final scenario in _scenarios) {
@@ -14170,6 +16111,17 @@ Future<void> main(List<String> args) async {
           '${_json.convert({'imports': _imported.map(_summary).toList()})}\n',
         );
       }
+      if (scenario.name == 'passwords') {
+        for (final (name, text) in _passwordExports) {
+          File('${out.path}/inputs/$name')
+            ..parent.createSync(recursive: true)
+            ..writeAsBytesSync(_bytesOf(text));
+        }
+        _write(
+          File('${out.path}/passwords.json'),
+          '${_json.convert(_passwordsMade(store))}\n',
+        );
+      }
       if (scenario.name == 'import') {
         _write(
           File('${out.path}/earlier.json'),
@@ -14204,6 +16156,22 @@ Future<void> main(List<String> args) async {
         _write(
           File('${out.path}/hidden_from_ai.json'),
           '${_json.convert({'reads': _hiddenFromAiReads, 'refusals': _hiddenFromAiRefusals})}\n',
+        );
+      }
+      if (scenario.name == 'favourites') {
+        _write(
+          File('${out.path}/favourites.json'),
+          '${_json.convert(_favouritesForeign(store, out))}\n',
+        );
+      }
+      if (scenario.name == 'grooming') {
+        _write(
+          File('${out.path}/grooming.json'),
+          '${_json.convert({
+            'locked': [?_groomingLocked],
+            'reads': _groomingReads,
+            'done': _groomingDone,
+          })}\n',
         );
       }
       if (scenario.name == 'help') {
@@ -14257,6 +16225,8 @@ Future<void> main(List<String> args) async {
       store.close();
     }
   }
+  // Last: it reads no counted bytes the others take after it.
+  _askToolsFixture(root);
   _write(File('${root.path}/README.md'), index.toString());
   stdout.writeln('Wrote ${_scenarios.length} scenarios to ${root.path}');
 }

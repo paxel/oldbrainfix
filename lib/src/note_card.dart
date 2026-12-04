@@ -12,6 +12,7 @@ import 'attachment_views.dart';
 import 'calendar_platform.dart';
 import 'card_occurrences.dart';
 import 'checklist_view.dart';
+import 'favourites_view.dart';
 import 'found_marks.dart';
 import 'frogs_screen.dart' show FrogIcon;
 import 'hidden_from_ai_view.dart';
@@ -29,6 +30,8 @@ import 'speech_platform.dart';
 import 'table_screen.dart';
 import 'session_note.dart';
 import 'tally_view.dart';
+import 'tap_mark.dart';
+import 'text_images.dart';
 import 'text_marks_view.dart';
 import 'voice_platform.dart';
 
@@ -181,12 +184,14 @@ String? whereCaptured(CaptureContext capture) =>
 /// events as one calendar file when there are any.
 typedef NoteCalendar = ({List<CalendarChoice> add, CalendarChoice? file});
 
-/// What a card's ⋮ menu offers to remove while its text stays.
+/// What a card's ⋮ menu offers to remove: a photo or file while its
+/// text stays, a recording while its Transcript stays (obf-1207).
 enum RemovedMedia { photo, recording, file }
 
 /// A photo, voice recording or Attachment (#267) [hash] of [kind] a
-/// card's ⋮ menu offers to remove while its [text] stays, shown to tell
-/// several apart; [run] asks once and removes it (ADR 0020).
+/// card's ⋮ menu offers to remove, with its [text], empty for a
+/// recording without a Transcript, shown to tell several apart; [run]
+/// asks once and removes it (ADR 0020).
 typedef MediaRemoval = ({
   RemovedMedia kind,
   String hash,
@@ -273,6 +278,11 @@ class NoteActions {
   /// it is null or gives null, as in a Shared Area.
   final ({bool on, VoidCallback toggle})? Function()? hideFromAi;
 
+  /// Whether the Note is a Favourite and switching its star, read as the
+  /// menu opens (obf-1208, [starEntry]); left out while it is null or
+  /// gives null, as for a Note in the trash.
+  final ({bool on, VoidCallback toggle})? Function()? star;
+
   /// Deletes the Note, after asking once.
   final VoidCallback? onDelete;
 
@@ -301,6 +311,7 @@ class NoteActions {
     this.addToShopping,
     this.showTicks,
     this.hideFromAi,
+    this.star,
     this.onDelete,
     this.advanced = true,
   });
@@ -465,6 +476,10 @@ class NoteCard extends StatelessWidget {
   /// says so.
   final bool hiddenFromAi;
 
+  /// Whether the Note is a Favourite (obf-1208): a small star beside the
+  /// Important marker says so.
+  final bool starred;
+
   /// The places a search found in the Note (obf-1047), listed over its
   /// text in the detailed view and under it in the compact one: the
   /// first [shownFindings], each its line with the place on a tint, whose
@@ -516,6 +531,7 @@ class NoteCard extends StatelessWidget {
     this.onSelect,
     this.selected = false,
     this.hiddenFromAi = false,
+    this.starred = false,
     this.findings = const [],
     this.onFinding,
   });
@@ -663,12 +679,13 @@ class NoteCard extends StatelessWidget {
     final hiddenMark = hiddenFromAi
         ? const HiddenFromAiMark(key: ValueKey('note-hidden-from-ai-mark'))
         : null;
-    final marker = hiddenMark == null
-        ? importantMark
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [?importantMark, hiddenMark],
-          );
+    final starMark = starred
+        ? const FavouriteMark(key: ValueKey('note-favourite-mark'))
+        : null;
+    final marks = <Widget>[?importantMark, ?hiddenMark, ?starMark];
+    final marker = marks.length > 1
+        ? Column(mainAxisSize: MainAxisSize.min, children: marks)
+        : marks.firstOrNull;
     // Only a plain Note becomes a Session (ADR 0039), and no Code text
     // (#213); a Routine of a Session Note runs it already.
     final spawnsNow = switch (kind) {
@@ -736,6 +753,7 @@ class NoteCard extends StatelessWidget {
                   linkedFrom: linkedFrom,
                   list: lists(true),
                   kind: kind,
+                  glance: glance,
                   boxes: boxes,
                   onTable: onTable,
                 ),
@@ -781,7 +799,7 @@ class NoteCard extends StatelessWidget {
               key: ValueKey('select-${note.id}'),
               value: selected,
               semanticLabel: t.selectNote,
-              onChanged: (on) => select(on ?? false),
+              onChanged: markedChange(context, (on) => select(on ?? false)),
             ),
           ),
           Expanded(child: content),
@@ -1095,6 +1113,7 @@ class _MoreButton extends StatelessWidget {
         final addToShopping = actions.addToShopping?.call();
         final ticks = actions.showTicks?.call();
         final hidden = actions.hideFromAi?.call();
+        final star = actions.star?.call();
         final schedule = onSchedule;
         final spawns = schedule == null
             ? const <Spawn>[]
@@ -1171,6 +1190,14 @@ class _MoreButton extends StatelessWidget {
         final thisNote = <PopupMenuEntry<VoidCallback>>[
           if (onFile case final file?)
             item('note-file', Icons.drive_file_move_outline, t.fileInto, file),
+          // Second at most, so it never goes under More… (obf-1208).
+          if (star case (:final on, :final toggle))
+            item(
+              'note-star',
+              on ? Icons.star : Icons.star_border,
+              starLabel(button, on),
+              toggle,
+            ),
           if (actions.onImportance case final set?)
             choice(
               'note-importance',
@@ -1320,20 +1347,24 @@ class _MoreButton extends StatelessWidget {
                       children: [
                         Text(switch (removal.kind) {
                           RemovedMedia.photo => t.removePhotoKeepText,
-                          RemovedMedia.recording => t.removeRecordingKeepText,
+                          RemovedMedia.recording => t.removeRecording,
                           RemovedMedia.file => t.removeFileKeepText,
                         }),
-                        // Which one, when there are several.
-                        Text(
-                          removal.text.trim().split('\n').first,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(button).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(button)
-                                .colorScheme
-                                .onSurfaceVariant,
+                        // Which one, when there are several; a recording
+                        // without a Transcript has no words to show.
+                        if (removal.text.trim() case final said
+                            when said.isNotEmpty)
+                          Text(
+                            said.split('\n').first,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(button).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(button)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -1995,6 +2026,10 @@ class _FullNote extends StatefulWidget {
   /// Reads the Note's kind (#188); a plain Note when null.
   final NoteKind Function()? kind;
 
+  /// Reads what a Login shows under its name ([CardGlances]), its
+  /// username and first address (obf-1195); unread for other kinds.
+  final List<String> Function()? glance;
+
   /// How the boxes of the Note's text and of its Sections' are ticked.
   final BoxTicking Function(String entity, List<ShownBox> boxes)? boxes;
 
@@ -2008,6 +2043,7 @@ class _FullNote extends StatefulWidget {
     this.linkedFrom = const [],
     this.list,
     this.kind,
+    this.glance,
     this.boxes,
     this.onTable,
   });
@@ -2044,7 +2080,16 @@ class _FullNoteState extends State<_FullNote> {
     _readKind();
   }
 
-  void _readKind() => _kind = widget.kind?.call() ?? NoteKind.plain;
+  /// A Login's username and first address (obf-1195); empty for any
+  /// other kind.
+  List<String> _login = const [];
+
+  void _readKind() {
+    _kind = widget.kind?.call() ?? NoteKind.plain;
+    _login = _kind == NoteKind.login
+        ? widget.glance?.call() ?? const []
+        : const [];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -2071,7 +2116,23 @@ class _FullNoteState extends State<_FullNote> {
           fileTexts: note.attachmentTexts,
           removedFiles: note.removedAttachments,
           aloneFile: note.aloneFile != null,
-          list: widget.list,
+          list: _login.isEmpty
+              ? widget.list
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final (i, line) in _login.indexed)
+                      Padding(
+                        key: ValueKey('card-glance-$i'),
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          line,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ),
+                    ?widget.list,
+                  ],
+                ),
           onTable: widget.onTable,
           named: _kind != NoteKind.plain,
           untitled: untitledList(context.t, _kind),
@@ -2221,6 +2282,7 @@ class _Whole extends StatelessWidget {
             ticking: ticking,
             onTable: onTable,
             untitled: untitled,
+            photos: photos,
           )
         : MarkedText(
             text,
@@ -2234,7 +2296,11 @@ class _Whole extends StatelessWidget {
             rows: MarkedText.cardRows,
             found: found,
             unfoldAt: found?.unfoldAt,
+            photos: photos,
           );
+    // A photo placed in the text shows there (obf-1183), not again
+    // beside it; its Photo Text stays.
+    final beside = photosBesideText(format, source, photos);
     final parts = <Widget>[
       if (list == null)
         ?words
@@ -2249,11 +2315,12 @@ class _Whole extends StatelessWidget {
           key: ValueKey(hash),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            NotePhoto(
-              hash: hash,
-              maxHeight: NoteCard.photoHeight,
-              onTap: () => viewPhoto(context, hash),
-            ),
+            if (beside.contains(hash))
+              NotePhoto(
+                hash: hash,
+                maxHeight: NoteCard.photoHeight,
+                onTap: () => viewPhoto(context, hash),
+              ),
             PhotoText(
               noteId: id,
               hash: hash,
@@ -2351,6 +2418,9 @@ class _NameAndDescription extends StatefulWidget {
   /// What shows as the name while it is blank ([untitledList]).
   final String? untitled;
 
+  /// The Note's photos, which its text's images show (obf-1183).
+  final List<String> photos;
+
   const _NameAndDescription({
     required this.noteId,
     required this.text,
@@ -2360,6 +2430,7 @@ class _NameAndDescription extends StatefulWidget {
     this.ticking,
     this.onTable,
     this.untitled,
+    this.photos = const [],
   });
 
   @override
@@ -2419,6 +2490,7 @@ class _NameAndDescriptionState extends State<_NameAndDescription> {
           rows: MarkedText.cardRows,
           found: found,
           unfoldAt: found?.unfoldAt,
+          photos: widget.photos,
         );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

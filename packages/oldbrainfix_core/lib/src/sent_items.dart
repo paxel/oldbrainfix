@@ -6,6 +6,8 @@ import 'box_keys.dart';
 import 'checklists.dart';
 import 'entry.dart';
 import 'hidden_from_ai.dart';
+import 'logins.dart';
+import 'note_kinds.dart';
 import 'notes.dart';
 import 'pairing.dart';
 import 'pending.dart';
@@ -33,8 +35,9 @@ import 'text_format.dart';
 ///
 /// What travels is the Note's text, the texts of its Sections, the
 /// schedules of its Routines and Reminders and the Lines of its
-/// Checklist or Shopping List; never its Capture Context, photos or voice
-/// recordings.
+/// Checklist or Shopping List; a Login's username and addresses, and its
+/// password and one-time code when the person said they go along
+/// (obf-1200); never its Capture Context, photos or voice recordings.
 const sentItemExtension = 'oldbrain';
 
 /// The type a Sent Item is shared as.
@@ -240,6 +243,11 @@ class SentItem {
   /// Whether [lines] are a Shopping List's.
   final bool shopping;
 
+  /// The fields of the Note's Login (obf-1200); null for a Note that is
+  /// none. An older version leaves them and keeps the name and
+  /// description, as it reads a Login (ADR 0064).
+  final LoginFields? login;
+
   const SentItem({
     required this.id,
     required this.version,
@@ -253,6 +261,7 @@ class SentItem {
     this.lines,
     this.shopping = false,
     this.cancel = false,
+    this.login,
   });
 
   /// What is signed: keys sorted, no spaces, the same from both cores. A
@@ -260,7 +269,7 @@ class SentItem {
   /// says its format, and the version of its structure when it is more
   /// than 1; a file without them is read as plain, version 1. A Shopping
   /// List's note says so under `list`, and each of its Lines its
-  /// reappear time.
+  /// reappear time; a Login's its fields under `login`.
   String encode() => jsonEncode({
     'from': {'key': from.toJson(), 'profile': profile.toJson()},
     'id': id,
@@ -279,6 +288,7 @@ class SentItem {
             },
         ],
       if (shopping && lines != null) 'list': _shoppingList,
+      if (login case final login?) 'login': login.toJson(),
       'sections': [
         for (final s in sections)
           {
@@ -352,6 +362,10 @@ class SentItem {
         if (list == null) return null;
         final lines = _lines(json['note'], shopping: list.$1);
         if (lines == null) return null;
+        final login = _login(json['note']);
+        if (login == null || (login.$1 != null && lines.$1 != null)) {
+          return null;
+        }
         final scheduled = <SentRoutine>[];
         for (final r in routines) {
           if (r is! Map) return null;
@@ -386,6 +400,7 @@ class SentItem {
           lines: lines.$1,
           shopping: list.$1,
           cancel: kind == _cancelKind,
+          login: login.$1,
         );
       }
     } on FormatException {
@@ -432,6 +447,15 @@ class SentItem {
       }
     }
     return (out,);
+  }
+
+  /// The fields of a Login the note [json] carries, null in the record
+  /// when it is none; null when they are no Login's fields
+  /// ([LoginFields.fromJson]).
+  static (LoginFields?,)? _login(Object? json) {
+    if (json is! Map || json['login'] == null) return (null,);
+    final login = LoginFields.fromJson(json['login']);
+    return login == null ? null : (login,);
   }
 
   /// The format a text of [json] says it is in: plain when it says none,
@@ -528,8 +552,16 @@ List<Recipient> sentItemRecipients(Store store) {
 /// time. With [cancel] it goes out as the cancellation of that id. It
 /// carries the own Profile, which the app makes at its first start.
 /// Only a link one of the user's own Devices wrote counts (ADR 0015).
-/// A Note Hidden from AI is refused ([HiddenFromAiRefused], #267).
-SentItem sentItemOf(Store store, String noteId, {bool cancel = false}) {
+/// A Note Hidden from AI is refused ([HiddenFromAiRefused], #267). A
+/// Login carries its username and addresses, its password and one-time
+/// code only with [secrets] (obf-1200), the person's answer to the
+/// question the export asks.
+SentItem sentItemOf(
+  Store store,
+  String noteId, {
+  bool cancel = false,
+  bool secrets = false,
+}) {
   final notes = Notes(store);
   final note = notes.byId(noteId);
   if (note == null || note.isTrashed || note.isMerged) {
@@ -593,6 +625,12 @@ SentItem sentItemOf(Store store, String noteId, {bool cancel = false}) {
       _ => null,
     },
     shopping: list == null && shopping != null,
+    login: switch (NoteKinds(store).of(noteId) == NoteKind.login
+        ? Logins(store).byNote(noteId)
+        : null) {
+      final login? => LoginFields.of(login, secrets: secrets),
+      null => null,
+    },
   );
 }
 
@@ -658,17 +696,23 @@ Uint8List encodeSentItem(
 
 /// Writes the file the Note [noteId] goes out as ([sentItemOf],
 /// [encodeSentItem]): encrypted to the keys of [to], else signed only;
-/// with [cancel] as its cancellation. Remembers [to] as the person this
-/// Device last sent the Note to, or forgets it for a file to anyone
-/// ([lastSentTo]).
+/// with [cancel] as its cancellation; a Login's password and one-time
+/// code only with [secrets]. Remembers [to] as the person this Device
+/// last sent the Note to, or forgets it for a file to anyone
+/// ([lastSentTo]). Nothing goes out of a Legacy space in its owner's
+/// name (obf-1202): a [StateError].
 Uint8List sendNote(
   Store store,
   String noteId, {
   Recipient? to,
   bool cancel = false,
+  bool secrets = false,
 }) {
+  if (store.isLegacySpace) {
+    throw StateError('a Legacy space sends nothing');
+  }
   final file = encodeSentItem(
-    sentItemOf(store, noteId, cancel: cancel),
+    sentItemOf(store, noteId, cancel: cancel, secrets: secrets),
     store.signingKey,
     to: to?.keys ?? const [],
   );
@@ -1593,6 +1637,9 @@ String _acceptNew(Store store, SentItem item) {
       _writeChecklist(store, id, lines);
     }
   }
+  // A Login with what it holds; an update leaves its fields as they are
+  // here (obf-1200).
+  item.login?.writeTo(store, id);
   return id;
 }
 

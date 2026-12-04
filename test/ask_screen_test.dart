@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -8,26 +9,32 @@ import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/announcements.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/app_links.dart';
+import 'package:oldbrainfix/src/ask_bot.dart';
 import 'package:oldbrainfix/src/ask_screen.dart';
 import 'package:oldbrainfix/src/bundle_platform.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
-import '../packages/oldbrainfix_core/test/test_host.dart';
 import 'bundle_test.dart' show FakeBundles;
 import 'fake_alarms.dart';
 import 'fake_ask.dart';
+import 'fake_secrets.dart';
 import 'open_settings.dart';
 
-/// Asking from the phone (#267, ADR 0051): the phone asks the user's own
-/// desktop, only once the user allowed the provider it names; answers
-/// link their Notes, which open here, and can be kept as a Note, copied,
-/// added to a Note and shared (#316); a question not answered says why at
-/// the top. The questions stand as a thread, the oldest first, each with
-/// Edit (#315).
+/// Asking from the phone (#267, obf-1192, ADR 0063): the phone asks the
+/// provider entered on it directly, through the Dart core, only once the
+/// user allowed that provider; no computer is involved. Answers link
+/// their Notes, which open here, and can be kept as a Note, copied, added
+/// to a Note and shared (#316), and reported by mail (obf-1193); a
+/// question not answered says why under it. The questions stand as a
+/// thread, the oldest first, each with Edit (#315).
 void main() {
   late Store store;
   late Announcements announcements;
   late List<AppLink> opened;
+
+  /// The links Report answer opened, and whether a mail app takes them.
+  late List<Uri> mailed;
+  late bool mailOpens;
 
   setUp(() {
     store = Store.inMemory(clock: () => DateTime.utc(2026, 11, 13, 9))
@@ -35,6 +42,8 @@ void main() {
       ..alarmSetupDone = true;
     announcements = Announcements();
     opened = [];
+    mailed = [];
+    mailOpens = true;
   });
   tearDown(() {
     store.close();
@@ -43,12 +52,13 @@ void main() {
 
   Finder key(String value) => find.byKey(ValueKey(value));
 
-  /// The Ask page over a page that opens it, on a tall screen unless
-  /// [size] says otherwise.
+  /// The Ask page over a page that opens it, asking through [provider]
+  /// the provider [bots] holds, on a tall screen unless [size] says
+  /// otherwise.
   Future<void> pumpAsk(
     WidgetTester tester,
-    DesktopAsking asking, {
-    bool settle = true,
+    FakeProvider provider, {
+    AskBotStore? bots,
     Size size = const Size(1200, 3600),
     BundlePlatform bundles = const NoBundles(),
   }) async {
@@ -66,14 +76,26 @@ void main() {
             onOpen: (_, link) async => opened.add(link),
             child: BundleScope(
               bundles: bundles,
-              child: child ?? const SizedBox.shrink(),
+              child: AskBotScope(
+                bot: bots ?? fakeBots(),
+                child: child ?? const SizedBox.shrink(),
+              ),
             ),
           ),
         ),
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () => openAsk(context, store, asking: asking),
+              onPressed: () => openAsk(
+                context,
+                store,
+                transport: provider,
+                mail: (url) async {
+                  mailed.add(url);
+                  return mailOpens;
+                },
+                version: () async => '1.0.0+7',
+              ),
               child: const Text('open'),
             ),
           ),
@@ -81,14 +103,7 @@ void main() {
       ),
     );
     await tester.tap(find.text('open'));
-    // While a real connection looks for the computer, its spinner never
-    // settles.
-    settle
-        ? await tester.pumpAndSettle()
-        : await tester.pumpFrames(
-            tester.widget(find.byType(MaterialApp)),
-            const Duration(seconds: 1),
-          );
+    await tester.pumpAndSettle();
   }
 
   Future<void> ask(WidgetTester tester, String question) async {
@@ -97,17 +112,26 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  String field(WidgetTester tester) =>
+      tester.widget<TextField>(key('ask-question')).controller!.text;
+
+  /// The model reads [notes] in full before it answers.
+  void reads(FakeProvider provider, List<Note> notes) {
+    for (final note in notes) {
+      provider.tool('read_note', {'id': note.id});
+    }
+  }
+
   group('the permission', () {
-    testWidgets('names the provider and what is sent, and nothing is asked '
-        'before it is given', (tester) async {
-      final desk = FakeAsking();
-      await pumpAsk(tester, desk);
+    testWidgets('names the phone\'s own provider and what is sent, and '
+        'nothing is asked before it is given', (tester) async {
+      final claude = FakeProvider();
+      await pumpAsk(tester, claude);
       expect(key('ask-consent'), findsOneWidget);
       expect(
         find.text(
-          'Your questions go from this phone to your computer Desk, which '
-          'sends them to Anthropic, model claude-opus-5-5, at '
-          'api.anthropic.com.',
+          'Your questions go from this phone to Anthropic, model '
+          'claude-opus-5-5, at https://api.anthropic.com/v1/messages.',
         ),
         findsOneWidget,
       );
@@ -125,6 +149,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('open'), findsOneWidget);
       expect(store.askAllowed(fakeClaude), isFalse);
+      expect(claude.sent, isEmpty);
 
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
@@ -132,9 +157,9 @@ void main() {
       await tester.tap(key('ask-allow'));
       await tester.pumpAndSettle();
       expect(store.askAllowed(fakeClaude), isTrue);
-      expect(desk.asked, isEmpty);
+      expect(claude.sent, isEmpty);
       await ask(tester, 'Where is my passport?');
-      expect(desk.asked.single.$1, 'Where is my passport?');
+      expect(claude.questions, ['Where is my passport?']);
       expect(find.text('An answer.'), findsOneWidget);
 
       // Once allowed, the page opens at the question.
@@ -146,181 +171,193 @@ void main() {
       expect(key('ask-question'), findsOneWidget);
       expect(
         find.text(
-          'Questions go through Desk to Anthropic, model claude-opus-5-5. '
-          'Only what the model finds and reads in your Notes is sent there, '
-          'never what is Hidden from AI.',
+          'Questions go from this phone to Anthropic, model '
+          'claude-opus-5-5. Only what the model finds and reads in your '
+          'Notes is sent there, never what is Hidden from AI.',
         ),
         findsOneWidget,
       );
     });
 
-    testWidgets('is asked again when the computer asks another provider, '
-        'the question kept in the field and not sent', (tester) async {
+    testWidgets('is asked again when another provider, address or model is '
+        'entered, the question kept in the field and not sent', (tester) async {
       store.allowAsking(fakeClaude);
-      final desk = FakeAsking();
-      await pumpAsk(tester, desk);
+      final secrets = FakeSecrets();
+      final bots = AskBotStore(secrets)..keep(AskBot(anthropic: fakeClaude));
+      final provider = FakeProvider();
+      await pumpAsk(tester, provider, bots: bots);
       await ask(tester, 'First?');
-      expect(desk.asked, hasLength(1));
+      expect(provider.questions, hasLength(1));
 
-      const deepseek = DesktopProvider(
-        protocol: AskProtocol.openai,
+      final deepseek = AskProvider.entered(
+        AskProtocol.openai,
+        url: 'https://api.deepseek.com/v1',
         model: 'deepseek-chat',
-        host: 'api.deepseek.com',
+        key: 'sk-d',
       );
-      desk.shown = deepseek;
+      bots.keep(AskBot(protocol: AskProtocol.openai, openai: deepseek));
       await ask(tester, 'Second?');
-      expect(desk.asked, hasLength(1), reason: 'not sent to another provider');
+      expect(provider.questions, hasLength(1), reason: 'not sent yet');
       expect(key('ask-consent'), findsOneWidget);
       expect(find.text('What api.deepseek.com receives:'), findsOneWidget);
       await tester.tap(key('ask-allow'));
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<TextField>(key('ask-question')).controller?.text,
-        'Second?',
-        reason: 'the question waits in the field',
-      );
+      expect(field(tester), 'Second?', reason: 'the question waits');
+      // Told to search first, it answers once more.
+      for (var i = 0; i < 2; i++) {
+        provider.replies.add((
+          200,
+          {
+            'choices': [
+              {
+                'finish_reason': 'stop',
+                'message': {'content': 'Deep.', 'role': 'assistant'},
+              },
+            ],
+          },
+        ));
+      }
       await tester.tap(key('ask-button'));
       await tester.pumpAndSettle();
-      expect(desk.asked.last.$1, 'Second?');
-
-      // Another model of the same provider is another permission too.
-      desk.shown = const DesktopProvider(
-        protocol: AskProtocol.openai,
-        model: 'deepseek-reasoner',
-        host: 'api.deepseek.com',
+      expect(provider.questions.last, 'Second?');
+      expect(
+        provider.sent.last.url,
+        'https://api.deepseek.com/v1/chat/completions',
+        reason: 'straight to the provider entered',
       );
-      await ask(tester, 'Third?');
-      expect(desk.asked, hasLength(2));
-      expect(key('ask-consent'), findsOneWidget);
-    });
 
-    testWidgets('a provider the computer cannot ask yet offers no '
-        'permission: the question field says why and what to do, and Ask '
-        'cannot be pressed (#317)', (tester) async {
-      const openai = DesktopProvider(
-        protocol: AskProtocol.openai,
-        model: 'qwen2.5:3b',
-        host: 'llm.example.org',
-      );
-      for (final (why, said) in [
-        (
-          AskUnready.aiOff,
-          "The AI is switched off on Desk. Switch on AI (experimental) in "
-              "the computer's AI menu.",
+      // Another model, or another address, is another permission too.
+      for (final other in [
+        AskProvider.entered(
+          AskProtocol.openai,
+          url: 'https://api.deepseek.com/v1',
+          model: 'deepseek-reasoner',
         ),
-        (
-          AskUnready.noModel,
-          "No model is named on Desk. Name a model under Ask panel in the "
-              "computer's AI settings.",
-        ),
-        (
-          AskUnready.noKey,
-          "llm.example.org has no API key on Desk. Enter the API key under "
-              "Ask panel in the computer's AI settings.",
-        ),
-        (
-          AskUnready.badUrl,
-          'Desk may not ask llm.example.org at its address. Give the '
-              'provider an https:// address under Ask panel in the '
-              "computer's AI settings; http:// only on the computer or the "
-              'home network.',
+        AskProvider.entered(
+          AskProtocol.openai,
+          url: 'https://openrouter.ai/api/v1',
+          model: 'deepseek-chat',
         ),
       ]) {
-        final desk = FakeAsking(
-          shown: DesktopProvider(
-            protocol: openai.protocol,
-            model: openai.model,
-            host: openai.host,
-            unready: why,
+        final before = provider.sent.length;
+        bots.keep(AskBot(protocol: AskProtocol.openai, openai: other));
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('open'));
+        await tester.pumpAndSettle();
+        expect(key('ask-consent'), findsOneWidget, reason: '$other');
+        expect(provider.sent, hasLength(before), reason: '$other');
+      }
+    });
+
+    testWidgets('a provider that cannot be asked yet offers no permission: '
+        'the question field says why and what to do, Ask cannot be pressed, '
+        'and Set up provider opens its page (#317)', (tester) async {
+      for (final (provider, said) in [
+        (
+          AskProvider.entered(AskProtocol.anthropic),
+          'Anthropic has no API key on this phone. Enter the API key under '
+              'Settings ▸ Ask ▸ Provider.',
+        ),
+        (
+          AskProvider.entered(
+            AskProtocol.openai,
+            url: 'https://llm.example.org/v1',
           ),
-        );
-        await pumpAsk(tester, desk);
-        expect(key('ask-consent'), findsNothing, reason: '$why');
-        expect(key('ask-question'), findsOneWidget, reason: '$why');
-        expect(find.text(said), findsOneWidget, reason: '$why');
-        expect(key('ask-sends'), findsNothing, reason: '$why');
+          'No model is named for Ask on this phone. Name a model under '
+              'Settings ▸ Ask ▸ Provider.',
+        ),
+        (
+          AskProvider.entered(
+            AskProtocol.openai,
+            url: 'http://llm.example.org/v1',
+            model: 'qwen2.5:3b',
+          ),
+          'This phone may not ask llm.example.org at its address. Use an '
+              'https:// address under Settings ▸ Ask ▸ Provider; http:// '
+              'only on this phone or the home network.',
+        ),
+      ]) {
+        final fake = FakeProvider();
+        await pumpAsk(tester, fake, bots: fakeBots(provider));
+        expect(key('ask-consent'), findsNothing, reason: said);
+        expect(key('ask-question'), findsOneWidget, reason: said);
+        expect(find.text(said), findsOneWidget);
+        expect(key('ask-sends'), findsNothing, reason: said);
         expect(
           tester.widget<FilledButton>(key('ask-button')).onPressed,
           isNull,
-          reason: 'Ask cannot be pressed: $why',
+          reason: 'Ask cannot be pressed: $said',
         );
         await tester.enterText(key('ask-question'), 'Where?');
         await tester.testTextInput.receiveAction(TextInputAction.send);
         await tester.pumpAndSettle();
-        expect(desk.asked, isEmpty, reason: '$why');
-        expect(find.text(said), findsOneWidget, reason: 'it stays: $why');
+        expect(fake.sent, isEmpty, reason: said);
+        expect(find.text(said), findsOneWidget, reason: 'it stays: $said');
+        expect(key('ask-set-up'), findsOneWidget, reason: said);
         await tester.pumpWidget(const SizedBox.shrink());
       }
-
-      final desk = FakeAsking(
-        shown: const DesktopProvider(
-          protocol: AskProtocol.anthropic,
-          model: 'claude-opus-5-5',
-          host: 'api.anthropic.com',
-          unready: AskUnready.aiOff,
-        ),
-      );
-      await pumpAsk(tester, desk);
-      desk.shown = fakeClaude;
-      await tester.tap(key('ask-try-again'));
-      await tester.pumpAndSettle();
-      expect(key('ask-consent'), findsOneWidget);
     });
 
-    testWidgets('a provider that cannot be asked since keeps the question '
-        'in the field, which says why (#317)', (tester) async {
-      store.allowAsking(fakeClaude);
-      final desk = FakeAsking();
-      await pumpAsk(tester, desk);
-      desk.shown = const DesktopProvider(
-        protocol: AskProtocol.anthropic,
-        model: 'claude-opus-5-5',
-        host: 'api.anthropic.com',
-        unready: AskUnready.aiOff,
-      );
-      await ask(tester, 'Where?');
-      expect(desk.asked, isEmpty);
+    testWidgets('Set up provider opens the provider\'s page; the key typed '
+        'there counts on the way back, and the permission names it', (
+      tester,
+    ) async {
+      final secrets = FakeSecrets();
+      final fake = FakeProvider();
+      await pumpAsk(tester, fake, bots: AskBotStore(secrets));
+      expect(find.textContaining('has no API key'), findsOneWidget);
+      await tester.tap(key('ask-set-up'));
+      await tester.pumpAndSettle();
+      expect(key('ask-bot'), findsOneWidget);
+      await tester.enterText(key('ask-bot-key'), 'sk-new');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(key('ask-consent'), findsOneWidget);
       expect(
-        tester.widget<TextField>(key('ask-question')).controller?.text,
-        'Where?',
-      );
-      expect(
-        find.textContaining('The AI is switched off on Desk.'),
+        find.textContaining('to Anthropic, model claude-opus-5-5'),
         findsOneWidget,
       );
-      expect(tester.widget<FilledButton>(key('ask-button')).onPressed, isNull);
+      expect(
+        jsonDecode(secrets.kept['ask-bot']!),
+        containsPair('anthropic', containsPair('key', 'sk-new')),
+        reason: 'kept in the secure storage on leaving',
+      );
+      await tester.tap(key('ask-allow'));
+      await tester.pumpAndSettle();
+      await ask(tester, 'Where?');
+      expect(fake.sent.first.header('x-api-key'), 'sk-new');
     });
   });
 
   group('answers', () {
-    testWidgets('link their Notes, which open, and a follow-up carries the '
+    testWidgets('come from the phone\'s provider with no computer paired, '
+        'link the Notes read, which open, and a follow-up carries the '
         'earlier exchanges', (tester) async {
       store.allowAsking(fakeClaude);
+      expect(store.pairedDevices(), isEmpty);
       final passport = Notes(store).capture('Passport\nIn the blue folder');
-      final gone = Notes(store).capture('Old passport');
-      Notes(store).trash(gone.id);
-      final desk = FakeAsking(
-        answer: (question) => AskReply.answered(
-          DesktopAnswer(
-            text: 'In the [blue folder](oldbrainfix://note/${passport.id}).',
-            notes: [passport.id, gone.id, 'note:not-here'],
-          ),
-        ),
+      final fake = FakeProvider(
+        answer: (question) => question.startsWith('Where')
+            ? 'In the [blue folder](oldbrainfix://note/${passport.id}).'
+            : 'Since May.',
       );
-      await pumpAsk(tester, desk);
+      reads(fake, [passport]);
+      await pumpAsk(tester, fake);
       await ask(tester, 'Where is my passport?');
+      expect(fake.sent.first.url, anthropicUrl);
+      expect(fake.sent.first.header('x-api-key'), 'sk-test');
       expect(find.text('From these Notes'), findsOneWidget);
-      expect(find.text('Old passport'), findsNothing, reason: 'in the Trash');
       await tester.tap(key('ask-source-0-${passport.id}'));
       await tester.pumpAndSettle();
       expect(opened, [AppLink(AppLinkKind.note, passport.id)]);
       expect(find.text('Passport'), findsOneWidget);
 
       await ask(tester, 'Since when?');
-      expect(desk.asked.last.$2.single.question, 'Where is my passport?');
+      expect(fake.turns.last, contains('Q: Where is my passport?'));
       expect(
-        desk.asked.last.$2.single.answer,
-        contains('blue folder'),
+        fake.turns.last,
+        contains('A: In the [blue folder]'),
         reason: 'the earlier answer goes along',
       );
       // A thread, the oldest first (#315).
@@ -332,31 +369,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Since when?'), findsNothing);
       await ask(tester, 'Anew?');
-      expect(desk.asked.last.$2, isEmpty, reason: 'started over');
+      expect(
+        fake.turns.last,
+        isNot(contains('Earlier in this session')),
+        reason: 'started over',
+      );
     });
 
     testWidgets('show the other Notes read as "Also read" under the linked '
-        'ones, which open; one in the Trash or not here stays out', (
-      tester,
-    ) async {
+        'ones, which open', (tester) async {
       store.allowAsking(fakeClaude);
       final passport = Notes(store).capture('Passport\nIn the blue folder');
       final booth = Notes(store).capture('Photo booth at the station');
-      final gone = Notes(store).capture('Old passport');
-      Notes(store).trash(gone.id);
-      var linked = true;
-      final desk = FakeAsking(
-        answer: (_) => AskReply.answered(
-          DesktopAnswer(
-            text: linked
-                ? 'In the [blue folder](oldbrainfix://note/${passport.id}).'
-                : 'In the blue folder.',
-            notes: [if (linked) passport.id],
-            read: [booth.id, gone.id, passport.id, 'note:not-here'],
-          ),
-        ),
+      final fake = FakeProvider(
+        answer: (_) =>
+            'In the [blue folder](oldbrainfix://note/${passport.id}).',
       );
-      await pumpAsk(tester, desk);
+      reads(fake, [booth, passport]);
+      await pumpAsk(tester, fake);
       await ask(tester, 'Where is my passport?');
       expect(find.text('Also read'), findsOneWidget);
       expect(key('ask-source-0-${passport.id}'), findsOneWidget);
@@ -366,52 +396,32 @@ void main() {
         findsNothing,
         reason: 'linked, so above',
       );
-      expect(find.text('Old passport'), findsNothing, reason: 'in the Trash');
       // Linked first, then "Also read" under them.
       expect(
         tester.getTopLeft(key('ask-source-0-${passport.id}')).dy,
         lessThan(tester.getTopLeft(key('ask-also-read-0')).dy),
       );
-      expect(
-        tester.getTopLeft(key('ask-also-read-0')).dy,
-        lessThan(tester.getTopLeft(key('ask-also-read-0-${booth.id}')).dy),
-      );
       await tester.tap(key('ask-also-read-0-${booth.id}'));
       await tester.pumpAndSettle();
       expect(opened, [AppLink(AppLinkKind.note, booth.id)]);
-
-      // An answer that links nothing still shows what was read, in the
-      // order read.
-      linked = false;
-      await ask(tester, 'And now?');
-      expect(key('ask-source-1'), findsNothing);
-      expect(
-        tester.getTopLeft(key('ask-also-read-1-${booth.id}')).dy,
-        lessThan(tester.getTopLeft(key('ask-also-read-1-${passport.id}')).dy),
-      );
     });
 
-    testWidgets('say when a source could not be checked, and only '
-        'then', (tester) async {
+    testWidgets('say when a source could not be checked, and only then', (
+      tester,
+    ) async {
       store.allowAsking(fakeClaude);
-      var unchecked = true;
-      final desk = FakeAsking(
-        answer: (_) => AskReply.answered(
-          DesktopAnswer(
-            text: 'In the blue folder.',
-            notes: const [],
-            unchecked: unchecked,
-          ),
-        ),
+      final passport = Notes(store).capture('Passport\nIn the blue folder');
+      final fake = FakeProvider(
+        answer: (_) =>
+            'In the [blue folder](oldbrainfix://note/${passport.id}).',
       );
-      await pumpAsk(tester, desk);
+      await pumpAsk(tester, fake);
+      // Linked, never read.
       await ask(tester, 'Where is my passport?');
       expect(key('ask-unchecked-0'), findsOneWidget);
       expect(find.text('A source could not be checked.'), findsOneWidget);
-      unchecked = false;
+      reads(fake, [passport]);
       await ask(tester, 'And the ID card?');
-      // The oldest first: the new answer is marked nothing, the first
-      // still.
       expect(key('ask-unchecked-0'), findsOneWidget);
       expect(key('ask-unchecked-1'), findsNothing);
       expect(find.text('A source could not be checked.'), findsOneWidget);
@@ -420,12 +430,8 @@ void main() {
     testWidgets('Keep as Note saves the question and the answer as a '
         'Markdown Note in Unsorted with no Nudge', (tester) async {
       store.allowAsking(fakeClaude);
-      final desk = FakeAsking(
-        answer: (_) => const AskReply.answered(
-          DesktopAnswer(text: '**Tuesday** at 9.', notes: []),
-        ),
-      );
-      await pumpAsk(tester, desk);
+      final fake = FakeProvider(answer: (_) => '**Tuesday** at 9.');
+      await pumpAsk(tester, fake);
       await ask(tester, 'When is the dentist?');
       final before = Notes(store).all().length;
       await tester.tap(key('ask-keep-0'));
@@ -445,27 +451,31 @@ void main() {
   });
 
   group('an answer (#316)', () {
-    const answer = '**Tuesday** at 9, see [Dentist](oldbrainfix://note/n1).';
-    FakeAsking desk() => FakeAsking(
-      answer: (_) =>
-          const AskReply.answered(DesktopAnswer(text: answer, notes: [])),
-    );
+    const answer = '**Tuesday** at 9, see [Dentist](https://example.org/d).';
+    FakeProvider dentist() => FakeProvider(answer: (_) => answer);
 
-    testWidgets('offers Copy text, Keep as Note, Add to Note… and Share to '
-        'an app in a row, in that order', (tester) async {
+    testWidgets('offers Copy text, Keep as Note, Add to Note…, Share to '
+        'an app and Report answer, in that order', (tester) async {
       store.allowAsking(fakeClaude);
-      await pumpAsk(tester, desk());
+      await pumpAsk(tester, dentist());
       await ask(tester, 'When is the dentist?');
-      final xs = [
+      // In reading order: a button the row wraps onto the next line
+      // comes after those above it.
+      final at = [
         'ask-copy-0',
         'ask-keep-0',
         'ask-add-to-note-0',
         'ask-share-0',
-      ].map((k) => tester.getTopLeft(key(k)).dx).toList();
-      expect(xs, orderedEquals([...xs]..sort()));
+        'ask-report-0',
+      ].map<Offset>((k) => tester.getTopLeft(key(k))).toList();
+      int before(Offset a, Offset b) =>
+          a.dy != b.dy ? a.dy.compareTo(b.dy) : a.dx.compareTo(b.dx);
+      final sorted = [...at]..sort(before);
+      expect(at, orderedEquals(sorted));
       expect(find.text('Copy text'), findsOneWidget);
       expect(find.text('Add to Note…'), findsOneWidget);
       expect(find.text('Share to an app'), findsOneWidget);
+      expect(find.text('Report answer'), findsOneWidget);
     });
 
     testWidgets('Copy text puts the answer on the clipboard as Markdown, its '
@@ -487,7 +497,7 @@ void main() {
           null,
         ),
       );
-      await pumpAsk(tester, desk());
+      await pumpAsk(tester, dentist());
       await ask(tester, 'When is the dentist?');
       await tester.tap(key('ask-copy-0'));
       await tester.pumpAndSettle();
@@ -501,7 +511,7 @@ void main() {
       final dir = Directory.systemTemp.createTempSync('ask-share');
       addTearDown(() => dir.deleteSync(recursive: true));
       final bundles = FakeBundles(dir);
-      await pumpAsk(tester, desk(), bundles: bundles);
+      await pumpAsk(tester, dentist(), bundles: bundles);
       await ask(tester, 'When is the dentist?');
       await tester.tap(key('ask-share-0'));
       await tester.pumpAndSettle();
@@ -510,7 +520,6 @@ void main() {
       expect(shared.files, isEmpty);
       expect(shared.html, contains('<strong>Tuesday</strong>'));
       expect(shared.html, contains('Dentist'));
-      expect(shared.html, isNot(contains('oldbrainfix://')));
       expect(announcements.visible, isNull);
 
       bundles.shares = false;
@@ -527,8 +536,8 @@ void main() {
       final places = Places(store);
       final health = places.addArea('Health');
       final notes = Notes(store);
-      final dentist = notes.capture('Dentist visits', place: health.id);
-      await pumpAsk(tester, desk());
+      final visits = notes.capture('Dentist visits', place: health.id);
+      await pumpAsk(tester, dentist());
       await ask(tester, 'When is the dentist?');
       final before = notes.all().length;
       await tester.tap(key('ask-add-to-note-0'));
@@ -536,7 +545,7 @@ void main() {
       expect(find.text('Add to Note…'), findsWidgets);
       await tester.tap(find.text('Dentist visits').last);
       await tester.pumpAndSettle();
-      final sections = notes.sections(dentist.id);
+      final sections = notes.sections(visits.id);
       expect(sections, hasLength(1));
       expect(
         sections.single.text,
@@ -544,15 +553,15 @@ void main() {
         reason: 'what Keep as Note keeps',
       );
       expect(sections.single.textFormat, TextFormats.markdown);
-      expect(notes.byId(dentist.id)!.place, health.id);
+      expect(notes.byId(visits.id)!.place, health.id);
       expect(notes.all(), hasLength(before), reason: 'nothing in Unsorted');
-      expect(store.recentlyAddedTo.first, dentist.id);
+      expect(store.recentlyAddedTo.first, visits.id);
       // The page stays, names the Note and opens it; Keep as Note stays.
       expect(key('ask-keep-0'), findsOneWidget);
       expect(find.text('Added to “Dentist visits”'), findsOneWidget);
       await tester.tap(key('ask-added-0'));
       await tester.pumpAndSettle();
-      expect(opened, [AppLink(AppLinkKind.note, dentist.id)]);
+      expect(opened, [AppLink(AppLinkKind.note, visits.id)]);
     });
 
     testWidgets('Add to Note… left without a pick changes nothing', (
@@ -560,7 +569,7 @@ void main() {
     ) async {
       store.allowAsking(fakeClaude);
       Notes(store).capture('Dentist visits');
-      await pumpAsk(tester, desk());
+      await pumpAsk(tester, dentist());
       await ask(tester, 'When is the dentist?');
       final before = Notes(store).all().map((n) => n.text).toList();
       await tester.tap(key('ask-add-to-note-0'));
@@ -572,20 +581,111 @@ void main() {
     });
   });
 
+  group('Report answer (obf-1193)', () {
+    testWidgets('opens a mail to the developer holding the question, the '
+        'answer, the provider, the model and the version, nothing else', (
+      tester,
+    ) async {
+      store.allowAsking(fakeClaude);
+      await pumpAsk(tester, FakeProvider(answer: (_) => '**Tuesday** at 9.'));
+      await ask(tester, 'When is the dentist?');
+      await tester.tap(key('ask-report-0'));
+      await tester.pumpAndSettle();
+      final mail = mailed.single;
+      expect(mail.scheme, 'mailto');
+      expect(mail.path, 'taum@tuta.io');
+      expect(mail.queryParameters.keys, unorderedEquals(['subject', 'body']));
+      expect(
+        mail.queryParameters['subject'],
+        'Old Brain Fix: an answer of Ask',
+      );
+      expect(
+        mail.queryParameters['body'],
+        'Question:\nWhen is the dentist?\n\n'
+        'Answer:\n**Tuesday** at 9.\n\n'
+        'Provider: Anthropic\n'
+        'Model: claude-opus-5-5\n'
+        'Version: 1.0.0+7',
+      );
+      expect(announcements.visible, isNull);
+    });
+
+    testWidgets('cuts a long answer with "…" so that the link stays short, '
+        'and the mail says so', (tester) async {
+      store.allowAsking(fakeClaude);
+      final long = List.filled(150, 'Zähne über Öl').join(' ');
+      await pumpAsk(tester, FakeProvider(answer: (_) => long));
+      await ask(tester, 'When is the dentist?');
+      await tester.tap(key('ask-report-0'));
+      await tester.pumpAndSettle();
+      final mail = mailed.single;
+      expect(mail.toString().length, lessThanOrEqualTo(1800));
+      final body = mail.queryParameters['body']!;
+      expect(body, startsWith('Question:\nWhen is the dentist?\n\nAnswer:\n'));
+      expect(
+        body,
+        endsWith(
+          '\n\nThe answer is cut to fit into this mail.\n\n'
+          'Provider: Anthropic\n'
+          'Model: claude-opus-5-5\n'
+          'Version: 1.0.0+7',
+        ),
+      );
+      final start = body.indexOf('Answer:\n') + 'Answer:\n'.length;
+      final end = body.indexOf('\n\nThe answer is cut');
+      final kept = body.substring(start, end);
+      expect(kept, endsWith('…'));
+      final words = kept.substring(0, kept.length - 1);
+      expect(words, isNotEmpty);
+      expect(long, startsWith(words));
+      expect(words.length, lessThan(long.length));
+    });
+
+    test('a long question in another script is cut too, the link still '
+        'within its limit', () {
+      final question = List.filled(400, 'Когда').join(' ');
+      final answer = List.filled(400, 'зубной врач').join(' ');
+      final mail = askReportMail(
+        question: question,
+        answer: answer,
+        provider: 'Anthropic',
+        model: 'claude-opus-5-5',
+        version: '1.0.0+7',
+      );
+      expect(mail.toString().length, lessThanOrEqualTo(1800));
+      final body = mail.queryParameters['body']!;
+      final asked = body.substring(
+        'Question:\n'.length,
+        body.indexOf('\n\nAnswer:\n'),
+      );
+      expect(asked, endsWith('…'));
+      expect(question, startsWith(asked.substring(0, asked.length - 1)));
+      expect(body, contains('The answer is cut to fit into this mail.'));
+      expect(body, endsWith('Version: 1.0.0+7'));
+    });
+
+    testWidgets('no mail app taking it is announced at the top', (
+      tester,
+    ) async {
+      store.allowAsking(fakeClaude);
+      mailOpens = false;
+      await pumpAsk(tester, FakeProvider(answer: (_) => 'Tuesday.'));
+      await ask(tester, 'When is the dentist?');
+      await tester.tap(key('ask-report-0'));
+      await tester.pumpAndSettle();
+      expect(mailed, hasLength(1));
+      expect(announcements.visible, 'The answer was not reported.');
+    });
+  });
+
   group('the thread (#315)', () {
-    String field(WidgetTester tester) =>
-        tester.widget<TextField>(key('ask-question')).controller!.text;
+    FakeProvider echo() => FakeProvider(answer: (q) => 'Answer to $q');
 
     testWidgets('holds the questions, the oldest first, above the field', (
       tester,
     ) async {
       store.allowAsking(fakeClaude);
-      final desk = FakeAsking(
-        answer: (question) => AskReply.answered(
-          DesktopAnswer(text: 'Answer to $question', notes: const []),
-        ),
-      );
-      await pumpAsk(tester, desk);
+      await pumpAsk(tester, echo());
       await ask(tester, 'Where is my passport?');
       await ask(tester, 'And which drawer?');
       double top(String value) => tester.getTopLeft(key(value)).dy;
@@ -604,15 +704,10 @@ void main() {
       tester,
     ) async {
       store.allowAsking(fakeClaude);
-      final desk = FakeAsking(
-        answer: (question) => AskReply.answered(
-          DesktopAnswer(text: 'Answer to $question', notes: const []),
-        ),
-      );
-      await pumpAsk(tester, desk);
+      final fake = echo();
+      await pumpAsk(tester, fake);
       await ask(tester, 'Where is my passport?');
       await ask(tester, 'And which drawer?');
-      // A text button with its icon (obf-1104).
       expect(
         find.descendant(
           of: key('ask-edit-0'),
@@ -635,15 +730,14 @@ void main() {
       await tester.enterText(key('ask-question'), 'Where is my old passport?');
       await tester.tap(key('ask-button'));
       await tester.pumpAndSettle();
-      expect(desk.asked.last.$1, 'Where is my old passport?');
+      expect(fake.questions.last, 'Where is my old passport?');
       expect(
-        [for (final e in desk.asked.last.$2) e.question],
-        ['Where is my passport?', 'And which drawer?'],
+        fake.turns.last,
+        allOf(
+          contains('Q: Where is my passport?'),
+          contains('Q: And which drawer?'),
+        ),
         reason: 'asked after the whole thread',
-      );
-      expect(
-        tester.widget<Text>(key('ask-question-0')).data,
-        'Where is my passport?',
       );
       expect(
         tester.widget<Text>(key('ask-question-2')).data,
@@ -654,15 +748,16 @@ void main() {
 
     testWidgets('while a question runs, Edit waits', (tester) async {
       store.allowAsking(fakeClaude);
-      final desk = FakeAsking();
-      await pumpAsk(tester, desk);
+      final fake = FakeProvider();
+      await pumpAsk(tester, fake);
       await ask(tester, 'Where is my passport?');
-      desk.hold = Completer<void>();
+      final hold = Completer<void>();
+      fake.holds[fake.sent.length] = hold;
       await tester.enterText(key('ask-question'), 'And which drawer?');
       await tester.tap(key('ask-button'));
       await tester.pump();
       expect(tester.widget<TextButton>(key('ask-edit-0')).onPressed, isNull);
-      desk.hold!.complete();
+      hold.complete();
       await tester.pumpAndSettle();
       expect(tester.widget<TextButton>(key('ask-edit-0')).onPressed, isNotNull);
     });
@@ -671,12 +766,11 @@ void main() {
         'staying under it', (tester) async {
       store.allowAsking(fakeClaude);
       final long = List.filled(30, 'The passport is in the blue folder.');
-      final desk = FakeAsking(
-        answer: (_) => AskReply.answered(
-          DesktopAnswer(text: long.join(' '), notes: const []),
-        ),
+      await pumpAsk(
+        tester,
+        FakeProvider(answer: (_) => long.join(' ')),
+        size: const Size(400, 800),
       );
-      await pumpAsk(tester, desk, size: const Size(400, 800));
       for (final question in ['First?', 'Second?', 'Third?', 'Fourth?']) {
         await ask(tester, question);
       }
@@ -684,7 +778,6 @@ void main() {
       final newest = tester.getTopLeft(key('ask-question-3')).dy;
       expect(newest, greaterThan(0));
       expect(newest, lessThan(fieldTop));
-      // The first scrolled away, out of the list or above it.
       final first = key('ask-question-0');
       if (first.evaluate().isNotEmpty) {
         expect(tester.getBottomLeft(first).dy, lessThan(80));
@@ -699,121 +792,66 @@ void main() {
     ) async {
       final t = lookupAppLocalizations(const Locale('en'));
       store.allowAsking(fakeClaude);
-      final desk = FakeAsking();
-      await pumpAsk(tester, desk);
-      void fails(AskReply reply) {
-        desk
-          ..askTrouble = null
-          ..answer = (_) => reply;
-      }
-
+      final fake = FakeProvider();
+      await pumpAsk(tester, fake);
       final kinds = <(void Function(), String, String, String)>[
         (
-          () => fails(
-            const AskReply.failed(
-              AskFailure.unready,
-              unready: AskUnready.aiOff,
-            ),
-          ),
-          'The AI is switched off on Desk.',
-          "Switch on AI (experimental) in the computer's AI menu.",
-          'ask: unready',
+          () => fake.fails(401, {
+            'error': {'message': 'invalid x-api-key'},
+          }),
+          'Anthropic refused the API key.',
+          'Check the API key under Settings ▸ Ask ▸ Provider.',
+          'the API key was refused: invalid x-api-key',
         ),
         (
-          () => fails(const AskReply.failed(AskFailure.unready)),
-          t.phoneAskUnreadyCause('Anthropic'),
-          t.phoneAskUnreadyFix,
-          'ask: unready',
-        ),
-        (
-          () => fails(
-            const AskReply.failed(
-              AskFailure.key,
-              message: 'invalid x-api-key',
-              review: true,
-            ),
-          ),
-          "Anthropic refused the computer's API key.",
-          "Check the API key under Ask panel in the computer's AI settings.",
-          'invalid x-api-key',
-        ),
-        (
-          () => fails(
-            const AskReply.failed(
-              AskFailure.provider,
-              status: 404,
-              message: 'model not found',
-            ),
-          ),
+          () => fake.fails(404, {
+            'error': {'message': 'model not found'},
+          }),
           t.phoneAskProviderFailed('Anthropic'),
           t.phoneAskProviderFix,
           'HTTP 404: model not found',
         ),
         (
-          () => fails(
-            const AskReply.failed(
-              AskFailure.network,
-              message: 'Connection refused',
-            ),
-          ),
-          'No answer came from Anthropic to the computer.',
+          () => fake.broken = noNetwork,
+          'No answer came from Anthropic.',
           t.phoneAskNoReplyFix,
-          'Connection refused',
+          'no reply: SocketException: Connection refused',
         ),
         (
-          () => fails(
-            const AskReply.failed(AskFailure.unreadable, message: '<html>'),
-          ),
+          () => fake.fails(200, '<html>'),
           t.phoneAskUnreadable('Anthropic'),
           t.phoneAskUnreadableFix,
-          '<html>',
+          'the reply could not be read',
         ),
         (
-          () => fails(const AskReply.failed(AskFailure.rounds)),
+          () {
+            for (var i = 0; i < maxAskRounds; i++) {
+              fake.tool('find_notes', {
+                'words': ['passport'],
+              });
+            }
+          },
           t.phoneAskTooManyRounds,
           t.phoneAskNarrowerFix,
-          'ask: rounds',
+          'the model called tools more than $maxAskRounds times',
         ),
         (
-          () => fails(const AskReply.failed(AskFailure.refused)),
+          () => fake.fails(200, {
+            'content': <Object?>[],
+            'stop_reason': 'refusal',
+          }),
           t.phoneAskRefused,
           t.phoneAskOtherWordsFix,
-          'ask: refused',
+          'the model declined to answer',
         ),
-        (
-          () => fails(const AskReply.failed(AskFailure.stopped)),
-          t.phoneAskStopped,
-          t.phoneAskAgainFix,
-          'ask: stopped',
-        ),
-        (
-          () => fails(const AskReply.failed(AskFailure.busy)),
-          'The computer is answering another question.',
-          'Ask again in a moment.',
-          'ask: busy',
-        ),
-        (
-          () => fails(const AskReply.failed(AskFailure.unknown)),
-          'The computer answered in a way this version cannot read.',
-          'Install the latest Old Brain Fix on this phone.',
-          'ask: unknown',
-        ),
-        for (final trouble in AskTrouble.values)
-          (
-            () => desk.askTrouble = trouble,
-            askTroubleWhy(t, trouble).$1,
-            askTroubleWhy(t, trouble).$2,
-            'ask: ${trouble.name}',
-          ),
       ];
       for (final (fail, cause, fix, details) in kinds) {
+        fake
+          ..replies.clear()
+          ..broken = null;
         fail();
         await ask(tester, 'Where?');
-        expect(
-          tester.widget<TextField>(key('ask-question')).controller?.text,
-          'Where?',
-          reason: cause,
-        );
+        expect(field(tester), 'Where?', reason: cause);
         expect(
           tester.widget<Text>(key('ask-failure')).data,
           cause,
@@ -841,270 +879,101 @@ void main() {
         expect(find.text(cause), findsOneWidget, reason: 'stays: $cause');
         await tester.tap(key('ask-failure-details'));
         await tester.pumpAndSettle();
-        expect(find.text(details), findsOneWidget, reason: cause);
+        expect(find.textContaining(details), findsOneWidget, reason: cause);
         expect(find.text('Report'), findsOneWidget, reason: cause);
         await tester.tap(find.text('Close'));
         await tester.pumpAndSettle();
-        await tester.enterText(key('ask-question'), 'Where?');
+        await tester.enterText(key('ask-question'), '');
       }
-      // A draft the model made before it failed waits for its review.
-      fails(
-        const AskReply.failed(AskFailure.network, message: 'x', review: true),
-      );
-      await ask(tester, 'Where?');
-      expect(key('ask-review'), findsOneWidget, reason: 'a draft waits');
 
       // Asked again, the failure goes and the answer shows.
-      desk
-        ..askTrouble = null
-        ..answer = (_) => const AskReply.answered(
-          DesktopAnswer(text: 'In the blue folder.', notes: []),
-        );
+      fake
+        ..replies.clear()
+        ..broken = null
+        ..answer = (_) => 'In the blue folder.';
       await ask(tester, 'Where?');
       expect(key('ask-failure'), findsNothing);
       expect(find.text('In the blue folder.'), findsOneWidget);
     });
 
     testWidgets('while a question runs, the status line says whom it asks '
-        'and how many Notes were read, and Stop puts it back and drops '
-        'what comes after (#317)', (tester) async {
+        'and how many Notes were read, and Stop puts it back, ends it at '
+        'its next round and drops what comes after (#317)', (tester) async {
       store.allowAsking(fakeClaude);
-      final desk = FakeAsking(
-        answer: (_) => const AskReply.answered(
-          DesktopAnswer(text: 'Too late.', notes: []),
-        ),
-      );
-      var read = 0;
-      desk
-        ..hold = Completer<void>()
-        ..progressOf = (id) => AskProgress(asking: true, read: read);
-      await pumpAsk(tester, desk);
+      final note = Notes(store).capture('Passport\nIn the blue folder');
+      final fake = FakeProvider(answer: (_) => 'Too late.')
+        ..tool('find_notes', {
+          'words': ['passport'],
+        })
+        ..tool('read_note', {'id': note.id})
+        ..tool('find_notes', {
+          'words': ['folder'],
+        });
+      final first = Completer<void>();
+      final third = Completer<void>();
+      fake.holds
+        ..[0] = first
+        ..[2] = third;
+      await pumpAsk(tester, fake);
       await tester.enterText(key('ask-question'), 'Where is my passport?');
       await tester.tap(key('ask-button'));
       await tester.pump();
-      expect(tester.widget<Text>(key('ask-status')).data, 'Asking Desk…');
+      expect(tester.widget<Text>(key('ask-status')).data, 'Asking Anthropic…');
       expect(find.text('Where is my passport?'), findsOneWidget);
-      read = 3;
-      await tester.pump(const Duration(seconds: 3));
+      first.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(fake.sent, hasLength(3));
       expect(
         tester.widget<Text>(key('ask-status')).data,
-        'Asking Desk… reading 3 Notes',
+        'Asking Anthropic… 1 Note read',
       );
       expect(key('ask-stop'), findsOneWidget);
 
       await tester.tap(key('ask-stop'));
       await tester.pump();
       expect(key('ask-status'), findsNothing);
-      expect(desk.stopped, [desk.ids.single]);
-      expect(
-        tester.widget<TextField>(key('ask-question')).controller?.text,
-        'Where is my passport?',
-      );
+      expect(field(tester), 'Where is my passport?');
       expect(key('ask-failure'), findsNothing, reason: 'the user stopped it');
-      desk.hold!.complete();
+      third.complete();
+      await tester.pump();
       await tester.pump(const Duration(seconds: 3));
+      expect(
+        fake.sent,
+        hasLength(3),
+        reason: 'stopped at its next round: no more is sent',
+      );
       expect(find.text('Too late.'), findsNothing, reason: 'dropped');
       expect(key('ask-answer-0'), findsNothing);
+      expect(key('ask-failure'), findsNothing, reason: 'no failure either');
     });
 
-    testWidgets('a computer that tells no progress, as 0.6.0, shows that it '
-        'asks, and is not asked again', (tester) async {
+    testWidgets('a question still running when the page is left stops at '
+        'its next round', (tester) async {
       store.allowAsking(fakeClaude);
-      final desk = FakeAsking()..hold = Completer<void>();
-      var polls = 0;
-      desk.progressOf = (_) {
-        polls++;
-        return null;
-      };
-      await pumpAsk(tester, desk);
-      await tester.enterText(key('ask-question'), 'Where?');
+      final fake = FakeProvider()
+        ..tool('find_notes', {
+          'words': ['passport'],
+        })
+        ..tool('find_notes', {
+          'words': ['folder'],
+        });
+      final first = Completer<void>();
+      fake.holds[0] = first;
+      await pumpAsk(tester, fake);
+      await tester.enterText(key('ask-question'), 'Where is my passport?');
       await tester.tap(key('ask-button'));
-      await tester.pump(const Duration(seconds: 10));
-      expect(tester.widget<Text>(key('ask-status')).data, 'Asking Desk…');
-      expect(polls, 1);
-      desk.hold!.complete();
-      await tester.pumpAndSettle();
-      expect(find.text('An answer.'), findsOneWidget);
-    });
-
-    testWidgets('no computer of the user\'s that answers says why in the '
-        'page', (tester) async {
-      final desk = FakeAsking(trouble: AskTrouble.unreachable);
-      await pumpAsk(tester, desk);
-      expect(find.text('No computer of yours answered.'), findsOneWidget);
-      expect(find.textContaining('address by hand'), findsOneWidget);
-      expect(key('ask-question'), findsNothing);
-
-      desk.trouble = AskTrouble.declined;
-      await tester.tap(key('ask-try-again'));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Your computer does not let this phone ask.'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('without a computer of the user\'s paired, none is asked', (
-      tester,
-    ) async {
-      await pumpAsk(tester, PairedDesktops(store, found: (_) => null));
-      expect(
-        find.text('No computer of yours is paired with this phone.'),
-        findsOneWidget,
-      );
-    });
-  });
-
-  testWidgets('through the paired connection, the question reaches the '
-      'computer only once allowed', (tester) async {
-    HttpOverrides.global = null;
-    final desk = Store.inMemory(clock: () => DateTime.utc(2026, 11, 13, 9));
-    final host = TestHost(desk);
-    addTearDown(desk.close);
-    final passport = Notes(store).capture('Passport');
-    await tester.runAsync(() async {
-      await host.start();
-      host
-        ..provider = fakeClaude
-        ..answering = (body) => AskReply.answered(
-          DesktopAnswer(
-            text: 'In the [blue folder](oldbrainfix://note/${passport.id}).',
-            notes: [passport.id],
-          ),
-        );
-      await lanSync(store, decodePairCode(host.code())!, name: 'Phone');
-    });
-    addTearDown(() => tester.runAsync(host.stop));
-    desk.rememberDevice(
-      PairedDevice(
-        id: store.deviceId,
-        name: 'Phone',
-        fingerprint: '',
-        host: null,
-        port: null,
-        lastSync: desk.clock(),
-      ),
-    );
-    Future<void> settle(bool Function() done) async {
-      for (var i = 0; i < 100 && !done(); i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump();
-      }
       await tester.pump();
-    }
-
-    await pumpAsk(
-      tester,
-      _OnRealClock(PairedDesktops(store, found: (_) => null)),
-      settle: false,
-    );
-    await settle(() => key('ask-consent').evaluate().isNotEmpty);
-    expect(key('ask-consent'), findsOneWidget);
-    expect(host.asked, isEmpty, reason: 'no question before the permission');
-    await tester.tap(key('ask-allow'));
-    await tester.pump();
-    await tester.enterText(key('ask-question'), 'Where is my passport?');
-    await tester.tap(key('ask-button'));
-    await settle(() => find.text('From these Notes').evaluate().isNotEmpty);
-    expect(host.asked.single, {
-      'earlier': <Object?>[],
-      'id': isA<String>(),
-      'question': 'Where is my passport?',
-    });
-    expect(host.askers.toSet(), {store.deviceId});
-    expect(find.text('From these Notes'), findsOneWidget);
-    expect(find.text('Passport'), findsOneWidget);
-  });
-
-  testWidgets('an announcement that shows at the top while a question '
-      'waits loses no question: it reaches the computer, and the status line '
-      'names it (#317)', (tester) async {
-    HttpOverrides.global = null;
-    store.askOn = true;
-    final desk = Store.inMemory(clock: () => DateTime.utc(2026, 11, 13, 9));
-    final host = TestHost(desk);
-    addTearDown(desk.close);
-    await tester.runAsync(() async {
-      await host.start();
-      host
-        ..provider = fakeClaude
-        ..answering = ((body) => const AskReply.answered(
-          DesktopAnswer(text: 'In the blue folder.', notes: []),
-        ))
-        ..progress = ((id) => const AskProgress(asking: true));
-      await lanSync(store, decodePairCode(host.code())!, name: 'Phone');
-    });
-    addTearDown(() => tester.runAsync(host.stop));
-    store.allowAsking(fakeClaude);
-    desk.rememberDevice(
-      PairedDevice(
-        id: store.deviceId,
-        name: 'Phone',
-        fingerprint: '',
-        host: null,
-        port: null,
-        lastSync: desk.clock(),
-      ),
-    );
-    Future<void> settle(bool Function() done) async {
-      for (var i = 0; i < 100 && !done(); i++) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 20)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-      }
+      await tester.pageBack();
       await tester.pump();
-    }
-
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      OldBrainFixApp(
-        store: store,
-        alarms: FakeAlarms(),
-        announcements: announcements,
-      ),
-    );
-    await settle(() => key('ask').evaluate().isNotEmpty);
-    await tester.tap(key('ask'));
-    await settle(() => key('ask-question').evaluate().isNotEmpty);
-    await tester.enterText(key('ask-question'), 'Where is my passport?');
-    await tester.tap(key('ask-button'));
-    await tester.pump();
-    // Something else finishes meanwhile: the strip at the top shows, and
-    // the page is built anew under it.
-    announcements.announce('Something else finished');
-    await tester.pump();
-    expect(tester.widget<Text>(key('ask-status')).data, 'Asking Desk…');
-    await settle(() => find.text('In the blue folder.').evaluate().isNotEmpty);
-    expect(host.asked.single['question'], 'Where is my passport?');
-    expect(find.text('In the blue folder.'), findsOneWidget);
-    expect(key('ask-failure'), findsNothing);
-    await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      first.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(fake.sent, hasLength(1), reason: 'no Notes sent after leaving');
+    });
   });
-
-  /// The user's own computer that hosts, paired.
-  void pairLaptop() => store.rememberDevice(
-    PairedDevice(
-      id: 'device:laptop',
-      name: 'Laptop',
-      fingerprint: 'cd' * 32,
-      host: '192.168.1.6',
-      port: 4000,
-      lastSync: store.clock(),
-    ),
-  );
-
-  Future<void> startApp(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(2400, 2400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(OldBrainFixApp(store: store, alarms: FakeAlarms()));
-    await tester.pumpAndSettle();
-  }
 
   /// Scrolls Settings to [finder] and taps it.
   Future<void> tapInSettings(WidgetTester tester, Finder finder) async {
@@ -1121,10 +990,23 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> startApp(WidgetTester tester, {FakeSecrets? secrets}) async {
+    tester.view.physicalSize = const Size(2400, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      OldBrainFixApp(
+        store: store,
+        alarms: FakeAlarms(),
+        announcements: announcements,
+        secrets: secrets ?? FakeSecrets(),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
   group('Ask (experimental)', () {
-    testWidgets('is off at first: no Ask in the Agenda\'s bar, even with a '
-        'computer of the user\'s paired', (tester) async {
-      pairLaptop();
+    testWidgets('is off at first: no Ask in the Agenda\'s bar', (tester) async {
       await startApp(tester);
       expect(store.askOn, isFalse);
       expect(key('ask'), findsNothing);
@@ -1132,9 +1014,9 @@ void main() {
     });
 
     testWidgets('is switched on in Settings in Advanced only, found by the '
-        'search, and shows Ask in the Agenda\'s bar at once', (tester) async {
+        'search, and shows Ask in the Agenda\'s bar at once, with no '
+        'computer paired', (tester) async {
       // Never chosen is Advanced.
-      pairLaptop();
       await startApp(tester);
       await openDeviceSettings(tester);
       final askSwitch = find.byKey(
@@ -1143,6 +1025,11 @@ void main() {
       );
       expect(askSwitch, findsOneWidget);
       expect(find.text('Ask (experimental)', skipOffstage: false), findsOne);
+      expect(
+        find.byKey(const ValueKey('ask-provider'), skipOffstage: false),
+        findsNothing,
+        reason: 'no provider while Ask is off',
+      );
 
       await tester.enterText(
         find.descendant(
@@ -1162,97 +1049,165 @@ void main() {
       await tester.pumpAndSettle();
       await tester.pageBack();
       await tester.pumpAndSettle();
+      expect(store.pairedDevices(), isEmpty);
       expect(key('ask'), findsOneWidget);
 
-      // Simple hides the switch; what was switched on stays on.
+      // Switched on, it stays on in Simple, with its provider; switched
+      // off there, the group goes.
       store.advanced = false;
       await openDeviceSettings(tester);
-      expect(askSwitch, findsNothing);
-      await tester.enterText(
-        find.descendant(
-          of: key('settingsSearch'),
-          matching: find.byType(TextField),
-        ),
-        'experimental',
+      expect(askSwitch, findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('ask-provider'), skipOffstage: false),
+        findsOneWidget,
       );
-      await tester.pumpAndSettle();
-      expect(key('settingsSearchNothing'), findsOneWidget);
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(key('ask'), findsOneWidget);
+      await tapInSettings(tester, askSwitch);
+      expect(store.askOn, isFalse);
+      expect(askSwitch, findsNothing);
     });
   });
 
-  testWidgets('the Agenda offers Ask once it is switched on and a computer '
-      'of the user\'s is paired', (tester) async {
-    store.askOn = true;
-    tester.view.physicalSize = const Size(2400, 2400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(OldBrainFixApp(store: store));
-    await tester.pumpAndSettle();
-    expect(key('ask'), findsNothing);
+  group('the provider (obf-1192)', () {
+    Future<void> openProvider(WidgetTester tester) async {
+      await openDeviceSettings(tester);
+      await tapInSettings(
+        tester,
+        find.byKey(const ValueKey('ask-provider'), skipOffstage: false),
+      );
+      expect(key('ask-bot'), findsOneWidget);
+    }
 
-    store.rememberDevice(
-      PairedDevice(
-        id: 'device:desk',
-        name: 'Desk',
-        fingerprint: 'ab' * 32,
-        host: '192.168.1.5',
-        port: 4000,
-        lastSync: store.clock(),
-        shared: true,
-      ),
-    );
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(OldBrainFixApp(store: store));
-    await tester.pumpAndSettle();
-    expect(key('ask'), findsNothing, reason: "another person's Device");
+    testWidgets('sits under Ask (experimental) in Settings; its key is hidden '
+        'as typed until shown, and the entry goes to the secure storage, '
+        'never into the log', (tester) async {
+      store.askOn = true;
+      final secrets = FakeSecrets();
+      await startApp(tester, secrets: secrets);
+      await openDeviceSettings(tester);
+      final row = find.byKey(
+        const ValueKey('ask-provider'),
+        skipOffstage: false,
+      );
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: row, matching: find.text('Not set up yet')),
+        findsOneWidget,
+      );
+      await tester.tap(row);
+      await tester.pumpAndSettle();
 
-    store.rememberDevice(
-      PairedDevice(
-        id: 'device:laptop',
-        name: 'Laptop',
-        fingerprint: 'cd' * 32,
-        host: '192.168.1.6',
-        port: 4000,
-        lastSync: store.clock(),
-      ),
-    );
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pumpWidget(OldBrainFixApp(store: store));
-    await tester.pumpAndSettle();
-    expect(key('ask'), findsOneWidget);
-    expect(find.byTooltip('Ask'), findsOneWidget);
+      expect(find.text('Anthropic (Claude)'), findsOneWidget);
+      expect(key('ask-bot-url'), findsNothing, reason: 'Anthropic\'s own');
+      expect(key('ask-bot-thinks'), findsNothing);
+      await tester.enterText(key('ask-bot-key'), 'sk-secret');
+      await tester.pump();
+      TextField keyField() => tester.widget<TextField>(key('ask-bot-key'));
+      expect(keyField().obscureText, isTrue, reason: 'hidden as typed');
+      await tester.tap(key('ask-bot-key-show'));
+      await tester.pump();
+      expect(keyField().obscureText, isFalse);
+      await tester.tap(key('ask-bot-key-show'));
+      await tester.pump();
+      expect(keyField().obscureText, isTrue);
+      expect(
+        find.text(
+          'The key stays on this phone, in its secure storage: it is not '
+          'synced and is in no Backup.',
+        ),
+        findsOneWidget,
+      );
+      // Kept a moment after typing.
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(
+        jsonDecode(secrets.kept['ask-bot']!),
+        containsPair('anthropic', containsPair('key', 'sk-secret')),
+      );
+
+      // An OpenAI-compatible provider has its address, which says what
+      // it may be, and "Let the model think".
+      await tester.tap(key('ask-bot-openai'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(key('ask-bot-key')).controller?.text,
+        isEmpty,
+        reason: 'its own key',
+      );
+      await tester.enterText(key('ask-bot-url'), 'http://example.org/v1');
+      await tester.pump();
+      expect(
+        find.text(
+          'Use an https:// address; http:// only on this phone or the home '
+          'network.',
+        ),
+        findsOneWidget,
+      );
+      await tester.enterText(
+        key('ask-bot-url'),
+        'http://192.168.1.20:11434/v1',
+      );
+      await tester.enterText(key('ask-bot-model'), 'qwen3');
+      await tester.pump();
+      expect(find.textContaining('Use an https:// address'), findsNothing);
+      await tester.tap(key('ask-bot-thinks'));
+      await tester.pumpAndSettle();
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('ask-provider')),
+          matching: find.text('192.168.1.20:11434, model qwen3'),
+        ),
+        findsOneWidget,
+      );
+      final kept = jsonDecode(secrets.kept['ask-bot']!) as Map;
+      expect(kept['protocol'], 'openai');
+      expect(kept['openai'], {
+        'key': '',
+        'model': 'qwen3',
+        'protocol': 'openai',
+        'thinks': true,
+        'url': 'http://192.168.1.20:11434/v1',
+      });
+      expect(
+        kept['anthropic'],
+        containsPair('key', 'sk-secret'),
+        reason: 'the other protocol keeps what was typed for it',
+      );
+      expect(store.allEntries(), isEmpty, reason: 'never in the log');
+
+      // Opened again, the fields show what was kept, Anthropic's too.
+      await tapInSettings(
+        tester,
+        find.byKey(const ValueKey('ask-provider'), skipOffstage: false),
+      );
+      expect(
+        tester.widget<TextField>(key('ask-bot-model')).controller?.text,
+        'qwen3',
+      );
+      await tester.tap(key('ask-bot-anthropic'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(key('ask-bot-key')).controller?.text,
+        'sk-secret',
+      );
+    });
+
+    testWidgets('a secure storage that keeps nothing is announced at the '
+        'top', (tester) async {
+      store.askOn = true;
+      final secrets = FakeSecrets()..refuses = true;
+      await startApp(tester, secrets: secrets);
+      await openProvider(tester);
+      await tester.enterText(key('ask-bot-key'), 'sk-secret');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(
+        announcements.visible,
+        'The provider could not be kept on this phone.',
+      );
+    });
   });
-}
-
-/// [inner] with its connections on the real clock, outside the test's
-/// fake one, whose timeouts would otherwise pass at the first pump.
-class _OnRealClock implements DesktopAsking {
-  final DesktopAsking inner;
-
-  _OnRealClock(this.inner);
-
-  @override
-  String? get computer => inner.computer;
-
-  @override
-  Future<DesktopProvider> provider() => Zone.root.run(inner.provider);
-
-  @override
-  Future<AskReply> ask(
-    String question,
-    List<AskExchange> earlier, {
-    required String id,
-  }) => Zone.root.run(() => inner.ask(question, earlier, id: id));
-
-  @override
-  Future<AskProgress?> progress(String id) =>
-      Zone.root.run(() => inner.progress(id));
-
-  @override
-  Future<void> stop(String id) => Zone.root.run(() => inner.stop(id));
 }

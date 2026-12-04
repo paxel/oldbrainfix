@@ -1,0 +1,457 @@
+//! Grooming on the desktop (obf-1209, ADR 0067): the sidebar's place
+//! above the Trash searches only once it shows, beside the window on a
+//! connection of its own, saying "Searching…" meanwhile, and stops once
+//! it is left; then each group shows what Do it does, its Notes, Later
+//! and Do it. Do it keeps one of the duplicates and moves the others to
+//! the Trash, moves the junk to the Trash and shows an import Area;
+//! Later hides a group until the place shows again; with nothing found
+//! it says "Nothing to tidy up.". Older versions, conflict copies and
+//! Logins of one site (obf-1210) show as duplicates do, and Do it merges
+//! them into the newest, Ctrl+Z undoing the Merge. Driven headless by
+//! egui_kittest.
+
+// A test may unwrap, expect, panic and index, its helpers too (#229).
+#![allow(
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::panic,
+    clippy::indexing_slicing
+)]
+
+use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
+use std::sync::mpsc::{Sender, channel};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use chrono::{DateTime, Utc};
+use egui::accesskit::Role;
+use egui::{Key, Modifiers};
+use egui_kittest::kittest::Queryable;
+use egui_kittest::{Harness, Node};
+use oldbrainfix_core::logins::Logins;
+use oldbrainfix_core::{ImportFile, Imports, Notes, Places, SigningKey, Store, parse_time};
+use oldbrainfix_gui::{App, Selection};
+
+type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+const LICENSE: &str = "License ABC-123";
+const KEEP_HOUSEHOLD: &str = "Keep the one in Household and move 1 to the Trash";
+const NOTHING: &str = "Nothing to tidy up.";
+const SEARCHING: &str = "Searching…";
+const PUT_OFF: &str =
+    "Nothing else for now. What you put off with Later shows again when you next open Grooming.";
+const GARDEN: &str = "Garden plan";
+const SHORTER: &str = "Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs";
+const LONGER: &str =
+    "Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs\nWater at seven";
+const MERGE_OLDER: &str = "Merge 1 older version into the newest one \
+     (one holds at least 80 % of the lines of another)";
+
+/// A store whose clock starts on 3 November 2026 and moves a second
+/// further at each reading, so the Note captured first is the oldest.
+fn store() -> Result<Store, Box<dyn std::error::Error>> {
+    let start = parse_time("2026-11-03T08:00:00.000Z")?;
+    let ticks = AtomicI64::new(0);
+    let clock = move || start + chrono::Duration::seconds(ticks.fetch_add(1, Ordering::SeqCst));
+    Ok(Store::in_memory(Box::new(clock), || {
+        Ok(SigningKey::from_seed([9; 32]))
+    })?)
+}
+
+/// The license's text in the Household and, captured later, in Work:
+/// the ids of the older and the newer.
+fn duplicates(store: &Store) -> Result<(String, String), Box<dyn std::error::Error>> {
+    let places = Places::new(store);
+    let household = places.add_area("Household")?;
+    let work = places.add_area("Work")?;
+    let notes = Notes::new(store);
+    let old = notes.capture(LICENSE, Some(&household.id), None)?;
+    let new = notes.capture(LICENSE, Some(&work.id), None)?;
+    Ok((old.id, new.id))
+}
+
+/// The days of the window are those of UTC.
+fn utc(at: DateTime<Utc>) -> chrono::NaiveDateTime {
+    at.naive_utc()
+}
+
+/// The app on `store`, showing Grooming from the start.
+fn app(store: Store) -> App {
+    let mut app = App::new(store, "en");
+    app.set_wall_clock(Arc::new(utc));
+    app.select(Selection::Grooming);
+    app
+}
+
+fn window(app: App) -> Harness<'static, App> {
+    Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1280.0, 900.0))
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        )
+}
+
+/// The window on `store`, its search run at once, without an opener.
+fn shown(store: Store) -> Harness<'static, App> {
+    let mut harness = window(app(store));
+    harness.run();
+    harness
+}
+
+fn shows(harness: &Harness<'_, App>, label: &str) -> bool {
+    harness.query_all_by_label(label).next().is_some()
+}
+
+/// Whether a label holds `part`.
+fn shows_part(harness: &Harness<'_, App>, part: &str) -> bool {
+    harness.query_all_by_label_contains(part).next().is_some()
+}
+
+/// The first button labelled `label`.
+fn button<'a>(harness: &'a Harness<'_, App>, label: &'a str) -> Node<'a> {
+    match harness
+        .query_all_by_role_and_label(Role::Button, label)
+        .next()
+    {
+        Some(node) => node,
+        None => panic!("no button {label}"),
+    }
+}
+
+fn merged(harness: &Harness<'_, App>, id: &str) -> bool {
+    Notes::new(harness.state().store())
+        .by_id(id)
+        .unwrap()
+        .expect("the Note")
+        .is_merged()
+}
+
+/// The garden plan and, captured later, the same with one line more:
+/// the ids of the shorter and the longer.
+fn garden(store: &Store) -> Result<(String, String), Box<dyn std::error::Error>> {
+    let notes = Notes::new(store);
+    let shorter = notes.capture(SHORTER, None, None)?;
+    let longer = notes.capture(LONGER, None, None)?;
+    Ok((shorter.id, longer.id))
+}
+
+fn trashed(harness: &Harness<'_, App>, id: &str) -> bool {
+    Notes::new(harness.state().store())
+        .by_id(id)
+        .unwrap()
+        .expect("the Note")
+        .is_trashed()
+}
+
+/// Steps the window, a little apart, until `done`.
+fn step_until(harness: &mut Harness<'_, App>, done: impl Fn(&Harness<'_, App>) -> bool) {
+    for _ in 0..400 {
+        if done(harness) {
+            return;
+        }
+        harness.step();
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    panic!("the window never got there");
+}
+
+/// The app with an opener for the search's thread that hands it the
+/// window's own store only once the test lets it: what lets it, and how
+/// many searches asked for a store.
+fn held(store: Store) -> (App, Sender<()>, Arc<AtomicUsize>) {
+    let mut app = app(store);
+    let shared = app.shared_store();
+    let (go, wait) = channel::<()>();
+    let wait = Mutex::new(wait);
+    let asked = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&asked);
+    app.set_import_store(move || {
+        counted.fetch_add(1, Ordering::SeqCst);
+        // Let go, or the test is over.
+        let _ = wait.lock().unwrap().recv();
+        Arc::clone(&shared)
+    });
+    (app, go, asked)
+}
+
+#[test]
+fn opening_it_says_searching_then_shows_the_groups() -> TestResult {
+    let store = store()?;
+    duplicates(&store)?;
+    let (app, go, asked) = held(store);
+    let mut harness = window(app);
+    // The 30 ms look again counts as steady repainting: stepped, not run.
+    harness.step();
+    step_until(&mut harness, |_| asked.load(Ordering::SeqCst) == 1);
+    harness.step();
+    assert!(shows(&harness, SEARCHING));
+    assert!(!shows(&harness, KEEP_HOUSEHOLD));
+    go.send(())?;
+    step_until(&mut harness, |h| shows(h, KEEP_HOUSEHOLD));
+    assert!(!shows(&harness, SEARCHING));
+    assert!(shows(&harness, "Do it"));
+    assert!(shows(&harness, "Later"));
+    Ok(())
+}
+
+#[test]
+fn leaving_it_stops_the_search_and_coming_back_searches_anew() -> TestResult {
+    let store = store()?;
+    duplicates(&store)?;
+    let (app, go, asked) = held(store);
+    let mut harness = window(app);
+    harness.step();
+    step_until(&mut harness, |_| asked.load(Ordering::SeqCst) == 1);
+    harness.step();
+    assert!(shows(&harness, SEARCHING));
+    button(&harness, "All Notes").click();
+    harness.step();
+    harness.step();
+    assert_eq!(harness.state().selection(), &Selection::All);
+    assert!(!shows(&harness, SEARCHING));
+    // The search let go after the place was left ends with nothing,
+    // and nothing of it shows.
+    go.send(())?;
+    for _ in 0..10 {
+        harness.step();
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(!shows(&harness, KEEP_HOUSEHOLD));
+    // Back, it searches again.
+    go.send(())?;
+    button(&harness, "Grooming").click();
+    step_until(&mut harness, |h| shows(h, KEEP_HOUSEHOLD));
+    assert_eq!(asked.load(Ordering::SeqCst), 2);
+    Ok(())
+}
+
+#[test]
+fn do_it_keeps_the_oldest_duplicate_and_moves_the_other_to_the_trash() -> TestResult {
+    let store = store()?;
+    let (old, new) = duplicates(&store)?;
+    let mut harness = shown(store);
+    assert!(shows(&harness, KEEP_HOUSEHOLD));
+    // Both Notes with their places; the one kept says so.
+    assert_eq!(
+        harness
+            .query_all_by_role_and_label(Role::Button, LICENSE)
+            .count(),
+        2
+    );
+    assert!(shows(&harness, "Household · Tue, 11/3/2026 · Kept"));
+    assert!(shows(&harness, "Work · Tue, 11/3/2026"));
+    button(&harness, "Do it").click();
+    harness.run();
+    assert!(!trashed(&harness, &old));
+    assert!(trashed(&harness, &new));
+    assert_eq!(harness.state().notice(), Some("1 Note moved to the Trash."));
+    assert!(!shows(&harness, KEEP_HOUSEHOLD));
+    assert!(shows(&harness, NOTHING));
+    // Ctrl+Z brings it back, and the top no longer says it went.
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    harness.run();
+    assert!(!trashed(&harness, &new));
+    assert_eq!(harness.state().notice(), None);
+    Ok(())
+}
+
+#[test]
+fn later_hides_the_group_until_grooming_shows_again() -> TestResult {
+    let store = store()?;
+    let (old, new) = duplicates(&store)?;
+    let mut harness = shown(store);
+    button(&harness, "Later").click();
+    harness.run();
+    assert!(!shows(&harness, KEEP_HOUSEHOLD));
+    assert!(!trashed(&harness, &old));
+    assert!(!trashed(&harness, &new));
+    // Put off, it is not "nothing to tidy up".
+    assert!(!shows(&harness, NOTHING));
+    assert!(shows(&harness, PUT_OFF));
+    button(&harness, "All Notes").click();
+    harness.run();
+    button(&harness, "Grooming").click();
+    harness.run();
+    assert!(shows(&harness, KEEP_HOUSEHOLD));
+    Ok(())
+}
+
+#[test]
+fn do_it_moves_the_empty_notes_to_the_trash() -> TestResult {
+    let store = store()?;
+    let notes = Notes::new(&store);
+    let first = notes.capture("", None, None)?.id;
+    let second = notes.capture(" \n ", None, None)?.id;
+    notes.capture("Call the bank", None, None)?;
+    let mut harness = shown(store);
+    assert!(shows(&harness, "Move 2 empty Notes to the Trash"));
+    assert_eq!(
+        harness
+            .query_all_by_role_and_label(Role::Button, "Empty Note")
+            .count(),
+        2
+    );
+    button(&harness, "Do it").click();
+    harness.run();
+    assert!(trashed(&harness, &first));
+    assert!(trashed(&harness, &second));
+    assert_eq!(
+        harness.state().notice(),
+        Some("2 Notes moved to the Trash.")
+    );
+    assert!(shows(&harness, NOTHING));
+    Ok(())
+}
+
+#[test]
+fn do_it_on_an_import_area_shows_the_area_and_moves_nothing() -> TestResult {
+    let store = store()?;
+    let file = |name: &str, text: &str| ImportFile {
+        name: name.to_string(),
+        modified: None,
+        bytes: text.as_bytes().to_vec(),
+    };
+    let summary = Imports::new(&store).folder(
+        "From Notes",
+        &[file("a.txt", "Alpha"), file("b.txt", "Beta")],
+    )?;
+    let area = summary.area_id.ok_or("no Area")?;
+    let mut harness = shown(store);
+    let said = "From Notes: 2 Notes since 3 Nov. Do it opens the Area to file them.";
+    assert!(shows(&harness, said));
+    button(&harness, "Do it").click();
+    harness.run();
+    assert_eq!(harness.state().selection(), &Selection::Place(area.clone()));
+    let inside = Notes::new(harness.state().store()).inside(&area)?;
+    assert_eq!(inside.len(), 2);
+    assert_eq!(harness.state().notice(), None);
+    Ok(())
+}
+
+#[test]
+fn a_click_on_a_note_of_a_group_opens_it() -> TestResult {
+    let store = store()?;
+    let (old, _) = duplicates(&store)?;
+    let mut harness = shown(store);
+    button(&harness, LICENSE).click();
+    harness.run();
+    assert_eq!(harness.state().selected_note(), Some(old.as_str()));
+    assert_eq!(harness.state().selection(), &Selection::Grooming);
+    Ok(())
+}
+
+#[test]
+fn with_nothing_found_it_says_nothing_to_tidy_up() -> TestResult {
+    let store = store()?;
+    Notes::new(&store).capture("Call the bank", None, None)?;
+    let harness = shown(store);
+    assert!(shows(&harness, NOTHING));
+    assert!(!shows(&harness, "Do it"));
+    Ok(())
+}
+
+#[test]
+fn do_it_merges_a_shorter_copy_into_the_newer_note() -> TestResult {
+    let store = store()?;
+    let (shorter, longer) = garden(&store)?;
+    let mut harness = shown(store);
+    assert!(shows(&harness, MERGE_OLDER));
+    // Both Notes, a row reading its whole text; the newer one, which
+    // takes the other in, says so.
+    assert!(shows_part(&harness, GARDEN));
+    assert!(shows_part(&harness, "Water at seven"));
+    assert!(shows(&harness, "Unsorted · Tue, 11/3/2026 · Kept"));
+    button(&harness, "Do it").click();
+    harness.run();
+    // The shorter one is a Section of the newer and leaves the lists.
+    assert!(merged(&harness, &shorter));
+    assert!(!merged(&harness, &longer));
+    let sections = Notes::new(harness.state().store()).sections(&longer)?;
+    assert!(sections.iter().any(|s| s.id == shorter));
+    assert_eq!(
+        harness.state().notice(),
+        Some("1 Note merged into \u{201c}Garden plan\u{201d}.")
+    );
+    assert!(!shows(&harness, MERGE_OLDER));
+    assert!(shows(&harness, NOTHING));
+    // Ctrl+Z undoes the Merge, and the top no longer says it was done.
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    harness.run();
+    assert!(!merged(&harness, &shorter));
+    assert_eq!(harness.state().notice(), None);
+    Ok(())
+}
+
+#[test]
+fn a_conflicted_copy_is_offered_to_merge_into_the_newest() -> TestResult {
+    let store = store()?;
+    let notes = Notes::new(&store);
+    let plan = notes.capture("Plan\nCall the roofer", None, None)?.id;
+    let copy = notes
+        .capture(
+            "Plan (conflicted copy)\nCall the roofer on Monday",
+            None,
+            None,
+        )?
+        .id;
+    let mut harness = shown(store);
+    assert!(shows(
+        &harness,
+        "Merge 1 older version into the newest one (one is named as a copy of another)"
+    ));
+    assert!(shows_part(&harness, "Call the roofer"));
+    assert!(shows_part(&harness, "Plan (conflicted copy)"));
+    button(&harness, "Do it").click();
+    harness.run();
+    assert!(merged(&harness, &plan));
+    assert!(!merged(&harness, &copy));
+    assert_eq!(
+        harness.state().notice(),
+        Some("1 Note merged into \u{201c}Plan (conflicted copy)\u{201d}.")
+    );
+    Ok(())
+}
+
+#[test]
+fn two_logins_of_one_username_for_one_site_are_offered() -> TestResult {
+    let store = store()?;
+    let notes = Notes::new(&store);
+    let logins = Logins::new(&store);
+    let login = |name: &str, address: &str| -> Result<String, Box<dyn std::error::Error>> {
+        let id = notes.capture(name, None, None)?.id;
+        logins.make(&id)?;
+        logins.set_username(&id, Some("ada"))?;
+        logins.set_password(&id, Some(&format!("pass {name}")))?;
+        logins.set_addresses(&id, &[address])?;
+        Ok(id)
+    };
+    login("Bank", "https://www.bank.example/login")?;
+    login("Bank 2", "bank.example")?;
+    let harness = shown(store);
+    assert!(shows(
+        &harness,
+        "Merge 1 Note about the same subject into the newest one \
+         (same username for one website or app)"
+    ));
+    Ok(())
+}
+
+#[test]
+fn later_hides_a_group_of_older_versions_and_merges_nothing() -> TestResult {
+    let store = store()?;
+    let (shorter, longer) = garden(&store)?;
+    let mut harness = shown(store);
+    button(&harness, "Later").click();
+    harness.run();
+    assert!(!shows(&harness, MERGE_OLDER));
+    assert!(shows(&harness, PUT_OFF));
+    assert!(!merged(&harness, &shorter));
+    assert!(!merged(&harness, &longer));
+    assert_eq!(harness.state().notice(), None);
+    Ok(())
+}

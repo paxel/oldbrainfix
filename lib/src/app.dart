@@ -15,8 +15,11 @@ import 'announcements.dart';
 import 'app_links.dart';
 import 'attachment_reader.dart';
 import 'attachment_views.dart';
+import 'autofill_platform.dart';
+import 'passkey_platform.dart';
 import 'axt_open_screen.dart' show isAxtFile;
 import 'app_lock.dart';
+import 'ask_bot.dart';
 import 'appointments.dart';
 import 'area_deletion.dart';
 import 'areas_screen.dart';
@@ -67,6 +70,7 @@ import 'running.dart';
 import 'session_view.dart';
 import 'routine_editor_screen.dart';
 import 'run_over.dart';
+import 'secrets_platform.dart';
 import 'sent_item_screen.dart';
 import 'setup_screen.dart';
 import 'speech_model_screen.dart';
@@ -135,6 +139,14 @@ class OldBrainFixApp extends StatefulWidget {
   /// not given, as on the iPhone.
   final PrintPlatform printing;
 
+  /// Android's Autofill service for filling Logins into other apps
+  /// (obf-1197); none when not given, as on the iPhone.
+  final AutofillPlatform autofill;
+
+  /// Android's passkey provider (obf-1198); none when not given, as on
+  /// the iPhone.
+  final PasskeyPlatform passkeys;
+
   /// The Device's microphone and playback of voice recordings; none when
   /// not given.
   final VoicePlatform voice;
@@ -174,6 +186,11 @@ class OldBrainFixApp extends StatefulWidget {
   /// Biometrics and the screen lock for the App Lock and the Area Locks;
   /// none when not given, and the PIN unlocks.
   final LockPlatform lock;
+
+  /// The phone's secure storage, for the provider Ask asks (obf-1192);
+  /// none when not given, and the provider entered is kept until the app
+  /// closes.
+  final SecretsPlatform secrets;
 
   /// Reads the pair code in a photo for Sync; typing it always works.
   final PairingPlatform pairing;
@@ -226,6 +243,10 @@ class OldBrainFixApp extends StatefulWidget {
   /// none is given, no Backup is written on its own while the app shows.
   final String? workDir;
 
+  /// Where the Legacy copy of each Backup goes and the copies held for
+  /// others lie (ADR 0066); none in tests.
+  final LegacyDirs? legacy;
+
   /// The help Notes this version makes (#180) and what they are made
   /// from; none in tests, so no Area "Old Brain Fix" appears there unless
   /// a test hands one in.
@@ -236,7 +257,7 @@ class OldBrainFixApp extends StatefulWidget {
   /// tip unless it switches them on.
   final bool spotlights;
 
-  /// Whether a button tap shows its green "!" (obf-1143); only the app
+  /// Whether a tap shows its green "!" (obf-1143, obf-1204); only the app
   /// `main.dart` starts, so no test or screenshot shows one unless it
   /// switches them on.
   final bool tapMarks;
@@ -259,6 +280,8 @@ class OldBrainFixApp extends StatefulWidget {
     this.photos = const NoPhotos(),
     this.files = const NoFiles(),
     this.printing = const NoPrinting(),
+    this.autofill = const NoAutofill(),
+    this.passkeys = const NoPasskeys(),
     this.voice = const NoVoice(),
     this.context = const NoContext(),
     this.requests = const NoCaptureRequests(),
@@ -270,6 +293,7 @@ class OldBrainFixApp extends StatefulWidget {
     this.mirrorDelay = CalendarMirror.defaultDelay,
     this.appointments = const NoAppointments(),
     this.lock = const NoBiometrics(),
+    this.secrets = const NoSecrets(),
     this.pairing = const NoPairing(),
     this.sync = const NoSync(),
     this.autoJoin = quickPairedSync,
@@ -284,6 +308,7 @@ class OldBrainFixApp extends StatefulWidget {
     this.bundles = const NoBundles(),
     this.profile = const NoProfilePlatform(),
     this.workDir,
+    this.legacy,
     this.help,
     this.spotlights = false,
     this.tapMarks = false,
@@ -299,10 +324,14 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
   late var _fatFingers = widget.store.fatFingers;
   late var _textSize = widget.store.textSize;
 
-  /// The green "!" of the button taps (obf-1143), and the ink that shows
-  /// them while this Device has them on.
-  final _tapMarks = TapMarks();
-  late final _tapInk = widget.tapMarks ? TapMarkSplashFactory(_tapped) : null;
+  /// The "!" of the taps (obf-1143, obf-1204) while this Device has them
+  /// on, and the ink that shows them.
+  late final _tapMarks = TapMarks(
+    on: () => TapMarkSwitch.of(widget.store).value,
+  );
+  late final _tapInk = widget.tapMarks
+      ? TapMarkSplashFactory(_tapMarks.show)
+      : null;
   late var _light = lookTheme(
     Brightness.light,
     fatFingers: _fatFingers,
@@ -315,10 +344,6 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
     textSize: _textSize,
     tapMarks: _tapInk,
   );
-
-  void _tapped(Offset at) {
-    if (TapMarkSwitch.of(widget.store).value) _tapMarks.show(at);
-  }
 
   late final _announcements = widget.announcements ?? Announcements();
   late final _drafts = widget.drafts ?? MemoryDrafts();
@@ -341,6 +366,9 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
   );
   late final _speechModel = SpeechModel(widget.speech, store: widget.store);
   late final _lock = AppLock(store: widget.store, platform: widget.lock);
+
+  /// The provider Ask asks, kept in [OldBrainFixApp.secrets] (obf-1192).
+  late final _askBot = AskBotStore(widget.secrets);
   final _routes = RouteStack();
   late final _autoSync = AutoSync(
     store: widget.store,
@@ -349,6 +377,7 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
     join: widget.autoJoin,
     folders: widget.folders,
     workDir: widget.workDir,
+    legacy: widget.legacy,
     host: widget.pairedHost,
     runner: widget.syncRunner,
   );
@@ -545,7 +574,7 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
     await _links.open(context, AppLink(AppLinkKind.note, noteId));
   }
 
-  /// [child] with the green "!" of the button taps over it while they
+  /// [child] with the green "!" of the taps over it while they
   /// are on (obf-1143).
   Widget _marked(Widget child) => LinkedFromScope(
     linkedFrom: _linkedFrom,
@@ -553,9 +582,12 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
     child: SyncWaysScope(
       join: widget.join,
       host: widget.hosting,
-      child: widget.tapMarks
-          ? TapMarkLayer(marks: _tapMarks, child: child)
-          : child,
+      child: AskBotScope(
+        bot: _askBot,
+        child: widget.tapMarks
+            ? TapMarkLayer(marks: _tapMarks, child: child)
+            : child,
+      ),
     ),
   );
 
@@ -688,7 +720,10 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
                                                                                 _running,
                                                                             child: _spotlit(
                                                                               _big(
-                                                                                child ?? const SizedBox.shrink(),
+                                                                                AutofillScope(
+                                                                                  autofill: widget.autofill,
+                                                                                  child: PasskeyScope(passkeys: widget.passkeys, child: child ?? const SizedBox.shrink()),
+                                                                                ),
                                                                               ),
                                                                             ),
                                                                           ),

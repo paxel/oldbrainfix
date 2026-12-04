@@ -449,6 +449,27 @@ pub fn carried_on(text: &str, cursor: usize, format: &str) -> Option<(String, us
     Some((out, cursor + carried.len()))
 }
 
+/// Where the box whose glyph is at the byte offset `at` of `text` ends,
+/// its variation selector and its id with it; `None` when no ☐, ✅ or ❌
+/// is there, or when it is part of another emoji. The same in both cores
+/// (`text_boxes.dart`).
+pub fn box_end(text: &str, at: usize) -> Option<usize> {
+    let glyph = text.get(at..)?.chars().next()?;
+    BoxState::of_glyph(glyph)?;
+    let mut end = at + glyph.len_utf8();
+    let after = text.get(end..).unwrap_or_default();
+    if let Some(next @ (TEXT_STYLE | EMOJI_STYLE)) = after.chars().next() {
+        end += next.len_utf8();
+    }
+    if text.get(end..).unwrap_or_default().starts_with(JOINER) {
+        return None;
+    }
+    if id_at(text, end).is_some() {
+        end += TAG_BYTES * (ID_LENGTH + 1);
+    }
+    Some(end)
+}
+
 /// A new id from `new_id`: the first bytes of the SHA-256 of a fresh
 /// entity id, each taken modulo the alphabet.
 fn drawn(new_id: &mut impl FnMut() -> Result<String>) -> Result<String> {

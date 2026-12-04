@@ -7,14 +7,20 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import '../l10n/app_localizations.dart';
 import 'app_links.dart';
 import 'box_ids.dart';
+import 'covered_text.dart';
+import 'doodles.dart';
 import 'edit_history.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'photo_views.dart';
 import 'selection_toolbar.dart';
 import 'table_grid.dart';
 import 'table_screen.dart';
+import 'tap_mark.dart';
+import 'text_images.dart';
 import 'text_marks_view.dart';
 
 /// The offset of the grapheme boundary after [offset] in [text]; the end
@@ -42,11 +48,11 @@ int graphemeBefore(String text, int offset) {
 }
 
 /// The line of [text] that [offset] is on, counted from 0; `\r\n` is
-/// one break.
-int _lineAt(String text, int offset) {
+/// one break. With [from], the breaks from there on only are counted.
+int _lineAt(String text, int offset, {int from = 0}) {
   final stop = offset.clamp(0, text.length);
   var line = 0;
-  for (var i = 0; i < stop; i++) {
+  for (var i = from; i < stop; i++) {
     final c = text.codeUnitAt(i);
     if (c == 0x0D && i + 1 < text.length && text.codeUnitAt(i + 1) == 0x0A) {
       if (i + 1 < stop) line++;
@@ -113,6 +119,8 @@ String _breakAt(String text, int at) {
 /// kept, and an edit that takes part of a table takes all of it, its line
 /// with it, after asking when its cells hold words. The table [raw], by
 /// its place among the tables, shows as its lines and is edited as text.
+/// Each image (obf-1183) stays whole so too, taken without asking: its
+/// photo stays beside the text.
 TablesKept keepTables(
   TextEditingValue before,
   TextEditingValue after, {
@@ -124,12 +132,15 @@ TablesKept keepTables(
     for (final (i, table) in MarkdownTables.all(old).indexed)
       if (i != raw) table,
   ];
-  if (tables.isEmpty) return (value: after, asked: null);
+  final images = mayHoldImages(old)
+      ? MarkdownImages.all(old)
+      : const <MarkdownImage>[];
+  if (tables.isEmpty && images.isEmpty) return (value: after, asked: null);
   final (a, b, typed) = _editOf(before, after);
-  final inside = [
-    for (final table in tables)
-      if (a < table.end && b > table.start) table,
-  ];
+  final inside = <MarkdownEmbed>[
+    for (final embed in <MarkdownEmbed>[...tables, ...images])
+      if (a < embed.end && b > embed.start) embed,
+  ]..sort((x, y) => x.start.compareTo(y.start));
   if (inside.isNotEmpty) {
     // Nothing is typed into a table's source.
     if (a == b) return (value: before, asked: null);
@@ -150,20 +161,35 @@ TablesKept keepTables(
       selection: TextSelection.collapsed(offset: from + typed.length),
     );
     final words = inside.any(
-      (t) => t.rows.any((row) => row.cells.any((c) => c.end > c.start)),
+      (t) =>
+          t is MarkdownTable &&
+          t.rows.any((row) => row.cells.any((c) => c.end > c.start)),
     );
     return words ? (value: before, asked: whole) : (value: whole, asked: null);
   }
-  // Whether each table is still one where it went, [put] in [text] in
-  // the place of a to b.
+  // Whether each table and image is still one where it went, [put] in
+  // [text] in the place of a to b.
   bool kept(String text, String put) {
-    final now = MarkdownTables.all(text);
     final grew = put.length - (b - a);
+    int moved(int start) => start >= b ? start + grew : start;
+    final now = tables.isEmpty
+        ? const <MarkdownTable>[]
+        : MarkdownTables.all(text);
+    final shown = images.isEmpty
+        ? const <MarkdownImage>[]
+        : MarkdownImages.all(text);
     return tables.every((t) {
-      final start = t.start >= b ? t.start + grew : t.start;
-      final end = start + t.end - t.start;
-      return now.any((n) => n.start == start && n.end == end);
-    });
+          final start = moved(t.start);
+          final end = start + t.end - t.start;
+          return now.any((n) => n.start == start && n.end == end);
+        }) &&
+        images.every((i) {
+          final start = moved(i.start);
+          final end = start + i.end - i.start;
+          return shown.any(
+            (n) => n.start == start && n.end == end && n.photo == i.photo,
+          );
+        });
   }
 
   if (kept(after.text, typed)) return (value: after, asked: null);
@@ -234,6 +260,83 @@ class _KeepTables extends TextInputFormatter {
   }
 }
 
+/// Return typed into a list item of a formatted text starts the next
+/// item, or ends the list in an empty one ([Markdown.enter], obf-1186),
+/// in the same change as the line break, so one Undo takes both back;
+/// only while [active].
+class _NextItem extends TextInputFormatter {
+  final bool Function() active;
+
+  _NextItem(this.active);
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final selection = oldValue.selection;
+    if (!selection.isValid || !active()) return newValue;
+    final (start, end) = (selection.start, selection.end);
+    final old = oldValue.text;
+    final text = newValue.text;
+    final typed = newValue.selection;
+    // Return typed: a line break in place of the selection, the cursor
+    // after it.
+    if (!typed.isCollapsed ||
+        typed.extentOffset != start + 1 ||
+        text.length != old.length - (end - start) + 1 ||
+        text.codeUnitAt(start) != 0x0A ||
+        text != old.replaceRange(start, end, '\n')) {
+      return newValue;
+    }
+    final change = Markdown.enter(old, start, end);
+    if (change == null) return newValue;
+    return TextEditingValue(
+      text: change.text,
+      selection: TextSelection.collapsed(offset: change.end),
+    );
+  }
+}
+
+/// Backspace where the words of a list item of a formatted text start
+/// takes the item's bullet or number off, its words kept
+/// ([Markdown.unlist], obf-1187), in place of the one character it would
+/// delete; only while [active].
+class _Unlist extends TextInputFormatter {
+  final bool Function() active;
+
+  _Unlist(this.active);
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final selection = oldValue.selection;
+    if (!selection.isValid || !selection.isCollapsed || !active()) {
+      return newValue;
+    }
+    final at = selection.start;
+    final old = oldValue.text;
+    // Backspace: the one character before the cursor gone, the cursor
+    // where it was.
+    final typed = newValue.selection;
+    if (at == 0 ||
+        !typed.isCollapsed ||
+        typed.extentOffset != at - 1 ||
+        newValue.text.length != old.length - 1 ||
+        newValue.text != old.replaceRange(at - 1, at, '')) {
+      return newValue;
+    }
+    final change = Markdown.unlist(old, at);
+    if (change == null) return newValue;
+    return TextEditingValue(
+      text: change.text,
+      selection: TextSelection.collapsed(offset: change.end),
+    );
+  }
+}
+
 /// Where a field shows what rides on the keyboard above it when it has
 /// no overlay of its own ([TwoRowTextField.barHost]): a field inside the
 /// text of another one, a table's cell (#257), moves from cell to cell,
@@ -297,7 +400,11 @@ typedef FieldAction = ({
 /// first format makes a plain text formatted for good, and so do a
 /// format typed as Markdown (`Markdown.shortcutAt`) and a pasted text
 /// that uses one; [onFormatted] runs then. In two rows, the bottom row
-/// of a formatted text shows the source of the cursor's line.
+/// of a formatted text shows the source of the cursor's line. Return in
+/// a list item of a formatted text starts the next item, and in an empty
+/// one ends the list ([Markdown.enter], obf-1186), or moves an empty item
+/// further in one level out; Backspace where an item's words start takes
+/// its bullet or number off ([Markdown.unlist], obf-1187).
 ///
 /// With [lineFormats], the bar also has the formats of whole lines and
 /// the table button, which puts a new table at the cursor, and its Code
@@ -319,6 +426,26 @@ typedef FieldAction = ({
 /// pasted text that looks like code ([TextFormats.looksLikeCode]) calls
 /// it with what was pasted, and the paste does not make the text
 /// formatted.
+///
+/// An image of a formatted text (obf-1183, ADR 0060) shows in place of
+/// its line as its photo, one of the controller's
+/// [TagTextController.photos], or a placeholder; the cursor passes it as
+/// one block and an edit keeps it whole ([keepTables]). A tap or long
+/// press on it opens Open, Move up, Move down and Remove from the text at
+/// the finger where the field formats its text, and opens its photo full
+/// screen elsewhere. With [onImage] and the formats of lines, the bar
+/// has Image, which asks [onImage] at the finger for the photos to place
+/// and puts each in at the cursor as a line of its own.
+///
+/// With the formats of lines the bar ends with Ring and Arrow (obf-1184,
+/// ADR 0061): Ring puts a ring around the selection or the word at the
+/// cursor, or takes off the ring the cursor's words have. Arrow takes the
+/// selection or the word at the cursor as its start and shows, in the
+/// bar's place, to tap the words it points to, with Cancel; the next tap
+/// or selection is its end, words it cannot end at leaving it waiting.
+/// In words an arrow starts or ends at, Arrow opens a menu at the finger
+/// with a new arrow from them and Remove for each arrow there. The
+/// doodles of the text are drawn over the field where their words lie.
 ///
 /// Without [bar] (Simple, #197) the bar has neither ☐ nor the formats;
 /// typing, pasting and tapping a formatted text work as with it.
@@ -360,6 +487,10 @@ class TwoRowTextField extends StatefulWidget {
   final VoidCallback? onNext;
   final TwoRowBarHost? barHost;
 
+  /// Asks at the finger which photos the bar's Image places, by their
+  /// hashes; none when nothing is picked.
+  final Future<List<String>> Function(Offset at)? onImage;
+
   const TwoRowTextField({
     super.key,
     required this.controller,
@@ -379,6 +510,7 @@ class TwoRowTextField extends StatefulWidget {
     this.focusNode,
     this.onNext,
     this.barHost,
+    this.onImage,
   });
 
   /// The height of what rides on the keyboard above a field that types
@@ -414,6 +546,9 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
   List<TextInputFormatter> _formattersOf(TextEditingController controller) => [
     const BoxIdsFormatter(),
     _KeepTables(controller, _askDeleteTable),
+    // A table's cell is no line of items.
+    _NextItem(() => _formatting?.markdown == true && widget.lineFormats),
+    _Unlist(() => _formatting?.markdown == true && widget.lineFormats),
   ];
 
   /// Whether the field asks whether to delete a table now.
@@ -451,9 +586,22 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
   /// focus their cells' fields take theirs under; the table shown as its
   /// lines when last drawn.
   final _gridKeys = <int, GlobalKey<TableGridState>>{};
+
+  /// The images of the text drawn in the field, by their place among its
+  /// images (obf-1183); they take their own taps.
+  final _imageKeys = <int, GlobalKey>{};
   FocusNode? _scope;
   int? _raw;
   ModalRoute<Object?>? _route;
+
+  /// While an arrow is being drawn (obf-1184): the words it starts at, in
+  /// the text as it was then; the next tap or selection is its end.
+  TextSelection? _arrowFrom;
+  String? _arrowText;
+
+  /// Whether the cursor moves by ◀ ▶ or the bottom row, which never ends
+  /// an arrow.
+  bool _stepping = false;
 
   @override
   void initState() {
@@ -478,13 +626,23 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
   /// Whether the field edits the tables of its text in their grids.
   bool get _grids => _formatting != null && widget.lineFormats;
 
-  /// Has [controller] draw the tables as grids, or no longer.
+  /// Whether grids or images drawn in the field may take their own taps:
+  /// where it draws a formatted text, also one only read (obf-1183).
+  bool get _ownHits => widget.controller is TagTextController;
+
+  /// Has [controller] draw the tables as grids, or no longer, and its
+  /// images as this field takes their taps.
   void _drawGrids(TextEditingController controller) {
     if (controller is! TagTextController) return;
     if (_grids && identical(controller, widget.controller)) {
       controller.grid = _gridOf;
     } else if (controller.grid == _gridOf) {
       controller.grid = null;
+    }
+    if (identical(controller, widget.controller)) {
+      controller.picture = _pictureOf;
+    } else if (controller.picture == _pictureOf) {
+      controller.picture = null;
     }
   }
 
@@ -496,6 +654,8 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
       _focus.addListener(_focusChanged);
     }
     if (oldWidget.controller != widget.controller) {
+      _arrowFrom = null;
+      _arrowText = null;
       oldWidget.controller.removeListener(_changed);
       _drawGrids(oldWidget.controller);
       widget.controller.addListener(_changed);
@@ -522,6 +682,9 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     if (controller is TagTextController && controller.grid == _gridOf) {
       controller.grid = null;
     }
+    if (controller is TagTextController && controller.picture == _pictureOf) {
+      controller.picture = null;
+    }
     _focus.removeListener(_focusChanged);
     _ownFocus.dispose();
     super.dispose();
@@ -534,26 +697,50 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     return view.viewInsets.bottom / view.devicePixelRatio;
   }
 
+  /// Going into the background covers the covered text the cursor is in
+  /// (obf-1190).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) return;
+    if (widget.controller case final TagTextController controller) {
+      controller.cover();
+    }
+  }
+
   @override
   void didChangeMetrics() {
     if (!mounted) return;
     final keyboard = _readKeyboard();
     if (keyboard == _keyboard) return;
-    if (keyboard <= 0) _stopRepeat();
+    if (keyboard <= 0) {
+      _stopRepeat();
+      // Its hint went with the bar: the next tap is only a tap.
+      _cancelArrow();
+    }
     setState(() => _keyboard = keyboard);
   }
 
   void _focusChanged() {
-    if (!_focus.hasFocus) {
+    if (_focus.hasFocus) {
+      // Back in the field: the covered text the cursor is in shows again.
+      if (widget.controller case final TagTextController controller) {
+        controller.uncover();
+      }
+    } else {
       _stopRepeat();
       _selecting = false;
       // A table shown as its lines is a grid again; not for a dialog or a
-      // menu, after which the field has the focus back.
+      // menu, after which the field has the focus back. Covered text the
+      // cursor is in is covered again (obf-1190).
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || _focus.hasFocus) return;
+        if (widget.controller case final TagTextController controller) {
+          controller.cover();
+        }
         final primary = FocusManager.instance.primaryFocus?.context;
         if (primary != null && ModalRoute.of(primary) != _route) return;
         _formatting?.rawTable = null;
+        _cancelArrow();
       });
     }
     setState(() {});
@@ -589,6 +776,15 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     }
     final raw = controller?.rawTable;
     if (raw != _raw) setState(() => _raw = raw);
+    // An arrow being drawn ends at the next tap or selection, once the
+    // field has taken it; a change of the text ends it undrawn.
+    if (_arrowFrom != null) {
+      if (text != _arrowText) {
+        _cancelArrow();
+      } else if (selected != _selected && !_stepping) {
+        scheduleMicrotask(_endArrow);
+      }
+    }
   }
 
   bool get _keyboardOpen =>
@@ -625,7 +821,9 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
   /// it touched becomes an item with a box (#263), so `- [ ] ` typed
   /// turns into `- ☐ ` at its space. Return on a line that starts with a
   /// box carries a ☐ on to the next line, or ends the boxes on a line
-  /// with its box alone ([TextBoxes.carriedOn], obf-1154).
+  /// with its box alone ([TextBoxes.carriedOn], obf-1154), where Return
+  /// in a list item of a formatted text did not start the next item
+  /// already ([_NextItem], obf-1186).
   void _userChanged(String text) {
     if (_carriedOn(text)) return;
     final onCode = widget.onCodePasted;
@@ -823,40 +1021,336 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     );
   }
 
-  /// The bar's buttons not shown for want of room, in a menu at [at].
-  Future<void> _more(Offset at, List<_Format> formats) async {
+  /// A menu of [items] at [at] (global), where the finger is.
+  Future<V?> _menuAt<V>(Offset at, List<PopupMenuEntry<V>> items) async {
     final overlay =
         Overlay.of(context).context.findRenderObject() as RenderBox?;
-    if (overlay == null) return;
-    final picked = await showMenu<_Format>(
+    if (overlay == null) return null;
+    return showMenu<V>(
       context: context,
       position: RelativeRect.fromRect(
         overlay.globalToLocal(at) & Size.zero,
         Offset.zero & overlay.size,
       ),
-      items: [
-        for (final format in formats)
-          PopupMenuItem(
-            key: ValueKey('${format.key}-more'),
-            value: format,
-            enabled: format.run != null,
-            child: Row(
-              children: [
-                SizedBox(width: 32, child: format.icon(context)),
-                const SizedBox(width: 12),
-                Flexible(child: Text(format.label)),
-                if (format.active) ...[
-                  const SizedBox(width: 12),
-                  const Icon(Icons.check, size: 20),
-                ],
-              ],
-            ),
-          ),
-      ],
+      items: items,
     );
+  }
+
+  /// The bar's buttons not shown for want of room, in a menu at [at].
+  Future<void> _more(Offset at, List<_Format> formats) async {
+    final picked = await _menuAt<_Format>(at, [
+      for (final format in formats)
+        PopupMenuItem(
+          key: ValueKey('${format.key}-more'),
+          value: format,
+          enabled: format.enabled,
+          child: Row(
+            children: [
+              SizedBox(width: 32, child: format.icon(context)),
+              const SizedBox(width: 12),
+              Flexible(child: Text(format.label)),
+              if (format.active) ...[
+                const SizedBox(width: 12),
+                const Icon(Icons.check, size: 20),
+              ],
+            ],
+          ),
+        ),
+    ]);
     if (!mounted || picked == null) return;
     _focus.requestFocus();
-    picked.run?.call();
+    // A button with choices opens them where ⋮ was.
+    if (picked.pick case final pick?) {
+      pick(at);
+    } else {
+      picked.run?.call();
+    }
+  }
+
+  /// Offers the text colours at [at], [current] ticked, and puts the
+  /// one picked on the selection or the word at the cursor; No colour
+  /// takes it off (ADR 0059).
+  Future<void> _pickColour(Offset at, MarkdownColour? current) async {
+    final t = context.t;
+    final selection = widget.controller.selection;
+    final brightness = Theme.of(context).brightness;
+    Widget swatch(MarkdownColour? colour) => colour == null
+        ? const Icon(Icons.format_color_reset)
+        : Icon(Icons.circle, color: textColour(colour, brightness));
+    final picked = await _menuAt<({MarkdownColour? colour})>(at, [
+      for (final colour in [...MarkdownColour.values, null])
+        PopupMenuItem(
+          key: ValueKey('format-colour-${colour?.name ?? 'none'}'),
+          value: (colour: colour),
+          child: _Choice(
+            leading: swatch(colour),
+            label: colour == null ? t.noColour : _colourName(t, colour),
+            chosen: colour == current,
+          ),
+        ),
+    ]);
+    if (!mounted) return;
+    // Back to typing, also when nothing was picked.
+    _focus.requestFocus();
+    if (picked == null) return;
+    _format(
+      (text, start, end) => Markdown.colour(text, start, end, picked.colour),
+      at: selection,
+    );
+  }
+
+  /// Offers the highlights at [at], [current] ticked, and puts the one
+  /// picked on the selection or the word at the cursor; No highlight
+  /// takes it off (ADR 0059, obf-1182).
+  Future<void> _pickHighlight(Offset at, MarkdownHighlight? current) async {
+    final t = context.t;
+    final selection = widget.controller.selection;
+    final brightness = Theme.of(context).brightness;
+    Widget swatch(MarkdownHighlight? highlight) => highlight == null
+        ? const Icon(Icons.format_color_reset)
+        : Icon(Icons.circle, color: highlightColour(highlight, brightness));
+    final picked = await _menuAt<({MarkdownHighlight? highlight})>(at, [
+      for (final highlight in [...MarkdownHighlight.values, null])
+        PopupMenuItem(
+          key: ValueKey('format-highlight-${highlight?.name ?? 'none'}'),
+          value: (highlight: highlight),
+          child: _Choice(
+            leading: swatch(highlight),
+            label: highlight == null
+                ? t.noHighlight
+                : _highlightName(t, highlight),
+            chosen: highlight == current,
+          ),
+        ),
+    ]);
+    if (!mounted) return;
+    // Back to typing, also when nothing was picked.
+    _focus.requestFocus();
+    if (picked == null) return;
+    _format(
+      (text, start, end) =>
+          Markdown.highlight(text, start, end, picked.highlight),
+      at: selection,
+    );
+  }
+
+  /// Offers the kinds of a line at [at], [current] ticked, and makes
+  /// every line the selection touches one of the kind picked; Normal
+  /// text takes the line format off (obf-1189).
+  Future<void> _pickLineKind(Offset at, MarkdownBlockKind? current) async {
+    final t = context.t;
+    final selection = widget.controller.selection;
+    final picked = await _menuAt<MarkdownBlockKind>(at, [
+      for (final kind in _lineKinds)
+        PopupMenuItem(
+          key: ValueKey('format-line-${_lineKindKey(kind)}'),
+          value: kind,
+          child: _Choice(
+            leading: _lineKindIcon(kind),
+            label: _lineKindName(t, kind),
+            chosen: kind == current,
+          ),
+        ),
+    ]);
+    if (!mounted) return;
+    // Back to typing, also when nothing was picked.
+    _focus.requestFocus();
+    if (picked == null) return;
+    _format((text, start, end) {
+      // Read as toggleLine reads it, also in a text not formatted yet.
+      final first = _lineAt(text, start);
+      final blocks = _blocks(text);
+      final kinds = first < blocks.length
+          ? _FormatsAt.lineKindsOf(text, blocks, start, end, first: first)
+          : const {MarkdownBlockKind.paragraph};
+      // Lines of that kind already stay so: toggleLine would take it off.
+      if (kinds.length == 1 && kinds.single == picked) {
+        return (text: text, start: start, end: end);
+      }
+      return Markdown.toggleLine(text, start, end, picked);
+    }, at: selection);
+  }
+
+  /// Offers the font sizes at [at], [current] ticked, and puts the one
+  /// picked on the selection or the word at the cursor; Normal takes it
+  /// off (ADR 0059).
+  Future<void> _pickSize(Offset at, MarkdownSize? current) async {
+    final t = context.t;
+    final selection = widget.controller.selection;
+    final shown = Theme.of(context).textTheme.bodyLarge?.fontSize ?? 16;
+    final picked = await _menuAt<({MarkdownSize? size})>(at, [
+      for (final size in [
+        MarkdownSize.small,
+        null,
+        MarkdownSize.large,
+        MarkdownSize.veryLarge,
+      ])
+        PopupMenuItem(
+          key: ValueKey('format-size-${size?.mark ?? 'normal'}'),
+          value: (size: size),
+          child: _Choice(
+            label: switch (size) {
+              MarkdownSize.small => t.formatSizeSmall,
+              null => t.formatSizeNormal,
+              MarkdownSize.large => t.formatSizeLarge,
+              MarkdownSize.veryLarge => t.formatSizeVeryLarge,
+            },
+            // Each in its size.
+            style: TextStyle(fontSize: shown * (size?.scale ?? 1)),
+            chosen: size == current,
+          ),
+        ),
+    ]);
+    if (!mounted) return;
+    // Back to typing, also when nothing was picked.
+    _focus.requestFocus();
+    if (picked == null) return;
+    _format(
+      (text, start, end) => Markdown.size(text, start, end, picked.size),
+      at: selection,
+    );
+  }
+
+  /// The doodles whose words the selection, or the cursor, lies in
+  /// (obf-1184), read from those of the text found once for it.
+  List<MarkdownDoodle> _doodlesHere(TagTextController? controller) {
+    if (controller == null) return const [];
+    final all = controller.doodles;
+    final selection = controller.selection;
+    if (all.isEmpty || !selection.isValid) return const [];
+    return [
+      for (final doodle in all)
+        if (doodle.anchors.any(
+          (a) =>
+              a.contentStart <= selection.start &&
+              selection.end <= a.contentEnd,
+        ))
+          doodle,
+    ];
+  }
+
+  /// Ring: a ring around the selection or the word at the cursor; in the
+  /// words of a ring, that ring taken off, the innermost of them.
+  void _ring(List<MarkdownDoodle> here) {
+    final ring = here.whereType<MarkdownRing>().lastOrNull;
+    if (ring == null) {
+      _format(MarkdownDoodles.ring);
+    } else {
+      _format((text, _, _) => MarkdownDoodles.remove(text, ring));
+    }
+  }
+
+  /// Arrow: the selection or the word at the cursor is its start, and
+  /// the next tap or selection its end. In the words of an arrow's start
+  /// or end, a menu at [at], the finger, offers a new arrow from them and
+  /// to take off each arrow there.
+  Future<void> _arrow(Offset at, List<MarkdownArrow> here) async {
+    final controller = _formatting;
+    if (controller == null) return;
+    final selection = controller.selection;
+    if (here.isEmpty) {
+      _startArrow(selection);
+      return;
+    }
+    final t = context.t;
+    final text = controller.text;
+    final picked = await _menuAt<({MarkdownArrow? arrow})>(at, [
+      PopupMenuItem(
+        key: const ValueKey('doodle-arrow-new'),
+        value: (arrow: null),
+        child: Text(t.doodleArrowNew),
+      ),
+      for (final arrow in here)
+        PopupMenuItem(
+          key: ValueKey('doodle-arrow-remove-${arrow.number}'),
+          value: (arrow: arrow),
+          child: Text(
+            _inWords(arrow.from, selection)
+                ? t.doodleRemoveArrowTo(_wordsOf(text, arrow.to))
+                : t.doodleRemoveArrowFrom(_wordsOf(text, arrow.from)),
+          ),
+        ),
+    ]);
+    if (!mounted) return;
+    // Back to typing, also when nothing was picked.
+    _focus.requestFocus();
+    // A text changed meanwhile is not the one the menu was for.
+    if (picked == null || controller.text != text) return;
+    switch (picked.arrow) {
+      case final arrow?:
+        _format(
+          (text, _, _) => MarkdownDoodles.remove(text, arrow),
+          at: selection,
+        );
+      case null:
+        _startArrow(selection);
+    }
+  }
+
+  /// Whether [selection] lies in the words of [anchor].
+  static bool _inWords(MarkdownAnchor anchor, TextSelection selection) =>
+      anchor.contentStart <= selection.start &&
+      selection.end <= anchor.contentEnd;
+
+  /// The words of [anchor] of [text] as they show, cut short when long.
+  static String _wordsOf(String text, MarkdownAnchor anchor) {
+    // Covered text in them as dots (obf-1190).
+    final words = coveredVisible(
+      TextFormats.markdown,
+      text.substring(anchor.contentStart, anchor.contentEnd),
+    ).trim();
+    final cut = words.characters;
+    return cut.length <= 24 ? words : '${cut.take(23)}…';
+  }
+
+  /// Starts drawing an arrow from [from]: the bar shows what to do next
+  /// until its end is tapped, or Cancel.
+  void _startArrow(TextSelection from) {
+    final controller = _formatting;
+    if (controller == null || !from.isValid) return;
+    setState(() {
+      _selecting = false;
+      _arrowFrom = from;
+      _arrowText = controller.text;
+    });
+  }
+
+  /// Stops drawing an arrow, nothing drawn.
+  void _cancelArrow() {
+    if (_arrowFrom == null) return;
+    if (!mounted) {
+      _arrowFrom = null;
+      _arrowText = null;
+      return;
+    }
+    setState(() {
+      _arrowFrom = null;
+      _arrowText = null;
+    });
+  }
+
+  /// The arrow being drawn ends at the words now selected, or at the cursor;
+  /// words it cannot end at, such as its start's, leave it waiting.
+  void _endArrow() {
+    final controller = _formatting;
+    final from = _arrowFrom;
+    if (!mounted || controller == null || from == null) return;
+    final text = controller.text;
+    final to = controller.selection;
+    if (text != _arrowText || !to.isValid) return;
+    final change = MarkdownDoodles.arrow(
+      text,
+      from.start,
+      from.end,
+      to.start,
+      to.end,
+    );
+    if (change.text == text) return;
+    setState(() {
+      _arrowFrom = null;
+      _arrowText = null;
+    });
+    _format((_, _, _) => change, at: to);
   }
 
   /// The field's own editable text, which tells the keyboard of a moved
@@ -890,11 +1384,19 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
       composing: keeps ? composing : TextRange.empty,
     );
     final editable = _editable();
-    if (editable == null) {
-      widget.controller.value = moved;
-      return;
+    _stepping = true;
+    try {
+      if (editable == null) {
+        widget.controller.value = moved;
+        return;
+      }
+      editable.userUpdateTextEditingValue(
+        moved,
+        SelectionChangedCause.keyboard,
+      );
+    } finally {
+      _stepping = false;
     }
-    editable.userUpdateTextEditingValue(moved, SelectionChangedCause.keyboard);
     if (_selecting && !next.isCollapsed) {
       editable.showToolbar();
     } else {
@@ -939,23 +1441,28 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     }
     final was = selection.extentOffset;
     _select(next);
-    // A table is passed as one block.
+    // A table or an image is passed as one block.
     final now = widget.controller.selection.extentOffset;
-    final table = _tables.any(
-      (t) => t.start == math.min(was, now) && t.end == math.max(was, now),
-    );
-    if (table || passed >= 0) _announce(text, passed, table: table);
+    final block = _embeds
+        .where(
+          (t) => t.start == math.min(was, now) && t.end == math.max(was, now),
+        )
+        .firstOrNull;
+    if (block != null || passed >= 0) _announce(text, passed, block: block);
     return true;
   }
 
   /// Tells a screen reader the character the cursor passed, or that it
-  /// passed a [table].
-  void _announce(String text, int at, {bool table = false}) {
+  /// passed a table or an image, [block].
+  void _announce(String text, int at, {MarkdownEmbed? block}) {
     if (!MediaQuery.accessibleNavigationOf(context)) return;
     final t = context.t;
-    final grapheme = table ? '' : text.substring(at, graphemeAfter(text, at));
+    final grapheme = block != null
+        ? ''
+        : text.substring(at, graphemeAfter(text, at));
     final spoken = switch (grapheme) {
-      _ when table => t.formatTable,
+      _ when block is MarkdownTable => t.formatTable,
+      _ when block is MarkdownImage => t.formatImage,
       '\n' => t.cursorNewLine,
       ' ' || '\t' => t.cursorSpace,
       _ => grapheme,
@@ -1020,6 +1527,11 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
   /// and selecting in the bottom row ends.
   void _tapped() {
     if (_selecting) setState(() => _selecting = false);
+    // A tap on covered text shows it, also where the cursor already was
+    // (obf-1190).
+    if (widget.controller case final TagTextController controller) {
+      controller.uncover();
+    }
   }
 
   bool get _inserts => widget.boxes && !widget.readOnly && !_code;
@@ -1045,10 +1557,11 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     final editable = _editable()?.renderEditable;
     if (editable == null) return false;
     final local = editable.globalToLocal(at);
-    final tables = _tables;
+    final embeds = _embeds;
     for (final box in TextBoxes.find(widget.controller.text)) {
-      // A table's boxes are ticked full screen.
-      if (tables.any((t) => box.start >= t.start && box.end <= t.end)) {
+      // A table's boxes are ticked full screen; an image's line is its
+      // photo.
+      if (embeds.any((t) => box.start >= t.start && box.end <= t.end)) {
         continue;
       }
       final rects = editable.getBoxesForSelection(
@@ -1067,6 +1580,15 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     final TagTextController controller => controller.tables,
     _ => const <MarkdownTable>[],
   };
+
+  /// The images the field draws in place of their lines (obf-1183).
+  List<MarkdownImage> get _images => switch (widget.controller) {
+    final TagTextController controller => controller.images,
+    _ => const <MarkdownImage>[],
+  };
+
+  /// The tables and images the cursor passes as one block each.
+  List<MarkdownEmbed> get _embeds => [..._tables, ..._images];
 
   /// An edit deletes a table with words in its cells: once confirmed,
   /// the field holds [whole], the table gone.
@@ -1121,11 +1643,103 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     );
   }
 
-  /// The grids drawn now, which take their own taps.
+  /// The grids and images drawn now, which take their own taps.
   List<RenderBox> _gridBoxes() => [
-    for (final key in _gridKeys.values)
+    for (final key in <GlobalKey>[..._gridKeys.values, ..._imageKeys.values])
       if (key.currentContext?.findRenderObject() case final RenderBox box) box,
   ];
+
+  /// The image [index] of the text, [image], in [style]: a tap on it opens
+  /// its menu where the field formats its text, else its photo full
+  /// screen.
+  Widget _pictureOf(int index, MarkdownImage image, TextStyle? style) {
+    final photos = switch (widget.controller) {
+      final TagTextController controller => controller.photos,
+      _ => const <String>[],
+    };
+    return TextImage(
+      key: _imageKeys.putIfAbsent(index, GlobalKey.new),
+      image: image,
+      photos: photos,
+      style: style,
+      onTap: _formatting != null
+          ? (at) => unawaited(_imageMenu(image, at))
+          : image.shows(photos)
+          ? (_) => unawaited(viewPhoto(context, image.photo))
+          : null,
+    );
+  }
+
+  /// The menu of [image] at [at], the finger: Open, Move up, Move down
+  /// and Remove from the text, which leaves its photo beside the text.
+  Future<void> _imageMenu(MarkdownImage image, Offset at) async {
+    final controller = _formatting;
+    if (controller == null) return;
+    final text = controller.text;
+    final up = MarkdownImages.moveUp(text, image.start);
+    final down = MarkdownImages.moveDown(text, image.start);
+    final picked = await showTextImageMenu(
+      context,
+      at,
+      open: image.shows(controller.photos),
+      up: up.text != text,
+      down: down.text != text,
+    );
+    if (!mounted || picked == null) return;
+    // A text changed meanwhile is not the one the menu was for.
+    if (controller.text != text) return;
+    switch (picked) {
+      case TextImageAction.open:
+        await viewPhoto(context, image.photo);
+      case TextImageAction.up:
+        _writeImage(controller, up);
+      case TextImageAction.down:
+        _writeImage(controller, down);
+      case TextImageAction.remove:
+        _writeImage(controller, MarkdownImages.remove(text, image.start));
+    }
+  }
+
+  /// The bar's Image: asks [TwoRowTextField.onImage] at [at], the finger,
+  /// which photos to place, and puts each in at the cursor as it was, on
+  /// a line of its own, one after the other.
+  Future<void> _image(Offset at) async {
+    final onImage = widget.onImage;
+    final controller = _formatting;
+    if (onImage == null || controller == null) return;
+    final before = controller.value;
+    final photos = await onImage(at);
+    if (!mounted) return;
+    // Back to typing, also when nothing was picked.
+    _focus.requestFocus();
+    if (photos.isEmpty) return;
+    // Where the cursor was, unless the text changed meanwhile.
+    final value = controller.text == before.text ? before : controller.value;
+    var text = value.text;
+    var cursor = (value.selection.isValid ? value.selection.start : text.length)
+        .clamp(0, text.length);
+    for (final photo in photos) {
+      final change = MarkdownImages.insert(text, cursor, photo);
+      text = change.text;
+      cursor = change.start;
+    }
+    _writeImage(controller, (text: text, start: cursor, end: cursor));
+  }
+
+  /// Writes [change] of the text's images into the field, the cursor
+  /// where it puts it, as one step to undo; a plain text becomes
+  /// formatted.
+  void _writeImage(TagTextController controller, MarkdownChange change) {
+    if (change.text == controller.text) return;
+    if (_selecting) setState(() => _selecting = false);
+    EditHistory.wholeStep(context, () {
+      controller.value = TextEditingValue(
+        text: change.text,
+        selection: TextSelection.collapsed(offset: change.start),
+      );
+    });
+    if (!controller.markdown) _becomeFormatted(controller);
+  }
 
   /// Writes [change] of a table's grid into the field, the cursor after
   /// the table, as one step to undo.
@@ -1423,7 +2037,7 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
               : null,
         ),
       );
-      final keyed = _keyed(field);
+      final keyed = _keyed(_doodled(field));
       final Widget shown = _code ? _sideways(context, keyed) : keyed;
       final Widget tapped = widget.onBox == null && _formatting == null
           ? shown
@@ -1432,7 +2046,7 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
               onPointerDown: (event) => _down = event.position,
               child: shown,
             );
-      final Widget hits = _grids
+      final Widget hits = _ownHits
           ? GridHits(grids: _gridBoxes, child: tapped)
           : tapped;
       if (!_hasBar || widget.barHost != null) return hits;
@@ -1475,11 +2089,11 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     // menu work as in the field.
     final Widget gestures = _gestures.buildGestureDetector(
       behavior: HitTestBehavior.translucent,
-      child: _NoPointer(child: _keyed(field)),
+      child: _NoPointer(child: _keyed(_doodled(field))),
     );
     final region = TextFieldTapRegion(
       // The grids of the tables take their own taps and drags.
-      child: _grids ? GridHits(grids: _gridBoxes, child: gestures) : gestures,
+      child: _ownHits ? GridHits(grids: _gridBoxes, child: gestures) : gestures,
     );
     final Widget shown = _code ? _sideways(context, region) : region;
     if (widget.barHost != null) return shown;
@@ -1489,6 +2103,21 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
       child: shown,
     );
   }
+
+  /// [field] with the doodles of its formatted text drawn over it
+  /// (obf-1184), drawn anew as its text changes.
+  Widget _doodled(Widget field) => switch (widget.controller) {
+    final TagTextController controller => ListenableBuilder(
+      listenable: controller,
+      builder: (context, child) => DoodleLayer(
+        doodles: controller.drawnDoodles,
+        field: true,
+        child: child ?? const SizedBox.shrink(),
+      ),
+      child: field,
+    ),
+    _ => field,
+  };
 
   /// [field] with the keys that go into a table's grid ([_key]).
   Widget _keyed(Widget field) => _grids
@@ -1546,12 +2175,55 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (bar)
+            // While an arrow is drawn, what to do next in the bar's place.
+            if (bar && _arrowFrom != null)
+              _arrowHint(context)
+            else if (bar)
               ListenableBuilder(
                 listenable: widget.controller,
                 builder: (context, _) => _formatBar(context),
               ),
             if (row) _bottomRow(context),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// In the bar's place while an arrow is drawn (obf-1184): what to do
+  /// next, and Cancel.
+  Widget _arrowHint(BuildContext context) {
+    final t = context.t;
+    final theme = Theme.of(context);
+    return Material(
+      key: const ValueKey('doodle-arrow-hint'),
+      elevation: 3,
+      color: theme.colorScheme.surfaceContainer,
+      child: SizedBox(
+        height: TwoRowTextField.barHeight,
+        child: Row(
+          children: [
+            const SizedBox(width: 12),
+            Icon(Icons.arrow_right_alt, color: theme.colorScheme.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  t.doodleArrowHint,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+            ),
+            TextButton.icon(
+              key: const ValueKey('doodle-arrow-cancel'),
+              onPressed: _cancelArrow,
+              icon: const Icon(Icons.close),
+              label: Text(t.cancel),
+            ),
+            const SizedBox(width: 4),
           ],
         ),
       ),
@@ -1569,15 +2241,12 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
       markdown: controller?.markdown ?? false,
       blocks: _blocks,
     );
+    final here = widget.lineFormats
+        ? _doodlesHere(controller)
+        : const <MarkdownDoodle>[];
+    final arrowsHere = here.whereType<MarkdownArrow>().toList();
     void toggle(MarkdownSpanKind kind) =>
         _format((text, start, end) => Markdown.toggle(text, start, end, kind));
-    void line(MarkdownBlockKind kind) => _format(
-      (text, start, end) => Markdown.toggleLine(text, start, end, kind),
-    );
-    Widget glyph(String text) => Text(
-      text,
-      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-    );
     final formats = [
       for (final action in widget.actions)
         _Format(
@@ -1625,6 +2294,14 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
           active: at.spans.contains(MarkdownSpanKind.strike),
           run: () => toggle(MarkdownSpanKind.strike),
         ),
+        _Format(
+          key: 'format-underline',
+          label: t.formatUnderline,
+          icon: (_) => const Icon(Icons.format_underlined),
+          toggles: true,
+          active: at.spans.contains(MarkdownSpanKind.underline),
+          run: () => toggle(MarkdownSpanKind.underline),
+        ),
         // Before the line formats, so that a narrow phone shows it
         // without ⋮: the backtick is far into its keyboard (#410).
         _Format(
@@ -1644,48 +2321,24 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
             ),
           ),
         ),
-        if (widget.lineFormats) ...[
-          _Format(
-            key: 'format-heading1',
-            label: t.formatHeading1,
-            icon: (_) => glyph('H1'),
-            toggles: true,
-            active: at.line == MarkdownBlockKind.heading1,
-            run: () => line(MarkdownBlockKind.heading1),
+        // One picker for the kind of the lines touched (obf-1189); none
+        // in a table's cell.
+        if (widget.lineFormats)
+          _Format.picker(
+            key: 'format-line-kind',
+            label: t.formatLineKind,
+            icon: (_) => _LineKindButton(kind: at.lineKind),
+            active: at.lineKinds.any((k) => k != MarkdownBlockKind.paragraph),
+            value: switch (at.lineKinds.length) {
+              0 => null,
+              1 => _lineKindName(t, at.lineKinds.single),
+              _ => t.formatLineMixed,
+            },
+            // A code block's, a table's or an image's lines take no kind.
+            pick: at.lineKinds.isEmpty
+                ? null
+                : (place) => unawaited(_pickLineKind(place, at.lineKind)),
           ),
-          _Format(
-            key: 'format-heading2',
-            label: t.formatHeading2,
-            icon: (_) => glyph('H2'),
-            toggles: true,
-            active: at.line == MarkdownBlockKind.heading2,
-            run: () => line(MarkdownBlockKind.heading2),
-          ),
-          _Format(
-            key: 'format-bullet',
-            label: t.formatBullets,
-            icon: (_) => const Icon(Icons.format_list_bulleted),
-            toggles: true,
-            active: at.line == MarkdownBlockKind.bullet,
-            run: () => line(MarkdownBlockKind.bullet),
-          ),
-          _Format(
-            key: 'format-numbered',
-            label: t.formatNumbers,
-            icon: (_) => const Icon(Icons.format_list_numbered),
-            toggles: true,
-            active: at.line == MarkdownBlockKind.numbered,
-            run: () => line(MarkdownBlockKind.numbered),
-          ),
-          _Format(
-            key: 'format-quote',
-            label: t.formatQuote,
-            icon: (_) => const Icon(Icons.format_quote),
-            toggles: true,
-            active: at.line == MarkdownBlockKind.quote,
-            run: () => line(MarkdownBlockKind.quote),
-          ),
-        ],
         _Format(
           key: 'format-link',
           label: t.formatLink,
@@ -1701,6 +2354,27 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
             icon: (_) => const Icon(Icons.add_link),
             run: () => unawaited(_linkTo(pick)),
           ),
+        _Format.picker(
+          key: 'format-colour',
+          label: t.formatColour,
+          icon: (_) => const Icon(Icons.format_color_text),
+          active: at.colour != null,
+          pick: (place) => unawaited(_pickColour(place, at.colour)),
+        ),
+        _Format.picker(
+          key: 'format-highlight',
+          label: t.formatHighlight,
+          icon: (_) => const Icon(Icons.border_color),
+          active: at.highlight != null,
+          pick: (place) => unawaited(_pickHighlight(place, at.highlight)),
+        ),
+        _Format.picker(
+          key: 'format-size',
+          label: t.formatSize,
+          icon: (_) => const Icon(Icons.format_size),
+          active: at.size != null,
+          pick: (place) => unawaited(_pickSize(place, at.size)),
+        ),
         if (widget.lineFormats) ...[
           _Format(
             key: 'format-code-block',
@@ -1734,6 +2408,47 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
             toggles: true,
             active: at.line == MarkdownBlockKind.table,
             run: _table,
+          ),
+          // Last: it is there only where the field knows the Note's
+          // photos (obf-1183), so no other button moves for it.
+          if (widget.onImage != null)
+            _Format.picker(
+              key: 'format-image',
+              label: t.formatImage,
+              icon: (_) => const Icon(Icons.add_photo_alternate_outlined),
+              active: at.line == MarkdownBlockKind.image,
+              pick: (place) => unawaited(_image(place)),
+            ),
+          // After it, so that no other button moves for them: doodles on
+          // the words of the whole text, not of a table's cell, whose
+          // arrows count in the whole text (obf-1184).
+          _Format(
+            key: 'format-ring',
+            label: t.formatRing,
+            icon: (_) => const Icon(Icons.radio_button_unchecked),
+            toggles: true,
+            active: here.any((d) => d is MarkdownRing),
+            run: () => _ring(here),
+          ),
+          _Format.picker(
+            key: 'format-arrow',
+            label: t.formatArrow,
+            icon: (_) => const Icon(Icons.arrow_right_alt),
+            active: arrowsHere.isNotEmpty,
+            pick: (place) => unawaited(_arrow(place, arrowsHere)),
+          ),
+          // Last, so that no other button moves for it; not in a table's
+          // cell, whose bars would split it, and greyed on a table's line
+          // (obf-1190, ADR 0062).
+          _Format(
+            key: 'format-cover',
+            label: t.formatCover,
+            icon: (_) => const Icon(Icons.visibility_off_outlined),
+            toggles: true,
+            active: at.spans.contains(MarkdownSpanKind.covered),
+            run: at.line == MarkdownBlockKind.table
+                ? null
+                : () => toggle(MarkdownSpanKind.covered),
           ),
         ],
       ],
@@ -1797,7 +2512,11 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
                     final TagTextController controller => controller.boxes,
                     _ => null,
                   },
-                  tables: _tables,
+                  embeds: _embeds,
+                  covered: switch (widget.controller) {
+                    final TagTextController controller => controller.coveredNow,
+                    _ => const [],
+                  },
                 ),
               ),
             ),
@@ -1953,6 +2672,13 @@ class _Format {
   /// Null while it can do nothing; it shows dimmed then.
   final VoidCallback? run;
 
+  /// For a button that opens its choices in place of [run]: opens them
+  /// at [at] (global), where the finger is.
+  final void Function(Offset at)? pick;
+
+  /// What a screen reader hears after [label]: the choice shown.
+  final String? value;
+
   const _Format({
     required this.key,
     required this.label,
@@ -1960,7 +2686,23 @@ class _Format {
     required this.run,
     this.toggles = false,
     this.active = false,
-  });
+  }) : pick = null,
+       value = null;
+
+  /// A button that opens its choices in a menu at the finger; null
+  /// [pick] while it can do nothing.
+  const _Format.picker({
+    required this.key,
+    required this.label,
+    required this.icon,
+    required this.pick,
+    this.active = false,
+    this.value,
+  }) : run = null,
+       toggles = true;
+
+  /// Whether it can do something.
+  bool get enabled => run != null || pick != null;
 }
 
 /// The formats at the cursor or the selection's start of a formatted
@@ -1971,9 +2713,36 @@ class _FormatsAt {
   final Set<MarkdownSpanKind> spans;
   final String? url;
 
-  const _FormatsAt(this.line, this.spans, this.url);
+  /// The text colour and the font size shown there, by the rule of
+  /// [Markdown.styleAt], read from the blocks parsed already.
+  final MarkdownColour? colour;
+  final MarkdownSize? size;
+
+  /// The colour of the innermost highlight there, by the rule of
+  /// [Markdown.highlightAt], read so too.
+  final MarkdownHighlight? highlight;
+
+  /// The kinds of the lines the selection touches, by the rule of
+  /// [Markdown.toggleLine]: a selection ending at a line's start leaves
+  /// that line out, and a table's, a code block's and an image's lines
+  /// have none (obf-1189).
+  final Set<MarkdownBlockKind> lineKinds;
+
+  const _FormatsAt(
+    this.line,
+    this.spans,
+    this.url, [
+    this.colour,
+    this.size,
+    this.highlight,
+    this.lineKinds = const {MarkdownBlockKind.paragraph},
+  ]);
 
   static const none = _FormatsAt(MarkdownBlockKind.paragraph, {}, null);
+
+  /// The one kind of the lines touched; null for none or several.
+  MarkdownBlockKind? get lineKind =>
+      lineKinds.length == 1 ? lineKinds.single : null;
 
   static _FormatsAt of(
     TextEditingValue value, {
@@ -1997,19 +2766,56 @@ class _FormatsAt {
     final block = parsed[line];
     final spans = <MarkdownSpanKind>{};
     String? url;
+    MarkdownColour? colour;
+    MarkdownSize? size;
+    MarkdownHighlight? highlight;
     void walk(List<MarkdownSpan> parts) {
       for (final span in parts) {
         if (span.kind == MarkdownSpanKind.text) continue;
         if (span.contentStart <= start && end <= span.contentEnd) {
           spans.add(span.kind);
           if (span.kind == MarkdownSpanKind.link) url = span.url;
+          colour = span.colour ?? colour;
+          size = span.size ?? size;
+          highlight = span.highlight ?? highlight;
           walk(span.children);
         }
       }
     }
 
     walk(block.spans);
-    return _FormatsAt(block.kind, spans, url);
+    return _FormatsAt(
+      block.kind,
+      spans,
+      url,
+      colour,
+      size,
+      highlight,
+      lineKindsOf(text, parsed, start, end, first: line),
+    );
+  }
+
+  /// The kinds of the lines of [text], parsed into [blocks], that the
+  /// selection from [start] to [end] touches, [first] the line [start]
+  /// is on; see [lineKinds].
+  static Set<MarkdownBlockKind> lineKindsOf(
+    String text,
+    List<MarkdownBlock> blocks,
+    int start,
+    int end, {
+    required int first,
+  }) {
+    var last = start == end ? first : first + _lineAt(text, end, from: start);
+    if (last >= blocks.length) last = blocks.length - 1;
+    if (last > first && end == blocks[last].start) last--;
+    return {
+      for (var i = first; i <= last; i++)
+        if (blocks[i].kind case final kind
+            when kind != MarkdownBlockKind.table &&
+                kind != MarkdownBlockKind.code &&
+                kind != MarkdownBlockKind.image)
+          kind,
+    };
   }
 }
 
@@ -2026,22 +2832,38 @@ class _FormatButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final active = format.active;
-    final colour = format.run == null
+    final colour = !format.enabled
         ? scheme.onSurface.withValues(alpha: 0.38)
         : active
         ? scheme.onPrimaryContainer
         : scheme.primary;
+    final pick = format.pick;
     return Semantics(
       button: true,
-      enabled: format.run != null,
+      enabled: format.enabled,
       label: format.label,
+      value: format.value,
       toggled: format.toggles ? active : null,
-      onTap: format.run,
+      onTap: switch (pick) {
+        // A screen reader has no finger: the menu opens at the button.
+        final pick? => () {
+          final box = context.findRenderObject() as RenderBox?;
+          if (box == null) return;
+          pick(box.localToGlobal(box.size.center(Offset.zero)));
+        },
+        null => format.run,
+      },
       excludeSemantics: true,
       child: GestureDetector(
         key: ValueKey(format.key),
         behavior: HitTestBehavior.opaque,
-        onTap: format.run,
+        onTap: markedTap(context, format.run),
+        onTapUp: pick == null
+            ? null
+            : (details) {
+                TapMarks.markTap(context);
+                pick(details.globalPosition);
+              },
         child: Padding(
           padding: const EdgeInsets.all(4),
           child: DecoratedBox(
@@ -2069,6 +2891,137 @@ class _FormatButton extends StatelessWidget {
   }
 }
 
+/// A text colour's name.
+String _colourName(AppLocalizations t, MarkdownColour colour) =>
+    switch (colour) {
+      MarkdownColour.red => t.formatColourRed,
+      MarkdownColour.orange => t.formatColourOrange,
+      MarkdownColour.green => t.formatColourGreen,
+      MarkdownColour.blue => t.formatColourBlue,
+      MarkdownColour.purple => t.formatColourPurple,
+      MarkdownColour.grey => t.formatColourGrey,
+    };
+
+/// The kinds a line takes from the bar's Line kind, in its menu's order.
+const _lineKinds = [
+  MarkdownBlockKind.paragraph,
+  MarkdownBlockKind.heading1,
+  MarkdownBlockKind.heading2,
+  MarkdownBlockKind.bullet,
+  MarkdownBlockKind.numbered,
+  MarkdownBlockKind.quote,
+];
+
+/// A line kind's part of its menu entry's key.
+String _lineKindKey(MarkdownBlockKind kind) => switch (kind) {
+  MarkdownBlockKind.heading1 => 'h1',
+  MarkdownBlockKind.heading2 => 'h2',
+  MarkdownBlockKind.bullet => 'bullets',
+  MarkdownBlockKind.numbered => 'numbers',
+  MarkdownBlockKind.quote => 'quote',
+  _ => 'normal',
+};
+
+/// A line kind's name.
+String _lineKindName(AppLocalizations t, MarkdownBlockKind kind) =>
+    switch (kind) {
+      MarkdownBlockKind.heading1 => t.formatHeading1,
+      MarkdownBlockKind.heading2 => t.formatHeading2,
+      MarkdownBlockKind.bullet => t.formatBullets,
+      MarkdownBlockKind.numbered => t.formatNumbers,
+      MarkdownBlockKind.quote => t.formatQuote,
+      _ => t.formatLineNormal,
+    };
+
+/// A line kind's icon; null [kind] for lines of several kinds or none.
+Widget _lineKindIcon(MarkdownBlockKind? kind) {
+  Widget glyph(String text) => Text(
+    text,
+    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+  );
+  return switch (kind) {
+    MarkdownBlockKind.heading1 => glyph('H1'),
+    MarkdownBlockKind.heading2 => glyph('H2'),
+    MarkdownBlockKind.bullet => const Icon(Icons.format_list_bulleted),
+    MarkdownBlockKind.numbered => const Icon(Icons.format_list_numbered),
+    MarkdownBlockKind.quote => const Icon(Icons.format_quote),
+    MarkdownBlockKind.paragraph => const Icon(Icons.notes),
+    _ => const Icon(Icons.more_horiz),
+  };
+}
+
+/// Line kind's face on the bar: the icon of the kind shown with a
+/// dropdown's arrow at its corner, in one button's room.
+class _LineKindButton extends StatelessWidget {
+  final MarkdownBlockKind? kind;
+
+  const _LineKindButton({required this.kind});
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 32,
+    height: 28,
+    child: Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          right: 8,
+          child: Center(
+            child: FittedBox(fit: BoxFit.scaleDown, child: _lineKindIcon(kind)),
+          ),
+        ),
+        const Positioned(
+          right: -4,
+          bottom: -2,
+          child: Icon(Icons.arrow_drop_down, size: 18),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A highlight's name.
+String _highlightName(AppLocalizations t, MarkdownHighlight highlight) =>
+    switch (highlight) {
+      MarkdownHighlight.yellow => t.formatHighlightYellow,
+      MarkdownHighlight.green => t.formatHighlightGreen,
+      MarkdownHighlight.blue => t.formatHighlightBlue,
+      MarkdownHighlight.pink => t.formatHighlightPink,
+      MarkdownHighlight.orange => t.formatHighlightOrange,
+      MarkdownHighlight.purple => t.formatHighlightPurple,
+    };
+
+/// A choice of a text colour, a highlight, a font size or a line kind in
+/// its menu, ticked while it is the one shown.
+class _Choice extends StatelessWidget {
+  final Widget? leading;
+  final String label;
+  final TextStyle? style;
+  final bool chosen;
+
+  const _Choice({
+    this.leading,
+    required this.label,
+    this.style,
+    required this.chosen,
+  });
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      if (leading case final leading?) ...[
+        SizedBox(width: 32, child: leading),
+        const SizedBox(width: 12),
+      ],
+      Flexible(child: Text(label, style: style)),
+      if (chosen) ...[
+        const SizedBox(width: 12),
+        const Icon(Icons.check, size: 20),
+      ],
+    ],
+  );
+}
+
 /// ⋮ at the end of the bar of formats, with the buttons that found no
 /// room; it never takes the focus.
 class _MoreButton extends StatelessWidget {
@@ -2090,7 +3043,10 @@ class _MoreButton extends StatelessWidget {
     excludeSemantics: true,
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapUp: (details) => onTap(details.globalPosition),
+      onTapUp: (details) {
+        TapMarks.markTap(context);
+        onTap(details.globalPosition);
+      },
       child: SizedBox(
         width: _FormatButton.width,
         height: double.infinity,
@@ -2187,16 +3143,34 @@ class _CursorLine extends StatelessWidget {
   /// The ticks of the text's boxes, each drawn in its state.
   final BoxTicking? boxes;
 
-  /// The tables of the text drawn as grids.
-  final List<MarkdownTable> tables;
+  /// The tables of the text drawn as grids and its images drawn as their
+  /// photos.
+  final List<MarkdownEmbed> embeds;
+
+  /// Where the words of the covered text the field draws covered lie
+  /// (obf-1190): a dot each here.
+  final List<(int, int)> covered;
 
   const _CursorLine({
     required this.value,
     required this.selecting,
     required this.onLongPress,
     this.boxes,
-    this.tables = const [],
+    this.embeds = const [],
+    this.covered = const [],
   });
+
+  /// [text] with each character of [covered] a dot: the offsets stay.
+  static String _masked(String text, List<(int, int)> covered) {
+    if (covered.isEmpty) return text;
+    final units = text.codeUnits.toList();
+    for (final (from, to) in covered) {
+      for (var i = from; i < to && i < units.length; i++) {
+        units[i] = 0x2022;
+      }
+    }
+    return String.fromCharCodes(units);
+  }
 
   /// [text] from [from] to [to], the selection highlighted.
   static List<TextSpan> _spans(
@@ -2223,7 +3197,10 @@ class _CursorLine extends StatelessWidget {
     final scheme = theme.colorScheme;
     final boxes = this.boxes;
     // Each glyph is one code unit: the offsets stay.
-    final text = boxes == null ? value.text : tickedGlyphs(value.text, boxes);
+    final text = _masked(
+      boxes == null ? value.text : tickedGlyphs(value.text, boxes),
+      covered,
+    );
     final selection = value.selection.isValid
         ? value.selection
         : TextSelection.collapsed(offset: text.length);
@@ -2244,24 +3221,34 @@ class _CursorLine extends StatelessWidget {
     );
     List<InlineSpan> before = _spans(text, from, cursor, selection, marked);
     List<InlineSpan> after = _spans(text, cursor, to, selection, marked);
+    var signed = t.formatTable;
     String plain(List<InlineSpan> spans) =>
-        spans.map((s) => s is TextSpan ? s.text : t.formatTable).join();
-    // A table is the whole of its lines: the cursor is at its start or
-    // its end.
-    for (final table in tables) {
-      if (table.start != cursor && table.end != cursor) continue;
+        spans.map((s) => s is TextSpan ? s.text : signed).join();
+    // A table is the whole of its lines, an image of its line (obf-1183):
+    // the cursor is at its start or its end.
+    for (final embed in embeds) {
+      if (embed.start != cursor && embed.end != cursor) continue;
+      final (icon, key, label) = switch (embed) {
+        MarkdownTable() => (
+          Icons.table_chart_outlined,
+          'two-row-table',
+          t.formatTable,
+        ),
+        MarkdownImage() => (
+          Icons.image_outlined,
+          'two-row-image',
+          t.formatImage,
+        ),
+      };
+      signed = label;
       final sign = [
         WidgetSpan(
           alignment: PlaceholderAlignment.middle,
-          child: Icon(
-            Icons.table_chart_outlined,
-            key: const ValueKey('two-row-table'),
-            color: scheme.primary,
-          ),
+          child: Icon(icon, key: ValueKey(key), color: scheme.primary),
         ),
       ];
-      before = table.end == cursor ? sign : const [];
-      after = table.start == cursor ? sign : const [];
+      before = embed.end == cursor ? sign : const [];
+      after = embed.start == cursor ? sign : const [];
       break;
     }
     return Semantics(

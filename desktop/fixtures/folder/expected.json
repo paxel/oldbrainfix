@@ -304,7 +304,11 @@
         "hash": "86d482994bce129d1dab379710b39dccaa38b6e80b15cc5af2651a255559188b"
       }
     ],
-    "removable": {},
+    "removable": {
+      "note:0000000000000000000000000000000a": [
+        "audio/1ea0b82fcff189743ed6ce83a48c90e6804df158c4d6f34e6eecaf556a3173bc"
+      ]
+    },
     "shares": {
       "note:0000000000000000000000000000000c": {
         "html": null,

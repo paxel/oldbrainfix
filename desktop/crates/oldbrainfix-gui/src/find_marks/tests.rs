@@ -134,3 +134,31 @@ fn the_current_place_is_named_by_its_text_and_start() {
     };
     assert_eq!(hits.current(&elsewhere), None);
 }
+
+#[test]
+fn a_place_found_on_a_highlight_is_underlined_too() {
+    use oldbrainfix_core::markdown::Highlight;
+    let font = egui::FontId::proportional(14.0);
+    for dark in [false, true] {
+        for current in [false, true] {
+            for highlight in Highlight::ALL {
+                let mut format = egui::TextFormat::simple(font.clone(), Color32::BLACK);
+                format.background = theme::highlight_ground(dark, highlight);
+                let found = marked(&format, dark, current);
+                assert_eq!(found.background, tint(dark, current));
+                assert_eq!(
+                    found.underline,
+                    egui::Stroke::new(FOUND_ON_HIGHLIGHT, Color32::BLACK),
+                    "{highlight:?} dark {dark} current {current}"
+                );
+            }
+            // Elsewhere, code's ground too, the tint alone.
+            let plain = egui::TextFormat::simple(font.clone(), Color32::BLACK);
+            let mut code = plain.clone();
+            code.background = theme::code_tint(Color32::BLACK);
+            for format in [plain, code] {
+                assert_eq!(marked(&format, dark, current).underline, egui::Stroke::NONE);
+            }
+        }
+    }
+}

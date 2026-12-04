@@ -36,6 +36,13 @@ abstract final class TextFormats {
     _ => text,
   };
 
+  /// [text] in [format] as it reads on the screen where no tap uncovers
+  /// it: [visible], but each covered text of a formatted text as
+  /// [Markdown.coveredMask] ([Markdown.screenText], obf-1190).
+  static String screen(String format, String text) => format == markdown
+      ? Markdown.screenText(TextBoxes.strip(text))
+      : visible(format, text);
+
   /// The plain text [text] as it is written into a text in [format] to
   /// read as itself, such as a Transcript put into a Note's text.
   static String literal(String format, String text) =>

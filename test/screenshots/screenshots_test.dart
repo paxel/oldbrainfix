@@ -44,12 +44,15 @@ import 'package:oldbrainfix/src/calendar_screen.dart';
 import 'package:oldbrainfix/src/capture_screen.dart';
 import 'package:oldbrainfix/src/conflicts_screen.dart';
 import 'package:oldbrainfix/src/backup_screen.dart';
+import 'package:oldbrainfix/src/favourites_screen.dart';
 import 'package:oldbrainfix/src/feedback_screen.dart';
 import 'package:oldbrainfix/src/file_platform.dart';
 import 'package:oldbrainfix/src/first_start_screen.dart';
 import 'package:oldbrainfix/src/folder_platform.dart';
 import 'package:oldbrainfix/src/frogs_screen.dart';
+import 'package:oldbrainfix/src/grooming_screen.dart';
 import 'package:oldbrainfix/src/help_notes.dart';
+import 'package:oldbrainfix/src/legacy_screen.dart';
 import 'package:oldbrainfix/src/lock_settings.dart';
 import 'package:oldbrainfix/src/look.dart';
 import 'package:oldbrainfix/src/missed_summary_card.dart';
@@ -86,6 +89,7 @@ import '../fake_ask.dart';
 import '../fake_photos.dart';
 import '../fake_speech.dart';
 import '../fake_voice.dart';
+import '../legacy_seed.dart';
 import '../open_capture.dart';
 import '../reveal.dart';
 
@@ -1063,6 +1067,7 @@ Future<AppLocalizations> _start(
   Size screen = _screen,
   FakeViewPadding padding = FakeViewPadding.zero,
   bool bigScreen = false,
+  LegacyDirs? legacy,
 }) async {
   tester.view
     ..physicalSize = screen * dpr
@@ -1088,6 +1093,7 @@ Future<AppLocalizations> _start(
         appointments: appointments,
         speech: speech,
         bigScreen: bigScreen,
+        legacy: legacy,
       ),
     ),
   );
@@ -1689,6 +1695,36 @@ void main() {
             await _tap(tester, boxes.at(1));
           });
 
+          // Favourites (obf-1208): the Household and the boiler's Note
+          // starred, the page opened from the top of the Areas list.
+          boxFrame('capture-and-sort', 'favourites', (tester) async {
+            final seeded = seed();
+            final household = Places(seeded.store)
+                .areas()
+                .firstWhere((a) => a.starter == 'household');
+            seeded.store.setStarred(household.id, true);
+            final boiler = Notes(seeded.store)
+                .inside(household.id)
+                .firstWhere((n) => n.text == texts.boiler);
+            seeded.store.setStarred(boiler.id, true);
+            final t = await start(tester, seeded);
+            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await _tap(tester, find.byKey(const ValueKey('favourites-row')));
+            expect(find.byType(FavouritesScreen), findsOneWidget);
+          });
+
+          // Grooming (obf-1209): the bedroom paint noted again Unsorted,
+          // found beside the Household's Note as duplicates.
+          boxFrame('capture-and-sort', 'grooming', (tester) async {
+            final seeded = seed();
+            Notes(seeded.store).capture(texts.paint);
+            final t = await start(tester, seeded);
+            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await _tap(tester, find.byKey(const ValueKey('grooming-row')));
+            expect(find.byType(GroomingScreen), findsOneWidget);
+            expect(find.text(t.groomingDuplicates(2)), findsWidgets);
+          });
+
           /// The boiler's Note, with its two Amends, in the Note editor.
           Future<void> boilerEditor(WidgetTester tester) async {
             final t = await start(tester, seed());
@@ -1718,13 +1754,14 @@ void main() {
           });
 
           // Routines and the Agenda (#173): a new Reminder typed from the
-          // Agenda's bar with its chips, the snack's schedule on weekdays,
+          // bar of All Routines and Reminders (obf-1185) with its chips, the snack's schedule on weekdays,
           // its Re-nag and Escalation, a Reminder due now in its Note's
           // editor, the Missed Summary, the snack's History, the Agenda
           // with its groups, All Routines and Reminders and the Calendar
           // page.
           boxFrame('routines-and-agenda', 'set-up', (tester) async {
             final t = await start(tester, seed());
+            await _tap(tester, find.byKey(const ValueKey('allRoutines')));
             await _tap(tester, find.byTooltip(t.newRoutineTooltip));
             await tester.enterText(
               find.byType(TextField).first,
@@ -2571,6 +2608,10 @@ void main() {
               tester,
               find.byKey(ValueKey('area-menu-${household.id}')),
             );
+            await _tap(
+              tester,
+              find.byKey(ValueKey('area-export-${household.id}')),
+            );
             await _tap(tester, find.text(t.exportAsPack));
             expect(find.byType(PackExportScreen), findsOneWidget);
           });
@@ -2631,13 +2672,6 @@ void main() {
             expect(find.text(texts.boilerThere), findsOneWidget);
           });
 
-          boxFrame(sharing176, 'ai-task', (tester) async {
-            // The phone's Sync with the Laptop paired: an AI Task's
-            // changes come from there once accepted.
-            final t = await sharingApp(tester, _Seeded(texts, conflict: true));
-            await openSync(tester, t, find.text('Laptop'));
-          });
-
           // Backups, locks and privacy (#177): Backups before and after
           // setting up, the App Lock and the Area Locks in Settings, the
           // question before blocking Lena, and the top of Settings.
@@ -2681,6 +2715,27 @@ void main() {
             await tester.pumpAndSettle();
           }
 
+          // A Login (obf-1195): its fields, the password covered.
+          boxFrame(privacy177, 'passwords', (tester) async {
+            final seeded = seed();
+            final household = Places(seeded.store)
+                .areas()
+                .firstWhere((a) => a.starter == 'household');
+            final bank = Notes(seeded.store).capture(
+              'Bank\nuser: ada@example.org\npass: Tiger-Lily-58\n'
+              'https://bank.example',
+              place: household.id,
+            );
+            Logins(seeded.store).make(bank.id);
+            final t = await start(tester, seeded);
+            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await _tap(tester, find.text(t.starterHousehold));
+            await tester.longPress(find.text('Bank'));
+            await tester.pumpAndSettle();
+            expect(find.byType(NoteEditorScreen), findsOneWidget);
+            expect(find.byKey(const ValueKey('login-section')), findsOneWidget);
+          });
+
           boxFrame(privacy177, 'set-up', (tester) async {
             final t = await _start(
               tester,
@@ -2715,7 +2770,123 @@ void main() {
               bundles: FakeBundles(Directory('build')),
             );
             await openBackups(tester, t);
+            // Under the Legacy Contacts card (obf-1201) on a small screen.
+            await tester.scrollUntilVisible(
+              find.byKey(const ValueKey('backup-now')),
+              200,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(BackupScreen),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            await tester.pumpAndSettle();
             expect(find.byKey(const ValueKey('backup-now')), findsOneWidget);
+          });
+
+          // Legacy Contacts (obf-1201): their page from the Backups page,
+          // Lena's Device named, its copy waiting for the next Backup.
+          boxFrame(privacy177, 'legacy', (tester) async {
+            final seeded = _Seeded(texts, people: true)
+              ..store.themeChoice = choice;
+            await setUpBackups(seeded.store, 'correct horse', derive: quickKey);
+            seeded.store.nameLegacyContact(
+              seeded.store.legacyCandidates.single,
+            );
+            final t = await _start(
+              tester,
+              boundary,
+              language,
+              seeded.store,
+              _guideDpr,
+              bundles: FakeBundles(Directory('build')),
+            );
+            await openBackups(tester, t);
+            final open = find.byKey(const ValueKey('legacy-open'));
+            await tester.scrollUntilVisible(
+              open,
+              200,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(BackupScreen),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            await tester.pumpAndSettle();
+            await _tap(tester, open);
+            expect(find.byType(LegacyContactsScreen), findsOneWidget);
+            expect(find.text('Lena'), findsOneWidget);
+          });
+
+          // Opening a Legacy (obf-1202): Lena's copy, held on this phone
+          // as her Legacy Contact, listed with Open.
+          boxFrame(privacy177, 'open-legacy', (tester) async {
+            final seeded = _Seeded(texts, people: true)
+              ..store.themeChoice = choice;
+            final lena = Store.inMemory(clock: () => _now)
+              ..applyProfileDefaults(name: 'Desk')
+              ..renameOwnProfile('Lena');
+            addTearDown(lena.close);
+            joinByInvite(lena, seeded.store);
+            final work = Directory('build/guide-legacy');
+            if (work.existsSync()) work.deleteSync(recursive: true);
+            Directory('${work.path}/lena').createSync(recursive: true);
+            final dirs = legacyDirsIn('${work.path}/app');
+            await tester.runAsync(
+              () => handLegacyOver(
+                lena,
+                seeded.store,
+                '${work.path}/lena',
+                dirs.held,
+              ),
+            );
+            final t = await _start(
+              tester,
+              boundary,
+              language,
+              seeded.store,
+              _guideDpr,
+              bundles: FakeBundles(Directory('build')),
+              legacy: dirs,
+            );
+            await openBackups(tester, t);
+            final open = find.byKey(const ValueKey('legacy-open'));
+            await tester.scrollUntilVisible(
+              open,
+              200,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(BackupScreen),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            await tester.pumpAndSettle();
+            await _tap(tester, open);
+            expect(find.byType(LegacyContactsScreen), findsOneWidget);
+            final held = find.byKey(
+              ValueKey('legacy-held-open-${lena.ownProfile!.id}'),
+            );
+            await tester.scrollUntilVisible(
+              held,
+              200,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(LegacyContactsScreen),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            await tester.pumpAndSettle();
+            // The section's heading on top.
+            await Scrollable.ensureVisible(
+              tester.element(find.text(t.legacyHeldTitle)),
+            );
+            await tester.pumpAndSettle();
+            expect(held, findsOneWidget);
+            expect(find.text('Lena'), findsOneWidget);
           });
 
           boxFrame(privacy177, 'app-lock', (tester) async {
@@ -2928,11 +3099,6 @@ void main() {
             expect(find.byKey(const ValueKey('show-code')), findsOneWidget);
           });
 
-          boxFrame(desktop178, 'ai-port', (tester) async {
-            final t = await sharingApp(tester, _Seeded(texts, conflict: true));
-            await openSync(tester, t, find.text('Laptop'));
-          });
-
           // The vault (#267) is the desktop's alone: the phone syncs with
           // the computer first.
           boxFrame(desktop178, 'vault', (tester) async {
@@ -2941,10 +3107,9 @@ void main() {
             expect(find.byKey(const ValueKey('show-code')), findsOneWidget);
           });
 
-          // Asking (#267) is the desktop's: the phone marks what is hidden
-          // and syncs with the computer first.
-          // Asking the computer from the phone (#267): a question answered
-          // from the spare key's Note, the provider allowed before.
+          // Asking from the phone (#267, obf-1192): a question answered
+          // by the phone's own provider from the spare key's Note, which
+          // the model read, the provider allowed before.
           boxFrame(desktop178, 'ask', (tester) async {
             final seeded = seed();
             final store = seeded.store..allowAsking(fakeClaude);
@@ -2952,20 +3117,17 @@ void main() {
                 .all()
                 .firstWhere((n) => n.text == texts.spareKey);
             final link = AppLink(AppLinkKind.note, key.id).url;
+            final provider = FakeProvider(
+              answer: (_) => texts.askAnswer.replaceFirst('%s', link),
+            )..tool('read_note', {'id': key.id});
             await start(tester, seeded);
             unawaited(
               Navigator.of(tester.element(find.byType(AgendaScreen))).push(
                 MaterialPageRoute<void>(
                   builder: (_) => AskScreen(
                     store: store,
-                    asking: FakeAsking(
-                      answer: (_) => AskReply.answered(
-                        DesktopAnswer(
-                          text: texts.askAnswer.replaceFirst('%s', link),
-                          notes: [key.id],
-                        ),
-                      ),
-                    ),
+                    bot: fakeBots(),
+                    transport: provider,
                   ),
                 ),
               ),
@@ -2981,7 +3143,7 @@ void main() {
             expect(find.byKey(ValueKey('ask-source-0-${key.id}')), findsOne);
           });
 
-          // Asking from away (#267): the computer's Tailscale name as its
+          // Syncing from away (#267): the computer's Tailscale name as its
           // address by hand on the Sync page.
           boxFrame(desktop178, 'ask-away', (tester) async {
             final seeded = _Seeded(texts);

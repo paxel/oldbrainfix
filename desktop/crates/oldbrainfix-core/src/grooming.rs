@@ -1,0 +1,1668 @@
+//! Grooming (obf-1209, ADR 0067), as the Dart core's `grooming.dart`:
+//! finds exact duplicates, junk and the Notes left in an import Area,
+//! and since obf-1210 older versions and Notes of one subject, only when
+//! asked, and does what a group proposes. It reads the user's
+//! own Notes: those filed nowhere and those of an Area neither shared nor
+//! closed; a Shared Area is everyone's in it and is left alone.
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+
+use chrono::{DateTime, Utc};
+use serde_json::{Value, json};
+
+use crate::Result;
+use crate::app_link::{self, AppLink, SCHEME};
+use crate::backlinks::Backlinks;
+use crate::checklists::{Checklists, keys as checklist_keys};
+use crate::entry::dart_iso;
+use crate::findings::fold;
+use crate::frogs::Frogs;
+use crate::imports::keys as import_keys;
+use crate::logins::{Login, Logins, host_of, keys as login_keys};
+use crate::notes::{Note, Notes, keys as note_keys};
+use crate::places::{Places, Stopping, keys as place_keys};
+use crate::routines::{Routines, keys as routine_keys};
+use crate::schedule::{Day, WallClock};
+use crate::sessions::Sessions;
+use crate::shopping_lists::{ShoppingList, ShoppingLists, keys as shopping_keys};
+use crate::store::{Store, utf16_cmp};
+use crate::tag_tree::tags_in;
+use crate::tallies::Tallies;
+use crate::text_format::{self, StoredText};
+
+/// Why a Note is offered to the Trash as junk.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum JunkKind {
+    /// It holds nothing: no text, recording, photo, file, Reminder or
+    /// Line.
+    Empty,
+    /// A Checklist whose every Line is checked.
+    AllChecked,
+}
+
+impl JunkKind {
+    /// Every kind, in the order the groups come.
+    pub const ALL: [JunkKind; 2] = [JunkKind::Empty, JunkKind::AllChecked];
+
+    /// Its name, as the Dart core's enum names it.
+    pub fn name(self) -> &'static str {
+        match self {
+            JunkKind::Empty => "empty",
+            JunkKind::AllChecked => "allChecked",
+        }
+    }
+}
+
+/// Notes of the same content in different places: Do it keeps `keep`
+/// and moves the others to the Trash ([`Grooming::keep_duplicate`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Duplicates {
+    /// The Note Do it keeps: one in a locked Area first, then the oldest.
+    pub keep: String,
+    /// The Notes, the one kept first, the others oldest capture first.
+    pub notes: Vec<Note>,
+}
+
+/// Notes of one `kind` of junk, oldest capture first: Do it moves them
+/// all to the Trash ([`Grooming::trash_junk`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Junk {
+    pub kind: JunkKind,
+    pub notes: Vec<Note>,
+}
+
+/// An Area an Import made that still holds Notes: Do it opens it, and
+/// nothing is moved by itself.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ImportArea {
+    pub area_id: String,
+    /// Its name as stored.
+    pub name: String,
+    /// How many Notes are filed directly in it.
+    pub count: usize,
+    /// When the Area was made.
+    pub since: DateTime<Utc>,
+}
+
+/// Why Notes are offered as versions of one Note (obf-1210), the first
+/// that joined two of them in this order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum VersionWhy {
+    /// One is named as a copy of the other: "(conflicted copy …)",
+    /// "sync-conflict", "(1)", "Copy", "Kopie".
+    CopyName,
+    /// One holds at least 80 % of the lines of the other.
+    Lines,
+}
+
+impl VersionWhy {
+    /// Every reason, in the order they are told apart.
+    pub const ALL: [VersionWhy; 2] = [VersionWhy::CopyName, VersionWhy::Lines];
+
+    /// Its name, as the Dart core's enum names it.
+    pub fn name(self) -> &'static str {
+        match self {
+            VersionWhy::CopyName => "copyName",
+            VersionWhy::Lines => "lines",
+        }
+    }
+}
+
+/// Why Notes are offered as one subject (obf-1210), the first that
+/// joined two of them in this order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SubjectWhy {
+    /// Logins of the same username for one web domain or Android app.
+    Login,
+    /// The same title.
+    Title,
+    /// The same tags.
+    Tags,
+    /// Many rare words in common.
+    Words,
+}
+
+impl SubjectWhy {
+    /// Every reason, in the order they are told apart.
+    pub const ALL: [SubjectWhy; 4] = [
+        SubjectWhy::Login,
+        SubjectWhy::Title,
+        SubjectWhy::Tags,
+        SubjectWhy::Words,
+    ];
+
+    /// Its name, as the Dart core's enum names it.
+    pub fn name(self) -> &'static str {
+        match self {
+            SubjectWhy::Login => "login",
+            SubjectWhy::Title => "title",
+            SubjectWhy::Tags => "tags",
+            SubjectWhy::Words => "words",
+        }
+    }
+}
+
+/// Older versions of one Note and its conflict copies: Do it merges
+/// them into the one kept ([`Grooming::merge_group`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OlderVersions {
+    /// The Note the others are merged into: one in a locked Area first,
+    /// then the newest.
+    pub keep: String,
+    /// The Notes, the one kept first, the others oldest capture first.
+    pub notes: Vec<Note>,
+    pub why: VersionWhy,
+}
+
+/// Notes of one subject: Do it merges them into the one kept
+/// ([`Grooming::merge_group`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OneSubject {
+    /// The Note the others are merged into: one in a locked Area first,
+    /// then the newest.
+    pub keep: String,
+    /// The Notes, the one kept first, the others oldest capture first.
+    pub notes: Vec<Note>,
+    pub why: SubjectWhy,
+}
+
+/// What Grooming found: a group the place Grooming shows with the Notes
+/// it is about, a proposal, Do it and Later. Each kind of finding is a
+/// variant; Do it merges the Notes of the last two (obf-1210).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum GroomingGroup {
+    Duplicates(Duplicates),
+    Junk(Junk),
+    ImportArea(ImportArea),
+    OlderVersions(OlderVersions),
+    OneSubject(OneSubject),
+}
+
+/// Two Notes found alike by their indexes in a list and why, as a
+/// [`VersionWhy`] or [`SubjectWhy`] cast to its index.
+type Edge = (usize, usize, usize);
+
+/// The older versions and the subjects a search found.
+type Merging = (Vec<OlderVersions>, Vec<OneSubject>);
+
+/// The groups of two or more Notes joined, by their indexes, with the
+/// bits of the reasons that joined them.
+type Components = Vec<(Vec<usize>, u32)>;
+
+/// The fewest different lines a Note has for another holding most of
+/// them to be a newer version of it.
+const FEWEST_LINES: usize = 3;
+
+/// A line more Notes hold than this finds no Notes holding it.
+const COMMON_LINE: usize = 20;
+
+/// The most Notes of one title or tags that are one subject; more are a
+/// kind of Note, as "Meeting" or "#work".
+const FEW_NOTES: usize = 5;
+
+/// The fewest characters of a title that names a subject.
+const SHORTEST_TITLE: usize = 4;
+
+/// The fewest characters of a word counted for a subject.
+const SHORTEST_WORD: usize = 4;
+
+/// The most Notes a rare word is in, whatever their number.
+const RARE_MOST: usize = 10;
+
+/// The rare words two Notes have in common that make them one subject
+/// however many each has.
+const MANY_WORDS: usize = 5;
+
+/// The kind of a Plain Note, as `Read::kind_of` names it.
+const PLAIN: &str = "plain";
+
+pub struct Grooming<'a> {
+    store: &'a Store,
+}
+
+impl<'a> Grooming<'a> {
+    pub fn new(store: &'a Store) -> Grooming<'a> {
+        Grooming { store }
+    }
+
+    /// The groups found, in this order: the duplicates by the capture of
+    /// the Note kept, oldest first; the junk, empty Notes before
+    /// Checklists with every Line checked; the import Areas by when they
+    /// were made; the older versions, then the Notes of one subject, each
+    /// by the capture of the Note kept, oldest first. The Notes of an Area
+    /// of `closed`, the locked Areas not open now, are left out; a Note in
+    /// an Area of `locked`, the Areas with a lock, is the one a group
+    /// keeps first. Days are the days of `wall`. `stop` is asked between the Notes; once it
+    /// says so, the search ends with `None`. Nothing is written. As the
+    /// Dart core's `search`.
+    pub fn search(
+        &self,
+        wall: &WallClock,
+        closed: &HashSet<String>,
+        locked: &HashSet<String>,
+        stop: Stopping,
+    ) -> Result<Option<Vec<GroomingGroup>>> {
+        let mut read = Read::new(self.store, closed);
+        let mut notes = Vec::new();
+        for note in Notes::new(self.store).all()? {
+            if read.takes_part(&note)? {
+                notes.push(note);
+            }
+        }
+        if stop() {
+            return Ok(None);
+        }
+        let contents = read.contents(&notes, wall)?;
+        let busy = read.busy()?;
+        let mut junk: Vec<&Note> = Vec::new();
+        let mut buckets: HashMap<&str, Vec<&Note>> = HashMap::new();
+        for note in &notes {
+            if stop() {
+                return Ok(None);
+            }
+            let Some(content) = contents.get(&note.id) else {
+                continue;
+            };
+            if content.junk(busy.contains(&note.id)).is_some() {
+                junk.push(note);
+            } else if !content.empty {
+                buckets.entry(content.key.as_str()).or_default().push(note);
+            }
+        }
+        let alike: Vec<Vec<&Note>> = buckets.into_values().filter(|b| b.len() > 1).collect();
+        let mut asked: Vec<String> = junk.iter().map(|n| n.id.clone()).collect();
+        asked.extend(alike.iter().flatten().map(|n| n.id.clone()));
+        let sections = Notes::new(self.store).sections_of(&asked)?;
+        let plain = |note: &Note| sections.get(&note.id).is_none_or(Vec::is_empty);
+
+        let mut duplicates = Vec::new();
+        for bucket in &alike {
+            if stop() {
+                return Ok(None);
+            }
+            let kept: Vec<&Note> = bucket.iter().copied().filter(|&n| plain(n)).collect();
+            if kept.len() < 2 || diary(&kept, wall) {
+                continue;
+            }
+            duplicates.push(group_of(&kept, &mut read, locked)?);
+        }
+        duplicates.sort_by(|a, b| match (a.notes.first(), b.notes.first()) {
+            (Some(a), Some(b)) => by_capture(a, b),
+            _ => std::cmp::Ordering::Equal,
+        });
+
+        let mut groups: Vec<GroomingGroup> = duplicates
+            .into_iter()
+            .map(GroomingGroup::Duplicates)
+            .collect();
+        for kind in JunkKind::ALL {
+            let mut listed: Vec<Note> = Vec::new();
+            for &note in &junk {
+                let of = contents
+                    .get(&note.id)
+                    .and_then(|c| c.junk(busy.contains(&note.id)));
+                if plain(note) && of == Some(kind) {
+                    listed.push(note.clone());
+                }
+            }
+            listed.sort_by(by_capture);
+            if !listed.is_empty() {
+                groups.push(GroomingGroup::Junk(Junk {
+                    kind,
+                    notes: listed,
+                }));
+            }
+        }
+
+        // Exact duplicates, a diary's same entries and junk are never
+        // found again as versions or subjects.
+        let mut left: HashSet<&str> = junk.iter().map(|n| n.id.as_str()).collect();
+        left.extend(alike.iter().flatten().map(|n| n.id.as_str()));
+        let merging = self.merging(&notes, &contents, &left, &mut read, locked, wall, stop)?;
+        let Some((versions, subjects)) = merging else {
+            return Ok(None);
+        };
+        if stop() {
+            return Ok(None);
+        }
+        for area in self.import_areas(&notes)? {
+            groups.push(GroomingGroup::ImportArea(area));
+        }
+        groups.extend(versions.into_iter().map(GroomingGroup::OlderVersions));
+        groups.extend(subjects.into_iter().map(GroomingGroup::OneSubject));
+        Ok(Some(groups))
+    }
+
+    /// The older versions and the Notes of one subject among `notes`
+    /// (obf-1210, ADR 0067), those of `left` aside; `None` once `stop`
+    /// says so. Plain Notes are versions of one Note when one is named as
+    /// a copy of another ([`uncopied`]) or holds at least 80 % of the
+    /// lines of another of at least three; of the rest, those of the same
+    /// title or the same tags, both with a few Notes only and the diary
+    /// rule kept, or with many rare words in common are one subject, and
+    /// so are Logins of one username for one web domain or app. Each
+    /// group is a set of Notes joined so, one Note in one group only. As
+    /// the Dart core's `_merging`.
+    #[allow(clippy::too_many_arguments)]
+    fn merging(
+        &self,
+        notes: &[Note],
+        contents: &HashMap<String, Content>,
+        left: &HashSet<&str>,
+        read: &mut Read<'_, '_>,
+        locked: &HashSet<String>,
+        wall: &WallClock,
+        stop: Stopping,
+    ) -> Result<Option<Merging>> {
+        let mut plain: Vec<&Note> = Vec::new();
+        let mut logins: Vec<(&Note, &Login)> = Vec::new();
+        for note in notes {
+            let Some(content) = contents.get(&note.id) else {
+                continue;
+            };
+            if left.contains(note.id.as_str()) {
+                continue;
+            }
+            if content.kind == PLAIN && note.text_editable {
+                plain.push(note);
+            }
+            // A Login holding a passkey is never merged: a merged Login
+            // offers its passkeys no more (ADR 0068), which would lock its
+            // person out.
+            if content.kind == login_keys::LOGIN
+                && let Some(login) = &content.login
+                && login.passkeys.is_empty()
+            {
+                logins.push((note, login));
+            }
+        }
+        if stop() {
+            return Ok(None);
+        }
+        let texts: Vec<Text> = plain.iter().map(|note| Text::of(note)).collect();
+
+        // Versions: named as a copy, or most lines in another.
+        let mut edges: Vec<Edge> = Vec::new();
+        let mut by_title: HashMap<&str, Vec<usize>> = HashMap::new();
+        let mut by_line: HashMap<&str, Vec<usize>> = HashMap::new();
+        for (i, text) in texts.iter().enumerate() {
+            if !text.title.is_empty() {
+                by_title.entry(text.title.as_str()).or_default().push(i);
+            }
+            for line in &text.lines {
+                by_line.entry(line.as_str()).or_default().push(i);
+            }
+        }
+        for (i, text) in texts.iter().enumerate() {
+            if stop() {
+                return Ok(None);
+            }
+            for key in &text.copy_of {
+                // A title many Notes have names a kind of Note, no original.
+                let named = by_title.get(key.as_str()).map_or(&[][..], Vec::as_slice);
+                if named.len() > FEW_NOTES {
+                    continue;
+                }
+                for &j in named {
+                    if j != i {
+                        edges.push((i, j, VersionWhy::CopyName as usize));
+                    }
+                }
+            }
+            let size = text.lines.len();
+            if size < FEWEST_LINES {
+                continue;
+            }
+            // A line many Notes hold finds no candidates, but counts.
+            let mut common = 0;
+            let mut counts: HashMap<usize, usize> = HashMap::new();
+            for line in &text.lines {
+                let holders = by_line.get(line.as_str()).map_or(&[][..], Vec::as_slice);
+                if holders.len() > COMMON_LINE {
+                    common += 1;
+                    continue;
+                }
+                for &j in holders {
+                    if j != i {
+                        *counts.entry(j).or_default() += 1;
+                    }
+                }
+            }
+            let least = (4 * size).div_ceil(5);
+            if least <= common {
+                continue;
+            }
+            let need = least - common;
+            for (&j, &shared) in &counts {
+                let Some(other) = texts.get(j) else {
+                    continue;
+                };
+                if shared < need || other.lines.len() < size {
+                    continue;
+                }
+                let held = text
+                    .lines
+                    .iter()
+                    .filter(|line| other.line_set.contains(line.as_str()))
+                    .count();
+                if 5 * held >= 4 * size {
+                    edges.push((i, j, VersionWhy::Lines as usize));
+                }
+            }
+        }
+        let mut versions = Vec::new();
+        let mut versioned: HashSet<usize> = HashSet::new();
+        for (members, why) in components(texts.len(), &edges) {
+            versioned.extend(members.iter().copied());
+            let listed: Vec<&Note> = members
+                .iter()
+                .filter_map(|&i| plain.get(i).copied())
+                .collect();
+            let (keep, notes) = newest_kept(&listed, read, locked)?;
+            versions.push(OlderVersions {
+                keep,
+                notes,
+                why: VersionWhy::ALL
+                    .get(lowest(why))
+                    .copied()
+                    .unwrap_or(VersionWhy::CopyName),
+            });
+        }
+
+        // One subject: the same title, the same tags, rare words in common.
+        edges.clear();
+        let subject: Vec<usize> = (0..texts.len())
+            .filter(|i| !versioned.contains(i))
+            .collect();
+        let mut titles: HashMap<&str, Vec<usize>> = HashMap::new();
+        let mut tags: HashMap<&str, Vec<usize>> = HashMap::new();
+        let mut counted: HashMap<&str, usize> = HashMap::new();
+        for &i in &subject {
+            let Some(text) = texts.get(i) else {
+                continue;
+            };
+            if text.lines.len() > 1 && text.title.chars().count() >= SHORTEST_TITLE {
+                titles.entry(text.title.as_str()).or_default().push(i);
+            }
+            if let Some(key) = &text.tags {
+                tags.entry(key.as_str()).or_default().push(i);
+            }
+            for word in &text.words {
+                *counted.entry(word.as_str()).or_default() += 1;
+            }
+        }
+        let buckets = titles
+            .values()
+            .map(|bucket| (bucket, SubjectWhy::Title))
+            .chain(tags.values().map(|bucket| (bucket, SubjectWhy::Tags)));
+        for (bucket, why) in buckets {
+            if stop() {
+                return Ok(None);
+            }
+            if bucket.len() > FEW_NOTES {
+                continue;
+            }
+            for (a, &x) in bucket.iter().enumerate() {
+                for &y in bucket.iter().skip(a + 1) {
+                    let (Some(one), Some(other)) = (plain.get(x), plain.get(y)) else {
+                        continue;
+                    };
+                    if diary_pair(one, other, wall) {
+                        continue;
+                    }
+                    edges.push((x, y, why as usize));
+                }
+            }
+        }
+        let most = (subject.len() / 50).clamp(2, RARE_MOST);
+        let mut rare: HashMap<usize, usize> = HashMap::new();
+        let mut holding: HashMap<&str, Vec<usize>> = HashMap::new();
+        for &i in &subject {
+            let Some(text) = texts.get(i) else {
+                continue;
+            };
+            for word in &text.words {
+                let count = counted.get(word.as_str()).copied().unwrap_or(0);
+                if !(2..=most).contains(&count) {
+                    continue;
+                }
+                *rare.entry(i).or_default() += 1;
+                holding.entry(word.as_str()).or_default().push(i);
+            }
+        }
+        let mut pairs: HashMap<(usize, usize), usize> = HashMap::new();
+        for held in holding.values() {
+            if stop() {
+                return Ok(None);
+            }
+            for (a, &x) in held.iter().enumerate() {
+                for &y in held.iter().skip(a + 1) {
+                    *pairs.entry((x, y)).or_default() += 1;
+                }
+            }
+        }
+        for (&(x, y), &shared) in &pairs {
+            let fewer = rare
+                .get(&x)
+                .copied()
+                .unwrap_or(0)
+                .min(rare.get(&y).copied().unwrap_or(0));
+            if shared >= MANY_WORDS || (shared >= 3 && 2 * shared >= fewer) {
+                edges.push((x, y, SubjectWhy::Words as usize));
+            }
+        }
+        let mut subjects = Vec::new();
+        for (members, why) in components(texts.len(), &edges) {
+            let listed: Vec<&Note> = members
+                .iter()
+                .filter_map(|&i| plain.get(i).copied())
+                .collect();
+            let (keep, notes) = newest_kept(&listed, read, locked)?;
+            subjects.push(OneSubject {
+                keep,
+                notes,
+                why: SubjectWhy::ALL
+                    .get(lowest(why))
+                    .copied()
+                    .unwrap_or(SubjectWhy::Login),
+            });
+        }
+
+        // Logins of one username for one site or app.
+        if stop() {
+            return Ok(None);
+        }
+        let mut sites: HashMap<String, Vec<usize>> = HashMap::new();
+        for (i, (_, login)) in logins.iter().enumerate() {
+            for site in login_sites(login) {
+                sites.entry(site).or_default().push(i);
+            }
+        }
+        let mut joined: Vec<Edge> = Vec::new();
+        for bucket in sites.values() {
+            for pair in bucket.windows(2) {
+                if let [a, b] = pair {
+                    joined.push((*a, *b, SubjectWhy::Login as usize));
+                }
+            }
+        }
+        for (members, why) in components(logins.len(), &joined) {
+            let listed: Vec<&Note> = members
+                .iter()
+                .filter_map(|&i| logins.get(i).map(|(note, _)| *note))
+                .collect();
+            let (keep, notes) = newest_kept(&listed, read, locked)?;
+            subjects.push(OneSubject {
+                keep,
+                notes,
+                why: SubjectWhy::ALL
+                    .get(lowest(why))
+                    .copied()
+                    .unwrap_or(SubjectWhy::Login),
+            });
+        }
+
+        versions.sort_by(|a, b| by_kept(&a.notes, &b.notes));
+        subjects.sort_by(|a, b| by_kept(&a.notes, &b.notes));
+        Ok(Some((versions, subjects)))
+    }
+
+    /// Does what the group `group` proposes (obf-1210): merges its other
+    /// Notes into its Note to keep, in one batch, as Merge does, so each
+    /// becomes a Section of it and its Routines, Reminders and Frogs show
+    /// there. First every app link to one of them, in the texts of the
+    /// Notes and Sections this Device may change, is pointed at the one
+    /// kept, as [`Grooming::keep_duplicate`] does. Each Note is read
+    /// again first: one whose text changed since, of another kind now,
+    /// moved into a Shared Area, in the trash, merged, or not this
+    /// Device's to change stays as it is, and nothing is done when the one
+    /// to keep is no longer there. The ids of the Notes merged, in the
+    /// group's order; none for a group of another kind. As the Dart core's
+    /// `mergeGroup`.
+    pub fn merge_group(&self, group: &GroomingGroup) -> Result<Vec<String>> {
+        let (keep, listed, kind) = match group {
+            GroomingGroup::OlderVersions(g) => (&g.keep, &g.notes, PLAIN),
+            GroomingGroup::OneSubject(g) if g.why == SubjectWhy::Login => {
+                (&g.keep, &g.notes, login_keys::LOGIN)
+            }
+            GroomingGroup::OneSubject(g) => (&g.keep, &g.notes, PLAIN),
+            _ => return Ok(Vec::new()),
+        };
+        let s = self.store;
+        let notes = Notes::new(s);
+        let none = HashSet::new();
+        let mut read = Read::new(s, &none);
+        let mut now = notes.by_ids(listed.iter().map(|n| n.id.as_str()))?;
+        let Some(kept) = now.remove(keep) else {
+            return Ok(Vec::new());
+        };
+        if !read.fits(&kept, kind)? {
+            return Ok(Vec::new());
+        }
+        let mut going: Vec<String> = Vec::new();
+        for note in listed {
+            if note.id == kept.id {
+                continue;
+            }
+            let Some(other) = now.remove(&note.id) else {
+                continue;
+            };
+            if read.fits(&other, kind)?
+                && other.text_format == note.text_format
+                && other.shown_text() == note.shown_text()
+                && s.may_change(&other.id)?
+            {
+                going.push(other.id);
+            }
+        }
+        if going.is_empty() {
+            return Ok(going);
+        }
+        let gone: HashSet<String> = going.iter().cloned().collect();
+        let backlinks = Backlinks::new(s);
+        let mut linking: Vec<String> = Vec::new();
+        for id in &going {
+            for note in backlinks.to(id, &none)? {
+                if !linking.contains(&note.id) {
+                    linking.push(note.id);
+                }
+            }
+        }
+        linking.sort_by(|a, b| utf16_cmp(a, b));
+        let linking_sections = notes.sections_of(&linking)?;
+        s.batch(|| {
+            for id in &linking {
+                if s.may_change(id)? {
+                    self.relink(id, &gone, &kept.id)?;
+                }
+                for section in linking_sections.get(id).map_or(&[][..], Vec::as_slice) {
+                    if notes.may_edit_section(&section.id)? {
+                        self.relink(&section.id, &gone, &kept.id)?;
+                    }
+                }
+            }
+            notes.merge_all(&going, &kept.id)?;
+            Ok(())
+        })?;
+        Ok(going)
+    }
+
+    /// Does what the group `group` proposes: keeps its Note to keep and
+    /// moves the others to the Trash, in one batch. First the Routines
+    /// and Reminders of each Note moved away go to the one kept, which
+    /// then leaves Unsorted as a Note that spawned one does, and every app
+    /// link to a Note moved away, in the texts of the Notes and Sections
+    /// this Device may change, is pointed at the one kept. Each Note is
+    /// read again first: one no longer of the same content, given an
+    /// Amend, moved into a Shared Area, in the trash or merged stays as it
+    /// is, and nothing is done when the one to keep is no longer there.
+    /// The ids of the Notes moved to the Trash, in the group's order. As
+    /// the Dart core's `keepDuplicate`.
+    pub fn keep_duplicate(&self, group: &Duplicates, wall: &WallClock) -> Result<Vec<String>> {
+        let s = self.store;
+        let notes = Notes::new(s);
+        let none = HashSet::new();
+        let mut read = Read::new(s, &none);
+        let mut now = notes.by_ids(group.notes.iter().map(|n| n.id.as_str()))?;
+        let Some(kept) = now.remove(&group.keep) else {
+            return Ok(Vec::new());
+        };
+        if !read.takes_part(&kept)? {
+            return Ok(Vec::new());
+        }
+        let mut others = Vec::new();
+        for note in &group.notes {
+            if note.id == kept.id {
+                continue;
+            }
+            if let Some(other) = now.remove(&note.id)
+                && read.takes_part(&other)?
+            {
+                others.push(other);
+            }
+        }
+        let mut both = vec![kept.clone()];
+        both.extend(others.iter().cloned());
+        let contents = read.contents(&both, wall)?;
+        let ids: Vec<String> = both.iter().map(|n| n.id.clone()).collect();
+        let sections = notes.sections_of(&ids)?;
+        let key = contents
+            .get(&kept.id)
+            .filter(|c| !c.empty)
+            .map(|c| c.key.clone());
+        let going: Vec<Note> = others
+            .into_iter()
+            .filter(|other| {
+                key.is_some()
+                    && contents.get(&other.id).map(|c| &c.key) == key.as_ref()
+                    && sections.get(&other.id).is_none_or(Vec::is_empty)
+            })
+            .collect();
+        if going.is_empty() {
+            return Ok(Vec::new());
+        }
+        let gone: HashSet<String> = going.iter().map(|n| n.id.clone()).collect();
+        let backlinks = Backlinks::new(s);
+        let mut linking: Vec<String> = Vec::new();
+        for id in &gone {
+            for note in backlinks.to(id, &none)? {
+                if !gone.contains(&note.id) && !linking.contains(&note.id) {
+                    linking.push(note.id);
+                }
+            }
+        }
+        linking.sort_by(|a, b| utf16_cmp(a, b));
+        let linking_sections = notes.sections_of(&linking)?;
+        let routines = Routines::new(s);
+        s.batch(|| {
+            let mut moved = false;
+            for note in &going {
+                for routine in routines.of_note(&note.id)? {
+                    s.append(&routine.id, routine_keys::NOTE, Some(&kept.id), None)?;
+                    moved = true;
+                }
+            }
+            if moved && !kept.spawned {
+                let at = dart_iso(s.now());
+                s.append(&kept.id, note_keys::SPAWNED, Some(&at), None)?;
+            }
+            for id in &linking {
+                if s.may_change(id)? {
+                    self.relink(id, &gone, &kept.id)?;
+                }
+                for section in linking_sections.get(id).map_or(&[][..], Vec::as_slice) {
+                    if notes.may_edit_section(&section.id)? {
+                        self.relink(&section.id, &gone, &kept.id)?;
+                    }
+                }
+            }
+            for note in &going {
+                notes.trash(&note.id)?;
+            }
+            Ok(())
+        })?;
+        Ok(going.into_iter().map(|n| n.id).collect())
+    }
+
+    /// Does what the group `group` proposes: moves its Notes to the
+    /// Trash, in one batch. Each is read again first: one that holds
+    /// something now, got a Routine, Reminder, Frog or Amend, was moved
+    /// into a Shared Area, is in the trash or merged stays as it is. The
+    /// ids of the Notes moved to the Trash, in the group's order. As the
+    /// Dart core's `trashJunk`.
+    pub fn trash_junk(&self, group: &Junk, wall: &WallClock) -> Result<Vec<String>> {
+        let s = self.store;
+        let notes = Notes::new(s);
+        let none = HashSet::new();
+        let mut read = Read::new(s, &none);
+        let mut now = notes.by_ids(group.notes.iter().map(|n| n.id.as_str()))?;
+        let mut listed = Vec::new();
+        for note in &group.notes {
+            if let Some(held) = now.remove(&note.id)
+                && read.takes_part(&held)?
+            {
+                listed.push(held);
+            }
+        }
+        if listed.is_empty() {
+            return Ok(Vec::new());
+        }
+        let contents = read.contents(&listed, wall)?;
+        let ids: Vec<String> = listed.iter().map(|n| n.id.clone()).collect();
+        let sections = notes.sections_of(&ids)?;
+        let busy = read.busy()?;
+        let going: Vec<String> = listed
+            .into_iter()
+            .filter(|n| {
+                sections.get(&n.id).is_none_or(Vec::is_empty)
+                    && contents
+                        .get(&n.id)
+                        .and_then(|c| c.junk(busy.contains(&n.id)))
+                        == Some(group.kind)
+            })
+            .map(|n| n.id)
+            .collect();
+        if going.is_empty() {
+            return Ok(going);
+        }
+        s.batch(|| {
+            for id in &going {
+                notes.trash(id)?;
+            }
+            Ok(())
+        })?;
+        Ok(going)
+    }
+
+    /// Points every app link to a Note of `from` in the text of the Note
+    /// or Section `id` at `to`: only in a formatted text this version may
+    /// change, as only there a link is one; nothing is written when none
+    /// is found.
+    fn relink(&self, id: &str, from: &HashSet<String>, to: &str) -> Result<()> {
+        let s = self.store;
+        let stored = StoredText::read(s.current(id, note_keys::TEXT)?.as_deref());
+        if !stored.editable || stored.format != text_format::MARKDOWN {
+            return Ok(());
+        }
+        let text = relinked(&stored.text, from, to);
+        if text == stored.text {
+            return Ok(());
+        }
+        let value = StoredText::of(&stored.format, &text, stored.version).encode();
+        s.append(id, note_keys::TEXT, Some(&value), None).map(drop)
+    }
+
+    /// The import Areas among the places of `notes`: an Area a Note of an
+    /// Import names as the Area that Import made, as one of the user's
+    /// own Devices wrote it, that holds Notes filed directly in it, by
+    /// when it was made, by id among equals.
+    fn import_areas(&self, notes: &[Note]) -> Result<Vec<ImportArea>> {
+        let s = self.store;
+        let mut counts: HashMap<&str, usize> = HashMap::new();
+        for note in notes {
+            if let Some(place) = &note.place {
+                *counts.entry(place.as_str()).or_default() += 1;
+            }
+        }
+        let mut own = HashMap::new();
+        let mut found = Vec::new();
+        for area in Places::new(s).areas()? {
+            let Some(&count) = counts.get(area.id.as_str()) else {
+                continue;
+            };
+            let ever = s.ever_with(import_keys::IMPORT_AREA, &area.id)?;
+            let logged =
+                s.logged_fields_of(ever.iter().map(String::as_str), &[import_keys::IMPORT_AREA])?;
+            let mut made = false;
+            for entries in logged.values() {
+                if s.latest_by_own(entries, import_keys::IMPORT_AREA, &mut own)?
+                    .as_deref()
+                    == Some(area.id.as_str())
+                {
+                    made = true;
+                    break;
+                }
+            }
+            if !made {
+                continue;
+            }
+            let since = s
+                .logged_history(&area.id)?
+                .into_iter()
+                .filter(|e| {
+                    e.field == place_keys::TYPE && e.value.as_deref() == Some(place_keys::TYPE_AREA)
+                })
+                .map(|e| e.date_at)
+                .min();
+            let Some(since) = since else {
+                continue;
+            };
+            found.push(ImportArea {
+                area_id: area.id,
+                name: area.name,
+                count,
+                since,
+            });
+        }
+        found.sort_by(|a, b| {
+            a.since
+                .cmp(&b.since)
+                .then_with(|| utf16_cmp(&a.area_id, &b.area_id))
+        });
+        Ok(found)
+    }
+}
+
+/// `text` as Grooming compares it: `\r\n` and `\r` made `\n`, and the
+/// blanks and control characters of ASCII at its ends gone. As the Dart
+/// core's `Grooming.normal`.
+pub fn normal(text: &str) -> String {
+    text.replace("\r\n", "\n")
+        .replace('\r', "\n")
+        .trim_matches(|c: char| c <= ' ')
+        .to_string()
+}
+
+/// `text` with every app link to a Note of `from` pointing at the Note
+/// `to` instead, written as [`AppLink::url`] writes it: each run of
+/// characters from the app's scheme, in any case of ASCII letters, up to
+/// a blank, a control character or one of `"'()<>[]\|` and the backtick,
+/// read by [`app_link::parse`]. Any other text stays as it is. As the
+/// Dart core's `Grooming.relinked`.
+pub fn relinked(text: &str, from: &HashSet<String>, to: &str) -> String {
+    let lower = text.to_ascii_lowercase();
+    let mut out = String::with_capacity(text.len());
+    let mut at = 0;
+    while let Some(found) = lower.get(at..).and_then(|rest| rest.find(SCHEME)) {
+        let start = at + found;
+        let end = text
+            .get(start..)
+            .and_then(|rest| rest.find(ends_link))
+            .map_or(text.len(), |n| start + n);
+        out.push_str(text.get(at..start).unwrap_or_default());
+        let run = text.get(start..end).unwrap_or_default();
+        match app_link::parse(run) {
+            Some(AppLink::Note(id)) if from.contains(&id) => {
+                out.push_str(&AppLink::Note(to.to_string()).url());
+            }
+            _ => out.push_str(run),
+        }
+        at = end;
+    }
+    out.push_str(text.get(at..).unwrap_or_default());
+    out
+}
+
+/// Whether `c` ends a link's run for [`relinked`].
+fn ends_link(c: char) -> bool {
+    c <= ' '
+        || matches!(
+            c,
+            '\u{7f}' | '"' | '\'' | '(' | ')' | '<' | '>' | '[' | '\\' | ']' | '`' | '|'
+        )
+}
+
+/// Whether the Notes `bucket`, of the same content, are entries of a
+/// diary rather than duplicates: two of them lie in one place, an Area, a
+/// Topic or nowhere, and were captured on different days.
+fn diary(bucket: &[&Note], wall: &WallClock) -> bool {
+    let mut days: HashMap<&str, Day> = HashMap::new();
+    for note in bucket {
+        let day = Day::of(wall(note.captured));
+        let place = note.place.as_deref().unwrap_or("");
+        if *days.entry(place).or_insert(day) != day {
+            return true;
+        }
+    }
+    false
+}
+
+/// The group of the Notes `bucket`: the one to keep is one in an Area of
+/// `locked` first, then the oldest, by id among equals.
+fn group_of(
+    bucket: &[&Note],
+    read: &mut Read<'_, '_>,
+    locked: &HashSet<String>,
+) -> Result<Duplicates> {
+    let mut ranked: Vec<(bool, &Note)> = Vec::new();
+    for &note in bucket {
+        let in_locked = read
+            .area_of(note.place.as_deref())?
+            .is_some_and(|area| locked.contains(&area));
+        ranked.push((in_locked, note));
+    }
+    ranked.sort_by(|(a_locked, a), (b_locked, b)| {
+        b_locked.cmp(a_locked).then_with(|| by_capture(a, b))
+    });
+    let keep = ranked
+        .first()
+        .map(|(_, note)| note.id.clone())
+        .unwrap_or_default();
+    let mut notes: Vec<Note> = Vec::new();
+    let mut rest: Vec<Note> = Vec::new();
+    for &note in bucket {
+        if note.id == keep {
+            notes.push(note.clone());
+        } else {
+            rest.push(note.clone());
+        }
+    }
+    rest.sort_by(by_capture);
+    notes.extend(rest);
+    Ok(Duplicates { keep, notes })
+}
+
+/// Oldest capture first, by id among equals.
+fn by_capture(a: &Note, b: &Note) -> std::cmp::Ordering {
+    a.captured
+        .cmp(&b.captured)
+        .then_with(|| utf16_cmp(&a.id, &b.id))
+}
+
+/// Groups by the capture of the Note each keeps, its first, oldest
+/// first.
+fn by_kept(a: &[Note], b: &[Note]) -> std::cmp::Ordering {
+    match (a.first(), b.first()) {
+        (Some(a), Some(b)) => by_capture(a, b),
+        _ => std::cmp::Ordering::Equal,
+    }
+}
+
+/// Whether `a` and `b` are entries of a diary rather than one subject:
+/// they lie in one place, an Area, a Topic or nowhere, and were captured
+/// on different days.
+fn diary_pair(a: &Note, b: &Note, wall: &WallClock) -> bool {
+    a.place.as_deref().unwrap_or("") == b.place.as_deref().unwrap_or("")
+        && Day::of(wall(a.captured)) != Day::of(wall(b.captured))
+}
+
+/// The groups `edges` join among `count` Notes by their indexes: each set
+/// of two or more joined, its indexes in order, with the bits of the
+/// reasons that joined them.
+fn components(count: usize, edges: &[Edge]) -> Components {
+    let mut up: Vec<usize> = (0..count).collect();
+    for &(a, b, _) in edges {
+        let (x, y) = (root(&mut up, a), root(&mut up, b));
+        let (low, high) = if x < y { (x, y) } else { (y, x) };
+        if let Some(slot) = up.get_mut(high) {
+            *slot = low;
+        }
+    }
+    let mut members: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    for i in 0..count {
+        members.entry(root(&mut up, i)).or_default().push(i);
+    }
+    let mut why: HashMap<usize, u32> = HashMap::new();
+    for &(a, _, reason) in edges {
+        *why.entry(root(&mut up, a)).or_default() |= 1u32 << reason;
+    }
+    members
+        .into_iter()
+        .filter(|(_, list)| list.len() > 1)
+        .map(|(at, list)| (list, why.get(&at).copied().unwrap_or(0)))
+        .collect()
+}
+
+/// The index joined Notes of [`components`] share with `i`.
+fn root(up: &mut [usize], i: usize) -> usize {
+    let mut at = i;
+    loop {
+        let Some(&parent) = up.get(at) else {
+            return at;
+        };
+        if parent == at {
+            return at;
+        }
+        let grand = up.get(parent).copied().unwrap_or(parent);
+        if let Some(slot) = up.get_mut(at) {
+            *slot = grand;
+        }
+        at = grand;
+    }
+}
+
+/// The index of the lowest bit set in `bits`; 0 for none.
+fn lowest(bits: u32) -> usize {
+    if bits == 0 {
+        0
+    } else {
+        bits.trailing_zeros() as usize
+    }
+}
+
+/// The Note of `members` a merge keeps, one in an Area of `locked` first,
+/// then the newest capture, by id among equals, and `members` with it
+/// first, the others oldest capture first.
+fn newest_kept(
+    members: &[&Note],
+    read: &mut Read<'_, '_>,
+    locked: &HashSet<String>,
+) -> Result<(String, Vec<Note>)> {
+    let mut ranked: Vec<(bool, &Note)> = Vec::new();
+    for &note in members {
+        let in_locked = read
+            .area_of(note.place.as_deref())?
+            .is_some_and(|area| locked.contains(&area));
+        ranked.push((in_locked, note));
+    }
+    ranked.sort_by(|(a_locked, a), (b_locked, b)| {
+        b_locked
+            .cmp(a_locked)
+            .then_with(|| b.captured.cmp(&a.captured))
+            .then_with(|| utf16_cmp(&a.id, &b.id))
+    });
+    let Some(&(_, kept)) = ranked.first() else {
+        return Ok((String::new(), Vec::new()));
+    };
+    let mut rest: Vec<Note> = members
+        .iter()
+        .filter(|n| n.id != kept.id)
+        .map(|&n| n.clone())
+        .collect();
+    rest.sort_by(by_capture);
+    let mut notes = vec![kept.clone()];
+    notes.extend(rest);
+    Ok((kept.id.clone(), notes))
+}
+
+/// What makes Logins one subject: their username, its blanks at the ends
+/// gone and in lower case, with each web domain of their addresses
+/// ([`host_of`]) and each Android app, in lower case.
+fn login_sites(login: &Login) -> HashSet<String> {
+    let user = trimmed(login.username.as_deref().unwrap_or("")).to_ascii_lowercase();
+    login
+        .addresses
+        .iter()
+        .filter_map(|address| site(address))
+        .map(|site| format!("{user}\n{site}"))
+        .collect()
+}
+
+/// The web domain or the Android app `address` names, `web:` or `app:`
+/// before it in lower case; `None` for none.
+fn site(address: &str) -> Option<String> {
+    let app = login_keys::APP_SCHEME;
+    if address
+        .get(..app.len())
+        .is_some_and(|start| start.eq_ignore_ascii_case(app))
+    {
+        let package = trimmed(address.get(app.len()..).unwrap_or("")).to_ascii_lowercase();
+        return (!package.is_empty()).then(|| format!("app:{package}"));
+    }
+    let host = host_of(&[address.to_string()]).to_ascii_lowercase();
+    (!host.is_empty()).then(|| format!("web:{host}"))
+}
+
+/// `text` without the blanks and control characters of ASCII at its
+/// ends.
+fn trimmed(text: &str) -> &str {
+    text.trim_matches(|c: char| c <= ' ')
+}
+
+/// The name `name`, already folded ([`fold`]), trimmed and without the
+/// marks of a copy at its end or start: "sync-conflict" and all after
+/// it; "(…)" at its end around a text with "conflict" or "konflikt",
+/// around a number of one or two digits, or around "copy" or "kopie"
+/// with or without such a number; "copy" or "kopie" at its end after a
+/// blank, "-", "_" or a dash, with or without such a number; "copy of "
+/// or "kopie von " at its start. Each mark is taken off again while one is found, up to
+/// four times. `None` when it has none, or nothing is left. As the Dart
+/// core's `Grooming.uncopied`.
+pub fn uncopied(name: &str) -> Option<String> {
+    let mut s = trimmed(name).to_string();
+    let mut found = false;
+    for _ in 0..4 {
+        match uncopied_once(&s) {
+            Some(t) if !t.is_empty() => {
+                s = t;
+                found = true;
+            }
+            _ => break,
+        }
+    }
+    found.then_some(s)
+}
+
+/// `s` with one mark of a copy taken off as [`uncopied`] says, `None`
+/// for none.
+fn uncopied_once(s: &str) -> Option<String> {
+    if let Some(sync) = s.rfind("sync-conflict")
+        && sync > 0
+    {
+        return Some(cut_end(s.get(..sync).unwrap_or("")).to_string());
+    }
+    if s.ends_with(')')
+        && let Some(open) = s.rfind('(')
+        && open > 0
+    {
+        let inner = trimmed(s.get(open + 1..s.len() - 1).unwrap_or(""));
+        if copy_mark(inner) {
+            return Some(cut_end(s.get(..open).unwrap_or("")).to_string());
+        }
+    }
+    let mut u = s;
+    if let Some(space) = s.rfind(' ')
+        && space > 0
+        && number(s.get(space + 1..).unwrap_or(""))
+    {
+        u = trimmed(s.get(..space).unwrap_or(""));
+    }
+    for word in ["copy", "kopie"] {
+        if !u.ends_with(word) || u.len() == word.len() {
+            continue;
+        }
+        let before = u.get(..u.len() - word.len()).unwrap_or("");
+        if before.chars().next_back().is_some_and(separator) {
+            return Some(cut_end(before).to_string());
+        }
+    }
+    for start in ["copy of ", "kopie von "] {
+        if let Some(rest) = s.strip_prefix(start) {
+            return Some(trimmed(rest).to_string());
+        }
+    }
+    None
+}
+
+/// Whether `inner`, in brackets at a name's end, marks a copy.
+fn copy_mark(inner: &str) -> bool {
+    if inner.contains("conflict") || inner.contains("konflikt") || number(inner) {
+        return true;
+    }
+    ["copy", "kopie"].iter().any(|word| {
+        inner == *word
+            || inner
+                .strip_prefix(word)
+                .and_then(|rest| rest.strip_prefix(' '))
+                .is_some_and(number)
+    })
+}
+
+/// Whether `text` is a number of one or two ASCII digits, not zero.
+fn number(text: &str) -> bool {
+    (text.len() == 1 || text.len() == 2)
+        && text.bytes().all(|c| c.is_ascii_digit())
+        && text.bytes().any(|c| c != b'0')
+}
+
+/// Whether `c` parts a copy's mark from the name before it: a blank or
+/// control character of ASCII, `-`, `_`, an en or em dash.
+fn separator(c: char) -> bool {
+    c <= ' ' || matches!(c, '-' | '_' | '\u{2013}' | '\u{2014}')
+}
+
+/// `text` without the separators ([`separator`]) and dots at its end.
+fn cut_end(text: &str) -> &str {
+    text.trim_end_matches(|c: char| separator(c) || c == '.')
+}
+
+/// `text` without a date or time at its end, the ASCII digits and the
+/// blanks, `.`, `-`, `_`, `/` and `:` there, once a digit is among them
+/// and something is left before them; else `text`.
+fn undated(text: &str) -> String {
+    let kept = text.trim_end_matches(|c: char| {
+        c.is_ascii_digit() || matches!(c, ' ' | '.' | '-' | '_' | '/' | ':')
+    });
+    let digit = text
+        .get(kept.len()..)
+        .is_some_and(|end| end.bytes().any(|c| c.is_ascii_digit()));
+    let rest = trimmed(kept);
+    if digit && !rest.is_empty() {
+        rest.to_string()
+    } else {
+        text.to_string()
+    }
+}
+
+/// The words of `folded`, a text folded ([`fold`]): each run of
+/// characters that are no ASCII other than its digits and small letters,
+/// none of Latin-1 below "À" nor "×" and "÷", and none of the
+/// punctuation, symbols, arrows and emoji (U+2000 to U+2BFF, U+3000 to
+/// U+303F, U+FE10 to U+FE6F, U+FF00 to U+FF0F, U+1F000 to U+1FAFF and
+/// U+FFFD). The same in both cores, so no table of Unicode decides it. As
+/// the Dart core's `Grooming.words`.
+pub fn words(folded: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut word = String::new();
+    for c in folded.chars() {
+        if word_char(c) {
+            word.push(c);
+        } else if !word.is_empty() {
+            out.push(std::mem::take(&mut word));
+        }
+    }
+    if !word.is_empty() {
+        out.push(word);
+    }
+    out
+}
+
+/// Whether `c` is part of a word for [`words`].
+fn word_char(c: char) -> bool {
+    let c = u32::from(c);
+    if c < 0x80 {
+        return (0x30..=0x39).contains(&c) || (0x61..=0x7A).contains(&c);
+    }
+    c >= 0xC0
+        && c != 0xD7
+        && c != 0xF7
+        && !(0x2000..=0x2BFF).contains(&c)
+        && !(0x3000..=0x303F).contains(&c)
+        && !(0xFE10..=0xFE6F).contains(&c)
+        && !(0xFF00..=0xFF0F).contains(&c)
+        && !(0x1F000..=0x1FAFF).contains(&c)
+        && c != 0xFFFD
+}
+
+/// What the older versions and the subjects read of a Plain Note's text
+/// (obf-1210): its text as it reads ([`Note::visible_text`]).
+struct Text {
+    /// Its lines, each without the blanks and control characters of
+    /// ASCII at its ends, those left empty and those said before left
+    /// out.
+    lines: Vec<String>,
+    /// `lines` as a set.
+    line_set: HashSet<String>,
+    /// Its first line folded ([`fold`]), its words ([`words`]) apart by
+    /// one blank: what a title is compared by.
+    title: String,
+    /// The titles of the Notes its first line names it a copy of
+    /// ([`uncopied`]): as it is and, for a conflict's copy, without the
+    /// date at its end, those left empty out; none when it is named as no
+    /// copy.
+    copy_of: Vec<String>,
+    /// Its words of four characters or more, folded, each once.
+    words: HashSet<String>,
+    /// Its tags in lower case, sorted and apart by a blank, when it has
+    /// two or more; else `None`.
+    tags: Option<String>,
+}
+
+impl Text {
+    fn of(note: &Note) -> Text {
+        let visible = note.visible_text();
+        let mut lines = Vec::new();
+        let mut line_set = HashSet::new();
+        for line in visible
+            .replace("\r\n", "\n")
+            .replace('\r', "\n")
+            .split('\n')
+        {
+            let line = trimmed(line);
+            if !line.is_empty() && line_set.insert(line.to_string()) {
+                lines.push(line.to_string());
+            }
+        }
+        let name = lines.first().map(|line| fold(line)).unwrap_or_default();
+        let title = words(&name).join(" ");
+        let mut copy_of: Vec<String> = Vec::new();
+        if let Some(base) = uncopied(&name) {
+            // Only a conflict's copy has the date of the conflict at its end.
+            let conflict = name.contains("conflict") || name.contains("konflikt");
+            let mut stems = vec![base.clone()];
+            if conflict {
+                stems.push(undated(&base));
+            }
+            for stem in stems {
+                let key = words(&stem).join(" ");
+                if !key.is_empty() && !copy_of.contains(&key) {
+                    copy_of.push(key);
+                }
+            }
+        }
+        let mut found: Vec<String> = tags_in(&note.text_format, &note.shown_text())
+            .into_iter()
+            .map(|tag| tag.tag)
+            .collect();
+        found.sort_by(|a, b| utf16_cmp(a, b));
+        found.dedup();
+        Text {
+            lines,
+            line_set,
+            title,
+            copy_of,
+            words: words(&fold(&visible))
+                .into_iter()
+                .filter(|word| word.chars().count() >= SHORTEST_WORD)
+                .collect(),
+            tags: (found.len() >= 2).then(|| found.join(" ")),
+        }
+    }
+}
+
+/// What a search or a Do it reads of the store, each part once.
+struct Read<'a, 'c> {
+    store: &'a Store,
+    /// The locked Areas not open now.
+    closed: &'c HashSet<String>,
+    places: Places<'a>,
+    /// The Area of each place asked about: the place itself for an Area,
+    /// its Area for a Topic.
+    areas: HashMap<String, String>,
+}
+
+impl<'a, 'c> Read<'a, 'c> {
+    fn new(store: &'a Store, closed: &'c HashSet<String>) -> Read<'a, 'c> {
+        Read {
+            store,
+            closed,
+            places: Places::new(store),
+            areas: HashMap::new(),
+        }
+    }
+
+    /// The Area `place` lies in, `None` for none.
+    fn area_of(&mut self, place: Option<&str>) -> Result<Option<String>> {
+        let Some(place) = place else {
+            return Ok(None);
+        };
+        if let Some(area) = self.areas.get(place) {
+            return Ok(Some(area.clone()));
+        }
+        let area = match self.places.topic_by_id(place)? {
+            Some(topic) => topic.area_id,
+            None => place.to_string(),
+        };
+        self.areas.insert(place.to_string(), area.clone());
+        Ok(Some(area))
+    }
+
+    /// Whether `note` takes part: in the lists, and filed nowhere or in
+    /// an Area that is neither shared nor in `closed`.
+    fn takes_part(&mut self, note: &Note) -> Result<bool> {
+        if note.is_trashed() || note.is_merged() {
+            return Ok(false);
+        }
+        match self.area_of(note.place.as_deref())? {
+            None => Ok(true),
+            Some(area) => Ok(!self.closed.contains(&area) && !self.store.is_shared(&area)?),
+        }
+    }
+
+    /// The kind Grooming reads `note` as: `plain`, a Checklist, a
+    /// Shopping List or a Login; `None` for a Tally, a Session and a kind
+    /// this version does not know, which Grooming leaves alone.
+    fn kind_of(&self, note: &Note) -> Result<Option<&'static str>> {
+        if Tallies::new(self.store).is_tally(&note.id)?
+            || Sessions::new(self.store).is_session_note(&note.id)?
+        {
+            return Ok(None);
+        }
+        Ok(match note.list_kind.as_deref() {
+            None => Some(PLAIN),
+            Some(checklist_keys::CHECKLIST) => Some(checklist_keys::CHECKLIST),
+            Some(shopping_keys::SHOPPING) => Some(shopping_keys::SHOPPING),
+            Some(login_keys::LOGIN) => Some(login_keys::LOGIN),
+            Some(_) => None,
+        })
+    }
+
+    /// Whether `note` may be merged or merged into for a group of `kind`
+    /// (obf-1210): it takes part, is of that kind and, a Plain Note, of a
+    /// text known here.
+    fn fits(&mut self, note: &Note, kind: &str) -> Result<bool> {
+        Ok(self.takes_part(note)?
+            && self.kind_of(note)? == Some(kind)
+            && (kind != PLAIN || note.text_editable))
+    }
+
+    /// The ids of the Notes with a Routine or Reminder or an open Frog.
+    fn busy(&self) -> Result<HashSet<String>> {
+        let mut busy = HashSet::new();
+        for (_, note) in Routines::new(self.store).all_with_notes()? {
+            busy.extend(note.map(|n| n.id));
+        }
+        let frogs = Frogs::new(self.store);
+        for frog in frogs.open()? {
+            if let Some(note) = frogs.note(&frog)? {
+                busy.insert(note.id);
+            }
+        }
+        Ok(busy)
+    }
+
+    /// What each of `notes` holds, by id; none for a Tally, a Session and
+    /// a kind this version does not know, which Grooming leaves alone.
+    fn contents(&self, notes: &[Note], wall: &WallClock) -> Result<HashMap<String, Content>> {
+        let s = self.store;
+        let mut kinds: HashMap<&str, &'static str> = HashMap::new();
+        for note in notes {
+            if let Some(kind) = self.kind_of(note)? {
+                kinds.insert(note.id.as_str(), kind);
+            }
+        }
+        let of_kind = |kind: &str| -> Vec<String> {
+            notes
+                .iter()
+                .filter(|n| kinds.get(n.id.as_str()) == Some(&kind))
+                .map(|n| n.id.clone())
+                .collect()
+        };
+        let checklists = Checklists::new(s).of_notes(&of_kind(checklist_keys::CHECKLIST))?;
+        let shopping = of_kind(shopping_keys::SHOPPING);
+        let shopping_lists: BTreeMap<String, ShoppingList> = if shopping.is_empty() {
+            BTreeMap::new()
+        } else {
+            ShoppingLists::new(s).of_notes(&shopping, wall)?
+        };
+        let logins = Logins::new(s);
+        let mut out = HashMap::new();
+        for note in notes {
+            let Some(&kind) = kinds.get(note.id.as_str()) else {
+                continue;
+            };
+            let lines: Vec<Line> = match kind {
+                checklist_keys::CHECKLIST => checklists
+                    .get(&note.id)
+                    .map(|list| {
+                        list.lines
+                            .iter()
+                            .map(|l| Line {
+                                text: l.text.clone(),
+                                checked: l.checked,
+                                more: json!(l.in_group()),
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+                shopping_keys::SHOPPING => shopping_lists
+                    .get(&note.id)
+                    .map(|list| {
+                        list.lines
+                            .iter()
+                            .map(|l| Line {
+                                text: l.text.clone(),
+                                checked: l.struck,
+                                more: json!(l.reappear.code()),
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+                _ => Vec::new(),
+            };
+            let login = if kind == login_keys::LOGIN {
+                logins.by_note(&note.id)?
+            } else {
+                None
+            };
+            out.insert(
+                note.id.clone(),
+                Content::of(note, kind, &lines, login.as_ref()),
+            );
+        }
+        Ok(out)
+    }
+}
+
+/// A Line as Grooming compares it: its text, whether it is checked or
+/// struck, and on a Checklist whether it is in a group, on a Shopping
+/// List its reappear time.
+struct Line {
+    text: String,
+    checked: bool,
+    more: Value,
+}
+
+/// What a Note holds, as Grooming compares it.
+struct Content {
+    /// Equal for Notes of the same content: the kind, the format, the
+    /// text as it shows with its line breaks made `\n` and the blanks at
+    /// its ends gone, the photos, recordings and files, those removed
+    /// whose text stays too, the Lines in their order and a Login's
+    /// fields, its secrets among them, so that keeping one loses nothing.
+    key: String,
+    /// It holds nothing: no text as it reads, no photo, recording or
+    /// file, no Line and no field of a Login.
+    empty: bool,
+    /// A Checklist with Lines, each of them checked.
+    all_checked: bool,
+    /// It has a photo, a recording or a file, or one removed whose text
+    /// stays.
+    blobs: bool,
+    /// Its kind, as `Read::kind_of` names it.
+    kind: &'static str,
+    /// The Login it is; `None` for any other kind.
+    login: Option<Login>,
+}
+
+impl Content {
+    fn of(note: &Note, kind: &'static str, lines: &[Line], login: Option<&Login>) -> Content {
+        let sorted = |mut hashes: Vec<String>| {
+            hashes.sort_by(|a, b| utf16_cmp(a, b));
+            hashes
+        };
+        let blobs = [
+            sorted(note.photos.clone()),
+            sorted(note.recordings.clone()),
+            sorted(note.attachments.iter().map(|a| a.hash.clone()).collect()),
+            sorted(note.removed_photos.clone()),
+            sorted(note.removed_recordings.clone()),
+            sorted(
+                note.removed_attachments
+                    .iter()
+                    .map(|a| a.hash.clone())
+                    .collect(),
+            ),
+        ];
+        let login_fields = login.map(|l| {
+            json!([
+                l.username,
+                l.password,
+                l.addresses,
+                l.one_time_code,
+                l.passkeys
+            ])
+        });
+        let no_login = login.is_none_or(|l| {
+            l.username.as_deref().unwrap_or("").is_empty()
+                && l.password.is_none()
+                && l.addresses.is_empty()
+                && l.one_time_code.is_none()
+                && l.passkeys.is_empty()
+        });
+        let has_blobs = blobs.iter().any(|hashes| !hashes.is_empty());
+        let key = json!([
+            kind,
+            note.text_format,
+            normal(&note.shown_text()),
+            blobs,
+            lines
+                .iter()
+                .map(|l| json!([l.text, l.checked, l.more]))
+                .collect::<Vec<_>>(),
+            login_fields,
+        ])
+        .to_string();
+        Content {
+            key,
+            empty: normal(&note.visible_text()).is_empty()
+                && !has_blobs
+                && lines.is_empty()
+                && no_login,
+            all_checked: kind == checklist_keys::CHECKLIST
+                && !lines.is_empty()
+                && lines.iter().all(|l| l.checked),
+            blobs: has_blobs,
+            kind,
+            login: login.cloned(),
+        }
+    }
+
+    /// The kind of junk it is, given whether its Note is `busy` with a
+    /// Routine, a Reminder or an open Frog; `None` when it is none. The
+    /// Sections are asked apart.
+    fn junk(&self, busy: bool) -> Option<JunkKind> {
+        if busy || self.blobs {
+            None
+        } else if self.empty {
+            Some(JunkKind::Empty)
+        } else if self.all_checked {
+            Some(JunkKind::AllChecked)
+        } else {
+            None
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

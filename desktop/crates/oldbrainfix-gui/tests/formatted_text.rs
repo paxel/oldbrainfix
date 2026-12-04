@@ -3,7 +3,7 @@
 //! editor, a link opens only to a web or e-mail address, a click on the
 //! text edits its Markdown, and the format bar, Ctrl+B, a shortcut typed
 //! and a paste with a format make a plain text a formatted one, kept at
-//! once. "Add to Note" has the format bar too, without ☐, and the text
+//! once; Ctrl+K is the bar's Link there, and Ctrl+J opens Ask (obf-1188). "Add to Note" has the format bar too, without ☐, and the text
 //! fields have names a screen reader says once they hold text. A code
 //! block (#212) reads as written, without its fences, and the format
 //! bar's "Code block" puts one in and takes it off. It reads calm
@@ -306,8 +306,14 @@ fn the_format_bar_makes_a_plain_text_formatted_at_once() -> TestResult {
         ("**buy** milk".into(), MARKDOWN.into())
     );
     assert!(field(&harness, "**buy** milk"));
-    // The line's format too, on the formatted text.
-    format(&mut harness, "Bulleted list")?;
+    // The line's kind too, on the formatted text (obf-1189).
+    format(&mut harness, "Line kind")?;
+    harness
+        .query_all_by_role_and_label(Role::RadioButton, "Bulleted list")
+        .next()
+        .ok_or("Bulleted list")?
+        .click_accesskit();
+    harness.run();
     assert!(field(&harness, "- **buy** milk"));
     Ok(())
 }
@@ -365,6 +371,47 @@ fn ctrl_b_makes_the_word_bold() -> TestResult {
     harness.key_press_modifiers(Modifiers::COMMAND, Key::B);
     harness.run();
     assert_eq!(stored(&store, &note)?, ("**milk**".into(), MARKDOWN.into()));
+    Ok(())
+}
+
+#[test]
+fn ctrl_k_asks_for_the_words_link_and_opens_no_ask() -> TestResult {
+    let (store, note) = with_note("docs here", "plain")?;
+    // With the AI on, as Ctrl+K opened Ask before (obf-1188).
+    store.set_ai_on(true)?;
+    let mut harness = editor(&store, &note);
+    focus_field(&mut harness, "docs here")?;
+    // The cursor at the line's start, on "docs", where the field's own
+    // Ctrl+K would delete the whole line; a real Ctrl, as the field asks
+    // for one.
+    harness.key_press(Key::Home);
+    harness.run();
+    harness.key_press_modifiers(Modifiers::CTRL | Modifiers::COMMAND, Key::K);
+    harness.run();
+    assert_ne!(harness.state().selection(), &Selection::Ask);
+    // The Link dialog's field has the keyboard.
+    harness.event(egui::Event::Text("example.org".into()));
+    harness.run();
+    click(&mut harness, "Set link")?;
+    assert_eq!(
+        stored(&store, &note)?,
+        ("[docs](https://example.org) here".into(), MARKDOWN.into())
+    );
+    Ok(())
+}
+
+#[test]
+fn ctrl_j_opens_ask_also_from_the_text_and_leaves_it_as_it_is() -> TestResult {
+    let (store, note) = with_note("see docs", "plain")?;
+    store.set_ai_on(true)?;
+    let mut harness = editor(&store, &note);
+    focus_field(&mut harness, "see docs")?;
+    harness.key_press(Key::Home);
+    harness.run();
+    harness.key_press_modifiers(Modifiers::CTRL | Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert_eq!(harness.state().selection(), &Selection::Ask);
+    assert_eq!(stored(&store, &note)?, ("see docs".into(), "plain".into()));
     Ok(())
 }
 
@@ -464,6 +511,191 @@ fn return_carries_a_box_on_and_ends_the_boxes_on_a_line_with_its_box_alone() -> 
     Ok(())
 }
 
+/// Shift+Enter pressed in the field with the keyboard.
+fn press_shift_return(harness: &mut Harness<'_, App>) {
+    harness.event(egui::Event::Key {
+        key: Key::Enter,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::SHIFT,
+    });
+    harness.run();
+}
+
+/// The editor of the formatted Note `note`, its text `text` edited as
+/// Markdown, the cursor at its end.
+fn edit_at_end(harness: &mut Harness<'_, App>, text: &str) -> TestResult {
+    harness
+        .query_all_by_role_and_label(Role::Button, "Edit")
+        .last()
+        .ok_or("the text")?
+        .click_accesskit();
+    harness.run();
+    focus_field(harness, text)?;
+    harness.event(egui::Event::Key {
+        key: Key::End,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::COMMAND,
+    });
+    harness.run();
+    Ok(())
+}
+
+#[test]
+fn enter_in_a_list_item_starts_the_next_item_and_ends_the_list_in_an_empty_one() -> TestResult {
+    let (store, note) = with_note("- milk", MARKDOWN)?;
+    let mut harness = editor(&store, &note);
+    edit_at_end(&mut harness, "- milk")?;
+    press_return(&mut harness);
+    assert!(field(&harness, "- milk\n- "));
+    // The cursor after the new mark.
+    harness.event(egui::Event::Text("eggs".into()));
+    harness.run();
+    assert!(field(&harness, "- milk\n- eggs"));
+    // Enter in the empty item ends the list.
+    press_return(&mut harness);
+    press_return(&mut harness);
+    assert!(field(&harness, "- milk\n- eggs\n"));
+    // A numbered item counts on.
+    harness.event(egui::Event::Text("1. bread".into()));
+    harness.run();
+    press_return(&mut harness);
+    assert!(field(&harness, "- milk\n- eggs\n1. bread\n2. "));
+    press_return(&mut harness);
+    assert!(field(&harness, "- milk\n- eggs\n1. bread\n"));
+    // Shift+Enter breaks the line alone, also after a box.
+    harness.event(egui::Event::Text("- ☐ tea".into()));
+    harness.run();
+    press_shift_return(&mut harness);
+    assert!(field(&harness, "- milk\n- eggs\n1. bread\n- ☐ tea\n"));
+    Ok(())
+}
+
+#[test]
+fn enter_in_a_list_item_and_the_next_item_are_one_step() -> TestResult {
+    // A line after the item, so no save trims what Enter put in.
+    let (store, note) = with_note("- milk\nend", MARKDOWN)?;
+    let mut harness = editor(&store, &note);
+    edit_at_end(&mut harness, "- milk\nend")?;
+    // Up from the end of the text, to the end of the item.
+    harness.key_press(Key::ArrowUp);
+    harness.run();
+    harness.key_press(Key::End);
+    harness.run();
+    press_return(&mut harness);
+    assert!(field(&harness, "- milk\n- \nend"));
+    click(&mut harness, "Save")?;
+    assert_eq!(stored(&store, &note)?.0, "- milk\n- \nend");
+    click(&mut harness, "Undo")?;
+    assert_eq!(stored(&store, &note)?.0, "- milk\nend");
+    assert_eq!(harness.state().note_steps(), (false, true, false));
+    Ok(())
+}
+
+/// Whether the field holding `text` has the keyboard.
+fn field_focused(harness: &Harness<'_, App>, text: &str) -> bool {
+    let text = text.to_string();
+    harness
+        .query_all_by(move |n| {
+            n.role() == Role::MultilineTextInput
+                && n.value().as_deref() == Some(text.as_str())
+                && n.is_focused()
+        })
+        .next()
+        .is_some()
+}
+
+#[test]
+fn tab_and_shift_tab_move_an_item_in_and_out_and_elsewhere_tab_moves_on() -> TestResult {
+    let (store, note) = with_note("- a\n- b", MARKDOWN)?;
+    let mut harness = editor(&store, &note);
+    edit_at_end(&mut harness, "- a\n- b")?;
+    harness.key_press(Key::Tab);
+    harness.run();
+    assert!(field(&harness, "- a\n  - b"));
+    // The keyboard stays in the field, the cursor where it was.
+    harness.event(egui::Event::Text("c".into()));
+    harness.run();
+    assert!(field(&harness, "- a\n  - bc"));
+    // Not past the third level.
+    press_return(&mut harness);
+    harness.key_press(Key::Tab);
+    harness.run();
+    harness.key_press(Key::Tab);
+    harness.run();
+    assert!(field(&harness, "- a\n  - bc\n    - "));
+    assert!(field_focused(&harness, "- a\n  - bc\n    - "));
+    harness.key_press_modifiers(Modifiers::SHIFT, Key::Tab);
+    harness.run();
+    harness.key_press_modifiers(Modifiers::SHIFT, Key::Tab);
+    harness.run();
+    assert!(field(&harness, "- a\n  - bc\n- "));
+    assert!(field_focused(&harness, "- a\n  - bc\n- "));
+    // On a line that is no item Tab moves the keyboard on, as before.
+    press_return(&mut harness);
+    harness.event(egui::Event::Text("x".into()));
+    harness.run();
+    assert!(field_focused(&harness, "- a\n  - bc\nx"));
+    harness.key_press(Key::Tab);
+    harness.run();
+    // Left, the field keeps the text as it was, no tab put in.
+    assert!(!field_focused(&harness, "- a\n  - bc\nx"));
+    assert_eq!(stored(&store, &note)?.0, "- a\n  - bc\nx");
+    Ok(())
+}
+
+#[test]
+fn enter_in_an_item_further_in_keeps_its_level_and_in_an_empty_one_goes_out() -> TestResult {
+    let (store, note) = with_note("- a\n  - b", MARKDOWN)?;
+    let mut harness = editor(&store, &note);
+    edit_at_end(&mut harness, "- a\n  - b")?;
+    press_return(&mut harness);
+    assert!(field(&harness, "- a\n  - b\n  - "));
+    press_return(&mut harness);
+    assert!(field(&harness, "- a\n  - b\n- "));
+    press_return(&mut harness);
+    assert!(field(&harness, "- a\n  - b\n"));
+    Ok(())
+}
+
+#[test]
+fn backspace_where_an_items_words_start_takes_its_mark_off() -> TestResult {
+    let (store, note) = with_note("- a\n- milk", MARKDOWN)?;
+    let mut harness = editor(&store, &note);
+    edit_at_end(&mut harness, "- a\n- milk")?;
+    // Elsewhere it deletes as it does.
+    harness.key_press(Key::Backspace);
+    harness.run();
+    assert!(field(&harness, "- a\n- mil"));
+    for key in [Key::Home, Key::ArrowRight, Key::ArrowRight] {
+        harness.key_press(key);
+        harness.run();
+    }
+    harness.key_press(Key::Backspace);
+    harness.run();
+    assert!(field(&harness, "- a\nmil"));
+    // The cursor where the mark began.
+    harness.event(egui::Event::Text("x".into()));
+    harness.run();
+    assert!(field(&harness, "- a\nxmil"));
+    Ok(())
+}
+
+#[test]
+fn a_number_typed_at_a_lines_start_makes_a_plain_text_formatted() -> TestResult {
+    let (store, note) = with_note("Shop", "plain")?;
+    let mut harness = editor(&store, &note);
+    focus_field(&mut harness, "Shop")?;
+    harness.event(egui::Event::Text("\n1. ".into()));
+    harness.run();
+    assert_eq!(stored(&store, &note)?.1, MARKDOWN);
+    assert!(field(&harness, "Shop\n1. "));
+    Ok(())
+}
+
 #[test]
 fn pasted_task_list_items_become_boxes_but_in_code() -> TestResult {
     let (store, note) = with_note("Shop", MARKDOWN)?;
@@ -541,7 +773,7 @@ fn add_to_note_has_the_format_bar_without_the_mark() -> TestResult {
     );
     assert_eq!(
         harness
-            .query_all_by_role_and_label(Role::Button, "Bulleted list")
+            .query_all_by_role_and_label(Role::Button, "Line kind")
             .count(),
         2
     );
@@ -673,6 +905,19 @@ fn a_wrapped_line_has_its_rows_one_and_a_half_sizes_apart() {
 }
 
 #[test]
+fn a_list_reads_three_levels_in_and_a_fourth_on_the_third() {
+    let harness = reading(
+        "- apple\n  - berry\n    - cherry\n      - damson\n- elder",
+        400.0,
+    );
+    let left = |label: &str| line(&harness, label).left();
+    assert!(left("berry") > left("apple"));
+    assert!(left("cherry") > left("berry"));
+    assert!((left("damson") - left("cherry")).abs() < 0.5);
+    assert!((left("elder") - left("apple")).abs() < 0.5);
+}
+
+#[test]
 fn the_gaps_go_by_the_kinds_of_two_lines() {
     use oldbrainfix_core::markdown::BlockKind::*;
     assert_eq!(line_gap(Paragraph, Paragraph), 0.5);
@@ -713,7 +958,7 @@ fn spread_source(
         Color32::GRAY,
         Color32::LIGHT_GRAY,
     );
-    let (mut job, lines) = text_marks_view::source_job(text, font.clone(), colours);
+    let (mut job, lines) = text_marks_view::source_job(text, font.clone(), colours, false);
     job.wrap.max_width = width;
     let galley = ctx.fonts_mut(|f| f.layout_job(job));
     let row = ctx.fonts_mut(|f| f.row_height(&font));

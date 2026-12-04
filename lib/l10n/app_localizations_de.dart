@@ -1935,11 +1935,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Schrift, Symbole und Knöpfe erscheinen 1,3-mal so groß, zusätzlich zur Schriftgröße des Systems, auch im Widget der Agenda.';
 
   @override
-  String get tapMarks => 'Tippen auf Knöpfe zeigen';
+  String get tapMarks => 'Tippen zeigen';
 
   @override
   String get tapMarksDetail =>
-      'Ein grünes „!“ erscheint kurz über dem Finger, wenn ein Knopf ein Tippen annimmt.';
+      'Ein grünes „!“ erscheint kurz über dem Finger, wenn ein Tippen etwas bewirkt. Dauert die Aktion länger, erscheint ein zweites, wenn sie fertig ist, ein rotes, wenn sie fehlschlug.';
 
   @override
   String get textSize => 'Textgröße';
@@ -2019,6 +2019,30 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get printServiceOpen => 'Druckeinstellungen öffnen';
+
+  @override
+  String get autofillService => 'Passwörter in anderen Apps ausfüllen';
+
+  @override
+  String get autofillServiceOn =>
+      'Ein. Passwortfelder in anderen Apps und im Browser bieten deine Zugänge nach Fingerabdruck oder Displaysperre an. Ausschalten lässt es sich in den Einstellungen von Android.';
+
+  @override
+  String get autofillServiceOff =>
+      'Aus. Mach Old Brain Fix zum Autofill-Dienst, um deine Zugänge in anderen Apps und im Browser auszufüllen.';
+
+  @override
+  String get autofillServiceTurnOn => 'Einschalten';
+
+  @override
+  String get passkeyProvider => 'Passkeys aus Old Brain Fix verwenden';
+
+  @override
+  String get passkeyProviderDetail =>
+      'Websites im Browser speichern ihre Passkeys in deinen Zugängen und melden dich damit an, nach Fingerabdruck oder Displaysperre. In den Einstellungen von Android schaltest du es ein und aus.';
+
+  @override
+  String get passkeyProviderTurnOn => 'Einschalten';
 
   @override
   String get settingsCalendar => 'Kalender';
@@ -3404,14 +3428,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Diese Notiz und ihre 1 Erinnerung in den Papierkorb verschieben?';
 
   @override
-  String get removeRecordingKeepText => 'Aufnahme entfernen, Text behalten';
+  String get removeRecording => 'Aufnahme entfernen';
 
   @override
   String get removePhotoKeepText => 'Foto entfernen, Text behalten';
 
   @override
-  String get removeRecordingQuestion =>
-      'Diese Aufnahme entfernen und ihre Worte im Text behalten?';
+  String get removeRecordingQuestion => 'Diese Aufnahme entfernen?';
 
   @override
   String get removePhotoQuestion =>
@@ -3424,6 +3447,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get removeAttachmentDetail =>
       'Die Datei verschwindet von all deinen Geräten und bei allen, mit denen du den Bereich der Notiz teilst. Der Text bleibt in der Notiz.';
+
+  @override
+  String get removeRecordingDetail =>
+      'Die Aufnahme verschwindet von all deinen Geräten und bei allen, mit denen du den Bereich der Notiz teilst.';
 
   @override
   String get remove => 'Entfernen';
@@ -3504,6 +3531,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get removeGeneratedTextDetail =>
       'Die Suche findet den Text auf keinem deiner Geräte mehr. Die Datei bleibt, und der Text lässt sich daraus neu erkennen.';
+
+  @override
+  String get removeLoneTranscriptDetail =>
+      'Die Suche findet es auf keinem deiner Geräte mehr. Seine Aufnahme wurde entfernt, es lässt sich also nicht neu erkennen.';
 
   @override
   String get transcribeAgainFailed =>
@@ -4014,6 +4045,38 @@ class AppLocalizationsDe extends AppLocalizations {
   String tallyCardTotalOnly(String field, String total) {
     return '$field $total';
   }
+
+  @override
+  String tallyCheckLast(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Zuletzt: vor $days Tagen',
+      one: 'Zuletzt: gestern',
+      zero: 'Zuletzt: heute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tallyCheckNever => 'Noch nicht';
+
+  @override
+  String tallyCheckCounts(int week, int month, int year) {
+    return 'Diese Woche $week · diesen Monat $month · dieses Jahr $year';
+  }
+
+  @override
+  String get tallyMetWith => 'Treffen mit jemandem …';
+
+  @override
+  String get tallyMetWithTitle => 'Wen hast du getroffen?';
+
+  @override
+  String get tallyMetWithPrefix => 'Treffen mit';
+
+  @override
+  String get tallyMetField => 'Getroffen';
 
   @override
   String sessionCardNext(String when) {
@@ -5325,6 +5388,78 @@ class AppLocalizationsDe extends AppLocalizations {
   String get formatStrike => 'Durchstreichen';
 
   @override
+  String get formatUnderline => 'Unterstreichen';
+
+  @override
+  String get formatColour => 'Textfarbe';
+
+  @override
+  String get formatColourRed => 'Rot';
+
+  @override
+  String get formatColourOrange => 'Orange';
+
+  @override
+  String get formatColourGreen => 'Grün';
+
+  @override
+  String get formatColourBlue => 'Blau';
+
+  @override
+  String get formatColourPurple => 'Lila';
+
+  @override
+  String get formatColourGrey => 'Grau';
+
+  @override
+  String get formatHighlight => 'Hervorhebung';
+
+  @override
+  String get noHighlight => 'Keine Hervorhebung';
+
+  @override
+  String get formatHighlightYellow => 'Gelb';
+
+  @override
+  String get formatHighlightGreen => 'Grün';
+
+  @override
+  String get formatHighlightBlue => 'Blau';
+
+  @override
+  String get formatHighlightPink => 'Rosa';
+
+  @override
+  String get formatHighlightOrange => 'Orange';
+
+  @override
+  String get formatHighlightPurple => 'Lila';
+
+  @override
+  String get formatSize => 'Schriftgröße';
+
+  @override
+  String get formatSizeSmall => 'Klein';
+
+  @override
+  String get formatSizeNormal => 'Normal';
+
+  @override
+  String get formatSizeLarge => 'Groß';
+
+  @override
+  String get formatSizeVeryLarge => 'Sehr groß';
+
+  @override
+  String get formatLineKind => 'Zeilenart';
+
+  @override
+  String get formatLineNormal => 'Normaler Text';
+
+  @override
+  String get formatLineMixed => 'Gemischt';
+
+  @override
   String get formatHeading1 => 'Große Überschrift';
 
   @override
@@ -5409,6 +5544,66 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get formatTable => 'Tabelle';
+
+  @override
+  String get formatImage => 'Bild';
+
+  @override
+  String get formatRing => 'Einkreisen';
+
+  @override
+  String get formatArrow => 'Pfeil';
+
+  @override
+  String get doodleArrowHint => 'Tippe auf die Wörter, auf die der Pfeil zeigt';
+
+  @override
+  String get doodleArrowNew => 'Neuer Pfeil von hier';
+
+  @override
+  String doodleRemoveArrowTo(String words) {
+    return 'Pfeil zu „$words“ entfernen';
+  }
+
+  @override
+  String doodleRemoveArrowFrom(String words) {
+    return 'Pfeil von „$words“ entfernen';
+  }
+
+  @override
+  String get formatCover => 'Verdecken';
+
+  @override
+  String get coveredText => 'Verdeckter Text';
+
+  @override
+  String get coveredTextShow => 'anzeigen';
+
+  @override
+  String get textImageMissing => 'Foto noch nicht da';
+
+  @override
+  String get textImageOpen => 'Öffnen';
+
+  @override
+  String get textImageMoveUp => 'Nach oben';
+
+  @override
+  String get textImageMoveDown => 'Nach unten';
+
+  @override
+  String get textImageRemove => 'Aus dem Text nehmen';
+
+  @override
+  String get textImageTake => 'Foto aufnehmen';
+
+  @override
+  String get textImagePick => 'Foto auswählen';
+
+  @override
+  String textImagePhoto(int number) {
+    return 'Foto $number';
+  }
 
   @override
   String get tableTitle => 'Tabelle';
@@ -5915,6 +6110,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get kindPlain => 'Einfache Notiz';
+
+  @override
+  String get kindLogin => 'Zugang';
 
   @override
   String get noteName => 'Name';
@@ -6733,6 +6931,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get stopSelecting => 'Auswahl beenden';
 
   @override
+  String get selectAll => 'Alle auswählen';
+
+  @override
+  String get selectNone => 'Keine auswählen';
+
+  @override
   String notesSelected(int count) {
     return '$count ausgewählt';
   }
@@ -7007,12 +7211,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get phoneAskTitle => 'Fragen';
 
   @override
-  String get phoneAskLooking => 'Suche deinen Computer …';
-
-  @override
-  String get phoneAskTryAgain => 'Noch einmal versuchen';
-
-  @override
   String get phoneAskHint => 'Frag etwas zu deinen Notizen';
 
   @override
@@ -7022,19 +7220,19 @@ class AppLocalizationsDe extends AppLocalizations {
   String get phoneAskStartOver => 'Neu beginnen';
 
   @override
-  String phoneAskAsking(String computer) {
-    return '$computer wird gefragt …';
+  String phoneAskAsking(String provider) {
+    return '$provider wird gefragt …';
   }
 
   @override
-  String phoneAskAskingReading(String computer, int count) {
+  String phoneAskAskingReading(String provider, int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count Notizen',
       one: '1 Notiz',
     );
-    return '$computer wird gefragt … $_temp0 gelesen';
+    return '$provider wird gefragt … $_temp0 gelesen';
   }
 
   @override
@@ -7044,33 +7242,23 @@ class AppLocalizationsDe extends AppLocalizations {
   String get phoneAskFailureDetails => 'Details';
 
   @override
-  String phoneAskUnreadyAiOffCause(String computer) {
-    return 'Die KI ist auf $computer ausgeschaltet.';
+  String get phoneAskUnreadyModelCause =>
+      'Für Fragen ist auf diesem Telefon kein Modell angegeben.';
+
+  @override
+  String phoneAskUnreadyKeyCause(String provider) {
+    return 'Für $provider ist auf diesem Telefon kein API-Schlüssel eingegeben.';
   }
 
   @override
-  String phoneAskUnreadyModelCause(String computer) {
-    return 'Auf $computer ist kein Modell angegeben.';
+  String phoneAskUnreadyUrlCause(String provider) {
+    return 'Dieses Telefon darf $provider unter dieser Adresse nicht fragen.';
   }
 
   @override
-  String phoneAskUnreadyKeyCause(String provider, String computer) {
-    return 'Für $provider ist auf $computer kein API-Schlüssel eingegeben.';
+  String phoneAskSends(String provider, String model) {
+    return 'Fragen gehen von diesem Telefon an $provider, Modell $model. Nur was das Modell in deinen Notizen findet und liest, wird dorthin gesendet, nie was vor KI verborgen ist.';
   }
-
-  @override
-  String phoneAskUnreadyUrlCause(String provider, String computer) {
-    return '$computer darf $provider unter dieser Adresse nicht fragen.';
-  }
-
-  @override
-  String phoneAskSends(String computer, String provider, String model) {
-    return 'Fragen gehen über $computer an $provider, Modell $model. Nur was das Modell in deinen Notizen findet und liest, wird dorthin gesendet, nie was vor KI verborgen ist.';
-  }
-
-  @override
-  String get phoneAskTaskWaits =>
-      'Änderungen der KI warten auf dem Computer auf deine Prüfung. Die Synchronisierung mit ihm wartet, bis du dort entscheidest.';
 
   @override
   String get phoneAskFromNotes => 'Aus diesen Notizen';
@@ -7099,6 +7287,23 @@ class AppLocalizationsDe extends AppLocalizations {
   String get phoneAskShareNoApp => 'Keine App hier kann die Antwort annehmen.';
 
   @override
+  String get phoneAskReport => 'Antwort melden';
+
+  @override
+  String get phoneAskNotReported => 'Die Antwort wurde nicht gemeldet.';
+
+  @override
+  String get phoneAskNotReportedTitle => 'Antwort nicht gemeldet';
+
+  @override
+  String get phoneAskReportNoApp =>
+      'Keine Mail-App hier kann die Meldung annehmen.';
+
+  @override
+  String get phoneAskReportNoAppFix =>
+      'Installiere eine Mail-App und melde die Antwort dann noch einmal.';
+
+  @override
   String get phoneAskCut =>
       'Die Antwort wurde an ihrer Längengrenze abgeschnitten.';
 
@@ -7107,47 +7312,107 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String phoneAskUnreadyCause(String provider) {
-    return '$provider ist auf dem Computer noch nicht eingerichtet.';
+    return '$provider ist auf diesem Telefon noch nicht eingerichtet.';
   }
 
   @override
   String get phoneAskUnreadyFix =>
-      'Richte den Anbieter unter Fragen-Ansicht in den KI-Einstellungen des Computers ein.';
+      'Richte ihn unter Einstellungen ▸ Fragen ▸ Anbieter ein.';
 
   @override
   String get phoneAskUnreadyModel =>
-      'Gib unter Fragen-Ansicht in den KI-Einstellungen des Computers ein Modell an.';
+      'Gib unter Einstellungen ▸ Fragen ▸ Anbieter ein Modell an.';
 
   @override
   String get phoneAskUnreadyKey =>
-      'Gib unter Fragen-Ansicht in den KI-Einstellungen des Computers den API-Schlüssel ein.';
+      'Gib unter Einstellungen ▸ Fragen ▸ Anbieter den API-Schlüssel ein.';
 
   @override
   String get phoneAskUnreadyUrl =>
-      'Gib dem Anbieter unter Fragen-Ansicht in den KI-Einstellungen des Computers eine https://-Adresse; http:// nur auf dem Computer oder im Heimnetz.';
-
-  @override
-  String get phoneAskUnreadyAiOff =>
-      'Schalte KI (experimentell) im Menü KI des Computers ein.';
+      'Nutze unter Einstellungen ▸ Fragen ▸ Anbieter eine https://-Adresse; http:// nur auf diesem Telefon oder im Heimnetz.';
 
   @override
   String get phoneAskSwitch => 'Fragen (experimentell)';
 
   @override
   String get phoneAskSwitchDetail =>
-      'Fragen in der Leiste der Agenda, das deinen Computer zu deinen Notizen fragt, und Adresse von Hand auf der Seite Synchronisieren. Eine schon eingetippte Adresse bleibt, und die Synchronisierung versucht sie weiter.';
+      'Fragen in der Leiste der Agenda, das den Anbieter, den du hier eingibst, zu deinen Notizen fragt, und Adresse von Hand auf der Seite Synchronisieren. Eine schon eingetippte Adresse bleibt, und die Synchronisierung versucht sie weiter.';
+
+  @override
+  String get phoneAskProvider => 'Anbieter';
+
+  @override
+  String phoneAskProviderShown(String provider, String model) {
+    return '$provider, Modell $model';
+  }
+
+  @override
+  String get phoneAskProviderNone => 'Noch nicht eingerichtet';
+
+  @override
+  String get phoneAskSetUp => 'Anbieter einrichten';
+
+  @override
+  String get phoneAskBotIntro =>
+      'Fragen fragt einen Anbieter deiner Wahl zu deinen Notizen, mit deinem eigenen API-Schlüssel. Old Brain Fix stellt kein Modell und kein Konto.';
+
+  @override
+  String get phoneAskBotAnthropic => 'Anthropic (Claude)';
+
+  @override
+  String get phoneAskBotOpenai =>
+      'OpenAI-kompatibel: DeepSeek, OpenRouter, Ollama, LM Studio und andere';
+
+  @override
+  String get phoneAskBotUrl => 'Basis-URL';
+
+  @override
+  String get phoneAskBotUrlDetail =>
+      'Leer fragt Ollama auf diesem Telefon. Ein Modell auf deinem Computer erreichst du über seine Adresse im Heimnetz, etwa http://192.168.1.20:11434/v1.';
+
+  @override
+  String get phoneAskBotUrlBad =>
+      'Nutze eine https://-Adresse; http:// nur auf diesem Telefon oder im Heimnetz.';
+
+  @override
+  String get phoneAskBotModel => 'Modell';
+
+  @override
+  String get phoneAskBotModelHint => 'Etwa deepseek-chat oder llama3.2';
+
+  @override
+  String get phoneAskBotKey => 'API-Schlüssel';
+
+  @override
+  String get phoneAskBotKeyNone => 'Für ein Modell im Heimnetz keiner nötig';
+
+  @override
+  String get phoneAskBotKeyShow => 'Schlüssel zeigen';
+
+  @override
+  String get phoneAskBotKeyHide => 'Schlüssel verbergen';
+
+  @override
+  String get phoneAskBotKeyStays =>
+      'Der Schlüssel bleibt auf diesem Telefon, in seinem sicheren Speicher: Er wird nicht synchronisiert und steht in keiner Sicherung.';
+
+  @override
+  String get phoneAskBotThinks => 'Das Modell nachdenken lassen';
+
+  @override
+  String get phoneAskBotThinksDetail =>
+      'Aus bittet das Modell, ohne vorheriges Nachdenken zu antworten. Ein Modell, das immer nachdenkt, etwa qwen3:4b, denkt trotzdem nach.';
+
+  @override
+  String get phoneAskBotNotSaved =>
+      'Der Anbieter konnte auf diesem Telefon nicht gespeichert werden.';
 
   @override
   String get phoneAskConsentTitle => 'Vor deiner ersten Frage';
 
   @override
-  String phoneAskConsentIntro(
-    String computer,
-    String provider,
-    String model,
-    String host,
-  ) {
-    return 'Deine Fragen gehen von diesem Telefon an deinen Computer $computer, der sie an $provider sendet, Modell $model, unter $host.';
+  String phoneAskConsentIntro(String provider, String model, String url) {
+    return 'Deine Fragen gehen von diesem Telefon an $provider, Modell $model, unter $url.';
   }
 
   @override
@@ -7182,7 +7447,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get phoneAskConsentAgain =>
-      'Nichts wird gesendet, bevor du es erlaubst. Fragt der Computer einen anderen Anbieter oder ein anderes Modell, fragt dieses Telefon dich noch einmal.';
+      'Nichts wird gesendet, bevor du es erlaubst. Gibst du einen anderen Anbieter, eine andere Adresse oder ein anderes Modell ein, fragt dieses Telefon dich noch einmal.';
 
   @override
   String get phoneAskAllow => 'Erlauben';
@@ -7192,39 +7457,39 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String phoneAskKeyRefused(String provider) {
-    return '$provider hat den API-Schlüssel des Computers abgelehnt.';
+    return '$provider hat den API-Schlüssel abgelehnt.';
   }
 
   @override
   String get phoneAskKeyFix =>
-      'Prüfe den API-Schlüssel unter Fragen-Ansicht in den KI-Einstellungen des Computers.';
+      'Prüfe den API-Schlüssel unter Einstellungen ▸ Fragen ▸ Anbieter.';
 
   @override
   String phoneAskProviderFailed(String provider) {
-    return '$provider hat dem Computer mit einem Fehler geantwortet.';
+    return '$provider hat mit einem Fehler geantwortet.';
   }
 
   @override
   String get phoneAskProviderFix =>
-      'Prüfe den Namen des Modells in den KI-Einstellungen des Computers, oder frag später noch einmal.';
+      'Prüfe den Namen des Modells unter Einstellungen ▸ Fragen ▸ Anbieter, oder frag später noch einmal.';
 
   @override
   String phoneAskNoReply(String provider) {
-    return 'Von $provider kam keine Antwort an den Computer.';
+    return 'Von $provider kam keine Antwort.';
   }
 
   @override
   String get phoneAskNoReplyFix =>
-      'Prüfe das Netz des Computers und die Adresse des Anbieters in seinen KI-Einstellungen, dann frag noch einmal.';
+      'Prüfe das Netz dieses Telefons und die Adresse des Anbieters unter Einstellungen ▸ Fragen ▸ Anbieter, dann frag noch einmal.';
 
   @override
   String phoneAskUnreadable(String provider) {
-    return 'Die Antwort von $provider war auf dem Computer nicht lesbar.';
+    return 'Die Antwort von $provider war nicht lesbar.';
   }
 
   @override
   String get phoneAskUnreadableFix =>
-      'Prüfe, ob die Basis-URL in den KI-Einstellungen des Computers zu einer OpenAI-kompatiblen API führt.';
+      'Prüfe, ob die Basis-URL unter Einstellungen ▸ Fragen ▸ Anbieter zu einer OpenAI-kompatiblen API führt.';
 
   @override
   String get phoneAskTooManyRounds =>
@@ -7240,76 +7505,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get phoneAskOtherWordsFix => 'Stell sie mit anderen Worten.';
 
   @override
-  String get phoneAskStopped =>
-      'Der Computer hat aufgehört, auf die Antwort zu warten.';
+  String get phoneAskStopped => 'Die Frage wurde angehalten.';
 
   @override
   String get phoneAskAgainFix => 'Frag noch einmal.';
 
   @override
-  String get phoneAskBusy =>
-      'Der Computer beantwortet gerade eine andere Frage.';
-
-  @override
-  String get phoneAskBusyFix => 'Frag gleich noch einmal.';
-
-  @override
-  String get phoneAskUnknown =>
-      'Der Computer hat so geantwortet, dass diese Version es nicht lesen kann.';
-
-  @override
-  String get phoneAskUpdatePhoneFix =>
-      'Installiere auf diesem Telefon das neueste Old Brain Fix.';
-
-  @override
-  String get phoneAskNoComputer =>
-      'Mit diesem Telefon ist kein Computer von dir gekoppelt.';
-
-  @override
-  String get phoneAskNoComputerFix =>
-      'Kopple deinen Computer unter Profil ▸ Mit einem anderen Gerät synchronisieren, dann frag.';
-
-  @override
-  String get phoneAskUnreachable => 'Kein Computer von dir hat geantwortet.';
-
-  @override
-  String get phoneAskUnreachableFix =>
-      'Starte Old Brain Fix auf dem Computer und verbinde dich mit seinem Netz oder deinem VPN; über Tailscale gib ihm unter Profil ▸ Mit einem anderen Gerät synchronisieren eine Adresse von Hand.';
-
-  @override
-  String get phoneAskWrongHost =>
-      'An der Adresse deines Computers hat ein anderes Gerät geantwortet.';
-
-  @override
-  String get phoneAskWrongHostFix =>
-      'Prüfe die Adresse von Hand unter Profil ▸ Mit einem anderen Gerät synchronisieren, oder kopple den Computer noch einmal.';
-
-  @override
-  String get phoneAskDeclined =>
-      'Dein Computer lässt dieses Telefon nicht fragen.';
-
-  @override
-  String get phoneAskDeclinedFix =>
-      'Schalte auf dem Computer unter Synchronisieren „Automatisch synchronisieren“ für dieses Telefon ein.';
-
-  @override
-  String get phoneAskNotOffered =>
-      'Keines deiner gekoppelten Geräte beantwortet Fragen.';
-
-  @override
-  String get phoneAskNotOfferedFix =>
-      'Installiere auf deinem Computer das neueste Old Brain Fix; ein Telefon beantwortet keine Fragen.';
-
-  @override
-  String get phoneAskTimedOut =>
-      'Dein Computer hat nicht rechtzeitig geantwortet.';
-
-  @override
-  String get phoneAskTimedOutFix =>
-      'Prüfe, ob der Computer an und wach ist, dann frag noch einmal.';
-
-  @override
-  String get phoneAskBrokeOff => 'Die Verbindung zu deinem Computer brach ab.';
+  String get phoneAskUnknown => 'Die Frage brach ohne Antwort ab.';
 
   @override
   String get handAddressLabel => 'Adresse von Hand';
@@ -7633,4 +7835,730 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get jobsTrashEmptying => 'Der Papierkorb wird geleert';
+
+  @override
+  String get loginCover => 'verdecken';
+
+  @override
+  String get loginAddresses => 'Adressen';
+
+  @override
+  String get loginAddressesHint =>
+      'Eine je Zeile: eine Webadresse, eine Domain oder eine App als androidapp:// mit ihrem Paket.';
+
+  @override
+  String get loginUsername => 'Benutzername';
+
+  @override
+  String get loginPassword => 'Passwort';
+
+  @override
+  String get loginOneTimeCode => 'Einmalcode';
+
+  @override
+  String get loginOneTimeCodeNotSet => 'Nicht eingerichtet';
+
+  @override
+  String loginCodeLeft(int seconds) {
+    return 'noch $seconds s';
+  }
+
+  @override
+  String get loginCodeUnusable =>
+      'Eingerichtet, aber daraus lässt sich kein Code berechnen.';
+
+  @override
+  String get loginCodeScan => 'QR-Code scannen';
+
+  @override
+  String get loginCodePicture => 'QR-Code aus einem Bild';
+
+  @override
+  String get loginCodePaste => 'Link einfügen';
+
+  @override
+  String get loginCodeHint =>
+      'Der otpauth://-Link der Website oder nur der geheime Schlüssel, wie sie ihn zeigt.';
+
+  @override
+  String get loginCodeRemoveTitle => 'Einmalcode entfernen?';
+
+  @override
+  String get loginCodeRemoveText =>
+      'Dieser Zugang zeigt dann keine Codes mehr. Die Website verlangt beim Anmelden weiter einen, bis die Anmeldung in zwei Schritten dort ausgeschaltet ist. Der Verlauf der Notiz behält den alten Schlüssel.';
+
+  @override
+  String get loginCodeNotALink =>
+      'Das ist weder ein otpauth://-Link noch ein geheimer Schlüssel.';
+
+  @override
+  String get loginCodeCounterBased =>
+      'Das ist ein zählerbasierter Code (HOTP). Nur Codes, die sich mit der Zeit ändern (TOTP), werden unterstützt.';
+
+  @override
+  String get loginCodeUnknownKind =>
+      'Aus einem otpauth://-Link dieser Art lässt sich kein Code berechnen.';
+
+  @override
+  String get loginCodeSecret =>
+      'Der geheime Schlüssel fehlt oder ist kein Base32: Buchstaben A bis Z und Ziffern 2 bis 7.';
+
+  @override
+  String get loginCodeAlgorithm =>
+      'Der Link nennt ein anderes Hashverfahren als SHA1, SHA256 und SHA512.';
+
+  @override
+  String get loginCodeDigits =>
+      'Der Link verlangt Codes, die nicht 6 oder 8 Ziffern haben.';
+
+  @override
+  String get loginCodePeriod =>
+      'Der Link verlangt Codes, die nicht 1 bis 300 Sekunden gelten.';
+
+  @override
+  String get loginHasPasskey => 'Hat einen Passkey';
+
+  @override
+  String get loginEmpty => 'Leer';
+
+  @override
+  String get loginCopy => 'Kopieren';
+
+  @override
+  String get loginChange => 'Ändern';
+
+  @override
+  String loginCopiedClears(int seconds) {
+    return 'Kopiert. Die Zwischenablage wird in $seconds Sekunden geleert.';
+  }
+
+  @override
+  String get loginShowPassword => 'Passwort anzeigen';
+
+  @override
+  String get loginHidePassword => 'Passwort verbergen';
+
+  @override
+  String get loginGenerate => 'Passwort erzeugen';
+
+  @override
+  String get loginGenerateLength => 'Länge';
+
+  @override
+  String get loginGenerateLetters => 'Buchstaben';
+
+  @override
+  String get loginGenerateDigits => 'Ziffern';
+
+  @override
+  String get loginGenerateSigns => 'Sonderzeichen';
+
+  @override
+  String get loginGenerateKept =>
+      'Verwenden ersetzt das Passwort. Das alte bleibt im Verlauf der Notiz.';
+
+  @override
+  String get loginGenerateAgain => 'Ein anderes';
+
+  @override
+  String get loginGenerateUse => 'Dieses Passwort verwenden';
+
+  @override
+  String get passwordsAreaName => 'Passwörter';
+
+  @override
+  String get passwordsAreaOfferTitle => 'Ein Bereich für deine Passwörter?';
+
+  @override
+  String get passwordsAreaOfferText =>
+      'Ein Bereich namens Passwörter hält deine Zugänge beisammen, mit der Bereichssperre gesperrt und vor KI verborgen. Dieser Zugang kommt hinein.';
+
+  @override
+  String get passwordsAreaMake => 'Bereich Passwörter anlegen';
+
+  @override
+  String get passwordsAreaLocked =>
+      'Der Bereich Passwörter ist angelegt und gesperrt.';
+
+  @override
+  String get passwordsAreaMadeTitle => 'Bereich Passwörter angelegt';
+
+  @override
+  String get passwordsAreaNotLocked =>
+      'Er ist vor KI verborgen, aber nicht gesperrt, da noch keine PIN gesetzt ist. Zum Sperren schalte ihn unter Einstellungen, Privatsphäre, Bereichssperren ein: Dort wird zuerst eine neue PIN festgelegt.';
+
+  @override
+  String get importPasswords => 'Passwörter importieren';
+
+  @override
+  String get importPasswordsDetail =>
+      'Jede Zeile eines CSV-Exports von Chrome, Google Passwortmanager, Apple Passwörter, Firefox, Bitwarden oder KeePass wird ein Zugang in einem neuen Bereich.';
+
+  @override
+  String get importPasswordsReading => 'Die Passwörter werden gelesen …';
+
+  @override
+  String importPasswordsSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Zeilen wurden übersprungen:',
+      one: '1 Zeile wurde übersprungen:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importPasswordsSkippedDetails(int noSecret, int notLogin) {
+    return 'Kein Passwort und keine Adresse: $noSecret\nKein Zugang, etwa eine Notiz: $notLogin';
+  }
+
+  @override
+  String get importPasswordsNothing =>
+      'Kein Passwort zum Importieren gefunden.';
+
+  @override
+  String get importPasswordsNothingCause =>
+      'Die Datei enthält keine Zeile mit einem Passwort oder einer Adresse; Zeilen anderer Art, etwa Notizen, werden übersprungen.';
+
+  @override
+  String get importPasswordsNothingFix =>
+      'Exportiere die Passwörter erneut und wähle diese Datei. Es wurde nichts geändert.';
+
+  @override
+  String get importPasswordsNotExport =>
+      'Diese Datei ist kein Passwort-Export.';
+
+  @override
+  String get importPasswordsNotExportCause =>
+      'Ihre erste Zeile nennt keine der Spalten, die Chrome, Google Passwortmanager, Apple Passwörter, Firefox, Bitwarden, KeePassXC oder KeePass schreiben, oder sie ist größer als 16 MB.';
+
+  @override
+  String get importPasswordsNotExportFix =>
+      'Exportiere die Passwörter aus einem davon als CSV-Datei und wähle diese Datei. Es wurde nichts geändert.';
+
+  @override
+  String get importPasswordsFailed =>
+      'Die Passwörter konnten nicht importiert werden.';
+
+  @override
+  String get importPasswordsFailedCause =>
+      'Die Datei konnte nicht gelesen werden.';
+
+  @override
+  String get importPasswordsFailedFix =>
+      'Es wurde nichts importiert. Speichere die Datei auf dem Telefon und importiere sie von dort.';
+
+  @override
+  String get passwordsImportOfferTitle =>
+      'Diesen Bereich sperren und vor KI verbergen?';
+
+  @override
+  String passwordsImportOfferText(String area) {
+    return 'Der Bereich $area enthält die importierten Zugänge. Mit der Bereichssperre öffnet er sich nur mit der PIN, und keine KI liest ihn.';
+  }
+
+  @override
+  String get passwordsImportOfferMake => 'Sperren und verbergen';
+
+  @override
+  String get passwordsImportLocked =>
+      'Der Bereich ist gesperrt und vor KI verborgen.';
+
+  @override
+  String get passwordsImportHiddenTitle => 'Bereich vor KI verborgen';
+
+  @override
+  String loginSecretsTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Passwörter und Einmalcodes von $count Zugängen mitgeben?',
+      one: 'Passwort und Einmalcode von 1 Zugang mitgeben?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get loginSecretsText =>
+      'Ohne sie geht ein Zugang mit Name, Benutzername und Adressen.';
+
+  @override
+  String get loginSecretsNo => 'Nein';
+
+  @override
+  String get loginSecretsInclude => 'Mitgeben';
+
+  @override
+  String get legacyTitle => 'Nachlasskontakte';
+
+  @override
+  String get backupLegacyIntro =>
+      'Menschen, denen du vertraust, können deine Sicherungen öffnen, wenn du nicht mehr da bist: jeder mit einem eigenen Nachlassblatt und seinem Gerät zusammen.';
+
+  @override
+  String backupLegacyCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Nachlasskontakte benannt.',
+      one: '1 Nachlasskontakt benannt.',
+      zero: 'Noch kein Nachlasskontakt benannt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get backupLegacyOpen => 'Nachlasskontakte zeigen';
+
+  @override
+  String get legacyIntro =>
+      'Ein Nachlasskontakt ist ein Gerät eines anderen Menschen. Immer wenn es sich mit einem deiner Geräte synchronisiert, bekommt es deine neueste Sicherung, für dieses Gerät neu verschlüsselt, und behält nur die neueste. Es öffnet sie nur zusammen mit dem Nachlassblatt dieses Menschen, alle Sperren eingeschlossen; keins von beiden öffnet allein etwas.';
+
+  @override
+  String get legacyNoBackups =>
+      'Eine Nachlasskopie entsteht mit jeder Sicherung, und Sicherungen sind noch nicht eingerichtet. Ohne sie bekommt ein Nachlasskontakt nichts.';
+
+  @override
+  String get legacySetUpBackups => 'Sicherungen einrichten';
+
+  @override
+  String get legacyStale =>
+      'Die letzte Nachlasskopie wurde für andere Nachlasskontakte gemacht als die jetzt benannten. Die nächste Sicherung macht eine neue.';
+
+  @override
+  String get legacyNameTitle => 'Nachlasskontakt benennen';
+
+  @override
+  String get legacyNameText =>
+      'Das Gerät bekommt bei jeder Synchronisierung deine neueste Sicherung und öffnet sie nur mit dem Nachlassblatt, das du dem Menschen gibst.';
+
+  @override
+  String legacyDevice(String name) {
+    return 'Gerät: $name';
+  }
+
+  @override
+  String get legacyPersonUnknown => 'Unbekannter Mensch';
+
+  @override
+  String legacyRemoveTitle(String name) {
+    return '$name als Nachlasskontakt entfernen?';
+  }
+
+  @override
+  String get legacyRemoveText =>
+      'Das Nachlassblatt öffnet dann keine Sicherung mehr, die danach entsteht. Das Gerät wird aufgefordert, seine Kopie zu löschen.';
+
+  @override
+  String get legacyWaitingForBackup => 'Wartet auf die nächste Sicherung.';
+
+  @override
+  String get legacyWaitingToMeet =>
+      'Wartet auf die nächste Synchronisierung: Dann geht die Kopie an das Gerät dieses Menschen.';
+
+  @override
+  String legacySent(String date) {
+    return 'Kopie übergeben: die Sicherung vom $date.';
+  }
+
+  @override
+  String get legacySheetTitle => 'Nachlassblatt';
+
+  @override
+  String get legacySheetIntro =>
+      'Drucke es für diesen Menschen aus oder bewahre es sicher für ihn auf. Sein Schlüssel öffnet die Kopie nur auf seinem Gerät.';
+
+  @override
+  String get legacyNoCandidates =>
+      'Benennen lassen sich nur Geräte von Menschen, mit denen du einen Bereich teilst.';
+
+  @override
+  String get legacySheetNotOut =>
+      'Das Nachlassblatt wurde weder gedruckt noch geteilt.';
+
+  @override
+  String get legacySheetNotOutTitle => 'Nachlassblatt nicht übergeben';
+
+  @override
+  String get legacySheetNoApp =>
+      'Keine App hier kann das Nachlassblatt annehmen.';
+
+  @override
+  String get legacySheetFailedCause =>
+      'Die Datei für das Nachlassblatt konnte nicht geschrieben werden.';
+
+  @override
+  String get legacySheetPdfTitle => 'Old Brain Fix: Nachlassblatt';
+
+  @override
+  String legacySheetFrom(String name) {
+    return 'Von: $name';
+  }
+
+  @override
+  String legacySheetFor(String person, String device) {
+    return 'Für: $person, Gerät $device';
+  }
+
+  @override
+  String legacySheetPdfIntro(String owner) {
+    return '$owner hat dich als Nachlasskontakt benannt. Dein Gerät bekommt die neueste Sicherung von $owner, sooft es sich mit einem der Geräte von $owner synchronisiert. Dieser Schlüssel und dieses Gerät öffnen sie nur zusammen, alle Sperren eingeschlossen; keins von beiden öffnet allein etwas. Bewahre dieses Blatt getrennt vom Gerät auf.';
+  }
+
+  @override
+  String get legacySheetKey => 'Nachlassschlüssel';
+
+  @override
+  String legacySheetStepOpen(String owner) {
+    return 'Wenn es so weit ist, öffne in Old Brain Fix auf diesem Gerät die Nachlasskopie von $owner und tippe diesen Schlüssel ein oder scanne den QR-Code.';
+  }
+
+  @override
+  String legacySheetStepRemoved(String owner) {
+    return 'Entfernt $owner dich als Nachlasskontakt, öffnet dieser Schlüssel keine Sicherung mehr, die danach entsteht.';
+  }
+
+  @override
+  String get legacyHeldTitle => 'Nachlässe, die du verwahrst';
+
+  @override
+  String get legacyHeldIntro =>
+      'Kopien der Sicherungen anderer Menschen, die dieses Gerät als ihr Nachlasskontakt verwahrt. Jede öffnet sich mit dem Schlüssel auf dem Nachlassblatt, das du von ihnen hast, in einen eigenen Nachlass neben deinen Notizen.';
+
+  @override
+  String legacyHeldBackup(String date) {
+    return 'Sicherung vom $date';
+  }
+
+  @override
+  String get legacyOpen => 'Öffnen';
+
+  @override
+  String legacySpaceName(String name) {
+    return 'Nachlass $name';
+  }
+
+  @override
+  String legacySpaceOpenedOn(String date) {
+    return 'Geöffnet am $date';
+  }
+
+  @override
+  String legacySpaceCloseTitle(String space) {
+    return '$space schließen?';
+  }
+
+  @override
+  String get legacySpaceCloseText =>
+      'Er wird von diesem Gerät gelöscht. Übernommene Bereiche bleiben bei deinen Notizen, und die verwahrte Kopie öffnet sich mit dem Nachlassblatt wieder.';
+
+  @override
+  String get legacySpaceNotClosed => 'Der Nachlass wurde nicht geschlossen.';
+
+  @override
+  String get legacySpaceNotClosedTitle => 'Nachlass nicht geschlossen';
+
+  @override
+  String get legacySpaceNotClosedCause =>
+      'Seine Dateien auf diesem Gerät konnten nicht gelöscht werden.';
+
+  @override
+  String legacyOpenTitle(String person) {
+    return 'Nachlass $person öffnen';
+  }
+
+  @override
+  String legacyOpenIntro(String person) {
+    return 'Tippe den Nachlassschlüssel vom Nachlassblatt von $person ein oder scanne seinen QR-Code. Der Schlüssel öffnet die Kopie nur auf diesem Gerät.';
+  }
+
+  @override
+  String get legacyOpenScan => 'Nachlassblatt scannen';
+
+  @override
+  String get legacyOpening => 'Wird geöffnet … das dauert einen Moment.';
+
+  @override
+  String get legacyOpenNotAKey =>
+      'Das ist kein Nachlassschlüssel. Vergleich ihn mit dem Nachlassblatt.';
+
+  @override
+  String get legacyOpenWrong =>
+      'Dieser Schlüssel öffnet die Kopie auf diesem Gerät nicht. Vergleich ihn mit dem Nachlassblatt dieses Menschen.';
+
+  @override
+  String get legacyOpenNoKey =>
+      'Im Bild wurde kein Nachlassschlüssel gefunden. Versuch es etwas näher noch einmal oder tippe den Schlüssel ein.';
+
+  @override
+  String get legacyNotOpened => 'Der Nachlass wurde nicht geöffnet.';
+
+  @override
+  String get legacyNotOpenedTitle => 'Nachlass nicht geöffnet';
+
+  @override
+  String get legacyDamagedCause =>
+      'Die Nachlasskopie ist beschädigt oder unvollständig.';
+
+  @override
+  String get legacyDamagedFix =>
+      'Nichts wurde geändert. Eine neue Kopie kommt nur mit einer Sicherung dieses Menschen.';
+
+  @override
+  String get legacyOpenFailedCause =>
+      'Die Nachlasskopie konnte nicht in einen eigenen Nachlass gelesen werden.';
+
+  @override
+  String get legacySpaceUnreadable =>
+      'Seine Dateien auf diesem Gerät konnten nicht gelesen werden.';
+
+  @override
+  String get legacySpaceUnreadableFix =>
+      'Schließ ihn und öffne die verwahrte Kopie noch einmal mit dem Nachlassblatt.';
+
+  @override
+  String legacySpaceBand(String space) {
+    return '$space: Hier wird nichts synchronisiert, und nichts klingelt.';
+  }
+
+  @override
+  String get legacySpaceIntro =>
+      'Übernimm einen Bereich, um seine Notizen, Logins und Dateien bei deinen eigenen Notizen zu behalten. Routinen, Erinnerungen und Frösche bleiben hier.';
+
+  @override
+  String get legacySpaceEmpty => 'Darin sind keine Notizen.';
+
+  @override
+  String legacyAreaNotes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Notizen',
+      one: '1 Notiz',
+      zero: 'Keine Notizen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get legacyShowNotes => 'Notizen zeigen';
+
+  @override
+  String get legacyTakeOver => 'In meine Notizen übernehmen';
+
+  @override
+  String legacyTakenOver(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Notizen übernommen',
+      one: '1 Notiz übernommen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get legacyNotTakenOver => 'Der Bereich wurde nicht übernommen.';
+
+  @override
+  String get legacyNotTakenOverTitle => 'Bereich nicht übernommen';
+
+  @override
+  String get legacyNotTakenOverCause =>
+      'Ein Foto, eine Aufnahme oder eine Datei daraus fehlt im Nachlass.';
+
+  @override
+  String get legacySuffix => 'Nachlass';
+
+  @override
+  String get legacyNoArea => 'Aus einem Nachlass';
+
+  @override
+  String get legacyNotesReadOnly =>
+      'Hier nur zum Lesen. Um diese Notizen zu ändern, übernimm ihren Bereich in deine eigenen Notizen.';
+
+  @override
+  String get favouritesTitle => 'Favoriten';
+
+  @override
+  String get favourite => 'Favorit';
+
+  @override
+  String get addToFavourites => 'Zu Favoriten hinzufügen';
+
+  @override
+  String get removeFromFavourites => 'Aus Favoriten entfernen';
+
+  @override
+  String get favouritesEmpty =>
+      'Markiere Bereiche, Themen und Notizen mit einem Stern, um sie hier zu finden.';
+
+  @override
+  String favouritesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mit Stern',
+      one: '1 mit Stern',
+      zero: 'Noch nichts mit Stern',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get favouritesAreas => 'Bereiche';
+
+  @override
+  String get favouritesTopics => 'Themen';
+
+  @override
+  String get favouritesNotes => 'Notizen';
+
+  @override
+  String get areaExport => 'Exportieren';
+
+  @override
+  String get groomingTitle => 'Aufräumen';
+
+  @override
+  String get groomingUnlock => 'Auch die gesperrten Bereiche durchsuchen';
+
+  @override
+  String get groomingSearching => 'Suche läuft…';
+
+  @override
+  String get groomingNothing => 'Nichts aufzuräumen.';
+
+  @override
+  String get groomingFailed =>
+      'Die Suche wurde nicht fertig. Öffne Aufräumen erneut, um neu zu suchen.';
+
+  @override
+  String groomingDuplicates(int count) {
+    return '$count Notizen mit demselben Inhalt';
+  }
+
+  @override
+  String groomingDuplicatesProposal(int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other:
+          'Erledigen behält die erste und verschiebt die anderen $others in den Papierkorb.',
+      one: 'Erledigen behält die erste und verschiebt die andere in den Papierkorb.',
+    );
+    return '$_temp0 Ihre Routinen, Erinnerungen und Links gehen an die behaltene.';
+  }
+
+  @override
+  String groomingEmpty(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count leere Notizen',
+      one: '1 leere Notiz',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groomingAllChecked(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Checklisten, alle Zeilen abgehakt',
+      one: '1 Checkliste, alle Zeilen abgehakt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groomingJunkProposal(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Erledigen verschiebt sie alle in den Papierkorb.',
+      one: 'Erledigen verschiebt sie in den Papierkorb.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groomingImportArea(String area, int count, String date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Notizen',
+      one: '1 Notiz',
+    );
+    return '$area: $_temp0 seit $date';
+  }
+
+  @override
+  String get groomingImportProposal =>
+      'Erledigen öffnet den Bereich, wo seine Notizen einsortiert oder gelöscht werden können. Von selbst wird nichts verschoben.';
+
+  @override
+  String get groomingDoIt => 'Erledigen';
+
+  @override
+  String get groomingLater => 'Später';
+
+  @override
+  String groomingVersions(int count) {
+    return '$count Fassungen einer Notiz';
+  }
+
+  @override
+  String groomingVersionsProposal(String why, int others) {
+    String _temp0 = intl.Intl.selectLogic(why, {
+      'copyName': 'Eine ist als Kopie einer anderen benannt, etwa „(conflicted copy)“ oder „(1)“.',
+      'lines': 'Eine enthält mindestens 80 % der Zeilen einer anderen.',
+      'other': 'Sie sind Fassungen einer Notiz.',
+    });
+    String _temp1 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other:
+          'Erledigen führt die anderen $others mit der ersten zusammen, wo sie Abschnitte werden.',
+      one: 'Erledigen führt die andere mit der ersten zusammen, wo sie ein Abschnitt wird.',
+    );
+    return '$_temp0 $_temp1 Ihre Routinen und Erinnerungen erscheinen unter der behaltenen, und Links führen zu ihr.';
+  }
+
+  @override
+  String groomingSubject(int count) {
+    return '$count Notizen über dieselbe Sache';
+  }
+
+  @override
+  String groomingSubjectProposal(String why, int others) {
+    String _temp0 = intl.Intl.selectLogic(why, {
+      'login': 'Es sind Zugänge mit demselben Benutzernamen für dieselbe Webadresse oder App.',
+      'title': 'Sie haben denselben Titel.',
+      'tags': 'Sie haben dieselben #Wörter.',
+      'words': 'Sie haben viele seltene Wörter gemeinsam.',
+      'other': 'Sie handeln von derselben Sache.',
+    });
+    String _temp1 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other:
+          'Erledigen führt die anderen $others mit der ersten zusammen, wo sie Abschnitte werden.',
+      one: 'Erledigen führt die andere mit der ersten zusammen, wo sie ein Abschnitt wird.',
+    );
+    return '$_temp0 $_temp1 Ihre Routinen und Erinnerungen erscheinen unter der behaltenen, und Links führen zu ihr.';
+  }
+
+  @override
+  String groomingMerged(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Notizen mit $name zusammengeführt',
+      one: '1 Notiz mit $name zusammengeführt',
+    );
+    return '$_temp0';
+  }
 }

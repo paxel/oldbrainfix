@@ -252,5 +252,35 @@ void main() {
       expect(shown.last, isNot(isA<BarAction>()));
       expect(barActions([a, calendar], 10), [a, calendar]);
     });
+
+    test('those that fold first go into ⋮ before the others, the rest from '
+        'the end (obf-1185)', () {
+      BarAction folding(String label) => BarAction(
+        icon: Icons.star,
+        label: label,
+        onPressed: () {},
+        foldsFirst: true,
+      );
+      final a = folding('a');
+      final b = action('b');
+      final c = action('c');
+      final d = folding('d');
+      final e = action('e');
+      final actions = [calendar, a, b, c, d, e];
+      // Room for all of them: nothing folds.
+      expect(barActions(actions, 6), actions);
+      // Two too many: the two that fold first.
+      final two = barActions(actions, 5);
+      expect(two.take(4), [calendar, b, c, e]);
+      expect(two.last, isNot(isA<BarAction>()));
+      // Three too many: then the last of the others.
+      final three = barActions(actions, 4);
+      expect(three.take(3), [calendar, b, c]);
+      expect(three.last, isNot(isA<BarAction>()));
+      // One that folds first and one from the end, not the last two.
+      final mixed = barActions([calendar, a, b, c, e], 4);
+      expect(mixed.take(3), [calendar, b, c]);
+      expect(mixed, hasLength(4));
+    });
   });
 }

@@ -237,6 +237,65 @@
                 android:name="android.printservice"
                 android:resource="@xml/print_service" />
         </service>
+        <!-- Filling Logins into other apps and web pages (obf-1197):
+             Android's Autofill service, bound only by the system and only
+             once the user picked it in Android's settings. It offers one
+             row, which opens LoginFillActivity; nothing of a Login leaves
+             before the fingerprint or PIN there. -->
+        <service
+            android:name=".LoginFillService"
+            android:label="@string/autofill_service"
+            android:icon="@mipmap/ic_launcher"
+            android:exported="true"
+            android:permission="android.permission.BIND_AUTOFILL_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.autofill.AutofillService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.autofill"
+                android:resource="@xml/autofill_service" />
+        </service>
+        <!-- Asks for the fingerprint, face or device PIN on every fill and
+             answers with the Logins for the app or page. Only the
+             service's PendingIntent starts it. Not recreated on a turn,
+             so the prompt is asked once. -->
+        <activity
+            android:name=".LoginFillActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- The phone as a passkey provider (obf-1198), from Android 14
+             on: Credential Manager's provider, bound only by the system
+             and only once the user turned it on in Android's settings.
+             It answers with one action or one place, which open
+             PasskeyActivity; nothing of a Login leaves before the
+             fingerprint or PIN there. -->
+        <service
+            android:name=".PasskeyProviderService"
+            android:label="@string/passkey_provider"
+            android:icon="@mipmap/ic_launcher"
+            android:enabled="@bool/passkey_provider"
+            android:exported="true"
+            android:permission="android.permission.BIND_CREDENTIAL_PROVIDER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.credentials.CredentialProviderService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.credentials.provider"
+                android:resource="@xml/provider" />
+        </service>
+        <!-- Asks for the fingerprint, face or device PIN, then lists the
+             site's passkeys, signs in with one or makes one. Only the
+             provider's PendingIntents start it. Not recreated on a turn,
+             so the prompt is asked once. -->
+        <activity
+            android:name=".PasskeyActivity"
+            android:enabled="@bool/passkey_provider"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <!-- Home-screen widgets: one capture button each, and all three
              side by side. -->
         <receiver

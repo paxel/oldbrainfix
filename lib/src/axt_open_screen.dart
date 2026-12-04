@@ -10,6 +10,7 @@ import '../l10n/app_localizations.dart';
 
 import 'announcements.dart';
 import 'app_lock.dart' show LockScope;
+import 'covered_text.dart';
 import 'failure_dialog.dart';
 import 'folder_platform.dart';
 import 'import_run.dart';
@@ -21,6 +22,7 @@ import 'place_names.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
 import 'schedule_text.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 
 /// AXT files opened (obf-1146, ADR 0056): a file another app wrote,
 /// opened with the app, shared to it or picked, shows its records on a
@@ -182,7 +184,8 @@ class _AxtOpenScreenState extends State<AxtOpenScreen> {
     _noteNames = {
       for (final r in file.records)
         if (r.noteId case final id?)
-          if (notes.byId(id) case final note?) id: _firstLine(note.visibleText),
+          if (notes.byId(id) case final note?)
+            id: _firstLine(coveredVisible(note.textFormat, note.shownText)),
     };
   }
 
@@ -384,9 +387,10 @@ class _AxtOpenScreenState extends State<AxtOpenScreen> {
               controlAffinity: ListTileControlAffinity.leading,
               value: !record.kept && _ticks.contains(record.id),
               enabled: !record.kept,
-              onChanged: record.kept
-                  ? null
-                  : (on) => _tick(record.id, on ?? false),
+              onChanged: markedChange(
+                context,
+                record.kept ? null : (on) => _tick(record.id, on ?? false),
+              ),
               title: Text(
                 _title(t, record),
                 maxLines: 2,
@@ -449,7 +453,7 @@ class _AxtOpenScreenState extends State<AxtOpenScreen> {
   String _title(AppLocalizations t, AxtRecord record) {
     final draft = record.draft;
     if (draft == null) return _noteName(t, record);
-    return _firstLine(TextFormats.visible(draft.format, draft.text));
+    return _firstLine(coveredVisible(draft.format, draft.text));
   }
 
   /// The first line of the Note [record] changes or leaves alone, or its

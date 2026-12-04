@@ -123,3 +123,57 @@ fn a_table_too_wide_cuts_its_long_columns_and_shares_the_room_left() {
     // Still too wide at the cap: each cut to it, the table moving sideways.
     assert_eq!(column_widths(&[500.0, 500.0], 300.0, 200.0), [200.0, 200.0]);
 }
+
+/// Draws `text` as formatted text in a scrolled list 300 high, with it
+/// under the Note dialog or not: the shapes painted and the height the
+/// text took.
+fn drawn_long(ctx: &egui::Context, text: &str, under: bool) -> (usize, f32) {
+    let mut height = 0.0;
+    let input = egui::RawInput {
+        screen_rect: Some(Rect::from_min_size(
+            egui::Pos2::ZERO,
+            Vec2::new(600.0, 300.0),
+        )),
+        ..Default::default()
+    };
+    let mut output = ctx.run_ui(input, |ui| {
+        set_under_dialog(ui.ctx(), under);
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            let top = ui.cursor().top();
+            picture_label(
+                ui,
+                (text, text_format::MARKDOWN, &BoxLook::default()),
+                None,
+                (0, text.len()),
+                (Some(16.0), Color32::WHITE),
+                (false, TableRoom::default()),
+                None,
+            );
+            height = ui.cursor().top() - top;
+        });
+        set_under_dialog(ui.ctx(), false);
+    });
+    output.textures_delta.clear();
+    (output.shapes.len(), height)
+}
+
+#[test]
+fn under_the_note_dialog_a_long_text_draws_only_what_shows_and_keeps_its_height() {
+    let text: String = (0..400)
+        .map(|n| {
+            format!("## Part {n}\n\nWords of the part {n}, **bold** and *italic*.\n\n- an item\n\n")
+        })
+        .collect();
+    let (full, height) = drawn_long(&egui::Context::default(), &text, false);
+    // Under the dialog, the first frame draws it in full, as its height
+    // is not known yet; the next only what shows, in the same height.
+    let ctx = egui::Context::default();
+    let (first, first_height) = drawn_long(&ctx, &text, true);
+    let (cut, cut_height) = drawn_long(&ctx, &text, true);
+    assert_eq!(first, full);
+    assert_eq!(first_height, height);
+    assert!(cut * 10 < full, "{cut} shapes drawn of {full}");
+    assert_eq!(cut_height, height);
+    // Not under it, every line is drawn again.
+    assert_eq!(drawn_long(&ctx, &text, false), (full, height));
+}

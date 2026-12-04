@@ -1,0 +1,479 @@
+{
+  "notes": [
+    {
+      "id": "note:00000000000000000000000000000002",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:01.000Z",
+          "entity": "note:00000000000000000000000000000002",
+          "kind": "loginAddresses",
+          "before": null,
+          "after": "https://www.example.com/login",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:01.000Z",
+          "entity": "note:00000000000000000000000000000002",
+          "kind": "loginPassword",
+          "before": null,
+          "after": "geheim",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:01.000Z",
+          "entity": "note:00000000000000000000000000000002",
+          "kind": "loginUsername",
+          "before": null,
+          "after": "emil",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:01.000Z",
+          "entity": "note:00000000000000000000000000000002",
+          "kind": "kind",
+          "before": null,
+          "after": "login",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:01.000Z",
+          "entity": "note:00000000000000000000000000000002",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000001",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:01.000Z",
+          "entity": "note:00000000000000000000000000000002",
+          "kind": "captured",
+          "before": null,
+          "after": "Example\nLine one\nsays \"hi\", too",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000004",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:01.000Z",
+          "entity": "note:00000000000000000000000000000004",
+          "kind": "loginAddresses",
+          "before": null,
+          "after": "androidapp://com.example.app",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:01.000Z",
+          "entity": "note:00000000000000000000000000000004",
+          "kind": "loginPassword",
+          "before": null,
+          "after": "pin1234",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:01.000Z",
+          "entity": "note:00000000000000000000000000000004",
+          "kind": "kind",
+          "before": null,
+          "after": "login",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:01.000Z",
+          "entity": "note:00000000000000000000000000000004",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000001",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:01.000Z",
+          "entity": "note:00000000000000000000000000000004",
+          "kind": "captured",
+          "before": null,
+          "after": "",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000007",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:19.000Z",
+          "entity": "note:00000000000000000000000000000007",
+          "kind": "loginAddresses",
+          "before": null,
+          "after": "https://www.firefox.example",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:19.000Z",
+          "entity": "note:00000000000000000000000000000007",
+          "kind": "loginPassword",
+          "before": null,
+          "after": "fx-pw",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:19.000Z",
+          "entity": "note:00000000000000000000000000000007",
+          "kind": "loginUsername",
+          "before": null,
+          "after": "ann",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:19.000Z",
+          "entity": "note:00000000000000000000000000000007",
+          "kind": "kind",
+          "before": null,
+          "after": "login",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:19.000Z",
+          "entity": "note:00000000000000000000000000000007",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000006",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:19.000Z",
+          "entity": "note:00000000000000000000000000000007",
+          "kind": "captured",
+          "before": null,
+          "after": "firefox.example",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:0000000000000000000000000000000a",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:30.000Z",
+          "entity": "note:0000000000000000000000000000000a",
+          "kind": "loginOneTimeCode",
+          "before": null,
+          "after": "otpauth://totp/apple.example:ann?secret=JBSWY3DPEHPK3PXP&issuer=apple.example",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:30.000Z",
+          "entity": "note:0000000000000000000000000000000a",
+          "kind": "loginAddresses",
+          "before": null,
+          "after": "https://apple.example/",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:30.000Z",
+          "entity": "note:0000000000000000000000000000000a",
+          "kind": "loginPassword",
+          "before": null,
+          "after": "ap-pw",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:30.000Z",
+          "entity": "note:0000000000000000000000000000000a",
+          "kind": "loginUsername",
+          "before": null,
+          "after": "ann",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:30.000Z",
+          "entity": "note:0000000000000000000000000000000a",
+          "kind": "kind",
+          "before": null,
+          "after": "login",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:30.000Z",
+          "entity": "note:0000000000000000000000000000000a",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000009",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:30.000Z",
+          "entity": "note:0000000000000000000000000000000a",
+          "kind": "captured",
+          "before": null,
+          "after": "apple.example (ann)\nShared with Bo",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:0000000000000000000000000000000d",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:42.000Z",
+          "entity": "note:0000000000000000000000000000000d",
+          "kind": "loginOneTimeCode",
+          "before": null,
+          "after": "JBSWY3DPEHPK3PXP",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:42.000Z",
+          "entity": "note:0000000000000000000000000000000d",
+          "kind": "loginAddresses",
+          "before": null,
+          "after": "https://a.example\nandroidapp://com.example.mail",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:42.000Z",
+          "entity": "note:0000000000000000000000000000000d",
+          "kind": "loginPassword",
+          "before": null,
+          "after": "p,w \"q\"",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:42.000Z",
+          "entity": "note:0000000000000000000000000000000d",
+          "kind": "loginUsername",
+          "before": null,
+          "after": "emil",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:42.000Z",
+          "entity": "note:0000000000000000000000000000000d",
+          "kind": "kind",
+          "before": null,
+          "after": "login",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:42.000Z",
+          "entity": "note:0000000000000000000000000000000d",
+          "kind": "filed",
+          "before": null,
+          "after": "area:0000000000000000000000000000000c",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:42.000Z",
+          "entity": "note:0000000000000000000000000000000d",
+          "kind": "captured",
+          "before": null,
+          "after": "Webmail\nOld account\nPIN: 1234\nCode: 9\nMail",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000010",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:54.000Z",
+          "entity": "note:00000000000000000000000000000010",
+          "kind": "loginOneTimeCode",
+          "before": null,
+          "after": "otpauth://totp/Intranet:emil?secret=JBSWY3DPEHPK3PXP&period=30&digits=6&issuer=Intranet",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:54.000Z",
+          "entity": "note:00000000000000000000000000000010",
+          "kind": "loginAddresses",
+          "before": null,
+          "after": "https://intranet.example",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:54.000Z",
+          "entity": "note:00000000000000000000000000000010",
+          "kind": "loginPassword",
+          "before": null,
+          "after": "kx-pw",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:54.000Z",
+          "entity": "note:00000000000000000000000000000010",
+          "kind": "loginUsername",
+          "before": null,
+          "after": "emil",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:54.000Z",
+          "entity": "note:00000000000000000000000000000010",
+          "kind": "kind",
+          "before": null,
+          "after": "login",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:54.000Z",
+          "entity": "note:00000000000000000000000000000010",
+          "kind": "filed",
+          "before": null,
+          "after": "area:0000000000000000000000000000000f",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:54.000Z",
+          "entity": "note:00000000000000000000000000000010",
+          "kind": "captured",
+          "before": null,
+          "after": "Intranet\nRoot/Work",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000013",
+      "history": [
+        {
+          "at": "2026-01-01T10:01:06.000Z",
+          "entity": "note:00000000000000000000000000000013",
+          "kind": "loginAddresses",
+          "before": null,
+          "after": "https://bank.example",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:06.000Z",
+          "entity": "note:00000000000000000000000000000013",
+          "kind": "loginPassword",
+          "before": null,
+          "after": "kp-pw",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:06.000Z",
+          "entity": "note:00000000000000000000000000000013",
+          "kind": "loginUsername",
+          "before": null,
+          "after": "emil",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:06.000Z",
+          "entity": "note:00000000000000000000000000000013",
+          "kind": "kind",
+          "before": null,
+          "after": "login",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:06.000Z",
+          "entity": "note:00000000000000000000000000000013",
+          "kind": "filed",
+          "before": null,
+          "after": "area:00000000000000000000000000000012",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:06.000Z",
+          "entity": "note:00000000000000000000000000000013",
+          "kind": "captured",
+          "before": null,
+          "after": "Bank\nBranch Mitte",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    }
+  ]
+}

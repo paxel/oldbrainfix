@@ -33,5 +33,15 @@
     "kind": "shoppingList",
     "name": "",
     "description": ""
+  },
+  "note:00000000000000000000000000000027": {
+    "kind": "login",
+    "name": "Bank",
+    "description": "Card in the drawer"
+  },
+  "note:00000000000000000000000000000029": {
+    "kind": "plain",
+    "name": "# Mail",
+    "description": "user: ada\npass: ||a\\*b||"
   }
 }

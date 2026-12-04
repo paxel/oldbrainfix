@@ -52,7 +52,7 @@ use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 36] = [
+const SCENARIOS: [&str; 39] = [
     "added-grammars",
     "area-order",
     "area-order-shown",
@@ -63,9 +63,11 @@ const SCENARIOS: [&str; 36] = [
     "checklists",
     "done-trash",
     "edits",
+    "favourites",
     "features",
     "formats",
     "frogs",
+    "grooming",
     "help",
     "hidden-from-ai",
     "history",
@@ -78,6 +80,7 @@ const SCENARIOS: [&str; 36] = [
     "media",
     "not-today",
     "notes",
+    "passwords",
     "places",
     "quiet-day",
     "routines",
@@ -246,9 +249,9 @@ fn note_json(note: &Note) -> Value {
             all.insert("wordlessName".into(), json!(note.wordless_name()));
         }
         // The name a Note without text of its own is shown by (obf-1049):
-        // only when it is not its text.
+        // only when it is not its text as it shows (obf-1190).
         let calendar = note.calendar_text();
-        if !calendar.is_empty() && calendar != note.visible_text() {
+        if !calendar.is_empty() && calendar != note.screen_text() {
             all.insert("shownName".into(), json!(note.shown_name()));
             all.insert("calendarText".into(), json!(calendar));
         }
@@ -434,7 +437,7 @@ fn read(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
                     refs.push(format!("ocr/{hash}"));
                 }
             }
-            for hash in &note.recordings {
+            for hash in note.recordings.iter().chain(&note.removed_recordings) {
                 if notes.may_remove_transcript(id, hash)? {
                     refs.push(format!("transcript/{hash}"));
                 }
@@ -2184,6 +2187,365 @@ fn what_is_hidden_from_ai_reads_and_is_refused_as_the_dart_core_has_it() -> Test
     Ok(())
 }
 
+/// The generator's `favourites` scenario (obf-1208).
+fn write_favourites(store: &Store) -> Built {
+    use oldbrainfix_core::favourites::keys;
+    use oldbrainfix_core::signing::device_id_from_key;
+    use oldbrainfix_core::{AreaRole, PersonSettings};
+    let places = Places::new(store);
+    let notes = Notes::new(store);
+    let health = places.add_area("Health")?.id;
+    let back = places.add_topic(&health, "Back")?.id;
+    let home = places.add_area("Home")?.id;
+    let kitchen = places.add_topic(&home, "Kitchen")?.id;
+    let family = store.share(&places.add_area("Family")?.id)?;
+    let ben = device_id_from_key(&restored_key().public_key());
+    store.invite(&family, &ben, AreaRole::Member, &ben)?;
+    let physio = notes.capture("Physio", Some(&back), None)?.id;
+    let doctor = notes.capture("Doctor", Some(&health), None)?.id;
+    let recipe = notes.capture("Recipe", Some(&kitchen), None)?.id;
+    notes.capture("Milk", Some(&family), None)?;
+    let passport = notes.capture("Passport number", None, None)?.id;
+    let old = notes.capture("Old list", None, None)?.id;
+    let diary = notes.capture("Diary", None, None)?.id;
+    let later = notes.capture("Diary, later", None, None)?.id;
+    for id in [
+        &home, &health, &back, &physio, &doctor, &recipe, &passport, &old, &later,
+    ] {
+        store.set_starred(id, true)?;
+    }
+    store.set_starred(&home, true)?;
+    store.append(&keys::of(&diary), keys::STARRED, Some("yes"), None)?;
+    store.set_starred(&home, false)?;
+    PersonSettings::new(store).move_area(&home, 0)?;
+    store.set_starred(&home, true)?;
+    notes.trash(&old)?;
+    notes.merge(&later, &diary)?;
+    places.delete_topic(&back, NotesGo::Area)?;
+    Ok(())
+}
+
+/// The place Favourites as the generator's `_favouritesOf` lists it.
+fn favourites_json(favourites: &oldbrainfix_core::Favourites) -> Value {
+    json!({
+        "areas": favourites.areas.iter().map(|a| &a.id).collect::<Vec<_>>(),
+        "topics": favourites.topics.iter().map(|t| &t.id).collect::<Vec<_>>(),
+        "notes": favourites.notes.iter().map(|n| &n.id).collect::<Vec<_>>(),
+    })
+}
+
+#[test]
+fn favourites_read_as_the_dart_core_reads_them() -> TestResult {
+    use std::collections::HashSet;
+    let dir = fixtures().join("favourites");
+    let expected = read_json(&dir.join("favourites.json"))?;
+    let closed: HashSet<String> = expected["closed"]
+        .as_array()
+        .ok_or("closed")?
+        .iter()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect();
+    assert!(!closed.is_empty());
+    let check = |store: &Store, read: &Value, at: &str| -> TestResult {
+        let starred: Vec<String> = store.starred_ids()?.into_iter().collect();
+        assert_eq!(json!(starred), read["starred"], "{at}");
+        assert_eq!(
+            favourites_json(&store.favourites(&HashSet::new())?),
+            read["favourites"],
+            "{at}"
+        );
+        assert_eq!(
+            favourites_json(&store.favourites(&closed)?),
+            read["closed"],
+            "{at}"
+        );
+        let may = read["may"].as_object().ok_or("may")?;
+        assert!(!may.is_empty());
+        for (id, may) in may {
+            assert_eq!(json!(store.may_star(id)?), *may, "{id} {at}");
+        }
+        Ok(())
+    };
+    let now = parse_time("2026-01-03T00:00:00.000Z")?;
+    let reader = || Store::in_memory(Box::new(move || now), || Ok(writer_key()));
+    let entries = log("favourites")?;
+    let reads = expected["reads"].as_array().ok_or("reads")?;
+    assert!(!reads.is_empty());
+    for read in reads {
+        let length = read["entries"].as_u64().ok_or("entries")? as usize;
+        let store = reader()?;
+        for entry in &entries[..length] {
+            store.insert(entry)?;
+        }
+        check(&store, read, &format!("after {length} entries"))?;
+    }
+    // With the stars of the writer's second Device, paired as its own,
+    // and of Ben's, which count for nothing.
+    let store = reader()?;
+    for entry in &entries {
+        store.insert(entry)?;
+    }
+    insert_lines(&store, &dir.join("desk.jsonl"))?;
+    insert_lines(&store, &dir.join("ben.jsonl"))?;
+    store.remember_device(&oldbrainfix_core::PairedDevice {
+        id: expected["desk"].as_str().ok_or("desk")?.to_string(),
+        name: "Desk".to_string(),
+        fingerprint: String::new(),
+        host: None,
+        port: None,
+        last_sync: parse_time("2026-01-02T12:00:00.000Z")?,
+        shared: false,
+    })?;
+    let ben = expected["ben"].as_str().ok_or("ben")?;
+    assert!(store.all_entries()?.iter().any(|e| e.device == ben));
+    check(
+        &store,
+        &expected["foreign"],
+        "with the stars from elsewhere",
+    )
+}
+
+/// The generator's `grooming` scenario (obf-1209).
+fn write_grooming(store: &Store) -> Built {
+    use oldbrainfix_core::app_link::AppLink;
+    use oldbrainfix_core::logins::Logins;
+    use oldbrainfix_core::text_format::MARKDOWN;
+    use oldbrainfix_core::{Grooming, GroomingGroup};
+    use std::collections::HashSet;
+    let places = Places::new(store);
+    let notes = Notes::new(store);
+    let checklists = Checklists::new(store);
+    let shopping = ShoppingLists::new(store);
+    let logins = Logins::new(store);
+    let grooming = Grooming::new(store);
+    let keep = places.add_area("From Keep")?.id;
+    let secrets = places.add_area("Secrets")?.id;
+    let diary = places.add_area("Diary")?.id;
+    let family = store.share(&places.add_area("Family")?.id)?;
+    let card = notes.capture("Library card 0815", Some(&keep), None)?.id;
+    let license = notes.capture("License ABC-123", Some(&keep), None)?.id;
+    for id in [&card, &license] {
+        store.append(id, import_keys::IMPORT_AREA, Some(&keep), None)?;
+    }
+    notes.capture("License ABC-123", Some(&secrets), None)?;
+    notes.capture("License ABC-123\r\n", None, None)?;
+    Routines::new(store).spawn(
+        &license,
+        &schedule(Day::new(2026, 2, 1), &[at(9, 0)?], None)?,
+    )?;
+    let link = AppLink::Note(license.clone()).url();
+    let pointing = notes
+        .capture_as(&format!("See [the license]({link})"), MARKDOWN, None, None)?
+        .id;
+    notes.amend_as(&pointing, &format!("[Again]({link})"), MARKDOWN)?;
+    for lines in [["Socks", "Shirt"], ["Socks", "Shirt"], ["Socks", "Towel"]] {
+        let id = notes.capture("Packing", None, None)?.id;
+        checklists.make(&id)?;
+        for line in lines {
+            checklists.add(&id, line, None, false)?;
+        }
+    }
+    for (password, address) in [
+        ("secret", "mail.example"),
+        ("secret", "mail.example"),
+        ("other", "mail.example"),
+        ("secret", "shop.example"),
+    ] {
+        let id = notes.capture("Mail", None, None)?.id;
+        logins.make(&id)?;
+        logins.set_username(&id, Some("ada"))?;
+        logins.set_password(&id, Some(password))?;
+        logins.set_addresses(&id, &[address])?;
+    }
+    notes.capture("Milk", Some(&family), None)?;
+    notes.capture("Milk", Some(&family), None)?;
+    notes.capture("Headache", Some(&diary), None)?;
+    jump(Duration::days(1));
+    notes.capture("Headache", Some(&diary), None)?;
+    notes.capture("", None, None)?;
+    let empty_list = notes.capture("", None, None)?.id;
+    checklists.make(&empty_list)?;
+    let trip = notes.capture("Trip", None, None)?.id;
+    checklists.make(&trip)?;
+    checklists.check(&checklists.add(&trip, "Socks", None, false)?)?;
+    let groceries = notes.capture("Groceries", None, None)?.id;
+    shopping.make(&groceries)?;
+    shopping.check(&shopping.add(&groceries, "Milk", &berlin)?, &berlin)?;
+    let shorter = notes
+        .capture(
+            "Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs",
+            None,
+            None,
+        )?
+        .id;
+    notes.capture(
+        "Garden plan\nTomatoes by the wall\nBeans along the fence\nHerbs\nWater at seven",
+        None,
+        None,
+    )?;
+    Routines::new(store).spawn(
+        &shorter,
+        &schedule(Day::new(2026, 2, 2), &[at(8, 0)?], None)?,
+    )?;
+    let plan = AppLink::Note(shorter.clone()).url();
+    notes.capture_as(&format!("See [the plan]({plan})"), MARKDOWN, None, None)?;
+    notes.capture("Recipes\nPancakes: flour, milk, eggs", Some(&secrets), None)?;
+    notes.capture(
+        "Recipes (conflicted copy 2026-08-18)\nPancakes: flour",
+        None,
+        None,
+    )?;
+    notes.capture("Packing list\nSocks\nShirt", None, None)?;
+    notes.capture("Packing list 18-08-2026 (conflict 2)\nSocks", None, None)?;
+    notes.capture(
+        "Lighthouse budget\nBrandt carpentry quote, scaffolding rental, Kessler permit, Juniper lane",
+        None,
+        None,
+    )?;
+    notes.capture(
+        "Call Brandt about the scaffolding\nKessler permit due, Juniper lane access, lighthouse paint",
+        None,
+        None,
+    )?;
+    for (password, address) in [
+        ("old", "https://www.bank.example/login"),
+        ("new", "bank.example"),
+    ] {
+        let id = notes.capture("Bank", None, None)?.id;
+        logins.make(&id)?;
+        logins.set_username(&id, Some("ada"))?;
+        logins.set_password(&id, Some(password))?;
+        logins.set_addresses(&id, &[address])?;
+    }
+    checklists.make(&notes.capture("Holiday\nPack", None, None)?.id)?;
+    notes.capture("Holiday\nFlights booked", None, None)?;
+    let none = HashSet::new();
+    let locked = HashSet::from([secrets]);
+    let search = || -> Result<Vec<GroomingGroup>, Box<dyn std::error::Error>> {
+        Ok(grooming
+            .search(&berlin, &none, &locked, &|| false)?
+            .ok_or("stopped")?)
+    };
+    // As the generator's reads before and after Do it.
+    search()?;
+    for group in search()? {
+        match &group {
+            GroomingGroup::Duplicates(duplicates) => {
+                grooming.keep_duplicate(duplicates, &berlin)?;
+            }
+            GroomingGroup::Junk(junk) => {
+                grooming.trash_junk(junk, &berlin)?;
+            }
+            GroomingGroup::ImportArea(_) => {}
+            GroomingGroup::OlderVersions(_) | GroomingGroup::OneSubject(_) => {
+                grooming.merge_group(&group)?;
+            }
+        }
+    }
+    search()?;
+    Ok(())
+}
+
+/// The groups Grooming finds as the generator's `_groomingOf` lists them.
+fn grooming_json(groups: &[oldbrainfix_core::GroomingGroup]) -> Value {
+    use oldbrainfix_core::GroomingGroup;
+    let ids = |notes: &[Note]| notes.iter().map(|n| n.id.clone()).collect::<Vec<_>>();
+    Value::Array(
+        groups
+            .iter()
+            .map(|group| match group {
+                GroomingGroup::Duplicates(d) => json!({
+                    "kind": "duplicates",
+                    "keep": d.keep,
+                    "notes": ids(&d.notes),
+                }),
+                GroomingGroup::Junk(j) => json!({
+                    "kind": "junk",
+                    "junk": j.kind.name(),
+                    "notes": ids(&j.notes),
+                }),
+                GroomingGroup::ImportArea(a) => json!({
+                    "kind": "importArea",
+                    "area": a.area_id,
+                    "name": a.name,
+                    "count": a.count,
+                    "since": dart_iso(a.since),
+                }),
+                GroomingGroup::OlderVersions(v) => json!({
+                    "kind": "olderVersions",
+                    "why": v.why.name(),
+                    "keep": v.keep,
+                    "notes": ids(&v.notes),
+                }),
+                GroomingGroup::OneSubject(o) => json!({
+                    "kind": "oneSubject",
+                    "why": o.why.name(),
+                    "keep": o.keep,
+                    "notes": ids(&o.notes),
+                }),
+            })
+            .collect(),
+    )
+}
+
+#[test]
+fn grooming_finds_and_does_what_the_dart_core_does() -> TestResult {
+    use oldbrainfix_core::{Grooming, GroomingGroup};
+    use std::collections::HashSet;
+    let expected = read_json(&fixtures().join("grooming").join("grooming.json"))?;
+    let locked: HashSet<String> = expected["locked"]
+        .as_array()
+        .ok_or("locked")?
+        .iter()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect();
+    assert_eq!(locked.len(), 1);
+    let none = HashSet::new();
+    let now = parse_time("2026-01-03T00:00:00.000Z")?;
+    let entries = log("grooming")?;
+    let reads = expected["reads"].as_array().ok_or("reads")?;
+    assert_eq!(reads.len(), 2);
+    let mut done = Vec::new();
+    for (i, read) in reads.iter().enumerate() {
+        let length = read["entries"].as_u64().ok_or("entries")? as usize;
+        let store = Store::in_memory(Box::new(move || now), || Ok(writer_key()))?;
+        for entry in &entries[..length] {
+            store.insert(entry)?;
+        }
+        let grooming = Grooming::new(&store);
+        let groups = grooming
+            .search(&berlin, &none, &locked, &|| false)?
+            .ok_or("stopped")?;
+        assert_eq!(
+            grooming_json(&groups),
+            read["groups"],
+            "after {length} entries"
+        );
+        if i > 0 {
+            continue;
+        }
+        // Do it on what the first read found, as the generator did.
+        for group in &groups {
+            match group {
+                GroomingGroup::Duplicates(group) => {
+                    done.push(grooming.keep_duplicate(group, &berlin)?);
+                }
+                GroomingGroup::Junk(group) => {
+                    done.push(grooming.trash_junk(group, &berlin)?);
+                }
+                GroomingGroup::ImportArea(_) => {}
+                GroomingGroup::OlderVersions(_) | GroomingGroup::OneSubject(_) => {
+                    done.push(grooming.merge_group(group)?);
+                }
+            }
+        }
+    }
+    assert_eq!(json!(done), expected["done"]);
+    Ok(())
+}
+
 /// The starter Areas of the generator's `area-order-shown` scenario as
 /// it shows them: in German.
 fn german_area(area: &oldbrainfix_core::places::Area) -> String {
@@ -2701,6 +3063,86 @@ fn write_keep(store: &Store) -> Built {
     Ok(())
 }
 
+/// The Imports of the generator's `passwords` scenario (obf-1199): each
+/// file it wrote under `inputs/`, in the order `passwords.json` lists
+/// them, into an Area named after it; then the Area of the first made
+/// one for passwords.
+fn passwords_into(store: &Store) -> Result<Vec<ImportSummary>, Box<dyn std::error::Error>> {
+    let dir = fixtures().join("passwords");
+    let listed = read_json(&dir.join("passwords.json"))?;
+    let mut made = Vec::new();
+    for name in listed["files"]
+        .as_array()
+        .ok_or("passwords.json lists files")?
+    {
+        let name = name.as_str().ok_or("a file's name")?;
+        let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
+        let file = ImportFile {
+            name: name.into(),
+            modified: None,
+            bytes: std::fs::read(dir.join("inputs").join(name))?,
+        };
+        made.push(Imports::new(store).passwords(&format!("From {stem}"), &file)?);
+    }
+    if let Some(area) = made.first().and_then(|s| s.area_id.clone()) {
+        oldbrainfix_core::logins::Logins::new(store).make_passwords_area_of(&area)?;
+    }
+    Ok(made)
+}
+
+/// The generator's `passwords` scenario.
+fn write_passwords(store: &Store) -> Built {
+    passwords_into(store)?;
+    Ok(())
+}
+
+#[test]
+fn passwords_are_imported_as_the_dart_core_imports_them() -> TestResult {
+    use oldbrainfix_core::note_kinds;
+    let store = writer_store()?;
+    let imports: Vec<Value> = passwords_into(&store)?
+        .iter()
+        .map(|s| {
+            json!({
+                "areaId": s.area_id,
+                "export": s.password_export.map(|e| e.name()),
+                "noSecret": s.no_secret,
+                "notLogin": s.not_login,
+                "notPasswords": s.not_passwords,
+                "notText": s.not_text,
+                "notes": s.notes,
+                "skipped": s.skipped(),
+                "tooLarge": s.too_large,
+            })
+        })
+        .collect();
+    let logins_of = oldbrainfix_core::logins::Logins::new(&store);
+    let mut ids = store.entities_of_type(oldbrainfix_core::notes::keys::TYPE_NOTE)?;
+    ids.sort();
+    let mut logins = Vec::new();
+    for id in ids {
+        let (Some(login), Some(note)) = (logins_of.by_note(&id)?, Notes::new(&store).by_id(&id)?)
+        else {
+            continue;
+        };
+        logins.push(json!({
+            "addresses": login.addresses,
+            "area": note.place,
+            "description": note_kinds::description(&note.text),
+            "id": id,
+            "name": note_kinds::name(&note.text),
+            "oneTimeCode": login.one_time_code,
+            "password": login.password,
+            "username": login.username,
+        }));
+    }
+    let expected = read_json(&fixtures().join("passwords").join("passwords.json"))?;
+    assert_eq!(imports.len(), 7);
+    assert_eq!(json!(imports), expected["imports"]);
+    assert_eq!(json!(logins), expected["logins"]);
+    Ok(())
+}
+
 /// What an Import came to, as the generator's `_summary` writes it.
 fn summary_json(s: &ImportSummary) -> Value {
     json!({
@@ -2820,7 +3262,8 @@ fn write_media(store: &Store) -> Built {
     }
     let ferns = notes.capture_with("", None, None, &[], &[recording(12)])?;
     notes.set_transcript(&ferns.id, &ferns.recordings[0], "Water the ferns")?;
-    // As versions before obf-1084 removed it: the Transcript stays.
+    // As versions before obf-1084 removed it, and remove_recording does
+    // again (obf-1207): the Transcript stays.
     store.append(
         &ferns.id,
         &note_keys::audio(&ferns.recordings[0]),
@@ -3021,7 +3464,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 36] = [
+    let writers: [(&str, Writer); 39] = [
         ("added-grammars", write_added_grammars),
         ("area-order", write_area_order),
         ("area-order-shown", write_area_order_shown),
@@ -3032,9 +3475,11 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("checklists", write_checklists),
         ("done-trash", write_done_trash),
         ("edits", write_edits),
+        ("favourites", write_favourites),
         ("features", write_features),
         ("formats", write_formats),
         ("frogs", write_frogs),
+        ("grooming", write_grooming),
         ("help", write_help),
         ("hidden-from-ai", write_hidden_from_ai),
         ("history", write_history),
@@ -3047,6 +3492,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("media", write_media),
         ("not-today", write_not_today),
         ("notes", write_notes),
+        ("passwords", write_passwords),
         ("places", write_places),
         ("quiet-day", write_quiet_day),
         ("routines", write_routines),
@@ -5103,6 +5549,29 @@ fn write_list_switch(store: &Store) -> Built {
     lists.make_from_text(&shopping)?;
     let typed = notes.capture("Soap\n✓ Sponge", None, None)?.id;
     lists.make_from_text(&typed)?;
+    // Logins (obf-1195): made of a Plain Note's lines, and back.
+    let logins = oldbrainfix_core::logins::Logins::new(store);
+    let bank = notes
+        .capture(
+            "Bank\nuser: ada, pass: Kiwi-42\nhttps://bank.example\n\
+             app: example.bank\nCard in the drawer",
+            None,
+            None,
+        )?
+        .id;
+    logins.make(&bank)?;
+    logins.set_one_time_code(&bank, Some("otpauth://totp/Bank?secret=JBSWY3DP"))?;
+    logins.set_password(&bank, Some("Kiwi-43"))?;
+    let mail = notes
+        .capture_as(
+            "# Mail\n**user:** ada\npass: ||a\\*b||",
+            oldbrainfix_core::text_format::MARKDOWN,
+            None,
+            None,
+        )?
+        .id;
+    logins.make(&mail)?;
+    logins.to_plain(&mail)?;
     Ok(())
 }
 
@@ -5115,6 +5584,7 @@ fn kind_name(kind: oldbrainfix_core::note_kinds::NoteKind) -> &'static str {
         NoteKind::ShoppingList => "shoppingList",
         NoteKind::Tally => "tally",
         NoteKind::Session => "session",
+        NoteKind::Login => "login",
     }
 }
 
@@ -5775,6 +6245,39 @@ fn write_tallies(store: &Store) -> Built {
     tallies.add(&steps, &by_field(&[(&count, 8000.0)]), "", None)?;
     notes.trash(&steps)?;
     notes.capture("Unsorted thought", None, None)?;
+    // "Met with" (obf-1203): ticks back-dated, two on one day, one at
+    // 00:30 on New Year's Day in Central Europe, one after most held
+    // moments, a line alone, one removed, one a modified app made 0 and
+    // one it made 2.
+    let anna = tallies.make_met_with(" Anna ", "Met with ", " Met ", None)?;
+    let met = tallies
+        .by_note(&anna)?
+        .ok_or("a Tally")?
+        .fields
+        .first()
+        .ok_or("its field")?
+        .id
+        .clone();
+    let tick = by_field(&[(&met, 1.0)]);
+    for at in [
+        utc(2025, 11, 30, 12)?,
+        utc(2025, 12, 30, 18)?,
+        utc_at(2025, 12, 31, 23, 30)?,
+        utc(2026, 1, 2, 8)?,
+        utc(2026, 1, 2, 20)?,
+        utc(2026, 3, 1, 9)?,
+    ] {
+        tallies.add(&anna, &tick, "", Some(at))?;
+    }
+    tallies.add(&anna, &BTreeMap::new(), "Coffee", Some(utc(2026, 1, 3, 9)?))?;
+    let gone = tallies.add(&anna, &tick, "", Some(utc(2026, 1, 3, 10)?))?;
+    tallies.trash_entry(&gone.id)?;
+    let value = oldbrainfix_core::tallies::keys::value;
+    let zero = tallies.add(&anna, &tick, "", Some(utc(2026, 1, 4, 10)?))?;
+    store.append(&zero.id, &value(&met), Some("0"), None)?;
+    let two = tallies.add(&anna, &tick, "", Some(utc(2026, 1, 5, 10)?))?;
+    store.append(&two.id, &value(&met), Some("2"), None)?;
+    tallies.make_met_with("Ben", "Treffen mit", "Getroffen", None)?;
     Ok(())
 }
 
@@ -6015,6 +6518,42 @@ fn tallies_come_to_what_the_dart_core_says(scenario: &str) -> TestResult {
         charts.insert(tally.note_id.clone(), Value::Object(by_field));
     }
     assert_eq!(Value::Object(charts), expected["charts"], "{scenario}");
+    // When each Check field was last ticked and how often this week,
+    // month and year, at each moment (obf-1203).
+    let mut moments = Vec::new();
+    for moment in expected["checkMoments"].as_array().ok_or("checkMoments")? {
+        moments.push(parse_time(moment.as_str().ok_or("a moment")?)?);
+    }
+    let mut checks = serde_json::Map::new();
+    for tally in tallies.all()? {
+        let entries = tallies.entries(&tally.note_id, &PersonFilter::default())?;
+        let mut by_field = serde_json::Map::new();
+        for field in tally.fields.iter().filter(|f| f.check) {
+            let mut at = Vec::new();
+            for now in &moments {
+                let last = tally.last_check(&field.id, &entries, *now, &berlin);
+                let mut counts = serde_json::Map::new();
+                for week_start in [1, 6, 7] {
+                    let c = tally.check_counts(&field.id, &entries, *now, &berlin, week_start);
+                    counts.insert(
+                        week_start.to_string(),
+                        json!({"week": c.week, "month": c.month, "year": c.year}),
+                    );
+                }
+                at.push(json!({
+                    "now": dart_iso(*now),
+                    "last": last.map(|l| l.day.to_string()),
+                    "daysAgo": last.map(|l| l.days_ago),
+                    "counts": counts,
+                }));
+            }
+            by_field.insert(field.id.clone(), json!(at));
+        }
+        if !by_field.is_empty() {
+            checks.insert(tally.note_id.clone(), Value::Object(by_field));
+        }
+    }
+    assert_eq!(Value::Object(checks), expected["checks"], "{scenario}");
     assert_eq!(store.all_entries()?.len(), before, "reading writes nothing");
     assert_eq!(units_json(), expected["units"]);
     Ok(())
@@ -6247,175 +6786,15 @@ fn pair_codes_are_written_and_read_as_the_dart_core_does() -> TestResult {
     Ok(())
 }
 
-/// The reply `item` of `ask.json` describes with its fields.
-fn ask_reply_of(
-    item: &Value,
-) -> Result<oldbrainfix_core::lan_ask::AskReply, Box<dyn std::error::Error>> {
-    use oldbrainfix_core::ask::Unready;
-    use oldbrainfix_core::lan_ask::{Answered, AskFailure, AskReply};
-    let review = item["review"].as_bool().ok_or("review")?;
-    if let Some(answer) = item.get("answer") {
-        let ids = |key: &str| -> Result<Vec<String>, Box<dyn std::error::Error>> {
-            Ok(answer[key]
-                .as_array()
-                .ok_or(format!("{key} is a list"))?
-                .iter()
-                .map(|n| n.as_str().map(str::to_string).ok_or("a note"))
-                .collect::<Result<Vec<_>, _>>()?)
-        };
-        let answered = Answered {
-            text: answer["text"].as_str().ok_or("text")?.to_string(),
-            notes: ids("notes")?,
-            read: ids("read")?,
-            cut: answer["cut"].as_bool().ok_or("cut")?,
-            unchecked: answer["unchecked"].as_bool().ok_or("unchecked")?,
-        };
-        // "Also read" as the Dart core shows it (#314).
-        assert_eq!(answered.also_read(), ids("alsoRead")?, "{item}");
-        return Ok(AskReply {
-            outcome: Ok(answered),
-            review,
-        });
-    }
-    let message = item["message"].as_str().ok_or("message")?.to_string();
-    let unready = match item["unready"].as_str() {
-        None => None,
-        Some("noModel") => Some(Unready::NoModel),
-        Some("noKey") => Some(Unready::NoKey),
-        Some("badUrl") => Some(Unready::BadUrl),
-        Some("aiOff") => Some(Unready::AiOff),
-        Some(other) => return Err(format!("unready {other}").into()),
-    };
-    let failure = match item["failure"].as_str().ok_or("failure")? {
-        "unready" => AskFailure::Unready(unready),
-        "key" => AskFailure::Key(message),
-        "provider" => AskFailure::Provider(
-            u16::try_from(item["status"].as_u64().ok_or("status")?)?,
-            message,
-        ),
-        "network" => AskFailure::Network(message),
-        "unreadable" => AskFailure::Unreadable(message),
-        "rounds" => AskFailure::Rounds,
-        "refused" => AskFailure::Refused,
-        "stopped" => AskFailure::Stopped,
-        "busy" => AskFailure::Busy,
-        "unknown" => AskFailure::Unknown,
-        other => return Err(format!("failure {other}").into()),
-    };
-    Ok(AskReply {
-        outcome: Err(failure),
-        review,
-    })
-}
-
+/// Addresses typed by hand for a paired Device (#267), read or refused
+/// as the Dart core does.
 #[test]
-fn the_phones_question_is_written_and_read_as_the_dart_core_does() -> TestResult {
-    use oldbrainfix_core::ask::{Exchange, Protocol, Unready};
-    use oldbrainfix_core::lan_ask::{AskProgress, AskReply, ProviderShown, Question};
+fn addresses_by_hand_are_read_as_the_dart_core_does() -> TestResult {
     use oldbrainfix_core::pairing::HandAddress;
-    let fixture = read_json(&fixtures().join("ask.json"))?;
-    let text = |v: &Value, k: &str| -> Result<String, Box<dyn std::error::Error>> {
-        Ok(v[k].as_str().ok_or(format!("{k} is text"))?.to_string())
-    };
-    for item in fixture["questions"].as_array().ok_or("questions")? {
-        let earlier = item["earlier"]
-            .as_array()
-            .ok_or("earlier")?
-            .iter()
-            .map(|e| {
-                Some(Exchange {
-                    question: e[0].as_str()?.to_string(),
-                    answer: e[1].as_str()?.to_string(),
-                })
-            })
-            .collect::<Option<Vec<_>>>()
-            .ok_or("an exchange")?;
-        let question = Question {
-            question: text(item, "question")?,
-            earlier,
-            id: item["id"].as_str().map(str::to_string),
-        };
-        let body = text(item, "body")?;
-        assert_eq!(question.to_json().to_string(), body);
-        assert_eq!(
-            Question::from_json(&serde_json::from_str(&body)?),
-            Some(question)
-        );
-    }
-    for item in fixture["progress"].as_array().ok_or("progress")? {
-        let progress = AskProgress {
-            asking: item["asking"].as_bool().ok_or("asking")?,
-            read: usize::try_from(item["read"].as_u64().ok_or("read")?)?,
-        };
-        let body = text(item, "body")?;
-        assert_eq!(progress.to_json().to_string(), body);
-        assert_eq!(
-            AskProgress::from_json(&serde_json::from_str(&body)?),
-            Some(progress)
-        );
-    }
-    for item in fixture["laterProgress"].as_array().ok_or("laterProgress")? {
-        let body = text(item, "body")?;
-        assert_eq!(
-            AskProgress::from_json(&serde_json::from_str(&body)?),
-            Some(AskProgress {
-                asking: item["asking"].as_bool().ok_or("asking")?,
-                read: usize::try_from(item["read"].as_u64().ok_or("read")?)?,
-            }),
-            "{body}"
-        );
-    }
-    for item in fixture["providers"].as_array().ok_or("providers")? {
-        let shown = ProviderShown {
-            protocol: match text(item, "protocol")?.as_str() {
-                "openai" => Protocol::OpenAi,
-                _ => Protocol::Anthropic,
-            },
-            model: text(item, "model")?,
-            host: text(item, "host")?,
-            unready: match item["unready"].as_str() {
-                None => None,
-                Some("noModel") => Some(Unready::NoModel),
-                Some("noKey") => Some(Unready::NoKey),
-                Some("aiOff") => Some(Unready::AiOff),
-                Some(_) => Some(Unready::BadUrl),
-            },
-        };
-        let body = text(item, "body")?;
-        assert_eq!(shown.to_json().to_string(), body);
-        assert_eq!(
-            ProviderShown::from_json(&serde_json::from_str(&body)?),
-            Some(shown)
-        );
-    }
-    for item in fixture["replies"].as_array().ok_or("replies")? {
-        let reply = ask_reply_of(item)?;
-        let body = text(item, "body")?;
-        assert_eq!(reply.to_json().to_string(), body);
-        assert_eq!(
-            AskReply::from_json(&serde_json::from_str(&body)?),
-            Some(reply)
-        );
-    }
-    for item in fixture["later"].as_array().ok_or("later")? {
-        let body = text(item, "body")?;
-        assert_eq!(
-            AskReply::from_json(&serde_json::from_str(&body)?),
-            Some(ask_reply_of(item)?),
-            "{body}"
-        );
-    }
-    for body in fixture["notReplies"].as_array().ok_or("notReplies")? {
-        let body = body.as_str().ok_or("a body")?;
-        assert_eq!(
-            AskReply::from_json(&serde_json::from_str(body)?),
-            None,
-            "{body}"
-        );
-    }
+    let fixture = read_json(&fixtures().join("pair_codes.json"))?;
     for item in fixture["addresses"].as_array().ok_or("addresses")? {
-        let typed = text(item, "typed")?;
-        let read = HandAddress::parse(&typed);
+        let typed = item["typed"].as_str().ok_or("typed is text")?;
+        let read = HandAddress::parse(typed);
         assert_eq!(
             read.as_ref().map(|a| a.host.as_str()),
             item["host"].as_str(),
@@ -6431,6 +6810,98 @@ fn the_phones_question_is_written_and_read_as_the_dart_core_does() -> TestResult
             item["text"].as_str(),
             "{typed}"
         );
+    }
+    Ok(())
+}
+
+/// The generator's `ask-tools` fixture (obf-1192, ADR 0063): every tool
+/// of Ask hands out the same bytes as the Dart core's for the same store,
+/// Hidden from AI left out alike, and the model is told the same.
+#[test]
+fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
+    use oldbrainfix_core::ai_tools::{ToolContent, ask_tools};
+    use oldbrainfix_core::ask::{
+        SYSTEM, answer_now, checked, linked_notes, read_first, search_first, url_allowed,
+    };
+    let dir = fixtures().join("ask-tools");
+    let fixture = read_json(&dir.join("ask_tools.json"))?;
+    let text = |v: &Value| -> Result<String, Box<dyn std::error::Error>> {
+        Ok(v.as_str().ok_or(format!("{v} is text"))?.to_string())
+    };
+    let ids = |v: &Value| -> Vec<String> {
+        v.as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .map(str::to_string)
+            .collect()
+    };
+    let now = parse_time(&text(&fixture["now"])?)?;
+    let store = Store::in_memory(Box::new(move || now), || Ok(writer_key()))?;
+    insert_lines(&store, &dir.join("notes.jsonl"))?;
+
+    assert_eq!(text(&fixture["system"])?, SYSTEM);
+    assert_eq!(fixture["tools"], json!(ask_tools()));
+    assert_eq!(
+        text(&fixture["searchFirst"])?,
+        search_first("Wo ist mein Pass? 🛂")
+    );
+    assert_eq!(
+        text(&fixture["answerNow"])?,
+        answer_now("Where is my \"passport\"?")
+    );
+    let first: Vec<String> = fixture["calls"]
+        .as_array()
+        .ok_or("calls")?
+        .iter()
+        .take(4)
+        .filter_map(|c| c["args"]["id"].as_str().map(str::to_string))
+        .collect();
+    assert_eq!(text(&fixture["readFirst"])?, read_first(&first));
+    assert_eq!(
+        text(&fixture["askNow"])?,
+        berlin(now).format("%Y-%m-%d %H:%M, %A").to_string()
+    );
+    for item in fixture["checked"].as_array().ok_or("checked")? {
+        let read = ids(&item["read"]);
+        let (shown, unchecked) = checked(&text(&item["text"])?, &read);
+        assert_eq!(shown, text(&item["checked"])?, "{item}");
+        assert_eq!(json!(unchecked), item["unchecked"], "{item}");
+        assert_eq!(linked_notes(&shown), ids(&item["linked"]), "{item}");
+    }
+    for (url, allowed) in fixture["urls"].as_object().ok_or("urls")? {
+        assert_eq!(json!(url_allowed(url)), *allowed, "{url}");
+    }
+    let calls = fixture["calls"].as_array().ok_or("calls")?;
+    assert!(calls.len() > 40);
+    for call in calls {
+        let name = text(&call["name"])?;
+        let out = store.ask_tool(&name, &call["args"], &berlin);
+        let said: Vec<&str> = out
+            .content
+            .iter()
+            .map(|ToolContent::Text(t)| t.as_str())
+            .collect();
+        assert_eq!(
+            said.join("\n"),
+            text(&call["output"])?,
+            "{name} {}",
+            call["args"]
+        );
+        assert_eq!(
+            json!(out.is_error),
+            call["isError"],
+            "{name} {}",
+            call["args"]
+        );
+        // A Login's secrets are handed out by no tool (obf-1195).
+        for secret in ["Tiger-Lily-58", "OTTERSECRET", "PASSKEYSECRET"] {
+            assert!(
+                !said.join("\n").contains(secret),
+                "{name} {} {secret}",
+                call["args"]
+            );
+        }
     }
     Ok(())
 }
@@ -7993,6 +8464,103 @@ fn the_backup_the_dart_core_wrote_is_restored_here_and_written_the_same() -> Tes
 }
 
 #[test]
+fn the_legacy_copy_the_dart_core_sealed_is_sealed_and_opened_the_same() -> TestResult {
+    use oldbrainfix_core::backup::Problem;
+    use oldbrainfix_core::box_keys::{box_public_of, box_secret_of};
+    use oldbrainfix_core::entry::parse_time;
+    use oldbrainfix_core::legacy::{self, Recipient};
+    use oldbrainfix_core::signing::device_id_from_key;
+    use oldbrainfix_core::{Error, recovery};
+    let dir = fixtures().join("legacy");
+    let expected = read_json(&dir.join("expected.json"))?;
+    let file = dir.join("legacy.obflegacy");
+    let inner: Vec<u8> = (0..2500u32).map(|i| ((i * 7 + 3) & 0xff) as u8).collect();
+    assert_eq!(expected["innerLength"].as_u64(), Some(inner.len() as u64));
+    let content_key: [u8; 32] = std::array::from_fn(|i| i as u8 + 100);
+    assert_eq!(
+        expected["contentKey"].as_str(),
+        Some(hex::encode(content_key).as_str())
+    );
+    let mut contacts: Vec<([u8; 32], [u8; 32])> = Vec::new();
+    for c in expected["contacts"].as_array().ok_or("contacts")? {
+        let seed: [u8; 32] = hex::decode(c["seed"].as_str().ok_or("seed")?)?
+            .try_into()
+            .map_err(|_| "a seed")?;
+        let key: [u8; 32] = hex::decode(c["legacyKey"].as_str().ok_or("key")?)?
+            .try_into()
+            .map_err(|_| "a key")?;
+        let code = c["sheetCode"].as_str().ok_or("code")?;
+        assert_eq!(recovery::encode_code(&key), code);
+        assert_eq!(recovery::decode_code(code), Some(key));
+        contacts.push((seed, key));
+    }
+
+    // The same bytes, sealed here, give the very same copy.
+    let work = tempfile::tempdir()?;
+    let source = work.path().join("inner.obfbackup");
+    std::fs::write(&source, &inner)?;
+    let ours = work.path().join("legacy.obflegacy");
+    let created = parse_time(expected["created"].as_str().ok_or("created")?)?;
+    let recipients: Vec<Recipient> = contacts
+        .iter()
+        .map(|(seed, key)| Recipient {
+            key: *key,
+            box_key: box_public_of(&box_secret_of(seed)),
+        })
+        .collect();
+    let chunk = expected["chunk"].as_u64().ok_or("chunk")? as usize;
+    let hash = legacy::seal_copy(
+        &source,
+        &content_key,
+        &recipients,
+        created,
+        &ours,
+        chunk,
+        &mut counted_after(9000),
+    )?;
+    assert_eq!(Some(hash.as_str()), expected["hash"].as_str());
+    assert!(
+        std::fs::read(&ours)? == std::fs::read(&file)?,
+        "the Legacy copy differs"
+    );
+
+    // Each contact opens the Dart core's copy with their Sheet on their
+    // own Device, never on the other's.
+    for (i, (seed, key)) in contacts.iter().enumerate() {
+        let out = work.path().join(format!("opened-{i}"));
+        let opened = legacy::open_copy(&file, key, &box_secret_of(seed), &out)?;
+        assert_eq!(opened, content_key);
+        assert_eq!(std::fs::read(&out)?, inner);
+        for (other, _) in contacts.iter().filter(|(s, _)| s != seed) {
+            let refused = legacy::open_copy(&file, key, &box_secret_of(other), &out);
+            assert!(matches!(refused, Err(Error::Backup(Problem::WrongSecret))));
+        }
+    }
+
+    // The notices Ada's Device signs, for the copy and for a removal.
+    let ada = writer_key();
+    let device = device_id_from_key(&ada.public_key());
+    let to = device_id_from_key(&joiner_key().public_key());
+    for notice in expected["notices"].as_array().ok_or("notices")? {
+        let fields: Vec<&str> = notice["fields"]
+            .as_array()
+            .ok_or("fields")?
+            .iter()
+            .filter_map(Value::as_str)
+            .collect();
+        assert_eq!(fields.get(1), Some(&device.as_str()));
+        assert_eq!(fields.get(2), Some(&to.as_str()));
+        let bytes = legacy::notice_bytes(&fields);
+        assert_eq!(
+            notice["bytes"].as_str(),
+            Some(String::from_utf8(bytes.clone())?.as_str())
+        );
+        assert_eq!(notice["sig"].as_str(), Some(ada.sign(&bytes).as_str()));
+    }
+    Ok(())
+}
+
+#[test]
 fn profiles_come_out_as_the_dart_core_has_them() -> TestResult {
     use oldbrainfix_core::profile::{self, OwnProfile, Profile};
     let dir = fixtures().join("profiles");
@@ -8751,6 +9319,137 @@ fn tags_are_found_as_the_dart_core_finds_them() -> TestResult {
     Ok(())
 }
 
+/// The generator's `logins.json` (obf-1195, ADR 0064): texts read as
+/// Logins and written back, Logins given field by field written back,
+/// and the characters a password is made of, as the Dart core has them.
+#[test]
+fn logins_are_read_from_texts_and_written_back_as_the_dart_core_does() -> TestResult {
+    use oldbrainfix_core::logins::{
+        Login, LoginOfText, PasswordRules, login_of_text, login_plain_text,
+    };
+    use oldbrainfix_core::text_format::{MARKDOWN, PLAIN};
+    let fixture = read_json(&fixtures().join("logins.json"))?;
+    let fields = |m: &LoginOfText| {
+        json!({
+            "name": m.name,
+            "description": m.description,
+            "username": m.username,
+            "password": m.password,
+            "addresses": m.addresses,
+            "oneTimeCode": m.one_time_code,
+        })
+    };
+    let login_of = |m: &LoginOfText| Login {
+        note_id: "note:x".into(),
+        username: m.username.clone(),
+        password: m.password.clone(),
+        addresses: m.addresses.clone(),
+        one_time_code: m.one_time_code.clone(),
+        passkeys: Vec::new(),
+    };
+    let cases = fixture["cases"].as_array().ok_or("cases")?;
+    assert!(cases.len() >= 10);
+    for case in cases {
+        let text = case["text"].as_str().ok_or("text")?;
+        let markdown = case["markdown"].as_bool().ok_or("markdown")?;
+        let made = login_of_text(text, markdown);
+        let format = if markdown { MARKDOWN } else { PLAIN };
+        let back = login_plain_text(&made.text(), &login_of(&made), format);
+        let again = login_of_text(&back, markdown);
+        let ours = json!({
+            "text": text,
+            "markdown": markdown,
+            "made": fields(&made),
+            "back": back,
+            "again": fields(&again),
+        });
+        assert_eq!(&ours, case, "{text:?}");
+    }
+    let text_of = |v: &Value| v.as_str().map(str::to_string);
+    for given in fixture["given"].as_array().ok_or("given")? {
+        let login = &given["login"];
+        let addresses = login["addresses"]
+            .as_array()
+            .ok_or("addresses")?
+            .iter()
+            .filter_map(text_of)
+            .collect();
+        let login = Login {
+            note_id: "note:x".into(),
+            username: text_of(&login["username"]),
+            password: text_of(&login["password"]),
+            addresses,
+            one_time_code: text_of(&login["oneTimeCode"]),
+            passkeys: Vec::new(),
+        };
+        let text = given["text"].as_str().ok_or("text")?;
+        let format = given["format"].as_str().ok_or("format")?;
+        assert_eq!(
+            json!(login_plain_text(text, &login, format)),
+            given["back"],
+            "{format}"
+        );
+    }
+    let passwords = &fixture["passwords"];
+    assert_eq!(passwords["letters"], PasswordRules::LETTER_CHARS);
+    assert_eq!(passwords["digits"], PasswordRules::DIGIT_CHARS);
+    assert_eq!(passwords["signs"], PasswordRules::SIGN_CHARS);
+    assert_eq!(passwords["defaultLength"], PasswordRules::DEFAULT_LENGTH);
+    assert_eq!(passwords["minLength"], PasswordRules::MIN_LENGTH);
+    assert_eq!(passwords["maxLength"], PasswordRules::MAX_LENGTH);
+    Ok(())
+}
+
+/// The generator's `one_time_codes.json` (obf-1196, ADR 0064): links
+/// and secrets alone read or refused for the same reason, with the same
+/// codes and seconds left at held times, and the same links kept for
+/// what is typed, as the Dart core has them.
+#[test]
+fn one_time_codes_are_read_and_computed_as_the_dart_core_does() -> TestResult {
+    use oldbrainfix_core::one_time_codes::OneTimeCode;
+    let fixture = read_json(&fixtures().join("one_time_codes.json"))?;
+    let read = fixture["read"].as_array().ok_or("read")?;
+    assert!(read.len() >= 30);
+    for case in read {
+        let value = case["value"].as_str().ok_or("value")?;
+        let ours = match OneTimeCode::parse(value) {
+            Ok(code) => {
+                let mut codes = Vec::new();
+                for at in case["codes"].as_array().ok_or("codes")? {
+                    let seconds = at["at"].as_i64().ok_or("at")?;
+                    let time = DateTime::from_timestamp(seconds, 0).ok_or("a time")?;
+                    codes.push(json!({
+                        "at": seconds,
+                        "code": code.code(time),
+                        "secondsLeft": code.seconds_left(time),
+                    }));
+                }
+                json!({
+                    "value": value,
+                    "issuer": code.issuer,
+                    "account": code.account,
+                    "algorithm": code.algorithm.link_name(),
+                    "digits": code.digits,
+                    "period": code.period,
+                    "codes": codes,
+                })
+            }
+            Err(problem) => json!({"value": value, "problem": problem.name()}),
+        };
+        assert_eq!(&ours, case, "{value:?}");
+    }
+    for case in fixture["links"].as_array().ok_or("links")? {
+        let typed = case["typed"].as_str().ok_or("typed")?;
+        let label = case["label"].as_str().ok_or("label")?;
+        let ours = match OneTimeCode::link_of(typed, label) {
+            Ok(link) => json!({"typed": typed, "label": label, "link": link}),
+            Err(problem) => json!({"typed": typed, "label": label, "problem": problem.name()}),
+        };
+        assert_eq!(&ours, case, "{typed:?}");
+    }
+    Ok(())
+}
+
 #[test]
 fn the_tag_tree_is_read_as_the_dart_core_reads_it() -> TestResult {
     use oldbrainfix_core::{TagNode, TagTree};
@@ -9091,6 +9790,61 @@ fn heads_up_choices_and_lengths_are_the_dart_cores() -> TestResult {
     Ok(())
 }
 
+/// The generator's `covered.json` (obf-1190, ADR 0062): formatted Notes
+/// holding covered text, each with a Reminder and a Heads-up, shown with
+/// it as dots in their name, calendar entry, alarm and Heads-up, as the
+/// Dart core shows them where no tap uncovers it.
+#[test]
+fn covered_text_shows_as_dots_where_no_tap_uncovers_it() -> TestResult {
+    let fixture = read_json(&fixtures().join("covered.json"))?;
+    let at = std::sync::Arc::new(std::sync::Mutex::new(parse_time(
+        "2026-12-03T08:00:00.000Z",
+    )?));
+    let clock = at.clone();
+    let store = Store::in_memory(
+        Box::new(move || clock.lock().map(|t| *t).unwrap_or_default()),
+        || Ok(SigningKey::from_seed([9; 32])),
+    )?;
+    let notes = Notes::new(&store);
+    let routines = Routines::new(&store);
+    let alarms = Alarms::new(&store);
+    let wall = |utc: DateTime<Utc>| utc.naive_utc();
+    let ten: Vec<ClockTime> = ClockTime::new(10, 0).into_iter().collect();
+    let schedule = Schedule::new(Day::new(2026, 12, 4), &ten, None).ok_or("a schedule")?;
+    let cases = fixture["notes"].as_array().ok_or("notes")?;
+    assert!(cases.len() >= 4);
+    for case in cases {
+        if let Ok(mut t) = at.lock() {
+            *t += Duration::minutes(1);
+        }
+        let text = case["text"].as_str().ok_or("text")?;
+        let note = notes.capture_as(text, oldbrainfix_core::text_format::MARKDOWN, None, None)?;
+        let routine = routines.spawn(&note.id, &schedule)?;
+        routines.set_heads_ups(&routine.id, &[20])?;
+        let alarm = alarms
+            .plan(&wall)?
+            .into_iter()
+            .find(|a| a.routine_id == routine.id)
+            .ok_or("an alarm")?;
+        let heads_up = alarms
+            .heads_ups(&wall)?
+            .into_iter()
+            .find(|h| h.routine_id == routine.id)
+            .ok_or("a Heads-up")?;
+        let ours = json!({
+            "alarm": alarm.text,
+            "calendarText": note.calendar_text(),
+            "headsUp": heads_up.text,
+            "screen": note.screen_text(),
+            "shownName": note.shown_name(),
+            "text": text,
+            "visible": note.visible_text(),
+        });
+        assert_eq!(&ours, case, "{text:?}");
+    }
+    Ok(())
+}
+
 #[test]
 fn schedule_sentences_read_and_write_as_the_dart_core_does() -> TestResult {
     use oldbrainfix_core::schedule_sentence::{
@@ -9224,7 +9978,7 @@ fn markdown_spans(text: &str, spans: &[oldbrainfix_core::markdown::Span]) -> Val
         spans
             .iter()
             .map(|s| {
-                json!({
+                let mut span = json!({
                     "children": markdown_spans(text, &s.children),
                     "contentEnd": points(s.content_end),
                     "contentStart": points(s.content_start),
@@ -9233,7 +9987,20 @@ fn markdown_spans(text: &str, spans: &[oldbrainfix_core::markdown::Span]) -> Val
                     "start": points(s.start),
                     "text": s.text,
                     "url": s.url,
-                })
+                });
+                // A bracketed span's colour and size (obf-1181), when it
+                // has them.
+                if let Some(colour) = s.colour {
+                    span["colour"] = json!(colour.name());
+                }
+                if let Some(size) = s.size {
+                    span["size"] = json!(size.name());
+                }
+                // A highlight's colour (obf-1182).
+                if let Some(highlight) = s.highlight {
+                    span["highlight"] = json!(highlight.name());
+                }
+                span
             })
             .collect(),
     )
@@ -9287,7 +10054,8 @@ fn markdown_table(text: &str, table: &oldbrainfix_core::markdown::table::Table) 
 #[test]
 fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
     use oldbrainfix_core::markdown::{
-        self, BlockKind, Change, SpanKind, code_block, indent, may_open, table, toggle, toggle_line,
+        self, BlockKind, Change, Colour, Embed, Highlight, Size, SpanKind, code_block, doodle,
+        image, indent, may_open, table, toggle, toggle_line,
     };
     use table::Align;
     let fixture = read_json(&fixtures().join("markdown.json"))?;
@@ -9349,9 +10117,63 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
             .iter()
             .map(|t| markdown_table(text, t))
             .collect();
+        // The tables and images, the blocks that stand in place of their
+        // lines (ADR 0060), and the images with the photos they place.
+        let embeds: Vec<Value> = markdown::embeds(text)
+            .iter()
+            .map(|e| {
+                let kind = match e {
+                    Embed::Table(_) => "table",
+                    Embed::Image(_) => "image",
+                };
+                json!({
+                    "end": points(e.end()),
+                    "firstLine": e.first_line(),
+                    "kind": kind,
+                    "lastLine": e.last_line(),
+                    "start": points(e.start()),
+                })
+            })
+            .collect();
+        let images: Vec<Value> = image::all(text)
+            .iter()
+            .map(|i| {
+                json!({
+                    "alt": i.alt,
+                    "altEnd": points(i.alt_end),
+                    "altStart": points(i.alt_start),
+                    "end": points(i.end),
+                    "line": i.line,
+                    "photo": i.photo,
+                    "start": points(i.start),
+                })
+            })
+            .collect();
         let tags: Vec<Value> = markdown::tags(text)
             .iter()
             .map(|t| json!({"end": points(t.end), "start": points(t.start), "tag": t.tag}))
+            .collect();
+        // Doodles (obf-1184, ADR 0061) and where they hang.
+        let anchor = |a: &doodle::Anchor| {
+            json!({
+                "contentEnd": points(a.content_end),
+                "contentStart": points(a.content_start),
+                "end": points(a.end),
+                "line": a.line,
+                "start": points(a.start),
+            })
+        };
+        let doodles: Vec<Value> = doodle::all(text)
+            .iter()
+            .map(|d| match d {
+                doodle::Doodle::Arrow { number, from, to } => json!({
+                    "from": anchor(from),
+                    "kind": "arrow",
+                    "number": number,
+                    "to": anchor(to),
+                }),
+                doodle::Doodle::Ring { at } => json!({"at": anchor(at), "kind": "ring"}),
+            })
             .collect();
         let lines: Vec<usize> = every(text)
             .into_iter()
@@ -9388,10 +10210,16 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
             "plainTags": plain_tags,
             "blocks": blocks,
             "codeBlocks": code_blocks,
+            "doodles": doodles,
+            "embeds": embeds,
             "escaped": markdown::escape(text),
             "html": markdown::html(text),
+            "images": images,
             "lines": lines,
+            "photos": image::photos(text),
             "plain": markdown::plain(text),
+            // As it shows where no tap uncovers it (obf-1190).
+            "screen": markdown::screen_text(text),
             "shortcuts": shortcuts,
             "tables": tables,
             "tags": tags,
@@ -9408,6 +10236,8 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
         "italic" => Ok(SpanKind::Italic),
         "strike" => Ok(SpanKind::Strike),
         "code" => Ok(SpanKind::Code),
+        "underline" => Ok(SpanKind::Underline),
+        "covered" => Ok(SpanKind::Covered),
         _ => Err(format!("a span kind: {name}")),
     };
     let block_kind = |name: &str| match name {
@@ -9419,6 +10249,7 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
         "quote" => Ok(BlockKind::Quote),
         "table" => Ok(BlockKind::Table),
         "code" => Ok(BlockKind::Code),
+        "image" => Ok(BlockKind::Image),
         _ => Err(format!("a block kind: {name}")),
     };
     let edits = fixture["edits"].as_array().ok_or("edits")?;
@@ -9475,7 +10306,59 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
                 edit["descending"].as_bool().ok_or("descending")?,
             ),
             "insertTable" => table::insert(text, start),
+            // Images (obf-1183).
+            "insertImage" => image::insert(text, start, edit["photo"].as_str().ok_or("photo")?),
+            "removeImage" => image::remove(text, start),
+            "moveImageUp" => image::move_up(text, start),
+            "moveImageDown" => image::move_down(text, start),
+            // Doodles (obf-1184): a ring, an arrow from `fromStart..fromEnd`,
+            // one taken off by its place among the text's.
+            "ring" => doodle::ring(text, start, end),
+            "arrow" => doodle::arrow(text, (at("fromStart")?, at("fromEnd")?), (start, end)),
+            "removeDoodle" => {
+                let doodles = doodle::all(text);
+                let one = doodles.get(number("index")?).ok_or("a doodle")?;
+                doodle::remove(text, one)
+            }
             "taskBoxes" => markdown::task_boxes(text, start, end),
+            // Colours and sizes (obf-1181); no value takes them off.
+            "colour" => {
+                let value = match edit["value"].as_str() {
+                    Some(name) => Some(
+                        Colour::ALL
+                            .into_iter()
+                            .find(|c| c.name() == name)
+                            .ok_or("a colour")?,
+                    ),
+                    None => None,
+                };
+                markdown::colour(text, start, end, value)
+            }
+            "size" => {
+                let value = match edit["value"].as_str() {
+                    Some(name) => Some(
+                        Size::ALL
+                            .into_iter()
+                            .find(|z| z.name() == name)
+                            .ok_or("a size")?,
+                    ),
+                    None => None,
+                };
+                markdown::size(text, start, end, value)
+            }
+            // Highlights (obf-1182); no value takes one off.
+            "highlight" => {
+                let value = match edit["value"].as_str() {
+                    Some(name) => Some(
+                        Highlight::ALL
+                            .into_iter()
+                            .find(|h| h.name() == name)
+                            .ok_or("a highlight")?,
+                    ),
+                    None => None,
+                };
+                markdown::highlight(text, start, end, value)
+            }
             op => return Err(format!("an op: {op}").into()),
         };
         let points = |at: usize| got.text.get(..at).map(|t| t.chars().count());
@@ -9505,6 +10388,112 @@ fn formatted_text_is_read_and_edited_as_the_dart_core_does() -> TestResult {
             .collect();
         let ours = json!({"columns": columns, "text": text});
         assert_eq!(&ours, sort, "{text:?}");
+    }
+    // The photos shown beside a text (obf-1183).
+    let beside = fixture["imagesBeside"].as_array().ok_or("imagesBeside")?;
+    assert!(beside.len() >= 3);
+    for one in beside {
+        let format = one["format"].as_str().ok_or("format")?;
+        let text = one["text"].as_str().ok_or("text")?;
+        let photos: Vec<String> = one["photos"]
+            .as_array()
+            .ok_or("photos")?
+            .iter()
+            .filter_map(|p| p.as_str().map(str::to_string))
+            .collect();
+        let ours = json!({
+            "beside": image::beside(format, text, &photos),
+            "format": format,
+            "photos": photos,
+            "text": text,
+        });
+        assert_eq!(&ours, one, "{text:?}");
+    }
+    // The colours and sizes (obf-1181, ADR 0059), and those a selection
+    // shows.
+    let colours: Vec<Value> = Colour::ALL
+        .into_iter()
+        .map(|c| json!({"css": c.css(), "dark": c.dark(), "light": c.light(), "name": c.name()}))
+        .collect();
+    assert_eq!(&json!(colours), &fixture["colours"]);
+    let sizes: Vec<Value> = Size::ALL
+        .into_iter()
+        .map(|z| json!({"css": z.css(), "mark": z.mark(), "name": z.name(), "scale": z.scale()}))
+        .collect();
+    assert_eq!(&json!(sizes), &fixture["sizes"]);
+    let styles = fixture["styleAt"].as_array().ok_or("styleAt")?;
+    assert!(styles.len() >= 5);
+    for style in styles {
+        let text = style["text"].as_str().ok_or("text")?;
+        let at = |key: &str| -> Result<usize, Box<dyn std::error::Error>> {
+            Ok(byte(text, style[key].as_u64().ok_or("an offset")? as usize))
+        };
+        let (colour, size) = markdown::style_at(text, at("start")?, at("end")?);
+        let mut ours = json!({"end": style["end"], "start": style["start"], "text": text});
+        if let Some(colour) = colour {
+            ours["colour"] = json!(colour.name());
+        }
+        if let Some(size) = size {
+            ours["size"] = json!(size.name());
+        }
+        assert_eq!(&ours, style, "{text:?}");
+    }
+    // The highlights' colours (obf-1182), and the one a selection shows.
+    let highlights: Vec<Value> = Highlight::ALL
+        .into_iter()
+        .map(|h| json!({"css": h.css(), "dark": h.dark(), "light": h.light(), "name": h.name()}))
+        .collect();
+    assert_eq!(&json!(highlights), &fixture["highlights"]);
+    let shown = fixture["highlightAt"].as_array().ok_or("highlightAt")?;
+    assert!(shown.len() >= 5);
+    for one in shown {
+        let text = one["text"].as_str().ok_or("text")?;
+        let at = |key: &str| -> Result<usize, Box<dyn std::error::Error>> {
+            Ok(byte(text, one[key].as_u64().ok_or("an offset")? as usize))
+        };
+        let mut ours = json!({"end": one["end"], "start": one["start"], "text": text});
+        if let Some(highlight) = markdown::highlight_at(text, at("start")?, at("end")?) {
+            ours["highlight"] = json!(highlight.name());
+        }
+        assert_eq!(&ours, one, "{text:?}");
+    }
+    // Enter in a list item (obf-1186), no result where Enter puts in a
+    // line break alone.
+    let enters = fixture["enters"].as_array().ok_or("enters")?;
+    assert!(enters.len() >= 30);
+    for one in enters {
+        let text = one["text"].as_str().ok_or("text")?;
+        let at = |key: &str| -> Result<usize, Box<dyn std::error::Error>> {
+            Ok(byte(text, one[key].as_u64().ok_or("an offset")? as usize))
+        };
+        let mut ours = json!({"end": one["end"], "start": one["start"], "text": text});
+        if let Some(got) = markdown::enter(text, at("start")?, at("end")?) {
+            let points = |at: usize| got.text.get(..at).map(|t| t.chars().count());
+            ours["result"] = json!({
+                "end": points(got.end),
+                "start": points(got.start),
+                "text": got.text,
+            });
+        }
+        assert_eq!(&ours, one, "{text:?}");
+    }
+    // Backspace where an item's words start (obf-1187), no result where
+    // it deletes as it does.
+    let unlists = fixture["unlists"].as_array().ok_or("unlists")?;
+    assert!(unlists.len() >= 20);
+    for one in unlists {
+        let text = one["text"].as_str().ok_or("text")?;
+        let at = byte(text, one["at"].as_u64().ok_or("an offset")? as usize);
+        let mut ours = json!({"at": one["at"], "text": text});
+        if let Some(got) = markdown::unlist(text, at) {
+            let points = |at: usize| got.text.get(..at).map(|t| t.chars().count());
+            ours["result"] = json!({
+                "end": points(got.end),
+                "start": points(got.start),
+                "text": got.text,
+            });
+        }
+        assert_eq!(&ours, one, "{text:?}");
     }
     for (url, opens) in fixture["mayOpen"].as_object().ok_or("mayOpen")? {
         assert_eq!(Some(may_open(url)), opens.as_bool(), "{url:?}");
@@ -9653,9 +10642,9 @@ fn pending_changes_go_as_the_dart_core_takes_them() -> TestResult {
     };
     let before = ann.current_seq()?;
 
-    // The AI Task's changes, and the user's own edits among them.
+    // A set of drafts, and the user's own edits among them.
     tick();
-    let ai = ann.open_pending("ai-task", true, None)?;
+    let ai = ann.open_pending("bundle", true, None)?;
     assert_eq!(ai, text("ai")?);
     tick();
     ann.draft_pending(&ai, milk, note_keys::TEXT, Some(&plain("Oat milk")), None)?;
@@ -9735,7 +10724,7 @@ fn pending_changes_go_as_the_dart_core_takes_them() -> TestResult {
 
     // A third set, declined: the log stays as it was.
     tick();
-    let other = ann.open_pending("ai-task", true, None)?;
+    let other = ann.open_pending("bundle", true, None)?;
     assert_eq!(other, text("other")?);
     ann.draft_pending(&other, bread, note_keys::TEXT, Some(&plain("Never")), None)?;
     assert!(ann.decline_pending(&other)?);
@@ -10595,5 +11584,163 @@ fn axt_files_go_as_the_dart_core_writes_reads_and_takes_them() -> TestResult {
         );
     }
     assert_eq!(Value::Object(from), expected["fromAfterLater"]);
+    Ok(())
+}
+
+/// Logins going out (obf-1200, ADR 0064), as the generator's
+/// `_loginExportsFixture` sends them: each export without and with the
+/// secrets, the Pack of the Area and the Sent Items byte for byte, and
+/// Ben taking them in to the same entries.
+#[test]
+fn logins_go_out_as_the_dart_core_exports_them() -> TestResult {
+    use oldbrainfix_core::logins::Logins;
+    use oldbrainfix_core::packs::EXTENSION;
+    use oldbrainfix_core::{sent, share};
+    let dir = fixtures().join("login-exports");
+    let expected = read_json(&dir.join("expected.json"))?;
+    let times = &expected["times"];
+    let clock = held_clock(times["made"].as_str().ok_or("made")?)?;
+    let held = clock.clone();
+    let mut ada = Store::in_memory(Box::new(move || *held.lock()), || Ok(writer_key()))?;
+    ada.set_local_setting("author", "Ada")?;
+    insert_lines(&ada, &dir.join("sender.jsonl"))?;
+    let settings = read_json(&dir.join("settings.json"))?;
+    for pair in settings.as_array().ok_or("settings")? {
+        ada.set_local_setting(
+            pair[0].as_str().ok_or("a key")?,
+            pair[1].as_str().ok_or("a value")?,
+        )?;
+    }
+    let ids: Vec<String> = expected["notes"]
+        .as_array()
+        .ok_or("notes")?
+        .iter()
+        .filter_map(|id| id.as_str().map(str::to_string))
+        .collect();
+    let [bank, shop, _] = ids.as_slice() else {
+        return Err("three Notes".into());
+    };
+    let logins = Logins::new(&ada);
+    let mut holding = ids.clone();
+    holding.push(bank.clone());
+    assert_eq!(json!(logins.holds_logins(&holding)?), expected["holds"]);
+    let notes = Notes::new(&ada);
+    for id in &ids {
+        let note = notes.by_id(id)?.ok_or("the Note")?;
+        let sections = notes.sections(id)?;
+        let mut texts = serde_json::Map::new();
+        let mut shares = serde_json::Map::new();
+        let mut records = serde_json::Map::new();
+        for (name, secrets) in [("without", false), ("with", true)] {
+            let text = logins.export_text(id, secrets)?;
+            texts.insert(name.into(), json!(text));
+            let date = |at: DateTime<Utc>| dart_iso(at);
+            let shared = match &text {
+                Some(text) => share::login_share(&note, text, &sections, date),
+                None => share::note_share(&note, &sections, date),
+            };
+            shares.insert(
+                name.into(),
+                json!({
+                    "html": shared.html,
+                    "photos": shared.photos,
+                    "recordings": shared.recordings,
+                    "text": shared.text,
+                }),
+            );
+            let record = ada
+                .axt_record_with(id, secrets)?
+                .map(|(t, v)| json!({"type": t, "value": axt_json(&v)}));
+            records.insert(name.into(), json!(record));
+        }
+        assert_eq!(Value::Object(texts), expected["texts"][id], "{id}");
+        assert_eq!(Value::Object(shares), expected["shares"][id], "{id}");
+        assert_eq!(Value::Object(records), expected["records"][id], "{id}");
+    }
+
+    // The Pack of the Area, without and with the secrets, byte for byte.
+    let area = Places::new(&ada)
+        .areas()?
+        .into_iter()
+        .find(|a| a.name == "Passwords")
+        .ok_or("Passwords")?;
+    let none = std::collections::HashSet::new();
+    let mut pack_files = Vec::new();
+    for (name, secrets) in [("without", false), ("with", true)] {
+        let pack = ada.pack_of_with(&area.id, &none, secrets)?;
+        assert_eq!(json!(pack.logins()), expected["packLogins"][name]);
+        let bytes = ada.write_pack(&pack, &pack.export_ticks(), false)?;
+        assert!(
+            bytes == std::fs::read(dir.join(format!("{name}.{EXTENSION}")))?,
+            "{name}"
+        );
+        pack_files.push(bytes);
+    }
+
+    // Her Sent Items, signed only, and the entries sending writes.
+    counted_ids(&mut ada, 0x500);
+    let mark = ada.current_seq()?;
+    let key = writer_key();
+    let mut files = Vec::new();
+    for (i, (id, secrets)) in [(bank, false), (bank, true), (shop, true)]
+        .into_iter()
+        .enumerate()
+    {
+        let item = ada.sent_item_with(id, false, secrets)?;
+        let bytes = sent::encode(&item, &key, &[], &mut counted_after(0))?;
+        let name = format!("{i}-{}", if secrets { "with" } else { "without" });
+        assert!(
+            bytes == std::fs::read(dir.join(format!("{name}.{}", sent::EXTENSION)))?,
+            "{name}"
+        );
+        files.push(bytes);
+    }
+    assert_eq!(lines_after(&ada, mark)?, lines_of(&dir.join("sent.jsonl"))?);
+
+    // Ben accepts each in turn, then adds both Packs: the same entries.
+    *clock.lock() = parse_time(times["added"].as_str().ok_or("added")?)?;
+    let held = clock.clone();
+    let mut ben = Store::in_memory(Box::new(move || *held.lock()), || Ok(joiner_key()))?;
+    ben.set_local_setting("author", "Ben")?;
+    counted_ids(&mut ben, 0x600);
+    let mark = ben.current_seq()?;
+    let mut accepted = Vec::new();
+    for bytes in &files {
+        let opened = ben.open_sent_item(bytes)?.map_err(|_| "opened")?;
+        accepted.push(ben.accept_sent_item(&opened.item, false)?);
+    }
+    assert_eq!(
+        lines_after(&ben, mark)?,
+        lines_of(&dir.join("accepted.jsonl"))?
+    );
+    assert_eq!(json!(accepted), expected["accepted"]);
+    counted_ids(&mut ben, 0x700);
+    let mark = ben.current_seq()?;
+    let wall = |at: DateTime<Utc>| at.naive_utc();
+    for bytes in &pack_files {
+        let opened = ben.open_pack(bytes)?.map_err(|e| e.name())?;
+        let all = opened.pack.all_keys();
+        ben.add_pack(&opened, &all, true, &wall, "Pack", "From a Pack")?;
+    }
+    assert_eq!(
+        lines_after(&ben, mark)?,
+        lines_of(&dir.join("added.jsonl"))?
+    );
+    let mut held_logins = serde_json::Map::new();
+    for n in Notes::new(&ben).all()? {
+        if let Some(login) = Logins::new(&ben).by_note(&n.id)? {
+            held_logins.insert(
+                n.id.clone(),
+                json!({
+                    "text": n.text,
+                    "username": login.username,
+                    "password": login.password,
+                    "addresses": login.addresses,
+                    "oneTimeCode": login.one_time_code,
+                }),
+            );
+        }
+    }
+    assert_eq!(Value::Object(held_logins), expected["logins"]);
     Ok(())
 }

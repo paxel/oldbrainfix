@@ -10,8 +10,6 @@
 //! writes the fixtures under `desktop/fixtures`; this crate must read them
 //! the same and write the same entries.
 
-pub mod ai_port;
-pub mod ai_task;
 pub mod ai_tools;
 pub mod alarms;
 pub mod app_link;
@@ -33,10 +31,12 @@ pub mod conflicts;
 pub mod discovery;
 pub mod entry;
 pub mod error;
+pub mod favourites;
 pub mod file_text;
 pub mod findings;
 pub mod folder;
 pub mod frogs;
+pub mod grooming;
 pub mod help_notes;
 pub mod hidden;
 pub mod highlight;
@@ -47,7 +47,10 @@ pub mod imports;
 pub mod join;
 pub mod keys;
 pub mod lan;
-pub mod lan_ask;
+pub mod legacy;
+pub mod legacy_space;
+pub mod legacy_transfer;
+pub mod logins;
 pub mod markdown;
 pub mod named_places;
 pub mod note_history;
@@ -56,9 +59,11 @@ pub mod notes;
 pub mod nudges;
 pub mod obsidian;
 pub mod offers;
+pub mod one_time_codes;
 pub mod overrides;
 pub mod packs;
 pub mod pairing;
+pub mod password_exports;
 pub mod pending;
 pub mod people;
 pub mod person_settings;
@@ -114,15 +119,20 @@ pub use checklists::{
 pub use conflicts::{Conflict, ConflictVersion};
 pub use entry::{Entry, WireEntry, dart_iso, parse_time};
 pub use error::{Error, Result};
+pub use favourites::Favourites;
 pub use file_text::{FileKind, FileReading};
 pub use frogs::{Frog, Frogs, FrogsToday};
+pub use grooming::{
+    Duplicates, Grooming, GroomingGroup, ImportArea, Junk, JunkKind, OlderVersions, OneSubject,
+    SubjectWhy, VersionWhy,
+};
 pub use help_notes::{HelpNotes, HelpTexts, WhatsNew, compare_versions, parse_whats_new};
 pub use history::{
     Adherence, DayTally, DoneTiming, HistoryEntry, OccurrenceStatus, RoutineHistory, ScheduleSpan,
 };
 pub use imports::{
     EarlierImport, ImportFile, ImportSourceKind, ImportSummary, ImportedFrom, ImportedLine,
-    ImportedNote, Imports,
+    ImportedLogin, ImportedNote, Imports,
 };
 pub use named_places::{Coordinates, NamedPlace, NamedPlaces};
 pub use note_history::{NoteChange, NoteChangeKind, NoteHistory};
@@ -169,7 +179,10 @@ pub use signing::{ImportReport, KeyRecord, KeyTrust, PinnedKey, SigningKey};
 pub use store::{Clock, Fields, IdMaker, MomentRow, RefusalMark, RefusedRun, STORE_VERSION, Store};
 pub use sync::Moment;
 pub use tag_tree::{TagNode, TagTree};
-pub use tallies::{Tallies, Tally, TallyBucket, TallyEntry, TallyField, TallyPeriod};
+pub use tallies::{
+    Tallies, Tally, TallyBucket, TallyCheckCounts, TallyEntry, TallyField, TallyLastCheck,
+    TallyPeriod,
+};
 pub use tally_units::{TallyRule, UnitKind, UnitSystem};
 pub use text_boxes::{BoxState, BoxTick, FoundBox, ShownBox, ShownText};
 pub use text_format::StoredText;

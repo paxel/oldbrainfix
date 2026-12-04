@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Add, Share or Tidy, as the Note editor's groups (obf-1014).
 String cardGroupOf(String entry) => switch (entry) {
   'note-file' ||
+  'note-star' ||
   'note-importance' ||
   'note-show-ticks' ||
   'note-hidden-from-ai' ||

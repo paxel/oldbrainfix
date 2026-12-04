@@ -25,6 +25,8 @@ use crate::checklists::{
 };
 use crate::entry::{dart_iso, parse_time};
 use crate::keys::{AREA_KEY_BYTES, SEAL_NONCE_BYTES, seal, unseal};
+use crate::logins::{LoginFields, Logins};
+use crate::note_kinds::NoteKind;
 use crate::notes::keys as note_keys;
 use crate::pending::PendingSet;
 use crate::profile::{Profile, SentProfile, SignedProfile, short_code};
@@ -173,6 +175,10 @@ pub struct SentItem {
     pub lines: Option<Vec<SentLine>>,
     /// Whether `lines` are a Shopping List's.
     pub shopping: bool,
+    /// The fields of the Note's Login (obf-1200); `None` for a Note that
+    /// is none. An older version leaves them and keeps the name and
+    /// description, as it reads a Login (ADR 0064).
+    pub login: Option<LoginFields>,
 }
 
 /// Builds a JSON object in key order, the same with or without
@@ -190,7 +196,8 @@ impl SentItem {
     /// only a cancellation says its kind. Every text says its format, and
     /// the version of its structure when it is more than 1; a file
     /// without them is read as plain, version 1. A Shopping List's note
-    /// says so under `list`, and each of its Lines its reappear time.
+    /// says so under `list`, and each of its Lines its reappear time; a
+    /// Login's its fields under `login`.
     pub fn encode(&self) -> String {
         let sections: Vec<Value> = self
             .sections
@@ -244,6 +251,9 @@ impl SentItem {
             if self.shopping {
                 note.push(("list", json!(shopping_keys::SHOPPING)));
             }
+        }
+        if let Some(login) = &self.login {
+            note.push(("login", login.to_json()));
         }
         note.extend([
             ("sections", Value::Array(sections)),
@@ -337,6 +347,12 @@ impl SentItem {
             None => None,
             Some(lines) => Some(sent_lines(lines, shopping)?),
         };
+        // A Login is no list.
+        let login = match note.get("login") {
+            None | Some(Value::Null) => None,
+            Some(_) if lines.is_some() => return None,
+            Some(login) => Some(LoginFields::from_json(login)?),
+        };
         Some(SentItem {
             id: id.to_string(),
             version,
@@ -350,6 +366,7 @@ impl SentItem {
             routines,
             lines,
             shopping,
+            login,
         })
     }
 }
@@ -560,7 +577,16 @@ impl Store {
     /// carries the own Profile, which the app makes at its first start.
     /// Only a link one of the user's own Devices wrote counts (ADR 0015).
     /// A Note Hidden from AI is refused ([`Error::HiddenFromAi`], #267).
+    /// A Login carries its username and addresses alone, as
+    /// [`Store::sent_item_with`] without its secrets.
     pub fn sent_item_of(&self, note_id: &str, cancel: bool) -> Result<SentItem> {
+        self.sent_item_with(note_id, cancel, false)
+    }
+
+    /// [`Store::sent_item_of`], a Login's password and one-time code with
+    /// it when `secrets` (obf-1200), the person's answer to the question
+    /// the export asks; its username and addresses always.
+    pub fn sent_item_with(&self, note_id: &str, cancel: bool, secrets: bool) -> Result<SentItem> {
         let notes = Notes::new(self);
         let note = notes
             .by_id(note_id)?
@@ -624,6 +650,12 @@ impl Store {
             ),
             (None, None) => None,
         };
+        let login = match NoteKind::of(self, note_id)? {
+            NoteKind::Login => Logins::new(self)
+                .by_note(note_id)?
+                .map(|login| LoginFields::of(&login, secrets)),
+            _ => None,
+        };
         Ok(SentItem {
             id,
             version,
@@ -653,6 +685,7 @@ impl Store {
                 .collect(),
             lines,
             shopping,
+            login,
         })
     }
 
@@ -673,16 +706,33 @@ impl Store {
     /// keys of `to`, else signed only; with `cancel` as its cancellation.
     /// Remembers `to` as the person this Device last sent the Note to,
     /// or forgets it for a file to anyone ([`Store::last_sent_to`]). The
-    /// Note goes as the log has it, without what an AI Task drafted.
+    /// Note goes as the log has it, without what waits as a pending
+    /// change.
     pub fn send_note(
         &self,
         note_id: &str,
         to: Option<&Recipient>,
         cancel: bool,
     ) -> Result<Vec<u8>> {
-        // What an AI Task changed does not leave before Accept: the Note
-        // goes out as the log has it (ADR 0026, obf-1076).
-        let item = self.log_only(|| self.sent_item_of(note_id, cancel))?;
+        self.send_note_with(note_id, to, cancel, false)
+    }
+
+    /// [`Store::send_note`], a Login's password and one-time code with it
+    /// when `secrets` (obf-1200). Nothing goes out of a Legacy space in
+    /// its owner's name (obf-1202).
+    pub fn send_note_with(
+        &self,
+        note_id: &str,
+        to: Option<&Recipient>,
+        cancel: bool,
+        secrets: bool,
+    ) -> Result<Vec<u8>> {
+        if self.is_legacy_space()? {
+            return Err(Error::Invalid("a Legacy space sends nothing".into()));
+        }
+        // What waits as a pending change does not leave before Accept:
+        // the Note goes out as the log has it (ADR 0022, obf-1076).
+        let item = self.log_only(|| self.sent_item_with(note_id, cancel, secrets))?;
         let keys = to.map(|r| r.keys.clone()).unwrap_or_default();
         let file = encode(&item, &self.signing_key()?, &keys, &mut |n| {
             let mut out = vec![0u8; n];
@@ -1192,6 +1242,11 @@ impl Store {
             } else {
                 self.write_checklist(&id, lines)?;
             }
+        }
+        // A Login with what it holds; an update leaves its fields as they
+        // are here (obf-1200).
+        if let Some(login) = &item.login {
+            login.write_to(self, &id)?;
         }
         Ok(id)
     }

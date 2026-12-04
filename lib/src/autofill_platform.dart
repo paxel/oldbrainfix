@@ -1,0 +1,153 @@
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:oldbrainfix_core/oldbrainfix_core.dart';
+
+/// Whether Old Brain Fix is Android's Autofill service (obf-1197);
+/// [unavailable] where this Device cannot fill, before Android 10 or
+/// without Autofill.
+enum AutofillServiceState { on, off, unavailable }
+
+/// The platform seam for filling Logins into other apps (obf-1197): the
+/// app as Android's Autofill service (android/…/LoginFill.kt), whether
+/// it is the one picked, and Android's screen to pick it. Widget tests
+/// hand in a fake or mock the channel.
+abstract interface class AutofillPlatform {
+  /// Whether this Device may have the service; Settings shows the row
+  /// only where it may, so never on the iPhone.
+  bool get available;
+
+  /// Whether the app is the Autofill service now.
+  Future<AutofillServiceState> serviceState();
+
+  /// Opens Android's screen to make the app the Autofill service;
+  /// whether it opened.
+  Future<bool> openSettings();
+}
+
+/// No Autofill service: the default where none is handed in, and the
+/// iPhone's.
+class NoAutofill implements AutofillPlatform {
+  const NoAutofill();
+
+  @override
+  bool get available => false;
+
+  @override
+  Future<AutofillServiceState> serviceState() async =>
+      AutofillServiceState.unavailable;
+
+  @override
+  Future<bool> openSettings() async => false;
+}
+
+/// The channel of Settings' row in the app and of the fill's own engine.
+const autofillChannel = MethodChannel('io.github.paxel.oldbrainfix/autofill');
+
+/// The app's own channel to its Autofill service on Android.
+class AndroidAutofill implements AutofillPlatform {
+  const AndroidAutofill();
+
+  @override
+  bool get available => true;
+
+  @override
+  Future<AutofillServiceState> serviceState() async {
+    final String? state;
+    try {
+      state = await autofillChannel.invokeMethod<String>('state');
+    } on PlatformException {
+      return AutofillServiceState.unavailable;
+    } on MissingPluginException {
+      return AutofillServiceState.unavailable;
+    }
+    return switch (state) {
+      'on' => AutofillServiceState.on,
+      'off' => AutofillServiceState.off,
+      _ => AutofillServiceState.unavailable,
+    };
+  }
+
+  @override
+  Future<bool> openSettings() async {
+    try {
+      return await autofillChannel.invokeMethod<bool>('openSettings') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+}
+
+/// Hands the app's [AutofillPlatform] down to Settings.
+class AutofillScope extends InheritedWidget {
+  final AutofillPlatform autofill;
+
+  const AutofillScope({
+    super.key,
+    required this.autofill,
+    required super.child,
+  });
+
+  /// The app's [AutofillPlatform]; read once, so it does not listen.
+  static AutofillPlatform of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<AutofillScope>()?.autofill ??
+      const NoAutofill();
+
+  @override
+  bool updateShouldNotify(AutofillScope oldWidget) =>
+      autofill != oldWidget.autofill;
+}
+
+/// One fill in the engine the fill starts after the fingerprint or PIN
+/// (`autofillMain`, android/…/LoginFill.kt): asks [channel] for the
+/// form's app and web page, and answers with the Logins of the store
+/// [open] gives for them, locked Areas too, each with its name,
+/// username, password and one-time code at [now]. Without a store, a
+/// request or a Login, or when anything fails, it answers with none, so
+/// the fill never waits for nothing.
+Future<void> answerAutofill({
+  required Future<Store?> Function() open,
+  DateTime Function() now = DateTime.now,
+  MethodChannel channel = autofillChannel,
+}) async {
+  var matches = const <Map<String, Object?>>[];
+  try {
+    final request = await channel.invokeMapMethod<String, Object?>('request');
+    final package = request?['package'];
+    if (package is String) {
+      final webDomain = request?['webDomain'];
+      final store = await open();
+      if (store != null) {
+        try {
+          matches = [
+            for (final login in Autofill.matches(
+              store,
+              package: package,
+              webDomain: webDomain is String ? webDomain : null,
+              now: now(),
+            ))
+              {
+                'name': login.name,
+                'username': login.username,
+                'password': login.password,
+                'code': login.code,
+              },
+          ];
+        } finally {
+          store.close();
+        }
+      }
+    }
+  } catch (_) {
+    // Nothing to fill; the fill ends all the same.
+    matches = const [];
+  }
+  try {
+    await channel.invokeMethod<void>('matches', matches);
+  } on PlatformException {
+    // The fill gave up already.
+  } on MissingPluginException {
+    // As above.
+  }
+}

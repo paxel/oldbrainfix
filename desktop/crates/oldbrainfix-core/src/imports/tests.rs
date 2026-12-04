@@ -733,6 +733,7 @@ fn only_formats_known_here_are_taken() {
         format: "x-future".into(),
         captured: now(),
         lines: None,
+        login: None,
         photos: Vec::new(),
         path: None,
     };

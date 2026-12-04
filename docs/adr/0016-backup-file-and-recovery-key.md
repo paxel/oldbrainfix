@@ -160,3 +160,7 @@ A Device takes a statement only when the old Device is paired with it, its key p
 - A restore of a restored Device is not followed as a chain: a Device that never took the first successor does not take the second.
 - A statement once made is kept: a Device that took it already ignores it.
 - The old Device's Area Locks and App Lock come back with the same PIN, so a PIN set on one Device now opens its successor.
+
+## Amended by obf-1201 (#525)
+
+A Device with Legacy Contacts seals each Backup it writes once more into its Legacy copy, for those contacts' Legacy Sheets and Devices (ADR 0066). The Backup file, its key, the passphrase and the Recovery Sheet stay as they are: none of them opens a Legacy copy, and no Legacy Sheet opens a Backup.

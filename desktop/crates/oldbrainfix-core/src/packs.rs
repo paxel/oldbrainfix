@@ -37,6 +37,7 @@ use crate::checklists::{
 use crate::entry::{Entry, dart_iso};
 use crate::file_text;
 use crate::frogs::{Frogs, keys as frog_keys};
+use crate::logins::{LoginFields, Logins};
 use crate::note_kinds::NoteKind;
 use crate::notes::{Attachment, Note, Notes, keys as note_keys};
 use crate::person_settings::PersonSettings;
@@ -231,6 +232,10 @@ pub struct PackNote {
     pub recordings: Vec<PackFile>,
     /// Its attached files (ADR 0047).
     pub attachments: Vec<PackFile>,
+    /// The fields of its Login (obf-1200): the username and addresses,
+    /// the password and one-time code only when the person said they go
+    /// along; none for no Login.
+    pub login: Option<LoginFields>,
 }
 
 impl PackNote {
@@ -240,6 +245,8 @@ impl PackNote {
             NoteKind::Tally
         } else if self.session.is_some() {
             NoteKind::Session
+        } else if self.login.is_some() {
+            NoteKind::Login
         } else if self.lines.is_none() {
             NoteKind::Plain
         } else if self.shopping {
@@ -393,6 +400,13 @@ fn base64_length(bytes: usize) -> usize {
 }
 
 impl Pack {
+    /// How many of its Notes are Logins (obf-1200): exporting it asks
+    /// whether their passwords and one-time codes go along while it is
+    /// more than 0.
+    pub fn logins(&self) -> usize {
+        self.notes.iter().filter(|n| n.login.is_some()).count()
+    }
+
     /// The tree of the Pack (Q468, Q459): its Areas, each with the Notes
     /// filed into it alone and then its Topics with theirs, then the
     /// Notes of no Area; under each Note its photos, each with its Photo
@@ -861,6 +875,7 @@ impl Pack {
                         )
                     })
                     .collect(),
+                login: n.login.clone(),
             })
             .collect();
         Pack {
@@ -1002,6 +1017,9 @@ fn note_json(n: &PackNote, files: Option<&BytesOf>) -> Result<Value> {
             checklist_keys::CHECKLIST
         };
         pairs.push(("list", json!(list)));
+    }
+    if let Some(login) = &n.login {
+        pairs.push(("login", login.to_json()));
     }
     if let Some(bytes_of) = files {
         if n.outside {
@@ -1270,7 +1288,10 @@ fn check(pack: &Pack) -> bool {
             .fields
             .iter()
             .all(|f| f.multiplies.is_none_or(|m| m < n.fields.len()));
-        area_ok && topic_ok && pool_ok && fields_ok
+        // A Login is no list, Tally or Session.
+        let login_ok =
+            n.login.is_none() || (n.lines.is_none() && n.fields.is_empty() && n.session.is_none());
+        area_ok && topic_ok && pool_ok && fields_ok && login_ok
     })
 }
 
@@ -1383,6 +1404,10 @@ fn note(json: &Value) -> Option<PackNote> {
         .iter()
         .map(attached)
         .collect::<Option<_>>()?;
+    let login = match present(json, "login") {
+        None => None,
+        Some(login) => Some(LoginFields::from_json(login)?),
+    };
     Some(PackNote {
         area,
         topic,
@@ -1403,6 +1428,7 @@ fn note(json: &Value) -> Option<PackNote> {
         photos,
         recordings,
         attachments,
+        login,
     })
 }
 
@@ -1554,33 +1580,66 @@ impl Store {
     /// whose Tallies the app does not show. Only the names of the Areas
     /// and Topics go along (Q469). Nothing in the trash or merged into
     /// another Note. Refused when a Note it would hold is Hidden from AI
-    /// ([`Error::HiddenFromAi`], #267).
+    /// ([`Error::HiddenFromAi`], #267). A Login goes with its username and
+    /// addresses alone, as [`Store::pack_of_with`] without its secrets.
     pub fn pack_of(&self, from: &str, closed: &HashSet<String>) -> Result<Pack> {
-        let notes = Notes::new(self);
+        self.pack_of_with(from, closed, false)
+    }
+
+    /// [`Store::pack_of`], a Login's password and one-time code with it
+    /// when `secrets` (obf-1200), the person's answer to the question the
+    /// export asks; its username and addresses always.
+    pub fn pack_of_with(
+        &self,
+        from: &str,
+        closed: &HashSet<String>,
+        secrets: bool,
+    ) -> Result<Pack> {
         let places = Places::new(self);
         let is_area = places.area_by_id(from)?.is_some();
         let picked: Vec<Note> = if is_area || places.topic_by_id(from)?.is_some() {
-            // The Area's own Notes first, then each Topic's, by name.
-            let mut ids = vec![from.to_string()];
-            if is_area {
-                ids.extend(places.topics(from)?.into_iter().map(|t| t.id));
-            }
-            let all = notes.all()?;
-            ids.iter()
-                .flat_map(|id| {
-                    all.iter()
-                        .filter(move |n| n.place.as_deref() == Some(id.as_str()))
-                })
-                .cloned()
-                .collect()
+            self.placed_in(from)?
         } else {
-            let note = notes
+            let note = Notes::new(self)
                 .by_id(from)?
                 .filter(|n| !n.is_trashed() && !n.is_merged())
                 .ok_or_else(|| Error::Invalid(format!("not an Area, Topic or Note: {from}")))?;
             vec![note]
         };
-        self.pack_of_notes(&picked, closed, Hidden::Refused)
+        self.pack_of_notes(&picked, closed, Hidden::Refused, secrets)
+    }
+
+    /// The Pack of the Area `area_id` as it is taken over from a Legacy
+    /// space (obf-1202, ADR 0066), as the Dart core's `packOfArea`: its
+    /// Notes and its Topics' Notes and the Tallies their Sessions pick
+    /// from elsewhere, as [`Store::pack_of`] lists them, but with every
+    /// lock open, those Hidden from AI among them, and each Login whole,
+    /// its password and one-time code with it.
+    pub fn pack_of_area(&self, area_id: &str) -> Result<Pack> {
+        if Places::new(self).area_by_id(area_id)?.is_none() {
+            return Err(Error::Invalid(format!("not an Area: {area_id}")));
+        }
+        let picked = self.placed_in(area_id)?;
+        self.pack_of_notes(&picked, &HashSet::new(), Hidden::Kept, true)
+    }
+
+    /// The Notes filed into the Area or Topic `from`: the Area's own
+    /// Notes first, then each Topic's, by name.
+    fn placed_in(&self, from: &str) -> Result<Vec<Note>> {
+        let places = Places::new(self);
+        let mut ids = vec![from.to_string()];
+        if places.area_by_id(from)?.is_some() {
+            ids.extend(places.topics(from)?.into_iter().map(|t| t.id));
+        }
+        let all = Notes::new(self).all()?;
+        Ok(ids
+            .iter()
+            .flat_map(|id| {
+                all.iter()
+                    .filter(move |n| n.place.as_deref() == Some(id.as_str()))
+            })
+            .cloned()
+            .collect())
     }
 
     /// The Pack of everything the tree may offer for feedback, as
@@ -1597,7 +1656,8 @@ impl Store {
     /// Topics' Notes as [`Store::pack_of`] lists them, then the Notes
     /// filed into no Area, newest capture first; nothing in the trash or
     /// merged, and nothing Hidden from AI (#267), which the user did not
-    /// pick.
+    /// pick. A Login goes without its password and one-time code
+    /// (obf-1200).
     pub fn pack_of_all_by(
         &self,
         closed: &HashSet<String>,
@@ -1623,7 +1683,7 @@ impl Store {
             .cloned()
             .collect();
         picked.extend(all.iter().filter(|n| n.place.is_none()).cloned());
-        self.pack_of_notes(&picked, closed, Hidden::LeftOut)
+        self.pack_of_notes(&picked, closed, Hidden::LeftOut, false)
     }
 
     /// The Pack of a Backup opened to take Notes back from it (#285), as
@@ -1635,7 +1695,9 @@ impl Store {
     /// lists them; the Tallies a Session picks from that are not among
     /// them after them, but for those filed into an Area of `closed`. The
     /// files' sizes come from `size_of`, `photo` or `audio` and a hash to
-    /// the size of the bytes held, none for none.
+    /// the size of the bytes held, none for none. A Login comes back
+    /// whole, its password and one-time code with it: a Backup holds
+    /// everything (obf-1200).
     pub fn pack_of_everything(
         &self,
         closed: &HashSet<String>,
@@ -1677,7 +1739,7 @@ impl Store {
             .cloned()
             .collect();
         picked.extend(kept.iter().filter(|n| n.place.is_none()).cloned());
-        let (pack, order) = self.pack_of_notes_by(&picked, closed, size_of, Hidden::Kept)?;
+        let (pack, order) = self.pack_of_notes_by(&picked, closed, size_of, Hidden::Kept, true)?;
         let mut trashed = BTreeSet::new();
         for (i, id) in order.iter().enumerate() {
             if notes.by_id(id)?.is_some_and(|n| n.is_trashed()) {
@@ -1694,15 +1756,19 @@ impl Store {
     /// The Pack of `picked`, in their order, and the Tallies their
     /// Sessions pick from that are not among them after them, but for
     /// those filed into an Area of `closed`; what is Hidden from AI goes
-    /// as `hidden` says.
+    /// as `hidden` says, a Login's password and one-time code only with
+    /// `secrets`.
     fn pack_of_notes(
         &self,
         picked: &[Note],
         closed: &HashSet<String>,
         hidden: Hidden,
+        secrets: bool,
     ) -> Result<Pack> {
         let held = |kind: &str, hash: &str| self.blob(kind, hash).map(|b| b.len());
-        Ok(self.pack_of_notes_by(picked, closed, &held, hidden)?.0)
+        Ok(self
+            .pack_of_notes_by(picked, closed, &held, hidden, secrets)?
+            .0)
     }
 
     /// [`Store::pack_of_notes`] with the files' sizes from `size_of`, and
@@ -1713,6 +1779,7 @@ impl Store {
         closed: &HashSet<String>,
         size_of: &SizeOf,
         hidden: Hidden,
+        secrets: bool,
     ) -> Result<(Pack, Vec<String>)> {
         let notes = Notes::new(self);
         let places = Places::new(self);
@@ -1802,7 +1869,8 @@ impl Store {
                     }
                 }
             }
-            out.push(self.pack_note(&note, area, topic, i >= picked.len(), &index, size_of)?);
+            let outside = i >= picked.len();
+            out.push(self.pack_note(&note, (area, topic), outside, &index, size_of, secrets)?);
         }
         let pack = Pack {
             areas: area_names,
@@ -1813,16 +1881,17 @@ impl Store {
     }
 
     /// The Note `note` as a Pack carries it, filed into the Pack's Area
-    /// `area` and Topic `topic`, its Session's pool by `index`, the sizes
-    /// of its files from `size_of`.
+    /// and Topic `place`, its Session's pool by `index`, the sizes of its
+    /// files from `size_of`, a Login's password and one-time code only
+    /// with `secrets`.
     fn pack_note(
         &self,
         note: &Note,
-        area: Option<usize>,
-        topic: Option<usize>,
+        (area, topic): (Option<usize>, Option<usize>),
         outside: bool,
         index: &HashMap<String, usize>,
         size_of: &SizeOf,
+        secrets: bool,
     ) -> Result<PackNote> {
         let id = &note.id;
         let kind = NoteKind::of(self, id)?;
@@ -1904,6 +1973,12 @@ impl Store {
             }),
             None => None,
         };
+        let login = match kind {
+            NoteKind::Login => Logins::new(self)
+                .by_note(id)?
+                .map(|login| LoginFields::of(&login, secrets)),
+            _ => None,
+        };
         Ok(PackNote {
             area,
             topic,
@@ -1967,6 +2042,7 @@ impl Store {
                     ..file("file", &a.hash, note.attachment_texts.get(&a.hash))
                 })
                 .collect(),
+            login,
         })
     }
 
@@ -2351,6 +2427,9 @@ impl Store {
             if let Some(text) = &d.text {
                 self.append(id, &note_keys::file_text(hash), Some(text), None)?;
             }
+        }
+        if let Some(login) = &n.login {
+            login.write_to(self, id)?;
         }
         if let Some(lines) = &n.lines {
             let making = self.new_id()?;

@@ -106,14 +106,14 @@ fn sub(harness: &mut Harness<'_, App>, label: &str) {
 }
 
 /// Opens the menu of the sidebar's Area or Topic `name` and picks `entry`,
-/// an Area's under Export ▸ (obf-1145).
+/// an Area's under More… ▸ (obf-1145, obf-1208).
 fn place_menu(harness: &mut Harness<'_, App>, name: &str, entry: &str) {
     harness
         .get_by_role_and_label(Role::Button, name)
         .click_secondary();
     harness.run();
     if name == "Health" {
-        sub(harness, "Export");
+        sub(harness, "More…");
     }
     click(harness, entry);
 }

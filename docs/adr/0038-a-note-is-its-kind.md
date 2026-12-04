@@ -49,3 +49,7 @@ Going back to a Plain Note, and making a list, stay as they are (ADR 0030). Swit
 ## The Session (ADR 0039)
 
 Amended by ADR 0039 (#191): the Session is a kind, read after the Tally and before the lists, while the Note holds a pool, or one of its Routines holds one as an older version wrote it. The kind badge offers a Session from a Plain Note and a Plain Note from a Session. A Session's content is its setup: the pool, the count, and the rule and weekday counts as badges.
+
+## The Login (ADR 0064)
+
+Amended by ADR 0064 (obf-1195): the Login is a kind, read after the Tally and the Session from the Note's `kind`. Its name and description are its text; its username, password, addresses, one-time code and passkeys lie in fields of the Note, never in its text. The kind badge offers a Login from a Plain Note, its lines with a label or an address filling the fields, and a Plain Note from a Login, its fields lines of its text again.

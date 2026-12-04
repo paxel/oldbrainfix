@@ -1,8 +1,8 @@
 //! The viewer of a Markdown file (obf-1056): a file opened from the
 //! command line, with "Open with" or File ▸ Open ▸ Markdown file… shows in
 //! a window of its own as a Note's reading view shows its Note (#322,
-//! obf-1015): drawn as it reads, in a column in the middle, at the
-//! Device's text size. Nothing of it goes into the store or syncs; it is
+//! obf-1015): drawn as it reads, at the Device's text size, though in a
+//! column in the middle. Nothing of it goes into the store or syncs; it is
 //! read again as it changes on disk ([`crate::md_source`]).
 //!
 //! Its wiki links open the file they name in the same window, at the
@@ -42,6 +42,17 @@ use crate::{icons, read_text, text_menu, theme};
 
 /// The sizes of the six levels of heading, in parts of the text's size.
 pub const HEADINGS: [f32; 6] = [1.6, 1.4, 1.25, 1.1, 1.0, 0.95];
+
+/// The viewer's widest column, in parts of its text's size (obf-1056):
+/// about 70 characters, half a size each on average, so a maximized
+/// window does not run its lines across a wide screen.
+pub const MEASURE: f32 = 35.0;
+
+/// The viewer's widest column for its text at `size` points, the
+/// Device's text size in it.
+pub fn measure(size: f32) -> f32 {
+    MEASURE * size
+}
 
 /// The viewport of the `serial`th viewer opened while the app runs.
 pub fn viewport_id(serial: u64) -> ViewportId {
@@ -403,7 +414,11 @@ impl Viewer {
                 let before = find_marks::set(&ctx, marks);
                 let searched = text_menu::searches(&ctx, true);
                 text_menu::finds_in_file(&ctx);
+                // Its words copy as they show, as egui copies them
+                // (obf-1175).
+                let plain = read_text::plain_copies(&ctx, true);
                 self.content(ui, t);
+                read_text::plain_copies(&ctx, plain);
                 text_menu::searches(&ctx, searched);
                 find_marks::set(&ctx, before);
             });
@@ -588,7 +603,9 @@ impl Viewer {
             Some(find_bar::Asked::SearchAll) => {
                 asked.push(Asked::SearchAll(bar.query().to_string()));
             }
-            None => {}
+            // A file shown is only read: its bar has no replace row
+            // (obf-1180).
+            Some(find_bar::Asked::Replace { .. }) | None => {}
         }
         ui.add_space(4.0);
         let drawn_at = |f: &Finding| {
@@ -626,7 +643,7 @@ impl Viewer {
                 return;
             }
         };
-        let column = note_window::measure(theme::content(ui, READ_SIZE));
+        let column = measure(theme::content(ui, READ_SIZE));
         let mut scroll = egui::ScrollArea::vertical()
             .id_salt(("markdown", self.viewport))
             .auto_shrink([false, false]);
@@ -1053,6 +1070,7 @@ impl Draw<'_> {
         let room = TableRoom {
             card: None,
             wide: Some(self.wide),
+            edits: false,
         };
         let none = BoxLook::default();
         let text = (source, text_format::MARKDOWN, &none);

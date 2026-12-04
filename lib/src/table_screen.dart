@@ -14,6 +14,7 @@ import 'menu_groups.dart';
 import 'page_bar.dart';
 import 'photo_platform.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 import 'text_marks_view.dart';
 import 'two_row_text_field.dart';
 
@@ -213,7 +214,7 @@ class TableSortTap extends StatelessWidget {
       },
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: onSort,
+        onTap: markedTap(context, onSort),
         child: child,
       ),
     );
@@ -560,6 +561,9 @@ class _TableScreenState extends State<TableScreen> {
         TagTextController(
             text: MarkdownTables.cell(_text, _at, cell.row, cell.column) ?? '',
             hideMarks: widget.edit?.twoRows ?? false,
+            // Its bars are written escaped: nothing in it is covered
+            // (obf-1190).
+            covers: false,
           )
           ..markdown = true
           ..boxes = _ticking;
@@ -708,8 +712,10 @@ class _TableScreenState extends State<TableScreen> {
                       LookGrown(
                         child: Switch(
                           value: table.headingColumn,
-                          onChanged: (_) =>
-                              Navigator.of(context).pop(_Op.headings),
+                          onChanged: markedChange(
+                            context,
+                            (_) => Navigator.of(context).pop(_Op.headings),
+                          ),
                         ),
                       ),
                     ],

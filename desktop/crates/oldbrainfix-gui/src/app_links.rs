@@ -105,7 +105,7 @@ pub fn targets(store: &Store, t: &L10n, advanced: bool) -> Result<Vec<Target>> {
         }
     }
     for note in Notes::new(store).all()? {
-        let visible = note.visible_text();
+        let visible = crate::covered::visible_text(&note);
         let name = visible.lines().next().unwrap_or_default().trim();
         if !name.is_empty() {
             out.push(Target {
@@ -261,7 +261,7 @@ pub fn linked_row_clicks(ui: &mut Ui, of: &str, row: &LinkedRow) {
 /// The first line with words of `note` as it reads, without the spaces
 /// around it; empty when it has none.
 pub fn name_of(note: &Note) -> String {
-    note.visible_text()
+    crate::covered::visible_text(note)
         .lines()
         .map(str::trim)
         .find(|line| !line.is_empty())

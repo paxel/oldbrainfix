@@ -12,6 +12,13 @@
 //! single text finds with [`in_text`]. Opening it with words already in
 //! its field, at a place found, is [`FindBar::new`] with
 //! [`FindBar::starting_at`].
+//!
+//! Over a text this Device edits it also replaces (obf-1180): its
+//! replace row, opened by its own button or Ctrl+H (Cmd+Option+F on
+//! macOS), holds what the places found are to read instead, Replace,
+//! which replaces the current place and goes on to the next, and Replace
+//! all. The one drawing it does the replacing ([`Asked::Replace`]) and
+//! tells it where it replaced ([`FindBar::replaced`]).
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -19,7 +26,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use egui::{Id, Key, RichText, Ui};
 use oldbrainfix_core::findings::{self, Finding};
 
-use crate::app::{icon_button, name_field};
+use crate::app::{icon_button, name_field, step_button};
 use crate::find_marks::{self, Current, FindMarks};
 use crate::icons;
 use crate::l10n::L10n;
@@ -32,6 +39,19 @@ pub enum Asked {
     /// Search all Notes: All Notes' search is to find its words
     /// (obf-1055).
     SearchAll,
+    /// Replace, or with `all` Replace all (obf-1180): the current place,
+    /// or every place, is to read as [`FindBar::replacement`] says.
+    Replace { all: bool },
+}
+
+/// Where the bar goes on after a place was replaced (obf-1180): the
+/// first place found from `index` on that does not lie in the same text
+/// before `start`, where the words put in end.
+#[derive(Debug, Clone)]
+struct Landing {
+    index: usize,
+    place: Finding,
+    start: usize,
 }
 
 /// A find bar's state: its words, the places they were found last and
@@ -51,6 +71,13 @@ pub struct FindBar {
     focus: bool,
     /// The current place is to come into view.
     reveal: bool,
+    /// Its replace row is open (obf-1180), what it replaces with, and
+    /// whether that row's field takes the keyboard in the next frame.
+    replacing: bool,
+    replacement: String,
+    replace_focus: bool,
+    /// Where to go on once found anew after a place was replaced.
+    landing: Option<Landing>,
 }
 
 impl FindBar {
@@ -67,6 +94,10 @@ impl FindBar {
             wanted: None,
             focus,
             reveal: true,
+            replacing: false,
+            replacement: String::new(),
+            replace_focus: false,
+            landing: None,
         }
     }
 
@@ -93,6 +124,44 @@ impl FindBar {
         Id::unique(("find bar", self.id))
     }
 
+    /// The id of its replace row's field (obf-1180).
+    pub fn replace_id(&self) -> Id {
+        Id::unique(("replace bar", self.id))
+    }
+
+    /// Opens its replace row (obf-1180), Ctrl+H: the keyboard goes into
+    /// the field for the words found while it holds none, else into the
+    /// replace row's.
+    pub fn open_replace(&mut self) {
+        self.replacing = true;
+        if self.query.trim().is_empty() {
+            self.focus = true;
+            self.replace_focus = false;
+        } else {
+            self.focus = false;
+            self.replace_focus = true;
+        }
+    }
+
+    /// What its replace row holds while it is open (obf-1180).
+    pub fn replacement(&self) -> Option<&str> {
+        self.replacing.then_some(self.replacement.as_str())
+    }
+
+    /// The place found at `index`, `place`, was replaced by words `len`
+    /// bytes long (obf-1180): once found anew, the bar goes on to the
+    /// next place after them, which comes into view.
+    pub fn replaced(&mut self, index: usize, place: Finding, len: usize) {
+        let start = place.start + len;
+        self.landing = Some(Landing {
+            index,
+            place,
+            start,
+        });
+        self.found_in = None;
+        self.reveal = true;
+    }
+
     /// Finds its words anew with `find` where they or what it finds in,
     /// whose contents hash to `texts`, changed; the current place stays
     /// the one it was where it is still found, else the first.
@@ -103,12 +172,19 @@ impl FindBar {
         }
         let before = self.current().cloned();
         let found = find(&self.query);
-        let same = |a: &Finding, b: &Finding| {
-            a.part == b.part && a.key == b.key && a.section == b.section && a.start == b.start
-        };
-        self.at = match self.wanted.take().or(before) {
-            Some(wanted) => found.iter().position(|f| same(f, &wanted)).unwrap_or(0),
-            None => 0,
+        self.at = match (self.landing.take(), self.wanted.take().or(before)) {
+            // After a replace, the places before it are as they were.
+            (Some(landing), _) => found
+                .iter()
+                .enumerate()
+                .skip(landing.index)
+                .find(|(_, f)| !(same_text(f, &landing.place) && f.start < landing.start))
+                .map_or(0, |(i, _)| i),
+            (None, Some(wanted)) => found
+                .iter()
+                .position(|f| same_place(f, &wanted))
+                .unwrap_or(0),
+            (None, None) => 0,
         };
         self.found = Arc::new(found);
         self.found_in = Some(key);
@@ -178,6 +254,27 @@ impl FindBar {
     /// words are nowhere `said`: a viewer of a file names the file there
     /// (obf-1056).
     pub fn show_with(&mut self, ui: &mut Ui, t: &L10n, said: (&str, &str)) -> Option<Asked> {
+        self.draw(ui, t, said, None)
+    }
+
+    /// As [`FindBar::show`] over a text this Device edits (obf-1180):
+    /// with its button for the replace row first, and the row under it
+    /// while it is open, Replace and Replace all taken while `replaces`,
+    /// some place found lying in a text that may be changed here.
+    pub fn show_replacing(&mut self, ui: &mut Ui, t: &L10n, replaces: bool) -> Option<Asked> {
+        let said = (t.desk_find_hint(), t.desk_find_none());
+        self.draw(ui, t, said, Some(replaces))
+    }
+
+    /// Draws the bar, and with `replaces` its replace row's button and,
+    /// while open, the row.
+    fn draw(
+        &mut self,
+        ui: &mut Ui,
+        t: &L10n,
+        said: (&str, &str),
+        replaces: Option<bool>,
+    ) -> Option<Asked> {
         let (hint, nowhere) = said;
         let text = ui.visuals().text_color();
         let weak = ui.visuals().weak_text_color();
@@ -228,6 +325,18 @@ impl FindBar {
                 };
                 ui.label(RichText::new(said).color(weak));
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    // Opens and closes the replace row (obf-1180).
+                    if replaces.is_some() {
+                        let label = t.desk_replace_open();
+                        let said = format!("{label} ({})", replace_keys(ui.ctx()));
+                        let shade = if self.replacing { text } else { weak };
+                        let button =
+                            step_button(ui, (icons::FIND_REPLACE, label, &said), true, shade);
+                        if button.clicked() {
+                            self.replacing = !self.replacing;
+                            self.replace_focus = self.replacing;
+                        }
+                    }
                     icons::show(ui, icons::SEARCH, 20.0, weak);
                     let id = self.field_id();
                     let field = ui.add(
@@ -261,6 +370,11 @@ impl FindBar {
                 });
             });
         });
+        if let Some(replaces) = replaces.filter(|_| self.replacing)
+            && let Some(replace) = self.replace_row(ui, t, replaces)
+        {
+            asked = Some(replace);
+        }
         // The count follows in the next frame, found anew.
         if (self.at, self.found_in) != before {
             ui.ctx().request_repaint();
@@ -268,6 +382,90 @@ impl FindBar {
         asked
     }
 }
+
+impl FindBar {
+    /// The replace row under the bar (obf-1180), from the right: Replace
+    /// all and Replace, taken while `replaces` and some place is found,
+    /// then its field under the bar's. Enter in its field is Replace, the
+    /// field keeping the keyboard.
+    fn replace_row(&mut self, ui: &mut Ui, t: &L10n, replaces: bool) -> Option<Asked> {
+        let text = ui.visuals().text_color();
+        let mut asked = None;
+        let takes = replaces && !self.found.is_empty();
+        ui.horizontal(|ui| {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let all = egui::Button::new(RichText::new(t.desk_replace_all()).color(text));
+                if ui.add_enabled(takes, all).clicked() {
+                    asked = Some(Asked::Replace { all: true });
+                }
+                let one = egui::Button::new(RichText::new(t.desk_replace()).color(text));
+                if ui.add_enabled(takes, one).clicked() {
+                    asked = Some(Asked::Replace { all: false });
+                }
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                    // Under the bar's field: past its button and its icon.
+                    let spacing = ui.spacing().item_spacing.x;
+                    ui.add_space(24.0 + 20.0 + spacing * 2.0);
+                    let hint = t.desk_replace_hint();
+                    let id = self.replace_id();
+                    let field = ui.add(
+                        crate::theme::field(ui, &mut self.replacement)
+                            .id(id)
+                            .hint_text(hint)
+                            .text_color(text)
+                            .desired_width(ui.available_width()),
+                    );
+                    name_field(ui, &field, hint);
+                    crate::text_menu::show(ui, t, &field, &self.replacement);
+                    if !ui.is_sizing_pass() && std::mem::take(&mut self.replace_focus) {
+                        field.request_focus();
+                        select_all(ui, id, &self.replacement);
+                    }
+                    let entered = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+                    if entered {
+                        if takes {
+                            asked = Some(Asked::Replace { all: false });
+                        }
+                        field.request_focus();
+                    }
+                });
+            });
+        });
+        asked
+    }
+}
+
+/// Whether `a` and `b` are the same place found.
+pub fn same_place(a: &Finding, b: &Finding) -> bool {
+    same_text(a, b) && a.start == b.start
+}
+
+/// Whether `a` and `b` were found in the same text.
+fn same_text(a: &Finding, b: &Finding) -> bool {
+    a.part == b.part && a.key == b.key && a.section == b.section
+}
+
+/// Whether the keys that open the replace row were pressed, taken from
+/// what the fields see (obf-1180): Ctrl+H, which a text field would take
+/// as Backspace; on macOS Cmd+Option+F, as Cmd+H hides the app there.
+/// Asked before Ctrl+F, which takes Option along.
+pub fn replace_key(input: &mut egui::InputState) -> bool {
+    let (modifiers, key) = REPLACE_KEYS;
+    input.consume_key(modifiers, key)
+}
+
+/// The keys of the replace row as the system writes them.
+pub fn replace_keys(ctx: &egui::Context) -> String {
+    let (modifiers, key) = REPLACE_KEYS;
+    ctx.format_shortcut(&egui::KeyboardShortcut::new(modifiers, key))
+}
+
+#[cfg(target_os = "macos")]
+const REPLACE_KEYS: (egui::Modifiers, Key) =
+    (egui::Modifiers::COMMAND.plus(egui::Modifiers::ALT), Key::F);
+
+#[cfg(not(target_os = "macos"))]
+const REPLACE_KEYS: (egui::Modifiers, Key) = (egui::Modifiers::COMMAND, Key::H);
 
 /// The places `query` is found in `shown`, a single text as it shows in
 /// `format`: what a bar over a viewer of one text finds with

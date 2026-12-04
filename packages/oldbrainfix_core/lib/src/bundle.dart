@@ -178,7 +178,8 @@ Future<({int entries, int blobs})> writeAreaOffer(
 }
 
 /// Writes [entries] as a bundle to [path], with their blobs and, given
-/// one, the [offer] after them.
+/// one, the [offer] after them. A Legacy space writes none (obf-1202):
+/// what it holds was signed as its owner, and goes nowhere.
 Future<({int entries, int blobs})> _writeZip(
   Store store,
   String path,
@@ -186,6 +187,9 @@ Future<({int entries, int blobs})> _writeZip(
   Uint8List Function()? nonce,
   Uint8List? offer,
 }) async {
+  if (store.isLegacySpace) {
+    throw StateError('a Legacy space writes no bundle');
+  }
   final blobs = <String>{
     for (final e in entries)
       for (final (kind, prefix) in Sync.blobKinds)

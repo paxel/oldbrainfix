@@ -761,3 +761,149 @@ fn a_tally_recorded_in_before_its_note_was_filed_in_goes_along() -> TestResult {
     assert_eq!(ids, [entry.id]);
     Ok(())
 }
+
+#[test]
+fn met_with_makes_a_tally_of_one_check_field() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let tallies = Tallies::new(&ann);
+    let friends = Places::new(&ann).add_area("Friends")?.id;
+    let note = tallies.make_met_with(" Anna ", "Met with ", " Met ", Some(&friends))?;
+    let made = Notes::new(&ann).by_id(&note)?.ok_or("the Note")?;
+    assert_eq!(made.text, "Met with Anna");
+    assert_eq!(made.place.as_deref(), Some(friends.as_str()));
+    let tally = tallies.by_note(&note)?.ok_or("a Tally")?;
+    let fields: Vec<(&str, bool)> = tally
+        .fields
+        .iter()
+        .map(|f| (f.name.as_str(), f.check))
+        .collect();
+    assert_eq!(fields, [("Met", true)]);
+    let german = tallies.make_met_with("Ben", "Treffen mit", "Getroffen", None)?;
+    let made = Notes::new(&ann).by_id(&german)?.ok_or("the Note")?;
+    assert_eq!(made.text, "Treffen mit Ben");
+    // Nothing is written for a name or field missing.
+    let before = ann.all_entries()?.len();
+    assert!(tallies.make_met_with(" ", "Met with", "Met", None).is_err());
+    assert!(tallies.make_met_with("Ben", "Met with", " ", None).is_err());
+    assert_eq!(ann.all_entries()?.len(), before);
+    Ok(())
+}
+
+#[test]
+fn the_last_day_and_the_counts_go_by_the_day_an_entry_counts_for() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let tallies = Tallies::new(&ann);
+    let note = tallies.make_met_with("Anna", "Met with", "Met", None)?;
+    let met = tallies.by_note(&note)?.ok_or("a Tally")?.fields[0]
+        .id
+        .clone();
+    let minutes = tallies.add_field(&note, "Minutes", "min", None, None)?;
+    let add = |when: DateTime<Utc>| tallies.add(&note, &values(&[(&met, 1.0)]), "", Some(when));
+    let tally = tallies.by_note(&note)?.ok_or("a Tally")?;
+    let entries = || tallies.entries(&note, &everyone());
+    let last = |now| -> Made<Option<TallyLastCheck>> {
+        Ok(tally.last_check(&met, &entries()?, now, &utc_wall))
+    };
+    let counts = |now, week_start| -> Made<(usize, usize, usize)> {
+        let c = tally.check_counts(&met, &entries()?, now, &utc_wall, week_start);
+        Ok((c.week, c.month, c.year))
+    };
+    let on = |day: Day, days_ago| Some(TallyLastCheck { day, days_ago });
+    // No entry yet.
+    let saturday = at(2026, 1, 3, 12)?;
+    assert_eq!(last(saturday)?, None);
+    assert_eq!(counts(saturday, 1)?, (0, 0, 0));
+    // Back-dated: last year, the Tuesday and twice on the Thursday of a
+    // week begun in December.
+    add(at(2025, 6, 15, 12)?)?;
+    add(at(2025, 12, 30, 18)?)?;
+    add(at(2026, 1, 1, 8)?)?;
+    add(at(2026, 1, 1, 20)?)?;
+    // A line alone, a number alone and a tick a modified app made 0 tick
+    // nothing; a removed one never counts, one after today not yet.
+    tallies.add(&note, &BTreeMap::new(), "Coffee", Some(at(2026, 1, 2, 9)?))?;
+    tallies.add(
+        &note,
+        &values(&[(&minutes, 30.0)]),
+        "",
+        Some(at(2026, 1, 2, 10)?),
+    )?;
+    let zero = add(at(2026, 1, 2, 11)?)?;
+    ann.append(&zero.id, &keys::value(&met), Some("0"), None)?;
+    let removed = add(at(2026, 1, 2, 12)?)?;
+    tallies.trash_entry(&removed.id)?;
+    add(at(2026, 1, 10, 8)?)?;
+    assert_eq!(last(saturday)?, on(Day::new(2026, 1, 1), 2));
+    let mut with_removed = entries()?;
+    with_removed.extend(tallies.removed_entries(&note)?);
+    assert_eq!(
+        tally.last_check(&met, &with_removed, saturday, &utc_wall),
+        on(Day::new(2026, 1, 1), 2)
+    );
+    // The week from Monday the 29th, from Sunday the 28th, from Saturday
+    // today.
+    assert_eq!(counts(saturday, 1)?, (3, 2, 2));
+    assert_eq!(counts(saturday, 7)?, (3, 2, 2));
+    assert_eq!(counts(saturday, 6)?, (0, 2, 2));
+    // New Year's Day: the Tuesday counts in the week alone, and the entry
+    // later today counts.
+    let new_year = at(2026, 1, 1, 12)?;
+    assert_eq!(last(new_year)?, on(Day::new(2026, 1, 1), 0));
+    assert_eq!(counts(new_year, 1)?, (3, 2, 2));
+    // New Year's Eve: last year's.
+    let eve = at(2025, 12, 31, 12)?;
+    assert_eq!(last(eve)?, on(Day::new(2025, 12, 30), 1));
+    assert_eq!(counts(eve, 1)?, (1, 1, 2));
+    // In February the entry of the 10th is past; a new week and month.
+    let february = at(2026, 2, 1, 12)?;
+    assert_eq!(last(february)?, on(Day::new(2026, 1, 10), 22));
+    assert_eq!(counts(february, 1)?, (0, 0, 3));
+    assert_eq!(counts(february, 7)?, (0, 0, 3));
+    // A field that is no Check field has neither.
+    let all = entries()?;
+    assert_eq!(tally.last_check(&minutes, &all, saturday, &utc_wall), None);
+    assert_eq!(
+        tally.check_counts(&minutes, &all, saturday, &utc_wall, 1),
+        TallyCheckCounts::default()
+    );
+    assert_eq!(tally.last_check("none", &all, saturday, &utc_wall), None);
+    Ok(())
+}
+
+#[test]
+fn the_days_are_those_of_the_wall_clock() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let tallies = Tallies::new(&ann);
+    let note = tallies.make_met_with("Anna", "Met with", "Met", None)?;
+    let met = tallies.by_note(&note)?.ok_or("a Tally")?.fields[0]
+        .id
+        .clone();
+    // 23:30 UTC on New Year's Eve is 00:30 on New Year's Day at UTC+1.
+    let late = at(2025, 12, 31, 23)? + Duration::minutes(30);
+    tallies.add(&note, &values(&[(&met, 1.0)]), "", Some(late))?;
+    fn plus_one(utc: DateTime<Utc>) -> NaiveDateTime {
+        (utc + Duration::hours(1)).naive_utc()
+    }
+    let tally = tallies.by_note(&note)?.ok_or("a Tally")?;
+    let entries = tallies.entries(&note, &everyone())?;
+    let now = at(2026, 1, 1, 12)?;
+    assert_eq!(
+        tally.last_check(&met, &entries, now, &plus_one),
+        Some(TallyLastCheck {
+            day: Day::new(2026, 1, 1),
+            days_ago: 0
+        })
+    );
+    let plus = tally.check_counts(&met, &entries, now, &plus_one, 1);
+    assert_eq!((plus.week, plus.month, plus.year), (1, 1, 1));
+    assert_eq!(
+        tally.last_check(&met, &entries, now, &utc_wall),
+        Some(TallyLastCheck {
+            day: Day::new(2025, 12, 31),
+            days_ago: 1
+        })
+    );
+    let utc = tally.check_counts(&met, &entries, now, &utc_wall, 1);
+    assert_eq!((utc.week, utc.month, utc.year), (1, 0, 0));
+    Ok(())
+}

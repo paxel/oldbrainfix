@@ -5,6 +5,7 @@ library;
 
 import 'checklists.dart';
 import 'entry.dart';
+import 'logins.dart';
 import 'notes.dart';
 import 'profiles.dart';
 import 'shared_areas.dart';
@@ -61,10 +62,27 @@ enum NoteChangeKind {
   /// [NoteChange.after], by id; null is Unsorted.
   filed,
 
-  /// The Note became another kind of list: [NoteChange.before] and
-  /// [NoteChange.after] are `checklist`, `shopping` or null for a plain
-  /// Note.
+  /// The Note became another kind of list or a Login: [NoteChange.before]
+  /// and [NoteChange.after] are `checklist`, `shopping`, `login` or null
+  /// for a plain Note.
   kind,
+
+  /// A Login's username went from [NoteChange.before] to
+  /// [NoteChange.after] (obf-1195); null is none.
+  loginUsername,
+
+  /// A Login's addresses went from [NoteChange.before] to
+  /// [NoteChange.after], a line each; null is none.
+  loginAddresses,
+
+  /// A Login's password went from [NoteChange.before] to
+  /// [NoteChange.after]; null is none. A secret ([NoteChange.secret]).
+  loginPassword,
+
+  /// A Login's one-time code went from [NoteChange.before] to
+  /// [NoteChange.after], its `otpauth://` link; null is none. A secret
+  /// ([NoteChange.secret]).
+  loginOneTimeCode,
 
   /// The Note went to the trash.
   trashed,
@@ -111,6 +129,14 @@ class NoteChange {
     this.format,
     this.by,
   });
+
+  /// Whether [before] and [after] are a secret of a Login (ADR 0064): its
+  /// password or its one-time code, which the apps show covered until
+  /// they are tapped, as covered text (ADR 0062), so that an earlier one
+  /// lost to a later edit is found again here.
+  bool get secret =>
+      kind == NoteChangeKind.loginPassword ||
+      kind == NoteChangeKind.loginOneTimeCode;
 
   /// Whether [after] is a text this change set: one "Use this version"
   /// can bring back.
@@ -187,6 +213,10 @@ class NoteHistory {
       (NoteKeys.importance, NoteChangeKind.importance),
       (NoteKeys.place, NoteChangeKind.filed),
       (ChecklistKeys.kind, NoteChangeKind.kind),
+      (LoginKeys.username, NoteChangeKind.loginUsername),
+      (LoginKeys.addresses, NoteChangeKind.loginAddresses),
+      (LoginKeys.password, NoteChangeKind.loginPassword),
+      (LoginKeys.oneTimeCode, NoteChangeKind.loginOneTimeCode),
     ]) {
       String? held;
       for (final e in _byField(noteId, field)) {
@@ -333,10 +363,13 @@ class NoteHistory {
   static String _shown(StoredText text) =>
       text.editable ? TextBoxes.strip(text.text) : text.text;
 
-  /// The list a value of [ChecklistKeys.kind] names; null for none.
+  /// The list or the Login a value of [ChecklistKeys.kind] names; null
+  /// for none.
   static String? _list(String? value) => switch (parseListKind(value)?.list) {
     final list?
-        when list == ChecklistKeys.checklist || list == ShoppingKeys.shopping =>
+        when list == ChecklistKeys.checklist ||
+            list == ShoppingKeys.shopping ||
+            list == LoginKeys.login =>
       list,
     _ => null,
   };

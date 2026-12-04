@@ -87,6 +87,8 @@ void main() {
         Tallies(store).addField(pool, name: 'Times', unit: 'times');
         Sessions(store)
             .make(id, pool: [pool], count: 1, rule: SessionRule.rolling);
+      case NoteKind.login:
+        Logins(store).make(id);
       case NoteKind.plain:
     }
     notes.edit(id, 'Trip\n$description');

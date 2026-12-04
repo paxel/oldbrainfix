@@ -15,7 +15,9 @@ import 'text_format.dart';
 /// Attachment Texts of their attached files (ADR 0047) and the same of
 /// their Sections (Amends and merged Notes), the text lines of the
 /// entries of a Tally and the Lines of a Checklist or a Shopping List,
-/// but those gone. Capture Context joins later.
+/// but those gone, and the username and the addresses of a Login, never
+/// its password or one-time code (ADR 0064). Capture Context joins
+/// later.
 /// A formatted text counts as it reads without its marks (ADR 0033), a
 /// text in a format not known here as its source text.
 /// A text and a query are matched folded ([Findings.fold], obf-1047):
@@ -206,13 +208,15 @@ class Search {
   }
 
   /// Whether the Note's own text, Transcripts, Photo Texts, Attachment
-  /// Texts or file names [holds] the query.
+  /// Texts or file names, or a Login's username or addresses, [holds] the
+  /// query; never its password (ADR 0064).
   static bool _holdsOwn(Note note, bool Function(String) holds) =>
       holds(note.visibleText) ||
       note.transcripts.values.any(holds) ||
       note.photoTexts.values.any(holds) ||
       note.attachmentTexts.values.any(holds) ||
-      note.attachments.any((a) => holds(a.name));
+      note.attachments.any((a) => holds(a.name)) ||
+      note.loginTexts.any(holds);
 
   /// The making of the Checklist or Shopping List of each Note of
   /// [owners] whose Lines count now, and whether it is a Shopping List:

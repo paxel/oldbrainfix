@@ -122,9 +122,7 @@ pub fn heading(ui: &mut Ui, t: &L10n, actions: &mut Vec<FrogAction>) {
         )
         .on_hover_cursor(egui::CursorIcon::PointingHand);
     open.widget_info(|| WidgetInfo::labeled(Role::Button, true, label));
-    // A row, no button to mark (obf-1143).
     if open.clicked() {
-        crate::design::no_tap_mark(ui.ctx());
         actions.push(FrogAction::OpenView);
     }
 }
@@ -188,9 +186,7 @@ pub fn frog_row(
                 )
                 .on_hover_cursor(egui::CursorIcon::PointingHand);
             open.widget_info(|| WidgetInfo::labeled(Role::Button, true, &title));
-            // A row, no button to mark (obf-1143).
             if open.clicked() {
-                crate::design::no_tap_mark(ui.ctx());
                 actions.push(FrogAction::OpenNote(shown.note.id.clone()));
             }
             if shown.manages {

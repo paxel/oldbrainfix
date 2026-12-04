@@ -14,9 +14,12 @@
 //! A formatted text is matched as it reads without its marks, as search
 //! reads it ([`crate::text_format::visible`]), line by line: "Müller"
 //! written `**Mül**ler` is found, and a place covers the marks inside it.
+//! The words of covered text are found too, but its context shows them
+//! as [`markdown::COVERED_MASK`], as the screen does (obf-1190).
 //! Offsets are in UTF-8 bytes here, where the Dart core counts UTF-16
 //! code units.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::OnceLock;
 
@@ -80,9 +83,11 @@ pub struct FindingCell {
 /// `shown_text()`, a Transcript, Photo Text, Attachment Text or file name
 /// as it is), marks inside it included, in bytes, on its `line` counted
 /// from 0 as [`markdown::line_at`] counts them; in a table's `cell`,
-/// `None` elsewhere. Its `context` is that line as it reads, or a cut of
-/// it around the place marked with "…", the place lying in it from the
-/// byte `context_start` to `context_end`.
+/// `None` elsewhere. Its `context` is that line as it reads on the
+/// screen, each covered text as [`markdown::COVERED_MASK`] (obf-1190), or
+/// a cut of it around the place marked with "…", the place lying in it
+/// from the byte `context_start` to `context_end`, all of a covered
+/// text's dots when it lies in them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
     pub part: FindingPart,
@@ -265,6 +270,9 @@ struct Line {
     from: Vec<usize>,
     to: Vec<usize>,
     columns: Vec<usize>,
+    /// Where the outermost covered text each character lies in starts,
+    /// `None` for one in none (obf-1190).
+    covers: Vec<Option<usize>>,
 }
 
 impl Line {
@@ -278,14 +286,16 @@ impl Line {
             from: Vec::new(),
             to: Vec::new(),
             columns: Vec::new(),
+            covers: Vec::new(),
         }
     }
 
-    fn add(&mut self, c: char, start: usize, end: usize, column: usize) {
+    fn add(&mut self, c: char, (start, end): (usize, usize), column: usize, cover: Option<usize>) {
         self.chars.push(c);
         self.from.push(start);
         self.to.push(end);
         self.columns.push(column);
+        self.covers.push(cover);
     }
 }
 
@@ -329,9 +339,9 @@ fn finding(
     key: &str,
     section: Option<&str>,
 ) -> Finding {
-    let chars = &line.chars;
+    let (on_screen, a, b) = shown(line, first, last + 1);
+    let chars: &[char] = &on_screen;
     let n = chars.len();
-    let (a, b) = (first, last + 1);
     // Whether the character at `i` is a space or a tab.
     let blank_at = |i: usize| chars.get(i).copied().is_some_and(blank);
     let mut lo = 0;
@@ -378,7 +388,7 @@ fn finding(
     let after = text(b..to);
     let open = if from > lo { "…" } else { "" };
     let close = if to < hi { "…" } else { "" };
-    let start = line.from.get(a).copied().unwrap_or_default();
+    let start = line.from.get(first).copied().unwrap_or_default();
     Finding {
         part,
         key: key.to_string(),
@@ -390,12 +400,50 @@ fn finding(
             table,
             table_start: line.table_start,
             row: line.row,
-            column: line.columns.get(a).copied().unwrap_or_default(),
+            column: line.columns.get(first).copied().unwrap_or_default(),
         }),
         context_start: open.len() + before.len(),
         context_end: open.len() + before.len() + hit.len(),
         context: format!("{open}{before}{hit}{after}{close}"),
     }
+}
+
+/// The characters of `line` as it shows on the screen, each covered text
+/// as [`markdown::COVERED_MASK`] (obf-1190), and where the place from its
+/// character `a` up to `b` lies among them: all of a covered text's dots
+/// that it touches.
+fn shown(line: &Line, a: usize, b: usize) -> (Cow<'_, [char]>, usize, usize) {
+    if line.covers.iter().all(Option::is_none) {
+        return (Cow::Borrowed(line.chars.as_slice()), a, b);
+    }
+    let mask: Vec<char> = markdown::COVERED_MASK.chars().collect();
+    let mut shown = Vec::with_capacity(line.chars.len());
+    let (mut from, mut to, mut masked) = (0, 0, 0);
+    for (i, (&c, &cover)) in line.chars.iter().zip(&line.covers).enumerate() {
+        match cover {
+            None => shown.push(c),
+            Some(_) if i > 0 && line.covers.get(i - 1) == Some(&cover) => {}
+            Some(_) => {
+                masked = shown.len();
+                shown.extend_from_slice(&mask);
+            }
+        }
+        if i == a {
+            from = if cover.is_none() {
+                shown.len() - 1
+            } else {
+                masked
+            };
+        }
+        if i + 1 == b {
+            to = if cover.is_none() {
+                shown.len()
+            } else {
+                masked + mask.len()
+            };
+        }
+    }
+    (Cow::Owned(shown), from, to)
 }
 
 fn blank(c: char) -> bool {
@@ -416,7 +464,7 @@ fn plain_lines(text: &str) -> Vec<Line> {
             line = Line::new(lines.len());
             continue;
         }
-        line.add(c, i, i + c.len_utf8(), 0);
+        line.add(c, (i, i + c.len_utf8()), 0, None);
     }
     lines.push(line);
     lines
@@ -453,10 +501,10 @@ fn formatted_lines(text: &str) -> Vec<Line> {
                     continue;
                 }
                 if let Some(after) = after {
-                    line.add(' ', after, cell.start, column);
+                    line.add(' ', (after, cell.start), column, None);
                 }
                 for span in &cell.spans {
-                    span_chars(text, span, &mut line, column);
+                    span_chars(text, span, &mut line, column, None);
                 }
                 after = Some(cell.end);
             }
@@ -472,27 +520,28 @@ fn formatted_lines(text: &str) -> Vec<Line> {
         }
         let mut line = Line::new(block.line);
         for span in &block.spans {
-            span_chars(text, span, &mut line, 0);
+            span_chars(text, span, &mut line, 0, None);
         }
         lines.push(line);
     }
     lines
 }
 
-/// The characters `span` shows, each with where it is written.
-fn span_chars(text: &str, span: &Span, line: &mut Line, column: usize) {
+/// The characters `span` shows, each with where it is written and, lying
+/// in covered text, where the outermost one starts, `cover`.
+fn span_chars(text: &str, span: &Span, line: &mut Line, column: usize, cover: Option<usize>) {
     match span.kind {
         SpanKind::Text if span.content_start == span.start => {
             let mut at = span.start;
             for c in span.text.chars() {
-                line.add(c, at, at + c.len_utf8(), column);
+                line.add(c, (at, at + c.len_utf8()), column, cover);
                 at += c.len_utf8();
             }
         }
         SpanKind::Text => {
             // One escaped character: the backslash is its own.
             for c in span.text.chars() {
-                line.add(c, span.start, span.end, column);
+                line.add(c, (span.start, span.end), column, cover);
             }
         }
         SpanKind::Code => {
@@ -522,17 +571,22 @@ fn span_chars(text: &str, span: &Span, line: &mut Line, column: usize) {
                     q += here.len_utf8();
                 }
                 if !found {
-                    line.add(c, span.start, span.end, column);
+                    line.add(c, (span.start, span.end), column, cover);
                     continue;
                 }
                 let end = q + c.len_utf8() + usize::from(escaped);
-                line.add(c, q, end, column);
+                line.add(c, (q, end), column, cover);
                 at = end;
+            }
+        }
+        SpanKind::Covered => {
+            for child in &span.children {
+                span_chars(text, child, line, column, cover.or(Some(span.start)));
             }
         }
         _ => {
             for child in &span.children {
-                span_chars(text, child, line, column);
+                span_chars(text, child, line, column, cover);
             }
         }
     }

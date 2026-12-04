@@ -646,6 +646,8 @@ void main() {
       tester,
     ) async {
       await start(tester);
+      // On All Routines and Reminders, not the Agenda's bar (obf-1185).
+      await tap(tester, find.byKey(const ValueKey('allRoutines')));
       await tap(tester, find.byTooltip('New Routine or Reminder'));
       expect(
         tester
@@ -667,6 +669,8 @@ void main() {
       expect(note.text, 'pills');
       expect(note.isUnsorted, isFalse);
       expect(routines.note(routines.all().single)?.id, note.id);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       expect(agendaRows(tester).take(2), ['All day pills', 'All day pills']);
     });
   });
@@ -675,6 +679,7 @@ void main() {
     Future<void> openNew(WidgetTester tester) async {
       tall(tester);
       await start(tester);
+      await tap(tester, find.byKey(const ValueKey('allRoutines')));
       await tap(tester, find.byTooltip('New Routine or Reminder'));
       await tester.enterText(find.byType(TextField).first, 'pills');
       await tester.pumpAndSettle();
@@ -790,6 +795,8 @@ void main() {
 
       final routine = routines.all().single;
       expect(routine.schedule.rule?.format(), 'FREQ=MONTHLY;BYDAY=1MO,-1FR');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tap(tester, find.byTooltip('Search and browse'));
       await tap(tester, find.byTooltip('All Notes'));
       await tester.longPress(find.text('pills'));
@@ -819,6 +826,8 @@ void main() {
         'FREQ=MONTHLY;BYDAY=-1FR',
       );
 
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tap(tester, find.byTooltip('Search and browse'));
       await tap(tester, find.byTooltip('All Notes'));
       await tester.longPress(find.text('pills'));
@@ -871,6 +880,7 @@ void main() {
       routines.create('Tabletten', daily([at(8), at(20)]));
       await start(tester);
       expect(find.text('Morgen'), findsOneWidget);
+      await tap(tester, find.byKey(const ValueKey('allRoutines')));
       await tap(tester, find.byTooltip('Neue Routine oder Erinnerung'));
       await tap(tester, find.text('Alle …'));
       await tap(tester, find.text('Wochentage'));

@@ -7,6 +7,7 @@ import 'look.dart';
 import 'page_bar.dart';
 import 'place_names.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 
 /// First start, new to Old Brain Fix: Simple or Advanced (#197), Simple
 /// picked, then the Starter Set, every Area and Topic ticked. A Topic can
@@ -100,7 +101,10 @@ class _StarterSetScreenState extends State<StarterSetScreen> {
                     children: [
                       CheckboxListTile(
                         value: _picked.contains(area.slug),
-                        onChanged: (on) => _tickArea(area, on ?? false),
+                        onChanged: markedChange(
+                          context,
+                          (on) => _tickArea(area, on ?? false),
+                        ),
                         title: Text(
                           starterName(t, (slug: area.slug, name: area.name)),
                           style: Theme.of(context).textTheme.titleMedium,
@@ -113,8 +117,11 @@ class _StarterSetScreenState extends State<StarterSetScreen> {
                             right: 16,
                           ),
                           value: _picked.contains(topic.slug),
-                          onChanged: (on) =>
-                              _tickTopic(area.slug, topic.slug, on ?? false),
+                          onChanged: markedChange(
+                            context,
+                            (on) =>
+                                _tickTopic(area.slug, topic.slug, on ?? false),
+                          ),
                           title: Text(starterName(t, topic)),
                         ),
                     ],

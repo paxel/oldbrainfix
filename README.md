@@ -36,7 +36,8 @@
 Notes are captured as text, photo or voice and filed into Areas and Topics.
 Routines and Reminders ring at the exact minute and repeat until they are
 marked Done. Phone and desktop sync over the local network or a shared folder.
-All data is stored on the user's devices.
+All data is stored on the user's devices. Ask sends the question
+and the Notes the model reads to the AI provider the user entered.
 
 The documentation, in English and German, is at
 **[paxel.github.io/oldbrainfix](https://paxel.github.io/oldbrainfix/)**.

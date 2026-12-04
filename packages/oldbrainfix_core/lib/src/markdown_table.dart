@@ -60,11 +60,15 @@ class MarkdownTableRow {
 /// when [headingColumn]; the [delimiterLine] under the header row; how
 /// each column lines up its cells ([aligns]); and its [rows], the header
 /// row first.
-class MarkdownTable {
+class MarkdownTable implements MarkdownEmbed {
+  @override
   final int start;
+  @override
   final int end;
+  @override
   final int firstLine;
   final int delimiterLine;
+  @override
   final int lastLine;
 
   /// Whether the first column holds headings, said by the line
@@ -512,8 +516,8 @@ const _dash = 0x2D;
 /// many cells, and every line under those that is a row too; before its
 /// header row may come [MarkdownTables.headingColumnLine]. A row is a
 /// line of at least one cell that would be a paragraph line, indented by
-/// at most three, not blank, no comment (`<!--`), no code block's fence
-/// and no rule (three `-`, `*` or `_`). The
+/// at most three, not blank, no comment (`<!--`), no code block's
+/// fence, no rule (three `-`, `*` or `_`) and no image. The
 /// delimiter row holds a `|` and cells of `-`, a `:` at either end
 /// telling the alignment.
 MarkdownTable? _tableAt(String text, List<(int, int)> lines, int first) {
@@ -594,6 +598,8 @@ bool _isRow(String text, int start, int end) {
   }
   if (text.startsWith('<!--', at)) return false;
   if (Markdown._fence(text, start, end) != null) return false;
+  // An image is a block of its own, so it ends a table (ADR 0060).
+  if (_imageAt(text, start, end, 0) != null) return false;
   final c = text.codeUnitAt(at);
   if (c == _dash || c == Markdown._star || c == Markdown._underscore) {
     var count = 0;

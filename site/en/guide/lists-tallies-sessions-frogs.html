@@ -125,13 +125,13 @@
 
 <guide-box name="kind">
 <h2>Change a Note's kind</h2>
-<p>Turn a Note into a Checklist, a Shopping List, a Tally or a Session, or back.</p>
-<box-tab device="phone" alt="The Note editor of a plain Note with the Kind badge open: Plain Note, Checklist, Shopping List, Tally and Session">
+<p>Turn a Note into a Checklist, a Shopping List, a Tally, a Session or a Login, or back.</p>
+<box-tab device="phone" alt="The Note editor of a plain Note with the Kind badge open: Plain Note, Checklist, Shopping List, Tally, Session and Login">
 <li>Long-press the Note's card.</li>
 <li>Tap the <strong>Kind</strong> badge.</li>
 <li>Tap the kind it should be.</li>
 </box-tab>
-<box-tab device="desktop" alt="The Note dialog of a plain Note with the Kind badge open: Plain Note, Checklist, Shopping List, Tally and Session">
+<box-tab device="desktop" alt="The Note dialog of a plain Note with the Kind badge open: Plain Note, Checklist, Shopping List, Tally, Session and Login">
 <li>Double-click the Note's card.</li>
 <li>Click the <strong>Kind</strong> badge.</li>
 <li>Click the kind it should be.</li>
@@ -139,7 +139,8 @@
 <box-more>
 <p>
   Every Note has one kind: a <strong>Plain Note</strong>, a <strong>Checklist</strong>, a
-  <strong>Shopping List</strong>, a <strong>Tally</strong> or a <strong>Session</strong>. A Plain
+  <strong>Shopping List</strong>, a <strong>Tally</strong>, a <strong>Session</strong> or a
+  <strong>Login</strong> (see <a href="backups-locks-and-privacy.html">Keep a password</a>). A Plain
   Note is its text. For the other kinds the Note's first line is its name, shown as a heading at the
   top of its card and editor; the rest of its text is its description, small under the name and
   folded to one line until a tap unfolds it. The Lines, the Tally or the Session come right after
@@ -155,7 +156,7 @@
   left empty, the field goes again.
 </p>
 <ul>
-  <li>The kind badge, the first badge in the Note editor, shows the kind in words, such as "Plain Note ▾". A tap offers the kinds the Note can become: a Plain Note becomes a Checklist, a Shopping List, a Tally or a Session, the last two only in Advanced; a Checklist becomes a Shopping List or a Plain Note; a Shopping List becomes a Checklist or a Plain Note; a Session becomes a Plain Note. A Tally stays a Tally.</li>
+  <li>The kind badge, the first badge in the Note editor, shows the kind in words, such as "Plain Note ▾". A tap offers the kinds the Note can become: a Plain Note becomes a Checklist, a Shopping List, a Tally, a Session or a Login, the Tally and the Session only in Advanced; a Checklist becomes a Shopping List or a Plain Note; a Shopping List becomes a Checklist or a Plain Note; a Session and a Login become a Plain Note. A Tally stays a Tally.</li>
   <li>Made a Session with the kind badge, a Note gets the pool, the count and the rule but no Routine yet: it runs once a Routine is added, and until then its compact card shows how many it picks, such as "Picks 3 Tallies".</li>
   <li>A Note whose text is Code becomes no other kind; its badge only shows it until the text format is changed back (see <a href="formatted-text-transcripts-photo-texts.html">Formatted text, Transcripts and Photo Texts</a>).</li>
   <li>A Checklist that becomes a Shopping List keeps its Lines in their order, the checked ones struck, groups flattened; a Shopping List that becomes a Checklist keeps the Lines that show, the struck ones checked. The text stays as it is. The old Lines stay in the log and no longer show.</li>
@@ -167,8 +168,8 @@
   Line</strong>, and <strong>Add a description</strong> opens the field of a description. Its kind
   badge changes the kind, as on the phone; its Session opens a dialog with the pool, the count,
   the counts per weekday and the rule, without a schedule. The card's menu, also opened with a
-  right-click on the card, offers <strong>Make it a Checklist</strong> and <strong>Make it a Shopping
-  List</strong> on a plain Note under This Note ▸ Kind; the Note dialog offers them in its badge "Kind", and
+  right-click on the card, offers <strong>Make it a Checklist</strong>, <strong>Make it a Shopping
+  List</strong> and <strong>Make it a Login</strong> on a plain Note under This Note ▸ Kind; the Note dialog offers them in its badge "Kind", and
   <strong>Make it a Tally</strong> as a button in Advanced.
 </p>
 </box-more>
@@ -344,7 +345,7 @@
 <li>Tap <strong>Add field</strong> for another one.</li>
 <li>Tap <strong>Save</strong>.</li>
 </box-tab>
-<box-tab device="desktop" alt="The New Tally page as a dialog: its Name, one field with Sum, No unit and No target, and Add field">
+<box-tab device="desktop" alt="The New Tally page as a dialog: Met with someone…, its Name, one field with Sum, No unit and No target, and Add field">
 <li>Click <strong>+</strong> beside an Area's name, then <strong>Tally</strong>.</li>
 <li>Type its <strong>Name</strong> and the name of a field.</li>
 <li>Click the field's badges to set its unit and target.</li>
@@ -383,6 +384,15 @@
   <strong>Check field</strong>. A Check field is a box in each entry; a tick counts as 1, so its
   chart shows how often it was done, such as one Tally per room, Bathroom and Kitchen, for a
   cleaning Session to pick. Its kind stays once it is added.
+</p>
+<p>
+  <strong>Met with someone…</strong> at the top of the New Tally page from + keeps track of when
+  you meet a person: it asks only the person's name and makes a Tally such as "Met with Anna" with
+  one Check field, "Met". Each time you meet, add an entry with Met ticked; an entry set to an
+  earlier day counts on that day. The New Tally page opened from a Session does not offer it. On
+  the phone the name is asked in a dialog, "Who did you meet?", whose Cancel stays on the page; on
+  the desktop the page itself asks it, titled "Who did you meet?", a name typed before staying;
+  <strong>New Tally</strong> there turns it back into the whole page, and Cancel makes nothing.
 </p>
 <p>
   The Note's editor holds the setup. Under "Fields" first two badges of the Tally itself:
@@ -454,6 +464,7 @@
   <li>In a Tally of more than one set a new entry starts with that many, "Set 1", "Set 2" and so on, a row across the number fields each, each prefilled as the first. <strong>Add set</strong> adds a set that starts with the values of the set before; a set after the first can be removed. The entry shows each set on a line of its own, such as "1. Weight 60 kg · Reps 10", and "2/3 sets" when it holds fewer than the Tally's number; it still counts for a Session's pick.</li>
   <li>Each chart shows slim bars of a fixed width with gaps, the newest on the right and as many as fit the width, the target as a thin line, the days the bars cover and the highest bar's value. A single bar stays slim. Older values are in the entries; the chart does not scroll sideways.</li>
   <li>The compact card shows each field's total of the current bar against its target, today's for a Tally of days, with "×3" for a Tally of three sets.</li>
+  <li>Under each Check field, on the detailed card above its chart and on the compact card under its total, the Tally shows when it was last ticked, such as "Last: 12 days ago", "Last: yesterday" or "Last: today", and how often this calendar week, month and year, such as "This week 1 · this month 2 · this year 3"; never ticked, it shows "Not yet". Each entry counts once, on the day it counts for, so an entry set to an earlier day counts on that day and one set after today not yet. The week starts on the day your language starts it. The counts follow the entries the card shows, in a Shared Area your own at first.</li>
   <li>A tap on an entry opens it to change; a long press offers <strong>Edit</strong> and <strong>Delete</strong>. On the phone Delete asks nothing: the announcement at the top, "Entry deleted", brings it back with a tap; on the desktop Ctrl+Z or Edit ▸ Undo does. Either way the entry can be restored under the folded "Removed entries".</li>
   <li>In a Shared Area, "Show entries" chooses <strong>Mine</strong>, <strong>Everyone's</strong> or one person's; your own show at first.</li>
 </ul>
@@ -462,6 +473,7 @@
   radio buttons and entries take their own click, a click beside them selects the card. A click on
   an entry opens it; a right-click offers <strong>Edit</strong> and <strong>Delete</strong>. The
   card's ⋮ has no Add entry. The entry's Date has buttons for the day before and the day after.
+  A Check field's "Last" and its counts also show under the field in the Note dialog's setup.
 </p>
 </box-more>
 </guide-box>
@@ -503,7 +515,7 @@
   Plain Note again; its Routines then run as plain ones, and what was picked and recorded stays.
   On a plain Note, <strong>Session…</strong> under the alarm clock on its card or the capture screen,
   or behind the "+" at the end of the Note editor's badges, makes the Note a Session with its first
-  Routine; on a list or a Tally the "+" behind Session makes a plain Routine; <strong>New Session</strong> on the Agenda's bar and on the bar of All Routines and Reminders makes one whose Note
+  Routine; on a list or a Tally the "+" behind Session makes a plain Routine; <strong>New Session</strong> on the bar of All Routines and Reminders, on the desktop also on the Agenda's bar, makes one whose Note
   is the text typed in its editor. These open the Routine editor with the Session on top of the
   schedule: the pool, with handles to drag for Rolling's order, the count with − and +, the folded
   "Count per weekday" with a switch per weekday, and the rule as radio buttons. With no Tally yet,

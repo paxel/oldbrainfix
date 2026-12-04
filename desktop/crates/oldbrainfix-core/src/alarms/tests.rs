@@ -140,6 +140,37 @@ fn an_alarm_names_a_formatted_note_as_it_reads() -> Result<()> {
 }
 
 #[test]
+fn an_alarm_and_a_heads_up_show_covered_text_as_dots() -> Result<()> {
+    // A lock screen shows them where no tap uncovers it (obf-1190).
+    let store = crate::store::tests::store();
+    let note = Notes::new(&store).capture_as(
+        "Bank PIN ||4711||\nat the **||desk||**",
+        crate::text_format::MARKDOWN,
+        None,
+        None,
+    )?;
+    let ten = ClockTime::new(10, 0).into_iter().collect::<Vec<_>>();
+    let schedule = crate::schedule::Schedule::new(Day::new(2026, 1, 2), &ten, None)
+        .ok_or_else(|| Error::Invalid("a schedule".into()))?;
+    let routines = Routines::new(&store);
+    let id = routines.spawn(&note.id, &schedule)?.id;
+    routines.set_heads_ups(&id, &[20])?;
+    let alarms = Alarms::new(&store);
+    let shown = Some("Bank PIN •••\nat the •••".to_string());
+    let rung = alarms.plan(&utc_wall)?.into_iter().next().map(|a| a.text);
+    let warned = alarms
+        .heads_ups(&utc_wall)?
+        .into_iter()
+        .next()
+        .map(|h| h.text);
+    assert_eq!(rung, Some(shown.clone()));
+    assert_eq!(warned, Some(shown));
+    // Search and the AI still read the words.
+    assert_eq!(note.visible_text(), "Bank PIN 4711\nat the desk");
+    Ok(())
+}
+
+#[test]
 fn a_skipped_time_fires_when_the_clock_jumps() {
     let day = Day::new(2026, 3, 29);
     let half_past_two = ClockTime {

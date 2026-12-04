@@ -201,7 +201,10 @@ fn for_a_member_the_area_menu_offers_its_people_and_export_only() -> TestResult 
         ("New Topic", false),
         ("Name, colour and icon… F2", false),
         ("Share with people…", true),
-        ("Export", true),
+        // The user's own star, whatever their role (obf-1208).
+        ("Add to Favourites", true),
+        // Move up, Move down and the exports (obf-1208).
+        ("More…", true),
         ("Delete", false),
     ] {
         assert_eq!(!greyed(entry), may, "{entry}");

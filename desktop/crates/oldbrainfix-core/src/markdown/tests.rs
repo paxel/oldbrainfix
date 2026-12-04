@@ -215,6 +215,59 @@ fn html_groups_lines_escapes_and_links_only_what_may_open() {
     assert_eq!(html(""), "");
 }
 
+/// The bytes of `text` from where `from` starts to where `to` ends.
+fn between(text: &str, from: &str, to: &str) -> (usize, usize) {
+    let start = text.find(from).unwrap_or_default();
+    let end = text.find(to).map_or(text.len(), |at| at + to.len());
+    (start, end)
+}
+
+#[test]
+fn html_part_of_whole_lines_writes_them_as_html_does() {
+    let text = "# H\none\ntwo\n- a\n  - b\n> q";
+    assert_eq!(
+        html_part(text, between(text, "one", "two")),
+        "<p>one<br>two</p>\n"
+    );
+    assert_eq!(
+        html_part(text, between(text, "two", "b")),
+        "<p>two</p>\n<ul><li>a<ul><li>b</li></ul></li></ul>\n"
+    );
+    assert_eq!(html_part(text, (0, text.len())), html(text));
+}
+
+#[test]
+fn html_part_keeps_the_formats_of_the_words_selected() {
+    let text = "Buy **fresh milk** at [the shop](https://shop.example.org)\n- eggs\n- bread";
+    assert_eq!(
+        html_part(text, between(text, "fresh", "eggs")),
+        "<p><strong>fresh milk</strong> at <a href=\"https://shop.example.org\">the shop</a></p>\n\
+         <ul><li>eggs</li></ul>\n"
+    );
+    // Cut inside a word, inside its bold.
+    let text = "a **bold** b";
+    assert_eq!(
+        html_part(text, between(text, "ld", "ld")),
+        "<p><strong>ld</strong></p>\n"
+    );
+    // Nothing touched, nothing written.
+    assert_eq!(html_part("a\nb", (1, 1)), "");
+}
+
+#[test]
+fn html_part_cuts_a_code_block_and_keeps_a_table_s_rows_touched() {
+    let text = "```\nalpha\nbeta\n```";
+    assert_eq!(
+        html_part(text, between(text, "pha", "be")),
+        "<pre><code>pha\nbe\n</code></pre>\n"
+    );
+    let text = "| A | B |\n|---|---|\n| x | y |\n| z | w |";
+    assert_eq!(
+        html_part(text, between(text, "z", "w")),
+        "<table><tbody><tr><td>z</td><td>w</td></tr></tbody></table>\n"
+    );
+}
+
 // ------------------------------------------------------ Code blocks
 
 /// The kinds of the lines of `text`, `c` for a code block's.
@@ -555,4 +608,579 @@ fn saving_a_formatted_text_gives_its_task_list_items_boxes() -> Result<()> {
         assert_eq!(crate::text_boxes::convert(text, format, &mut new_id)?, text);
     }
     Ok(())
+}
+
+/// A formatted text over the length [`parsed`] keeps what it read of
+/// (obf-1179): headings, items, links, web addresses, code, tags, a code
+/// block and a table, again and again.
+fn long_formatted() -> String {
+    let mut text = String::new();
+    let mut n = 0;
+    while text.len() < 2 * KEPT_FROM {
+        text.push_str(&format!(
+            "# Part {n}\n- **bold** see https://x.org/{n}. #tag{n}\n1. `#no` [link](https://y.org/#{n}) #yes\n> *quote* ~~gone~~\n\n"
+        ));
+        if n % 7 == 0 {
+            text.push_str(
+                "```\n#not a tag https://z.org\n```\n| a | b |\n| --- | --- |\n| #c | d |\n\n",
+            );
+        }
+        n += 1;
+    }
+    text
+}
+
+#[test]
+fn a_long_text_reads_the_same_kept_as_read_anew() {
+    let text = long_formatted();
+    assert!(text.len() >= KEPT_FROM);
+    let blocks = parse(&text);
+    for _ in 0..2 {
+        assert_eq!(*parsed(&text), blocks);
+        assert_eq!(autolinks(&text), autolinks_in(&text, &blocks));
+        assert_eq!(literal_ranges(&text), literal_in(&text, &blocks));
+        assert_eq!(tags(&text), outside(&literal_in(&text, &blocks), &text));
+        assert!(!table::all(&text).is_empty());
+    }
+    // Another text is read anew, not taken for the one kept.
+    let other = format!("{text}# More https://w.org");
+    assert_eq!(*parsed(&other), parse(&other));
+    assert_eq!(autolinks(&other), autolinks_in(&other, &parse(&other)));
+}
+
+#[test]
+fn a_tag_is_hidden_by_any_range_reaching_into_it() {
+    let text = "#one #two #three #four #five";
+    // The range from 0 reaches over #three, past the short one after it.
+    let hidden = [(2, 3), (0, 12), (26, 30)];
+    let brute: Vec<FoundTag> = text_tags::find(text)
+        .into_iter()
+        .filter(|t| !hidden.iter().any(|&(a, b)| t.start < b && a < t.end))
+        .collect();
+    let kept: Vec<&str> = outside(&hidden, text)
+        .iter()
+        .map(|t| &text[t.start..t.end])
+        .collect();
+    assert_eq!(outside(&hidden, text), brute);
+    assert_eq!(kept, ["#four"]);
+}
+
+// ------------------------------------------- Underline, colours and sizes
+
+#[test]
+fn underline_is_two_pluses_a_colour_and_a_size_a_bracketed_span() {
+    assert_eq!(
+        line("++under++ [red]{.red} [big]{.x-large} [both]{.green .small}"),
+        "underline(\"under\") \" \" styled(\"red\") \" \" styled(\"big\") \" \" \
+         styled(\"both\")"
+    );
+    let spans = &parse("[a]{.green .small} [b]{ .blue\t.x-large }")[0].spans;
+    let styles: Vec<_> = spans.iter().map(|s| (s.colour, s.size)).collect();
+    assert_eq!(
+        styles,
+        [
+            (Some(Colour::Green), Some(Size::Small)),
+            (None, None),
+            (Some(Colour::Blue), Some(Size::VeryLarge)),
+        ]
+    );
+    let first = &spans[0];
+    assert_eq!(
+        (
+            first.start,
+            first.content_start,
+            first.content_end,
+            first.end
+        ),
+        (0, 1, 2, 18)
+    );
+}
+
+#[test]
+fn what_names_no_colour_or_size_shows_as_it_is_written() {
+    for text in [
+        "[x]{.Red}",
+        "[x]{.red .blue}",
+        "[x]{.small .large}",
+        "[x]{.pink}",
+        "[x]{}",
+        "[x]{red}",
+        "[x] {.red}",
+        "[x]{.red.large}",
+        "[x]{.red",
+        "![x]{.red}",
+        "[x]{.red;color:x}",
+        "[x]{style=\"color:red\"}",
+        "C++ and C++",
+        "+++x+++",
+        "a ++ b ++ c",
+    ] {
+        assert_eq!(line(text), format!("\"{text}\""), "{text}");
+    }
+}
+
+#[test]
+fn spans_hold_formats_and_links_and_a_link_label_holds_spans() {
+    assert_eq!(
+        line("[**a** [b]{.large} ++c++]{.red}"),
+        "styled(bold(\"a\") \" \" styled(\"b\") \" \" underline(\"c\"))"
+    );
+    assert_eq!(
+        line("[[l](https://x.org)]{.blue}"),
+        "styled(link<https://x.org>(\"l\"))"
+    );
+    assert_eq!(
+        line("[[m]{.purple}](https://x.org)"),
+        "link<https://x.org>(styled(\"m\"))"
+    );
+    assert_eq!(line("[x](u){.red}"), "link<u>(\"x\") \"{.red}\"");
+    assert_eq!(line("[]{.red}"), "styled()");
+}
+
+#[test]
+fn the_visible_text_has_no_marks_and_escaping_keeps_them_text() {
+    assert_eq!(plain("++a++ [b **c**]{.red}"), "a b c");
+    assert!(uses("[b]{.red}"));
+    assert!(!uses("[b]{.pink}"));
+    let text = "a ++b++ [c]{.red}";
+    let escaped = escape(text);
+    assert_eq!(escaped, r"a \+\+b\+\+ \[c]{.red}");
+    assert_eq!(plain(&escaped), text);
+    assert!(!uses(&escaped));
+}
+
+#[test]
+fn a_closing_mark_typed_is_a_shortcut() {
+    assert!(shortcut_at("a ++b++", 7));
+    assert!(shortcut_at("[b]{.red}", 9));
+    assert!(!shortcut_at("[b]{.red}", 8));
+}
+
+#[test]
+fn a_selection_shows_the_innermost_colour_and_size_around_it() {
+    let text = "[a [b]{.large}]{.red}";
+    assert_eq!(style_at(text, 4, 4), (Some(Colour::Red), Some(Size::Large)));
+    assert_eq!(style_at(text, 1, 1), (Some(Colour::Red), None));
+    assert_eq!(style_at("x", 0, 0), (None, None));
+}
+
+#[test]
+fn html_writes_underline_as_u_and_a_span_styled_from_the_fixed_tables() {
+    assert_eq!(
+        html("++u++ [r]{.red} [s]{.small} [b]{.blue .x-large}"),
+        "<p><u>u</u> <span style=\"color:#a31515\">r</span> \
+         <span style=\"font-size:0.85em\">s</span> \
+         <span style=\"color:#0d47a1;font-size:1.5em\">b</span></p>\n"
+    );
+    // No style written in the text comes through.
+    assert_eq!(
+        html("[x]{.red;color:x} [y]{style=\"color:red\"}"),
+        "<p>[x]{.red;color:x} [y]{style=&quot;color:red&quot;}</p>\n"
+    );
+}
+
+/// `change` as the Dart core's tests compare it.
+fn edited(change: Change) -> (String, usize, usize) {
+    (change.text, change.start, change.end)
+}
+
+fn owned(text: &str, start: usize, end: usize) -> (String, usize, usize) {
+    (text.to_string(), start, end)
+}
+
+#[test]
+fn underline_goes_on_the_word_at_the_cursor_and_comes_off_again() -> Result<()> {
+    let on = toggle("buy milk now", 5, 5, SpanKind::Underline)?;
+    assert_eq!(edited(on.clone()), owned("buy ++milk++ now", 7, 7));
+    let off = toggle(&on.text, 7, 7, SpanKind::Underline)?;
+    assert_eq!(edited(off), owned("buy milk now", 5, 5));
+    Ok(())
+}
+
+#[test]
+fn a_colour_and_a_size_go_on_change_and_come_off_at_a_cursor() {
+    let red = colour("buy milk now", 5, 5, Some(Colour::Red));
+    assert_eq!(edited(red.clone()), owned("buy [milk]{.red} now", 6, 6));
+    let large = size(&red.text, 6, 6, Some(Size::Large));
+    assert_eq!(
+        edited(large.clone()),
+        owned("buy [milk]{.red .large} now", 6, 6)
+    );
+    let unred = colour(&large.text, 6, 6, None);
+    assert_eq!(edited(unred.clone()), owned("buy [milk]{.large} now", 6, 6));
+    assert_eq!(
+        edited(size(&unred.text, 6, 6, None)),
+        owned("buy milk now", 5, 5)
+    );
+    // Without a word an empty span goes in, the cursor in it.
+    assert_eq!(
+        edited(colour("a  b", 2, 2, Some(Colour::Green))),
+        owned("a []{.green} b", 3, 3)
+    );
+    // In the span's marks it is the span's.
+    assert_eq!(
+        edited(size("[x]{.red}", 6, 6, Some(Size::VeryLarge))),
+        owned("[x]{.red .x-large}", 18, 18)
+    );
+    assert_eq!(
+        edited(colour("[x]{.large}", 2, 2, Some(Colour::Red))),
+        owned("[x]{.red .large}", 2, 2)
+    );
+    // A code block's lines stay as they are.
+    assert_eq!(
+        edited(colour("```\nx\n```", 4, 4, Some(Colour::Red))),
+        owned("```\nx\n```", 4, 4)
+    );
+}
+
+#[test]
+fn a_selection_is_coloured_line_by_line_inner_colours_going() {
+    assert_eq!(
+        edited(colour("one\ntwo [x]{.red}", 0, 17, Some(Colour::Blue))),
+        owned("[one]{.blue}\n[two x]{.blue}", 1, 19)
+    );
+    assert_eq!(
+        edited(colour("a [b]{.red} c", 0, 13, Some(Colour::Blue))),
+        owned("[a b c]{.blue}", 1, 6)
+    );
+    // A span at the selection's start loses its marks where the new one's
+    // go.
+    assert_eq!(
+        edited(colour("[b]{.red} c", 0, 11, Some(Colour::Blue))),
+        owned("[b c]{.blue}", 1, 4)
+    );
+}
+
+#[test]
+fn a_selection_that_is_a_span_changes_that_span() {
+    assert_eq!(
+        edited(colour("[x]{.red .small}", 0, 16, Some(Colour::Purple))),
+        owned("[x]{.purple .small}", 0, 19)
+    );
+    assert_eq!(
+        edited(colour("[a [b]{.blue} c]{.red}", 0, 22, Some(Colour::Green))),
+        owned("[a b c]{.green}", 0, 15)
+    );
+    // Taken off a part of a span, it comes off the span.
+    assert_eq!(
+        edited(colour("[ab cd]{.red}", 4, 6, None)),
+        owned("ab cd", 3, 5)
+    );
+}
+
+#[test]
+fn every_colour_reads_on_the_cards_of_both_themes() {
+    fn luminance(rgb: u32) -> f64 {
+        let linear = |c: u32| {
+            let v = f64::from(c) / 255.0;
+            if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * linear((rgb >> 16) & 0xFF)
+            + 0.7152 * linear((rgb >> 8) & 0xFF)
+            + 0.0722 * linear(rgb & 0xFF)
+    }
+    let contrast = |a: u32, b: u32| {
+        let (x, y) = (luminance(a), luminance(b));
+        (x.max(y) + 0.05) / (x.min(y) + 0.05)
+    };
+    // The ground, the question marks and the cards of each theme
+    // (`look.dart`, `theme.rs`).
+    let light = [0xCDE8E4, 0xBCDDD8, 0xF8FCFB];
+    let dark = [0x26292C, 0x31363A, 0x3E454A];
+    for c in Colour::ALL {
+        for surface in light {
+            assert!(
+                contrast(c.light(), surface) >= 4.5,
+                "{} on {surface:06x}",
+                c.name()
+            );
+        }
+        for surface in dark {
+            assert!(
+                contrast(c.dark(), surface) >= 4.5,
+                "{} on {surface:06x}",
+                c.name()
+            );
+        }
+    }
+}
+
+// ------------------------------------------------------------ Highlights
+
+#[test]
+fn a_highlight_is_two_equals_signs_its_colour_after_them() {
+    let text = "==mark== ==m=={.green} ==p=={ .pink\t} ==y=={.yellow}";
+    assert_eq!(
+        line(text),
+        "highlight(\"mark\") \" \" highlight(\"m\") \" \" highlight(\"p\") \" \" \
+         highlight(\"y\")"
+    );
+    let spans = &parse(text)[0].spans;
+    let highlights: Vec<_> = spans.iter().map(|s| s.highlight).collect();
+    assert_eq!(
+        highlights,
+        [
+            Some(Highlight::Yellow),
+            None,
+            Some(Highlight::Green),
+            None,
+            Some(Highlight::Pink),
+            None,
+            Some(Highlight::Yellow),
+        ]
+    );
+    let green = &spans[2];
+    assert_eq!(
+        (
+            green.start,
+            green.content_start,
+            green.content_end,
+            green.end
+        ),
+        (9, 11, 12, 22)
+    );
+}
+
+#[test]
+fn what_names_no_colour_of_a_highlight_shows_as_it_is_written() {
+    for text in [
+        "a == b == c",
+        "===x===",
+        "=x=",
+        "x==y",
+        "==a=={.Green}",
+        "==a=={.red}",
+        "==a=={.green .large}",
+        "==a=={.green.blue}",
+        "==a=={green}",
+        "==a=={}",
+        "==a=={.green;background:red}",
+        "[x]{.yellow}",
+    ] {
+        assert_eq!(line(text), format!("\"{text}\""), "{text}");
+    }
+    // A `{` without its `}`, or apart from the `==`, is no colour.
+    assert_eq!(line("==a=={.green"), "highlight(\"a\") \"{.green\"");
+    assert_eq!(line("==a== {.green}"), "highlight(\"a\") \" {.green}\"");
+}
+
+#[test]
+fn a_highlight_holds_formats_and_spans_and_links_hold_it() {
+    assert_eq!(
+        line("==**b** [c]{.red} ++d++=="),
+        "highlight(bold(\"b\") \" \" styled(\"c\") \" \" underline(\"d\"))"
+    );
+    assert_eq!(line("[==a==]{.red}"), "styled(highlight(\"a\"))");
+    assert_eq!(line("[==a==](u)"), "link<u>(highlight(\"a\"))");
+    assert_eq!(line("==[a](u)=="), "highlight(link<u>(\"a\"))");
+    assert_eq!(
+        line("==a ==b=={.green} c=="),
+        "highlight(\"a \" highlight(\"b\") \" c\")"
+    );
+}
+
+#[test]
+fn a_highlight_has_no_marks_in_the_visible_text_and_escaping_keeps_them_text() {
+    assert_eq!(plain("==a=={.green} b ==c=="), "a b c");
+    assert!(uses("==a=="));
+    assert!(!uses("==a=={.Green}"));
+    let text = "a ==b== c=={.pink}";
+    let escaped = escape(text);
+    assert_eq!(escaped, r"a \=\=b\=\= c\=\={.pink}");
+    assert_eq!(plain(&escaped), text);
+    assert!(!uses(&escaped));
+}
+
+#[test]
+fn a_highlight_closed_is_a_shortcut_its_colour_too() {
+    assert!(shortcut_at("a ==b==", 7));
+    assert!(shortcut_at("==b=={.pink}", 12));
+    assert!(!shortcut_at("==b=={.pink}", 5));
+}
+
+#[test]
+fn a_selection_shows_the_innermost_highlight_around_it() {
+    let text = "==a ==b=={.green} c==";
+    assert_eq!(highlight_at(text, 6, 6), Some(Highlight::Green));
+    assert_eq!(highlight_at(text, 2, 2), Some(Highlight::Yellow));
+    assert_eq!(highlight_at("x", 0, 0), None);
+    assert_eq!(highlight_at("[a]{.red}", 1, 1), None);
+}
+
+#[test]
+fn html_writes_a_highlight_as_a_mark_with_its_light_shade_behind_it() {
+    assert_eq!(
+        html("==y== ==g=={.green}"),
+        "<p><mark style=\"background:#fff176\">y</mark> \
+         <mark style=\"background:#c5e1a5\">g</mark></p>\n"
+    );
+    // No style written in the text comes through.
+    assert_eq!(
+        html("==x=={.green;background:red}"),
+        "<p>==x=={.green;background:red}</p>\n"
+    );
+}
+
+#[test]
+fn a_highlight_goes_on_changes_and_comes_off_at_a_cursor() {
+    let on = highlight("buy milk now", 5, 5, Some(Highlight::Yellow));
+    assert_eq!(edited(on.clone()), owned("buy ==milk== now", 7, 7));
+    let green = highlight(&on.text, 7, 7, Some(Highlight::Green));
+    assert_eq!(
+        edited(green.clone()),
+        owned("buy ==milk=={.green} now", 7, 7)
+    );
+    assert_eq!(
+        edited(highlight(&green.text, 7, 7, Some(Highlight::Yellow))),
+        owned("buy ==milk== now", 7, 7)
+    );
+    assert_eq!(
+        edited(highlight(&green.text, 7, 7, None)),
+        owned("buy milk now", 5, 5)
+    );
+    // Without a word an empty highlight goes in, the cursor in it.
+    assert_eq!(
+        edited(highlight("a  b", 2, 2, Some(Highlight::Pink))),
+        owned("a ===={.pink} b", 4, 4)
+    );
+    assert_eq!(edited(highlight("x y", 1, 1, None)), owned("x y", 1, 1));
+    // A code block's lines stay as they are.
+    assert_eq!(
+        edited(highlight("```\nx\n```", 4, 4, Some(Highlight::Green))),
+        owned("```\nx\n```", 4, 4)
+    );
+}
+
+#[test]
+fn a_selection_is_highlighted_line_by_line_inner_ones_going() {
+    assert_eq!(
+        edited(highlight("one\ntwo ==x==", 0, 13, Some(Highlight::Blue))),
+        owned("==one=={.blue}\n==two x=={.blue}", 2, 22)
+    );
+}
+
+#[test]
+fn a_selection_in_a_highlight_changes_that_highlight() {
+    assert_eq!(
+        edited(highlight("==ab cd==", 2, 7, Some(Highlight::Green))),
+        owned("==ab cd=={.green}", 2, 7)
+    );
+    // A part of one changes it whole: no highlight is split, nor put
+    // into another where `====` would read as text.
+    assert_eq!(
+        edited(highlight("==ab cd==", 2, 4, Some(Highlight::Pink))),
+        owned("==ab cd=={.pink}", 2, 4)
+    );
+    assert_eq!(
+        edited(highlight("==ab cd==", 5, 7, None)),
+        owned("ab cd", 3, 5)
+    );
+}
+
+#[test]
+fn the_text_reads_on_every_highlight_in_both_themes() {
+    fn luminance(rgb: u32) -> f64 {
+        let linear = |c: u32| {
+            let v = f64::from(c) / 255.0;
+            if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * linear((rgb >> 16) & 0xFF)
+            + 0.7152 * linear((rgb >> 8) & 0xFF)
+            + 0.0722 * linear(rgb & 0xFF)
+    }
+    let contrast = |a: u32, b: u32| {
+        let (x, y) = (luminance(a), luminance(b));
+        (x.max(y) + 0.05) / (x.min(y) + 0.05)
+    };
+    // The text's own colour on the light and on the dark theme
+    // (`theme.rs`).
+    let (light, dark) = (0x3C3C3C, 0xDCDCDC);
+    for h in Highlight::ALL {
+        assert!(contrast(light, h.light()) >= 4.5, "{} light", h.name());
+        assert!(contrast(dark, h.dark()) >= 4.5, "{} dark", h.name());
+    }
+}
+
+#[test]
+fn a_text_read_again_from_the_blank_line_above_an_edit_reads_as_read_whole() {
+    // Lists, numbers, fences open and closed, tables, images, covered
+    // text and blank lines with spaces, in pieces put together anew.
+    const PIECES: [&str; 16] = [
+        "# Heading\n",
+        "Words with **bold** and ||covered|| and [a link](https://example.org).\n",
+        "\n",
+        "  \n",
+        "- an item\n  - further in\n- back out\n",
+        "1. one\n2. two\n   1. inner\n3. three\n",
+        "```rust\nlet x = 1;\n```\n",
+        "~~~\nopen fence\n",
+        "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "![alt *text*](photo:abc)\n",
+        "> a quote\n",
+        "- ☐ a box\n",
+        "Ünïcödé — and ‖ text\r\n",
+        "==highlight== {red}[styled]\n",
+        "```\n",
+        "| x |\n",
+    ];
+    const TYPED: [&str; 12] = [
+        "a", "\n", "\n\n", "```", "|", "- ", "1. ", "ä", "**", " ", "~~~\n", "| --- |",
+    ];
+    let mut seed: u64 = 7;
+    let mut next = |n: usize| {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (seed >> 33) as usize % n.max(1)
+    };
+    let mut reused = 0;
+    for _ in 0..1000 {
+        let mut before = String::new();
+        for _ in 0..12 {
+            before.push_str(PIECES[next(PIECES.len())]);
+        }
+        let read = parse(&before);
+        let at: Vec<usize> = before
+            .char_indices()
+            .map(|(i, _)| i)
+            .chain([before.len()])
+            .collect();
+        let a = at[next(at.len())];
+        let b = at[next(at.len())];
+        let (from, to) = (a.min(b), a.max(b));
+        // An insert, a delete, or a replace.
+        let text = match next(3) {
+            0 => format!(
+                "{}{}{}",
+                &before[..from],
+                TYPED[next(TYPED.len())],
+                &before[from..]
+            ),
+            1 => format!("{}{}", &before[..from], &before[to..]),
+            _ => format!(
+                "{}{}{}",
+                &before[..from],
+                TYPED[next(TYPED.len())],
+                &before[to..]
+            ),
+        };
+        if restart(&text, &before, &read) > 0 {
+            reused += 1;
+        }
+        assert_eq!(
+            reparse(&text, &before, &read),
+            parse(&text),
+            "{before:?} became {text:?}"
+        );
+    }
+    // Most edits read again from a line below the top.
+    assert!(reused > 250, "{reused} of 1000 read from below the top");
 }

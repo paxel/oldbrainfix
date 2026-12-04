@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
@@ -11,12 +12,16 @@ import '../l10n/app_localizations.dart';
 import 'app_links.dart';
 import 'box_ids.dart';
 import 'cell_selection.dart';
+import 'covered_text.dart';
+import 'doodles.dart';
 import 'found_marks.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'person_screen.dart';
+import 'photo_views.dart';
 import 'profile.dart';
 import 'table_screen.dart';
+import 'text_images.dart';
 import 'tick_saves.dart';
 
 /// What a screen reader says for a box showing [state].
@@ -422,6 +427,21 @@ TextStyle codeStyle(ColorScheme scheme, TextStyle base) => base.copyWith(
   backgroundColor: codeTint(scheme),
 );
 
+/// The shade a text colour of formatted text is drawn in, the light or
+/// the dark one by [brightness] (ADR 0059).
+Color textColour(MarkdownColour colour, Brightness brightness) => Color(
+  0xFF000000 | (brightness == Brightness.dark ? colour.dark : colour.light),
+);
+
+/// The ground a highlight of formatted text is drawn on, the light or
+/// the dark shade by [brightness]; its words keep their colour (ADR
+/// 0059, obf-1182).
+Color highlightColour(MarkdownHighlight highlight, Brightness brightness) =>
+    Color(
+      0xFF000000 |
+          (brightness == Brightness.dark ? highlight.dark : highlight.light),
+    );
+
 /// The colour code's part of the kind [colour] is drawn in (obf-1036),
 /// in the light or the dark look ([brightness]); only the glyphs take
 /// it, the font, the size and the tint stay.
@@ -495,6 +515,14 @@ List<InlineSpan>? colouredCode(
   return children;
 }
 
+/// The bullet an item of [level] shows (obf-1187): •, ◦ further in and ▪
+/// on the third level.
+String bulletOf(int level) => switch (level) {
+  0 => '•',
+  1 => '◦',
+  _ => '▪',
+};
+
 /// The room before a line of the kind [next] after one of [prev], in
 /// parts of the font's size: more before a heading, less after one,
 /// little between two items or two quote lines, half the size between
@@ -536,16 +564,77 @@ TextStyle tagStyle(BuildContext context, [TextStyle? style]) =>
 ///
 /// A table of a formatted text is drawn as the grid [MarkedText] draws,
 /// its source never seen (#152): the cursor and a selection pass it as
-/// one block, never ending inside it ([snapOutOfTables]). With [grid] the
+/// one block, never ending inside it ([snapOutOfEmbeds]). With [grid] the
 /// field draws each table as what [grid] gives, the grid it is edited in
 /// (#257); the table [rawTable] shows as its lines, edited as text.
 ///
+/// An image of a formatted text (obf-1183, ADR 0060) is drawn as its
+/// photo in place of its line, its source never seen, passed as one block
+/// as a table is: as what [picture] gives, else as [TextImage] shows it,
+/// only one of [photos] showing.
+///
 /// The places of [found] are drawn on a tint (obf-1047), the current one
 /// on a stronger one, in a table's grid too.
+///
+/// A doodle's span (obf-1184, ADR 0061) shows its words, its marks
+/// dimmed; the field draws its [drawnDoodles] over them ([DoodleLayer]).
+///
+/// Covered text (obf-1190, ADR 0062) is drawn as a block of its words'
+/// width, its marks dimmed, while the cursor is outside its words; the
+/// cursor in them shows them, until [cover] covers them again. Without
+/// [covers], as in a table's cell edited on its own, where its bars are
+/// written escaped, it shows its words.
 class TagTextController extends TextEditingController {
   final bool hideMarks;
+  final bool covers;
 
-  TagTextController({super.text, this.hideMarks = false});
+  TagTextController({super.text, this.hideMarks = false, this.covers = true});
+
+  bool _held = false;
+
+  /// Covers the covered text the cursor is in, as when the app goes into
+  /// the background or the field loses the focus; the cursor moving, or
+  /// [uncover], shows it again.
+  void cover() {
+    if (_held) return;
+    _held = true;
+    if (_markdown && covers && mayHoldCovered(text)) notifyListeners();
+  }
+
+  /// Shows the covered text the cursor is in again after [cover], as a tap
+  /// in the field does.
+  void uncover() {
+    if (!_held) return;
+    _held = false;
+    if (_markdown && covers && mayHoldCovered(text)) notifyListeners();
+  }
+
+  /// Whether the covered text [span] shows its words: while the cursor or
+  /// the selection lies in them, and nothing covered it since.
+  bool _opens(MarkdownSpan span) {
+    final selection = value.selection;
+    return !_held &&
+        selection.isValid &&
+        span.contentStart <= selection.start &&
+        selection.end <= span.contentEnd;
+  }
+
+  String? _coversText;
+  List<MarkdownSpan> _coversOf = const [];
+
+  /// Where the words of the covered text drawn covered lie in [text], as
+  /// the bottom row hides them too: none in a text not formatted.
+  List<(int, int)> get coveredNow {
+    if (!_markdown || !covers || !mayHoldCovered(text)) return const [];
+    if (_coversText != text) {
+      _coversOf = coveredSpans(Markdown.parse(text));
+      _coversText = text;
+    }
+    return [
+      for (final span in _coversOf)
+        if (!_opens(span)) (span.contentStart, span.contentEnd),
+    ];
+  }
 
   /// The places the find bar found in [text] (obf-1047). Set, they show
   /// once the field is built again, as the page that sets them does: no
@@ -561,7 +650,7 @@ class TagTextController extends TextEditingController {
   set markdown(bool formatted) {
     if (formatted == _markdown) return;
     _markdown = formatted;
-    final selection = snapOutOfTables(tables, value.selection);
+    final selection = snapOutOfEmbeds([...tables, ...images], value.selection);
     if (selection != value.selection) {
       super.value = value.copyWith(selection: selection);
       return;
@@ -624,7 +713,7 @@ class TagTextController extends TextEditingController {
   set rawTable(int? index) {
     if (index == _raw) return;
     _raw = index;
-    final selection = snapOutOfTables(tables, value.selection);
+    final selection = snapOutOfEmbeds([...tables, ...images], value.selection);
     if (selection != value.selection) {
       super.value = value.copyWith(selection: selection);
       return;
@@ -635,6 +724,86 @@ class TagTextController extends TextEditingController {
   /// What draws the table [index] of the text, [table], in the field in
   /// [style]; without it, the grid [MarkedText] draws, only read.
   Widget Function(int index, MarkdownTable table, TextStyle? style)? grid;
+
+  String? _imagesText;
+  List<MarkdownImage> _imagesOf = const [];
+
+  /// The images of [text], read once for each text, and only where it
+  /// may hold one.
+  List<MarkdownImage> _imagesIn(String text) {
+    if (text != _imagesText) {
+      _imagesOf = mayHoldImages(text)
+          ? MarkdownImages.all(text)
+          : const <MarkdownImage>[];
+      _imagesText = text;
+    }
+    return _imagesOf;
+  }
+
+  /// The images drawn in place of their lines (obf-1183): those of a
+  /// formatted text, top first.
+  List<MarkdownImage> get images =>
+      _markdown ? _imagesIn(text) : const <MarkdownImage>[];
+
+  /// What draws the image [index] of the text, [image], in the field in
+  /// [style]; without it, [TextImage] without a tap.
+  Widget Function(int index, MarkdownImage image, TextStyle? style)? picture;
+
+  String? _doodlesText;
+  List<MarkdownDoodle> _doodlesOf = const [];
+
+  /// The doodles of [text], read once for each text, and only where it
+  /// may hold one.
+  List<MarkdownDoodle> _doodlesIn(String text) {
+    if (text != _doodlesText) {
+      _doodlesOf = mayHoldDoodles(text)
+          ? MarkdownDoodles.all(text)
+          : const <MarkdownDoodle>[];
+      _doodlesText = text;
+    }
+    return _doodlesOf;
+  }
+
+  /// The doodles of a formatted text (obf-1184, ADR 0061), top first.
+  List<MarkdownDoodle> get doodles =>
+      _markdown ? _doodlesIn(text) : const <MarkdownDoodle>[];
+
+  String? _drawnText;
+  int? _drawnRaw;
+  List<MarkdownDoodle> _drawnOf = const [];
+
+  /// The [doodles] drawn over the field: not those hanging on words of a
+  /// table drawn as its grid or of an image's line, which the field does
+  /// not lay out as its text. The same list while the text and the table
+  /// shown as its lines stay the same.
+  List<MarkdownDoodle> get drawnDoodles {
+    final all = doodles;
+    if (all.isEmpty) return all;
+    if (_drawnText != text || _drawnRaw != _raw) {
+      final embeds = <MarkdownEmbed>[...tables, ...images];
+      bool hidden(MarkdownAnchor anchor) =>
+          embeds.any((e) => anchor.start >= e.start && anchor.end <= e.end);
+      _drawnOf = [
+        for (final doodle in all)
+          if (!doodle.anchors.any(hidden)) doodle,
+      ];
+      _drawnText = text;
+      _drawnRaw = _raw;
+    }
+    return _drawnOf;
+  }
+
+  List<String> _photos = const [];
+
+  /// The photos of the Note or Section whose text it holds: an image
+  /// shows only one of them, else a placeholder (ADR 0060). It is drawn
+  /// anew when they change.
+  List<String> get photos => _photos;
+  set photos(List<String> value) {
+    if (listEquals(value, _photos)) return;
+    _photos = value;
+    notifyListeners();
+  }
 
   BoxTicking? _boxes;
 
@@ -649,14 +818,16 @@ class TagTextController extends TextEditingController {
   @override
   set value(TextEditingValue newValue) {
     final before = super.value.selection;
+    // The cursor moved: what it is in shows again.
+    if (newValue.selection != before) _held = false;
     var selection = snapSelection(
       newValue.text,
       newValue.selection,
       before: before,
     );
     if (_markdown) {
-      selection = snapOutOfTables(
-        _gridsIn(newValue.text),
+      selection = snapOutOfEmbeds(
+        [..._gridsIn(newValue.text), ..._imagesIn(newValue.text)],
         selection,
         before: before,
       );
@@ -835,10 +1006,29 @@ class TagTextController extends TextEditingController {
   static const _codeLine = 16384;
   static const _found = 32768;
   static const _foundNow = 65536;
+  static const _underline = 131072;
+
+  /// A covered text's words, drawn as a block (obf-1190).
+  static const _covered = 1 << 26;
+
+  /// A text colour's [MarkdownColour], one more than its index, or 0, in
+  /// the three bits from here.
+  static const _textShift = 18;
+  static const _textMask = 7 << _textShift;
+
+  /// A font size's [MarkdownSize], one more than its index, or 0, in the
+  /// two bits from here.
+  static const _sizeShift = 21;
+  static const _sizeMask = 3 << _sizeShift;
+
+  /// A highlight's [MarkdownHighlight], one more than its index, or 0, in
+  /// the three bits from here (obf-1182).
+  static const _groundShift = 23;
+  static const _groundMask = 7 << _groundShift;
 
   /// Above the other bits: a code block's character's [CodeColour], one
   /// more than its index, or 0.
-  static const _colourShift = 17;
+  static const _colourShift = 27;
 
   /// The text formatted, character for character: each one gets the bits
   /// of what it is, and neighbours with the same bits share a span. A
@@ -857,6 +1047,13 @@ class TagTextController extends TextEditingController {
     void set(int from, int to, int bit) {
       for (var i = from; i < to && i < bits.length; i++) {
         bits[i] |= bit;
+      }
+    }
+
+    // A field of bits, [value] at [shift] in place of what [mask] held.
+    void put(int from, int to, int mask, int shift, int value) {
+      for (var i = from; i < to && i < bits.length; i++) {
+        bits[i] = bits[i] & ~mask | value << shift;
       }
     }
 
@@ -882,6 +1079,63 @@ class TagTextController extends TextEditingController {
           set(span.start, span.contentStart, _mark);
           set(span.contentEnd, span.end, _mark);
           span.children.forEach(walk);
+        case MarkdownSpanKind.underline:
+          set(span.contentStart, span.contentEnd, _underline);
+          set(span.start, span.contentStart, _mark);
+          set(span.contentEnd, span.end, _mark);
+          span.children.forEach(walk);
+        // Its colour and size in place of those of a span around it: the
+        // innermost wins (ADR 0059).
+        case MarkdownSpanKind.styled:
+          if (span.colour case final colour?) {
+            put(
+              span.contentStart,
+              span.contentEnd,
+              _textMask,
+              _textShift,
+              colour.index + 1,
+            );
+          }
+          if (span.size case final size?) {
+            put(
+              span.contentStart,
+              span.contentEnd,
+              _sizeMask,
+              _sizeShift,
+              size.index + 1,
+            );
+          }
+          set(span.start, span.contentStart, _mark);
+          set(span.contentEnd, span.end, _mark);
+          span.children.forEach(walk);
+        // Its ground in place of that of a highlight around it; its
+        // marks, its colour's `{…}` among them, dimmed (obf-1182).
+        case MarkdownSpanKind.highlight:
+          put(
+            span.contentStart,
+            span.contentEnd,
+            _groundMask,
+            _groundShift,
+            (span.highlight ?? MarkdownHighlight.yellow).index + 1,
+          );
+          set(span.start, span.contentStart, _mark);
+          set(span.contentEnd, span.end, _mark);
+          span.children.forEach(walk);
+        // A doodle's span (obf-1184, ADR 0061): its marks dimmed, its words
+        // as they are; the doodle itself is drawn elsewhere.
+        case MarkdownSpanKind.doodle:
+          set(span.start, span.contentStart, _mark);
+          set(span.contentEnd, span.end, _mark);
+          span.children.forEach(walk);
+        // Covered text (obf-1190, ADR 0062): its marks dimmed, its words
+        // a block while the cursor is outside them.
+        case MarkdownSpanKind.covered:
+          set(span.start, span.contentStart, _mark);
+          set(span.contentEnd, span.end, _mark);
+          span.children.forEach(walk);
+          if (covers && !_opens(span)) {
+            set(span.contentStart, span.contentEnd, _covered);
+          }
       }
     }
 
@@ -906,7 +1160,7 @@ class TagTextController extends TextEditingController {
         case MarkdownBlockKind.heading1 || MarkdownBlockKind.heading2:
           set(block.start, block.contentStart, _mark);
         case MarkdownBlockKind.bullet:
-          shown[sign] = (block.level == 0 ? '•' : '◦').codeUnitAt(0);
+          shown[sign] = bulletOf(block.level).codeUnitAt(0);
           set(sign, sign + 1, _sign);
         case MarkdownBlockKind.quote:
           shown[sign] = '▎'.codeUnitAt(0);
@@ -956,7 +1210,8 @@ class TagTextController extends TextEditingController {
           } else {
             set(block.start, block.end, _code | _codeLine);
           }
-        case MarkdownBlockKind.paragraph:
+        // An image's line is its picture, drawn below (obf-1183).
+        case MarkdownBlockKind.paragraph || MarkdownBlockKind.image:
           break;
       }
       block.spans.forEach(walk);
@@ -992,6 +1247,8 @@ class TagTextController extends TextEditingController {
         }
       }
     }
+    // Who ticked a box in covered words is covered with them.
+    labels.removeWhere((at, _) => bits[at] & _covered != 0);
     if (composing.isValid) set(composing.start, composing.end, _composing);
     // The places the find bar found.
     if (found case final marks?) {
@@ -1010,6 +1267,16 @@ class TagTextController extends TextEditingController {
         shown[i] = 0x2060;
       }
     }
+    // So does an image's picture, its line's first character (obf-1183).
+    final pictures = <int, (int, MarkdownImage)>{};
+    for (final (index, image) in images.indexed) {
+      pictures[image.start] = (index, image);
+      labels.removeWhere((at, _) => at >= image.start && at < image.end);
+      for (var i = image.start; i < image.end; i++) {
+        bits[i] = _grid;
+        shown[i] = 0x2060;
+      }
+    }
     final drawn = String.fromCharCodes(shown);
     final styles = <int, TextStyle>{};
     TextStyle styleOf(int b) =>
@@ -1023,7 +1290,9 @@ class TagTextController extends TextEditingController {
           !labels.containsKey(i) &&
           !labels.containsKey(from) &&
           !grids.containsKey(from) &&
-          !grids.containsKey(i)) {
+          !grids.containsKey(i) &&
+          !pictures.containsKey(from) &&
+          !pictures.containsKey(i)) {
         continue;
       }
       final b = bits[from];
@@ -1048,6 +1317,16 @@ class TagTextController extends TextEditingController {
                       ),
                     ),
                   ),
+          ),
+        );
+      } else if (pictures[from] case (final index, final image)) {
+        final picture = this.picture;
+        children.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: picture != null
+                ? picture(index, image, style)
+                : TextImage(image: image, photos: _photos, style: style),
           ),
         );
       } else if (labels[from] case final label?) {
@@ -1086,7 +1365,8 @@ class TagTextController extends TextEditingController {
     }
     final lines = [
       if (has(_strike)) TextDecoration.lineThrough,
-      if (has(_link) || has(_composing)) TextDecoration.underline,
+      if (has(_link) || has(_composing) || has(_underline))
+        TextDecoration.underline,
     ];
     final heading = has(_heading1)
         ? size * heading1Scale
@@ -1094,8 +1374,16 @@ class TagTextController extends TextEditingController {
         ? size * heading2Scale
         : null;
     final coloured = bits >> _colourShift;
+    final hue = (bits & _textMask) >> _textShift;
+    final sized = (bits & _sizeMask) >> _sizeShift;
+    final ground = (bits & _groundMask) >> _groundShift;
+    // A size is a step from the size of the words around it, a heading's
+    // in a heading.
+    final grown = sized > 0
+        ? (heading ?? size) * MarkdownSize.values[sized - 1].scale
+        : heading;
     final style = TextStyle(
-      fontSize: has(_code) ? (heading ?? size) * codeScale : heading,
+      fontSize: has(_code) ? (grown ?? size) * codeScale : grown,
       // A code block's lines lie together on their tint.
       height: has(_codeLine)
           ? formattedLineHeight / codeScale
@@ -1109,7 +1397,15 @@ class TagTextController extends TextEditingController {
           : null,
       fontStyle: has(_italic) ? FontStyle.italic : null,
       fontFamily: has(_code) ? 'monospace' : null,
-      backgroundColor: has(_code) ? codeTint(scheme) : null,
+      // Code keeps its tint inside a highlight, as it reads.
+      backgroundColor: has(_code)
+          ? codeTint(scheme)
+          : ground > 0
+          ? highlightColour(
+              MarkdownHighlight.values[ground - 1],
+              Theme.of(context).brightness,
+            )
+          : null,
       color: has(_link) || has(_tag) || has(_sign)
           ? scheme.primary
           : coloured > 0
@@ -1117,11 +1413,26 @@ class TagTextController extends TextEditingController {
               CodeColour.values[coloured - 1],
               Theme.of(context).brightness,
             )
+          : hue > 0
+          ? textColour(
+              MarkdownColour.values[hue - 1],
+              Theme.of(context).brightness,
+            )
           : has(_quote)
           ? scheme.onSurfaceVariant
           : null,
       decoration: lines.isEmpty ? null : TextDecoration.combine(lines),
     );
+    // Covered words: their glyphs unseen on a block, which keeps their
+    // width and the cursor's places; a find's tint never shows them. A
+    // mark hidden or an id stays as small as ever.
+    if (has(_covered) && !has(_id) && !(has(_mark) && hideMarks)) {
+      return style.copyWith(
+        color: Colors.transparent,
+        backgroundColor: coverColour(scheme),
+        decoration: TextDecoration.none,
+      );
+    }
     if (has(_found) || has(_foundNow)) {
       // Found: on its tint; a mark and an id are drawn as they are.
       final tinted = has(_foundNow)
@@ -1153,11 +1464,12 @@ class TagTextController extends TextEditingController {
   }
 }
 
-/// [selection] with its ends out of each of [tables], drawn as one block
-/// each: an end inside one goes to its end, or to its start when it came
-/// back from further on ([before]); without [before], to the nearer one.
-TextSelection snapOutOfTables(
-  List<MarkdownTable> tables,
+/// [selection] with its ends out of each of [tables], the tables and
+/// images drawn as one block each (obf-1183): an end inside one goes to
+/// its end, or to its start when it came back from further on
+/// ([before]); without [before], to the nearer one.
+TextSelection snapOutOfEmbeds(
+  List<MarkdownEmbed> tables,
   TextSelection selection, {
   TextSelection? before,
 }) {
@@ -1253,8 +1565,18 @@ int storedOffset(List<ShownBox> boxes, int shown) {
 /// its top right corner copies it (obf-1050). A compact line
 /// ([maxLines]) of a table shows the words of its row.
 ///
+/// An image (obf-1183, ADR 0060) is drawn as a block of its own between
+/// the lines, as [TextImage] shows it: one of [photos], the photos of the
+/// Note or Section whose text it is, opening full screen with a tap, else
+/// a placeholder. A compact line of one shows its alt text, or nothing.
+///
 /// The places of [found], in [text] as it shows, are drawn on a tint
 /// (obf-1047), in a table's cells too; its current one on a stronger one.
+///
+/// Its doodles (obf-1184, ADR 0061) are drawn over its lines where their
+/// words are laid out ([DoodleLayer]): a ring around words, an arrow from
+/// some words to others, across lines and a table's cells. A compact line
+/// ([maxLines]) shows none.
 class MarkedText extends StatefulWidget {
   /// How many rows under its header a table on a card shows before
   /// "Show all" (obf-1048).
@@ -1293,6 +1615,10 @@ class MarkedText extends StatefulWidget {
   /// not on a card, which selects no text.
   final bool selectCells;
 
+  /// The photos of the Note or Section whose text it is: an image shows
+  /// only one of them (ADR 0060).
+  final List<String> photos;
+
   const MarkedText(
     this.text, {
     super.key,
@@ -1312,6 +1638,7 @@ class MarkedText extends StatefulWidget {
     this.found,
     this.tableMenu = true,
     this.selectCells = false,
+    this.photos = const [],
   }) : assert(
          boxes == null || source != null || tableEdit == null,
          'a table is changed in the text as stored, its ids in it',
@@ -1333,6 +1660,10 @@ class _MarkedTextState extends State<MarkedText> with _InlineSpans {
 
   @override
   FoundMarks? get _marks => widget.found;
+
+  // A compact line keeps one size, as its heading does.
+  @override
+  bool get _sizes => widget.maxLines == null;
 
   _FoundIn? _found;
 
@@ -1555,6 +1886,15 @@ class _MarkedTextState extends State<MarkedText> with _InlineSpans {
           room(MarkdownBlockKind.code);
           lines.add(_codeBlock(context, code, base, from, to));
         }
+      } else if (block.image case final image?) {
+        // A compact line shows its alt text, or nothing.
+        if (!compact) {
+          room(MarkdownBlockKind.image);
+          lines.add(_image(context, image, base));
+        } else if (image.alt.trim().isNotEmpty) {
+          room(MarkdownBlockKind.image);
+          lines.add(_line(context, block, base, boxes, tags));
+        }
       } else if (table == null) {
         // A blank line reads as room, not as a line.
         if (!compact &&
@@ -1579,12 +1919,18 @@ class _MarkedTextState extends State<MarkedText> with _InlineSpans {
     }
     // Blank lines at the end keep their room.
     if (blank > 0) lines.add(SizedBox(height: blank * blankGap * em));
-    if (lines.length == 1) return lines.single;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: lines,
-    );
+    final Widget content = lines.length == 1
+        ? lines.single
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: lines,
+          );
+    // Its doodles over all its lines, an arrow going from one to another
+    // (obf-1184); a compact line shows none.
+    final doodles = compact ? const <MarkdownDoodle>[] : found.doodles;
+    if (doodles.isEmpty) return content;
+    return DoodleLayer(doodles: doodles, child: content);
   }
 
   Widget _line(
@@ -1625,12 +1971,13 @@ class _MarkedTextState extends State<MarkedText> with _InlineSpans {
     return switch (block.kind) {
       MarkdownBlockKind.paragraph ||
       MarkdownBlockKind.table ||
-      MarkdownBlockKind.code => words,
+      MarkdownBlockKind.code ||
+      MarkdownBlockKind.image => words,
       MarkdownBlockKind.heading1 ||
       MarkdownBlockKind.heading2 => Semantics(header: true, child: words),
       MarkdownBlockKind.bullet => _item(
         _grown(context, size),
-        block.level == 0 ? '•' : '◦',
+        bulletOf(block.level),
         block.level,
         style,
         words,
@@ -1795,6 +2142,21 @@ class _MarkedTextState extends State<MarkedText> with _InlineSpans {
       strutStyle: formattedStrut(base),
       maxLines: widget.maxLines,
       overflow: widget.overflow,
+    );
+  }
+
+  /// [image] as its photo, or a placeholder; a tap on the photo opens it
+  /// full screen.
+  Widget _image(BuildContext context, MarkdownImage image, TextStyle base) {
+    final photos = widget.photos;
+    return TextImage(
+      key: ValueKey('text-image-${image.line}'),
+      image: image,
+      photos: photos,
+      style: base,
+      onTap: image.shows(photos)
+          ? (_) => unawaited(viewPhoto(context, image.photo))
+          : null,
     );
   }
 
@@ -2314,6 +2676,12 @@ class _FoundIn {
 
   late final tags = Markdown.plainTags(shown);
   late final blocks = Markdown.parse(shown);
+
+  /// The doodles of [shown] as a formatted text (obf-1184), read only
+  /// where it may hold one.
+  late final List<MarkdownDoodle> doodles = mayHoldDoodles(shown)
+      ? MarkdownDoodles.all(shown)
+      : const [];
   late final markdownTags = Markdown.tags(shown);
 
   /// The web addresses of [shown] as a plain text and as a formatted one
@@ -2400,6 +2768,11 @@ mixin _InlineSpans<T extends StatefulWidget> on State<T> {
   /// The taps of the links drawn last.
   final _links = <TapGestureRecognizer>[];
 
+  /// The font size step of the bracketed span being drawn, 1 outside
+  /// one: an inner span's size is a step from the words around the
+  /// outer one, not from the outer one's (ADR 0059).
+  double _sizedBy = 1;
+
   /// The whole text the parts are of, its web addresses (#222), and how
   /// its boxes are ticked.
   String get _source;
@@ -2408,6 +2781,9 @@ mixin _InlineSpans<T extends StatefulWidget> on State<T> {
 
   /// The places found in [_source] (obf-1047).
   FoundMarks? get _marks;
+
+  /// Whether a bracketed span's font size shows (ADR 0059).
+  bool get _sizes => true;
 
   /// [style] as found where [start] to [end] of [_source] touches a
   /// place found, else as it is.
@@ -2433,12 +2809,57 @@ mixin _InlineSpans<T extends StatefulWidget> on State<T> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _dropLinks();
+    // Left for a page on top: what was shown is covered (obf-1190).
+    if (_shown.isNotEmpty && ModalRoute.isCurrentOf(context) == false) {
+      _shown.clear();
+    }
   }
 
   @override
   void dispose() {
     _dropLinks();
+    _lifecycle?.dispose();
     super.dispose();
+  }
+
+  /// The covered texts shown, by where they start in [_shownIn]
+  /// (obf-1190): covered again by a tap, a page on top, the app going
+  /// into the background or another text.
+  final _shown = <int>{};
+  String? _shownIn;
+
+  /// Hears the app go into the background while any is shown.
+  AppLifecycleListener? _lifecycle;
+
+  /// Whether the covered text starting at [at] of [_source] shows its
+  /// words.
+  bool _shows(int at) => _shownIn == _source && _shown.contains(at);
+
+  void _uncover(int at) {
+    if (!mounted) return;
+    // A page put on top of this one covers it: its route is heard from
+    // now on.
+    ModalRoute.isCurrentOf(context);
+    _lifecycle ??= AppLifecycleListener(
+      onStateChange: (state) {
+        if (state != AppLifecycleState.resumed) _coverAll();
+      },
+    );
+    setState(() {
+      if (_shownIn != _source) _shown.clear();
+      _shownIn = _source;
+      _shown.add(at);
+    });
+  }
+
+  void _cover(int at) {
+    if (!mounted) return;
+    setState(() => _shown.remove(at));
+  }
+
+  void _coverAll() {
+    if (!mounted || _shown.isEmpty) return;
+    setState(_shown.clear);
   }
 
   void _dropLinks() {
@@ -2504,6 +2925,83 @@ mixin _InlineSpans<T extends StatefulWidget> on State<T> {
             ]),
           ),
         );
+      case MarkdownSpanKind.underline:
+        inner(
+          style.copyWith(
+            decoration: TextDecoration.combine([
+              ?style.decoration,
+              TextDecoration.underline,
+            ]),
+          ),
+        );
+      // Its colour in its theme's shade and its size, in place of those
+      // of a span around it (ADR 0059); a link's words keep the link's
+      // colour, as in the editor.
+      case MarkdownSpanKind.styled:
+        var styled = style;
+        if (span.colour case final colour? when link == null) {
+          styled = styled.copyWith(
+            color: textColour(colour, Theme.of(context).brightness),
+          );
+        }
+        final was = _sizedBy;
+        if (span.size case final size? when _sizes) {
+          styled = styled.copyWith(
+            fontSize: (style.fontSize ?? 14) / was * size.scale,
+          );
+          _sizedBy = size.scale;
+        }
+        try {
+          inner(styled);
+        } finally {
+          _sizedBy = was;
+        }
+      // Its ground in its theme's shade behind the words, which keep
+      // their colour; code keeps its tint (ADR 0059, obf-1182).
+      case MarkdownSpanKind.highlight:
+        inner(
+          style.copyWith(
+            backgroundColor: highlightColour(
+              span.highlight ?? MarkdownHighlight.yellow,
+              Theme.of(context).brightness,
+            ),
+          ),
+        );
+      // A doodle's span (obf-1184, ADR 0061): its words as they are, kept
+      // together so that a [DoodleLayer] above finds where they lie.
+      case MarkdownSpanKind.doodle:
+        final words = <InlineSpan>[];
+        for (final child in span.children) {
+          _inline(context, child, style, link, boxes, tags, words);
+        }
+        out.add(DoodleSpan(start: span.contentStart, children: words));
+      // Covered text (obf-1190, ADR 0062): a bar of its words' width, a
+      // tap showing them; shown, a tap on them, not on a link among them,
+      // covers them again.
+      case MarkdownSpanKind.covered:
+        final at = span.start;
+        if (_shows(at)) {
+          final cover = TapGestureRecognizer()..onTap = () => _cover(at);
+          _links.add(cover);
+          inner(style, link ?? cover);
+        } else {
+          out.add(
+            WidgetSpan(
+              alignment: PlaceholderAlignment.baseline,
+              baseline: TextBaseline.alphabetic,
+              child: CoveredWords(
+                key: ValueKey('covered-$at'),
+                words: TextSpan(
+                  text: Markdown.plain(
+                    _source.substring(span.contentStart, span.contentEnd),
+                  ),
+                  style: style,
+                ),
+                onTap: () => _uncover(at),
+              ),
+            ),
+          );
+        }
       case MarkdownSpanKind.link:
         // Another person may have written it: only the web, e-mail and
         // the app's own links (ADR 0046).

@@ -14,6 +14,7 @@ import 'l10n.dart';
 import 'look.dart';
 import 'menu_groups.dart';
 import 'table_screen.dart';
+import 'tap_mark.dart';
 import 'text_marks_view.dart';
 import 'two_row_text_field.dart';
 import 'whole_tables.dart';
@@ -285,7 +286,9 @@ class TableGridState extends State<TableGrid> {
   void edit(GridCell cell, {bool atEnd = false}) {
     final words = MarkdownTables.cell(_text, _at, cell.row, cell.column);
     if (words == null) return;
-    final draft = _draft ?? (TagTextController()..addListener(_typed));
+    // Its bars are written escaped: nothing in it is covered (obf-1190).
+    final draft =
+        _draft ?? (TagTextController(covers: false)..addListener(_typed));
     _draft = draft;
     draft
       ..markdown = true
@@ -561,8 +564,10 @@ class TableGridState extends State<TableGrid> {
                       LookGrown(
                         child: Switch(
                           value: table.headingColumn,
-                          onChanged: (_) =>
-                              Navigator.of(context).pop(_Op.headings),
+                          onChanged: markedChange(
+                            context,
+                            (_) => Navigator.of(context).pop(_Op.headings),
+                          ),
                         ),
                       ),
                     ],

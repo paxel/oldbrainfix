@@ -12,7 +12,9 @@
 ///
 /// A formatted text is matched as it reads without its marks, as search
 /// reads it ([TextFormats.visible]), line by line: "Müller" written
-/// `**Mül**ler` is found, and a place covers the marks inside it.
+/// `**Mül**ler` is found, and a place covers the marks inside it. The
+/// words of covered text are found too, but its context shows them as
+/// [Markdown.coveredMask], as the screen does (obf-1190).
 library;
 
 import 'dart:math' as math;
@@ -66,8 +68,10 @@ class FindingCell {
 /// name as it is), marks inside it included, in UTF-16 code units, on
 /// its [line] counted from 0 as [Markdown.lineAt] counts them; in a
 /// table's [cell], null elsewhere. Its [context] is that line as it
-/// reads, or a cut of it around the place marked with "…", the place
-/// lying in it from [contextStart] to [contextEnd].
+/// reads on the screen, each covered text as [Markdown.coveredMask]
+/// (obf-1190), or a cut of it around the place marked with "…", the
+/// place lying in it from [contextStart] to [contextEnd], all of a
+/// covered text's dots when it lies in them.
 class Finding {
   final FindingPart part;
   final String key;
@@ -285,10 +289,8 @@ abstract final class Findings {
     String key,
     String? section,
   ) {
-    final runes = line.runes;
+    final (runes, a, b) = _shown(line, first, last + 1);
     final n = runes.length;
-    final a = first;
-    final b = last + 1;
     var lo = 0;
     var hi = n;
     while (lo < a && _blank(runes[lo])) {
@@ -333,7 +335,7 @@ abstract final class Findings {
     final open = from > lo ? '…' : '';
     final close = to < hi ? '…' : '';
     final table = line.table;
-    final start = line.from[a];
+    final start = line.from[first];
     return Finding(
       part: part,
       key: key,
@@ -347,12 +349,38 @@ abstract final class Findings {
               table: table,
               tableStart: line.tableStart,
               row: line.row,
-              column: line.columns[a],
+              column: line.columns[first],
             ),
       context: '$open$before$hit$after$close',
       contextStart: open.length + before.length,
       contextEnd: open.length + before.length + hit.length,
     );
+  }
+
+  /// The characters of [line] as it shows on the screen, each covered
+  /// text as [Markdown.coveredMask] (obf-1190), and where the place from
+  /// its character [a] up to [b] lies among them: all of a covered
+  /// text's dots that it touches.
+  static (List<int>, int, int) _shown(_Line line, int a, int b) {
+    final covers = line.covers;
+    if (covers.every((c) => c < 0)) return (line.runes, a, b);
+    final mask = Markdown.coveredMask.runes.toList();
+    final shown = <int>[];
+    var from = 0;
+    var to = 0;
+    var masked = 0;
+    for (var i = 0; i < covers.length; i++) {
+      final cover = covers[i];
+      if (cover < 0) {
+        shown.add(line.runes[i]);
+      } else if (i == 0 || covers[i - 1] != cover) {
+        masked = shown.length;
+        shown.addAll(mask);
+      }
+      if (i == a) from = cover < 0 ? shown.length - 1 : masked;
+      if (i == b - 1) to = cover < 0 ? shown.length : masked + mask.length;
+    }
+    return (shown, from, to);
   }
 
   static bool _blank(int rune) => rune == 0x20 || rune == 0x09;
@@ -423,20 +451,27 @@ abstract final class Findings {
     return lines;
   }
 
-  /// The characters [span] shows, each with where it is written.
-  static void _span(String text, MarkdownSpan span, _Line line, int column) {
+  /// The characters [span] shows, each with where it is written and,
+  /// lying in covered text, where the outermost one starts, [cover].
+  static void _span(
+    String text,
+    MarkdownSpan span,
+    _Line line,
+    int column, [
+    int cover = -1,
+  ]) {
     switch (span.kind) {
       case MarkdownSpanKind.text when span.contentStart == span.start:
         var at = span.start;
         for (final rune in span.text.runes) {
           final w = rune > 0xFFFF ? 2 : 1;
-          line.add(rune, at, at + w, column);
+          line.add(rune, at, at + w, column, cover);
           at += w;
         }
       case MarkdownSpanKind.text:
         // One escaped character: the backslash is its own.
         for (final rune in span.text.runes) {
-          line.add(rune, span.start, span.end, column);
+          line.add(rune, span.start, span.end, column, cover);
         }
       case MarkdownSpanKind.code:
         // Its characters as written, but for a space dropped at both ends
@@ -457,16 +492,20 @@ abstract final class Findings {
             q++;
           }
           if (q >= span.contentEnd) {
-            line.add(rune, span.start, span.end, column);
+            line.add(rune, span.start, span.end, column, cover);
             continue;
           }
           final end = q + w + (escaped ? 1 : 0);
-          line.add(rune, q, end, column);
+          line.add(rune, q, end, column, cover);
           at = end;
+        }
+      case MarkdownSpanKind.covered:
+        for (final child in span.children) {
+          _span(text, child, line, column, cover < 0 ? span.start : cover);
         }
       case _:
         for (final child in span.children) {
-          _span(text, child, line, column);
+          _span(text, child, line, column, cover);
         }
     }
   }
@@ -773,12 +812,17 @@ class _Line {
   final to = <int>[];
   final columns = <int>[];
 
+  /// Where the outermost covered text each character lies in starts, -1
+  /// for one in none (obf-1190).
+  final covers = <int>[];
+
   _Line(this.line, {this.table, this.tableStart = 0, this.row = 0});
 
-  void add(int rune, int start, int end, int column) {
+  void add(int rune, int start, int end, int column, [int cover = -1]) {
     runes.add(rune);
     from.add(start);
     to.add(end);
     columns.add(column);
+    covers.add(cover);
   }
 }

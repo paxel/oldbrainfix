@@ -5,7 +5,8 @@
 //! and none larger than [`MAX_FILE_BYTES`]; every other file is handed
 //! over unread, so the core counts it as skipped. A file that cannot be
 //! read fails the Import, and then nothing is written. The import from
-//! Google Keep (`keep_import`) runs the same way, one Import at a time.
+//! Google Keep (`keep_import`) and the Import of passwords (obf-1199) run
+//! the same way, one Import at a time.
 //! It runs beside the window on a connection of its own (obf-1061), each
 //! Note written in a transaction of its own and a rest after it, so the
 //! window reads and writes on meanwhile; how many of its Notes are in
@@ -28,6 +29,7 @@ use oldbrainfix_core::Store;
 use oldbrainfix_core::import_formats::ImportFormat;
 use oldbrainfix_core::imports::{
     EarlierImport, ImportFile, ImportSourceKind, ImportSummary, Imports, MAX_FILE_BYTES,
+    MAX_PASSWORD_BYTES,
 };
 
 use crate::keep_import::{self, KeepSource};
@@ -44,6 +46,8 @@ pub enum Importing {
     /// Of a Markdown file shown in its viewer (obf-1056), by its name for
     /// people.
     Markdown(String),
+    /// Of the CSV export of passwords (obf-1199), by its file's name.
+    Passwords(String),
 }
 
 /// Hands the Import's thread its store: a connection of its own to the
@@ -257,6 +261,42 @@ impl FolderImport {
                 .map_err(|e| e.to_string())?;
             summary.not_text += refused;
             Ok(Some(summary))
+        });
+    }
+
+    /// Imports the CSV export of passwords `file` on a thread of its own
+    /// into the store `open` hands it there, each of its rows a Login in a
+    /// new Area named `area_name` (obf-1199, [`Imports::passwords`]);
+    /// `name` is the file's name for people. A file larger than
+    /// [`MAX_PASSWORD_BYTES`] is not read but counted as too large; one
+    /// that cannot be read fails the Import, its path said, none of its
+    /// values. Nothing while an Import runs.
+    pub fn start_passwords(
+        &mut self,
+        open: ImportStore,
+        file: PathBuf,
+        name: String,
+        area_name: String,
+    ) {
+        self.run(Importing::Passwords(name.clone()), open, move |hooks| {
+            let failed = |e: std::io::Error| format!("{}: {e}", file.display());
+            if std::fs::metadata(&file).map_err(failed)?.len() > MAX_PASSWORD_BYTES as u64 {
+                return Ok(Some(ImportSummary {
+                    too_large: 1,
+                    ..ImportSummary::default()
+                }));
+            }
+            let read = ImportFile {
+                name,
+                modified: None,
+                bytes: std::fs::read(&file).map_err(failed)?,
+            };
+            Imports::new(hooks.store)
+                .reporting(hooks.tell)
+                .stopping(hooks.stop)
+                .passwords(&area_name, &read)
+                .map(Some)
+                .map_err(|e| e.to_string())
         });
     }
 

@@ -143,6 +143,7 @@ void main() {
       await start(tester, store);
       await tap(tester, find.byTooltip('Search and browse'));
       await tap(tester, find.byKey(ValueKey('area-menu-${health.id}')));
+      await tap(tester, find.byKey(ValueKey('area-export-${health.id}')));
       await tap(tester, find.byKey(ValueKey('area-pack-${health.id}')));
       expect(find.byType(PackExportScreen), findsOneWidget);
       expect(find.text('Health'), findsOneWidget);
@@ -186,6 +187,7 @@ void main() {
       await start(tester, store);
       await tap(tester, find.byTooltip('Search and browse'));
       await tap(tester, find.byKey(ValueKey('area-menu-${health.id}')));
+      await tap(tester, find.byKey(ValueKey('area-export-${health.id}')));
       await tap(tester, find.byKey(ValueKey('area-pack-${health.id}')));
       final pack = store.packOf(health.id);
       final list = PackItemKeys.note(
@@ -257,6 +259,7 @@ void main() {
       await tap(tester, find.byTooltip('Search and browse'));
       await tap(tester, find.byKey(ValueKey('area-menu-${health.id}')));
       packTicksWorkedOut = 0;
+      await tap(tester, find.byKey(ValueKey('area-export-${health.id}')));
       await tap(tester, find.byKey(ValueKey('area-pack-${health.id}')));
       expect(packTicksWorkedOut, 1);
       // A build that changes no tick works out nothing again.
@@ -281,6 +284,7 @@ void main() {
       await start(tester, store);
       await tap(tester, find.byTooltip('Search and browse'));
       await tap(tester, find.byKey(ValueKey('area-menu-${health.id}')));
+      await tap(tester, find.byKey(ValueKey('area-export-${health.id}')));
       await tap(tester, find.byKey(ValueKey('area-pack-${health.id}')));
       await tap(tester, find.byKey(const ValueKey('pack-tick-all')));
       packWork = Isolate.run;

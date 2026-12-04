@@ -37,8 +37,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex};
 
-use oldbrainfix_core::ask;
-use oldbrainfix_core::lan_ask::AskDesk;
+use oldbrainfix_core::legacy_transfer::LegacyDirs;
 use oldbrainfix_core::{
     APP_ID, APP_NAME, DeviceSettings, Error, Notes, SigningKey, Store, ThemeChoice,
 };
@@ -454,6 +453,12 @@ impl Shell {
         // being deleted (obf-1093).
         let (dir, shared) = (self.dir.clone(), self.store.clone());
         app.set_import_store(move || own_store(&dir, &shared));
+        // What is typed and not saved, copied beside the database, and
+        // what a crash left there offered (obf-1178).
+        app.set_crash_copies(&self.dir);
+        // The Legacy copies held for others and the spaces opened from
+        // them, beside the database (obf-1202).
+        app.set_legacy_dir(&self.dir);
         app.watch_changes(self.changes.clone());
         app.set_wake(self.events.clone());
         let window = self.window.clone();
@@ -888,6 +893,19 @@ fn run() -> Result<i32, String> {
             );
         });
     }
+    // Legacy copies beside the database (ADR 0066), in no Backup: the
+    // own one each Backup makes, those held for others; without the
+    // directories, Backups and syncs go on without them.
+    let legacy = match LegacyDirs::in_dir(&dir) {
+        Ok(dirs) => {
+            backups::keep_legacy_copies_in(dirs.own.clone());
+            Some(dirs)
+        }
+        Err(e) => {
+            eprintln!("oldbrainfix: legacy: {e}");
+            None
+        }
+    };
     // While a sync of this Device runs, the line under the menu bar
     // moves (#225).
     let syncing = {
@@ -899,49 +917,24 @@ fn run() -> Result<i32, String> {
     // window's (#225): the alerts plan again after it (a Done elsewhere
     // closes the notification here), the window reads the log again.
     let auto_stop = Arc::new(AtomicBool::new(false));
-    // A paired phone's question runs on a connection and a thread of its
-    // own (#267); a change its model drafts shows as the AI Task's review
-    // once the window reads the log again.
-    let asking = {
-        let (shown, changes, events) = (store.clone(), changes.clone(), events_tx.clone());
-        let window = window.clone();
-        AskDesk::new(
-            own_store(&dir, &store),
-            Arc::new(ask::Web::new()),
-            Arc::new(local_wall),
-            move || {
-                shown.changed_elsewhere();
-                changes.fetch_add(1, Ordering::SeqCst);
-                let _ = events.send(Event::Wake);
-                wake(&window);
-            },
-        )
-    };
     let auto_sync = {
         let (shown, changes, events) = (store.clone(), changes.clone(), events_tx.clone());
         let store = own_store(&dir, &store);
         let (stop, wake_window, syncing) = (auto_stop.clone(), waker(&window), syncing.clone());
         std::thread::spawn(move || {
-            auto_sync::run(
-                &store,
-                &device_name(),
-                &stop,
-                &syncing,
-                Some(asking),
-                |session| {
-                    // Another person's Profile alone counts too: the window's
-                    // People were read on its own connection.
-                    if !session.applied.is_empty()
-                        || session.profile.changed()
-                        || session.people_changed
-                    {
-                        shown.changed_elsewhere();
-                        changes.fetch_add(1, Ordering::SeqCst);
-                        let _ = events.send(Event::Wake);
-                    }
-                    wake_window();
-                },
-            );
+            auto_sync::run(&store, &device_name(), &stop, &syncing, legacy, |session| {
+                // Another person's Profile alone counts too: the window's
+                // People were read on its own connection.
+                if !session.applied.is_empty()
+                    || session.profile.changed()
+                    || session.people_changed
+                {
+                    shown.changed_elsewhere();
+                    changes.fetch_add(1, Ordering::SeqCst);
+                    let _ = events.send(Event::Wake);
+                }
+                wake_window();
+            });
         })
     };
     // The shared folder syncs every half minute while the app runs, at

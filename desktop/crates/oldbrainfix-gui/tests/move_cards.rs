@@ -313,7 +313,8 @@ fn file_into_from_the_right_click_files_the_cards_selected() -> TestResult {
     // Under This Note ▸ (obf-1014).
     harness.get_by_label("This Note").click();
     harness.run();
-    harness.get_by_label("File into…").click();
+    // Named with how many it files (obf-1205), as the dialog is.
+    harness.get_by_label("File 2 Notes into…").click();
     harness.run_steps(8);
     // The dialog names how many go.
     assert!(harness.query_by_label("File 2 Notes into…").is_some());

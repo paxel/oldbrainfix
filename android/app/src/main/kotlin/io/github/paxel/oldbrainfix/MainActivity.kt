@@ -477,6 +477,26 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // Filling Logins into other apps (obf-1197): whether the app is
+        // Android's Autofill service, and Android's screen to make it so.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LoginFill.CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "state" -> result.success(LoginFill.state(this))
+                    "openSettings" -> result.success(LoginFill.openSettings(this))
+                    else -> result.notImplemented()
+                }
+            }
+        // The phone as a passkey provider (obf-1198): whether Android
+        // has providers, and its screen that turns the app on as one.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PasskeyProvider.CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "available" -> result.success(PasskeyProvider.usable(Build.VERSION.SDK_INT))
+                    "openSettings" -> result.success(PasskeyProvider.openSettings(this))
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, OCR_CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -564,6 +584,18 @@ class MainActivity : FlutterActivity() {
                         val args = call.arguments as? Map<*, *> ?: emptyMap<Any, Any>()
                         Biometrics.authenticate(this, args["title"] as String? ?: "") { result.success(it) }
                     }
+                    else -> result.notImplemented()
+                }
+            }
+        // The API key of Ask's provider, for this phone only (obf-1192).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, Secrets.CHANNEL)
+            .setMethodCallHandler { call, result ->
+                val args = call.arguments as? Map<*, *> ?: emptyMap<Any, Any>()
+                val name = args["name"] as? String ?: ""
+                if (!Secrets.validName(name)) return@setMethodCallHandler result.success(null)
+                when (call.method) {
+                    "read" -> inBackground(result) { Secrets.read(this, name) }
+                    "write" -> inBackground(result) { Secrets.write(this, name, args["value"] as? String) }
                     else -> result.notImplemented()
                 }
             }

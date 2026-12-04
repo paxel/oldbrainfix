@@ -339,6 +339,24 @@ abstract final class TextBoxes {
     );
   }
 
+  /// Where the box whose glyph is at [at] of [text] ends, its variation
+  /// selector and its id with it; null when no ☐, ✅ or ❌ is there, or
+  /// when it is part of another emoji. The same in both cores
+  /// (`text_boxes.rs`).
+  static int? boxEnd(String text, int at) {
+    if (at < 0 || at >= text.length || _glyph(text.codeUnitAt(at)) == null) {
+      return null;
+    }
+    var end = at + 1;
+    if (end < text.length) {
+      final next = text.codeUnitAt(end);
+      if (next == _textStyle || next == _emojiStyle) end++;
+    }
+    if (end < text.length && text.codeUnitAt(end) == _joiner) return null;
+    if (_idAt(text, end) != null) end += 2 * (idLength + 1);
+    return end;
+  }
+
   static const _lf = 0x0A;
   static const _dash = 0x2D;
 

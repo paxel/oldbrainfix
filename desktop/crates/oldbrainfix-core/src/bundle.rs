@@ -194,7 +194,8 @@ pub fn write_area_offer_now(
 }
 
 /// Writes `entries` as a bundle to `path`, with their blobs and, given
-/// one, the `offer` after them.
+/// one, the `offer` after them. A Legacy space writes none (obf-1202):
+/// what it holds was signed as its owner, and goes nowhere.
 fn write_zip(
     store: &Store,
     path: &Path,
@@ -202,6 +203,9 @@ fn write_zip(
     nonce: Nonces<'_>,
     offer: Option<&[u8]>,
 ) -> Result<(usize, usize)> {
+    if store.is_legacy_space()? {
+        return Err(Error::Invalid("a Legacy space writes no bundle".into()));
+    }
     let mut blobs = BTreeSet::new();
     for e in entries {
         for (kind, prefix) in BLOB_KINDS {

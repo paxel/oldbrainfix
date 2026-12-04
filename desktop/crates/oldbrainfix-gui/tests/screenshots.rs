@@ -39,6 +39,7 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::backup;
+use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::offers::Transport;
 use oldbrainfix_core::{
     AreaRole, BoxState, Boxes, Checklists, ClockTime, Day, Frogs, ImportReport, Importance,
@@ -90,9 +91,6 @@ struct Texts {
     capture: &'static str,
     /// The "+" at the top of a list (#161).
     add_here: &'static str,
-    /// A Note with a typo, and its text as an AI Task fixes it.
-    typo: &'static str,
-    fixed: &'static str,
     /// A question in the Ask panel (#267), and its answer from the
     /// tyres' Note, `{id}` its id.
     ask_question: &'static str,
@@ -175,8 +173,6 @@ const EN: Texts = Texts {
     hint: "What's on your mind?",
     capture: "Ask Dana if she still needs the ladder",
     add_here: "Add here",
-    typo: "Pick up the parcel for Dana at the post office tomorow",
-    fixed: "Pick up the parcel for Dana at the post office tomorrow",
     ask_question: "Where are the winter tyres?",
     ask_answer: "In the cellar, on the left shelf, with the wheel bolts ([Winter tyres](oldbrainfix://note/{id})).",
     note_more: "More for this Note",
@@ -240,8 +236,6 @@ const DE: Texts = Texts {
     hint: "Was geht dir durch den Kopf?",
     capture: "Dana fragen, ob sie die Leiter noch braucht",
     add_here: "Hier hinzufügen",
-    typo: "Packet für Dana morgen bei der Post abhohlen",
-    fixed: "Paket für Dana morgen bei der Post abholen",
     ask_question: "Wo sind die Winterreifen?",
     ask_answer: "Im Keller, im linken Regal, mit den Radschrauben ([Winterreifen](oldbrainfix://note/{id})).",
     note_more: "Mehr zu dieser Notiz",
@@ -1007,8 +1001,8 @@ fn all_guide_frames() -> TestResult {
             let mut harness = window(texts, language, theme)?;
             harness.state_mut().select(Selection::Unsorted);
             harness.run();
-            // Both Unsorted cards selected, each click after a pause, and
-            // the right-click menu of one open on them (#273).
+            // Both Unsorted cards selected, each click after a pause, the
+            // selection bar with File into… over them (obf-1205).
             let [.., warranty, book] = texts.filed;
             for (text, modifiers) in [
                 (warranty, egui::Modifiers::NONE),
@@ -1021,44 +1015,47 @@ fn all_guide_frames() -> TestResult {
                 harness.run();
             }
             harness.run_steps(50);
-            harness
-                .get_by_role_and_label(Role::Button, book)
-                .click_secondary();
-            harness.run();
-            // File into… under This Note ▸ (obf-1014).
-            let this_note = harness.state().t().editor_group_this_note().to_string();
-            harness
-                .query_all_by_label(&this_note)
-                .last()
-                .ok_or("This Note")?
-                .click();
-            harness.run();
             problems.extend(match_frame(
                 &mut harness,
                 &box_frame("capture-and-sort", "sort-later"),
             )?);
-            // An AI Task that fixed a typo and filed two Unsorted Notes
-            // into the Household waits for its review: since before the
-            // window opened, so the review shows at once.
+            // Favourites (obf-1208): the Household, its Repairs and the
+            // kitchen tap's Note starred, the place first in the sidebar.
             let mut harness = window_with(texts, language, theme, |store, ids| {
-                let notes = Notes::new(store);
-                let parcel = notes.capture(texts.typo, None, None)?;
-                let household = Places::new(store)
+                let places = Places::new(store);
+                let household = places
                     .areas()?
                     .into_iter()
-                    .find(|a| a.name == texts.household)
-                    .map(|a| a.id)
-                    .unwrap_or_default();
-                let task = store.open_ai_task()?;
-                store.drafting(&task, || {
-                    notes.edit(&parcel.id, texts.fixed)?;
-                    notes.file(&parcel.id, &household)?;
-                    notes.file(&ids[5], &household)
-                })
+                    .find(|a| a.name == texts.household);
+                if let Some(household) = household {
+                    store.set_starred(&household.id, true)?;
+                    let repairs = places.topics(&household.id)?;
+                    if let Some(repairs) = repairs.iter().find(|t| t.name == texts.repairs) {
+                        store.set_starred(&repairs.id, true)?;
+                    }
+                }
+                store.set_starred(&ids[0], true)
             })?;
+            harness.state_mut().select(Selection::Favourites);
+            harness.run();
             problems.extend(match_frame(
                 &mut harness,
-                &box_frame("sharing-and-sync", "ai-task"),
+                &box_frame("capture-and-sort", "favourites"),
+            )?);
+            // Grooming (obf-1209): the bike lock's code noted again
+            // Unsorted, found beside the Household's Note as duplicates,
+            // and an empty Note left behind; the place above the Trash.
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                let notes = Notes::new(store);
+                notes.capture(texts.filed[1], None, None)?;
+                notes.capture("", None, None)?;
+                Ok(())
+            })?;
+            harness.state_mut().select(Selection::Grooming);
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("capture-and-sort", "grooming"),
             )?);
             // The Household's Notes under the kitchen tap's, filed into
             // Repairs, open in the Note dialog with its badges (#146,
@@ -1689,6 +1686,56 @@ fn lena_store() -> oldbrainfix_core::Result<Store> {
     Ok(lena)
 }
 
+/// Lena, who invites `sam` into her Area `area`, sets Backups up, names
+/// his Device her Legacy Contact and writes a Backup in `dir`, whose
+/// Legacy copy his Device takes into `held` as a sync hands it
+/// (obf-1202).
+fn lenas_copy_held(
+    sam: &Store,
+    area: &str,
+    dir: &std::path::Path,
+    held: &std::path::Path,
+) -> TestResult {
+    use oldbrainfix_core::lan::{Joining, answer_sync_inviting, apply_answer_as, sync_request_as};
+    use oldbrainfix_core::{Invite, legacy};
+    let lena = lena_store()?;
+    let shared = Places::new(&lena).add_area(area)?;
+    let invite = Invite {
+        area: lena.share(&shared.id)?,
+        role: AreaRole::Member,
+    };
+    let request = sync_request_as(
+        sam,
+        &lena.version_vector()?,
+        "Desk",
+        &lena.device_id()?,
+        "",
+        Joining::Invited,
+    )?;
+    let (answer, _) =
+        answer_sync_inviting(&lena, &request, "Phone", Some(&invite))?.ok_or("an answer")?;
+    apply_answer_as(sam, &answer, true, None)?;
+    for (store, peer, name) in [(&lena, sam, "Sam's desk"), (sam, &lena, "Lena's phone")] {
+        store.remember_device(&PairedDevice {
+            id: peer.device_id()?,
+            name: name.into(),
+            fingerprint: String::new(),
+            host: None,
+            port: None,
+            last_sync: store.now(),
+            shared: true,
+        })?;
+    }
+    backup::set_up(&lena, "correct horse", CHEAP, &mut backup::system_random)?;
+    lena.name_legacy_contact(&sam.device_id()?, &mut backup::system_random)?;
+    let written = dir.join("lena.obfbackup");
+    backup::write_backup(&lena, &written, &mut backup::system_random)?;
+    legacy::make_copy(&lena, &written, dir, &mut backup::system_random)?;
+    let offer = legacy::offer_for(&lena, &sam.device_id()?, dir)?.ok_or("a copy for Sam")?;
+    legacy::take_copy(sam, &offer.notice, &offer.path, held)?.ok_or("Sam takes the copy")?;
+    Ok(())
+}
+
 /// Everything `from` holds that `to` lacks, taken in as a sync would.
 fn send_entries(from: &Store, to: &Store) -> oldbrainfix_core::Result<()> {
     to.apply_entries(
@@ -1885,8 +1932,7 @@ fn sync_to(harness: &mut Harness<'static, App>, label: &str) -> TestResult {
 }
 
 /// The frames of the page "Sharing and sync" (#176), in `texts`' words,
-/// `language` and `theme`, but the AI Task's review, which
-/// [`guide_frames`] draws: the own Profile, People, Lena's Profile, the
+/// `language` and `theme`: the own Profile, People, Lena's Profile, the
 /// Household's Share dialog and its "Share with…", Work's People, a
 /// Note's dialog with Send…, the Sent Item Lena sent, the Household's
 /// Export as Pack and the Pack Lena made opened, the Sync menu, the Sync
@@ -1963,8 +2009,8 @@ fn sharing_frames(
         }),
         // Packs (#165): the Household's tree, and Lena's Pack opened.
         ("send-pack", plain, |harness, _, texts| {
-            // Under the Area menu's Export ▸ (obf-1145).
-            let export = harness.state().t().desk_area_export().to_string();
+            // Under the Area menu's More… ▸ (obf-1145, obf-1208).
+            let export = harness.state().t().menu_more().to_string();
             let pack = harness.state().t().export_as_pack().to_string();
             area_menu(harness, texts.household, &export)?;
             harness
@@ -2099,15 +2145,16 @@ type PrivacyScene = fn(&mut PeopleWindow, &Texts) -> TestResult;
 /// The frames of the page "Backups, locks and privacy" (#177), in
 /// `texts`' words, `language` and `theme`, but the Agenda and the
 /// Settings, which [`guide_frames`] draws: the Backups dialog before and
-/// after setting up, with a folder chosen and a Backup written, the
-/// Household's Notes in full, and the question before blocking Lena.
+/// after setting up, with a folder chosen and a Backup written, Lena's
+/// Device picked as a Legacy Contact, the key of Lena's Legacy asked, the Household's Notes in full, a Login in the Note dialog, and the
+/// question before blocking Lena.
 fn privacy_frames(
     texts: &Texts,
     language: &str,
     theme: egui::Theme,
     box_frame: impl Fn(&str) -> String,
 ) -> Result<Vec<String>, Box<dyn std::error::Error>> {
-    let scenes: [(&str, PrivacyScene); 6] = [
+    let scenes: [(&str, PrivacyScene); 9] = [
         ("set-up", |harness, _| {
             harness.state_mut().open(Page::Backups);
             harness.run();
@@ -2124,8 +2171,58 @@ fn privacy_frames(
             harness.run();
             Ok(())
         }),
+        // Naming a Legacy Contact (obf-1201): Lena's Device, known from
+        // her Profile card, picked in the dialog over the Backups.
+        ("legacy", |harness, _| {
+            let store = harness.state().store();
+            backup::set_up(store, "correct horse", CHEAP, &mut backup::system_random)?;
+            harness.state_mut().open(Page::Backups);
+            harness.run();
+            let name = harness.state().t().desk_legacy_name().to_string();
+            click_first(harness, &name)
+        }),
+        // Opening a legacy held (obf-1202): Lena, who shares an Area with
+        // Sam, named him her Legacy Contact and her copy came; its key
+        // asked over the Backups, "Legacies you hold" behind.
+        ("open-legacy", |harness, texts| {
+            let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("open-legacy");
+            if dir.exists() {
+                std::fs::remove_dir_all(&dir)?;
+            }
+            let held = dir.join("app").join("legacy-held");
+            std::fs::create_dir_all(&held)?;
+            lenas_copy_held(harness.state().store(), texts.pack_area, &dir, &held)?;
+            harness.state_mut().set_legacy_dir(&dir.join("app"));
+            harness.state_mut().open(Page::Backups);
+            harness.run();
+            let open = harness.state().t().desk_legacy_open_held().to_string();
+            click_first(harness, &open)
+        }),
         ("area-locks", |harness, texts| {
             show_household(harness, texts)
+        }),
+        // A Login of the Household in the Note dialog (obf-1195): its
+        // address, its username, its password covered and its one-time
+        // code of the frames' fixed time (obf-1196).
+        ("passwords", |harness, texts| {
+            let text = if harness.state().t().locale() == "de" {
+                "Stadtwerke\nuser: sam@example.org\npass: Kx7!rT2#pQ9m\notp: JBSWY3DPEHPK3PXP\nhttps://stadtwerke.example"
+            } else {
+                "Power company\nuser: sam@example.org\npass: Kx7!rT2#pQ9m\notp: JBSWY3DPEHPK3PXP\nhttps://power.example"
+            };
+            let store = harness.state().store();
+            let household = Places::new(store)
+                .areas()?
+                .into_iter()
+                .find(|a| a.name == texts.household)
+                .ok_or("the Household Area")?;
+            let notes = Notes::new(store);
+            let id = notes.capture(text, None, None)?.id;
+            notes.file(&id, &household.id)?;
+            Logins::new(store).make(&id)?;
+            harness.state_mut().select_note(&id);
+            harness.run();
+            Ok(())
         }),
         // The Household marked Hidden from AI (#267): the shields on its
         // row and its cards, and its right-click with the switch ticked.
@@ -2200,7 +2297,7 @@ type AppWindow = Box<Harness<'static, App>>;
 /// two cards selected, About opened from the Settings with its way back,
 /// Repairs shown below its path, the capture popup, a text kept from the
 /// command line in Unsorted, a dropped photo waiting in the quick note,
-/// the Agenda, the speech model, the Sync menu, an AI Task's review, the
+/// the Agenda, the speech model, the Sync menu, the
 /// View menu, the File menu and the Note dialog's ways to a photo.
 fn desktop_frames(
     texts: &Texts,
@@ -2322,15 +2419,6 @@ fn desktop_frames(
         theme,
         &box_frame("speech"),
     )?);
-    // An AI Task that fixed a typo waits for its review.
-    let mut harness = Box::new(window_with(texts, language, theme, |store, _| {
-        let notes = Notes::new(store);
-        let parcel = notes.capture(texts.typo, None, None)?;
-        let task = store.open_ai_task()?;
-        store.drafting(&task, || notes.edit(&parcel.id, texts.fixed))
-    })?);
-    problems.extend(match_frame(&mut harness, &box_frame("ai-port"))?);
-    drop(harness);
     problems.extend(ask_frame(texts, language, theme, &box_frame("ask"))?);
     Ok(problems)
 }
@@ -2387,7 +2475,7 @@ fn ask_frame(
     harness
         .state_mut()
         .set_ask_transport(Arc::new(FrameProvider(Mutex::new(replies))));
-    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::J);
     harness.run();
     harness
         .get_by(|n| n.is_focused())

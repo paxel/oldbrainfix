@@ -1047,7 +1047,7 @@ fn paint_cell(ui: &mut Ui, laid: &LaidCell, rect: Rect, align: Align, look: &Loo
     // Its words stay inside it, a long one cut at its edge.
     let mut clipped = ui.new_child(egui::UiBuilder::new().max_rect(rect));
     clipped.set_clip_rect(rect.intersect(ui.clip_rect()));
-    laid.paint(&mut clipped, pos, colour, false)
+    laid.paint(&mut clipped, pos, colour, None)
 }
 
 /// A row's number or a column's letter in `rect`, `(shown, label)` its

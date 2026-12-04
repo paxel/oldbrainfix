@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'l10n.dart';
 import 'look.dart';
+import 'tap_mark.dart';
 
 /// One setting of a Note in the editor's row of badges (#160), drawn like
 /// a shield: the setting's icon, the same for every value, then its
@@ -247,10 +248,10 @@ class _BadgeSwitchState extends State<BadgeSwitch> {
             child: Switch(
               key: const ValueKey('badge-switch'),
               value: _on,
-              onChanged: (_) {
+              onChanged: markedChange(context, (_) {
                 widget.toggle();
                 setState(() => _on = !_on);
-              },
+              }),
             ),
           ),
         ),

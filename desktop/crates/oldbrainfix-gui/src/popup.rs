@@ -318,8 +318,8 @@ impl CapturePopup {
     }
 
     /// Draws the popup into `ui`, the whole of its window, and does what
-    /// was asked in it; each button clicked shows its green "!"
-    /// (obf-1143).
+    /// was asked in it; each click that does something shows its green
+    /// "!" (obf-1143, obf-1204).
     pub fn show(&mut self, ui: &mut Ui) -> Outcome {
         let outcome = self.show_content(ui);
         crate::design::tap_marks(ui);

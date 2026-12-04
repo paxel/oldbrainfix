@@ -4,6 +4,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import '../l10n/app_localizations.dart';
 import 'app_lock.dart';
 import 'area_look.dart';
+import 'covered_text.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'page_bar.dart';
@@ -19,11 +20,13 @@ List<Note> shoppingListsToAddTo(Store store, AppLock? lock) => [
 
 /// What a Shopping List is called where it is picked: the first line of
 /// its text, "Shopping List" while that is blank.
-String shoppingTitle(AppLocalizations t, Note note) =>
-    switch (note.visibleText.trim().split('\n').first.trim()) {
-      '' => t.shoppingHeading,
-      final title => title,
-    };
+String shoppingTitle(AppLocalizations t, Note note) => switch (coveredVisible(
+  note.textFormat,
+  note.shownText,
+).trim().split('\n').first.trim()) {
+  '' => t.shoppingHeading,
+  final title => title,
+};
 
 /// Picks the Shopping List the lines of a capture go into, the one a
 /// capture on this Device went into last at the top (#276); pops with

@@ -127,7 +127,8 @@ Future<String?> makeNew(
     case NewKind.tally:
       final made = await Navigator.of(context).push<String>(
         MaterialPageRoute(
-          builder: (_) => TallyFormScreen(notes: notes, place: place),
+          builder: (_) =>
+              TallyFormScreen(notes: notes, place: place, metWith: true),
         ),
       );
       if (made != null) onChanged();

@@ -6,7 +6,10 @@ import 'package:crypto/crypto.dart';
 import 'checklists.dart';
 import 'entry.dart';
 import 'import_formats.dart';
+import 'logins.dart';
+import 'note_kinds.dart';
 import 'notes.dart';
+import 'password_exports.dart';
 import 'places.dart';
 import 'profiles.dart';
 import 'shared_areas.dart';
@@ -75,17 +78,36 @@ class ImportedLine {
   const ImportedLine(this.text, {this.checked});
 }
 
+/// The fields of a Login an Import makes (obf-1199, ADR 0064), as its
+/// Note holds them ([LoginKeys]): each null for none, the [addresses] in
+/// their order.
+class ImportedLogin {
+  final String? username;
+  final String? password;
+  final List<String> addresses;
+  final String? oneTimeCode;
+
+  const ImportedLogin({
+    this.username,
+    this.password,
+    this.addresses = const [],
+    this.oneTimeCode,
+  });
+}
+
 /// One Note an Import makes: its [text] in its [format], when it was
 /// [captured], and the [name] of what it came from, which orders Notes
 /// of the same date. With [lines] it is a Checklist of them, an empty
-/// one too; it holds the [photos], as their bytes. Its [path] inside
-/// what was imported, when it has one, is kept on it ([ImportKeys]).
+/// one too; with [login] a Login of those fields (obf-1199); it holds
+/// the [photos], as their bytes. Its [path] inside what was imported,
+/// when it has one, is kept on it ([ImportKeys]).
 class ImportedNote {
   final String name;
   final String text;
   final String format;
   final DateTime captured;
   final List<ImportedLine>? lines;
+  final ImportedLogin? login;
   final List<Uint8List> photos;
   final String? path;
 
@@ -95,6 +117,7 @@ class ImportedNote {
     required this.format,
     required this.captured,
     this.lines,
+    this.login,
     this.photos = const [],
     this.path,
   });
@@ -147,6 +170,23 @@ class ImportSummary {
   /// counted among the [skipped].
   final int already;
 
+  /// Which password export an Import of passwords read (obf-1199); null
+  /// for any other Import, and for a file that is none.
+  final PasswordExport? passwordExport;
+
+  /// Rows of a password export skipped as they hold neither a password
+  /// nor an address (obf-1199).
+  final int noSecret;
+
+  /// Rows of a password export skipped as they are no Login (obf-1199):
+  /// Bitwarden's notes, and rows whose username, password or one-time
+  /// code runs over several lines.
+  final int notLogin;
+
+  /// Files skipped as no password export known here (obf-1199): their
+  /// first row names the columns of none.
+  final int notPasswords;
+
   const ImportSummary({
     required this.areaId,
     required this.notes,
@@ -159,10 +199,22 @@ class ImportSummary {
     this.notPhoto = 0,
     this.stopped,
     this.already = 0,
+    this.passwordExport,
+    this.noSecret = 0,
+    this.notLogin = 0,
+    this.notPasswords = 0,
   });
 
-  /// How many files and notes were skipped.
-  int get skipped => notText + tooLarge + trashed + missing + notPhoto;
+  /// How many files, notes and rows were skipped.
+  int get skipped =>
+      notText +
+      tooLarge +
+      trashed +
+      missing +
+      notPhoto +
+      noSecret +
+      notLogin +
+      notPasswords;
 }
 
 /// Imports: Notes made from the files of a folder, into a new Area named
@@ -181,6 +233,10 @@ class Imports {
 
   /// The largest photo kept; the apps need not read a larger one.
   static const maxPhotoBytes = 16 << 20;
+
+  /// The largest password export read (obf-1199); the apps need not read
+  /// a larger one.
+  static const maxPasswordBytes = 16 << 20;
 
   final Store store;
 
@@ -455,6 +511,9 @@ class Imports {
       for (final line in o.note.lines ?? const <ImportedLine>[]) {
         size += _size(StoredText.plain(line.text));
       }
+      for (final value in _loginValues(o.note.login)) {
+        size += utf8.encode(value).length;
+      }
       if (size > maxTextBytes || total + size > maxTotalBytes) {
         large++;
         continue;
@@ -480,6 +539,10 @@ class Imports {
       notPhoto: skipped.notPhoto,
       stopped: stopped,
       already: already,
+      passwordExport: skipped.passwordExport,
+      noSecret: skipped.noSecret,
+      notLogin: skipped.notLogin,
+      notPasswords: skipped.notPasswords,
     );
     if (kept.isEmpty) return summary();
     // Stopped before anything was written: no Area either.
@@ -530,6 +593,7 @@ class Imports {
           store.append(id, NoteKeys.photo(hash), NoteKeys.photoAdded, date: at);
         }
         if (note.lines case final lines?) _writeLines(id, lines, at);
+        if (note.login case final login?) _writeLogin(id, login, at);
       });
       progress?.call(i + 1, writing.length);
     }
@@ -575,6 +639,39 @@ class Imports {
     }
     Checklists(store).setOnAgenda(noteId, ListOnAgenda.off);
   }
+
+  /// Makes the new Note [noteId] a Login of [login]'s fields (obf-1199),
+  /// each written at [at], the kind first, as [Logins.make] writes them;
+  /// a field without a value is not written.
+  void _writeLogin(String noteId, ImportedLogin login, DateTime at) {
+    store.append(
+      noteId,
+      ChecklistKeys.kind,
+      LoginKeys.kindOf(Store.newId()),
+      date: at,
+    );
+    for (final (field, value) in _loginFields(login)) {
+      if (value != null) store.append(noteId, field, value, date: at);
+    }
+  }
+
+  /// The fields of [login] by their keys, in the order they are written.
+  static List<(String, String?)> _loginFields(ImportedLogin login) => [
+    (LoginKeys.username, login.username),
+    (LoginKeys.password, login.password),
+    (
+      LoginKeys.addresses,
+      login.addresses.isEmpty ? null : login.addresses.join('\n'),
+    ),
+    (LoginKeys.oneTimeCode, login.oneTimeCode),
+  ];
+
+  /// The values [login] writes, which count against the size of its
+  /// Note; none without one.
+  static Iterable<String> _loginValues(ImportedLogin? login) => [
+    if (login != null)
+      for (final (_, value) in _loginFields(login)) ?value,
+  ];
 
   static int _size(StoredText text) => utf8.encode(text.encode()).length;
 
@@ -724,6 +821,82 @@ class Imports {
       stop,
       source: from == null ? null : sourceId(ImportSourceKind.keep, from),
       fillIn: fillIn,
+    );
+  }
+
+  /// Makes one Login of each row of the CSV export of passwords [file]
+  /// (obf-1199) in a new Area named [areaName], as [notes] writes them:
+  /// the export of Chrome or Google Password Manager, Firefox, Apple
+  /// Passwords, Bitwarden, KeePassXC or KeePass 2, known by its header
+  /// row ([PasswordExports.read]). Its text is the row's name and
+  /// description, plain; its username, password, addresses and one-time
+  /// code are its fields, never in its text. Each is dated now, in the
+  /// order of the rows. A file larger than [maxPasswordBytes] is skipped
+  /// as too large, one holding a zero byte as no text, one whose header
+  /// is no export's as [ImportSummary.notPasswords]; rows of another kind
+  /// and rows without a password and an address are counted. Nothing of
+  /// a row's values is in what is thrown or said. [progress] hears how
+  /// far the writing is; [stop] is asked before each Note, as [notes]
+  /// asks it.
+  ImportSummary passwords(
+    String areaName,
+    ImportFile file, {
+    ImportProgress? progress,
+    Stopping? stop,
+  }) {
+    final name = _areaName(areaName);
+    final now = store.clock().toUtc();
+    if (file.bytes.length > maxPasswordBytes) {
+      return const ImportSummary(
+        areaId: null,
+        notes: 0,
+        notText: 0,
+        tooLarge: 1,
+      );
+    }
+    final text = _decode(file.bytes);
+    if (text == null) {
+      return const ImportSummary(
+        areaId: null,
+        notes: 0,
+        notText: 1,
+        tooLarge: 0,
+      );
+    }
+    final read = PasswordExports.read(text);
+    if (read == null) {
+      return const ImportSummary(
+        areaId: null,
+        notes: 0,
+        notText: 0,
+        tooLarge: 0,
+        notPasswords: 1,
+      );
+    }
+    final base = _base(file.name);
+    return _write(
+      name,
+      [
+        for (final login in read.logins)
+          ImportedNote(
+            name: base,
+            text: NoteKinds.join(login.name, login.description),
+            format: TextFormats.plain,
+            captured: now,
+            login: login.login,
+          ),
+      ],
+      ImportSummary(
+        areaId: null,
+        notes: 0,
+        notText: 0,
+        tooLarge: 0,
+        passwordExport: read.export,
+        noSecret: read.noSecret,
+        notLogin: read.notLogin,
+      ),
+      progress,
+      stop,
     );
   }
 

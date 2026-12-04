@@ -19,6 +19,7 @@ import 'package:crypto/crypto.dart';
 
 import 'axt_types.dart';
 import 'entry.dart';
+import 'logins.dart';
 import 'notes.dart';
 import 'places.dart';
 import 'profiles.dart';
@@ -422,8 +423,13 @@ class AxtFiles {
   /// or one in the trash or merged into another, is left out. A second
   /// file of the same Note is an update of the same record: its id is
   /// [axtRecordId], its version a stamp of the store's now, above every
-  /// version a file of it had before.
-  Future<Uint8List> write(Iterable<String> noteIds) async {
+  /// version a file of it had before. A Login goes with its username and
+  /// addresses as lines of its text, its password and one-time code only
+  /// with [secrets] (obf-1200).
+  Future<Uint8List> write(
+    Iterable<String> noteIds, {
+    bool secrets = false,
+  }) async {
     final notes = Notes(store);
     final byNote = _routinesByNote();
     final records = <OutgoingRecord>[];
@@ -432,7 +438,12 @@ class AxtFiles {
       if (note == null || note.isTrashed || note.isMerged) continue;
       final routines = byNote[id] ?? const <Routine>[];
       final changed = _latestChange(note, routines);
-      final (type, value) = _record(note, routines, changed);
+      final (type, value) = _record(
+        note,
+        routines,
+        changed,
+        Logins(store).exportText(id, secrets: secrets),
+      );
       records.add(OutgoingRecord(axtRecordId(id, type), _type(type), value));
     }
     final at = store.clock();
@@ -446,13 +457,22 @@ class AxtFiles {
     return node.writeFile(records);
   }
 
-  /// The AXT type and value the Note [noteId] goes as ([write]); null
-  /// when it is no Note in the lists.
-  (String, Map<String, Object?>)? axtRecordOf(String noteId) {
+  /// The AXT type and value the Note [noteId] goes as ([write]), a
+  /// Login's password and one-time code only with [secrets]; null when it
+  /// is no Note in the lists.
+  (String, Map<String, Object?>)? axtRecordOf(
+    String noteId, {
+    bool secrets = false,
+  }) {
     final note = Notes(store).byId(noteId);
     if (note == null || note.isTrashed || note.isMerged) return null;
     final routines = _routinesByNote()[noteId] ?? const <Routine>[];
-    return _record(note, routines, _latestChange(note, routines));
+    return _record(
+      note,
+      routines,
+      _latestChange(note, routines),
+      Logins(store).exportText(noteId, secrets: secrets),
+    );
   }
 
   /// The Routines and Reminders of each Note, those of the Notes merged
@@ -479,14 +499,19 @@ class AxtFiles {
     return latest.toUtc();
   }
 
+  /// The record [note] with its [routines], changed last at [changed],
+  /// goes as; a Login with [login], its export text (obf-1200), as its
+  /// text, its title and Tags still those of its own text.
   (String, Map<String, Object?>) _record(
     Note note,
     List<Routine> routines,
     DateTime changed,
+    String? login,
   ) {
-    final shown = note.shownText;
-    final visible = note.visibleText;
-    final title = _firstLine(visible);
+    final own = note.shownText;
+    final shown = login ?? own;
+    final visible = TextFormats.visible(note.textFormat, shown);
+    final title = _firstLine(note.visibleText);
     final routine = _chosen(routines);
     if (routine == null) {
       final value = ax.Note(
@@ -497,7 +522,7 @@ class AxtFiles {
             : ax.NoteFormat.plain,
         created: _instant(note.captured),
         updated: _instant(changed),
-        tags: _tagsOf(shown),
+        tags: _tagsOf(own),
         relations: const [],
         extensions: const [],
       );
@@ -508,7 +533,8 @@ class AxtFiles {
     final doneAt = first == null ? null : routine.doneAt(first);
     final value = ax.Task(
       title: title,
-      notes: _rest(visible),
+      // A Login without a name keeps its first line.
+      notes: _firstLine(visible) == title ? _rest(visible) : visible.trim(),
       due: first == null ? null : _floating(first),
       dueAllDay: first != null && first.time == null,
       repeat: first == null ? null : _repeat(schedule, first),

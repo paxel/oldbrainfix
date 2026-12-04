@@ -6,6 +6,7 @@ import 'checklists.dart';
 import 'file_text.dart';
 import 'hidden_from_ai.dart';
 import 'frogs.dart';
+import 'logins.dart';
 import 'note_kinds.dart';
 import 'notes.dart';
 import 'person_settings.dart';
@@ -264,6 +265,11 @@ class PackNote {
   /// Its attached files (ADR 0047).
   final List<PackFile> attachments;
 
+  /// The fields of its Login (obf-1200): the username and addresses, the
+  /// password and one-time code only when the person said they go along;
+  /// null for no Login.
+  final LoginFields? login;
+
   const PackNote({
     this.area,
     this.topic,
@@ -284,6 +290,7 @@ class PackNote {
     this.photos = const [],
     this.recordings = const [],
     this.attachments = const [],
+    this.login,
   });
 
   /// The kind it is.
@@ -291,6 +298,8 @@ class PackNote {
       ? NoteKind.tally
       : session != null
       ? NoteKind.session
+      : login != null
+      ? NoteKind.login
       : lines == null
       ? NoteKind.plain
       : shopping
@@ -506,6 +515,11 @@ extension PackTree on Pack {
         if (notes[i].area == null) noteItem(i, {}),
     ];
   }
+
+  /// How many of its Notes are Logins (obf-1200): exporting it asks
+  /// whether their passwords and one-time codes go along while it is
+  /// more than 0.
+  int get logins => notes.where((n) => n.login != null).length;
 
   /// The keys of every item that can be ticked: "Tick all".
   Set<String> allKeys() => {
@@ -731,6 +745,7 @@ extension PackTree on Pack {
                     case final f when f.hasFile || f.text != null)
                   f,
             ],
+            login: notes[i].login,
           ),
       ],
     );
@@ -802,6 +817,7 @@ Map<String, Object?> _noteJson(
       ],
       'list': n.shopping ? ShoppingKeys.shopping : ChecklistKeys.checklist,
     },
+    if (n.login case final login?) 'login': login.toJson(),
     if (files && n.outside) 'outside': true,
     if (files && n.photos.isNotEmpty) 'photos': filesJson(n.photos, 'photo'),
     if (files && n.recordings.isNotEmpty)
@@ -937,9 +953,14 @@ Pack _packOf(Map<String, Object?> json) {
   throw const NotAPack();
 }
 
-/// Refuses a Pack whose indices point at nothing.
+/// Refuses a Pack whose indices point at nothing, and a Note that is a
+/// Login and a list, a Tally or a Session at once.
 void _check(Pack pack) {
   for (final n in pack.notes) {
+    if (n.login != null &&
+        (n.lines != null || n.fields.isNotEmpty || n.session != null)) {
+      throw const NotAPack();
+    }
     final a = n.area;
     if (a != null && a >= pack.areas.length) throw const NotAPack();
     final t = n.topic;
@@ -1072,6 +1093,10 @@ PackNote _note(Object? json) {
       for (final d in _optional<List<Object?>>(json, 'attachments') ?? const [])
         _attached(d),
     ],
+    login: switch (json['login']) {
+      null => null,
+      final login => LoginFields.fromJson(login) ?? (throw const NotAPack()),
+    },
   );
 }
 
@@ -1215,32 +1240,61 @@ extension PackExport on Store {
   /// the locked Areas not open now, whose Tallies the app does not show.
   /// Only the names of the Areas and Topics go along (Q469). Nothing in
   /// the trash or merged into another Note. Refused when a Note it would
-  /// hold is Hidden from AI ([HiddenFromAiRefused], #267).
-  Pack packOf(String from, {Set<String> closed = const {}}) {
-    final notes = Notes(this);
+  /// hold is Hidden from AI ([HiddenFromAiRefused], #267). A Login goes
+  /// with its username and addresses, its password and one-time code
+  /// only with [secrets] (obf-1200), the person's answer to the question
+  /// the export asks.
+  Pack packOf(
+    String from, {
+    Set<String> closed = const {},
+    bool secrets = false,
+  }) {
     final places = Places(this);
     final List<Note> picked;
     if (places.areaById(from) != null || places.topicById(from) != null) {
-      // The Area's own Notes first, then each Topic's, by name.
-      final ids = [
-        from,
-        if (places.areaById(from) != null)
-          for (final t in places.topics(from)) t.id,
-      ];
-      final all = notes.all();
-      picked = [
-        for (final id in ids)
-          for (final n in all)
-            if (n.place == id) n,
-      ];
+      picked = _placedIn(from);
     } else {
-      final note = notes.byId(from);
+      final note = Notes(this).byId(from);
       if (note == null || note.isTrashed || note.isMerged) {
         throw ArgumentError.value(from, 'from', 'not an Area, Topic or Note');
       }
       picked = [note];
     }
-    return _packOfNotes(picked, closed, hidden: _Hidden.refused);
+    return _packOfNotes(
+      picked,
+      closed,
+      hidden: _Hidden.refused,
+      secrets: secrets,
+    );
+  }
+
+  /// The Pack of the Area [areaId] as it is taken over from a Legacy
+  /// space (obf-1202, ADR 0066): its Notes and its Topics' Notes and the
+  /// Tallies their Sessions pick from elsewhere, as [packOf] lists them,
+  /// but with every lock open, those Hidden from AI among them, and each
+  /// Login whole, its password and one-time code with it.
+  Pack packOfArea(String areaId) {
+    if (Places(this).areaById(areaId) == null) {
+      throw ArgumentError.value(areaId, 'areaId', 'not an Area');
+    }
+    return _packOfNotes(_placedIn(areaId), const {}, secrets: true);
+  }
+
+  /// The Notes filed into the Area or Topic [from]: the Area's own Notes
+  /// first, then each Topic's, by name.
+  List<Note> _placedIn(String from) {
+    final places = Places(this);
+    final ids = [
+      from,
+      if (places.areaById(from) != null)
+        for (final t in places.topics(from)) t.id,
+    ];
+    final all = Notes(this).all();
+    return [
+      for (final id in ids)
+        for (final n in all)
+          if (n.place == id) n,
+    ];
   }
 
   /// The Pack of everything the tree may offer for feedback (#214): each
@@ -1248,7 +1302,8 @@ extension PackExport on Store {
   /// them (#280), but those of [closed], with its own Notes and then its
   /// Topics' Notes as [packOf] lists them, then the Notes filed into no
   /// Area, newest capture first; nothing in the trash or merged, and
-  /// nothing Hidden from AI (#267), which the user did not pick.
+  /// nothing Hidden from AI (#267), which the user did not pick. A
+  /// Login goes without its password and one-time code (obf-1200).
   Pack packOfAll({
     Set<String> closed = const {},
     String Function(Area area)? shown,
@@ -1286,7 +1341,8 @@ extension PackExport on Store {
   /// and a hash to the size of the bytes held, null for none; without
   /// it, from the blobs here. [trashed] are the indices of the Notes that
   /// lay in the trash, [leftOut] the Areas of [closed] whose Notes stayed
-  /// out.
+  /// out. A Login comes back whole, its password and one-time code with
+  /// it: a Backup holds everything (obf-1200).
   ({Pack pack, Set<int> trashed, Set<String> leftOut}) packOfEverything({
     Set<String> closed = const {},
     String Function(Area area)? shown,
@@ -1324,6 +1380,7 @@ extension PackExport on Store {
       closed,
       sizeOf: sizeOf,
       seen: order,
+      secrets: true,
     );
     return (
       pack: pack,
@@ -1339,13 +1396,15 @@ extension PackExport on Store {
   /// pick from that are not among them after them, but for those filed
   /// into an Area of [closed]; the files' sizes from [sizeOf] when given.
   /// [seen] gets the Notes in the order the Pack holds them. What is
-  /// Hidden from AI goes as [hidden] says.
+  /// Hidden from AI goes as [hidden] says; a Login's password and
+  /// one-time code only with [secrets].
   Pack _packOfNotes(
     List<Note> picked,
     Set<String> closed, {
     int? Function(String kind, String hash)? sizeOf,
     List<Note>? seen,
     _Hidden hidden = _Hidden.kept,
+    bool secrets = false,
   }) {
     final notes = Notes(this);
     final places = Places(this);
@@ -1408,7 +1467,17 @@ extension PackExport on Store {
     final out = <PackNote>[];
     for (final (i, note) in order.indexed) {
       final (area, topic) = placeOf(note);
-      out.add(_packNote(note, area, topic, i >= picked.length, index, sizeOf));
+      out.add(
+        _packNote(
+          note,
+          area,
+          topic,
+          i >= picked.length,
+          index,
+          sizeOf,
+          secrets: secrets,
+        ),
+      );
     }
     seen?.addAll(order);
     return Pack(
@@ -1419,15 +1488,17 @@ extension PackExport on Store {
 
   /// The Note [note] as a Pack carries it, filed into the Pack's Area
   /// [area] and Topic [topic], its Session's pool by [index], the sizes
-  /// of its files from [sizeOf] when given.
+  /// of its files from [sizeOf] when given; a Login's password and
+  /// one-time code only with [secrets].
   PackNote _packNote(
     Note note,
     int? area,
     int? topic,
     bool outside,
     Map<String, int> index,
-    int? Function(String kind, String hash)? sizeOf,
-  ) {
+    int? Function(String kind, String hash)? sizeOf, {
+    required bool secrets,
+  }) {
     final id = note.id;
     final kind = NoteKinds(this).of(id);
     final setup = kind == NoteKind.session ? Sessions(this).setupOf(id) : null;
@@ -1519,6 +1590,10 @@ extension PackExport on Store {
         for (final a in [...note.attachments, ...note.removedAttachments])
           _attachedFile(file('file', a.hash, note.attachmentTexts[a.hash]), a),
       ],
+      login: switch (kind == NoteKind.login ? Logins(this).byNote(id) : null) {
+        final login? => LoginFields.of(login, secrets: secrets),
+        null => null,
+      },
     );
   }
 
@@ -1902,6 +1977,7 @@ extension PackImport on Store {
       append(id, NoteKeys.file(hash), value);
       if (d.text case final text?) append(id, NoteKeys.fileText(hash), text);
     }
+    n.login?.writeTo(this, id);
     if (n.lines case final lines?) {
       final making = Store.newId();
       append(

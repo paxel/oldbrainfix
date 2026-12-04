@@ -1,0 +1,42 @@
+{
+  "created": "2026-01-02T10:00:00.000Z",
+  "chunk": 1024,
+  "contentKey": "6465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f80818283",
+  "innerLength": 2500,
+  "hash": "5d419b3fd999927acbcc32e1464680fc7fdb53dc3ffce7155f998f086dcf5173",
+  "contacts": [
+    {
+      "seed": "2122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40",
+      "legacyKey": "8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaab",
+      "sheetCode": "HJ6R-X3WG-J699-754N-JTBS-H6CT-KEE9-V7MZ-M2GT-58X4-MPKA-FA59-NANW"
+    },
+    {
+      "seed": "4142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60",
+      "legacyKey": "b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3",
+      "sheetCode": "PJTV-DDXR-Q6XB-QF5X-QTZW-1GE2-RF2C-BHP7-S34W-NJYC-SQ7C-ZM6H-TB9H"
+    }
+  ],
+  "notices": [
+    {
+      "fields": [
+        "copy",
+        "65b60673d6ed884bf01c2c222d82ada0",
+        "c945cbf2a5602002141e2fb9d17054d6",
+        "2026-01-02T10:00:00.000Z",
+        "5d419b3fd999927acbcc32e1464680fc7fdb53dc3ffce7155f998f086dcf5173"
+      ],
+      "bytes": "oldbrainfix:legacy-notice:[\"copy\",\"65b60673d6ed884bf01c2c222d82ada0\",\"c945cbf2a5602002141e2fb9d17054d6\",\"2026-01-02T10:00:00.000Z\",\"5d419b3fd999927acbcc32e1464680fc7fdb53dc3ffce7155f998f086dcf5173\"]",
+      "sig": "GBZAq4+tcvfqjlKgflTXsXZEP+23zDAYY74UHz8ooZwGRMbWXGf5ATszPNJxvvTjpalqv0gSVyUsiXtQTZIOBA=="
+    },
+    {
+      "fields": [
+        "removed",
+        "65b60673d6ed884bf01c2c222d82ada0",
+        "c945cbf2a5602002141e2fb9d17054d6",
+        "2026-01-03T10:00:00.000Z"
+      ],
+      "bytes": "oldbrainfix:legacy-notice:[\"removed\",\"65b60673d6ed884bf01c2c222d82ada0\",\"c945cbf2a5602002141e2fb9d17054d6\",\"2026-01-03T10:00:00.000Z\"]",
+      "sig": "Z2eIX0tkTdDCrkGbkZhDV/B6TNPY6XYE1T7mxpE5jbJ8u4YvEoJE/zr9POjIvAyQ0qHisLS4kmm1Tgvjr/QODg=="
+    }
+  ]
+}

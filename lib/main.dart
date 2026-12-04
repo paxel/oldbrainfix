@@ -16,6 +16,8 @@ import 'src/announcements.dart';
 import 'src/app.dart';
 import 'src/appointments.dart';
 import 'src/auto_sync.dart';
+import 'src/autofill_platform.dart';
+import 'src/passkey_platform.dart';
 import 'src/bundle_platform.dart';
 import 'src/calendar_mirror.dart';
 import 'src/calendar_platform.dart';
@@ -39,6 +41,7 @@ import 'src/photo_platform.dart';
 import 'src/print_platform.dart';
 import 'src/profile_platform.dart';
 import 'src/routine_editor_screen.dart';
+import 'src/secrets_platform.dart';
 import 'src/speech_platform.dart';
 import 'src/store_needs_update_screen.dart';
 import 'src/sync_platform.dart';
@@ -108,6 +111,8 @@ Future<void> main() async {
 /// is not opened: one screen says so, with nothing else to do.
 Future<void> _openAndRun(Directory dir) async {
   final work = await getTemporaryDirectory();
+  // Legacy copies beside the database (ADR 0066), in no Backup.
+  final legacy = legacyDirsOf(dir);
   final Store store;
   final path = '${dir.path}/oldbrainfix.db';
   try {
@@ -140,6 +145,10 @@ Future<void> _openAndRun(Directory dir) async {
       files: const AndroidFiles(),
       // Only Android lets an app be a printer (#293).
       printing: Platform.isIOS ? const NoPrinting() : const AndroidPrinting(),
+      // Only Android's Autofill service is built (obf-1197).
+      autofill: Platform.isIOS ? const NoAutofill() : const AndroidAutofill(),
+      // Android's passkey provider alone is built (obf-1198).
+      passkeys: Platform.isIOS ? const NoPasskeys() : const AndroidPasskeys(),
       voice: AndroidVoice(),
       context: const AndroidContext(),
       requests: AndroidCaptureRequests(),
@@ -150,16 +159,18 @@ Future<void> _openAndRun(Directory dir) async {
       mirror: const AndroidMirror(),
       appointments: const AndroidAppointments(),
       lock: const AndroidBiometrics(),
+      secrets: const DeviceSecrets(),
       pairing: const AndroidPairing(),
       // Hosts only while the app is open on the iPhone (#240).
       sync: Platform.isIOS ? IosSync() : AndroidSync(),
-      pairedHost: startPairedHosting,
+      pairedHost: pairedHostingWith(legacy),
       folders: const AndroidFolders(),
       // The automatic sync in an isolate of its own, so the app keeps
       // drawing while it merges (#225).
       syncRunner: IsolateSyncRunner(
         path: path,
         open: openSafFolder,
+        joining: pairedJoinWith(legacy),
         token: RootIsolateToken.instance,
       ),
       // The Agenda's reads and the alarms' plan there too, so the app
@@ -203,6 +214,7 @@ Future<void> _openAndRun(Directory dir) async {
       bundles: AndroidBundles(),
       profile: AndroidProfile(),
       workDir: work.path,
+      legacy: legacy,
       help: version == null
           ? null
           : HelpSetup(const BundledHelp(), version: version),
@@ -230,6 +242,7 @@ Future<void> backgroundSyncMain() async {
   final sync = Platform.isIOS ? IosSync() : AndroidSync();
   try {
     final dir = await getApplicationSupportDirectory();
+    final legacy = legacyDirsOf(dir);
     final Store store;
     try {
       store = Store.open('${dir.path}/oldbrainfix.db');
@@ -253,8 +266,10 @@ Future<void> backgroundSyncMain() async {
         alarms: alarms,
         name: await const AndroidPairing().deviceName(),
         folders: const AndroidFolders(),
-        host: startPairedHosting,
+        join: pairedJoinWith(legacy),
+        host: pairedHostingWith(legacy),
         workDir: (await getTemporaryDirectory()).path,
+        legacy: legacy,
       );
     } finally {
       alarms.dispose();
@@ -262,5 +277,42 @@ Future<void> backgroundSyncMain() async {
     }
   } finally {
     await sync.finished();
+  }
+}
+
+/// One fill of a Login into another app or a web page (obf-1197), in the
+/// engine android/…/LoginFill.kt starts once the fingerprint or PIN was
+/// given: the Logins for the form's app or page, locked Areas included,
+/// handed over, the store closed again. A store not made yet is not made
+/// here, and a database a newer version saved is left alone: both fill
+/// nothing.
+@pragma('vm:entry-point')
+Future<void> autofillMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await answerAutofill(open: _openMadeStore);
+}
+
+/// One step of the phone as a passkey provider (obf-1198), in the engine
+/// android/…/PasskeyProvider.kt starts: the passkeys of a site listed
+/// once the fingerprint or PIN was given, a sign-in, or a passkey made
+/// into a Login, the store closed again. A store not made yet is not
+/// made here, and a database a newer version saved is left alone: both
+/// refuse.
+@pragma('vm:entry-point')
+Future<void> passkeyMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await answerPasskey(open: _openMadeStore);
+}
+
+/// The app's store for a fill or a passkey; null when none was made yet
+/// or a newer version saved it.
+Future<Store?> _openMadeStore() async {
+  final dir = await getApplicationSupportDirectory();
+  final path = '${dir.path}/oldbrainfix.db';
+  if (!File(path).existsSync()) return null;
+  try {
+    return Store.open(path);
+  } on StoreNeedsUpdate {
+    return null;
   }
 }

@@ -204,6 +204,12 @@ pub trait Clipboard {
         false
     }
 
+    /// Empties the clipboard, as a password copied is after a while
+    /// (obf-1195); whether it is empty.
+    fn clear(&mut self) -> bool {
+        self.put_text("", None)
+    }
+
     /// Puts the photo `bytes` on the clipboard as a picture (#149);
     /// whether it is there. The window's own clipboard takes no
     /// pictures, so one that cannot says so.
@@ -715,6 +721,10 @@ impl Clipboard for SystemClipboard {
             Some(html) => clipboard.set_html(html, Some(text)).is_ok(),
             None => clipboard.set_text(text).is_ok(),
         }
+    }
+
+    fn clear(&mut self) -> bool {
+        self.open().is_some_and(|c| c.clear().is_ok())
     }
 
     fn text(&mut self) -> Option<String> {

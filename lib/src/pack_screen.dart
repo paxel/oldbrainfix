@@ -10,10 +10,12 @@ import '../l10n/app_localizations.dart';
 import 'announcements.dart';
 import 'app_lock.dart' show LockScope;
 import 'bundle_platform.dart';
+import 'covered_text.dart';
 import 'failure_dialog.dart';
 import 'frogs_screen.dart' show FrogIcon;
 import 'hidden_from_ai_view.dart';
 import 'l10n.dart';
+import 'login_secrets.dart';
 import 'look.dart' show ControlBelow, StartCheckbox;
 import 'note_editor_screen.dart' show kindIcon;
 import 'page_bar.dart';
@@ -22,6 +24,7 @@ import 'profile_card.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
 import 'schedule_text.dart';
 import 'system_bars.dart';
+import 'tap_mark.dart';
 
 /// Packs (#164, ADR 0043): "Export as Pack…" in the menu of an Area, a
 /// Topic and a Note opens the tree of what the Pack may hold, everything
@@ -73,7 +76,9 @@ void countPackTicksWorkedOut() => packTicksWorkedOut++;
 /// Opens the tree of the Pack exported from the Area, Topic or Note
 /// [from]. A Tally of a locked Area that is closed now never goes along
 /// with a Session. Something Hidden from AI in it goes into no Pack
-/// until the user shows it to the AI (#267).
+/// until the user shows it to the AI (#267). One holding Logins asks once
+/// whether their passwords and one-time codes go along (obf-1200), before
+/// its tree opens.
 Future<void> exportPack(BuildContext context, Store store, String from) async {
   final lock = LockScope.of(context);
   final closed = {
@@ -87,9 +92,20 @@ Future<void> exportPack(BuildContext context, Store store, String from) async {
     area: from,
   );
   if (pack == null || !context.mounted) return;
+  final secrets = await askLoginSecrets(context, pack.logins);
+  if (secrets == null || !context.mounted) return;
+  final going = secrets
+      ? await unlessHiddenFromAi(
+          context,
+          store,
+          () => store.packOf(from, closed: closed, secrets: true),
+          area: from,
+        )
+      : pack;
+  if (going == null || !context.mounted) return;
   await Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => PackExportScreen(store: store, pack: pack),
+      builder: (_) => PackExportScreen(store: store, pack: going),
     ),
   );
 }
@@ -136,6 +152,7 @@ class _PackExportScreenState extends State<PackExportScreen> {
     final announcements = AnnouncementsScope.of(context);
     final navigator = Navigator.of(context, rootNavigator: true);
     final files = BundleScope.of(context);
+    final marks = TapMarks.maybeOf(context);
     void notSent(String cause, String fix, String details) =>
         announceFailureWith(
           announcements,
@@ -157,9 +174,13 @@ class _PackExportScreenState extends State<PackExportScreen> {
       addProfile: _profile,
     );
     setState(() => _busy = true);
+    // Its end marks the tap that began it once more (obf-1204).
+    final tap = marks?.begin();
     try {
       await writePackFile(job, path);
+      tap?.done();
     } on Exception catch (e) {
+      tap?.done(failed: true);
       notSent(t.packNotWrittenCause, t.nothingLostFix, '$e');
       return;
     } finally {
@@ -566,9 +587,10 @@ class PackTreeView extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
                 value: ticked,
-                onChanged: enabled
-                    ? (on) => onTick(item.key, on ?? false)
-                    : null,
+                onChanged: markedChange(
+                  context,
+                  enabled ? (on) => onTick(item.key, on ?? false) : null,
+                ),
                 secondary: _icon(item),
                 title: Text(
                   _label(t, locale, item),
@@ -673,7 +695,7 @@ class PackTreeView extends StatelessWidget {
 
   /// The first line with words of [note]'s text as it reads.
   static String _firstLine(PackNote note) {
-    final shown = TextFormats.visible(note.format, note.text);
+    final shown = coveredVisible(note.format, note.text);
     for (final line in shown.split('\n')) {
       if (line.trim().isNotEmpty) return line.trim();
     }
