@@ -1108,3 +1108,79 @@ fn the_text_reads_on_every_highlight_in_both_themes() {
         assert!(contrast(dark, h.dark()) >= 4.5, "{} dark", h.name());
     }
 }
+
+#[test]
+fn a_text_read_again_from_the_blank_line_above_an_edit_reads_as_read_whole() {
+    // Lists, numbers, fences open and closed, tables, images, covered
+    // text and blank lines with spaces, in pieces put together anew.
+    const PIECES: [&str; 16] = [
+        "# Heading\n",
+        "Words with **bold** and ||covered|| and [a link](https://example.org).\n",
+        "\n",
+        "  \n",
+        "- an item\n  - further in\n- back out\n",
+        "1. one\n2. two\n   1. inner\n3. three\n",
+        "```rust\nlet x = 1;\n```\n",
+        "~~~\nopen fence\n",
+        "| a | b |\n| --- | --- |\n| 1 | 2 |\n",
+        "![alt *text*](photo:abc)\n",
+        "> a quote\n",
+        "- ☐ a box\n",
+        "Ünïcödé — and ‖ text\r\n",
+        "==highlight== {red}[styled]\n",
+        "```\n",
+        "| x |\n",
+    ];
+    const TYPED: [&str; 12] = [
+        "a", "\n", "\n\n", "```", "|", "- ", "1. ", "ä", "**", " ", "~~~\n", "| --- |",
+    ];
+    let mut seed: u64 = 7;
+    let mut next = |n: usize| {
+        seed = seed
+            .wrapping_mul(6364136223846793005)
+            .wrapping_add(1442695040888963407);
+        (seed >> 33) as usize % n.max(1)
+    };
+    let mut reused = 0;
+    for _ in 0..1000 {
+        let mut before = String::new();
+        for _ in 0..12 {
+            before.push_str(PIECES[next(PIECES.len())]);
+        }
+        let read = parse(&before);
+        let at: Vec<usize> = before
+            .char_indices()
+            .map(|(i, _)| i)
+            .chain([before.len()])
+            .collect();
+        let a = at[next(at.len())];
+        let b = at[next(at.len())];
+        let (from, to) = (a.min(b), a.max(b));
+        // An insert, a delete, or a replace.
+        let text = match next(3) {
+            0 => format!(
+                "{}{}{}",
+                &before[..from],
+                TYPED[next(TYPED.len())],
+                &before[from..]
+            ),
+            1 => format!("{}{}", &before[..from], &before[to..]),
+            _ => format!(
+                "{}{}{}",
+                &before[..from],
+                TYPED[next(TYPED.len())],
+                &before[to..]
+            ),
+        };
+        if restart(&text, &before, &read) > 0 {
+            reused += 1;
+        }
+        assert_eq!(
+            reparse(&text, &before, &read),
+            parse(&text),
+            "{before:?} became {text:?}"
+        );
+    }
+    // Most edits read again from a line below the top.
+    assert!(reused > 250, "{reused} of 1000 read from below the top");
+}

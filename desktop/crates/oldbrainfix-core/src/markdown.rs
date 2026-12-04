@@ -605,21 +605,33 @@ pub struct Change {
 
 /// Every line of `text` as a block, top line first.
 pub fn parse(text: &str) -> Vec<Block> {
-    let mut blocks: Vec<Block> = Vec::new();
-    let lines = lines(text);
+    parse_from(text, &lines(text), Vec::new(), 0)
+}
+
+/// The blocks of `text`, whose `lines` they are, from the line `from` on
+/// after `blocks`, the blocks of the lines above it. The lines above
+/// pass nothing on to it but through `blocks`, whose last one, if any,
+/// is a blank line outside a code block and a table ([`reparse`]).
+fn parse_from(
+    text: &str,
+    lines: &[(usize, usize)],
+    mut blocks: Vec<Block>,
+    from: usize,
+) -> Vec<Block> {
     // How far in each item of the list above is written, the outer
-    // first: the items it is further in than (obf-1187).
+    // first: the items it is further in than (obf-1187). A blank line
+    // above ends the list, as the first item below clears them.
     let mut widths: Vec<usize> = Vec::new();
-    let mut i = 0;
+    let mut i = from;
     while let Some(&(start, end)) = lines.get(i) {
-        if let Some(code) = code_at(text, &lines, i) {
+        if let Some(code) = code_at(text, lines, i) {
             i = code.last_line + 1;
-            blocks.extend(code_blocks(text, code, &lines));
+            blocks.extend(code_blocks(text, code, lines));
             continue;
         }
-        if let Some(table) = table::table_at(text, &lines, i) {
+        if let Some(table) = table::table_at(text, lines, i) {
             i = table.last_line + 1;
-            blocks.extend(table::blocks(table, &lines));
+            blocks.extend(table::blocks(table, lines));
             continue;
         }
         if let Some(image) = image::image_at(text, (start, end), i) {
@@ -688,6 +700,48 @@ pub fn parse(text: &str) -> Vec<Block> {
     blocks
 }
 
+/// [`parse`] of `text`, which reads as `before`, whose blocks are
+/// `read`, up to the byte where they first differ: the blocks of the
+/// lines above the last blank line before that byte are taken from
+/// `read` and only the lines from there on read again (obf-1179), as a
+/// key typed into a long text changes nothing above it. A blank line
+/// outside a code block and a table passes nothing on to the lines
+/// below it: a code block, a table and an image are read from their
+/// first line down, a list ends at it and a number counts on from no
+/// item above it.
+fn reparse(text: &str, before: &str, read: &[Block]) -> Vec<Block> {
+    let from = restart(text, before, read);
+    let kept = read.get(..from).unwrap_or_default().to_vec();
+    parse_from(text, &lines(text), kept, from)
+}
+
+/// The line [`reparse`] reads `text` again from: the last one below a
+/// blank line that starts, its line break above too, within the bytes
+/// `text` and `before` have the same; 0 for none.
+fn restart(text: &str, before: &str, read: &[Block]) -> usize {
+    let same = text
+        .bytes()
+        .zip(before.bytes())
+        .take_while(|(a, b)| a == b)
+        .count();
+    let blank = |b: &Block| {
+        b.kind == BlockKind::Paragraph
+            && b.code.is_none()
+            && b.table.is_none()
+            && b.image.is_none()
+            && before
+                .get(b.start..b.end)
+                .is_some_and(|l| l.trim().is_empty())
+    };
+    // The last line that starts within what is the same, its line break
+    // above too, and below a blank line.
+    let mut from = read.partition_point(|b| b.start <= same).saturating_sub(1);
+    while from > 0 && !read.get(from - 1).is_some_and(blank) {
+        from -= 1;
+    }
+    from
+}
+
 /// Every table and image of `text`, top first, each once ([`Embed`]).
 pub fn embeds(text: &str) -> Vec<Embed> {
     parsed(text)
@@ -742,8 +796,23 @@ fn kept(text: &str) -> Option<Rc<Kept>> {
     if found.is_some() {
         return found;
     }
+    // Read from the text kept that is the same for longest, as the text
+    // a field showed before the key typed into it (obf-1179).
+    let blocks = KEPT_TEXTS.with(|texts| {
+        let texts = texts.borrow();
+        let same = |t: &str| {
+            t.bytes()
+                .zip(text.bytes())
+                .take_while(|(a, b)| a == b)
+                .count()
+        };
+        texts
+            .iter()
+            .max_by_key(|(t, _)| same(t))
+            .map(|(t, read)| reparse(text, t, &read.blocks))
+    });
     let read = Rc::new(Kept {
-        blocks: Arc::new(parse(text)),
+        blocks: Arc::new(blocks.unwrap_or_else(|| parse(text))),
         autolinks: OnceCell::new(),
         literal: OnceCell::new(),
     });
