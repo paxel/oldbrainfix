@@ -4,7 +4,7 @@ Paste source for the Google Play Console and App Store Connect: the release's Wh
 
 ## Summary
 
-Version 1.0.0. Live: 0.11.0 on Google Play and on the App Store, read with `live.py` on 2026-12-04. Every text here describes the `## [1.0.0]` section against 0.11.0: Logins with one-time codes and the password import and export choice, Android's Autofill and passkeys, Legacy Contacts, Grooming, Favourites, the richer formatted text (underline, colours, sizes, highlights, photos, rings and arrows, covered text), Select all, the Check field of a Tally, Report answer, the phone's Ask straight to the provider, the kind picker, lists as in usual editors, the Agenda bar on a narrow phone, the green ! on every tap, and a recording removed apart from its Transcript. Desktop-only entries (text selection and rich Copy, the unsaved-text restore, Replace and Outline, the reading card, the sticky format bar, typing in long Notes, Ctrl+K, the selection bar, the AI port's removal) stay out of the store texts. Autofill and passkeys are Android only: they stay out of every App Store text. Listing: the store files carry the obf-1194 lines on what Ask sends and two lines shortened to make room; put to the user as edits below. Frames: 1, 4, 5 and 8 of every set drawn anew, and the App Store's 6: the Agenda bar, the Note editor's Favourite switch and All Routines' new buttons changed.
+Version 1.0.0. Live: 0.11.0 on Google Play and on the App Store, read with `live.py` on 2026-12-04. Every text here describes the `## [1.0.0]` section against 0.11.0: Logins with one-time codes and the password import and export choice, Android's Autofill and passkeys, Legacy Contacts, Grooming, Favourites, the richer formatted text (underline, colours, sizes, highlights, photos, rings and arrows, covered text), Select all, the Check field of a Tally, Report answer, the phone's Ask straight to the provider, the kind picker, lists as in usual editors, the Agenda bar on a narrow phone, the green ! on every tap, and a recording removed apart from its Transcript. Desktop-only entries (text selection and rich Copy, the unsaved-text restore, Replace and Outline, the reading card, the sticky format bar, typing in long Notes, Ctrl+K, the selection bar, the AI port's removal) stay out of the store texts. Autofill and passkeys are Android only: they stay out of every App Store text. Listing: the obf-1194 lines on what Ask sends and two lines shortened to make room, accepted on 2026-12-04. Frames: 1, 4, 5 and 8 of every set drawn anew, and the App Store's 6: the Agenda bar, the Note editor's Favourite switch and All Routines' new buttons changed.
 
 - [Play Kit](https://claude.ai/artifact/Ds5iewxVwTLoPwAWFbpWiJ)
 - [App Store Kit](https://claude.ai/artifact/PvZUte3cRrwyoHg2feLj1T)
@@ -125,13 +125,13 @@ Old Brain Fix is a note and reminder app for Android. A desktop app for Linux, W
 • Print to Old Brain Fix from any app; the page comes in as a PDF.
 • Each Note records the time of capture. Optional: the location (shown as a Named Place such as "Home" when one matches), the current calendar event and the connected Bluetooth device.
 • Voice Notes are transcribed on the device with Whisper (English and German). The speech model (148 MB) is downloaded once, on request.
-• Text in photos and screenshots is recognised on the device with RustO, German letters and the euro sign included.
+• Text in photos and screenshots is recognised on the device with RustO.
 • Transcripts and recognised text are included in search.
 • Any file can be attached to a Note; a PDF opens full screen, and its text is searched.
 
 <b>Organising</b>
 • New Notes are kept in Unsorted. A notification (Nudge) reports Unsorted Notes at a set interval; Quiet Hours suppress it at night.
-• Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health. A starter set of Areas is offered at first start.
+• Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health.
 • Notes can be edited, amended and merged. Deleted items stay in the trash for 30 days.
 • A Note can become a Checklist, a Shopping List whose items come back after a set number of days, weeks, months or years, a Tally with entries and charts, or a Session that picks Tallies. Its text can be formatted with headings, lists, tables, code blocks, boxes to tick and links that open other Notes and places in the app.
 
@@ -152,7 +152,7 @@ Old Brain Fix is a note and reminder app for Android. A desktop app for Linux, W
 
 <b>Privacy and security</b>
 • No account, no server, no analytics, no advertising.
-• The app uses the network only for sync, for questions to your own desktop and for the speech model download.
+• The app uses the network only for sync, the speech model download and Ask: your question and the Notes the AI model reads go to the provider you entered.
 • Optional App Lock (PIN, fingerprint) and Area Locks. Capture and alarms keep working while locked.
 • Encrypted Backups (Argon2id, XChaCha20-Poly1305) into a chosen folder, optionally weekly, with a printable Recovery Sheet. Optionally, Android's backup to Google stores the encrypted Backup file and nothing else.
 
@@ -171,13 +171,13 @@ Old Brain Fix ist eine Notiz- und Erinnerungs-App für Android. Eine Desktop-App
 • Aus jeder App an Old Brain Fix drucken; die Seite kommt als PDF an.
 • Jede Notiz speichert den Zeitpunkt der Erfassung. Optional: den Ort (als benannter Ort wie „Zuhause“, wenn einer passt), den laufenden Kalendertermin und das verbundene Bluetooth-Gerät.
 • Sprachnotizen werden auf dem Gerät mit Whisper transkribiert (Deutsch und Englisch). Das Sprachmodell (148 MB) wird einmalig auf Wunsch geladen.
-• Text in Fotos und Screenshots wird auf dem Gerät mit RustO erkannt, auch Umlaute, ß und €.
+• Text in Fotos und Screenshots wird auf dem Gerät mit RustO erkannt.
 • Die Suche findet auch Transkripte und erkannten Text.
 • Jede Datei lässt sich anhängen; ein PDF öffnet im Vollbild, sein Text wird durchsucht.
 
 <b>Ordnen</b>
 • Neue Notizen liegen in „Unsortiert“. Eine Benachrichtigung (Stupser) meldet sie in einstellbarem Abstand; Ruhezeiten unterdrücken sie nachts.
-• Notizen werden in Bereiche und Themen (zwei Ebenen) einsortiert, jeweils mit Farbe und Symbol; #Wörter wie #leben/gesundheit lassen sich verschachteln. Beim ersten Start gibt es eine Auswahl an Bereichen.
+• Notizen werden in Bereiche und Themen (zwei Ebenen) einsortiert, jeweils mit Farbe und Symbol; #Wörter wie #leben/gesundheit lassen sich verschachteln.
 • Notizen lassen sich bearbeiten, ergänzen und zusammenführen. Gelöschtes bleibt 30 Tage im Papierkorb.
 • Eine Notiz kann Checkliste, Einkaufsliste mit wiederkehrenden Zeilen, Strichliste oder Einheit werden. Ihr Text lässt sich mit Überschriften, Listen, Tabellen und Statuskästchen formatieren.
 
@@ -197,7 +197,7 @@ Old Brain Fix ist eine Notiz- und Erinnerungs-App für Android. Eine Desktop-App
 
 <b>Datenschutz und Sicherheit</b>
 • Kein Konto, kein Server, keine Analyse, keine Werbung.
-• Die App nutzt das Netzwerk nur für den Abgleich, für Fragen an den eigenen Desktop und den Download des Sprachmodells.
+• Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen eingetragenen Anbieter.
 • Optionale App-Sperre (PIN, Fingerabdruck) und Bereichssperren. Erfassen und Alarme gehen auch gesperrt.
 • Verschlüsselte Sicherungen (Argon2id, XChaCha20-Poly1305) in einen gewählten Ordner, optional wöchentlich, mit einem druckbaren Wiederherstellungsblatt. Die Android-Sicherung bei Google speichert optional nur die verschlüsselte Datei.
 
@@ -265,7 +265,7 @@ Capture
 
 Organising
 • New Notes are kept in Unsorted. A notification (Nudge) reports Unsorted Notes at a set interval; Quiet Hours suppress it at night.
-• Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health. A starter set of Areas is offered at first start.
+• Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health.
 • Notes can be edited, amended and merged. Deleted items stay in the trash for 30 days.
 • A Note can become a Checklist, a Shopping List whose items come back, a Tally or a Session. Its text can be formatted with headings, lists, tables, boxes to tick and links that open other Notes and places in the app.
 
@@ -286,7 +286,7 @@ Sync and sharing
 
 Privacy and security
 • No account, no server, no analytics, no advertising.
-• The app uses the network only for sync, for questions to your own desktop and for the speech model download.
+• The app uses the network only for sync, the speech model download and Ask: your question and the Notes the AI model reads go to the provider you entered.
 • Optional App Lock (PIN, Face ID or Touch ID) and Area Locks. Capture and alarms keep working while locked.
 • Encrypted Backups (Argon2id, XChaCha20-Poly1305) into a chosen folder, optionally weekly, with a printable Recovery Sheet. The iPhone's own backup leaves the app's data out.
 
@@ -310,7 +310,7 @@ Erfassen
 
 Ordnen
 • Neue Notizen liegen in „Unsortiert“. Eine Benachrichtigung (Stupser) meldet sie in einstellbarem Abstand; die Ruhezeit unterdrückt sie nachts.
-• Notizen werden in Bereiche und Themen (zwei Ebenen) einsortiert, jeweils mit Farbe und Symbol; #Wörter wie #leben/gesundheit lassen sich verschachteln. Beim ersten Start gibt es eine Auswahl an Bereichen.
+• Notizen werden in Bereiche und Themen (zwei Ebenen) einsortiert, jeweils mit Farbe und Symbol; #Wörter wie #leben/gesundheit lassen sich verschachteln.
 • Notizen lassen sich bearbeiten, ergänzen und zusammenführen. Gelöschtes bleibt 30 Tage im Papierkorb.
 • Eine Notiz kann Checkliste, Einkaufsliste mit wiederkehrenden Zeilen, Strichliste oder Einheit werden. Ihr Text lässt sich mit Überschriften, Listen und Tabellen formatieren.
 
@@ -330,7 +330,7 @@ Abgleich und Teilen
 
 Datenschutz und Sicherheit
 • Kein Konto, kein Server, keine Analyse, keine Werbung.
-• Die App nutzt das Netzwerk nur für den Abgleich, für Fragen an den eigenen Desktop und den Download des Sprachmodells.
+• Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen eingetragenen Anbieter.
 • Optionale App-Sperre (PIN, Face ID oder Touch ID) und Bereichssperren. Erfassen und Alarme gehen auch gesperrt.
 • Verschlüsselte Sicherungen (Argon2id, XChaCha20-Poly1305) in einen gewählten Ordner, optional wöchentlich, mit einem druckbaren Wiederherstellungsblatt. Die iPhone-Datensicherung lässt die Daten der App aus.
 
@@ -351,7 +351,7 @@ https://paxel.github.io/oldbrainfix/de/reference/privacy-policy.html
 
 ## Edits
 
-<!-- edit block=play_full_en status=pending -->
+<!-- edit block=play_full_en status=accepted -->
 Changelog 1.0.0, Changed: obf-1194, the line shortened to keep the description under 4000 characters for the Ask sentence (obf-1194)
 ```
 • Text in photos and screenshots is recognised on the device with RustO, German letters and the euro sign included.
@@ -360,7 +360,7 @@ Changelog 1.0.0, Changed: obf-1194, the line shortened to keep the description u
 • Text in photos and screenshots is recognised on the device with RustO.
 ```
 
-<!-- edit block=play_full_en status=pending -->
+<!-- edit block=play_full_en status=accepted -->
 Changelog 1.0.0, Changed: obf-1194, the line shortened to keep the description under 4000 characters for the Ask sentence (obf-1194)
 ```
 • Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health. A starter set of Areas is offered at first start.
@@ -369,7 +369,7 @@ Changelog 1.0.0, Changed: obf-1194, the line shortened to keep the description u
 • Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health.
 ```
 
-<!-- edit block=play_full_en status=pending -->
+<!-- edit block=play_full_en status=accepted -->
 Changelog 1.0.0, Changed: "The privacy policy and the store texts say what Ask sends to the provider you enter" (obf-1194)
 ```
 • The app uses the network only for sync, for questions to your own desktop and for the speech model download.
@@ -378,7 +378,7 @@ Changelog 1.0.0, Changed: "The privacy policy and the store texts say what Ask s
 • The app uses the network only for sync, the speech model download and Ask: your question and the Notes the AI model reads go to the provider you entered.
 ```
 
-<!-- edit block=play_full_de status=pending -->
+<!-- edit block=play_full_de status=accepted -->
 Changelog 1.0.0, Changed: obf-1194, the line shortened to keep the description under 4000 characters for the Ask sentence (obf-1194)
 ```
 • Text in Fotos und Screenshots wird auf dem Gerät mit RustO erkannt, auch Umlaute, ß und €.
@@ -387,7 +387,7 @@ Changelog 1.0.0, Changed: obf-1194, the line shortened to keep the description u
 • Text in Fotos und Screenshots wird auf dem Gerät mit RustO erkannt.
 ```
 
-<!-- edit block=play_full_de status=pending -->
+<!-- edit block=play_full_de status=accepted -->
 Changelog 1.0.0, Changed: obf-1194, the line shortened to keep the description under 4000 characters for the Ask sentence (obf-1194)
 ```
 • Notizen werden in Bereiche und Themen (zwei Ebenen) einsortiert, jeweils mit Farbe und Symbol; #Wörter wie #leben/gesundheit lassen sich verschachteln. Beim ersten Start gibt es eine Auswahl an Bereichen.
@@ -396,7 +396,7 @@ Changelog 1.0.0, Changed: obf-1194, the line shortened to keep the description u
 • Notizen werden in Bereiche und Themen (zwei Ebenen) einsortiert, jeweils mit Farbe und Symbol; #Wörter wie #leben/gesundheit lassen sich verschachteln.
 ```
 
-<!-- edit block=play_full_de status=pending -->
+<!-- edit block=play_full_de status=accepted -->
 Changelog 1.0.0, Changed: "The privacy policy and the store texts say what Ask sends to the provider you enter" (obf-1194)
 ```
 • Die App nutzt das Netzwerk nur für den Abgleich, für Fragen an den eigenen Desktop und den Download des Sprachmodells.
@@ -405,7 +405,7 @@ Changelog 1.0.0, Changed: "The privacy policy and the store texts say what Ask s
 • Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen eingetragenen Anbieter.
 ```
 
-<!-- edit block=appstore_desc_en status=pending -->
+<!-- edit block=appstore_desc_en status=accepted -->
 Changelog 1.0.0, Changed: obf-1194, the line shortened to keep the description under 4000 characters for the Ask sentence (obf-1194)
 ```
 • Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health. A starter set of Areas is offered at first start.
@@ -414,7 +414,7 @@ Changelog 1.0.0, Changed: obf-1194, the line shortened to keep the description u
 • Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health.
 ```
 
-<!-- edit block=appstore_desc_en status=pending -->
+<!-- edit block=appstore_desc_en status=accepted -->
 Changelog 1.0.0, Changed: "The privacy policy and the store texts say what Ask sends to the provider you enter" (obf-1194)
 ```
 • The app uses the network only for sync, for questions to your own desktop and for the speech model download.
@@ -423,7 +423,7 @@ Changelog 1.0.0, Changed: "The privacy policy and the store texts say what Ask s
 • The app uses the network only for sync, the speech model download and Ask: your question and the Notes the AI model reads go to the provider you entered.
 ```
 
-<!-- edit block=appstore_desc_de status=pending -->
+<!-- edit block=appstore_desc_de status=accepted -->
 Changelog 1.0.0, Changed: obf-1194, the line shortened to keep the description under 4000 characters for the Ask sentence (obf-1194)
 ```
 • Notizen werden in Bereiche und Themen (zwei Ebenen) einsortiert, jeweils mit Farbe und Symbol; #Wörter wie #leben/gesundheit lassen sich verschachteln. Beim ersten Start gibt es eine Auswahl an Bereichen.
@@ -432,7 +432,7 @@ Changelog 1.0.0, Changed: obf-1194, the line shortened to keep the description u
 • Notizen werden in Bereiche und Themen (zwei Ebenen) einsortiert, jeweils mit Farbe und Symbol; #Wörter wie #leben/gesundheit lassen sich verschachteln.
 ```
 
-<!-- edit block=appstore_desc_de status=pending -->
+<!-- edit block=appstore_desc_de status=accepted -->
 Changelog 1.0.0, Changed: "The privacy policy and the store texts say what Ask sends to the provider you enter" (obf-1194)
 ```
 • Die App nutzt das Netzwerk nur für den Abgleich, für Fragen an den eigenen Desktop und den Download des Sprachmodells.
