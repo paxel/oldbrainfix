@@ -211,7 +211,7 @@ use crate::tally_view::{
     self, EntryForm, FieldForm, FormIntent, TallyAction, TallyBadge, TallyForm, TallyShown, Whose,
 };
 use crate::text_images::{self, ImageAct, ImagePick, TextPhotos};
-use crate::text_marks_view::{self, BoxAsk, BoxLook, Spots, TableAct, TableRoom};
+use crate::text_marks_view::{self, BoxAsk, BoxLook, SourceLine, Spots, TableAct, TableRoom};
 use crate::text_menu::{self, Clip, Pick as MenuPick};
 use crate::text_tools;
 use crate::theme::{self, AREA_PALETTE, Tones};
@@ -29686,6 +29686,8 @@ fn edited_text(
             true => covered::field_cursor(ui, id, edited),
             false => None,
         };
+        // The job the field's text is laid out from, and for a formatted
+        // text what each of its lines is, with room for its pictures.
         let build = |ui: &Ui, typed: &str, width: f32| {
             let font = FontId::proportional(typed_size);
             // A Code text as written in the fixed-width font, unwrapped,
@@ -29699,7 +29701,7 @@ fn edited_text(
                 }
                 // The places the find bar found (obf-1047).
                 find_marks::mark_typed(ui.ctx(), &mut job, (typed, text_format::CODE), dark);
-                return ui.fonts_mut(|f| f.layout_job(job));
+                return (job, None);
             }
             let (job, lines) = if formatted {
                 let colours = (written, accent, weak, code);
@@ -29732,24 +29734,37 @@ fn edited_text(
             // source hidden under its grid.
             find_marks::mark_typed(ui.ctx(), &mut job, (typed, typed_format), dark);
             job.wrap.max_width = width;
-            let galley = ui.fonts_mut(|f| f.layout_job(job));
             if !formatted {
-                return galley;
+                return (job, None);
             }
-            // As far apart as the text reads (#327), each image's picture
-            // in room under its line (obf-1183).
-            let extra = text_marks_view::line_extra(ui, &font, text_marks_view::LINE_HEIGHT);
+            // Each image's picture in room under its line (obf-1183).
             let mut lines = lines;
             if let Some(sizes) = &sizes {
                 let per_point = ui.ctx().pixels_per_point();
                 text_images::make_room(typed, &mut lines, sizes, width, per_point);
             }
-            text_marks_view::source_spread(galley, &lines, typed_size, extra)
+            (job, Some(lines))
         };
-        // Laid out once for the same text and the same look: the field
+        // Laid out, a formatted text's lines as far apart as the text
+        // reads (#327).
+        let lay_out = |ui: &Ui, (job, lines): (egui::text::LayoutJob, Option<&[SourceLine]>)| {
+            let galley = ui.fonts_mut(|f| f.layout_job(job));
+            match lines {
+                Some(lines) => {
+                    let font = FontId::proportional(typed_size);
+                    let extra =
+                        text_marks_view::line_extra(ui, &font, text_marks_view::LINE_HEIGHT);
+                    text_marks_view::source_spread(galley, lines, typed_size, extra)
+                }
+                None => galley,
+            }
+        };
+        // Its job made once for the same text and the same look: the field
         // lays out the text it holds before the keys of a frame, the same
-        // as the frame before, and only once more after a change
-        // (obf-1179). Not while the find bar marks places in it.
+        // as the frame before, and once more after a change (obf-1179).
+        // Laid out in every frame still, so egui keeps the rows it shaped
+        // and a key after a pause shapes only its paragraph. Not while
+        // the find bar marks places in it.
         let photo_sizes = sizes.as_ref().map(|sizes| {
             let mut all: Vec<_> = sizes.iter().collect();
             all.sort();
@@ -29771,17 +29786,19 @@ fn edited_text(
                 look,
             ));
             if find_marks::marks(ui.ctx()).is_some() {
-                return build(ui, typed, width);
+                let (job, lines) = build(ui, typed, width);
+                return lay_out(ui, (job, lines.as_deref()));
             }
-            let kept = ui.data(|d| d.get_temp::<(Id, Arc<egui::Galley>)>(laid_out));
-            if let Some((was, galley)) = kept
-                && was == key
-            {
-                return galley;
-            }
-            let galley = build(ui, typed, width);
-            ui.data_mut(|d| d.insert_temp(laid_out, (key, galley.clone())));
-            galley
+            type Made = Arc<(egui::text::LayoutJob, Option<Vec<SourceLine>>)>;
+            let made = match ui.data(|d| d.get_temp::<(Id, Made)>(laid_out)) {
+                Some((was, made)) if was == key => made,
+                _ => {
+                    let made: Made = Arc::new(build(ui, typed, width));
+                    ui.data_mut(|d| d.insert_temp(laid_out, (key, made.clone())));
+                    made
+                }
+            };
+            lay_out(ui, (made.0.clone(), made.1.as_deref()))
         };
         // Pasted, a text that looks like code offers it and formats
         // nothing (#213); else pasted with a format, a plain text
