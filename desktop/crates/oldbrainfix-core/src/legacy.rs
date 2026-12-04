@@ -29,7 +29,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
 use crate::backup::{self, CHUNK_BYTES, Header, KEY_BYTES, Problem, Random};
-use crate::box_keys::{BOX_KEY_BYTES, box_public_of, box_secret_of, hkdf_sha256, x25519};
+use crate::box_keys::{BOX_KEY_BYTES, box_public_of, box_secret_of, hkdf32, x25519};
 use crate::entry::{dart_iso, parse_time};
 use crate::keys::{SEAL_NONCE_BYTES, SEAL_TAG_BYTES, seal, unseal};
 use crate::recovery;
@@ -151,9 +151,7 @@ pub fn wrap_key(
     ikm.extend_from_slice(legacy_key);
     let mut salt = ephemeral.to_vec();
     salt.extend_from_slice(to);
-    let mut out = [0u8; 32];
-    out.copy_from_slice(&hkdf_sha256(&ikm, &salt, sealed_as::KEY.as_bytes(), 32));
-    out
+    hkdf32(&ikm, &salt, sealed_as::KEY.as_bytes())
 }
 
 /// One contact's stanza: the ephemeral public key and the data key
