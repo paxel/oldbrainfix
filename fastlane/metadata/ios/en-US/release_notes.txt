@@ -1,9 +1,11 @@
-A month calendar shows the days with something planned, marked with a dot. A tap on a day shows its Routines and Reminders, and "+" plans something on it. It opens from the calendar icon in the Agenda's bar.
+Logins keep your passwords: addresses, a username, a covered password, a generator and the one-time code of a site, which shows with its time left. Password exports of other apps come in as Logins, and an export asks whether passwords go along.
 
-The Agenda's bar has no ⋮ any more: Running and Quiet today are icons of their own, and the Profile picture is last.
+Legacy Contacts: a person you trust receives your Backups sealed for them and can open them only with their printed Legacy Sheet. They open a held legacy in a space of its own and take Areas over into their Notes.
 
-A Backup into a folder now restores the Device completely: the App Lock with its PIN, the Area Locks, the shared folder, the Backup folder and the paired Devices, which take the new Device as the old one.
+Grooming finds exact duplicates, empty Notes, done Checklists, older versions and Notes about one subject, and tidies or merges each group when you ask. Favourites put your starred Areas, Topics and Notes at the top.
 
-Old Brain Fix is faster. Lists and pages open without a pause after an edit or a sync, and Areas, search and the Note editor open sooner. With many Notes linking to others, a change no longer holds the app up.
+Formatted text has underline, six colours, four sizes and highlights. Photos sit between paragraphs, rings and arrows mark words and move with them, and covered text stays hidden until tapped. Enter continues a list, Backspace takes the mark off, and one picker sets a line's kind.
 
-The first sync after pairing two Devices no longer makes the app stop answering. A sync that breaks off tries again twice, then says that it stopped before it finished and what to do.
+Ask now asks the provider you enter, straight from the phone, and Report answer opens a mail about an answer. Select all ticks every card the list shows. A Tally with a Check field shows when it was last ticked and counts per week, month and year.
+
+The Agenda's bar fits a narrow phone: New Routine and New Session moved to All Routines and Reminders. A green ! answers every tap that does something. A recording and its Transcript are removed each on its own.
