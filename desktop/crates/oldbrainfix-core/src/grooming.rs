@@ -20,7 +20,7 @@ use crate::frogs::Frogs;
 use crate::imports::keys as import_keys;
 use crate::logins::{Login, Logins, keys as login_keys};
 use crate::notes::{Note, Notes, keys as note_keys};
-use crate::places::{Places, Stopping, keys as place_keys};
+use crate::places::{Places, Stopping, keys as place_keys, name_key};
 use crate::routines::{Routines, keys as routine_keys};
 use crate::schedule::{Day, WallClock};
 use crate::sessions::Sessions;
@@ -158,6 +158,28 @@ pub struct OneSubject {
     pub why: SubjectWhy,
 }
 
+/// Two Areas, or two Topics of one Area, of one name
+/// ([`crate::places::name_key`], obf-1221), as sync, a Shared Area, a
+/// Pack or an Import can bring them: Do it merges `other` into `keep`
+/// ([`Places::merge_place`]) where `mergeable` says so, and the offer can
+/// be turned round; else the clash is named and a Rename offered.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SameName {
+    /// The place kept: a help Area first, then the first written
+    /// ([`Places::by_age`]).
+    pub keep: String,
+    /// The place merged into `keep`.
+    pub other: String,
+    /// The Area of the two Topics; `None` for two Areas.
+    pub area_id: Option<String>,
+    /// The name of `keep` as stored.
+    pub name: String,
+    /// Whether Do it may merge them, either way round:
+    /// [`Places::may_merge`] allows it, and for two Areas neither has an
+    /// Area Lock.
+    pub mergeable: bool,
+}
+
 /// What Grooming found: a group the place Grooming shows with the Notes
 /// it is about, a proposal, Do it and Later. Each kind of finding is a
 /// variant; Do it merges the Notes of the last two (obf-1210).
@@ -168,6 +190,7 @@ pub enum GroomingGroup {
     ImportArea(ImportArea),
     OlderVersions(OlderVersions),
     OneSubject(OneSubject),
+    SameName(SameName),
 }
 
 /// Two Notes found alike by their indexes in a list and why, as a
@@ -221,10 +244,12 @@ impl<'a> Grooming<'a> {
     /// the Note kept, oldest first; the junk, empty Notes before
     /// Checklists with every Line checked; the import Areas by when they
     /// were made; the older versions, then the Notes of one subject, each
-    /// by the capture of the Note kept, oldest first. The Notes of an Area
-    /// of `closed`, the locked Areas not open now, are left out; a Note in
-    /// an Area of `locked`, the Areas with a lock, is the one a group
-    /// keeps first. Days are the days of `wall`. `stop` is asked between the Notes; once it
+    /// by the capture of the Note kept, oldest first; last the places of
+    /// one name ([`SameName`]). The Notes of an Area of `closed`, the
+    /// locked Areas not open now, are left out, and so are its Topics; a
+    /// Note in an Area of `locked`, the Areas with a lock, is the one a
+    /// group keeps first, and such an Area is merged with none. Days are
+    /// the days of `wall`. `stop` is asked between the Notes; once it
     /// says so, the search ends with `None`. Nothing is written. As the
     /// Dart core's `search`.
     pub fn search(
@@ -322,7 +347,114 @@ impl<'a> Grooming<'a> {
         }
         groups.extend(versions.into_iter().map(GroomingGroup::OlderVersions));
         groups.extend(subjects.into_iter().map(GroomingGroup::OneSubject));
+        groups.extend(
+            self.same_names(closed, locked)?
+                .into_iter()
+                .map(GroomingGroup::SameName),
+        );
         Ok(Some(groups))
+    }
+
+    /// The places of one name (obf-1221): of the Areas, and of the Topics
+    /// of each Area not in `closed`, those whose names are one by
+    /// [`crate::places::name_key`], each with the one kept first
+    /// ([`Places::by_age`]) in a group of its own. The Areas come first,
+    /// then the Topics Area by Area, each in the order
+    /// [`Places::by_age`] gives the places they are of, kept and merged.
+    /// Two Areas are mergeable only when neither is in `locked`. As the
+    /// Dart core's `_sameNames`.
+    fn same_names(
+        &self,
+        closed: &HashSet<String>,
+        locked: &HashSet<String>,
+    ) -> Result<Vec<SameName>> {
+        let places = Places::new(self.store);
+        let mut found = Vec::new();
+        let clash = |names: Vec<(String, String)>,
+                     area_id: Option<&str>,
+                     found: &mut Vec<SameName>|
+         -> Result<()> {
+            // By name, in the order each name first comes.
+            let mut by_name: Vec<(String, Vec<&str>)> = Vec::new();
+            for (id, name) in &names {
+                let key = name_key(name);
+                match by_name.iter_mut().find(|(k, _)| *k == key) {
+                    Some((_, ids)) => ids.push(id),
+                    None => by_name.push((key, vec![id])),
+                }
+            }
+            for (_, ids) in by_name {
+                if ids.len() < 2 {
+                    continue;
+                }
+                let ordered = places.by_age(ids)?;
+                let Some((keep, others)) = ordered.split_first() else {
+                    continue;
+                };
+                let name = names
+                    .iter()
+                    .find(|(id, _)| id == keep)
+                    .map(|(_, name)| name.clone())
+                    .unwrap_or_default();
+                for other in others {
+                    let unlocked =
+                        area_id.is_some() || (!locked.contains(keep) && !locked.contains(other));
+                    found.push(SameName {
+                        keep: keep.clone(),
+                        other: other.clone(),
+                        area_id: area_id.map(str::to_string),
+                        name: name.clone(),
+                        mergeable: unlocked && places.may_merge(other, keep)?,
+                    });
+                }
+            }
+            Ok(())
+        };
+        let areas = places.areas()?;
+        clash(
+            areas
+                .iter()
+                .map(|a| (a.id.clone(), a.name.clone()))
+                .collect(),
+            None,
+            &mut found,
+        )?;
+        for area in &areas {
+            if closed.contains(&area.id) {
+                continue;
+            }
+            let topics = places
+                .topics(&area.id)?
+                .into_iter()
+                .map(|t| (t.id, t.name))
+                .collect();
+            clash(topics, Some(&area.id), &mut found)?;
+        }
+        if found.is_empty() {
+            return Ok(found);
+        }
+        let mut asked: Vec<&str> = Vec::new();
+        for same in &found {
+            for id in same.area_id.iter().chain([&same.keep, &same.other]) {
+                if !asked.contains(&id.as_str()) {
+                    asked.push(id);
+                }
+            }
+        }
+        let rank: HashMap<String, i64> = places
+            .by_age(asked)?
+            .into_iter()
+            .enumerate()
+            .map(|(i, id)| (id, i as i64))
+            .collect();
+        let at = |id: Option<&String>| id.and_then(|id| rank.get(id).copied()).unwrap_or(-1);
+        found.sort_by(|a, b| {
+            at(a.area_id.as_ref())
+                .cmp(&at(b.area_id.as_ref()))
+                .then_with(|| at(Some(&a.keep)).cmp(&at(Some(&b.keep))))
+                .then_with(|| at(Some(&a.other)).cmp(&at(Some(&b.other))))
+        });
+        Ok(found)
     }
 
     /// The older versions and the Notes of one subject among `notes`

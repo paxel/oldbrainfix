@@ -11906,7 +11906,8 @@ impl App {
                 oldbrainfix_core::GroomingGroup::Junk(j) => grooming.trash_junk(j, wall)?,
                 oldbrainfix_core::GroomingGroup::ImportArea(_)
                 | oldbrainfix_core::GroomingGroup::OlderVersions(_)
-                | oldbrainfix_core::GroomingGroup::OneSubject(_) => Vec::new(),
+                | oldbrainfix_core::GroomingGroup::OneSubject(_)
+                | oldbrainfix_core::GroomingGroup::SameName(_) => Vec::new(),
             }
         };
         let t = self.t;
@@ -23422,6 +23423,12 @@ impl App {
                             notes: Vec::new(),
                         }
                     }
+                    // Not shown yet (obf-1221): the search leaves them out.
+                    GroomingGroup::SameName(s) => GroupShown {
+                        key,
+                        proposal: s.name.clone(),
+                        notes: Vec::new(),
+                    },
                 }
             })
             .collect()

@@ -798,6 +798,7 @@ fn writes_cannot_reach_what_is_hidden() -> TestResult {
         ),
         ("make_frog", json!({"id": diary})),
         ("set_text_format", json!({"format": "code", "id": diary})),
+        ("merge_places", json!({"id": health, "into": work})),
     ];
     for (name, args) in writes {
         let hidden = format!("{:?}", call(&ann, &task, name, &args)?);

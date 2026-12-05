@@ -85,6 +85,12 @@ fn shown(store: &Store, closed: &[&str], locked: &[&str]) -> Made<Vec<Vec<String
                 out.extend(o.notes.into_iter().map(|n| n.id));
                 out
             }
+            GroomingGroup::SameName(same) => vec![
+                "sameName".to_string(),
+                same.keep,
+                same.other,
+                same.mergeable.to_string(),
+            ],
         })
         .collect())
 }

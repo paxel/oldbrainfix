@@ -1187,6 +1187,7 @@ fn no_tool_writes_the_users_own_data() {
         "set_area_icon",
         "set_topic_icon",
         "delete_place",
+        "merge_places",
         "add_routine",
         "reschedule_routine",
         "set_renag",
@@ -1888,5 +1889,115 @@ fn a_login_never_merges_through_the_port() -> TestResult {
     let bank = notes.by_id(&bank)?.ok_or("the Login")?;
     let other = notes.by_id(&other)?.ok_or("the Note")?;
     assert!(!bank.is_merged() && !other.is_merged());
+    Ok(())
+}
+
+#[test]
+fn places_of_one_name_merge_as_a_pending_change_and_not_across_different_sharing() -> TestResult {
+    let store = store();
+    let places = Places::new(&store);
+    let notes = Notes::new(&store);
+    let garden = places.add_area("Garden")?.id;
+    let arrived = |name: &str| -> Result<String> {
+        store.batch(|| {
+            let id = format!("area:{}", store.new_id()?);
+            store.append(
+                &id,
+                crate::places::keys::TYPE,
+                Some(crate::places::keys::TYPE_AREA),
+                None,
+            )?;
+            store.append(&id, crate::places::keys::NAME, Some(name), None)?;
+            Ok(id)
+        })
+    };
+    let beds = places.add_topic(&garden, "Beds")?.id;
+    let other = arrived("garden")?;
+    let seeds = notes.capture("Seeds", Some(&other), None)?.id;
+    let their_beds = places.add_topic(&other, "beds")?.id;
+    let tulips = notes.capture("Tulips", Some(&their_beds), None)?.id;
+    let tools = places.add_topic(&other, "Tools")?.id;
+    let shared = store.share(&arrived("GARDEN")?)?;
+    // Two Areas shared, one with Ben too.
+    let club = store.share(&places.add_area("Club")?.id)?;
+    let with_ben = store.share(&arrived("club")?)?;
+    store.invite(
+        &with_ben,
+        "ben-phone",
+        crate::shared::AreaRole::Member,
+        "ben",
+    )?;
+    let task = store.open_ai_task()?;
+
+    for (from, into) in [(&shared, &garden), (&with_ben, &club)] {
+        let refused = call(
+            &store,
+            &task,
+            "merge_places",
+            &json!({"id": from, "into": into}),
+        )?;
+        assert!(refused.is_error, "{refused:?}");
+        assert!(places.area_by_id(from)?.is_some());
+    }
+
+    let out = call(
+        &store,
+        &task,
+        "merge_places",
+        &json!({"id": other, "into": garden}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    assert!(places.area_by_id(&other)?.is_none());
+    assert_eq!(
+        notes.by_id(&seeds)?.and_then(|n| n.place),
+        Some(garden.clone())
+    );
+    // Nothing is kept before the review, which lists the places changed.
+    assert!(store.log_only(|| places.area_by_id(&other))?.is_some());
+    let review = store.ai_review(&task)?;
+    let changed: Vec<(String, String, Option<String>)> = review
+        .groups
+        .iter()
+        .filter(|(kind, _)| *kind == crate::ai_task::AiChangeKind::Place)
+        .flat_map(|(_, items)| items.iter())
+        .flat_map(|i| {
+            i.changes
+                .iter()
+                .map(|c| (i.entity.clone(), c.field.clone(), c.after.clone()))
+        })
+        .collect();
+    assert_eq!(
+        changed,
+        [
+            (their_beds.clone(), "$type".to_string(), None),
+            (tools.clone(), "area".to_string(), Some(garden.clone())),
+            (other.clone(), "$type".to_string(), None),
+        ]
+    );
+    store.accept_pending(&task)?;
+    assert!(places.area_by_id(&other)?.is_none());
+    assert!(places.topic_by_id(&their_beds)?.is_none());
+    assert_eq!(
+        places.topic_by_id(&tools)?.map(|t| t.area_id),
+        Some(garden.clone())
+    );
+    assert_eq!(notes.by_id(&tulips)?.and_then(|n| n.place), Some(beds));
+    assert_eq!(notes.by_id(&seeds)?.and_then(|n| n.place), Some(garden));
+
+    // A Note Hidden from AI is not moved unseen: the user merges that.
+    let home = places.add_area("Home")?.id;
+    let again = arrived("home")?;
+    let diary = notes.capture("Diary", Some(&again), None)?.id;
+    store.set_hidden_from_ai(&diary, true)?;
+    let task = store.open_ai_task()?;
+    let hidden = call(
+        &store,
+        &task,
+        "merge_places",
+        &json!({"id": again, "into": home}),
+    )?;
+    assert!(hidden.is_error, "{hidden:?}");
+    assert!(places.area_by_id(&again)?.is_some());
+    assert_eq!(notes.by_id(&diary)?.and_then(|n| n.place), Some(again));
     Ok(())
 }

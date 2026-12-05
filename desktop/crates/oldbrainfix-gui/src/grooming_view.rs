@@ -174,8 +174,16 @@ impl GroomingPlace {
 /// no Area is closed or locked.
 fn search(store: &Store, wall: &WallClock, stop: &dyn Fn() -> bool) -> Found {
     let none = HashSet::new();
+    // Places of one name (obf-1221) wait for the view that offers them.
+    let shown = |groups: Vec<GroomingGroup>| -> Vec<GroomingGroup> {
+        groups
+            .into_iter()
+            .filter(|g| !matches!(g, GroomingGroup::SameName(_)))
+            .collect()
+    };
     Grooming::new(store)
         .search(wall, &none, &none, stop)
+        .map(|found| found.map(shown))
         .map_err(|e| e.to_string())
 }
 
@@ -189,6 +197,7 @@ pub fn group_key(group: &GroomingGroup) -> String {
         GroomingGroup::ImportArea(a) => format!("importArea:{}", a.area_id),
         GroomingGroup::OlderVersions(v) => format!("olderVersions:{}", v.keep),
         GroomingGroup::OneSubject(o) => format!("oneSubject:{}", o.keep),
+        GroomingGroup::SameName(s) => format!("sameName:{}:{}", s.keep, s.other),
     }
 }
 

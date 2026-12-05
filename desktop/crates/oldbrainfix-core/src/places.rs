@@ -1,7 +1,8 @@
 //! Areas and Topics as the Dart core's `Places` reads and writes them:
 //! exactly two levels.
 
-use std::collections::HashSet;
+use std::cmp::Ordering;
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use chrono::{DateTime, Utc};
 
@@ -130,6 +131,9 @@ pub const AREA_ICONS: [&str; 60] = [
     "bolt",
     "sun",
 ];
+
+/// The start of the id of a help Area ([`crate::HelpNotes`]).
+const HELP_AREA: &str = "area:help-";
 
 /// The id every Device plants the starter place `slug` of `ty` under.
 pub fn starter_id(ty: &str, slug: &str) -> String {
@@ -493,6 +497,211 @@ impl<'a> Places<'a> {
         Ok(true)
     }
 
+    /// Whether the Area or Topic `from` may be merged into `into`
+    /// ([`Places::merge_place`], obf-1221): two Areas, or two Topics of
+    /// one Area, of one name ([`name_key`]); this Device a Manager of
+    /// their Areas ([`Store::may_manage`]); two Areas shared alike
+    /// ([`Places::same_sharing`]); and no Legacy space. An Area Lock is
+    /// the apps' to ask, as Grooming's `locked` says. As the Dart core's
+    /// `mayMerge`.
+    pub fn may_merge(&self, from: &str, into: &str) -> Result<bool> {
+        let s = self.store;
+        if from == into || s.is_legacy_space()? {
+            return Ok(false);
+        }
+        if let (Some(a), Some(b)) = (self.area_by_id(from)?, self.area_by_id(into)?) {
+            return Ok(name_key(&a.name) == name_key(&b.name)
+                && s.may_manage(Some(&a.id))?
+                && s.may_manage(Some(&b.id))?
+                && self.same_sharing(&a.id, &b.id)?);
+        }
+        if let (Some(a), Some(b)) = (self.topic_by_id(from)?, self.topic_by_id(into)?) {
+            return Ok(a.area_id == b.area_id
+                && name_key(&a.name) == name_key(&b.name)
+                && s.may_manage(Some(&a.area_id))?);
+        }
+        Ok(false)
+    }
+
+    /// Whether the Areas `a` and `b` are shared alike (obf-1221): both
+    /// with nobody, or both with the same Devices, each holding the same
+    /// grant, the person and the role, and none of them a grant that
+    /// needs a newer version of the app ([`crate::shared::Grant::newer`]).
+    /// What a Note moved from one to the other allows anyone then stays
+    /// as it was. As the Dart core's `sameSharing`.
+    pub fn same_sharing(&self, a: &str, b: &str) -> Result<bool> {
+        let shared = self.store.is_shared(a)?;
+        if shared != self.store.is_shared(b)? {
+            return Ok(false);
+        }
+        if !shared {
+            return Ok(true);
+        }
+        let held = |area: &str| -> Result<Option<BTreeMap<String, String>>> {
+            let Some(grants) = self.store.grants_of(area)? else {
+                return Ok(None);
+            };
+            let mut out = BTreeMap::new();
+            for device in grants.devices() {
+                let Some(grant) = grants.grant_of(&device) else {
+                    continue;
+                };
+                let Some(value) = grant.encode() else {
+                    return Ok(None);
+                };
+                out.insert(device, value);
+            }
+            Ok(Some(out))
+        };
+        Ok(match (held(a)?, held(b)?) {
+            (Some(x), Some(y)) => x == y,
+            _ => false,
+        })
+    }
+
+    /// Merges the Area or Topic `from` into `into` (obf-1221), in one
+    /// batch, where [`Places::may_merge`] allows it. Every Note filed in
+    /// `from`, those in the trash and merged ones too, is filed into
+    /// `into`. Of two Areas, each Topic of `from` goes into `into`, the
+    /// first written first, or merges into a Topic of `into` of its name
+    /// ([`name_key`]), the first written of them, as a Topic merges; and
+    /// `into` is Hidden from AI afterwards when `from` was. Last, `from`
+    /// is deleted, as Delete does. `into` keeps its name, colour and
+    /// icon; a star or a place in the person's order of what is gone
+    /// reads as nothing, as after Delete. As the Dart core's
+    /// `mergePlace`.
+    pub fn merge_place(&self, from: &str, into: &str) -> Result<()> {
+        for id in [from, into] {
+            if !self.is_place(id)? {
+                return Err(Error::Invalid(format!("not an Area or Topic: {id}")));
+            }
+        }
+        if !self.may_merge(from, into)? {
+            return Err(Error::Invalid(format!(
+                "{from} may not be merged into {into}"
+            )));
+        }
+        let s = self.store;
+        s.batch(|| {
+            if self.area_by_id(from)?.is_none() {
+                return self.merge_topic(from, into);
+            }
+            let kept: HashMap<String, String> = self
+                .topics(into)?
+                .into_iter()
+                .map(|t| (t.id, t.name))
+                .collect();
+            let mut named: HashMap<String, String> = HashMap::new();
+            for id in self.by_age(kept.keys().map(String::as_str))? {
+                let key = name_key(kept.get(&id).map_or("", String::as_str));
+                named.entry(key).or_insert(id);
+            }
+            let moving: HashMap<String, String> = self
+                .topics(from)?
+                .into_iter()
+                .map(|t| (t.id, t.name))
+                .collect();
+            for id in self.by_age(moving.keys().map(String::as_str))? {
+                let key = name_key(moving.get(&id).map_or("", String::as_str));
+                match named.get(&key) {
+                    Some(same) => self.merge_topic(&id, same)?,
+                    None => {
+                        s.append(&id, keys::AREA, Some(into), None)?;
+                        named.insert(key, id);
+                    }
+                }
+            }
+            self.refile(from, into)?;
+            if s.is_marked_hidden_from_ai(from)?
+                && !s.is_marked_hidden_from_ai(into)?
+                && s.may_hide_from_ai(into)?
+            {
+                s.set_hidden_from_ai(into, true)?;
+            }
+            s.append(from, keys::TYPE, None, None)?;
+            Ok(())
+        })
+    }
+
+    /// `ids` of Areas and Topics in the order a merge keeps them
+    /// (obf-1221): a help Area first ([`crate::HelpNotes`], whose Notes
+    /// go to it by its id), then by when each was first written
+    /// ([`Places::first_written`]), those the log does not date last, by
+    /// id among equals. As the Dart core's `byAge`.
+    pub fn by_age<'s>(&self, ids: impl IntoIterator<Item = &'s str>) -> Result<Vec<String>> {
+        let mut dated = Vec::new();
+        for id in ids {
+            dated.push((id.to_string(), self.first_written(id)?));
+        }
+        dated.sort_by(|a, b| {
+            let help = |id: &str| if id.starts_with(HELP_AREA) { 0 } else { 1 };
+            help(&a.0)
+                .cmp(&help(&b.0))
+                .then_with(|| match (a.1, b.1) {
+                    (Some(x), Some(y)) => x.cmp(&y),
+                    (None, None) => Ordering::Equal,
+                    (None, Some(_)) => Ordering::Greater,
+                    (Some(_), None) => Ordering::Less,
+                })
+                .then_with(|| utf16_cmp(&a.0, &b.0))
+        });
+        Ok(dated.into_iter().map(|(id, _)| id).collect())
+    }
+
+    /// When the Area or Topic `id` was first written: the earliest date
+    /// of its `$type` as an Area or a Topic in the log; `None` when the
+    /// log has none, as for one that only waits as a Pending Change. As
+    /// the Dart core's `firstWritten`.
+    pub fn first_written(&self, id: &str) -> Result<Option<DateTime<Utc>>> {
+        Ok(self
+            .store
+            .logged_history(id)?
+            .into_iter()
+            .filter(|e| {
+                e.field == keys::TYPE
+                    && matches!(
+                        e.value.as_deref(),
+                        Some(keys::TYPE_AREA) | Some(keys::TYPE_TOPIC)
+                    )
+            })
+            .map(|e| e.date_at)
+            .min())
+    }
+
+    /// Merges the Topic `from` into the Topic `into`, inside a batch: its
+    /// Notes are filed into `into`, then it is deleted.
+    fn merge_topic(&self, from: &str, into: &str) -> Result<()> {
+        self.refile(from, into)?;
+        self.store.append(from, keys::TYPE, None, None).map(drop)
+    }
+
+    /// Files every Note whose place is `place` now into `to`, those in
+    /// the trash and merged ones too, so none comes back into a place
+    /// that is gone; by id.
+    fn refile(&self, place: &str, to: &str) -> Result<()> {
+        let mut ever: Vec<String> = self
+            .store
+            .ever_with(note_keys::PLACE, place)?
+            .into_iter()
+            .collect();
+        ever.sort_by(|a, b| utf16_cmp(a, b));
+        let fields = self
+            .store
+            .current_fields_of(ever.iter().map(String::as_str))?;
+        for id in &ever {
+            let Some(held) = fields.get(id) else {
+                continue;
+            };
+            if held.get(note_keys::TYPE) != Some(note_keys::TYPE_NOTE)
+                || held.get(note_keys::PLACE) != Some(place)
+            {
+                continue;
+            }
+            self.store.append(id, note_keys::PLACE, Some(to), None)?;
+        }
+        Ok(())
+    }
+
     /// Plants the Starter Set entries whose slugs are in `picked`. A
     /// Topic is planted only together with its Area.
     ///
@@ -728,6 +937,8 @@ impl<'a> Places<'a> {
     }
 }
 
+#[cfg(test)]
+mod merge_tests;
 #[cfg(test)]
 mod name_tests;
 #[cfg(test)]

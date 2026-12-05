@@ -1,5 +1,6 @@
 import 'device_settings.dart';
 import 'findings.dart';
+import 'hidden_from_ai.dart';
 import 'notes.dart';
 import 'routines.dart';
 import 'shared_areas.dart';
@@ -408,6 +409,169 @@ class Places {
       store.append(areaId, PlaceKeys.type, null);
     });
     return true;
+  }
+
+  /// Whether the Area or Topic [from] may be merged into [into]
+  /// ([mergePlace], obf-1221): two Areas, or two Topics of one Area, of
+  /// one name ([nameKey]); this Device a Manager of their Areas
+  /// ([SharedAreas.mayManage]); two Areas shared alike ([sameSharing]);
+  /// and no Legacy space. An Area Lock is the apps' to ask, as Grooming's
+  /// `locked` says.
+  bool mayMerge(String from, String into) {
+    if (from == into || store.isLegacySpace) return false;
+    if ((areaById(from), areaById(into)) case (final a?, final b?)) {
+      return nameKey(a.name) == nameKey(b.name) &&
+          store.mayManage(a.id) &&
+          store.mayManage(b.id) &&
+          sameSharing(a.id, b.id);
+    }
+    if ((topicById(from), topicById(into)) case (final a?, final b?)) {
+      return a.areaId == b.areaId &&
+          nameKey(a.name) == nameKey(b.name) &&
+          store.mayManage(a.areaId);
+    }
+    return false;
+  }
+
+  /// Whether the Areas [a] and [b] are shared alike (obf-1221): both
+  /// with nobody, or both with the same Devices, each holding the same
+  /// grant, the person and the role, and none of them a grant that needs
+  /// a newer version of the app ([Grant.newer]). What a Note moved from
+  /// one to the other allows anyone then stays as it was.
+  bool sameSharing(String a, String b) {
+    final shared = store.isShared(a);
+    if (shared != store.isShared(b)) return false;
+    if (!shared) return true;
+    Map<String, String>? held(String area) {
+      final grants = store.grantsOf(area);
+      if (grants == null) return null;
+      final out = <String, String>{};
+      for (final device in grants.devices) {
+        final grant = grants.grantOf(device);
+        if (grant == null) continue;
+        if (grant.newer) return null;
+        out[device] = grant.encode();
+      }
+      return out;
+    }
+
+    final (x, y) = (held(a), held(b));
+    if (x == null || y == null || x.length != y.length) return false;
+    return x.entries.every((e) => y[e.key] == e.value);
+  }
+
+  /// Merges the Area or Topic [from] into [into] (obf-1221), in one
+  /// batch, where [mayMerge] allows it ([StateError] where not,
+  /// [ArgumentError] for what is no place). Every Note filed in [from],
+  /// those in the trash and merged ones too, is filed into [into]. Of two
+  /// Areas, each Topic of [from] goes into [into], the first written
+  /// first, or merges into a Topic of [into] of its name ([nameKey]), the
+  /// first written of them, as a Topic merges; and [into] is Hidden from
+  /// AI afterwards when [from] was. Last, [from] is deleted, as Delete
+  /// does. [into] keeps its name, colour and icon; a star or a place in
+  /// the person's order of what is gone reads as nothing, as after
+  /// Delete.
+  void mergePlace(String from, String into) {
+    for (final (id, name) in [(from, 'from'), (into, 'into')]) {
+      if (!isPlace(id)) {
+        throw ArgumentError.value(id, name, 'not an Area or Topic');
+      }
+    }
+    if (!mayMerge(from, into)) {
+      throw StateError('$from may not be merged into $into');
+    }
+    store.batch(() {
+      if (areaById(from) == null) {
+        _mergeTopic(from, into);
+        return;
+      }
+      final kept = {for (final topic in topics(into)) topic.id: topic.name};
+      final named = <String, String>{};
+      for (final id in byAge(kept.keys)) {
+        named.putIfAbsent(nameKey(kept[id] ?? ''), () => id);
+      }
+      final moving = {for (final topic in topics(from)) topic.id: topic.name};
+      for (final id in byAge(moving.keys)) {
+        final key = nameKey(moving[id] ?? '');
+        if (named[key] case final same?) {
+          _mergeTopic(id, same);
+        } else {
+          store.append(id, PlaceKeys.area, into);
+          named[key] = id;
+        }
+      }
+      _refile(from, into);
+      if (store.isMarkedHiddenFromAi(from) &&
+          !store.isMarkedHiddenFromAi(into) &&
+          store.mayHideFromAi(into)) {
+        store.setHiddenFromAi(into, true);
+      }
+      store.append(from, PlaceKeys.type, null);
+    });
+  }
+
+  /// [ids] of Areas and Topics in the order a merge keeps them (obf-1221):
+  /// a help Area first ([HelpNotes], whose Notes go to it by its id),
+  /// then by when each was first written ([firstWritten]), those the log
+  /// does not date last, by id among equals.
+  List<String> byAge(Iterable<String> ids) {
+    final dated = [for (final id in ids) (id, firstWritten(id))];
+    dated.sort((a, b) {
+      final help = (a.$1.startsWith(_helpArea) ? 0 : 1).compareTo(
+        b.$1.startsWith(_helpArea) ? 0 : 1,
+      );
+      if (help != 0) return help;
+      final byDate = switch ((a.$2, b.$2)) {
+        (final x?, final y?) => x.compareTo(y),
+        (null, null) => 0,
+        (null, _) => 1,
+        (_, null) => -1,
+      };
+      return byDate != 0 ? byDate : a.$1.compareTo(b.$1);
+    });
+    return [for (final (id, _) in dated) id];
+  }
+
+  /// When the Area or Topic [id] was first written: the earliest date of
+  /// its `$type` as an Area or a Topic in the log; null when the log has
+  /// none, as for one that only waits as a Pending Change.
+  DateTime? firstWritten(String id) {
+    DateTime? since;
+    for (final e in store.loggedHistory(id)) {
+      if (e.field != PlaceKeys.type ||
+          (e.value != PlaceKeys.typeArea && e.value != PlaceKeys.typeTopic)) {
+        continue;
+      }
+      if (since == null || e.date.isBefore(since)) since = e.date;
+    }
+    return since;
+  }
+
+  /// The start of the id of a help Area (`HelpNotes.areaId`).
+  static const _helpArea = 'area:help-';
+
+  /// Merges the Topic [from] into the Topic [into], inside a batch: its
+  /// Notes are filed into [into], then it is deleted.
+  void _mergeTopic(String from, String into) {
+    _refile(from, into);
+    store.append(from, PlaceKeys.type, null);
+  }
+
+  /// Files every Note whose place is [place] now into [to], those in the
+  /// trash and merged ones too, so none comes back into a place that is
+  /// gone; by id.
+  void _refile(String place, String to) {
+    final ever = store.everWith(NoteKeys.place, place).toList()..sort();
+    final fields = store.currentFieldsOf(ever);
+    for (final id in ever) {
+      final held = fields[id];
+      if (held == null ||
+          held[NoteKeys.type] != NoteKeys.typeNote ||
+          held[NoteKeys.place] != place) {
+        continue;
+      }
+      store.append(id, NoteKeys.place, to);
+    }
   }
 
   /// Plants the Starter Set entries whose slugs are in [picked]. A Topic

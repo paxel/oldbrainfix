@@ -43,12 +43,16 @@ LongWork<List<GroomingGroup>?> groomingSearchJob(
   Set<String> locked,
 ) => (store, _, _, stop) async {
   var asked = 0;
-  return Grooming(store).search(
-    wallClock: deviceWallClock,
-    closed: closed,
-    locked: locked,
-    stop: () => asked++ % 64 == 0 && stop(),
-  );
+  // Places of one name (obf-1221) wait for the page that offers them.
+  return Grooming(store)
+      .search(
+        wallClock: deviceWallClock,
+        closed: closed,
+        locked: locked,
+        stop: () => asked++ % 64 == 0 && stop(),
+      )
+      ?.where((group) => group is! SameName)
+      .toList();
 };
 
 /// The place Grooming (obf-1209, ADR 0067): it searches when it opens,
@@ -200,6 +204,8 @@ class _GroomingScreenState extends State<GroomingScreen> {
         await _openArea(areaId);
       case MergeGroup():
         _merged(group, grooming.mergeGroup(group));
+      case SameName():
+        _later(group);
     }
   }
 
@@ -349,6 +355,7 @@ class _GroomingScreenState extends State<GroomingScreen> {
       title: t.groomingSubject(notes.length),
       proposal: t.groomingSubjectProposal(why.name, notes.length - 1),
     ),
+    SameName(:final name) => (title: name, proposal: name),
   };
 }
 
@@ -359,6 +366,7 @@ List<Note> _notesOf(GroomingGroup group) => switch (group) {
   Junk(:final notes) => notes,
   ImportArea() => const [],
   MergeGroup(:final notes) => notes,
+  SameName() => const [],
 };
 
 /// The part of the keys of [group]'s widgets that tells it from the
@@ -371,6 +379,7 @@ String groupKey(GroomingGroup group) => switch (group) {
   ImportArea(:final areaId) => 'import-$areaId',
   OlderVersions(:final keep) => 'versions-$keep',
   OneSubject(:final keep) => 'subject-$keep',
+  SameName(:final keep, :final other) => 'same-$keep-$other',
 };
 
 /// "Searching…" with a spinner while the search runs.

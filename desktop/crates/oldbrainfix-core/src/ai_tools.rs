@@ -431,6 +431,13 @@ pub fn tools() -> Vec<Value> {
             &["id", "notesGo"],
         ),
         tool(
+            "merge_places",
+            "Merges an Area into another Area of the same name, or a Topic into another Topic of the same name in the same Area (obf-1221): its Notes and Topics go into the one kept, a Topic of a name the kept Area has merging into that Topic, and it is gone. Only for two Areas shared with the same people, or with nobody.",
+            false,
+            json!({"id": id("Area or Topic that goes"), "into": id("Area or Topic kept")}),
+            &["id", "into"],
+        ),
+        tool(
             "add_routine",
             "Adds a Routine, or a Reminder when it has no rule: spawned from a Note, or from a new Note with the text given.",
             false,
@@ -2357,6 +2364,20 @@ impl Store {
                     places.delete_area(place, go)?;
                 }
                 place.to_string()
+            }
+            "merge_places" => {
+                let (from, into) = (id()?, text_arg(args, "into")?);
+                // A Note Hidden from AI would be moved unseen (#267): the
+                // user merges such a place.
+                for place in [from, into] {
+                    if places.is_place(place)? && self.holds_hidden_from_ai(place)? {
+                        return Err(Error::Invalid(format!(
+                            "{place} can only be merged in the app"
+                        )));
+                    }
+                }
+                places.merge_place(from, into)?;
+                into.to_string()
             }
             "add_routine" => {
                 let schedule = schedule_arg(args)?;

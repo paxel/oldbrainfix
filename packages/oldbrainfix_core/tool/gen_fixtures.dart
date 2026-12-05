@@ -450,6 +450,59 @@ final _scenarios = <Scenario>[
     },
   ),
   (
+    name: 'place-merge',
+    about:
+        'Areas and Topics of one name (obf-1221): "Garden" with its Topic '
+        '"Beds" and a Note in it; "garden " as it may arrive from '
+        'elsewhere, Hidden from AI, with the Topics " BEDS" and "Tools", a '
+        'Note in each, one in the Area and one in the trash; "Club" and '
+        '"club" both shared and "CLUB" not; "Vault", taken as locked, and '
+        '"vault"; in "Work" the Topics "Calls" and "calls". '
+        '`place_merge.json` holds the Area taken as locked, what Grooming '
+        'finds of one name before and after Do it merged each it may, with '
+        'the length of the log each read was made at, and each merge as '
+        'the place gone and the one kept.',
+    build: (store) {
+      final places = Places(store);
+      final notes = Notes(store);
+      final garden = places.addArea('Garden').id;
+      final beds = places.addTopic(garden, 'Beds').id;
+      notes.capture('Roses', place: beds);
+      final arrived = _arrivedArea(store, 'garden ');
+      final theirBeds = _arrivedTopic(store, arrived, ' BEDS');
+      final tools = places.addTopic(arrived, 'Tools').id;
+      notes.capture('Tulips', place: theirBeds);
+      notes.capture('Spade', place: tools);
+      notes.capture('Seeds', place: arrived);
+      notes.trash(notes.capture('Old plan', place: arrived).id);
+      store.setHiddenFromAi(arrived, true);
+      store.share(places.addArea('Club').id);
+      store.share(_arrivedArea(store, 'club'));
+      _arrivedArea(store, 'CLUB');
+      final vault = places.addArea('Vault').id;
+      _arrivedArea(store, 'vault');
+      _placeMergeLocked = vault;
+      final work = places.addArea('Work').id;
+      places.addTopic(work, 'Calls');
+      _arrivedTopic(store, work, 'calls');
+      void read() => _placeMergeReads.add({
+        'entries': store.allEntries().length,
+        'groups': _sameNamesOf(store),
+      });
+      read();
+      final groups =
+          Grooming(store).search(wallClock: _europe, locked: {vault}) ??
+          (throw StateError('stopped'));
+      for (final group in groups) {
+        if (group case SameName(:final other, :final keep, mergeable: true)) {
+          places.mergePlace(other, keep);
+          _placeMergeDone.add([other, keep]);
+        }
+      }
+      read();
+    },
+  ),
+  (
     name: 'places',
     about:
         'The whole Starter Set planted, one starter Area renamed; an Area '
@@ -1136,7 +1189,7 @@ final _scenarios = <Scenario>[
             );
           case Junk():
             _groomingDone.add(grooming.trashJunk(group, wallClock: _europe));
-          case ImportArea():
+          case ImportArea() || SameName():
             break;
           case MergeGroup():
             _groomingDone.add(grooming.mergeGroup(group));
@@ -6208,6 +6261,38 @@ final _favouriteIds = <String, String>{};
 /// The ids of the `favourites` scenario each read asks about.
 final _favouriteWatched = <String>[];
 
+/// What the `place-merge` scenario read after each of its steps.
+final _placeMergeReads = <Map<String, Object>>[];
+
+/// Each merge of the `place-merge` scenario: the place gone, the one kept.
+final _placeMergeDone = <List<String>>[];
+
+/// The Area the `place-merge` scenario takes as locked.
+String? _placeMergeLocked;
+
+/// The places of one name Grooming finds in [store] (obf-1221), the Area
+/// of [_placeMergeLocked] taken as locked, nothing closed.
+List<Object> _sameNamesOf(Store store) => [
+  for (final group
+      in Grooming(store)
+              .search(wallClock: _europe, locked: {?_placeMergeLocked}) ??
+          (throw StateError('stopped')))
+    if (group case SameName(
+      :final keep,
+      :final other,
+      :final areaId,
+      :final name,
+      :final mergeable,
+    ))
+      {
+        'keep': keep,
+        'other': other,
+        'area': areaId,
+        'name': name,
+        'mergeable': mergeable,
+      },
+];
+
 /// What the `grooming` scenario read after each of its steps.
 final _groomingReads = <Map<String, Object>>[];
 
@@ -6253,6 +6338,11 @@ List<Object> _groomingOf(Store store) => [
         'why': why.name,
         'keep': keep,
         'notes': [for (final note in notes) note.id],
+      },
+      SameName(:final keep, :final other) => {
+        'kind': 'sameName',
+        'keep': keep,
+        'other': other,
       },
     },
 ];
@@ -16194,6 +16284,16 @@ Future<void> main(List<String> args) async {
             'locked': [?_groomingLocked],
             'reads': _groomingReads,
             'done': _groomingDone,
+          })}\n',
+        );
+      }
+      if (scenario.name == 'place-merge') {
+        _write(
+          File('${out.path}/place_merge.json'),
+          '${_json.convert({
+            'locked': [?_placeMergeLocked],
+            'reads': _placeMergeReads,
+            'done': _placeMergeDone,
           })}\n',
         );
       }

@@ -52,7 +52,7 @@ use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 39] = [
+const SCENARIOS: [&str; 40] = [
     "added-grammars",
     "area-order",
     "area-order-shown",
@@ -81,6 +81,7 @@ const SCENARIOS: [&str; 39] = [
     "not-today",
     "notes",
     "passwords",
+    "place-merge",
     "places",
     "quiet-day",
     "routines",
@@ -2437,7 +2438,7 @@ fn write_grooming(store: &Store) -> Built {
             GroomingGroup::Junk(junk) => {
                 grooming.trash_junk(junk, &berlin)?;
             }
-            GroomingGroup::ImportArea(_) => {}
+            GroomingGroup::ImportArea(_) | GroomingGroup::SameName(_) => {}
             GroomingGroup::OlderVersions(_) | GroomingGroup::OneSubject(_) => {
                 grooming.merge_group(&group)?;
             }
@@ -2483,6 +2484,11 @@ fn grooming_json(groups: &[oldbrainfix_core::GroomingGroup]) -> Value {
                     "why": o.why.name(),
                     "keep": o.keep,
                     "notes": ids(&o.notes),
+                }),
+                GroomingGroup::SameName(same) => json!({
+                    "kind": "sameName",
+                    "keep": same.keep,
+                    "other": same.other,
                 }),
             })
             .collect(),
@@ -2535,7 +2541,7 @@ fn grooming_finds_and_does_what_the_dart_core_does() -> TestResult {
                 GroomingGroup::Junk(group) => {
                     done.push(grooming.trash_junk(group, &berlin)?);
                 }
-                GroomingGroup::ImportArea(_) => {}
+                GroomingGroup::ImportArea(_) | GroomingGroup::SameName(_) => {}
                 GroomingGroup::OlderVersions(_) | GroomingGroup::OneSubject(_) => {
                     done.push(grooming.merge_group(group)?);
                 }
@@ -2544,6 +2550,136 @@ fn grooming_finds_and_does_what_the_dart_core_does() -> TestResult {
     }
     assert_eq!(json!(done), expected["done"]);
     Ok(())
+}
+
+/// The generator's `place-merge` scenario (obf-1221).
+fn write_place_merge(store: &Store) -> Built {
+    use oldbrainfix_core::{Grooming, GroomingGroup};
+    use std::collections::HashSet;
+    let places = Places::new(store);
+    let notes = Notes::new(store);
+    let garden = places.add_area("Garden")?.id;
+    let beds = places.add_topic(&garden, "Beds")?.id;
+    notes.capture("Roses", Some(&beds), None)?;
+    let arrived = arrived_area(store, "garden ")?;
+    let their_beds = arrived_topic(store, &arrived, " BEDS")?;
+    let tools = places.add_topic(&arrived, "Tools")?.id;
+    notes.capture("Tulips", Some(&their_beds), None)?;
+    notes.capture("Spade", Some(&tools), None)?;
+    notes.capture("Seeds", Some(&arrived), None)?;
+    let old = notes.capture("Old plan", Some(&arrived), None)?.id;
+    notes.trash(&old)?;
+    store.set_hidden_from_ai(&arrived, true)?;
+    store.share(&places.add_area("Club")?.id)?;
+    store.share(&arrived_area(store, "club")?)?;
+    arrived_area(store, "CLUB")?;
+    let vault = places.add_area("Vault")?.id;
+    arrived_area(store, "vault")?;
+    let work = places.add_area("Work")?.id;
+    places.add_topic(&work, "Calls")?;
+    arrived_topic(store, &work, "calls")?;
+    let none = HashSet::new();
+    let locked = HashSet::from([vault]);
+    let search = || -> Result<Vec<GroomingGroup>, Box<dyn std::error::Error>> {
+        Ok(Grooming::new(store)
+            .search(&berlin, &none, &locked, &|| false)?
+            .ok_or("stopped")?)
+    };
+    // As the generator's reads before and after Do it.
+    search()?;
+    for group in search()? {
+        if let GroomingGroup::SameName(same) = group
+            && same.mergeable
+        {
+            places.merge_place(&same.other, &same.keep)?;
+        }
+    }
+    search()?;
+    Ok(())
+}
+
+/// The places of one name Grooming finds, as the generator's
+/// `_sameNamesOf` lists them.
+fn same_names_json(groups: &[oldbrainfix_core::GroomingGroup]) -> Value {
+    use oldbrainfix_core::GroomingGroup;
+    Value::Array(
+        groups
+            .iter()
+            .filter_map(|group| match group {
+                GroomingGroup::SameName(same) => Some(json!({
+                    "keep": same.keep,
+                    "other": same.other,
+                    "area": same.area_id,
+                    "name": same.name,
+                    "mergeable": same.mergeable,
+                })),
+                _ => None,
+            })
+            .collect(),
+    )
+}
+
+#[test]
+fn places_of_one_name_are_found_and_merged_as_the_dart_core_does() -> TestResult {
+    use oldbrainfix_core::{Grooming, GroomingGroup};
+    use std::collections::HashSet;
+    let expected = read_json(&fixtures().join("place-merge").join("place_merge.json"))?;
+    let locked: HashSet<String> = expected["locked"]
+        .as_array()
+        .ok_or("locked")?
+        .iter()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect();
+    assert_eq!(locked.len(), 1);
+    let none = HashSet::new();
+    let now = parse_time("2026-01-03T00:00:00.000Z")?;
+    let entries = log("place-merge")?;
+    let reads = expected["reads"].as_array().ok_or("reads")?;
+    assert_eq!(reads.len(), 2);
+    let mut done = Vec::new();
+    for (i, read) in reads.iter().enumerate() {
+        let length = read["entries"].as_u64().ok_or("entries")? as usize;
+        let store = Store::in_memory(Box::new(move || now), || Ok(writer_key()))?;
+        for entry in &entries[..length] {
+            store.insert(entry)?;
+        }
+        let groups = Grooming::new(&store)
+            .search(&berlin, &none, &locked, &|| false)?
+            .ok_or("stopped")?;
+        assert_eq!(
+            same_names_json(&groups),
+            read["groups"],
+            "after {length} entries"
+        );
+        if i > 0 {
+            continue;
+        }
+        // Do it on what the first read found, as the generator did.
+        let places = Places::new(&store);
+        for group in &groups {
+            if let GroomingGroup::SameName(same) = group
+                && same.mergeable
+            {
+                places.merge_place(&same.other, &same.keep)?;
+                done.push(json!([same.other, same.keep]));
+            }
+        }
+    }
+    assert_eq!(json!(done), expected["done"]);
+    Ok(())
+}
+
+/// Writes the Topic `name` into `area` as `Places::add_topic` does, past
+/// its check, as the generator's `_arrivedTopic`. Its id.
+fn arrived_topic(store: &Store, area: &str, name: &str) -> oldbrainfix_core::Result<String> {
+    store.batch(|| {
+        let id = format!("topic:{}", store.new_id()?);
+        store.append(&id, place_keys::TYPE, Some(place_keys::TYPE_TOPIC), None)?;
+        store.append(&id, place_keys::AREA, Some(area), None)?;
+        store.append(&id, place_keys::NAME, Some(name), None)?;
+        Ok(id)
+    })
 }
 
 /// Writes the Area `name` as `Places::add_area` does, past its check
@@ -3480,7 +3616,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 39] = [
+    let writers: [(&str, Writer); 40] = [
         ("added-grammars", write_added_grammars),
         ("area-order", write_area_order),
         ("area-order-shown", write_area_order_shown),
@@ -3509,6 +3645,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("not-today", write_not_today),
         ("notes", write_notes),
         ("passwords", write_passwords),
+        ("place-merge", write_place_merge),
         ("places", write_places),
         ("quiet-day", write_quiet_day),
         ("routines", write_routines),
