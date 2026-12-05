@@ -418,6 +418,24 @@ void main() {
     expect(find.text(en.groomingNothing), findsOneWidget);
   });
 
+  testWidgets('the app\'s own Area is kept and never turned round', (
+    tester,
+  ) async {
+    final help = store.batch(() {
+      const id = 'area:help-someone';
+      store.append(id, PlaceKeys.type, PlaceKeys.typeArea);
+      store.append(id, PlaceKeys.name, 'Garden');
+      return id;
+    });
+    final arrived = arrivedArea('GARDEN');
+    capture('Seeds', place: arrived);
+    await openGrooming(tester);
+    final id = 'same-$help-$arrived';
+    expect(key('grooming-$id'), findsOneWidget);
+    expect(key('grooming-do-$id'), findsOneWidget);
+    expect(key('grooming-turn-$id'), findsNothing);
+  });
+
   testWidgets('turned round, Do it merges the first into the second', (
     tester,
   ) async {

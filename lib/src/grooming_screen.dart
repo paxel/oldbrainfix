@@ -471,7 +471,10 @@ class _GroomingScreenState extends State<GroomingScreen> {
                   onDoIt: group is SameName && !group.mergeable
                       ? null
                       : () => _doIt(group),
-                  onTurn: group is SameName && group.mergeable
+                  onTurn:
+                      group is SameName &&
+                          group.mergeable &&
+                          !group.keep.startsWith('area:help-')
                       ? () => _turn(group)
                       : null,
                   rename: switch (group) {
