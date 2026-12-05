@@ -1178,13 +1178,7 @@ class _Content {
   /// Its kind, as [_Read.kindOf] names it.
   final String kind;
 
-  const _Content(
-    this.key,
-    this.empty,
-    this.allChecked,
-    this.blobs,
-    this.kind,
-  );
+  const _Content(this.key, this.empty, this.allChecked, this.blobs, this.kind);
 
   factory _Content.of(
     Note note,
