@@ -330,6 +330,12 @@ void main() {
 
       await tap(tester, key('tally-field-hide'));
       expect(tallies.byNote(note.id)!.field(id)!.hidden, isTrue);
+      // Its chart above the setup went (obf-1226), so the setup moved up.
+      await tester.scrollUntilVisible(
+        key('tally-setup-hidden-$id'),
+        -100,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(key('tally-setup-hidden-$id'), findsOneWidget);
 
       await tap(tester, key('tally-setup-hidden-$id'));
@@ -343,10 +349,9 @@ void main() {
   });
 
   group('the editor', () {
-    testWidgets('holds only the setup: each field\'s name with its rule, '
-        'unit and target as badges, and "Add field"; no chart, no entries', (
-      tester,
-    ) async {
+    testWidgets('shows the latest entries and a chart per field above the '
+        'setup (obf-1226): each field\'s name with its rule, unit and target '
+        'as badges, and "Add field"', (tester) async {
       final note = notes.capture('Push-ups');
       final id = tallies.addField(
         note.id,
@@ -360,11 +365,20 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(TallySetup), findsOneWidget);
-      expect(find.byType(CardTally), findsNothing);
-      expect(find.byType(TallyChart), findsNothing);
-      expect(key('tally-entries'), findsNothing);
+      expect(find.byType(CardTally), findsOneWidget);
+      expect(find.byType(TallyChart), findsOneWidget);
+      expect(key('tally-add-entry'), findsOneWidget);
       expect(key('tally-period'), findsNothing);
-      expect(key('tally-add-entry'), findsNothing);
+      await reveal(tester, key('tally-entries'));
+      expect(find.text('Push-ups 10 times'), findsOneWidget);
+      // The entries and the chart above the setup.
+      final setup = tester.getTopLeft(key('tally-fields')).dy;
+      expect(tester.getTopLeft(key('tally-chart-$id')).dy, lessThan(setup));
+      expect(tester.getTopLeft(key('tally-entries')).dy, lessThan(setup));
+      expect(
+        tester.getTopLeft(key('tally-chart-$id')).dy,
+        lessThan(tester.getTopLeft(key('tally-entries')).dy),
+      );
       // The rule as its icon (#192), the others as text.
       expect(
         find.descendant(
@@ -401,12 +415,81 @@ void main() {
         findsOneWidget,
       );
 
+      // A field added in the setup gets its chart above at once.
       await tap(tester, key('tally-add-field'));
       expect(find.text('New field'), findsOneWidget);
       await enter(tester, key('tally-field-name'), 'Sets');
       await tap(tester, key('tally-field-save'));
-      expect(tallies.byNote(note.id)!.fields, hasLength(2));
-      expect(find.text('Sets'), findsOneWidget);
+      final fields = tallies.byNote(note.id)!.fields;
+      expect(fields, hasLength(2));
+      expect(
+        find.descendant(of: key('tally-fields'), matching: find.text('Sets')),
+        findsOneWidget,
+      );
+      expect(key('tally-chart-${fields.last.id}'), findsOneWidget);
+    });
+
+    testWidgets('the bar length set in the setup, or changed elsewhere, shows '
+        'in the chart above at once', (tester) async {
+      final note = notes.capture('Pages');
+      final id = tallies.addField(note.id, name: 'Pages');
+      now = DateTime(2026, 10, 23, 9);
+      tallies.add(note.id, values: {id: 10});
+      now = DateTime(2026, 10, 24, 9);
+      tallies.add(note.id, values: {id: 15});
+      await startAtNotes(tester);
+      await tester.longPress(find.text('Pages').first);
+      await tester.pumpAndSettle();
+
+      await reveal(tester, key('tally-chart-$id'));
+      expect(find.text('Highest bar: 15'), findsOneWidget);
+      await tap(tester, key('tally-setup-bar'));
+      await tap(tester, key('tally-bar-month'));
+      expect(tallies.byNote(note.id)!.bar, TallyPeriod.month);
+      await reveal(tester, key('tally-chart-$id'));
+      expect(find.text('Highest bar: 25'), findsOneWidget);
+      // A change from elsewhere, such as a sync, shows too.
+      tallies.setBar(note.id, TallyPeriod.day);
+      await tester.pumpAndSettle();
+      expect(find.text('Highest bar: 15'), findsOneWidget);
+    });
+
+    testWidgets('a Tally without entries says so above its setup, with '
+        '"Add entry"', (tester) async {
+      final note = notes.capture('Water');
+      final id = tallies.addField(note.id, name: 'Glasses', target: 8);
+      await startAtNotes(tester);
+      await tester.longPress(find.text('Water'));
+      await tester.pumpAndSettle();
+
+      expect(key('tally-add-entry'), findsOneWidget);
+      await reveal(tester, key('tally-entries'));
+      expect(
+        find.descendant(
+          of: key('tally-chart-$id'),
+          matching: find.text('No values yet.'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: key('tally-entries'),
+          matching: find.text('No entries yet.'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getTopLeft(key('tally-entries')).dy,
+        lessThan(tester.getTopLeft(key('tally-fields')).dy),
+      );
+
+      // An entry added there shows at once.
+      await tap(tester, key('tally-add-entry'));
+      expect(find.byType(TallyEntryScreen), findsOneWidget);
+      await enter(tester, key('tally-value-$id'), '3');
+      await tap(tester, key('tally-entry-save'));
+      expect(find.text('Glasses 3'), findsOneWidget);
+      expect(find.text('No entries yet.'), findsNothing);
     });
   });
 

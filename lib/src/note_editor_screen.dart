@@ -4621,6 +4621,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   typed: _lines,
                   startLine: widget.typeLines,
                 ),
+                // A Tally's latest entries and charts above its setup
+                // (obf-1226).
+                EditorTally(
+                  key: const ValueKey('tally-editor-card'),
+                  notes: widget.notes,
+                  noteId: widget.noteId,
+                ),
                 TallySetup(
                   key: const ValueKey('tally-section'),
                   notes: widget.notes,

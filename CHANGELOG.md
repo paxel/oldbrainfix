@@ -19,6 +19,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Two Areas, or two Topics in one Area, can no longer get the same name; a name taken is refused, whatever its case ([obf-1220](https://github.com/paxel/oldbrainfix/issues/546)).
 
 ### Fixed
+- The phone's Tally editor, which a link to a Tally opens, shows the Tally's chart per field shown and its latest entries above its setup ([obf-1226](https://github.com/paxel/oldbrainfix/issues/553)).
 - Asked about the app itself, such as what it can do or how something works, the phone's Ask page and the desktop's Ask panel answer from the user guide, bundled with both apps in English and German, with a link to its section, instead of searching the Notes ([obf-1223](https://github.com/paxel/oldbrainfix/issues/550)).
 - A Note an AI Task captures through the desktop's AI port is formatted text unless the task asks for plain text, so its links to other Notes work ([obf-1227](https://github.com/paxel/oldbrainfix/issues/554)).
 - After two Devices that each had a Profile were paired, the help Area "Old Brain Fix" shows once: at the next start the help Notes of the replaced Profile move into the kept one's, and of a What's new held twice one copy goes to the trash ([obf-1222](https://github.com/paxel/oldbrainfix/issues/548)).
