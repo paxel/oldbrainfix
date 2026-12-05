@@ -462,7 +462,7 @@ fn one_time_code(
     let weak = ui.visuals().weak_text_color();
     let error = ui.visuals().error_fg_color;
     let stored = shown.login.one_time_code.as_deref();
-    ui.vertical(|ui| {
+    let row = ui.vertical(|ui| {
         if let Some(code) = &shown.code {
             ui.horizontal(|ui| {
                 let digits = grouped(&code.code(now));
@@ -538,6 +538,7 @@ fn one_time_code(
             ui.label(RichText::new(problem_words(t, problem)).color(error));
         }
     });
+    crate::spotlight::anchor(ui, "note-login-code", row.response.rect);
 }
 
 /// A one-time code as it shows (obf-1196): 6 digits in two groups of 3,

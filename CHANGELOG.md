@@ -7,7 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ### Added
 - On the desktop a watchdog writes down where the window stood still for more than 10 seconds, and Send feedback offers the latest such hang ([obf-1218](https://github.com/paxel/oldbrainfix/issues/544)).
-- On the phone, tips explain what 1.0.0 added: Favourites, Grooming, Select all, the Format bar, one-time codes and the row Passwords and passkeys ([obf-1214](https://github.com/paxel/oldbrainfix/issues/540)).
+- On the phone and the desktop, tips explain what 1.0.0 added: Favourites, Grooming, Select all, the Format bar and one-time codes, on the phone also the row Passwords and passkeys, on the desktop also Find and replace and Outline ([obf-1214](https://github.com/paxel/oldbrainfix/issues/540)).
 
 ### Changed
 - Grooming no longer offers to merge Logins; only an exact copy, every field the same, is offered to delete ([obf-1216](https://github.com/paxel/oldbrainfix/issues/542)).
@@ -17,7 +17,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - A version's What's new now also comes on a Device that ran a test build of it before its text was there ([obf-1213](https://github.com/paxel/oldbrainfix/issues/539)).
 - "Another one" in a Session goes round the whole pool again instead of switching between two Tallies once every one was offered ([obf-1219](https://github.com/paxel/oldbrainfix/issues/545)).
 - On the desktop a drag over a card's text selects the words instead of moving the card, which moves by a drag from beside them ([obf-1217](https://github.com/paxel/oldbrainfix/issues/543)).
-- A tip follows its element when the page moves it and closes when the element goes, and the Agenda's tips wait for its rows, so the tip of Quiet today no longer lands on the calendar on a quiet day ([obf-1214](https://github.com/paxel/oldbrainfix/issues/540)).
+- On the phone and the desktop a tip follows its element when the page moves it and closes when the element goes, and the Agenda's tips wait for its rows, so the tip of Quiet today no longer lands on the calendar on a quiet day ([obf-1214](https://github.com/paxel/oldbrainfix/issues/540)).
 
 ---
 

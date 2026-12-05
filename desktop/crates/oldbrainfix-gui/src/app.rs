@@ -4565,10 +4565,18 @@ impl App {
         self.spotlights.showing()
     }
 
+    /// Where the light of the tip showing fell in the frame drawn last
+    /// (obf-1214).
+    pub fn spotlight_lit(&self) -> Option<egui::Rect> {
+        self.spotlights.lit()
+    }
+
     /// The screen whose tips may show now (obf-1043), by its manifest id,
     /// with what makes a new visit of it: the dialog on top or the list
     /// shown, none while a dialog, menu, photo or table lies over it, the
-    /// window is hidden or the first start's view shows.
+    /// window is hidden or the first start's view shows, and none on the
+    /// Agenda until its first read is in (obf-1214): Quiet today shows
+    /// only once it is known whether today is quiet.
     fn spotlight_screen(&self, ctx: &egui::Context) -> Option<(&'static str, String)> {
         if !self.spotlights.on()
             || self.welcome.is_some()
@@ -4592,6 +4600,7 @@ impl App {
             }
             Some(_) => return None,
             None => match &self.selection {
+                Selection::Agenda if self.agenda_waiting() => return None,
                 Selection::Agenda => spotlight::AGENDA,
                 Selection::Unsorted => spotlight::UNSORTED,
                 Selection::Place(id) => return Some((spotlight::LIST, id.clone())),
@@ -16618,7 +16627,11 @@ impl App {
                 for (selection, icon, label) in rows {
                     let on = self.selection == selection;
                     let shown = (0.0, RowName::Plain);
-                    if row(ui, tones, on, shown, Some((icon, text)), label, false).clicked() {
+                    let resp = row(ui, tones, on, shown, Some((icon, text)), label, false);
+                    if selection == Selection::Favourites {
+                        spotlight::anchor(ui, "favourites", resp.rect);
+                    }
+                    if resp.clicked() {
                         actions.push(Action::Select(selection));
                     }
                 }
@@ -16840,7 +16853,9 @@ impl App {
                     let grooming = Some((icons::GROOMING, text));
                     let shown = (0.0, RowName::Plain);
                     let label = t.desk_grooming_title();
-                    if row(ui, tones, on, shown, grooming, label, false).clicked() {
+                    let resp = row(ui, tones, on, shown, grooming, label, false);
+                    spotlight::anchor(ui, "grooming", resp.rect);
+                    if resp.clicked() {
                         actions.push(Action::Select(Selection::Grooming));
                     }
                 }
@@ -18431,6 +18446,7 @@ impl App {
         let typed = self.text.as_str();
         if note.text_format == text_format::MARKDOWN {
             let outline = icon_button(ui, icons::OUTLINE, t.desk_outline(), text);
+            spotlight::anchor(ui, "note-outline", outline.rect);
             let field = Id::unique(("note text", &note.id));
             egui::Popup::menu(&outline).show(|ui| {
                 let headings = text_tools::outline(typed);
@@ -19684,7 +19700,7 @@ impl App {
             .filter(|p| chosen.contains(&p.note.id))
             .all(|p| p.note.is_unsorted());
         ui.add_enabled_ui(self.top_dialog().is_none(), |ui| {
-            ui.horizontal_wrapped(|ui| {
+            let bar = ui.horizontal_wrapped(|ui| {
                 let text = ui.visuals().text_color();
                 let button = |ui: &mut Ui, words: &str| {
                     ui.button(RichText::new(words).color(text)).clicked()
@@ -19731,6 +19747,7 @@ impl App {
                     actions.push(Action::TrashNotes(chosen.clone()));
                 }
             });
+            spotlight::anchor(ui, "selection-bar", bar.response.rect);
         });
     }
 
@@ -28344,6 +28361,7 @@ fn note_badges(
                 t.add_to_favourites()
             };
             let star = badge(ui, look, (icons::STAR, None), t.favourite(), value, true);
+            spotlight::anchor(ui, "note-favourite", star.rect);
             if star.on_hover_text(said).clicked() {
                 actions.push(Action::Star(note.id.clone(), !on));
             }
@@ -29615,6 +29633,8 @@ fn edited_text(
     // An arrow being put on from its words is dropped once the text
     // changed under it (obf-1184).
     doodles::keep_arrow(ui.ctx(), id, edited);
+    // The Note's own text's bar is the one its tip points at (obf-1214).
+    let own_text = !edit.section;
     let mut picked = match as_code || !edit.bar {
         true => None,
         false => pins.bar(ui, |ui| {
@@ -29631,7 +29651,11 @@ fn edited_text(
                 true => Some(&mut entries as &mut dyn FnMut(&mut Ui)),
                 false => None,
             };
-            format_bar::bar(ui, &t, &at, colours, &Format::ALL, field, image)
+            let picked = format_bar::bar(ui, &t, &at, colours, &Format::ALL, field, image);
+            if own_text {
+                spotlight::anchor(ui, "note-format-bar", ui.min_rect());
+            }
+            picked
         }),
     };
     // While a menu of the bar is open the field is still edited, though

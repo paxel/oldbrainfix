@@ -332,6 +332,7 @@ impl FindBar {
                         let shade = if self.replacing { text } else { weak };
                         let button =
                             step_button(ui, (icons::FIND_REPLACE, label, &said), true, shade);
+                        crate::spotlight::anchor(ui, "note-replace", button.rect);
                         if button.clicked() {
                             self.replacing = !self.replacing;
                             self.replace_focus = self.replacing;

@@ -7,7 +7,9 @@
 //! screen staying due, Show tips again bringing them back, the card's
 //! place, and the guide's frames marking every tip; "Show tips" off
 //! showing none and marking none, and No more tips switching it off at
-//! once (obf-1060).
+//! once (obf-1060); a tip following its element, closing once it is not
+//! drawn with the rest still due, the Agenda's tour waiting for its first
+//! read, and the tips of what 1.0.0 added (obf-1214).
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -17,15 +19,20 @@
     clippy::indexing_slicing
 )]
 
-use std::sync::Arc;
+use std::sync::mpsc::channel;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use chrono::{DateTime, NaiveDateTime, Utc};
 use egui::accesskit::Role;
-use egui::{Key, Pos2, Rect, Vec2};
+use egui::{Key, Modifiers, Pos2, Rect, Vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::NodeT;
 use egui_kittest::kittest::Queryable;
-use oldbrainfix_core::{DeviceSettings, Places, SigningKey, Store, parse_time};
+use oldbrainfix_core::logins::Logins;
+use oldbrainfix_core::{
+    DeviceSettings, Notes, PersonSettings, Places, SigningKey, Store, parse_time,
+};
 use oldbrainfix_gui::spotlight::{self, BEFORE_070, MANIFEST};
 use oldbrainfix_gui::{App, Page, Selection};
 
@@ -165,11 +172,24 @@ fn every_tip_id_is_unique_and_every_frozen_one_is_in_its_manifest() {
 fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> TestResult {
     let store = store()?;
     assert!(spotlight::seed(&store, false)?);
-    assert_eq!(due(&store, spotlight::AGENDA)?, ["agenda-quiet"]);
+    // 1.0.0's tips stay due too (obf-1214).
+    assert_eq!(
+        due(&store, spotlight::AGENDA)?,
+        ["agenda-favourites", "agenda-grooming", "agenda-quiet"]
+    );
     assert_eq!(due(&store, spotlight::QUICK_NOTE)?, ["quick-more"]);
     assert_eq!(
         due(&store, spotlight::NOTE_DIALOG)?,
-        ["note-code-language", "note-remind", "note-linked-from"]
+        [
+            "note-code-language",
+            "note-remind",
+            "note-linked-from",
+            "note-favourite",
+            "note-format-bar",
+            "note-login-code",
+            "note-outline",
+            "note-replace"
+        ]
     );
     assert_eq!(
         due(&store, spotlight::ROUTINE_EDITOR)?,
@@ -184,8 +204,11 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
         ]
     );
     // obf-1065's ⋮ of an Area or a Topic came after.
-    assert_eq!(due(&store, spotlight::LIST)?, ["list-place-more"]);
-    assert!(due(&store, spotlight::UNSORTED)?.is_empty());
+    assert_eq!(
+        due(&store, spotlight::LIST)?,
+        ["list-place-more", "list-selection"]
+    );
+    assert_eq!(due(&store, spotlight::UNSORTED)?, ["unsorted-selection"]);
     // Once only.
     spotlight::show_again(&store)?;
     assert!(!spotlight::seed(&store, false)?);
@@ -360,7 +383,10 @@ fn a_tip_whose_element_is_missing_stays_due() -> TestResult {
     let mut harness = window(&store, Selection::Place(house.id))?;
     assert_eq!(harness.state().spotlight_showing(), Some("list-path"));
     click(&mut harness, "Skip")?;
-    assert_eq!(due(&store, spotlight::LIST)?, ["list-card"]);
+    assert_eq!(
+        due(&store, spotlight::LIST)?,
+        ["list-card", "list-selection"]
+    );
     Ok(())
 }
 
@@ -428,7 +454,10 @@ fn switched_on_a_first_start_gets_every_tip_and_an_updated_device_the_new_ones()
     let updated = store()?;
     let mut app = App::new(updated.clone(), "en");
     app.set_spotlights(true)?;
-    assert_eq!(due(&updated, spotlight::AGENDA)?, ["agenda-quiet"]);
+    assert_eq!(
+        due(&updated, spotlight::AGENDA)?,
+        ["agenda-favourites", "agenda-grooming", "agenda-quiet"]
+    );
     Ok(())
 }
 
@@ -584,4 +613,255 @@ fn the_cards_three_buttons_sit_side_by_side_under_its_sentence_in_german() -> Te
         click(&mut harness, "Weiter")?;
     }
     the_row_fits(&harness, "Verstanden")
+}
+
+/// Clicks Next until the tip `id` shows.
+fn next_to(harness: &mut Harness<'_, App>, id: &str) -> TestResult {
+    for _ in 0..12 {
+        if harness.state().spotlight_showing() == Some(id) {
+            return Ok(());
+        }
+        click(harness, "Next")?;
+    }
+    Err(format!("{id} never showed").into())
+}
+
+#[test]
+fn a_tip_follows_its_element_as_the_window_moves_it() -> TestResult {
+    let store = store()?;
+    let mut harness = window(&store, Selection::Agenda)?;
+    next_to(&mut harness, "agenda-all-routines")?;
+    let before = harness.state().spotlight_lit().ok_or("nothing lit")?;
+    // At the bar's right end: 200 narrower, it moves 200 to the left,
+    // and the light with it.
+    harness.set_size(egui::vec2(1080.0, 800.0));
+    harness.run();
+    assert_eq!(
+        harness.state().spotlight_showing(),
+        Some("agenda-all-routines")
+    );
+    let after = harness.state().spotlight_lit().ok_or("nothing lit")?;
+    assert!(
+        (before.center().x - after.center().x - 200.0).abs() < 1.0,
+        "{before:?} {after:?}"
+    );
+    assert!((before.center().y - after.center().y).abs() < 1.0);
+    Ok(())
+}
+
+#[test]
+fn a_tip_whose_element_goes_closes_and_the_rest_stays_due() -> TestResult {
+    let store = store()?;
+    let house = Places::new(&store).add_area("Household")?;
+    let notes = Notes::new(&store);
+    let milk = notes.capture("Buy milk", None, None)?;
+    notes.file(&milk.id, &house.id)?;
+    let mut harness = window(&store, Selection::Place(house.id))?;
+    next_to(&mut harness, "list-card")?;
+    assert!(harness.state().spotlight_lit().is_some());
+    // The only card goes: nothing is lit where it was, and the tour
+    // does not go on to the ⋮.
+    notes.trash(&milk.id)?;
+    harness.state_mut().set_region(None);
+    harness.run();
+    assert_eq!(harness.state().spotlight_showing(), None);
+    assert_eq!(harness.state().spotlight_lit(), None);
+    assert!(due(&store, spotlight::LIST)?.contains(&"list-place-more"));
+    assert!(!due(&store, spotlight::LIST)?.contains(&"list-card"));
+    // Not again on this visit.
+    harness.run_steps(4);
+    assert_eq!(harness.state().spotlight_showing(), None);
+    Ok(())
+}
+
+#[test]
+fn the_agendas_tour_waits_for_its_first_read_and_takes_quiet_today_along() -> TestResult {
+    let db = tempfile::tempdir()?;
+    let path = db.path().join("oldbrainfix.db");
+    let open = |path: &std::path::Path| -> Result<Store, Box<dyn std::error::Error>> {
+        Ok(Store::open(path, Box::new(Utc::now), || {
+            Ok(SigningKey::from_seed([3; 32]))
+        })?)
+    };
+    let shown = Arc::new(open(&path)?);
+    let own = Arc::new(open(&path)?);
+    // The Agenda's thread waits for the test's go before it reads.
+    let (go, gate) = channel::<()>();
+    let gate = Mutex::new(gate);
+    let mut app = App::opening(shown.clone(), "en", move || {
+        if let Ok(gate) = gate.lock() {
+            let _ = gate.recv();
+        }
+        own.clone()
+    });
+    app.set_spotlights(true)?;
+    spotlight::show_again(&shown)?;
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1280.0, 800.0))
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        );
+    // Steps only while it reads: the line under the menu bar moves.
+    for _ in 0..8 {
+        harness.step();
+    }
+    assert_eq!(harness.state().agenda_read(), (false, true));
+    assert_eq!(harness.state().spotlight_showing(), None);
+    assert_eq!(
+        due(&shown, spotlight::AGENDA)?.len(),
+        spotlight::tips(spotlight::AGENDA).len()
+    );
+    go.send(())?;
+    for _ in 0..2000 {
+        if harness.state().agenda_read().0 {
+            break;
+        }
+        harness.step();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(harness.state().agenda_read().0, "the read never came");
+    harness.run();
+    assert_eq!(harness.state().spotlight_showing(), Some("agenda-add"));
+    // One tour, Quiet today in it.
+    next_to(&mut harness, "agenda-quiet")?;
+    click(&mut harness, "Got it")?;
+    assert!(due(&shown, spotlight::AGENDA)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn on_a_quiet_day_the_tip_of_quiet_today_stays_due() -> TestResult {
+    let store = store()?;
+    PersonSettings::new(&store).quiet_today(&utc)?;
+    let mut harness = window(&store, Selection::Agenda)?;
+    assert_eq!(harness.state().spotlight_showing(), Some("agenda-add"));
+    for _ in 0..12 {
+        if harness
+            .query_all_by_role_and_label(Role::Button, "Got it")
+            .next()
+            .is_some()
+        {
+            break;
+        }
+        assert_ne!(harness.state().spotlight_showing(), Some("agenda-quiet"));
+        click(&mut harness, "Next")?;
+    }
+    assert_ne!(harness.state().spotlight_showing(), Some("agenda-quiet"));
+    click(&mut harness, "Got it")?;
+    assert_eq!(due(&store, spotlight::AGENDA)?, ["agenda-quiet"]);
+    Ok(())
+}
+
+#[test]
+fn the_selection_bars_tip_shows_once_two_cards_are_selected() -> TestResult {
+    let store = store()?;
+    let house = Places::new(&store).add_area("Household")?;
+    let notes = Notes::new(&store);
+    for text in ["Buy milk", "Water the roses"] {
+        let note = notes.capture(text, None, None)?;
+        notes.file(&note.id, &house.id)?;
+    }
+    let mut harness = window(&store, Selection::Place(house.id))?;
+    click(&mut harness, "Skip")?;
+    assert_eq!(due(&store, spotlight::LIST)?, ["list-selection"]);
+    for (text, modifiers) in [
+        ("Buy milk", Modifiers::NONE),
+        ("Water the roses", Modifiers::COMMAND),
+    ] {
+        // egui's time for a double-click runs out first.
+        harness.run_steps(50);
+        harness
+            .get_by_role_and_label(Role::Button, text)
+            .click_modifiers(modifiers);
+        harness.run();
+    }
+    harness.run_steps(4);
+    assert_eq!(harness.state().spotlight_showing(), Some("list-selection"));
+    assert!(says(
+        &harness,
+        "Each button here acts on all selected cards; Select all selects the whole list."
+    ));
+    Ok(())
+}
+
+#[test]
+fn the_note_dialogs_tour_points_at_favourite_and_a_logins_one_time_code() -> TestResult {
+    let store = store()?;
+    let bank = Notes::new(&store).capture("Bank\nann\nsecret", None, None)?;
+    Logins::new(&store).make(&bank.id)?;
+    let mut harness = window(&store, Selection::Unsorted)?;
+    click(&mut harness, "Skip")?;
+    harness.state_mut().select_note(&bank.id);
+    harness.run();
+    let mut shown = Vec::new();
+    for _ in 0..12 {
+        let Some(tip) = harness.state().spotlight_showing() else {
+            break;
+        };
+        shown.push(tip);
+        if harness
+            .query_all_by_role_and_label(Role::Button, "Got it")
+            .next()
+            .is_some()
+        {
+            break;
+        }
+        click(&mut harness, "Next")?;
+    }
+    assert!(shown.contains(&"note-favourite"), "{shown:?}");
+    assert!(shown.contains(&"note-login-code"), "{shown:?}");
+    Ok(())
+}
+
+/// Walks the tour showing to its end, each tip still showing a few
+/// frames after it came; the tips it showed.
+fn walk(harness: &mut Harness<'_, App>) -> Result<Vec<&'static str>, Box<dyn std::error::Error>> {
+    let mut shown = Vec::new();
+    for _ in 0..16 {
+        let Some(tip) = harness.state().spotlight_showing() else {
+            break;
+        };
+        harness.run_steps(4);
+        assert_eq!(harness.state().spotlight_showing(), Some(tip));
+        shown.push(tip);
+        if harness
+            .query_all_by_role_and_label(Role::Button, "Got it")
+            .next()
+            .is_some()
+        {
+            click(harness, "Got it")?;
+            break;
+        }
+        click(harness, "Next")?;
+    }
+    Ok(shown)
+}
+
+#[test]
+fn the_note_dialogs_tour_points_at_the_format_bar_outline_and_replace() -> TestResult {
+    let store = store()?;
+    let note = Notes::new(&store).capture_as(
+        "# Shopping\n\nmilk and eggs",
+        oldbrainfix_core::text_format::MARKDOWN,
+        None,
+        None,
+    )?;
+    let mut harness = window(&store, Selection::Unsorted)?;
+    click(&mut harness, "Skip")?;
+    harness.state_mut().edit_note(&note.id);
+    harness.run();
+    let shown = walk(&mut harness)?;
+    assert!(shown.contains(&"note-format-bar"), "{shown:?}");
+    assert!(shown.contains(&"note-outline"), "{shown:?}");
+    assert!(due(&store, spotlight::NOTE_DIALOG)?.contains(&"note-replace"));
+    // The find bar: its Find and replace, once the keys rest.
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::F);
+    harness.run_steps(10);
+    assert_eq!(walk(&mut harness)?, ["note-replace"]);
+    Ok(())
 }
