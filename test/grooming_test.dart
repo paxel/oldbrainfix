@@ -337,9 +337,8 @@ void main() {
     );
   });
 
-  testWidgets('two Logins of one username for one site are one subject', (
-    tester,
-  ) async {
+  testWidgets('two Logins of one username for one site are never offered to '
+      'merge (obf-1216)', (tester) async {
     final logins = Logins(store);
     String login(String name, String address) {
       final id = capture(name);
@@ -350,13 +349,11 @@ void main() {
       return id;
     }
 
-    final old = login('Bank', 'https://www.bank.example/login');
+    login('Bank', 'https://www.bank.example/login');
     final bank = login('Bank 2', 'bank.example');
     await openGrooming(tester);
-    expect(key('grooming-subject-$bank'), findsOneWidget);
-    expect(key('grooming-note-$old'), findsOneWidget);
-    expect(find.text(en.groomingSubject(2)), findsOneWidget);
-    expect(find.text(en.groomingSubjectProposal('login', 1)), findsOneWidget);
+    expect(key('grooming-subject-$bank'), findsNothing);
+    expect(find.text(en.groomingSubject(2)), findsNothing);
   });
 
   testWidgets('Later hides older versions and merges nothing', (tester) async {

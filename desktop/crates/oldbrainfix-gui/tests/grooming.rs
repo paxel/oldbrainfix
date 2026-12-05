@@ -5,9 +5,10 @@
 //! and Do it. Do it keeps one of the duplicates and moves the others to
 //! the Trash, moves the junk to the Trash and shows an import Area;
 //! Later hides a group until the place shows again; with nothing found
-//! it says "Nothing to tidy up.". Older versions, conflict copies and
-//! Logins of one site (obf-1210) show as duplicates do, and Do it merges
-//! them into the newest, Ctrl+Z undoing the Merge. Driven headless by
+//! it says "Nothing to tidy up.". Older versions and conflict copies
+//! (obf-1210) show as duplicates do, and Do it merges them into the
+//! newest, Ctrl+Z undoing the Merge; Logins are never offered to merge
+//! (obf-1216). Driven headless by
 //! egui_kittest.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
@@ -417,8 +418,10 @@ fn a_conflicted_copy_is_offered_to_merge_into_the_newest() -> TestResult {
     Ok(())
 }
 
+/// Logins are never offered to merge, though they share a username and
+/// a site (obf-1216).
 #[test]
-fn two_logins_of_one_username_for_one_site_are_offered() -> TestResult {
+fn two_logins_of_one_username_for_one_site_are_never_offered() -> TestResult {
     let store = store()?;
     let notes = Notes::new(&store);
     let logins = Logins::new(&store);
@@ -433,11 +436,8 @@ fn two_logins_of_one_username_for_one_site_are_offered() -> TestResult {
     login("Bank", "https://www.bank.example/login")?;
     login("Bank 2", "bank.example")?;
     let harness = shown(store);
-    assert!(shows(
-        &harness,
-        "Merge 1 Note about the same subject into the newest one \
-         (same username for one website or app)"
-    ));
+    assert!(!shows_part(&harness, "about the same subject"));
+    assert!(shows(&harness, "Nothing to tidy up."));
     Ok(())
 }
 
