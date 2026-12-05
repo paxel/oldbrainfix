@@ -245,6 +245,22 @@ void main() {
       expect(ann.allEntries().length, before);
     });
 
+    test('"Another one" goes round the whole pool again and again, never '
+        'between two only (obf-1219)', () {
+      final sessions = Sessions(ann);
+      final [a, b, c] = tallies(ann, ['A', 'B', 'C']);
+      final s = session(ann, [a, b, c], count: 1);
+      final today = day(ann, 0);
+      expect(picked(ann, s, 0), [a]);
+      final seen = <String>[];
+      for (var i = 0; i < 7; i++) {
+        final now = shown(ann, s, 0).single;
+        seen.add(now);
+        sessions.another(s.id, today, now);
+      }
+      expect(seen, [a, b, c, a, b, c, a]);
+    });
+
     test('a Tally gone from the pool is replaced, unless it has an entry', () {
       final [a, b, c] = tallies(ann, ['A', 'B', 'C']);
       final s = session(ann, [a, b, c]);

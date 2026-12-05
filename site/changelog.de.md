@@ -11,6 +11,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 ### Behoben
 
 - Das „Neu in“ einer Version kommt jetzt auch auf ein Gerät, das vorher einen Testbuild davon ohne den Text hatte. ([obf-1213](https://github.com/paxel/oldbrainfix/issues/539))
+- „Noch eine“ in einer Einheit geht wieder durch den ganzen Vorrat, statt nur zwischen zwei Strichlisten zu wechseln, sobald jede einmal dran war. ([obf-1219](https://github.com/paxel/oldbrainfix/issues/545))
 
 ## [1.0.0] - 2026-12-05
 

@@ -217,6 +217,9 @@ pub struct SessionMarks {
     pub stored: BTreeMap<String, Vec<String>>,
     /// Every Tally a pick of each Occurrence ever held.
     pub offered: BTreeMap<String, BTreeSet<String>>,
+    /// How many picks written for each Occurrence held each Tally
+    /// (obf-1219): "Another one" offers the one held least.
+    pub offers: BTreeMap<String, BTreeMap<String, usize>>,
     /// The entries recorded for each Occurrence: the Tally's Note by
     /// entry id.
     pub entries: BTreeMap<String, BTreeMap<String, String>>,
@@ -257,6 +260,7 @@ impl SessionMarks {
         let mut own = HashMap::new();
         let mut latest: BTreeMap<&str, &Entry> = BTreeMap::new();
         let mut offered: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        let mut offers: BTreeMap<String, BTreeMap<String, usize>> = BTreeMap::new();
         // The place each Tally had in the latest pick that held it.
         let mut places: Places = BTreeMap::new();
         for e in history {
@@ -284,11 +288,16 @@ impl SessionMarks {
                         placed.insert(note_id.clone(), (e, i));
                     }
                 }
+                let counted = offers.entry(key.clone()).or_default();
+                for note_id in ids.iter().collect::<BTreeSet<_>>() {
+                    *counted.entry(note_id.clone()).or_default() += 1;
+                }
                 offered.entry(key).or_default().extend(ids);
             }
         }
         let mut marks = SessionMarks {
             offered,
+            offers,
             ..SessionMarks::default()
         };
         for (field, e) in latest {
@@ -890,10 +899,12 @@ impl<'a> Sessions<'a> {
 
     /// "Another one": swaps the Tally of `note_id` picked for
     /// `occurrence` of the Session `id` for the next by the Session's
-    /// rule, in its place: one this Occurrence has not offered yet, else
-    /// the first not picked. The one swapped out keeps its place in the
-    /// rule. Nothing happens when the pool holds no other, or when the
-    /// pick has an entry.
+    /// rule, in its place: of those not picked, the one its picks held
+    /// least, first by the rule, so each Tally of the pool comes once
+    /// before any comes again and a round starts anew once all came
+    /// (obf-1219). The one swapped out keeps its place in the rule.
+    /// Nothing happens when the pool holds no other, or when the pick has
+    /// an entry.
     pub fn another(&self, id: &str, occurrence: &Occurrence, note_id: &str) -> Result<()> {
         let session = self.require_due(id, occurrence)?;
         self.require_check_off(id)?;
@@ -911,17 +922,13 @@ impl<'a> Sessions<'a> {
         {
             return Ok(());
         }
-        let mut offered = marks
-            .offered
-            .get(&occurrence.key())
-            .cloned()
-            .unwrap_or_default();
-        offered.extend(wanted.iter().cloned());
+        let none = BTreeMap::new();
+        let offers = marks.offers.get(&occurrence.key()).unwrap_or(&none);
         let order = self.order(&session, occurrence, &pool, &marks, &runners)?;
         let next = order
             .iter()
-            .find(|t| !offered.contains(*t))
-            .or_else(|| order.iter().find(|t| !wanted.contains(t)));
+            .filter(|t| !wanted.contains(t))
+            .min_by_key(|t| offers.get(*t).copied().unwrap_or(0));
         let Some(next) = next else {
             return Ok(());
         };
