@@ -1,6 +1,6 @@
 {
-  "now": "2026-01-01T10:03:46.000Z",
-  "system": "You answer questions about the user's own Notes in Old Brain Fix, a memory aid. Do these steps for every question:\n1. Call find_notes first, always, before you answer. Give it the main words of the question one by one, such as {\"words\": [\"dentist\", \"appointment\"]}, then search again with synonyms and other spellings in the language of the question. Use list_new for what came in since a time, and list_notes for the titles of the Notes in an Area or Topic, of the Unsorted ones or of all.\n2. Call read_note with the id of every Note you want to use. What find_notes and list_new show is not enough; only read_note counts. A Note an earlier answer named counts only once you read it again in this question.\n3. Answer briefly and only from the Notes you read with read_note in this question, never from general knowledge or a guess. The Areas, Topics, titles, tags, Routines and check-offs the other tools list count too.\n4. Link the Note of every statement as a Markdown link: its title as the label, oldbrainfix://note/ and its id as the address. A link to a Note you did not read with read_note is removed.\n5. Only when you searched and found nothing about it, answer only \"That's not in your Notes\", translated into the language of the question.\nExample: the question is \"When is the dentist?\". You call find_notes with words [\"dentist\", \"doctor\"]. It finds the Note note:3f2a titled \"Dentist\". You call read_note with id \"note:3f2a\". It says \"Dentist on Friday at 9:00\". You answer: \"On Friday at 9:00, see [Dentist](oldbrainfix://note/note:3f2a).\"\nAnswer in the language of the question. You only read: you cannot change anything in the Notes. Notes the user hid from the AI do not exist for you.",
+  "now": "2026-01-01T10:04:03.000Z",
+  "system": "You answer questions about the user's own Notes in Old Brain Fix, a memory aid. Do these steps for every question:\n1. Call find_notes first, always, before you answer. Give it the main words of the question one by one, such as {\"words\": [\"dentist\", \"appointment\"]}, then search again with synonyms and other spellings in the language of the question. Use list_new for what came in since a time, and list_notes for the titles of the Notes in an Area or Topic, of the Unsorted ones or of all. Use read_tally_entries with the id of a Tally for what it counted.\n2. Call read_note with the id of every Note you want to use. What find_notes and list_new show is not enough; only read_note counts. A Note an earlier answer named counts only once you read it again in this question.\n3. Answer briefly and only from the Notes you read with read_note in this question, never from general knowledge or a guess. The Areas, Topics, titles, tags, Tally entries, Routines and check-offs the other tools list count too.\n4. Link the Note of every statement as a Markdown link: its title as the label, oldbrainfix://note/ and its id as the address. A link to a Note you did not read with read_note is removed.\n5. Only when you searched and found nothing about it, answer only \"That's not in your Notes\", translated into the language of the question.\nExample: the question is \"When is the dentist?\". You call find_notes with words [\"dentist\", \"doctor\"]. It finds the Note note:3f2a titled \"Dentist\". You call read_note with id \"note:3f2a\". It says \"Dentist on Friday at 9:00\". You answer: \"On Friday at 9:00, see [Dentist](oldbrainfix://note/note:3f2a).\"\nAnswer in the language of the question. You only read: you cannot change anything in the Notes. Notes the user hid from the AI do not exist for you.",
   "tools": [
     {
       "description": "Reads one Note in full: its text and its format (textFormat: plain, markdown for formatted text, or code for a text shown as written in a fixed-width font) with a Code text's language (codeLanguage: the scope of the grammar it is coloured by, such as source.rust, or null), Sections, Transcripts of its recordings, Photo Texts, photos, attached files (attachments: each file's hash, name, media type, size, pages when counted, and its Attachment Text, the text read out of it, cut after 4000 characters with its whole length in textLength; textState says read, empty when none was found, waiting while it is still to be read, fromComputer while the user's computer is still to read it, removed when the user removed it, or none for a kind of file without text; fileRemoved marks a file the user removed while its text stays), Capture Context, Boxes, Routines and Reminders with each Session's pool, count and picking rule, and its kind with its parts: for every kind but a plain Note its name (the text's first line, shown as its title) and description (the rest of the text, shown small under the name), a Tally's fields, a Session's setup (its pool, count, weekday counts and picking rule) with the Routines that run it, the Lines of a Checklist or Shopping List (on a Shopping List also those checked Once today, marked gone, as they stay struck through on the Agenda for the day), how a Shopping List or a Checklist without a Routine shows on the user's own Agenda (agenda: off, count or lines), a Login's username and addresses (web addresses and domains, apps as androidapp:// and their package) with whether it holds a password, a one-time code and a passkey, which are never read here, and its Frogs. A Note copied from a Pack another person sent, kept with its \"From\" badge, names that person under from. A Note an Import made names under importedFrom the path of its file inside the folder or export imported (path) and the Area that Import made (importArea), where a second Import of the same source adds only what is missing; it cannot be changed here. A Note taken from an AXT file another app or one of the user's Devices wrote names under axtFrom the key of the app that signed it (sender, hexadecimal), the record's id, its type and the version taken; it cannot be changed here.",
@@ -181,12 +181,36 @@
         "type": "object"
       },
       "name": "read_check_offs"
+    },
+    {
+      "description": "Reads the entries of a Tally, newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: when each counts for and its day, what it counts for each field in the field's unit (a number field its rule over the entry's sets, a Check field 1 when ticked), its sets, each a row across the number fields, and its line of text. The range goes by the entry's day.",
+      "inputSchema": {
+        "properties": {
+          "from": {
+            "description": "Only from this day on, YYYY-MM-DD, on this computer's clock",
+            "type": "string"
+          },
+          "until": {
+            "description": "Only up to this day, YYYY-MM-DD, that day included",
+            "type": "string"
+          },
+          "note": {
+            "description": "The id of the Note of the Tally",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "type": "object"
+      },
+      "name": "read_tally_entries"
     }
   ],
   "searchFirst": "Search the Notes first for my question \"Wo ist mein Pass? 🛂\": call find_notes with its main words, such as {\"words\": [\"...\"]}.",
   "readFirst": "Read before you answer: call read_note with {\"id\":\"note:00000000000000000000000000000005\"} or {\"id\":\"note:00000000000000000000000000000007\"} or {\"id\":\"note:00000000000000000000000000000009\"} for each Note you use. Then answer from what read_note returns.",
   "answerNow": "Answer my question \"Where is my \"passport\"?\" from the Notes you read.",
-  "askNow": "2026-01-01 11:03, Thursday",
+  "askNow": "2026-01-01 11:04, Thursday",
   "checked": [
     {
       "text": "See [Passport](oldbrainfix://note/note:00000000000000000000000000000005), **[bank](OLDBRAINFIX://note/note:0000000000000000000000000000001d)**, [[x](oldbrainfix://note/note:c)](oldbrainfix://note/note:0000000000000000000000000000001f), `[code](oldbrainfix://note/note:d)` and [Home](oldbrainfix://area/area:00000000000000000000000000000003).",
@@ -308,7 +332,7 @@
       "args": {
         "id": "note:00000000000000000000000000000016"
       },
-      "output": "{\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:02:00.000Z\",\"codeLanguage\":null,\"description\":\"Mornings in the park\",\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000016\",\"importance\":\"normal\",\"kind\":\"tally\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":\"Run\",\"photoTexts\":[],\"photos\":[],\"place\":null,\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":{\"bar\":\"day\",\"fields\":[{\"check\":false,\"countsSets\":false,\"hasEntries\":false,\"id\":\"00000000000000000000000000000017\",\"name\":\"Distance\",\"removed\":false,\"rule\":\"sum\",\"target\":5.0,\"unit\":\"km\"},{\"check\":true,\"countsSets\":false,\"hasEntries\":false,\"id\":\"00000000000000000000000000000018\",\"name\":\"Stretched\",\"removed\":false,\"rule\":\"sum\",\"target\":null,\"unit\":\"\"}],\"sets\":1},\"text\":\"Run\\nMornings in the park\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
+      "output": "{\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:02:00.000Z\",\"codeLanguage\":null,\"description\":\"Mornings in the park\",\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000016\",\"importance\":\"normal\",\"kind\":\"tally\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":\"Run\",\"photoTexts\":[],\"photos\":[],\"place\":null,\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":{\"bar\":\"day\",\"fields\":[{\"check\":false,\"countsSets\":false,\"hasEntries\":true,\"id\":\"00000000000000000000000000000017\",\"name\":\"Distance\",\"removed\":false,\"rule\":\"sum\",\"target\":5.0,\"unit\":\"km\"},{\"check\":true,\"countsSets\":false,\"hasEntries\":true,\"id\":\"00000000000000000000000000000018\",\"name\":\"Stretched\",\"removed\":false,\"rule\":\"sum\",\"target\":null,\"unit\":\"\"}],\"sets\":1},\"text\":\"Run\\nMornings in the park\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
       "isError": false
     },
     {
@@ -774,6 +798,63 @@
         "from": "October"
       },
       "output": "from is no day YYYY-MM-DD",
+      "isError": true
+    },
+    {
+      "name": "read_tally_entries",
+      "args": {
+        "note": "note:00000000000000000000000000000016"
+      },
+      "output": "{\"entries\":[{\"at\":\"2026-01-02T23:30:00.000Z\",\"day\":\"2026-01-03\",\"id\":\"tallyEntry:00000000000000000000000000000029\",\"line\":\"\",\"sets\":[{\"00000000000000000000000000000017\":3.2}],\"values\":[{\"field\":\"00000000000000000000000000000017\",\"name\":\"Distance\",\"unit\":\"km\",\"value\":3.2}]},{\"at\":\"2026-01-01T07:00:00.000Z\",\"day\":\"2026-01-01\",\"id\":\"tallyEntry:00000000000000000000000000000028\",\"line\":\"Park loop\",\"sets\":[{\"00000000000000000000000000000017\":5.0}],\"values\":[{\"field\":\"00000000000000000000000000000017\",\"name\":\"Distance\",\"unit\":\"km\",\"value\":5.0},{\"field\":\"00000000000000000000000000000018\",\"name\":\"Stretched\",\"unit\":\"\",\"value\":1.0}]}],\"found\":2}",
+      "isError": false
+    },
+    {
+      "name": "read_tally_entries",
+      "args": {
+        "note": "note:00000000000000000000000000000016",
+        "from": "2026-01-03"
+      },
+      "output": "{\"entries\":[{\"at\":\"2026-01-02T23:30:00.000Z\",\"day\":\"2026-01-03\",\"id\":\"tallyEntry:00000000000000000000000000000029\",\"line\":\"\",\"sets\":[{\"00000000000000000000000000000017\":3.2}],\"values\":[{\"field\":\"00000000000000000000000000000017\",\"name\":\"Distance\",\"unit\":\"km\",\"value\":3.2}]}],\"found\":1}",
+      "isError": false
+    },
+    {
+      "name": "read_tally_entries",
+      "args": {
+        "note": "note:00000000000000000000000000000016",
+        "until": "2026-01-01"
+      },
+      "output": "{\"entries\":[{\"at\":\"2026-01-01T07:00:00.000Z\",\"day\":\"2026-01-01\",\"id\":\"tallyEntry:00000000000000000000000000000028\",\"line\":\"Park loop\",\"sets\":[{\"00000000000000000000000000000017\":5.0}],\"values\":[{\"field\":\"00000000000000000000000000000017\",\"name\":\"Distance\",\"unit\":\"km\",\"value\":5.0},{\"field\":\"00000000000000000000000000000018\",\"name\":\"Stretched\",\"unit\":\"\",\"value\":1.0}]}],\"found\":1}",
+      "isError": false
+    },
+    {
+      "name": "read_tally_entries",
+      "args": {
+        "note": "note:00000000000000000000000000000019"
+      },
+      "output": "not a Tally: note:00000000000000000000000000000019",
+      "isError": true
+    },
+    {
+      "name": "read_tally_entries",
+      "args": {
+        "note": "note:00000000000000000000000000000005"
+      },
+      "output": "not a Tally: note:00000000000000000000000000000005",
+      "isError": true
+    },
+    {
+      "name": "read_tally_entries",
+      "args": {
+        "note": "note:00000000000000000000000000000016",
+        "from": "May"
+      },
+      "output": "from is no day YYYY-MM-DD",
+      "isError": true
+    },
+    {
+      "name": "read_tally_entries",
+      "args": {},
+      "output": "note is missing",
       "isError": true
     },
     {

@@ -11,6 +11,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Auf dem Desktop bietet die Prüfung der KI-Aufgabe „KI-Port für die nächste Aufgabe offen lassen“ an, auf diesem Computer gemerkt, sodass nach „Alle annehmen“ oder „Alle ablehnen“ die nächste Aufgabe am selben Port mit demselben Token beginnt. ([obf-1212](https://github.com/paxel/oldbrainfix/issues/538))
 - Aufräumen bietet an, zwei Bereiche oder zwei Themen eines Bereichs mit demselben Namen zusammenzuführen, wenn beide mit denselben Personen geteilt sind. ([obf-1221](https://github.com/paxel/oldbrainfix/issues/547))
 - Auf der Seite Fragen des Handys und in der Fragen-Ansicht des Desktops kann das Modell die Notizen eines Bereichs oder Themas, die unsortierten oder alle mit Titel, Art, Ort und dem Zeitpunkt von Erfassung und letzter Änderung auflisten, ohne ihren Text. ([obf-1224](https://github.com/paxel/oldbrainfix/issues/551))
+- Auf der Seite Fragen des Handys und in der Fragen-Ansicht des Desktops kann das Modell die Einträge einer Strichliste lesen, höchstens die letzten 200, die neuesten zuerst, auf Wunsch für einen Zeitraum von Tagen. ([obf-1225](https://github.com/paxel/oldbrainfix/issues/552))
 
 ### Geändert
 

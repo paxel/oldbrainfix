@@ -7145,6 +7145,10 @@ fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
                 call["args"]
             );
         }
+        // No entry of a Tally Hidden from AI is read (obf-1225).
+        if name == "read_tally_entries" {
+            assert!(!said.join("\n").contains("81.5"), "{}", call["args"]);
+        }
         // Ask's list_notes hands out titles, never a text, nor what is
         // Hidden from AI (obf-1224).
         if name == "list_notes" {

@@ -550,6 +550,72 @@ void main() {
     }
   });
 
+  test('read_tally_entries reads the latest 200 entries, newest first', () {
+    final tallies = Tallies(store);
+    final run = notes.capture('Run').id;
+    final laps = tallies.addField(run, name: 'Laps');
+    final stretched = tallies.addField(run, name: 'Stretched', check: true);
+    final start = DateTime.utc(2026, 1, 1);
+    final added = [
+      for (var i = 0; i < 202; i++)
+        tallies.add(
+          run,
+          values: {laps: i.toDouble(), if (i.isEven) stretched: 1},
+          line: i == 201 ? 'In the park' : '',
+          at: start.add(Duration(hours: i)),
+        ),
+    ];
+    final weight = notes.capture('Weight').id;
+    final kilos = tallies.addField(weight, name: 'Weight', unit: 'kg');
+    tallies.add(weight, values: {kilos: 80});
+    store.setHiddenFromAi(weight, true);
+    final logged = store.allEntries().length;
+    final out = read(store, 'read_tally_entries', {
+      'note': run,
+    }) as Map<String, Object?>;
+    expect(out['found'], 202);
+    final entries = [
+      for (final e in out['entries'] as List<Object?>)
+        e as Map<String, Object?>,
+    ];
+    expect(entries.length, 200);
+    expect(entries.first, {
+      'at': '2026-01-09T09:00:00.000Z',
+      'day': '2026-01-09',
+      'id': added.last.id,
+      'line': 'In the park',
+      'sets': [
+        {laps: 201.0},
+      ],
+      'values': [
+        {'field': laps, 'name': 'Laps', 'unit': '', 'value': 201.0},
+      ],
+    });
+    expect(entries[1]['values'], [
+      {'field': laps, 'name': 'Laps', 'unit': '', 'value': 200.0},
+      {'field': stretched, 'name': 'Stretched', 'unit': '', 'value': 1.0},
+    ]);
+    expect(entries.last['id'], added[2].id);
+    final day = read(store, 'read_tally_entries', {
+      'note': run,
+      'from': '2026-01-02',
+      'until': '2026-01-02',
+    }) as Map<String, Object?>;
+    expect(day['found'], 24);
+    expect((day['entries'] as List<Object?>).length, 24);
+    // A Tally Hidden from AI is none, and nothing is written.
+    final hidden = store.askTool('read_tally_entries', {'note': weight}, utc);
+    expect(hidden.isError, isTrue);
+    expect(hidden.text, 'not a Tally: $weight');
+    expect(hidden.text, isNot(contains('80')));
+    final bad = store.askTool('read_tally_entries', {
+      'note': run,
+      'from': 'soon',
+    }, utc);
+    expect([bad.isError, bad.text], [true, 'from is no day YYYY-MM-DD']);
+    expect(store.allEntries().length, logged);
+  });
+
   test('the asking tools leave out what is Hidden from AI', () {
     final area = places.addArea('Diary');
     final shown = notes.capture('Tax return 2026');

@@ -1,4 +1,4 @@
-//! The nine tools that only read, as the phone's Ask offers them
+//! The ten tools that only read, as the phone's Ask offers them
 //! (ADR 0063): the twin of `ask_tools.dart`, word for word and byte for
 //! byte, which the cross-core fixtures check. The desktop's Ask panel
 //! offers them in [`super::ASK_TOOLS`] with the AI port's drafting.
@@ -18,12 +18,13 @@ use crate::{Error, Result};
 
 /// The tools the phone's Ask offers its model (#267, ADR 0063):
 /// finding and reading Notes, what is new, the Areas, Topics, tags and
-/// Routines with their check-offs, and the Notes by title (obf-1224).
-/// Every one only reads. No tool hands out every Note's text at once, nor
+/// Routines with their check-offs, the Notes by title (obf-1224) and a
+/// Tally's entries (obf-1225). Every one only reads. No tool hands out every Note's text at once, nor
 /// a photo: only what the model finds and reads is sent. Its `list_notes`
 /// is not the AI port's, which hands out the text: it gives titles,
-/// kinds, places and times only.
-pub const READ_TOOLS: [&str; 9] = [
+/// kinds, places and times only. Its `read_tally_entries` is the AI
+/// port's, the latest 200 entries at most with their count.
+pub const READ_TOOLS: [&str; 10] = [
     "read_note",
     "read_attachment_text",
     "list_places",
@@ -33,6 +34,7 @@ pub const READ_TOOLS: [&str; 9] = [
     "list_notes",
     "list_routines",
     "read_check_offs",
+    "read_tally_entries",
 ];
 
 /// The tools of [`READ_TOOLS`], in that order, with their input schemas.
@@ -109,6 +111,12 @@ pub fn read_tools() -> Vec<Value> {
             ),
             &[],
         ),
+        read_def(
+            "read_tally_entries",
+            "Reads the entries of a Tally, newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: when each counts for and its day, what it counts for each field in the field's unit (a number field its rule over the entry's sets, a Check field 1 when ticked), its sets, each a row across the number fields, and its line of text. The range goes by the entry's day.",
+            range_properties(json!({"note": id("Note of the Tally")})),
+            &["note"],
+        ),
     ]
 }
 
@@ -132,6 +140,10 @@ fn list_notes_def() -> Value {
         &[],
     )
 }
+
+/// How many entries Ask's `read_tally_entries` gives at most, the
+/// latest (obf-1225).
+const TALLY_ENTRIES_MAX: usize = 200;
 
 /// A read tool as the provider is told of it, without annotations.
 fn read_def(name: &str, description: &str, properties: Value, required: &[&str]) -> Value {
@@ -161,18 +173,34 @@ impl Store {
     }
 
     /// Answers the call of the tool `name` that only reads, as Ask has
-    /// it: its own `list_notes`, every other as the AI port answers it.
-    /// Only inside [`Store::for_ai`].
+    /// it: its own `list_notes` and `read_tally_entries`, every other as
+    /// the AI port answers it. Only inside [`Store::for_ai`].
     pub(super) fn ask_read(
         &self,
         name: &str,
         args: &Value,
         wall: &WallClock,
     ) -> Result<ToolOutput> {
-        if name == "list_notes" {
-            return self.ask_list_notes(args);
+        match name {
+            "list_notes" => return self.ask_list_notes(args),
+            "read_tally_entries" => return self.ask_tally_entries(args, wall),
+            _ => {}
         }
         self.ai_read(name, args, wall)
+    }
+
+    /// Ask's `read_tally_entries` (obf-1225): the AI port's, newest
+    /// first, the latest [`TALLY_ENTRIES_MAX`] of them, with how many
+    /// there are in the range.
+    fn ask_tally_entries(&self, args: &Value, wall: &WallClock) -> Result<ToolOutput> {
+        let Value::Array(entries) = self.ai_read_data("read_tally_entries", args, wall)? else {
+            return Err(Error::Invalid("no entries".into()));
+        };
+        let total = entries.len();
+        let latest: Vec<Value> = entries.into_iter().take(TALLY_ENTRIES_MAX).collect();
+        Ok(ToolOutput::json(
+            &json!({"entries": latest, "found": total}),
+        ))
     }
 
     /// Ask's `list_notes` (obf-1224): the Notes chosen by `args`, newest

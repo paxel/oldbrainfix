@@ -15,7 +15,7 @@ With ADR 0051 the phone held no provider and no key and asked the user's own des
 
 ## The read tools and the loop in both cores
 
-- `ask_tools.dart` is the twin of `ai_tools.rs`: the same eight tools (ADR 0058), nine with `list_notes` (obf-1224, ADR 0051), the same names, input schemas and descriptions word for word, and the same outputs byte for byte for the same store. The descriptions keep "this computer's clock"; on the phone it is the phone's.
+- `ask_tools.dart` is the twin of `ai_tools.rs`: the same eight tools (ADR 0058), ten with `list_notes` (obf-1224) and `read_tally_entries` (obf-1225, ADR 0051), the same names, input schemas and descriptions word for word, and the same outputs byte for byte for the same store. The descriptions keep "this computer's clock"; on the phone it is the phone's.
 - Each output is JSON with the keys of every object sorted and no spaces (`AskToolOutput.json`, `ToolOutput::json`). The desktop core sorts it explicitly: the gui's `oldbrainfix-l10n` crate switches on `serde_json`'s `preserve_order`, so a build of the whole workspace kept the order keys were inserted in while the core's own tests sorted them.
 - `ask.dart` is the twin of `ask.rs`: the same system prompt, requests, 24 rounds, `reasoning_effort: "none"` while the model may not think and the one retry without it, the thinking before `</think>` left out, the words the model is told to search and to read, `read_note` mended to its `id`, the check of the answer's links against the Notes read, "Also read", and the failures by kind (`AskFailure`: key, provider, network, unreadable, rounds, refused, stopped). The question is put in the same words with the time as the desktop tells it (`askNow`).
 - The Dart transport (`WebTransport`) is `dart:io`'s `HttpClient`, which the core already uses for the LAN: no new dependency. It follows no redirect, so the key goes to the address entered only, and waits 30 seconds for a connection and 600 seconds for the whole answer. A fake one stands in for it in the tests.
@@ -51,3 +51,7 @@ Amended by ADR 0064 (obf-1195): `read_note` names a Login's kind `login` and han
 ## Ask lists Notes by title (obf-1224)
 
 Amended by obf-1224 (#551): the read set has a ninth tool, Ask's own `list_notes`, which lists Notes by title, kind, place and times, never their text, as ADR 0051 now says. The desktop's panel offers the same one; the AI port's `list_notes` with the text stays on the port only. The fixture `ask-tools` calls it with every filter and odd arguments, and the desktop core replays it.
+
+## Ask reads a Tally's entries (obf-1225)
+
+Amended by obf-1225 (#552): the read set has a tenth tool, `read_tally_entries`, the latest 200 entries of a Tally at most with how many there are, newest first, within a range of days, as ADR 0051 now says. The desktop's panel offers the same one; the AI port's keeps handing out every entry. The fixture `ask-tools` holds entries of a Tally and of one Hidden from AI, an entry whose day on the fixture's clock is not its UTC day, and calls with each range and odd arguments.

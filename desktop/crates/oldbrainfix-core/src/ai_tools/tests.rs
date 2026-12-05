@@ -2028,6 +2028,73 @@ fn asks_list_notes_gives_titles_kinds_places_and_times_never_the_text() -> TestR
 }
 
 #[test]
+fn asks_read_tally_entries_gives_the_latest_200_and_none_of_a_hidden_tally() -> TestResult {
+    let store = store();
+    let notes = Notes::new(&store);
+    let tallies = Tallies::new(&store);
+    let run = notes.capture("Run", None, None)?.id;
+    let laps = tallies.add_field(&run, "Laps", "", None, None)?;
+    let start = Utc
+        .with_ymd_and_hms(2026, 1, 1, 0, 0, 0)
+        .single()
+        .ok_or("start")?;
+    let mut added = Vec::new();
+    for i in 0..202 {
+        let values = BTreeMap::from([(laps.clone(), f64::from(i))]);
+        let at = start + Duration::hours(i64::from(i));
+        added.push(tallies.add(&run, &values, "", Some(at))?.id);
+    }
+    let weight = notes.capture("Weight", None, None)?.id;
+    let kilos = tallies.add_field(&weight, "Weight", "kg", None, None)?;
+    tallies.add(&weight, &BTreeMap::from([(kilos, 81.5)]), "", None)?;
+    store.set_hidden_from_ai(&weight, true)?;
+    let hidden = store.read_tool("read_tally_entries", &json!({"note": weight}), &utc);
+    assert!(hidden.is_error);
+    assert_eq!(
+        hidden.content,
+        [ToolContent::Text(format!("not a Tally: {weight}"))]
+    );
+    let out = json_of(&store.read_tool("read_tally_entries", &json!({"note": run}), &utc))?;
+    assert_eq!(out["found"], 202);
+    let entries = out["entries"].as_array().ok_or("entries")?;
+    assert_eq!(entries.len(), 200);
+    assert_eq!(
+        entries.first().map(|e| &e["id"]),
+        added.last().map(|id| json!(id)).as_ref()
+    );
+    assert_eq!(
+        entries.last().map(|e| &e["id"]),
+        added.get(2).map(|id| json!(id)).as_ref()
+    );
+    assert_eq!(
+        entries[0]["values"],
+        json!([{"field": laps, "name": "Laps", "unit": "", "value": 201.0}])
+    );
+    let day = json_of(&store.read_tool(
+        "read_tally_entries",
+        &json!({"note": run, "from": "2026-01-02", "until": "2026-01-02"}),
+        &utc,
+    ))?;
+    assert_eq!(day["found"], 24);
+    // The panel reads the same, without an AI Task; the AI port's own
+    // reads every entry, as ever.
+    let mut task = None;
+    assert_eq!(
+        json_of(&store.ask_tool("read_tally_entries", &json!({"note": run}), &utc, &mut task)?)?,
+        out
+    );
+    assert_eq!(task, None);
+    let port = json_of(&call(
+        &store,
+        "t",
+        "read_tally_entries",
+        &json!({"note": run}),
+    )?)?;
+    assert_eq!(port.as_array().map(Vec::len), Some(202));
+    Ok(())
+}
+
+#[test]
 fn the_ask_panel_reads_without_an_ai_task_and_drafts_its_first_change_into_one() -> TestResult {
     let store = store();
     let note = Notes::new(&store).capture("Dentist", None, None)?;

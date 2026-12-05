@@ -158,3 +158,18 @@ Amended by obf-1224 (1.0.1, #551): Ask could not answer "which Notes do I have i
 - Offering the AI port's `list_notes` in Ask (rejected: it hands out every Note's text at once).
 - A search argument as the port's has (rejected: `find_notes` searches; this one only lists by place).
 - Counting the Notes it lists as shown, so that the model is told to read before it answers (rejected: "which Notes are in Health?" is answered by the titles, and three more reads fill a small model's context).
+
+## Ask reads a Tally's entries (obf-1225)
+
+Amended by obf-1225 (1.0.1, #552): Ask said it could not read a Tally, since `read_note` gives a Tally's fields but none of its entries.
+
+- **`read_tally_entries`** is a read tool of both cores (`READ_TOOLS`, `askToolNames`), offered by the phone's Ask and the desktop's panel alike (`ASK_TOOLS`). Each entry is what the AI port's `read_tally_entries` hands out: when it counts for and its day on the Device's clock, what it counts for each field in the field's unit, its sets and its line of text, everyone's in a Shared Area, newest first. The range is the port's, `from` and `until` as days YYYY-MM-DD, by the entry's day; without one the latest entries come.
+- Ask's answer is an object: the latest 200 entries at most (`entries`) and how many there are in the range (`found`), so a Tally of years of entries does not fill a small local model's context; a narrower range reaches older ones. The AI port's own tool keeps handing out every entry as a list.
+- It only reads: no entry is written, changed or removed. It runs as the AI sees the store (`Store::for_ai`, `Store.forAi`): a Tally Hidden from AI is refused as one there is none of ("not a Tally").
+- The Rust core answers it through `Store::ask_read`, as Ask's `list_notes`, taking the port's entries and cutting them; the Dart core reads the same entries the same way. The system prompts name it in step 1, "Use read_tally_entries with the id of a Tally for what it counted", and step 3 counts the Tally entries the other tools list. They do not count as read Notes: a link to the Tally's Note still needs `read_note`.
+
+### Considered Options
+
+- The AI port's tool as it is (rejected: it hands out every entry of the range at once).
+- `from` and `to` (rejected: the port and `read_check_offs` name the range `from` and `until`).
+- A `limit` argument (left out: the range narrows what comes, and 200 entries are about what a small local model reads at once).

@@ -9504,9 +9504,9 @@ void _askToolsFixture(Directory root) {
     final run = notes.capture('Run\nMornings in the park');
     final distance = tallies.addField(run.id, name: 'Distance', unit: 'km');
     tallies.setTarget(run.id, distance, 5000);
-    tallies.addField(run.id, name: 'Stretched', check: true);
+    final stretched = tallies.addField(run.id, name: 'Stretched', check: true);
     final weight = notes.capture('Weight');
-    tallies.addField(weight.id, name: 'Weight', unit: 'kg');
+    final kilos = tallies.addField(weight.id, name: 'Weight', unit: 'kg');
     store.setHiddenFromAi(weight.id, true);
     final workout = notes.capture('Workout');
     Sessions(store).spawn(
@@ -9566,6 +9566,24 @@ void _askToolsFixture(Directory root) {
       bankLogin.id,
       LoginKeys.passkey('cred-1'),
       '{"key":"PASSKEYSECRET"}',
+    );
+    // Tally entries (obf-1225): Ask reads them, never those of a Tally
+    // Hidden from AI.
+    tallies.add(
+      run.id,
+      values: {distance: 5000, stretched: 1},
+      line: 'Park loop',
+      at: DateTime.utc(2026, 1, 1, 7),
+    );
+    tallies.add(
+      run.id,
+      values: {distance: 3200},
+      at: DateTime.utc(2026, 1, 2, 23, 30),
+    );
+    tallies.add(
+      weight.id,
+      values: {kilos: 81.5},
+      at: DateTime.utc(2026, 1, 1, 7),
     );
     final since = _iso(physio.captured);
     final calls = <(String, Object?)>[
@@ -9682,6 +9700,13 @@ void _askToolsFixture(Directory root) {
       ('read_check_offs', {'from': '2026-01-02'}),
       ('read_check_offs', {'until': '2026-01-01', 'routine': stretch.id}),
       ('read_check_offs', {'from': 'October'}),
+      ('read_tally_entries', {'note': run.id}),
+      ('read_tally_entries', {'note': run.id, 'from': '2026-01-03'}),
+      ('read_tally_entries', {'note': run.id, 'until': '2026-01-01'}),
+      ('read_tally_entries', {'note': weight.id}),
+      ('read_tally_entries', {'note': passport.id}),
+      ('read_tally_entries', {'note': run.id, 'from': 'May'}),
+      ('read_tally_entries', <String, Object?>{}),
       ('file_note', {'id': passport.id, 'place': health.id}),
     ];
     final log = StringBuffer();

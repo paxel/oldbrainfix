@@ -808,9 +808,10 @@ fn data_tools() -> Vec<Value> {
 /// with their check-offs, the Notes by title, and filing what is new,
 /// which an AI Task drafts. Its `list_notes` is the phone's
 /// ([`READ_TOOLS`], obf-1224), titles without text, not the AI port's,
-/// which hands out every Note's text at once; no `read_photo`: only what
-/// the model finds and reads is sent.
-pub const ASK_TOOLS: [&str; 13] = [
+/// which hands out every Note's text at once; a Tally's entries, the
+/// latest 200 (obf-1225); no `read_photo`: only what the model finds and
+/// reads is sent.
+pub const ASK_TOOLS: [&str; 14] = [
     "find_notes",
     "list_new",
     "list_notes",
@@ -820,6 +821,7 @@ pub const ASK_TOOLS: [&str; 13] = [
     "list_tags",
     "list_routines",
     "read_check_offs",
+    "read_tally_entries",
     "file_note",
     "add_area",
     "add_topic",
@@ -828,8 +830,8 @@ pub const ASK_TOOLS: [&str; 13] = [
 
 /// The tools of [`ASK_TOOLS`], with their input schemas, in the order
 /// [`tools`] names them: those that only read as the phone's Ask has them
-/// ([`read_tools`]), its own `list_notes` (obf-1224) and the `list_tags`
-/// that points to `find_notes` included.
+/// ([`read_tools`]), its own `list_notes` (obf-1224), `read_tally_entries`
+/// (obf-1225) and the `list_tags` that points to `find_notes` included.
 pub fn ask_tools() -> Vec<Value> {
     let read = read_tools();
     tools()

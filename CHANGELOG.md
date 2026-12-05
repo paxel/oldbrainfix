@@ -11,6 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - On the desktop the AI Task's review offers "Keep the port open for the next task", remembered on this computer, so that after Accept all or Reject all the next task starts on the same port with the same token ([obf-1212](https://github.com/paxel/oldbrainfix/issues/538)).
 - Grooming offers to merge two Areas, or two Topics of one Area, that carry the same name, when both are shared with the same people ([obf-1221](https://github.com/paxel/oldbrainfix/issues/547)).
 - On the phone's Ask page and in the desktop's Ask panel the model can list the Notes of an Area or Topic, the Unsorted ones or all by title, kind, place and when they were captured and changed, without their text ([obf-1224](https://github.com/paxel/oldbrainfix/issues/551)).
+- On the phone's Ask page and in the desktop's Ask panel the model can read the entries of a Tally, the latest 200 at most, newest first, within a range of days when asked ([obf-1225](https://github.com/paxel/oldbrainfix/issues/552)).
 
 ### Changed
 - Grooming no longer offers to merge Logins; only an exact copy, every field the same, is offered to delete ([obf-1216](https://github.com/paxel/oldbrainfix/issues/542)).
