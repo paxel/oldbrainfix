@@ -2008,28 +2008,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get printServiceOpen => 'Open print settings';
 
   @override
-  String get autofillService => 'Fill passwords in other apps';
-
-  @override
-  String get autofillServiceOn =>
-      'On. Password fields in other apps and the browser offer your Logins after the fingerprint or screen lock. Android\'s settings turn it off.';
-
-  @override
-  String get autofillServiceOff =>
-      'Off. Make Old Brain Fix the Autofill service to fill your Logins in other apps and the browser.';
-
-  @override
   String get autofillServiceTurnOn => 'Turn on';
 
   @override
-  String get passkeyProvider => 'Use passkeys from Old Brain Fix';
+  String get passwordsAndPasskeys => 'Passwords and passkeys';
 
   @override
-  String get passkeyProviderDetail =>
-      'Sites in the browser save their passkeys in your Logins and sign you in with them, after the fingerprint or screen lock. Android\'s settings turn it on and off.';
+  String get passwordsAndPasskeysDetail =>
+      'Your Logins fill passwords in other apps and the browser, and sites save their passkeys in them, after the fingerprint or screen lock.';
 
   @override
-  String get passkeyProviderTurnOn => 'Turn on';
+  String get passwordsOn => 'Passwords on';
+
+  @override
+  String get passwordsOff => 'Passwords off';
+
+  @override
+  String get passkeysOn => 'Passkeys on';
+
+  @override
+  String get passkeysOff => 'Passkeys off';
+
+  @override
+  String get passwordsChangeInAndroid => 'Change in Android';
+
+  @override
+  String get passwordsTurnOff => 'Turn off';
 
   @override
   String get settingsCalendar => 'Calendar';

@@ -3146,47 +3146,59 @@ abstract class AppLocalizations {
   /// **'Open print settings'**
   String get printServiceOpen;
 
-  /// Settings ▸ Capture, Android only (obf-1197): the row of the app as Android's Autofill service, with which a password field of another app or a web page offers the Logins for it after the fingerprint or screen lock.
-  ///
-  /// In en, this message translates to:
-  /// **'Fill passwords in other apps'**
-  String get autofillService;
-
-  /// The Autofill row's line while Old Brain Fix is Android's Autofill service (obf-1197).
-  ///
-  /// In en, this message translates to:
-  /// **'On. Password fields in other apps and the browser offer your Logins after the fingerprint or screen lock. Android\'s settings turn it off.'**
-  String get autofillServiceOn;
-
-  /// The Autofill row's line while another or no Autofill service is picked (obf-1197).
-  ///
-  /// In en, this message translates to:
-  /// **'Off. Make Old Brain Fix the Autofill service to fill your Logins in other apps and the browser.'**
-  String get autofillServiceOff;
-
   /// The Autofill row's button while it is off (obf-1197): opens Android's screen that makes Old Brain Fix the Autofill service.
   ///
   /// In en, this message translates to:
   /// **'Turn on'**
   String get autofillServiceTurnOn;
 
-  /// Settings ▸ Capture, Android 14 and later only (obf-1198): the row of the app as Android's passkey provider, with which sites in the browser save passkeys in Logins and sign in with them after the fingerprint or screen lock.
+  /// Title of the one row in Settings for filling Logins into other apps and passkeys from them (obf-1215).
   ///
   /// In en, this message translates to:
-  /// **'Use passkeys from Old Brain Fix'**
-  String get passkeyProvider;
+  /// **'Passwords and passkeys'**
+  String get passwordsAndPasskeys;
 
-  /// The passkey row's line (obf-1198). Android does not tell the app whether it is on, so the line says what it does and where it is switched.
+  /// Under the row 'passwordsAndPasskeys' in Settings, after what is on (obf-1215).
   ///
   /// In en, this message translates to:
-  /// **'Sites in the browser save their passkeys in your Logins and sign you in with them, after the fingerprint or screen lock. Android\'s settings turn it on and off.'**
-  String get passkeyProviderDetail;
+  /// **'Your Logins fill passwords in other apps and the browser, and sites save their passkeys in them, after the fingerprint or screen lock.'**
+  String get passwordsAndPasskeysDetail;
 
-  /// The passkey row's button (obf-1198): opens Android's screen of passkey and password providers.
+  /// What the row 'passwordsAndPasskeys' says while the app is Android's Autofill service (obf-1215).
   ///
   /// In en, this message translates to:
-  /// **'Turn on'**
-  String get passkeyProviderTurnOn;
+  /// **'Passwords on'**
+  String get passwordsOn;
+
+  /// What the row 'passwordsAndPasskeys' says while the app is not Android's Autofill service (obf-1215).
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords off'**
+  String get passwordsOff;
+
+  /// What the row 'passwordsAndPasskeys' says while Android has the app's passkey provider on, from Android 14 (obf-1215).
+  ///
+  /// In en, this message translates to:
+  /// **'Passkeys on'**
+  String get passkeysOn;
+
+  /// What the row 'passwordsAndPasskeys' says while Android has the app's passkey provider off, from Android 14 (obf-1215).
+  ///
+  /// In en, this message translates to:
+  /// **'Passkeys off'**
+  String get passkeysOff;
+
+  /// The button of the row 'passwordsAndPasskeys' from Android 14: opens Android's list of providers, where passwords and passkeys are turned on and off (obf-1215).
+  ///
+  /// In en, this message translates to:
+  /// **'Change in Android'**
+  String get passwordsChangeInAndroid;
+
+  /// The button of the row 'passwordsAndPasskeys' before Android 14 while the app is the Autofill service: stops it being one (obf-1215).
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get passwordsTurnOff;
 
   /// No description provided for @settingsCalendar.
   ///

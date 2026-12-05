@@ -8,10 +8,11 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'fake_alarms.dart';
 import 'open_settings.dart';
 
-/// Filling Logins into other apps (obf-1197): Settings says whether Old
-/// Brain Fix is Android's Autofill service, over the app's channel, and
-/// while it is not opens Android's screen to make it so; only Android
-/// has the row. The fill's engine answers with the Logins of the form's
+/// Filling Logins into other apps (obf-1197): Settings' row "Passwords
+/// and passkeys" (obf-1215) says whether Old Brain Fix is Android's
+/// Autofill service, over the app's channel; before Android 14 it opens
+/// Android's screen to make it so and turns it off; only Android has the
+/// row. The fill's engine answers with the Logins of the form's
 /// app or page, and with none whenever it cannot.
 void main() {
   final now = DateTime.utc(2026, 11, 13, 9);
@@ -40,6 +41,7 @@ void main() {
       return switch (call.method) {
         'state' => state,
         'openSettings' => true,
+        'turnOff' => (state = 'off') == 'off',
         _ => null,
       };
     });
@@ -65,7 +67,7 @@ void main() {
   Future<void> openRow(WidgetTester tester) async {
     await openDeviceSettings(tester);
     await tester.scrollUntilVisible(
-      key('autofillService'),
+      key('passwords'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
@@ -73,7 +75,7 @@ void main() {
   }
 
   String stateLine(WidgetTester tester) =>
-      tester.widget<Text>(key('autofillService-state')).data!;
+      tester.widget<Text>(key('passwords-state')).data!;
 
   void comeBack(WidgetTester tester) {
     for (final next in [
@@ -89,14 +91,17 @@ void main() {
   }
 
   group('the Settings row', () {
-    testWidgets('off, its button opens Android\'s screen; coming back on, '
-        'it says so and offers nothing more', (tester) async {
+    testWidgets('before Android 14, off: Turn on opens Android\'s screen; '
+        'coming back on, it says so and Turn off stops it (obf-1215)', (
+      tester,
+    ) async {
       mockChannel();
       await start(tester);
       await openRow(tester);
-      expect(find.text('Fill passwords in other apps'), findsOneWidget);
-      expect(stateLine(tester), startsWith('Off.'));
-      await tester.tap(key('autofillService-open'));
+      expect(find.text('Passwords and passkeys'), findsOneWidget);
+      expect(stateLine(tester), startsWith('Passwords off\n'));
+      expect(stateLine(tester), isNot(contains('Passkeys')));
+      await tester.tap(key('passwords-open'));
       await tester.pumpAndSettle();
       expect(calls.where((c) => c == 'openSettings'), hasLength(1));
 
@@ -104,8 +109,12 @@ void main() {
       state = 'on';
       comeBack(tester);
       await tester.pumpAndSettle();
-      expect(stateLine(tester), startsWith('On.'));
-      expect(key('autofillService-open'), findsNothing);
+      expect(stateLine(tester), startsWith('Passwords on\n'));
+      expect(key('passwords-open'), findsNothing);
+      await tester.tap(key('passwords-off'));
+      await tester.pumpAndSettle();
+      expect(calls.where((c) => c == 'turnOff'), hasLength(1));
+      expect(stateLine(tester), startsWith('Passwords off\n'));
     });
 
     testWidgets('is not there where the phone cannot fill', (tester) async {
@@ -114,7 +123,7 @@ void main() {
       await start(tester);
       await openDeviceSettings(tester);
       expect(
-        find.text('Fill passwords in other apps', skipOffstage: false),
+        find.text('Passwords and passkeys', skipOffstage: false),
         findsNothing,
       );
     });
@@ -125,7 +134,7 @@ void main() {
       await start(tester, autofill: const NoAutofill());
       await openDeviceSettings(tester);
       expect(
-        find.text('Fill passwords in other apps', skipOffstage: false),
+        find.text('Passwords and passkeys', skipOffstage: false),
         findsNothing,
       );
     });

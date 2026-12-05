@@ -478,21 +478,25 @@ class MainActivity : FlutterActivity() {
                 }
             }
         // Filling Logins into other apps (obf-1197): whether the app is
-        // Android's Autofill service, and Android's screen to make it so.
+        // Android's Autofill service, Android's screen to make it so, and
+        // before Android 14 turning it off (obf-1215).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LoginFill.CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "state" -> result.success(LoginFill.state(this))
                     "openSettings" -> result.success(LoginFill.openSettings(this))
+                    "turnOff" -> result.success(LoginFill.turnOff(this))
                     else -> result.notImplemented()
                 }
             }
         // The phone as a passkey provider (obf-1198): whether Android
-        // has providers, and its screen that turns the app on as one.
+        // has providers, whether the app's is on (obf-1215), and its
+        // screen that turns it on and off.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PasskeyProvider.CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "available" -> result.success(PasskeyProvider.usable(Build.VERSION.SDK_INT))
+                    "state" -> result.success(PasskeyProvider.state(this))
                     "openSettings" -> result.success(PasskeyProvider.openSettings(this))
                     else -> result.notImplemented()
                 }

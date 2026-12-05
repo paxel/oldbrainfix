@@ -1817,12 +1817,14 @@ There are three kinds, and an action takes the first that fits.
   says whether Android has the service on and opens Android's print
   settings, where only the user turns it on; the iPhone has no row.
 - **Logins fill other apps and web pages through Android's Autofill**
-  (obf-1197): Settings ▸ Capture ▸ "Fill passwords in other apps", in
-  Simple and Advanced, from Android 10 on and not on the iPhone, says
-  whether Old Brain Fix is Android's Autofill service; while it is not,
-  its button Turn on opens Android's screen to pick it, and while it
-  is, the row offers nothing, as only Android's settings turn it off.
-  In a form of another app or a browser, a username, password or
+  (obf-1197): Settings ▸ Capture ▸ "Passwords and passkeys" (obf-1215),
+  in Simple and Advanced, from Android 10 on and not on the iPhone, says
+  what is on, read again whenever the app comes back: "Passwords on" or
+  "Passwords off", and from Android 14 "· Passkeys on" or "· Passkeys
+  off" after it, then what it does. From Android 14 its one button
+  Change in Android opens Android's list of providers, where both are
+  turned on and off; before Android 14 Turn on opens Android's screen
+  to pick the Autofill service and Turn off stops it. In a form of another app or a browser, a username, password or
   one-time code field offers one row, "Old Brain Fix: unlock to fill",
   which holds no Login. A tap asks for the fingerprint, face or screen
   lock every time; given, the Logins for that app's package, or for the
@@ -1834,13 +1836,9 @@ There are three kinds, and an action takes the first that fits.
   is the one kind of announcement not at the top. Nothing is saved from
   other apps.
 - **Passkeys live in their Login and serve the browser alone**
-  (obf-1198, ADR 0068): Settings ▸ Capture ▸ "Use passkeys from Old
-  Brain Fix", below the Autofill row, in Simple and Advanced, from
-  Android 14 on and not on the iPhone, says what it does and that
-  Android's settings turn it on and off, and its button Turn on opens
-  Android's screen of passkey providers (Android's settings where that
-  screen is missing); it shows no on or off, which Android does not
-  tell reliably. A site's sign-in in a browser on Google's list of
+  (obf-1198, ADR 0068): the row "Passwords and passkeys" above turns
+  them on and off in Android's list of providers (Android's settings
+  where that screen is missing) and says whether they are on. A site's sign-in in a browser on Google's list of
   privileged browsers offers one action, "Old Brain Fix: unlock for
   passkeys", which holds no passkey; a tap asks for the fingerprint,
   face or screen lock, then lists the site's passkeys by username and

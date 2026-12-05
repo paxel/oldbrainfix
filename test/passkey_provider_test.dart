@@ -13,9 +13,9 @@ import 'open_settings.dart';
 Map<String, Object?> wire(Map<String, Object?> json) =>
     jsonDecode(jsonEncode(json)) as Map<String, Object?>;
 
-/// The phone as a passkey provider (obf-1198): Settings has a row from
-/// Android 14 on whose button opens Android's screen of providers; it
-/// shows no on or off, which Android does not tell. The provider's engine
+/// The phone as a passkey provider (obf-1198): Settings' row "Passwords
+/// and passkeys" (obf-1215) says from Android 14 on whether it is on and
+/// opens Android's list of providers. The provider's engine
 /// lists a site's passkeys, signs and makes them for a browser's origin
 /// that fits the site, and refuses with a reason whenever it cannot.
 void main() {
@@ -38,10 +38,12 @@ void main() {
 
   group('the Settings row', () {
     late bool supported;
+    late String state;
     late List<String> calls;
 
     void mockChannel() {
       supported = true;
+      state = 'off';
       calls = [];
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -49,6 +51,7 @@ void main() {
         calls.add(call.method);
         return switch (call.method) {
           'available' => supported,
+          'state' => state,
           'openSettings' => true,
           _ => null,
         };
@@ -71,25 +74,41 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('says what it does and opens Android\'s screen of '
-        'providers, with no on or off', (tester) async {
+    String stateLine(WidgetTester tester) =>
+        tester.widget<Text>(key('passwords-state')).data!;
+
+    testWidgets('says whether passkeys are on, and its one button opens '
+        'Android\'s list of providers (obf-1215)', (tester) async {
       mockChannel();
       await start(tester);
       await openDeviceSettings(tester);
       await tester.scrollUntilVisible(
-        key('passkeyProvider'),
+        key('passwords'),
         200,
         scrollable: find.byType(Scrollable).last,
       );
       await tester.pumpAndSettle();
-      expect(find.text('Use passkeys from Old Brain Fix'), findsOneWidget);
-      expect(
-        find.textContaining('Android\'s settings turn it on and off.'),
-        findsOneWidget,
-      );
-      await tester.tap(key('passkeyProvider-open'));
+      expect(find.text('Passwords and passkeys'), findsOneWidget);
+      expect(stateLine(tester), startsWith('Passkeys off\n'));
+      await tester.tap(key('passwords-open'));
       await tester.pumpAndSettle();
       expect(calls.where((c) => c == 'openSettings'), hasLength(1));
+      expect(key('passwords-off'), findsNothing);
+
+      // Turned on there, the app comes back.
+      state = 'on';
+      for (final next in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(next);
+      }
+      await tester.pumpAndSettle();
+      expect(stateLine(tester), startsWith('Passkeys on\n'));
     });
 
     testWidgets('is not there before Android 14', (tester) async {
@@ -98,7 +117,7 @@ void main() {
       await start(tester);
       await openDeviceSettings(tester);
       expect(
-        find.text('Use passkeys from Old Brain Fix', skipOffstage: false),
+        find.text('Passwords and passkeys', skipOffstage: false),
         findsNothing,
       );
     });
@@ -109,7 +128,7 @@ void main() {
       await start(tester, passkeys: const NoPasskeys());
       await openDeviceSettings(tester);
       expect(
-        find.text('Use passkeys from Old Brain Fix', skipOffstage: false),
+        find.text('Passwords and passkeys', skipOffstage: false),
         findsNothing,
       );
     });

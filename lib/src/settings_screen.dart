@@ -793,26 +793,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ],
                                 child: _PrintServiceRow(printing: printing),
                               ),
-                            if (AutofillScope.of(context) case final autofill
-                                when autofill.available)
+                            if (AutofillScope.of(context).available ||
+                                PasskeyScope.of(context).available)
                               SettingsRow(
                                 words: [
-                                  t.autofillService,
-                                  t.autofillServiceOn,
-                                  t.autofillServiceOff,
+                                  t.passwordsAndPasskeys,
+                                  t.passwordsAndPasskeysDetail,
+                                  t.passwordsChangeInAndroid,
                                   t.autofillServiceTurnOn,
+                                  t.passwordsTurnOff,
                                 ],
-                                child: _AutofillServiceRow(autofill: autofill),
-                              ),
-                            if (PasskeyScope.of(context) case final passkeys
-                                when passkeys.available)
-                              SettingsRow(
-                                words: [
-                                  t.passkeyProvider,
-                                  t.passkeyProviderDetail,
-                                  t.passkeyProviderTurnOn,
-                                ],
-                                child: _PasskeyProviderRow(passkeys: passkeys),
+                                child: _PasswordsRow(
+                                  autofill: AutofillScope.of(context),
+                                  passkeys: PasskeyScope.of(context),
+                                ),
                               ),
                           ],
                         ),
@@ -1171,23 +1165,27 @@ class _PrintServiceRowState extends State<_PrintServiceRow> {
   }
 }
 
-/// Filling Logins into other apps (obf-1197): whether Android has the
-/// app as its Autofill service, read again each time the app comes back,
-/// and while it is not, the button that opens Android's screen to make
-/// it so. Android lets no app pick itself, and only its own settings
-/// turn it off. Where this Device cannot fill there is no row.
-class _AutofillServiceRow extends StatefulWidget {
+/// Passwords and passkeys in one row (obf-1215), as Android 14 and later
+/// keep both in one list of providers: what is on, read again each time
+/// the app comes back, such as "Passwords on · Passkeys off", and one
+/// button to Android's list, where both are turned on and off. Before
+/// Android 14 it is passwords alone: Turn on opens Android's screen that
+/// makes the app the Autofill service, Turn off stops it. Where this
+/// Device can do neither there is no row.
+class _PasswordsRow extends StatefulWidget {
   final AutofillPlatform autofill;
+  final PasskeyPlatform passkeys;
 
-  const _AutofillServiceRow({required this.autofill});
+  const _PasswordsRow({required this.autofill, required this.passkeys});
 
   @override
-  State<_AutofillServiceRow> createState() => _AutofillServiceRowState();
+  State<_PasswordsRow> createState() => _PasswordsRowState();
 }
 
-class _AutofillServiceRowState extends State<_AutofillServiceRow> {
-  /// What Android said last; null until it answered.
-  AutofillServiceState? _state;
+class _PasswordsRowState extends State<_PasswordsRow> {
+  /// What Android said last of the Autofill service and of the passkey
+  /// provider; null until it answered.
+  ({AutofillServiceState passwords, AutofillServiceState passkeys})? _state;
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -1204,92 +1202,68 @@ class _AutofillServiceRowState extends State<_AutofillServiceRow> {
   }
 
   Future<void> _read() async {
-    final state = await widget.autofill.serviceState();
-    if (!mounted || state == _state) return;
+    final passwords = await widget.autofill.serviceState();
+    final passkeys = await widget.passkeys.supported()
+        ? await widget.passkeys.state()
+        : AutofillServiceState.unavailable;
+    if (!mounted) return;
+    final state = (passwords: passwords, passkeys: passkeys);
+    if (state == _state) return;
     setState(() => _state = state);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final t = context.t;
-    const key = ValueKey('autofillService');
-    const icon = Icon(Icons.password_outlined);
-    final title = Text(t.autofillService);
-    return switch (_state) {
-      null || AutofillServiceState.unavailable => const SizedBox.shrink(),
-      AutofillServiceState.on => ListTile(
-        key: key,
-        leading: icon,
-        title: title,
-        subtitle: Text(
-          t.autofillServiceOn,
-          key: const ValueKey('autofillService-state'),
-        ),
-      ),
-      AutofillServiceState.off => ControlBelow(
-        key: key,
-        leading: icon,
-        title: title,
-        subtitle: Text(
-          t.autofillServiceOff,
-          key: const ValueKey('autofillService-state'),
-        ),
-        control: TextButton.icon(
-          key: const ValueKey('autofillService-open'),
-          onPressed: () => unawaited(widget.autofill.openSettings()),
-          icon: const Icon(Icons.open_in_new),
-          label: Text(t.autofillServiceTurnOn),
-        ),
-      ),
-    };
-  }
-}
-
-/// The phone as a passkey provider (obf-1198): what it does, and the
-/// button that opens Android's screen of providers, where it is turned
-/// on and off. Android does not tell the app reliably whether it is on,
-/// so the row shows no state. Only from Android 14 on; there is no row
-/// before Android answered.
-class _PasskeyProviderRow extends StatefulWidget {
-  final PasskeyPlatform passkeys;
-
-  const _PasskeyProviderRow({required this.passkeys});
-
-  @override
-  State<_PasskeyProviderRow> createState() => _PasskeyProviderRowState();
-}
-
-class _PasskeyProviderRowState extends State<_PasskeyProviderRow> {
-  /// Whether Android has providers; false until it answered.
-  bool _supported = false;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_read());
-  }
-
-  Future<void> _read() async {
-    final supported = await widget.passkeys.supported();
-    if (!mounted || !supported) return;
-    setState(() => _supported = true);
+  Future<void> _turnOff() async {
+    await widget.autofill.turnOff();
+    await _read();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!_supported) return const SizedBox.shrink();
     final t = context.t;
-    return ControlBelow(
-      key: const ValueKey('passkeyProvider'),
-      leading: const Icon(Icons.key_outlined),
-      title: Text(t.passkeyProvider),
-      subtitle: Text(t.passkeyProviderDetail),
-      control: TextButton.icon(
-        key: const ValueKey('passkeyProvider-open'),
+    final state = _state;
+    const none = AutofillServiceState.unavailable;
+    if (state == null || (state.passwords == none && state.passkeys == none)) {
+      return const SizedBox.shrink();
+    }
+    final on = AutofillServiceState.on;
+    final what = [
+      if (state.passwords != none)
+        state.passwords == on ? t.passwordsOn : t.passwordsOff,
+      if (state.passkeys != none)
+        state.passkeys == on ? t.passkeysOn : t.passkeysOff,
+    ].join(' · ');
+    final Widget control;
+    if (state.passkeys != none) {
+      control = TextButton.icon(
+        key: const ValueKey('passwords-open'),
         onPressed: () => unawaited(widget.passkeys.openSettings()),
         icon: const Icon(Icons.open_in_new),
-        label: Text(t.passkeyProviderTurnOn),
+        label: Text(t.passwordsChangeInAndroid),
+      );
+    } else if (state.passwords == on) {
+      control = TextButton.icon(
+        key: const ValueKey('passwords-off'),
+        onPressed: () => unawaited(_turnOff()),
+        icon: const Icon(Icons.power_settings_new),
+        label: Text(t.passwordsTurnOff),
+      );
+    } else {
+      control = TextButton.icon(
+        key: const ValueKey('passwords-open'),
+        onPressed: () => unawaited(widget.autofill.openSettings()),
+        icon: const Icon(Icons.open_in_new),
+        label: Text(t.autofillServiceTurnOn),
+      );
+    }
+    return ControlBelow(
+      key: const ValueKey('passwords'),
+      leading: const Icon(Icons.password_outlined),
+      title: Text(t.passwordsAndPasskeys),
+      subtitle: Text(
+        '$what\n${t.passwordsAndPasskeysDetail}',
+        key: const ValueKey('passwords-state'),
       ),
+      control: control,
     );
   }
 }
