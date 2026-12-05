@@ -4,7 +4,8 @@
 //! last three places this Device filed into while nothing is typed,
 //! Enter taking the first row shown, Esc leaving, New Area… with the
 //! filter's text filled in and New Topic… in Advanced only, both making
-//! the place and filing into it, and Cancel there making nothing. The
+//! the place and filing into it, a taken name greying out Create there
+//! (obf-1220), and Cancel there making nothing. The
 //! quick note files nothing itself (#352): its Open in the editor opens
 //! the Note dialog, where File into… files it.
 
@@ -12,7 +13,7 @@ use chrono::{DateTime, Utc};
 use egui::accesskit::Role;
 use egui::{Key, Modifiers};
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::{
     DeviceSettings, Notes, NotesGo, OwnProfile, PersonSettings, Places, QuickNoteControl,
     SigningKey, Store,
@@ -381,5 +382,85 @@ fn file_into_opens_at_the_top_of_its_list_however_far_it_was_scrolled() -> TestR
     let filter = harness.get_by(|n| n.is_focused()).rect().bottom();
     let heading = harness.get_by_label("Filed into recently").rect().top();
     assert!(heading >= filter, "{heading} under {filter}");
+    Ok(())
+}
+
+/// Whether the last button named `label` is greyed out.
+fn greyed<S>(harness: &Harness<'_, S>, label: &str) -> Result<bool, Box<dyn std::error::Error>> {
+    Ok(harness
+        .query_all_by_role_and_label(Role::Button, label)
+        .next_back()
+        .ok_or_else(|| format!("no {label:?}"))?
+        .accesskit_node()
+        .is_disabled())
+}
+
+/// Replaces what the field with the keyboard holds by `text`.
+fn retype<S>(harness: &mut Harness<'_, S>, text: &str) {
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    harness.key_press(Key::Backspace);
+    harness.run();
+    if !text.is_empty() {
+        type_here(harness, text);
+    }
+}
+
+#[test]
+fn a_taken_name_greys_create_for_a_new_area_or_topic() -> TestResult {
+    const AREA_TAKEN: &str = "Another Area is called so already.";
+    const TOPIC_TAKEN: &str = "Another Topic of this Area is called so already.";
+    let mut harness = harness(store()?);
+    open_file_into(&mut harness);
+    // Household, as typed in the filter, with the case and spaces aside.
+    type_here(&mut harness, " HOUSEHOLD ");
+    press(&mut harness, "New Area…")?;
+    assert!(field_with(&harness, "HOUSEHOLD"));
+    assert!(shows(&harness, AREA_TAKEN));
+    assert!(greyed(&harness, "Create")?);
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert!(field_with(&harness, "HOUSEHOLD"));
+    assert_eq!(Places::new(harness.state().store()).areas()?.len(), 2);
+    press(&mut harness, "Cancel")?;
+
+    // Under Garden: its own Topic's name is taken, Household's is not.
+    retype(&mut harness, "");
+    harness
+        .query_all_by_role_and_label(Role::Button, "New Topic…")
+        .next()
+        .ok_or("New Topic… under Garden")?
+        .click_accesskit();
+    harness.run();
+    type_here(&mut harness, "kitchen garden");
+    assert!(shows(&harness, TOPIC_TAKEN));
+    assert!(greyed(&harness, "Create")?);
+    retype(&mut harness, "Kitchen");
+    assert!(!shows(&harness, TOPIC_TAKEN));
+    assert!(!greyed(&harness, "Create")?);
+    press(&mut harness, "Create")?;
+    let store = harness.state().store();
+    let topics = Places::new(store).topics(&place(store, "Garden")?)?;
+    let kitchen = topics
+        .iter()
+        .find(|t| t.name == "Kitchen")
+        .ok_or("Kitchen")?;
+    assert_eq!(milk_place(&harness)?, Some(kitchen.id.clone()));
+    Ok(())
+}
+
+#[test]
+fn a_name_a_sync_brought_in_keeps_file_into_naming_with_the_reason() -> TestResult {
+    let mut harness = harness(store()?);
+    open_file_into(&mut harness);
+    type_here(&mut harness, "Errands");
+    press(&mut harness, "New Area…")?;
+    // Arrived from another Device while it was being named.
+    Places::new(harness.state().store()).add_area("ERRANDS")?;
+    press(&mut harness, "Create")?;
+    assert!(field_with(&harness, "Errands"));
+    assert!(shows(&harness, "Another Area is called so already."));
+    assert!(greyed(&harness, "Create")?);
+    assert_eq!(milk_place(&harness)?, None);
+    assert_eq!(Places::new(harness.state().store()).areas()?.len(), 3);
     Ok(())
 }

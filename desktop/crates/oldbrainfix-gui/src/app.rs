@@ -173,7 +173,7 @@ use crate::media_view::{
     self, Generated, Made, Offers, Out, Photo, PhotoCache, Recording, Speech, Viewed, Viewer,
 };
 use crate::month_view::{self, MonthAction};
-use crate::names::{area_name, offered_area_name, topic_name};
+use crate::names::{TakenNames, area_name, offered_area_name, topic_name};
 use crate::navigation::Navigation;
 use crate::note_history_view;
 use crate::note_steps::{self, LinesKept, See, State, Steps};
@@ -1317,19 +1317,23 @@ enum Dialog {
         unit: HeadsUpUnit,
         all_day: bool,
     },
-    /// Naming a new Area, or a new Topic of the Area `area`.
+    /// Naming a new Area, or a new Topic of the Area `area`, which
+    /// cannot take a name in `taken` (obf-1220).
     NewPlace {
         area: Option<String>,
         name: String,
+        taken: TakenNames,
     },
     /// Renaming the Area or Topic `id`, shown as `shown`, with its look
     /// as picked, `look`, one dialog: an Area's colour and icon
-    /// (obf-1014), a Topic's icon (obf-1156).
+    /// (obf-1014), a Topic's icon (obf-1156). Its name cannot be one in
+    /// `taken` (obf-1220).
     Rename {
         id: String,
         name: String,
         shown: String,
         look: Option<PlaceLook>,
+        taken: TakenNames,
     },
     Delete(Deleting),
     /// Picking the Note to merge `notes` into, by id and text: the
@@ -10637,15 +10641,19 @@ impl App {
             }
             Action::MergeAgain(merging, into) => self.merge_picked(merging, into)?,
             Action::NewArea => {
+                let taken = TakenNames::areas(&self.t, &places.areas()?, None);
                 self.dialog = Some(Dialog::NewPlace {
                     area: None,
                     name: String::new(),
+                    taken,
                 });
             }
             Action::NewTopic(area) => {
+                let taken = TakenNames::topics(&self.t, &places.topics(&area)?, None);
                 self.dialog = Some(Dialog::NewPlace {
                     area: Some(area),
                     name: String::new(),
+                    taken,
                 });
             }
             Action::Rename(id) => {
@@ -10664,11 +10672,20 @@ impl App {
                         .and_then(|a| a.colour.clone()),
                 });
                 let look = area.or(topic);
+                // The other Areas, or the other Topics of its Area.
+                let taken = match self.view.topic(&id) {
+                    Some(topic) => {
+                        let topics = places.topics(&topic.area_id)?;
+                        TakenNames::topics(&self.t, &topics, Some(&id))
+                    }
+                    None => TakenNames::areas(&self.t, &places.areas()?, Some(&id)),
+                };
                 self.dialog = Some(Dialog::Rename {
                     id,
                     name: shown.clone(),
                     shown,
                     look,
+                    taken,
                 });
             }
             // Not asked again for an Area being deleted (obf-1093).
@@ -10711,12 +10728,23 @@ impl App {
                 }
             }
             Action::AddPlace => {
-                if let Some(Dialog::NewPlace { area, name }) = &self.dialog {
-                    match area {
-                        Some(area) => drop(places.add_topic(area, name)?),
-                        None => drop(places.add_area(name)?),
+                if let Some(Dialog::NewPlace { area, name, taken }) = &mut self.dialog {
+                    let made = match area {
+                        Some(area) => places.add_topic(area, name).map(drop),
+                        None => places.add_area(name).map(drop),
+                    };
+                    match made {
+                        // A sync brought the name in meanwhile (obf-1220):
+                        // the dialog stays with the text and says why.
+                        Err(oldbrainfix_core::Error::NameTaken(_)) => {
+                            taken.refuse(name);
+                            self.focus = true;
+                        }
+                        made => {
+                            made?;
+                            self.dialog = None;
+                        }
                     }
-                    self.dialog = None;
                 }
             }
             Action::SaveName => {
@@ -10725,12 +10753,23 @@ impl App {
                     name,
                     shown,
                     look,
-                }) = &self.dialog
+                    taken,
+                }) = &mut self.dialog
                 {
                     // An unchanged starter name stays translatable.
                     if name.trim() != shown {
-                        places.rename(id, name)?;
+                        match places.rename(id, name) {
+                            // As for a new place (obf-1220): the look as
+                            // picked stays too, none of it kept yet.
+                            Err(oldbrainfix_core::Error::NameTaken(_)) => {
+                                taken.refuse(name);
+                                self.focus = true;
+                                return Ok(());
+                            }
+                            renamed => renamed?,
+                        }
                     }
+                    let look = &*look;
                     // Only what was changed: a sync meanwhile keeps the
                     // rest.
                     if let (Some(PlaceLook::Area(look)), Some(area)) = (look, self.view.area(id)) {
@@ -17704,7 +17743,19 @@ impl App {
     fn file_into_picked(&mut self, picked: Picked) -> oldbrainfix_core::Result<()> {
         let place = match picked {
             Picked::Place(place) => place,
-            Picked::Make { area, name } => file_into::make(&self.store, area.as_deref(), &name)?,
+            Picked::Make { area, name } => {
+                match file_into::make(&self.store, area.as_deref(), &name) {
+                    // A sync brought the name in meanwhile (obf-1220): still
+                    // naming, with the text and why.
+                    Err(oldbrainfix_core::Error::NameTaken(_)) => {
+                        if let Some(Dialog::FileInto { picker, .. }) = &mut self.dialog {
+                            picker.refuse(&name);
+                        }
+                        return Ok(());
+                    }
+                    made => made?,
+                }
+            }
             Picked::Close => {
                 self.dialog = None;
                 return Ok(());
@@ -21606,26 +21657,30 @@ impl App {
                         unit,
                         all_day,
                     } => custom_heads_up_form(ui, &t, (count, focus), (unit, *all_day), actions),
-                    Dialog::NewPlace { area, name } => {
+                    Dialog::NewPlace { area, name, taken } => {
                         let title = if area.is_some() {
                             t.new_topic()
                         } else {
                             t.new_area()
                         };
                         let form = (title, t.create(), Action::AddPlace);
-                        name_form(ui, &t, form, (name, focus), actions);
+                        name_form(ui, &t, form, (name, focus, Some(taken)), actions);
                     }
                     Dialog::Rename {
-                        name, look: None, ..
+                        name,
+                        look: None,
+                        taken,
+                        ..
                     } => {
                         let form = (t.rename(), t.save(), Action::SaveName);
-                        name_form(ui, &t, form, (name, focus), actions);
+                        name_form(ui, &t, form, (name, focus, Some(taken)), actions);
                     }
                     Dialog::Rename {
                         name,
                         look: Some(look),
+                        taken,
                         ..
-                    } => area_look_form(ui, &t, (name, focus), look, actions),
+                    } => area_look_form(ui, &t, (name, focus, taken), look, actions),
                     Dialog::NewKind { kind, name } => {
                         let title = match kind {
                             NewKind::Checklist => t.new_checklist(),
@@ -21633,7 +21688,7 @@ impl App {
                             _ => t.new_frog(),
                         };
                         let form = (title, t.create(), Action::CreateNamed);
-                        name_form(ui, &t, form, (name, focus), actions);
+                        name_form(ui, &t, form, (name, focus, None), actions);
                     }
                     Dialog::Delete(deleting) => delete_form(ui, &t, deleting, actions),
                     Dialog::Merge { query, others, .. } => {
@@ -24783,6 +24838,25 @@ fn title(ui: &mut Ui, title: &str) {
     design::dialog_title(ui, title);
 }
 
+/// Whether the name typed in `field` can be taken: not empty and not
+/// in `taken` (obf-1220), which is said under the field in red while it
+/// is. Enter there keeps the field the keyboard's.
+pub(crate) fn name_ready(
+    ui: &mut Ui,
+    field: &egui::Response,
+    name: &str,
+    taken: Option<&TakenNames>,
+) -> bool {
+    let reason = taken.and_then(|taken| taken.reason(name));
+    if let Some(reason) = reason {
+        ui.label(RichText::new(reason).color(ui.visuals().error_fg_color));
+        if field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+            field.request_focus();
+        }
+    }
+    reason.is_none() && !name.trim().is_empty()
+}
+
 /// A dialog's text field, taking the keyboard when `focus` says so.
 fn focused_field(
     ui: &mut Ui,
@@ -25361,17 +25435,18 @@ fn destructive(ui: &mut Ui, label: &str) -> bool {
     theme::destructive(ui, true, label).clicked()
 }
 
-/// Asks for a name: `(title, verb, done)` say what for. Enter takes it.
+/// Asks for a name: `(title, verb, done)` say what for. Enter takes it,
+/// unless `taken` holds it (obf-1220).
 fn name_form(
     ui: &mut Ui,
     t: &L10n,
     (heading, verb, done): (&str, &str, Action),
-    (name, focus): (&mut String, bool),
+    (name, focus, taken): (&mut String, bool, Option<&TakenNames>),
     actions: &mut Vec<Action>,
 ) {
     title(ui, heading);
     let field = focused_field(ui, t, (&mut *name, focus), "name", t.name_hint());
-    let ready = !name.trim().is_empty();
+    let ready = name_ready(ui, &field, name, taken);
     if ready && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
         actions.push(done.clone());
     }
@@ -26295,7 +26370,7 @@ fn people_form(
 fn area_look_form(
     ui: &mut Ui,
     t: &L10n,
-    (name, focus): (&mut String, bool),
+    (name, focus, taken): (&mut String, bool, &TakenNames),
     look: &mut PlaceLook,
     actions: &mut Vec<Action>,
 ) {
@@ -26306,7 +26381,7 @@ fn area_look_form(
         PlaceLook::Topic { .. } => title(ui, t.desk_topic_look_title()),
     }
     let field = focused_field(ui, t, (&mut *name, focus), "name", t.name_hint());
-    let ready = !name.trim().is_empty();
+    let ready = name_ready(ui, &field, name, Some(taken));
     if ready && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
         actions.push(Action::SaveName);
     }

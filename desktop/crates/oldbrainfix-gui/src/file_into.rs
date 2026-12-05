@@ -5,7 +5,8 @@
 //! the Areas in the person's own order (#280), each with its Topics by
 //! name and, in Advanced for who may set up a Topic there, "New
 //! Topic…", and "New Area…" at the end. A new place is named here and
-//! made, and the Note goes into it.
+//! made, and the Note goes into it; a name another place on its level
+//! has greys out Create (obf-1220).
 //!
 //! Enter in the filter takes the first row shown: the latest place filed
 //! into, else the first match, else New Area… with what is typed.
@@ -13,10 +14,10 @@
 use egui::{Id, Key, RichText, Ui};
 use oldbrainfix_core::{Area, DeviceSettings, PersonSettings, Places, Store, Topic};
 
-use crate::app::name_field;
+use crate::app::{name_field, name_ready};
 use crate::design;
 use crate::l10n::L10n;
-use crate::names::{area_name, topic_name};
+use crate::names::{TakenNames, area_name, topic_name};
 use crate::text_menu;
 use crate::theme;
 
@@ -40,11 +41,13 @@ enum Row {
     NewArea,
 }
 
-/// Naming a new Area, or a new Topic of the Area `area`.
+/// Naming a new Area, or a new Topic of the Area `area`, which cannot
+/// take a name in `taken` (obf-1220).
 #[derive(Debug, Clone, PartialEq)]
 struct Naming {
     area: Option<String>,
     name: String,
+    taken: TakenNames,
 }
 
 /// What File into… came to.
@@ -63,6 +66,9 @@ pub enum Picked {
 #[derive(Debug, Clone, PartialEq)]
 pub struct FileIntoPicker {
     tree: Vec<Branch>,
+    /// Every Area with its Topics, also those the tree leaves out: their
+    /// names are taken all the same (obf-1220).
+    places: Vec<(Area, Vec<Topic>)>,
     /// The places filed into last that the tree lists, the latest first,
     /// each as its Area and, for a Topic, the Topic.
     recent: Vec<(Area, Option<Topic>)>,
@@ -109,6 +115,7 @@ impl FileIntoPicker {
             .collect();
         Ok(FileIntoPicker {
             tree,
+            places: areas.to_vec(),
             recent,
             query: String::new(),
             naming: None,
@@ -121,6 +128,15 @@ impl FileIntoPicker {
     /// Whether a new place is being named.
     pub fn naming(&self) -> bool {
         self.naming.is_some()
+    }
+
+    /// Takes `name` for the place being named too: the core refused it,
+    /// as a sync brought it in since File into… opened (obf-1220).
+    pub fn refuse(&mut self, name: &str) {
+        if let Some(naming) = &mut self.naming {
+            naming.taken.refuse(name);
+            self.focus = true;
+        }
     }
 
     /// From naming a new place back to the list, nothing made.
@@ -304,19 +320,30 @@ impl FileIntoPicker {
             Row::Place(id) => Some(Picked::Place(id)),
             Row::NewTopic(area) => {
                 // What is typed matched a name there already: left out.
-                self.start_naming(Some(area), String::new());
+                self.start_naming(t, Some(area), String::new());
                 None
             }
             Row::NewArea => {
                 let name = self.query.trim().to_string();
-                self.start_naming(None, name);
+                self.start_naming(t, None, name);
                 None
             }
         }
     }
 
-    fn start_naming(&mut self, area: Option<String>, name: String) {
-        self.naming = Some(Naming { area, name });
+    fn start_naming(&mut self, t: &L10n, area: Option<String>, name: String) {
+        let taken = match &area {
+            Some(id) => {
+                let topics = self.places.iter().find(|(a, _)| a.id == *id);
+                let topics = topics.map_or(&[][..], |(_, topics)| topics.as_slice());
+                TakenNames::topics(t, topics, None)
+            }
+            None => {
+                let areas: Vec<Area> = self.places.iter().map(|(a, _)| a.clone()).collect();
+                TakenNames::areas(t, &areas, None)
+            }
+        };
+        self.naming = Some(Naming { area, name, taken });
         self.focus = true;
     }
 
@@ -340,7 +367,7 @@ impl FileIntoPicker {
         );
         text_menu::show(ui, t, &field, &naming.name);
         name_field(ui, &field, t.name_hint());
-        let ready = !naming.name.trim().is_empty();
+        let ready = name_ready(ui, &field, &naming.name, Some(&naming.taken));
         let mut made = ready && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
         let mut back = false;
         ui.horizontal(|ui| {
