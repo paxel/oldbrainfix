@@ -52,7 +52,7 @@ use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 40] = [
+const SCENARIOS: [&str; 41] = [
     "added-grammars",
     "area-order",
     "area-order-shown",
@@ -69,6 +69,7 @@ const SCENARIOS: [&str; 40] = [
     "frogs",
     "grooming",
     "help",
+    "help-aliases",
     "hidden-from-ai",
     "history",
     "import",
@@ -205,6 +206,15 @@ fn load(scenario: &str, now: &str) -> Result<Store, Box<dyn std::error::Error>> 
     // generator's store held Ada's.
     if scenario == "help" {
         oldbrainfix_core::OwnProfile::new(&store).apply_defaults("Ada", None)?;
+    }
+    // And the `help-aliases` one held the phone's, taken over (obf-1222).
+    if scenario == "help-aliases" {
+        let own = oldbrainfix_core::OwnProfile::new(&store);
+        let joiner = joiner_key().public_key();
+        own.apply_defaults("Ada", None)?;
+        own.take(None, &joiner)?;
+        let profile = read_json(&fixtures().join(scenario).join("profile.json"))?;
+        own.take(Some(&profile), &joiner)?;
     }
     Ok(store)
 }
@@ -2772,11 +2782,10 @@ fn help_texts(german: bool) -> oldbrainfix_core::HelpTexts<'static> {
     }
 }
 
-/// What the `help` scenario made at each step, as `help.json` holds it.
-fn write_help_steps(store: &Store) -> Result<Vec<Vec<String>>, Box<dyn std::error::Error>> {
-    use oldbrainfix_core::OwnProfile;
-    use oldbrainfix_core::help_notes::{self, HelpNotes, WhatsNew};
-    let mut bundle = WhatsNew::new();
+/// The What's new the `help` scenarios bundle, as the generator's
+/// `_helpBundle`.
+fn help_bundle() -> oldbrainfix_core::WhatsNew {
+    let mut bundle = oldbrainfix_core::WhatsNew::new();
     for (v, en, de) in [
         ("0.5.0", "Added\n• More.", "Neu\n• Mehr."),
         ("0.4.0", "Added\n• Help Notes.", "Neu\n• Hilfe-Notizen."),
@@ -2788,6 +2797,14 @@ fn write_help_steps(store: &Store) -> Result<Vec<Vec<String>>, Box<dyn std::erro
         ];
         bundle.insert(v.into(), by_lang.into());
     }
+    bundle
+}
+
+/// What the `help` scenario made at each step, as `help.json` holds it.
+fn write_help_steps(store: &Store) -> Result<Vec<Vec<String>>, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::OwnProfile;
+    use oldbrainfix_core::help_notes::{self, HelpNotes};
+    let bundle = help_bundle();
     OwnProfile::new(store).apply_defaults("Ada", None)?;
     let help = HelpNotes::new(store);
     let mut made = Vec::new();
@@ -2811,6 +2828,75 @@ fn write_help_steps(store: &Store) -> Result<Vec<Vec<String>>, Box<dyn std::erro
 /// The generator's `help` scenario (#180).
 fn write_help(store: &Store) -> Built {
     write_help_steps(store).map(drop)
+}
+
+/// The generator's `help-aliases` scenario (obf-1222): the computer's
+/// help Notes, the phone's arriving under its Profile id, the phone's
+/// Profile taken over (`profile.json`) and the aliases joined twice; then
+/// the kept Area deleted, a Note still filed in the alias's Area that is
+/// gone, and the aliases joined twice again.
+fn write_help_aliases(store: &Store) -> Built {
+    use oldbrainfix_core::OwnProfile;
+    use oldbrainfix_core::help_notes::{self, HelpNotes};
+    use oldbrainfix_core::text_format::{self, StoredText};
+    let joiner = joiner_key().public_key();
+    let own = OwnProfile::new(store);
+    own.apply_defaults("Ada", None)?;
+    own.take(None, &joiner)?;
+    let bundle = help_bundle();
+    let help = HelpNotes::new(store);
+    help.make_due("0.4.1", false, "en", &help_texts(false), &bundle)?;
+    let person = own.get()?.ok_or("a Profile")?.id;
+    let tips = Places::new(store).add_topic(&help_notes::area_id(&person), "Tips")?;
+    Notes::new(store).capture("Ask about backups", Some(&tips.id), None)?;
+    // What the phone wrote under its Profile id, as it arrives.
+    let phone = "000000000000000000000000000000f1";
+    let area = help_notes::area_id(phone);
+    store.append(&area, place_keys::TYPE, Some(place_keys::TYPE_AREA), None)?;
+    store.append(&area, place_keys::NAME, Some("Old Brain Fix"), None)?;
+    store.append(
+        &area,
+        place_keys::COLOUR,
+        Some(help_notes::AREA_COLOUR),
+        None,
+    )?;
+    store.append(&area, place_keys::ICON, Some(help_notes::AREA_ICON), None)?;
+    for v in ["0.4.0", "0.5.0"] {
+        let id = help_notes::whats_new_id(phone, v);
+        let en = &bundle[v]["en"];
+        let text = format!("What's new in {v}\n\n{en}");
+        let text = StoredText::of(text_format::PLAIN, &text, text_format::VERSION).encode();
+        store.append(&id, note_keys::TYPE, Some(note_keys::TYPE_NOTE), None)?;
+        store.append(
+            &id,
+            note_keys::CAPTURED,
+            Some("2026-01-01T09:00:00.000Z"),
+            None,
+        )?;
+        store.append(&id, note_keys::TEXT, Some(&text), None)?;
+        store.append(&id, note_keys::PLACE, Some(&area), None)?;
+    }
+    let profile = read_json(&fixtures().join("help-aliases").join("profile.json"))?;
+    own.take(Some(&profile), &joiner)?;
+    let none = std::collections::HashSet::new();
+    assert!(help.join_aliases(&none)?);
+    assert!(!help.join_aliases(&none)?);
+    Places::new(store).delete_area(&area, NotesGo::Unsorted)?;
+    let late = "note:late";
+    let text = StoredText::of(text_format::PLAIN, "Read the guide", text_format::VERSION).encode();
+    store.append(late, note_keys::TYPE, Some(note_keys::TYPE_NOTE), None)?;
+    store.append(
+        late,
+        note_keys::CAPTURED,
+        Some("2026-01-01T09:30:00.000Z"),
+        None,
+    )?;
+    store.append(late, note_keys::TEXT, Some(&text), None)?;
+    let mine = help_notes::area_id(&person);
+    store.append(late, note_keys::PLACE, Some(&mine), None)?;
+    assert!(help.join_aliases(&none)?);
+    assert!(!help.join_aliases(&none)?);
+    Ok(())
 }
 
 #[test]
@@ -3616,7 +3702,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 40] = [
+    let writers: [(&str, Writer); 41] = [
         ("added-grammars", write_added_grammars),
         ("area-order", write_area_order),
         ("area-order-shown", write_area_order_shown),
@@ -3633,6 +3719,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("frogs", write_frogs),
         ("grooming", write_grooming),
         ("help", write_help),
+        ("help-aliases", write_help_aliases),
         ("hidden-from-ai", write_hidden_from_ai),
         ("history", write_history),
         ("import", write_import),

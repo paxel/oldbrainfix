@@ -63,6 +63,17 @@ The Quick start and What the icons mean are written as formatted texts from 0.5.
 
 From 0.7.0 the Quick start and What the icons mean are no longer made, neither on a fresh start nor on an update: Spotlights explain each screen instead (ADR 0055). What's new in X.Y.Z is made as above. Those already made stay as the user has them, with their ids, the Quick start's Agenda row and their links. The sections above on their words, pictures and links describe the Notes made up to 0.6.1.
 
+## Amendment: one help Area after two Profiles met (obf-1222, #548, Q18 (a))
+
+Two of the user's own Devices that each had a Profile made a help Area each, under each Profile id, and once they were paired as one's own (ADR 0017) both showed, the What's new split between them. Both cores now bring them together at every start, before the version check, as a pairing changes no version (`HelpNotes.joinAliases`, `HelpNotes::join_aliases`); no question is asked, as it is the app's own Area:
+
+- **The Area.** The help Area of each id the own Profile replaced (its aliases, by id) is merged into the kept Profile's, `area:help-<profile>`, as Grooming merges two Areas (ADR 0067's obf-1221 amendment: Topics, every Note filed in it, Hidden from AI, then the alias Area deleted), whatever either is called. When the kept one is gone it is made again, and when it never was, with the alias Area's name, colour and icon. Notes still filed in an alias Area that is gone, as when they arrived from a Device that had not met the other yet, are filed into the kept one.
+- **What's new twice.** Of a What's new of one version under two of the ids (`note:help-<id>-whats-new-<version>`), neither in the trash nor merged, the kept Profile's stays, else the first alias's by id, and every other goes to the trash with what it spawned, as a deletion does. The ids are found among the Notes ever filed in a help Area of the person, as every What's new was made into one. A Quick start or What the icons mean under an alias id moves with the Area and is not compared.
+- **Whose writes count.** An Area or a What's new counts only when every `$type` of it in the log came from one of the user's own Devices (as above, ADR 0040): another person's Device that wrote under one of the ids neither gets the user's Notes moved into its Area nor has a copy of the user's sent to the trash. An alias Area with a Note filed in it that is not the own Devices' so stays as it is: moving that Note would write an entry of this Device under its id, and a help id would then count as made by the user.
+- **Left as they are.** Nothing in a Legacy space (ADR 0066); nothing for an Area the phone holds locked (its Area Locks; the desktop has none); no merge where this Device is no Manager of both Areas or the two are shared otherwise (`Places.mayJoin`, the rule `mayMerge` applies to two Areas without the one-name rule), and the kept Area is made again only when the alias Area lies in no Shared Area.
+
+Every Device writes the same: the kept Profile and its aliases are the same on all of them after a sync, the ids are fixed, and a Device that joined them writes nothing more, so two that join them apart end the same. Without an alias the step reads one setting. The cross-core fixture `help-aliases` writes the same log from both cores.
+
 ## Considered
 
 - Ids by version only, as the Starter Set's (rejected: a help Note filed into a Shared Area would mix with another person's).
@@ -71,6 +82,7 @@ From 0.7.0 the Quick start and What the icons mean are no longer made, neither o
 - Dating the help Notes' entries back like a planting (rejected: their Note History would show a date the user never saw; the made-once check already keeps a second Device from writing them).
 - Failing every build when the current version has no Play notes (rejected: the notes are written at release time, so every branch build would fail until then).
 - Quick start Lines for Tallies, Sessions or Frogs marked Advanced (rejected: Simple is picked by default; the Quick start teaches what Simple offers).
+- For two help Areas after a pairing (obf-1222): asking the user which to keep (rejected: it is the app's own Area, and every Device would have to agree on the answer); leaving the merge to Grooming (rejected: it offers only Areas of one name, and the help Area may be renamed or called "Old Brain Fix (2)"); keeping the What's new copy written first rather than the kept Profile's (rejected: the dates differ between Devices only by their clocks, the ids do not).
 - A new version of the Quick start for people who have the 0.4.0 one, under a new id such as `note:help-<profile>-quick-start-2`, the old one kept (rejected for #260: a second Checklist of the same steps in the same Area, and a second "Quick start" row on the Agenda; the What's new already reaches everyone who updates).
 
 ## Consequences

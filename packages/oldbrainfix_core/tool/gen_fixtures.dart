@@ -1235,6 +1235,74 @@ final _scenarios = <Scenario>[
     },
   ),
   (
+    name: 'help-aliases',
+    about:
+        'One help Area after two Profiles met (obf-1222, ADR 0042): Ada\'s '
+        'computer makes the What\'s new of 0.4.0 and 0.4.1 in its help Area, '
+        'with a Topic "Tips" and a Note in it; the help Area and the What\'s '
+        'new of 0.4.0 and 0.5.0 her phone made under its own Profile id '
+        'arrive; the computer takes the phone\'s Profile over '
+        '(`help-aliases/profile.json`, signed by the joiner\'s key), its own '
+        'id becoming the alias. Joining the aliases files the alias\'s help '
+        'Area into the kept one with its Topic and deletes it, and sends the '
+        'alias\'s copy of the What\'s new of 0.4.0 to the trash; a second '
+        'join writes nothing. The kept Area deleted with its Notes sent back '
+        'to Unsorted, a Note arrives still filed in the alias\'s Area that '
+        'is gone: joining makes the kept Area again and files the Note into '
+        'it; one more join writes nothing.',
+    build: (store) {
+      final joiner = SigningKey.fromSeed(_joinerSeed);
+      store
+        ..applyProfileDefaults(name: 'Ada')
+        ..takeOwnProfile(null, from: joiner.publicKey);
+      final help = HelpNotes(store);
+      help.makeDue(
+        version: '0.4.1',
+        fresh: false,
+        language: 'en',
+        texts: _helpEnglish,
+        whatsNew: _helpBundle,
+      );
+      final mine = HelpNotes.areaId(store.ownProfile!.id);
+      final tips = Places(store).addTopic(mine, 'Tips');
+      Notes(store).capture('Ask about backups', place: tips.id);
+      // What the phone wrote under its Profile id, as it arrives.
+      const phone = _helpAliasKept;
+      final area = HelpNotes.areaId(phone);
+      store.append(area, PlaceKeys.type, PlaceKeys.typeArea);
+      store.append(area, PlaceKeys.name, 'Old Brain Fix');
+      store.append(area, PlaceKeys.colour, HelpNotes.areaColour);
+      store.append(area, PlaceKeys.icon, HelpNotes.areaIcon);
+      for (final v in ['0.4.0', '0.5.0']) {
+        final id = HelpNotes.whatsNewId(phone, v);
+        final text = "What's new in $v\n\n${_helpBundle[v]?['en']}";
+        store.append(id, NoteKeys.type, NoteKeys.typeNote);
+        store.append(id, NoteKeys.captured, '2026-01-01T09:00:00.000Z');
+        store.append(
+          id,
+          NoteKeys.text,
+          StoredText.of(TextFormats.plain, text).encode(),
+        );
+        store.append(id, NoteKeys.place, area);
+      }
+      store.takeOwnProfile(_helpAliasProfile(), from: joiner.publicKey);
+      help.joinAliases();
+      help.joinAliases();
+      Places(store).deleteArea(area, NotesGo.unsorted);
+      const late = 'note:late';
+      store.append(late, NoteKeys.type, NoteKeys.typeNote);
+      store.append(late, NoteKeys.captured, '2026-01-01T09:30:00.000Z');
+      store.append(
+        late,
+        NoteKeys.text,
+        StoredText.of(TextFormats.plain, 'Read the guide').encode(),
+      );
+      store.append(late, NoteKeys.place, mine);
+      help.joinAliases();
+      help.joinAliases();
+    },
+  ),
+  (
     name: 'edits',
     about:
         'What the desktop writes beyond the other scenarios: Areas and '
@@ -6425,6 +6493,30 @@ Map<String, Object> _favouritesForeign(Store writer, Directory out) {
 
 /// The ids each step of the `help` scenario made.
 final _helpMade = <List<String>>[];
+
+/// The Profile id the `help-aliases` scenario's phone made, the one kept.
+const _helpAliasKept = '000000000000000000000000000000f1';
+
+/// The phone's Profile the `help-aliases` scenario's computer takes over:
+/// named by the user, so a Profile with the defaults takes it without a
+/// question, signed by the joiner's key.
+Map<String, Object?> _helpAliasProfile() {
+  final joiner = SigningKey.fromSeed(_joinerSeed);
+  final record = const Profile(
+    id: _helpAliasKept,
+    name: 'Ada L.',
+    version: 3,
+  ).encode();
+  return SignedProfile(
+    record: record,
+    signer: joiner.publicBase64,
+    sig: joiner.sign(profileRecordBytes(record)),
+    first: joiner.publicBase64,
+    keys: const [],
+    aliases: const [],
+    fresh: false,
+  ).toJson();
+}
 
 /// The texts of the `help` scenario, as an English and a German Device
 /// write them.
@@ -15492,6 +15584,8 @@ Future<void> main(List<String> args) async {
     'and the marks it named, at the length of the log it was tried on.\n'
     '- `help/help.json`: the ids of the help Notes each step of the `help` '
     'scenario made, in the order it made them.\n'
+    '- `help-aliases/profile.json`: the phone\'s signed Profile the '
+    '`help-aliases` scenario\'s computer takes over.\n'
     '- `list-switch/kinds.json`: the kind of each Note of the '
     '`list-switch` log, with the name and description its text shows as; '
     'its `checklists.json` and `shopping.json` as for the logs above.\n'
@@ -16301,6 +16395,12 @@ Future<void> main(List<String> args) async {
         _write(
           File('${out.path}/help.json'),
           '${_json.convert({'made': _helpMade})}\n',
+        );
+      }
+      if (scenario.name == 'help-aliases') {
+        _write(
+          File('${out.path}/profile.json'),
+          '${_json.convert(_helpAliasProfile())}\n',
         );
       }
       if (scenario.name == 'list-switch') {

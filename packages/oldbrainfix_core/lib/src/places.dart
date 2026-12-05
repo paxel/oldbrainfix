@@ -1,3 +1,5 @@
+import 'package:meta/meta.dart';
+
 import 'device_settings.dart';
 import 'findings.dart';
 import 'hidden_from_ai.dart';
@@ -420,10 +422,7 @@ class Places {
   bool mayMerge(String from, String into) {
     if (from == into || store.isLegacySpace) return false;
     if ((areaById(from), areaById(into)) case (final a?, final b?)) {
-      return nameKey(a.name) == nameKey(b.name) &&
-          store.mayManage(a.id) &&
-          store.mayManage(b.id) &&
-          sameSharing(a.id, b.id);
+      return nameKey(a.name) == nameKey(b.name) && mayJoin(a.id, b.id);
     }
     if ((topicById(from), topicById(into)) case (final a?, final b?)) {
       return a.areaId == b.areaId &&
@@ -432,6 +431,13 @@ class Places {
     }
     return false;
   }
+
+  /// Whether the Areas [a] and [b] may become one, whatever their names
+  /// (obf-1221, obf-1222): this Device a Manager of both and both shared
+  /// alike ([sameSharing]).
+  @internal
+  bool mayJoin(String a, String b) =>
+      store.mayManage(a) && store.mayManage(b) && sameSharing(a, b);
 
   /// Whether the Areas [a] and [b] are shared alike (obf-1221): both
   /// with nobody, or both with the same Devices, each holding the same
@@ -485,6 +491,17 @@ class Places {
         _mergeTopic(from, into);
         return;
       }
+      joinArea(from, into);
+    });
+  }
+
+  /// The writes of [mergePlace] for the Area [from] merged into the Area
+  /// [into], in one batch and without its checks: also for the help
+  /// Areas of one person (obf-1222, `HelpNotes.joinAliases`), which may
+  /// carry two names.
+  @internal
+  void joinArea(String from, String into) {
+    store.batch(() {
       final kept = {for (final topic in topics(into)) topic.id: topic.name};
       final named = <String, String>{};
       for (final id in byAge(kept.keys)) {
@@ -500,7 +517,7 @@ class Places {
           named[key] = id;
         }
       }
-      _refile(from, into);
+      refile(from, into);
       if (store.isMarkedHiddenFromAi(from) &&
           !store.isMarkedHiddenFromAi(into) &&
           store.mayHideFromAi(into)) {
@@ -553,14 +570,16 @@ class Places {
   /// Merges the Topic [from] into the Topic [into], inside a batch: its
   /// Notes are filed into [into], then it is deleted.
   void _mergeTopic(String from, String into) {
-    _refile(from, into);
+    refile(from, into);
     store.append(from, PlaceKeys.type, null);
   }
 
   /// Files every Note whose place is [place] now into [to], those in the
   /// trash and merged ones too, so none comes back into a place that is
-  /// gone; by id.
-  void _refile(String place, String to) {
+  /// gone; by id. Also for Notes still filed in a help Area that is gone
+  /// (obf-1222, `HelpNotes.joinAliases`).
+  @internal
+  void refile(String place, String to) {
     final ever = store.everWith(NoteKeys.place, place).toList()..sort();
     final fields = store.currentFieldsOf(ever);
     for (final id in ever) {

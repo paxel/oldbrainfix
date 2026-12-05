@@ -295,6 +295,353 @@ fn a_build_without_its_whats_new_makes_it_once_a_build_brings_it() -> TestResult
     Ok(())
 }
 
+/// Ann's phone and computer, each with a Profile of its own and the
+/// help Notes of `phone` and `desk` made apart before, each under its own
+/// id, paired as her own: both with the defaults, the lower id stays and
+/// the other becomes its alias (ADR 0017, obf-1222).
+struct Paired {
+    phone: Store,
+    desk: Store,
+    kept: String,
+    alias: String,
+    desk_id: String,
+}
+
+fn paired(phone: Option<&str>, desk: Option<&str>) -> Made<Paired> {
+    let ann = device(1, "Ann")?;
+    let computer = device(2, "Desk")?;
+    let desk_id = person(&computer)?;
+    if let Some(v) = phone {
+        make(&ann, v, false)?;
+    }
+    if let Some(v) = desk {
+        make(&computer, v, false)?;
+    }
+    pair(&ann, &computer)?;
+    let kept = person(&ann)?;
+    let aliases = OwnProfile::new(&ann).aliases()?;
+    let [alias] = aliases.as_slice() else {
+        return Err("one alias".into());
+    };
+    Ok(Paired {
+        alias: alias.clone(),
+        phone: ann,
+        desk: computer,
+        kept,
+        desk_id,
+    })
+}
+
+/// `ann` and `computer` paired as one person's own and synced twice.
+fn pair(ann: &Store, computer: &Store) -> TestResult {
+    for (store, peer) in [(computer, ann), (ann, computer)] {
+        store.remember_device(&PairedDevice {
+            id: peer.device_id()?,
+            name: String::new(),
+            fingerprint: String::new(),
+            host: None,
+            port: None,
+            last_sync: store.now(),
+            shared: false,
+        })?;
+    }
+    exchange(ann, computer)?;
+    exchange(ann, computer)
+}
+
+fn join(store: &Store) -> Result<bool> {
+    HelpNotes::new(store).join_aliases(&HashSet::new())
+}
+
+/// The ids of the What's new in `store`'s help Area that are not in the
+/// trash.
+fn whats_new(store: &Store) -> Made<Vec<String>> {
+    let mut ids: Vec<String> = Notes::new(store)
+        .inside(&area_id(&person(store)?))?
+        .into_iter()
+        .map(|n| n.id)
+        .filter(|id| id.contains("-whats-new-"))
+        .collect();
+    ids.sort();
+    Ok(ids)
+}
+
+fn area_ids(store: &Store) -> Made<Vec<String>> {
+    Ok(Places::new(store)
+        .areas()?
+        .into_iter()
+        .map(|a| a.id)
+        .collect())
+}
+
+#[test]
+fn without_an_alias_nothing_is_written() -> TestResult {
+    let ann = device(1, "Ann")?;
+    make(&ann, "0.4.1", false)?;
+    let written = ann.all_entries()?.len();
+    assert!(!join(&ann)?);
+    assert_eq!(ann.all_entries()?.len(), written);
+    Ok(())
+}
+
+/// The alias's help Area goes into the kept Profile's, whatever it is
+/// called, with its Topics, and a What's new twice keeps the kept
+/// Profile's; the next start writes nothing.
+#[test]
+fn the_aliass_help_area_goes_into_the_kept_profiles() -> TestResult {
+    let Paired {
+        phone: ann,
+        desk,
+        kept,
+        alias,
+        desk_id,
+        ..
+    } = paired(Some("0.4.1"), Some("0.5.0"))?;
+    let (from, into) = (area_id(&alias), area_id(&kept));
+    let places = Places::new(&ann);
+    assert_eq!(places.areas()?.len(), 2);
+    places.rename(&from, "Help")?;
+    let tips = places.add_topic(&from, "Tips")?;
+    let mine = Notes::new(&ann).capture("Ask about backups", Some(&tips.id), None)?;
+
+    assert!(join(&ann)?);
+    assert_eq!(area_ids(&ann)?, std::slice::from_ref(&into));
+    let area = places.area_by_id(&into)?.ok_or("the Area")?;
+    assert_eq!(area.name, "Old Brain Fix");
+    let topic = places.topic_by_id(&tips.id)?.ok_or("the Topic")?;
+    assert_eq!(topic.area_id, into);
+    let note = Notes::new(&ann).by_id(&mine.id)?.ok_or("the Note")?;
+    assert_eq!(note.place.as_deref(), Some(tips.id.as_str()));
+    let mut expected = vec![
+        whats_new_id(&kept, "0.4.0"),
+        whats_new_id(&kept, "0.4.1"),
+        whats_new_id(&desk_id, "0.5.0"),
+    ];
+    expected.sort();
+    assert_eq!(whats_new(&ann)?, expected);
+    for v in ["0.4.0", "0.4.1"] {
+        let twin = Notes::new(&ann)
+            .by_id(&whats_new_id(&alias, v))?
+            .ok_or("the copy")?;
+        assert!(twin.trashed.is_some(), "{v}");
+        assert_eq!(twin.place.as_deref(), Some(into.as_str()), "{v}");
+    }
+
+    let written = ann.all_entries()?.len();
+    assert!(!join(&ann)?);
+    assert_eq!(ann.all_entries()?.len(), written);
+    assert_eq!(OwnProfile::new(&desk).aliases()?, [alias]);
+    Ok(())
+}
+
+#[test]
+fn two_devices_that_join_them_apart_end_the_same() -> TestResult {
+    let p = paired(Some("0.4.1"), Some("0.5.0"))?;
+    assert!(join(&p.phone)?);
+    assert!(join(&p.desk)?);
+    exchange(&p.phone, &p.desk)?;
+    let shown = whats_new(&p.phone)?;
+    assert_eq!(shown.len(), 3);
+    for store in [&p.phone, &p.desk] {
+        assert_eq!(area_ids(store)?, [area_id(&p.kept)]);
+        assert_eq!(whats_new(store)?, shown);
+        let written = store.all_entries()?.len();
+        assert!(!join(store)?);
+        assert_eq!(store.all_entries()?.len(), written);
+    }
+    Ok(())
+}
+
+#[test]
+fn a_note_arriving_in_the_gone_alias_area_is_filed_into_the_kept_one() -> TestResult {
+    let p = paired(Some("0.4.1"), Some("0.5.0"))?;
+    assert!(join(&p.phone)?);
+    // The computer files a Note into the Area it still holds.
+    let late = Notes::new(&p.desk).capture("Read the guide", Some(&area_id(&p.alias)), None)?;
+    exchange(&p.phone, &p.desk)?;
+    assert!(
+        Places::new(&p.phone)
+            .area_by_id(&area_id(&p.alias))?
+            .is_none()
+    );
+    assert!(join(&p.phone)?);
+    let note = Notes::new(&p.phone).by_id(&late.id)?.ok_or("the Note")?;
+    assert_eq!(note.place, Some(area_id(&p.kept)));
+    Ok(())
+}
+
+#[test]
+fn the_kept_area_gone_is_made_again_never_made_with_the_aliass_look() -> TestResult {
+    let p = paired(Some("0.4.1"), Some("0.5.0"))?;
+    Places::new(&p.phone).delete_area(&area_id(&p.kept), NotesGo::Trash)?;
+    assert!(join(&p.phone)?);
+    assert_eq!(area_ids(&p.phone)?, [area_id(&p.kept)]);
+
+    // Never made: only the Device that gives its id up made one.
+    let ann = device(1, "Ann")?;
+    let computer = device(2, "Desk")?;
+    let mut ids = [person(&ann)?, person(&computer)?];
+    ids.sort();
+    let later = if person(&ann)? == ids[1] {
+        &ann
+    } else {
+        &computer
+    };
+    make(later, "0.4.1", false)?;
+    Places::new(later).set_colour(&area_id(&ids[1]), Some("FF0000"))?;
+    pair(&ann, &computer)?;
+    assert_eq!(person(&ann)?, ids[0]);
+    assert_eq!(OwnProfile::new(&ann).aliases()?, [ids[1].clone()]);
+    assert!(join(&ann)?);
+    let places = Places::new(&ann);
+    let area = places.area_by_id(&area_id(&ids[0]))?.ok_or("the Area")?;
+    assert_eq!(
+        (
+            area.name.as_str(),
+            area.colour.as_deref(),
+            area.icon.as_deref()
+        ),
+        ("Old Brain Fix", Some("FF0000"), Some(AREA_ICON))
+    );
+    assert_eq!(places.areas()?.len(), 1);
+    let note = Notes::new(&ann)
+        .by_id(&whats_new_id(&ids[1], "0.4.0"))?
+        .ok_or("the Note")?;
+    assert_eq!(note.place, Some(area_id(&ids[0])));
+    Ok(())
+}
+
+#[test]
+fn an_area_of_the_area_locks_is_left_as_it_is_with_its_whats_new() -> TestResult {
+    let p = paired(Some("0.4.1"), Some("0.5.0"))?;
+    for id in [&p.alias, &p.kept] {
+        let locked = HashSet::from([area_id(id)]);
+        let written = p.phone.all_entries()?.len();
+        assert!(!HelpNotes::new(&p.phone).join_aliases(&locked)?);
+        assert_eq!(p.phone.all_entries()?.len(), written);
+        assert_eq!(Places::new(&p.phone).areas()?.len(), 2);
+    }
+    Ok(())
+}
+
+/// Ben, another person, writes `entities` into `ann` as a sync of a
+/// Shared Area may bring them: each entity's fields.
+fn ben_writes(ann: &Store, entities: &[(String, Vec<(&str, String)>)]) -> TestResult {
+    let ben = device(3, "Ben")?;
+    for (id, fields) in entities {
+        for (field, value) in fields {
+            ben.append(id, field, Some(value), None)?;
+        }
+    }
+    let wire: Vec<_> = ben
+        .entries_since(&HashMap::new())?
+        .iter()
+        .map(|e| e.wire())
+        .collect();
+    let mut report = crate::ImportReport::default();
+    ann.apply_entries(&wire, &[ben.own_key_record()?], None, &mut report)?;
+    Ok(())
+}
+
+fn foreign_area() -> Vec<(&'static str, String)> {
+    vec![
+        (place_keys::TYPE, place_keys::TYPE_AREA.to_string()),
+        (place_keys::NAME, "Old Brain Fix".to_string()),
+    ]
+}
+
+fn foreign_note(place: &str) -> Vec<(&'static str, String)> {
+    vec![
+        (note_keys::TYPE, note_keys::TYPE_NOTE.to_string()),
+        (note_keys::CAPTURED, "2026-03-01T09:00:00.000Z".to_string()),
+        (note_keys::PLACE, place.to_string()),
+    ]
+}
+
+/// Ben writes under the alias's id, once with an empty Area, as a Note
+/// of his filed in it keeps it apart on its own, or under the kept id;
+/// the user's own help Notes lie under the other id.
+#[test]
+fn an_area_or_whats_new_another_person_wrote_under_an_id_counts_for_nothing() -> TestResult {
+    for (under_alias, filed) in [(true, false), (true, true), (false, true)] {
+        let ann = device(1, "Ann")?;
+        let computer = device(2, "Desk")?;
+        let mut ids = [person(&ann)?, person(&computer)?];
+        ids.sort();
+        let (mine, his) = if under_alias {
+            (ids[0].clone(), ids[1].clone())
+        } else {
+            (ids[1].clone(), ids[0].clone())
+        };
+        let maker = if person(&ann)? == mine {
+            &ann
+        } else {
+            &computer
+        };
+        make(maker, "0.4.0", false)?;
+        pair(&ann, &computer)?;
+        assert_eq!(person(&ann)?, ids[0]);
+        let twin = whats_new_id(&his, "0.4.0");
+        let mut written = vec![(area_id(&his), foreign_area())];
+        if filed {
+            written.push((twin.clone(), foreign_note(&area_id(&his))));
+        }
+        ben_writes(&ann, &written)?;
+        assert_eq!(Places::new(&ann).areas()?.len(), 2, "{under_alias}");
+
+        assert!(!join(&ann)?, "{under_alias} {filed}");
+        assert_eq!(Places::new(&ann).areas()?.len(), 2, "{under_alias}");
+        let mut ids = vec![whats_new_id(&mine, "0.4.0")];
+        if filed {
+            ids.push(twin);
+        }
+        for id in ids {
+            let note = Notes::new(&ann).by_id(&id)?.ok_or("the Note")?;
+            assert!(note.trashed.is_none(), "{id}");
+        }
+    }
+    Ok(())
+}
+
+/// An alias's Area holding a Note another person wrote stays as it is,
+/// and the Note counts for nothing.
+#[test]
+fn an_alias_area_holding_a_note_another_person_wrote_stays_as_it_is() -> TestResult {
+    let p = paired(Some("0.4.1"), Some("0.4.1"))?;
+    // A What's new nobody made, under the kept id.
+    let his = whats_new_id(&p.kept, "0.5.0");
+    ben_writes(&p.phone, &[(his.clone(), foreign_note(&area_id(&p.alias)))])?;
+    join(&p.phone)?;
+    assert_eq!(Places::new(&p.phone).areas()?.len(), 2);
+    let note = Notes::new(&p.phone).by_id(&his)?.ok_or("the Note")?;
+    assert_eq!(note.place, Some(area_id(&p.alias)));
+    assert_eq!(make(&p.phone, "0.5.0", false)?, [his]);
+    Ok(())
+}
+
+/// An alias's Area shared otherwise than the kept one stays as it is,
+/// also when the kept one is gone.
+#[test]
+fn an_alias_area_shared_otherwise_stays_as_it_is() -> TestResult {
+    let p = paired(Some("0.4.1"), Some("0.5.0"))?;
+    let from = area_id(&p.alias);
+    assert_eq!(p.phone.share(&from)?, from);
+    let inside: Vec<String> = Notes::new(&p.phone)
+        .inside(&from)?
+        .into_iter()
+        .map(|n| n.id)
+        .collect();
+    join(&p.phone)?;
+    Places::new(&p.phone).delete_area(&area_id(&p.kept), NotesGo::Trash)?;
+    join(&p.phone)?;
+    assert_eq!(area_ids(&p.phone)?, std::slice::from_ref(&from));
+    for id in inside {
+        let note = Notes::new(&p.phone).by_id(&id)?.ok_or("the Note")?;
+        assert_eq!(note.place.as_deref(), Some(from.as_str()), "{id}");
+    }
+    Ok(())
+}
+
 #[test]
 fn the_bundled_whats_new_reads_by_version_and_language() {
     let read = parse_whats_new(r#"{"0.4.0": {"de": "Neu", "en": "Added", "x": 1}, "y": 2}"#);

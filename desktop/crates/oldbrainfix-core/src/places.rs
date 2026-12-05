@@ -510,10 +510,7 @@ impl<'a> Places<'a> {
             return Ok(false);
         }
         if let (Some(a), Some(b)) = (self.area_by_id(from)?, self.area_by_id(into)?) {
-            return Ok(name_key(&a.name) == name_key(&b.name)
-                && s.may_manage(Some(&a.id))?
-                && s.may_manage(Some(&b.id))?
-                && self.same_sharing(&a.id, &b.id)?);
+            return Ok(name_key(&a.name) == name_key(&b.name) && self.may_join(&a.id, &b.id)?);
         }
         if let (Some(a), Some(b)) = (self.topic_by_id(from)?, self.topic_by_id(into)?) {
             return Ok(a.area_id == b.area_id
@@ -521,6 +518,15 @@ impl<'a> Places<'a> {
                 && s.may_manage(Some(&a.area_id))?);
         }
         Ok(false)
+    }
+
+    /// Whether the Areas `a` and `b` may become one, whatever their
+    /// names (obf-1221, obf-1222): this Device a Manager of both and both
+    /// shared alike ([`Places::same_sharing`]). As the Dart core's
+    /// `mayJoin`.
+    pub(crate) fn may_join(&self, a: &str, b: &str) -> Result<bool> {
+        let s = self.store;
+        Ok(s.may_manage(Some(a))? && s.may_manage(Some(b))? && self.same_sharing(a, b)?)
     }
 
     /// Whether the Areas `a` and `b` are shared alike (obf-1221): both
@@ -581,11 +587,22 @@ impl<'a> Places<'a> {
                 "{from} may not be merged into {into}"
             )));
         }
-        let s = self.store;
-        s.batch(|| {
+        self.store.batch(|| {
             if self.area_by_id(from)?.is_none() {
                 return self.merge_topic(from, into);
             }
+            self.join_area(from, into)
+        })
+    }
+
+    /// The writes of [`Places::merge_place`] for the Area `from` merged
+    /// into the Area `into`, in one batch and without its checks: also
+    /// for the help Areas of one person (obf-1222,
+    /// [`crate::HelpNotes::join_aliases`]), which may carry two names. As
+    /// the Dart core's `joinArea`.
+    pub(crate) fn join_area(&self, from: &str, into: &str) -> Result<()> {
+        let s = self.store;
+        s.batch(|| {
             let kept: HashMap<String, String> = self
                 .topics(into)?
                 .into_iter()
@@ -677,8 +694,9 @@ impl<'a> Places<'a> {
 
     /// Files every Note whose place is `place` now into `to`, those in
     /// the trash and merged ones too, so none comes back into a place
-    /// that is gone; by id.
-    fn refile(&self, place: &str, to: &str) -> Result<()> {
+    /// that is gone; by id. Also for Notes still filed in a help Area
+    /// that is gone (obf-1222, [`crate::HelpNotes::join_aliases`]).
+    pub(crate) fn refile(&self, place: &str, to: &str) -> Result<()> {
         let mut ever: Vec<String> = self
             .store
             .ever_with(note_keys::PLACE, place)?
