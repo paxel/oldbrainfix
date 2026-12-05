@@ -607,7 +607,8 @@ void main() {
     final hidden = store.askTool('read_tally_entries', {'note': weight}, utc);
     expect(hidden.isError, isTrue);
     expect(hidden.text, 'not a Tally: $weight');
-    expect(hidden.text, isNot(contains('80')));
+    // The id is random and may hold "80" itself.
+    expect(hidden.text.replaceAll(weight, ''), isNot(contains('80')));
     final bad = store.askTool('read_tally_entries', {
       'note': run,
       'from': 'soon',
