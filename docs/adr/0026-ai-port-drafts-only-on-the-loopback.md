@@ -1,7 +1,5 @@
 # The AI port: an MCP server on the loopback that writes only Pending Changes
 
-Superseded by ADR 0058 (obf-1191): the AI port, AI Tasks and every tool that writes or sets something up are gone, and an AI Task left waiting is rejected when the store opens. The code named below (`ai_port.rs`, `ai_task.rs`, the write tools of `ai_tools.rs`) has been removed.
-
 An AI Task (#112) lets a model the user picks, local or in the cloud, work on the user's Notes for one job: fixing typos, a cleanup, finding and removing everything about a topic, better alarms. The desktop opens an MCP server for it on request. Everything the model changes waits as Pending Changes (ADR 0022) until the user has reviewed it. The port is in the Rust core (`ai_port.rs`, `ai_tools.rs`, `ai_task.rs`); the phone has none, and the Dart core does not change.
 
 ## The port

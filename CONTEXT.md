@@ -358,11 +358,15 @@ Two versions of the same user-edited field written on different Devices without 
 _Avoid_: clash, merge conflict
 
 **Pending Changes**:
-Changes the user sees as if they were kept, which are kept only once the user accepts them; declining leaves nothing behind. What the user edits in the meantime wins on Accept. Used for an Area offered from afar and a stranger's Sent Item until "Show".
+Changes the user sees as if they were kept, which are kept only once the user accepts them; declining leaves nothing behind. What the user edits in the meantime wins on Accept. Used for an AI Task, an Area offered from afar and a stranger's Sent Item until "Show".
 _Avoid_: draft, staging, preview (a preview shows without keeping anything)
 
+**AI Task**:
+One job the user hands to an AI model of their choice through the desktop's AI port, such as fixing typos or removing everything about a topic, or what a model changes when asked to in the Ask panel, such as filing what is new. Everything it changes is a Pending Change, reviewed together when the user says it is done and accepted or rejected as a whole. One at a time. Sync goes on meanwhile: its changes stay on this Device until Accept, and the review marks where an edit that came in by sync touches one.
+_Avoid_: agent, assistant, chat, AI mode
+
 **Ask panel**:
-Where the user asks the desktop about their Notes (AI ▸ Ask…): the question goes to a provider the user entered with their own API key, Anthropic or an OpenAI-compatible one such as a local Ollama, whose model searches and reads the Notes through tools that only read and answers with links to the Notes it came from; under them, "Also read" lists the other Notes it read in full for the question. Only what the model finds and reads is sent, never what is Hidden from AI. The model changes nothing (ADR 0058). The questions asked stand as a thread, the oldest first, each with Edit to ask it again (#315); the thread is gone once the panel is left, an answer kept as a Note or added to one aside, and each answer can also be copied or shared (#316, ADR 0051). The phone's Ask page asks the same way, directly: each Device has its own provider, address, key and model, entered on it and never synced, and the phone's model searches and reads the phone's Notes through the same read tools (ADR 0063). The phone names its provider and what is sent and asks the user's permission before the first question to it. German: Fragen-Ansicht.
+Where the user asks the desktop about their Notes (AI ▸ Ask…): the question goes to a provider the user entered with their own API key, Anthropic or an OpenAI-compatible one such as a local Ollama, whose model searches and reads the Notes through the AI port's tools and answers with links to the Notes it came from; under them, "Also read" lists the other Notes it read in full for the question. Only what the model finds and reads is sent, never what is Hidden from AI. A change the model makes, such as filing what is new, waits as an AI Task for review. The questions asked stand as a thread, the oldest first, each with Edit to ask it again (#315); the thread is gone once the panel is left, an answer kept as a Note or added to one aside, and each answer can also be copied or shared (#316, ADR 0051). The phone's Ask page asks the same way, directly: each Device has its own provider, address, key and model, entered on it and never synced, and the phone's model searches and reads the phone's Notes through tools that only read (ADR 0063). The phone names its provider and what is sent and asks the user's permission before the first question to it. German: Fragen-Ansicht.
 _Avoid_: chat, assistant, copilot, AI search
 
 ### Privacy
@@ -377,7 +381,7 @@ An optional lock on a single Area that stays closed even while the app is open.
 How an Occurrence from a locked Area appears in alarms and on the Agenda when its Area chooses so: "Private Routine, 08:00", still checkable.
 
 **Hidden from AI**:
-A mark the user sets on an Area or a single Note, on the phone or the desktop, for their own Devices only: for the AI (the Ask panel, the phone's questions) the Note, every Note in the Area, and their Amends, Routines, Reminders, Frogs, Lines and tags do not exist, not even as a count. Hidden and shared exclude each other: the mark is not offered in a Shared Area, and a hidden Note or Area is not filed into a Shared Area, merged with a Note of one either way, shared, sent or put into a Pack until the user takes the mark off. The user sees and exports it as ever (ADR 0049). German: Vor KI verborgen.
+A mark the user sets on an Area or a single Note, on the phone or the desktop, for their own Devices only: for the AI (an AI Task, the Ask panel) the Note, every Note in the Area, and their Amends, Routines, Reminders, Frogs, Lines and tags do not exist, not even as a count. Hidden and shared exclude each other: the mark is not offered in a Shared Area, and a hidden Note or Area is not filed into a Shared Area, merged with a Note of one either way, shared, sent or put into a Pack until the user takes the mark off. The user sees and exports it as ever (ADR 0049). German: Vor KI verborgen.
 _Avoid_: private, secret, excluded, locked (an Area Lock is another thing)
 
 **Login**:

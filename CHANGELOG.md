@@ -18,6 +18,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - "Another one" in a Session goes round the whole pool again instead of switching between two Tallies once every one was offered ([obf-1219](https://github.com/paxel/oldbrainfix/issues/545)).
 - On the desktop a drag over a card's text selects the words instead of moving the card, which moves by a drag from beside them ([obf-1217](https://github.com/paxel/oldbrainfix/issues/543)).
 - On the phone and the desktop a tip follows its element when the page moves it and closes when the element goes, and the Agenda's tips wait for its rows, so the tip of Quiet today no longer lands on the calendar on a quiet day ([obf-1214](https://github.com/paxel/oldbrainfix/issues/540)).
+- The desktop's AI port is back, with AI Tasks, their review and the changes the Ask panel's model drafts; the phone's Ask still only reads ([obf-1211](https://github.com/paxel/oldbrainfix/issues/537)).
 
 ---
 

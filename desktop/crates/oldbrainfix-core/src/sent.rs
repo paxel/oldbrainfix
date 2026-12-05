@@ -706,8 +706,7 @@ impl Store {
     /// keys of `to`, else signed only; with `cancel` as its cancellation.
     /// Remembers `to` as the person this Device last sent the Note to,
     /// or forgets it for a file to anyone ([`Store::last_sent_to`]). The
-    /// Note goes as the log has it, without what waits as a pending
-    /// change.
+    /// Note goes as the log has it, without what an AI Task drafted.
     pub fn send_note(
         &self,
         note_id: &str,

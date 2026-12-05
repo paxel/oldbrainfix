@@ -1392,7 +1392,9 @@ There are three kinds, and an action takes the first that fits.
   another dialog is open), and egui's own zoom keys are off: Ctrl+0 does
   nothing. The Agenda's widget keeps Fat fingers alone. Phone:
   `TextSizeScale` and `ContentText` in `look.dart`; desktop:
-  `theme::content` and `Look::of` in `text_marks_view.rs`.
+  `theme::content` and `Look::of` in `text_marks_view.rs`. The AI port
+  reads it in read_settings (`textSize`) and, as every setting, does not
+  set it.
 - **Formatted text reads calm** (#327, obf-1020): wherever a formatted
   text shows, on both apps, every measure in parts of its font's size,
   so a bigger text keeps the look. Its lines lie 1.5 sizes apart. Between
@@ -2753,8 +2755,9 @@ There are three kinds, and an action takes the first that fits.
   Space for itself). Esc, Alt+Left, the mouse's back button, F9 and the
   button lead back, after closing a menu, photo, table or dialog that lies
   over it. It opens off in every new window and stays as switched while
-  the window is open; nothing is stored. Its texts select and copy as
-  a text only read in the Note dialog does (obf-1175).
+  the window is open; nothing is stored, so the AI port has nothing to
+  read or set. Its texts select and copy as a text only read in the
+  Note dialog does (obf-1175).
 - **A Markdown file opens in a viewer of its own** (obf-1056, Q1–Q7):
   from the command line (`oldbrainfix notes.md more.md`, several at
   once, into the running app, no second app), from "Open with" for `.md`
@@ -2769,8 +2772,9 @@ There are three kinds, and an action takes the first that fits.
   text wide (about 70 characters, `md_view::measure`): all of CommonMark with GitHub's tables (as obf-1048 draws
   them), task lists, strike-through and footnotes, six heading levels,
   the front matter as a small table of properties at the top, Obsidian's
-  callouts and highlights. Nothing goes into the store or syncs; it
-  shows the file again as it changes on disk. `[[Name]]`, `[[Name|label]]` and `[[Name#Heading]]`
+  callouts and highlights. Nothing goes into the store or syncs, so the
+  AI port has nothing to read or set; it shows the file again as it
+  changes on disk. `[[Name]]`, `[[Name|label]]` and `[[Name#Heading]]`
   open Name.md in the same window at that heading, found in the nearest
   folder above holding `.obsidian`, else the file's own, and their
   folders; a name not found is dimmed, and nothing outside that folder is
@@ -3066,14 +3070,30 @@ There are three kinds, and an action takes the first that fits.
   switch "AI (experimental)" (#334) comes first, off by default and
   also at the top of the AI settings; only while it is on are there
   Ask… (Ctrl+J, #267, obf-1188), the Ask panel and its provider's card.
-  Ask… shows the Ask panel, and AI settings… opens the page with every
-  AI setting. No AI model changes anything: Ask only reads (ADR 0058).
+  The AI port works either way. Ask… shows the Ask panel, AI settings…
+  opens the page with every AI setting, and Review the AI Task shows the
+  review of the AI Task, never greyed (obf-1077): with no change yet it
+  says "No changes yet", and while the port is open "Close the port"
+  stands in for Accept all and Reject all, under the changes so far.
 - **The AI settings are one page** (#335, Q748): a Page dialog like
-  the Settings, with "AI (experimental)" on top and under it the
-  provider's card only while it is on. The Settings keep one row "AI…"
-  in its place, which opens the page with the arrow back to the
-  Settings; the Settings' search finds the row by the words of every
-  setting on the page.
+  the Settings, with "AI (experimental)" on top, under it the
+  provider's card only while it is on, then the AI port's card with its
+  token's client config to copy. The Settings keep one row "AI…" in
+  its place, which opens the page with the arrow back to the Settings;
+  the Settings' search finds the row by the words of every setting on
+  the page. The announcement of the open AI port opens the page at the
+  port's card. The standing line at the top says "AI port open" or "AI
+  Task waits for review", no word of a pause: sync goes on (obf-1076),
+  the drafts sent nowhere until Accept. On every page and dialog it
+  offers "Review (3 changes)" while the AI Task holds changes, which
+  closes the dialogs over the list and opens the review, and with
+  none yet "Close the port" (obf-1075, C18); the count is the one
+  value an announcement holds, replacing "Values never go into an
+  announcement" for this line. A Note window shows the line alone.
+  The review marks each change a
+  later edit synced in touches: one of the user's other Devices' as
+  staying, another person's, in the warning colour, as written over by
+  Accept.
 - **The Ask panel is a place in the list** (#267, ADR 0051), reached
   by Ask… and Ctrl+J (obf-1188), which also work while typing and over the Note
   dialog and put the cursor into its question field. Under its heading
@@ -3111,8 +3131,10 @@ There are three kinds, and an action takes the first that fits.
   opening them with the provider's message and Report (#317). A Note
   opens in the Note dialog over the panel, which stays. A follow-up is
   asked after the earlier answers; Start over drops them, and so does
-  showing another place. The provider's
-  card in the AI settings: the protocol as
+  showing another place. While an AI Task waits, a line says that its
+  changes wait for review and stay on this computer until decided,
+  beside Review. The provider's
+  card in the AI settings sits before the AI port's: the protocol as
   radio buttons, the base URL only for an OpenAI-compatible provider
   with its error under it, the model, the API key hidden as typed, and
   that the key stays on this computer; for an OpenAI-compatible provider

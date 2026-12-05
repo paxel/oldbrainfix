@@ -32,6 +32,10 @@ pub enum Error {
     /// A LAN sync this Device joined that did not happen, and why.
     #[error("sync: {0:?}")]
     Sync(crate::join::SyncFailure),
+    /// The AI port was to let Docker containers connect, and this
+    /// computer has no Docker bridge (`docker0`, #167): it stays closed.
+    #[error("no Docker bridge (docker0) found")]
+    NoDockerBridge,
     /// A database a newer version of the app saved, with the
     /// `user_version` it holds, as the Dart core's `StoreNeedsUpdate`
     /// (ADR 0034): it is not opened, and nothing in it changed.

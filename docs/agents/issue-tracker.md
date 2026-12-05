@@ -17,7 +17,7 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 Every ticket's "Everywhere" section names what each change must reach besides its screen. It always holds this line:
 
-- Ask reads through the read tools (`desktop/crates/oldbrainfix-core/src/ai_tools.rs`, ADR 0058): anything new a Note can hold gets a read tool there, never a write or set-up tool.
+- AI port tools (read and set up) for anything new: a new kind, field or setting gets its tools in `desktop/crates/oldbrainfix-core/src/ai_tools.rs` (ADR 0026), and the user's own data (entries, ticks, check-offs, picks) stays read-only there.
 
 A ticket that changes a screen also updates its guide page and frames: the page's text under `site/en/guide/` and `site/de/guide/`, and the frames, written anew by `tool/guide-frames.sh` and committed with the change. CI fails while a committed frame no longer matches its screen.
 

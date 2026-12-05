@@ -2,6 +2,8 @@
 
 Supersedes the part of ADR 0051 by which the phone asks through the desktop ("The phone asks through the desktop (#267)" and what #317 added for it). The rest of ADR 0051 and ADR 0058 stands: the same two protocols, the same read tools, the same system prompt and loop, Hidden from AI out of every request.
 
+Amended by obf-1211 (1.0.1): ADR 0058 is withdrawn on the desktop, whose Ask panel drafts through the AI port's tools again (ADR 0026, ADR 0051). The phone keeps the eight read tools and the system prompt that tells its model it only reads; the desktop core holds them as `READ_TOOLS`, `read_tools`, `Store::read_tool` and `READ_SYSTEM`, which the cross-core fixtures check against the Dart core.
+
 With ADR 0051 the phone held no provider and no key and asked the user's own desktop over the paired connection. A question from the phone then needed the desktop running and reachable, and a local model had to be reached from the desktop. The user wants to enter a bot on the phone itself, Claude's API or another model with its key, and keep Ask on the phone (obf-1192, #516).
 
 ## Each Device has its own bot entry

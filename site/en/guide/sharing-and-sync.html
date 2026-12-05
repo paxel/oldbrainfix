@@ -7,8 +7,8 @@
 </p>
 <p id="pending-changes">
   Some changes wait for your decision before anything of them is kept: an Area offered to you from
-  afar, and a Sent Item from someone not among your People. They wait, also across a restart, until
-  you accept or decline them; declining leaves nothing behind.
+  afar, a Sent Item from someone not among your People, and, on the desktop, an AI Task. They wait,
+  also across a restart, until you accept or decline them; declining leaves nothing behind.
 </p>
 
 <guide-box name="send-profile">
@@ -680,3 +680,68 @@
 </box-more>
 </guide-box>
 
+<guide-box name="ai-task">
+<h2 id="the-ai-task">Let an AI work on your Notes</h2>
+<p>Have an AI model of your choice do one task on your Notes, such as fixing typos.</p>
+<box-tab device="phone" alt="The phone's Sync with the Laptop among its paired Devices, the shared folder and the bundles">
+<li>Pair the phone with the computer.</li>
+<li>Run the AI Task in the desktop app.</li>
+<li>Sync the phone once the review is done.</li>
+</box-tab>
+<box-tab device="desktop" alt="Review the AI Task: two Notes filed into Household and a typo fixed, each with before and after, Accept all and Reject all">
+<li>Click <strong>AI ▸ AI settings…</strong>, then <strong>Open the AI port</strong>.</li>
+<li>Click <strong>Copy client config</strong> and paste it into the AI client.</li>
+<li>Give the AI its task.</li>
+<li>Click <strong>Done, review</strong>.</li>
+<li>Click <strong>Accept all</strong>, or <strong>Reject all</strong>.</li>
+</box-tab>
+<box-more>
+<p>
+  The AI Task runs only in the desktop app; the phone gets its accepted changes by sync. On the
+  desktop, Settings, <strong>Open the AI port</strong> opens a port reachable only with its token,
+  and shows its address with ways to copy what a client needs: <strong>Copy client config</strong>
+  for MCP clients that connect over HTTP, <strong>Copy the command for Claude Code</strong> and
+  <strong>Copy the config for Claude Desktop</strong>. While the port is open and until the review,
+  a line at the top says so, with <strong>Review</strong> and the count of changes, or
+  <strong>Close the port</strong> while there is none yet, and sync goes on: the AI's changes stay on this computer, sent nowhere,
+  until you accept them, and what comes in by sync meanwhile is taken in as ever.
+</p>
+<p>
+  The AI reads your Notes with what kind each is, its parts and its Boxes, the Areas and Topics,
+  the Routines and Reminders and this Device's settings. It can change the text of Notes and
+  Sections, where Notes are filed, Merges, the trash, Importance, captured details, Areas, Topics,
+  Routines and Reminders. It can also set up Tallies (their fields with unit, target and rule),
+  Sessions (pool, count and how it picks), Checklists and Shopping Lists (their Lines) and Frogs, and
+  turn them back into plain Notes. What you recorded it only reads, each with its date and for a
+  range of days if asked: a Tally's entries, the ticks of Lines and Boxes, check-offs, eaten Frogs and
+  a Session's picks, so it can answer how often you ran in October. It never adds an entry, ticks,
+  checks off, picks or eats a Frog, and it never sends, shares or changes a setting.
+</p>
+<p>
+  Above the button, <strong>Who may connect</strong> sets who reaches the port the next time it
+  opens, kept on this computer; the port itself stays closed at every start.
+  <strong>This computer only</strong>, the default, lets in programs on this computer through
+  127.0.0.1. <strong>Docker containers on this computer</strong> lets in an AI client running in a
+  container, which connects as <code>host.docker.internal</code>; the address and everything copied
+  then use <code>http://host.docker.internal:&lt;port&gt;/mcp</code>. Every container on the Docker
+  bridge can reach the port while it is open, and only its token keeps them out. On Linux the port
+  listens on the Docker bridge (<code>docker0</code>) alone, and the container must be started with
+  <code>--add-host=host.docker.internal:host-gateway</code>; without a Docker bridge the card says so
+  and the port does not open. With Docker Desktop on macOS and Windows the port stays on 127.0.0.1,
+  where Docker Desktop forwards the name.
+</p>
+<p>
+  <strong>Done, review</strong> closes the port and opens "Review the AI Task": every change, grouped
+  by kind, such as Notes filed, Texts changed, Tallies changed, Checklists and Shopping Lists changed,
+  Frogs changed and Sessions changed, each with its before and after; a text's change shows its
+  lines as <code>git diff</code> does, removed ones red with "−", added ones green with "+", the
+  words that changed brighter and unchanged lines folded. "Nothing of this is
+  kept until you accept it." <strong>Accept all</strong> keeps every change; <strong>Reject
+  all</strong> asks once and keeps none. Where you changed something yourself after the AI did, your
+  edit stays, marked "Your edit stays". Where an edit made since on another of your Devices came in
+  by sync, its newer value stays, marked "Your other Device's newer value stays"; where another
+  person's came in, Accept writes the AI's value over it, and the review says so. One AI Task runs at a time. An AI Task waiting for its
+  review waits, also across a restart, until you accept or reject it.
+</p>
+</box-more>
+</guide-box>

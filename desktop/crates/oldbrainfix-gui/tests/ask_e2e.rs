@@ -46,7 +46,7 @@ use chrono::{DateTime, NaiveDateTime, Utc};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::ask::{
-    Answer, AskError, Conversation, Protocol, Reply, Request, Transport, Web,
+    AskError, Asked, Conversation, Protocol, Reply, Request, Transport, Web,
 };
 use oldbrainfix_core::{Notes, SigningKey, Store};
 use oldbrainfix_gui::App;
@@ -350,7 +350,7 @@ fn ask_desktop(
     store: Arc<Store>,
     transport: &Recorded,
     question: &str,
-) -> (Result<Answer, AskError>, Duration) {
+) -> (Result<Asked, AskError>, Duration) {
     let (done, arrived) = std::sync::mpsc::channel();
     let transport = transport.clone();
     let question = question.to_string();
@@ -381,7 +381,7 @@ fn desktop_answers(question: &str, expected: &str) -> TestResult {
         Ok(asked) => asked,
         Err(e) => panic!("no answer after {took:?}: {e:?}"),
     };
-    let answer = &asked;
+    let answer = &asked.answer;
     println!(
         "  answer after {:.1}s: {:?}",
         took.as_secs_f64(),
@@ -403,7 +403,10 @@ fn desktop_answers(question: &str, expected: &str) -> TestResult {
             .map(|id| titled(&ids, id))
             .collect::<Vec<_>>()
     );
-    println!("  cut {}, link removed {}", answer.cut, answer.unchecked);
+    println!(
+        "  cut {}, link removed {}, AI Task {:?}",
+        answer.cut, answer.unchecked, asked.task
+    );
     assert!(!answer.text.trim().is_empty(), "an empty answer");
     let id = &ids[expected];
     assert!(
@@ -445,7 +448,7 @@ fn the_desktop_says_what_is_not_in_the_notes() -> TestResult {
         Ok(asked) => asked,
         Err(e) => panic!("no answer after {took:?}: {e:?}"),
     };
-    let answer = &asked;
+    let answer = &asked.answer;
     println!(
         "  answer after {:.1}s: {:?}",
         took.as_secs_f64(),
@@ -484,7 +487,7 @@ fn desktop_fails(url: &str, model: &str) -> AskError {
     println!("=== desktop, {model} at {url}: Where is my passport?");
     print_rounds(&transport.rounds());
     match asked {
-        Ok(asked) => panic!("answered after {took:?}: {:?}", asked.text),
+        Ok(asked) => panic!("answered after {took:?}: {:?}", asked.answer.text),
         Err(e) => {
             println!("  failure after {:.1}s: {e:?}", took.as_secs_f64());
             println!("  as said: {e}");

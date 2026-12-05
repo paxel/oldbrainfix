@@ -21,10 +21,11 @@ use oldbrainfix_core::legacy_space::{self, LegacySpace};
 use oldbrainfix_core::legacy_transfer::LegacyDirs;
 use oldbrainfix_core::{Error, SigningKey, Store};
 
-use crate::app::{Wake, Wall};
+use crate::app::Wall;
 use crate::backup_view::BackupAction;
 use crate::l10n::L10n;
 use crate::legacy_view;
+use oldbrainfix_core::ai_port::Wake;
 
 /// Where this computer keeps the copies it holds for others and the
 /// spaces opened from them, beside the database.

@@ -449,7 +449,7 @@ fn what_was_picked_as_another_persons_device_wrote_it_on_an_area_counts_for_noth
 }
 
 #[test]
-fn the_ask_panels_model_reads_where_an_imported_note_came_from() -> TestResult {
+fn the_ai_port_reads_where_an_imported_note_came_from() -> TestResult {
     use crate::ai_tools::ToolContent;
     let store = store()?;
     let s = Imports::new(&store)
@@ -465,10 +465,14 @@ fn the_ask_panels_model_reads_where_an_imported_note_came_from() -> TestResult {
             area_id: area.clone(),
         })
     );
+    let task = store.open_ai_task()?;
     let read = |id: &str| -> Made<Value> {
-        let out = store.ask_tool("read_note", &serde_json::json!({ "id": id }), &|t| {
-            t.naive_utc()
-        });
+        let out = store.ai_tool(
+            task.as_str(),
+            "read_note",
+            &serde_json::json!({ "id": id }),
+            &|t| t.naive_utc(),
+        )?;
         let [ToolContent::Text(text)] = &out.content[..] else {
             return Err(format!("no text: {out:?}").into());
         };
@@ -483,7 +487,7 @@ fn the_ask_panels_model_reads_where_an_imported_note_came_from() -> TestResult {
 }
 
 #[test]
-fn the_ask_panels_model_is_not_told_an_area_hidden_from_it() -> TestResult {
+fn the_ai_port_does_not_name_an_area_hidden_from_it() -> TestResult {
     use crate::ai_tools::ToolContent;
     let store = store()?;
     let s = Imports::new(&store)
@@ -494,9 +498,13 @@ fn the_ask_panels_model_is_not_told_an_area_hidden_from_it() -> TestResult {
     let elsewhere = Places::new(&store).add_area("Elsewhere")?.id;
     Notes::new(&store).file(&made, &elsewhere)?;
     store.set_hidden_from_ai(&area, true)?;
-    let out = store.ask_tool("read_note", &serde_json::json!({ "id": made }), &|t| {
-        t.naive_utc()
-    });
+    let task = store.open_ai_task()?;
+    let out = store.ai_tool(
+        task.as_str(),
+        "read_note",
+        &serde_json::json!({ "id": made }),
+        &|t| t.naive_utc(),
+    )?;
     let [ToolContent::Text(text)] = &out.content[..] else {
         return Err(format!("no text: {out:?}").into());
     };

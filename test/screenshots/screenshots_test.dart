@@ -2672,6 +2672,13 @@ void main() {
             expect(find.text(texts.boilerThere), findsOneWidget);
           });
 
+          boxFrame(sharing176, 'ai-task', (tester) async {
+            // The phone's Sync with the Laptop paired: an AI Task's
+            // changes come from there once accepted.
+            final t = await sharingApp(tester, _Seeded(texts, conflict: true));
+            await openSync(tester, t, find.text('Laptop'));
+          });
+
           // Backups, locks and privacy (#177): Backups before and after
           // setting up, the App Lock and the Area Locks in Settings, the
           // question before blocking Lena, and the top of Settings.
@@ -3097,6 +3104,11 @@ void main() {
             final t = await sharingApp(tester, _Seeded(texts));
             await openSync(tester, t);
             expect(find.byKey(const ValueKey('show-code')), findsOneWidget);
+          });
+
+          boxFrame(desktop178, 'ai-port', (tester) async {
+            final t = await sharingApp(tester, _Seeded(texts, conflict: true));
+            await openSync(tester, t, find.text('Laptop'));
           });
 
           // The vault (#267) is the desktop's alone: the phone syncs with

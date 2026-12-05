@@ -6819,9 +6819,9 @@ fn addresses_by_hand_are_read_as_the_dart_core_does() -> TestResult {
 /// Hidden from AI left out alike, and the model is told the same.
 #[test]
 fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
-    use oldbrainfix_core::ai_tools::{ToolContent, ask_tools};
+    use oldbrainfix_core::ai_tools::{ToolContent, read_tools};
     use oldbrainfix_core::ask::{
-        SYSTEM, answer_now, checked, linked_notes, read_first, search_first, url_allowed,
+        READ_SYSTEM, answer_now, checked, linked_notes, read_first, search_first, url_allowed,
     };
     let dir = fixtures().join("ask-tools");
     let fixture = read_json(&dir.join("ask_tools.json"))?;
@@ -6840,8 +6840,8 @@ fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
     let store = Store::in_memory(Box::new(move || now), || Ok(writer_key()))?;
     insert_lines(&store, &dir.join("notes.jsonl"))?;
 
-    assert_eq!(text(&fixture["system"])?, SYSTEM);
-    assert_eq!(fixture["tools"], json!(ask_tools()));
+    assert_eq!(text(&fixture["system"])?, READ_SYSTEM);
+    assert_eq!(fixture["tools"], json!(read_tools()));
     assert_eq!(
         text(&fixture["searchFirst"])?,
         search_first("Wo ist mein Pass? 🛂")
@@ -6876,11 +6876,14 @@ fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
     assert!(calls.len() > 40);
     for call in calls {
         let name = text(&call["name"])?;
-        let out = store.ask_tool(&name, &call["args"], &berlin);
+        let out = store.read_tool(&name, &call["args"], &berlin);
         let said: Vec<&str> = out
             .content
             .iter()
-            .map(|ToolContent::Text(t)| t.as_str())
+            .filter_map(|c| match c {
+                ToolContent::Text(t) => Some(t.as_str()),
+                ToolContent::Jpeg(_) => None,
+            })
             .collect();
         assert_eq!(
             said.join("\n"),
@@ -10642,9 +10645,9 @@ fn pending_changes_go_as_the_dart_core_takes_them() -> TestResult {
     };
     let before = ann.current_seq()?;
 
-    // A set of drafts, and the user's own edits among them.
+    // The AI Task's changes, and the user's own edits among them.
     tick();
-    let ai = ann.open_pending("bundle", true, None)?;
+    let ai = ann.open_pending("ai-task", true, None)?;
     assert_eq!(ai, text("ai")?);
     tick();
     ann.draft_pending(&ai, milk, note_keys::TEXT, Some(&plain("Oat milk")), None)?;
@@ -10724,7 +10727,7 @@ fn pending_changes_go_as_the_dart_core_takes_them() -> TestResult {
 
     // A third set, declined: the log stays as it was.
     tick();
-    let other = ann.open_pending("bundle", true, None)?;
+    let other = ann.open_pending("ai-task", true, None)?;
     assert_eq!(other, text("other")?);
     ann.draft_pending(&other, bread, note_keys::TEXT, Some(&plain("Never")), None)?;
     assert!(ann.decline_pending(&other)?);

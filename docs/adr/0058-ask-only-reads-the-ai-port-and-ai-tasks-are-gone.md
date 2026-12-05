@@ -1,5 +1,7 @@
 # Ask only reads: the AI port and AI Tasks are gone
 
+Withdrawn in 1.0.1 (obf-1211): the AI port, AI Tasks, their review and the model's write tools are back as ADR 0026, ADR 0022 and ADR 0051 describe them, and the Ask panel drafts through them again. The phone's question through the desktop stays gone (ADR 0063). The eight read tools named below are still the tools the phone's Ask offers (ADR 0063).
+
 Supersedes ADR 0026, and the parts of ADR 0051 about AI Tasks. An AI model changing the user's Notes did not work out on the desktop (obf-1191, Q30): the AI port, an MCP server on the loopback for one AI Task at a time, its review, and every tool that let a model write or set something up are removed. What stays is the Ask panel, which only reads, and the phone's question through it.
 
 ## What stays

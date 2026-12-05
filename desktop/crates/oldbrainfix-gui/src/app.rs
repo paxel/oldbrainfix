@@ -72,6 +72,7 @@ use egui::{
     Color32, FontId, Frame, Id, Key, Margin, Modifiers, PointerButton, PopupCloseBehavior,
     RichText, Role, Sense, TextEdit, Ui, WidgetInfo,
 };
+use oldbrainfix_core::ai_port::{AiPort, Reach, Wake, docker_bridge};
 use oldbrainfix_core::ai_tools::ToolOutput;
 use oldbrainfix_core::app_link::AppLink;
 use oldbrainfix_core::ask::{self, Conversation, Provider, ToolCall};
@@ -110,6 +111,7 @@ use oldbrainfix_core::{
 
 use crate::about_view;
 use crate::add_to_note::{self, NoteAsk, NotePicker};
+use crate::ai_view::{self, AiAction, Client, ReviewShown};
 use crate::alerts::{AgendaWanted, CATCH_UP_KEY, CHANGES_KEY, Event, NUDGE_KEY, OccurrenceWanted};
 use crate::all_routines_view::{self, AllRoutinesAction};
 use crate::app_links;
@@ -266,6 +268,10 @@ pub enum Selection {
     /// The Areas shared from afar waiting for Accept or Decline (#108),
     /// reached from the Agenda's "x shared Areas waiting" line.
     AreaOffersWaiting,
+    /// The review of the AI Task (#112): its changes by kind, Accept all
+    /// and Reject all; reached by "Done, review" in the Settings dialog,
+    /// and on start while one waits.
+    AiReview,
     /// The Frog view (#101): the open Frogs, oldest first, and the
     /// folded "Done" section; reached from the Agenda's "Eat a frog".
     Frogs,
@@ -303,8 +309,9 @@ pub enum Selection {
 pub enum Page {
     /// This Device's settings: Edit ▸ Settings… (Ctrl+,).
     Settings,
-    /// Every AI setting on one page (#335): the main switch and the Ask
-    /// panel's provider; AI ▸ AI settings…, and "AI…" in the Settings.
+    /// Every AI setting on one page (#335): the main switch, the Ask
+    /// panel's provider and the AI port; AI ▸ AI settings…, and "AI…" in
+    /// the Settings.
     AiSettings,
     /// The version and the source: Help ▸ About, and from the Settings.
     About,
@@ -1128,10 +1135,19 @@ struct View {
     profile_newer: bool,
     /// The other Profile "Which one is you?" asks about, if it does.
     profile_question: Option<ProfileChoice>,
+    /// The AI Task open or waiting for its review, by id (ADR 0026).
+    ai_task: Option<String>,
+    /// The AI Task's review, while it shows.
+    ai_review: Option<ReviewShown>,
+    /// How many Notes, Sections, Routines, Areas and Topics the AI Task
+    /// changes, as its review lists them: what the top line's Review
+    /// counts (obf-1075).
+    ai_changes: usize,
     /// The provider the Ask panel asks, while it shows (#267).
     ask_provider: Option<Provider>,
     /// Whether "AI (experimental)" is switched on on this computer
-    /// (#334): the Ask panel and its provider.
+    /// (#334): the Ask panel and its provider; the AI port works either
+    /// way.
     ai_on: bool,
     /// The ids of what the user starred (obf-1208), read from the stars
     /// alone: the cards' marks, the menus' Add to Favourites or Remove
@@ -1512,6 +1528,8 @@ enum Dialog {
     ProfileQr {
         link: String,
     },
+    /// Whether every change of the AI Task is rejected (#112).
+    RejectAi,
     /// "Delete 128 Notes and 4 Routines for good?" (obf-1095): whether
     /// to empty the trash at once, with what it deletes.
     EmptyTrash {
@@ -1879,7 +1897,8 @@ enum Action {
     Fold(String, bool),
     /// Opens the AI settings (#335), at the card of this section when
     /// one is named: AI ▸ AI settings… at the top, the Ask panel's
-    /// "AI settings…" at the provider.
+    /// "AI settings…" at the provider, the AI port's announcement at the
+    /// port.
     OpenAiSettings(Option<&'static str>),
     /// Shows the Ask panel in the list, the cursor in its question field:
     /// AI ▸ Ask… and Ctrl+J (#267, obf-1188).
@@ -2396,6 +2415,8 @@ enum Action {
     Person(PersonAction),
     /// Something asked of the first start's view.
     Welcome(WelcomeAction),
+    /// Something asked of the AI port's card or the AI Task's review.
+    Ai(AiAction),
 }
 
 /// How far "Bigger text and icons" zooms the window (#224), as "Fat
@@ -2978,12 +2999,17 @@ pub struct App {
     /// The tips explaining each screen (obf-1043): off unless the
     /// desktop binary switches them on, so tests see none.
     spotlights: Spotlights,
+    /// The AI port while it is open (#112, ADR 0026): closed by "Done,
+    /// review" or when the window goes.
+    ai_port: Option<AiPort>,
     /// Wakes the window from another thread, so what arrives there is
     /// answered without the window polling for it (#292).
     redraw: Option<Wake>,
     /// Whether the window is on screen: false while hidden into the tray,
     /// when nothing it draws is seen and no animation needs frames (#292).
     shown: bool,
+    /// The client whose config was copied last while the port is open.
+    ai_copied: Option<Client>,
     /// The Ask panel's questions and answers while it shows (#267).
     ask: AskPanel,
     /// The question asked off the window's thread, its tools answered
@@ -3072,12 +3098,9 @@ struct SpaceWindow {
 /// How large a Legacy space's window opens (obf-1202).
 const SPACE_WINDOW: egui::Vec2 = egui::vec2(1100.0, 760.0);
 
-/// What wakes the window from another thread (#292).
-pub type Wake = Arc<dyn Fn() + Send + Sync>;
-
 /// A question asked off the window's thread (#267): the provider's
 /// requests run there, the tools the model calls cross to the window,
-/// which answers them on its own thread.
+/// which answers them on its own thread as the AI port's are.
 struct AskRun {
     question: String,
     /// The provider asked, as the panel names it, and its model, which
@@ -3085,6 +3108,10 @@ struct AskRun {
     by: (String, String),
     arrives: std::sync::mpsc::Receiver<AskArrived>,
     outputs: Sender<Vec<ToolOutput>>,
+    /// The AI Task waiting before it was asked.
+    before: Option<String>,
+    /// The AI Task its changes go into.
+    task: Option<String>,
     /// The Notes its model read in full so far, for the status line
     /// (#317).
     read: Vec<String>,
@@ -3386,9 +3413,14 @@ impl App {
         app
     }
 
-    /// Reads the panes for the first time.
+    /// Reads the panes for the first time, and again for an AI Task left
+    /// waiting for its review when the window went.
     fn first_read(&mut self) {
         self.refresh();
+        match self.review_ai() {
+            Ok(()) => self.refresh(),
+            Err(e) => self.error = Some(e.to_string()),
+        }
     }
 
     /// The App over `store` before it read anything.
@@ -3654,12 +3686,14 @@ impl App {
             profile_defaults: Box::new(login::apply_system_defaults),
             help_version: None,
             spotlights: Spotlights::default(),
+            ai_port: None,
             ask: AskPanel::default(),
             ask_run: None,
             ask_transport: Arc::new(ask::Web::new()),
             ask_fields: None,
             redraw: None,
             shown: true,
+            ai_copied: None,
             sound_picker: Box::new(|title| sound_dialog(title).picked_file()),
             // Any file: a grammar's name ends in `.sublime-syntax`, but
             // one saved under another is read all the same (obf-1037).
@@ -3989,9 +4023,11 @@ impl App {
         self.vault.running()
     }
 
-    /// Whether File ▸ Export as vault… may start: none is written.
+    /// Whether File ▸ Export as vault… may start: none is written, and
+    /// neither is the AI port open nor an AI Task waiting for its review,
+    /// so no draft goes into the vault as a Note.
     fn may_export_vault(&self) -> bool {
-        !self.vault.running()
+        !self.vault.running() && self.ai_port.is_none() && self.view.ai_task.is_none()
     }
 
     /// Hands in the dialogs asking where to save the Recovery Sheet and
@@ -7717,13 +7753,143 @@ impl App {
         }
     }
 
+    /// The AI port while it is open (#112).
+    pub fn ai_port(&self) -> Option<&AiPort> {
+        self.ai_port.as_ref()
+    }
+
+    /// Shows the review of the AI Task that waits, if one does; one that
+    /// changed nothing is declined without asking.
+    fn review_ai(&mut self) -> oldbrainfix_core::Result<()> {
+        let Some(task) = self.store.ai_task()? else {
+            return Ok(());
+        };
+        if self.store.ai_review(&task)?.is_empty() {
+            self.store.decline_pending(&task)?;
+            if self.selection == Selection::AiReview {
+                self.go(Selection::Agenda);
+            }
+        } else {
+            // In the list, the dialogs over it closed.
+            self.pages.clear();
+            self.go(Selection::AiReview);
+        }
+        Ok(())
+    }
+
+    /// Closes the AI port, when open: what its client asked before still
+    /// counts.
+    fn close_ai_port(&mut self) {
+        if let Some(mut port) = self.ai_port.take() {
+            port.answer_waiting(&self.store, &*self.wall);
+            port.close();
+        }
+        self.ai_copied = None;
+    }
+
+    /// What was asked of the AI port's card or of the review (#112).
+    fn ai_action(&mut self, asked: AiAction) -> oldbrainfix_core::Result<()> {
+        let t = self.t;
+        match asked {
+            AiAction::Open => {
+                if self.ai_port.is_none() {
+                    let opened = match &self.redraw {
+                        Some(redraw) => AiPort::open_waking(&self.store, redraw.clone()),
+                        None => AiPort::open(&self.store),
+                    };
+                    match opened {
+                        Ok(port) => self.ai_port = Some(port),
+                        // The card says so; nothing opened.
+                        Err(oldbrainfix_core::Error::NoDockerBridge) => return Ok(()),
+                        Err(e) => return Err(e),
+                    }
+                    self.ai_copied = None;
+                }
+                // The review waits again until "Done, review".
+                if self.selection == Selection::AiReview {
+                    self.go(Selection::Agenda);
+                }
+            }
+            AiAction::Reach(reach) => {
+                if self.ai_port.is_none() {
+                    self.store.set_ai_reach(reach)?;
+                }
+            }
+            AiAction::Copy(client) => {
+                if let Some(port) = &self.ai_port {
+                    self.copy = Some(ai_view::client_text(client, &port.url(), port.token()));
+                    self.ai_copied = Some(client);
+                }
+            }
+            AiAction::Done => {
+                self.close_ai_port();
+                self.review_ai()?;
+            }
+            AiAction::Review => {
+                // Always the review page (obf-1077): one that changed
+                // nothing, with the port closed, is declined as at
+                // "Done, review", and the page says "No changes yet".
+                if self.ai_port.is_none()
+                    && let Some(task) = self.store.ai_task()?
+                    && self.store.ai_review(&task)?.is_empty()
+                {
+                    self.store.decline_pending(&task)?;
+                }
+                // In the list, the dialogs over it closed.
+                self.pages.clear();
+                self.go(Selection::AiReview);
+            }
+            AiAction::Accept => {
+                // Accept closes the port first (obf-1168).
+                self.close_ai_port();
+                if let Some(task) = self.store.ai_task()? {
+                    self.store.accept_pending(&task)?;
+                    self.notice = Some(t.ai_accepted().to_string());
+                }
+                self.go(Selection::Agenda);
+            }
+            AiAction::AskReject => self.dialog = Some(Dialog::RejectAi),
+            AiAction::Reject => {
+                self.dialog = None;
+                // Reject closes the port first (obf-1168).
+                self.close_ai_port();
+                if let Some(task) = self.store.ai_task()? {
+                    self.store.decline_pending(&task)?;
+                    self.notice = Some(t.ai_rejected().to_string());
+                }
+                self.go(Selection::Agenda);
+            }
+        }
+        Ok(())
+    }
+
+    /// The AI Task's review (#112), "No changes yet" without one, and
+    /// while the port is open the changes so far (obf-1077).
+    fn ai_review_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        let t = self.t;
+        let none = ReviewShown::default();
+        let shown = self.view.ai_review.as_ref().unwrap_or(&none);
+        let open = self.ai_port.is_some();
+        let mut asked = None;
+        if let Some(note) = ai_view::review_page(ui, &t, tones, shown, open, &mut asked) {
+            actions.push(Action::SelectNote(note));
+        }
+        if let Some(asked) = asked {
+            actions.push(Action::Ai(asked));
+        }
+    }
+
     /// The Ask panel (#267): its provider, the question field and the
     /// answers.
     fn ask_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         let Some(provider) = &self.view.ask_provider else {
             return;
         };
-        let shown = ask_view::PanelShown { provider };
+        let shown = ask_view::PanelShown {
+            provider,
+            task_waits: self.view.ai_task.is_some(),
+            reviews: self.ai_port.is_none(),
+        };
         let mut asked = Vec::new();
         ask_view::page(ui, &self.t, tones, &mut self.ask, shown, &mut asked);
         actions.extend(asked.into_iter().map(Action::Ask));
@@ -7813,6 +7979,7 @@ impl App {
                 }
             }
             AskAsked::OpenNote(id) => self.act(Action::SelectNote(id))?,
+            AskAsked::Review => self.act(Action::Ai(AiAction::Review))?,
             AskAsked::Settings => self.act(Action::OpenAiSettings(Some(ASK_SECTION)))?,
             AskAsked::Details => {
                 if let Some(failed) = &self.ask.failed {
@@ -7858,7 +8025,7 @@ impl App {
             let asked = self
                 .store
                 .ask(&mut conversation, &*self.ask_transport, &*self.wall);
-            self.ask_answered(question, by, asked);
+            self.ask_answered(question, by, asked.map(|a| a.answer));
             return Ok(());
         };
         let (to_window, arrives) = std::sync::mpsc::channel();
@@ -7873,12 +8040,15 @@ impl App {
             drop(to_window.send(AskArrived::Done(done)));
             redraw();
         });
+        let before = self.store.ai_task()?;
         self.ask.asking = Some(question.clone());
         self.ask_run = Some(AskRun {
             question,
             by,
             arrives,
             outputs,
+            task: before.clone(),
+            before,
             read: Vec::new(),
         });
         Ok(())
@@ -7896,7 +8066,7 @@ impl App {
         loop {
             match run.arrives.try_recv() {
                 Ok(AskArrived::Tools(calls)) => {
-                    let outputs = self.store.ask_calls(&calls, &*self.wall);
+                    let outputs = self.store.ask_calls(&calls, &*self.wall, &mut run.task);
                     for (call, output) in calls.iter().zip(&outputs) {
                         if let Some(id) = ask::note_read(call, output)
                             && !run.read.iter().any(|r| r == id)
@@ -7932,11 +8102,19 @@ impl App {
         }
     }
 
-    /// Ends the question asked off the window's thread. Its question, if
-    /// one was asked.
+    /// Ends the question asked off the window's thread: an AI Task it
+    /// opened and left without a change is declined, so sync goes on.
+    /// Its question, if one was asked.
     fn ask_finished(&mut self) -> Option<String> {
         let run = self.ask_run.take()?;
         self.ask.asking = None;
+        if run.before.is_none()
+            && self.ai_port.is_none()
+            && let Some(task) = &run.task
+            && let Err(e) = self.store.drop_empty_ai_task(task)
+        {
+            self.error = Some(e.to_string());
+        }
         Some(run.question)
     }
 
@@ -8055,8 +8233,8 @@ impl App {
         self.shown && ctx.input(|i| i.viewport().minimized != Some(true))
     }
 
-    /// How another thread wakes the window: the tools a question's model
-    /// calls are then answered when they come, not polled for.
+    /// How another thread wakes the window: the AI port's tool calls
+    /// are then answered when they come, not polled for.
     pub fn set_redraw(&mut self, redraw: Wake) {
         self.redraw = Some(redraw);
     }
@@ -9143,6 +9321,21 @@ impl App {
             Selection::Month => Some(self.month_shown()?),
             _ => None,
         };
+        let ai_task = self.store.ai_task()?;
+        let ai_review = match &ai_task {
+            Some(task) if self.selection == Selection::AiReview => {
+                Some(ai_view::read_review(&self.store, &self.t, task)?)
+            }
+            _ => None,
+        };
+        let ai_changes = match (&ai_review, &ai_task) {
+            (Some(shown), _) => shown.groups.iter().map(|(_, items)| items.len()).sum(),
+            (None, Some(task)) => {
+                let review = self.store.ai_review(task)?;
+                review.groups.iter().map(|(_, items)| items.len()).sum()
+            }
+            (None, None) => 0,
+        };
         let mut trashed_routines = Vec::new();
         if self.selection == Selection::Trash {
             for routine in routines.trashed()? {
@@ -9343,6 +9536,9 @@ impl App {
             profile_code: OwnProfile::new(&self.store).code()?,
             profile_newer: OwnProfile::new(&self.store).is_newer()?,
             profile_question: OwnProfile::new(&self.store).question()?,
+            ai_review,
+            ai_changes,
+            ai_task,
             ask_provider: if self.selection == Selection::Ask {
                 Some(self.store.ask_provider()?)
             } else {
@@ -11059,6 +11255,7 @@ impl App {
             Action::OpenPerson(id) => self.open_person(id, SendBack::No)?,
             Action::Person(asked) => self.person_action(asked)?,
             Action::Welcome(asked) => self.welcome_action(asked)?,
+            Action::Ai(asked) => self.ai_action(asked)?,
             Action::StartSend(id) => {
                 self.save_text()?;
                 // Asked before whom (#267).
@@ -14649,6 +14846,7 @@ impl App {
             ],
             Selection::SentItemsWaiting => vec![agenda(), here(t.sent_items_waiting_title())],
             Selection::AreaOffersWaiting => vec![agenda(), here(t.area_offers_waiting_title())],
+            Selection::AiReview => vec![agenda(), here(t.ai_review_title())],
             Selection::Place(id) => {
                 // The Areas live in the sidebar; their Notes in All Notes.
                 let mut path = vec![(t.areas_title().to_string(), Some(Selection::All))];
@@ -14914,6 +15112,18 @@ impl App {
                 .request_repaint_after(std::time::Duration::from_millis(pace));
         }
         hang_watch::step("show: sync joining");
+        // The AI port's tool calls are answered on this thread, while the
+        // window idles too; what they drafted shows at once. The port wakes
+        // the window for each call; without a way to wake it, it is polled.
+        if let Some(port) = &self.ai_port {
+            if port.answer_waiting(&self.store, &*self.wall) > 0 {
+                self.refresh();
+            }
+            if self.redraw.is_none() {
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(100));
+            }
+        }
         // A typed code being joined, also after leaving the Sync dialogs: its
         // answer is taken in when it comes.
         if self.sync.joining() {
@@ -17051,7 +17261,7 @@ impl App {
         } else if self.arrived > 0 && !self.pages.contains(&Page::Sync) {
             // One at a time: Conflicts from an automatic sync, a click
             // away from the Sync dialog that lists them; Review beside
-            // the words, an outlined button (obf-1113).
+            // the words, the outlined button the AI line has (obf-1113).
             let text = self.t.sync_conflicts_arrived(self.arrived as i64);
             let review = self.t.sync_conflicts_review();
             egui::Panel::top("announcement")
@@ -17096,6 +17306,69 @@ impl App {
                             .clicked()
                         {
                             actions.push(Action::SpeechOffer(false));
+                        }
+                    });
+                });
+        } else if self.ai_port.is_some() || self.view.ai_task.is_some() {
+            // The AI port open, or its AI Task waiting for its review,
+            // below every announcement that goes by a click; sync goes
+            // on meanwhile (obf-1076). The click leads to the port or the
+            // review; beside it Review with the count of changes, or
+            // with none yet "Close the port" (obf-1075).
+            let open = self.ai_port.is_some();
+            let (text, asked) = if open {
+                (
+                    self.t.ai_port_open_banner(),
+                    Action::OpenAiSettings(Some(AI_PORT_SECTION)),
+                )
+            } else {
+                (self.t.ai_review_banner(), Action::Ai(AiAction::Review))
+            };
+            // Not in a Note window, which has no list to review in.
+            let changes = self.view.ai_changes;
+            let offer = if self.alone.is_some() {
+                None
+            } else if changes > 0 {
+                Some((self.t.ai_review_changes(changes as i64), AiAction::Review))
+            } else if open {
+                Some((self.t.ai_port_close().to_string(), AiAction::Done))
+            } else {
+                None
+            };
+            // The review shows in the list: the Note dialog and the quick
+            // note close for it first, what was typed kept.
+            let mut leave = Vec::new();
+            if self.alone.is_none() {
+                if self.quick_open {
+                    leave.push(Action::CloseQuickNote);
+                }
+                if self.note_open() {
+                    leave.push(Action::CloseNote);
+                }
+            }
+            let reviews = |action: &Action| *action == Action::Ai(AiAction::Review);
+            egui::Panel::top("announcement")
+                .frame(Frame::NONE.inner_margin(Margin::same(12)).fill(tones.card))
+                .show(ui, |ui| {
+                    let colour = ui.visuals().text_color();
+                    ui.horizontal(|ui| {
+                        let label = egui::Label::new(RichText::new(text).strong().color(colour))
+                            .sense(egui::Sense::click());
+                        if ui.add(label).clicked() {
+                            if reviews(&asked) {
+                                actions.extend(leave.iter().cloned());
+                            }
+                            actions.push(asked);
+                        }
+                        if let Some((offered, action)) = offer {
+                            let button = RichText::new(offered).strong().color(colour);
+                            if ui.button(button).clicked() {
+                                let action = Action::Ai(action);
+                                if reviews(&action) {
+                                    actions.extend(leave.iter().cloned());
+                                }
+                                actions.push(action);
+                            }
                         }
                     });
                 });
@@ -17812,7 +18085,9 @@ impl App {
                     ];
                     menu_entries(ui, items, actions);
                 });
-                // Greyed while one is written.
+                // Greyed while one is written, and while the AI port is
+                // open or its Task waits, whose drafts are no Notes yet
+                // (#267).
                 let vault = [(
                     t.menu_export_vault(),
                     None,
@@ -17947,7 +18222,9 @@ impl App {
                 });
             });
             // The main switch first (#334), then the Ask panel (#267)
-            // only while it is on, and every AI setting on one page (#335).
+            // only while it is on, every AI setting on one page (#335) and
+            // the review of the AI Task (#279), never greyed: with no change
+            // yet it says so (obf-1077).
             ui.menu_button(RichText::new(t.menu_ai()).color(text), |ui| {
                 let mut on = self.view.ai_on;
                 if theme::checkbox(ui, &mut on, RichText::new(t.ai_switch()).color(text)).changed()
@@ -17960,12 +18237,20 @@ impl App {
                     let ask = [(t.menu_ask(), keys(Key::J), true, Action::OpenAsk)];
                     menu_entries(ui, ask, actions);
                 }
-                let items = [(
-                    t.menu_ai_settings(),
-                    None,
-                    true,
-                    Action::OpenAiSettings(None),
-                )];
+                let items = [
+                    (
+                        t.menu_ai_settings(),
+                        None,
+                        true,
+                        Action::OpenAiSettings(None),
+                    ),
+                    (
+                        t.ai_review_title(),
+                        None,
+                        true,
+                        Action::Ai(AiAction::Review),
+                    ),
+                ];
                 menu_entries(ui, items, actions);
             });
             ui.menu_button(RichText::new(t.menu_sync()).color(text), |ui| {
@@ -19116,6 +19401,7 @@ impl App {
             Selection::Month => return self.month_pane(ui, tones, actions),
             Selection::SentItemsWaiting => return self.held_pane(ui, tones, actions),
             Selection::AreaOffersWaiting => return self.offers_pane(ui, tones, actions),
+            Selection::AiReview => return self.ai_review_pane(ui, tones, actions),
             Selection::Ask => return self.ask_pane(ui, tones, actions),
             Selection::Grooming => return self.grooming_pane(ui, tones, actions),
             Selection::Frogs => {
@@ -21963,6 +22249,17 @@ impl App {
                             }
                         });
                     }
+                    Dialog::RejectAi => {
+                        title(ui, t.ai_reject_question());
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.ai_reject_detail()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            cancel(ui, &t, actions);
+                            if destructive(ui, t.ai_reject_all()) {
+                                actions.push(Action::Ai(AiAction::Reject));
+                            }
+                        });
+                    }
                     // Asked once, as it cannot be undone (UI laws, #268).
                     Dialog::EmptyTrash { notes, routines } => {
                         title(
@@ -23130,14 +23427,23 @@ impl App {
         });
     }
 
-    /// The AI settings (#335): the main switch "AI (experimental)", and
-    /// the Ask panel's provider under it only while it is on (#334).
-    /// Scrolled to the card the section asked for names, as the Settings
-    /// are.
+    /// The AI settings (#335): the main switch "AI (experimental)", the
+    /// Ask panel's provider under it only while it is on (#334), then the
+    /// AI port, which works either way. Scrolled to the card the section
+    /// asked for names, as the Settings are.
     fn ai_settings_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         let t = self.t;
         let text = ui.visuals().text_color();
         let weak = ui.visuals().weak_text_color();
+        let ai_url = self.ai_port.as_ref().map(AiPort::url);
+        let ai_waiting = self.ai_port.is_none() && self.view.ai_task.is_some();
+        let ai_reach = self.store.ai_reach().unwrap_or_default();
+        // Looked for every frame while it matters: Docker started
+        // meanwhile shows at once.
+        let ai_no_bridge = self.ai_port.is_none()
+            && ai_reach == Reach::Docker
+            && cfg!(target_os = "linux")
+            && docker_bridge().is_none();
         let section = self.settings_section.as_ref().map(|(s, _)| s.clone());
         self.settings_section = self
             .settings_section
@@ -23174,6 +23480,17 @@ impl App {
                             actions.push(Action::AskSetting(changed));
                         }
                     }
+                }
+                let ai_shown = ai_view::PortShown {
+                    at: section.as_deref() == Some(AI_PORT_SECTION),
+                    url: ai_url.as_deref(),
+                    waiting: ai_waiting,
+                    copied: self.ai_copied,
+                    reach: ai_reach,
+                    no_bridge: ai_no_bridge,
+                };
+                if let Some(asked) = ai_view::port_card(ui, &t, tones, ai_shown) {
+                    actions.push(Action::Ai(asked));
                 }
             });
     }
@@ -24210,7 +24527,7 @@ fn crumb(ui: &mut Ui, name: &str, (size, colour): (f32, Color32), up: Option<&st
 
 /// The words the Settings' row "AI…" is found by (#335): those of every
 /// setting on the AI settings page, so a search for any of them shows it.
-fn ai_settings_words(t: &L10n) -> [&'static str; 14] {
+fn ai_settings_words(t: &L10n) -> [&'static str; 20] {
     [
         t.ai_settings_open(),
         t.ai_settings_detail(),
@@ -24226,6 +24543,12 @@ fn ai_settings_words(t: &L10n) -> [&'static str; 14] {
         t.ask_thinks(),
         t.ask_thinks_detail(),
         t.ask_models_title(),
+        t.ai_port_title(),
+        t.ai_port_intro(),
+        t.ai_reach_heading(),
+        t.ai_reach_local(),
+        t.ai_reach_docker(),
+        t.ai_port_open(),
     ]
 }
 
@@ -24590,6 +24913,10 @@ fn cancel(ui: &mut Ui, t: &L10n, actions: &mut Vec<Action>) {
 /// open (#90), the phone's.
 const BLOCKED_OPEN: &str = "peopleBlockedOpen";
 
+/// Where the AI port's announcement opens the AI settings (#279, #335):
+/// at the AI port's card, which no app link names.
+const AI_PORT_SECTION: &str = "ai port";
+
 /// Where the Ask panel opens the AI settings when its provider cannot be
 /// asked (#267, #335): at the provider's card, which no app link names.
 const ASK_SECTION: &str = "ask";
@@ -24695,6 +25022,7 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         | Selection::Month
         | Selection::SentItemsWaiting
         | Selection::AreaOffersWaiting
+        | Selection::AiReview
         | Selection::Frogs
         | Selection::AllRoutines
         | Selection::Tags

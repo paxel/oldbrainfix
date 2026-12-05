@@ -13,7 +13,8 @@
 //! and "Copy text", "Keep as Note", "Add to Note…" and "Save as
 //! Markdown…" (#316), and "Report answer", which opens a mail to the
 //! developer with the question, the answer, the provider and the model
-//! (obf-1193). The model only reads: it changes nothing (ADR 0058). The thread is gone once the list shows another place.
+//! (obf-1193). What the model changed waits as an AI Task for its
+//! review. The thread is gone once the list shows another place.
 //!
 //! The AI settings' card where the provider is entered is here too: the
 //! protocol, the base URL of an OpenAI-compatible provider, the model and
@@ -154,6 +155,8 @@ pub enum AskAsked {
     Report(usize),
     /// Opens a Note an answer came from, or the one it was kept as.
     OpenNote(String),
+    /// Shows the review of the AI Task.
+    Review,
     /// Opens the AI settings at the provider's card (#335).
     Settings,
     /// Shows why the question failed, with the provider's message and
@@ -164,6 +167,10 @@ pub enum AskAsked {
 /// What the panel shows besides its questions.
 pub struct PanelShown<'a> {
     pub provider: &'a Provider,
+    /// Whether an AI Task waits, its changes for review.
+    pub task_waits: bool,
+    /// Whether its review may show: the AI port is closed.
+    pub reviews: bool,
 }
 
 /// Why a question was not answered, how to fix it, and what the
@@ -217,7 +224,8 @@ pub fn unready_line(t: &L10n, unready: Unready) -> &'static str {
 }
 
 /// The panel: its heading, whom the questions go to and what is sent,
-/// the questions asked as a thread, the oldest first (#315): each answered with "Edit", its answer, the Notes
+/// the review an AI Task waits for, the questions asked as a thread, the
+/// oldest first (#315): each answered with "Edit", its answer, the Notes
 /// it came from and what can be done with it (#316), then the one asked
 /// with its status line, or the last one not answered with its cause and
 /// fix (#317);
@@ -243,6 +251,15 @@ pub fn page(
                 .small()
                 .color(weak),
         );
+    }
+    if shown.task_waits {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(t.ask_task_waits()).color(text));
+            let review = egui::Button::new(RichText::new(t.ai_review_open()).color(text));
+            if ui.add_enabled(shown.reviews, review).clicked() {
+                asked.push(AskAsked::Review);
+            }
+        });
     }
     ui.add_space(6.0);
     // The field under the thread: laid out from the bottom up, so the

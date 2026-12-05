@@ -31,7 +31,7 @@ fn utc(t: chrono::DateTime<chrono::Utc>) -> chrono::NaiveDateTime {
 
 /// What the tool `name` hands out for `args`, as text.
 fn tool_text(store: &Store, name: &str, args: &Value) -> Made<String> {
-    let out = store.ask_tool(name, args, &utc);
+    let out = store.read_tool(name, args, &utc);
     let [ToolContent::Text(text)] = &out.content[..] else {
         return Err(format!("no text: {out:?}").into());
     };

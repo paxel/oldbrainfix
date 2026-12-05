@@ -95,7 +95,7 @@ fn end_turn(text: &str) -> Value {
     json!({"content": [{"text": text, "type": "text"}], "stop_reason": "end_turn"})
 }
 
-fn ask(store: &Store, fake: &Fake, provider: Provider, question: &str) -> Result<Answer> {
+fn ask(store: &Store, fake: &Fake, provider: Provider, question: &str) -> Result<Asked> {
     let mut conversation = Conversation::new(provider, &[], question, "2026-01-01 10:00");
     store
         .ask(&mut conversation, fake, &utc)
@@ -177,15 +177,16 @@ fn the_tools_are_answered_until_the_model_answers_with_links_to_its_notes() -> T
         )),
     ]);
     let asked = ask(&store, &fake, anthropic(), "Where is my passport?")?;
-    assert_eq!(asked.notes, std::slice::from_ref(&note.id));
-    assert_eq!(asked.read, std::slice::from_ref(&note.id));
-    assert!(!asked.cut);
+    assert_eq!(asked.answer.notes, std::slice::from_ref(&note.id));
+    assert_eq!(asked.answer.read, std::slice::from_ref(&note.id));
+    assert!(!asked.answer.cut);
     // Its one link names the Note read: the answer stays as it came.
-    assert!(!asked.unchecked);
+    assert!(!asked.answer.unchecked);
     assert_eq!(
-        asked.text,
+        asked.answer.text,
         format!("In the [blue folder](oldbrainfix://note/{}).", note.id)
     );
+    assert_eq!(asked.task, None);
     let bodies = fake.bodies();
     assert_eq!(bodies.len(), 3);
     // The thinking block went back as it came, the tool's output
@@ -202,7 +203,7 @@ fn the_tools_are_answered_until_the_model_answers_with_links_to_its_notes() -> T
 }
 
 #[test]
-fn asking_writes_nothing_and_leaves_nothing_waiting() -> TestResult {
+fn asking_opens_no_ai_task() -> TestResult {
     let store = store();
     let bike = Notes::new(&store).capture("Bike lock code 4711", None, None)?;
     let fake = Fake::new(vec![
@@ -212,33 +213,43 @@ fn asking_writes_nothing_and_leaves_nothing_waiting() -> TestResult {
         tool_use("read_note", json!({"id": bike.id})),
         end_turn("4711."),
     ]);
-    let logged = store.all_entries()?.len();
     ask(&store, &fake, anthropic(), "Bike lock?")?;
-    assert_eq!(store.all_entries()?.len(), logged);
-    assert!(store.pending_sets()?.is_empty());
+    assert_eq!(store.ai_task()?, None);
     Ok(())
 }
 
 #[test]
-fn a_change_the_model_asks_for_is_refused_and_written_nowhere() -> TestResult {
+fn a_change_the_model_makes_waits_as_an_ai_task() -> TestResult {
     let store = store();
     let note = Notes::new(&store).capture("Dentist on Friday", None, None)?;
     let area = Places::new(&store).add_area("Health")?;
     let fake = Fake::new(vec![
         tool_use("file_note", json!({"id": note.id, "place": area.id})),
-        end_turn("I cannot file it."),
+        end_turn("Filed into Health; it waits for your review."),
     ]);
-    let logged = store.all_entries()?.len();
-    ask(&store, &fake, anthropic(), "Sort what's new")?;
-    // The model hears that there is no such tool (ADR 0058).
-    let bodies = fake.bodies();
-    let result = &bodies[1]["messages"][2]["content"][0];
-    assert_eq!(result["is_error"], true);
-    assert_eq!(result["content"], "no tool file_note");
-    assert_eq!(store.all_entries()?.len(), logged);
-    assert!(store.pending_sets()?.is_empty());
-    let kept = Notes::new(&store).by_id(&note.id)?.ok_or("the Note")?;
-    assert_eq!(kept.place, None);
+    let asked = ask(&store, &fake, anthropic(), "Sort what's new")?;
+    let task = asked.task.ok_or("an AI Task")?;
+    assert_eq!(store.ai_task()?, Some(task.clone()));
+    assert!(!store.ai_review(&task)?.is_empty());
+    // In the log the Note is still Unsorted until Accept.
+    let logged = store.log_only(|| Notes::new(&store).by_id(&note.id))?;
+    assert_eq!(logged.ok_or("the Note")?.place, None);
+    Ok(())
+}
+
+#[test]
+fn an_ai_task_left_without_a_change_is_declined() -> TestResult {
+    let store = store();
+    let fake = Fake::new(vec![
+        tool_use(
+            "file_note",
+            json!({"id": "note:none", "place": "area:none"}),
+        ),
+        end_turn("Could not file it."),
+    ]);
+    let asked = ask(&store, &fake, anthropic(), "File it")?;
+    assert_eq!(asked.task, None);
+    assert_eq!(store.ai_task()?, None);
     Ok(())
 }
 
@@ -286,15 +297,15 @@ fn the_stop_reasons_end_the_question_as_they_say() -> TestResult {
         "stop_reason": "max_tokens",
     })]);
     let asked = ask(&store, &cut, anthropic(), "Q")?;
-    assert!(asked.cut);
-    assert_eq!(asked.text, "The first half");
+    assert!(asked.answer.cut);
+    assert_eq!(asked.answer.text, "The first half");
 
     let paused = Fake::new(vec![
         json!({"content": [{"text": "Still", "type": "text"}], "stop_reason": "pause_turn"}),
         tool_use("list_tags", json!({})),
         end_turn("Done."),
     ]);
-    assert_eq!(ask(&store, &paused, anthropic(), "Q")?.text, "Done.");
+    assert_eq!(ask(&store, &paused, anthropic(), "Q")?.answer.text, "Done.");
     // The paused turn went back as it was.
     assert_eq!(
         paused.bodies()[1]["messages"][1]["content"][0]["text"],
@@ -355,7 +366,7 @@ fn an_openai_compatible_model_calls_tools_and_hears_of_arguments_it_got_wrong() 
         }}]}),
     ]);
     let asked = ask(&store, &fake, openai(""), "Wifi?")?;
-    assert_eq!(asked.notes, [note.id]);
+    assert_eq!(asked.answer.notes, [note.id]);
     let bodies = fake.bodies();
     let second = &bodies[1]["messages"];
     assert_eq!(second[3]["role"], "tool");
@@ -442,6 +453,8 @@ fn the_provider_is_a_local_setting_that_goes_nowhere() -> TestResult {
         let row = format!("{} {} {:?}", entry.entity, entry.field, entry.value);
         assert!(!row.contains("secret") && !row.contains("ask:"), "{row}");
     }
+    let settings = store.ai_tool("t", "read_settings", &json!({}), &utc)?;
+    assert!(!format!("{settings:?}").contains("secret"));
     Ok(())
 }
 
@@ -464,6 +477,11 @@ fn the_ai_is_off_until_switched_on_and_off_keeps_the_provider() -> TestResult {
     store.set_ai_on(true)?;
     for entry in store.all_entries()? {
         assert!(!format!("{entry:?}").contains("ask:on"));
+    }
+    // The AI port only reads it: no tool but read_settings names it.
+    for tool in crate::ai_tools::tools() {
+        let named = tool.to_string().contains("aiOn");
+        assert_eq!(named, tool["name"] == "read_settings", "{}", tool["name"]);
     }
     Ok(())
 }
@@ -560,7 +578,7 @@ fn the_system_prompt_answers_only_from_the_notes_read_with_a_link_for_each() {
         "Only when you searched and found nothing about it",
         "\"That's not in your Notes\"",
         "translated into the language of the question",
-        "You only read: you cannot change anything",
+        "linking only the Notes you read",
         "Example:",
     ] {
         assert!(SYSTEM.contains(rule), "{rule}");
@@ -585,14 +603,14 @@ fn a_link_to_a_note_not_read_in_this_question_is_removed_and_the_answer_marked()
     // The Note only found keeps its words, without its link; the one
     // read keeps its link.
     assert_eq!(
-        asked.text,
+        asked.answer.text,
         format!(
             "In the [blue folder](oldbrainfix://note/{}), photos from the station.",
             passport.id
         )
     );
-    assert_eq!(asked.notes, std::slice::from_ref(&passport.id));
-    assert!(asked.unchecked);
+    assert_eq!(asked.answer.notes, std::slice::from_ref(&passport.id));
+    assert!(asked.answer.unchecked);
     Ok(())
 }
 
@@ -614,7 +632,8 @@ fn a_note_read_in_an_earlier_question_is_not_read_in_this_one() -> TestResult {
         Conversation::new(anthropic(), &earlier, "Still there?", "2026-01-01 10:00");
     let answer = store
         .ask(&mut conversation, &fake, &utc)
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| e.to_string())?
+        .answer;
     assert_eq!(answer.text, "Still in the blue folder.");
     assert!(answer.notes.is_empty() && answer.unchecked);
     Ok(())
@@ -628,10 +647,13 @@ fn a_link_to_a_note_that_does_not_exist_is_removed_and_the_answer_marked() -> Te
         end_turn("On [Friday](oldbrainfix://note/note:0a1b2c3d) at 9."),
     ]);
     let asked = ask(&store, &fake, anthropic(), "When is the dentist?")?;
-    assert!(asked.read.is_empty(), "a read that failed reads none");
-    assert_eq!(asked.text, "On Friday at 9.");
-    assert!(asked.notes.is_empty());
-    assert!(asked.unchecked);
+    assert!(
+        asked.answer.read.is_empty(),
+        "a read that failed reads none"
+    );
+    assert_eq!(asked.answer.text, "On Friday at 9.");
+    assert!(asked.answer.notes.is_empty());
+    assert!(asked.answer.unchecked);
     Ok(())
 }
 
@@ -645,9 +667,9 @@ fn an_answer_without_links_stays_as_it_came_and_unmarked() -> TestResult {
         end_turn(text),
     ]);
     let asked = ask(&store, &fake, anthropic(), "When is my tax return due?")?;
-    assert_eq!(asked.text, text);
-    assert!(asked.notes.is_empty());
-    assert!(!asked.unchecked);
+    assert_eq!(asked.answer.text, text);
+    assert!(asked.answer.notes.is_empty());
+    assert!(!asked.answer.unchecked);
     Ok(())
 }
 
@@ -671,10 +693,10 @@ fn a_link_to_a_note_hidden_from_ai_is_removed_even_when_the_model_names_it() -> 
         )),
     ]);
     let asked = ask(&store, &fake, anthropic(), "What about my kidney?")?;
-    assert!(asked.read.is_empty(), "{:?}", asked.read);
-    assert_eq!(asked.text, "See your diary.");
-    assert!(asked.notes.is_empty());
-    assert!(asked.unchecked);
+    assert!(asked.answer.read.is_empty(), "{:?}", asked.answer.read);
+    assert_eq!(asked.answer.text, "See your diary.");
+    assert!(asked.answer.notes.is_empty());
+    assert!(asked.answer.unchecked);
     Ok(())
 }
 
@@ -742,8 +764,8 @@ fn a_model_that_answers_before_any_tool_is_told_once_to_search_first() -> TestRe
         end_turn("kiwi-42."),
     ]);
     let asked = ask(&store, &fake, anthropic(), "Wifi?")?;
-    assert_eq!(asked.text, "kiwi-42.");
-    assert_eq!(asked.read, std::slice::from_ref(&note.id));
+    assert_eq!(asked.answer.text, "kiwi-42.");
+    assert_eq!(asked.answer.read, std::slice::from_ref(&note.id));
     let bodies = fake.bodies();
     assert_eq!(bodies.len(), 4);
     // The first answer stays in the conversation, the word after it.
@@ -762,7 +784,7 @@ fn a_model_that_answers_before_any_tool_is_told_once_to_search_first() -> TestRe
         end_turn("Still not."),
     ]);
     let asked = ask(&store, &stubborn, anthropic(), "Wifi?")?;
-    assert_eq!(asked.text, "Still not.");
+    assert_eq!(asked.answer.text, "Still not.");
     assert_eq!(stubborn.bodies().len(), 2);
     Ok(())
 }
@@ -792,7 +814,7 @@ fn a_follow_up_told_to_search_hears_its_own_question_not_an_earlier_one() -> Tes
     let asked = store
         .ask(&mut conversation, &fake, &utc)
         .map_err(|e| crate::Error::Invalid(e.to_string()))?;
-    assert_eq!(asked.read, std::slice::from_ref(&note.id));
+    assert_eq!(asked.answer.read, std::slice::from_ref(&note.id));
     let bodies = fake.bodies();
     let second = bodies[1]["messages"].as_array().ok_or("messages")?;
     let told = second.last().ok_or("a message")?;
@@ -820,7 +842,7 @@ fn a_read_note_that_names_its_note_as_note_reads_it_by_its_id() -> TestResult {
         end_turn("kiwi-42."),
     ]);
     let asked = ask(&store, &fake, anthropic(), "What is the wifi password?")?;
-    assert_eq!(asked.read, std::slice::from_ref(&note.id));
+    assert_eq!(asked.answer.read, std::slice::from_ref(&note.id));
     let call = |args: Value| {
         json!({"choices": [{"finish_reason": "tool_calls", "message": {
             "content": null,
@@ -833,17 +855,17 @@ fn a_read_note_that_names_its_note_as_note_reads_it_by_its_id() -> TestResult {
     }}]});
     let fake = Fake::new(vec![call(json!({"note": note.id})), say.clone()]);
     let asked = ask(&store, &fake, openai(""), "What is the wifi password?")?;
-    assert_eq!(asked.read, std::slice::from_ref(&note.id));
+    assert_eq!(asked.answer.read, std::slice::from_ref(&note.id));
     // Not a Note's id: nothing read. Never over an `id` given.
     let fake = Fake::new(vec![call(json!({"note": "kiwi"})), say.clone()]);
     let asked = ask(&store, &fake, openai(""), "What is the wifi password?")?;
-    assert!(asked.read.is_empty());
+    assert!(asked.answer.read.is_empty());
     let fake = Fake::new(vec![
         call(json!({"id": "note:0a1b2c3d", "note": note.id})),
         say,
     ]);
     let asked = ask(&store, &fake, openai(""), "What is the wifi password?")?;
-    assert!(asked.read.is_empty());
+    assert!(asked.answer.read.is_empty());
     Ok(())
 }
 
@@ -872,7 +894,7 @@ fn an_answer_without_words_is_sent_back_once_more_with_what_fits() -> TestResult
         say("kiwi-42."),
     ]);
     let asked = ask(&store, &fake, openai(""), "What is the wifi password?")?;
-    assert_eq!(asked.text, "kiwi-42.");
+    assert_eq!(asked.answer.text, "kiwi-42.");
     let bodies = fake.bodies();
     assert_eq!(bodies.len(), 5);
     let told = |at: usize| -> std::result::Result<String, Box<dyn std::error::Error>> {
@@ -890,7 +912,7 @@ fn an_answer_without_words_is_sent_back_once_more_with_what_fits() -> TestResult
         say(""),
     ]);
     let asked = ask(&store, &quiet, openai(""), "What is the wifi password?")?;
-    assert!(asked.text.trim().is_empty());
+    assert!(asked.answer.text.trim().is_empty());
     let bodies = quiet.bodies();
     assert_eq!(bodies.len(), 3);
     let messages = bodies[2]["messages"].as_array().ok_or("messages")?;
@@ -924,9 +946,9 @@ fn a_model_that_answers_from_an_excerpt_is_told_once_to_read_the_notes_shown() -
     ]);
     let asked = ask(&store, &fake, openai(""), "Where is my passport?")?;
     // Read, not linked: it shows as "Also read".
-    assert_eq!(asked.read, std::slice::from_ref(&note.id));
-    assert!(asked.notes.is_empty());
-    assert_eq!(asked.also_read(), std::slice::from_ref(&note.id));
+    assert_eq!(asked.answer.read, std::slice::from_ref(&note.id));
+    assert!(asked.answer.notes.is_empty());
+    assert_eq!(asked.answer.also_read(), std::slice::from_ref(&note.id));
     let bodies = fake.bodies();
     assert_eq!(bodies.len(), 4);
     let told = &bodies[2]["messages"].as_array().ok_or("messages")?;
@@ -946,7 +968,7 @@ fn a_model_that_answers_from_an_excerpt_is_told_once_to_read_the_notes_shown() -
         say("That's not in your Notes."),
     ]);
     let asked = ask(&store, &none, openai(""), "Tax?")?;
-    assert_eq!(asked.text, "That's not in your Notes.");
+    assert_eq!(asked.answer.text, "That's not in your Notes.");
     assert_eq!(none.bodies().len(), 2);
     Ok(())
 }
@@ -1047,7 +1069,7 @@ fn a_provider_that_refuses_the_no_think_field_is_asked_again_without_it() -> Tes
         (200, openai_said("Hello.")),
     ]);
     let asked = ask(&store, &fake, openai(""), "Hi?")?;
-    assert_eq!(asked.text, "Hello.");
+    assert_eq!(asked.answer.text, "Hello.");
     let bodies = fake.bodies();
     assert_eq!(bodies.len(), 3);
     assert_eq!(bodies[0]["reasoning_effort"], "none");
@@ -1092,13 +1114,13 @@ fn thinking_a_model_wrote_into_its_reply_is_left_out() -> TestResult {
     ]);
     let asked = ask(&store, &fake, openai(""), "Where is the passport?")?;
     assert_eq!(
-        asked.text,
+        asked.answer.text,
         format!(
             "In the blue folder, see [Passport](oldbrainfix://note/{}).",
             note.id
         )
     );
-    assert_eq!(asked.notes, [note.id]);
+    assert_eq!(asked.answer.notes, [note.id]);
     // The thinking does not go back to the model either.
     let second = fake.bodies()[1]["messages"].to_string();
     assert!(!second.contains("Okay, the user") && !second.contains("</think>"));

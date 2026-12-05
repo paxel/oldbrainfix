@@ -20,6 +20,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - „Noch eine“ in einer Einheit geht wieder durch den ganzen Vorrat, statt nur zwischen zwei Strichlisten zu wechseln, sobald jede einmal dran war. ([obf-1219](https://github.com/paxel/oldbrainfix/issues/545))
 - Auf dem Desktop wählt ein Ziehen über den Text einer Karte die Wörter aus, statt die Karte zu verschieben, die sich durch Ziehen neben ihnen verschiebt. ([obf-1217](https://github.com/paxel/oldbrainfix/issues/543))
 - Auf dem Handy und dem Desktop folgt ein Tipp seinem Element, wenn die Seite es verschiebt, und schließt sich, wenn es verschwindet; die Tipps der Agenda warten auf ihre Zeilen, sodass der Tipp zu „Heute ruhig“ an einem ruhigen Tag nicht mehr auf dem Kalender landet. ([obf-1214](https://github.com/paxel/oldbrainfix/issues/540))
+- Der KI-Port des Desktops ist zurück, mit den KI-Aufgaben, ihrer Prüfung und den Änderungen, die das Modell der Fragen-Ansicht entwirft; die Seite Fragen auf dem Handy liest weiterhin nur. ([obf-1211](https://github.com/paxel/oldbrainfix/issues/537))
 
 ## [1.0.0] - 2026-12-05
 
