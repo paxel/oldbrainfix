@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
@@ -12,6 +14,7 @@ import 'package:oldbrainfix/src/app_links.dart';
 import 'package:oldbrainfix/src/ask_bot.dart';
 import 'package:oldbrainfix/src/ask_screen.dart';
 import 'package:oldbrainfix/src/l10n.dart';
+import 'package:oldbrainfix/src/look.dart';
 import 'package:oldbrainfix/src/bundle_platform.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -64,12 +67,14 @@ void main() {
     BundlePlatform bundles = const NoBundles(),
     Locale locale = const Locale('en'),
     bool linksOpenPages = false,
+    ThemeData? theme,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
+        theme: theme,
         locale: locale,
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -861,6 +866,64 @@ void main() {
         tester.widget<Text>(key('ask-question-1')).data,
         'And which drawer?',
       );
+    });
+
+    testWidgets('a question stands at the right in its bubble, at the '
+        'answers\' size, the answer under it at the left (obf-1230)', (
+      tester,
+    ) async {
+      store.allowAsking(fakeClaude);
+      await pumpAsk(
+        tester,
+        echo(),
+        theme: lookTheme(Brightness.light, textSize: TextSize.largest),
+      );
+      await ask(tester, 'Where is my passport?');
+      final bubble = tester.getRect(key('ask-bubble-0'));
+      final answer = tester.getRect(key('ask-answer-0'));
+      final thread = tester.getRect(key('ask-thread'));
+      expect(bubble.right, thread.right - 16, reason: 'at the right');
+      expect(answer.left, thread.left + 16, reason: 'at the left');
+      expect(bubble.left, greaterThan(answer.left));
+      expect(bubble.bottom, lessThanOrEqualTo(answer.top), reason: 'above');
+      expect(
+        tester.getRect(key('ask-edit-0')).right,
+        lessThanOrEqualTo(bubble.left),
+        reason: 'Edit beside it',
+      );
+      final box = tester.widget<DecoratedBox>(
+        find.descendant(
+          of: key('ask-bubble-0'),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      final scheme = lookTheme(Brightness.light).colorScheme;
+      expect((box.decoration as BoxDecoration).color, scheme.primaryContainer);
+      RenderParagraph words(Finder of) => tester.renderObject(
+        find.descendant(of: of, matching: find.byType(RichText)).first,
+      );
+      final question = words(key('ask-question-0'));
+      final answered = words(key('ask-answer-0'));
+      expect(question.text.style?.fontSize, isNotNull);
+      expect(question.text.style?.fontSize, answered.text.style?.fontSize);
+      expect(question.textScaler, answered.textScaler);
+      expect(question.textScaler.scale(10), closeTo(13, 0.01));
+    });
+
+    test('the bubble\'s words keep 4.5:1 to it, light and dark', () {
+      double contrast(Color a, Color b) {
+        final (x, y) = (a.computeLuminance(), b.computeLuminance());
+        return (max(x, y) + 0.05) / (min(x, y) + 0.05);
+      }
+
+      for (final brightness in Brightness.values) {
+        final scheme = lookTheme(brightness).colorScheme;
+        expect(
+          contrast(scheme.onPrimaryContainer, scheme.primaryContainer),
+          greaterThanOrEqualTo(4.5),
+          reason: '$brightness',
+        );
+      }
     });
 
     testWidgets('Edit puts a question into the field, the cursor at its end, '

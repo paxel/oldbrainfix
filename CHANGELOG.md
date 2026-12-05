@@ -14,6 +14,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - On the phone's Ask page and in the desktop's Ask panel the model can read the entries of a Tally, the latest 200 at most, newest first, within a range of days when asked ([obf-1225](https://github.com/paxel/oldbrainfix/issues/552)).
 
 ### Changed
+- On the phone's Ask page and in the desktop's Ask panel each question stands at the right in a tinted bubble, its answer under it at the left, as in a chat app ([obf-1230](https://github.com/paxel/oldbrainfix/issues/557)).
 - Grooming no longer offers to merge Logins; only an exact copy, every field the same, is offered to delete ([obf-1216](https://github.com/paxel/oldbrainfix/issues/542)).
 - The phone's Settings have one row, Passwords and passkeys, that says what is on; from Android 14 it opens Android's list of providers, before it turns passwords on and off ([obf-1215](https://github.com/paxel/oldbrainfix/issues/541)).
 - Two Areas, or two Topics in one Area, can no longer get the same name; a name taken is refused, whatever its case ([obf-1220](https://github.com/paxel/oldbrainfix/issues/546)).

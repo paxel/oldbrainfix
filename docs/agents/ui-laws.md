@@ -1593,7 +1593,15 @@ There are three kinds, and an action takes the first that fits.
   next round. A question not answered goes back into the field,
   and its cause and fix stay under it, with Details, until the next is
   asked (#317). **The questions stand as a thread above the field, the
-  oldest first** (#315), each with Edit, greyed while a question runs,
+  oldest first** (#315), **each question at the right in a bubble, its
+  answer under it at the left**, as chat apps show them (obf-1230): the
+  bubble is tinted the accent's container tone (`primaryContainer`, its
+  words `onPrimaryContainer`, at least 4.5:1 in light and dark), with
+  rounded corners, its bottom right one nearly square, and no outline
+  or shadow, so it is no card; its words are at the answers' size and
+  grow with Text size as they do (`AskQuestionBubble`). The question
+  asked and the last one not answered stand in the same bubble. Each
+  question has Edit at the bubble's left, greyed while a question runs,
   which puts it into the field with the cursor at its end to be asked
   again after the whole thread, and under it its answer with "From
   these Notes", "Also read" and a row of Copy text, Keep as Note, Add to
@@ -1610,7 +1618,8 @@ There are three kinds, and an action takes the first that fits.
   taking it is announced at the top. The question asked, or
   the last one not answered, ends the thread, which scrolls to it once
   it is asked and once it comes back. Start over in the bar drops
-  them, and so does leaving the page. **An address by hand** sits under each
+  them; leaving the page and a restart keep them, on this phone only
+  (obf-1228). **An address by hand** sits under each
   paired Device of the user's own that hosts on the Sync page, a field with its line of what it is
   for and its error under it once it is left or submitted; one kept
   while Ask is off is still tried by sync.

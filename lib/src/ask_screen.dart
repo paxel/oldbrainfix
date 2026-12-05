@@ -879,7 +879,6 @@ class _AskScreenState extends State<AskScreen> {
   /// The question asked, at the end of the thread, with its status line
   /// and Stop (#317).
   Widget _waiting(AppLocalizations t, String asking, String provider) {
-    final theme = Theme.of(context);
     return Column(
       key: _newest,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -887,7 +886,7 @@ class _AskScreenState extends State<AskScreen> {
         const SizedBox(height: 16),
         const Divider(),
         const SizedBox(height: 8),
-        Text(asking, style: theme.textTheme.titleSmall),
+        AskQuestionBubble.alone(asking),
         const SizedBox(height: 8),
         Row(
           key: const ValueKey('ask-waiting'),
@@ -926,10 +925,9 @@ class _AskScreenState extends State<AskScreen> {
         const SizedBox(height: 16),
         const Divider(),
         const SizedBox(height: 8),
-        Text(
+        AskQuestionBubble.alone(
           failed.question,
-          key: const ValueKey('ask-failure-question'),
-          style: theme.textTheme.titleSmall,
+          textKey: const ValueKey('ask-failure-question'),
         ),
         const SizedBox(height: 8),
         Text(
@@ -974,19 +972,21 @@ class _AskScreenState extends State<AskScreen> {
         const Divider(),
         const SizedBox(height: 8),
         Row(
+          mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            Expanded(
-              child: Text(
-                asked.question,
-                key: ValueKey('ask-question-$i'),
-                style: theme.textTheme.titleSmall,
-              ),
-            ),
             TextButton.icon(
               key: ValueKey('ask-edit-$i'),
               onPressed: _asking == null ? () => _edit(asked) : null,
               icon: const Icon(Icons.edit_outlined),
               label: Text(t.edit),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: AskQuestionBubble(
+                asked.question,
+                key: ValueKey('ask-bubble-$i'),
+                textKey: ValueKey('ask-question-$i'),
+              ),
             ),
           ],
         ),
@@ -1087,6 +1087,57 @@ class _AskScreenState extends State<AskScreen> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// A question of the thread as chat apps show one (obf-1230): at the
+/// right in a bubble tinted with the accent's container tone, its words
+/// at the answers' size, which grows with Text size as they do; the
+/// answer stands under it at the left.
+class AskQuestionBubble extends StatelessWidget {
+  final String question;
+
+  /// The key of the question's words.
+  final Key? textKey;
+
+  const AskQuestionBubble(this.question, {super.key, this.textKey});
+
+  /// The bubble at the right of its row, with room at its left as chat
+  /// apps leave it, where no Edit stands beside it.
+  static Widget alone(String question, {Key? textKey}) => Padding(
+    padding: const EdgeInsets.only(left: 48),
+    child: Align(
+      alignment: Alignment.centerRight,
+      child: AskQuestionBubble(question, textKey: textKey),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        // Its bottom right corner nearly square, as chat apps draw a
+        // message sent.
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(16),
+          topRight: Radius.circular(16),
+          bottomLeft: Radius.circular(16),
+          bottomRight: Radius.circular(4),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: ContentText(
+          child: Text(
+            question,
+            key: textKey,
+            style: TextStyle(color: scheme.onPrimaryContainer),
+          ),
+        ),
+      ),
     );
   }
 }
