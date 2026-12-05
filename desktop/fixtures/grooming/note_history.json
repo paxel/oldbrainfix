@@ -1044,16 +1044,6 @@
       "id": "note:00000000000000000000000000000039",
       "history": [
         {
-          "at": "2026-01-02T10:05:17.000Z",
-          "entity": "note:00000000000000000000000000000037",
-          "kind": "mergedIn",
-          "before": null,
-          "after": "Bank",
-          "format": null,
-          "by": null,
-          "mayUse": false
-        },
-        {
           "at": "2026-01-02T10:04:32.000Z",
           "entity": "note:00000000000000000000000000000039",
           "kind": "loginAddresses",
