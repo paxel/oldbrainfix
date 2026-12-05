@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [1.0.1]
 
+### Added
+- On the desktop a watchdog writes down where the window stood still for more than 10 seconds, and Send feedback offers the latest such hang ([obf-1218](https://github.com/paxel/oldbrainfix/issues/544)).
+
 ### Changed
 - Grooming no longer offers to merge Logins; only an exact copy, every field the same, is offered to delete ([obf-1216](https://github.com/paxel/oldbrainfix/issues/542)).
 - The phone's Settings have one row, Passwords and passkeys, that says what is on; from Android 14 it opens Android's list of providers, before it turns passwords on and off ([obf-1215](https://github.com/paxel/oldbrainfix/issues/541)).

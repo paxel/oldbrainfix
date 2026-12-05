@@ -149,6 +149,7 @@ use crate::frogs_view::{self, FrogAction, FrogShown, NoteFrog};
 use crate::grooming_view::{
     self, GroomingAsked, GroomingPlace, GroomingShown, GroupShown, NoteShown,
 };
+use crate::hang_watch;
 use crate::help_notes;
 use crate::history_view::{self, HistoryShown};
 use crate::hotkey::{self, Chord};
@@ -2838,6 +2839,9 @@ pub struct App {
     /// Every click on a notification, as it came and where it went, for
     /// Send feedback (obf-1039).
     click_trace: ClickTrace,
+    /// The file the watchdog writes the window's hangs into, for Send
+    /// feedback (obf-1218); none in tests.
+    hang_log: Option<std::path::PathBuf>,
     /// Ask the system's dialogs where to save a bundle and which one to
     /// import.
     bundle_saver: FileSaver,
@@ -3144,6 +3148,37 @@ fn changes_file_name(day: chrono::NaiveDate, person: &str, name: &str) -> String
     match base.rsplit_once('.') {
         Some((stem, ext)) => format!("{stem}-{short}.{ext}"),
         None => base,
+    }
+}
+
+/// The system's file dialogs, which hold the window's thread until the
+/// user answers: the watchdog counts no hang meanwhile (obf-1218).
+trait Answered {
+    fn picked_file(self) -> Option<std::path::PathBuf>;
+    fn picked_files(self) -> Option<Vec<std::path::PathBuf>>;
+    fn picked_folder(self) -> Option<std::path::PathBuf>;
+    fn saved_file(self) -> Option<std::path::PathBuf>;
+}
+
+impl Answered for rfd::FileDialog {
+    fn picked_file(self) -> Option<std::path::PathBuf> {
+        let _asking = hang_watch::asking("file dialog: open");
+        self.pick_file()
+    }
+
+    fn picked_files(self) -> Option<Vec<std::path::PathBuf>> {
+        let _asking = hang_watch::asking("file dialog: open files");
+        self.pick_files()
+    }
+
+    fn picked_folder(self) -> Option<std::path::PathBuf> {
+        let _asking = hang_watch::asking("file dialog: folder");
+        self.pick_folder()
+    }
+
+    fn saved_file(self) -> Option<std::path::PathBuf> {
+        let _asking = hang_watch::asking("file dialog: save");
+        self.save_file()
     }
 }
 
@@ -3504,7 +3539,7 @@ impl App {
             speech_ready: false,
             speech_kept: None,
             speech_offer,
-            model_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).pick_file()),
+            model_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).picked_file()),
             photos: PhotoCache::default(),
             pictures: profile_view::Pictures::default(),
             query: String::new(),
@@ -3512,7 +3547,9 @@ impl App {
             sync: SyncHost::default(),
             sync_name: device_name(),
             arrived: 0,
-            folder_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).pick_folder()),
+            folder_picker: Box::new(|title| {
+                rfd::FileDialog::new().set_title(title).picked_folder()
+            }),
             folder_wanted: None,
             syncing: None,
             agenda_reads: None,
@@ -3528,47 +3565,50 @@ impl App {
                 trace.set_shown(true);
                 trace
             },
+            hang_log: None,
             bundle_saver: Box::new(|title, name| {
-                bundle_dialog(title).set_file_name(name).save_file()
+                bundle_dialog(title).set_file_name(name).saved_file()
             }),
-            bundle_opener: Box::new(|title| bundle_dialog(title).pick_file()),
-            import_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).pick_folder()),
-            import_zip_picker: Box::new(|title| zip_dialog(title).pick_file()),
-            import_csv_picker: Box::new(|title| csv_dialog(title).pick_file()),
+            bundle_opener: Box::new(|title| bundle_dialog(title).picked_file()),
+            import_picker: Box::new(|title| {
+                rfd::FileDialog::new().set_title(title).picked_folder()
+            }),
+            import_zip_picker: Box::new(|title| zip_dialog(title).picked_file()),
+            import_csv_picker: Box::new(|title| csv_dialog(title).picked_file()),
             import: FolderImport::default(),
             import_open: None,
             deletions: AreaDeletions::default(),
             trash_emptying: TrashEmptying::default(),
             grooming: GroomingPlace::default(),
             stopped_jobs: running::Stopped::default(),
-            vault_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).pick_folder()),
+            vault_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).picked_folder()),
             vault: VaultJob::default(),
-            item_saver: Box::new(|title, name| item_dialog(title).set_file_name(name).save_file()),
-            card_saver: Box::new(|title, name| card_dialog(title).set_file_name(name).save_file()),
-            pack_saver: Box::new(|title, name| pack_dialog(title).set_file_name(name).save_file()),
-            axt_saver: Box::new(|title, name| axt_dialog(title).set_file_name(name).save_file()),
+            item_saver: Box::new(|title, name| item_dialog(title).set_file_name(name).saved_file()),
+            card_saver: Box::new(|title, name| card_dialog(title).set_file_name(name).saved_file()),
+            pack_saver: Box::new(|title, name| pack_dialog(title).set_file_name(name).saved_file()),
+            axt_saver: Box::new(|title, name| axt_dialog(title).set_file_name(name).saved_file()),
             feedback_saver: Box::new(|title, name| {
                 rfd::FileDialog::new()
                     .set_title(title)
                     .add_filter("Text", &["txt"])
                     .set_file_name(name)
-                    .save_file()
+                    .saved_file()
             }),
             feedback_facts: FeedbackFacts::of_this_computer(),
             feedback: FeedbackForm::default(),
-            pack_opener: Box::new(|title| pack_dialog(title).pick_file()),
-            axt_opener: Box::new(|title| axt_dialog(title).pick_file()),
+            pack_opener: Box::new(|title| pack_dialog(title).picked_file()),
+            axt_opener: Box::new(|title| axt_dialog(title).picked_file()),
             calendar_saver: Box::new(|title, name| {
-                calendar_dialog(title).set_file_name(name).save_file()
+                calendar_dialog(title).set_file_name(name).saved_file()
             }),
             markdown_saver: Box::new(|title, name| {
                 rfd::FileDialog::new()
                     .set_title(title)
                     .add_filter("Markdown", &[MARKDOWN_EXTENSION])
                     .set_file_name(name)
-                    .save_file()
+                    .saved_file()
             }),
-            photo_saver: Box::new(|title, name| photo_dialog(title, name).save_file()),
+            photo_saver: Box::new(|title, name| photo_dialog(title, name).saved_file()),
             photo_opener: (
                 Box::new(photo_out::open_with_system),
                 directories::ProjectDirs::from("io.github", "paxel", "oldbrainfix").map_or_else(
@@ -3590,25 +3630,25 @@ impl App {
             secret_copy: None,
             question_view: ProfileView::default(),
             person_square: None,
-            files_picker: Box::new(|title| files_dialog(title).pick_files().unwrap_or_default()),
+            files_picker: Box::new(|title| files_dialog(title).picked_files().unwrap_or_default()),
             untranscribable: Vec::new(),
             again_failed: None,
             dialog_behind: None,
             question_later: false,
-            picture_picker: Box::new(|title| picture_dialog(title).pick_file()),
+            picture_picker: Box::new(|title| picture_dialog(title).picked_file()),
             backup_form: Passphrase::default(),
             welcome: None,
             sheet_saver: Box::new(|title, name| {
-                sheet_dialog(title).set_file_name(name).save_file()
+                sheet_dialog(title).set_file_name(name).saved_file()
             }),
-            backup_opener: Box::new(|title| backup_dialog(title).pick_file()),
+            backup_opener: Box::new(|title| backup_dialog(title).picked_file()),
             backup_notes_opener: Box::new(|title, folder| {
                 let dialog = backup_dialog(title);
                 match folder {
                     Some(folder) => dialog.set_directory(folder),
                     None => dialog,
                 }
-                .pick_file()
+                .picked_file()
             }),
             backup_notes: None,
             profile_defaults: Box::new(login::apply_system_defaults),
@@ -3620,10 +3660,10 @@ impl App {
             ask_fields: None,
             redraw: None,
             shown: true,
-            sound_picker: Box::new(|title| sound_dialog(title).pick_file()),
+            sound_picker: Box::new(|title| sound_dialog(title).picked_file()),
             // Any file: a grammar's name ends in `.sublime-syntax`, but
             // one saved under another is read all the same (obf-1037).
-            grammar_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).pick_file()),
+            grammar_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).picked_file()),
             grammar_refused: None,
             sound_rung: None,
             note_windows: Vec::new(),
@@ -3637,7 +3677,7 @@ impl App {
             for_main: Vec::new(),
             viewers: Vec::new(),
             viewers_opened: 0,
-            markdown_picker: Box::new(|title| markdown_dialog(title).pick_file()),
+            markdown_picker: Box::new(|title| markdown_dialog(title).picked_file()),
             crash: CrashCopies::default(),
             legacy_dirs: None,
             legacy_opening: None,
@@ -7590,6 +7630,12 @@ impl App {
         &self.click_trace
     }
 
+    /// Offers the latest hang in the watchdog's file `path` to Send
+    /// feedback (obf-1218).
+    pub fn set_hang_log(&mut self, path: std::path::PathBuf) {
+        self.hang_log = Some(path);
+    }
+
     /// Syncs through the shared folder now: on the folder thread, or here
     /// when there is none.
     fn folder_now(&mut self) -> oldbrainfix_core::Result<()> {
@@ -8293,6 +8339,7 @@ impl App {
     /// quick note's text as a new Note nudged in 1 h, as leaving the
     /// phone's capture screen does, and the open Note's edited text.
     pub fn flush(&mut self) {
+        hang_watch::step("flush");
         // The Note windows go with the window (#287), the Markdown files'
         // too (obf-1056); what was typed in a Legacy space's window is
         // saved into it (obf-1202).
@@ -8333,6 +8380,7 @@ impl App {
     /// Reads what the panes show from the log. A selected place that is
     /// gone falls back to All Notes.
     fn refresh(&mut self) {
+        hang_watch::step("refresh");
         self.refreshes += 1;
         // The Lines of a Note left: stored, those left empty dropped
         // (#141).
@@ -9410,6 +9458,7 @@ impl App {
         // Something asked of the window ends the typing that held back
         // its reads on its own (obf-1179).
         self.typed_at = None;
+        hang_watch::action(&action);
         // What it can change of what shows, told before it is done
         // (obf-1069): the read after it is no longer than that needs.
         let reads = match &action {
@@ -9574,6 +9623,7 @@ impl App {
                 if page == Page::Feedback {
                     self.feedback = FeedbackForm::default();
                     self.feedback.click_lines = self.click_trace.lines();
+                    self.feedback.hangs = self.hang_log.as_deref().and_then(hang_watch::latest);
                 }
                 self.pages.push(page);
             }
@@ -14746,7 +14796,9 @@ impl App {
         // action it starts (obf-1204).
         self.frame_time = (ui.ctx().input(|i| i.time), std::time::Instant::now());
         self.frame_click = design::click_now(ui.ctx());
+        hang_watch::step("show: save ticks");
         self.save_ticks(ui.ctx());
+        hang_watch::step("show: answers from threads");
         // What a crash left typed, offered first (obf-1178).
         self.offer_crash_copy();
         self.agenda_arrived(ui.ctx());
@@ -14797,6 +14849,7 @@ impl App {
         }
         ui.ctx()
             .request_repaint_after(std::time::Duration::from_secs(30));
+        hang_watch::step("show: lock: transcripts and texts");
         // What was asked to be read again and brought no text.
         let enrichers = [
             (&self.transcriber, Made::Recording),
@@ -14823,6 +14876,7 @@ impl App {
             }
             self.refresh();
         }
+        hang_watch::step("show: sync hosting");
         // A phone's requests are answered while the Sync dialogs show.
         if self.sync.hosting() {
             let asked = self.sync.asking().is_some();
@@ -14850,6 +14904,7 @@ impl App {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(pace));
         }
+        hang_watch::step("show: sync joining");
         // A typed code being joined, also after leaving the Sync dialogs: its
         // answer is taken in when it comes.
         if self.sync.joining() {
@@ -14880,6 +14935,7 @@ impl App {
                     .request_repaint_after(std::time::Duration::from_millis(100)),
             }
         }
+        hang_watch::step("show: lock: import");
         // An Import running beside the window (obf-1061), also after its
         // dialog closed: its answer is announced when it comes.
         if self.import.running() {
@@ -14968,6 +15024,7 @@ impl App {
                     .request_repaint_after(std::time::Duration::from_millis(100)),
             }
         }
+        hang_watch::step("show: lock: area deletion");
         // An Area being deleted beside the window (obf-1093): a failure is
         // announced at the top when it comes; the Area leaves the list.
         if self.deletions.running() {
@@ -15018,6 +15075,7 @@ impl App {
                 ui.ctx().request_repaint();
             }
         }
+        hang_watch::step("show: trash emptying");
         // The trash being emptied beside the window (obf-1095): in one
         // transaction on a connection of its own; the Trash shows what
         // is left once it is in.
@@ -15034,6 +15092,7 @@ impl App {
                     .request_repaint_after(std::time::Duration::from_millis(100)),
             }
         }
+        hang_watch::step("show: vault");
         // A vault being written or rebuilt, also after its dialog closed:
         // its answer is announced when it comes, how far it is meanwhile.
         if self.vault.running() {
@@ -15068,6 +15127,7 @@ impl App {
             };
             self.announce_failure(t.sync_not_done(), t.sync_not_done_title(), why, details);
         }
+        hang_watch::step("show: lock: speech model");
         self.keep_speech_choice();
         // A speech model came: what waited is transcribed now.
         let ready = self.speech.as_ref().is_none_or(|s| s.current().is_some());
@@ -15088,6 +15148,7 @@ impl App {
         // are the files handed over from outside.
         let (own, files) = self.dropped(ui);
         actions.extend(own.into_iter().map(Action::OpenFile));
+        hang_watch::step("show: lock: handed files");
         if let Some(handed) = &self.handed
             && let Ok(mut handed) = handed.lock()
             && !handed.is_empty()
@@ -15114,6 +15175,7 @@ impl App {
             self.click_trace.went(CHANGES_KEY, "send changes");
             ui.ctx().request_repaint();
         }
+        hang_watch::step("show: lock: notification clicked");
         if let Some(wanted) = self
             .occurrence_wanted
             .as_ref()
@@ -15299,6 +15361,7 @@ impl App {
             tones.mark,
             self.scrolled * background::PARALLAX,
         );
+        hang_watch::step("show: draw");
         // The menu bar tops the window, over the announcements (#145).
         if self.welcome.is_none() {
             let bar = egui::Panel::top("menu bar")
@@ -15428,6 +15491,7 @@ impl App {
         if let Some(offset) = ui.data_mut(|d| d.remove_temp::<f32>(Id::unique(LIST_OFFSET))) {
             self.list_offset = offset;
         }
+        hang_watch::step("show: draw dialogs");
         // The dialogs of what were views, under the dialogs they open.
         self.page_dialog(ui.ctx(), tones, &mut actions);
         // The Note open (#146), and the quick note, under the pages and
@@ -15492,6 +15556,7 @@ impl App {
         let screen = self.spotlight_screen(ui.ctx());
         self.spotlights
             .show(ui.ctx(), (&self.store, &self.t, tones), screen);
+        hang_watch::step("show: actions");
         // A pause that ends the recording (obf-1053).
         self.watch_pause(ui.ctx(), &mut actions);
         for action in actions {
@@ -15499,6 +15564,7 @@ impl App {
                 self.apply(action);
             }
         }
+        hang_watch::step("show: other windows");
         // What other windows ask has no click of this one's.
         self.frame_click = None;
         // The Notes in windows of their own, beside this one (#287), and

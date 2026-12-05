@@ -517,6 +517,8 @@
   "notificationAlreadyDone": "Schon erledigt",
   "feedbackNotificationClicks": "Klicks auf Benachrichtigungen",
   "feedbackNotificationClicksValue": "{count, plural, =1{Der letzte: wann, welche Benachrichtigung, wohin er führte; kein Text einer Notiz} other{Die letzten {count}: wann, welche Benachrichtigung, wohin jeder führte; kein Text einer Notiz}}",
+  "feedbackHang": "Wo die App hing",
+  "feedbackHangValue": "{count, plural, =1{Das Fenster stand einmal still: wann, die Schritte, in denen es war, die Threads der App; kein Text einer Notiz} other{Das letzte von {count} Malen, an denen das Fenster stillstand: wann, die Schritte, in denen es war, die Threads der App; kein Text einer Notiz}}",
   "deskTrashEmptyNow": "Papierkorb jetzt leeren",
   "deskTrashEmptyQuestion": "{what} endgültig löschen?",
   "deskTrashNotes": "{count, plural, =1{1 Notiz} other{{count} Notizen}}",

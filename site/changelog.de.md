@@ -4,6 +4,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [1.0.1]
 
+### Neu
+
+- Auf dem Desktop schreibt ein Wächter auf, wo das Fenster länger als 10 Sekunden stillstand, und Feedback senden bietet das letzte Mal davon an. ([obf-1218](https://github.com/paxel/oldbrainfix/issues/544))
+
 ### Geändert
 
 - Aufräumen bietet nicht mehr an, Zugänge zusammenzuführen; nur eine genaue Kopie, jedes Feld gleich, wird zum Löschen angeboten. ([obf-1216](https://github.com/paxel/oldbrainfix/issues/542))
