@@ -642,33 +642,31 @@ fn one_subject_by_title_tags_or_rare_words_with_the_diary_rule() -> TestResult {
     Ok(())
 }
 
+/// Logins are never one subject, whatever they share (obf-1216); a
+/// Checklist is never one with a Plain Note.
 #[test]
-fn logins_of_one_username_for_one_site_are_one_subject_a_checklist_never() -> TestResult {
+fn logins_are_never_one_subject_a_checklist_never() -> TestResult {
     let (store, _) = clocked()?;
     let logins = Logins::new(&store);
-    let login = |name: &str, user: &str, address: &str| -> Made<String> {
+    let login = |name: &str, user: &str, address: &str| -> TestResult {
         let id = capture(&store, name, None)?;
         logins.make(&id)?;
         logins.set_username(&id, Some(user))?;
         logins.set_password(&id, Some(&format!("pass {name}")))?;
         logins.set_addresses(&id, &[address])?;
-        Ok(id)
+        Ok(())
     };
-    let old = login("Bank", "ada", "https://www.bank.example/login")?;
-    let bank = login("Bank 2", "Ada", "bank.example")?;
+    login("Bank", "ada", "https://www.bank.example/login")?;
+    login("Bank 2", "Ada", "bank.example")?;
     login("Bank", "bob", "bank.example")?;
-    let app = login("App", "ada", "androidapp://com.bank.app")?;
-    let again = login("App 2", "ada", "androidapp://COM.BANK.APP")?;
+    login("App", "ada", "androidapp://com.bank.app")?;
+    login("App 2", "ada", "androidapp://COM.BANK.APP")?;
+    login("Bank 3", "", "bank.example")?;
+    login("Bank 4", "", "bank.example")?;
     let checklist = capture(&store, "Holiday\nPack", None)?;
     Checklists::new(&store).make(&checklist)?;
     capture(&store, "Holiday\nFlights booked", None)?;
-    assert_eq!(
-        merging(&store, &[])?,
-        [
-            row(&["oneSubject", "login", &bank, &bank, &old]),
-            row(&["oneSubject", "login", &again, &again, &app]),
-        ]
-    );
+    assert!(merging(&store, &[])?.is_empty());
     Ok(())
 }
 

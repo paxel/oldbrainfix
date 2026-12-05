@@ -5,6 +5,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [1.0.1]
 
+### Changed
+- Grooming no longer offers to merge Logins; only an exact copy, every field the same, is offered to delete ([obf-1216](https://github.com/paxel/oldbrainfix/issues/542)).
+
 ### Fixed
 - A version's What's new now also comes on a Device that ran a test build of it before its text was there ([obf-1213](https://github.com/paxel/oldbrainfix/issues/539)).
 

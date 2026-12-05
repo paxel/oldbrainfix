@@ -95,9 +95,6 @@ enum VersionWhy {
 /// Why Notes are offered as one subject (obf-1210), the first that
 /// joined two of them in this order.
 enum SubjectWhy {
-  /// Logins of the same username for one web domain or Android app.
-  login,
-
   /// The same title.
   title,
 
@@ -271,9 +268,9 @@ class Grooming {
   /// a copy of another ([uncopied]) or holds at least 80 % of the lines
   /// of another of at least three; of the rest, those of the same title
   /// or the same tags, both with a few Notes only and the diary rule
-  /// kept, or with many rare words in common are one subject, and so are
-  /// Logins of one username for one web domain or app. Each group is a
-  /// set of Notes joined so, one Note in one group only.
+  /// kept, or with many rare words in common are one subject; a Login is
+  /// none (obf-1216). Each group is a set of Notes joined so, one Note in
+  /// one group only.
   ({List<OlderVersions> versions, List<OneSubject> subjects})? _merging(
     List<Note> notes,
     Map<String, _Content> contents,
@@ -284,18 +281,12 @@ class Grooming {
     bool Function() stopped,
   ) {
     final plain = <Note>[];
-    final logins = <(Note, Login)>[];
+    // A Login is never merged (obf-1216): merged, it fills nothing and
+    // offers its passkeys no more (ADR 0068).
     for (final note in notes) {
       final content = contents[note.id];
       if (content == null || left.contains(note.id)) continue;
       if (content.kind == _plain && note.textEditable) plain.add(note);
-      // A Login holding a passkey is never merged: a merged Login offers
-      // its passkeys no more (ADR 0068), which would lock its person out.
-      if (content.kind == LoginKeys.login) {
-        if (content.login case final login? when login.passkeys.isEmpty) {
-          logins.add((note, login));
-        }
-      }
     }
     if (stopped()) return null;
     final texts = [for (final note in plain) _Text.of(note)];
@@ -442,34 +433,6 @@ class Grooming {
       );
     }
 
-    // Logins of one username for one site or app.
-    if (stopped()) return null;
-    final sites = <String, List<int>>{};
-    for (final (i, (_, login)) in logins.indexed) {
-      for (final site in _sites(login)) {
-        (sites[site] ??= []).add(i);
-      }
-    }
-    final joined = <_Edge>[
-      for (final bucket in sites.values)
-        for (var a = 1; a < bucket.length; a++)
-          (bucket[a - 1], bucket[a], SubjectWhy.login.index),
-    ];
-    for (final (:members, :why) in _components(logins.length, joined)) {
-      final (keep, listed) = _newestKept(
-        [for (final i in members) logins[i].$1],
-        read,
-        locked,
-      );
-      subjects.add(
-        OneSubject(
-          keep: keep,
-          notes: listed,
-          why: SubjectWhy.values[_lowest(why)],
-        ),
-      );
-    }
-
     int byKept(MergeGroup a, MergeGroup b) =>
         _byCapture(a.notes.first, b.notes.first);
     return (versions: versions..sort(byKept), subjects: subjects..sort(byKept));
@@ -488,14 +451,10 @@ class Grooming {
   List<String> mergeGroup(MergeGroup group) {
     final notes = Notes(store);
     final read = _Read(store, const {});
-    final kind = switch (group) {
-      OneSubject(why: SubjectWhy.login) => LoginKeys.login,
-      _ => _plain,
-    };
     bool fits(Note note) =>
         read.takesPart(note) &&
-        read.kindOf(note) == kind &&
-        (kind != _plain || note.textEditable);
+        read.kindOf(note) == _plain &&
+        note.textEditable;
     final now = notes.byIds([for (final note in group.notes) note.id]);
     final kept = now[group.keep];
     if (kept == null || !fits(kept)) return const [];
@@ -875,36 +834,6 @@ class Grooming {
     return (keep.id, [keep, ...rest]);
   }
 
-  /// What makes Logins one subject: their username, its blanks at the
-  /// ends gone and in lower case, with each web domain of their
-  /// addresses ([hostOfAddresses]) and each Android app, in lower case.
-  static Set<String> _sites(Login login) {
-    final user = _asciiLower(_trimmed(login.username ?? ''));
-    return {
-      for (final address in login.addresses)
-        if (_site(address) case final site? when site.isNotEmpty)
-          '$user\n$site',
-    };
-  }
-
-  /// The web domain or the Android app [address] names, `web:` or
-  /// `app:` before it in lower case; null for none.
-  static String? _site(String address) {
-    const app = LoginKeys.appScheme;
-    if (address.length >= app.length &&
-        _asciiLower(address.substring(0, app.length)) == app) {
-      final package = _asciiLower(_trimmed(address.substring(app.length)));
-      return package.isEmpty ? null : 'app:$package';
-    }
-    final host = _asciiLower(hostOfAddresses([address]));
-    return host.isEmpty ? null : 'web:$host';
-  }
-
-  /// [text] with its ASCII capitals in lower case, nothing else changed.
-  static String _asciiLower(String text) => String.fromCharCodes([
-    for (final c in text.codeUnits) c >= 0x41 && c <= 0x5A ? c | 0x20 : c,
-  ]);
-
   /// [text] without the blanks and control characters of ASCII at its
   /// ends.
   static String _trimmed(String text) {
@@ -1249,16 +1178,12 @@ class _Content {
   /// Its kind, as [_Read.kindOf] names it.
   final String kind;
 
-  /// The Login it is; null for any other kind.
-  final Login? login;
-
   const _Content(
     this.key,
     this.empty,
     this.allChecked,
     this.blobs,
     this.kind,
-    this.login,
   );
 
   factory _Content.of(
@@ -1313,7 +1238,6 @@ class _Content {
           lines.every((line) => line.checked),
       hasBlobs,
       kind,
-      login,
     );
   }
 

@@ -4,6 +4,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [1.0.1]
 
+### Geändert
+
+- Aufräumen bietet nicht mehr an, Zugänge zusammenzuführen; nur eine genaue Kopie, jedes Feld gleich, wird zum Löschen angeboten. ([obf-1216](https://github.com/paxel/oldbrainfix/issues/542))
+
 ### Behoben
 
 - Das „Neu in“ einer Version kommt jetzt auch auf ein Gerät, das vorher einen Testbuild davon ohne den Text hatte. ([obf-1213](https://github.com/paxel/oldbrainfix/issues/539))

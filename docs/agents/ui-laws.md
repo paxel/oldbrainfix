@@ -2816,8 +2816,8 @@ There are three kinds, and an action takes the first that fits.
   why in brackets: "Merge 1 older version into the newest one (one is
   named as a copy of another)" or "(one holds at least 80 % of the lines
   of another)", "Merge 2 Notes about the same subject into the newest
-  one (same title)", "(same tags)", "(many rare words in common)" or
-  "(same username for one website or app)"; the desktop has no Area
+  one (same title)", "(same tags)" or "(many rare words in common)"; a
+  Login is never merged (obf-1216); the desktop has no Area
   Locks, so the one kept is the newest),
   its Notes as rows (the Area's icon in its colour, the first line,
   "Empty Note" for one without any, and under it the place, the day

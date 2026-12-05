@@ -167,8 +167,8 @@ void main() {
       ]);
     });
 
-    test('Logins of one username for one web domain or app are one subject; '
-        'a Checklist is never one with a Plain Note', () {
+    test('Logins are never one subject, whatever they share (obf-1216); a '
+        'Checklist is never one with a Plain Note', () {
       final logins = Logins(store);
       String login(String name, String user, String address) {
         final id = capture(name);
@@ -179,18 +179,17 @@ void main() {
         return id;
       }
 
-      final old = login('Bank', 'ada', 'https://www.bank.example/login');
-      final bank = login('Bank 2', 'Ada', 'bank.example');
+      login('Bank', 'ada', 'https://www.bank.example/login');
+      login('Bank 2', 'Ada', 'bank.example');
       login('Bank', 'bob', 'bank.example');
-      final app = login('App', 'ada', 'androidapp://com.bank.app');
-      final again = login('App 2', 'ada', 'androidapp://COM.BANK.APP');
+      login('App', 'ada', 'androidapp://com.bank.app');
+      login('App 2', 'ada', 'androidapp://COM.BANK.APP');
       final checklist = capture('Holiday\nPack');
       Checklists(store).make(checklist);
       capture('Holiday\nFlights booked');
-      expect(shown(), [
-        ['oneSubject', 'login', bank, bank, old],
-        ['oneSubject', 'login', again, again, app],
-      ]);
+      login('Bank 3', '', 'bank.example');
+      login('Bank 4', '', 'bank.example');
+      expect(shown(), isEmpty);
     });
 
     test('a Login holding a passkey is never offered to merge', () {

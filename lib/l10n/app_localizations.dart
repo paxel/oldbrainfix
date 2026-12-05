@@ -13400,10 +13400,10 @@ abstract class AppLocalizations {
   /// **'{count} Notes about one subject'**
   String groomingSubject(int count);
 
-  /// Under 'groomingSubject' on the page Grooming (obf-1210): why the Notes were found, then what Do it does. why is login, title, tags or words; others is the number of Notes merged into the first.
+  /// Under 'groomingSubject' on the page Grooming (obf-1210): why the Notes were found, then what Do it does. why is title, tags or words; others is the number of Notes merged into the first.
   ///
   /// In en, this message translates to:
-  /// **'{why, select, login{They are Logins with the same username for one website or app.} title{They have the same title.} tags{They have the same tags.} words{They have many rare words in common.} other{They are about one subject.}} {others, plural, =1{Do it merges the other one into the first, where it becomes a Section.} other{Do it merges the other {others} into the first, where they become Sections.}} Their Routines and Reminders show under the one kept, and links go to it.'**
+  /// **'{why, select, title{They have the same title.} tags{They have the same tags.} words{They have many rare words in common.} other{They are about one subject.}} {others, plural, =1{Do it merges the other one into the first, where it becomes a Section.} other{Do it merges the other {others} into the first, where they become Sections.}} Their Routines and Reminders show under the one kept, and links go to it.'**
   String groomingSubjectProposal(String why, int others);
 
   /// Announced at the top after Do it on older versions or one subject on the page Grooming merged Notes (obf-1210); name is the first line of the Note kept.

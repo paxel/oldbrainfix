@@ -8437,7 +8437,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String groomingSubjectProposal(String why, int others) {
     String _temp0 = intl.Intl.selectLogic(why, {
-      'login': 'They are Logins with the same username for one website or app.',
       'title': 'They have the same title.',
       'tags': 'They have the same tags.',
       'words': 'They have many rare words in common.',

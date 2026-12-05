@@ -40,7 +40,7 @@ An import Area is an Area a Note of an Import names as the Area that Import made
 
 ### Older versions and one subject
 
-Amended by obf-1210 (#534). These groups are of Plain Notes of a text known here, and of Logins; a Checklist, a Shopping List, a Tally and a Session take part in none, as a Section shows neither Lines, fields nor entries. A Note that is junk, or of the same content as another (a duplicate, or a diary's same entry), takes part in none either: exact duplicates are found once, as duplicates. The app's own Conflicts, two versions of one field (ADR 0011), are no older versions; they are answered where they show.
+Amended by obf-1210 (#534). These groups are of Plain Notes of a text known here; a Login (obf-1216), a Checklist, a Shopping List, a Tally and a Session take part in none, as a Section shows neither Lines, fields nor entries. A Note that is junk, or of the same content as another (a duplicate, or a diary's same entry), takes part in none either: exact duplicates are found once, as duplicates. The app's own Conflicts, two versions of one field (ADR 0011), are no older versions; they are answered where they show.
 
 Each rule below joins two Notes; a group is every set of two or more Notes joined, directly or through others, so a Note is in one group only. The versions are joined first and leave the rest to the subjects. Each group names why it was found, the first reason in the order given that joined two of its Notes.
 
@@ -53,12 +53,11 @@ What is compared is the Note's text as it reads (`visibleText`), its lines witho
 
 **One subject** (`SubjectWhy`):
 
-- **Login** (`login`): Logins of the same username, its blanks of ASCII at the ends left out and its ASCII letters in lower case, with one web domain (the host of an address without `www.`, as a Login's name is made) or one Android app (its package) in common, in lower case. Two Logins of one site with other usernames are two accounts, no subject. A Login holding a passkey takes part in no subject (obf-1198, ADR 0068): merged, it would offer its passkeys no more.
 - **Title** (`title`): Notes of two lines or more with the same title of four characters or more.
 - **Tags** (`tags`): Notes with the same set of two or more tags, as the tag tree reads them (ADR 0032).
 - **Words** (`words`): Notes with five rare words in common, or with three and at least half the rare words of the one with fewer. A word is rare when it has four characters or more and is in two to *n* of the Notes the subjects read, *n* being 2 % of their number, at least 2 and at most 10.
 
-A title or a set of tags more than five Notes have is a kind of Note, such as "Meeting" or "#work", and joins none of them. The diary rule holds for titles and tags: two Notes in one place, captured on different days of the wall clock, are a diary's entries and are not joined by them, while a copy's name, most lines, a Login and rare words join them still, as these are no diary's daily repetition.
+A title or a set of tags more than five Notes have is a kind of Note, such as "Meeting" or "#work", and joins none of them. The diary rule holds for titles and tags: two Notes in one place, captured on different days of the wall clock, are a diary's entries and are not joined by them, while a copy's name, most lines and rare words join them still, as these are no diary's daily repetition.
 
 The group lists its Notes, the one Do it keeps first, then the others oldest capture first, by id among equals. Kept is a Note in an Area of `locked` first, then the newest capture, by id among equals.
 
@@ -76,7 +75,8 @@ The Notes come back from the Trash as any Note does, and a Note merged by Do it 
 ## Consequences
 
 - The search costs one read of every Note and one of the Lines of the lists, the Logins' fields read only for Logins and the Sections only for the Notes found alike or empty; equal content is found with a map, never by comparing every pair.
-- The older versions and the subjects compare no pair of Notes either: a copy's name looks up the titles in a map; most lines are counted only against the Notes a line of the Note is in, a line more than 20 Notes have finding none, though it counts; titles, tags and Login sites are maps of their Notes; and rare words are in ten Notes at most, so the pairs counted for them stay few however many Notes there are.
-- A Login merged into another shows as a Section of it, its name and description; its username, password and other fields stay on its Note, read again once its Merge is undone.
+- The older versions and the subjects compare no pair of Notes either: a copy's name looks up the titles in a map; most lines are counted only against the Notes a line of the Note is in, a line more than 20 Notes have finding none, though it counts; titles and tags are maps of their Notes; and rare words are in ten Notes at most, so the pairs counted for them stay few however many Notes there are.
 - The wall clock decides what a day is, so the diary rule needs the apps' wall clock, as the Agenda does.
 - A Routine's entries are still judged by the Area of its first `note` entry (ADR 0013): Do it never moves a Routine into or out of a Shared Area, so that Area and the one it moves to are both the person's own.
+
+Amended by obf-1216 (#542): Logins are never offered to merge. Merged, a Login shows as a Section of another, fills nothing and offers its passkeys no more, and Logins that share a username and a site are as often two accounts as one; only an exact copy, every field the same, is offered as a duplicate to delete.

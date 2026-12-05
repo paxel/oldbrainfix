@@ -22923,7 +22923,6 @@ impl App {
                     GroomingGroup::OneSubject(o) => {
                         let going = o.notes.len().saturating_sub(1) as i64;
                         let proposal = match o.why {
-                            SubjectWhy::Login => t.desk_grooming_merge_login(going),
                             SubjectWhy::Title => t.desk_grooming_merge_title(going),
                             SubjectWhy::Tags => t.desk_grooming_merge_tags(going),
                             SubjectWhy::Words => t.desk_grooming_merge_words(going),

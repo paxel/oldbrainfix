@@ -18,7 +18,7 @@ use crate::entry::dart_iso;
 use crate::findings::fold;
 use crate::frogs::Frogs;
 use crate::imports::keys as import_keys;
-use crate::logins::{Login, Logins, host_of, keys as login_keys};
+use crate::logins::{Login, Logins, keys as login_keys};
 use crate::notes::{Note, Notes, keys as note_keys};
 use crate::places::{Places, Stopping, keys as place_keys};
 use crate::routines::{Routines, keys as routine_keys};
@@ -112,8 +112,6 @@ impl VersionWhy {
 /// joined two of them in this order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SubjectWhy {
-    /// Logins of the same username for one web domain or Android app.
-    Login,
     /// The same title.
     Title,
     /// The same tags.
@@ -124,17 +122,11 @@ pub enum SubjectWhy {
 
 impl SubjectWhy {
     /// Every reason, in the order they are told apart.
-    pub const ALL: [SubjectWhy; 4] = [
-        SubjectWhy::Login,
-        SubjectWhy::Title,
-        SubjectWhy::Tags,
-        SubjectWhy::Words,
-    ];
+    pub const ALL: [SubjectWhy; 3] = [SubjectWhy::Title, SubjectWhy::Tags, SubjectWhy::Words];
 
     /// Its name, as the Dart core's enum names it.
     pub fn name(self) -> &'static str {
         match self {
-            SubjectWhy::Login => "login",
             SubjectWhy::Title => "title",
             SubjectWhy::Tags => "tags",
             SubjectWhy::Words => "words",
@@ -339,9 +331,9 @@ impl<'a> Grooming<'a> {
     /// a copy of another ([`uncopied`]) or holds at least 80 % of the
     /// lines of another of at least three; of the rest, those of the same
     /// title or the same tags, both with a few Notes only and the diary
-    /// rule kept, or with many rare words in common are one subject, and
-    /// so are Logins of one username for one web domain or app. Each
-    /// group is a set of Notes joined so, one Note in one group only. As
+    /// rule kept, or with many rare words in common are one subject; a
+    /// Login is none (obf-1216). Each group is a set of Notes joined so,
+    /// one Note in one group only. As
     /// the Dart core's `_merging`.
     #[allow(clippy::too_many_arguments)]
     fn merging(
@@ -355,7 +347,8 @@ impl<'a> Grooming<'a> {
         stop: Stopping,
     ) -> Result<Option<Merging>> {
         let mut plain: Vec<&Note> = Vec::new();
-        let mut logins: Vec<(&Note, &Login)> = Vec::new();
+        // A Login is never merged (obf-1216): merged, it fills nothing and
+        // offers its passkeys no more (ADR 0068).
         for note in notes {
             let Some(content) = contents.get(&note.id) else {
                 continue;
@@ -365,15 +358,6 @@ impl<'a> Grooming<'a> {
             }
             if content.kind == PLAIN && note.text_editable {
                 plain.push(note);
-            }
-            // A Login holding a passkey is never merged: a merged Login
-            // offers its passkeys no more (ADR 0068), which would lock its
-            // person out.
-            if content.kind == login_keys::LOGIN
-                && let Some(login) = &content.login
-                && login.passkeys.is_empty()
-            {
-                logins.push((note, login));
             }
         }
         if stop() {
@@ -564,41 +548,7 @@ impl<'a> Grooming<'a> {
                 why: SubjectWhy::ALL
                     .get(lowest(why))
                     .copied()
-                    .unwrap_or(SubjectWhy::Login),
-            });
-        }
-
-        // Logins of one username for one site or app.
-        if stop() {
-            return Ok(None);
-        }
-        let mut sites: HashMap<String, Vec<usize>> = HashMap::new();
-        for (i, (_, login)) in logins.iter().enumerate() {
-            for site in login_sites(login) {
-                sites.entry(site).or_default().push(i);
-            }
-        }
-        let mut joined: Vec<Edge> = Vec::new();
-        for bucket in sites.values() {
-            for pair in bucket.windows(2) {
-                if let [a, b] = pair {
-                    joined.push((*a, *b, SubjectWhy::Login as usize));
-                }
-            }
-        }
-        for (members, why) in components(logins.len(), &joined) {
-            let listed: Vec<&Note> = members
-                .iter()
-                .filter_map(|&i| logins.get(i).map(|(note, _)| *note))
-                .collect();
-            let (keep, notes) = newest_kept(&listed, read, locked)?;
-            subjects.push(OneSubject {
-                keep,
-                notes,
-                why: SubjectWhy::ALL
-                    .get(lowest(why))
-                    .copied()
-                    .unwrap_or(SubjectWhy::Login),
+                    .unwrap_or(SubjectWhy::Title),
             });
         }
 
@@ -622,9 +572,6 @@ impl<'a> Grooming<'a> {
     pub fn merge_group(&self, group: &GroomingGroup) -> Result<Vec<String>> {
         let (keep, listed, kind) = match group {
             GroomingGroup::OlderVersions(g) => (&g.keep, &g.notes, PLAIN),
-            GroomingGroup::OneSubject(g) if g.why == SubjectWhy::Login => {
-                (&g.keep, &g.notes, login_keys::LOGIN)
-            }
             GroomingGroup::OneSubject(g) => (&g.keep, &g.notes, PLAIN),
             _ => return Ok(Vec::new()),
         };
@@ -1125,34 +1072,6 @@ fn newest_kept(
     Ok((kept.id.clone(), notes))
 }
 
-/// What makes Logins one subject: their username, its blanks at the ends
-/// gone and in lower case, with each web domain of their addresses
-/// ([`host_of`]) and each Android app, in lower case.
-fn login_sites(login: &Login) -> HashSet<String> {
-    let user = trimmed(login.username.as_deref().unwrap_or("")).to_ascii_lowercase();
-    login
-        .addresses
-        .iter()
-        .filter_map(|address| site(address))
-        .map(|site| format!("{user}\n{site}"))
-        .collect()
-}
-
-/// The web domain or the Android app `address` names, `web:` or `app:`
-/// before it in lower case; `None` for none.
-fn site(address: &str) -> Option<String> {
-    let app = login_keys::APP_SCHEME;
-    if address
-        .get(..app.len())
-        .is_some_and(|start| start.eq_ignore_ascii_case(app))
-    {
-        let package = trimmed(address.get(app.len()..).unwrap_or("")).to_ascii_lowercase();
-        return (!package.is_empty()).then(|| format!("app:{package}"));
-    }
-    let host = host_of(&[address.to_string()]).to_ascii_lowercase();
-    (!host.is_empty()).then(|| format!("web:{host}"))
-}
-
 /// `text` without the blanks and control characters of ASCII at its
 /// ends.
 fn trimmed(text: &str) -> &str {
@@ -1581,8 +1500,6 @@ struct Content {
     blobs: bool,
     /// Its kind, as `Read::kind_of` names it.
     kind: &'static str,
-    /// The Login it is; `None` for any other kind.
-    login: Option<Login>,
 }
 
 impl Content {
@@ -1644,7 +1561,6 @@ impl Content {
                 && lines.iter().all(|l| l.checked),
             blobs: has_blobs,
             kind,
-            login: login.cloned(),
         }
     }
 
