@@ -3149,8 +3149,17 @@ There are three kinds, and an action takes the first that fits.
   (#317). Enter or Ask (Ctrl+Enter) asks; while it waits, a status line
   under the question says whom it asks and how many Notes were read,
   and Stop puts the question back into the field. **The questions stand
-  as a thread above the field, the oldest first** (#315), each with
-  Edit, greyed while a question runs, which puts it into the field with
+  as a thread above the field, the oldest first** (#315), **each
+  question at the right in a bubble, its answer under it at the left**,
+  as on the phone (obf-1230): the bubble is tinted the accent's
+  container tone, the phone's `primaryContainer` with its words in
+  `onPrimaryContainer` (`theme::question_bubble`, at least 4.5:1 in light
+  and dark), corners of 16 with the bottom right one 4, its words 12 by
+  8 from its edges, no outline or shadow, so it is no card in the card;
+  its words are content, as big as the answers. The question asked and
+  the last one not answered stand in the same bubble, 48 left free at
+  its left. Each question has Edit at the bubble's left, greyed while a
+  question runs, which puts it into the field with
   the cursor at its end to be asked again after the whole thread, then
   its answer as a formatted text whose links open their Notes, "From
   these Notes" and "Also read" with each Note's title as a link, and a

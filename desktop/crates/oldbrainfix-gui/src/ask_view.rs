@@ -6,7 +6,9 @@
 //! the model has read, and a question not answered stays under its
 //! question with its cause and fix until the next is asked (#317). The
 //! questions stand as a thread, the oldest first, the question field
-//! under it (#315): each with "Edit", which puts it into the field to
+//! under it (#315), each question at the right in a tinted bubble, its
+//! answer under it at the left, as chat apps show them (obf-1230): each
+//! with "Edit" at the bubble's left, which puts it into the field to
 //! ask again, and Up in the empty field fetches the last one. Each
 //! answer shows with links to the Notes it came from, then to the other
 //! Notes the model read for it under "Also read" (#314), which open them,
@@ -413,13 +415,10 @@ fn thread(
                     ui.scroll_to_cursor(Some(Align::TOP));
                 }
                 embossed(ui, tones, false, None, |ui| {
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label(RichText::new(&exchange.question).strong());
-                        let edit = egui::Button::new(RichText::new(t.edit()).color(text));
-                        if ui.add_enabled(!asking, edit).clicked() {
-                            asked.push(AskAsked::Edit(at));
-                        }
-                    });
+                    let edit = Some((t.edit(), !asking));
+                    if question_bubble(ui, &exchange.question, edit) {
+                        asked.push(AskAsked::Edit(at));
+                    }
                     answer_rows(ui, t, (at, exchange, &exchange.answer), asked);
                 });
             }
@@ -428,7 +427,7 @@ fn thread(
             }
             if let Some(question) = &panel.asking {
                 embossed(ui, tones, false, None, |ui| {
-                    ui.label(RichText::new(question).strong());
+                    question_bubble(ui, question, None);
                     ui.horizontal(|ui| {
                         ui.spinner();
                         let status = match panel.read {
@@ -440,7 +439,7 @@ fn thread(
                 });
             } else if let Some(failed) = &panel.failed {
                 embossed(ui, tones, false, None, |ui| {
-                    ui.label(RichText::new(&failed.question).strong());
+                    question_bubble(ui, &failed.question, None);
                     ui.label(RichText::new(&failed.cause).color(error));
                     ui.label(RichText::new(&failed.fix).color(text));
                     if ui
@@ -452,6 +451,70 @@ fn thread(
                 });
             }
         });
+}
+
+/// The room a question's bubble leaves at its left where no Edit stands
+/// beside it, as chat apps leave it (obf-1230).
+const BUBBLE_ROOM: f32 = 48.0;
+
+/// The room between a question's bubble and its words (obf-1230).
+const BUBBLE_PAD: egui::Margin = egui::Margin::symmetric(12, 8);
+
+/// A question of the thread as chat apps show one (obf-1230): at the
+/// right in a bubble tinted with the accent's container tone, its bottom
+/// right corner nearly square, no outline or shadow, so no card in the
+/// card; its words at the answers' size, which grows with Text size as
+/// they do; the answer stands under it at the left. With `edit`, its
+/// words and whether it may be clicked, Edit stands at the bubble's left;
+/// whether it was clicked.
+fn question_bubble(ui: &mut Ui, question: &str, edit: Option<(&str, bool)>) -> bool {
+    let (fill, ink) = theme::question_bubble(ui.visuals().dark_mode);
+    let pad = BUBBLE_PAD.sum();
+    let edit = edit.map(|(words, enabled)| {
+        let label = RichText::new(words).color(ui.visuals().text_color());
+        (label, enabled)
+    });
+    let room = match &edit {
+        Some((label, _)) => {
+            let words = egui::WidgetText::from(label.clone()).into_galley(
+                ui,
+                Some(egui::TextWrapMode::Extend),
+                f32::INFINITY,
+                egui::TextStyle::Button,
+            );
+            words.size().x + 2.0 * ui.spacing().button_padding.x + ui.spacing().item_spacing.x
+        }
+        None => BUBBLE_ROOM,
+    };
+    let font = egui::FontId::proportional(theme::content(ui, theme::CONTENT));
+    let words = egui::WidgetText::from(RichText::new(question).font(font).color(ink)).into_galley(
+        ui,
+        Some(egui::TextWrapMode::Wrap),
+        (ui.available_width() - room - pad.x).max(1.0),
+        egui::FontSelection::Default,
+    );
+    let height = words.size().y + pad.y;
+    let mut clicked = false;
+    ui.allocate_ui_with_layout(
+        egui::vec2(ui.available_width(), height),
+        Layout::right_to_left(Align::Center),
+        |ui| {
+            egui::Frame::new()
+                .fill(fill)
+                .corner_radius(egui::CornerRadius {
+                    nw: 16,
+                    ne: 16,
+                    sw: 16,
+                    se: 4,
+                })
+                .inner_margin(BUBBLE_PAD)
+                .show(ui, |ui| ui.add(egui::Label::new(words)));
+            if let Some((label, enabled)) = edit {
+                clicked = ui.add_enabled(enabled, egui::Button::new(label)).clicked();
+            }
+        },
+    );
+    clicked
 }
 
 /// An answer as Markdown, its links opening the Notes they name, whether

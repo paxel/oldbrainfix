@@ -7,7 +7,8 @@
 //! leaves a change the model made waiting for its review; the provider's
 //! card in the Settings keeps it all on this computer. The questions
 //! stand as a thread, the oldest first, each with Edit, and Up in the
-//! empty field fetches the last (#315); the thread stays on this Device
+//! empty field fetches the last (#315), each question at the right in a
+//! tinted bubble above its answer at the left (obf-1230); the thread stays on this Device
 //! until Start over, through other places, links and a restart
 //! (obf-1228). All of it only
 //! while "AI (experimental)" is switched on (#334), off by default.
@@ -30,7 +31,9 @@ use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::ask::{Protocol, Reply, Request, Transport};
-use oldbrainfix_core::{DeviceSettings, Notes, Places, SigningKey, Store, TextSize, parse_time};
+use oldbrainfix_core::{
+    DeviceSettings, Notes, Places, SigningKey, Store, TextSize, ThemeChoice, parse_time,
+};
 use oldbrainfix_gui::l10n::L10n;
 use oldbrainfix_gui::media::Clipboard;
 use oldbrainfix_gui::{App, Page, Selection};
@@ -1816,6 +1819,150 @@ fn the_question_field_shows_its_text_at_the_size_of_the_answers() -> TestResult 
         assert!(
             (answer - 16.0 * factor).abs() < 0.01,
             "{answer} at {size:?}"
+        );
+    }
+    Ok(())
+}
+
+/// Every rectangle filled, out of its lists, with its fill.
+fn filled(shape: &egui::Shape, into: &mut Vec<(egui::Rect, egui::Color32)>) {
+    match shape {
+        egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| filled(s, into)),
+        egui::Shape::Rect(rect) => into.push((rect.rect, rect.fill)),
+        _ => {}
+    }
+}
+
+/// Every text drawn, out of its lists, with the colour of its first part.
+fn inked(shape: &egui::Shape, into: &mut Vec<(String, egui::Color32)>) {
+    match shape {
+        egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| inked(s, into)),
+        egui::Shape::Text(text) => {
+            if let Some(section) = text.galley.job.sections.first() {
+                into.push((text.galley.text().to_string(), section.format.color));
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The bubble drawn behind `question`, and the card around it.
+fn bubble_and_card(harness: &Harness<'_, App>, question: &str) -> (egui::Rect, egui::Rect) {
+    let dark = harness.ctx.global_style().visuals.dark_mode;
+    let (tint, _) = oldbrainfix_gui::theme::question_bubble(dark);
+    let card = oldbrainfix_gui::theme::tones(&harness.ctx.global_style().visuals).card;
+    let words = harness.get_all_by_label(question).next().unwrap().rect();
+    let mut rects = Vec::new();
+    for egui::epaint::ClippedShape { shape, .. } in &harness.output().shapes {
+        filled(shape, &mut rects);
+    }
+    let around = |fill: egui::Color32| {
+        rects
+            .iter()
+            .filter(|(rect, colour)| *colour == fill && rect.contains_rect(words))
+            .map(|(rect, _)| *rect)
+            .min_by(|a, b| a.area().total_cmp(&b.area()))
+    };
+    let bubble = around(tint).expect("no bubble behind the question");
+    (bubble, around(card).expect("no card around the bubble"))
+}
+
+/// Each question stands at the right in a bubble, its answer under it at
+/// the left, as chat apps show them (obf-1230), Edit at the bubble's left.
+#[test]
+fn a_question_stands_at_the_right_in_a_bubble_above_its_answer_at_the_left() -> TestResult {
+    // A long question wraps inside the card, Edit still at its left.
+    let long = "Where did I put the passport, the ID card, the vaccination \
+        certificate, the birth certificate and the papers of the car when we \
+        moved into the flat in the spring of the year before last?";
+    for question in ["Where is my passport?", long] {
+        let (store, passport) = store()?;
+        let fake = Fake::new(read_then(&passport, "In the blue folder.").to_vec());
+        let mut harness = harness(store, &fake);
+        ask(&mut harness, question);
+        let (bubble, card) = bubble_and_card(&harness, question);
+        let answer = harness
+            .get_all_by_label("In the blue folder.")
+            .next()
+            .unwrap()
+            .rect();
+        assert!(card.max.x - bubble.max.x < 40.0, "{bubble:?} in {card:?}");
+        assert!(answer.min.x - card.min.x < 40.0, "{answer:?} in {card:?}");
+        assert!(bubble.max.y <= answer.min.y, "{bubble:?} above {answer:?}");
+        let edit = edit_of(&harness, question).rect();
+        assert!(card.min.x < edit.min.x, "{edit:?} in {card:?}");
+        assert!(edit.max.x <= bubble.min.x, "{edit:?} left of {bubble:?}");
+        if question == long {
+            assert!(bubble.height() > 50.0, "wrapped: {bubble:?}");
+        } else {
+            assert!(bubble.min.x - card.min.x > 200.0, "{bubble:?} in {card:?}");
+        }
+    }
+    Ok(())
+}
+
+/// The question not answered stands in the same bubble, with room at its
+/// left where no Edit stands (obf-1230).
+#[test]
+fn a_question_not_answered_stands_in_the_same_bubble() -> TestResult {
+    let (store, _) = store()?;
+    let mut app = App::new(store, "en");
+    app.set_ask_transport(Arc::new(Replies::new(vec![Err(
+        "Connection refused".into()
+    )])));
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1280.0, 900.0))
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        );
+    harness.run();
+    ask(&mut harness, "Tell me something");
+    let (bubble, card) = bubble_and_card(&harness, "Tell me something");
+    assert!(card.max.x - bubble.max.x < 40.0, "{bubble:?} in {card:?}");
+    assert!(bubble.min.x - card.min.x > 200.0, "{bubble:?} in {card:?}");
+    Ok(())
+}
+
+/// The bubble is the accent's container tone, its words readable on it
+/// at 4.5:1 and more in light and dark, and as big as the answers at
+/// every Text size (obf-1230).
+#[test]
+fn a_questions_bubble_is_readable_in_both_looks_at_the_answers_size() -> TestResult {
+    for (choice, size) in [
+        (ThemeChoice::Light, TextSize::Normal),
+        (ThemeChoice::Dark, TextSize::Largest),
+    ] {
+        let (store, passport) = store()?;
+        let settings = DeviceSettings::new(&store);
+        settings.set_theme(choice)?;
+        settings.set_text_size(size)?;
+        let fake = Fake::new(read_then(&passport, "In the blue folder.").to_vec());
+        let mut harness = harness(store, &fake);
+        ask(&mut harness, "Where is my passport?");
+        let dark = harness.ctx.global_style().visuals.dark_mode;
+        assert_eq!(dark, choice == ThemeChoice::Dark);
+        let (tint, _) = oldbrainfix_gui::theme::question_bubble(dark);
+        bubble_and_card(&harness, "Where is my passport?");
+        let mut texts = Vec::new();
+        for egui::epaint::ClippedShape { shape, .. } in &harness.output().shapes {
+            inked(shape, &mut texts);
+        }
+        let ink = texts
+            .iter()
+            .find(|(text, _)| text == "Where is my passport?")
+            .map(|(_, colour)| *colour)
+            .unwrap();
+        let ratio = oldbrainfix_gui::theme::contrast(ink, tint);
+        assert!(ratio >= 4.5, "{ratio} at {choice:?}");
+        assert_eq!(
+            drawn_size(&harness, "Where is my passport?"),
+            drawn_size(&harness, "In the blue folder."),
+            "at {size:?}"
         );
     }
     Ok(())
