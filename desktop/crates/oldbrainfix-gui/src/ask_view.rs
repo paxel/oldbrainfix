@@ -9,7 +9,9 @@
 //! under it (#315), each question at the right in a tinted bubble, its
 //! answer under it at the left, as chat apps show them (obf-1230): each
 //! with "Edit" at the bubble's left, which puts it into the field to
-//! ask again, and Up in the empty field fetches the last one. Each
+//! ask again. Up and Down in the field step through the last 100
+//! questions asked on this Device (obf-1231), kept through Start over,
+//! from what was typed to an empty field under it. Each
 //! answer shows with links to the Notes it came from, then to the other
 //! Notes the model read for it under "Also read" (#314), which open them,
 //! and "Copy text", "Keep as Note", "Add to Note…" and "Save as
@@ -60,6 +62,16 @@ pub struct AskPanel {
     /// Whether the thread scrolls to its newest question, once it was
     /// asked or came back (#315).
     pub scroll: bool,
+    /// The questions asked on this Device, the oldest first, which Up
+    /// and Down step through (obf-1231); Start over leaves them.
+    pub history: Vec<String>,
+    /// What was typed, the newest step of Up and Down (obf-1231).
+    pub draft: String,
+    /// How many questions back Up went from what was typed (obf-1231).
+    pub back: usize,
+    /// Whether Down went past what was typed to the empty field under it
+    /// (obf-1231).
+    pub blank: bool,
 }
 
 /// A question not answered (#317): why, how to fix it, and what the
@@ -81,20 +93,50 @@ impl AskPanel {
             && self.failed.is_none()
     }
 
-    /// The last question asked, which Up in the empty field fetches
-    /// (#315): the one not answered, else the newest answered.
-    pub fn last_question(&self) -> Option<&str> {
-        match &self.failed {
-            Some(failed) => Some(&failed.question),
-            None => self.exchanges.last().map(|asked| asked.question.as_str()),
-        }
-    }
-
     /// Puts `question` into the field to be asked again, the cursor at
     /// its end (#315).
     pub fn put(&mut self, question: &str) {
         self.question = question.to_string();
         self.focus = true;
+        self.to_end = true;
+        self.typed();
+    }
+
+    /// What the field holds now is what was typed, the newest step of Up
+    /// and Down (obf-1231).
+    pub fn typed(&mut self) {
+        self.draft = self.question.clone();
+        self.back = 0;
+        self.blank = false;
+    }
+
+    /// Up (`older`) or Down in the field (obf-1231): Up an older question
+    /// asked, Down a newer one, then what was typed, then the empty
+    /// field, the cursor at the end; past the oldest question or the
+    /// empty field nothing moves. Typed text does not filter them, as
+    /// fish's history does not.
+    pub fn step(&mut self, older: bool) {
+        // 0 the empty field, 1 what was typed, 1 + n the n-th newest.
+        let at = if self.blank { 0 } else { self.back + 1 };
+        let to = if older {
+            (at + 1).min(self.history.len() + 1)
+        } else {
+            at.saturating_sub(1)
+        };
+        if to == at {
+            return;
+        }
+        let text = match to {
+            0 => String::new(),
+            1 => self.draft.clone(),
+            n => {
+                let newest = self.history.len().saturating_sub(n - 1);
+                self.history.get(newest).cloned().unwrap_or_default()
+            }
+        };
+        self.blank = to == 0;
+        self.back = to.saturating_sub(1);
+        self.question = text;
         self.to_end = true;
     }
 
@@ -323,15 +365,14 @@ fn field_rows(
             });
         });
     }
-    // Up in the empty field fetches the last question (#315).
-    let typing = ui.memory(|m| m.has_focus(id));
-    if typing
-        && !asking
-        && panel.question.is_empty()
-        && ui.input(|i| i.key_pressed(Key::ArrowUp))
-        && let Some(last) = panel.last_question().map(str::to_string)
-    {
-        panel.put(&last);
+    // Up and Down in the field step through the questions asked
+    // (obf-1231), taken before the one-line field moves its cursor.
+    if ui.memory(|m| m.has_focus(id)) && !asking {
+        for (key, older) in [(Key::ArrowUp, true), (Key::ArrowDown, false)] {
+            if ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, key)) {
+                panel.step(older);
+            }
+        }
     }
     ui.horizontal(|ui| {
         let width = (ui.available_width() - 220.0).max(160.0);
@@ -349,6 +390,10 @@ fn field_rows(
                 .desired_width(width),
         );
         name_field(ui, &field, t.ask_hint());
+        // What is typed is the newest step of Up and Down (obf-1231).
+        if field.changed() {
+            panel.typed();
+        }
         if panel.focus && !asking {
             field.request_focus();
             if !ui.is_sizing_pass() && field.has_focus() {

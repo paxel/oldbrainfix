@@ -6,8 +6,9 @@
 //! it in a mail the user still sends (obf-1193), and
 //! leaves a change the model made waiting for its review; the provider's
 //! card in the Settings keeps it all on this computer. The questions
-//! stand as a thread, the oldest first, each with Edit, and Up in the
-//! empty field fetches the last (#315), each question at the right in a
+//! stand as a thread, the oldest first, each with Edit (#315), Up and
+//! Down step through the questions asked, kept through Start over and a
+//! restart (obf-1231), each question at the right in a
 //! tinted bubble above its answer at the left (obf-1230); the thread stays on this Device
 //! until Start over, through other places, links and a restart
 //! (obf-1228). All of it only
@@ -1140,8 +1141,23 @@ fn edit_puts_a_question_into_the_field_to_ask_again_and_the_thread_keeps_it() ->
     Ok(())
 }
 
+/// Presses `key` in the question field and says what it holds then.
+fn pressed(harness: &mut Harness<'_, App>, key: Key) -> String {
+    harness.key_press(key);
+    harness.run();
+    harness.state().ask_panel().question.clone()
+}
+
+/// The questions this Device keeps for Up and Down (obf-1231).
+fn kept_history(harness: &Harness<'_, App>) -> Vec<String> {
+    oldbrainfix_core::ask_thread::history(harness.state().store()).unwrap()
+}
+
+/// Up and Down step through the questions asked as fish's history does
+/// (obf-1231): from what was typed, not filtered by it, back to the
+/// oldest, and down past it to an empty field.
 #[test]
-fn up_in_the_empty_field_fetches_the_last_question() -> TestResult {
+fn up_and_down_step_through_the_questions_asked_from_what_was_typed() -> TestResult {
     let (store, passport) = store()?;
     let fake = Fake::new(
         [
@@ -1155,32 +1171,37 @@ fn up_in_the_empty_field_fetches_the_last_question() -> TestResult {
     harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     // Nothing asked yet: Up fetches nothing.
-    harness.key_press(Key::ArrowUp);
-    harness.run();
-    assert!(harness.state().ask_panel().question.is_empty());
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "");
     ask(&mut harness, "Where is my passport?");
     ask(&mut harness, "And which drawer?");
+    assert_eq!(
+        kept_history(&harness),
+        ["Where is my passport?", "And which drawer?"]
+    );
     assert!(field(&harness, hint).accesskit_node().is_focused());
-    // With words in the field, Up leaves them.
     field(&harness, hint).type_text("Wh");
     harness.run();
-    harness.key_press(Key::ArrowUp);
-    harness.run();
-    assert_eq!(harness.state().ask_panel().question, "Wh");
-    // egui's own Up took the cursor to the start.
-    harness.key_press(Key::End);
-    harness.key_press(Key::Backspace);
-    harness.key_press(Key::Backspace);
-    harness.run();
-    assert!(harness.state().ask_panel().question.is_empty());
-    harness.key_press(Key::ArrowUp);
-    harness.run();
-    assert_eq!(harness.state().ask_panel().question, "And which drawer?");
-    // The cursor at its end.
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "And which drawer?");
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "Where is my passport?");
+    // Past the oldest nothing moves.
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "Where is my passport?");
+    assert_eq!(pressed(&mut harness, Key::ArrowDown), "And which drawer?");
+    // What was typed is the newest step, an empty field under it.
+    assert_eq!(pressed(&mut harness, Key::ArrowDown), "Wh");
+    assert_eq!(pressed(&mut harness, Key::ArrowDown), "");
+    assert_eq!(pressed(&mut harness, Key::ArrowDown), "");
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "Wh");
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "And which drawer?");
+    // The cursor at its end; what is typed then is the newest step.
     field(&harness, hint).type_text(" Left?");
     harness.run();
     assert_eq!(
         harness.state().ask_panel().question,
+        "And which drawer? Left?"
+    );
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "And which drawer?");
+    assert_eq!(
+        pressed(&mut harness, Key::ArrowDown),
         "And which drawer? Left?"
     );
     Ok(())
@@ -1717,6 +1738,9 @@ fn the_thread_comes_back_after_a_restart() -> TestResult {
         harness.state().ask_panel().exchanges[0].also_read,
         vec![(passport.clone(), PASSPORT.to_string())]
     );
+    // The questions asked stay for Up too (obf-1231).
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "Where is my passport?");
+    assert_eq!(pressed(&mut harness, Key::ArrowDown), "");
     ask(&mut harness, "And the ID card?");
     assert!(later.sent().contains("In the blue folder."));
     Ok(())
@@ -1738,6 +1762,9 @@ fn start_over_drops_the_thread_from_the_device() -> TestResult {
     harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     assert!(!shows(&harness, "Where is my passport?"));
+    // The questions asked stay for Up (obf-1231).
+    assert_eq!(kept_history(&harness), ["Where is my passport?"]);
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "Where is my passport?");
     Ok(())
 }
 

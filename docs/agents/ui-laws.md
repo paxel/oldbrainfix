@@ -3178,8 +3178,14 @@ There are three kinds, and an action takes the first that fits.
   1800 characters; nothing goes anywhere until the user sends it. The
   question asked,
   or the last one not answered, ends the thread, which scrolls to it
-  once it is asked and once it comes back. Up in the empty field
-  fetches the last question. A question not answered goes back into the field, and
+  once it is asked and once it comes back. **The questions asked are a
+  history, as fish's** (obf-1231), as on the phone: the last 100 asked
+  on this computer, kept as a local setting (`askHistory`, never
+  synced, never in the log, in no Backup), recorded when sent, an
+  immediate repeat once, and Start over leaves them. Up in the field,
+  which has one line, steps to an older one and Down back, through
+  what was typed, the newest step, to an empty field under it, the
+  cursor at the end; typed text does not filter them. A question not answered goes back into the field, and
   its cause and fix stay under it until the next is asked, "Details…"
   opening them with the provider's message and Report (#317). A Note
   opens in the Note dialog over the panel, which stays. A follow-up is

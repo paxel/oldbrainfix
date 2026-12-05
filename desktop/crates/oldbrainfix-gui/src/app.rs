@@ -7959,6 +7959,7 @@ impl App {
                 // What was asked goes back into the field.
                 if let Some(question) = self.ask_stop()? {
                     self.ask.question = question;
+                    self.ask.typed();
                 }
                 self.ask.focus = true;
             }
@@ -8065,6 +8066,10 @@ impl App {
         let mut conversation = Conversation::new(provider, &self.ask.earlier(), &question, &now)
             .in_language(self.t.locale());
         self.ask.question.clear();
+        self.ask.typed();
+        // Kept as it is asked, whatever comes of it (obf-1231).
+        ask_thread::note_question(&self.store, &question)?;
+        self.ask.history = ask_thread::history(&self.store)?;
         // Asked again, the failure before goes (#317).
         self.ask.failed = None;
         self.ask.read = 0;
@@ -8218,6 +8223,7 @@ impl App {
                 }
                 if self.ask.question.trim().is_empty() {
                     self.ask.question = question;
+                    self.ask.typed();
                 }
                 return;
             }
@@ -8272,8 +8278,9 @@ impl App {
 
     /// The list shows the Ask panel: its thread comes back as this Device
     /// kept it (obf-1228), the Notes now Hidden from AI or gone left out
-    /// by the core and the titles read again, scrolled to the newest. A
-    /// Legacy space asks nothing and keeps no thread (obf-1202).
+    /// by the core and the titles read again, scrolled to the newest,
+    /// with the questions asked for Up and Down (obf-1231). A Legacy
+    /// space asks nothing and keeps no thread (obf-1202).
     fn ask_restore(&mut self) -> oldbrainfix_core::Result<()> {
         if self.legacy_space.is_some() {
             return Ok(());
@@ -8301,6 +8308,7 @@ impl App {
             });
         }
         self.ask.exchanges = exchanges;
+        self.ask.history = ask_thread::history(&self.store)?;
         self.ask.scroll = true;
         Ok(())
     }
