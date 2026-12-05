@@ -7145,6 +7145,24 @@ fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
                 call["args"]
             );
         }
+        // Ask's list_notes hands out titles, never a text, nor what is
+        // Hidden from AI (obf-1224).
+        if name == "list_notes" {
+            for text in [
+                "blue folder",
+                "kiwi-42",
+                "Mornings in the park",
+                "Rent is due",
+                "desk drawer",
+                "Kidney",
+            ] {
+                assert!(
+                    !said.join("\n").contains(text),
+                    "{name} {} {text}",
+                    call["args"]
+                );
+            }
+        }
     }
     Ok(())
 }

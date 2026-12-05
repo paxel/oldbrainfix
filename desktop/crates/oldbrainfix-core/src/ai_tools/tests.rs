@@ -1920,6 +1920,114 @@ fn the_asking_tools_leave_out_what_is_hidden_from_ai() -> TestResult {
 }
 
 #[test]
+fn asks_list_notes_gives_titles_kinds_places_and_times_never_the_text() -> TestResult {
+    let store = store();
+    let notes = Notes::new(&store);
+    let places = Places::new(&store);
+    let health = places.add_area("Health")?;
+    let back = places.add_topic(&health.id, "Back")?;
+    let diary = places.add_area("Diary")?;
+    let dentist = notes.capture(
+        "Dentist\nFriday at 9:00 with Dr. Kiwi",
+        Some(&health.id),
+        None,
+    )?;
+    let physio = notes.capture("Physio\nStretch twice daily", Some(&back.id), None)?;
+    let loose = notes.capture("Loose thought\nbody-words-here", None, None)?;
+    let hidden = notes.capture("Hidden tax\nprivate", None, None)?;
+    store.set_hidden_from_ai(&hidden.id, true)?;
+    let letter = notes.capture("Letter", Some(&diary.id), None)?;
+    store.set_hidden_from_ai(&diary.id, true)?;
+    let gone = notes.capture("Gone", None, None)?;
+    notes.trash(&gone.id)?;
+    let amend = notes.amend(&dentist.id, "Moved to Monday")?;
+    let ids = |out: &Value| -> Vec<String> {
+        out["notes"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|n| n["id"].as_str().map(str::to_string))
+            .collect()
+    };
+    let all = store.read_tool("list_notes", &json!({}), &utc);
+    let text = format!("{all:?}");
+    for secret in [
+        "Kiwi",
+        "Stretch",
+        "body-words-here",
+        "Monday",
+        "private",
+        hidden.id.as_str(),
+        letter.id.as_str(),
+        diary.id.as_str(),
+    ] {
+        assert!(!text.contains(secret), "{secret}");
+    }
+    // The Ask panel hands out the same as the phone's read set.
+    let mut task = None;
+    assert_eq!(
+        store.ask_tool("list_notes", &json!({}), &utc, &mut task)?,
+        all
+    );
+    assert_eq!(task, None);
+    let listed = json_of(&all)?;
+    assert_eq!(listed["found"], 3);
+    assert_eq!(
+        ids(&listed),
+        [loose.id.as_str(), physio.id.as_str(), dentist.id.as_str()]
+    );
+    assert_eq!(
+        listed["notes"][0],
+        json!({
+            "area": null,
+            "captured": dart_iso(loose.captured),
+            "changed": null,
+            "id": loose.id,
+            "kind": "plain",
+            "place": null,
+            "title": "Loose thought",
+            "topic": null,
+            "unsorted": true,
+        })
+    );
+    let second = &listed["notes"][1];
+    assert_eq!(second["area"], json!({"id": health.id, "name": "Health"}));
+    assert_eq!(second["topic"], json!({"id": back.id, "name": "Back"}));
+    assert_eq!(listed["notes"][2]["title"], "Dentist");
+    assert_eq!(listed["notes"][2]["topic"], Value::Null);
+    assert_eq!(
+        listed["notes"][2]["changed"],
+        json!(dart_iso(amend.captured))
+    );
+    let list = |args: Value| json_of(&store.read_tool("list_notes", &args, &utc));
+    assert_eq!(
+        ids(&list(json!({"place": health.id}))?),
+        [physio.id.as_str(), dentist.id.as_str()]
+    );
+    assert_eq!(ids(&list(json!({"place": back.id}))?), [physio.id.as_str()]);
+    assert_eq!(
+        ids(&list(json!({"unsorted": true, "place": health.id}))?),
+        [loose.id.as_str()]
+    );
+    let page = list(json!({"from": 1, "limit": 1}))?;
+    assert_eq!((&page["found"], &page["from"]), (&json!(3), &json!(1)));
+    assert_eq!(ids(&page), [physio.id.as_str()]);
+    // A hidden Area reads as one there is none of.
+    for place in [diary.id.as_str(), "area:none"] {
+        let out = store.read_tool("list_notes", &json!({"place": place}), &utc);
+        assert!(out.is_error);
+        assert_eq!(
+            out.content,
+            [ToolContent::Text(format!("not an Area or Topic: {place}"))]
+        );
+    }
+    // The AI port's own list_notes still hands out the text.
+    let port = call(&store, "t", "list_notes", &json!({}))?;
+    assert!(format!("{port:?}").contains("Kiwi"));
+    Ok(())
+}
+
+#[test]
 fn the_ask_panel_reads_without_an_ai_task_and_drafts_its_first_change_into_one() -> TestResult {
     let store = store();
     let note = Notes::new(&store).capture("Dentist", None, None)?;
@@ -1929,7 +2037,7 @@ fn the_ask_panel_reads_without_an_ai_task_and_drafts_its_first_change_into_one()
     assert!(!read.is_error);
     assert_eq!((task.clone(), store.ai_task()?), (None, None));
     // What the panel does not offer, it refuses.
-    for unoffered in ["list_notes", "read_photo", "trash_note", "no_such"] {
+    for unoffered in ["read_photo", "trash_note", "no_such"] {
         let out = store.ask_tool(unoffered, &json!({}), &utc, &mut task)?;
         assert!(out.is_error, "{unoffered}");
     }

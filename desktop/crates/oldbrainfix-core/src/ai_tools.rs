@@ -805,12 +805,15 @@ fn data_tools() -> Vec<Value> {
 
 /// The tools the Ask panel offers its model (#267, ADR 0051): finding
 /// and reading Notes, what is new, the Areas, Topics, tags and Routines
-/// with their check-offs, and filing what is new, which an AI Task
-/// drafts. Not `list_notes`, which hands out every Note's text at once,
-/// nor `read_photo`: only what the model finds and reads is sent.
-pub const ASK_TOOLS: [&str; 12] = [
+/// with their check-offs, the Notes by title, and filing what is new,
+/// which an AI Task drafts. Its `list_notes` is the phone's
+/// ([`READ_TOOLS`], obf-1224), titles without text, not the AI port's,
+/// which hands out every Note's text at once; no `read_photo`: only what
+/// the model finds and reads is sent.
+pub const ASK_TOOLS: [&str; 13] = [
     "find_notes",
     "list_new",
+    "list_notes",
     "read_note",
     "read_attachment_text",
     "list_places",
@@ -823,15 +826,23 @@ pub const ASK_TOOLS: [&str; 12] = [
     "edit_note",
 ];
 
-/// The tools of [`ASK_TOOLS`], with their input schemas, as [`tools`]
-/// names them.
+/// The tools of [`ASK_TOOLS`], with their input schemas, in the order
+/// [`tools`] names them: those that only read as the phone's Ask has them
+/// ([`read_tools`]), its own `list_notes` (obf-1224) and the `list_tags`
+/// that points to `find_notes` included.
 pub fn ask_tools() -> Vec<Value> {
+    let read = read_tools();
     tools()
         .into_iter()
-        .filter(|t| {
-            t.get("name")
-                .and_then(Value::as_str)
-                .is_some_and(|n| ASK_TOOLS.contains(&n))
+        .filter_map(|t| {
+            let name = t.get("name").and_then(Value::as_str)?;
+            if !ASK_TOOLS.contains(&name) {
+                return None;
+            }
+            read.iter()
+                .find(|r| r.get("name").and_then(Value::as_str) == Some(name))
+                .cloned()
+                .or(Some(t))
         })
         .collect()
 }
@@ -1339,7 +1350,7 @@ impl Store {
             return Ok(ToolOutput::failed(&format!("no tool {name}")));
         }
         if reads_only(name) {
-            let done = self.for_ai(|| self.ai_read(name, args, wall));
+            let done = self.for_ai(|| self.ask_read(name, args, wall));
             return Ok(done.unwrap_or_else(|e| ToolOutput::failed(&e.to_string())));
         }
         let id = match task {

@@ -135,7 +135,22 @@ fn anthropic_is_asked_with_adaptive_thinking_and_the_stable_prefix_cached() -> T
         .collect();
     assert_eq!(names.len(), crate::ai_tools::ASK_TOOLS.len());
     assert!(body["tools"][0].get("input_schema").is_some());
-    assert!(!names.contains(&"list_notes") && !names.contains(&"read_photo"));
+    assert!(names.contains(&"list_notes") && !names.contains(&"read_photo"));
+    // Ask's own list_notes (obf-1224), which has no search: not the AI
+    // port's, which hands out the text.
+    let list = body["tools"]
+        .as_array()
+        .ok_or("tools")?
+        .iter()
+        .find(|t| t["name"] == "list_notes")
+        .ok_or("list_notes")?;
+    assert!(list["input_schema"]["properties"].get("search").is_none());
+    assert!(
+        list["description"]
+            .as_str()
+            .ok_or("description")?
+            .contains("without their text")
+    );
     // The time is the user's, not the system prompt's.
     assert_eq!(
         body["messages"][0]["content"],
@@ -572,7 +587,8 @@ fn the_system_prompt_answers_only_from_the_notes_read_with_a_link_for_each() {
         "only from the Notes you read with read_note in this question",
         "never from general knowledge",
         "Link the Note of every statement",
-        "The Areas, Topics, tags, Routines and check-offs the other tools list count too",
+        "The Areas, Topics, titles, tags, Routines and check-offs the other tools list count too",
+        "list_notes for the titles of the Notes in an Area or Topic",
         "oldbrainfix://note/",
         "A link to a Note you did not read with read_note is removed",
         "Only when you searched and found nothing about it",

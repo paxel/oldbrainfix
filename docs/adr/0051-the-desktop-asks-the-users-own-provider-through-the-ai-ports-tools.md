@@ -142,3 +142,19 @@ Amended by #316 (Q721): Keep as Note was the only thing that could be done with 
 - Copy and Share with the question as the first line, as Keep as Note keeps it (rejected: what is pasted or sent is the answer, and the question was typed by the reader).
 - On the desktop, Share as a file the system hands on, as an Occurrence's Share saves a calendar file (rejected: that file is what a calendar app imports; an answer's text goes as a Note's does, and "Save as Markdown…" is the desktop's name for that).
 - Share left out on the desktop, as Copy as text already hands the text on (rejected: a file keeps the answer outside the app, which the clipboard does not).
+
+## Ask lists Notes by title (obf-1224)
+
+Amended by obf-1224 (1.0.1, #551): Ask could not answer "which Notes do I have in Health?", since it could only search words. The reason `list_notes` was left out above, that the AI port's one hands out every Note's text at once, does not hold for a `list_notes` that gives no text.
+
+- **Ask's own `list_notes`** is a read tool of both cores (`READ_TOOLS`, `askToolNames`), offered by the phone's Ask and the desktop's panel alike (`ASK_TOOLS`). It lists all Notes, those in one Area or Topic (an Area's Topics included), or the Unsorted ones (`unsorted` wins over `place`, and an empty `place` reads as left out), newest capture first, then by id. Each row is what `find_notes` names without the excerpt, its id, title (the first line, cut after 100 characters), capture time, place and whether it is Unsorted, and besides it its kind, its Area and Topic each by id and name, and `changed`: the later of when its text was last edited (as a Section's `modified`, by latest wins) and when its newest Amend or merged Note was captured, null while neither or while that is not after its own capture, as for an older Note merged into it. Never its text past the title, a description, Sections, Transcripts or any other text.
+- It gives 50 Notes unless asked for fewer or more, at most 200, from a `from` counted from 0, with `found` counting them all, so a small local model's context survives a large store and the model can page on. Kinds and times are read for the page only.
+- It runs as every Ask tool does, as the AI sees the store (`Store::for_ai`, `Store.forAi`): what is Hidden from AI does not exist, and a `place` Hidden from AI is refused as one there is none of ("not an Area or Topic"). Area Locks are not read, as by the other read tools; the phone's Ask page leaves out the sources in an Area closed now.
+- The AI port's `list_notes` stays as it is, with the text, on the port only. The panel's tool list (`ask_tools`) takes the definitions of the tools that only read from the phone's read set, so the panel is told Ask's `list_notes` and the `list_tags` that points to `find_notes` instead of the port's `list_notes` search; `Store::ask_tool` and `Store::read_tool` answer `list_notes` with Ask's.
+- The system prompts (`SYSTEM`, `READ_SYSTEM`, `askSystem`) name `list_notes` in step 1 for the titles of the Notes in an Area or Topic, the Unsorted ones or all, and step 3 counts the titles the other tools list. The Notes it lists count neither as read nor as shown: an answer that only lists them is not sent back to read first, and a link to one not read with `read_note` is removed as before.
+
+### Considered Options
+
+- Offering the AI port's `list_notes` in Ask (rejected: it hands out every Note's text at once).
+- A search argument as the port's has (rejected: `find_notes` searches; this one only lists by place).
+- Counting the Notes it lists as shown, so that the model is told to read before it answers (rejected: "which Notes are in Health?" is answered by the titles, and three more reads fill a small model's context).

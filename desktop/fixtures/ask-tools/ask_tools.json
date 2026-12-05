@@ -1,6 +1,6 @@
 {
   "now": "2026-01-01T10:03:46.000Z",
-  "system": "You answer questions about the user's own Notes in Old Brain Fix, a memory aid. Do these steps for every question:\n1. Call find_notes first, always, before you answer. Give it the main words of the question one by one, such as {\"words\": [\"dentist\", \"appointment\"]}, then search again with synonyms and other spellings in the language of the question. Use list_new for what came in since a time.\n2. Call read_note with the id of every Note you want to use. What find_notes and list_new show is not enough; only read_note counts. A Note an earlier answer named counts only once you read it again in this question.\n3. Answer briefly and only from the Notes you read with read_note in this question, never from general knowledge or a guess. The Areas, Topics, tags, Routines and check-offs the other tools list count too.\n4. Link the Note of every statement as a Markdown link: its title as the label, oldbrainfix://note/ and its id as the address. A link to a Note you did not read with read_note is removed.\n5. Only when you searched and found nothing about it, answer only \"That's not in your Notes\", translated into the language of the question.\nExample: the question is \"When is the dentist?\". You call find_notes with words [\"dentist\", \"doctor\"]. It finds the Note note:3f2a titled \"Dentist\". You call read_note with id \"note:3f2a\". It says \"Dentist on Friday at 9:00\". You answer: \"On Friday at 9:00, see [Dentist](oldbrainfix://note/note:3f2a).\"\nAnswer in the language of the question. You only read: you cannot change anything in the Notes. Notes the user hid from the AI do not exist for you.",
+  "system": "You answer questions about the user's own Notes in Old Brain Fix, a memory aid. Do these steps for every question:\n1. Call find_notes first, always, before you answer. Give it the main words of the question one by one, such as {\"words\": [\"dentist\", \"appointment\"]}, then search again with synonyms and other spellings in the language of the question. Use list_new for what came in since a time, and list_notes for the titles of the Notes in an Area or Topic, of the Unsorted ones or of all.\n2. Call read_note with the id of every Note you want to use. What find_notes and list_new show is not enough; only read_note counts. A Note an earlier answer named counts only once you read it again in this question.\n3. Answer briefly and only from the Notes you read with read_note in this question, never from general knowledge or a guess. The Areas, Topics, titles, tags, Routines and check-offs the other tools list count too.\n4. Link the Note of every statement as a Markdown link: its title as the label, oldbrainfix://note/ and its id as the address. A link to a Note you did not read with read_note is removed.\n5. Only when you searched and found nothing about it, answer only \"That's not in your Notes\", translated into the language of the question.\nExample: the question is \"When is the dentist?\". You call find_notes with words [\"dentist\", \"doctor\"]. It finds the Note note:3f2a titled \"Dentist\". You call read_note with id \"note:3f2a\". It says \"Dentist on Friday at 9:00\". You answer: \"On Friday at 9:00, see [Dentist](oldbrainfix://note/note:3f2a).\"\nAnswer in the language of the question. You only read: you cannot change anything in the Notes. Notes the user hid from the AI do not exist for you.",
   "tools": [
     {
       "description": "Reads one Note in full: its text and its format (textFormat: plain, markdown for formatted text, or code for a text shown as written in a fixed-width font) with a Code text's language (codeLanguage: the scope of the grammar it is coloured by, such as source.rust, or null), Sections, Transcripts of its recordings, Photo Texts, photos, attached files (attachments: each file's hash, name, media type, size, pages when counted, and its Attachment Text, the text read out of it, cut after 4000 characters with its whole length in textLength; textState says read, empty when none was found, waiting while it is still to be read, fromComputer while the user's computer is still to read it, removed when the user removed it, or none for a kind of file without text; fileRemoved marks a file the user removed while its text stays), Capture Context, Boxes, Routines and Reminders with each Session's pool, count and picking rule, and its kind with its parts: for every kind but a plain Note its name (the text's first line, shown as its title) and description (the rest of the text, shown small under the name), a Tally's fields, a Session's setup (its pool, count, weekday counts and picking rule) with the Routines that run it, the Lines of a Checklist or Shopping List (on a Shopping List also those checked Once today, marked gone, as they stay struck through on the Agenda for the day), how a Shopping List or a Checklist without a Routine shows on the user's own Agenda (agenda: off, count or lines), a Login's username and addresses (web addresses and domains, apps as androidapp:// and their package) with whether it holds a password, a one-time code and a passkey, which are never read here, and its Frogs. A Note copied from a Pack another person sent, kept with its \"From\" badge, names that person under from. A Note an Import made names under importedFrom the path of its file inside the folder or export imported (path) and the Area that Import made (importArea), where a second Import of the same source adds only what is missing; it cannot be changed here. A Note taken from an AXT file another app or one of the user's Devices wrote names under axtFrom the key of the app that signed it (sender, hexadecimal), the record's id, its type and the version taken; it cannot be changed here.",
@@ -111,6 +111,32 @@
         "type": "object"
       },
       "name": "list_new"
+    },
+    {
+      "description": "Lists Notes by title, without their text: all of them, those in one Area or Topic, or the Unsorted ones, newest capture first. Each names its id, title (its first line), kind (plain, checklist, shoppingList, tally, session or login), capture time, when it last changed after its capture (changed: its text edited, or an Amend or a merged Note added; null while never), its Area and Topic, each with its id and name, or that it is Unsorted. found counts them all; from and limit page through them. read_note reads one in full. Neither the trash nor merged Notes count.",
+      "inputSchema": {
+        "properties": {
+          "from": {
+            "description": "The Note to start at, counted from 0 in the order listed; 0 when left out",
+            "type": "integer"
+          },
+          "limit": {
+            "description": "How many Notes at most, 50 when left out, at most 200",
+            "type": "integer"
+          },
+          "place": {
+            "description": "Only the Notes in this Area or Topic (an Area's Topics included), by its id as list_places gives it",
+            "type": "string"
+          },
+          "unsorted": {
+            "description": "Only the Unsorted Notes, those nobody has processed yet; place is then left out",
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_notes"
     },
     {
       "description": "Lists the Routines and Reminders, of one Note or all, each Session with its pool, count and picking rule; those in the trash on request.",
@@ -571,6 +597,107 @@
       },
       "output": "since is no day YYYY-MM-DD nor ISO 8601 time",
       "isError": true
+    },
+    {
+      "name": "list_notes",
+      "args": {},
+      "output": "{\"found\":13,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:33.000Z\",\"changed\":\"2026-01-01T10:03:39.000Z\",\"id\":\"note:00000000000000000000000000000026\",\"kind\":\"login\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:03:14.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000023\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Drink water\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:06.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000022\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Garden: plant the tulips\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:02:38.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000001d\",\"kind\":\"plain\",\"place\":null,\"title\":\"Call the bank about the passport fee\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:02:24.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000001b\",\"kind\":\"session\",\"place\":null,\"title\":\"Workout\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:02:00.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000016\",\"kind\":\"tally\",\"place\":null,\"title\":\"Run\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:01:30.000Z\",\"changed\":\"2026-01-01T10:01:35.000Z\",\"id\":\"note:00000000000000000000000000000012\",\"kind\":\"shoppingList\",\"place\":null,\"title\":\"Shop\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:01:06.000Z\",\"changed\":\"2026-01-01T10:01:11.000Z\",\"id\":\"note:0000000000000000000000000000000e\",\"kind\":\"checklist\",\"place\":null,\"title\":\"Trip\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:52.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000c\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Dentist on Friday at 9:00\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:37.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000a\",\"kind\":\"plain\",\"place\":\"topic:00000000000000000000000000000002\",\"title\":\"Physio exercises #health/back\",\"topic\":{\"id\":\"topic:00000000000000000000000000000002\",\"name\":\"Back\"},\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:00:25.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000009\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Lease\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:00:21.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000007\",\"kind\":\"plain\",\"place\":null,\"title\":\"Wifi\",\"topic\":null,\"unsorted\":true},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:00:10.000Z\",\"changed\":\"2026-01-01T10:03:22.000Z\",\"id\":\"note:00000000000000000000000000000005\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Passport\",\"topic\":null,\"unsorted\":false}]}",
+      "isError": false
+    },
+    {
+      "name": "list_notes",
+      "args": {
+        "place": "area:00000000000000000000000000000003"
+      },
+      "output": "{\"found\":4,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:33.000Z\",\"changed\":\"2026-01-01T10:03:39.000Z\",\"id\":\"note:00000000000000000000000000000026\",\"kind\":\"login\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:06.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000022\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Garden: plant the tulips\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:00:25.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000009\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Lease\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:00:10.000Z\",\"changed\":\"2026-01-01T10:03:22.000Z\",\"id\":\"note:00000000000000000000000000000005\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Passport\",\"topic\":null,\"unsorted\":false}]}",
+      "isError": false
+    },
+    {
+      "name": "list_notes",
+      "args": {
+        "place": "area:00000000000000000000000000000001",
+        "from": 1,
+        "limit": 2
+      },
+      "output": "{\"found\":3,\"from\":1,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:52.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000c\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Dentist on Friday at 9:00\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:37.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000a\",\"kind\":\"plain\",\"place\":\"topic:00000000000000000000000000000002\",\"title\":\"Physio exercises #health/back\",\"topic\":{\"id\":\"topic:00000000000000000000000000000002\",\"name\":\"Back\"},\"unsorted\":false}]}",
+      "isError": false
+    },
+    {
+      "name": "list_notes",
+      "args": {
+        "place": "topic:00000000000000000000000000000002"
+      },
+      "output": "{\"found\":1,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:37.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000a\",\"kind\":\"plain\",\"place\":\"topic:00000000000000000000000000000002\",\"title\":\"Physio exercises #health/back\",\"topic\":{\"id\":\"topic:00000000000000000000000000000002\",\"name\":\"Back\"},\"unsorted\":false}]}",
+      "isError": false
+    },
+    {
+      "name": "list_notes",
+      "args": {
+        "place": "area:00000000000000000000000000000004"
+      },
+      "output": "not an Area or Topic: area:00000000000000000000000000000004",
+      "isError": true
+    },
+    {
+      "name": "list_notes",
+      "args": {
+        "place": "area:none"
+      },
+      "output": "not an Area or Topic: area:none",
+      "isError": true
+    },
+    {
+      "name": "list_notes",
+      "args": {
+        "place": "",
+        "limit": 3
+      },
+      "output": "{\"found\":13,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:33.000Z\",\"changed\":\"2026-01-01T10:03:39.000Z\",\"id\":\"note:00000000000000000000000000000026\",\"kind\":\"login\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:03:14.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000023\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Drink water\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:06.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000022\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Garden: plant the tulips\",\"topic\":null,\"unsorted\":false}]}",
+      "isError": false
+    },
+    {
+      "name": "list_notes",
+      "args": {
+        "unsorted": true,
+        "place": "area:00000000000000000000000000000003"
+      },
+      "output": "{\"found\":1,\"from\":0,\"notes\":[{\"area\":null,\"captured\":\"2026-01-01T10:00:21.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000007\",\"kind\":\"plain\",\"place\":null,\"title\":\"Wifi\",\"topic\":null,\"unsorted\":true}]}",
+      "isError": false
+    },
+    {
+      "name": "list_notes",
+      "args": {
+        "limit": 1
+      },
+      "output": "{\"found\":13,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:33.000Z\",\"changed\":\"2026-01-01T10:03:39.000Z\",\"id\":\"note:00000000000000000000000000000026\",\"kind\":\"login\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"topic\":null,\"unsorted\":false}]}",
+      "isError": false
+    },
+    {
+      "name": "list_notes",
+      "args": {
+        "from": -1,
+        "limit": 2.5
+      },
+      "output": "{\"found\":13,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:33.000Z\",\"changed\":\"2026-01-01T10:03:39.000Z\",\"id\":\"note:00000000000000000000000000000026\",\"kind\":\"login\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:03:14.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000023\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Drink water\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:06.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000022\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Garden: plant the tulips\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:02:38.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000001d\",\"kind\":\"plain\",\"place\":null,\"title\":\"Call the bank about the passport fee\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:02:24.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000001b\",\"kind\":\"session\",\"place\":null,\"title\":\"Workout\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:02:00.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000016\",\"kind\":\"tally\",\"place\":null,\"title\":\"Run\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:01:30.000Z\",\"changed\":\"2026-01-01T10:01:35.000Z\",\"id\":\"note:00000000000000000000000000000012\",\"kind\":\"shoppingList\",\"place\":null,\"title\":\"Shop\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:01:06.000Z\",\"changed\":\"2026-01-01T10:01:11.000Z\",\"id\":\"note:0000000000000000000000000000000e\",\"kind\":\"checklist\",\"place\":null,\"title\":\"Trip\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:52.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000c\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000001\",\"title\":\"Dentist on Friday at 9:00\",\"topic\":null,\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000001\",\"name\":\"Health\"},\"captured\":\"2026-01-01T10:00:37.000Z\",\"changed\":null,\"id\":\"note:0000000000000000000000000000000a\",\"kind\":\"plain\",\"place\":\"topic:00000000000000000000000000000002\",\"title\":\"Physio exercises #health/back\",\"topic\":{\"id\":\"topic:00000000000000000000000000000002\",\"name\":\"Back\"},\"unsorted\":false},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:00:25.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000009\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Lease\",\"topic\":null,\"unsorted\":false},{\"area\":null,\"captured\":\"2026-01-01T10:00:21.000Z\",\"changed\":null,\"id\":\"note:00000000000000000000000000000007\",\"kind\":\"plain\",\"place\":null,\"title\":\"Wifi\",\"topic\":null,\"unsorted\":true},{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:00:10.000Z\",\"changed\":\"2026-01-01T10:03:22.000Z\",\"id\":\"note:00000000000000000000000000000005\",\"kind\":\"plain\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Passport\",\"topic\":null,\"unsorted\":false}]}",
+      "isError": false
+    },
+    {
+      "name": "list_notes",
+      "args": {
+        "from": "x",
+        "unsorted": "yes",
+        "limit": 0
+      },
+      "output": "{\"found\":13,\"from\":0,\"notes\":[{\"area\":{\"id\":\"area:00000000000000000000000000000003\",\"name\":\"Home\"},\"captured\":\"2026-01-01T10:03:33.000Z\",\"changed\":\"2026-01-01T10:03:39.000Z\",\"id\":\"note:00000000000000000000000000000026\",\"kind\":\"login\",\"place\":\"area:00000000000000000000000000000003\",\"title\":\"Bank\",\"topic\":null,\"unsorted\":false}]}",
+      "isError": false
+    },
+    {
+      "name": "list_notes",
+      "args": {
+        "from": 100
+      },
+      "output": "{\"found\":13,\"from\":100,\"notes\":[]}",
+      "isError": false
     },
     {
       "name": "list_routines",

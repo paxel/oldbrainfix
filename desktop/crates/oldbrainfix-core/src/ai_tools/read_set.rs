@@ -1,26 +1,36 @@
-//! The eight tools that only read, as the phone's Ask offers them
+//! The nine tools that only read, as the phone's Ask offers them
 //! (ADR 0063): the twin of `ask_tools.dart`, word for word and byte for
 //! byte, which the cross-core fixtures check. The desktop's Ask panel
-//! offers [`super::ASK_TOOLS`] with the AI port's drafting instead.
+//! offers them in [`super::ASK_TOOLS`] with the AI port's drafting.
 
+use std::collections::BTreeMap;
+
+use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
 
-use super::{ToolOutput, range_properties, string};
+use super::{ToolOutput, found_json, limit_arg, optional_text, range_properties, string};
+use crate::entry::dart_iso;
+use crate::notes::Notes;
+use crate::places::Places;
 use crate::schedule::WallClock;
 use crate::store::Store;
+use crate::{Error, Result};
 
 /// The tools the phone's Ask offers its model (#267, ADR 0063):
 /// finding and reading Notes, what is new, the Areas, Topics, tags and
-/// Routines with their check-offs. Every one only reads. No tool hands
-/// out every Note's text at once, nor a photo: only what the model finds
-/// and reads is sent.
-pub const READ_TOOLS: [&str; 8] = [
+/// Routines with their check-offs, and the Notes by title (obf-1224).
+/// Every one only reads. No tool hands out every Note's text at once, nor
+/// a photo: only what the model finds and reads is sent. Its `list_notes`
+/// is not the AI port's, which hands out the text: it gives titles,
+/// kinds, places and times only.
+pub const READ_TOOLS: [&str; 9] = [
     "read_note",
     "read_attachment_text",
     "list_places",
     "list_tags",
     "find_notes",
     "list_new",
+    "list_notes",
     "list_routines",
     "read_check_offs",
 ];
@@ -81,6 +91,7 @@ pub fn read_tools() -> Vec<Value> {
             }),
             &["since"],
         ),
+        list_notes_def(),
         read_def(
             "list_routines",
             "Lists the Routines and Reminders, of one Note or all, each Session with its pool, count and picking rule; those in the trash on request.",
@@ -99,6 +110,27 @@ pub fn read_tools() -> Vec<Value> {
             &[],
         ),
     ]
+}
+
+/// How many Notes Ask's `list_notes` gives when not told, and at most
+/// (obf-1224).
+const LIST_LIMIT: usize = 50;
+const LIST_MAX: usize = 200;
+
+/// Ask's `list_notes` (obf-1224): the Notes by title, never their text.
+/// The desktop's Ask panel offers it in the AI port's one's place.
+fn list_notes_def() -> Value {
+    read_def(
+        "list_notes",
+        "Lists Notes by title, without their text: all of them, those in one Area or Topic, or the Unsorted ones, newest capture first. Each names its id, title (its first line), kind (plain, checklist, shoppingList, tally, session or login), capture time, when it last changed after its capture (changed: its text edited, or an Amend or a merged Note added; null while never), its Area and Topic, each with its id and name, or that it is Unsorted. found counts them all; from and limit page through them. read_note reads one in full. Neither the trash nor merged Notes count.",
+        json!({
+            "from": {"description": "The Note to start at, counted from 0 in the order listed; 0 when left out", "type": "integer"},
+            "limit": {"description": "How many Notes at most, 50 when left out, at most 200", "type": "integer"},
+            "place": string("Only the Notes in this Area or Topic (an Area's Topics included), by its id as list_places gives it"),
+            "unsorted": {"description": "Only the Unsorted Notes, those nobody has processed yet; place is then left out", "type": "boolean"},
+        }),
+        &[],
+    )
 }
 
 /// A read tool as the provider is told of it, without annotations.
@@ -124,7 +156,106 @@ impl Store {
         if !READ_TOOLS.contains(&name) {
             return ToolOutput::failed(&format!("no tool {name}"));
         }
-        self.for_ai(|| self.ai_read(name, args, wall))
+        self.for_ai(|| self.ask_read(name, args, wall))
             .unwrap_or_else(|e| ToolOutput::failed(&e.to_string()))
+    }
+
+    /// Answers the call of the tool `name` that only reads, as Ask has
+    /// it: its own `list_notes`, every other as the AI port answers it.
+    /// Only inside [`Store::for_ai`].
+    pub(super) fn ask_read(
+        &self,
+        name: &str,
+        args: &Value,
+        wall: &WallClock,
+    ) -> Result<ToolOutput> {
+        if name == "list_notes" {
+            return self.ask_list_notes(args);
+        }
+        self.ai_read(name, args, wall)
+    }
+
+    /// Ask's `list_notes` (obf-1224): the Notes chosen by `args`, newest
+    /// capture first, each with its title, kind, places and times, never
+    /// its text; the kinds and times only of the page handed out.
+    fn ask_list_notes(&self, args: &Value) -> Result<ToolOutput> {
+        let notes = Notes::new(self);
+        let places = Places::new(self);
+        let unsorted = args.get("unsorted").and_then(Value::as_bool) == Some(true);
+        // An empty place reads as left out, as a small model sends one.
+        let place = optional_text(args, "place").filter(|p| !p.is_empty());
+        let mut found = match (unsorted, place) {
+            (true, _) => notes.unsorted()?,
+            (false, Some(place)) => {
+                // Hidden from AI reads as none at all.
+                if places.area_by_id(place)?.is_none() && places.topic_by_id(place)?.is_none() {
+                    return Err(Error::Invalid(format!("not an Area or Topic: {place}")));
+                }
+                notes.inside(place)?
+            }
+            (false, None) => notes.all()?,
+        };
+        found.sort_by(|a, b| b.captured.cmp(&a.captured).then_with(|| a.id.cmp(&b.id)));
+        let total = found.len();
+        let from = args
+            .get("from")
+            .and_then(Value::as_u64)
+            .map_or(0, |n| usize::try_from(n).unwrap_or(usize::MAX));
+        let limit = limit_arg(args, LIST_LIMIT, LIST_MAX);
+        let page: Vec<_> = found.into_iter().skip(from).take(limit).collect();
+        let ids: Vec<String> = page.iter().map(|n| n.id.clone()).collect();
+        let sections = notes.sections_of(&ids)?;
+        let kinds = self.kinds()?;
+        // Each place once: its Area and its Topic, each by id and name.
+        let mut named: BTreeMap<String, (Value, Value)> = BTreeMap::new();
+        let mut out = Vec::new();
+        for note in &page {
+            let (area, topic) = match &note.place {
+                None => (Value::Null, Value::Null),
+                Some(place) => match named.get(place) {
+                    Some(held) => held.clone(),
+                    None => {
+                        let pair = |id: &str, name: &str| json!({"id": id, "name": name});
+                        let held = match places.topic_by_id(place)? {
+                            Some(topic) => (
+                                places
+                                    .area_by_id(&topic.area_id)?
+                                    .map_or(Value::Null, |a| pair(&a.id, &a.name)),
+                                pair(&topic.id, &topic.name),
+                            ),
+                            None => (
+                                places
+                                    .area_by_id(place)?
+                                    .map_or(Value::Null, |a| pair(&a.id, &a.name)),
+                                Value::Null,
+                            ),
+                        };
+                        named.insert(place.clone(), held.clone());
+                        held
+                    }
+                },
+            };
+            let amended = sections
+                .get(&note.id)
+                .into_iter()
+                .flatten()
+                .map(|s| s.captured)
+                .max();
+            let changed: Option<DateTime<Utc>> = notes
+                .text_edited(&note.id)?
+                .max(amended)
+                .filter(|at| *at > note.captured);
+            let mut row = found_json(note);
+            if let Some(all) = row.as_object_mut() {
+                all.insert("area".into(), area);
+                all.insert("changed".into(), json!(changed.map(dart_iso)));
+                all.insert("kind".into(), json!(self.kind_of(&kinds, note)?.kind));
+                all.insert("topic".into(), topic);
+            }
+            out.push(row);
+        }
+        Ok(ToolOutput::json(
+            &json!({"found": total, "from": from, "notes": out}),
+        ))
     }
 }

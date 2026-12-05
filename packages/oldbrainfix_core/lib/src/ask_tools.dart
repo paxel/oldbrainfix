@@ -130,9 +130,11 @@ Map<String, Object?> _rangeProperties(Map<String, Object?> extra) => {
 
 /// The tools Ask offers its model (#267, ADR 0051, 0058): finding and
 /// reading Notes, what is new, the Areas, Topics, tags and Routines with
-/// their check-offs. Every one only reads. No tool hands out every
-/// Note's text at once, nor a photo: only what the model finds and reads
-/// is sent.
+/// their check-offs, and the Notes by title (obf-1224). Every one only
+/// reads. No tool hands out every Note's text at once, nor a photo: only
+/// what the model finds and reads is sent. Its `list_notes` is not the
+/// desktop's AI port's, which hands out the text: it gives titles, kinds,
+/// places and times only.
 const askToolNames = [
   'read_note',
   'read_attachment_text',
@@ -140,6 +142,7 @@ const askToolNames = [
   'list_tags',
   'find_notes',
   'list_new',
+  'list_notes',
   'list_routines',
   'read_check_offs',
 ];
@@ -214,6 +217,26 @@ List<Map<String, Object?>> askTools() {
       ['since'],
     ),
     _tool(
+      'list_notes',
+      "Lists Notes by title, without their text: all of them, those in one Area or Topic, or the Unsorted ones, newest capture first. Each names its id, title (its first line), kind (plain, checklist, shoppingList, tally, session or login), capture time, when it last changed after its capture (changed: its text edited, or an Amend or a merged Note added; null while never), its Area and Topic, each with its id and name, or that it is Unsorted. found counts them all; from and limit page through them. read_note reads one in full. Neither the trash nor merged Notes count.",
+      {
+        'from': _integer(
+          "The Note to start at, counted from 0 in the order listed; 0 when left out",
+        ),
+        'limit': _integer(
+          "How many Notes at most, 50 when left out, at most 200",
+        ),
+        'place': _string(
+          "Only the Notes in this Area or Topic (an Area's Topics included), by its id as list_places gives it",
+        ),
+        'unsorted': {
+          'description': 'Only the Unsorted Notes, those nobody has processed yet; place is then left out',
+          'type': 'boolean',
+        },
+      },
+      [],
+    ),
+    _tool(
       'list_routines',
       "Lists the Routines and Reminders, of one Note or all, each Session with its pool, count and picking rule; those in the trash on request.",
       {
@@ -243,6 +266,11 @@ const _findLimit = 20;
 const _findMax = 50;
 const _newLimit = 50;
 const _newMax = 200;
+
+/// How many Notes `list_notes` gives when not told, and at most
+/// (obf-1224).
+const _listLimit = 50;
+const _listMax = 200;
 
 /// The characters of a title and an excerpt the asking tools give.
 const _titleChars = 100;
@@ -933,6 +961,8 @@ extension AskTools on Store {
               },
           ],
         });
+      case 'list_notes':
+        return AskToolOutput.json(_listNotes(notes, args));
       case 'list_routines':
         final routines = Routines(this);
         final trash = _arg(args, 'trash') == true;
@@ -948,6 +978,73 @@ extension AskTools on Store {
       default:
         throw _Invalid('no tool $name');
     }
+  }
+
+  /// What `list_notes` hands out (obf-1224): the Notes chosen by [args],
+  /// newest capture first, each with its title, kind, places and times,
+  /// never its text; the kinds and times only of the page handed out.
+  Map<String, Object?> _listNotes(Notes notes, Object? args) {
+    final places = Places(this);
+    // An empty place reads as left out, as a small model sends one.
+    final place = switch (_optionalText(args, 'place')) {
+      '' => null,
+      final place => place,
+    };
+    final List<Note> found;
+    if (_arg(args, 'unsorted') == true) {
+      found = [...notes.unsorted()];
+    } else if (place != null) {
+      // Hidden from AI reads as none at all.
+      if (places.areaById(place) == null && places.topicById(place) == null) {
+        throw _Invalid('not an Area or Topic: $place');
+      }
+      found = [...notes.inside(place)];
+    } else {
+      found = [...notes.all()];
+    }
+    found.sort((a, b) {
+      final byTime = b.captured.compareTo(a.captured);
+      return byTime != 0 ? byTime : _byBytes(a.id, b.id);
+    });
+    final from = _count(args, 'from') ?? 0;
+    final limit = _limitArg(args, _listLimit, _listMax);
+    final page = found.skip(from).take(limit).toList();
+    final sections = notes.sectionsOf([for (final n in page) n.id]);
+    final kinds = _kinds();
+    // Each place once: its Area and its Topic, each by id and name.
+    final named = <String, (Object?, Object?)>{};
+    Map<String, Object?>? area(String id) => switch (places.areaById(id)) {
+      final a? => {'id': a.id, 'name': a.name},
+      null => null,
+    };
+    (Object?, Object?) placeOf(String place) =>
+        named[place] ??= switch (places.topicById(place)) {
+          final topic? => (
+            area(topic.areaId),
+            {'id': topic.id, 'name': topic.name},
+          ),
+          null => (area(place), null),
+        };
+    final out = <Map<String, Object?>>[];
+    for (final note in page) {
+      final (inArea, inTopic) = switch (note.place) {
+        final place? => placeOf(place),
+        null => (null, null),
+      };
+      var changed = notes.textEdited(note.id);
+      for (final s in sections[note.id] ?? const <Section>[]) {
+        if (changed == null || s.created.isAfter(changed)) changed = s.created;
+      }
+      if (changed != null && !changed.isAfter(note.captured)) changed = null;
+      out.add({
+        ..._foundJson(note),
+        'area': inArea,
+        'changed': changed == null ? null : _iso(changed),
+        'kind': _kindOf(kinds, note).kind,
+        'topic': inTopic,
+      });
+    }
+    return {'found': found.length, 'from': from, 'notes': out};
   }
 
   /// What `read_note` hands out of the Note [id].
