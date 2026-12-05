@@ -3171,8 +3171,12 @@ There are three kinds, and an action takes the first that fits.
   its cause and fix stay under it until the next is asked, "Details…"
   opening them with the provider's message and Report (#317). A Note
   opens in the Note dialog over the panel, which stays. A follow-up is
-  asked after the earlier answers; Start over drops them, and so does
-  showing another place. While an AI Task waits, a line says that its
+  asked after the earlier answers; they stay on this computer through
+  showing another place, a link followed from an answer and a restart,
+  as a local setting (`askThread`, never synced, never in the log, in
+  no Backup), a Note Hidden from AI since left out, until Start over
+  drops them (obf-1228); a question still asked or not answered is not
+  kept. While an AI Task waits, a line says that its
   changes wait for review and stay on this computer until decided,
   beside Review. The provider's
   card in the AI settings sits before the AI port's: the protocol as

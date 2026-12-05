@@ -7,7 +7,9 @@
 //! leaves a change the model made waiting for its review; the provider's
 //! card in the Settings keeps it all on this computer. The questions
 //! stand as a thread, the oldest first, each with Edit, and Up in the
-//! empty field fetches the last (#315). All of it only
+//! empty field fetches the last (#315); the thread stays on this Device
+//! until Start over, through other places, links and a restart
+//! (obf-1228). All of it only
 //! while "AI (experimental)" is switched on (#334), off by default.
 //! Driven headless by egui_kittest, never over the network.
 
@@ -470,7 +472,7 @@ fn the_other_notes_read_show_as_also_read_under_the_linked_ones_and_open() -> Te
 }
 
 #[test]
-fn keep_as_note_saves_the_question_and_its_answer_and_leaving_drops_the_rest() -> TestResult {
+fn keep_as_note_saves_the_question_and_its_answer_and_leaving_keeps_the_thread() -> TestResult {
     let (store, passport) = store()?;
     let answer = format!("In the [blue folder](oldbrainfix://note/{passport}).");
     let fake = Fake::new(vec![
@@ -507,8 +509,10 @@ fn keep_as_note_saves_the_question_and_its_answer_and_leaving_drops_the_rest() -
     harness.run();
     harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
-    assert!(harness.state().ask_panel().exchanges.is_empty());
-    assert!(!shows(&harness, "And the ID card?"));
+    // The thread came back, the answer still kept (obf-1228).
+    assert_eq!(harness.state().ask_panel().exchanges.len(), 2);
+    assert!(shows(&harness, "And the ID card?"));
+    assert!(shows(&harness, t.ask_kept()));
     Ok(())
 }
 
@@ -1453,6 +1457,15 @@ fn add_to_note_adds_the_question_and_answer_to_the_note_picked_as_a_section() ->
     harness.get_all_by_label(&added).next().unwrap().click();
     harness.run();
     assert_eq!(harness.state().selected_note(), Some(papers.id.as_str()));
+    harness.key_press(Key::Escape);
+    harness.run();
+    // Kept with the thread, it names the Note after coming back
+    // (obf-1228).
+    harness.state_mut().select(Selection::Agenda);
+    harness.run();
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert!(shows(&harness, &added));
     Ok(())
 }
 
@@ -1599,5 +1612,153 @@ fn the_guide_is_read_in_the_windows_language_on_and_off_its_thread() -> TestResu
             "off its thread: {off_thread}"
         );
     }
+    Ok(())
+}
+
+/// The thread kept on the Device of `harness`'s store (obf-1228).
+fn kept_thread(harness: &Harness<'_, App>) -> Vec<String> {
+    oldbrainfix_core::ask_thread::thread(harness.state().store())
+        .unwrap()
+        .into_iter()
+        .map(|entry| entry.question)
+        .collect()
+}
+
+#[test]
+fn the_thread_stays_through_another_place_but_what_is_hidden_from_ai_since() -> TestResult {
+    let (store, passport) = store()?;
+    let mut replies = [
+        read_then(
+            &passport,
+            &format!("In the [blue folder](oldbrainfix://note/{passport})."),
+        ),
+        read_then(&passport, "In the drawer of the desk."),
+    ]
+    .concat();
+    replies.push(end_turn("In the wallet."));
+    let fake = Fake::new(replies);
+    let t = L10n::new("en");
+    let mut harness = harness(store, &fake);
+    ask(&mut harness, "Where is my passport?");
+    ask(&mut harness, "And which drawer?");
+    assert_eq!(
+        kept_thread(&harness),
+        ["Where is my passport?", "And which drawer?"]
+    );
+    harness.state_mut().select(Selection::Agenda);
+    harness.run();
+    assert!(!shows(&harness, "And which drawer?"));
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert!(shows(&harness, "Where is my passport?"));
+    assert!(shows(&harness, "In the drawer of the desk."));
+    assert!(
+        harness
+            .query_all_by_role_and_label(Role::Link, PASSPORT)
+            .next()
+            .is_some()
+    );
+    // A follow-up is asked after the thread that came back.
+    ask(&mut harness, "And the ID card?");
+    assert!(fake.sent().contains("In the drawer of the desk."));
+
+    // Hidden from AI meanwhile, the Note is left out of it, its link's
+    // words kept (ADR 0051).
+    harness.state_mut().select(Selection::Agenda);
+    harness.run();
+    harness
+        .state()
+        .store()
+        .set_hidden_from_ai(&passport, true)?;
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    let first = &harness.state().ask_panel().exchanges[0];
+    assert!(first.sources.is_empty());
+    assert_eq!(first.answer.text, "In the blue folder.");
+    assert!(
+        harness
+            .query_all_by_role_and_label(Role::Link, PASSPORT)
+            .next()
+            .is_none()
+    );
+    assert!(!shows(&harness, t.ask_from_notes()));
+    Ok(())
+}
+
+#[test]
+fn the_thread_comes_back_after_a_restart() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("notes.db");
+    let open = |path: &std::path::Path| -> Result<Store, Box<dyn std::error::Error>> {
+        let now = parse_time("2026-11-13T09:00:00.000Z")?;
+        Ok(Store::open(path, Box::new(move || now), || {
+            Ok(SigningKey::from_seed([7; 32]))
+        })?)
+    };
+    let store = open(&path)?;
+    let passport = Notes::new(&store).capture(PASSPORT, None, None)?.id;
+    store.set_ai_on(true)?;
+    store.set_ask_key("sk-ant-test-key")?;
+    let fake = Fake::new(read_then(&passport, "In the blue folder.").to_vec());
+    let mut first = harness(store, &fake);
+    ask(&mut first, "Where is my passport?");
+    drop(first);
+
+    let later = Fake::new(vec![end_turn("Also in the drawer.")]);
+    let mut harness = harness(open(&path)?, &later);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert!(shows(&harness, "Where is my passport?"));
+    assert!(shows(&harness, "In the blue folder."));
+    assert_eq!(
+        harness.state().ask_panel().exchanges[0].also_read,
+        vec![(passport.clone(), PASSPORT.to_string())]
+    );
+    ask(&mut harness, "And the ID card?");
+    assert!(later.sent().contains("In the blue folder."));
+    Ok(())
+}
+
+#[test]
+fn start_over_drops_the_thread_from_the_device() -> TestResult {
+    let (store, passport) = store()?;
+    let fake = Fake::new(read_then(&passport, "In the blue folder.").to_vec());
+    let t = L10n::new("en");
+    let mut harness = harness(store, &fake);
+    ask(&mut harness, "Where is my passport?");
+    assert_eq!(kept_thread(&harness), ["Where is my passport?"]);
+    press(&mut harness, t.ask_start_over());
+    assert!(harness.state().ask_panel().exchanges.is_empty());
+    assert!(kept_thread(&harness).is_empty());
+    harness.state_mut().select(Selection::Agenda);
+    harness.run();
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert!(!shows(&harness, "Where is my passport?"));
+    Ok(())
+}
+
+#[test]
+fn a_link_in_an_answer_to_another_place_keeps_the_thread_for_back() -> TestResult {
+    let (store, passport) = store()?;
+    let fake =
+        Fake::new(read_then(&passport, "Look at [the Agenda](oldbrainfix://agenda).").to_vec());
+    let mut harness = harness(store, &fake);
+    ask(&mut harness, "Where is my passport?");
+    harness
+        .get_by_role_and_label(Role::Link, "the Agenda")
+        .click();
+    harness.run();
+    assert_eq!(harness.state().selection(), &Selection::Agenda);
+    harness.key_press_modifiers(Modifiers::ALT, Key::ArrowLeft);
+    harness.run();
+    assert_eq!(harness.state().selection(), &Selection::Ask);
+    assert!(shows(&harness, "Where is my passport?"));
+    // Its link opens the place again.
+    harness
+        .get_by_role_and_label(Role::Link, "the Agenda")
+        .click();
+    harness.run();
+    assert_eq!(harness.state().selection(), &Selection::Agenda);
     Ok(())
 }

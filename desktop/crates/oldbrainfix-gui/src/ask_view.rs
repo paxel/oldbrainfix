@@ -14,7 +14,9 @@
 //! Markdown…" (#316), and "Report answer", which opens a mail to the
 //! developer with the question, the answer, the provider and the model
 //! (obf-1193). What the model changed waits as an AI Task for its
-//! review. The thread is gone once the list shows another place.
+//! review. The thread stays until Start over (obf-1228, ADR 0051): kept
+//! on this Device after each answer, Keep as Note and Add to Note…, it
+//! comes back when the list shows the panel again, also after a restart.
 //!
 //! The AI settings' card where the provider is entered is here too: the
 //! protocol, the base URL of an OpenAI-compatible provider, the model and
@@ -23,6 +25,7 @@
 use egui::text::{CCursor, CCursorRange};
 use egui::{Align, Id, Key, Layout, RichText, Ui};
 use oldbrainfix_core::ask::{Answer, AskError, Exchange, Protocol, Provider, Unready};
+use oldbrainfix_core::ask_thread::ThreadEntry;
 use oldbrainfix_core::share::NoteShare;
 use oldbrainfix_core::{markdown, text_format};
 
@@ -33,8 +36,8 @@ use crate::l10n::L10n;
 use crate::text_marks_view::{self, BoxLook};
 use crate::theme::{self, Tones};
 
-/// The questions asked in the panel since it showed, the oldest first,
-/// and the one being asked.
+/// The questions asked in the panel, the oldest first, as kept on this
+/// Device until Start over (obf-1228), and the one being asked.
 #[derive(Debug, Default)]
 pub struct AskPanel {
     /// What is typed in the question field.
@@ -128,6 +131,20 @@ pub struct Asked {
     pub provider: String,
     /// The model it was asked of.
     pub model: String,
+}
+
+impl Asked {
+    /// It as this Device keeps it in the thread (obf-1228).
+    pub fn entry(&self) -> ThreadEntry {
+        ThreadEntry {
+            question: self.question.clone(),
+            answer: self.answer.clone(),
+            provider: self.provider.clone(),
+            model: self.model.clone(),
+            kept: self.kept.clone(),
+            added: self.added.as_ref().map(|(id, _)| id.clone()),
+        }
+    }
 }
 
 /// What was asked of the panel.

@@ -76,6 +76,7 @@ use oldbrainfix_core::ai_port::{AiPort, Reach, Wake, docker_bridge};
 use oldbrainfix_core::ai_tools::ToolOutput;
 use oldbrainfix_core::app_link::AppLink;
 use oldbrainfix_core::ask::{self, Conversation, Provider, ToolCall};
+use oldbrainfix_core::ask_thread;
 use oldbrainfix_core::backup;
 use oldbrainfix_core::bundle::BundleResult;
 use oldbrainfix_core::cards::{self, CardOpened};
@@ -7961,11 +7962,13 @@ impl App {
                 }
                 self.ask.focus = true;
             }
+            // The only way the thread goes (obf-1228).
             AskAsked::StartOver => {
                 self.ask_stop()?;
                 self.ask.exchanges.clear();
                 self.ask.failed = None;
                 self.ask.focus = true;
+                ask_thread::drop_thread(&self.store)?;
             }
             AskAsked::Keep(at) => {
                 let Some(asked) = self.ask.exchanges.get(at) else {
@@ -7984,6 +7987,7 @@ impl App {
                 if let Some(asked) = self.ask.exchanges.get_mut(at) {
                     asked.kept = Some(note.id);
                 }
+                self.keep_ask_thread()?;
             }
             AskAsked::Copy(at) => {
                 if let Some(asked) = self.ask.exchanges.get(at) {
@@ -8218,23 +8222,8 @@ impl App {
                 return;
             }
         };
-        let notes = Notes::new(&self.store);
-        // The Notes here by id with their titles: not one in the trash.
-        let titled = |ids: &[String]| -> Vec<(String, String)> {
-            let mut out = Vec::new();
-            for id in ids {
-                if let Ok(Some(note)) = notes.by_id(id)
-                    && !note.is_trashed()
-                {
-                    let title = row_title(&self.t, Some(&note));
-                    let first = title.lines().next().unwrap_or_default().to_string();
-                    out.push((id.clone(), first));
-                }
-            }
-            out
-        };
-        let sources = titled(&answer.notes);
-        let also_read = titled(&answer.also_read());
+        let sources = self.ask_titled(&answer.notes);
+        let also_read = self.ask_titled(&answer.also_read());
         self.ask.exchanges.push(ask_view::Asked {
             question,
             answer,
@@ -8245,13 +8234,75 @@ impl App {
             provider,
             model,
         });
+        if let Err(e) = self.keep_ask_thread() {
+            self.error = Some(e.to_string());
+        }
     }
 
-    /// The list left the Ask panel: its question stops and its answers
-    /// go, but what was kept as a Note.
+    /// The Notes `ids` that are here, by id with the first line of their
+    /// titles, as the Ask panel names them: not one in the trash.
+    fn ask_titled(&self, ids: &[String]) -> Vec<(String, String)> {
+        let notes = Notes::new(&self.store);
+        let mut out = Vec::new();
+        for id in ids {
+            if let Ok(Some(note)) = notes.by_id(id)
+                && !note.is_trashed()
+            {
+                let title = row_title(&self.t, Some(&note));
+                let first = title.lines().next().unwrap_or_default().to_string();
+                out.push((id.clone(), first));
+            }
+        }
+        out
+    }
+
+    /// Keeps the Ask panel's thread on this Device as it stands
+    /// (obf-1228).
+    fn keep_ask_thread(&self) -> oldbrainfix_core::Result<()> {
+        let entries: Vec<_> = self.ask.exchanges.iter().map(|a| a.entry()).collect();
+        ask_thread::keep_thread(&self.store, &entries)
+    }
+
+    /// The list left the Ask panel: its question stops, and what it
+    /// shows goes; the thread stays kept on this Device (obf-1228).
     fn ask_left(&mut self) {
         self.ask_finished();
         self.ask = AskPanel::default();
+    }
+
+    /// The list shows the Ask panel: its thread comes back as this Device
+    /// kept it (obf-1228), the Notes now Hidden from AI or gone left out
+    /// by the core and the titles read again, scrolled to the newest. A
+    /// Legacy space asks nothing and keeps no thread (obf-1202).
+    fn ask_restore(&mut self) -> oldbrainfix_core::Result<()> {
+        if self.legacy_space.is_some() {
+            return Ok(());
+        }
+        let notes = Notes::new(&self.store);
+        let mut exchanges = Vec::new();
+        for entry in ask_thread::thread(&self.store)? {
+            let added = match &entry.added {
+                Some(id) => {
+                    let title = row_title(&self.t, notes.by_id(id)?.as_ref());
+                    let first = title.lines().next().unwrap_or_default().to_string();
+                    Some((id.clone(), first))
+                }
+                None => None,
+            };
+            exchanges.push(ask_view::Asked {
+                sources: self.ask_titled(&entry.answer.notes),
+                also_read: self.ask_titled(&entry.answer.also_read()),
+                question: entry.question,
+                answer: entry.answer,
+                kept: entry.kept,
+                added,
+                provider: entry.provider,
+                model: entry.model,
+            });
+        }
+        self.ask.exchanges = exchanges;
+        self.ask.scroll = true;
+        Ok(())
     }
 
     /// The LAN session the Sync dialogs host.
@@ -8662,9 +8713,9 @@ impl App {
             self.arrive(to, left);
             read = self.read();
         }
-        // The AI switched off (#334): the Ask panel goes, its answers
-        // and a question under way with it, back where it was opened
-        // from.
+        // The AI switched off (#334): the Ask panel goes, a question
+        // under way with it, back where it was opened from; its thread
+        // stays kept until Start over (obf-1228).
         if let (Ok(view), Selection::Ask) = (&read, &self.selection)
             && !view.ai_on
         {
@@ -14899,9 +14950,16 @@ impl App {
     /// person filter of its own, as on the phone, and its list scrolls
     /// to where it was, a new one to the top.
     fn arrive(&mut self, to: Selection, left: Left) {
-        // The answers go once the list shows another place (#267).
+        // What the Ask panel shows goes once the list shows another place
+        // (#267), and comes back with it, as kept (obf-1228).
         if self.selection == Selection::Ask && to != Selection::Ask {
             self.ask_left();
+        }
+        if to == Selection::Ask
+            && self.selection != Selection::Ask
+            && let Err(e) = self.ask_restore()
+        {
+            self.error = Some(e.to_string());
         }
         if to != self.selection {
             // Grooming's search stops once it is left, and what it found
@@ -17763,7 +17821,7 @@ impl App {
         if let Some(asked) = self.ask.exchanges.get_mut(at) {
             asked.added = Some((into.to_string(), first));
         }
-        Ok(())
+        self.keep_ask_thread()
     }
 
     /// Files what File into… was for into the place picked, a new one
