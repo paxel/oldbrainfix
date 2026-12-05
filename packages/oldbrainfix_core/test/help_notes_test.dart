@@ -37,12 +37,13 @@ void main() {
     String version = '0.4.0',
     bool fresh = true,
     String language = 'en',
+    Map<String, Map<String, String>> whatsNew = bundle,
   }) => HelpNotes(store).makeDue(
     version: version,
     fresh: fresh,
     language: language,
     texts: language == 'de' ? german : english,
-    whatsNew: bundle,
+    whatsNew: whatsNew,
   );
 
   String person(Store store) => store.ownProfile!.id;
@@ -165,6 +166,36 @@ void main() {
       make(ann);
       expect(make(ann, version: '0.4.2', fresh: false), [
         HelpNotes.whatsNewId(person(ann), '0.4.1'),
+      ]);
+    });
+
+    test('a build without its What\'s new records the newest bundled '
+        'version, so a later build of it makes its What\'s new '
+        '(obf-1213)', () {
+      final p = person(ann);
+      make(ann);
+      final early = {...bundle}..remove('0.5.0');
+      expect(make(ann, version: '0.5.0', fresh: false, whatsNew: early), [
+        HelpNotes.whatsNewId(p, '0.4.1'),
+      ]);
+      expect(ann.localSetting(HelpNotes.versionSetting), '0.4.1');
+      expect(make(ann, version: '0.5.0', fresh: false), [
+        HelpNotes.whatsNewId(p, '0.5.0'),
+      ]);
+      expect(ann.localSetting(HelpNotes.versionSetting), '0.5.0');
+    });
+
+    test('a fresh install of a build without its What\'s new makes none of '
+        'the older ones on its next start (obf-1213)', () {
+      final early = {...bundle}..remove('0.5.0');
+      expect(make(ann, version: '0.5.0', whatsNew: early), isEmpty);
+      expect(ann.localSetting(HelpNotes.versionSetting), '0.4.1');
+      expect(
+        make(ann, version: '0.5.0', fresh: false, whatsNew: early),
+        isEmpty,
+      );
+      expect(make(ann, version: '0.5.0', fresh: false), [
+        HelpNotes.whatsNewId(person(ann), '0.5.0'),
       ]);
     });
 

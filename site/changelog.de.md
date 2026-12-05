@@ -4,6 +4,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [1.0.1]
 
+### Behoben
+
+- Das „Neu in“ einer Version kommt jetzt auch auf ein Gerät, das vorher einen Testbuild davon ohne den Text hatte. ([obf-1213](https://github.com/paxel/oldbrainfix/issues/539))
+
 ## [1.0.0] - 2026-12-05
 
 ### Neu

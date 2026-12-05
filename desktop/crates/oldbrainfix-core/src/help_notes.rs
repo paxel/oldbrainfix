@@ -112,6 +112,28 @@ pub fn parse_whats_new(json: &str) -> WhatsNew {
         .collect()
 }
 
+/// The version a start of `version` records as made for, after `last`
+/// (obf-1213), as the Dart core's `HelpNotes.stamp`: `version` itself
+/// once `whats_new` holds its text, else the newest bundled version up to
+/// it, never one before `last`, so a later build of the same version that
+/// brings its text still makes its What's new. `version` when nothing up
+/// to it is bundled.
+pub fn stamp(version: &str, last: Option<&str>, whats_new: &WhatsNew) -> String {
+    if whats_new.contains_key(version) {
+        return version.to_string();
+    }
+    let mut newest = last;
+    for v in whats_new.keys() {
+        if compare_versions(v, version) == Ordering::Greater {
+            continue;
+        }
+        if newest.is_none_or(|n| compare_versions(v, n) == Ordering::Greater) {
+            newest = Some(v);
+        }
+    }
+    newest.unwrap_or(version).to_string()
+}
+
 /// Makes the help Notes, as the Dart core's `HelpNotes`.
 pub struct HelpNotes<'a> {
     store: &'a Store,
@@ -130,8 +152,9 @@ impl<'a> HelpNotes<'a> {
     /// (or after [`SINCE`], for a Device that recorded none, unless
     /// `fresh`) up to `version` is made once per person, oldest first; a
     /// fresh start makes none. Nothing is made before the own Profile
-    /// exists; then the version is recorded and the same start again
-    /// makes nothing. Returns the ids of the Notes made.
+    /// exists; then the version is recorded ([`stamp`]) and the same start
+    /// again makes nothing, unless `whats_new` holds no text for it yet.
+    /// Returns the ids of the Notes made.
     pub fn make_due(
         &self,
         version: &str,
@@ -185,7 +208,7 @@ impl<'a> HelpNotes<'a> {
                 self.note(&whats_new_id(&person, v), &into, &text, &[])?;
                 made.push(whats_new_id(&person, v));
             }
-            s.set_local_setting(VERSION_SETTING, version)?;
+            s.set_local_setting(VERSION_SETTING, &stamp(version, last.as_deref(), whats_new))?;
             Ok(made)
         })
     }

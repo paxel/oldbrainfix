@@ -71,7 +71,8 @@ class HelpNotes {
   /// after [since], for a Device that recorded none, unless [fresh]) up
   /// to [version] is made once per person, oldest first; a fresh start
   /// makes none. Nothing is made before the own Profile exists; then the
-  /// version is recorded and the same start again makes nothing. Returns
+  /// version is recorded ([stamp]) and the same start again makes nothing,
+  /// unless [whatsNew] holds no text for it yet. Returns
   /// the ids of the Notes made.
   List<String> makeDue({
     required String version,
@@ -109,9 +110,31 @@ class HelpNotes {
         );
         made.add(whatsNewId(person, v));
       }
-      store.setLocalSetting(versionSetting, version);
+      store.setLocalSetting(
+        versionSetting,
+        stamp(version: version, last: last, whatsNew: whatsNew),
+      );
     });
     return made;
+  }
+
+  /// The version a start of [version] records as made for, after [last]
+  /// (obf-1213): [version] itself once [whatsNew] holds its text, else
+  /// the newest bundled version up to it, never one before [last], so a
+  /// later build of the same version that brings its text still makes
+  /// its What's new. [version] when nothing up to it is bundled.
+  static String stamp({
+    required String version,
+    required String? last,
+    required Map<String, Map<String, String>> whatsNew,
+  }) {
+    if (whatsNew.containsKey(version)) return version;
+    String? newest = last;
+    for (final v in whatsNew.keys) {
+      if (compareVersions(v, version) > 0) continue;
+      if (newest == null || compareVersions(v, newest) > 0) newest = v;
+    }
+    return newest ?? version;
   }
 
   /// Whether one of the user's own Devices ever wrote the Note [id] makes

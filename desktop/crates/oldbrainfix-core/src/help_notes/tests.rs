@@ -235,6 +235,51 @@ fn a_deleted_area_is_made_again_with_its_look() -> TestResult {
     Ok(())
 }
 
+/// A build without its own What's new records the newest bundled version
+/// before it, so a later build of the same version still makes it, and a
+/// fresh install makes none of the older ones on its next start
+/// (obf-1213).
+#[test]
+fn a_build_without_its_whats_new_makes_it_once_a_build_brings_it() -> TestResult {
+    let mut early = bundle();
+    early.remove("0.5.0");
+    let ann = device(1, "Ann")?;
+    let p = person(&ann)?;
+    make(&ann, "0.4.0", true)?;
+    let notes = HelpNotes::new(&ann);
+    assert_eq!(
+        notes.make_due("0.5.0", false, "en", &english(), &early)?,
+        [whats_new_id(&p, "0.4.1")]
+    );
+    assert_eq!(
+        ann.local_setting(VERSION_SETTING)?.as_deref(),
+        Some("0.4.1")
+    );
+    assert_eq!(make(&ann, "0.5.0", false)?, [whats_new_id(&p, "0.5.0")]);
+    assert_eq!(
+        ann.local_setting(VERSION_SETTING)?.as_deref(),
+        Some("0.5.0")
+    );
+
+    let bob = device(2, "Bob")?;
+    let notes = HelpNotes::new(&bob);
+    assert!(
+        notes
+            .make_due("0.5.0", true, "en", &english(), &early)?
+            .is_empty()
+    );
+    assert!(
+        notes
+            .make_due("0.5.0", false, "en", &english(), &early)?
+            .is_empty()
+    );
+    assert_eq!(
+        make(&bob, "0.5.0", false)?,
+        [whats_new_id(&person(&bob)?, "0.5.0")]
+    );
+    Ok(())
+}
+
 #[test]
 fn the_bundled_whats_new_reads_by_version_and_language() {
     let read = parse_whats_new(r#"{"0.4.0": {"de": "Neu", "en": "Added", "x": 1}, "y": 2}"#);
