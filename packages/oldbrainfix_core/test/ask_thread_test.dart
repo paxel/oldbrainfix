@@ -132,4 +132,47 @@ void main() {
     expect(kept.answer.notes, isEmpty);
     expect(kept.provider, '');
   });
+
+  test('the questions asked are kept, the last 100, the oldest first, an '
+      'immediate repeat once; Start over leaves them (obf-1231)', () {
+    expect(store.askHistory(), isEmpty);
+    final entries = store.allEntries().length;
+    store
+      ..noteAskQuestion(' Where is my passport? ')
+      ..noteAskQuestion('Where is my passport?')
+      ..noteAskQuestion('   ')
+      ..noteAskQuestion('And the key?')
+      ..noteAskQuestion('Where is my passport?');
+    expect(store.askHistory(), [
+      'Where is my passport?',
+      'And the key?',
+      'Where is my passport?',
+    ]);
+    expect(store.allEntries(), hasLength(entries), reason: 'not in the log');
+    store.keepAskThread([entry('Q', 'A')]);
+    store.dropAskThread();
+    expect(store.askHistory(), hasLength(3), reason: 'Start over leaves it');
+    for (final app in SettingsApp.values) {
+      final settings = localRecord(store, app)?['settings'] as Map?;
+      expect(settings?.containsKey(AskThread.askHistoryKey) ?? false, isFalse);
+    }
+
+    for (var i = 0; i < 120; i++) {
+      store.noteAskQuestion('Question $i');
+    }
+    final kept = store.askHistory();
+    expect(kept, hasLength(AskThread.askHistoryKept));
+    expect(kept.first, 'Question 20');
+    expect(kept.last, 'Question 119');
+    expect(
+      jsonDecode(store.localSetting(AskThread.askHistoryKey)!),
+      kept,
+      reason: 'a JSON list of strings',
+    );
+
+    store.setLocalSetting(AskThread.askHistoryKey, '{not json');
+    expect(store.askHistory(), isEmpty);
+    store.noteAskQuestion('Anew?');
+    expect(store.askHistory(), ['Anew?']);
+  });
 }

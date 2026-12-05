@@ -7145,6 +7145,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneAskButton => 'Ask';
 
   @override
+  String get phoneAskEarlier => 'Earlier questions';
+
+  @override
   String get phoneAskStartOver => 'Start over';
 
   @override

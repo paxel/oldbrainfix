@@ -252,8 +252,17 @@ class AskScreen extends StatefulWidget {
 
 class _AskScreenState extends State<AskScreen> {
   final _question = TextEditingController();
-  final _focus = FocusNode();
+  late final _focus = FocusNode(onKeyEvent: _arrow);
   final _scroll = ScrollController();
+
+  /// The questions asked on this phone, the oldest first (obf-1231).
+  var _history = const <String>[];
+
+  /// Where Up and Down stand in [_history] (obf-1231): 0 the empty field
+  /// under what was typed, 1 what was typed ([_draft]), and 1 + n the
+  /// n-th newest question asked.
+  var _step = 1;
+  var _draft = '';
 
   /// The newest entry of the thread, which a question asked or come back
   /// scrolls to (#315).
@@ -310,6 +319,7 @@ class _AskScreenState extends State<AskScreen> {
   /// from AI or gone left out by the core.
   void _restore() {
     _restored = true;
+    _history = widget.store.askHistory();
     final notes = Notes(widget.store);
     for (final entry in widget.store.askThread()) {
       final answer = entry.answer;
@@ -391,14 +401,18 @@ class _AskScreenState extends State<AskScreen> {
     }
     final id = Object();
     final earlier = _earlier;
+    // Kept as it is asked, whatever comes of it (obf-1231).
+    store.noteAskQuestion(question);
     setState(() {
       _provider = provider;
       _asking = question;
       _askingId = id;
       _read = 0;
       _failed = null;
+      _history = store.askHistory();
     });
     _question.clear();
+    _typed();
     _toNewest();
     bool current() => mounted && identical(_askingId, id);
     try {
@@ -448,6 +462,7 @@ class _AskScreenState extends State<AskScreen> {
         if (_question.text.isEmpty) _question.text = question;
         _failed = _Failed(question, cause, fix, '$e');
       });
+      _typed();
       _toNewest();
     }
   }
@@ -475,6 +490,73 @@ class _AskScreenState extends State<AskScreen> {
       text: asked.question,
       selection: TextSelection.collapsed(offset: asked.question.length),
     );
+    _typed();
+    _focus.requestFocus();
+  }
+
+  /// What the field holds now is what was typed, the newest step of Up
+  /// and Down (obf-1231).
+  void _typed() {
+    _step = 1;
+    _draft = _question.text;
+  }
+
+  /// Up and Down of a hardware keyboard in the field (obf-1231): Up an
+  /// older question asked, Down a newer one, then what was typed, then
+  /// the empty field; within a question of several lines they move the
+  /// cursor until it is on the first or last line.
+  KeyEventResult _arrow(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent || _asking != null) return KeyEventResult.ignored;
+    final up = event.logicalKey == LogicalKeyboardKey.arrowUp;
+    if (!up && event.logicalKey != LogicalKeyboardKey.arrowDown) {
+      return KeyEventResult.ignored;
+    }
+    final value = _question.value;
+    final at = value.selection;
+    if (!at.isValid || !at.isCollapsed || value.composing.isValid) {
+      return KeyEventResult.ignored;
+    }
+    final text = value.text;
+    final lines = up
+        ? text.substring(0, at.baseOffset)
+        : text.substring(at.baseOffset);
+    if (lines.contains('\n')) return KeyEventResult.ignored;
+    _stepTo(_step + (up ? 1 : -1));
+    return KeyEventResult.handled;
+  }
+
+  /// Puts the step [step] of Up and Down into the field, the cursor at
+  /// its end; past the oldest question or the empty field nothing moves.
+  void _stepTo(int step) {
+    final to = step.clamp(0, _history.length + 1);
+    if (to == _step) return;
+    _step = to;
+    final text = switch (to) {
+      0 => '',
+      1 => _draft,
+      _ => _history[_history.length - (to - 1)],
+    };
+    _question.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+
+  /// Earlier questions (obf-1231): the questions asked on this phone on a
+  /// page of their own, the newest first; the one picked goes into the
+  /// field, the cursor at its end.
+  Future<void> _earlierQuestions() async {
+    final picked = await Navigator.of(context).push(
+      MaterialPageRoute<String>(
+        builder: (_) => _EarlierQuestions(history: _history),
+      ),
+    );
+    if (picked == null || !mounted || _asking != null) return;
+    _question.value = TextEditingValue(
+      text: picked,
+      selection: TextSelection.collapsed(offset: picked.length),
+    );
+    _typed();
     _focus.requestFocus();
   }
 
@@ -489,6 +571,7 @@ class _AskScreenState extends State<AskScreen> {
       _askingId = null;
       if (_question.text.isEmpty) _question.text = question;
     });
+    _typed();
     _focus.requestFocus();
   }
 
@@ -828,22 +911,43 @@ class _AskScreenState extends State<AskScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(
-                key: const ValueKey('ask-question'),
-                controller: _question,
-                focusNode: _focus,
-                enabled: asking == null,
-                minLines: 1,
-                maxLines: 4,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => unawaited(_ask()),
-                decoration: InputDecoration(
-                  hintText: t.phoneAskHint,
-                  border: const OutlineInputBorder(),
-                  errorText: unready,
-                  errorMaxLines: 6,
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('ask-question'),
+                      controller: _question,
+                      focusNode: _focus,
+                      enabled: asking == null,
+                      minLines: 1,
+                      maxLines: 4,
+                      textCapitalization: TextCapitalization.sentences,
+                      textInputAction: TextInputAction.send,
+                      onChanged: (_) => _typed(),
+                      onSubmitted: (_) => unawaited(_ask()),
+                      decoration: InputDecoration(
+                        hintText: t.phoneAskHint,
+                        border: const OutlineInputBorder(),
+                        errorText: unready,
+                        errorMaxLines: 6,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // Beside the field, at its first line's height.
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: IconButton(
+                      key: const ValueKey('ask-history'),
+                      tooltip: t.phoneAskEarlier,
+                      icon: const Icon(Icons.history),
+                      onPressed: asking == null && _history.isNotEmpty
+                          ? () => unawaited(_earlierQuestions())
+                          : null,
+                    ),
+                  ),
+                ],
               ),
               if (asking == null) ...[
                 const SizedBox(height: 8),
@@ -1087,6 +1191,42 @@ class _AskScreenState extends State<AskScreen> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Earlier questions (obf-1231): the questions asked on this phone, the
+/// newest first, each to be picked into the question field.
+class _EarlierQuestions extends StatelessWidget {
+  /// The questions asked, the oldest first.
+  final List<String> history;
+
+  const _EarlierQuestions({required this.history});
+
+  @override
+  Widget build(BuildContext context) {
+    final newestFirst = history.reversed.toList();
+    return Scaffold(
+      appBar: pageBar(context, title: context.t.phoneAskEarlier),
+      body: ListView.builder(
+        key: const ValueKey('ask-history-list'),
+        padding: clearOfSystemBars(
+          context,
+          const EdgeInsets.symmetric(vertical: 8),
+        ),
+        itemCount: newestFirst.length,
+        itemBuilder: (context, i) => ListTile(
+          key: ValueKey('ask-history-$i'),
+          title: ContentText(
+            child: Text(
+              newestFirst[i],
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          onTap: () => Navigator.of(context).pop(newestFirst[i]),
+        ),
+      ),
     );
   }
 }

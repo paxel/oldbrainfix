@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ## [1.0.1]
 
 ### Added
+- Ask keeps the last 100 questions asked on the Device, which Up and Down in the question field step through and the phone's Earlier questions beside the field lists to pick from ([obf-1231](https://github.com/paxel/oldbrainfix/issues/558)).
 - On the desktop a watchdog writes down where the window stood still for more than 10 seconds, and Send feedback offers the latest such hang ([obf-1218](https://github.com/paxel/oldbrainfix/issues/544)).
 - On the phone and the desktop, tips explain what 1.0.0 added: Favourites, Grooming, Select all, the Format bar and one-time codes, on the phone also the row Passwords and passkeys, on the desktop also Find and replace and Outline ([obf-1214](https://github.com/paxel/oldbrainfix/issues/540)).
 - On the desktop the AI Task's review offers "Keep the port open for the next task", remembered on this computer, so that after Accept all or Reject all the next task starts on the same port with the same token ([obf-1212](https://github.com/paxel/oldbrainfix/issues/538)).

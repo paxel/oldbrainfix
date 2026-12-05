@@ -1619,7 +1619,18 @@ There are three kinds, and an action takes the first that fits.
   the last one not answered, ends the thread, which scrolls to it once
   it is asked and once it comes back. Start over in the bar drops
   them; leaving the page and a restart keep them, on this phone only
-  (obf-1228). **An address by hand** sits under each
+  (obf-1228). **The questions asked are a history, as fish's**
+  (obf-1231): the last 100 asked on this phone, kept as a local setting
+  (`askHistory`, never synced, never in the log, in no Backup), an
+  immediate repeat once, and Start over leaves them. Up of a hardware
+  keyboard in the field steps to an older one and Down back, through
+  what was typed, the newest step, to an empty field under it; typed
+  text does not filter them, and in a question of several lines the
+  arrows move the cursor until it is on the first or last line.
+  "Earlier questions", a history icon beside the field, greyed while
+  none was asked or a question runs, opens a page of them, the newest
+  first (a menu would outgrow itself), and the one tapped goes into the
+  field. **An address by hand** sits under each
   paired Device of the user's own that hosts on the Sync page, a field with its line of what it is
   for and its error under it once it is left or submitted; one kept
   while Ask is off is still tried by sync.

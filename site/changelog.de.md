@@ -6,6 +6,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Neu
 
+- Fragen behält die letzten 100 auf dem Gerät gestellten Fragen, durch die die Pfeiltasten nach oben und unten im Fragefeld gehen und die „Frühere Fragen“ neben dem Feld auf dem Handy zur Auswahl auflistet. ([obf-1231](https://github.com/paxel/oldbrainfix/issues/558))
 - Auf dem Desktop schreibt ein Wächter auf, wo das Fenster länger als 10 Sekunden stillstand, und Feedback senden bietet das letzte Mal davon an. ([obf-1218](https://github.com/paxel/oldbrainfix/issues/544))
 - Auf dem Handy und dem Desktop erklären Tipps, was 1.0.0 neu brachte: Favoriten, Aufräumen, Alle auswählen, die Formatleiste und Einmalcodes, auf dem Handy auch die Zeile „Passwörter und Passkeys“, auf dem Desktop auch „Suchen und ersetzen“ und die Gliederung. ([obf-1214](https://github.com/paxel/oldbrainfix/issues/540))
 - Auf dem Desktop bietet die Prüfung der KI-Aufgabe „KI-Port für die nächste Aufgabe offen lassen“ an, auf diesem Computer gemerkt, sodass nach „Alle annehmen“ oder „Alle ablehnen“ die nächste Aufgabe am selben Port mit demselben Token beginnt. ([obf-1212](https://github.com/paxel/oldbrainfix/issues/538))

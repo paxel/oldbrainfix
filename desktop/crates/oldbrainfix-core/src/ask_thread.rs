@@ -1,7 +1,8 @@
 //! Ask's thread on this Device (obf-1228, ADR 0051): kept until Start
 //! over, through leaving the panel and a restart, as a local setting, so
-//! never synced, never in the log and in no Backup. The twin of the Dart
-//! core's `ask_thread.dart`, under the same key and in the same shape.
+//! never synced, never in the log and in no Backup; and the questions
+//! asked on it, kept the same way (obf-1231). The twin of the Dart core's
+//! `ask_thread.dart`, under the same keys and in the same shapes.
 
 use std::collections::BTreeSet;
 
@@ -163,6 +164,45 @@ pub fn keep_thread(store: &Store, thread: &[ThreadEntry]) -> Result<()> {
 /// Start over: the thread is gone.
 pub fn drop_thread(store: &Store) -> Result<()> {
     store.remove_local_setting(THREAD_KEY)
+}
+
+/// The local setting that holds the questions asked on this Device
+/// (obf-1231), as a JSON list of strings, the oldest first.
+pub const HISTORY_KEY: &str = "askHistory";
+
+/// How many questions [`history`] keeps.
+pub const HISTORY_KEPT: usize = 100;
+
+/// The last [`HISTORY_KEPT`] questions asked on this Device, the oldest
+/// first, which Up and Down in the question field step through
+/// (obf-1231). Start over leaves them. A broken setting holds none. As
+/// the Dart core's `askHistory`.
+pub fn history(store: &Store) -> Result<Vec<String>> {
+    let raw = store.local_setting(HISTORY_KEY)?.unwrap_or_default();
+    let Ok(Value::Array(items)) = serde_json::from_str::<Value>(&raw) else {
+        return Ok(Vec::new());
+    };
+    Ok(items
+        .iter()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect())
+}
+
+/// Keeps `question`, asked now, as the newest of [`history`], the oldest
+/// going beyond [`HISTORY_KEPT`]; the same question as the newest again,
+/// or one without words, is not kept twice. As the Dart core's
+/// `noteAskQuestion`.
+pub fn note_question(store: &Store, question: &str) -> Result<()> {
+    let asked = question.trim();
+    let mut kept = history(store)?;
+    if asked.is_empty() || kept.last().map(String::as_str) == Some(asked) {
+        return Ok(());
+    }
+    kept.push(asked.to_string());
+    let from = kept.len().saturating_sub(HISTORY_KEPT);
+    let last: Vec<String> = kept.into_iter().skip(from).collect();
+    store.set_local_setting(HISTORY_KEY, &Value::from(last).to_string())
 }
 
 #[cfg(test)]

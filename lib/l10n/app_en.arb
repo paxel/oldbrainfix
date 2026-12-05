@@ -3903,6 +3903,8 @@
   "@phoneAskHint": {"description": "Hint in the Ask page's question field."},
   "phoneAskButton": "Ask",
   "@phoneAskButton": {"description": "Button that sends the question to the provider entered on this phone."},
+  "phoneAskEarlier": "Earlier questions",
+  "@phoneAskEarlier": {"description": "Tooltip of the Ask page's history button beside the question field, and the title of its page listing the questions asked on this phone, newest first, to pick one into the field."},
   "phoneAskStartOver": "Start over",
   "@phoneAskStartOver": {"description": "Bar action of the Ask page that drops the questions asked, for a new one."},
   "phoneAskAsking": "Asking {provider}…",

@@ -132,3 +132,55 @@ fn a_broken_setting_holds_no_thread() -> TestResult {
     assert_eq!(kept[0].provider, "");
     Ok(())
 }
+
+#[test]
+fn the_questions_asked_are_kept_the_last_100_an_immediate_repeat_once() -> TestResult {
+    let store = store();
+    assert!(history(&store)?.is_empty());
+    let entries = store.all_entries()?.len();
+    for question in [
+        " Where is my passport? ",
+        "Where is my passport?",
+        "   ",
+        "And the key?",
+        "Where is my passport?",
+    ] {
+        note_question(&store, question)?;
+    }
+    assert_eq!(
+        history(&store)?,
+        [
+            "Where is my passport?",
+            "And the key?",
+            "Where is my passport?"
+        ]
+    );
+    assert_eq!(store.all_entries()?.len(), entries, "not in the log");
+    keep_thread(&store, &[entry("Q", "A", &[], &[])])?;
+    drop_thread(&store)?;
+    assert_eq!(history(&store)?.len(), 3, "Start over leaves it");
+    for app in [SettingsApp::Phone, SettingsApp::Desktop] {
+        let record = local_record(&store, app)?;
+        let held = record
+            .as_ref()
+            .and_then(|r| r["settings"].as_object())
+            .is_some_and(|s| s.contains_key(HISTORY_KEY));
+        assert!(!held, "in no Backup");
+    }
+
+    for i in 0..120 {
+        note_question(&store, &format!("Question {i}"))?;
+    }
+    let kept = history(&store)?;
+    assert_eq!(kept.len(), HISTORY_KEPT);
+    assert_eq!(kept.first().map(String::as_str), Some("Question 20"));
+    assert_eq!(kept.last().map(String::as_str), Some("Question 119"));
+    let raw: Value = serde_json::from_str(&store.local_setting(HISTORY_KEY)?.ok_or("kept")?)?;
+    assert_eq!(raw, json!(kept));
+
+    store.set_local_setting(HISTORY_KEY, "{not json")?;
+    assert!(history(&store)?.is_empty());
+    note_question(&store, "Anew?")?;
+    assert_eq!(history(&store)?, ["Anew?"]);
+    Ok(())
+}

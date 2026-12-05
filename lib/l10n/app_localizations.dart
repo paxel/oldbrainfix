@@ -11462,6 +11462,12 @@ abstract class AppLocalizations {
   /// **'Ask'**
   String get phoneAskButton;
 
+  /// Tooltip of the Ask page's history button beside the question field, and the title of its page listing the questions asked on this phone, newest first, to pick one into the field.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier questions'**
+  String get phoneAskEarlier;
+
   /// Bar action of the Ask page that drops the questions asked, for a new one.
   ///
   /// In en, this message translates to:

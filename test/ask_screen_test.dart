@@ -619,6 +619,129 @@ void main() {
     });
   });
 
+  group('the questions asked (obf-1231)', () {
+    FakeProvider echo() => FakeProvider(answer: (q) => 'Answer to $q');
+
+    Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pump();
+    }
+
+    testWidgets('Up steps to older questions and Down back, through what '
+        'was typed to an empty field; typed text does not filter', (
+      tester,
+    ) async {
+      store.allowAsking(fakeClaude);
+      await pumpAsk(tester, echo());
+      await ask(tester, 'First?');
+      await ask(tester, 'Second?');
+      await tester.enterText(key('ask-question'), 'Fi');
+      await tester.pump();
+      const up = LogicalKeyboardKey.arrowUp;
+      const down = LogicalKeyboardKey.arrowDown;
+      await press(tester, up);
+      expect(field(tester), 'Second?', reason: 'not filtered by "Fi"');
+      final selection = tester
+          .widget<TextField>(key('ask-question'))
+          .controller!
+          .selection;
+      expect(selection.baseOffset, 'Second?'.length, reason: 'cursor at end');
+      await press(tester, up);
+      expect(field(tester), 'First?');
+      await press(tester, up);
+      expect(field(tester), 'First?', reason: 'the oldest');
+      await press(tester, down);
+      expect(field(tester), 'Second?');
+      await press(tester, down);
+      expect(field(tester), 'Fi', reason: 'what was typed');
+      await press(tester, down);
+      expect(field(tester), '', reason: 'the empty field below it');
+      await press(tester, down);
+      expect(field(tester), '');
+      await press(tester, up);
+      expect(field(tester), 'Fi');
+
+      // A question picked and changed is what was typed now.
+      await press(tester, up);
+      await tester.enterText(key('ask-question'), 'Second, again?');
+      await tester.pump();
+      await press(tester, up);
+      expect(field(tester), 'Second?');
+      await press(tester, down);
+      expect(field(tester), 'Second, again?');
+
+      // Within several lines the arrows move the cursor first.
+      await tester.enterText(key('ask-question'), 'Two\nlines');
+      await tester.pump();
+      await press(tester, up);
+      expect(field(tester), 'Two\nlines');
+    });
+
+    testWidgets('Earlier questions beside the field lists them, the newest '
+        'first, and puts the one picked into the field', (tester) async {
+      store.allowAsking(fakeClaude);
+      await pumpAsk(tester, echo());
+      IconButton history() => tester.widget<IconButton>(key('ask-history'));
+      expect(history().onPressed, isNull, reason: 'none asked yet');
+      expect(find.byTooltip('Earlier questions'), findsOneWidget);
+      await ask(tester, 'First?');
+      await ask(tester, 'Second?');
+      await ask(tester, 'Second?');
+      expect(
+        tester.getCenter(key('ask-history')).dx,
+        greaterThan(tester.getRect(key('ask-question')).right),
+        reason: 'beside the field',
+      );
+      await tester.tap(key('ask-history'));
+      await tester.pumpAndSettle();
+      expect(find.text('Earlier questions'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: key('ask-history-0'),
+          matching: find.text('Second?'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: key('ask-history-1'),
+          matching: find.text('First?'),
+        ),
+        findsOneWidget,
+      );
+      expect(key('ask-history-2'), findsNothing, reason: 'a repeat once');
+      await tester.tap(key('ask-history-1'));
+      await tester.pumpAndSettle();
+      expect(key('ask-history-list'), findsNothing);
+      expect(field(tester), 'First?');
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(field(tester), '', reason: 'the question picked was typed');
+    });
+
+    testWidgets('Start over keeps them, and they stay through leaving the '
+        'page', (tester) async {
+      store.allowAsking(fakeClaude);
+      await pumpAsk(tester, echo());
+      await ask(tester, 'Where is my passport?');
+      await tester.tap(key('ask-start-over'));
+      await tester.pumpAndSettle();
+      expect(key('ask-question-0'), findsNothing);
+      expect(store.askHistory(), ['Where is my passport?']);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<IconButton>(key('ask-history')).onPressed,
+        isNotNull,
+      );
+      await tester.tap(key('ask-question'));
+      await tester.pump();
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      expect(field(tester), 'Where is my passport?');
+    });
+  });
+
   group('an answer (#316)', () {
     const answer = '**Tuesday** at 9, see [Dentist](https://example.org/d).';
     FakeProvider dentist() => FakeProvider(answer: (_) => answer);

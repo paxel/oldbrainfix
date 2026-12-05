@@ -1902,6 +1902,7 @@
   "phoneAskTitle": "Fragen",
   "phoneAskHint": "Frag etwas zu deinen Notizen",
   "phoneAskButton": "Fragen",
+  "phoneAskEarlier": "Frühere Fragen",
   "phoneAskStartOver": "Neu beginnen",
   "phoneAskAsking": "{provider} wird gefragt …",
   "phoneAskAskingReading": "{provider} wird gefragt … {count, plural, =1{1 Notiz} other{{count} Notizen}} gelesen",

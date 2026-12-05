@@ -7228,6 +7228,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get phoneAskButton => 'Fragen';
 
   @override
+  String get phoneAskEarlier => 'Frühere Fragen';
+
+  @override
   String get phoneAskStartOver => 'Neu beginnen';
 
   @override

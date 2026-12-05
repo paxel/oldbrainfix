@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'ask.dart';
 import 'hidden_from_ai.dart';
@@ -75,7 +76,8 @@ class AskThreadEntry {
 
 /// Ask's thread on this Device (obf-1228, ADR 0051): kept until Start
 /// over, through leaving the page and a restart, as a local setting, so
-/// never synced, never in the log and in no Backup.
+/// never synced, never in the log and in no Backup; and the questions
+/// asked on it, kept the same way (obf-1231).
 extension AskThread on Store {
   /// The local setting that holds the thread, as a JSON list of
   /// [AskThreadEntry.toJson], the oldest first.
@@ -127,6 +129,42 @@ extension AskThread on Store {
 
   /// Start over: the thread is gone.
   void dropAskThread() => removeLocalSetting(askThreadKey);
+
+  /// The local setting that holds the questions asked on this Device
+  /// (obf-1231), as a JSON list of strings, the oldest first.
+  static const askHistoryKey = 'askHistory';
+
+  /// How many questions [askHistory] keeps.
+  static const askHistoryKept = 100;
+
+  /// The last [askHistoryKept] questions asked on this Device, the oldest
+  /// first, which Up and Down in the question field step through
+  /// (obf-1231). Start over leaves them. A broken setting holds none.
+  List<String> askHistory() {
+    try {
+      if (jsonDecode(localSetting(askHistoryKey) ?? '[]')
+          case final List<Object?> questions) {
+        return questions.whereType<String>().toList();
+      }
+    } on FormatException {
+      // A broken setting holds none.
+    }
+    return [];
+  }
+
+  /// Keeps [question], asked now, as the newest of [askHistory], the
+  /// oldest going beyond [askHistoryKept]; the same question as the
+  /// newest again, or one without words, is not kept twice.
+  void noteAskQuestion(String question) {
+    final asked = question.trim();
+    final kept = askHistory();
+    if (asked.isEmpty || (kept.isNotEmpty && kept.last == asked)) return;
+    final out = [...kept, asked];
+    setLocalSetting(
+      askHistoryKey,
+      jsonEncode(out.sublist(max(0, out.length - askHistoryKept))),
+    );
+  }
 
   static AskThreadEntry _without(AskThreadEntry entry, Set<String> gone) {
     final answer = entry.answer;
