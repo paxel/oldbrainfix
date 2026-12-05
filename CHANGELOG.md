@@ -22,6 +22,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Two Areas, or two Topics in one Area, can no longer get the same name; a name taken is refused, whatever its case ([obf-1220](https://github.com/paxel/oldbrainfix/issues/546)).
 
 ### Fixed
+- On the desktop, each Note in Merge into… and Add to Note… shows on one line, cut with "…", instead of overlapping the others ([obf-1233](https://github.com/paxel/oldbrainfix/issues/564)).
 - Ask keeps its questions and answers on the Device until Start over, through links, leaving and restarts, never synced and without Notes Hidden from AI ([obf-1228](https://github.com/paxel/oldbrainfix/issues/555)).
 - The phone's Tally editor, which a link to a Tally opens, shows the Tally's chart per field shown and its latest entries above its setup ([obf-1226](https://github.com/paxel/oldbrainfix/issues/553)).
 - Asked about the app itself, Ask answers from the bundled user guide with a link to its section instead of searching the Notes ([obf-1223](https://github.com/paxel/oldbrainfix/issues/550)).

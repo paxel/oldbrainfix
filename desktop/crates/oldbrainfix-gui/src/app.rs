@@ -28399,14 +28399,25 @@ pub(crate) fn merge_row(ui: &mut Ui, tones: Tones, label: &str) -> egui::Respons
         }
         let x = rect.left() + 8.0;
         let colours = (ui.visuals().text_color(), ui.visuals().hyperlink_color);
-        let font = egui::TextStyle::Body.resolve(ui.style());
-        let mut job = text_marks_view::tag_job(label, (0, label.len()), font, colours);
-        job.wrap.max_width = (rect.right() - x - 8.0).max(0.0);
-        let text = ui.painter().layout_job(job);
+        let text = merge_row_text(ui, label, (rect.right() - x - 8.0).max(0.0), colours);
         let y = rect.center().y - text.size().y / 2.0;
         ui.painter().galley(egui::pos2(x, y), text, colours.0);
     }
     resp
+}
+
+/// A [`merge_row`]'s text on one line `width` wide, cut with "…": a
+/// Note's whole text, wrapped, ran over the rows around it (obf-1233).
+fn merge_row_text(
+    ui: &Ui,
+    label: &str,
+    width: f32,
+    colours: (Color32, Color32),
+) -> std::sync::Arc<egui::Galley> {
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let mut job = text_marks_view::tag_job(label, (0, label.len()), font, colours);
+    job.wrap = egui::text::TextWrapping::truncate_at_width(width);
+    ui.painter().layout_job(job)
 }
 
 /// Lays out `content` on a softly embossed card the width of `ui`;

@@ -24,6 +24,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Behoben
 
+- Auf dem Desktop steht jede Notiz in „Zusammenführen mit …“ und „Zu einer Notiz hinzufügen …“ gekürzt auf einer Zeile, ohne Überlappen. ([obf-1233](https://github.com/paxel/oldbrainfix/issues/564))
 - Fragen behält Fragen und Antworten auf dem Gerät bis Neu beginnen, über Links, Verlassen und Neustarts, nie synchronisiert und ohne vor KI Verborgenes. ([obf-1228](https://github.com/paxel/oldbrainfix/issues/555))
 - Der Editor einer Strichliste auf dem Handy zeigt über ihrer Einrichtung ein Diagramm je Feld und ihre letzten Einträge. ([obf-1226](https://github.com/paxel/oldbrainfix/issues/553))
 - Nach der App selbst gefragt, antwortet Fragen aus der mitgelieferten Anleitung mit Link auf ihren Abschnitt, statt die Notizen zu durchsuchen. ([obf-1223](https://github.com/paxel/oldbrainfix/issues/550))
