@@ -4,7 +4,7 @@ Paste source for the Google Play Console and App Store Connect: the release's Wh
 
 ## Summary
 
-Version 1.0.1. Live: 0.11.0 on Google Play and on the App Store, read with `live.py` on 2026-12-05 (the public versions; whether 1.0.0 sits on a test track or in review was not read). 1.0.0 is live in neither store. Every text here describes the `## [1.0.0]` section of OLDER_CHANGES.md and the `## [1.0.1]` section of the changelog against 0.11.0, so a keeper on 0.11.0 reads 1.0.0's Logins, Legacy Contacts, Grooming, Favourites, Select all, covered text, the richer formatted text, the phone's Ask straight to the provider and the Agenda bar, with 1.0.1's additions folded in: Ask's conversation kept until Start over, Earlier questions, the chat bubbles, answers about the app from the user guide, Ask listing Notes and reading a Tally's entries, Grooming merging same-named Areas and Topics, a taken Area or Topic name refused, and the fixes a 0.11.0 keeper could hit (a Tally opened from a link, Another one in a Session, the help Area after pairing). 1.0.1 entries that only correct what 1.0.0 brought (Logins no longer offered to merge, the What's new of a test build, the tips for 1.0.0's things and where they land) are folded into those things or left out. Desktop-only entries (the watchdog and hang report, the AI port and AI Tasks back with "Keep the port open", the Ask panel's text size, Up and Down in Ask's field, a drag over a card's text, an AI Task's Note as formatted text) stay out of the store texts. Autofill, passkeys and the Passwords and passkeys row are Android only: they stay out of every App Store text. Listing: 1.0.1 brings no edit. The blocks are the fastlane files with every accepted edit; Google Play's live description still lacks the edits accepted for 0.7.0 (Heads-ups), 0.9.0 (AXT files) and 1.0.0 (what Ask sends, two lines shortened) and the German shortenings that made room, and the App Store's live English description lacks only the 1.0.0 edits (its German description was not read: the lookup reads the US store). So the Play descriptions are pasted, and the App Store's go up with the submitting dispatch. Frames reused: no 1.0.1 change reaches a page on a store frame (the tips are never on a frame, obf-1043; the Tally card is not on frame 4), so the sets drawn for 1.0.0 are current at HEAD. As 1.0.0 is live in neither store, the sets above still go up wherever the listing does not show them yet (1.0.0 drew 1, 4, 5, 8 of every set and the App Store's 6 anew).
+Version 1.0.1. Live: 0.11.0 on Google Play and on the App Store, read with `live.py` on 2026-12-05 (the public versions; whether 1.0.0 sits on a test track or in review was not read). 1.0.0 is live in neither store. Every text here describes the `## [1.0.0]` section of OLDER_CHANGES.md and the `## [1.0.1]` section of the changelog against 0.11.0, so a keeper on 0.11.0 reads 1.0.0's Logins, Legacy Contacts, Grooming, Favourites, Select all, covered text, the richer formatted text, the phone's Ask straight to the provider and the Agenda bar, with 1.0.1's additions folded in: Ask's conversation kept until Start over, Earlier questions, the chat bubbles, answers about the app from the user guide, Ask listing Notes and reading a Tally's entries, Grooming merging same-named Areas and Topics, a taken Area or Topic name refused, and the fixes a 0.11.0 keeper could hit (a Tally opened from a link, Another one in a Session, the help Area after pairing). 1.0.1 entries that only correct what 1.0.0 brought (Logins no longer offered to merge, the What's new of a test build, the tips for 1.0.0's things and where they land) are folded into those things or left out. Desktop-only entries (the watchdog and hang report, the AI port and AI Tasks back with "Keep the port open", the Ask panel's text size, Up and Down in Ask's field, a drag over a card's text, an AI Task's Note as formatted text) stay out of the store texts. Autofill, passkeys and the Passwords and passkeys row are Android only: they stay out of every App Store text. Listing: 1.0.1 brings no edit; lines for Logins and Legacy Contacts (1.0.0) were added after the user's decision of 2026-12-05, every edit below accepted by the user the same day and applied to the blocks and the fastlane files. The blocks are the fastlane files with every accepted edit; Google Play's live description still lacks the edits accepted for 0.7.0 (Heads-ups), 0.9.0 (AXT files) and 1.0.0 (what Ask sends, two lines shortened) and the German shortenings that made room, and the App Store's live English description lacks only the 1.0.0 edits (its German description was not read: the lookup reads the US store). So the Play descriptions are pasted, and the App Store's go up with the submitting dispatch. Frames reused: no 1.0.1 change reaches a page on a store frame (the tips are never on a frame, obf-1043; the Tally card is not on frame 4), so the sets drawn for 1.0.0 are current at HEAD. As 1.0.0 is live in neither store, the sets above still go up wherever the listing does not show them yet (1.0.0 drew 1, 4, 5, 8 of every set and the App Store's 6 anew).
 
 - [Play Kit](https://claude.ai/artifact/Ds5iewxVwTLoPwAWFbpWiJ)
 - [App Store Kit](https://claude.ai/artifact/PvZUte3cRrwyoHg2feLj1T)
@@ -124,13 +124,13 @@ Notizen, Erinnerungen und Routinen mit exakten Alarmen. Ohne Konto, ohne Server.
 
 <!-- block id=play_full_en limit=4000 lang=en title="Full description, en-US" where="Main store listing · b i u br count" -->
 ```
-Old Brain Fix is a note and reminder app for Android. A desktop app for Linux, Windows and macOS uses the same data. There is no account and no server; all data is stored on the user's own devices.
+Old Brain Fix is a note and reminder app for Android. A desktop app for Linux, Windows and macOS uses the same data. All data is stored on the user's own devices.
 
 <b>Capture</b>
-• Text, photo and voice Notes, opened from the + button, home-screen widgets, Quick Settings tiles, app shortcuts, or a hardware button where the phone allows assigning one.
+• Text, photo and voice Notes, opened from the + button, home-screen widgets, Quick Settings tiles, app shortcuts, or a hardware button where the phone allows one.
 • Content shared from other apps is saved as a Note.
 • Print to Old Brain Fix from any app; the page comes in as a PDF.
-• Each Note records the time of capture. Optional: the location (shown as a Named Place such as "Home" when one matches), the current calendar event and the connected Bluetooth device.
+• Each Note records the time of capture. Optional: the location (as a Named Place such as "Home"), the current calendar event and the connected Bluetooth device.
 • Voice Notes are transcribed on the device with Whisper (English and German). The speech model (148 MB) is downloaded once, on request.
 • Text in photos and screenshots is recognised on the device with RustO.
 • Transcripts and recognised text are included in search.
@@ -140,13 +140,13 @@ Old Brain Fix is a note and reminder app for Android. A desktop app for Linux, W
 • New Notes are kept in Unsorted. A notification (Nudge) reports Unsorted Notes at a set interval; Quiet Hours suppress it at night.
 • Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health.
 • Notes can be edited, amended and merged. Deleted items stay in the trash for 30 days.
-• A Note can become a Checklist, a Shopping List whose items come back after a set number of days, weeks, months or years, a Tally with entries and charts, or a Session that picks Tallies. Its text can be formatted with headings, lists, tables, code blocks, boxes to tick and links that open other Notes and places in the app.
+• A Note can become a Checklist, a Shopping List whose items come back after a set time, a Tally with entries and charts, or a Session that picks Tallies. Its text can be formatted with headings, lists, tables, code blocks, boxes to tick and links that open other Notes and places in the app.
 
 <b>Routines and Reminders</b>
 • Any Note can have Reminders (one time) and Routines (repeating by a recurrence rule, several times a day if needed). Heads-ups can warn ahead of time.
-• Alarms ring at the exact minute, also on the lock screen, and are restored after a restart. This requires the "Alarms & reminders" permission.
+• Alarms ring at the exact minute, also on the lock screen, and survive a restart. This requires the "Alarms & reminders" permission.
 • An alarm that is neither marked Done nor snoozed rings again at a set interval (Re-nag, default 10 minutes). Optionally, after a set number of repeats it is shown as a full-screen alarm with sound.
-• The Agenda lists today's Routines and Reminders, missed ones and the number of Unsorted Notes. It is also available as a home-screen widget.
+• The Agenda lists today's Routines and Reminders, missed ones and the number of Unsorted Notes. It is also a home-screen widget.
 • Each Routine has a history with streak and adherence.
 • Routines and Reminders can be written to a device calendar or exported as an ICS file.
 
@@ -154,14 +154,16 @@ Old Brain Fix is a note and reminder app for Android. A desktop app for Linux, W
 • Phone and desktop sync directly over the local network (TLS, paired by QR code or typed code), through a shared folder such as Syncthing or Nextcloud (end-to-end encrypted), or through an encrypted file sent with any app.
 • A single Area can be shared with another person. Other Areas are not shared.
 • Your Profile unites all of your Devices. Your name, a unique code and an optional picture show on the Notes you share with others.
-• A Note can be sent to another person as a file, together with its Routines and Reminders. The receiver can accept or decline it.
+• A Note can be sent to another person as a file, with its Routines and Reminders, to accept or decline.
 • Notes, Topics or whole Areas go to people as a Pack of copies, and to other apps as AXT files.
 
 <b>Privacy and security</b>
 • No account, no server, no analytics, no advertising.
 • The app uses the network only for sync, the speech model download and Ask: your question and the Notes the AI model reads go to the provider you entered.
 • Optional App Lock (PIN, fingerprint) and Area Locks. Capture and alarms keep working while locked.
+• Logins keep passwords, one-time codes and, from Android 14, passkeys, and fill them into apps and the browser (Autofill).
 • Encrypted Backups (Argon2id, XChaCha20-Poly1305) into a chosen folder, optionally weekly, with a printable Recovery Sheet. Optionally, Android's backup to Google stores the encrypted Backup file and nothing else.
+• Legacy Contacts open your Backups, sealed for them, only with their printed Legacy Sheet.
 
 <b>Other</b>
 • English and German. Light and dark theme. Text in three sizes.
@@ -170,13 +172,13 @@ Old Brain Fix is a note and reminder app for Android. A desktop app for Linux, W
 
 <!-- block id=play_full_de limit=4000 lang=de title="Vollständige Beschreibung, de-DE" where="Main store listing · b i u br count" -->
 ```
-Old Brain Fix ist eine Notiz- und Erinnerungs-App für Android. Eine Desktop-App für Linux, Windows und macOS nutzt dieselben Daten. Es gibt kein Konto und keinen Server; alle Daten liegen auf den eigenen Geräten.
+Old Brain Fix ist eine Notiz- und Erinnerungs-App für Android. Eine Desktop-App für Linux, Windows und macOS nutzt dieselben Daten. Alle Daten liegen auf den eigenen Geräten.
 
 <b>Erfassen</b>
 • Text-, Foto- und Sprachnotizen, geöffnet über den +-Knopf, Widgets, Schnelleinstellungen, App-Verknüpfungen oder eine Hardwaretaste, wo das Telefon es erlaubt.
 • Aus anderen Apps Geteiltes wird als Notiz gespeichert.
 • Aus jeder App an Old Brain Fix drucken; die Seite kommt als PDF an.
-• Jede Notiz speichert den Zeitpunkt der Erfassung. Optional: den Ort (als benannter Ort wie „Zuhause“, wenn einer passt), den laufenden Kalendertermin und das verbundene Bluetooth-Gerät.
+• Jede Notiz speichert den Zeitpunkt der Erfassung. Optional: den Ort (als benannter Ort wie „Zuhause“), den laufenden Kalendertermin und das verbundene Bluetooth-Gerät.
 • Sprachnotizen werden auf dem Gerät mit Whisper transkribiert (Deutsch und Englisch). Das Sprachmodell (148 MB) wird einmalig auf Wunsch geladen.
 • Text in Fotos und Screenshots wird auf dem Gerät mit RustO erkannt.
 • Die Suche findet auch Transkripte und erkannten Text.
@@ -189,24 +191,26 @@ Old Brain Fix ist eine Notiz- und Erinnerungs-App für Android. Eine Desktop-App
 • Eine Notiz kann Checkliste, Einkaufsliste mit wiederkehrenden Zeilen, Strichliste oder Einheit werden. Ihr Text lässt sich mit Überschriften, Listen, Tabellen und Statuskästchen formatieren.
 
 <b>Routinen und Erinnerungen</b>
-• Jede Notiz kann Erinnerungen (einmalig) und Routinen (wiederkehrend nach einer Wiederholungsregel, bei Bedarf mehrmals täglich) haben. Auf Wunsch mit Vorwarnungen.
-• Alarme klingeln minutengenau, auch auf dem Sperrbildschirm, und werden nach einem Neustart wiederhergestellt. Dafür ist die Berechtigung „Wecker und Erinnerungen“ nötig.
-• Ein Alarm, der weder erledigt noch verschoben wird, klingelt in festem Abstand erneut (Erneut erinnern, Standard 10 Minuten), optional nach einer einstellbaren Zahl von Wiederholungen als Vollbild-Alarm mit Ton.
-• Die Agenda zeigt die Routinen und Erinnerungen des Tages, verpasste Termine und die Zahl der unsortierten Notizen. Sie gibt es auch als Widget.
+• Jede Notiz kann Erinnerungen (einmalig) und Routinen (wiederkehrend nach einer Regel, bei Bedarf mehrmals täglich) haben. Auf Wunsch mit Vorwarnungen.
+• Alarme klingeln minutengenau, auch auf dem Sperrbildschirm, und überstehen einen Neustart. Dafür ist die Berechtigung „Wecker und Erinnerungen“ nötig.
+• Ein Alarm ohne Erledigt oder Später klingelt in festem Abstand erneut (Erneut erinnern, Standard 10 Min.), optional nach einstellbar vielen Wiederholungen als Vollbild-Alarm mit Ton.
+• Die Agenda zeigt die Routinen und Erinnerungen des Tages, verpasste Termine und die Zahl unsortierter Notizen. Sie gibt es auch als Widget.
 • Jede Routine hat einen Verlauf mit Serie und Einhaltung.
-• Routinen und Erinnerungen können in einen Gerätekalender geschrieben oder als ICS-Datei exportiert werden.
+• Routinen und Erinnerungen lassen sich in einen Gerätekalender schreiben oder als ICS-Datei exportieren.
 
 <b>Abgleich und Teilen</b>
-• Telefon und Desktop gleichen sich direkt im lokalen Netz ab (TLS, gekoppelt per QR-Code oder eingetippten Code), über einen geteilten Ordner wie Syncthing oder Nextcloud (Ende-zu-Ende-verschlüsselt) oder über eine verschlüsselte Datei, die eine beliebige App verschickt.
+• Telefon und Desktop gleichen sich direkt im lokalen Netz ab (TLS, gekoppelt per QR-Code oder eingetippten Code), über einen geteilten Ordner wie Syncthing oder Nextcloud (Ende-zu-Ende-verschlüsselt) oder per verschlüsselter Datei über jede App.
 • Ein einzelner Bereich lässt sich mit einer anderen Person teilen, andere nicht.
-• Dein Profil vereint alle deine Geräte. Name, eindeutiger Code und optionales Bild stehen an den Notizen, die du mit anderen teilst.
+• Dein Profil vereint alle deine Geräte. Name, eindeutiger Code und optionales Bild stehen an den Notizen, die du teilst.
 • Eine Notiz geht samt Routinen und Erinnerungen an eine Person, die sie annimmt oder ablehnt, oder als AXT-Datei an andere Apps.
 
 <b>Datenschutz und Sicherheit</b>
 • Kein Konto, kein Server, keine Analyse, keine Werbung.
-• Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen eingetragenen Anbieter.
+• Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
 • Optionale App-Sperre (PIN, Fingerabdruck) und Bereichssperren. Erfassen und Alarme gehen auch gesperrt.
+• Zugänge: Passwörter, Einmalcodes und ab Android 14 Passkeys; Autofill in Apps und Browser.
 • Verschlüsselte Sicherungen (Argon2id, XChaCha20-Poly1305) in einen gewählten Ordner, optional wöchentlich, mit einem druckbaren Wiederherstellungsblatt. Die Android-Sicherung bei Google speichert optional nur die verschlüsselte Datei.
+• Nachlasskontakte öffnen für sie versiegelte Sicherungen nur mit ihrem Nachlassblatt.
 
 <b>Sonstiges</b>
 • Deutsch und Englisch. Helles und dunkles Design. Text in drei Größen.
@@ -295,7 +299,9 @@ Privacy and security
 • No account, no server, no analytics, no advertising.
 • The app uses the network only for sync, the speech model download and Ask: your question and the Notes the AI model reads go to the provider you entered.
 • Optional App Lock (PIN, Face ID or Touch ID) and Area Locks. Capture and alarms keep working while locked.
+• Logins keep passwords and one-time codes and take in the password exports of other apps.
 • Encrypted Backups (Argon2id, XChaCha20-Poly1305) into a chosen folder, optionally weekly, with a printable Recovery Sheet. The iPhone's own backup leaves the app's data out.
+• Legacy Contacts open your Backups, sealed for them, only with their printed Legacy Sheet.
 
 Other
 • English and German. Light and dark theme. Text in three sizes. iOS 26 or newer.
@@ -304,12 +310,12 @@ Other
 
 <!-- block id=appstore_desc_de limit=4000 lang=de title="Beschreibung, Deutsch" where="Plain text" -->
 ```
-Old Brain Fix ist eine Notiz- und Erinnerungs-App für iPhone und iPad. Eine Desktop-App für Linux, Windows und macOS nutzt dieselben Daten. Es gibt kein Konto und keinen Server; alle Daten liegen auf den eigenen Geräten.
+Old Brain Fix ist eine Notiz- und Erinnerungs-App für iPhone und iPad. Eine Desktop-App für Linux, Windows und macOS nutzt dieselben Daten. Alle Daten liegen auf den eigenen Geräten.
 
 Erfassen
 • Text-, Foto- und Sprachnotizen, geöffnet über den +-Knopf, das Widget „Erfassen“ auf Start- und Sperrbildschirm oder die Steuerelemente im Kontrollzentrum für Sprache, Text und Foto.
-• Aus anderen Apps geteilte Texte, Links und Bilder öffnen sich beim nächsten Start der App im Erfassen.
-• Jede Notiz speichert den Zeitpunkt der Erfassung. Optional: den Ort (als benannter Ort wie „Zuhause“, wenn einer passt), den laufenden Kalendertermin und das Auto oder die Kopfhörer, über die der Ton läuft.
+• Aus anderen Apps geteilte Texte, Links und Bilder öffnen sich beim nächsten App-Start im Erfassen.
+• Jede Notiz speichert den Zeitpunkt der Erfassung. Optional: den Ort (als benannter Ort wie „Zuhause“), den laufenden Kalendertermin und das Auto oder die Kopfhörer, über die der Ton läuft.
 • Sprachnotizen werden auf dem Gerät mit Whisper transkribiert (Deutsch und Englisch). Das Sprachmodell (148 MB) wird einmalig auf Wunsch geladen.
 • Text in Fotos und Screenshots wird auf dem Gerät mit RustO erkannt.
 • Die Suche findet auch Transkripte und erkannten Text.
@@ -322,24 +328,26 @@ Ordnen
 • Eine Notiz kann Checkliste, Einkaufsliste mit wiederkehrenden Zeilen, Strichliste oder Einheit werden. Ihr Text lässt sich mit Überschriften, Listen und Tabellen formatieren.
 
 Routinen und Erinnerungen
-• Jede Notiz kann Erinnerungen (einmalig) und Routinen (wiederkehrend nach einer Wiederholungsregel, bei Bedarf mehrmals täglich) haben. Auf Wunsch mit Vorwarnungen.
+• Jede Notiz kann Erinnerungen (einmalig) und Routinen (wiederkehrend nach einer Regel, bei Bedarf mehrmals täglich) haben. Auf Wunsch mit Vorwarnungen.
 • Sie kommen als zeitkritische Benachrichtigungen mit Erledigt und Später.
-• Eine Benachrichtigung, die weder erledigt noch verschoben wird, kommt in festem Abstand wieder (Erneut erinnern, Standard 10 Minuten), optional klingelt sie nach einer einstellbaren Zahl von Wiederholungen als iPhone-Alarm, auch im Stummmodus und im Fokus.
-• Die Agenda zeigt die Routinen und Erinnerungen des Tages, verpasste Termine und die Zahl der unsortierten Notizen. Sie ist auch ein Widget, dessen Kästchen sich ohne die App abhaken lassen.
+• Eine Benachrichtigung ohne Erledigt oder Später kommt in festem Abstand wieder (Erneut erinnern, Standard 10 Min.), optional klingelt sie nach einstellbar vielen Wiederholungen als iPhone-Alarm, auch im Stummmodus und im Fokus.
+• Die Agenda zeigt die Routinen und Erinnerungen des Tages, verpasste Termine und die Zahl unsortierter Notizen. Sie ist auch ein Widget, dessen Kästchen sich ohne die App abhaken lassen.
 • Jede Routine hat einen Verlauf mit Serie und Einhaltung.
 • Die Agenda kann die Termine gewählter Kalender zeigen. Routinen und Erinnerungen können in einen Kalender geschrieben oder als ICS-Datei exportiert werden.
 
 Abgleich und Teilen
-• Deine Geräte gleichen sich direkt im lokalen Netz ab, solange die App offen ist (TLS, gekoppelt per QR-Code oder eingetippten Code), über einen geteilten Ordner in iCloud Drive oder Möbius Sync (Ende-zu-Ende-verschlüsselt) oder über eine verschlüsselte Datei, die eine beliebige App verschickt.
+• Deine Geräte gleichen sich direkt im lokalen Netz ab, solange die App offen ist (TLS, gekoppelt per QR-Code oder eingetippten Code), über einen geteilten Ordner in iCloud Drive oder Möbius Sync (Ende-zu-Ende-verschlüsselt) oder per verschlüsselter Datei über jede App.
 • Ein einzelner Bereich lässt sich mit einer anderen Person teilen, andere nicht.
-• Eine Notiz kann samt Routinen und Erinnerungen als Datei an eine andere Person geschickt werden, die sie annimmt oder ablehnt.
+• Eine Notiz geht samt Routinen und Erinnerungen als Datei an eine Person, die sie annimmt oder ablehnt.
 • Notizen, Themen oder ganze Bereiche gehen als Paket mit Kopien an Menschen und als AXT-Dateien an andere Apps.
 
 Datenschutz und Sicherheit
 • Kein Konto, kein Server, keine Analyse, keine Werbung.
-• Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen eingetragenen Anbieter.
+• Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
 • Optionale App-Sperre (PIN, Face ID oder Touch ID) und Bereichssperren. Erfassen und Alarme gehen auch gesperrt.
+• Zugänge: Passwörter und Einmalcodes, auch aus Passwort-Exporten anderer Apps.
 • Verschlüsselte Sicherungen (Argon2id, XChaCha20-Poly1305) in einen gewählten Ordner, optional wöchentlich, mit einem druckbaren Wiederherstellungsblatt. Die iPhone-Datensicherung lässt die Daten der App aus.
+• Nachlasskontakte öffnen für sie versiegelte Sicherungen nur mit ihrem Nachlassblatt.
 
 Sonstiges
 • Deutsch und Englisch. Helles und dunkles Design. Text in drei Größen. Ab iOS 26.
@@ -358,7 +366,7 @@ https://paxel.github.io/oldbrainfix/de/reference/privacy-policy.html
 
 ## Edits
 
-One per changed listing line. Carried over from 1.0.0, which is live in neither store; 1.0.1 adds none. All accepted by the user on 2026-12-04 and applied to their blocks and the fastlane files. Considered for 1.0.1 and not proposed: no listing line is made untrue (the network sentence still holds: answers about the app come from the bundled user guide, and listing Notes and reading a Tally are what the AI model reads), and Ask's Earlier questions, the chat bubbles, Grooming's merge of same-named Areas and the refused taken names are things the listing names no list for.
+One per changed listing line. The accepted ones are carried over from 1.0.0, which is live in neither store: accepted by the user on 2026-12-04 and applied to their blocks and the fastlane files. The rest follow the user's decision of 2026-12-05 that the listing names Logins and Legacy Contacts (both 1.0.0), one line each under Privacy and security of all four descriptions; the App Store lines name neither Autofill nor passkeys. Each shortening is its own edit, made only where a description would pass 4000 characters. Accepted by the user on 2026-12-05 and applied: `play_full_en` 3998, `play_full_de` 3992, `appstore_desc_en` 3973, `appstore_desc_de` 3995. 1.0.1 itself brings no edit: no listing line is made untrue (the network sentence still holds: answers about the app come from the bundled user guide, and listing Notes and reading a Tally are what the AI model reads), and Ask's Earlier questions, the chat bubbles, Grooming's merge of same-named Areas and the refused taken names are things the listing names no list for.
 
 <!-- edit block=play_full_en status=accepted -->
 Changelog 1.0.0, Changed: obf-1194, the line shortened to keep the description under 4000 characters for the Ask sentence (obf-1194)
@@ -448,6 +456,320 @@ Changelog 1.0.0, Changed: "The privacy policy and the store texts say what Ask s
 ```
 ```
 • Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen eingetragenen Anbieter.
+```
+
+<!-- edit block=play_full_en status=accepted -->
+Changelog 1.0.0, Added: "Logins: a kind for passwords with addresses, username, a covered password and a generator, on the phone and the desktop" (obf-1195; with obf-1196, obf-1197, obf-1198), the listing names it as the user decided on 2026-12-05
+```
+• Optional App Lock (PIN, fingerprint) and Area Locks. Capture and alarms keep working while locked.
+```
+```
+• Optional App Lock (PIN, fingerprint) and Area Locks. Capture and alarms keep working while locked.
+• Logins keep passwords, one-time codes and, from Android 14, passkeys, and fill them into apps and the browser (Autofill).
+```
+
+<!-- edit block=play_full_en status=accepted -->
+Changelog 1.0.0, Added: "Legacy contacts: another person's Device receives your Backups sealed for them and opens them only with their printed Legacy Sheet" (obf-1201), the listing names it as the user decided on 2026-12-05
+```
+• Encrypted Backups (Argon2id, XChaCha20-Poly1305) into a chosen folder, optionally weekly, with a printable Recovery Sheet. Optionally, Android's backup to Google stores the encrypted Backup file and nothing else.
+```
+```
+• Encrypted Backups (Argon2id, XChaCha20-Poly1305) into a chosen folder, optionally weekly, with a printable Recovery Sheet. Optionally, Android's backup to Google stores the encrypted Backup file and nothing else.
+• Legacy Contacts open your Backups, sealed for them, only with their printed Legacy Sheet.
+```
+
+<!-- edit block=play_full_en status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content: no account and no server stay named under Privacy and security.
+```
+Old Brain Fix is a note and reminder app for Android. A desktop app for Linux, Windows and macOS uses the same data. There is no account and no server; all data is stored on the user's own devices.
+```
+```
+Old Brain Fix is a note and reminder app for Android. A desktop app for Linux, Windows and macOS uses the same data. All data is stored on the user's own devices.
+```
+
+<!-- edit block=play_full_en status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content.
+```
+• A Note can become a Checklist, a Shopping List whose items come back after a set number of days, weeks, months or years, a Tally with entries and charts, or a Session that picks Tallies. Its text can be formatted with headings, lists, tables, code blocks, boxes to tick and links that open other Notes and places in the app.
+```
+```
+• A Note can become a Checklist, a Shopping List whose items come back after a set time, a Tally with entries and charts, or a Session that picks Tallies. Its text can be formatted with headings, lists, tables, code blocks, boxes to tick and links that open other Notes and places in the app.
+```
+
+<!-- edit block=play_full_en status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content.
+```
+• Alarms ring at the exact minute, also on the lock screen, and are restored after a restart. This requires the "Alarms & reminders" permission.
+```
+```
+• Alarms ring at the exact minute, also on the lock screen, and survive a restart. This requires the "Alarms & reminders" permission.
+```
+
+<!-- edit block=play_full_en status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content: the App Store description's wording.
+```
+• The Agenda lists today's Routines and Reminders, missed ones and the number of Unsorted Notes. It is also available as a home-screen widget.
+```
+```
+• The Agenda lists today's Routines and Reminders, missed ones and the number of Unsorted Notes. It is also a home-screen widget.
+```
+
+<!-- edit block=play_full_en status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content: the App Store description's wording.
+```
+• A Note can be sent to another person as a file, together with its Routines and Reminders. The receiver can accept or decline it.
+```
+```
+• A Note can be sent to another person as a file, with its Routines and Reminders, to accept or decline.
+```
+
+<!-- edit block=play_full_en status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content.
+```
+• Each Note records the time of capture. Optional: the location (shown as a Named Place such as "Home" when one matches), the current calendar event and the connected Bluetooth device.
+```
+```
+• Each Note records the time of capture. Optional: the location (as a Named Place such as "Home"), the current calendar event and the connected Bluetooth device.
+```
+
+<!-- edit block=play_full_en status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content.
+```
+• Text, photo and voice Notes, opened from the + button, home-screen widgets, Quick Settings tiles, app shortcuts, or a hardware button where the phone allows assigning one.
+```
+```
+• Text, photo and voice Notes, opened from the + button, home-screen widgets, Quick Settings tiles, app shortcuts, or a hardware button where the phone allows one.
+```
+
+<!-- edit block=play_full_de status=accepted -->
+Changelog 1.0.0, Added: "Logins: a kind for passwords with addresses, username, a covered password and a generator, on the phone and the desktop" (obf-1195; with obf-1196, obf-1197, obf-1198), the listing names it as the user decided on 2026-12-05
+```
+• Optionale App-Sperre (PIN, Fingerabdruck) und Bereichssperren. Erfassen und Alarme gehen auch gesperrt.
+```
+```
+• Optionale App-Sperre (PIN, Fingerabdruck) und Bereichssperren. Erfassen und Alarme gehen auch gesperrt.
+• Zugänge: Passwörter, Einmalcodes und ab Android 14 Passkeys; Autofill in Apps und Browser.
+```
+
+<!-- edit block=play_full_de status=accepted -->
+Changelog 1.0.0, Added: "Legacy contacts: another person's Device receives your Backups sealed for them and opens them only with their printed Legacy Sheet" (obf-1201), the listing names it as the user decided on 2026-12-05
+```
+• Verschlüsselte Sicherungen (Argon2id, XChaCha20-Poly1305) in einen gewählten Ordner, optional wöchentlich, mit einem druckbaren Wiederherstellungsblatt. Die Android-Sicherung bei Google speichert optional nur die verschlüsselte Datei.
+```
+```
+• Verschlüsselte Sicherungen (Argon2id, XChaCha20-Poly1305) in einen gewählten Ordner, optional wöchentlich, mit einem druckbaren Wiederherstellungsblatt. Die Android-Sicherung bei Google speichert optional nur die verschlüsselte Datei.
+• Nachlasskontakte öffnen für sie versiegelte Sicherungen nur mit ihrem Nachlassblatt.
+```
+
+<!-- edit block=play_full_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content: no account and no server stay named under Privacy and security.
+```
+Old Brain Fix ist eine Notiz- und Erinnerungs-App für Android. Eine Desktop-App für Linux, Windows und macOS nutzt dieselben Daten. Es gibt kein Konto und keinen Server; alle Daten liegen auf den eigenen Geräten.
+```
+```
+Old Brain Fix ist eine Notiz- und Erinnerungs-App für Android. Eine Desktop-App für Linux, Windows und macOS nutzt dieselben Daten. Alle Daten liegen auf den eigenen Geräten.
+```
+
+<!-- edit block=play_full_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content.
+```
+• Jede Notiz speichert den Zeitpunkt der Erfassung. Optional: den Ort (als benannter Ort wie „Zuhause“, wenn einer passt), den laufenden Kalendertermin und das verbundene Bluetooth-Gerät.
+```
+```
+• Jede Notiz speichert den Zeitpunkt der Erfassung. Optional: den Ort (als benannter Ort wie „Zuhause“), den laufenden Kalendertermin und das verbundene Bluetooth-Gerät.
+```
+
+<!-- edit block=play_full_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content.
+```
+• Alarme klingeln minutengenau, auch auf dem Sperrbildschirm, und werden nach einem Neustart wiederhergestellt. Dafür ist die Berechtigung „Wecker und Erinnerungen“ nötig.
+```
+```
+• Alarme klingeln minutengenau, auch auf dem Sperrbildschirm, und überstehen einen Neustart. Dafür ist die Berechtigung „Wecker und Erinnerungen“ nötig.
+```
+
+<!-- edit block=play_full_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content.
+```
+• Dein Profil vereint alle deine Geräte. Name, eindeutiger Code und optionales Bild stehen an den Notizen, die du mit anderen teilst.
+```
+```
+• Dein Profil vereint alle deine Geräte. Name, eindeutiger Code und optionales Bild stehen an den Notizen, die du teilst.
+```
+
+<!-- edit block=play_full_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content: the app's button names Erledigt and Später, and Min. for Minuten.
+```
+• Ein Alarm, der weder erledigt noch verschoben wird, klingelt in festem Abstand erneut (Erneut erinnern, Standard 10 Minuten), optional nach einer einstellbaren Zahl von Wiederholungen als Vollbild-Alarm mit Ton.
+```
+```
+• Ein Alarm ohne Erledigt oder Später klingelt in festem Abstand erneut (Erneut erinnern, Standard 10 Min.), optional nach einstellbar vielen Wiederholungen als Vollbild-Alarm mit Ton.
+```
+
+<!-- edit block=play_full_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content.
+```
+• Telefon und Desktop gleichen sich direkt im lokalen Netz ab (TLS, gekoppelt per QR-Code oder eingetippten Code), über einen geteilten Ordner wie Syncthing oder Nextcloud (Ende-zu-Ende-verschlüsselt) oder über eine verschlüsselte Datei, die eine beliebige App verschickt.
+```
+```
+• Telefon und Desktop gleichen sich direkt im lokalen Netz ab (TLS, gekoppelt per QR-Code oder eingetippten Code), über einen geteilten Ordner wie Syncthing oder Nextcloud (Ende-zu-Ende-verschlüsselt) oder per verschlüsselter Datei über jede App.
+```
+
+<!-- edit block=play_full_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content.
+```
+• Routinen und Erinnerungen können in einen Gerätekalender geschrieben oder als ICS-Datei exportiert werden.
+```
+```
+• Routinen und Erinnerungen lassen sich in einen Gerätekalender schreiben oder als ICS-Datei exportieren.
+```
+
+<!-- edit block=play_full_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content.
+```
+• Die Agenda zeigt die Routinen und Erinnerungen des Tages, verpasste Termine und die Zahl der unsortierten Notizen. Sie gibt es auch als Widget.
+```
+```
+• Die Agenda zeigt die Routinen und Erinnerungen des Tages, verpasste Termine und die Zahl unsortierter Notizen. Sie gibt es auch als Widget.
+```
+
+<!-- edit block=play_full_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content.
+```
+• Jede Notiz kann Erinnerungen (einmalig) und Routinen (wiederkehrend nach einer Wiederholungsregel, bei Bedarf mehrmals täglich) haben. Auf Wunsch mit Vorwarnungen.
+```
+```
+• Jede Notiz kann Erinnerungen (einmalig) und Routinen (wiederkehrend nach einer Regel, bei Bedarf mehrmals täglich) haben. Auf Wunsch mit Vorwarnungen.
+```
+
+<!-- edit block=play_full_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content: the Ask settings are where the provider is entered.
+```
+• Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen eingetragenen Anbieter.
+```
+```
+• Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
+```
+
+<!-- edit block=appstore_desc_en status=accepted -->
+Changelog 1.0.0, Added: "Logins: a kind for passwords with addresses, username, a covered password and a generator, on the phone and the desktop" (obf-1195; with obf-1196, obf-1199), the listing names it as the user decided on 2026-12-05
+```
+• Optional App Lock (PIN, Face ID or Touch ID) and Area Locks. Capture and alarms keep working while locked.
+```
+```
+• Optional App Lock (PIN, Face ID or Touch ID) and Area Locks. Capture and alarms keep working while locked.
+• Logins keep passwords and one-time codes and take in the password exports of other apps.
+```
+
+<!-- edit block=appstore_desc_en status=accepted -->
+Changelog 1.0.0, Added: "Legacy contacts: another person's Device receives your Backups sealed for them and opens them only with their printed Legacy Sheet" (obf-1201), the listing names it as the user decided on 2026-12-05
+```
+• Encrypted Backups (Argon2id, XChaCha20-Poly1305) into a chosen folder, optionally weekly, with a printable Recovery Sheet. The iPhone's own backup leaves the app's data out.
+```
+```
+• Encrypted Backups (Argon2id, XChaCha20-Poly1305) into a chosen folder, optionally weekly, with a printable Recovery Sheet. The iPhone's own backup leaves the app's data out.
+• Legacy Contacts open your Backups, sealed for them, only with their printed Legacy Sheet.
+```
+
+<!-- edit block=appstore_desc_de status=accepted -->
+Changelog 1.0.0, Added: "Logins: a kind for passwords with addresses, username, a covered password and a generator, on the phone and the desktop" (obf-1195; with obf-1196, obf-1199), the listing names it as the user decided on 2026-12-05
+```
+• Optionale App-Sperre (PIN, Face ID oder Touch ID) und Bereichssperren. Erfassen und Alarme gehen auch gesperrt.
+```
+```
+• Optionale App-Sperre (PIN, Face ID oder Touch ID) und Bereichssperren. Erfassen und Alarme gehen auch gesperrt.
+• Zugänge: Passwörter und Einmalcodes, auch aus Passwort-Exporten anderer Apps.
+```
+
+<!-- edit block=appstore_desc_de status=accepted -->
+Changelog 1.0.0, Added: "Legacy contacts: another person's Device receives your Backups sealed for them and opens them only with their printed Legacy Sheet" (obf-1201), the listing names it as the user decided on 2026-12-05
+```
+• Verschlüsselte Sicherungen (Argon2id, XChaCha20-Poly1305) in einen gewählten Ordner, optional wöchentlich, mit einem druckbaren Wiederherstellungsblatt. Die iPhone-Datensicherung lässt die Daten der App aus.
+```
+```
+• Verschlüsselte Sicherungen (Argon2id, XChaCha20-Poly1305) in einen gewählten Ordner, optional wöchentlich, mit einem druckbaren Wiederherstellungsblatt. Die iPhone-Datensicherung lässt die Daten der App aus.
+• Nachlasskontakte öffnen für sie versiegelte Sicherungen nur mit ihrem Nachlassblatt.
+```
+
+<!-- edit block=appstore_desc_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content: no account and no server stay named under Privacy and security.
+```
+Old Brain Fix ist eine Notiz- und Erinnerungs-App für iPhone und iPad. Eine Desktop-App für Linux, Windows und macOS nutzt dieselben Daten. Es gibt kein Konto und keinen Server; alle Daten liegen auf den eigenen Geräten.
+```
+```
+Old Brain Fix ist eine Notiz- und Erinnerungs-App für iPhone und iPad. Eine Desktop-App für Linux, Windows und macOS nutzt dieselben Daten. Alle Daten liegen auf den eigenen Geräten.
+```
+
+<!-- edit block=appstore_desc_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content.
+```
+• Jede Notiz speichert den Zeitpunkt der Erfassung. Optional: den Ort (als benannter Ort wie „Zuhause“, wenn einer passt), den laufenden Kalendertermin und das Auto oder die Kopfhörer, über die der Ton läuft.
+```
+```
+• Jede Notiz speichert den Zeitpunkt der Erfassung. Optional: den Ort (als benannter Ort wie „Zuhause“), den laufenden Kalendertermin und das Auto oder die Kopfhörer, über die der Ton läuft.
+```
+
+<!-- edit block=appstore_desc_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content: the app's button names Erledigt and Später, and Min. for Minuten.
+```
+• Eine Benachrichtigung, die weder erledigt noch verschoben wird, kommt in festem Abstand wieder (Erneut erinnern, Standard 10 Minuten), optional klingelt sie nach einer einstellbaren Zahl von Wiederholungen als iPhone-Alarm, auch im Stummmodus und im Fokus.
+```
+```
+• Eine Benachrichtigung ohne Erledigt oder Später kommt in festem Abstand wieder (Erneut erinnern, Standard 10 Min.), optional klingelt sie nach einstellbar vielen Wiederholungen als iPhone-Alarm, auch im Stummmodus und im Fokus.
+```
+
+<!-- edit block=appstore_desc_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content.
+```
+• Deine Geräte gleichen sich direkt im lokalen Netz ab, solange die App offen ist (TLS, gekoppelt per QR-Code oder eingetippten Code), über einen geteilten Ordner in iCloud Drive oder Möbius Sync (Ende-zu-Ende-verschlüsselt) oder über eine verschlüsselte Datei, die eine beliebige App verschickt.
+```
+```
+• Deine Geräte gleichen sich direkt im lokalen Netz ab, solange die App offen ist (TLS, gekoppelt per QR-Code oder eingetippten Code), über einen geteilten Ordner in iCloud Drive oder Möbius Sync (Ende-zu-Ende-verschlüsselt) oder per verschlüsselter Datei über jede App.
+```
+
+<!-- edit block=appstore_desc_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content: the Play description's wording.
+```
+• Eine Notiz kann samt Routinen und Erinnerungen als Datei an eine andere Person geschickt werden, die sie annimmt oder ablehnt.
+```
+```
+• Eine Notiz geht samt Routinen und Erinnerungen als Datei an eine Person, die sie annimmt oder ablehnt.
+```
+
+<!-- edit block=appstore_desc_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content.
+```
+• Die Agenda zeigt die Routinen und Erinnerungen des Tages, verpasste Termine und die Zahl der unsortierten Notizen. Sie ist auch ein Widget, dessen Kästchen sich ohne die App abhaken lassen.
+```
+```
+• Die Agenda zeigt die Routinen und Erinnerungen des Tages, verpasste Termine und die Zahl unsortierter Notizen. Sie ist auch ein Widget, dessen Kästchen sich ohne die App abhaken lassen.
+```
+
+<!-- edit block=appstore_desc_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content.
+```
+• Jede Notiz kann Erinnerungen (einmalig) und Routinen (wiederkehrend nach einer Wiederholungsregel, bei Bedarf mehrmals täglich) haben. Auf Wunsch mit Vorwarnungen.
+```
+```
+• Jede Notiz kann Erinnerungen (einmalig) und Routinen (wiederkehrend nach einer Regel, bei Bedarf mehrmals täglich) haben. Auf Wunsch mit Vorwarnungen.
+```
+
+<!-- edit block=appstore_desc_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content: the Ask settings are where the provider is entered.
+```
+• Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen eingetragenen Anbieter.
+```
+```
+• Die App nutzt das Netzwerk nur für den Abgleich, den Download des Sprachmodells und Fragen: Deine Frage und die Notizen, die das KI-Modell liest, gehen an deinen Anbieter.
+```
+
+<!-- edit block=appstore_desc_de status=accepted -->
+Shortening to make room for the Logins and Legacy Contacts lines, same content.
+```
+• Aus anderen Apps geteilte Texte, Links und Bilder öffnen sich beim nächsten Start der App im Erfassen.
+```
+```
+• Aus anderen Apps geteilte Texte, Links und Bilder öffnen sich beim nächsten App-Start im Erfassen.
 ```
 
 ## Screenshots: Play

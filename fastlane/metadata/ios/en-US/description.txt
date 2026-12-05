@@ -34,7 +34,9 @@ Privacy and security
 • No account, no server, no analytics, no advertising.
 • The app uses the network only for sync, the speech model download and Ask: your question and the Notes the AI model reads go to the provider you entered.
 • Optional App Lock (PIN, Face ID or Touch ID) and Area Locks. Capture and alarms keep working while locked.
+• Logins keep passwords and one-time codes and take in the password exports of other apps.
 • Encrypted Backups (Argon2id, XChaCha20-Poly1305) into a chosen folder, optionally weekly, with a printable Recovery Sheet. The iPhone's own backup leaves the app's data out.
+• Legacy Contacts open your Backups, sealed for them, only with their printed Legacy Sheet.
 
 Other
 • English and German. Light and dark theme. Text in three sizes. iOS 26 or newer.
