@@ -27,8 +27,8 @@ export const HEAD =
   "// quotes, so both cores hand out the same bytes (obf-1223).\n" +
   "\n" +
   "/// The user guide as Ask's `read_guide` reads it, by language: each\n" +
-  "/// page's boxes with their lines, the lines before them, its slug,\n" +
-  "/// summary and title.\n" +
+  "/// page's boxes with their lines, the lines before them, its slug and\n" +
+  "/// title.\n" +
   "const guideJson = r'''\n";
 export const TAIL = "\n''';\n";
 
@@ -118,8 +118,8 @@ function pageParts(page, srcDir) {
 
 /**
  * The guide of every language: its pages in the guide's order, the start
- * page left out, each with its slug, title, summary, the lines before its
- * boxes and its boxes. Both trees hold the same pages (checked by the build).
+ * page left out, each with its slug, title, the lines before its boxes
+ * and its boxes; no summary, which would fill a small model's context. Both trees hold the same pages (checked by the build).
  */
 export function guideBundle(srcDir = path.join(REPO_ROOT, "site")) {
   const pages = loadPages(srcDir).filter((p) => p.track === "guide" && p.path.startsWith("guide/") && p.path !== "guide/index.html");
@@ -130,7 +130,6 @@ export function guideBundle(srcDir = path.join(REPO_ROOT, "site")) {
       .map((p) => ({
         ...pageParts(p, srcDir),
         page: path.posix.basename(p.path, ".html"),
-        summary: p.summary,
         title: p.title,
       }));
   }

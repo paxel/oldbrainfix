@@ -2268,11 +2268,9 @@ fn read_guide_lists_the_pages_gives_a_pages_outline_and_a_box_in_full() -> TestR
             pages.first(),
             Some(&json!({
                 "page": "getting-started",
-                "summary": pages[0]["summary"],
                 "title": "Getting started",
             }))
         );
-        assert!(!pages[0]["summary"].as_str().unwrap_or_default().is_empty());
         assert!(pages.iter().any(|p| p["page"] == "desktop-app"));
         assert!(!pages.iter().any(|p| p["page"] == "index"));
     }

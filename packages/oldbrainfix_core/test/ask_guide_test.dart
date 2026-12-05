@@ -40,10 +40,9 @@ void main() {
       ]) {
         final pages = guide(store, args)['pages'] as List<Object?>;
         final first = pages.first as Map<String, Object?>;
-        expect(first.keys, ['page', 'summary', 'title']);
+        expect(first.keys, ['page', 'title']);
         expect(first['page'], 'getting-started');
         expect(first['title'], 'Getting started');
-        expect(first['summary'], isNotEmpty);
         expect([
           for (final p in pages) (p as Map<String, Object?>)['page'],
         ], containsAll(['desktop-app', 'calendar-apps']));

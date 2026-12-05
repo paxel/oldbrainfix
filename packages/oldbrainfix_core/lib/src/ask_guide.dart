@@ -58,7 +58,7 @@ String? _named(Object? args, String key) =>
     };
 
 /// The answer of `read_guide` to [args] in [language] (obf-1223):
-/// without a page the pages with their titles and summaries; with a page
+/// without a page the pages with their titles; with a page
 /// its outline, the text before its boxes and each box's heading with its
 /// link and its purpose; with a page and a box that box in full.
 AskToolOutput readGuide(Object? args, String language) {
@@ -68,11 +68,7 @@ AskToolOutput readGuide(Object? args, String language) {
     return AskToolOutput.json({
       'pages': [
         for (final page in pages)
-          {
-            'page': _text(page, 'page'),
-            'summary': _text(page, 'summary'),
-            'title': _text(page, 'title'),
-          },
+          {'page': _text(page, 'page'), 'title': _text(page, 'title')},
       ],
     });
   }

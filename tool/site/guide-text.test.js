@@ -25,7 +25,7 @@ test("both languages hold the same pages and boxes in the same order, the start 
   assert.ok(!pages("en").some(([page]) => page === "index"));
   const start = bundle.en.find((p) => p.page === "getting-started");
   assert.equal(start.title, "Getting started");
-  assert.ok(start.summary.length > 0);
+  assert.equal(start.summary, undefined);
   const box = start.boxes.find((b) => b.box === "start-new");
   assert.equal(box.lines[0], "## Start new (oldbrainfix://guide/getting-started#start-new)");
   assert.equal(box.lines[1], "Start with an empty app and the Areas you pick.");

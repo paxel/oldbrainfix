@@ -604,15 +604,21 @@ fn the_system_prompt_answers_only_from_the_notes_read_with_a_link_for_each() {
     // (obf-1223), on the panel and on the phone.
     for rule in [
         "and about the app itself",
-        "is not about the Notes: do not search the Notes for it",
-        "Call read_guide instead",
+        "First decide which of the two the question is about",
+        "is not about the Notes: never call find_notes for it",
+        "Call read_guide with {}",
         "Answer briefly from the guide only",
-        "oldbrainfix://guide/getting-started#start-new",
-        "Do these steps for every question about the Notes:",
+        "linking the box you used with the address read_guide gives",
+        "Do these steps for every other question, which is about the Notes:",
     ] {
         assert!(SYSTEM.contains(rule), "{rule}");
         assert!(READ_SYSTEM.contains(rule), "{rule}");
     }
+    // Told to search first, a model may still read the guide for a
+    // question about the app (obf-1223).
+    assert!(search_first("Wie kannst du mir helfen?").starts_with(
+        "If my question \"Wie kannst du mir helfen?\" is about the app itself, call read_guide with {}."
+    ));
 }
 
 #[test]

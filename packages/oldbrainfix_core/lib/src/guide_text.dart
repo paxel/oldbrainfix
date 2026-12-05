@@ -5,8 +5,8 @@
 // quotes, so both cores hand out the same bytes (obf-1223).
 
 /// The user guide as Ask's `read_guide` reads it, by language: each
-/// page's boxes with their lines, the lines before them, its slug,
-/// summary and title.
+/// page's boxes with their lines, the lines before them, its slug and
+/// title.
 const guideJson = r'''
 {
  "en": [
@@ -159,7 +159,6 @@ const guideJson = r'''
     "Old Brain Fix for the iPhone, for iOS 26 and newer, is for testers for now, through Apple's TestFlight app. It works as on an Android phone; where the iPhone differs, a box's details say so."
    ],
    "page": "getting-started",
-   "summary": "The first start: a new start with the Starter Set, a Device of your own added, or a Backup restored; notes imported from another app; alarms and voice Notes set up.",
    "title": "Getting started"
   },
   {
@@ -397,7 +396,6 @@ const guideJson = r'''
     "The desktop app captures in the quick note, a dialog over its window, and in the capture popup that its hotkey opens over all other windows."
    ],
    "page": "capture-and-sort",
-   "summary": "Capturing a Note as text, voice or photo, from the app and from the quick entry points, and sorting it right away or after the Nudge.",
    "title": "Capture and sort"
   },
   {
@@ -649,7 +647,6 @@ const guideJson = r'''
     "The desktop app has no Calendar page and shows no calendar appointments. Its alarms come as notifications while it runs; an escalated alarm turns the notification urgent, with the system's alarm sound, and there is no full-screen alarm."
    ],
    "page": "routines-and-agenda",
-   "summary": "Setting up Routines and Reminders, Re-nag and Escalation, what is Missed, and the Agenda's week with the appointments of your calendar.",
    "title": "Routines, Reminders and the Agenda"
   },
   {
@@ -922,7 +919,6 @@ const guideJson = r'''
     "The desktop app does the same with the mouse and the keyboard. The \"+\" at the top of a list opens a menu of what it makes; a Note opens in the Note dialog over the window, where the Lines are typed as on the phone; Show on the Agenda is three radio buttons in a list card's menu; and Frogs sits on the left. The details of each box say where the desktop differs."
    ],
    "page": "lists-tallies-sessions-frogs",
-   "summary": "Checklists and Shopping Lists, Tallies with their entries and charts, Sessions that pick Tallies, and Frogs to eat one a day.",
    "title": "Lists, Tallies, Sessions and Frogs"
   },
   {
@@ -1288,7 +1284,6 @@ const guideJson = r'''
     "The desktop app does the same with the mouse and the keyboard. A Note opens in the Note dialog with a double-click on its card; the format bar sits above the text field; a table in the text takes Tab and Shift+Tab to the next and the previous cell; and the search field sits above the list of Notes. The details of each box say where the desktop differs."
    ],
    "page": "formatted-text-transcripts-photo-texts",
-   "summary": "Formatting a Note's text, code, tables, boxes and #tags, Transcripts with the speech models, Photo Texts, and the search.",
    "title": "Formatted text, Transcripts and Photo Texts"
   },
   {
@@ -1653,7 +1648,6 @@ const guideJson = r'''
     "Some changes wait for your decision before anything of them is kept: an Area offered to you from afar, a Sent Item from someone not among your People, and, on the desktop, an AI Task. They wait, also across a restart, until you accept or decline them; declining leaves nothing behind."
    ],
    "page": "sharing-and-sync",
-   "summary": "People and Profile cards, Shared Areas in person and from afar, Sent Items, pairing your Devices, LAN sync, the shared folder, bundles and the Changes Nudge, Pending Changes and Conflicts.",
    "title": "Sharing and sync"
   },
   {
@@ -1750,7 +1744,6 @@ const guideJson = r'''
     "Old Brain Fix has no sync over the internet of its own. Devices far apart sync through a shared folder that another app carries between them: Syncthing from device to device, or Autosync through a cloud such as Google Drive, Dropbox or OneDrive. Everything Old Brain Fix writes into the folder is encrypted. Each box below shows the steps on the phone and on the desktop. On the iPhone, iCloud Drive or Möbius Sync carries the folder."
    ],
    "page": "sync-with-family-and-friends",
-   "summary": "Syncing your Devices and Shared Areas far apart through a shared folder: Syncthing without a cloud, Autosync with a cloud you already use, and why the phone apps of Google Drive, Dropbox and Nextcloud are not enough.",
    "title": "Sync with family and friends"
   },
   {
@@ -1806,7 +1799,6 @@ const guideJson = r'''
     "The desktop app has no Calendar page and shows no calendar appointments; it only saves calendar files."
    ],
    "page": "calendar-apps",
-   "summary": "Family calendar apps such as FamilyWall through the phone's calendar: their appointments on the Agenda through an iCal link, and your Routines and Reminders in their calendar through a calendar file.",
    "title": "Calendar apps like FamilyWall"
   },
   {
@@ -2066,7 +2058,6 @@ const guideJson = r'''
     "The desktop app has its Backups in a dialog under Sync ▸ Backups…. It has no App Lock and no Area Locks. Block and Unblock are at the end of a person's Profile."
    ],
    "page": "backups-locks-and-privacy",
-   "summary": "Backups and the Recovery Sheet, the passphrase and the recovery key, restoring, taking Notes back from a Backup, Google backup, the App Lock and Area Locks, blocking a person, what the app keeps where, and sending feedback.",
    "title": "Backups, locks and privacy"
   },
   {
@@ -2540,7 +2531,6 @@ const guideJson = r'''
     "Most settings belong to this computer and are not synced. Simple or Advanced and \"Move a Note to the Trash when its one-time Reminder is done\" are settings of you as a person: they sync to your own Devices."
    ],
    "page": "desktop-app",
-   "summary": "Old Brain Fix on Linux, Windows and macOS: installing it, the window and its cards, the Note dialog, the menu bar, dialogs and keys, the tray and the start at login, the capture popup, the hotkey and oldbrainfix capture, drag and drop, notifications, Transcripts, sync with the phone, the AI port, asking about the Notes, the theme and the size, and what only the phone has.",
    "title": "The desktop app"
   }
  ],
@@ -2694,7 +2684,6 @@ const guideJson = r'''
     "Old Brain Fix für das iPhone, ab iOS 26, gibt es vorerst für Testende, über Apples App TestFlight. Es arbeitet wie auf einem Android-Handy; wo das iPhone abweicht, sagen es die Details eines Kastens."
    ],
    "page": "getting-started",
-   "summary": "Der erste Start: neu mit der Startauswahl, als weiteres eigenes Gerät oder aus einer Sicherung; Notizen aus einer anderen App importieren; Alarme und Sprachnotizen einrichten.",
    "title": "Erste Schritte"
   },
   {
@@ -2932,7 +2921,6 @@ const guideJson = r'''
     "Die Desktop-App erfasst in der Schnellnotiz, einem Dialog über ihrem Fenster, und im Erfassen-Fenster, das ihr Tastenkürzel über allen anderen Fenstern öffnet."
    ],
    "page": "capture-and-sort",
-   "summary": "Eine Notiz als Text, Sprache oder Foto erfassen, aus der App und über die schnellen Einstiege, und sie gleich oder nach dem Stupser einsortieren.",
    "title": "Erfassen und sortieren"
   },
   {
@@ -3184,7 +3172,6 @@ const guideJson = r'''
     "Die Desktop-App hat keine Seite Kalender und zeigt keine Termine aus dem Kalender. Ihre Alarme kommen als Benachrichtigungen, solange sie läuft; ein eskalierter Alarm macht die Benachrichtigung dringend, mit dem Alarmton des Systems, und einen Vollbild-Alarm gibt es nicht."
    ],
    "page": "routines-and-agenda",
-   "summary": "Routinen und Erinnerungen einrichten, Erneut erinnern und Eskalation, was verpasst ist, und die Woche der Agenda mit den Terminen deines Kalenders.",
    "title": "Routinen, Erinnerungen und die Agenda"
   },
   {
@@ -3457,7 +3444,6 @@ const guideJson = r'''
     "Die Desktop-App macht dasselbe mit Maus und Tastatur. Das „+“ oben an einer Liste öffnet ein Menü mit dem, was es anlegt; eine Notiz öffnet im Notiz-Dialog über dem Fenster, in dem die Zeilen wie auf dem Handy getippt werden; Auf der Agenda zeigen sind drei Optionsfelder im Menü der Karte einer Liste; und Frösche steht links. Die Details jedes Kastens sagen, wo der Desktop anders ist."
    ],
    "page": "lists-tallies-sessions-frogs",
-   "summary": "Checklisten und Einkaufslisten, Strichlisten mit ihren Einträgen und Diagrammen, Einheiten, die Strichlisten auswählen, und Frösche, von denen einer am Tag gegessen wird.",
    "title": "Listen, Strichlisten, Einheiten und Frösche"
   },
   {
@@ -3823,7 +3809,6 @@ const guideJson = r'''
     "Die Desktop-App macht dasselbe mit Maus und Tastatur. Eine Notiz öffnet mit einem Doppelklick auf ihre Karte im Notiz-Dialog; die Formatleiste sitzt über dem Textfeld; in einer Tabelle im Text gehen Tab und Umschalt+Tab zur nächsten und zur vorigen Zelle; und das Suchfeld sitzt über der Liste der Notizen. Die Details jedes Kastens sagen, wo der Desktop anders ist."
    ],
    "page": "formatted-text-transcripts-photo-texts",
-   "summary": "Den Text einer Notiz formatieren, Code, Tabellen, Statuskästchen und #Wörter, Transkripte mit den Sprachmodellen, Fototexte und die Suche.",
    "title": "Formatierter Text, Transkripte und Fototexte"
   },
   {
@@ -4188,7 +4173,6 @@ const guideJson = r'''
     "Manche Änderungen warten auf deine Entscheidung, bevor etwas davon behalten wird: ein Bereich, der dir aus der Ferne angeboten wird, eine gesendete Notiz von jemandem, der nicht unter deinen Menschen ist, und auf dem Desktop eine KI-Aufgabe. Sie warten, auch über einen Neustart hinweg, bis du sie annimmst oder ablehnst; ablehnen lässt nichts zurück."
    ],
    "page": "sharing-and-sync",
-   "summary": "Menschen und Profilkarten, geteilte Bereiche vor Ort und aus der Ferne, gesendete Notizen, deine Geräte koppeln, Abgleich im Netz, der geteilte Ordner, Bündel und der Änderungs-Stupser, ausstehende Änderungen und Konflikte.",
    "title": "Teilen und abgleichen"
   },
   {
@@ -4285,7 +4269,6 @@ const guideJson = r'''
     "Old Brain Fix hat keinen eigenen Abgleich über das Internet. Geräte, die weit auseinander sind, gleichen über einen geteilten Ordner ab, den eine andere App zwischen ihnen trägt: Syncthing von Gerät zu Gerät oder Autosync über eine Cloud wie Google Drive, Dropbox oder OneDrive. Alles, was Old Brain Fix in den Ordner schreibt, ist verschlüsselt. Jeder Kasten unten zeigt die Schritte auf dem Handy und auf dem Desktop. Auf dem iPhone trägt iCloud Drive oder Möbius Sync den Ordner."
    ],
    "page": "sync-with-family-and-friends",
-   "summary": "Deine Geräte und geteilten Bereiche über einen geteilten Ordner abgleichen, wenn sie weit auseinander sind: Syncthing ohne Cloud, Autosync mit einer Cloud, die ihr schon nutzt, und warum die Handy-Apps von Google Drive, Dropbox und Nextcloud nicht reichen.",
    "title": "Mit Familie und Freunden abgleichen"
   },
   {
@@ -4341,7 +4324,6 @@ const guideJson = r'''
     "Die Desktop-App hat keine Seite Kalender und zeigt keine Termine aus dem Kalender; sie speichert nur Kalenderdateien."
    ],
    "page": "calendar-apps",
-   "summary": "Familienkalender-Apps wie FamilyWall über den Kalender des Handys: ihre Termine in der Agenda über einen iCal-Link, und deine Routinen und Erinnerungen in ihrem Kalender über eine Kalenderdatei.",
    "title": "Kalender-Apps wie FamilyWall"
   },
   {
@@ -4601,7 +4583,6 @@ const guideJson = r'''
     "Die Desktop-App hat ihre Sicherungen in einem Dialog unter Synchronisieren ▸ Sicherungen …. Sie hat keine App-Sperre und keine Bereichssperren. Blockieren und Blockierung aufheben stehen am Ende des Profils eines Menschen."
    ],
    "page": "backups-locks-and-privacy",
-   "summary": "Sicherungen und das Wiederherstellungsblatt, die Passphrase und der Wiederherstellungsschlüssel, das Wiederherstellen, Notizen aus einer Sicherung zurückholen, die Google-Sicherung, die App-Sperre und die Bereichssperren, eine Person blockieren, was die App wo aufbewahrt, und Feedback senden.",
    "title": "Sicherungen, Sperren und Privatsphäre"
   },
   {
@@ -5075,7 +5056,6 @@ const guideJson = r'''
     "Die meisten Einstellungen gehören zu diesem Computer und werden nicht abgeglichen. Einfach oder Erweitert und „Notiz in den Papierkorb legen, wenn ihre einmalige Erinnerung erledigt ist“ sind Einstellungen von dir als Person: Sie werden mit deinen eigenen Geräten abgeglichen."
    ],
    "page": "desktop-app",
-   "summary": "Old Brain Fix unter Linux, Windows und macOS: die Installation, das Fenster und seine Karten, der Notiz-Dialog, die Menüleiste, Dialoge und Tasten, der Infobereich und der Start beim Anmelden, das Erfassen-Fenster, das Tastenkürzel und oldbrainfix capture, Ziehen und Ablegen, Benachrichtigungen, Transkripte, der Abgleich mit dem Handy, der KI-Port, das Fragen zu den Notizen, das Design und die Größe, und was nur das Handy hat.",
    "title": "Die Desktop-App"
   }
  ]

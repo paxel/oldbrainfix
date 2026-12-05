@@ -121,10 +121,10 @@ pub fn read_tools() -> Vec<Value> {
         ),
         read_def(
             "read_guide",
-            "Reads the user guide of Old Brain Fix, for a question about the app itself: what it can do, how something works, where to find something. Without a page it lists the guide's pages, each with its name (page), title and summary. With a page it gives the page's outline: its text before its boxes, then each box's heading with its link, oldbrainfix://guide/ with the page and the box after #, and its purpose. With a page and a box it gives that box in full: the steps on the phone and on the desktop and its details. In the language of the app.",
+            "Reads the user guide, for a question about the app itself. Without a page it lists the pages by name and title; with a page it gives its boxes, each with its heading, link and purpose; with a page and a box that box's steps and details. In the language of the app.",
             json!({
-                "box": string("Only this box of the page, by the name after # in its link"),
-                "page": string("The page, by its name as the list gives it, such as getting-started"),
+                "box": string("A box's name, after # in its link"),
+                "page": string("A page's name, such as getting-started"),
             }),
             &[],
         ),

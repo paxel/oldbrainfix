@@ -82,7 +82,7 @@ fn named<'a>(args: &'a Value, key: &str) -> Option<&'a str> {
 }
 
 /// The answer of `read_guide` to `args` in `language` (obf-1223): without
-/// a page the pages with their titles and summaries; with a page its
+/// a page the pages with their titles; with a page its
 /// outline, the text before its boxes and each box's heading with its
 /// link and its purpose; with a page and a box that box in full.
 pub(super) fn read_guide(args: &Value, language: &str) -> ToolOutput {
@@ -93,7 +93,6 @@ pub(super) fn read_guide(args: &Value, language: &str) -> ToolOutput {
             .map(|p| {
                 json!({
                     "page": text(p, "page"),
-                    "summary": text(p, "summary"),
                     "title": text(p, "title"),
                 })
             })

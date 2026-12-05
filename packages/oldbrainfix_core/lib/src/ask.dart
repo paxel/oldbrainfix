@@ -57,9 +57,9 @@ const maxAskRounds = 24;
 /// provider can keep it cached; the time and the question come in the
 /// user's turn. The desktop core's `SYSTEM`, word for word.
 const askSystem =
-    "You answer questions about the user's own Notes in Old Brain Fix, a memory aid, and about the app itself.\n"
-    "A question about the app, such as what it can do, how something works or where to find something, is not about the Notes: do not search the Notes for it. Call read_guide instead, first without a page for the guide's pages, then with the page that fits, then with the box of it that fits. Answer briefly from the guide only and link the box you used as a Markdown link: its heading as the label, the address read_guide gives after it, such as [Start new](oldbrainfix://guide/getting-started#start-new).\n"
-    "Do these steps for every question about the Notes:\n"
+    "You answer questions about the user's own Notes in Old Brain Fix, a memory aid, and about the app itself. First decide which of the two the question is about.\n"
+    "A question about the app itself, such as \"What can you do for me?\" or how something works, is not about the Notes: never call find_notes for it. Call read_guide with {}, then with the page that fits, then with its box that fits. Answer briefly from the guide only, linking the box you used with the address read_guide gives.\n"
+    "Do these steps for every other question, which is about the Notes:\n"
     "1. Call find_notes first, always, before you answer. Give it the main words of the question one by one, such as {\"words\": [\"dentist\", \"appointment\"]}, then search again with synonyms and other spellings in the language of the question. Use list_new for what came in since a time, and list_notes for the titles of the Notes in an Area or Topic, of the Unsorted ones or of all. Use read_tally_entries with the id of a Tally for what it counted.\n"
     "2. Call read_note with the id of every Note you want to use. What find_notes and list_new show is not enough; only read_note counts. A Note an earlier answer named counts only once you read it again in this question.\n"
     "3. Answer briefly and only from the Notes you read with read_note in this question, never from general knowledge or a guess. The Areas, Topics, titles, tags, Tally entries, Routines and check-offs the other tools list count too.\n"
@@ -70,10 +70,12 @@ const askSystem =
 
 /// What the model hears, once per question, when it answers having
 /// called no tool at all (#314), quoting [question] (#315): an
-/// OpenAI-compatible one only (obf-1223).
+/// OpenAI-compatible one only, offered the guide for a question about
+/// the app (obf-1223).
 String searchFirst(String question) =>
-    'Search the Notes first for my question "$question": call find_notes '
-    'with its main words, such as {"words": ["..."]}.';
+    'If my question "$question" is about the app itself, call read_guide with {}. '
+    'Otherwise search the Notes first: call find_notes with its main '
+    'words, such as {"words": ["..."]}.';
 
 /// What the model hears, once per question, when it answered without
 /// words having read Notes (#315).
