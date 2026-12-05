@@ -1582,8 +1582,8 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
     // Swipe left opens the notes browser, as the folder does: the pages'
     // own swipe (HomePages). The tips wait for the first rows, which say
     // whether today is quiet and Quiet today stays in the bar (obf-1214).
-    return SpotlightHold(
-      held: _days == null || SpotlightHold.of(context),
+    return _TipsWait(
+      held: _days == null,
       child: TagSearchScope(
         onSearch: _searchTag,
         child: Scaffold(
@@ -1865,6 +1865,20 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
       ),
     );
   }
+}
+
+/// Holds the tips while [held] and while the page is held from above, as
+/// the pages hold the one not shown. It reads the hold above itself, so a
+/// swipe that changes it rebuilds this alone, not the Agenda.
+class _TipsWait extends StatelessWidget {
+  final bool held;
+  final Widget child;
+
+  const _TipsWait({required this.held, required this.child});
+
+  @override
+  Widget build(BuildContext context) =>
+      SpotlightHold(held: held || SpotlightHold.of(context), child: child);
 }
 
 /// The red banner while alarms lack a permission; tapping it opens the
