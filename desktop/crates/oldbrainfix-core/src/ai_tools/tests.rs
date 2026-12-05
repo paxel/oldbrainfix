@@ -285,6 +285,83 @@ fn the_text_format_is_read_and_set_as_a_pending_change() -> TestResult {
 }
 
 #[test]
+fn a_captured_note_is_formatted_unless_plain_is_asked_for_and_an_edit_keeps_its_format()
+-> TestResult {
+    let store = store();
+    let notes = Notes::new(&store);
+    let script = notes.capture("echo hi", None, None)?;
+    notes.set_format(&script.id, text_format::CODE)?;
+    let typed = notes.capture("Typed by hand", None, None)?;
+    let task = store.open_ai_task()?;
+    let format_of = |id: &Value| -> Made<Value> {
+        Ok(json_of(&call(&store, &task, "read_note", &json!({"id": id}))?)?["textFormat"].clone())
+    };
+    let capture = |args: Value| -> Made<Value> {
+        let out = call(&store, &task, "capture_note", &args)?;
+        assert!(!out.is_error, "{out:?}");
+        Ok(json_of(&out)?["id"].clone())
+    };
+    // Formatted when left out (obf-1227), so a link works.
+    let linked = capture(json!({"text": format!("See [Typed](oldbrainfix://note/{})", typed.id)}))?;
+    assert_eq!(format_of(&linked)?, json!("markdown"));
+    let nulled = capture(json!({"text": "Null", "textFormat": null}))?;
+    assert_eq!(format_of(&nulled)?, json!("markdown"));
+    let plain = capture(json!({"text": "**as written**", "textFormat": "plain"}))?;
+    assert_eq!(format_of(&plain)?, json!("plain"));
+    let marked = capture(json!({"text": "**bold**", "textFormat": "markdown"}))?;
+    assert_eq!(format_of(&marked)?, json!("markdown"));
+    // Never code, nor a format not known, and nothing is captured.
+    let items = || -> Made<usize> {
+        Ok(store
+            .ai_review(&task)?
+            .groups
+            .iter()
+            .map(|(_, items)| items.len())
+            .sum())
+    };
+    let before = items()?;
+    assert!(before >= 4, "the four captured: {before}");
+    for refused in [json!("code"), json!("x-future"), json!(1)] {
+        let out = call(
+            &store,
+            &task,
+            "capture_note",
+            &json!({"text": "Refused", "textFormat": refused}),
+        )?;
+        assert!(out.is_error, "{refused}: {out:?}");
+    }
+    assert_eq!(items()?, before);
+    let found = call(
+        &store,
+        &task,
+        "find_notes",
+        &json!({"words": ["Refused", "bold"]}),
+    )?;
+    let found = format!("{found:?}");
+    assert!(
+        found.contains("bold") && !found.contains("Refused"),
+        "{found}"
+    );
+    // An edit keeps the format: formatted, plain and code alike.
+    for (note, format) in [
+        (linked, "markdown"),
+        (plain, "plain"),
+        (json!(typed.id), "plain"),
+        (json!(script.id), "code"),
+    ] {
+        let out = call(
+            &store,
+            &task,
+            "edit_note",
+            &json!({"id": note, "text": "**Changed**"}),
+        )?;
+        assert!(!out.is_error, "{out:?}");
+        assert_eq!(format_of(&note)?, json!(format), "{note}");
+    }
+    Ok(())
+}
+
+#[test]
 fn the_persons_own_grammars_are_listed_read_and_taken_by_set_code_language() -> TestResult {
     let store = store();
     let cobol = "name: COBOL\nscope: source.cobol\nfile_extensions: [cbl]\n\

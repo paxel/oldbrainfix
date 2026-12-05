@@ -19,6 +19,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Behoben
 
+- Eine Notiz, die eine KI-Aufgabe über den KI-Port des Desktops erfasst, ist formatierter Text, wenn die Aufgabe nicht um unformatierten Text bittet, sodass ihre Links auf andere Notizen funktionieren. ([obf-1227](https://github.com/paxel/oldbrainfix/issues/554))
 - Nachdem zwei Geräte gekoppelt wurden, die jedes ein eigenes Profil hatten, erscheint der Hilfe-Bereich „Old Brain Fix“ nur noch einmal: beim nächsten Start kommen die Hilfe-Notizen des ersetzten Profils in den Bereich des behaltenen, und von einem doppelten „Neu in“ geht eine Kopie in den Papierkorb. ([obf-1222](https://github.com/paxel/oldbrainfix/issues/548))
 - Das „Neu in“ einer Version kommt jetzt auch auf ein Gerät, das vorher einen Testbuild davon ohne den Text hatte. ([obf-1213](https://github.com/paxel/oldbrainfix/issues/539))
 - „Noch eine“ in einer Einheit geht wieder durch den ganzen Vorrat, statt nur zwischen zwei Strichlisten zu wechseln, sobald jede einmal dran war. ([obf-1219](https://github.com/paxel/oldbrainfix/issues/545))

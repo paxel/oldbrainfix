@@ -284,14 +284,22 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "capture_note",
-            "Captures a new Note, filed into an Area or Topic when one is given.",
+            "Captures a new Note, filed into an Area or Topic when one is given. Its text is formatted text (textFormat markdown) unless plain is asked for: links, such as [title](oldbrainfix://note/<id>) to another Note, and formatting work only in formatted text, and show as written in a plain one.",
             false,
-            json!({"place": id("Area or Topic"), "text": string("The text")}),
+            json!({
+                "place": id("Area or Topic"),
+                "text": string("The text"),
+                "textFormat": {
+                    "description": "markdown (formatted text) when left out, or plain",
+                    "enum": [text_format::PLAIN, text_format::MARKDOWN],
+                    "type": "string",
+                },
+            }),
             &["text"],
         ),
         tool(
             "edit_note",
-            "Replaces the text of a Note.",
+            "Replaces the text of a Note, which keeps its format (textFormat): links and formatting work only in formatted text (markdown), and set_text_format makes a plain text formatted.",
             false,
             json!({"id": id("Note"), "text": string("The new text")}),
             &["id", "text"],
@@ -2223,8 +2231,23 @@ impl Store {
         let id = || text_arg(args, "id");
         let made = match name {
             "capture_note" => {
+                // Formatted unless plain is asked for (obf-1227), so the
+                // links an AI Task writes work; never code.
+                let format = match args.get("textFormat") {
+                    None | Some(Value::Null) => text_format::MARKDOWN,
+                    Some(Value::String(f)) if f == text_format::PLAIN => text_format::PLAIN,
+                    Some(Value::String(f)) if f == text_format::MARKDOWN => text_format::MARKDOWN,
+                    Some(other) => {
+                        return Err(Error::Invalid(format!("no text format {other}")));
+                    }
+                };
                 notes
-                    .capture(text_arg(args, "text")?, optional_text(args, "place"), None)?
+                    .capture_as(
+                        text_arg(args, "text")?,
+                        format,
+                        optional_text(args, "place"),
+                        None,
+                    )?
                     .id
             }
             "edit_note" => {
