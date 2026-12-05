@@ -897,8 +897,9 @@ impl Reads {
             Action::FindReplace | Action::GoToHeading(_) => Reads::Nothing,
             // Only a question, with the counts read beside (obf-1095).
             Action::AskEmptyTrash => Reads::Nothing,
-            // Only hides a group of Grooming's (obf-1209).
-            Action::Grooming(GroomingAsked::Later(_)) => Reads::Nothing,
+            // Only hides a group of Grooming's (obf-1209), or swaps its
+            // two places of one name (obf-1221).
+            Action::Grooming(GroomingAsked::Later(_) | GroomingAsked::Turn(_)) => Reads::Nothing,
             _ => Reads::All,
         }
     }
@@ -7314,17 +7315,17 @@ impl App {
             if self.import_open.is_some() {
                 let open = self.import_store();
                 self.grooming.start(open, self.wall.clone());
-            } else {
-                self.grooming.search_now(&self.store, &*self.wall);
+            } else if let Err(e) = self.grooming.search_now(&self.store, &*self.wall) {
+                self.error = Some(e.to_string());
             }
         }
         if !self.grooming.searching() {
             return;
         }
-        if self.grooming.arrived() {
-            ctx.request_repaint();
-        } else {
-            ctx.request_repaint_after(std::time::Duration::from_millis(30));
+        match self.grooming.arrived(&self.store) {
+            Ok(true) => ctx.request_repaint(),
+            Ok(false) => ctx.request_repaint_after(std::time::Duration::from_millis(30)),
+            Err(e) => self.error = Some(e.to_string()),
         }
     }
 
@@ -10787,6 +10788,11 @@ impl App {
                         places.set_topic_icon(id, icon.as_deref())?;
                     }
                     self.dialog = None;
+                    // Two of one name renamed apart leave Grooming
+                    // (obf-1221).
+                    if self.selection == Selection::Grooming {
+                        self.grooming.settle(&self.store)?;
+                    }
                 }
             }
             Action::DeletePlace(go) => {
@@ -11855,11 +11861,14 @@ impl App {
     /// a Note opens in the Note dialog; Later hides its group until the
     /// place shows again; Do it keeps one of the duplicates and moves the
     /// others to the Trash, moves the junk to the Trash, merges older
-    /// versions or Notes of one subject into the one kept (obf-1210), or
-    /// shows the import Area, moving nothing. What went to the Trash or
-    /// was merged is said at the top, and Ctrl+Z brings it back; the
-    /// group goes either way, as Do it reads it again and does less where
-    /// it changed since.
+    /// versions or Notes of one subject into the one kept (obf-1210),
+    /// merges the second of two places of one name into the first
+    /// (obf-1221), or shows the import Area, moving nothing. What went to
+    /// the Trash or was merged is said at the top, and Ctrl+Z brings it
+    /// back; the group goes either way, as Do it reads it again and does
+    /// less where it changed since. Places merged are said by their group
+    /// going, and nothing undoes it (ADR 0067). Turn round swaps the two
+    /// places of one name; Rename asks for a new name as Rename does.
     fn grooming_asked(&mut self, asked: GroomingAsked) -> oldbrainfix_core::Result<()> {
         let key = match asked {
             GroomingAsked::Open(id) => return self.act(Action::SelectNote(id)),
@@ -11867,11 +11876,25 @@ impl App {
                 self.grooming.put_off(&key);
                 return Ok(());
             }
+            GroomingAsked::Turn(key) => {
+                self.grooming.turn(&key);
+                return Ok(());
+            }
+            GroomingAsked::Rename(id) => return self.act(Action::Rename(id)),
             GroomingAsked::DoIt(key) => key,
         };
         let Some(group) = self.grooming.take(&key) else {
             return Ok(());
         };
+        if let oldbrainfix_core::GroomingGroup::SameName(same) = &group {
+            let (into, from) = self.grooming.pair(same);
+            match Places::new(&self.store).merge_place(from, into) {
+                // A sync changed them since the search: the group goes.
+                Err(oldbrainfix_core::Error::Invalid(_)) => {}
+                merged => merged?,
+            }
+            return self.grooming.settle(&self.store);
+        }
         if let oldbrainfix_core::GroomingGroup::ImportArea(area) = &group {
             let to = Selection::Place(area.area_id.clone());
             return self.act(Action::Select(to));
@@ -23370,6 +23393,7 @@ impl App {
                             key,
                             proposal: t.desk_grooming_keep_one(going, &place),
                             notes: notes(d.notes.as_slice(), Some(d.keep.as_str())),
+                            ..GroupShown::doable()
                         }
                     }
                     GroomingGroup::Junk(j) => {
@@ -23382,6 +23406,7 @@ impl App {
                             key,
                             proposal,
                             notes: notes(j.notes.as_slice(), None),
+                            ..GroupShown::doable()
                         }
                     }
                     GroomingGroup::OlderVersions(v) => {
@@ -23394,6 +23419,7 @@ impl App {
                             key,
                             proposal,
                             notes: notes(v.notes.as_slice(), Some(v.keep.as_str())),
+                            ..GroupShown::doable()
                         }
                     }
                     GroomingGroup::OneSubject(o) => {
@@ -23407,6 +23433,7 @@ impl App {
                             key,
                             proposal,
                             notes: notes(o.notes.as_slice(), Some(o.keep.as_str())),
+                            ..GroupShown::doable()
                         }
                     }
                     GroomingGroup::ImportArea(a) => {
@@ -23421,17 +23448,65 @@ impl App {
                             key,
                             proposal: t.desk_grooming_import_area(a.count as i64, &name, &since),
                             notes: Vec::new(),
+                            ..GroupShown::doable()
                         }
                     }
-                    // Not shown yet (obf-1221): the search leaves them out.
-                    GroomingGroup::SameName(s) => GroupShown {
-                        key,
-                        proposal: s.name.clone(),
-                        notes: Vec::new(),
-                    },
+                    GroomingGroup::SameName(s) => self.grooming_same(key, s),
                 }
             })
             .collect()
+    }
+
+    /// A group of two Areas, or two Topics of one Area, of one name as it
+    /// shows (obf-1221), as the phone's: the clash by the name the first
+    /// shows, what Do it does or that they cannot be merged here, what
+    /// each holds; Do it and Turn round where they may be merged, Turn
+    /// round not where a help Area is kept; Rename of the second, else of
+    /// the first where only it may be renamed.
+    fn grooming_same(&self, key: String, s: &oldbrainfix_core::SameName) -> GroupShown {
+        let t = self.t;
+        let (into, from) = self.grooming.pair(s);
+        let shown = |id: &str| Some(self.shown_name(id)).filter(|n| !n.is_empty());
+        let name = shown(into).unwrap_or_else(|| s.name.clone());
+        let (proposal, kind) = match &s.area_id {
+            None => (t.grooming_same_areas(&name), "area"),
+            Some(area) => {
+                let area = shown(area).unwrap_or_default();
+                (t.grooming_same_topics(&name, &area), "topic")
+            }
+        };
+        let said = match (s.mergeable, kind) {
+            (false, _) => t.grooming_same_apart(),
+            (true, "area") => t.grooming_same_areas_proposal(),
+            (true, _) => t.grooming_same_topics_proposal(),
+        };
+        let holds = |id: &str| {
+            let held = self.grooming.holds(id);
+            match kind {
+                "area" => t.grooming_same_area_holds(held.notes as i64, held.topics as i64),
+                _ => t.grooming_same_topic_holds(held.notes as i64),
+            }
+        };
+        let rename = if self.grooming.holds(from).renamable {
+            Some((t.grooming_same_rename(kind), from.to_string()))
+        } else if self.grooming.holds(into).renamable {
+            Some((t.grooming_same_rename_first(kind), into.to_string()))
+        } else {
+            None
+        };
+        GroupShown {
+            key,
+            proposal,
+            lines: vec![
+                said.to_string(),
+                t.grooming_same_first(kind, &holds(into)),
+                t.grooming_same_second(kind, &holds(from)),
+            ],
+            notes: Vec::new(),
+            do_it: s.mergeable,
+            turn: grooming_view::may_turn(s),
+            rename,
+        }
     }
 
     /// A Note of a Grooming group as it shows (obf-1209): its first

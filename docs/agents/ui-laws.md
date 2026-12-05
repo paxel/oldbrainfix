@@ -1543,7 +1543,8 @@ There are three kinds, and an action takes the first that fits.
   two Topics of one Area, of one name (obf-1221, ADR 0067) come last:
   "Two Areas named Garden", what the first and the second each hold,
   and that Do it merges the second into the first, which cannot be
-  undone; Turn round (text with icon) swaps the two, and Rename the
+  undone; Turn round (text with icon) swaps the two, never when the
+  first is the app's own Area, and Rename the
   second (text with icon) asks for a new name as Rename does. Done or
   renamed apart, the group goes without an announcement. Two that may
   not be merged say so and have no Do it and no Turn round; Rename the
@@ -2851,7 +2852,12 @@ There are three kinds, and an action takes the first that fits.
   Notes merged into “Garden plan”.", "Nothing was merged: these Notes
   changed since the search."); Ctrl+Z brings them back or undoes the
   Merge and takes that line away; on an import Area it shows the Area
-  and moves nothing. With
+  and moves nothing. Two Areas, or two Topics of one Area, of one name
+  (obf-1221, ADR 0067) come last, as on the phone: "Two Areas named
+  Garden", what the first and the second each hold, Do it (merges the
+  second into the first, no notice, no Undo), Turn round (never when
+  the first is the app's own Area) and Rename the second; two that may
+  not be merged say so and offer only Rename. With
   nothing found the place says "Nothing to tidy up."; with the rest put
   off by Later, "Nothing else for now. What you put off with Later shows
   again when you next open Grooming."; a search that broke off says so,

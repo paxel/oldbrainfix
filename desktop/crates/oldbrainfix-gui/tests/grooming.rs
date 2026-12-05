@@ -8,8 +8,10 @@
 //! it says "Nothing to tidy up.". Older versions and conflict copies
 //! (obf-1210) show as duplicates do, and Do it merges them into the
 //! newest, Ctrl+Z undoing the Merge; Logins are never offered to merge
-//! (obf-1216). Driven headless by
-//! egui_kittest.
+//! (obf-1216). Two Areas of one name (obf-1221) show what each holds;
+//! Do it merges the second into the first, Turn round the other way,
+//! never away from a help Area, and two that may not be merged offer
+//! only Rename. Driven headless by egui_kittest.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -30,6 +32,7 @@ use egui::{Key, Modifiers};
 use egui_kittest::kittest::Queryable;
 use egui_kittest::{Harness, Node};
 use oldbrainfix_core::logins::Logins;
+use oldbrainfix_core::places::keys;
 use oldbrainfix_core::{ImportFile, Imports, Notes, Places, SigningKey, Store, parse_time};
 use oldbrainfix_gui::{App, Selection};
 
@@ -453,5 +456,140 @@ fn later_hides_a_group_of_older_versions_and_merges_nothing() -> TestResult {
     assert!(!merged(&harness, &shorter));
     assert!(!merged(&harness, &longer));
     assert_eq!(harness.state().notice(), None);
+    Ok(())
+}
+
+/// Writes the Area `name` past the check that refuses a name taken, as
+/// it may arrive by sync. Its id.
+fn arrived_area(store: &Store, name: &str) -> Result<String, Box<dyn std::error::Error>> {
+    Ok(store.batch(|| {
+        let id = format!("area:{}", store.new_id()?);
+        store.append(&id, keys::TYPE, Some(keys::TYPE_AREA), None)?;
+        store.append(&id, keys::NAME, Some(name), None)?;
+        Ok(id)
+    })?)
+}
+
+/// "Garden" with one Note and, written later, "garden" with two and a
+/// Topic: the ids of the two.
+fn two_gardens(store: &Store) -> Result<(String, String), Box<dyn std::error::Error>> {
+    let places = Places::new(store);
+    let notes = Notes::new(store);
+    let garden = places.add_area("Garden")?.id;
+    notes.capture("Sow the beans", Some(&garden), None)?;
+    let arrived = arrived_area(store, "garden")?;
+    notes.capture("Cut the hedge", Some(&arrived), None)?;
+    notes.capture("Mend the fence", Some(&arrived), None)?;
+    places.add_topic(&arrived, "Beds")?;
+    Ok((garden, arrived))
+}
+
+fn area_is(harness: &Harness<'_, App>, id: &str) -> bool {
+    Places::new(harness.state().store())
+        .area_by_id(id)
+        .unwrap()
+        .is_some()
+}
+
+#[test]
+fn two_areas_of_one_name_show_what_each_holds_and_do_it_merges_the_second() -> TestResult {
+    let store = store()?;
+    let (garden, arrived) = two_gardens(&store)?;
+    let mut harness = shown(store);
+    assert!(shows(&harness, "Two Areas named Garden"));
+    assert!(shows_part(
+        &harness,
+        "Do it merges the second Area into the first"
+    ));
+    assert!(shows(&harness, "The first Area: 1 Note, no Topic"));
+    assert!(shows(&harness, "The second Area: 2 Notes, 1 Topic"));
+    assert!(shows(&harness, "Rename the second"));
+    assert!(shows(&harness, "Turn round"));
+    button(&harness, "Do it").click();
+    harness.run();
+    assert!(area_is(&harness, &garden));
+    assert!(!area_is(&harness, &arrived));
+    let places = Places::new(harness.state().store());
+    assert_eq!(places.topics(&garden)?.len(), 1);
+    assert_eq!(
+        Notes::new(harness.state().store()).count_inside(&garden)?,
+        3
+    );
+    // The group gone says it; nothing at the top, and no Undo.
+    assert_eq!(harness.state().notice(), None);
+    assert!(shows(&harness, NOTHING));
+    Ok(())
+}
+
+#[test]
+fn turn_round_merges_the_first_into_the_second() -> TestResult {
+    let store = store()?;
+    let (garden, arrived) = two_gardens(&store)?;
+    let mut harness = shown(store);
+    button(&harness, "Turn round").click();
+    harness.run();
+    assert!(shows(&harness, "Two Areas named garden"));
+    assert!(shows(&harness, "The first Area: 2 Notes, 1 Topic"));
+    assert!(shows(&harness, "The second Area: 1 Note, no Topic"));
+    button(&harness, "Do it").click();
+    harness.run();
+    assert!(!area_is(&harness, &garden));
+    assert!(area_is(&harness, &arrived));
+    assert_eq!(
+        Notes::new(harness.state().store()).count_inside(&arrived)?,
+        3
+    );
+    assert!(shows(&harness, NOTHING));
+    Ok(())
+}
+
+#[test]
+fn two_areas_that_may_not_be_merged_offer_only_rename() -> TestResult {
+    let store = store()?;
+    let club = Places::new(&store).add_area("Club")?.id;
+    let arrived = arrived_area(&store, "CLUB")?;
+    // Shared and not shared: not alike.
+    store.share(&club)?;
+    let mut harness = shown(store);
+    assert!(shows(&harness, "Two Areas named Club"));
+    assert!(shows_part(&harness, "These two cannot be merged here"));
+    assert!(!shows(&harness, "Do it"));
+    assert!(!shows(&harness, "Turn round"));
+    button(&harness, "Rename the second").click();
+    harness.run();
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    harness.key_press(Key::Backspace);
+    harness.run();
+    harness
+        .get_by(|n| n.is_focused())
+        .type_text("Club at school");
+    harness.run();
+    match harness
+        .query_all_by_role_and_label(Role::Button, "Save")
+        .next_back()
+    {
+        Some(save) => save.click_accesskit(),
+        None => panic!("no Save"),
+    }
+    harness.run();
+    let renamed = Places::new(harness.state().store()).area_by_id(&arrived)?;
+    assert_eq!(renamed.map(|a| a.name).as_deref(), Some("Club at school"));
+    // Renamed apart, the group goes.
+    assert!(!shows(&harness, "Two Areas named Club"));
+    assert!(shows(&harness, NOTHING));
+    Ok(())
+}
+
+#[test]
+fn a_help_area_kept_is_never_turned_round() -> TestResult {
+    let store = store()?;
+    Places::new(&store).add_area("Old Brain Fix")?;
+    let help = "area:help-someone";
+    store.append(help, keys::TYPE, Some(keys::TYPE_AREA), None)?;
+    store.append(help, keys::NAME, Some("Old Brain Fix"), None)?;
+    let harness = shown(store);
+    assert!(shows(&harness, "Two Areas named Old Brain Fix"));
+    assert!(shows(&harness, "Do it"));
+    assert!(!shows(&harness, "Turn round"));
     Ok(())
 }
