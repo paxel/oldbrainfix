@@ -12212,6 +12212,48 @@ abstract class AppLocalizations {
   /// **'Switched off, no screen shows a tip; No more tips does the same.'**
   String get spotSettingsTipsSwitch;
 
+  /// A Spotlight (obf-1043) on the Note editor's Favourite badge (new in 1.0.0, obf-1208, obf-1214): one sentence of what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'With Favourite on, this Note shows in Favourites at the top of the Areas.'**
+  String get spotEditorFavourite;
+
+  /// A Spotlight (obf-1043) on the Note editor's text in Advanced, whose Format bar shows only while typing (new in 1.0.0: colours, highlights, sizes, images, rings and arrows, covered text and the line kind picker, obf-1181 to obf-1184, obf-1189, obf-1190, obf-1214): one sentence of what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'While you type, the Format bar above the keyboard colours, covers, draws and adds images.'**
+  String get spotEditorFormatBar;
+
+  /// A Spotlight (obf-1043) on a Login's One-time code in the Note editor (new in 1.0.0, obf-1195, obf-1196, obf-1214): one sentence of what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the site\'s QR code here; the current one-time code then shows, ready to copy.'**
+  String get spotEditorLoginCode;
+
+  /// A Spotlight (obf-1043) on Favourites at the top of the Areas list (new in 1.0.0, obf-1208, obf-1214): one sentence of what it does and where a star is set; 'Add to Favourites' as the ⋮ menus name it.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.'**
+  String get spotAreasFavourites;
+
+  /// A Spotlight (obf-1043) on Grooming on the Areas list (new in 1.0.0, obf-1209, obf-1210, obf-1214): one sentence of what it does; 'Do it' as its page names the button.
+  ///
+  /// In en, this message translates to:
+  /// **'Grooming finds duplicates, empty Notes and older versions; Do it tidies each group up.'**
+  String get spotAreasGrooming;
+
+  /// A Spotlight (obf-1043) on Select all in the bar of a list of cards while it selects (new in 1.0.0, obf-1206, obf-1214): one sentence of what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all selects every card this list shows, to act on them at once.'**
+  String get spotSelectionAll;
+
+  /// A Spotlight (obf-1043) on Passwords and passkeys in the Settings (obf-1197, obf-1198, obf-1215, obf-1214): one sentence of what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Here your Logins fill passwords in other apps, and sites save passkeys in them.'**
+  String get spotSettingsPasswords;
+
   /// In the Note editor's top bar (obf-1051): takes back the last change made since it opened.
   ///
   /// In en, this message translates to:

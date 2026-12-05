@@ -1255,15 +1255,20 @@ class _PasswordsRowState extends State<_PasswordsRow> {
         label: Text(t.autofillServiceTurnOn),
       );
     }
-    return ControlBelow(
-      key: const ValueKey('passwords'),
-      leading: const Icon(Icons.password_outlined),
-      title: Text(t.passwordsAndPasskeys),
-      subtitle: Text(
-        '$what\n${t.passwordsAndPasskeysDetail}',
-        key: const ValueKey('passwords-state'),
+    // Where Logins reach other apps and sites save passkeys, nowhere else
+    // on a screen (obf-1214).
+    return Spotlight(
+      id: 'settings-passwords',
+      child: ControlBelow(
+        key: const ValueKey('passwords'),
+        leading: const Icon(Icons.password_outlined),
+        title: Text(t.passwordsAndPasskeys),
+        subtitle: Text(
+          '$what\n${t.passwordsAndPasskeysDetail}',
+          key: const ValueKey('passwords-state'),
+        ),
+        control: control,
       ),
-      control: control,
     );
   }
 }

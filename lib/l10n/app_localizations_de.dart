@@ -7702,6 +7702,34 @@ class AppLocalizationsDe extends AppLocalizations {
       'Ausgeschaltet zeigt keine Seite einen Tipp; „Keine Tipps mehr“ tut dasselbe.';
 
   @override
+  String get spotEditorFavourite =>
+      'Steht Favorit auf Ein, erscheint diese Notiz in den Favoriten oben bei den Bereichen.';
+
+  @override
+  String get spotEditorFormatBar =>
+      'Beim Schreiben färbt, verdeckt und zeichnet die Formatleiste über der Tastatur und fügt Bilder ein.';
+
+  @override
+  String get spotEditorLoginCode =>
+      'Scanne hier den QR-Code der Website; dann steht der aktuelle Einmalcode zum Kopieren da.';
+
+  @override
+  String get spotAreasFavourites =>
+      '„Zu Favoriten hinzufügen“ im ⋮ eines Bereichs, Themas oder einer Karte listet es hier.';
+
+  @override
+  String get spotAreasGrooming =>
+      'Aufräumen findet Doppeltes, leere Notizen und ältere Fassungen; „Erledigen“ räumt jede Gruppe auf.';
+
+  @override
+  String get spotSelectionAll =>
+      '„Alle auswählen“ wählt jede Karte dieser Liste aus, um mit allen zugleich etwas zu tun.';
+
+  @override
+  String get spotSettingsPasswords =>
+      'Hier füllen deine Zugänge Passwörter in anderen Apps aus, und Websites speichern Passkeys darin.';
+
+  @override
   String get editorUndo => 'Rückgängig';
 
   @override

@@ -655,27 +655,35 @@ class _AreasScreenState extends State<AreasScreen>
   }
 
   /// The place Favourites at the top of the Areas (obf-1208): a star,
-  /// its name and how many it lists.
-  Widget _favouritesRow(AppLocalizations t) => _PlaceRow(
-    key: const ValueKey('favourites-row'),
-    title: t.favouritesTitle,
-    subtitle: t.favouritesCount(_favourites),
-    leading: Icon(Icons.star, color: Theme.of(context).colorScheme.primary),
-    onTap: _openFavourites,
-    menu: null,
+  /// its name and how many it lists; its tip says where a star is set
+  /// (obf-1214).
+  Widget _favouritesRow(AppLocalizations t) => Spotlight(
+    id: 'areas-favourites',
+    child: _PlaceRow(
+      key: const ValueKey('favourites-row'),
+      title: t.favouritesTitle,
+      subtitle: t.favouritesCount(_favourites),
+      leading: Icon(Icons.star, color: Theme.of(context).colorScheme.primary),
+      onTap: _openFavourites,
+      menu: null,
+    ),
   );
 
   /// The place Grooming under Favourites (obf-1209): its name alone, no
-  /// count, as it searches only when opened.
-  Widget _groomingRow(AppLocalizations t) => _PlaceRow(
-    key: const ValueKey('grooming-row'),
-    title: t.groomingTitle,
-    leading: Icon(
-      Icons.cleaning_services_outlined,
-      color: Theme.of(context).colorScheme.primary,
+  /// count, as it searches only when opened; its tip says what it finds
+  /// (obf-1214).
+  Widget _groomingRow(AppLocalizations t) => Spotlight(
+    id: 'areas-grooming',
+    child: _PlaceRow(
+      key: const ValueKey('grooming-row'),
+      title: t.groomingTitle,
+      leading: Icon(
+        Icons.cleaning_services_outlined,
+        color: Theme.of(context).colorScheme.primary,
+      ),
+      onTap: _openGrooming,
+      menu: null,
     ),
-    onTap: _openGrooming,
-    menu: null,
   );
 
   /// Who a Shared [area] is shared with, under its name; null for one

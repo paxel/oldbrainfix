@@ -28,8 +28,8 @@ class SpotlightItem {
 }
 
 /// The tips of every screen, in the order its tour shows them. A ticket
-/// that adds something to a screen appends that thing's tip to its
-/// screen here, and never adds it to [before070].
+/// that adds something to a screen adds that thing's tip to its screen
+/// here, and never adds it to [before070].
 final Map<String, List<SpotlightItem>> spotlightManifest = {
   'agenda': [
     SpotlightItem('agenda-plus', (t) => t.spotAgendaPlus),
@@ -49,8 +49,19 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('editor-remind', (t) => t.spotEditorRemind),
     SpotlightItem('editor-code-language', (t) => t.spotEditorCodeLanguage),
     SpotlightItem('editor-linked-from', (t) => t.spotEditorLinkedFrom),
+    SpotlightItem('editor-favourite', (t) => t.spotEditorFavourite),
+    SpotlightItem('editor-format-bar', (t) => t.spotEditorFormatBar),
+    SpotlightItem('editor-login-code', (t) => t.spotEditorLoginCode),
+    // Last, as the UI laws say (obf-1072).
     SpotlightItem('editor-add-part', (t) => t.spotEditorAddPart),
   ],
+  // The Areas list beside the Agenda.
+  'areas': [
+    SpotlightItem('areas-favourites', (t) => t.spotAreasFavourites),
+    SpotlightItem('areas-grooming', (t) => t.spotAreasGrooming),
+  ],
+  // The bar of a list of cards while it selects.
+  'selection': [SpotlightItem('selection-all', (t) => t.spotSelectionAll)],
   // An Area's list and a Topic's alike.
   'area': [
     SpotlightItem('area-search', (t) => t.spotAreaSearch),
@@ -73,6 +84,7 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('settings-features', (t) => t.spotSettingsFeatures),
     SpotlightItem('settings-grammar', (t) => t.spotSettingsGrammar),
     SpotlightItem('settings-tips-switch', (t) => t.spotSettingsTipsSwitch),
+    SpotlightItem('settings-passwords', (t) => t.spotSettingsPasswords),
   ],
 };
 
@@ -314,7 +326,9 @@ class _SpotlightScopeState extends State<SpotlightScope> {
         useSafeArea: false,
         builder: (context) => SpotlightTip(
           target: rect,
-          measure: anchor.rect,
+          // By its id: the element may come back built anew elsewhere,
+          // as Quiet today going into ⋮ when the bar fills.
+          measure: () => _anchorOn(route, item.id)?.rect(),
           text: item.text(context.t),
           isLast: i == due.length - 1,
         ),
@@ -323,8 +337,9 @@ class _SpotlightScopeState extends State<SpotlightScope> {
         case SpotlightAnswer.next:
           continue;
         case SpotlightAnswer.gone:
-          // Its page went out of sight, as under the App Lock: the rest
-          // stays due for its next showing.
+          // Its page went out of sight, as under the App Lock, or the
+          // element left the page (obf-1214): the rest stays due for its
+          // next showing.
           return;
         case SpotlightAnswer.off:
           // No more tips: "Show tips" goes off at once; the rest stays
@@ -405,18 +420,32 @@ class SpotlightHold extends InheritedWidget {
 
   const SpotlightHold({super.key, required this.held, required super.child});
 
+  /// Whether the hold over [context] holds: one set under it holds too
+  /// while this one does, as the nearest is the one asked.
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SpotlightHold>()?.held ??
+      false;
+
   @override
   bool updateShouldNotify(SpotlightHold old) => old.held != held;
 }
 
 /// The element the tip [id] points at. Once it shows, on the page on
 /// top, its screen's tour runs for the tips still due; again when its
-/// page comes back on top or out from under the App Lock.
+/// page comes back on top or out from under the App Lock. While not [on]
+/// it is its child alone, kept in the tree so a child with a state of
+/// its own, as a text field, keeps it when the tip comes to apply.
 class Spotlight extends StatefulWidget {
   final String id;
+  final bool on;
   final Widget child;
 
-  const Spotlight({super.key, required this.id, required this.child});
+  const Spotlight({
+    super.key,
+    required this.id,
+    this.on = true,
+    required this.child,
+  });
 
   @override
   State<Spotlight> createState() => _SpotlightState();
@@ -457,7 +486,10 @@ class _SpotlightState extends State<Spotlight> with RouteAware {
   @override
   void didUpdateWidget(Spotlight old) {
     super.didUpdateWidget(old);
-    if (old.id == widget.id) return;
+    if (old.id == widget.id) {
+      if (widget.on && !old.on) _scope?._ask(this);
+      return;
+    }
     _scope?._remove(this);
     id = widget.id;
     _scope?._add(this);
@@ -485,9 +517,9 @@ class _SpotlightState extends State<Spotlight> with RouteAware {
   }
 
   /// Where it shows in the box tips paint in; none while it is out of
-  /// sight, held, or of no size.
+  /// sight, held, not [Spotlight.on], or of no size.
   Rect? rect() {
-    if (!mounted) return null;
+    if (!mounted || !widget.on) return null;
     if (!TickerMode.getValuesNotifier(context).value.enabled) return null;
     if (context.getInheritedWidgetOfExactType<SpotlightHold>()?.held ?? false) {
       return null;
@@ -568,9 +600,9 @@ const tipInflate = 6.0;
 }
 
 /// One tip: the page dimmed with [target] cut out of it and a card
-/// beside it. [measure] follows the element should it move, as when the
-/// keyboard goes; null from it closes the tip as gone. Public so a test
-/// places it without a tour.
+/// beside it. [measure] follows the element after every frame should it
+/// move, as when the keyboard goes; null from it closes the tip as gone.
+/// Public so a test places it without a tour.
 class SpotlightTip extends StatefulWidget {
   final Rect target;
   final Rect? Function()? measure;
@@ -589,48 +621,36 @@ class SpotlightTip extends StatefulWidget {
   State<SpotlightTip> createState() => _SpotlightTipState();
 }
 
-class _SpotlightTipState extends State<SpotlightTip>
-    with WidgetsBindingObserver {
+class _SpotlightTipState extends State<SpotlightTip> {
   late Rect _target = widget.target;
   var _closing = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
+    if (widget.measure != null) {
+      WidgetsBinding.instance.addPostFrameCallback(_follow);
+    }
   }
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _remeasure();
-  }
-
-  @override
-  void didChangeMetrics() => _remeasure();
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) => _remeasure();
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  /// Looks where the element is once the frame is laid out.
-  void _remeasure() {
+  /// Looks where the element is after every frame while the tip shows
+  /// (obf-1214): the page under it may move it, as a bar that loses a
+  /// button, or take it away. A frame comes only when something changed,
+  /// so nothing is drawn for this while the page stands still.
+  void _follow(Duration _) {
     final measure = widget.measure;
-    if (measure == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _closing) return;
+    if (!mounted || _closing || measure == null) return;
+    // A page over the tip, as a share opening Capture, hides its element
+    // too: the tip waits under it, and a close would pop that page.
+    if (ModalRoute.isCurrentOf(context) ?? true) {
       final now = measure();
       if (now == null) {
         _close(SpotlightAnswer.gone);
-      } else if (now != _target) {
-        setState(() => _target = now);
+        return;
       }
-    });
+      if (now != _target) setState(() => _target = now);
+    }
+    WidgetsBinding.instance.addPostFrameCallback(_follow);
   }
 
   void _close(SpotlightAnswer answer) {

@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/l10n.dart';
+import 'package:oldbrainfix/src/agenda_reader.dart';
 import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/routine_editor_screen.dart'
+    show deviceWallClock;
 import 'package:oldbrainfix/src/spotlight.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -19,10 +24,52 @@ const _new070 = {
   'settings': ['settings-show-tips', 'settings-grammar'],
 };
 
+/// The tips of 1.0.0's new things (obf-1214): never in [before070]
+/// either, so an updated Device shows them once.
+const _new100 = {
+  'editor': ['editor-favourite', 'editor-format-bar', 'editor-login-code'],
+  'areas': ['areas-favourites', 'areas-grooming'],
+  'selection': ['selection-all'],
+  'settings': ['settings-passwords'],
+};
+
 Set<String> _seen(Store store, String screen) => {
   for (final id in seenSpotlights(store, screen).split(','))
     if (id.isNotEmpty) id,
 };
+
+/// Reads as [InlineAgendaReader] does, but hands the Agenda's rows over
+/// a moment later, as the app's isolate does (#207).
+class _LateReader implements AgendaReader {
+  const _LateReader();
+
+  static const _inline = InlineAgendaReader();
+
+  @override
+  FutureOr<AgendaLoad> load(
+    Store store,
+    WallClock wallClock,
+    UnitSystem system,
+  ) {
+    final load = _inline.load(store, wallClock, system);
+    return Future.delayed(const Duration(seconds: 1), () => load);
+  }
+
+  @override
+  FutureOr<AgendaLoad> read(
+    Store store,
+    WallClock wallClock,
+    UnitSystem system,
+  ) => _inline.read(store, wallClock, system);
+
+  @override
+  FutureOr<AlarmPlanRead> plan(
+    Store store,
+    WallClock wallClock,
+    AppLocalizations t,
+    String locale,
+  ) => _inline.plan(store, wallClock, t, locale);
+}
 
 /// A word holds a letter or a digit; "+" and "…" are none.
 int _words(String text) => text
@@ -63,7 +110,10 @@ void main() {
           expect(items, contains(id), reason: '$screen: $id');
         }
       }
-      for (final MapEntry(key: screen, value: ids) in _new070.entries) {
+      for (final MapEntry(key: screen, value: ids) in {
+        ..._new070,
+        ..._new100,
+      }.entries) {
         for (final id in ids) {
           expect(spotlightScreenOf(id), screen, reason: id);
           expect(before070[screen] ?? const [], isNot(contains(id)));
@@ -104,7 +154,10 @@ void main() {
       for (final MapEntry(key: screen, value: ids) in before070.entries) {
         expect(_seen(store, screen), ids.toSet(), reason: screen);
       }
-      for (final MapEntry(key: screen, value: ids) in _new070.entries) {
+      for (final MapEntry(key: screen, value: ids) in {
+        ..._new070,
+        ..._new100,
+      }.entries) {
         final due = {
           for (final item in dueSpotlights(
             seenSpotlights(store, screen),
@@ -345,6 +398,101 @@ void main() {
       expect(tip, findsNothing);
     });
 
+    testWidgets('a tip follows its element when the page moves it in a '
+        'later frame (obf-1214)', (tester) async {
+      markSpotlightsSeen(store, 'agenda', [
+        'agenda-plus',
+        'agenda-unsorted',
+        'agenda-browse',
+        'agenda-profile',
+      ]);
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotAgendaToday), findsOneWidget);
+      final card = find.byKey(const ValueKey('spotCard'));
+      final before = tester.getRect(card);
+
+      // The Unsorted count comes in above it: Today moves down by 48.
+      unsorted.value = true;
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotAgendaToday), findsOneWidget);
+      expect(tester.getRect(card).top, before.top + 48);
+    });
+
+    testWidgets('a page pushed over a tip stays; back, the tip still '
+        'answers (obf-1214)', (tester) async {
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotAgendaPlus), findsOneWidget);
+      final navigator = tester.state<NavigatorState>(
+        find.byType(Navigator).first,
+      );
+      navigator
+          .push(
+            MaterialPageRoute<void>(
+              builder: (_) => const Scaffold(body: Text('on top')),
+            ),
+          )
+          .ignore();
+      await tester.pumpAndSettle();
+      expect(find.text('on top'), findsOneWidget);
+
+      navigator.pop();
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotAgendaPlus), findsOneWidget);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotAgendaToday), findsOneWidget);
+    });
+
+    testWidgets('a tip whose element leaves the page closes (obf-1214)', (
+      tester,
+    ) async {
+      markSpotlightsSeen(store, 'agenda', ['agenda-plus', 'agenda-today']);
+      unsorted.value = true;
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotAgendaUnsorted), findsOneWidget);
+
+      unsorted.value = false;
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotAgendaUnsorted), findsNothing);
+    });
+
+    testWidgets('an element not on gets no tip until it is on '
+        '(obf-1214)', (tester) async {
+      final on = ValueNotifier(false);
+      addTearDown(on.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          navigatorObservers: [spotlightRoutes],
+          builder: (context, child) => SpotlightScope(
+            store: store,
+            child: child ?? const SizedBox.shrink(),
+          ),
+          home: Scaffold(
+            body: ValueListenableBuilder<bool>(
+              valueListenable: on,
+              builder: (_, shows, _) => Spotlight(
+                id: 'editor-format-bar',
+                on: shows,
+                child: const TextField(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tip, findsNothing);
+      expect(_seen(store, 'editor'), isEmpty);
+
+      on.value = true;
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotEditorFormatBar), findsOneWidget);
+    });
+
     testWidgets('Skip ends the tour and marks the rest shown; an absent '
         'element stays due', (tester) async {
       await tester.pumpWidget(host());
@@ -524,7 +672,11 @@ void main() {
     setUp(() => store = Store.inMemory()..alarmSetupDone = true);
     tearDown(() => store.close());
 
-    Future<void> start(WidgetTester tester, {bool spotlights = true}) async {
+    Future<void> start(
+      WidgetTester tester, {
+      bool spotlights = true,
+      AgendaReader? reader,
+    }) async {
       tester.platformDispatcher.localesTestValue = [const Locale('en')];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
       await tester.pumpWidget(
@@ -533,6 +685,7 @@ void main() {
           alarms: FakeAlarms(),
           profile: FakeProfilePlatform(name: 'Pixel'),
           spotlights: spotlights,
+          agendaReader: reader ?? const InlineAgendaReader(),
         ),
       );
       await tester.pumpAndSettle();
@@ -556,6 +709,71 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('spotNext')));
       await tester.pumpAndSettle();
       expect(find.byType(SpotlightTip), findsNothing);
+    });
+
+    testWidgets('an updated Device sees Favourites and Grooming explained '
+        'on the Areas list (obf-1214)', (tester) async {
+      store.starterSetOffered = true;
+      await start(tester);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('browse')));
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotAreasFavourites), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotAreasGrooming), findsOneWidget);
+      expect(find.text(en.spotDone), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SpotlightTip), findsNothing);
+      expect(_seen(store, 'areas'), {'areas-favourites', 'areas-grooming'});
+    });
+
+    testWidgets('the Note editor shows its new tips in place: Favourite, '
+        'then the Format bar\'s on the text (obf-1214)', (tester) async {
+      store.starterSetOffered = true;
+      Notes(store).capture('Buy milk');
+      seedSpotlights(store, firstStartDue: false);
+      markAllSpotlightsSeen(store);
+      store.removeLocalSetting(spotlightKey('editor'));
+      markSpotlightsSeen(store, 'editor', [
+        for (final item in spotlightManifest['editor']!)
+          if (!{'editor-favourite', 'editor-format-bar'}.contains(item.id))
+            item.id,
+      ]);
+      await start(tester);
+      await tester.tap(find.byKey(const ValueKey('browse')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(en.allNotesTitle));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.text('Buy milk').first);
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotEditorFavourite), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      // The text lost its focus to the card, and the tip stays.
+      expect(find.text(en.spotEditorFormatBar), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotEditorFormatBar), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SpotlightTip), findsNothing);
+    });
+
+    testWidgets('on a quiet day the Quiet today tip does not show, and '
+        'stays due, while the Agenda reads late (obf-1214)', (tester) async {
+      store.starterSetOffered = true;
+      store.quietToday(deviceWallClock);
+      await start(tester, reader: const _LateReader());
+      // Nothing shows while the rows are on their way.
+      expect(find.byType(SpotlightTip), findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('quietDayLine')), findsOneWidget);
+      expect(find.byType(SpotlightTip), findsNothing);
+      expect(_seen(store, 'agenda'), isNot(contains('agenda-quiet')));
     });
 
     testWidgets('a new person gets the Agenda\'s whole tour after the '

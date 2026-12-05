@@ -7614,6 +7614,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'Switched off, no screen shows a tip; No more tips does the same.';
 
   @override
+  String get spotEditorFavourite =>
+      'With Favourite on, this Note shows in Favourites at the top of the Areas.';
+
+  @override
+  String get spotEditorFormatBar =>
+      'While you type, the Format bar above the keyboard colours, covers, draws and adds images.';
+
+  @override
+  String get spotEditorLoginCode =>
+      'Scan the site\'s QR code here; the current one-time code then shows, ready to copy.';
+
+  @override
+  String get spotAreasFavourites =>
+      'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.';
+
+  @override
+  String get spotAreasGrooming =>
+      'Grooming finds duplicates, empty Notes and older versions; Do it tidies each group up.';
+
+  @override
+  String get spotSelectionAll =>
+      'Select all selects every card this list shows, to act on them at once.';
+
+  @override
+  String get spotSettingsPasswords =>
+      'Here your Logins fill passwords in other apps, and sites save passkeys in them.';
+
+  @override
   String get editorUndo => 'Undo';
 
   @override

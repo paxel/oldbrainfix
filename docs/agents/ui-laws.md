@@ -1334,6 +1334,13 @@ There are three kinds, and an action takes the first that fits.
   the fold is scrolled into sight first. A tip whose element is not on
   the screen (Advanced only in Simple, Linked from without a link)
   waits for a visit where it is.
+- **A tip follows its element** (obf-1214): while it shows, the light
+  and the card move with the element after every frame the page draws,
+  as when a bar loses a button, and the tip closes as soon as the
+  element leaves the page, the rest of the tour still due. The phone's
+  Agenda starts its tour only once its first rows are read, so a tip
+  does not point at a button that goes with them, as Quiet today on a
+  quiet day.
 - The marks are this Device's (local settings), and "Show tips again"
   in the Settings brings every tip back on it. Tests, kittests and the
   screenshot generators show none; no guide frame shows a tip.
