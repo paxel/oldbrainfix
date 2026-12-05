@@ -36,7 +36,7 @@ The model is told to link every Note it uses as an app link (ADR 0046), `[title]
 - An AI Task opened for each question (rejected: sync would pause for every question).
 - The provider's SDK or an HTTP crate with an async runtime (rejected: the desktop has none, and the protocol is two JSON requests).
 - `http://` to any address (rejected: the key and the Notes read would cross the internet unencrypted).
-- Answers kept until the app quits (rejected, Q632: most questions are throwaway, and the log keeps everything forever).
+- Answers kept until the app quits (rejected, Q632: most questions are throwaway, and the log keeps everything forever). Reversed by obf-1228, below: the thread is kept on the Device, outside the log.
 - Ollama's `think: false` for "Let the model think" off (rejected, #318: `/v1/chat/completions` ignores it, tried on 0.40.13), and `/no_think` in the user's turn (rejected: a soft switch of Qwen3's hybrid models only, words in the question for every other model).
 
 ## Consequences
@@ -116,11 +116,11 @@ Amended by #315 (Q720): the answers stood the newest first under the field, and 
 - **Edit** beside each question puts it into the field with the cursor at its end; the question keeps its place in the thread, and the one asked from the field joins the thread at its end. Edit is greyed while a question runs, as the field is. On the desktop, Up in the empty field fetches the last question asked.
 - **What the model sees.** Each question is still one conversation of its own with the earlier questions and answers of the thread before it, as text; a question asked again after Edit goes after the whole thread, the earlier wording included. The earlier exchanges no longer go as turns of their own but as one block in the question's turn: after the time, "Earlier in this session, for context only:", each exchange as `Q: …` and `A: …`, then "My question now: …". A question without earlier exchanges is sent as before. The phone still sends each question as its own `POST /ask` with the earlier exchanges (ADR 0003); nothing on the wire changes.
 - **Why one block.** With the earlier exchanges as turns of their own, `qwen2.5:3b` answered "What is the wifi password?" after "Where is my passport?" with the passport again, or said "That's not in your Notes" without searching: the e2e checks of two questions in a session were green 3 of 5 times on the panel and 0 of 5 on the phone. Replayed against the model ten times each, with the quoted `search_first`: a thread of two followed by a third question found and read its Note 10 of 10 times as one block, 8 of 10 as turns; a follow-up that needs the earlier question ("And the spare house key?" after the passport) 9 of 10 against 6 of 10. Passport then wifi, the first answer as the model gave it, scored 7 of 10 as one block against 9 of 10 as turns.
-- **The thread lives as the answers did** (Q632): it is gone once the panel is left or the page closed, and Start over drops it. Nothing new is stored, and the AI port gains no tool.
+- **The thread lives as the answers did** (Q632): it is gone once the panel is left or the page closed, and Start over drops it. Nothing new is stored, and the AI port gains no tool. Reversed by obf-1228, below: the thread stays until Start over.
 
 ### Considered Options
 
-- Keeping the thread until the app quits (rejected: Q632 decided that an answer is gone when the panel closes, and #315 asks for a thread, not for a longer life).
+- Keeping the thread until the app quits (rejected: Q632 decided that an answer is gone when the panel closes, and #315 asks for a thread, not for a longer life). Reversed by obf-1228, below.
 - An edited question replacing its place in the thread and dropping the questions after it (rejected: it throws away answers the user may still want, and the thread no longer shows what was asked).
 - Up walking further back through the questions, as a shell does (left out: #315 asks for the last question; Edit reaches every other).
 - The earlier exchanges as turns of their own, each earlier question marked "Earlier question:" and the current one "Answer this question now:" (rejected: with the quoted nudge 5, 5 and 4 of 5 for passport then wifi, the thread and the follow-up, measured in five replays only; with the unquoted nudge 4, 3 and 3 of 5).
@@ -191,3 +191,18 @@ Amended by obf-1223 (1.0.1, #550): asked "wie kannst du mir helfen?", Ask search
 - The guide as a Flutter asset handed to the Dart core, as `assets/help/whats_new.json` (rejected: the core would need it handed in on every question; a const needs nothing).
 - Two generated files, a Dart const and a text file for the desktop core (rejected: one file both read cannot drift).
 - The nudges off for every provider (rejected: `qwen2.5:3b` still answers from an excerpt or without a search, as #314 found).
+
+## The thread stays until Start over (obf-1228)
+
+Amended by obf-1228 (1.0.1, #555), reversing Q632: an answer often links the Notes it came from, and the user follows a link to read one and comes back to ask on. On the phone the thread was gone once the page was left, so a link in an answer that leaves the page, such as one to the Agenda, lost the investigation, and so did a restart of the app, such as after a link to the web sent it to the background.
+
+- **Kept until Start over.** The panel and the phone's page keep their thread, the questions answered with their answers, through leaving the panel or the page, opening a Note from it and a restart of the app; only Start over drops it. A question still asked when the page is left is still dropped, and a question not answered is not kept.
+- **On this Device only.** The thread is a local setting of the Device (ADR 0008), `askThread`, under the same key and in the same shape in both cores (`ask_thread.dart`, `ask_thread.rs`): a JSON list, the oldest first, each exchange with its question, the answer's text, the Notes it links (`notes`) and read (`read`), `cut` and `unchecked`, the provider's name and the model, which Report answer names, and the Notes it was kept as (`kept`) and added to last (`added`), by id. The provider's address and key are not kept with it. It is never synced, never in the log and in no Backup, under the same protection as the store.
+- **Nothing Hidden from AI kept with it.** Each time the thread is read, the Notes it names that are now Hidden from AI, or no longer on the Device, are left out: their ids, and their links in the answers, whose words stay as plain text, as the check of the answer's links does (#294); what is left out is written back so. The words of an answer stay as the model gave them, and go along with a follow-up as before. A Note in a closed locked Area or in the trash stays in the thread and is only not shown, as before.
+- **Titles are read again.** The thread keeps Notes by id; the titles under an answer are read from the Notes when it is shown.
+
+### Considered Options
+
+- The thread in the app's own storage beside the store, such as SharedPreferences on the phone (rejected: the thread holds what the Notes say, and belongs under the store's protection).
+- Several saved threads with a list and New chat (left for 1.1.0).
+- Dropping a Note from the thread at once when it is marked Hidden from AI (left out: a mark may arrive by sync while Ask is not open; reading the thread checks every mark, whoever set it).

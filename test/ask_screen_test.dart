@@ -63,6 +63,7 @@ void main() {
     Size size = const Size(1200, 3600),
     BundlePlatform bundles = const NoBundles(),
     Locale locale = const Locale('en'),
+    bool linksOpenPages = false,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -75,7 +76,19 @@ void main() {
         builder: (context, child) => AnnouncementsScope(
           announcements: announcements,
           child: AppLinkScope(
-            onOpen: (_, link) async => opened.add(link),
+            onOpen: (context, link) async {
+              opened.add(link);
+              if (!linksOpenPages) return;
+              // A page for the link, as the app opens a Note.
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(),
+                    body: Text('page of ${link.target}'),
+                  ),
+                ),
+              );
+            },
             child: BundleScope(
               bundles: bundles,
               child: AskBotScope(
@@ -463,6 +476,141 @@ void main() {
       await tester.tap(key('ask-kept-0'));
       await tester.pumpAndSettle();
       expect(opened, [AppLink(AppLinkKind.note, kept.id)]);
+    });
+  });
+
+  group('the thread kept (obf-1228)', () {
+    Future<void> reopen(WidgetTester tester) async {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('stays through leaving the page and a new start of the app '
+        'until Start over, on this phone only', (tester) async {
+      store.allowAsking(fakeClaude);
+      final passport = Notes(store).capture('Passport\nIn the blue folder');
+      final fake = FakeProvider(
+        answer: (question) => question.startsWith('Where')
+            ? 'In the [blue folder](oldbrainfix://note/${passport.id}).'
+            : 'Since May.',
+      );
+      reads(fake, [passport]);
+      await pumpAsk(tester, fake);
+      await ask(tester, 'Where is my passport?');
+      await ask(tester, 'Since when?');
+      await tester.tap(key('ask-keep-1'));
+      await tester.pumpAndSettle();
+      final entries = store.allEntries().length;
+
+      await reopen(tester);
+      expect(
+        tester.widget<Text>(key('ask-question-0')).data,
+        'Where is my '
+        'passport?',
+      );
+      expect(tester.widget<Text>(key('ask-question-1')).data, 'Since when?');
+      expect(key('ask-source-0-${passport.id}'), findsOneWidget);
+      expect(key('ask-kept-1'), findsOneWidget, reason: 'kept, as before');
+      expect(store.allEntries(), hasLength(entries), reason: 'not in the log');
+
+      // A new start of the app: another widget tree on the same store.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpAsk(tester, fake);
+      expect(find.text('Since when?'), findsOneWidget);
+      expect(key('ask-source-0-${passport.id}'), findsOneWidget);
+      await ask(tester, 'Anything else?');
+      expect(
+        fake.turns.last,
+        contains('Q: Where is my passport?'),
+        reason: 'a follow-up carries the thread kept',
+      );
+      expect(key('ask-question-2'), findsOneWidget);
+
+      await tester.tap(key('ask-start-over'));
+      await tester.pumpAndSettle();
+      expect(key('ask-question-0'), findsNothing);
+      expect(store.askThread(), isEmpty);
+      await reopen(tester);
+      expect(key('ask-question-0'), findsNothing);
+      expect(key('ask-start-over'), findsNothing);
+    });
+
+    testWidgets('leaves out a Note Hidden from AI after the answer', (
+      tester,
+    ) async {
+      store.allowAsking(fakeClaude);
+      final passport = Notes(store).capture('Passport\nIn the blue folder');
+      final booth = Notes(store).capture('Photo booth at the station');
+      final fake = FakeProvider(
+        answer: (_) =>
+            'In the [blue folder](oldbrainfix://note/${passport.id}).',
+      );
+      reads(fake, [booth, passport]);
+      await pumpAsk(tester, fake);
+      await ask(tester, 'Where is my passport?');
+      expect(key('ask-source-0-${passport.id}'), findsOneWidget);
+      expect(key('ask-also-read-0-${booth.id}'), findsOneWidget);
+
+      store.setHiddenFromAi(passport.id, true);
+      await reopen(tester);
+      expect(key('ask-answer-0'), findsOneWidget, reason: 'the answer stays');
+      expect(key('ask-source-0-${passport.id}'), findsNothing);
+      expect(key('ask-also-read-0-${booth.id}'), findsOneWidget);
+      final kept = store.localSetting(AskThread.askThreadKey) ?? '';
+      expect(kept, contains(booth.id));
+      expect(kept, isNot(contains(passport.id)));
+      await tester.tapOnText(find.textRange.ofSubstring('blue folder'));
+      await tester.pumpAndSettle();
+      expect(opened, isEmpty, reason: 'its link is words now');
+    });
+
+    testWidgets('a link in an answer works after coming back from the '
+        'last one, and after the app was in the background', (tester) async {
+      store.allowAsking(fakeClaude);
+      final passport = Notes(store).capture('Passport\nIn the blue folder');
+      final card = Notes(store).capture('ID card\nIn the desk');
+      final fake = FakeProvider(
+        answer: (_) =>
+            'In the [blue folder](oldbrainfix://note/${passport.id}) and '
+            'the [desk](oldbrainfix://note/${card.id}).',
+      );
+      reads(fake, [passport, card]);
+      await pumpAsk(tester, fake, linksOpenPages: true);
+      await ask(tester, 'Where are my papers?');
+      Future<void> follow(Future<void> Function() tap, String id) async {
+        await tap();
+        await tester.pumpAndSettle();
+        expect(find.text('page of $id'), findsOneWidget);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> tapText(String text) =>
+          tester.tapOnText(find.textRange.ofSubstring(text));
+      await follow(() => tapText('blue folder'), passport.id);
+      await follow(() => tapText('desk'), card.id);
+      await follow(() => tester.tap(key('ask-source-0-${card.id}')), card.id);
+      await follow(() => tapText('blue folder'), passport.id);
+      // Into the background and back, as a link to the web leaves it.
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+        await tester.pump();
+      }
+      await follow(() => tapText('desk'), card.id);
+      // And after the page was left and opened again.
+      await reopen(tester);
+      await follow(() => tapText('blue folder'), passport.id);
+      await follow(() => tapText('desk'), card.id);
+      expect(opened, hasLength(7));
     });
   });
 
@@ -1081,6 +1229,61 @@ void main() {
       expect(store.askOn, isFalse);
       expect(askSwitch, findsNothing);
     });
+  });
+
+  testWidgets('in the app, links of a thread kept open their Notes, one '
+      'after the other (obf-1228)', (tester) async {
+    store
+      ..askOn = true
+      ..allowAsking(fakeClaude);
+    final passport = Notes(store).capture('Passport\nIn the blue folder');
+    final card = Notes(store).capture('ID card\nIn the desk');
+    store.keepAskThread([
+      AskThreadEntry(
+        question: 'Where are my papers?',
+        answer: AskAnswer(
+          text:
+              'In the [blue folder](oldbrainfix://note/${passport.id}) and '
+              'the [desk](oldbrainfix://note/${card.id}).',
+          notes: [passport.id, card.id],
+          read: [passport.id, card.id],
+        ),
+        provider: fakeClaude.name,
+        model: fakeClaude.model,
+      ),
+    ]);
+    final secrets = FakeSecrets();
+    final bot = AskBot(protocol: fakeClaude.protocol).withProvider(fakeClaude);
+    secrets.kept['ask-bot'] = jsonEncode(bot.toJson());
+    await startApp(tester, secrets: secrets);
+    tester.view.physicalSize = const Size(411, 860);
+    await tester.pumpAndSettle();
+    await tester.tap(key('ask'));
+    await tester.pumpAndSettle();
+    expect(key('ask-answer-0'), findsOneWidget);
+    await tester.tap(key('ask-question'));
+    await tester.pumpAndSettle();
+    for (final (text, id) in [
+      ('blue folder', passport.id),
+      ('desk', card.id),
+      ('blue folder', passport.id),
+    ]) {
+      await tester.ensureVisible(key('ask-answer-0'));
+      await tester.pumpAndSettle();
+      await tester.tapOnText(find.textRange.ofSubstring(text));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(ValueKey('note-text')),
+        findsOneWidget,
+        reason: 'the Note editor of $id',
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(key('ask-answer-0'), findsOneWidget);
+    }
+    await tester.tap(key('ask-source-0-${card.id}'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('note-text')), findsOneWidget);
   });
 
   group('the provider (obf-1192)', () {

@@ -21,6 +21,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Behoben
 
+- Die Seite Fragen des Handys behält ihre Fragen und Antworten auf dem Handy, auch wenn die Seite verlassen, eine Notiz aus einer Antwort geöffnet oder die App neu gestartet wird, bis Neu beginnen; sie werden nie synchronisiert, und eine Notiz, die seither vor KI verborgen ist, fällt aus ihnen heraus. ([obf-1228](https://github.com/paxel/oldbrainfix/issues/555))
 - Der Editor einer Strichliste auf dem Handy, den ein Link auf eine Strichliste öffnet, zeigt über ihrer Einrichtung ein Diagramm je gezeigtem Feld und ihre letzten Einträge. ([obf-1226](https://github.com/paxel/oldbrainfix/issues/553))
 - Nach der App selbst gefragt, etwa was sie kann oder wie etwas geht, antworten die Seite Fragen des Handys und die Fragen-Ansicht des Desktops aus der Anleitung, die beide Apps auf Deutsch und Englisch mitbringen, mit einem Link auf ihren Abschnitt, statt die Notizen zu durchsuchen. ([obf-1223](https://github.com/paxel/oldbrainfix/issues/550))
 - Eine Notiz, die eine KI-Aufgabe über den KI-Port des Desktops erfasst, ist formatierter Text, wenn die Aufgabe nicht um unformatierten Text bittet, sodass ihre Links auf andere Notizen funktionieren. ([obf-1227](https://github.com/paxel/oldbrainfix/issues/554))

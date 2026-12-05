@@ -159,8 +159,10 @@ class _Asked {
   /// order read: "Also read" (#314).
   final List<(String, String)> alsoRead;
 
-  /// The provider that answered it, which Report answer names.
-  final AskProvider provider;
+  /// The provider that answered it and its model, which Report answer
+  /// names.
+  final String provider;
+  final String model;
 
   /// The Note it was kept as.
   String? kept;
@@ -175,6 +177,17 @@ class _Asked {
     this.sources,
     this.alsoRead,
     this.provider,
+    this.model,
+  );
+
+  /// It as this phone keeps it (obf-1228).
+  AskThreadEntry get entry => AskThreadEntry(
+    question: question,
+    answer: answer,
+    provider: provider,
+    model: model,
+    kept: kept,
+    added: added?.$1,
   );
 }
 
@@ -193,8 +206,9 @@ enum _Phase { reading, consent, ready }
 /// asked about again, and nothing is sent before.
 /// The questions stand as a thread, the oldest first, the question field
 /// under it (#315); each has Edit, which puts it into the field to ask
-/// again. A follow-up is asked after the earlier answers; Start over drops
-/// them, as leaving the page does. Keep as Note saves a question and its answer
+/// again. A follow-up is asked after the earlier answers. The thread is
+/// kept on this phone through leaving the page and a restart until Start
+/// over drops it (obf-1228). Keep as Note saves a question and its answer
 /// as a Markdown Note in Unsorted, with no Nudge; Add to Note… adds the same
 /// to a Note picked as a Section, and Copy text and Share to an app hand
 /// the answer on as Markdown (#316); Report answer opens the mail app with
@@ -261,6 +275,9 @@ class _AskScreenState extends State<AskScreen> {
   /// The questions answered, the oldest first (#315).
   final _asked = <_Asked>[];
 
+  /// Whether the thread kept on this phone was read (obf-1228).
+  var _restored = false;
+
   @override
   void initState() {
     super.initState();
@@ -277,12 +294,44 @@ class _AskScreenState extends State<AskScreen> {
     super.dispose();
   }
 
-  /// Reads the provider entered on this phone.
+  /// Reads the provider entered on this phone, and the first time the
+  /// thread kept on it.
   Future<void> _look() async {
     final bot = await widget.bot.read();
     if (!mounted) return;
-    setState(() => _show(bot.provider));
+    setState(() {
+      _show(bot.provider);
+      if (!_restored) _restore();
+    });
+    _toNewest();
   }
+
+  /// The thread as this phone kept it (obf-1228), the Notes now Hidden
+  /// from AI or gone left out by the core.
+  void _restore() {
+    _restored = true;
+    final notes = Notes(widget.store);
+    for (final entry in widget.store.askThread()) {
+      final answer = entry.answer;
+      final asked = _Asked(
+        entry.question,
+        answer,
+        _sources(answer.notes),
+        _sources(answer.alsoRead),
+        entry.provider,
+        entry.model,
+      )..kept = entry.kept;
+      if (entry.added case final id?) {
+        final into = notes.byId(id);
+        asked.added = (id, into == null ? id : _title(into));
+      }
+      _asked.add(asked);
+    }
+  }
+
+  /// Keeps the thread on this phone as it stands (obf-1228).
+  void _keepThread() =>
+      widget.store.keepAskThread([for (final asked in _asked) asked.entry]);
 
   /// Shows [provider]: asked about first, unless the user allowed it or
   /// it cannot be asked yet, which the field says.
@@ -382,10 +431,12 @@ class _AskScreenState extends State<AskScreen> {
             answer,
             _sources(answer.notes),
             _sources(answer.alsoRead),
-            provider,
+            provider.name,
+            provider.model,
           ),
         );
       });
+      _keepThread();
       _toNewest();
     } on Object catch (e) {
       if (!current()) return;
@@ -515,6 +566,7 @@ class _AskScreenState extends State<AskScreen> {
     final note = Notes(widget.store)
         .capture(_keptText(asked), format: TextFormats.markdown);
     setState(() => asked.kept = note.id);
+    _keepThread();
   }
 
   /// What Keep as Note keeps and Add to Note… adds: the question its
@@ -570,8 +622,8 @@ class _AskScreenState extends State<AskScreen> {
       askReportMail(
         question: asked.question,
         answer: asked.answer.text,
-        provider: asked.provider.name,
-        model: asked.provider.model,
+        provider: asked.provider,
+        model: asked.model,
         version: version,
       ),
     );
@@ -614,6 +666,7 @@ class _AskScreenState extends State<AskScreen> {
     setState(
       () => asked.added = (intoId, into == null ? intoId : _title(into)),
     );
+    _keepThread();
   }
 
   void _open(String id) =>
@@ -624,6 +677,7 @@ class _AskScreenState extends State<AskScreen> {
       _asked.clear();
       _failed = null;
     });
+    widget.store.dropAskThread();
     _focus.requestFocus();
   }
 
@@ -734,7 +788,7 @@ class _AskScreenState extends State<AskScreen> {
       children: [
         Expanded(
           // Every entry built, so that the newest can be scrolled to:
-          // a session's thread is short.
+          // a thread holds questions asked by hand.
           child: SingleChildScrollView(
             key: const ValueKey('ask-thread'),
             controller: _scroll,

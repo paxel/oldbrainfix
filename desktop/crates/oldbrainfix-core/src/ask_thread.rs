@@ -1,0 +1,169 @@
+//! Ask's thread on this Device (obf-1228, ADR 0051): kept until Start
+//! over, through leaving the panel and a restart, as a local setting, so
+//! never synced, never in the log and in no Backup. The twin of the Dart
+//! core's `ask_thread.dart`, under the same key and in the same shape.
+
+use std::collections::BTreeSet;
+
+use serde_json::{Map, Value};
+
+use crate::Result;
+use crate::ask::{Answer, checked};
+use crate::notes::Notes;
+use crate::store::Store;
+
+/// The local setting that holds the thread, as a JSON list of
+/// [`ThreadEntry::to_json`], the oldest first.
+pub const THREAD_KEY: &str = "askThread";
+
+/// One question of the thread as this Device keeps it: the question, its
+/// answer, the provider and model that gave it, which Report answer
+/// names, and the Notes it was kept as and added to last, by id. The
+/// provider's address and key are never kept with it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ThreadEntry {
+    pub question: String,
+    pub answer: Answer,
+    /// The provider's name, as the panel shows it.
+    pub provider: String,
+    pub model: String,
+    /// The Note it was kept as.
+    pub kept: Option<String>,
+    /// The Note it was added to last with Add to Note… (#316).
+    pub added: Option<String>,
+}
+
+impl ThreadEntry {
+    /// It as the local setting holds it.
+    pub fn to_json(&self) -> Value {
+        let ids = |ids: &[String]| Value::from(ids.to_vec());
+        let mut out = Map::new();
+        out.insert("question".into(), self.question.clone().into());
+        out.insert("answer".into(), self.answer.text.clone().into());
+        out.insert("notes".into(), ids(&self.answer.notes));
+        out.insert("read".into(), ids(&self.answer.read));
+        out.insert("cut".into(), self.answer.cut.into());
+        out.insert("unchecked".into(), self.answer.unchecked.into());
+        out.insert("provider".into(), self.provider.clone().into());
+        out.insert("model".into(), self.model.clone().into());
+        if let Some(kept) = &self.kept {
+            out.insert("kept".into(), kept.clone().into());
+        }
+        if let Some(added) = &self.added {
+            out.insert("added".into(), added.clone().into());
+        }
+        Value::Object(out)
+    }
+
+    /// The entry in `json`, as [`ThreadEntry::to_json`] writes it; `None`
+    /// for anything without a question and an answer.
+    pub fn from_json(json: &Value) -> Option<ThreadEntry> {
+        let question = json.get("question")?.as_str()?;
+        let text = json.get("answer")?.as_str()?;
+        let ids = |key: &str| -> Vec<String> {
+            json.get(key)
+                .and_then(Value::as_array)
+                .map(|list| {
+                    list.iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        let id = |key: &str| json.get(key).and_then(Value::as_str).map(str::to_string);
+        Some(ThreadEntry {
+            question: question.to_string(),
+            answer: Answer {
+                text: text.to_string(),
+                notes: ids("notes"),
+                read: ids("read"),
+                cut: json.get("cut") == Some(&Value::Bool(true)),
+                unchecked: json.get("unchecked") == Some(&Value::Bool(true)),
+            },
+            provider: id("provider").unwrap_or_default(),
+            model: id("model").unwrap_or_default(),
+            kept: id("kept"),
+            added: id("added"),
+        })
+    }
+
+    fn without(&self, gone: &BTreeSet<String>) -> ThreadEntry {
+        let left = |ids: &[String]| -> Vec<String> {
+            ids.iter()
+                .filter(|id| !gone.contains(*id))
+                .cloned()
+                .collect()
+        };
+        let notes = left(&self.answer.notes);
+        let read = left(&self.answer.read);
+        // Only the links of the Notes left out go: the others were read.
+        let (text, _) = checked(&self.answer.text, &[notes.clone(), read.clone()].concat());
+        let kept = |id: &Option<String>| id.clone().filter(|id| !gone.contains(id));
+        ThreadEntry {
+            question: self.question.clone(),
+            answer: Answer {
+                text,
+                notes,
+                read,
+                cut: self.answer.cut,
+                unchecked: self.answer.unchecked,
+            },
+            provider: self.provider.clone(),
+            model: self.model.clone(),
+            kept: kept(&self.kept),
+            added: kept(&self.added),
+        }
+    }
+}
+
+/// The thread kept, the oldest first, with the Notes now Hidden from AI
+/// or no longer on this Device left out of it: their ids, and their links
+/// in the answers, which keep their words. What is left out is kept so.
+/// A broken setting holds no thread. As the Dart core's `askThread`.
+pub fn thread(store: &Store) -> Result<Vec<ThreadEntry>> {
+    let Some(raw) = store.local_setting(THREAD_KEY)? else {
+        return Ok(Vec::new());
+    };
+    let Ok(Value::Array(items)) = serde_json::from_str::<Value>(&raw) else {
+        return Ok(Vec::new());
+    };
+    let kept: Vec<ThreadEntry> = items.iter().filter_map(ThreadEntry::from_json).collect();
+    let mut named = BTreeSet::new();
+    for entry in &kept {
+        named.extend(entry.answer.notes.iter().cloned());
+        named.extend(entry.answer.read.iter().cloned());
+        named.extend(entry.kept.iter().cloned());
+        named.extend(entry.added.iter().cloned());
+    }
+    let notes = Notes::new(store);
+    let mut gone = store.hidden_from_ai_among(&named)?;
+    for id in &named {
+        if notes.by_id(id)?.is_none() {
+            gone.insert(id.clone());
+        }
+    }
+    if gone.is_empty() {
+        return Ok(kept);
+    }
+    let out: Vec<ThreadEntry> = kept.iter().map(|entry| entry.without(&gone)).collect();
+    keep_thread(store, &out)?;
+    Ok(out)
+}
+
+/// Keeps `thread`, the oldest first; an empty one is none.
+pub fn keep_thread(store: &Store, thread: &[ThreadEntry]) -> Result<()> {
+    if thread.is_empty() {
+        return drop_thread(store);
+    }
+    let list = Value::Array(thread.iter().map(ThreadEntry::to_json).collect());
+    store.set_local_setting(THREAD_KEY, &list.to_string())
+}
+
+/// Start over: the thread is gone.
+pub fn drop_thread(store: &Store) -> Result<()> {
+    store.remove_local_setting(THREAD_KEY)
+}
+
+#[cfg(test)]
+mod tests;
