@@ -304,6 +304,13 @@ void main() {
       expect(Notes(ann).unsorted(), isEmpty);
     });
 
+    test('takes a free name beside an Area of the user so called', () {
+      Places(ann).addArea('old brain fix');
+      make(ann, fresh: false);
+      final area = Places(ann).areaById(HelpNotes.areaId(person(ann)));
+      expect(area?.name, 'Old Brain Fix (2)');
+    });
+
     test('is made only when a Note goes into it', () {
       make(ann, fresh: false);
       final p = person(ann);

@@ -1,4 +1,5 @@
 import 'device_settings.dart';
+import 'findings.dart';
 import 'notes.dart';
 import 'routines.dart';
 import 'shared_areas.dart';
@@ -174,6 +175,19 @@ typedef MoveProgress = void Function(int moved, int of);
 /// before each Note it writes. What was done before stays done.
 typedef Stopping = bool Function();
 
+/// A name given to Add or Rename that another Area has, or another
+/// Topic in the same Area (obf-1220), whatever its case and the spaces at
+/// its ends ([Places.nameKey]): nothing was written.
+class NameTaken implements Exception {
+  /// The id of the Area or Topic that has the name.
+  final String placeId;
+
+  const NameTaken(this.placeId);
+
+  @override
+  String toString() => 'NameTaken($placeId)';
+}
+
 /// Where a deleted place's Notes go.
 enum NotesGo {
   /// Back to Unsorted.
@@ -192,16 +206,19 @@ class Places {
 
   Places(this.store);
 
-  /// Creates an Area named [name].
+  /// Creates an Area named [name]; [NameTaken] when another Area has
+  /// that name (obf-1220).
   Area addArea(String name, {String? starter}) {
     final trimmed = _name(name);
+    _refuseTaken(trimmed, null, null);
     final id = store.batch(() => _appendArea(trimmed, starter));
     return areaById(id) ??
         (throw StateError('$id does not read back after it was written'));
   }
 
   /// Creates a Topic named [name] inside the Area [areaId]. Only an Area
-  /// holds Topics: there is no third level.
+  /// holds Topics: there is no third level. [NameTaken] when another
+  /// Topic of that Area has that name (obf-1220).
   Topic addTopic(String areaId, String name, {String? starter}) {
     if (areaById(areaId) == null) {
       throw ArgumentError.value(areaId, 'areaId', 'not an Area');
@@ -210,19 +227,48 @@ class Places {
       throw StateError('not a Manager of $areaId');
     }
     final trimmed = _name(name);
+    _refuseTaken(trimmed, areaId, null);
     final id = store.batch(() => _appendTopic(areaId, trimmed, starter));
     return topicById(id) ??
         (throw StateError('$id does not read back after it was written'));
   }
 
-  /// Renames the Area or Topic [id].
+  /// Renames the Area or Topic [id]; [NameTaken] when another Area, or
+  /// another Topic of its Area, has that name (obf-1220). Its own name,
+  /// in any case, is always free: a duplicate that arrived stays as it is.
   void rename(String id, String name) {
     final trimmed = _name(name);
-    if (areaById(id) == null && topicById(id) == null) {
+    final ({String? areaId, String name}) held;
+    if (areaById(id) case final area?) {
+      held = (areaId: null, name: area.name);
+    } else if (topicById(id) case final topic?) {
+      held = (areaId: topic.areaId, name: topic.name);
+    } else {
       throw ArgumentError.value(id, 'id', 'not an Area or Topic');
+    }
+    if (nameKey(held.name) != nameKey(trimmed)) {
+      _refuseTaken(trimmed, held.areaId, id);
     }
     store.append(id, PlaceKeys.name, trimmed);
   }
+
+  /// [name] trimmed, or with " (2)", " (3)" and so on after it when an
+  /// Area is called so already ([nameKey]): the name of an Area the app
+  /// makes itself on this Device (obf-1220), which is never refused.
+  String freeAreaName(String name) {
+    final trimmed = _name(name);
+    final taken = {for (final area in areas()) nameKey(area.name)};
+    if (!taken.contains(nameKey(trimmed))) return trimmed;
+    for (var n = 2; ; n++) {
+      final candidate = '$trimmed ($n)';
+      if (!taken.contains(nameKey(candidate))) return candidate;
+    }
+  }
+
+  /// [name] as the names of places compare (obf-1220): without the
+  /// spaces at its ends, in lower case ([Findings.lowered]), so "Garden"
+  /// and "garden " are the same name.
+  static String nameKey(String name) => Findings.lowered(name.trim());
 
   /// Sets or clears the colour of the Area [areaId].
   void setColour(String areaId, String? colour) {
@@ -477,6 +523,25 @@ class Places {
     store.append(id, PlaceKeys.name, name);
     if (starter != null) store.append(id, PlaceKeys.starter, starter);
     return id;
+  }
+
+  /// Throws [NameTaken] when an Area other than [except] has [name], or,
+  /// given [areaId], a Topic of that Area other than [except]. Only
+  /// places that exist count; what arrived from elsewhere is never
+  /// checked here.
+  void _refuseTaken(String name, String? areaId, String? except) {
+    final key = nameKey(name);
+    final held = areaId == null
+        ? [for (final area in areas()) (id: area.id, name: area.name)]
+        : [
+            for (final topic in topics(areaId))
+              (id: topic.id, name: topic.name),
+          ];
+    for (final place in held) {
+      if (place.id != except && nameKey(place.name) == key) {
+        throw NameTaken(place.id);
+      }
+    }
   }
 
   void _requireArea(String id) {

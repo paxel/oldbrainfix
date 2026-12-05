@@ -2546,6 +2546,18 @@ fn grooming_finds_and_does_what_the_dart_core_does() -> TestResult {
     Ok(())
 }
 
+/// Writes the Area `name` as `Places::add_area` does, past its check
+/// (obf-1220): one with a name another Area has, as it may arrive from
+/// elsewhere, as the generator's `_arrivedArea`. Its id.
+fn arrived_area(store: &Store, name: &str) -> oldbrainfix_core::Result<String> {
+    store.batch(|| {
+        let id = format!("area:{}", store.new_id()?);
+        store.append(&id, place_keys::TYPE, Some(place_keys::TYPE_AREA), None)?;
+        store.append(&id, place_keys::NAME, Some(name), None)?;
+        Ok(id)
+    })
+}
+
 /// The starter Areas of the generator's `area-order-shown` scenario as
 /// it shows them: in German.
 fn german_area(area: &oldbrainfix_core::places::Area) -> String {
@@ -2566,7 +2578,11 @@ fn write_area_order_shown(store: &Store) -> Built {
     let settings = PersonSettings::new(store);
     let starter = |slug: &str| oldbrainfix_core::places::starter_id(place_keys::TYPE_AREA, slug);
     places.plant_starter_set(&["household", "work", "car", "health"])?;
-    for name in ["bike", "Bike", "İnbox", "Zoo", "ΣΑΣ", "σας", "～", "😀"] {
+    // "Bike" beside "bike", as it may arrive from elsewhere (obf-1220).
+    for name in ["bike", "Bike", "İnbox", "Zoo", "ΣΑΣ", "σας"] {
+        arrived_area(store, name)?;
+    }
+    for name in ["～", "😀"] {
         places.add_area(name)?;
     }
     Notes::new(store).capture("Oil change", Some(&starter("car")), None)?;

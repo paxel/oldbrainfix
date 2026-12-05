@@ -556,7 +556,8 @@ class Imports {
     final areaId =
         into ??
         store.batch(() {
-          final id = Places(store).addArea(_unused(name)).id;
+          final places = Places(store);
+          final id = places.addArea(places.freeAreaName(name)).id;
           if (source != null) {
             store.append(id, ImportKeys.importSource, source);
           }
@@ -983,17 +984,6 @@ class Imports {
       }
     }
     return tags.join(' ');
-  }
-
-  /// [name], or with " (2)", " (3)" and so on after it when an Area is
-  /// called so already.
-  String _unused(String name) {
-    final taken = {for (final area in Places(store).areas()) area.name};
-    if (!taken.contains(name)) return name;
-    for (var n = 2; ; n++) {
-      final candidate = '$name ($n)';
-      if (!taken.contains(candidate)) return candidate;
-    }
   }
 
   static String _areaName(String name) {

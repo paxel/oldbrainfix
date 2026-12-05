@@ -8,6 +8,13 @@ pub enum Error {
     Io(#[from] std::io::Error),
     #[error("{0}")]
     Invalid(String),
+    /// A name given to Add or Rename that another Area has, or another
+    /// Topic in the same Area (obf-1220), whatever its case and the
+    /// spaces at its ends ([`crate::places::name_key`]), as the Dart
+    /// core's `NameTaken`: holds the id of the place that has it, and
+    /// nothing was written.
+    #[error("the name is taken: {0} is called so already")]
+    NameTaken(String),
     /// A file that is no sync bundle this app can read.
     #[error("no sync bundle")]
     NotABundle,

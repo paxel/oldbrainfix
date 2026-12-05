@@ -117,6 +117,22 @@ pub fn fold(text: &str) -> String {
     out
 }
 
+/// `text` with each character in lower case by the table [`fold`] lowers
+/// by ([`LOWER_RUNS`]), and nothing else folded (obf-1220): "Garden" and
+/// "GARDEN" alike, "Bär" and "Bar" apart, as the Dart core's
+/// `Findings.lowered`.
+pub fn lowered(text: &str) -> String {
+    text.chars()
+        .map(|c| {
+            if c.is_ascii() {
+                c.to_ascii_lowercase()
+            } else {
+                lower(c)
+            }
+        })
+        .collect()
+}
+
 /// The places `query`, trimmed, is found in `shown`, a text as it shows
 /// in `format`, top first; none for a query that is blank or folds to
 /// nothing. Each is of `part`, `key` and `section`, as the caller says

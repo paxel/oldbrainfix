@@ -700,14 +700,15 @@ class Logins {
     return logins == 1;
   }
 
-  /// Makes the Area [name] for passwords (obf-1195): with the icon `key`,
+  /// Makes the Area [name] for passwords (obf-1195), or the first free
+  /// name after it ([Places.freeAreaName], obf-1220): with the icon `key`,
   /// Hidden from AI, the Login [noteId] filed into it when one is given,
   /// all at once; then locked on this Device when a PIN is set
   /// ([LockSettings.setAreaLocked]), which [locked] says.
   ({Area area, bool locked}) makePasswordsArea(String name, {String? noteId}) {
     final places = Places(store);
     final area = store.batch(() {
-      final area = places.addArea(name);
+      final area = places.addArea(places.freeAreaName(name));
       places.setIcon(area.id, 'key');
       store.setHiddenFromAi(area.id, true);
       if (noteId != null) Notes(store).file(noteId, area.id);

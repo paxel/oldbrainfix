@@ -152,8 +152,9 @@ class HelpNotes {
   }
 
   /// The Area the help Notes go into: the person's own, made now when
-  /// it never was, and made again with the look it had when the user
-  /// deleted it, so no help Note is ever Unsorted.
+  /// it never was, under the first free name after [name]
+  /// ([Places.freeAreaName], obf-1220), and made again with the look it
+  /// had when the user deleted it, so no help Note is ever Unsorted.
   String _area(String person, List<String> persons, String name) {
     final places = Places(store);
     for (final p in persons) {
@@ -164,7 +165,8 @@ class HelpNotes {
     final now = store.clock().toUtc();
     store.append(id, PlaceKeys.type, PlaceKeys.typeArea, date: now);
     if (never) {
-      store.append(id, PlaceKeys.name, name, date: now);
+      final free = places.freeAreaName(name);
+      store.append(id, PlaceKeys.name, free, date: now);
       store.append(id, PlaceKeys.colour, areaColour, date: now);
       store.append(id, PlaceKeys.icon, areaIcon, date: now);
     }

@@ -733,7 +733,8 @@ impl<'a> Imports<'a> {
         let area_id = match into {
             Some(area_id) => area_id.clone(),
             None => s.batch(|| {
-                let id = Places::new(s).add_area(&self.unused(name)?)?.id;
+                let places = Places::new(s);
+                let id = places.add_area(&places.free_area_name(name)?)?.id;
                 if let (Some(kind), Some(from)) = (kind, self.from) {
                     s.append(&id, keys::IMPORT_SOURCE, Some(&source_id(kind, from)), None)?;
                 }
@@ -1009,27 +1010,6 @@ impl<'a> Imports<'a> {
             });
         }
         self.write(name, &made, &skipped, Some(ImportSourceKind::Keep))
-    }
-
-    /// `name`, or with " (2)", " (3)" and so on after it when an Area is
-    /// called so already.
-    fn unused(&self, name: &str) -> Result<String> {
-        let taken: Vec<String> = Places::new(self.store)
-            .areas()?
-            .into_iter()
-            .map(|a| a.name)
-            .collect();
-        if !taken.iter().any(|t| t == name) {
-            return Ok(name.to_string());
-        }
-        let mut n = 2;
-        loop {
-            let candidate = format!("{name} ({n})");
-            if !taken.contains(&candidate) {
-                return Ok(candidate);
-            }
-            n += 1;
-        }
     }
 }
 

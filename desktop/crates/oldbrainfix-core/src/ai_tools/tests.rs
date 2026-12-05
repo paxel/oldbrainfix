@@ -557,6 +557,38 @@ fn the_areas_list_in_the_persons_own_order_and_a_drafted_one_last() -> TestResul
     Ok(())
 }
 
+/// A name another Area has, or another Topic of the Area, is refused
+/// with the place that has it (obf-1220), so the model can use that one.
+#[test]
+fn a_place_name_taken_is_refused_with_the_place_that_has_it() -> TestResult {
+    let store = store();
+    let places = Places::new(&store);
+    let home = places.add_area("Home")?.id;
+    let post = places.add_topic(&home, "Post")?.id;
+    let task = store.open_ai_task()?;
+    for (tool, args, holder) in [
+        ("add_area", json!({"name": "home "}), &home),
+        ("add_topic", json!({"area": home, "name": "POST"}), &post),
+    ] {
+        let out = call(&store, &task, tool, &args)?;
+        assert!(out.is_error, "{out:?}");
+        let [ToolContent::Text(text)] = &out.content[..] else {
+            return Err(format!("no text: {out:?}").into());
+        };
+        assert!(text.contains(holder.as_str()), "{text}");
+    }
+    let work = call(&store, &task, "add_area", &json!({"name": "Work"}))?;
+    assert!(!work.is_error, "{work:?}");
+    let renamed = call(
+        &store,
+        &task,
+        "rename_place",
+        &json!({"id": home, "name": "work"}),
+    )?;
+    assert!(renamed.is_error, "{renamed:?}");
+    Ok(())
+}
+
 #[test]
 fn a_topics_icon_is_set_up_and_listed_as_drafted() -> TestResult {
     let store = store();

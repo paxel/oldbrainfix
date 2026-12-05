@@ -245,8 +245,10 @@ impl<'a> HelpNotes<'a> {
     }
 
     /// The Area the help Notes go into: the person's own, made now when
-    /// it never was, and made again with the look it had when the user
-    /// deleted it, so no help Note is ever Unsorted.
+    /// it never was, under the first free name after `name`
+    /// ([`Places::free_area_name`], obf-1220), and made again with the
+    /// look it had when the user deleted it, so no help Note is ever
+    /// Unsorted.
     fn area(&self, person: &str, persons: &[String], name: &str) -> Result<String> {
         let places = Places::new(self.store);
         for p in persons {
@@ -260,7 +262,8 @@ impl<'a> HelpNotes<'a> {
         let now = Some(s.now());
         s.append(&id, place_keys::TYPE, Some(place_keys::TYPE_AREA), now)?;
         if never {
-            s.append(&id, place_keys::NAME, Some(name), now)?;
+            let free = places.free_area_name(name)?;
+            s.append(&id, place_keys::NAME, Some(&free), now)?;
             s.append(&id, place_keys::COLOUR, Some(AREA_COLOUR), now)?;
             s.append(&id, place_keys::ICON, Some(AREA_ICON), now)?;
         }

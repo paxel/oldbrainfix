@@ -713,8 +713,9 @@ final _scenarios = <Scenario>[
       });
       String starter(String slug) => Places.starterId(PlaceKeys.typeArea, slug);
       places.plantStarterSet(german.keys.toSet());
+      // "Bike" beside "bike", as it may arrive from elsewhere (obf-1220).
       for (final name in ['bike', 'Bike', 'İnbox', 'Zoo', 'ΣΑΣ', 'σας']) {
-        places.addArea(name);
+        _arrivedArea(store, name);
       }
       places.addArea('～');
       places.addArea('😀');
@@ -6782,6 +6783,27 @@ Store _store() {
   store.setLocalSetting('author', 'Ada');
   return store;
 }
+
+/// Writes the Area [name] as [Places.addArea] does, past its check
+/// (obf-1220): one with a name another Area has, as it may arrive from
+/// elsewhere. Its id.
+String _arrivedArea(Store store, String name) => store.batch(() {
+  final id = 'area:${Store.newId()}';
+  store.append(id, PlaceKeys.type, PlaceKeys.typeArea);
+  store.append(id, PlaceKeys.name, name);
+  return id;
+});
+
+/// Writes the Topic [name] into [areaId] as [Places.addTopic] does, past
+/// its check, as [_arrivedArea] writes an Area. Its id.
+String _arrivedTopic(Store store, String areaId, String name) =>
+    store.batch(() {
+      final id = 'topic:${Store.newId()}';
+      store.append(id, PlaceKeys.type, PlaceKeys.typeTopic);
+      store.append(id, PlaceKeys.area, areaId);
+      store.append(id, PlaceKeys.name, name);
+      return id;
+    });
 
 /// The second Device's fixed key seed: bytes 33 to 64.
 final _joinerSeed = Uint8List.fromList(List<int>.generate(32, (i) => 33 + i));
@@ -14306,7 +14328,8 @@ Map<String, Object?> _transcriptPrompts() {
       for (var i = 1; i <= 45; i++) {
         places.addTopic(short.id, 'K$i');
       }
-      places.addTopic(short.id, 'k1');
+      // "k1" beside "K1", as it may arrive from elsewhere (obf-1220).
+      _arrivedTopic(places.store, short.id, 'k1');
     },
     'numbers': (places) {
       final numbers = places.addArea('Nummern');

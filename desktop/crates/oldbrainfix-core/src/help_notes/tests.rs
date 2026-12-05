@@ -235,6 +235,21 @@ fn a_deleted_area_is_made_again_with_its_look() -> TestResult {
     Ok(())
 }
 
+/// The help Area takes a free name beside an Area of the user called so,
+/// whatever its case (obf-1220).
+#[test]
+fn the_area_takes_a_free_name_beside_one_of_the_user_so_called() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let p = person(&ann)?;
+    Places::new(&ann).add_area("old brain fix")?;
+    make(&ann, "0.4.0", false)?;
+    let area = Places::new(&ann)
+        .area_by_id(&area_id(&p))?
+        .ok_or("the Area")?;
+    assert_eq!(area.name, "Old Brain Fix (2)");
+    Ok(())
+}
+
 /// A build without its own What's new records the newest bundled version
 /// before it, so a later build of the same version still makes it, and a
 /// fresh install makes none of the older ones on its next start

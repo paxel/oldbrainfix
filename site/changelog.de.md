@@ -14,6 +14,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 - Aufräumen bietet nicht mehr an, Zugänge zusammenzuführen; nur eine genaue Kopie, jedes Feld gleich, wird zum Löschen angeboten. ([obf-1216](https://github.com/paxel/oldbrainfix/issues/542))
 - Die Einstellungen des Handys haben eine Zeile „Passwörter und Passkeys“, die sagt, was an ist; ab Android 14 öffnet sie die Liste der Anbieter von Android, davor schaltet sie Passwörter ein und aus. ([obf-1215](https://github.com/paxel/oldbrainfix/issues/541))
+- Zwei Bereiche oder zwei Themen in einem Bereich können nicht mehr denselben Namen bekommen; ein vergebener Name wird abgelehnt, gleich in welcher Schreibweise. ([obf-1220](https://github.com/paxel/oldbrainfix/issues/546))
 
 ### Behoben
 

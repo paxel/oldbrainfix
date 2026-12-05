@@ -5,9 +5,11 @@ use std::collections::HashSet;
 
 use chrono::{DateTime, Utc};
 
+use crate::findings;
 use crate::notes::{Notes, keys as note_keys};
 use crate::routines::Routines;
 use crate::store::{Store, utf16_cmp};
+use crate::transcript_prompts::dart_trim;
 use crate::{Error, Result};
 
 /// Field keys of Areas and Topics.
@@ -276,6 +278,13 @@ pub fn starter_name(slug: &str) -> Option<&'static str> {
         .map(|p| p.name)
 }
 
+/// `name` as the names of places compare (obf-1220): without the spaces
+/// at its ends, in lower case ([`findings::lowered`]), so "Garden" and
+/// "garden " are the same name, as the Dart core's `Places.nameKey`.
+pub fn name_key(name: &str) -> String {
+    findings::lowered(dart_trim(name))
+}
+
 /// Reading Areas and Topics.
 pub struct Places<'a> {
     store: &'a Store,
@@ -286,22 +295,26 @@ impl<'a> Places<'a> {
         Places { store }
     }
 
-    /// Creates an Area named `name`.
+    /// Creates an Area named `name`; [`Error::NameTaken`] when another
+    /// Area has that name (obf-1220).
     pub fn add_area(&self, name: &str) -> Result<Area> {
         let name = Self::name(name)?;
+        self.refuse_taken(name, None, None)?;
         let id = self.store.batch(|| self.append_area(name, None))?;
         self.area_by_id(&id)?
             .ok_or_else(|| Error::Invalid("the new Area is gone".into()))
     }
 
     /// Creates a Topic named `name` inside the Area `area_id`. Only an
-    /// Area holds Topics: there is no third level.
+    /// Area holds Topics: there is no third level. [`Error::NameTaken`]
+    /// when another Topic of that Area has that name (obf-1220).
     pub fn add_topic(&self, area_id: &str, name: &str) -> Result<Topic> {
         self.require_area(area_id)?;
         if !self.store.may_manage(Some(area_id))? {
             return Err(Error::Invalid(format!("not a Manager of {area_id}")));
         }
         let name = Self::name(name)?;
+        self.refuse_taken(name, Some(area_id), None)?;
         let id = self
             .store
             .batch(|| self.append_topic(area_id, name, None))?;
@@ -309,15 +322,68 @@ impl<'a> Places<'a> {
             .ok_or_else(|| Error::Invalid("the new Topic is gone".into()))
     }
 
-    /// Renames the Area or Topic `id`.
+    /// Renames the Area or Topic `id`; [`Error::NameTaken`] when another
+    /// Area, or another Topic of its Area, has that name (obf-1220). Its
+    /// own name, in any case, is always free: a duplicate that arrived
+    /// stays as it is.
     pub fn rename(&self, id: &str, name: &str) -> Result<()> {
         let name = Self::name(name)?;
-        if !self.is_place(id)? {
-            return Err(Error::Invalid(format!("not an Area or Topic: {id}")));
+        let (area_id, held) = match self.area_by_id(id)? {
+            Some(area) => (None, area.name),
+            None => match self.topic_by_id(id)? {
+                Some(topic) => (Some(topic.area_id), topic.name),
+                None => return Err(Error::Invalid(format!("not an Area or Topic: {id}"))),
+            },
+        };
+        if name_key(&held) != name_key(name) {
+            self.refuse_taken(name, area_id.as_deref(), Some(id))?;
         }
         self.store
             .append(id, keys::NAME, Some(name), None)
             .map(drop)
+    }
+
+    /// `name` trimmed, or with " (2)", " (3)" and so on after it when an
+    /// Area is called so already ([`name_key`]): the name of an Area the
+    /// app makes itself on this Device (obf-1220), which is never
+    /// refused. As the Dart core's `Places.freeAreaName`.
+    pub fn free_area_name(&self, name: &str) -> Result<String> {
+        let name = Self::name(name)?;
+        let taken: HashSet<String> = self.areas()?.iter().map(|a| name_key(&a.name)).collect();
+        if !taken.contains(&name_key(name)) {
+            return Ok(name.to_string());
+        }
+        let mut n = 2;
+        loop {
+            let candidate = format!("{name} ({n})");
+            if !taken.contains(&name_key(&candidate)) {
+                return Ok(candidate);
+            }
+            n += 1;
+        }
+    }
+
+    /// [`Error::NameTaken`] when an Area other than `except` has `name`,
+    /// or, given `area_id`, a Topic of that Area other than `except`.
+    /// Only places that exist count; what arrived from elsewhere is never
+    /// checked here.
+    fn refuse_taken(&self, name: &str, area_id: Option<&str>, except: Option<&str>) -> Result<()> {
+        let key = name_key(name);
+        let held: Vec<(String, String)> = match area_id {
+            None => self.areas()?.into_iter().map(|a| (a.id, a.name)).collect(),
+            Some(area_id) => self
+                .topics(area_id)?
+                .into_iter()
+                .map(|t| (t.id, t.name))
+                .collect(),
+        };
+        match held
+            .into_iter()
+            .find(|(id, name)| Some(id.as_str()) != except && name_key(name) == key)
+        {
+            Some((id, _)) => Err(Error::NameTaken(id)),
+            None => Ok(()),
+        }
     }
 
     /// Sets or clears the colour (`RRGGBB`) of the Area `area_id`.
@@ -662,5 +728,7 @@ impl<'a> Places<'a> {
     }
 }
 
+#[cfg(test)]
+mod name_tests;
 #[cfg(test)]
 mod tests;

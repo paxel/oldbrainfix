@@ -146,11 +146,11 @@ _Avoid_: backlink, reference, mention
 ### Sorting
 
 **Area**:
-The top level the user files Notes under, e.g. Household, Work, Kids, Doctor. Has an optional colour and icon. German: Bereich.
+The top level the user files Notes under, e.g. Household, Work, Kids, Doctor. Has an optional colour and icon. Its name is unique among the Areas (obf-1220): a name typed in Add or Rename that another Area has is refused, whatever its case and the spaces at its ends, and an Area the app makes itself, such as an Import's or the one for passwords, takes the first free name, "Passwords (2)". A duplicate that arrives by sync, a Shared Area or an Import from another Device stays as it is. German: Bereich.
 _Avoid_: domain, category, folder
 
 **Topic**:
-The second and last level, inside an Area, e.g. Household/Kitchen, Kids/School. Has an optional icon from the same set as an Area's, shown in its Area's colour; it has no colour of its own (obf-1156). German: Thema.
+The second and last level, inside an Area, e.g. Household/Kitchen, Kids/School. Has an optional icon from the same set as an Area's, shown in its Area's colour; it has no colour of its own (obf-1156). Its name is unique among the Topics of its Area, as an Area's among the Areas (obf-1220); Topics of different Areas, and an Area and a Topic, may share a name. German: Thema.
 _Avoid_: category, subcategory, tag (a Tag is a #word of the text)
 
 **Favourite**:
