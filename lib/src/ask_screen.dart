@@ -329,6 +329,8 @@ class _AskScreenState extends State<AskScreen> {
     final question = _question.text.trim();
     if (question.isEmpty || !_mayAsk) return;
     final t = context.t;
+    // The guide is read in the app's language (obf-1223).
+    final language = Localizations.localeOf(context).languageCode;
     final store = widget.store;
     // Read again before each question: the provider may have been
     // changed in the Settings since.
@@ -357,6 +359,7 @@ class _AskScreenState extends State<AskScreen> {
           earlier,
           question,
           askNow(store.clock(), widget.wall),
+          language: language,
         ),
         widget.transport,
         widget.wall,

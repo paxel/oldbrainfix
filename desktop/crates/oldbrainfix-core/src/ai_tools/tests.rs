@@ -2253,3 +2253,126 @@ fn places_of_one_name_merge_as_a_pending_change_and_not_across_different_sharing
     assert_eq!(notes.by_id(&diary)?.and_then(|n| n.place), Some(again));
     Ok(())
 }
+
+#[test]
+fn read_guide_lists_the_pages_gives_a_pages_outline_and_a_box_in_full() -> TestResult {
+    // A question about the app is answered from the user guide (obf-1223).
+    let store = store();
+    let read = |args: Value, language: &str| {
+        json_of(&store.read_tool_in("read_guide", &args, &utc, language))
+    };
+    for args in [json!({}), json!({"page": ""}), json!({"page": 3})] {
+        let list = read(args, "en")?;
+        let pages = list["pages"].as_array().ok_or("pages")?;
+        assert_eq!(
+            pages.first(),
+            Some(&json!({
+                "page": "getting-started",
+                "summary": pages[0]["summary"],
+                "title": "Getting started",
+            }))
+        );
+        assert!(!pages[0]["summary"].as_str().unwrap_or_default().is_empty());
+        assert!(pages.iter().any(|p| p["page"] == "desktop-app"));
+        assert!(!pages.iter().any(|p| p["page"] == "index"));
+    }
+    let outline = read(json!({"page": "getting-started"}), "en")?;
+    let text = outline["text"].as_str().ok_or("text")?;
+    assert!(text.contains(
+        "## Start new (oldbrainfix://guide/getting-started#start-new)\nStart with an empty app and the Areas you pick.\n## Add a Device of mine"
+    ));
+    assert!(!text.contains("1. Tap New to Old Brain Fix."));
+    let full = read(json!({"page": "getting-started", "box": "start-new"}), "en")?;
+    assert_eq!(full["box"], "start-new");
+    assert_eq!(full["title"], "Getting started");
+    let lines: Vec<&str> = full["text"].as_str().ok_or("text")?.lines().collect();
+    assert_eq!(
+        lines.get(..3),
+        Some(
+            &[
+                "## Start new (oldbrainfix://guide/getting-started#start-new)",
+                "Start with an empty app and the Areas you pick.",
+                "Phone:",
+            ][..]
+        )
+    );
+    assert!(lines.contains(&"Desktop:") && lines.contains(&"More details:"));
+    // In the language of the app, English for one the guide has not.
+    let de = read(json!({"page": "getting-started"}), "de")?;
+    assert_eq!(de["title"], "Erste Schritte");
+    assert!(
+        de["text"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("(oldbrainfix://guide/getting-started#neu-anfangen)")
+    );
+    for other in ["fr", "EN", ""] {
+        assert_eq!(
+            read(json!({"page": "getting-started"}), other)?,
+            outline,
+            "{other}"
+        );
+    }
+    assert_eq!(
+        store.read_tool("read_guide", &json!({}), &utc),
+        store.read_tool_in("read_guide", &json!({}), &utc, "en")
+    );
+    Ok(())
+}
+
+#[test]
+fn read_guide_says_which_pages_and_boxes_there_are_for_one_it_has_not() -> TestResult {
+    let store = store();
+    let page = store.read_tool("read_guide", &json!({"page": "nope"}), &utc);
+    assert!(page.is_error);
+    let ToolContent::Text(why) = &page.content[0] else {
+        return Err("text".into());
+    };
+    assert!(
+        why.starts_with("no guide page nope; the pages are getting-started, capture-and-sort"),
+        "{why}"
+    );
+    let unknown = |args: Value| store.read_tool("read_guide", &args, &utc).is_error;
+    assert!(unknown(
+        json!({"page": "calendar-apps", "box": "start-new"})
+    ));
+    // A box of the other language's guide is none here.
+    assert!(unknown(
+        json!({"page": "getting-started", "box": "neu-anfangen"})
+    ));
+    let boxed = store.read_tool(
+        "read_guide",
+        &json!({"page": "calendar-apps", "box": "x"}),
+        &utc,
+    );
+    assert!(matches!(
+        boxed.content.first(),
+        Some(ToolContent::Text(t)) if t.starts_with("no box x on the guide page calendar-apps; its boxes are ")
+    ));
+    Ok(())
+}
+
+#[test]
+fn the_ask_panel_offers_read_guide_and_reads_it_without_an_ai_task() -> TestResult {
+    let store = store();
+    assert!(!is_tool("read_guide"), "the AI port has no guide");
+    let names: Vec<Value> = ask_tools().iter().map(|t| t["name"].clone()).collect();
+    assert_eq!(names.len(), ASK_TOOLS.len());
+    assert_eq!(names.last(), Some(&json!("read_guide")));
+    assert_eq!(
+        ask_tools().last(),
+        read_tools().iter().find(|t| t["name"] == "read_guide")
+    );
+    let mut task = None;
+    let out = store.ask_tool_in(
+        "read_guide",
+        &json!({"page": "getting-started"}),
+        &utc,
+        &mut task,
+        "de",
+    )?;
+    assert!(!out.is_error);
+    assert_eq!((task, store.ai_task()?), (None, None));
+    assert_eq!(json_of(&out)?["title"], "Erste Schritte");
+    Ok(())
+}

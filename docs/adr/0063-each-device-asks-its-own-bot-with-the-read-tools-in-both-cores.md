@@ -55,3 +55,7 @@ Amended by obf-1224 (#551): the read set has a ninth tool, Ask's own `list_notes
 ## Ask reads a Tally's entries (obf-1225)
 
 Amended by obf-1225 (#552): the read set has a tenth tool, `read_tally_entries`, the latest 200 entries of a Tally at most with how many there are, newest first, within a range of days, as ADR 0051 now says. The desktop's panel offers the same one; the AI port's keeps handing out every entry. The fixture `ask-tools` holds entries of a Tally and of one Hidden from AI, an entry whose day on the fixture's clock is not its UTC day, and calls with each range and odd arguments.
+
+## Ask reads the user guide (obf-1223)
+
+Amended by obf-1223 (#550): the read set has an eleventh tool, `read_guide`, which reads the user guide bundled with both apps, as ADR 0051 now says: the pages with their titles and summaries, a page's outline, or one of its boxes, in the language of the app. Both cores read the same generated file, `guide_text.dart`. The fixture `ask-tools` lists the pages and reads a page and a box in English and German, a language the guide has not, an unknown page and box and odd arguments, and the desktop core replays them. The words the model is told to search and to read go only to an OpenAI-compatible provider, and to none after `read_guide`.

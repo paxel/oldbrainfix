@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'ask_guide.dart';
 import 'axt.dart';
 import 'checklists.dart';
 import 'entry.dart';
@@ -130,8 +131,8 @@ Map<String, Object?> _rangeProperties(Map<String, Object?> extra) => {
 
 /// The tools Ask offers its model (#267, ADR 0051, 0058): finding and
 /// reading Notes, what is new, the Areas, Topics, tags and Routines with
-/// their check-offs, the Notes by title (obf-1224) and a Tally's entries
-/// (obf-1225). Every one only reads. No tool hands out every Note's text at once, nor a photo: only
+/// their check-offs, the Notes by title (obf-1224), a Tally's entries
+/// (obf-1225) and the user guide (obf-1223). Every one only reads. No tool hands out every Note's text at once, nor a photo: only
 /// what the model finds and reads is sent. Its `list_notes` is not the
 /// desktop's AI port's, which hands out the text: it gives titles, kinds,
 /// places and times only.
@@ -146,6 +147,7 @@ const askToolNames = [
   'list_routines',
   'read_check_offs',
   'read_tally_entries',
+  'read_guide',
 ];
 
 /// The tools of [askToolNames], in that order, with their input schemas.
@@ -263,6 +265,19 @@ List<Map<String, Object?>> askTools() {
       "Reads the entries of a Tally, newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: when each counts for and its day, what it counts for each field in the field's unit (a number field its rule over the entry's sets, a Check field 1 when ticked), its sets, each a row across the number fields, and its line of text. The range goes by the entry's day.",
       _rangeProperties({'note': id('Note of the Tally')}),
       ['note'],
+    ),
+    _tool(
+      'read_guide',
+      "Reads the user guide of Old Brain Fix, for a question about the app itself: what it can do, how something works, where to find something. Without a page it lists the guide's pages, each with its name (page), title and summary. With a page it gives the page's outline: its text before its boxes, then each box's heading with its link, oldbrainfix://guide/ with the page and the box after #, and its purpose. With a page and a box it gives that box in full: the steps on the phone and on the desktop and its details. In the language of the app.",
+      {
+        'box': _string(
+          'Only this box of the page, by the name after # in its link',
+        ),
+        'page': _string(
+          'The page, by its name as the list gives it, such as getting-started',
+        ),
+      },
+      [],
     ),
   ];
 }
@@ -697,12 +712,21 @@ extension AskTools on Store {
   /// 0051, 0058, 0063), as the AI sees the store ([forAi]): what is
   /// Hidden from AI does not exist. [wall] is this Device's clock, for
   /// the days of what is new and of the check-offs, and for a Shopping
-  /// List's struck Lines. A tool there is none of, or one that fails,
-  /// says why in an output marked as an error.
-  AskToolOutput askTool(String name, Object? args, WallClock wall) {
+  /// List's struck Lines. `read_guide` reads the guide in [language],
+  /// the app's, English where the guide has none (obf-1223). A tool
+  /// there is none of, or one that fails, says why in an output marked as
+  /// an error.
+  AskToolOutput askTool(
+    String name,
+    Object? args,
+    WallClock wall, {
+    String language = 'en',
+  }) {
     if (!askToolNames.contains(name)) {
       return AskToolOutput.failed('no tool $name');
     }
+    // The guide is none of the user's data.
+    if (name == 'read_guide') return readGuide(args, language);
     try {
       // What is Hidden from AI does not exist for it (#267, ADR 0049).
       return forAi(() => _aiRead(name, args, wall));

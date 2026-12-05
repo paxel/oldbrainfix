@@ -9720,7 +9720,8 @@ void _askToolsFixture(Directory root) {
         'See [Passport](oldbrainfix://note/${passport.id}), '
         '**[bank](OLDBRAINFIX://note/${bank.id})**, '
         '[[x](oldbrainfix://note/note:c)](oldbrainfix://note/${secret.id}), '
-        '`[code](oldbrainfix://note/note:d)` and [Home](oldbrainfix://area/${home.id}).';
+        '`[code](oldbrainfix://note/note:d)`, [Home](oldbrainfix://area/${home.id}) '
+        'and [Start new](oldbrainfix://guide/getting-started#start-new).';
     _write(
       File('${out.path}/ask_tools.json'),
       '${_json.convert({
@@ -9730,6 +9731,7 @@ void _askToolsFixture(Directory root) {
         'searchFirst': searchFirst('Wo ist mein Pass? 🛂'),
         'readFirst': readFirst([passport.id, wifi.id, lease.id, physio.id]),
         'answerNow': answerNow('Where is my "passport"?'),
+        'answerAgain': answerAgain('Wie kannst du mir helfen?'),
         'askNow': askNow(now, _europe),
         'checked': [
           for (final read in [
@@ -9748,6 +9750,24 @@ void _askToolsFixture(Directory root) {
           for (final (name, args) in calls) () {
               final output = store.askTool(name, args, _europe);
               return {'name': name, 'args': args, 'output': output.text, 'isError': output.isError};
+            }(),
+        ],
+        // The user guide in the language of the app (obf-1223).
+        'guide': [
+          for (final (language, args) in [
+            ('en', <String, Object?>{}),
+            ('de', <String, Object?>{}),
+            ('en', {'page': 'calendar-apps'}),
+            ('de', {'page': 'calendar-apps'}),
+            ('en', {'page': 'calendar-apps', 'box': 'see-your-family-calendar-on-the-agenda'}),
+            ('de', {'page': 'getting-started', 'box': 'neu-anfangen'}),
+            ('fr', {'page': 'calendar-apps'}),
+            ('en', {'page': 'nope'}),
+            ('en', {'page': 'calendar-apps', 'box': 'nope'}),
+            ('en', {'page': 7, 'box': 'start-new'}),
+          ]) () {
+              final output = store.askTool('read_guide', args, _europe, language: language);
+              return {'language': language, 'args': args, 'output': output.text, 'isError': output.isError};
             }(),
         ],
       })}\n',

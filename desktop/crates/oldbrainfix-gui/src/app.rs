@@ -8057,7 +8057,9 @@ impl App {
             .format("%Y-%m-%d %H:%M, %A")
             .to_string();
         let by = (provider.name(), provider.model.clone());
-        let mut conversation = Conversation::new(provider, &self.ask.earlier(), &question, &now);
+        // The guide is read in the window's language (obf-1223).
+        let mut conversation = Conversation::new(provider, &self.ask.earlier(), &question, &now)
+            .in_language(self.t.locale());
         self.ask.question.clear();
         // Asked again, the failure before goes (#317).
         self.ask.failed = None;
@@ -8110,7 +8112,9 @@ impl App {
         loop {
             match run.arrives.try_recv() {
                 Ok(AskArrived::Tools(calls)) => {
-                    let outputs = self.store.ask_calls(&calls, &*self.wall, &mut run.task);
+                    let outputs =
+                        self.store
+                            .ask_calls(&calls, &*self.wall, &mut run.task, self.t.locale());
                     for (call, output) in calls.iter().zip(&outputs) {
                         if let Some(id) = ask::note_read(call, output)
                             && !run.read.iter().any(|r| r == id)

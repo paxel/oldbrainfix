@@ -351,14 +351,27 @@ fn ask_desktop(
     transport: &Recorded,
     question: &str,
 ) -> (Result<Asked, AskError>, Duration) {
+    ask_desktop_in(store, transport, question, "en")
+}
+
+/// [`ask_desktop`] with the window in `language`, which the guide is read
+/// in (obf-1223).
+fn ask_desktop_in(
+    store: Arc<Store>,
+    transport: &Recorded,
+    question: &str,
+    language: &str,
+) -> (Result<Asked, AskError>, Duration) {
     let (done, arrived) = std::sync::mpsc::channel();
     let transport = transport.clone();
     let question = question.to_string();
+    let language = language.to_string();
     let started = Instant::now();
     std::thread::spawn(move || {
         let now = wall(store.now()).format("%Y-%m-%d %H:%M, %A").to_string();
         let mut conversation =
-            Conversation::new(store.ask_provider().unwrap(), &[], &question, &now);
+            Conversation::new(store.ask_provider().unwrap(), &[], &question, &now)
+                .in_language(&language);
         let asked = store.ask(&mut conversation, &transport, &wall);
         drop(done.send(asked));
     });
@@ -434,6 +447,71 @@ fn the_desktop_answers_the_wifi_password_from_its_note() -> TestResult {
 #[ignore = "needs Ollama with a model: tool/ask-e2e.sh run"]
 fn the_desktop_answers_a_german_question_from_its_note() -> TestResult {
     desktop_answers("Wo sind die Winterreifen?", TYRES)
+}
+
+/// Asks `question` about the app itself with the window in `language`
+/// and checks that the model read the guide and linked no Note, in time
+/// (obf-1223).
+fn desktop_answers_from_the_guide(question: &str, language: &str) -> TestResult {
+    let (store, ids) = seeded(1, &url(), &model())?;
+    let transport = Recorded::new();
+    let (asked, took) = ask_desktop_in(Arc::new(store), &transport, question, language);
+    println!(
+        "=== desktop, {} at {}, {language}: {question}",
+        model(),
+        url()
+    );
+    let rounds = transport.rounds();
+    print_rounds(&rounds);
+    let asked = match asked {
+        Ok(asked) => asked,
+        Err(e) => panic!("no answer after {took:?}: {e:?}"),
+    };
+    let answer = &asked.answer;
+    println!(
+        "  answer after {:.1}s: {:?}",
+        took.as_secs_f64(),
+        answer.text
+    );
+    println!(
+        "  links: {:?}",
+        answer
+            .notes
+            .iter()
+            .map(|id| titled(&ids, id))
+            .collect::<Vec<_>>()
+    );
+    println!(
+        "  read: {:?}",
+        answer
+            .read
+            .iter()
+            .map(|id| titled(&ids, id))
+            .collect::<Vec<_>>()
+    );
+    assert!(!answer.text.trim().is_empty(), "an empty answer");
+    assert!(
+        rounds
+            .iter()
+            .any(|r| r.calls.iter().any(|(name, _)| name == "read_guide")),
+        "the guide was not read"
+    );
+    assert!(answer.notes.is_empty(), "a Note linked: {:?}", answer.notes);
+    asked_not_to_think(&transport, &answer.text);
+    assert!(took <= limit(), "took {took:?}, over {:?}", limit());
+    Ok(())
+}
+
+#[test]
+#[ignore = "needs Ollama with a model: tool/ask-e2e.sh run"]
+fn the_desktop_answers_how_it_helps_from_the_guide() -> TestResult {
+    desktop_answers_from_the_guide("How can you help me?", "en")
+}
+
+#[test]
+#[ignore = "needs Ollama with a model: tool/ask-e2e.sh run"]
+fn the_desktop_answers_a_german_question_about_the_app_from_the_guide() -> TestResult {
+    desktop_answers_from_the_guide("Wie kannst du mir helfen?", "de")
 }
 
 #[test]

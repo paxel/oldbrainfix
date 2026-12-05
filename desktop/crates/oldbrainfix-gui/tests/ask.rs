@@ -93,7 +93,12 @@ fn store() -> Result<(Store, String), Box<dyn std::error::Error>> {
 }
 
 fn harness(store: Store, fake: &Fake) -> Harness<'static, App> {
-    let mut app = App::new(store, "en");
+    harness_in(store, fake, "en")
+}
+
+/// [`harness`] with the window in `locale`.
+fn harness_in(store: Store, fake: &Fake, locale: &str) -> Harness<'static, App> {
+    let mut app = App::new(store, locale);
     app.set_ask_transport(Arc::new(fake.clone()));
     let mut harness = Harness::builder()
         .with_accessibility_check(false)
@@ -471,8 +476,8 @@ fn keep_as_note_saves_the_question_and_its_answer_and_leaving_drops_the_rest() -
     let fake = Fake::new(vec![
         tool_use("read_note", json!({"id": passport})),
         end_turn(&answer),
-        end_turn("Also in the drawer."),
-        // Told to search first (#314), it answers the same.
+        // Anthropic's model is told neither to search nor to read
+        // (obf-1223): its answer stands.
         end_turn("Also in the drawer."),
     ]);
     let t = L10n::new("en");
@@ -527,8 +532,6 @@ fn a_note_hidden_from_ai_is_in_no_request() -> TestResult {
         tool_use("list_places", json!({})),
         tool_use("list_tags", json!({})),
         end_turn("Nothing about that."),
-        // Told to read the passport list_new showed (#314).
-        end_turn("Nothing about that."),
     ]);
     let mut harness = harness(store, &fake);
     ask(&mut harness, "What about my kidney?");
@@ -546,8 +549,7 @@ fn a_change_the_model_makes_waits_for_its_review() -> TestResult {
     let area = Places::new(&store).add_area("Papers")?;
     let fake = Fake::new(vec![
         tool_use("find_notes", json!({"words": ["passport"]})),
-        end_turn("Nothing to change."),
-        // Told to read the Note found (#314), it answers the same.
+        // Not told to read the Note found (obf-1223): the answer stands.
         end_turn("Nothing to change."),
         tool_use("file_note", json!({"id": passport, "place": area.id})),
         end_turn("Filed into Papers; it waits for your review."),
@@ -706,8 +708,6 @@ fn a_question_not_answered_stays_under_it_with_its_cause_and_fix_until_asked_aga
     let mut app = App::new(store, "en");
     app.set_ask_transport(Arc::new(Replies::new(vec![
         Err("Connection refused".into()),
-        reply(200, &end_turn("In the blue folder.").to_string()),
-        // Told to search first (#314), it answers the same.
         reply(200, &end_turn("In the blue folder.").to_string()),
     ])));
     let mut harness = Harness::builder()
@@ -885,14 +885,12 @@ fn off_the_windows_thread_the_tools_are_answered_on_it() -> TestResult {
 fn a_link_to_a_note_not_read_goes_and_the_answer_says_a_source_could_not_be_checked() -> TestResult
 {
     let (store, passport) = store()?;
-    // The model only found the Note, and links it, also once told to
-    // read it (#314).
+    // The model only found the Note, and links it.
     let linked = end_turn(&format!(
         "It is in the [blue folder](oldbrainfix://note/{passport})."
     ));
     let fake = Fake::new(vec![
         tool_use("find_notes", json!({"words": ["passport"]})),
-        linked.clone(),
         linked,
     ]);
     let t = L10n::new("en");
@@ -1563,5 +1561,43 @@ fn report_answer_cuts_a_long_answer_to_fit_a_mail_and_says_so() -> TestResult {
     );
     assert!(body.ends_with(&format!("\nVersion: {}", env!("CARGO_PKG_VERSION"))));
     assert!(body.len() < answer.len(), "{body}");
+    Ok(())
+}
+
+#[test]
+fn the_guide_is_read_in_the_windows_language_on_and_off_its_thread() -> TestResult {
+    // A question about the app is answered from the user guide, in the
+    // language of the window (obf-1223).
+    for off_thread in [false, true] {
+        let (store, _) = store()?;
+        let fake = Fake::new(vec![
+            tool_use("read_guide", json!({"page": "getting-started"})),
+            end_turn("Fertig."),
+        ]);
+        let mut harness = harness_in(store, &fake, "de");
+        if off_thread {
+            harness.state_mut().set_redraw(Arc::new(|| {}));
+        }
+        harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+        harness.run();
+        field(&harness, L10n::new("de").ask_hint()).type_text("Wie fange ich an?");
+        harness.run();
+        harness.key_press(Key::Enter);
+        if off_thread {
+            harness.run_steps(3);
+            until(&mut harness, |app| !app.ask_panel().exchanges.is_empty());
+        } else {
+            harness.run();
+        }
+        let sent = fake.sent();
+        assert!(
+            sent.contains("Erste Schritte"),
+            "off its thread: {off_thread}"
+        );
+        assert!(
+            !sent.contains("Getting started"),
+            "off its thread: {off_thread}"
+        );
+    }
     Ok(())
 }

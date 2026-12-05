@@ -809,9 +809,9 @@ fn data_tools() -> Vec<Value> {
 /// which an AI Task drafts. Its `list_notes` is the phone's
 /// ([`READ_TOOLS`], obf-1224), titles without text, not the AI port's,
 /// which hands out every Note's text at once; a Tally's entries, the
-/// latest 200 (obf-1225); no `read_photo`: only what the model finds and
-/// reads is sent.
-pub const ASK_TOOLS: [&str; 14] = [
+/// latest 200 (obf-1225); the user guide (obf-1223); no `read_photo`:
+/// only what the model finds and reads is sent.
+pub const ASK_TOOLS: [&str; 15] = [
     "find_notes",
     "list_new",
     "list_notes",
@@ -822,6 +822,7 @@ pub const ASK_TOOLS: [&str; 14] = [
     "list_routines",
     "read_check_offs",
     "read_tally_entries",
+    "read_guide",
     "file_note",
     "add_area",
     "add_topic",
@@ -831,22 +832,39 @@ pub const ASK_TOOLS: [&str; 14] = [
 /// The tools of [`ASK_TOOLS`], with their input schemas, in the order
 /// [`tools`] names them: those that only read as the phone's Ask has them
 /// ([`read_tools`]), its own `list_notes` (obf-1224), `read_tally_entries`
-/// (obf-1225) and the `list_tags` that points to `find_notes` included.
+/// (obf-1225) and the `list_tags` that points to `find_notes` included;
+/// then those only Ask has, such as `read_guide` (obf-1223).
 pub fn ask_tools() -> Vec<Value> {
     let read = read_tools();
-    tools()
+    let name_of = |t: &Value| {
+        t.get("name")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string()
+    };
+    let mut out: Vec<Value> = tools()
         .into_iter()
         .filter_map(|t| {
-            let name = t.get("name").and_then(Value::as_str)?;
-            if !ASK_TOOLS.contains(&name) {
+            let name = name_of(&t);
+            if !ASK_TOOLS.contains(&name.as_str()) {
                 return None;
             }
             read.iter()
-                .find(|r| r.get("name").and_then(Value::as_str) == Some(name))
+                .find(|r| name_of(r) == name)
                 .cloned()
                 .or(Some(t))
         })
-        .collect()
+        .collect();
+    // Those only Ask has, which the AI port does not offer.
+    out.extend(
+        read.iter()
+            .filter(|r| {
+                let name = name_of(r);
+                ASK_TOOLS.contains(&name.as_str()) && !is_tool(&name)
+            })
+            .cloned(),
+    );
+    out
 }
 
 /// Whether `name` is a tool of [`tools`].
@@ -1340,7 +1358,8 @@ impl Store {
     /// ([`Store::open_ai_task`]) into `task`, where it and every later one
     /// are drafted as [`Store::ai_tool`] drafts them. A tool the panel does
     /// not offer, or one that fails, says why in an output marked as an
-    /// error.
+    /// error. `read_guide` reads the English guide
+    /// ([`Store::ask_tool_in`]).
     pub fn ask_tool(
         &self,
         name: &str,
@@ -1348,11 +1367,26 @@ impl Store {
         wall: &WallClock,
         task: &mut Option<String>,
     ) -> Result<ToolOutput> {
+        self.ask_tool_in(name, args, wall, task, "en")
+    }
+
+    /// [`Store::ask_tool`], `read_guide` reading the guide in `language`,
+    /// the app's, English where the guide has none (obf-1223). A tool of
+    /// the phone's read set opens no AI Task, also one the AI port has
+    /// not.
+    pub fn ask_tool_in(
+        &self,
+        name: &str,
+        args: &Value,
+        wall: &WallClock,
+        task: &mut Option<String>,
+        language: &str,
+    ) -> Result<ToolOutput> {
         if !ASK_TOOLS.contains(&name) {
             return Ok(ToolOutput::failed(&format!("no tool {name}")));
         }
-        if reads_only(name) {
-            let done = self.for_ai(|| self.ask_read(name, args, wall));
+        if reads_only(name) || READ_TOOLS.contains(&name) {
+            let done = self.for_ai(|| self.ask_read(name, args, wall, language));
             return Ok(done.unwrap_or_else(|e| ToolOutput::failed(&e.to_string())));
         }
         let id = match task {
@@ -2907,6 +2941,7 @@ impl Store {
     }
 }
 
+mod guide;
 mod read_set;
 pub use read_set::{READ_TOOLS, read_tools};
 

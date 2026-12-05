@@ -11,6 +11,7 @@ import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/app_links.dart';
 import 'package:oldbrainfix/src/ask_bot.dart';
 import 'package:oldbrainfix/src/ask_screen.dart';
+import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/bundle_platform.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -61,14 +62,15 @@ void main() {
     AskBotStore? bots,
     Size size = const Size(1200, 3600),
     BundlePlatform bundles = const NoBundles(),
+    Locale locale = const Locale('en'),
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        locale: const Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        locale: locale,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => AnnouncementsScope(
           announcements: announcements,
@@ -425,6 +427,20 @@ void main() {
       expect(key('ask-unchecked-0'), findsOneWidget);
       expect(key('ask-unchecked-1'), findsNothing);
       expect(find.text('A source could not be checked.'), findsOneWidget);
+    });
+
+    testWidgets('the guide is read in the language of the app '
+        '(obf-1223)', (tester) async {
+      store.allowAsking(fakeClaude);
+      final fake = FakeProvider()
+        ..tool('read_guide', {'page': 'getting-started'});
+      await pumpAsk(tester, fake, locale: const Locale('de'));
+      await tester.enterText(key('ask-question'), 'Wie fange ich an?');
+      await tester.tap(key('ask-button'));
+      await tester.pumpAndSettle();
+      expect(fake.sent, hasLength(2));
+      expect(fake.sent[1].body, contains('Erste Schritte'));
+      expect(fake.sent[1].body, isNot(contains('Getting started')));
     });
 
     testWidgets('Keep as Note saves the question and the answer as a '

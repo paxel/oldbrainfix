@@ -7061,7 +7061,8 @@ fn addresses_by_hand_are_read_as_the_dart_core_does() -> TestResult {
 fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
     use oldbrainfix_core::ai_tools::{ToolContent, read_tools};
     use oldbrainfix_core::ask::{
-        READ_SYSTEM, answer_now, checked, linked_notes, read_first, search_first, url_allowed,
+        READ_SYSTEM, answer_again, answer_now, checked, linked_notes, read_first, search_first,
+        url_allowed,
     };
     let dir = fixtures().join("ask-tools");
     let fixture = read_json(&dir.join("ask_tools.json"))?;
@@ -7089,6 +7090,10 @@ fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
     assert_eq!(
         text(&fixture["answerNow"])?,
         answer_now("Where is my \"passport\"?")
+    );
+    assert_eq!(
+        text(&fixture["answerAgain"])?,
+        answer_again("Wie kannst du mir helfen?")
     );
     let first: Vec<String> = fixture["calls"]
         .as_array()
@@ -7167,6 +7172,33 @@ fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
                 );
             }
         }
+    }
+    // The user guide in the language of the app (obf-1223).
+    let guide = fixture["guide"].as_array().ok_or("guide")?;
+    assert!(guide.len() >= 10);
+    for call in guide {
+        let language = text(&call["language"])?;
+        let out = store.read_tool_in("read_guide", &call["args"], &berlin, &language);
+        let said: Vec<&str> = out
+            .content
+            .iter()
+            .filter_map(|c| match c {
+                ToolContent::Text(t) => Some(t.as_str()),
+                ToolContent::Jpeg(_) => None,
+            })
+            .collect();
+        assert_eq!(
+            said.join("\n"),
+            text(&call["output"])?,
+            "{language} {}",
+            call["args"]
+        );
+        assert_eq!(
+            json!(out.is_error),
+            call["isError"],
+            "{language} {}",
+            call["args"]
+        );
     }
     Ok(())
 }

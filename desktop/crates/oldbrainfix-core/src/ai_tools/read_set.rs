@@ -1,4 +1,4 @@
-//! The ten tools that only read, as the phone's Ask offers them
+//! The eleven tools that only read, as the phone's Ask offers them
 //! (ADR 0063): the twin of `ask_tools.dart`, word for word and byte for
 //! byte, which the cross-core fixtures check. The desktop's Ask panel
 //! offers them in [`super::ASK_TOOLS`] with the AI port's drafting.
@@ -18,13 +18,14 @@ use crate::{Error, Result};
 
 /// The tools the phone's Ask offers its model (#267, ADR 0063):
 /// finding and reading Notes, what is new, the Areas, Topics, tags and
-/// Routines with their check-offs, the Notes by title (obf-1224) and a
-/// Tally's entries (obf-1225). Every one only reads. No tool hands out every Note's text at once, nor
+/// Routines with their check-offs, the Notes by title (obf-1224), a
+/// Tally's entries (obf-1225) and the user guide (obf-1223). Every one
+/// only reads. No tool hands out every Note's text at once, nor
 /// a photo: only what the model finds and reads is sent. Its `list_notes`
 /// is not the AI port's, which hands out the text: it gives titles,
 /// kinds, places and times only. Its `read_tally_entries` is the AI
 /// port's, the latest 200 entries at most with their count.
-pub const READ_TOOLS: [&str; 10] = [
+pub const READ_TOOLS: [&str; 11] = [
     "read_note",
     "read_attachment_text",
     "list_places",
@@ -35,6 +36,7 @@ pub const READ_TOOLS: [&str; 10] = [
     "list_routines",
     "read_check_offs",
     "read_tally_entries",
+    "read_guide",
 ];
 
 /// The tools of [`READ_TOOLS`], in that order, with their input schemas.
@@ -117,6 +119,15 @@ pub fn read_tools() -> Vec<Value> {
             range_properties(json!({"note": id("Note of the Tally")})),
             &["note"],
         ),
+        read_def(
+            "read_guide",
+            "Reads the user guide of Old Brain Fix, for a question about the app itself: what it can do, how something works, where to find something. Without a page it lists the guide's pages, each with its name (page), title and summary. With a page it gives the page's outline: its text before its boxes, then each box's heading with its link, oldbrainfix://guide/ with the page and the box after #, and its purpose. With a page and a box it gives that box in full: the steps on the phone and on the desktop and its details. In the language of the app.",
+            json!({
+                "box": string("Only this box of the page, by the name after # in its link"),
+                "page": string("The page, by its name as the list gives it, such as getting-started"),
+            }),
+            &[],
+        ),
     ]
 }
 
@@ -163,27 +174,44 @@ impl Store {
     /// `args`, as the AI sees the store ([`Store::for_ai`]): what is
     /// Hidden from AI does not exist. `wall` is the clock for the days of
     /// what is new and of the check-offs. A tool there is none of, or one
-    /// that fails, says why in an output marked as an error.
+    /// that fails, says why in an output marked as an error. `read_guide`
+    /// reads the English guide ([`Store::read_tool_in`]).
     pub fn read_tool(&self, name: &str, args: &Value, wall: &WallClock) -> ToolOutput {
+        self.read_tool_in(name, args, wall, "en")
+    }
+
+    /// [`Store::read_tool`], `read_guide` reading the guide in
+    /// `language`, the app's, English where the guide has none
+    /// (obf-1223).
+    pub fn read_tool_in(
+        &self,
+        name: &str,
+        args: &Value,
+        wall: &WallClock,
+        language: &str,
+    ) -> ToolOutput {
         if !READ_TOOLS.contains(&name) {
             return ToolOutput::failed(&format!("no tool {name}"));
         }
-        self.for_ai(|| self.ask_read(name, args, wall))
+        self.for_ai(|| self.ask_read(name, args, wall, language))
             .unwrap_or_else(|e| ToolOutput::failed(&e.to_string()))
     }
 
     /// Answers the call of the tool `name` that only reads, as Ask has
-    /// it: its own `list_notes` and `read_tally_entries`, every other as
-    /// the AI port answers it. Only inside [`Store::for_ai`].
+    /// it: its own `list_notes`, `read_tally_entries` and `read_guide`,
+    /// the guide in `language`, every other as the AI port answers it.
+    /// Only inside [`Store::for_ai`].
     pub(super) fn ask_read(
         &self,
         name: &str,
         args: &Value,
         wall: &WallClock,
+        language: &str,
     ) -> Result<ToolOutput> {
         match name {
             "list_notes" => return self.ask_list_notes(args),
             "read_tally_entries" => return self.ask_tally_entries(args, wall),
+            "read_guide" => return Ok(super::guide::read_guide(args, language)),
             _ => {}
         }
         self.ai_read(name, args, wall)
