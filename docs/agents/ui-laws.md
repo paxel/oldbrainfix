@@ -1539,8 +1539,16 @@ There are three kinds, and an action takes the first that fits.
   and one subject ("3 Notes about one subject", obf-1210) say why they
   were found and that Do it merges the others into the first; Do it
   merges them and says at the top "1 Note merged into Garden plan"
-  with Undo, which makes each merged Note its own again. With nothing
-  found it says "Nothing to tidy up."
+  with Undo, which makes each merged Note its own again. Two Areas, or
+  two Topics of one Area, of one name (obf-1221, ADR 0067) come last:
+  "Two Areas named Garden", what the first and the second each hold,
+  and that Do it merges the second into the first, which cannot be
+  undone; Turn round (text with icon) swaps the two, and Rename the
+  second (text with icon) asks for a new name as Rename does. Done or
+  renamed apart, the group goes without an announcement. Two that may
+  not be merged say so and have no Do it and no Turn round; Rename the
+  second is then outlined, offered where this Device may rename it.
+  With nothing found it says "Nothing to tidy up."
 - **The tag tree** (#267, Q623, Q639): "All tags…" at the end of the row
   of tags opens every tag of the Notes by its levels, the top
   level as written (`#life`), a level below by its own part (`health`),

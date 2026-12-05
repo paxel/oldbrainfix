@@ -2237,5 +2237,17 @@
   "groomingVersionsProposal": "{why, select, copyName{Eine ist als Kopie einer anderen benannt, etwa „(conflicted copy)“ oder „(1)“.} lines{Eine enthält mindestens 80 % der Zeilen einer anderen.} other{Sie sind Fassungen einer Notiz.}} {others, plural, =1{Erledigen führt die andere mit der ersten zusammen, wo sie ein Abschnitt wird.} other{Erledigen führt die anderen {others} mit der ersten zusammen, wo sie Abschnitte werden.}} Ihre Routinen und Erinnerungen erscheinen unter der behaltenen, und Links führen zu ihr.",
   "groomingSubject": "{count} Notizen über dieselbe Sache",
   "groomingSubjectProposal": "{why, select, title{Sie haben denselben Titel.} tags{Sie haben dieselben #Wörter.} words{Sie haben viele seltene Wörter gemeinsam.} other{Sie handeln von derselben Sache.}} {others, plural, =1{Erledigen führt die andere mit der ersten zusammen, wo sie ein Abschnitt wird.} other{Erledigen führt die anderen {others} mit der ersten zusammen, wo sie Abschnitte werden.}} Ihre Routinen und Erinnerungen erscheinen unter der behaltenen, und Links führen zu ihr.",
-  "groomingMerged": "{count, plural, =1{1 Notiz mit {name} zusammengeführt} other{{count} Notizen mit {name} zusammengeführt}}"
+  "groomingMerged": "{count, plural, =1{1 Notiz mit {name} zusammengeführt} other{{count} Notizen mit {name} zusammengeführt}}",
+  "groomingSameAreas": "Zwei Bereiche namens {name}",
+  "groomingSameTopics": "Zwei Themen namens {name} in {area}",
+  "groomingSameAreasProposal": "Erledigen führt den zweiten Bereich mit dem ersten zusammen: Seine Notizen und Themen kommen in den ersten, ein Thema mit dem Namen eines Themas dort wird mit diesem zusammengeführt, und der zweite Bereich ist weg. Der erste behält Namen, Farbe und Symbol. Das lässt sich nicht rückgängig machen.",
+  "groomingSameTopicsProposal": "Erledigen führt das zweite Thema mit dem ersten zusammen: Seine Notizen kommen in das erste, und das zweite Thema ist weg. Das erste behält Namen und Symbol. Das lässt sich nicht rückgängig machen.",
+  "groomingSameApart": "Diese beiden lassen sich hier nicht zusammenführen: Sie sind unterschiedlich geteilt, einer ist gesperrt, oder dieses Gerät verwaltet sie nicht. Ein neuer Name hält sie auseinander.",
+  "groomingSameFirst": "{kind, select, area{Der erste Bereich} other{Das erste Thema}}: {what}",
+  "groomingSameSecond": "{kind, select, area{Der zweite Bereich} other{Das zweite Thema}}: {what}",
+  "groomingSameAreaHolds": "{notes, plural, =0{keine Notiz} =1{1 Notiz} other{{notes} Notizen}}, {topics, plural, =0{kein Thema} =1{1 Thema} other{{topics} Themen}}",
+  "groomingSameTopicHolds": "{notes, plural, =0{keine Notiz} =1{1 Notiz} other{{notes} Notizen}}",
+  "groomingSameTurn": "Umdrehen",
+  "groomingSameRename": "{kind, select, area{Den zweiten umbenennen} other{Das zweite umbenennen}}",
+  "groomingSameRenameFirst": "{kind, select, area{Den ersten umbenennen} other{Das erste umbenennen}}"
 }

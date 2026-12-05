@@ -8501,4 +8501,96 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String groomingSameAreas(String name) {
+    return 'Two Areas named $name';
+  }
+
+  @override
+  String groomingSameTopics(String name, String area) {
+    return 'Two Topics named $name in $area';
+  }
+
+  @override
+  String get groomingSameAreasProposal =>
+      'Do it merges the second Area into the first: its Notes and Topics move there, a Topic named as one of the first merges into that one, and the second Area is gone. The first keeps its name, colour and icon. This cannot be undone.';
+
+  @override
+  String get groomingSameTopicsProposal =>
+      'Do it merges the second Topic into the first: its Notes move there, and the second Topic is gone. The first keeps its name and icon. This cannot be undone.';
+
+  @override
+  String get groomingSameApart =>
+      'These two cannot be merged here: they are shared differently, one is locked, or this Device does not manage them. A new name tells them apart.';
+
+  @override
+  String groomingSameFirst(String kind, String what) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'area': 'The first Area',
+      'other': 'The first Topic',
+    });
+    return '$_temp0: $what';
+  }
+
+  @override
+  String groomingSameSecond(String kind, String what) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'area': 'The second Area',
+      'other': 'The second Topic',
+    });
+    return '$_temp0: $what';
+  }
+
+  @override
+  String groomingSameAreaHolds(int notes, int topics) {
+    String _temp0 = intl.Intl.pluralLogic(
+      notes,
+      locale: localeName,
+      other: '$notes Notes',
+      one: '1 Note',
+      zero: 'no Note',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      topics,
+      locale: localeName,
+      other: '$topics Topics',
+      one: '1 Topic',
+      zero: 'no Topic',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
+  String groomingSameTopicHolds(int notes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      notes,
+      locale: localeName,
+      other: '$notes Notes',
+      one: '1 Note',
+      zero: 'no Note',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groomingSameTurn => 'Turn round';
+
+  @override
+  String groomingSameRename(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'area': 'Rename the second',
+      'other': 'Rename the second',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String groomingSameRenameFirst(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'area': 'Rename the first',
+      'other': 'Rename the first',
+    });
+    return '$_temp0';
+  }
 }

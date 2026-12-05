@@ -13477,6 +13477,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 Note merged into {name}} other{{count} Notes merged into {name}}}'**
   String groomingMerged(int count, String name);
+
+  /// The title of a group of two Areas of one name on the page Grooming (obf-1221); name is the name the first one shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Two Areas named {name}'**
+  String groomingSameAreas(String name);
+
+  /// The title of a group of two Topics of one name in one Area on the page Grooming (obf-1221).
+  ///
+  /// In en, this message translates to:
+  /// **'Two Topics named {name} in {area}'**
+  String groomingSameTopics(String name, String area);
+
+  /// Under 'groomingSameAreas' on the page Grooming when the two Areas may be merged (obf-1221): what Do it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Do it merges the second Area into the first: its Notes and Topics move there, a Topic named as one of the first merges into that one, and the second Area is gone. The first keeps its name, colour and icon. This cannot be undone.'**
+  String get groomingSameAreasProposal;
+
+  /// Under 'groomingSameTopics' on the page Grooming when the two Topics may be merged (obf-1221): what Do it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Do it merges the second Topic into the first: its Notes move there, and the second Topic is gone. The first keeps its name and icon. This cannot be undone.'**
+  String get groomingSameTopicsProposal;
+
+  /// Under the title of two Areas or Topics of one name on the page Grooming when they may not be merged (obf-1221); there is no Do it then, only Rename and Later.
+  ///
+  /// In en, this message translates to:
+  /// **'These two cannot be merged here: they are shared differently, one is locked, or this Device does not manage them. A new name tells them apart.'**
+  String get groomingSameApart;
+
+  /// A line of a group of two places of one name on the page Grooming (obf-1221): what the first one, the one kept, holds. kind is area or topic; what is 'groomingSameAreaHolds' or 'groomingSameTopicHolds'.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, area{The first Area} other{The first Topic}}: {what}'**
+  String groomingSameFirst(String kind, String what);
+
+  /// A line of a group of two places of one name on the page Grooming (obf-1221): what the second one, the one merged, holds. kind is area or topic.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, area{The second Area} other{The second Topic}}: {what}'**
+  String groomingSameSecond(String kind, String what);
+
+  /// What an Area of a group of two Areas of one name holds, after 'groomingSameFirst' or 'groomingSameSecond' (obf-1221).
+  ///
+  /// In en, this message translates to:
+  /// **'{notes, plural, =0{no Note} =1{1 Note} other{{notes} Notes}}, {topics, plural, =0{no Topic} =1{1 Topic} other{{topics} Topics}}'**
+  String groomingSameAreaHolds(int notes, int topics);
+
+  /// What a Topic of a group of two Topics of one name holds, after 'groomingSameFirst' or 'groomingSameSecond' (obf-1221).
+  ///
+  /// In en, this message translates to:
+  /// **'{notes, plural, =0{no Note} =1{1 Note} other{{notes} Notes}}'**
+  String groomingSameTopicHolds(int notes);
+
+  /// The button of a group of two places of one name on the page Grooming that swaps the first and the second, so Do it merges the other way (obf-1221).
+  ///
+  /// In en, this message translates to:
+  /// **'Turn round'**
+  String get groomingSameTurn;
+
+  /// The button of a group of two places of one name on the page Grooming that renames the second one (obf-1221). kind is area or topic, for languages whose word for 'the second' follows the noun.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, area{Rename the second} other{Rename the second}}'**
+  String groomingSameRename(String kind);
+
+  /// The button of a group of two places of one name on the page Grooming that renames the first one, offered in place of 'groomingSameRename' where only the first may be renamed on this Device (obf-1221). kind is area or topic.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, area{Rename the first} other{Rename the first}}'**
+  String groomingSameRenameFirst(String kind);
 }
 
 class _AppLocalizationsDelegate

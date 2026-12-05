@@ -8599,4 +8599,96 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String groomingSameAreas(String name) {
+    return 'Zwei Bereiche namens $name';
+  }
+
+  @override
+  String groomingSameTopics(String name, String area) {
+    return 'Zwei Themen namens $name in $area';
+  }
+
+  @override
+  String get groomingSameAreasProposal =>
+      'Erledigen führt den zweiten Bereich mit dem ersten zusammen: Seine Notizen und Themen kommen in den ersten, ein Thema mit dem Namen eines Themas dort wird mit diesem zusammengeführt, und der zweite Bereich ist weg. Der erste behält Namen, Farbe und Symbol. Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String get groomingSameTopicsProposal =>
+      'Erledigen führt das zweite Thema mit dem ersten zusammen: Seine Notizen kommen in das erste, und das zweite Thema ist weg. Das erste behält Namen und Symbol. Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String get groomingSameApart =>
+      'Diese beiden lassen sich hier nicht zusammenführen: Sie sind unterschiedlich geteilt, einer ist gesperrt, oder dieses Gerät verwaltet sie nicht. Ein neuer Name hält sie auseinander.';
+
+  @override
+  String groomingSameFirst(String kind, String what) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'area': 'Der erste Bereich',
+      'other': 'Das erste Thema',
+    });
+    return '$_temp0: $what';
+  }
+
+  @override
+  String groomingSameSecond(String kind, String what) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'area': 'Der zweite Bereich',
+      'other': 'Das zweite Thema',
+    });
+    return '$_temp0: $what';
+  }
+
+  @override
+  String groomingSameAreaHolds(int notes, int topics) {
+    String _temp0 = intl.Intl.pluralLogic(
+      notes,
+      locale: localeName,
+      other: '$notes Notizen',
+      one: '1 Notiz',
+      zero: 'keine Notiz',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      topics,
+      locale: localeName,
+      other: '$topics Themen',
+      one: '1 Thema',
+      zero: 'kein Thema',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
+  String groomingSameTopicHolds(int notes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      notes,
+      locale: localeName,
+      other: '$notes Notizen',
+      one: '1 Notiz',
+      zero: 'keine Notiz',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groomingSameTurn => 'Umdrehen';
+
+  @override
+  String groomingSameRename(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'area': 'Den zweiten umbenennen',
+      'other': 'Das zweite umbenennen',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String groomingSameRenameFirst(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'area': 'Den ersten umbenennen',
+      'other': 'Das erste umbenennen',
+    });
+    return '$_temp0';
+  }
 }
