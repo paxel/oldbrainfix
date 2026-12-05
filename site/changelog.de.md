@@ -6,34 +6,34 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Neu
 
-- Fragen behält die letzten 100 auf dem Gerät gestellten Fragen, durch die die Pfeiltasten nach oben und unten im Fragefeld gehen und die „Frühere Fragen“ neben dem Feld auf dem Handy zur Auswahl auflistet. ([obf-1231](https://github.com/paxel/oldbrainfix/issues/558))
+- Fragen behält die letzten 100 Fragen auf dem Gerät: die Pfeiltasten im Fragefeld gehen sie durch, und das Handy listet sie auf. ([obf-1231](https://github.com/paxel/oldbrainfix/issues/558))
 - Auf dem Desktop schreibt ein Wächter auf, wo das Fenster länger als 10 Sekunden stillstand, und Feedback senden bietet das letzte Mal davon an. ([obf-1218](https://github.com/paxel/oldbrainfix/issues/544))
-- Auf dem Handy und dem Desktop erklären Tipps, was 1.0.0 neu brachte: Favoriten, Aufräumen, Alle auswählen, die Formatleiste und Einmalcodes, auf dem Handy auch die Zeile „Passwörter und Passkeys“, auf dem Desktop auch „Suchen und ersetzen“ und die Gliederung. ([obf-1214](https://github.com/paxel/oldbrainfix/issues/540))
-- Auf dem Desktop bietet die Prüfung der KI-Aufgabe „KI-Port für die nächste Aufgabe offen lassen“ an, auf diesem Computer gemerkt, sodass nach „Alle annehmen“ oder „Alle ablehnen“ die nächste Aufgabe am selben Port mit demselben Token beginnt. ([obf-1212](https://github.com/paxel/oldbrainfix/issues/538))
+- Tipps erklären auf beiden Apps, was 1.0.0 neu brachte, etwa Favoriten, Aufräumen, Alle auswählen, die Formatleiste und Einmalcodes. ([obf-1214](https://github.com/paxel/oldbrainfix/issues/540))
+- Die Prüfung der KI-Aufgabe auf dem Desktop bietet „KI-Port für die nächste Aufgabe offen lassen“ an, mit demselben Port und Token. ([obf-1212](https://github.com/paxel/oldbrainfix/issues/538))
 - Aufräumen bietet an, zwei Bereiche oder zwei Themen eines Bereichs mit demselben Namen zusammenzuführen, wenn beide mit denselben Personen geteilt sind. ([obf-1221](https://github.com/paxel/oldbrainfix/issues/547))
-- Auf der Seite Fragen des Handys und in der Fragen-Ansicht des Desktops kann das Modell die Notizen eines Bereichs oder Themas, die unsortierten oder alle mit Titel, Art, Ort und dem Zeitpunkt von Erfassung und letzter Änderung auflisten, ohne ihren Text. ([obf-1224](https://github.com/paxel/oldbrainfix/issues/551))
-- Auf der Seite Fragen des Handys und in der Fragen-Ansicht des Desktops kann das Modell die Einträge einer Strichliste lesen, höchstens die letzten 200, die neuesten zuerst, auf Wunsch für einen Zeitraum von Tagen. ([obf-1225](https://github.com/paxel/oldbrainfix/issues/552))
+- Fragen kann Notizen mit Titel, Art, Ort und Zeit auflisten, ohne ihren Text, für einen Bereich, ein Thema, Unsortiert oder alle. ([obf-1224](https://github.com/paxel/oldbrainfix/issues/551))
+- Fragen kann die Einträge einer Strichliste lesen, höchstens die letzten 200, die neuesten zuerst, auf Wunsch für einen Zeitraum. ([obf-1225](https://github.com/paxel/oldbrainfix/issues/552))
 
 ### Geändert
 
-- Die Fragen-Ansicht des Desktops zeigt ihre Antworten und das im Fragefeld Getippte in der Größe des Texts einer Notiz, mit der Textgröße wachsend. ([obf-1229](https://github.com/paxel/oldbrainfix/issues/556))
-- Auf der Seite Fragen des Handys und in der Fragen-Ansicht des Desktops steht jede Frage rechts in einer getönten Sprechblase und ihre Antwort links darunter, wie in einer Chat-App. ([obf-1230](https://github.com/paxel/oldbrainfix/issues/557))
+- Die Fragen-Ansicht des Desktops zeigt Antworten und Fragefeld in der Größe des Texts einer Notiz, mit der Textgröße wachsend. ([obf-1229](https://github.com/paxel/oldbrainfix/issues/556))
+- Fragen zeigt jede Frage rechts in einer getönten Sprechblase und die Antwort links darunter, wie in einer Chat-App. ([obf-1230](https://github.com/paxel/oldbrainfix/issues/557))
 - Aufräumen bietet nicht mehr an, Zugänge zusammenzuführen; nur eine genaue Kopie, jedes Feld gleich, wird zum Löschen angeboten. ([obf-1216](https://github.com/paxel/oldbrainfix/issues/542))
-- Die Einstellungen des Handys haben eine Zeile „Passwörter und Passkeys“, die sagt, was an ist; ab Android 14 öffnet sie die Liste der Anbieter von Android, davor schaltet sie Passwörter ein und aus. ([obf-1215](https://github.com/paxel/oldbrainfix/issues/541))
+- Die Einstellungen des Handys haben eine Zeile „Passwörter und Passkeys“, die sagt, was an ist, und Androids Liste der Anbieter öffnet. ([obf-1215](https://github.com/paxel/oldbrainfix/issues/541))
 - Zwei Bereiche oder zwei Themen in einem Bereich können nicht mehr denselben Namen bekommen; ein vergebener Name wird abgelehnt, gleich in welcher Schreibweise. ([obf-1220](https://github.com/paxel/oldbrainfix/issues/546))
 
 ### Behoben
 
-- Die Seite Fragen des Handys behält ihre Fragen und Antworten auf dem Handy, auch wenn die Seite verlassen, eine Notiz aus einer Antwort geöffnet oder die App neu gestartet wird, bis Neu beginnen; sie werden nie synchronisiert, und eine Notiz, die seither vor KI verborgen ist, fällt aus ihnen heraus. ([obf-1228](https://github.com/paxel/oldbrainfix/issues/555))
-- Der Editor einer Strichliste auf dem Handy, den ein Link auf eine Strichliste öffnet, zeigt über ihrer Einrichtung ein Diagramm je gezeigtem Feld und ihre letzten Einträge. ([obf-1226](https://github.com/paxel/oldbrainfix/issues/553))
-- Nach der App selbst gefragt, etwa was sie kann oder wie etwas geht, antworten die Seite Fragen des Handys und die Fragen-Ansicht des Desktops aus der Anleitung, die beide Apps auf Deutsch und Englisch mitbringen, mit einem Link auf ihren Abschnitt, statt die Notizen zu durchsuchen. ([obf-1223](https://github.com/paxel/oldbrainfix/issues/550))
-- Eine Notiz, die eine KI-Aufgabe über den KI-Port des Desktops erfasst, ist formatierter Text, wenn die Aufgabe nicht um unformatierten Text bittet, sodass ihre Links auf andere Notizen funktionieren. ([obf-1227](https://github.com/paxel/oldbrainfix/issues/554))
-- Nachdem zwei Geräte gekoppelt wurden, die jedes ein eigenes Profil hatten, erscheint der Hilfe-Bereich „Old Brain Fix“ nur noch einmal: beim nächsten Start kommen die Hilfe-Notizen des ersetzten Profils in den Bereich des behaltenen, und von einem doppelten „Neu in“ geht eine Kopie in den Papierkorb. ([obf-1222](https://github.com/paxel/oldbrainfix/issues/548))
+- Fragen behält Fragen und Antworten auf dem Gerät bis Neu beginnen, über Links, Verlassen und Neustarts, nie synchronisiert und ohne vor KI Verborgenes. ([obf-1228](https://github.com/paxel/oldbrainfix/issues/555))
+- Der Editor einer Strichliste auf dem Handy zeigt über ihrer Einrichtung ein Diagramm je Feld und ihre letzten Einträge. ([obf-1226](https://github.com/paxel/oldbrainfix/issues/553))
+- Nach der App selbst gefragt, antwortet Fragen aus der mitgelieferten Anleitung mit Link auf ihren Abschnitt, statt die Notizen zu durchsuchen. ([obf-1223](https://github.com/paxel/oldbrainfix/issues/550))
+- Eine Notiz, die eine KI-Aufgabe über den KI-Port des Desktops erfasst, ist formatierter Text, sofern nicht anders erbeten, sodass ihre Links funktionieren. ([obf-1227](https://github.com/paxel/oldbrainfix/issues/554))
+- Nach dem Koppeln zweier Geräte mit eigenem Profil erscheint der Hilfe-Bereich „Old Brain Fix“ nur einmal, und ein doppeltes „Neu in“ kommt in den Papierkorb. ([obf-1222](https://github.com/paxel/oldbrainfix/issues/548))
 - Das „Neu in“ einer Version kommt jetzt auch auf ein Gerät, das vorher einen Testbuild davon ohne den Text hatte. ([obf-1213](https://github.com/paxel/oldbrainfix/issues/539))
 - „Noch eine“ in einer Einheit geht wieder durch den ganzen Vorrat, statt nur zwischen zwei Strichlisten zu wechseln, sobald jede einmal dran war. ([obf-1219](https://github.com/paxel/oldbrainfix/issues/545))
-- Auf dem Desktop wählt ein Ziehen über den Text einer Karte die Wörter aus, statt die Karte zu verschieben, die sich durch Ziehen neben ihnen verschiebt. ([obf-1217](https://github.com/paxel/oldbrainfix/issues/543))
-- Auf dem Handy und dem Desktop folgt ein Tipp seinem Element, wenn die Seite es verschiebt, und schließt sich, wenn es verschwindet; die Tipps der Agenda warten auf ihre Zeilen, sodass der Tipp zu „Heute ruhig“ an einem ruhigen Tag nicht mehr auf dem Kalender landet. ([obf-1214](https://github.com/paxel/oldbrainfix/issues/540))
-- Der KI-Port des Desktops ist zurück, mit den KI-Aufgaben, ihrer Prüfung und den Änderungen, die das Modell der Fragen-Ansicht entwirft; die Seite Fragen auf dem Handy liest weiterhin nur. ([obf-1211](https://github.com/paxel/oldbrainfix/issues/537))
+- Auf dem Desktop wählt Ziehen über den Text einer Karte die Wörter aus; die Karte verschiebt sich durch Ziehen daneben. ([obf-1217](https://github.com/paxel/oldbrainfix/issues/543))
+- Ein Tipp folgt seinem Element und schließt sich, wenn es verschwindet, und die Tipps der Agenda warten auf ihre Zeilen. ([obf-1214](https://github.com/paxel/oldbrainfix/issues/540))
+- Der KI-Port des Desktops ist zurück, mit KI-Aufgaben, ihrer Prüfung und den Entwürfen der Fragen-Ansicht; Fragen auf dem Handy liest weiterhin nur. ([obf-1211](https://github.com/paxel/oldbrainfix/issues/537))
 
 ## [1.0.0] - 2026-12-05
 
