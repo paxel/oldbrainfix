@@ -30,7 +30,7 @@ use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::ask::{Protocol, Reply, Request, Transport};
-use oldbrainfix_core::{DeviceSettings, Notes, Places, SigningKey, Store, parse_time};
+use oldbrainfix_core::{DeviceSettings, Notes, Places, SigningKey, Store, TextSize, parse_time};
 use oldbrainfix_gui::l10n::L10n;
 use oldbrainfix_gui::media::Clipboard;
 use oldbrainfix_gui::{App, Page, Selection};
@@ -1760,5 +1760,63 @@ fn a_link_in_an_answer_to_another_place_keeps_the_thread_for_back() -> TestResul
         .click();
     harness.run();
     assert_eq!(harness.state().selection(), &Selection::Agenda);
+    Ok(())
+}
+
+/// The size of each text drawn, out of its lists, with its words.
+fn sized(shape: &egui::Shape, into: &mut Vec<(String, f32)>) {
+    match shape {
+        egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| sized(s, into)),
+        egui::Shape::Text(text) => {
+            let job = &text.galley.job;
+            if let Some(section) = job.sections.first() {
+                into.push((text.galley.text().to_string(), section.format.font_id.size));
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The size `words` are drawn at.
+fn drawn_size(harness: &Harness<'_, App>, words: &str) -> f32 {
+    let mut texts = Vec::new();
+    for egui::epaint::ClippedShape { shape, .. } in &harness.output().shapes {
+        sized(shape, &mut texts);
+    }
+    match texts.iter().find(|(text, _)| text == words) {
+        Some((_, size)) => *size,
+        None => panic!("{words} not drawn among {texts:?}"),
+    }
+}
+
+/// The question field's text, its hint and the answers are content, 16,
+/// growing with Text size (obf-1229).
+#[test]
+fn the_question_field_shows_its_text_at_the_size_of_the_answers() -> TestResult {
+    for size in [TextSize::Normal, TextSize::Largest] {
+        let (store, passport) = store()?;
+        DeviceSettings::new(&store).set_text_size(size)?;
+        let fake = Fake::new(read_then(&passport, "In the blue folder.").to_vec());
+        let mut harness = harness(store, &fake);
+        let hint = L10n::new("en").ask_hint();
+        harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+        harness.run();
+        let hinted = drawn_size(&harness, hint);
+        ask(&mut harness, "Where is my passport?");
+        field(&harness, hint).type_text("And the ID card?");
+        harness.run();
+        let answer = drawn_size(&harness, "In the blue folder.");
+        assert_eq!(
+            drawn_size(&harness, "And the ID card?"),
+            answer,
+            "typed at {size:?}"
+        );
+        assert_eq!(hinted, answer, "the hint at {size:?}");
+        let factor = if size == TextSize::Largest { 1.3 } else { 1.0 };
+        assert!(
+            (answer - 16.0 * factor).abs() < 0.01,
+            "{answer} at {size:?}"
+        );
+    }
     Ok(())
 }

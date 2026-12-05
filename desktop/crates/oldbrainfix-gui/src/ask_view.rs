@@ -333,11 +333,16 @@ fn field_rows(
     }
     ui.horizontal(|ui| {
         let width = (ui.available_width() - 220.0).max(160.0);
+        // What is typed and its hint at the answers' size, content's
+        // (obf-1229).
+        let font = egui::FontId::proportional(theme::content(ui, theme::CONTENT));
         let field = ui.add_enabled(
             !asking,
             crate::theme::field(ui, &mut panel.question)
                 .id(id)
-                .hint_text(t.ask_hint())
+                .font(font.clone())
+                .margin(theme::field_margin(ui, &font))
+                .hint_text(RichText::new(t.ask_hint()).font(font))
                 .text_color(text)
                 .desired_width(width),
         );
@@ -465,11 +470,12 @@ fn answer_rows(
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
     let look = BoxLook::default();
+    // Content, as a Note's text, growing with Text size (obf-1229).
     let spots = text_marks_view::formatted_label(
         ui,
         (&answer.text, text_format::MARKDOWN, &look),
         (0, answer.text.len()),
-        (None, text),
+        (Some(theme::CONTENT), text),
         false,
     );
     let of = Id::unique(("ask answer", at));

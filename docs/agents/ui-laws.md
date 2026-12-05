@@ -169,7 +169,8 @@ There are three kinds, and an action takes the first that fits.
   sections. Any other step there is a break. A block's own inner
   measures (a button's 10 × 4 padding, a chip's, the Area band's 6) are
   part of its look and stay as this section gives them.
-- **Text sizes**: content (a card's text, Lines, typed text) is 16 and
+- **Text sizes**: content (a card's text, Lines, typed text, Ask's
+  answers on the desktop, obf-1229) is 16 and
   grows with Text size (#326; phone `bodyLarge` in `ContentText`,
   desktop `theme::content`). A page's or band's title is 22 (phone
   `titleLarge`, desktop egui's heading text style, `ui.heading`, and
@@ -3137,7 +3138,9 @@ There are three kinds, and an action takes the first that fits.
   Accept.
 - **The Ask panel is a place in the list** (#267, ADR 0051), reached
   by Ask… and Ctrl+J (obf-1188), which also work while typing and over the Note
-  dialog and put the cursor into its question field. Under its heading
+  dialog and put the cursor into its question field, whose text and
+  hint are content, as big as the answers, 16 grown by Text size
+  (`theme::CONTENT`, obf-1229). Under its heading
   a line names the provider and the model and says that only what the
   model finds and reads is sent, never what is Hidden from AI; while
   the provider cannot be asked, a line under the question field says

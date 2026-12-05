@@ -16,6 +16,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ### Geändert
 
+- Die Fragen-Ansicht des Desktops zeigt ihre Antworten und das im Fragefeld Getippte in der Größe des Texts einer Notiz, mit der Textgröße wachsend. ([obf-1229](https://github.com/paxel/oldbrainfix/issues/556))
 - Auf der Seite Fragen des Handys und in der Fragen-Ansicht des Desktops steht jede Frage rechts in einer getönten Sprechblase und ihre Antwort links darunter, wie in einer Chat-App. ([obf-1230](https://github.com/paxel/oldbrainfix/issues/557))
 - Aufräumen bietet nicht mehr an, Zugänge zusammenzuführen; nur eine genaue Kopie, jedes Feld gleich, wird zum Löschen angeboten. ([obf-1216](https://github.com/paxel/oldbrainfix/issues/542))
 - Die Einstellungen des Handys haben eine Zeile „Passwörter und Passkeys“, die sagt, was an ist; ab Android 14 öffnet sie die Liste der Anbieter von Android, davor schaltet sie Passwörter ein und aus. ([obf-1215](https://github.com/paxel/oldbrainfix/issues/541))
