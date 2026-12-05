@@ -8,7 +8,10 @@
 //! all asks once and keeps nothing; a task that changed nothing is
 //! declined without a review. AI ▸ Review the AI Task is never greyed:
 //! with no change yet it says so, and while the port is open it has
-//! "Close the port" in place of Accept all (obf-1077). A task left
+//! "Close the port" beside Accept all and Reject all, which close it
+//! first (obf-1168), unless "Keep the port open for the next task" is
+//! ticked: then the next task starts on the open port, with the same
+//! token, and the tick is kept (obf-1212). A task left
 //! waiting shows its review on
 //! start; a bundle comes in meanwhile, as sync goes on, and the review
 //! marks the drafts it touched, which edit Accept keeps. The top line
@@ -562,7 +565,7 @@ fn review_with(mine_wins: bool, synced: bool) -> Harness<'static, ()> {
         .build_ui(move |ui| {
             oldbrainfix_gui::theme::install(ui.ctx());
             let tones = oldbrainfix_gui::theme::tones(ui.visuals());
-            review_page(ui, &L10n::new("en"), tones, &shown, false, &mut None);
+            review_page(ui, &L10n::new("en"), tones, &shown, false, false, &mut None);
         });
     harness.run();
     harness
@@ -834,6 +837,8 @@ fn the_ai_menu_reviews_the_task_and_is_never_greyed() -> TestResult {
     assert_eq!(harness.state().selection(), &Selection::AiReview);
     assert!(shows(&harness, t.ai_accept_all()));
     assert!(shows(&harness, "+ Milk and eggs"));
+    // A closed port has nothing to keep open (obf-1212).
+    assert_eq!(keeps_open(&harness), None);
 
     harness.state_mut().select(Selection::Agenda);
     harness.run_steps(4);
@@ -861,6 +866,8 @@ fn accept_all_while_the_port_is_open_closes_it_and_accepts() -> TestResult {
     assert!(ai_entry_enabled(&mut harness, t.ai_review_title()));
     click(&mut harness, t.ai_review_title());
     assert!(harness.state().ai_port().is_some());
+    // Not ticked unless ticked (obf-1212): Accept closes the port.
+    assert_eq!(keeps_open(&harness), Some(false));
     click(&mut harness, t.ai_accept_all());
     assert!(harness.state().ai_port().is_none());
     assert!(store.ai_task()?.is_none());
@@ -868,6 +875,171 @@ fn accept_all_while_the_port_is_open_closes_it_and_accepts() -> TestResult {
         Notes::new(&store).by_id(&milk.id)?.map(|n| n.text),
         Some("Milk and eggs".to_string())
     );
+    Ok(())
+}
+
+/// Whether "Keep the port open for the next task" is ticked; `None`
+/// while it does not show.
+fn keeps_open(harness: &Harness<'_, App>) -> Option<bool> {
+    use egui::accesskit::{Role, Toggled};
+    let label = L10n::new("en").ai_keep_open().to_string();
+    harness
+        .query_all_by_role_and_label(Role::CheckBox, &label)
+        .last()
+        .map(|n| n.accesskit_node().toggled() == Some(Toggled::True))
+}
+
+/// The window with the port open, the AI settings closed and one change
+/// of the Note `note` drafted, on the review.
+fn reviewing_open(
+    store: &Arc<Store>,
+    note: &str,
+) -> Result<Harness<'static, App>, Box<dyn std::error::Error>> {
+    let t = L10n::new("en");
+    let mut harness = settings(store);
+    click(&mut harness, t.ai_port_open());
+    harness.state_mut().close_page();
+    harness.run_steps(4);
+    let task = task(&harness)?;
+    store.drafting(&task, || Notes::new(store).edit(note, "Milk and eggs"))?;
+    harness.run_steps(4);
+    assert!(ai_entry_enabled(&mut harness, t.ai_review_title()));
+    click(&mut harness, t.ai_review_title());
+    assert!(harness.state().ai_port().is_some());
+    Ok(harness)
+}
+
+/// Sends the tool call `name` with `arguments` to the port at `url` with
+/// `token`, stepping `harness` until it is answered; the answer.
+fn tool_call(
+    harness: &mut Harness<'_, App>,
+    url: String,
+    token: String,
+    name: &str,
+    arguments: Value,
+) -> Result<Value, Box<dyn std::error::Error>> {
+    let call = json!({
+        "id": 1,
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {"name": name, "arguments": arguments},
+    });
+    let client = std::thread::spawn(move || -> Result<String, String> {
+        let config = ureq::Agent::config_builder()
+            .http_status_as_error(false)
+            .build();
+        let mut res = ureq::Agent::new_with_config(config)
+            .post(&url)
+            .header("Content-Type", "application/json")
+            .header("Authorization", format!("Bearer {token}"))
+            .send(call.to_string())
+            .map_err(|e| e.to_string())?;
+        res.body_mut().read_to_string().map_err(|e| e.to_string())
+    });
+    let deadline = Instant::now() + StdDuration::from_secs(20);
+    while !client.is_finished() {
+        assert!(Instant::now() < deadline, "the call was not answered");
+        harness.step();
+        std::thread::sleep(StdDuration::from_millis(10));
+    }
+    Ok(serde_json::from_str(
+        &client.join().map_err(|_| "client")??,
+    )?)
+}
+
+#[test]
+fn kept_open_accept_all_keeps_the_port_and_the_next_task_starts_on_it() -> TestResult {
+    let store = device()?;
+    let t = L10n::new("en");
+    let milk = Notes::new(&store).capture("Milk", None, None)?;
+    let bread = Notes::new(&store).capture("Bread", None, None)?;
+    let mut harness = reviewing_open(&store, &milk.id)?;
+    let first = task(&harness)?;
+    let (url, token, number) = {
+        let port = harness.state().ai_port().ok_or("the port is open")?;
+        (port.url(), port.token().to_string(), port.port())
+    };
+    click(&mut harness, t.ai_keep_open());
+    assert!(store.ai_keeps_open()?);
+    assert_eq!(keeps_open(&harness), Some(true));
+
+    click(&mut harness, t.ai_accept_all());
+    assert_eq!(harness.state().notice(), Some(t.ai_accepted()));
+    // Accepted, as the log has it; the port open on the same port and
+    // token, writing into a new task.
+    let logged = |id: &str| -> Result<Option<String>, Box<dyn std::error::Error>> {
+        Ok(store
+            .log_only(|| Notes::new(&store).by_id(id))?
+            .map(|n| n.text))
+    };
+    assert_eq!(logged(&milk.id)?.as_deref(), Some("Milk and eggs"));
+    let port = harness.state().ai_port().ok_or("the port stays open")?;
+    assert_eq!(
+        (port.url(), port.token(), port.port()),
+        (url.clone(), token.as_str(), number)
+    );
+    let second = task(&harness)?;
+    assert_ne!(second, first);
+    assert_eq!(store.ai_task()?, Some(second.clone()));
+
+    // The client goes on without a new config: its call lands in the
+    // next task, never in the one accepted.
+    let answer = tool_call(
+        &mut harness,
+        url,
+        token,
+        "edit_note",
+        json!({"id": bread.id, "text": "Rye bread"}),
+    )?;
+    assert_eq!(answer["result"]["isError"], json!(false));
+    assert_eq!(logged(&bread.id)?.as_deref(), Some("Bread"));
+    assert_eq!(store.ai_review(&second)?.groups.len(), 1);
+    assert_eq!(
+        Notes::new(&store).by_id(&bread.id)?.map(|n| n.text),
+        Some("Rye bread".to_string())
+    );
+    Ok(())
+}
+
+#[test]
+fn kept_open_reject_all_keeps_the_port_and_the_tick_is_remembered() -> TestResult {
+    let store = device()?;
+    let t = L10n::new("en");
+    let milk = Notes::new(&store).capture("Milk", None, None)?;
+    store.set_ai_keeps_open(true)?;
+    let mut harness = reviewing_open(&store, &milk.id)?;
+    // Ticked from before, on this computer.
+    assert_eq!(keeps_open(&harness), Some(true));
+    let first = task(&harness)?;
+    let token = harness
+        .state()
+        .ai_port()
+        .ok_or("the port is open")?
+        .token()
+        .to_string();
+    click(&mut harness, t.ai_reject_all());
+    click(&mut harness, t.ai_reject_all());
+    assert_eq!(harness.state().notice(), Some(t.ai_rejected()));
+    assert_eq!(
+        Notes::new(&store).by_id(&milk.id)?.map(|n| n.text),
+        Some("Milk".to_string())
+    );
+    let port = harness.state().ai_port().ok_or("the port stays open")?;
+    assert_eq!(port.token(), token);
+    assert_ne!(task(&harness)?, first);
+
+    // Unticked, the next Accept all closes the port, as before.
+    store.drafting(&task(&harness)?, || {
+        Notes::new(&store).edit(&milk.id, "Oat milk")
+    })?;
+    harness.run_steps(4);
+    assert!(ai_entry_enabled(&mut harness, t.ai_review_title()));
+    click(&mut harness, t.ai_review_title());
+    click(&mut harness, t.ai_keep_open());
+    assert!(!store.ai_keeps_open()?);
+    click(&mut harness, t.ai_accept_all());
+    assert!(harness.state().ai_port().is_none());
+    assert!(store.ai_task()?.is_none());
     Ok(())
 }
 

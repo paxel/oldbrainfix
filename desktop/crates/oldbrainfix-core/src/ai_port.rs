@@ -37,6 +37,10 @@ pub const TOKEN_KEY: &str = "ai:token";
 pub const PORT_KEY: &str = "ai:port";
 /// The local setting holding who may connect ([`Reach`]).
 pub const REACH_KEY: &str = "ai:reach";
+/// The local setting holding whether the port stays open for the next
+/// AI Task after Accept all or Reject all (obf-1212): "true", absent
+/// while off.
+pub const KEEP_OPEN_KEY: &str = "ai:keepOpen";
 /// What containers call the computer they run on.
 pub const DOCKER_HOST: &str = "host.docker.internal";
 /// The `Host` names the loopback answers to.
@@ -259,6 +263,21 @@ impl Store {
     pub fn set_ai_reach(&self, reach: Reach) -> Result<()> {
         self.set_local_setting(REACH_KEY, reach.name())
     }
+
+    /// Whether the port stays open for the next AI Task after Accept all
+    /// or Reject all (obf-1212), a local setting of this Device; off
+    /// until ticked.
+    pub fn ai_keeps_open(&self) -> Result<bool> {
+        Ok(self.local_setting(KEEP_OPEN_KEY)?.as_deref() == Some("true"))
+    }
+
+    pub fn set_ai_keeps_open(&self, on: bool) -> Result<()> {
+        if on {
+            self.set_local_setting(KEEP_OPEN_KEY, "true")
+        } else {
+            self.remove_local_setting(KEEP_OPEN_KEY)
+        }
+    }
 }
 
 impl AiPort {
@@ -366,6 +385,22 @@ impl AiPort {
             answered += 1;
         }
         answered
+    }
+
+    /// Starts the next AI Task on the open port, on the same port number
+    /// with the same token, once the one under review was accepted or
+    /// declined (obf-1212): every call answered from now on is drafted
+    /// into the new one, also one that came while the user decided, so
+    /// nothing reaches the task under review after the user saw it. While
+    /// that task still waits, nothing changes and an error says so.
+    pub fn next_task(&mut self, store: &Store) -> Result<()> {
+        if store.ai_task()?.as_deref() == Some(self.task.as_str()) {
+            return Err(Error::Invalid(
+                "the AI Task under review still waits".into(),
+            ));
+        }
+        self.task = store.open_ai_task()?;
+        Ok(())
     }
 
     /// Stops accepting; the AI Task waits for its review.

@@ -180,6 +180,7 @@
   "aiReviewChanges": "{count, plural, =1{Prüfen (1 Änderung)} other{Prüfen ({count} Änderungen)}}",
   "aiAcceptAll": "Alle annehmen",
   "aiRejectAll": "Alle ablehnen",
+  "aiKeepOpen": "KI-Port für die nächste Aufgabe offen lassen",
   "aiRejectQuestion": "Alle Änderungen der KI-Aufgabe ablehnen?",
   "aiRejectDetail": "Keine davon wird behalten. Deine Notizen bleiben, wie sie vor der Aufgabe waren.",
   "aiAccepted": "Die Änderungen der KI-Aufgabe wurden übernommen.",

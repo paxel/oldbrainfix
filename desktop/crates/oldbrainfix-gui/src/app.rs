@@ -1143,6 +1143,9 @@ struct View {
     /// changes, as its review lists them: what the top line's Review
     /// counts (obf-1075).
     ai_changes: usize,
+    /// Whether the AI port stays open for the next AI Task after Accept
+    /// all or Reject all (obf-1212), as ticked on the review.
+    ai_keeps_open: bool,
     /// The provider the Ask panel asks, while it shows (#267).
     ask_provider: Option<Provider>,
     /// Whether "AI (experimental)" is switched on on this computer
@@ -7787,6 +7790,25 @@ impl App {
         self.ai_copied = None;
     }
 
+    /// Whether Accept all and Reject all keep the AI port open for the
+    /// next AI Task (obf-1212): while it is open and that is ticked.
+    fn keeps_ai_port(&self) -> oldbrainfix_core::Result<bool> {
+        Ok(self.ai_port.is_some() && self.store.ai_keeps_open()?)
+    }
+
+    /// Starts the next AI Task on the open AI port, once the one under
+    /// review was accepted or rejected (obf-1212); the port closes when
+    /// it cannot.
+    fn next_ai_task(&mut self) -> oldbrainfix_core::Result<()> {
+        if let Some(port) = &mut self.ai_port
+            && let Err(e) = port.next_task(&self.store)
+        {
+            self.close_ai_port();
+            return Err(e);
+        }
+        Ok(())
+    }
+
     /// What was asked of the AI port's card or of the review (#112).
     fn ai_action(&mut self, asked: AiAction) -> oldbrainfix_core::Result<()> {
         let t = self.t;
@@ -7840,25 +7862,40 @@ impl App {
                 self.go(Selection::AiReview);
             }
             AiAction::Accept => {
-                // Accept closes the port first (obf-1168).
-                self.close_ai_port();
+                // Accept closes the port first (obf-1168); kept open, the
+                // calls that wait go into the next task (obf-1212).
+                let keeps = self.keeps_ai_port()?;
+                if !keeps {
+                    self.close_ai_port();
+                }
                 if let Some(task) = self.store.ai_task()? {
                     self.store.accept_pending(&task)?;
                     self.notice = Some(t.ai_accepted().to_string());
+                }
+                if keeps {
+                    self.next_ai_task()?;
                 }
                 self.go(Selection::Agenda);
             }
             AiAction::AskReject => self.dialog = Some(Dialog::RejectAi),
             AiAction::Reject => {
                 self.dialog = None;
-                // Reject closes the port first (obf-1168).
-                self.close_ai_port();
+                // Reject closes the port first (obf-1168); kept open, the
+                // calls that wait go into the next task (obf-1212).
+                let keeps = self.keeps_ai_port()?;
+                if !keeps {
+                    self.close_ai_port();
+                }
                 if let Some(task) = self.store.ai_task()? {
                     self.store.decline_pending(&task)?;
                     self.notice = Some(t.ai_rejected().to_string());
                 }
+                if keeps {
+                    self.next_ai_task()?;
+                }
                 self.go(Selection::Agenda);
             }
+            AiAction::KeepOpen(on) => self.store.set_ai_keeps_open(on)?,
         }
         Ok(())
     }
@@ -7871,7 +7908,9 @@ impl App {
         let shown = self.view.ai_review.as_ref().unwrap_or(&none);
         let open = self.ai_port.is_some();
         let mut asked = None;
-        if let Some(note) = ai_view::review_page(ui, &t, tones, shown, open, &mut asked) {
+        let keeps_open = self.view.ai_keeps_open;
+        if let Some(note) = ai_view::review_page(ui, &t, tones, shown, open, keeps_open, &mut asked)
+        {
             actions.push(Action::SelectNote(note));
         }
         if let Some(asked) = asked {
@@ -9538,6 +9577,7 @@ impl App {
             profile_question: OwnProfile::new(&self.store).question()?,
             ai_review,
             ai_changes,
+            ai_keeps_open: self.store.ai_keeps_open()?,
             ai_task,
             ask_provider: if self.selection == Selection::Ask {
                 Some(self.store.ask_provider()?)

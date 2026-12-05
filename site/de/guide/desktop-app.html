@@ -804,7 +804,9 @@
   prüfen</strong> zeigt die Prüfung einer KI-Aufgabe, die noch wartet; solange der Port offen ist,
   zeigt sie die Änderungen bis dahin oder „Noch keine Änderungen“, mit <strong>KI-Port
   schließen</strong> neben <strong>Alle annehmen</strong> und <strong>Alle ablehnen</strong>, die den
-  Port zuerst schließen. <strong>KI-Port öffnen</strong> lässt ein
+  Port zuerst schließen. Ist daneben <strong>KI-Port für die nächste Aufgabe offen lassen</strong>
+  angehakt, das nur dort und nur bei offenem Port steht, bleibt er stattdessen offen: Die nächste Aufgabe beginnt darauf mit demselben Token, und
+  der KI-Client braucht keine neue Konfiguration. Dieser Computer merkt sich den Haken. <strong>KI-Port öffnen</strong> lässt ein
   KI-Modell deiner Wahl für eine Aufgabe an deinen Notizen arbeiten, erreichbar nur mit seinem Token,
   von diesem Computer oder, wie unter <strong>Wer sich verbinden darf</strong> gewählt, von
   Docker-Containern darauf. Der Abgleich geht währenddessen weiter; die Änderungen der KI bleiben

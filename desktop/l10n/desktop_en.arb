@@ -302,6 +302,8 @@
   "@aiAcceptAll": {"description": "Keeps every change of the AI Task."},
   "aiRejectAll": "Reject all",
   "@aiRejectAll": {"description": "Discards every change of the AI Task; also the confirm button of its dialog."},
+  "aiKeepOpen": "Keep the port open for the next task",
+  "@aiKeepOpen": {"description": "Checkbox beside 'Accept all' and 'Reject all' on the review page while the AI port is open, remembered on this computer: ticked, the port stays open after either, and the next AI Task starts on it with the same token."},
   "aiRejectQuestion": "Reject all changes of the AI Task?",
   "@aiRejectQuestion": {"description": "Title of the dialog after 'Reject all' on the review page."},
   "aiRejectDetail": "None of them is kept. Your Notes stay as they were before the task.",

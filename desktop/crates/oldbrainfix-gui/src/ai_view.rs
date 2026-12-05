@@ -51,6 +51,9 @@ pub enum AiAction {
     /// Asks whether to reject every change of the AI Task, and does.
     AskReject,
     Reject,
+    /// Keeps whether the port stays open for the next AI Task after
+    /// Accept all or Reject all (obf-1212).
+    KeepOpen(bool),
 }
 
 /// The clients the card copies a config for.
@@ -757,14 +760,17 @@ pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> O
 /// staying. A click on an item with a Note opens that Note in the Note dialog,
 /// as the task leaves it. With no change yet it says so (obf-1077).
 /// While the port is `open`, "Close the port" stands beside Accept all
-/// and Reject all, which close it first (obf-1168). Whether a Note was
-/// asked for, by its id.
+/// and Reject all, which close it first (obf-1168), and so does "Keep
+/// the port open for the next task", ticked as `keeps_open`: then they
+/// end the task and the next one starts on the open port (obf-1212).
+/// Whether a Note was asked for, by its id.
 pub fn review_page(
     ui: &mut Ui,
     t: &L10n,
     tones: Tones,
     shown: &ReviewShown,
     open: bool,
+    keeps_open: bool,
     asked: &mut Option<AiAction>,
 ) -> Option<String> {
     let text = ui.visuals().text_color();
@@ -783,6 +789,14 @@ pub fn review_page(
             }
             if theme::destructive(ui, true, t.ai_reject_all()).clicked() {
                 *asked = Some(AiAction::AskReject);
+            }
+            // Only an open port can stay open (obf-1212).
+            let mut keep = keeps_open;
+            if open
+                && theme::checkbox(ui, &mut keep, RichText::new(t.ai_keep_open()).color(text))
+                    .changed()
+            {
+                *asked = Some(AiAction::KeepOpen(keep));
             }
         }
         if open && ui.button(t.ai_port_close()).clicked() {

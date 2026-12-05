@@ -3074,7 +3074,12 @@ There are three kinds, and an action takes the first that fits.
   opens the page with every AI setting, and Review the AI Task shows the
   review of the AI Task, never greyed (obf-1077): with no change yet it
   says "No changes yet", and while the port is open "Close the port"
-  stands in for Accept all and Reject all, under the changes so far.
+  stands beside Accept all and Reject all, which close it first
+  (obf-1168), under the changes so far. Beside them, only while the port
+  is open, "Keep the port open for the next task" (obf-1212), kept on
+  this Device: ticked, Accept all and Reject all end the task and the
+  next one starts on the open port with the same token, what the client
+  asks from then on going into it.
 - **The AI settings are one page** (#335, Q748): a Page dialog like
   the Settings, with "AI (experimental)" on top, under it the
   provider's card only while it is on, then the AI port's card with its

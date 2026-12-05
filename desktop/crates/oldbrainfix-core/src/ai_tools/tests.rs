@@ -478,6 +478,7 @@ fn a_change_waits_and_a_read_shows_it_as_the_user_sees_it() -> TestResult {
     assert_eq!(read.pointer("/quickNote/nudgeButtons"), Some(&json!(true)));
     assert_eq!(read.pointer("/theme"), Some(&json!("system")));
     assert_eq!(read.pointer("/aiReach"), Some(&json!("local")));
+    assert_eq!(read.pointer("/aiKeepsOpen"), Some(&json!(false)));
     assert_eq!(read.pointer("/aiOn"), Some(&json!(false)));
     assert_eq!(read.pointer("/askThinks"), Some(&json!(false)));
     assert_eq!(read.pointer("/allDayFrom"), Some(&json!("15:00")));

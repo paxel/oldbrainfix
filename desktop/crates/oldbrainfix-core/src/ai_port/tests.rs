@@ -460,3 +460,84 @@ fn a_client_drives_the_tools_end_to_end_and_only_accept_keeps_it() -> TestResult
     assert_eq!(store.ai_task()?, None);
     Ok(())
 }
+
+#[test]
+fn keeping_the_port_open_is_kept_and_off_until_ticked() -> TestResult {
+    let store = store();
+    assert!(!store.ai_keeps_open()?);
+    store.set_ai_keeps_open(true)?;
+    assert!(store.ai_keeps_open()?);
+    assert_eq!(store.local_setting(KEEP_OPEN_KEY)?.as_deref(), Some("true"));
+    store.set_ai_keeps_open(false)?;
+    assert!(!store.ai_keeps_open()?);
+    assert_eq!(store.local_setting(KEEP_OPEN_KEY)?, None);
+    Ok(())
+}
+
+/// The text of the Note `id` as the log alone has it.
+fn logged_text(store: &Store, id: &str) -> Made<Option<String>> {
+    Ok(store
+        .log_only(|| Notes::new(store).by_id(id))?
+        .map(|n| n.text))
+}
+
+#[test]
+fn the_next_task_starts_on_the_same_port_and_token_once_the_one_under_review_is_decided()
+-> TestResult {
+    let store = store();
+    let milk = Notes::new(&store).capture("Milk", None, None)?;
+    let bread = Notes::new(&store).capture("Bread", None, None)?;
+    let mut port = AiPort::open(&store)?;
+    let (url, token, number) = (port.url(), port.token().to_string(), port.port());
+    let first = port.task().to_string();
+    store.drafting(&first, || {
+        Notes::new(&store).edit(&milk.id, "Milk and eggs")
+    })?;
+    // Still waiting: the port keeps writing into it.
+    assert!(port.next_task(&store).is_err());
+    assert_eq!(port.task(), first);
+
+    // A call comes while the user decides: it waits, unanswered.
+    let edit = rpc(
+        "tools/call",
+        json!({"name": "edit_note", "arguments": {"id": bread.id, "text": "Rye bread"}}),
+    );
+    let client = {
+        let (url, token) = (url.clone(), token.clone());
+        std::thread::spawn(move || post(&url, Some(&token), &edit).map_err(|e| e.to_string()))
+    };
+    let call = port
+        .wait_call(Duration::from_secs(20))
+        .ok_or("the call came")?;
+    store.accept_pending(&first)?;
+    port.next_task(&store)?;
+    let second = port.task().to_string();
+    assert_ne!(second, first);
+    assert_eq!(store.ai_task()?, Some(second.clone()));
+    call.answer(&store, port.task(), &|t: chrono::DateTime<chrono::Utc>| {
+        t.naive_utc()
+    });
+    let (status, _) = client.join().map_err(|_| "the client")??;
+    assert_eq!(status, 200);
+
+    // The first task kept only what was there when it was accepted; the
+    // call went into the next one, on the same port with the same token.
+    assert_eq!(
+        logged_text(&store, &milk.id)?.as_deref(),
+        Some("Milk and eggs")
+    );
+    assert_eq!(logged_text(&store, &bread.id)?.as_deref(), Some("Bread"));
+    assert_eq!(store.ai_review(&second)?.groups.len(), 1);
+    assert_eq!(port.port(), number);
+    assert_eq!(port.token(), token);
+    assert_eq!(port.url(), url);
+    let (status, _) = post(&url, Some(&token), &rpc("ping", json!({})))?;
+    assert_eq!(status, 200);
+
+    // Declined, the next one starts as well.
+    store.decline_pending(&second)?;
+    port.next_task(&store)?;
+    assert_ne!(port.task(), second);
+    assert_eq!(logged_text(&store, &bread.id)?.as_deref(), Some("Bread"));
+    Ok(())
+}
