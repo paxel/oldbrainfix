@@ -120,22 +120,31 @@ class _FileIntoScreenState extends State<FileIntoScreen> {
   /// Asks the name of a new Area, the filter's text filled in, makes it
   /// and picks it.
   Future<void> _newArea() async {
-    final name = await askName(
+    String? made;
+    await askName(
       context,
       title: context.t.newArea,
       initial: _query.text.trim(),
       creates: true,
+      taken: TakenNames.areas(context.t, widget.places),
+      save: (name) => made = widget.places.addArea(name).id,
     );
-    if (!mounted || name == null) return;
-    _pick(widget.places.addArea(name).id);
+    if (!mounted) return;
+    if (made case final id?) _pick(id);
   }
 
   /// Asks the name of a new Topic in [area], makes it and picks it. The
   /// filter's text is left out: it matched a name there already.
   Future<void> _newTopic(Area area) async {
-    final name = await askName(context, title: context.t.newTopic);
-    if (!mounted || name == null) return;
-    _pick(widget.places.addTopic(area.id, name).id);
+    String? made;
+    await askName(
+      context,
+      title: context.t.newTopic,
+      taken: TakenNames.topics(context.t, widget.places, area.id),
+      save: (name) => made = widget.places.addTopic(area.id, name).id,
+    );
+    if (!mounted) return;
+    if (made case final id?) _pick(id);
   }
 
   @override

@@ -108,6 +108,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get rename => 'Umbenennen';
 
   @override
+  String get areaNameTaken => 'Ein anderer Bereich heißt schon so.';
+
+  @override
+  String get topicNameTaken =>
+      'Ein anderes Thema dieses Bereichs heißt schon so.';
+
+  @override
   String get delete => 'Löschen';
 
   @override

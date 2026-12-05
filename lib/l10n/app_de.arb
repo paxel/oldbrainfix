@@ -31,6 +31,8 @@
   "cancel": "Abbrechen",
   "create": "Anlegen",
   "rename": "Umbenennen",
+  "areaNameTaken": "Ein anderer Bereich heißt schon so.",
+  "topicNameTaken": "Ein anderes Thema dieses Bereichs heißt schon so.",
   "delete": "Löschen",
   "areaLook": "Farbe und Symbol",
   "topicLook": "Symbol",

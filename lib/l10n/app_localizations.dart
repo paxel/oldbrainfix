@@ -284,6 +284,18 @@ abstract class AppLocalizations {
   /// **'Rename'**
   String get rename;
 
+  /// Under the name field of New Area or Rename of an Area when another Area has the typed name, whatever its case (obf-1220); the button is greyed out.
+  ///
+  /// In en, this message translates to:
+  /// **'Another Area is called so already.'**
+  String get areaNameTaken;
+
+  /// Under the name field of New Topic or Rename of a Topic when another Topic of the same Area has the typed name, whatever its case (obf-1220); the button is greyed out.
+  ///
+  /// In en, this message translates to:
+  /// **'Another Topic of this Area is called so already.'**
+  String get topicNameTaken;
+
   /// No description provided for @delete.
   ///
   /// In en, this message translates to:

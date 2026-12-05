@@ -318,9 +318,13 @@ class _AreasScreenState extends State<AreasScreen>
   void reloadLog() => _reload();
 
   Future<void> _add() async {
-    final name = await askName(context, title: context.t.newArea);
+    final name = await askName(
+      context,
+      title: context.t.newArea,
+      taken: TakenNames.areas(context.t, widget.places),
+      save: widget.places.addArea,
+    );
     if (!mounted || name == null) return;
-    widget.places.addArea(name);
     _reload();
   }
 
@@ -490,9 +494,16 @@ class _AreasScreenState extends State<AreasScreen>
     switch (action) {
       case _AreaAction.rename:
         final shown = areaName(t, area);
-        final name = await askName(context, title: t.rename, initial: shown);
+        final name = await askName(
+          context,
+          title: t.rename,
+          initial: shown,
+          taken: TakenNames.areas(t, widget.places, own: area),
+          save: (name) {
+            if (name != shown) widget.places.rename(area.id, name);
+          },
+        );
         if (!mounted || name == null || name == shown) return;
-        widget.places.rename(area.id, name);
       case _AreaAction.look:
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
@@ -1210,9 +1221,13 @@ class _AreaScreenState extends State<AreaScreen>
       );
       return;
     }
-    final name = await askName(context, title: t.newTopic);
+    final name = await askName(
+      context,
+      title: t.newTopic,
+      taken: TakenNames.topics(t, widget.places, widget.areaId),
+      save: (name) => widget.places.addTopic(widget.areaId, name),
+    );
     if (!mounted || name == null) return;
-    widget.places.addTopic(widget.areaId, name);
     _reload();
   }
 
@@ -1300,9 +1315,16 @@ class _AreaScreenState extends State<AreaScreen>
         starEntry(widget.places.store, topic.id, () {})?.toggle();
       case _TopicAction.rename:
         final shown = topicName(t, topic);
-        final name = await askName(context, title: t.rename, initial: shown);
+        final name = await askName(
+          context,
+          title: t.rename,
+          initial: shown,
+          taken: TakenNames.topics(t, widget.places, area.id, own: topic),
+          save: (name) {
+            if (name != shown) widget.places.rename(topic.id, name);
+          },
+        );
         if (!mounted || name == null || name == shown) return;
-        widget.places.rename(topic.id, name);
       case _TopicAction.look:
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
@@ -2104,11 +2126,19 @@ class _PlaceRow extends StatelessWidget {
 
 /// Asks for a name; null when cancelled or left empty. Its button says
 /// Rename when there is an [initial] name, unless [creates].
+///
+/// A name in [taken] greys the button out and says why under the field
+/// as it is typed (obf-1220). [save] gets the trimmed name before the
+/// dialog closes; when it throws [NameTaken], as a sync can bring the
+/// name in meanwhile, the dialog stays open with the typed text and
+/// [taken]'s reason.
 Future<String?> askName(
   BuildContext context, {
   required String title,
   String initial = '',
   bool creates = false,
+  TakenNames? taken,
+  void Function(String name)? save,
 }) async {
   final name = await showDialog<String>(
     context: context,
@@ -2116,6 +2146,8 @@ Future<String?> askName(
       title: title,
       initial: initial,
       creates: creates || initial.isEmpty,
+      taken: taken,
+      save: save,
     ),
   );
   final trimmed = name?.trim();
@@ -2129,10 +2161,15 @@ class _NameDialog extends StatefulWidget {
   /// Whether its button says Create rather than Rename.
   final bool creates;
 
+  final TakenNames? taken;
+  final void Function(String name)? save;
+
   const _NameDialog({
     required this.title,
     required this.initial,
     required this.creates,
+    required this.taken,
+    required this.save,
   });
 
   @override
@@ -2142,13 +2179,46 @@ class _NameDialog extends StatefulWidget {
 class _NameDialogState extends State<_NameDialog> {
   late final _name = TextEditingController(text: widget.initial);
 
+  /// The names [_NameDialog.save] was refused, beyond those taken when
+  /// the dialog opened.
+  final _arrived = <String>{};
+
+  /// Whether the typed name is taken.
+  late bool _taken = _isTaken(widget.initial);
+
+  bool _isTaken(String name) =>
+      (widget.taken?.has(name) ?? false) ||
+      _arrived.contains(Places.nameKey(name));
+
   @override
   void dispose() {
     _name.dispose();
     super.dispose();
   }
 
-  void _done() => Navigator.of(context).pop(_name.text);
+  void _typed(String name) {
+    final taken = _isTaken(name);
+    if (taken != _taken) setState(() => _taken = taken);
+  }
+
+  void _done() {
+    // Done on the keyboard as well as the greyed button.
+    if (_taken) return;
+    final name = _name.text.trim();
+    if (widget.save case final save? when name.isNotEmpty) {
+      try {
+        save(name);
+      } on NameTaken {
+        if (widget.taken == null) rethrow;
+        setState(() {
+          _arrived.add(Places.nameKey(name));
+          _taken = true;
+        });
+        return;
+      }
+    }
+    Navigator.of(context).pop(_name.text);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -2159,7 +2229,12 @@ class _NameDialogState extends State<_NameDialog> {
         controller: _name,
         autofocus: true,
         textCapitalization: TextCapitalization.sentences,
-        decoration: InputDecoration(hintText: t.nameHint),
+        decoration: InputDecoration(
+          hintText: t.nameHint,
+          errorText: _taken ? widget.taken?.reason : null,
+          errorMaxLines: 2,
+        ),
+        onChanged: _typed,
         onSubmitted: (_) => _done(),
       ),
       actions: [
@@ -2168,7 +2243,7 @@ class _NameDialogState extends State<_NameDialog> {
           child: Text(t.cancel),
         ),
         TextButton(
-          onPressed: _done,
+          onPressed: _taken ? null : _done,
           child: Text(widget.creates ? t.create : t.rename),
         ),
       ],

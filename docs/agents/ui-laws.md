@@ -305,7 +305,9 @@ There are three kinds, and an action takes the first that fits.
   Devices on the same Wi-Fi? Try again." on one line, with no dialog
   and no Report: the user can act on it, a developer could not.
 - An answer to a form field (name taken, not a code) is that field's
-  own error text, red, under the field.
+  own error text, red, under the field. A taken Area or Topic name shows
+  it as it is typed and greys out Create or Rename, the text kept
+  (obf-1220).
 - **The playing bar is no announcement** (obf-1155): while a recording
   plays, and its Note is left, every screen shows a slim bar at the
   top, under the status bar (on the desktop under the menu bar, and at

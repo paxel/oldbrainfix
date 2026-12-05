@@ -107,6 +107,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rename => 'Rename';
 
   @override
+  String get areaNameTaken => 'Another Area is called so already.';
+
+  @override
+  String get topicNameTaken =>
+      'Another Topic of this Area is called so already.';
+
+  @override
   String get delete => 'Delete';
 
   @override
