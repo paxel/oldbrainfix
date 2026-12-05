@@ -19356,7 +19356,7 @@ impl App {
                 }
                 // Dragged, the card takes the cards selected with it when
                 // it is one of them (#148).
-                if draggable && clicks.card.drag_started() {
+                if draggable && clicks.dragged {
                     let moving = self.cards.moving(id, &order);
                     egui::DragAndDrop::set_payload(ui.ctx(), DraggedNotes(moving));
                 }
@@ -27743,6 +27743,21 @@ pub(crate) fn embossed(
     embossed_inside(ui, (tones, strong), (band, 14), content)
 }
 
+/// As [`embossed`], the card sensing `sense` under all it holds
+/// (obf-1217): what lies on it takes what it senses itself, the card
+/// the rest.
+fn embossed_sensing(
+    ui: &mut Ui,
+    (tones, strong): (Tones, bool),
+    band: Option<Color32>,
+    sense: Sense,
+    content: impl FnOnce(&mut Ui),
+) -> egui::Response {
+    let under = egui::UiBuilder::new().id_salt("embossed").sense(sense);
+    ui.scope_builder(under, |ui| embossed(ui, tones, strong, band, content))
+        .response
+}
+
 /// An Agenda row's card (#208): as [`embossed`], plain, with less room
 /// above and below its content.
 pub(crate) fn agenda_card(
@@ -28638,6 +28653,9 @@ impl CardBoxes<'_> {
 /// and what was picked in it (#120).
 struct CardClicks {
     card: egui::Response,
+    /// Whether a drag from beside its words began, which moves it
+    /// (#148, obf-1217).
+    dragged: bool,
     author: Option<egui::Response>,
     edit: egui::Response,
     /// The view button, switching the card's view (#189).
@@ -30867,7 +30885,7 @@ fn whole(
     t: &L10n,
     part: Part,
     (cache, store, transcribing): ShownMedia,
-    (look, marks): (&BoxLook, &mut Spots),
+    (look, marks, words): (&BoxLook, &mut Spots, &mut Vec<egui::Rect>),
 ) -> Vec<(String, egui::Rect)> {
     let (photos, removed, texts) = part.photos;
     let mut placed = TextPhotos {
@@ -30877,12 +30895,14 @@ fn whole(
         photos,
         texts,
     };
-    card_text(
-        ui,
-        (part.id, part.text, part.format, look),
-        part.language,
-        (&mut *marks, &mut placed),
-    );
+    card_words(ui, words, |ui| {
+        card_text(
+            ui,
+            (part.id, part.text, part.format, look),
+            part.language,
+            (&mut *marks, &mut placed),
+        );
+    });
     // A click on one opens it full screen, as on a photo of the card.
     let mut shown: Vec<(String, egui::Rect)> = marks
         .images
@@ -30900,6 +30920,18 @@ fn whole(
         transcribing,
     ));
     shown
+}
+
+/// Draws the words of a Note or Section on its card with `add`,
+/// selectable by a drag over them (obf-1217); where they lie goes into
+/// `words`. A drag beside them still moves the card (#148).
+fn card_words<R>(ui: &mut Ui, words: &mut Vec<egui::Rect>, add: impl FnOnce(&mut Ui) -> R) -> R {
+    let drawn = ui.scope(|ui| {
+        ui.style_mut().interaction.selectable_labels = true;
+        add(ui)
+    });
+    words.push(drawn.response.rect);
+    drawn.inner
 }
 
 /// The whole text `text` of the Note or Section `id` in `format` on a
@@ -31164,7 +31196,8 @@ type ShownMedia<'a, 'b> = (&'b mut PhotoCache, &'a Store, Option<&'a str>);
 /// to a plain Note" and making it a Shopping List as this Device may
 /// (#120, #122). Important cards carry the accent marker and a stronger
 /// emboss; unimportant ones are dimmed. A `draggable` card can be
-/// dropped onto an Area or Topic, its drag started by the list; a
+/// dropped onto an Area or Topic, its drag started by the list from
+/// anywhere on it but its words, which a drag selects (obf-1217); a
 /// `selected` one is outlined while its editor shows; a `chosen` one,
 /// among the cards selected (#148), carries a check mark and a thicker
 /// outline, and says so to a screen reader.
@@ -31222,6 +31255,8 @@ fn note_card(
     let mut today_rects = Vec::new();
     // The places a search found in it, inside it (obf-1114).
     let mut found_rows = FoundRows::default();
+    // Where its words lie, which a drag selects (obf-1217).
+    let mut words = Vec::new();
     let CardMedia {
         photos,
         pictures,
@@ -31234,7 +31269,16 @@ fn note_card(
         }
         let text = ui.visuals().text_color();
         let weak = ui.visuals().weak_text_color();
-        let card = embossed(ui, tones, important, colour, |ui| {
+        // The card moves by a drag that starts beside its words (#148,
+        // obf-1217): sensed under all it holds, so its text takes a drag
+        // over it and the card's click over it all keeps the clicks. No
+        // second stop for Tab: the card's click is the one.
+        let carry = if draggable {
+            Sense::click_and_drag() - Sense::FOCUSABLE
+        } else {
+            Sense::hover()
+        };
+        let card = embossed_sensing(ui, (tones, important), colour, carry, |ui| {
             // Room for the Important marker right of the buttons
             // (obf-1139); the card's width is set, so its row keeps it.
             let marker = if important { 36.0 } else { 0.0 };
@@ -31317,8 +31361,9 @@ fn note_card(
                                 let text =
                                     (part.id, part.text, part.format, look.boxes.look(part.id));
                                 let untitled = l10n::untitled_list(t, note);
-                                description_rect =
-                                    card_kinded_text(ui, text, (unfolded, untitled), &mut marks);
+                                description_rect = card_words(ui, &mut words, |ui| {
+                                    card_kinded_text(ui, text, (unfolded, untitled), &mut marks)
+                                });
                                 if let Some(lines) = &lines {
                                     // A Shopping List's struck Lines fold under its
                                     // open ones (#189).
@@ -31377,7 +31422,8 @@ fn note_card(
                             } else {
                                 let media = (&mut *photos, store, transcribing);
                                 let boxes = look.boxes.look(part.id);
-                                shown.extend(whole(ui, t, part, media, (boxes, &mut marks)));
+                                let spots = (boxes, &mut marks, &mut words);
+                                shown.extend(whole(ui, t, part, media, spots));
                             }
                             let files = (
                                 note.attachments.as_slice(),
@@ -31398,7 +31444,8 @@ fn note_card(
                                 let mut spots = Spots::default();
                                 let media = (&mut *photos, store, transcribing);
                                 let boxes = look.boxes.look(part.id);
-                                shown.extend(whole(ui, t, part, media, (boxes, &mut spots)));
+                                let into = (boxes, &mut spots, &mut words);
+                                shown.extend(whole(ui, t, part, media, into));
                                 let files = (
                                     section.attachments.as_slice(),
                                     section.removed_attachments.as_slice(),
@@ -31446,14 +31493,16 @@ fn note_card(
                             // A list without a name by its kind (#309).
                             ui.label(RichText::new(kind).size(20.0).color(text));
                         } else if named > 0 {
-                            marks = text_marks_view::note_label(
-                                ui,
-                                text_of,
-                                language,
-                                (0, named),
-                                (Some(20.0), text),
-                                true,
-                            );
+                            marks = card_words(ui, &mut words, |ui| {
+                                text_marks_view::note_label(
+                                    ui,
+                                    text_of,
+                                    language,
+                                    (0, named),
+                                    (Some(20.0), text),
+                                    true,
+                                )
+                            });
                         }
                         if let Some((list, _)) = look.checklist {
                             checklist_view::card_count(ui, t, list);
@@ -31470,24 +31519,28 @@ fn note_card(
                     if let Some(line) =
                         card_first_line(&note.text, note.text_format == text_format::MARKDOWN)
                     {
-                        marks = text_marks_view::note_label(
-                            ui,
-                            text_of,
-                            language,
-                            line,
-                            (Some(16.0), text),
-                            true,
-                        );
+                        marks = card_words(ui, &mut words, |ui| {
+                            text_marks_view::note_label(
+                                ui,
+                                text_of,
+                                language,
+                                line,
+                                (Some(16.0), text),
+                                true,
+                            )
+                        });
                         if look.glance.is_empty() {
                             if let Some(next) = next_lines(&note.text, line.1) {
-                                let more = text_marks_view::note_label(
-                                    ui,
-                                    text_of,
-                                    language,
-                                    next,
-                                    (Some(14.0), text),
-                                    false,
-                                );
+                                let more = card_words(ui, &mut words, |ui| {
+                                    text_marks_view::note_label(
+                                        ui,
+                                        text_of,
+                                        language,
+                                        next,
+                                        (Some(14.0), text),
+                                        false,
+                                    )
+                                });
                                 marks.extend(more);
                             }
                         } else {
@@ -31609,14 +31662,16 @@ fn note_card(
                 egui::StrokeKind::Outside,
             );
         }
-        rect
+        (rect, card)
     });
-    let rect = inner.inner;
-    let sense = if draggable {
-        Sense::click_and_drag()
-    } else {
-        Sense::click()
-    };
+    let (rect, carried) = inner.inner;
+    // Dragged from beside its words, not from its Tally or Session.
+    let dragged = carried.drag_started()
+        && !tally_rect.is_some_and(|hole| {
+            ui.input(|i| i.pointer.press_origin())
+                .is_some_and(|at| hole.contains(at))
+        });
+    let sense = Sense::click();
     // Around the Tally or the Session of a full card, whose own buttons
     // take its clicks (#190, #191).
     let resp = match tally_rect {
@@ -32066,8 +32121,17 @@ fn note_card(
         app_links::linked_row_clicks(ui, &note.id, row);
     }
     let found = finding_clicks(ui, &note.id, look.found, &found_rows);
+    // Over its words the text cursor says a drag selects them (obf-1217).
+    let over_words = resp
+        .hover_pos()
+        .is_some_and(|at| words.iter().any(|r: &egui::Rect| r.contains(at)));
     CardClicks {
-        card: resp.on_hover_cursor(egui::CursorIcon::PointingHand),
+        card: if over_words {
+            resp
+        } else {
+            resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+        },
+        dragged,
         author,
         edit: edit.on_hover_text(t.edit()),
         view: view.on_hover_text(view_said),

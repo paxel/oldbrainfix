@@ -3506,8 +3506,12 @@ There are three kinds, and an action takes the first that fits.
   formats, which it keeps; a click on a link, a box, a tag or a table in
   it still does what it does. A right-click on it opens Copy, greyed
   while nothing is selected, and Select all, which selects that whole
-  text; the right-click and the menu keep the selection. The cards in
-  the list stay click-to-select.
+  text; the right-click and the menu keep the selection. On a card in
+  the list a drag over the words of the Note's or a Section's text
+  selects them as well (obf-1217), in the compact and the detailed
+  view, and Ctrl+C copies them; a click on them still selects the card
+  and a double-click opens it, and the card's right-click stays its
+  menu.
   The Note's or a Section's own text as it reads before it is edited
   selects the same way (obf-1175), in the dialog and in a Note's own
   window: a drag selects, a click without one still edits it, and its
@@ -3526,7 +3530,9 @@ There are three kinds, and an action takes the first that fits.
   its Sections as they show, a list's Lines as a Markdown task list
   (#323), with HTML beside it, the boxes as glyphs.
 - **Cards move into an Area or Topic together** (#148): dragged onto it
-  in the sidebar, which outlines the row under the pointer, or with
+  in the sidebar, which outlines the row under the pointer, by a drag
+  that starts anywhere on the card but the words of its text, such as
+  its edge or the line naming its place (obf-1217), or with
   File into… from the card's right-click or Ctrl+M,
   whose dialog names how many go. A selected card takes the selection
   along; one outside it goes alone. A card this Device may not move
@@ -3861,7 +3867,7 @@ There are three kinds, and an action takes the first that fits.
   the reading view, in the Markdown viewer, on the Note dialog's grid
   (not in the cell being edited, whose field selects its words, the
   cell edited being left as the drag starts) and full screen; never on a
-  card, whose text selects nothing, nor in the Note dialog's text as it
+  card, where a drag selects words (obf-1217), nor in the Note dialog's text as it
   reads, a click on which edits it. The cells from the one pressed to
   the one under the pointer, in the rows as they show, are tinted; the
   pointer past the table's edge stays on its last row or column.
