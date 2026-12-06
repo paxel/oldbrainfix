@@ -9,6 +9,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'add_a_part.dart';
 import 'announced.dart';
+import 'editor_actions.dart';
 import 'fake_context.dart';
 import 'fake_location.dart';
 import 'fake_photos.dart';
@@ -24,6 +25,8 @@ void main() {
 
   setUp(() {
     store = Store.inMemory()..starterSetOffered = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
     source = FakeContext();
     photos = FakePhotos();

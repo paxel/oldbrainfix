@@ -29,6 +29,8 @@ void main() {
   setUp(() {
     now = DateTime.utc(2026, 10, 24, 8);
     store = Store.inMemory(clock: () => now)..starterSetOffered = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
     places = Places(store);
   });
@@ -131,7 +133,7 @@ void main() {
           hasTapAction: true,
         ),
       );
-      // "+" leads the Add group at the page's end (obf-1073).
+      // "+" leads the Add group on the bar (obf-1073, obf-1239).
       await revealInEditor(tester, key('badge-add'));
       expect(
         find.bySemanticsLabel('Routine, Reminder, Frog or Session'),
@@ -237,7 +239,7 @@ void main() {
       final routine = Routines(store).ofNote(id).single;
       final badge = 'badge-routine-${routine.id}';
       expect(value(tester, badge), startsWith('Every day · '));
-      await tap(tester, key(badge));
+      await tapEditorAction(tester, key(badge));
       expect(find.byType(RoutineEditorScreen), findsOneWidget);
       expect(find.text('From the Note'), findsOneWidget);
     });
@@ -429,7 +431,7 @@ void main() {
       expect(offered(tester), ['plain', 'checklist', 'shoppingList', 'login']);
       await tester.tapAt(Offset.zero);
       await tester.pumpAndSettle();
-      await tap(tester, key('badge-add'));
+      await tapEditorAction(tester, key('badge-add'));
       expect(key('spawn-remind'), findsOneWidget);
       expect(key('spawn-frog'), findsNothing);
       expect(key('spawn-session'), findsNothing);
@@ -443,7 +445,7 @@ void main() {
       // The badge replaces the buttons at the bottom.
       expect(key('checklist-make'), findsNothing);
       expect(key('shopping-make'), findsNothing);
-      await tap(tester, key('badge-kind'));
+      await tapEditorAction(tester, key('badge-kind'));
       expect(dialogTitle('Kind'), findsOneWidget);
       expect(inDialog(find.byIcon(Icons.category_outlined)), findsOneWidget);
       expect(offered(tester), [
@@ -620,7 +622,7 @@ void main() {
     expect(find.bySemanticsLabel('Wichtigkeit: Normal'), findsOneWidget);
     expect(find.bySemanticsLabel('Art: Checkliste'), findsOneWidget);
     semantics.dispose();
-    await tap(tester, key('badge-add'));
+    await tapEditorAction(tester, key('badge-add'));
     for (final words in ['Erinnere mich …', 'Frosch', 'Einheit …']) {
       expect(find.text(words), findsOneWidget, reason: words);
     }
@@ -780,6 +782,8 @@ void main() {
           ..alarmSetupDone = true
           ..applyProfileDefaults(name: 'Pixel')
           ..renameOwnProfile('Ben');
+        // Every group of the editor's bar open, as left (obf-1239).
+        openEditorGroups(ben);
         house = places.addArea('Household').id;
         anns = captured(store, place: house);
         final area = store.share(house);

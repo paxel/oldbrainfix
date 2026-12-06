@@ -16,6 +16,7 @@ import 'package:oldbrainfix/src/routine_editor_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'card_menu.dart';
+import 'editor_actions.dart';
 import 'fake_alarms.dart';
 import 'open_settings.dart';
 import 'open_capture.dart';
@@ -32,6 +33,8 @@ void main() {
     store = Store.inMemory(clock: () => now)
       ..starterSetOffered = true
       ..alarmSetupDone = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
     alarms = FakeAlarms();
   });

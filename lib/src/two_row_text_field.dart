@@ -472,6 +472,11 @@ class TwoRowTextField extends StatefulWidget {
   /// The height of the bar of formats above it.
   static const barHeight = 48.0;
 
+  /// How high what rides on the keyboard shows (obf-1239): the bar of
+  /// formats and the bottom row of the field that shows them, 0 while
+  /// none does, so what stands at a page's bottom stands above them.
+  static final riding = ValueNotifier<double>(0);
+
   /// How long ◀ or ▶ is held before it repeats.
   static const holdDelay = Duration(milliseconds: 400);
 
@@ -692,8 +697,30 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     }
   }
 
+  /// The field whose bar and bottom row [TwoRowTextField.riding] tells.
+  static Object? _rider;
+
+  /// Tells [TwoRowTextField.riding] that what rides on the keyboard above
+  /// this field is [high]; 0 clears it only while it is this field's.
+  void _ride(double high) {
+    if (high > 0) {
+      _rider = this;
+      TwoRowTextField.riding.value = high;
+    } else if (_rider == this) {
+      _rider = null;
+      TwoRowTextField.riding.value = 0;
+    }
+  }
+
   @override
   void dispose() {
+    if (_rider == this) {
+      _rider = null;
+      // Not while the tree is locked; another field may ride by then.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_rider == null) TwoRowTextField.riding.value = 0;
+      });
+    }
     _repeat?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(_changed);
@@ -2293,6 +2320,12 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
   Widget _aboveKeyboard(BuildContext context) {
     final bar = _barShown;
     final row = _rowShown;
+    final high =
+        (bar ? TwoRowTextField.barHeight : 0.0) +
+        (row ? TwoRowTextField.rowHeight : 0.0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _ride(high);
+    });
     if (!bar && !row) return const SizedBox.shrink();
     return Positioned(
       left: 0,

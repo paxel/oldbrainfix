@@ -11,6 +11,7 @@
     clippy::indexing_slicing
 )]
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -36,6 +37,7 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 fn empty_store() -> Result<Arc<Store>, Box<dyn std::error::Error>> {
     let now = parse_time("2026-10-26T09:00:00.000Z")?;
     let store = Store::in_memory(Box::new(move || now), || Ok(SigningKey::from_seed([9; 32])))?;
+    open_note_groups(&store)?;
     Ok(Arc::new(store))
 }
 
@@ -47,6 +49,7 @@ fn media_store() -> Result<Arc<Store>, Box<dyn std::error::Error>> {
         serde_json::from_str(&std::fs::read_to_string(dir.join("expected.json"))?)?;
     let now = parse_time(expected["now"].as_str().ok_or("expected.json names now")?)?;
     let store = Store::in_memory(Box::new(move || now), || Ok(SigningKey::from_seed([9; 32])))?;
+    open_note_groups(&store)?;
     for line in std::fs::read_to_string(dir.join("log.jsonl"))?.lines() {
         let entry: WireEntry = serde_json::from_str(line)?;
         store.insert(&entry)?;
@@ -1016,6 +1019,7 @@ fn disk_store(dir: &std::path::Path) -> Result<Arc<Store>, Box<dyn std::error::E
     let store = Store::open(&dir.join("log.db"), Box::new(move || now), || {
         Ok(SigningKey::from_seed([9; 32]))
     })?;
+    open_note_groups(&store)?;
     Ok(Arc::new(store))
 }
 

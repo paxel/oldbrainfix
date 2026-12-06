@@ -18,6 +18,7 @@ use egui::accesskit::Role;
 use egui_kittest::kittest::Queryable;
 use egui_kittest::{Harness, Node};
 use oldbrainfix_core::{Notes, Places, SigningKey, Store, parse_time};
+use oldbrainfix_gui::app::open_note_groups;
 use oldbrainfix_gui::{App, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -38,6 +39,7 @@ struct Ids {
 fn store() -> Result<(Store, Ids), Box<dyn std::error::Error>> {
     let now = parse_time("2026-12-03T09:00:00.000Z")?;
     let store = Store::in_memory(Box::new(move || now), || Ok(SigningKey::from_seed([5; 32])))?;
+    open_note_groups(&store)?;
     let places = Places::new(&store);
     let household = places.add_area("Household")?;
     let repairs = places.add_topic(&household.id, "Repairs")?;

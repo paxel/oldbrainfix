@@ -16,6 +16,7 @@
     clippy::indexing_slicing
 )]
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -36,6 +37,7 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 fn store() -> Result<Arc<Store>, Box<dyn std::error::Error>> {
     let now = parse_time("2026-11-13T09:00:00.000Z")?;
     let store = Store::in_memory(Box::new(move || now), || Ok(SigningKey::from_seed([7; 32])))?;
+    open_note_groups(&store)?;
     Ok(Arc::new(store))
 }
 

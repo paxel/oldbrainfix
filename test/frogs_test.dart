@@ -11,6 +11,7 @@ import 'package:oldbrainfix/src/setting_badges.dart';
 import 'package:oldbrainfix/src/trash_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'editor_actions.dart';
 import 'open_capture.dart';
 
 void main() {
@@ -24,6 +25,8 @@ void main() {
   setUp(() {
     now = DateTime(2026, 10, 24, 9);
     store = Store.inMemory(clock: () => now)..starterSetOffered = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
     places = Places(store);
     frogs = Frogs(store);
@@ -103,7 +106,7 @@ void main() {
     final agenda = tester.element(find.byType(AgendaScreen));
     unawaited(openNote(agenda, notes, places, notes.byId(id)!));
     await tester.pumpAndSettle();
-    await tap(tester, find.byKey(const ValueKey('badge-add')));
+    await tapEditorAction(tester, find.byKey(const ValueKey('badge-add')));
     await tap(tester, find.byKey(const ValueKey('spawn-frog')));
 
     expect(frogs.note(frogs.open().single)?.id, id);
@@ -138,12 +141,12 @@ void main() {
       final id = notes.capture('wash the windows').id;
       await edit(tester, id);
       expect(key('badge-frog'), findsNothing);
-      await tap(tester, key('badge-add'));
+      await tapEditorAction(tester, key('badge-add'));
       await tap(tester, key('spawn-frog'));
 
       expect(value(tester), 'Open');
       expect(tester.getSemantics(key('badge-frog')).label, 'Frog: Open');
-      await tap(tester, key('badge-add'));
+      await tapEditorAction(tester, key('badge-add'));
       expect(key('spawn-remind'), findsOneWidget);
       expect(key('spawn-frog'), findsNothing);
     });
@@ -163,7 +166,7 @@ void main() {
       expect(key('frog-remove'), findsOneWidget);
       await tester.tapAt(Offset.zero);
       await tester.pumpAndSettle();
-      await tap(tester, key('badge-add'));
+      await tapEditorAction(tester, key('badge-add'));
       expect(key('spawn-frog'), findsOneWidget);
       await tester.tapAt(Offset.zero);
       await tester.pumpAndSettle();
@@ -206,7 +209,7 @@ void main() {
       await tap(tester, key('badge-frog'));
       await tap(tester, key('frog-eat-now'));
       expect(frogs.byId(made.id)?.isDone, isTrue);
-      await tap(tester, key('badge-add'));
+      await tapEditorAction(tester, key('badge-add'));
       expect(key('spawn-remind'), findsOneWidget);
       expect(key('spawn-frog'), findsNothing);
     });
@@ -227,6 +230,8 @@ void main() {
           ..alarmSetupDone = true
           ..applyProfileDefaults(name: 'Pixel')
           ..renameOwnProfile('Ben');
+        // Every group of the editor's bar open, as left (obf-1239).
+        openEditorGroups(ben);
         final house = places.addArea('Household').id;
         shared = frog('wash the windows', place: house);
         final area = store.share(house);

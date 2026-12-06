@@ -16,6 +16,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'bundle_test.dart' show FakeBundles;
 
 import 'card_menu.dart';
+import 'editor_actions.dart';
 
 /// Hidden from AI on the phone (#267, ADR 0049): the switch in a card's
 /// ⋮, an Area's menu and the Note editor's badge, a shield on what is
@@ -32,6 +33,8 @@ void main() {
     store = Store.inMemory(clock: () => DateTime.utc(2026, 11, 12, 9))
       ..starterSetOffered = true
       ..alarmSetupDone = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
     places = Places(store);
     dir = Directory.systemTemp.createTempSync('hidden_from_ai_');

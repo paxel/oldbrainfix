@@ -16,6 +16,7 @@
     clippy::indexing_slicing
 )]
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -43,6 +44,7 @@ fn store() -> Result<Arc<Store>, Box<dyn std::error::Error>> {
     let tick = AtomicI64::new(0);
     let clock = move || start + Duration::seconds(tick.fetch_add(1, Ordering::Relaxed));
     let store = Store::in_memory(Box::new(clock), || Ok(SigningKey::from_seed([9; 32])))?;
+    open_note_groups(&store)?;
     Ok(Arc::new(store))
 }
 
@@ -430,6 +432,7 @@ fn a_section_of_another_day_keeps_its_date() -> TestResult {
             + Duration::seconds(ticks.fetch_add(1, Ordering::Relaxed))
     };
     let store = Store::in_memory(Box::new(clock), || Ok(SigningKey::from_seed([9; 32])))?;
+    open_note_groups(&store)?;
     let store = Arc::new(store);
     let notes = Notes::new(&store);
     let note = notes.capture(TEXT, None, None)?;

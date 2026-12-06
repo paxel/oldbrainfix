@@ -17,6 +17,7 @@
     clippy::indexing_slicing
 )]
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -47,6 +48,7 @@ fn store_of(seed: u8, name: &str) -> Result<Store, Box<dyn std::error::Error>> {
     let clock =
         Box::new(move || start + Duration::microseconds(ticks.fetch_add(1, Ordering::SeqCst)));
     let store = Store::in_memory(clock, move || Ok(SigningKey::from_seed([seed; 32])))?;
+    open_note_groups(&store)?;
     OwnProfile::new(&store).apply_defaults(name, None)?;
     Ok(store)
 }

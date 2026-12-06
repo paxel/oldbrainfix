@@ -112,13 +112,13 @@
 <box-tab device="phone" alt="Der Notiz-Editor, mit „Im Editor öffnen“ aus der Schnellnotiz geöffnet, mit dem getippten Text und seinen Plaketten">
 <li>Tippe <strong>+</strong> ▸ <strong>Text</strong> und schreibe.</li>
 <li>Tippe <strong>Im Editor öffnen</strong>.</li>
-<li>Tippe die Plakette des Orts und wähle einen Bereich.</li>
+<li>Tippe <strong>Diese Notiz</strong> ▸ die Plakette des Orts, dann einen Bereich.</li>
 <li>Tippe Zurück.</li>
 </box-tab>
 <box-tab device="desktop" alt="Der Notiz-Dialog, mit „Im Editor öffnen“ aus der Schnellnotiz geöffnet, mit dem getippten Text und seinen Plaketten">
 <li>Drücke Strg+N und schreibe.</li>
 <li>Klicke <strong>Im Editor öffnen</strong>.</li>
-<li>Klicke die Plakette des Orts und wähle einen Bereich.</li>
+<li>Klicke <strong>Diese Notiz</strong> ▸ die Plakette des Orts, dann einen Bereich.</li>
 <li>Drücke Esc.</li>
 </box-tab>
 <box-more>
@@ -127,7 +127,7 @@
   drei Stupser-Knöpfe und <strong>Im Editor öffnen</strong>, sonst nichts. „Im Editor öffnen“ speichert die
   Notiz, unsortiert mit einem Stupser in 1 Std., und öffnet sie im Notiz-Editor, am Desktop im Notiz-Dialog, wo alles
   andere ist: unter <strong>Diese Notiz</strong> die Plaketten für die Art, den Ort (Ablegen in …)
-  und die Wichtigkeit; die Formatleiste; am Ende der Seite oder des Dialogs unter
+  und die Wichtigkeit; die Formatleiste; auf der Leiste unten auf der Seite, am Desktop auf der Leiste rechts im Dialog, unter
   <strong>Aufräumen</strong> <strong>Zusammenführen mit …</strong>, das sie einer Notiz, die du
   schon hast, als Abschnitt hinzufügt, und unter <strong>Hinzufügen</strong> „+“ mit
   <strong>Erinnere mich …</strong>, in Erweitert auch Frosch und Einheit, und die Knöpfe, um mehr
@@ -517,16 +517,16 @@
 <guide-box name="edit" data-tickets="obf-1236 obf-1237 obf-1238">
 <h2 id="der-notiz-editor">Eine Notiz ändern</h2>
 <p>Ändere den Text einer Notiz und ihre Einstellungen.</p>
-<box-tab device="phone" alt="Der Notiz-Editor mit dem Text und zwei datierten Abschnitten darunter in einem Kasten, dann unter „Diese Notiz“ den Plaketten Einfache Notiz, Wichtig, Haushalt, der Erfassungszeit, dem Textformat und Vor KI verborgen">
+<box-tab device="phone" alt="Der Notiz-Editor mit dem Text und zwei datierten Abschnitten darunter in einem Kasten, und auf der Leiste unten „Diese Notiz“ offen mit den Plaketten Einfache Notiz, Wichtig, Haushalt, der Erfassungszeit, dem Textformat und Vor KI verborgen, neben eingeklapptem Hinzufügen, Teilen und Aufräumen">
 <li>Drücke lange auf die Karte der Notiz.</li>
 <li>Ändere den Text.</li>
-<li>Tippe eine Plakette, um ihre Einstellung zu ändern.</li>
+<li>Tippe <strong>Diese Notiz</strong> ▸ eine Plakette, um sie zu ändern.</li>
 <li>Tippe Zurück.</li>
 </box-tab>
 <box-tab device="desktop" alt="Die Notizen des Haushalts mit der Notiz zum Küchenhahn im Notiz-Dialog mit ihren Plaketten">
 <li>Doppelklicke die Karte der Notiz.</li>
 <li>Ändere den Text.</li>
-<li>Klicke eine Plakette, um ihre Einstellung zu ändern.</li>
+<li>Klicke <strong>Diese Notiz</strong> ▸ eine Plakette, um sie zu ändern.</li>
 <li>Drücke Esc.</li>
 </box-tab>
 <box-more>
@@ -547,8 +547,8 @@
   Agenda</a>).
 </p>
 <p>
-  Die Einstellungen der Notiz stehen unter dem Text und den Abschnitten, oder unter den Zeilen oder der Strichliste, in
-  einer Reihe von Plaketten unter <strong>Diese Notiz</strong>. Jede beginnt mit dem Symbol der Einstellung, gleich bei jedem Wert, und
+  Die Einstellungen der Notiz sind eine Reihe von Plaketten unter <strong>Diese Notiz</strong>,
+  der ersten Gruppe auf der Leiste des Editors. Jede beginnt mit dem Symbol der Einstellung, gleich bei jedem Wert, und
   zeigt dann den Wert: als Symbol, wo die Einstellung wenige feste Werte hat, etwa die
   Wichtigkeit, Auf der Agenda zeigen und Ticks zeigen, sonst als kurzen Text, etwa „Haushalt“ oder
   „Jeden Tag · 08:00“. Die Art steht vorn und zeigt ihren Namen in Worten:
@@ -578,8 +578,13 @@
   als ihre Einstellung und ihren Wert, etwa „Wichtigkeit: Wichtig“.
 </p>
 <p>
-  Auf dem Handy folgen die Aktionen der Notiz am Ende der Seite in drei weiteren Gruppen, wie im
-  Notiz-Dialog am Desktop: <strong>Hinzufügen</strong> mit „+“, <strong>Sprache</strong>,
+  Auf dem Handy stehen die Gruppen der Notiz auf einer Leiste unten auf der Seite, über der
+  Tastatur und der Formatleiste: <strong>Diese Notiz</strong>, <strong>Hinzufügen</strong>,
+  <strong>Teilen</strong> und <strong>Aufräumen</strong>, jede zu ihrem Symbol und Namen
+  eingeklappt. Ein Tippen öffnet eine Gruppe über der Leiste, ein weiteres klappt sie ein; das Handy
+  behält jede Gruppe offen oder eingeklappt, wie du sie gelassen hast. Der Text nimmt den Rest der
+  Seite und scrollt für sich, und offene Gruppen nehmen höchstens ein Drittel davon und scrollen für
+  sich. Neben Diese Notiz gibt es <strong>Hinzufügen</strong> mit „+“, <strong>Sprache</strong>,
   <strong>Foto</strong>, <strong>Galerie</strong>, <strong>Einfügen</strong>, <strong>Datei
   anhängen …</strong>, <strong>Teil hinzufügen</strong> und <strong>Beziehung zu …</strong>; <strong>Teilen</strong> mit <strong>An
   eine Person senden</strong>, <strong>Mit einer App teilen</strong>, <strong>Als Paket
@@ -591,9 +596,10 @@
   den Kalender, <strong>Verlauf</strong> und <strong>Alle Änderungen zurücknehmen</strong>.
 </p>
 <p>
-  Im Notiz-Dialog am Desktop und im eigenen Fenster einer Notiz folgen dieselben drei Gruppen auf
-  die Dateien, Abschnitte, Beziehungen und „Verlinkt von“ der Notiz, nebeneinander, wo der Dialog breit genug ist:
-  <strong>Hinzufügen</strong> mit „+“, <strong>Sprache</strong>, <strong>Einfügen</strong>,
+  Im Notiz-Dialog am Desktop und im eigenen Fenster einer Notiz stehen dieselben vier Gruppen auf
+  einer Leiste am rechten Rand untereinander, jede zu ihrem Symbol und Namen eingeklappt, bis ein
+  Klick sie an ihrem Platz öffnet; der Computer behält jede offen oder eingeklappt. Der Text nimmt
+  den Rest und scrollt für sich: <strong>Hinzufügen</strong> mit „+“, <strong>Sprache</strong>, <strong>Einfügen</strong>,
   <strong>Datei anhängen …</strong>, <strong>Teil hinzufügen</strong> und <strong>Beziehung zu …</strong>; <strong>Teilen</strong>
   mit <strong>An eine Person senden</strong>, <strong>Text kopieren</strong>, <strong>Als Markdown
   speichern …</strong> und <strong>Als Paket exportieren…</strong>; <strong>Aufräumen</strong> mit
@@ -618,8 +624,8 @@
   der Notiz.
 </p>
 <p>
-  Auf dem Handy fügt <strong>Teil hinzufügen</strong> unter <strong>Hinzufügen</strong> am Ende
-  der Seite einen Abschnitt hinzu: Es öffnet <strong>Teil hinzufügen</strong>
+  Auf dem Handy fügt <strong>Teil hinzufügen</strong> unter <strong>Hinzufügen</strong> auf der
+  Leiste unten einen Abschnitt hinzu: Es öffnet <strong>Teil hinzufügen</strong>
   mit „Was gibt es Neues?“, und <strong>Hinzufügen</strong> setzt das Getippte mit eigener Zeit und
   eigenem Ort unter die Notiz. Bis dahin zeigt der Editor kein Feld dafür. Eine gerade angelegte
   Notiz, im Editor, den <strong>Im Editor öffnen</strong> oder das „+“ einer Liste öffnet, hat kein

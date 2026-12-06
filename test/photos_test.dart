@@ -14,6 +14,7 @@ import 'package:oldbrainfix/src/photo_platform.dart';
 import 'package:oldbrainfix/src/photo_views.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'editor_actions.dart';
 import 'fake_alarms.dart';
 import 'fake_photos.dart';
 import 'reveal.dart';
@@ -176,7 +177,7 @@ void main() {
       final note = notes.capture('this shelf');
       await start(tester);
       await edit(tester, note);
-      await tap(tester, find.byKey(const ValueKey('editor-photo')));
+      await tapEditorAction(tester, find.byKey(const ValueKey('editor-photo')));
 
       expect(photos.taken, 1);
       expect(notes.byId(note.id)!.photos, [store.putPhoto(onePixelPng)]);
@@ -193,12 +194,18 @@ void main() {
       final note = notes.capture('receipts');
       await start(tester);
       await edit(tester, note);
-      await tap(tester, find.byKey(const ValueKey('editor-gallery')));
+      await tapEditorAction(
+        tester,
+        find.byKey(const ValueKey('editor-gallery')),
+      );
       expect(photos.picks, 1);
       expect(notes.byId(note.id)!.photos, isEmpty);
 
       photos.nextPicked = [onePixelPng, otherPng];
-      await tap(tester, find.byKey(const ValueKey('editor-gallery')));
+      await tapEditorAction(
+        tester,
+        find.byKey(const ValueKey('editor-gallery')),
+      );
       expect(photos.picks, 2);
       expect(photos.taken, 0);
       expect(notes.byId(note.id)!.photos, hasLength(2));
@@ -212,7 +219,7 @@ void main() {
       final note = notes.capture('Receipts of the');
       await start(tester);
       await edit(tester, note);
-      await tap(tester, find.byKey(const ValueKey('editor-paste')));
+      await tapEditorAction(tester, find.byKey(const ValueKey('editor-paste')));
       expect(photos.pastes, 1);
       expect(find.byKey(const ValueKey('paste-empty')), findsOneWidget);
       expect(notes.byId(note.id)!.text, 'Receipts of the');
@@ -225,7 +232,7 @@ void main() {
         ),
       );
       field.controller!.selection = const TextSelection.collapsed(offset: 15);
-      await tap(tester, find.byKey(const ValueKey('editor-paste')));
+      await tapEditorAction(tester, find.byKey(const ValueKey('editor-paste')));
       expect(photos.pastes, 2);
       expect(find.byKey(const ValueKey('paste-empty')), findsNothing);
       final pasted = notes.byId(note.id)!;

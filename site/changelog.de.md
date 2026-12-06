@@ -13,6 +13,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - „Beziehung zu …“ verbindet eine Notiz mit einer anderen: hängt zusammen, Teil von, über, getroffen oder folgt auf, mit Anmerkung; beide Notizen zeigen sie. ([obf-1237](https://github.com/paxel/oldbrainfix/issues/570))
 - Eine Notiz zeigt die Notizen, die Teil von ihr sind, unter sich als ein Dokument, jede mit ihren eigenen Knöpfen, in einer Reihenfolge zum Ziehen. ([obf-1238](https://github.com/paxel/oldbrainfix/issues/571))
 
+### Geändert
+
+- Die Knopfgruppen des Editors stehen eingeklappt auf einer Leiste unten, am Desktop rechts, und öffnen sich an ihrem Platz. ([obf-1239](https://github.com/paxel/oldbrainfix/issues/572))
+
 ### Behoben
 
 - Aus einem PDF, Foto oder einer Aufnahme gelesener Text kommt sofort in die Notiz, auch in eine leere, und bleibt beim Entfernen der Datei. ([obf-1234](https://github.com/paxel/oldbrainfix/issues/567))

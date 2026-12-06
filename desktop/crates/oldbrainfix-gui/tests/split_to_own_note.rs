@@ -5,6 +5,7 @@
 //! has its own Text format button beside its meta line, which changes
 //! that Section alone, one step of the Note's Undo.
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 
 use egui::accesskit::Role;
@@ -25,6 +26,7 @@ fn with_note(text: &str) -> Result<(Arc<Store>, String), Box<dyn std::error::Err
     let store = Store::in_memory(Box::new(chrono::Utc::now), || {
         Ok(SigningKey::from_seed([5; 32]))
     })?;
+    open_note_groups(&store)?;
     let work = Places::new(&store).add_area("Work")?;
     let note = Notes::new(&store).capture_as(text, text_format::PLAIN, Some(&work.id), None)?;
     Ok((Arc::new(store), note.id))

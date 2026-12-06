@@ -9,6 +9,8 @@ import 'package:oldbrainfix/src/note_editor_screen.dart';
 import 'package:oldbrainfix/src/text_marks_view.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'editor_actions.dart';
+
 /// Code coloured by its language (obf-1036): a Code text by the language
 /// its Note stores, a code block by the one its fence names; without
 /// one, or with one not known, in one colour as before.
@@ -22,6 +24,8 @@ void main() {
     store = Store.inMemory(clock: () => DateTime.utc(2026, 11, 20, 8))
       ..starterSetOffered = true
       ..alarmSetupDone = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
   });
   tearDown(() => store.close());

@@ -8,6 +8,7 @@
 //! Frog view too. Which two Frogs show depends on the
 //! rotation, so the tests count them rather than name them.
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -41,6 +42,7 @@ fn device() -> Result<Arc<Store>, Box<dyn std::error::Error>> {
     let ticks = Arc::new(AtomicI64::new(0));
     let clock = Box::new(move || start + Duration::seconds(ticks.fetch_add(1, Ordering::SeqCst)));
     let store = Store::in_memory(clock, || Ok(SigningKey::from_seed([5; 32])))?;
+    open_note_groups(&store)?;
     OwnProfile::new(&store).apply_defaults("Device", None)?;
     for job in JOBS {
         let note = Notes::new(&store).capture(job, None, None)?;
@@ -378,6 +380,7 @@ fn clocked(seed: u8, name: &str) -> Result<(Store, Arc<AtomicI64>), Box<dyn std:
             + Duration::seconds(ticks.fetch_add(1, Ordering::SeqCst))
     });
     let store = Store::in_memory(clock, move || Ok(SigningKey::from_seed([seed; 32])))?;
+    open_note_groups(&store)?;
     store.set_local_setting("author", name)?;
     OwnProfile::new(&store).apply_defaults(name, None)?;
     Ok((store, days))

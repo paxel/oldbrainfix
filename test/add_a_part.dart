@@ -13,6 +13,6 @@ final amendAdd = find.descendant(
 );
 
 /// Opens the Amend box as the user does: "Add a part" in the Note
-/// editor's Add group at the page's end (obf-1073).
+/// editor's Add group on its bar (obf-1073, obf-1239).
 Future<void> addAPart(WidgetTester tester) =>
     tapEditorAction(tester, addAPartAction);

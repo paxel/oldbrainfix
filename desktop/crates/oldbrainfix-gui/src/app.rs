@@ -2408,6 +2408,9 @@ enum Action {
     CancelBlock,
     /// Keeps whether the "Blocked" section of People is open.
     BlockedOpen(bool),
+    /// Opens the group of the Note's rail named, or folds it, and keeps
+    /// that on this Device (obf-1239).
+    GroupOpen(&'static str, bool),
     /// Asks to compare the sender's short code in person, and what that
     /// came to: whether the codes match.
     CompareCodes,
@@ -2865,6 +2868,9 @@ pub struct App {
     /// Whether the Note dialog's last Paste found nothing, said in grey
     /// under its button until the Note dialog closes (#352).
     note_paste_empty: bool,
+    /// The groups open on the rail of the Note dialog and a Note's own
+    /// window (obf-1239), as this Device keeps them.
+    groups_open: Vec<&'static str>,
     /// The pictures pasted, chosen or dropped, held on the capture field
     /// until its Note is saved.
     held_photos: Vec<Vec<u8>>,
@@ -3515,6 +3521,7 @@ impl App {
         let read_at = store.now();
         // Normal speed when it cannot be read.
         let speed = DeviceSettings::new(&store).playback_speed().unwrap_or(1.0);
+        let groups_open = groups_open(&store);
         // The system's when it cannot be read.
         let theme = DeviceSettings::new(&store).theme().unwrap_or_default();
         // Normal when it cannot be read.
@@ -3646,6 +3653,7 @@ impl App {
             recording_into: None,
             pause_watch: None,
             note_paste_empty: false,
+            groups_open,
             held_photos: Vec::new(),
             held_files: Vec::new(),
             held_problems: Vec::new(),
@@ -11760,6 +11768,16 @@ impl App {
                 Some(Dialog::Person { asking, .. }) => *asking = None,
                 _ => {}
             },
+            Action::GroupOpen(name, open) => {
+                let setting = group_open_setting(name);
+                self.groups_open.retain(|n| *n != name);
+                if open {
+                    self.store.set_local_setting(&setting, "true")?;
+                    self.groups_open.push(name);
+                } else {
+                    self.store.remove_local_setting(&setting)?;
+                }
+            }
             Action::BlockedOpen(open) => {
                 self.store
                     .set_local_setting(BLOCKED_OPEN, if open { "true" } else { "false" })?;
@@ -21165,6 +21183,216 @@ impl App {
         } else {
             Vec::new()
         };
+        // Each setting as its badge, in one wrapping row under This Note
+        // (#160).
+        let shown = BadgesShown {
+            placed,
+            routines: linked,
+            newer: newer_routines,
+            kind: &kind,
+            on_agenda: checklist.and_then(|c| c.on_agenda),
+            shopping_on_agenda: shopping.and_then(|s| s.on_agenda),
+            ticks: has_boxes.then_some(show_ticks),
+            hidden: self.view.note_hidden,
+            starred: {
+                let on = self.view.starred.contains(&note.id);
+                (on || (!trashed && !note.is_merged())).then_some(on)
+            },
+            session: session_setup.map(|s| (s, makes_session)),
+            may,
+            frog: note_frog,
+            advanced: self.view.advanced,
+        };
+        // With "Make a Tally" after them: only a Note in the lists becomes
+        // a Tally (ADR 0028); one that is adds entries in its Tally part.
+        // A Checklist, a Shopping List or a Session is no Tally (ADR 0030,
+        // ADR 0039).
+        let tallies = self.view.advanced
+            && may.changes
+            && !trashed
+            && tally.is_none()
+            && checklist.is_none()
+            && shopping.is_none()
+            && session_setup.is_none()
+            && login.is_none()
+            && !note.is_merged()
+            && note.text_format != text_format::CODE;
+        // Only when asked by "Add a part" (obf-1072); what is typed keeps
+        // it open.
+        let asked = !trashed && may.amends && (*amend_open || !amend.trim().is_empty());
+        // This Note, its badges (obf-1073), then Add, Share and Tidy, each
+        // only with something this Device may do; a Note in the trash has
+        // This Note alone.
+        let note_id = &note.id;
+        let adds_part = may.amends && !asked && !just_made;
+        let changes = may.changes && !trashed;
+        let mut groups = Vec::new();
+        {
+            let shown = &shown;
+            let draw = move |ui: &mut Ui, actions: &mut Vec<Action>| {
+                note_badges(ui, (&t, tones), shown, actions);
+                if tallies && group_button(ui, None, t.make_tally()).clicked() {
+                    actions.push(Action::Tally(TallyAction::Make(note_id.clone())));
+                }
+            };
+            // Folded, the tips of its badges point at its fold.
+            let mut spots = vec!["note-kind", "note-place"];
+            if changes
+                && kind.kind == NoteKind::Plain
+                && note.text_editable
+                && note.text_format == text_format::CODE
+            {
+                spots.push("note-format-code");
+            }
+            if shown.starred.is_some() {
+                spots.push("note-favourite");
+            }
+            let heading = t.editor_group_this_note();
+            groups.push(ActionGroup::new(
+                "this-note",
+                heading,
+                icons::TUNE,
+                spots,
+                draw,
+            ));
+        }
+        if !trashed && (may.schedules || may.changes || adds_part) {
+            let shown = &shown;
+            let (amend_open, amend_focus) = (&mut *amend_open, &mut *amend_focus);
+            let draw = move |ui: &mut Ui, actions: &mut Vec<Action>| {
+                // In a Shared Area only a Manager sets them up (ADR
+                // 0013).
+                if may.schedules {
+                    add_badge(ui, (&t, tones), shown, actions);
+                }
+                // A recording, the clipboard and files of any kind
+                // onto this Note (#352), as a drop on the dialog
+                // brings them (#267).
+                if may.changes {
+                    let idle = recording.is_none();
+                    if has_recorder
+                        && idle
+                        && group_button(ui, Some(icons::MIC), t.voice()).clicked()
+                    {
+                        actions.push(Action::Record);
+                    }
+                    if has_clipboard
+                        && idle
+                        && group_button(ui, Some(icons::PASTE), t.paste()).clicked()
+                    {
+                        actions.push(Action::PasteOntoNote);
+                    }
+                    let attach = t.attach_file();
+                    if group_button(ui, Some(icons::ATTACH_FILE), attach).clicked() {
+                        actions.push(Action::AttachFiles);
+                    }
+                }
+                // Opens the Amend box, the field taking the
+                // keyboard.
+                if adds_part && group_button(ui, None, t.add_a_part()).clicked() {
+                    *amend_open = true;
+                    *amend_focus = true;
+                    ui.ctx().request_repaint();
+                }
+                // Picks another Note, then the kind (obf-1237).
+                if may.changes {
+                    let relate = group_button(ui, None, t.desk_relate_to());
+                    crate::spotlight::anchor(ui, "note-relate", relate.rect);
+                    if relate.clicked() {
+                        actions.push(Action::StartRelate(note_id.clone()));
+                    }
+                }
+            };
+            let mut spots = Vec::new();
+            if may.schedules {
+                spots.push("note-add-badge");
+            }
+            if may.changes {
+                spots.push("note-relate");
+            }
+            groups.push(ActionGroup::new("add", t.add(), icons::ADD, spots, draw));
+        }
+        if !trashed && may.amends {
+            let draw = move |ui: &mut Ui, actions: &mut Vec<Action>| {
+                if group_button(ui, None, t.send_to_person()).clicked() {
+                    actions.push(Action::StartSend(note_id.clone()));
+                }
+                // To another app (#129).
+                if group_button(ui, None, t.copy_text()).clicked() {
+                    actions.push(Action::CopyAsText(note_id.clone()));
+                }
+                if group_button(ui, None, t.save_as_markdown()).clicked() {
+                    actions.push(Action::SaveAsMarkdown(note_id.clone()));
+                }
+                // Copies of it for another person (#165).
+                let pack = Some(pack_view::PACK_ICON);
+                if group_button(ui, pack, t.export_as_pack()).clicked() {
+                    actions.push(Action::ExportPack(note_id.clone()));
+                }
+                // For another app (obf-1145).
+                if group_button(ui, None, t.export_as_axt()).clicked() {
+                    actions.push(Action::ExportAxt(AxtOf::Notes(vec![note_id.clone()])));
+                }
+            };
+            let icon = icons::SHARE;
+            groups.push(ActionGroup::new("share", t.share(), icon, Vec::new(), draw));
+        }
+        if changes {
+            let lists = &lists;
+            // None for a Tally or a Session (obf-1236).
+            let merges = kind_merges;
+            let draw = move |ui: &mut Ui, actions: &mut Vec<Action>| {
+                if merges && group_button(ui, None, t.merge_into()).clicked() {
+                    actions.push(Action::StartMerge);
+                }
+                // Its lines into a Shopping List there is (#352), the
+                // one used last at the top (#276).
+                if !lists.is_empty() {
+                    let label = RichText::new(t.add_to_shopping_list()).color(text);
+                    ui.menu_button(label, |ui| {
+                        if let Some(list) = capture_choices::shopping_picker(ui, &t, None, lists) {
+                            actions.push(Action::PourIntoShopping(list));
+                        }
+                    });
+                }
+                if theme::destructive(ui, true, t.move_to_trash()).clicked() {
+                    actions.push(Action::Trash);
+                }
+            };
+            let (heading, icon) = (t.editor_group_tidy(), icons::TIDY);
+            groups.push(ActionGroup::new("tidy", heading, icon, Vec::new(), draw));
+        }
+        // The groups on the window, not in the Note (obf-1239): a rail
+        // along the right edge, the text taking the rest and moving on
+        // its own.
+        let rail = (ui.available_width() * 0.3).clamp(RAIL_MIN, RAIL_MAX);
+        egui::Panel::right(ui.scope_id().with("note rail"))
+            .exact_size(rail)
+            .resizable(false)
+            .frame(Frame::NONE.inner_margin(Margin {
+                left: 12,
+                ..Margin::ZERO
+            }))
+            .show(ui, |ui| {
+                egui::ScrollArea::vertical()
+                    .id_salt("note rail")
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        ui.spacing_mut().item_spacing.y = GROUP_SPACING.y;
+                        // A recording running ends by one big stop button,
+                        // over the groups (#352).
+                        if has_recorder
+                            && let Some(elapsed) = recording
+                            && media_view::recording_stop(ui, &t, elapsed)
+                        {
+                            actions.push(Action::StopRecording);
+                        }
+                        rail_groups(ui, &self.groups_open, groups, actions);
+                        if paste_empty {
+                            paste::empty_line(ui, &t);
+                        }
+                    });
+            });
         egui::ScrollArea::vertical()
             .id_salt("note")
             .auto_shrink([false, false])
@@ -21582,49 +21810,6 @@ impl App {
                         actions.push(Action::SessionPoolTally);
                     }
                 }
-                // Each setting as its badge, in one wrapping row under the
-                // text and the kind's content (#160).
-                let shown = BadgesShown {
-                    placed,
-                    routines: linked,
-                    newer: newer_routines,
-                    kind: &kind,
-                    on_agenda: checklist.and_then(|c| c.on_agenda),
-                    shopping_on_agenda: shopping.and_then(|s| s.on_agenda),
-                    ticks: has_boxes.then_some(show_ticks),
-                    hidden: self.view.note_hidden,
-                    starred: {
-                        let on = self.view.starred.contains(&note.id);
-                        (on || (!trashed && !note.is_merged())).then_some(on)
-                    },
-                    session: session_setup.map(|s| (s, makes_session)),
-                    may,
-                    frog: note_frog,
-                    advanced: self.view.advanced,
-                };
-                // Under their heading (obf-1073), with "Make a Tally"
-                // after them: only a Note in the lists becomes a Tally (ADR
-                // 0028); one that is adds entries in its Tally part above.
-                // A Checklist, a Shopping List or a Session is no Tally
-                // (ADR 0030, ADR 0039).
-                let tallies = self.view.advanced
-                    && may.changes
-                    && !trashed
-                    && tally.is_none()
-                    && checklist.is_none()
-                    && shopping.is_none()
-                    && session_setup.is_none()
-                    && login.is_none()
-                    && !note.is_merged()
-                    && note.text_format != text_format::CODE;
-                ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing.y = GROUP_SPACING.y;
-                    group_heading(ui, t.editor_group_this_note());
-                    note_badges(ui, (&t, tones), &shown, actions);
-                    if tallies && group_button(ui, None, t.make_tally()).clicked() {
-                        actions.push(Action::Tally(TallyAction::Make(note.id.clone())));
-                    }
-                });
                 // A Session's past runs (#264), under its settings.
                 if session_setup.is_some() {
                     embossed(ui, tones, false, None, |ui| {
@@ -21704,9 +21889,7 @@ impl App {
                     }
                     return;
                 }
-                // Only when asked by "Add a part" (obf-1072); what is
-                // typed keeps it open.
-                let asked = may.amends && (*amend_open || !amend.trim().is_empty());
+                // Only when asked by "Add a part" (obf-1072).
                 if asked {
                     embossed(ui, tones, false, None, |ui| {
                         // The format bar goes with the field (UI laws), as on
@@ -21776,7 +21959,8 @@ impl App {
                         // Not in the dialog's first, sizing pass, which
                         // drops a focus: opened with the dialog from a
                         // card's Add a part (obf-1014).
-                        if !ui.is_sizing_pass() && std::mem::take(amend_focus) {
+                        let focused_now = !ui.is_sizing_pass() && std::mem::take(amend_focus);
+                        if focused_now {
                             match amend_select.take() {
                                 Some(range) => format_bar::select(ui, id, amend, range),
                                 None => ui.memory_mut(|m| m.request_focus(id)),
@@ -21813,6 +21997,11 @@ impl App {
                             .show(ui);
                         covered::follow_cursor(ui, id, amend, laid);
                         let field = output.response.response.clone();
+                        // Opened from the rail, it comes into view on a long
+                        // Note (obf-1239).
+                        if focused_now {
+                            field.scroll_to_me(Some(egui::Align::Center));
+                        }
                         if let Some(grids) = grids {
                             let shown = (&output, &mut *amend);
                             let ticks: table_grid::Ticks<'_> = (false, &|_| false);
@@ -21901,121 +22090,6 @@ impl App {
                         }
                         pins.keep(ui);
                     });
-                }
-                // A recording running ends by one big stop button, over
-                // the groups (#352).
-                if has_recorder
-                    && let Some(elapsed) = recording
-                    && media_view::recording_stop(ui, &t, elapsed)
-                {
-                    actions.push(Action::StopRecording);
-                }
-                // Add, Share and Tidy at the Note's end (obf-1073), each
-                // only with something this Device may do.
-                let note_id = &note.id;
-                let parts = may.amends && !asked && !just_made;
-                let mut groups = Vec::new();
-                if may.schedules || may.changes || parts {
-                    let shown = &shown;
-                    let draw = move |ui: &mut Ui, actions: &mut Vec<Action>| {
-                        // In a Shared Area only a Manager sets them up (ADR
-                        // 0013).
-                        if may.schedules {
-                            add_badge(ui, (&t, tones), shown, actions);
-                        }
-                        // A recording, the clipboard and files of any kind
-                        // onto this Note (#352), as a drop on the dialog
-                        // brings them (#267).
-                        if may.changes {
-                            let idle = recording.is_none();
-                            if has_recorder
-                                && idle
-                                && group_button(ui, Some(icons::MIC), t.voice()).clicked()
-                            {
-                                actions.push(Action::Record);
-                            }
-                            if has_clipboard
-                                && idle
-                                && group_button(ui, Some(icons::PASTE), t.paste()).clicked()
-                            {
-                                actions.push(Action::PasteOntoNote);
-                            }
-                            let attach = t.attach_file();
-                            if group_button(ui, Some(icons::ATTACH_FILE), attach).clicked() {
-                                actions.push(Action::AttachFiles);
-                            }
-                        }
-                        // Opens the Amend box, the field taking the
-                        // keyboard.
-                        if parts && group_button(ui, None, t.add_a_part()).clicked() {
-                            *amend_open = true;
-                            *amend_focus = true;
-                            ui.ctx().request_repaint();
-                        }
-                        // Picks another Note, then the kind (obf-1237).
-                        if may.changes {
-                            let relate = group_button(ui, None, t.desk_relate_to());
-                            crate::spotlight::anchor(ui, "note-relate", relate.rect);
-                            if relate.clicked() {
-                                actions.push(Action::StartRelate(note_id.clone()));
-                            }
-                        }
-                    };
-                    groups.push(ActionGroup::new("add", t.add(), draw));
-                }
-                if may.amends {
-                    let draw = move |ui: &mut Ui, actions: &mut Vec<Action>| {
-                        if group_button(ui, None, t.send_to_person()).clicked() {
-                            actions.push(Action::StartSend(note_id.clone()));
-                        }
-                        // To another app (#129).
-                        if group_button(ui, None, t.copy_text()).clicked() {
-                            actions.push(Action::CopyAsText(note_id.clone()));
-                        }
-                        if group_button(ui, None, t.save_as_markdown()).clicked() {
-                            actions.push(Action::SaveAsMarkdown(note_id.clone()));
-                        }
-                        // Copies of it for another person (#165).
-                        let pack = Some(pack_view::PACK_ICON);
-                        if group_button(ui, pack, t.export_as_pack()).clicked() {
-                            actions.push(Action::ExportPack(note_id.clone()));
-                        }
-                        // For another app (obf-1145).
-                        if group_button(ui, None, t.export_as_axt()).clicked() {
-                            actions.push(Action::ExportAxt(AxtOf::Notes(vec![note_id.clone()])));
-                        }
-                    };
-                    groups.push(ActionGroup::new("share", t.share(), draw));
-                }
-                if may.changes {
-                    let lists = &lists;
-                    // None for a Tally or a Session (obf-1236).
-                    let merges = kind_merges;
-                    let draw = move |ui: &mut Ui, actions: &mut Vec<Action>| {
-                        if merges && group_button(ui, None, t.merge_into()).clicked() {
-                            actions.push(Action::StartMerge);
-                        }
-                        // Its lines into a Shopping List there is (#352), the
-                        // one used last at the top (#276).
-                        if !lists.is_empty() {
-                            let label = RichText::new(t.add_to_shopping_list()).color(text);
-                            ui.menu_button(label, |ui| {
-                                if let Some(list) =
-                                    capture_choices::shopping_picker(ui, &t, None, lists)
-                                {
-                                    actions.push(Action::PourIntoShopping(list));
-                                }
-                            });
-                        }
-                        if theme::destructive(ui, true, t.move_to_trash()).clicked() {
-                            actions.push(Action::Trash);
-                        }
-                    };
-                    groups.push(ActionGroup::new("tidy", t.editor_group_tidy(), draw));
-                }
-                action_groups(ui, note_id, groups, actions);
-                if paste_empty {
-                    paste::empty_line(ui, &t);
                 }
             });
     }
@@ -25621,6 +25695,44 @@ fn cancel(ui: &mut Ui, t: &L10n, actions: &mut Vec<Action>) {
 /// The setting of this Device that keeps the "Blocked" section of People
 /// open (#90), the phone's.
 const BLOCKED_OPEN: &str = "peopleBlockedOpen";
+
+/// The groups of the rail of the Note dialog and a Note's own window
+/// (obf-1073, obf-1239), by name, in their order, as the phone's Note
+/// editor names them.
+const NOTE_GROUPS: [&str; 4] = ["this-note", "add", "share", "tidy"];
+
+/// The local setting that keeps the group `name` of [`NOTE_GROUPS`] open
+/// on the rail (obf-1239), "true" then; nothing kept is folded. This
+/// Device's alone, never synced.
+fn group_open_setting(name: &str) -> String {
+    format!("editorGroupOpen:{name}")
+}
+
+/// Keeps every group of the Note's rail open on `store`'s Device
+/// (obf-1239), as the person may leave them: for a kittest or a frame
+/// of what they hold.
+pub fn open_note_groups(store: &Store) -> oldbrainfix_core::Result<()> {
+    for name in NOTE_GROUPS {
+        store.set_local_setting(&group_open_setting(name), "true")?;
+    }
+    Ok(())
+}
+
+/// The groups of [`NOTE_GROUPS`] `store`'s Device keeps open; none
+/// where it cannot tell.
+fn groups_open(store: &Store) -> Vec<&'static str> {
+    NOTE_GROUPS
+        .into_iter()
+        .filter(|name| {
+            store
+                .local_setting(&group_open_setting(name))
+                .ok()
+                .flatten()
+                .as_deref()
+                == Some("true")
+        })
+        .collect()
+}
 
 /// Where the AI port's announcement opens the AI settings (#279, #335):
 /// at the AI port's card, which no app link names.
@@ -29287,21 +29399,27 @@ fn kind_look(t: &L10n, kind: NoteKind) -> (char, &'static str) {
 /// rows, and between two buttons side by side (obf-1073).
 const GROUP_SPACING: egui::Vec2 = egui::vec2(8.0, 8.0);
 
-/// Room between two groups side by side (obf-1073).
-const GROUP_GAP: f32 = 32.0;
-
 /// How tall a group's buttons are at least, as one with its icon is, so
 /// a row of them lines up (obf-1073).
 const GROUP_BUTTON_HEIGHT: f32 = 26.0;
 
+/// How wide the rail of groups is at least and at most (obf-1239), a
+/// third of the Note dialog or the window between.
+const RAIL_MIN: f32 = 150.0;
+const RAIL_MAX: f32 = 240.0;
+
 /// What draws a group's compact buttons (obf-1073), adding what they ask.
 type GroupDraw<'a> = Box<dyn FnOnce(&mut Ui, &mut Vec<Action>) + 'a>;
 
-/// One of the Note dialog's groups of actions (obf-1073): its heading
-/// and what draws its compact buttons, its width kept by `key`.
+/// One of the Note dialog's groups of actions (obf-1073): its name of
+/// [`NOTE_GROUPS`], its heading and icon, the tips that point at its
+/// fold while it is folded (obf-1239), and what draws its compact
+/// buttons.
 struct ActionGroup<'a> {
     key: &'static str,
     heading: &'a str,
+    icon: char,
+    spots: Vec<&'static str>,
     draw: GroupDraw<'a>,
 }
 
@@ -29309,67 +29427,61 @@ impl<'a> ActionGroup<'a> {
     fn new(
         key: &'static str,
         heading: &'a str,
+        icon: char,
+        spots: Vec<&'static str>,
         draw: impl FnOnce(&mut Ui, &mut Vec<Action>) + 'a,
     ) -> ActionGroup<'a> {
         ActionGroup {
             key,
             heading,
+            icon,
+            spots,
             draw: Box::new(draw),
         }
     }
 }
 
-/// The groups of the Note `of` (obf-1073), side by side where they fit:
-/// each as wide as it was drawn last for that Note, which shows in the
-/// dialog or in its own window, one not drawn yet on a line of its own;
-/// a group wider than the dialog takes its line alone, its buttons
-/// wrapping.
-fn action_groups(ui: &mut Ui, of: &str, groups: Vec<ActionGroup<'_>>, actions: &mut Vec<Action>) {
-    let room = ui.available_width();
-    let mut rows: Vec<Vec<(Id, ActionGroup<'_>)>> = Vec::new();
-    let mut used = 0.0;
+/// The groups of the Note open on the rail along the editor's right
+/// edge (obf-1239), one under another: each folded to its icon and name
+/// until a click opens it in place, its buttons under its fold, wrapping;
+/// `open` the groups this Device keeps open. Folded, the tips of what a
+/// group holds point at its fold.
+fn rail_groups(
+    ui: &mut Ui,
+    open: &[&'static str],
+    groups: Vec<ActionGroup<'_>>,
+    actions: &mut Vec<Action>,
+) {
     for group in groups {
-        let id = Id::unique(("note group", of, group.key));
-        let wide = ui.data(|d| d.get_temp::<f32>(id)).unwrap_or(room);
-        match rows.last_mut() {
-            Some(row) if used + GROUP_GAP + wide <= room => {
-                row.push((id, group));
-                used += GROUP_GAP + wide;
-            }
-            _ => {
-                rows.push(vec![(id, group)]);
-                used = wide;
+        let shown = open.contains(&group.key);
+        let fold = group_fold(ui, (group.icon, group.heading), shown);
+        if fold.clicked() {
+            actions.push(Action::GroupOpen(group.key, !shown));
+        }
+        if shown {
+            ui.scope(|ui| {
+                ui.spacing_mut().item_spacing = GROUP_SPACING;
+                ui.spacing_mut().interact_size.y = GROUP_BUTTON_HEIGHT;
+                ui.horizontal_wrapped(|ui| (group.draw)(ui, actions));
+            });
+            ui.add_space(GROUP_SPACING.y);
+        } else {
+            for spot in group.spots {
+                spotlight::anchor(ui, spot, fold.rect);
             }
         }
     }
-    for row in rows {
-        ui.horizontal_top(|ui| {
-            ui.spacing_mut().item_spacing.x = GROUP_GAP;
-            for (id, group) in row {
-                let drawn = ui.vertical(|ui| {
-                    ui.spacing_mut().item_spacing = GROUP_SPACING;
-                    ui.spacing_mut().interact_size.y = GROUP_BUTTON_HEIGHT;
-                    group_heading(ui, group.heading);
-                    ui.horizontal_wrapped(|ui| (group.draw)(ui, actions));
-                });
-                // Laid out anew once its width changed.
-                let wide = drawn.response.rect.width();
-                let was = ui.data(|d| d.get_temp::<f32>(id));
-                if was.is_none_or(|was| (was - wide).abs() > 0.5) {
-                    ui.data_mut(|d| d.insert_temp(id, wide));
-                    ui.ctx().request_repaint();
-                }
-            }
-        });
-    }
 }
 
-/// A group's heading (obf-1073), small and strong, read as a heading.
-fn group_heading(ui: &mut Ui, heading: &str) {
-    let shown = ui.label(RichText::new(heading).strong());
-    ui.ctx().accesskit_node_builder(shown.id, |node| {
-        node.set_role(egui::accesskit::Role::Heading);
+/// The fold of a group on the rail (obf-1239): its icon and its name,
+/// a text button of the design system (obf-1081); a screen reader hears
+/// its name and whether it is open.
+fn group_fold(ui: &mut Ui, (icon, name): (char, &str), open: bool) -> egui::Response {
+    let fold = design::text_button(ui, icon, name);
+    ui.ctx().accesskit_node_builder(fold.id, |node| {
+        node.set_expanded(open);
     });
+    fold
 }
 
 /// A compact button of a group (obf-1073): `icon`, where it has one,

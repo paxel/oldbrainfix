@@ -12,6 +12,7 @@ import 'package:oldbrainfix/src/recording_pause.dart';
 import 'package:oldbrainfix/src/voice_platform.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'editor_actions.dart';
 import 'fake_voice.dart';
 import 'reveal.dart';
 import 'open_capture.dart';
@@ -30,6 +31,8 @@ void main() {
   setUp(() {
     now = DateTime.utc(2026, 10, 24, 8);
     store = Store.inMemory(clock: () => now)..starterSetOffered = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
     voice = FakeVoice(nextRecording: first);
   });
@@ -242,7 +245,7 @@ void main() {
       final note = notes.capture('call the plumber');
       await start(tester);
       await edit(tester, note);
-      await tap(tester, editorVoice);
+      await tapEditorAction(tester, editorVoice);
 
       expect(voice.recording, isTrue);
       expect(stop, findsOneWidget);
@@ -266,7 +269,7 @@ void main() {
       final note = notes.capture('call the plumber');
       await start(tester);
       await edit(tester, note);
-      await tap(tester, editorVoice);
+      await tapEditorAction(tester, editorVoice);
       expect(find.text('Use the microphone?'), findsOneWidget);
       await tap(tester, find.text('Allow'));
       expect(voice.recording, isTrue);
@@ -285,7 +288,7 @@ void main() {
       final note = notes.capture('call the plumber');
       await start(tester);
       await edit(tester, note);
-      await tap(tester, editorVoice);
+      await tapEditorAction(tester, editorVoice);
       expect(voice.starts, 1);
 
       // The Agenda lies under the editor, offstage.
@@ -364,7 +367,7 @@ void main() {
       final note = notes.capture('call the plumber');
       await start(tester);
       await edit(tester, note);
-      await tap(tester, editorVoice);
+      await tapEditorAction(tester, editorVoice);
       expect(voice.recording, isTrue);
 
       for (final state in [
@@ -437,7 +440,7 @@ void main() {
       await tap(tester, stop);
       await tap(tester, find.byKey(const ValueKey('captureToEditor')));
       voice.nextRecording = second;
-      await tap(tester, editorVoice);
+      await tapEditorAction(tester, editorVoice);
       await tap(tester, stop);
 
       expect(notes.all().single.recordings, [
@@ -549,7 +552,7 @@ void main() {
       final note = notes.capture('call the plumber');
       await start(tester);
       await edit(tester, note);
-      await tap(tester, editorVoice);
+      await tapEditorAction(tester, editorVoice);
       await hear(tester, speech, const Duration(seconds: 1));
       await hear(tester, quiet, const Duration(milliseconds: 2600));
       expect(voice.recording, isTrue);
@@ -715,7 +718,7 @@ void main() {
       expect(voice.played, [first]);
 
       voice.nextRecording = second;
-      await tap(tester, editorVoice);
+      await tapEditorAction(tester, editorVoice);
       expect(voice.stoppedPlaying, 1);
       await tap(tester, stop);
       expect(notes.byId(note.id)!.recordings, hasLength(2));

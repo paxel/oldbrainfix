@@ -160,7 +160,7 @@ void main() {
     expect(tester.widget<Text>(key('find-count')).data, '1 of 1');
 
     await tap(tester, key('editor-undo'));
-    // Back up from the groups at the page's end to the text (obf-1073).
+    // Back up to the text (obf-1073).
     await tester.scrollUntilVisible(
       field,
       -100,

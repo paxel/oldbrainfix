@@ -25,6 +25,12 @@ pub const OPEN_TRASH: char = '\u{e535}';
 pub const IMPORTANT: char = '\u{e361}';
 pub const NO_AREA_ICON: char = '\u{f091}';
 pub const ADD: char = '\u{e047}';
+/// `tune`, `share_outlined` and `cleaning_services_outlined`: the groups
+/// This Note, Share and Tidy on the Note's rail (obf-1239), as the phone
+/// marks them.
+pub const TUNE: char = '\u{e683}';
+pub const SHARE: char = '\u{f378}';
+pub const TIDY: char = '\u{ef56}';
 pub const REMOVE: char = '\u{e516}';
 pub const AGENDA: char = '\u{e66a}';
 pub const SETTINGS: char = '\u{e57f}';

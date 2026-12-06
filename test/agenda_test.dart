@@ -9,6 +9,7 @@ import 'package:oldbrainfix/src/routine_editor_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'chips.dart';
+import 'editor_actions.dart';
 import 'held_ticks.dart';
 import 'open_capture.dart';
 import 'reveal.dart';
@@ -25,6 +26,8 @@ void main() {
   setUp(() {
     now = DateTime(2026, 10, 24, 9);
     store = Store.inMemory(clock: () => now)..starterSetOffered = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
     routines = Routines(store);
   });

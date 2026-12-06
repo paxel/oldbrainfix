@@ -15,6 +15,7 @@ import 'package:oldbrainfix/src/tally_entry_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'accent_row.dart';
+import 'editor_actions.dart';
 import 'open_capture.dart';
 import 'reveal.dart';
 
@@ -30,6 +31,8 @@ void main() {
   setUp(() {
     now = DateTime(2026, 10, 24, 9);
     store = Store.inMemory(clock: () => now)..starterSetOffered = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
     tallies = Tallies(store);
     sessions = Sessions(store);
@@ -176,7 +179,7 @@ void main() {
       final id = notes.capture('Sport').id;
       await start(tester);
       await edit(tester, id);
-      await tap(tester, key('badge-add'));
+      await tapEditorAction(tester, key('badge-add'));
       for (final item in ['Remind me…', 'Frog', 'Session…']) {
         expect(find.widgetWithText(PopupMenuItem<Spawn>, item), findsOneWidget);
       }
@@ -201,7 +204,7 @@ void main() {
       final id = notes.capture('Sport').id;
       await start(tester);
       await edit(tester, id);
-      await tap(tester, key('badge-add'));
+      await tapEditorAction(tester, key('badge-add'));
       await tap(tester, key('spawn-session'));
       expect(find.byType(RoutineEditorScreen), findsOneWidget);
       expect(find.text('New Session'), findsOneWidget);
@@ -680,7 +683,7 @@ void main() {
       final made = session([tally('Push-ups')], count: 1);
       await start(tester);
       await edit(tester, made.noteId);
-      await tap(tester, key('badge-add'));
+      await tapEditorAction(tester, key('badge-add'));
       expect(key('spawn-remind'), findsOneWidget);
       expect(key('spawn-session'), findsNothing);
       await tap(tester, key('spawn-remind'));

@@ -11,6 +11,7 @@
 //! full card shows the name as its title and the description folded,
 //! a click on it unfolding it without taking the card's click.
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -35,6 +36,7 @@ fn store() -> Result<(Arc<Store>, String), Box<dyn std::error::Error>> {
     let clock =
         Box::new(move || start + Duration::microseconds(ticks.fetch_add(1, Ordering::SeqCst)));
     let store = Store::in_memory(clock, || Ok(SigningKey::from_seed([6; 32])))?;
+    open_note_groups(&store)?;
     OwnProfile::new(&store).apply_defaults("Desk", None)?;
     let elsewhere = Places::new(&store).add_area("Elsewhere")?.id;
     Ok((Arc::new(store), elsewhere))
@@ -169,12 +171,16 @@ fn each_kind_shows_its_name_its_folded_description_its_content_then_the_rest() -
         let name = name_field(&harness).rect().bottom();
         let description = top(&harness, "for the trip")?;
         let content = top(&harness, "Passport")?;
-        let badge = top(&harness, &format!("Kind: {kind}"))?;
         let section = top(&harness, "Socks bought")?;
         assert!(name <= description, "{kind}");
         assert!(description < content, "{kind}");
-        assert!(content < badge, "{kind}");
-        assert!(badge < section, "{kind}");
+        assert!(content < section, "{kind}");
+        // The badges on the rail beside it (obf-1239).
+        let badge = harness.get_by_label(&format!("Kind: {kind}")).rect();
+        assert!(
+            name_field(&harness).rect().right() <= badge.left(),
+            "{kind}"
+        );
         // A click unfolds it into its field.
         click(&mut harness, "Show the whole description")?;
         let field = harness.get_by_role_and_label(Role::MultilineTextInput, "Description");
@@ -216,11 +222,13 @@ fn a_plain_note_keeps_its_one_text_field_and_shows_its_kind() -> TestResult {
     assert!(!shows(&harness, "Show the whole description"));
     assert!(shows(&harness, "Kind: Plain Note"));
     // The first badge, before the Importance (#310), as wide as its
-    // name in words with ▾ after it, wider than an icon's badge.
+    // name in words with ▾ after it, wider than an icon's badge. The
+    // rail wraps the badges, so the Importance may start the next row.
     let kind = harness.get_by_label("Kind: Plain Note").rect();
     let importance = harness.get_by_label("Importance: Normal").rect();
     assert!(
-        kind.right() <= importance.left() && (kind.top() - importance.top()).abs() < 1.0,
+        kind.bottom() <= importance.top()
+            || (kind.right() <= importance.left() && (kind.top() - importance.top()).abs() < 1.0),
         "{kind:?} {importance:?}"
     );
     assert!(kind.width() > importance.width() + 40.0, "{kind:?}");

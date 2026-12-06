@@ -12,6 +12,7 @@
 //! with the count, or every open Line; a Checklist with a Routine has
 //! neither the row nor the choice.
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -62,6 +63,7 @@ fn packing_on() -> Result<(Arc<Store>, String, Ticks), Box<dyn std::error::Error
     let read = ticks.clone();
     let clock = Box::new(move || start + Duration::seconds(read.fetch_add(1, Ordering::SeqCst)));
     let store = Store::in_memory(clock, move || Ok(SigningKey::from_seed([6; 32])))?;
+    open_note_groups(&store)?;
     store.set_local_setting("author", "Desk")?;
     OwnProfile::new(&store).apply_defaults("Desk", None)?;
     let note = Notes::new(&store).capture(PACKING, None, None)?;

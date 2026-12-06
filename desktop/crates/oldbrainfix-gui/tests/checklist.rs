@@ -13,6 +13,7 @@
 //! offered on the Conflicts view; and a Sent Item's preview shows its
 //! Lines and what an update changes.
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -38,6 +39,7 @@ fn device(seed: u8, name: &str) -> Result<Store, Box<dyn std::error::Error>> {
     let ticks = Arc::new(AtomicI64::new(0));
     let clock = Box::new(move || start + Duration::seconds(ticks.fetch_add(1, Ordering::SeqCst)));
     let store = Store::in_memory(clock, move || Ok(SigningKey::from_seed([seed; 32])))?;
+    open_note_groups(&store)?;
     store.set_local_setting("author", name)?;
     OwnProfile::new(&store).apply_defaults(name, None)?;
     Ok(store)
@@ -304,7 +306,15 @@ fn enter_at_the_end_starts_an_empty_line_and_leaving_keeps_what_was_typed() -> T
     // no empty Line while every Line can be typed in.
     assert!(line_field(&harness, "Passport").is_ok());
     assert!(!shows(&harness, "Add Line"));
-    assert!(!shows(&harness, "Add"));
+    // The Add group's fold on the rail is no button above the list.
+    assert!(
+        harness
+            .query_all_by(
+                |n| n.label().as_deref() == Some("Add") && n.data().is_expanded().is_none()
+            )
+            .next()
+            .is_none()
+    );
     assert!(line_field(&harness, "").is_err());
     into_line(&mut harness, "Ticket")?;
     press(&mut harness, egui::Key::Enter);

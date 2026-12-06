@@ -13,6 +13,7 @@
 //! (#307). Text read out of a file while the Note's or a Section's text
 //! is open goes into its field before it saves (obf-1234).
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -44,6 +45,7 @@ fn store_of(name: &str, seed: u8) -> Result<Store, Box<dyn std::error::Error>> {
     let clock =
         Box::new(move || start + Duration::microseconds(ticks.fetch_add(1, Ordering::SeqCst)));
     let store = Store::in_memory(clock, move || Ok(SigningKey::from_seed([seed; 32])))?;
+    open_note_groups(&store)?;
     OwnProfile::new(&store).apply_defaults(name, None)?;
     Ok(store)
 }
@@ -444,7 +446,7 @@ fn captured_badge(harness: &Harness<'_, App>, captured: DateTime<Utc>) -> egui::
 }
 
 #[test]
-fn the_sections_read_on_under_the_notes_text_above_its_badges() -> TestResult {
+fn the_sections_read_on_under_the_notes_text_its_badges_on_the_rail() -> TestResult {
     let store = store()?;
     let notes = Notes::new(&store);
     let boiler = notes.capture("Boiler knocks", None, None)?;
@@ -456,11 +458,12 @@ fn the_sections_read_on_under_the_notes_text_above_its_badges() -> TestResult {
     let [first, second] = fields[..] else {
         panic!("two Section fields, not {fields:?}");
     };
-    // In the Note's text box, one after the other, the badges under all.
+    // In the Note's text box, one after the other, the badges on the
+    // rail beside them (obf-1239).
     let badge = captured_badge(&harness, boiler.captured);
     assert!(text.bottom() <= first.top(), "{text:?} {first:?}");
     assert!(first.bottom() <= second.top(), "{first:?} {second:?}");
-    assert!(second.bottom() <= badge.top(), "{second:?} {badge:?}");
+    assert!(second.right() <= badge.left(), "{second:?} {badge:?}");
     Ok(())
 }
 

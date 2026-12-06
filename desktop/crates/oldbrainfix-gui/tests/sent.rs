@@ -14,6 +14,7 @@
 //! is decoded or played. A new send picks nobody until the user does,
 //! and an update starts at the person it went to before (#288).
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
@@ -37,6 +38,7 @@ fn store(seed: u8, author: &str) -> Result<Store, Box<dyn std::error::Error>> {
     let store = Store::in_memory(Box::new(chrono::Utc::now), move || {
         Ok(SigningKey::from_seed([seed; 32]))
     })?;
+    open_note_groups(&store)?;
     store.set_local_setting("author", author)?;
     OwnProfile::new(&store).apply_defaults(author, None)?;
     Ok(store)

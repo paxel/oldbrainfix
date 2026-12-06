@@ -14,6 +14,7 @@
     clippy::indexing_slicing
 )]
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -38,6 +39,7 @@ fn store() -> Result<Arc<Store>, Box<dyn std::error::Error>> {
     let clock =
         Box::new(move || start + Duration::microseconds(ticks.fetch_add(1, Ordering::SeqCst)));
     let store = Store::in_memory(clock, || Ok(SigningKey::from_seed([4; 32])))?;
+    open_note_groups(&store)?;
     OwnProfile::new(&store).apply_defaults("Desk", None)?;
     Ok(Arc::new(store))
 }
@@ -493,6 +495,7 @@ fn ctrl_z_takes_back_a_check_off_made_after_the_notes_last_step_first() -> TestR
     let store = Store::in_memory(Box::new(move || clock().unwrap_or_default()), || {
         Ok(SigningKey::from_seed([7; 32]))
     })?;
+    open_note_groups(&store)?;
     let store = Arc::new(store);
     let note = Notes::new(&store).capture("Call mum", None, None)?.id;
     let times: Vec<ClockTime> = ClockTime::new(8, 0).into_iter().collect();

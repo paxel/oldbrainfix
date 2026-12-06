@@ -12,6 +12,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'bundle_test.dart' show FakeBundles;
 import 'card_menu.dart';
+import 'editor_actions.dart';
 import 'fake_profile.dart';
 
 void main() {
@@ -32,7 +33,11 @@ void main() {
       ..starterSetOffered = true
       ..alarmSetupDone = true
       ..applyProfileDefaults(name: 'Ben');
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     ann = Store.inMemory()..applyProfileDefaults(name: 'Ann');
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(ann);
     ann.renameOwnProfile('Ann');
     dir = Directory.systemTemp.createTempSync('pack_screen_');
     bundles = FakeBundles(dir);

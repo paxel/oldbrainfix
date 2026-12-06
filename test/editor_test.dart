@@ -22,6 +22,8 @@ void main() {
   setUp(() {
     now = DateTime.utc(2026, 10, 24, 8);
     store = Store.inMemory(clock: () => now)..starterSetOffered = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     places = Places(store);
     notes = Notes(store);
     home = places.addArea('Household');
@@ -366,9 +368,11 @@ void main() {
     await tap(tester, find.byKey(const ValueKey('badge-importance')));
     await tap(tester, find.text('Unwichtig'));
     await reveal(tester, find.text('Gekauft'));
-    // "Add a part" in the Add group at the page's end (obf-1073).
-    await reveal(tester, find.text('Teil hinzufügen'));
-    expect(find.text('Aufräumen'), findsOneWidget);
+    // "Add a part" in the Add group on the bar (obf-1073, obf-1239), the
+    // folds and the open groups' headings fitting too.
+    await revealInEditor(tester, find.text('Teil hinzufügen'));
+    expect(find.text('Aufräumen'), findsWidgets);
+    expect(find.text('Diese Notiz'), findsWidgets);
     await tap(tester, find.byType(BackButton));
     await tap(tester, find.byType(BackButton));
     await tap(tester, find.text('Ein ziemlich langer Bereichsname'));

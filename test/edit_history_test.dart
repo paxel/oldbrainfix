@@ -24,6 +24,8 @@ void main() {
   setUp(() {
     store = Store.inMemory(clock: () => DateTime.utc(2026, 11, 24, 8))
       ..starterSetOffered = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
     places = Places(store);
   });

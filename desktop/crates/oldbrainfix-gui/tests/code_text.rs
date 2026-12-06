@@ -3,6 +3,7 @@
 //! dialog's text format badge sets it, a formatted text never back to
 //! plain, and a paste that looks like code offers "Keep as code".
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -27,6 +28,7 @@ fn device() -> Result<Store, Box<dyn std::error::Error>> {
     let ticks = Arc::new(AtomicI64::new(0));
     let clock = Box::new(move || start + Duration::seconds(ticks.fetch_add(1, Ordering::SeqCst)));
     let store = Store::in_memory(clock, move || Ok(SigningKey::from_seed([3; 32])))?;
+    open_note_groups(&store)?;
     store.set_local_setting("author", "Desk")?;
     OwnProfile::new(&store).apply_defaults("Desk", None)?;
     Ok(store)

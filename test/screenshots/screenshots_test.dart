@@ -83,6 +83,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../backup_test.dart' show DirFolders, quickKey;
 import '../bundle_test.dart' show FakeBundles;
+import '../editor_actions.dart';
 import '../fake_alarms.dart';
 import '../fake_appointments.dart';
 import '../fake_ask.dart';
@@ -1737,7 +1738,12 @@ void main() {
 
           boxFrame('capture-and-sort', 'edit', (tester) async {
             await boilerEditor(tester);
-            // The row of badges under the text (#160).
+            // The row of badges under This Note, opened on the bar (#160,
+            // obf-1239).
+            await revealInEditor(
+              tester,
+              find.byKey(const ValueKey('note-badges')),
+            );
             expect(find.byKey(const ValueKey('note-badges')), findsOneWidget);
           });
 
@@ -2024,7 +2030,8 @@ void main() {
             await boilerEditor(tester);
             // The kind badge's choices for a plain Note (#188).
             final kind = find.byKey(const ValueKey('badge-kind'));
-            await reveal(tester, kind);
+            // Its group on the bar opened first (obf-1239).
+            await revealInEditor(tester, kind);
             await _tap(tester, kind);
             expect(
               find.byKey(const ValueKey('kind-checklist')),
@@ -2048,7 +2055,8 @@ void main() {
             await tester.pumpAndSettle();
             expect(find.byType(NoteEditorScreen), findsOneWidget);
             final agenda = find.byKey(const ValueKey('badge-agenda'));
-            await reveal(tester, agenda);
+            // Its group on the bar opened first (obf-1239).
+            await revealInEditor(tester, agenda);
             await _tap(tester, agenda);
           });
 
@@ -2140,7 +2148,8 @@ void main() {
             await tester.pumpAndSettle();
             expect(find.byType(NoteEditorScreen), findsOneWidget);
             final format = find.byKey(const ValueKey('badge-format'));
-            await reveal(tester, format);
+            // Its group on the bar opened first (obf-1239).
+            await revealInEditor(tester, format);
             await _tap(tester, format);
           });
 
@@ -3039,12 +3048,22 @@ void main() {
 
           boxFrame(desktop178, 'note-dialog', (tester) async {
             await boilerEditor(tester);
+            // Its badges under This Note, opened on the bar (obf-1239).
+            await revealInEditor(
+              tester,
+              find.byKey(const ValueKey('note-badges')),
+            );
             expect(find.byKey(const ValueKey('note-badges')), findsOneWidget);
           });
 
           // The phone shows one Note at a time: its editor (#287).
           boxFrame(desktop178, 'note-window', (tester) async {
             await boilerEditor(tester);
+            // Its badges under This Note, opened on the bar (obf-1239).
+            await revealInEditor(
+              tester,
+              find.byKey(const ValueKey('note-badges')),
+            );
             expect(find.byKey(const ValueKey('note-badges')), findsOneWidget);
           });
 

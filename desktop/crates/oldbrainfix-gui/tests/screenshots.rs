@@ -46,6 +46,7 @@ use oldbrainfix_core::{
     NewFile, Notes, OwnProfile, PairedDevice, PersonSettings, Places, Routines, Schedule,
     ShoppingLists, SigningKey, Store, Tallies, parse_time, text_format,
 };
+use oldbrainfix_gui::app::open_note_groups;
 use oldbrainfix_gui::enrich::{Engine, Enricher, Kind};
 use oldbrainfix_gui::feedback_view::FeedbackFacts;
 use oldbrainfix_gui::l10n::L10n;
@@ -788,6 +789,9 @@ fn window_with_clock(
 ) -> Result<Harness<'static, App>, Box<dyn std::error::Error>> {
     let (store, ids, now) = demo_with_clock(x)?;
     prepare(&store, &ids, &now)?;
+    // The groups of the Note's rail open, as their buttons are what the
+    // guide's boxes show (obf-1239).
+    open_note_groups(&store)?;
     // The guide's frames show no tip (obf-1043).
     oldbrainfix_gui::spotlight::mark_all_seen(&store)?;
     let mut app = App::new(store, locale);

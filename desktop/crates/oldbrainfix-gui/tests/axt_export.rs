@@ -14,6 +14,7 @@
     clippy::indexing_slicing
 )]
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -32,6 +33,7 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 /// "Water".
 fn store() -> Result<(Arc<Store>, String), Box<dyn std::error::Error>> {
     let store = Store::in_memory(Box::new(Utc::now), || Ok(SigningKey::from_seed([3; 32])))?;
+    open_note_groups(&store)?;
     let places = Places::new(&store);
     let health = places.add_area("Health")?;
     let running = places.add_topic(&health.id, "Running")?;

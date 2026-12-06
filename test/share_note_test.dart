@@ -192,7 +192,7 @@ void main() {
     await tester.longPress(find.text('Bike lock code'));
     await tester.pumpAndSettle();
     expect(find.byType(NoteEditorScreen), findsOneWidget);
-    // In the Share group at the page's end (obf-1073).
+    // In the Share group on the editor's bar (obf-1073, obf-1239).
     await tapEditorAction(tester, find.byKey(const ValueKey('share-note')));
     expect(find.text('Send to a person'), findsOneWidget);
 

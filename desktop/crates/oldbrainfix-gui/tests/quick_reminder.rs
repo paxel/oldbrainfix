@@ -16,6 +16,7 @@
     clippy::indexing_slicing
 )]
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -53,6 +54,7 @@ fn store(at: &str) -> Result<(Arc<Store>, Arc<AtomicI64>), Box<dyn std::error::E
     let clock =
         move || DateTime::from_timestamp_millis(held.load(Ordering::Relaxed)).unwrap_or_default();
     let store = Store::in_memory(Box::new(clock), || Ok(SigningKey::from_seed([3; 32])))?;
+    open_note_groups(&store)?;
     OwnProfile::new(&store).apply_defaults("Desk", None)?;
     Ok((Arc::new(store), now))
 }

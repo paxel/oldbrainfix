@@ -105,13 +105,13 @@
 <box-tab device="phone" alt="The Note editor opened with Open in the editor from the quick note, the typed text and its badges">
 <li>Tap <strong>+</strong> ▸ <strong>Text</strong> and type.</li>
 <li>Tap <strong>Open in the editor</strong>.</li>
-<li>Tap the place badge and pick an Area.</li>
+<li>Tap <strong>This Note</strong> ▸ the place badge, then an Area.</li>
 <li>Tap Back.</li>
 </box-tab>
 <box-tab device="desktop" alt="The Note dialog opened with Open in the editor from the quick note, the typed text and its badges">
 <li>Press Ctrl+N and type.</li>
 <li>Click <strong>Open in the editor</strong>.</li>
-<li>Click the place badge and pick an Area.</li>
+<li>Click <strong>This Note</strong> ▸ the place badge, then an Area.</li>
 <li>Press Esc.</li>
 </box-tab>
 <box-more>
@@ -120,7 +120,7 @@
   Nudge buttons and <strong>Open in the editor</strong>, nothing else. Open in the editor saves the Note,
   Unsorted with a Nudge in 1 h, and opens it in the Note editor, on the desktop in the Note dialog, where everything else
   is: under <strong>This Note</strong> the badges for the Kind, the place (File into…) and the
-  Importance; the format bar; at the end of the page or the dialog, under <strong>Tidy</strong>,
+  Importance; the format bar; on the bar at the bottom of the page, on the desktop on the rail at the dialog's right, under <strong>Tidy</strong>,
   <strong>Merge into…</strong>, which adds it to a Note you already have as a Section, and under
   <strong>Add</strong> "+" with <strong>Remind me…</strong>, in Advanced also Frog and Session,
   and the buttons to add more:
@@ -481,16 +481,16 @@
 <guide-box name="edit" data-tickets="obf-1236 obf-1237 obf-1238">
 <h2 id="the-note-editor">Change a Note</h2>
 <p>Change a Note's text and its settings.</p>
-<box-tab device="phone" alt="The Note editor with the text and two dated Sections under it in one box, then under This Note the badges Plain Note, Important, Household, the capture time, the text format and Hidden from AI">
+<box-tab device="phone" alt="The Note editor with the text and two dated Sections under it in one box, and on the bar at the bottom This Note open with the badges Plain Note, Important, Household, the capture time, the text format and Hidden from AI, beside Add, Share and Tidy folded">
 <li>Long-press the Note's card.</li>
 <li>Change the text.</li>
-<li>Tap a badge to change its setting.</li>
+<li>Tap <strong>This Note</strong> ▸ a badge to change its setting.</li>
 <li>Tap Back.</li>
 </box-tab>
 <box-tab device="desktop" alt="The Household's Notes with the kitchen tap's Note open in the Note dialog with its badges">
 <li>Double-click the Note's card.</li>
 <li>Change the text.</li>
-<li>Click a badge to change its setting.</li>
+<li>Click <strong>This Note</strong> ▸ a badge to change its setting.</li>
 <li>Press Esc.</li>
 </box-tab>
 <box-more>
@@ -508,7 +508,7 @@
   <a href="routines-and-agenda.html">Routines, Reminders and the Agenda</a>).
 </p>
 <p>
-  The Note's settings sit under the text and its Sections, or under the Lines or the Tally, in one row of badges under <strong>This Note</strong>.
+  The Note's settings are a row of badges under <strong>This Note</strong>, the first group on the editor's bar.
   Each starts with the setting's icon, the same whatever its value, then shows the value: as an icon
   where the setting has a few fixed values, such as the Importance, Show on the Agenda and
   Show ticks, and as short text otherwise, such as "Household" or "Every day · 08:00". The kind comes
@@ -537,8 +537,12 @@
   setting and value, such as "Importance: Important".
 </p>
 <p>
-  On the phone, the Note's actions follow at the end of the page in three more groups, as in the
-  Note dialog on the desktop: <strong>Add</strong> with "+", <strong>Voice</strong>,
+  On the phone, the Note's groups stand on a bar at the bottom of the page, above the keyboard
+  and the format bar: <strong>This Note</strong>, <strong>Add</strong>, <strong>Share</strong> and
+  <strong>Tidy</strong>, each folded to its icon and name. A tap opens a group above the bar, and
+  another tap folds it; the phone keeps each group open or folded as you left it. The text takes the
+  rest of the page and scrolls on its own, and open groups take at most a third of it, scrolling
+  on their own. Besides This Note there are <strong>Add</strong> with "+", <strong>Voice</strong>,
   <strong>Photo</strong>, <strong>Gallery</strong>, <strong>Paste</strong>, <strong>Attach a
   file…</strong>, <strong>Add a part</strong> and <strong>Relate to…</strong>; <strong>Share</strong> with <strong>Send to a
   person</strong>, <strong>Share to an app</strong>, <strong>Export as Pack…</strong> and
@@ -549,9 +553,10 @@
   <strong>History</strong> and <strong>Revert all changes</strong>.
 </p>
 <p>
-  In the Note dialog on the desktop, and in a Note's own window, the same three groups follow the
-  Note's files, Sections, Relations and Linked from, side by side where the dialog is wide enough:
-  <strong>Add</strong> with "+", <strong>Voice</strong>, <strong>Paste</strong>, <strong>Attach a
+  In the Note dialog on the desktop, and in a Note's own window, the same four groups stand on a
+  rail along the right edge, one under another, each folded to its icon and name until a click
+  opens it in place; the computer keeps each open or folded. The text takes the rest and scrolls on
+  its own: <strong>Add</strong> with "+", <strong>Voice</strong>, <strong>Paste</strong>, <strong>Attach a
   file…</strong>, <strong>Add a part</strong> and <strong>Relate to…</strong>; <strong>Share</strong> with <strong>Send to a
   person</strong>, <strong>Copy text</strong>, <strong>Save as Markdown…</strong> and <strong>Export as
   Pack…</strong>; <strong>Tidy</strong> with <strong>Merge into…</strong>, <strong>Add to a Shopping
@@ -573,7 +578,7 @@
   Note's Text format badge changes only the Note's own text.
 </p>
 <p>
-  On the phone, <strong>Add a part</strong> under <strong>Add</strong> at the end of the page adds a
+  On the phone, <strong>Add a part</strong> under <strong>Add</strong> on the bar at the bottom adds a
   Section: it opens <strong>Add a part</strong> with "What's new?", and <strong>Add</strong> puts
   what was typed under the Note with its own time and place. The editor shows no field for it until
   then. A Note just made, in the editor opened by <strong>Open in the editor</strong> or by a list's

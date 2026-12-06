@@ -14,6 +14,7 @@ import 'package:oldbrainfix/src/person_screen.dart';
 import 'package:oldbrainfix/src/text_marks_view.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'editor_actions.dart';
 import 'fake_alarms.dart';
 import 'fake_files.dart';
 import 'fake_profile.dart';
@@ -37,6 +38,8 @@ void main() {
     store = Store.inMemory(clock: () => DateTime.utc(2026, 11, 20, 8))
       ..starterSetOffered = true
       ..alarmSetupDone = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
     dir = Directory.systemTemp.createTempSync('code_grammars_');
     files = FakeFiles(dir);

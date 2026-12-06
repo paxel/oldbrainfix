@@ -6,7 +6,8 @@
 //! as it closes, also with the main window, and its size kept for the
 //! next; a Note going to the trash closes its window, the one Ctrl+Z bringing it back; Keep on
 //! top puts it over the other windows, greyed with the reason on
-//! Wayland. It shows the Note dialog's four groups (obf-1073).
+//! Wayland. It shows the Note dialog's four groups (obf-1073) on its
+//! rail (obf-1239).
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -25,6 +26,7 @@ use egui::{Key, Modifiers, WindowLevel};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, Node};
 use oldbrainfix_core::{Notes, OwnProfile, Routines, SigningKey, Store};
+use oldbrainfix_gui::app::open_note_groups;
 use oldbrainfix_gui::window_sizes;
 use oldbrainfix_gui::{App, Selection};
 
@@ -41,6 +43,7 @@ fn store() -> Result<(Arc<Store>, String, String), Box<dyn std::error::Error>> {
     let clock =
         Box::new(move || start + Duration::microseconds(ticks.fetch_add(1, Ordering::SeqCst)));
     let store = Store::in_memory(clock, || Ok(SigningKey::from_seed([6; 32])))?;
+    open_note_groups(&store)?;
     OwnProfile::new(&store).apply_defaults("Desk", None)?;
     let milk = Notes::new(&store).capture("Milk", None, None)?.id;
     let stamps = Notes::new(&store).capture("Stamps", None, None)?.id;
@@ -303,8 +306,8 @@ fn a_note_window_shows_the_dialogs_four_groups() -> TestResult {
     right_pick(&mut harness, "Milk", OPEN);
     assert_eq!(harness.state().note_windows(), [milk.as_str()]);
     let headings: Vec<String> = harness
-        .query_all_by(|n| n.role() == Role::Heading)
-        .filter_map(|n| n.accesskit_node().value())
+        .query_all_by(|n| n.data().is_expanded() == Some(true))
+        .filter_map(|n| n.accesskit_node().label())
         .collect();
     for name in ["This Note", "Add", "Share", "Tidy"] {
         assert!(headings.iter().any(|h| h == name), "{headings:?}");

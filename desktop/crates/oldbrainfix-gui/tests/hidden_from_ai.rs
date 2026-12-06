@@ -19,6 +19,7 @@ use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::{Notes, Places, SigningKey, Store, parse_time};
+use oldbrainfix_gui::app::open_note_groups;
 use oldbrainfix_gui::{App, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -30,6 +31,7 @@ const MILK: &str = "Buy milk";
 fn store() -> Result<(Store, [String; 3]), Box<dyn std::error::Error>> {
     let now = parse_time("2026-11-13T09:00:00.000Z")?;
     let store = Store::in_memory(Box::new(move || now), || Ok(SigningKey::from_seed([3; 32])))?;
+    open_note_groups(&store)?;
     let places = Places::new(&store);
     let house = places.add_area("Household")?;
     let club = places.add_area("Club")?;

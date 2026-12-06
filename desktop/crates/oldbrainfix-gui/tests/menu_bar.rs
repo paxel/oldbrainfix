@@ -13,6 +13,7 @@
     clippy::indexing_slicing
 )]
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::sync::{Arc, Mutex};
 
 use egui::accesskit::{Role, Toggled};
@@ -31,6 +32,7 @@ fn store() -> Result<(Store, String, String), Box<dyn std::error::Error>> {
     let store = Store::in_memory(Box::new(chrono::Utc::now), || {
         Ok(SigningKey::from_seed([7; 32]))
     })?;
+    open_note_groups(&store)?;
     let places = Places::new(&store);
     let household = places.add_area("Household")?;
     let repairs = places.add_topic(&household.id, "Repairs")?;
@@ -365,7 +367,7 @@ fn the_menu_bar_has_no_area_or_note_menu_and_the_note_dialog_holds_its_entries()
     harness.run();
 
     // Move to trash asks nothing (#268); Edit ▸ Undo brings it back.
-    last(&harness, "Move to trash").click();
+    last(&harness, "Move to trash").click_accesskit();
     harness.step();
     harness.run();
     assert!(!shows(&harness, "Move this Note to the trash?"));
@@ -394,7 +396,7 @@ fn the_note_dialog_names_move_to_trash_as_the_phone_does_and_moves_the_open_note
         harness.state_mut().select_note(&tap);
         harness.run();
         assert!(harness.query_by_label(delete).is_none(), "{language}");
-        last(&harness, entry).click();
+        last(&harness, entry).click_accesskit();
         harness.run();
         let note = Notes::new(harness.state().store())
             .by_id(&tap)?
@@ -670,7 +672,7 @@ fn an_undo_with_nothing_left_does_nothing_and_filing_from_unsorted_goes_back() -
     harness.state_mut().select_note(&tap);
     harness.run();
     trash_open(&mut harness);
-    harness.get_by_label("Restore").click();
+    harness.get_by_label("Restore").click_accesskit();
     harness.run();
     assert!(!trashed(&harness)?);
     harness.key_press_modifiers(Modifiers::COMMAND, Key::Z);
@@ -713,7 +715,7 @@ fn an_undo_with_nothing_left_does_nothing_and_filing_from_unsorted_goes_back() -
 
 /// The Note dialog's Move to trash, for the Note open.
 fn trash_open(harness: &mut Harness<'_, App>) {
-    last(harness, "Move to trash").click();
+    last(harness, "Move to trash").click_accesskit();
     harness.step();
     harness.run();
 }

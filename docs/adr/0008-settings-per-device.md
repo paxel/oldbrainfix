@@ -43,3 +43,7 @@ Amended by #287: on the desktop the size of a Note in a window of its own is a s
 ## The sidebar's folds (#279)
 
 Amended by #279: on the desktop, which Areas show their Topics folded in the sidebar is a setting of that Device (`areaTopicsFolded:<Area id>`, `true` while folded), as the folds of cards are; none kept means unfolded. The chevron writes it; the user never sets it by name, so the AI port has no tool for it.
+
+## The editor's groups (obf-1239)
+
+Amended by obf-1239: on both apps, which of the Note editor's groups (This Note, Add, Share, Tidy) stand open is a setting of that Device (`editorGroupOpen:<group>`, the group being `this-note`, `add`, `share` or `tidy`, `true` while open); none kept means folded. A tap on a group's fold writes it, and the phone's bar and the desktop's rail read the same keys. The user never sets it by name, so the AI port has no tool for it.

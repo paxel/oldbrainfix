@@ -760,8 +760,8 @@ There are three kinds, and an action takes the first that fits.
   field and the description its own field; nothing is rewritten for the
   display, and leaving both unchanged writes nothing.
 - **The Note editor shows each setting of the Note as a badge** (#160),
-  in one wrapping row under the text and its Sections (#307), or under
-  the kind's content for a Note of a kind (#188), like a shield: left an icon for *which
+  in one wrapping row under This Note on the editor's bar or rail
+  (obf-1239), like a shield: left an icon for *which
   setting* the badge is, the same for every value (one for the kind,
   one for the Importance, …), right its value (#192), as an **icon**
   where the setting has a fixed set of values (the text
@@ -1979,14 +1979,26 @@ There are three kinds, and an action takes the first that fits.
   Merge into…, which adds it to another Note, and Add to a Shopping
   List; the format bar rides on the keyboard.
 - **The Note editor's actions stand in four named groups** (obf-1073),
-  as in the desktop's Note dialog: **This Note**, the row of badges
-  under the text; at the page's end, after all the Note holds, **Add**
+  as in the desktop's Note dialog, **on a bar at the page's bottom, not
+  in the Note** (obf-1239): above the keyboard and what rides on it (the
+  format bar and the bottom row), each group folded to its icon over its
+  name in the accent, as a text button with its icon, side by side across the width; a tap
+  opens it in place above the bar, on the accent's tint, and folds it
+  again, a screen reader hearing its name, a button and whether it is
+  open. Open groups stand one under another, each under its heading,
+  at most a third of the page high and moving on their own; the text
+  takes the rest and moves on its own. In a room under 320 high while
+  the keyboard is open, as a phone held sideways, the bar gives way to
+  the text until the keyboard closes. Whether each group is open is
+  kept on this Device (local setting `editorGroupOpen:<group>`, never
+  synced), all folded at first. Folded, the tips of what a group holds
+  point at its fold. **This Note**, the row of badges; **Add**
   ("+", Voice, Photo, Gallery, Paste, Attach a file…, Add a part,
   Relate to…),
   **Share** (Send to a person, Share to an app, Export as Pack…, Export
   as AXT file…, obf-1145) and
   **Tidy** (Merge into…, Add to a Shopping List, Move to trash, the
-  last filled on the error colour, obf-1099). Each group is a small heading, read as a
+  last filled on the error colour, obf-1099). Open, each group is a small heading, read as a
   heading, over its compact buttons side by side, wrapping; a group
   with nothing this Device may do shows nothing. The top bar keeps
   Undo, Redo and Find first, then the calendar, History and Revert all
@@ -2458,7 +2470,7 @@ There are three kinds, and an action takes the first that fits.
   its find bar.
 - **The Amend box shows only when asked** (obf-1072, C15c): the Note
   editor has no "Add to Note" field or button of its own. An existing
-  Note has **Add a part** (`post_add`) last under Add at the page's end
+  Note has **Add a part** (`post_add`) under Add on the editor's bar
   (obf-1073), for everyone who may Amend it, and so has a card's ⋮ ▸
   Add (obf-1014); it opens the box "Add a part" with its format bar,
   "What's new?" and Add. A Note
@@ -3519,22 +3531,30 @@ There are three kinds, and an action takes the first that fits.
   list starts right at the line, so what scrolls goes under the line
   and no edge in the page's or the dialog's colour cuts it.
 - **The Note dialog's buttons stand in four named groups** (obf-1073,
-  C16), as in the phone's Note editor, in a Note's own window too:
-  **This Note**, the badges under the Note's text (Kind, Importance,
+  C16), as in the phone's Note editor, in a Note's own window too,
+  **on a rail along the editor's right edge, not in the Note**
+  (obf-1239): a third of the dialog or window wide, at least 150 and
+  at most 240, the groups one under another, each folded to its icon
+  and its name, a text button (`design::text_button`), until a click
+  opens it in place, its buttons under its fold; a screen reader hears its
+  name, a button and whether it is open. The rail moves on its own
+  where the open groups are taller than it, and the text takes the
+  rest and moves on its own. Whether each group is open is kept on
+  this Device (local setting `editorGroupOpen:<group>`, as the phone
+  names it, never synced), all folded at first. Folded, the tips of
+  what a group holds point at its fold.
+  **This Note**, the badges of the Note (Kind, Importance,
   Area and Topic, Captured, Show on the Agenda, Hidden from AI and the
-  others a Note has), with Make it a Tally in Advanced; at the dialog's
-  end, after the Note's files, Sections and Linked from, **Add** ("+"
+  others a Note has), with Make it a Tally in Advanced; **Add** ("+"
   with Remind me…, Frog and Session…, Voice, Paste, Attach a file…, Add
   a part, Relate to…), **Share** (Send to a person, Copy text, Save as Markdown…,
   Export as Pack…, Export as AXT file…, obf-1145) and
   **Tidy** (Merge into…, Add to a Shopping List, Move to trash in the
-  error colour). Each group is a small strong heading, read as a
-  heading, over its compact buttons side by side, wrapping; the groups
-  stand side by side where the dialog is wide enough, else one under
-  another. A group with nothing this Device may do shows nothing, and
+  error colour). Open, a group's compact buttons stand side by side,
+  wrapping. A group with nothing this Device may do shows nothing, and
   a Note in the trash shows This Note and Restore only. While a
   recording runs, its time and the big stop button stand over the
-  groups. The desktop takes no photo, so Add has no Photo.
+  groups, at the rail's top. The desktop takes no photo, so Add has no Photo.
 - **A Login shows its fields under its name and description**
   (obf-1195, ADR 0064), in the Note dialog and a Note's own window, as
   a list's Lines do: Addresses (a field, one a line, and under it each
@@ -3895,8 +3915,8 @@ There are three kinds, and an action takes the first that fits.
   the quick note's "Open in the editor", has no "Add a part" while that dialog stays open;
   opened again later, it has it. Where this Device may amend the Note,
   **"Add a part"** stands last under Add (obf-1073); a click opens the
-  box in its place, above the groups Add, Share and Tidy, its field
-  taking the keyboard, and opening it is no step of Undo; Add a part in
+  box at the Note's end, scrolled into view, its field taking the
+  keyboard (obf-1239), and opening it is no step of Undo; Add a part in
   a card's Add ▸ opens the Note dialog with the box so (obf-1014).
   The box stays while it holds text and goes once "Add" added
   the Section or the Note is left, which adds what was typed, as ever.

@@ -19,6 +19,7 @@
     clippy::indexing_slicing
 )]
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
@@ -56,6 +57,7 @@ fn device() -> Result<Device, Box<dyn std::error::Error>> {
     let clock =
         Box::new(move || now + Duration::milliseconds(ticks.fetch_add(1, Ordering::SeqCst)));
     let store = Store::in_memory(clock, || Ok(SigningKey::from_seed([7; 32])))?;
+    open_note_groups(&store)?;
     OwnProfile::new(&store).apply_defaults("Desk", None)?;
     let household = Places::new(&store).add_area("Household")?.id;
     let notes = Notes::new(&store);

@@ -7,6 +7,7 @@
 //! dialog's puts the text into its Note's text and the picture onto it
 //! as its photo. The real clipboard is device-only.
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -31,6 +32,7 @@ fn t() -> L10n {
 fn empty_store() -> Result<Arc<Store>, Box<dyn std::error::Error>> {
     let now = parse_time("2026-10-30T09:00:00.000Z")?;
     let store = Store::in_memory(Box::new(move || now), || Ok(SigningKey::from_seed([9; 32])))?;
+    open_note_groups(&store)?;
     Ok(Arc::new(store))
 }
 

@@ -13,6 +13,7 @@ import 'package:oldbrainfix/src/setting_badges.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'card_menu.dart';
+import 'editor_actions.dart';
 
 /// Favourites on the phone (obf-1208): a star from a card's ⋮, the menu
 /// of an Area and of a Topic and the Note editor's badge; the place
@@ -29,6 +30,8 @@ void main() {
     store = Store.inMemory(clock: () => now)
       ..starterSetOffered = true
       ..alarmSetupDone = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
     places = Places(store);
   });

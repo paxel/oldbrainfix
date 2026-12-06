@@ -9,6 +9,7 @@ import 'package:oldbrainfix/src/setting_badges.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'card_menu.dart';
+import 'editor_actions.dart';
 import 'reveal.dart';
 
 Map<String, Object?> wire(Map<String, Object?> json) =>
@@ -61,6 +62,8 @@ void main() {
     store = Store.inMemory(clock: () => now)
       ..starterSetOffered = true
       ..alarmSetupDone = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
     lists = ShoppingLists(store);
     seed();
@@ -462,6 +465,8 @@ void main() {
         ..alarmSetupDone = true
         ..applyProfileDefaults(name: 'Pixel')
         ..renameOwnProfile('Ben');
+      // Every group of the editor's bar open, as left (obf-1239).
+      openEditorGroups(ben);
       notes.trash(groceries);
       notes.trash(hardware);
       final house = Places(store).addArea('Household');

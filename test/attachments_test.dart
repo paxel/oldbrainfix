@@ -19,6 +19,7 @@ import 'package:oldbrainfix/src/photo_platform.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'bundle_test.dart' show FakeBundles;
+import 'editor_actions.dart';
 import 'fake_files.dart';
 import 'fake_ocr.dart';
 import 'fake_photos.dart';
@@ -48,6 +49,8 @@ void main() {
     store = Store.inMemory(clock: () => DateTime.utc(2026, 11, 12, 9))
       ..starterSetOffered = true
       ..alarmSetupDone = true;
+    // Every group of the editor's bar open, as left (obf-1239).
+    openEditorGroups(store);
     notes = Notes(store);
     dir = Directory.systemTemp.createTempSync('attachments_');
     files = FakeFiles(dir);

@@ -14,6 +14,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Relate to… links a Note to another as related, part of, about, met or follows, with a note; both Notes show it ([obf-1237](https://github.com/paxel/oldbrainfix/issues/570)).
 - A Note shows the Notes that are part of it below itself as one document, each with its own buttons, in an order you drag ([obf-1238](https://github.com/paxel/oldbrainfix/issues/571)).
 
+### Changed
+
+- The editor's button groups sit folded on a bar at the bottom, on the desktop a rail at the right, each opening in place ([obf-1239](https://github.com/paxel/oldbrainfix/issues/572)).
+
 ### Fixed
 
 - Text read out of a PDF, photo or recording goes straight into the Note, also an empty one, and removing the file keeps it ([obf-1234](https://github.com/paxel/oldbrainfix/issues/567)).

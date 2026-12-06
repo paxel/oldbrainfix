@@ -63,7 +63,6 @@ import 'shopping_pick_screen.dart';
 import 'sorting_unsorted.dart';
 import 'speech_platform.dart';
 import 'spotlight.dart';
-import 'system_bars.dart';
 import 'tap_mark.dart';
 import 'text_images.dart';
 import 'tally_entry_screen.dart';
@@ -691,6 +690,30 @@ class NoteEditorScreen extends StatefulWidget {
   State<NoteEditorScreen> createState() => _NoteEditorScreenState();
 }
 
+/// The Note editor's groups on the bar at its bottom (obf-1073,
+/// obf-1239), by name, in their order.
+const editorGroups = ['this-note', 'add', 'share', 'tidy'];
+
+/// The room under which the Note editor's bar of groups yields to the
+/// text while the keyboard is open (obf-1239).
+const shortRoom = 320.0;
+
+/// The local setting that keeps the group [name] of [editorGroups] open
+/// in the Note editor (obf-1239), 'true' then; nothing kept is folded.
+/// This Device's alone, never synced.
+String editorGroupOpenSetting(String name) => 'editorGroupOpen:$name';
+
+/// One group of the Note editor's bar (obf-1239): its [name] of
+/// [editorGroups], its heading and icon, the tips among its children
+/// with whether each shows, and its children.
+typedef _EditorGroup = ({
+  String name,
+  String heading,
+  IconData icon,
+  List<(String, bool)> spots,
+  List<Widget> children,
+});
+
 /// The texts of the Note editor's fields: the Note's as typed, of a
 /// Note of a kind its name and description joined, and each Section's
 /// by its id.
@@ -895,6 +918,26 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// moving finds nothing anew.
   String _foundIn = '';
   final _scroll = ScrollController();
+
+  /// The groups open on the bar at the page's bottom (obf-1239), by
+  /// name, as this Device keeps them: all folded at first.
+  late final _openGroups = {
+    for (final name in editorGroups)
+      if (widget.notes.store.localSetting(editorGroupOpenSetting(name)) ==
+          'true')
+        name,
+  };
+
+  /// Opens the group [name] on the bar, or folds it, and keeps that on
+  /// this Device (obf-1239).
+  void _toggleGroup(String name) {
+    final store = widget.notes.store;
+    final opens = !_openGroups.contains(name);
+    setState(() => opens ? _openGroups.add(name) : _openGroups.remove(name));
+    opens
+        ? store.setLocalSetting(editorGroupOpenSetting(name), 'true')
+        : store.removeLocalSetting(editorGroupOpenSetting(name));
+  }
 
   /// What is selected in each Section's text only read, by its id: the
   /// words Search in the toolbar above it finds (obf-1055).
@@ -3000,14 +3043,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
-  /// The Note's actions at the end of the page in three of the four
-  /// groups the desktop's Note dialog has (obf-1073), This Note, its
-  /// badges, standing under the text: **Add**, "+" with Remind me…,
-  /// Voice, Photo, Gallery, Paste, Attach a file and Add a part;
-  /// **Share**, Send to a person, Share to an app and Export as Pack…;
-  /// **Tidy**, Merge into…, Add to a Shopping List and Move to trash. A
-  /// group with nothing this Device may do shows nothing.
-  List<Widget> _groups(
+  /// The Note's actions in three of the four groups the desktop's Note
+  /// dialog has (obf-1073), on the bar at the page's bottom after This
+  /// Note (obf-1239): **Add**, "+" with Remind me…, Voice, Photo,
+  /// Gallery, Paste, Attach a file, Add a part and Relate to…;
+  /// **Share**, Send to a person, Share to an app, Export as Pack… and
+  /// Export as AXT file…; **Tidy**, Merge into…, Add to a Shopping List
+  /// and Move to trash. A group with nothing this Device may do shows
+  /// nothing.
+  List<_EditorGroup> _groups(
     AppLocalizations t,
     PlacedNote placed,
     Note note,
@@ -3024,72 +3068,82 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     ) = placed;
     final photos = PhotoScope.of(context);
     return [
-      ?_group(const ValueKey('editor-group-add'), t.add, [
-        // In a Shared Area only a Manager sets them up (ADR 0013).
-        if (schedules) Spotlight(id: 'editor-remind', child: _addButton(t)),
-        if (changes) ...[
-          // What the quick note offered before (#352).
-          if (VoiceScope.of(context).available)
-            _groupButton(
-              key: const ValueKey('editor-voice'),
-              label: t.voice,
-              onPressed: () => unawaited(_record()),
-              icon: Icons.mic_none,
+      ?_group(
+        'add',
+        t.add,
+        Icons.add,
+        [
+          ('editor-remind', schedules),
+          ('editor-add-part', _amends && !widget.made),
+          ('editor-relate', _relates),
+        ],
+        [
+          // In a Shared Area only a Manager sets them up (ADR 0013).
+          if (schedules) Spotlight(id: 'editor-remind', child: _addButton(t)),
+          if (changes) ...[
+            // What the quick note offered before (#352).
+            if (VoiceScope.of(context).available)
+              _groupButton(
+                key: const ValueKey('editor-voice'),
+                label: t.voice,
+                onPressed: () => unawaited(_record()),
+                icon: Icons.mic_none,
+              ),
+            if (photos.available)
+              _groupButton(
+                key: const ValueKey('editor-photo'),
+                label: t.photo,
+                onPressed: () => unawaited(_takePhoto()),
+                icon: Icons.photo_camera_outlined,
+              ),
+            if (photos.pickable)
+              _groupButton(
+                key: const ValueKey('editor-gallery'),
+                label: t.gallery,
+                onPressed: () => unawaited(_pickPhotos()),
+                icon: Icons.photo_library_outlined,
+              ),
+            if (photos.pasteable && editable)
+              _groupButton(
+                key: const ValueKey('editor-paste'),
+                label: t.paste,
+                onPressed: () => unawaited(_paste()),
+                icon: Icons.content_paste,
+              ),
+            if (FileScope.of(context).pickable)
+              _groupButton(
+                key: const ValueKey('attach-file'),
+                label: t.attachFile,
+                onPressed: () => unawaited(_attachFile()),
+                icon: Icons.attach_file,
+              ),
+          ],
+          // Opens the Amend box, only when asked (obf-1072); in a Shared
+          // Area also for a Member, who changes only their own Notes
+          // (ADR 0013).
+          if (_amends && !widget.made)
+            Spotlight(
+              id: 'editor-add-part',
+              child: _groupButton(
+                key: const ValueKey('editor-add-part'),
+                label: t.addAPart,
+                onPressed: () => unawaited(_amend()),
+                icon: Icons.post_add,
+              ),
             ),
-          if (photos.available)
-            _groupButton(
-              key: const ValueKey('editor-photo'),
-              label: t.photo,
-              onPressed: () => unawaited(_takePhoto()),
-              icon: Icons.photo_camera_outlined,
-            ),
-          if (photos.pickable)
-            _groupButton(
-              key: const ValueKey('editor-gallery'),
-              label: t.gallery,
-              onPressed: () => unawaited(_pickPhotos()),
-              icon: Icons.photo_library_outlined,
-            ),
-          if (photos.pasteable && editable)
-            _groupButton(
-              key: const ValueKey('editor-paste'),
-              label: t.paste,
-              onPressed: () => unawaited(_paste()),
-              icon: Icons.content_paste,
-            ),
-          if (FileScope.of(context).pickable)
-            _groupButton(
-              key: const ValueKey('attach-file'),
-              label: t.attachFile,
-              onPressed: () => unawaited(_attachFile()),
-              icon: Icons.attach_file,
+          if (_relates)
+            Spotlight(
+              id: 'editor-relate',
+              child: _groupButton(
+                key: const ValueKey('editor-relate'),
+                label: t.relateTo,
+                onPressed: () => unawaited(_relate()),
+                icon: Icons.hub_outlined,
+              ),
             ),
         ],
-        // Opens the Amend box, only when asked (obf-1072); in a Shared
-        // Area also for a Member, who changes only their own Notes
-        // (ADR 0013).
-        if (_amends && !widget.made)
-          Spotlight(
-            id: 'editor-add-part',
-            child: _groupButton(
-              key: const ValueKey('editor-add-part'),
-              label: t.addAPart,
-              onPressed: () => unawaited(_amend()),
-              icon: Icons.post_add,
-            ),
-          ),
-        if (_relates)
-          Spotlight(
-            id: 'editor-relate',
-            child: _groupButton(
-              key: const ValueKey('editor-relate'),
-              label: t.relateTo,
-              onPressed: () => unawaited(_relate()),
-              icon: Icons.hub_outlined,
-            ),
-          ),
-      ]),
-      ?_group(const ValueKey('editor-group-share'), t.share, [
+      ),
+      ?_group('share', t.share, Icons.share_outlined, const [], [
         _groupButton(
           key: const ValueKey('send-note-file'),
           label: t.sendToPerson,
@@ -3132,52 +3186,180 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           icon: Icons.upload_file_outlined,
         ),
       ]),
-      ?_group(const ValueKey('editor-group-tidy'), t.editorGroupTidy, [
-        if (changes) ...[
-          // A Tally or Session never merges (obf-1236).
-          if (_merges)
+      ?_group(
+        'tidy',
+        t.editorGroupTidy,
+        Icons.cleaning_services_outlined,
+        const [],
+        [
+          if (changes) ...[
+            // A Tally or Session never merges (obf-1236).
+            if (_merges)
+              _groupButton(
+                key: const ValueKey('editor-merge'),
+                label: t.mergeInto,
+                onPressed: _merge,
+                icon: Icons.call_merge,
+              ),
+            ?_shoppingAction(t, note, changes),
             _groupButton(
-              key: const ValueKey('editor-merge'),
-              label: t.mergeInto,
-              onPressed: _merge,
-              icon: Icons.call_merge,
+              key: const ValueKey('editor-trash'),
+              label: t.moveToTrash,
+              onPressed: _trash,
+              icon: Icons.delete_outline,
+              warns: true,
             ),
-          ?_shoppingAction(t, note, changes),
-          _groupButton(
-            key: const ValueKey('editor-trash'),
-            label: t.moveToTrash,
-            onPressed: _trash,
-            icon: Icons.delete_outline,
-            warns: true,
-          ),
+          ],
         ],
-      ]),
+      ),
     ];
   }
 
-  /// One group of [_groups] under its [heading], its [children] side by
-  /// side where they fit; none without children.
-  Widget? _group(Key key, String heading, List<Widget> children) =>
-      children.isEmpty
+  /// The group [name] of the bar (obf-1073, obf-1239) under its
+  /// [heading] and [icon], its [children] side by side where they fit;
+  /// [spots] the tips among them, each with whether it shows, which
+  /// point at the group's fold while it is folded. None without
+  /// children.
+  _EditorGroup? _group(
+    String name,
+    String heading,
+    IconData icon,
+    List<(String, bool)> spots,
+    List<Widget> children,
+  ) => children.isEmpty
       ? null
-      : Padding(
-          key: key,
-          padding: const EdgeInsets.only(bottom: 16),
+      : (
+          name: name,
+          heading: heading,
+          icon: icon,
+          spots: spots,
+          children: children,
+        );
+
+  /// The bar at the page's bottom (obf-1239), above the keyboard and what
+  /// rides on it: each of [groups] folded to its icon and name side by
+  /// side, a tap opening it in place above the bar, the groups open one
+  /// under another and moving on their own at most a third of the
+  /// [room] the page has high.
+  Widget _groupsBar(List<_EditorGroup> groups, double room) {
+    // In a short room with the keyboard open, as a phone held sideways,
+    // the bar gives the text its place until the keyboard closes.
+    final typing = View.of(context).viewInsets.bottom > 0;
+    if (groups.isEmpty || (typing && room < shortRoom)) {
+      return const SizedBox.shrink();
+    }
+    final high = room / 3;
+    final scheme = Theme.of(context).colorScheme;
+    final open = [
+      for (final group in groups)
+        if (_openGroups.contains(group.name)) group,
+    ];
+    return ValueListenableBuilder<double>(
+      valueListenable: TwoRowTextField.riding,
+      builder: (context, riding, bar) => Padding(
+        padding: EdgeInsets.only(bottom: riding),
+        child: bar,
+      ),
+      child: Material(
+        key: const ValueKey('editor-groups'),
+        color: scheme.surfaceContainer,
+        child: Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.paddingOf(context).bottom,
+          ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // A heading of its own for a screen reader, not read as a
-              // part of the first button.
-              Semantics(
-                container: true,
-                header: true,
-                child: Text(heading, style: sectionHeading(context)),
+              const Divider(height: 1),
+              if (open.isNotEmpty)
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: high),
+                  child: SingleChildScrollView(
+                    key: const ValueKey('editor-groups-open'),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [for (final group in open) _openGroup(group)],
+                    ),
+                  ),
+                ),
+              Row(
+                children: [
+                  for (final group in groups)
+                    Expanded(
+                      child: _fold(group, _openGroups.contains(group.name)),
+                    ),
+                ],
               ),
-              const SizedBox(height: 8),
-              Wrap(spacing: 8, runSpacing: 8, children: children),
             ],
           ),
-        );
+        ),
+      ),
+    );
+  }
+
+  /// The open [group]: its heading, read as a heading, over its buttons.
+  Widget _openGroup(_EditorGroup group) => Padding(
+    key: ValueKey('editor-group-${group.name}'),
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // A heading of its own for a screen reader, not read as a part
+        // of the first button.
+        Semantics(
+          container: true,
+          header: true,
+          child: Text(group.heading, style: sectionHeading(context)),
+        ),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: group.children),
+      ],
+    ),
+  );
+
+  /// The fold of [group] on the bar, its icon over its name in the
+  /// accent's colour, on the accent's tint while [open]; a tap opens or
+  /// folds it. Folded, the tips of what it holds point at it.
+  Widget _fold(_EditorGroup group, bool open) {
+    final scheme = Theme.of(context).colorScheme;
+    final Widget fold = Semantics(
+      button: true,
+      expanded: open,
+      child: InkWell(
+        key: ValueKey('editor-fold-${group.name}'),
+        onTap: () => _toggleGroup(group.name),
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          decoration: BoxDecoration(
+            color: open ? scheme.primary.withValues(alpha: 0.12) : null,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(group.icon, size: 22, color: scheme.primary),
+              const SizedBox(height: 2),
+              Text(
+                group.heading,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelMedium
+                    ?.copyWith(color: scheme.primary),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (open) return fold;
+    return group.spots.reversed.fold(
+      fold,
+      (child, spot) => Spotlight(id: spot.$1, on: spot.$2, child: child),
+    );
+  }
 
   /// A compact button of a group (obf-1073), its icon and its words;
   /// [warns] fills it on the error colour, as Delete (obf-1099).
@@ -4526,19 +4708,41 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                         : _searchAll,
                   ),
                 Expanded(
-                  child: FindScope(
-                    marks: _findMarks,
-                    child: SelectionSearchScope(
-                      onSearch: _openFind,
-                      child: _body(
-                        t,
-                        placed,
-                        note,
-                        editable,
-                        when,
-                        place,
-                        colour,
-                      ),
+                  child: LayoutBuilder(
+                    builder: (context, room) => Column(
+                      children: [
+                        Expanded(
+                          child: FindScope(
+                            marks: _findMarks,
+                            child: SelectionSearchScope(
+                              onSearch: _openFind,
+                              child: _body(t, placed, note, editable, when),
+                            ),
+                          ),
+                        ),
+                        // The groups on the window, not in the Note: the
+                        // text takes the rest and moves on its own
+                        // (obf-1239); the groups open take at most a third.
+                        _groupsBar([
+                          ?_group(
+                            'this-note',
+                            t.editorGroupThisNote,
+                            Icons.tune,
+                            [
+                              ('editor-kind', true),
+                              ('editor-place', true),
+                              ('editor-favourite', _star != null),
+                              (
+                                'editor-code-language',
+                                placed.changes &&
+                                    note.textFormat == TextFormats.code,
+                              ),
+                            ],
+                            [_badges(placed, when, place, colour)],
+                          ),
+                          ..._groups(t, placed, note, editable),
+                        ], room.maxHeight),
+                      ],
                     ),
                   ),
                 ),
@@ -4567,13 +4771,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     Note note,
     bool editable,
     DateFormat when,
-    String place,
-    Color? colour,
   ) {
     final changes = placed.changes;
     return ListView(
       controller: _scroll,
-      padding: clearOfSystemBars(context, const EdgeInsets.all(16)),
+      // The bar of groups under it keeps clear of the system's bars.
+      padding:
+          const EdgeInsets.all(16) +
+          MediaQuery.paddingOf(context).copyWith(bottom: 0),
       children: [
         if (!note.textEditable) ...[
           const NewerFormatNote(key: ValueKey('note-newer-format')),
@@ -4719,11 +4924,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         ],
         // A Session's panels keep their own space under them.
         if (_sessionDraft == null) const SizedBox(height: 16),
-        ?_group(
-          const ValueKey('editor-group-this-note'),
-          t.editorGroupThisNote,
-          [_badges(placed, when, place, colour)],
-        ),
         // Its past runs (#264), under its settings.
         if (_sessionDraft != null) ...[
           const SizedBox(height: 16),
@@ -4824,10 +5024,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             id: 'editor-linked-from',
             child: LinkedFrom(linking: _linkedFrom),
           ),
-        // What may be done with it, after all it holds (obf-1073).
-        const SizedBox(height: 8),
-        ..._groups(t, placed, note, editable),
-        const SizedBox(height: 8),
       ],
     );
   }

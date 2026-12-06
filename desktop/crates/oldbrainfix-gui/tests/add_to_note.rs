@@ -10,6 +10,7 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::{DeviceSettings, Note, Notes, OwnProfile, Places, SigningKey, Store};
+use oldbrainfix_gui::app::open_note_groups;
 use oldbrainfix_gui::{App, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -23,6 +24,7 @@ const MILK: &str = "Buy milk";
 fn store() -> Result<Store, Box<dyn std::error::Error>> {
     let now = DateTime::parse_from_rfc3339("2026-11-15T09:00:00Z")?.with_timezone(&Utc);
     let store = Store::in_memory(Box::new(move || now), || Ok(SigningKey::from_seed([8; 32])))?;
+    open_note_groups(&store)?;
     OwnProfile::new(&store).apply_defaults("Ann", None)?;
     let house = Places::new(&store).add_area("Household")?;
     let notes = Notes::new(&store);

@@ -4,6 +4,7 @@
 //! confirm (ADR 0017), other people's pictures on the cards, and a
 //! Manager changing roles.
 
+use oldbrainfix_gui::app::open_note_groups;
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Arc;
@@ -34,6 +35,7 @@ fn device(seed: u8, name: &str) -> Result<Store, Box<dyn std::error::Error>> {
     let ticks = Arc::new(AtomicI64::new(0));
     let clock = Box::new(move || start + Duration::seconds(ticks.fetch_add(1, Ordering::SeqCst)));
     let store = Store::in_memory(clock, move || Ok(SigningKey::from_seed([seed; 32])))?;
+    open_note_groups(&store)?;
     OwnProfile::new(&store).apply_defaults(name, None)?;
     Ok(store)
 }

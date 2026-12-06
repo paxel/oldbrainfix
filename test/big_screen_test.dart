@@ -304,6 +304,8 @@ void main() {
       lessThan(dialog.bottom - 24),
       reason: 'its text shows in it',
     );
+    // The bar of groups gives the text its place (obf-1239).
+    expect(find.byKey(const ValueKey('editor-groups')), findsNothing);
   });
 
   testWidgets('while the App Lock is locked neither the sidebar nor an open '
