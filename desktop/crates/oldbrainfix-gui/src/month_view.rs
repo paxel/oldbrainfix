@@ -43,7 +43,12 @@ const CELL: f32 = 40.0;
 
 /// The month's long name and its year, "November 2026".
 pub fn month_title(t: &L10n, first: Day) -> String {
-    let month = match first.month {
+    format!("{} {}", month_long(t, first.month), first.year)
+}
+
+/// The long name of `month`, 1 for January to 12 for December.
+pub fn month_long(t: &L10n, month: u32) -> &'static str {
+    match month {
         1 => t.month_long_jan(),
         2 => t.month_long_feb(),
         3 => t.month_long_mar(),
@@ -56,8 +61,7 @@ pub fn month_title(t: &L10n, first: Day) -> String {
         10 => t.month_long_oct(),
         11 => t.month_long_nov(),
         _ => t.month_long_dec(),
-    };
-    format!("{month} {}", first.year)
+    }
 }
 
 /// The days of the month shown, from its first.

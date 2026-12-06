@@ -7,6 +7,7 @@ import 'checklists.dart';
 import 'entry.dart';
 import 'logins.dart';
 import 'notes.dart';
+import 'person_notes.dart';
 import 'profiles.dart';
 import 'shared_areas.dart';
 import 'shopping_lists.dart';
@@ -363,13 +364,14 @@ class NoteHistory {
   static String _shown(StoredText text) =>
       text.editable ? TextBoxes.strip(text.text) : text.text;
 
-  /// The list or the Login a value of [ChecklistKeys.kind] names; null
-  /// for none.
+  /// The list, the Login or the Person a value of [ChecklistKeys.kind]
+  /// names; null for none.
   static String? _list(String? value) => switch (parseListKind(value)?.list) {
     final list?
         when list == ChecklistKeys.checklist ||
             list == ShoppingKeys.shopping ||
-            list == LoginKeys.login =>
+            list == LoginKeys.login ||
+            list == PersonKeys.person =>
       list,
     _ => null,
   };

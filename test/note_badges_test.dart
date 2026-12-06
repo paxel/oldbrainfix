@@ -428,7 +428,13 @@ void main() {
       store.advanced = false;
       await edit(tester, id);
       await tap(tester, key('badge-kind'));
-      expect(offered(tester), ['plain', 'checklist', 'shoppingList', 'login']);
+      expect(offered(tester), [
+        'plain',
+        'checklist',
+        'shoppingList',
+        'login',
+        'person',
+      ]);
       await tester.tapAt(Offset.zero);
       await tester.pumpAndSettle();
       await tapEditorAction(tester, key('badge-add'));
@@ -455,6 +461,7 @@ void main() {
         'tally',
         'session',
         'login',
+        'person',
       ]);
       expect(
         tester.widget<ChoiceChips<NoteKind>>(inDialog(kinds)).value,

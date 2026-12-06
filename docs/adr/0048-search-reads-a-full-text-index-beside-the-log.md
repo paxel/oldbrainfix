@@ -71,3 +71,7 @@ A query found in most Notes still reads each of them, which is what listing ever
 ## Logins (ADR 0064)
 
 Amended by ADR 0064 (obf-1195): the index reads a Login's username and addresses (`login:username`, `login:addresses`) beside the texts, never its password, one-time code or passkeys, and search finds a Login by them. The index's version goes to 3, so every Device builds it anew once.
+
+## Persons (obf-1241)
+
+Amended by obf-1241 (ADR 0075): the index reads a Person's name parts and company as they are and its email addresses and phone numbers a line each, decoded from their JSON; never its role, website, birthday or postal addresses. Its version goes to 4, so every Device builds it anew once.

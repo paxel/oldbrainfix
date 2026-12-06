@@ -33,6 +33,7 @@ use std::collections::{HashMap, HashSet};
 
 use egui::{Frame, Id, Key, KeyboardShortcut, Modifiers, Rect, RichText, Sense, Ui, WidgetInfo};
 use oldbrainfix_core::logins::Logins;
+use oldbrainfix_core::person_notes::PersonNotes;
 use oldbrainfix_core::sent::SentLine;
 use oldbrainfix_core::{
     Checklist, Checklists, DeletedLine, Line, ListOnAgenda, Note, RoutineOccurrence, Sessions,
@@ -412,6 +413,9 @@ pub struct CardMenu {
     pub to_plain: bool,
     pub make_login: bool,
     pub login_to_plain: bool,
+    /// Making it a Person and back (obf-1241).
+    pub make_person: bool,
+    pub person_to_plain: bool,
 }
 
 /// Reads what the card menu of `note` offers, its Checklist as it shows
@@ -433,6 +437,7 @@ pub fn card_menu(
     // A Session Note becomes no list (ADR 0039).
     let session = Sessions::new(store).is_session_note(&note.id)?;
     let logins = Logins::new(store);
+    let persons = PersonNotes::new(store);
     Ok(CardMenu {
         note: note.id.clone(),
         make: list.is_none() && !session && lists.may_make(&note.id)?,
@@ -443,6 +448,8 @@ pub fn card_menu(
         to_plain,
         make_login: logins.may_make(&note.id)?,
         login_to_plain: logins.may_change(&note.id)?,
+        make_person: persons.may_make(&note.id)?,
+        person_to_plain: persons.may_change(&note.id)?,
     })
 }
 

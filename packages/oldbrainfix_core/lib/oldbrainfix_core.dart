@@ -60,6 +60,7 @@ export 'src/one_time_codes.dart';
 export 'src/pair_code.dart';
 export 'src/pairing.dart';
 export 'src/passkeys.dart';
+export 'src/person_notes.dart';
 export 'src/password_exports.dart';
 export 'src/pending.dart';
 export 'src/person_settings.dart';

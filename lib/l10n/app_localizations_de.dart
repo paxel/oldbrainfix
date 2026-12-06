@@ -6096,6 +6096,136 @@ class AppLocalizationsDe extends AppLocalizations {
   String get kindLogin => 'Zugang';
 
   @override
+  String get kindPerson => 'Person';
+
+  @override
+  String get personNotePicture => 'Bild';
+
+  @override
+  String get personNoteUsePicture => 'Als Bild nehmen';
+
+  @override
+  String get personNotePrefix => 'Titel';
+
+  @override
+  String get personNoteGivenName => 'Vorname';
+
+  @override
+  String get personNoteMiddleName => 'Weitere Vornamen';
+
+  @override
+  String get personNoteFamilyName => 'Nachname';
+
+  @override
+  String get personNoteSuffix => 'Namenszusatz';
+
+  @override
+  String get personNoteBirthday => 'Geburtstag';
+
+  @override
+  String get personNoteDay => 'Tag';
+
+  @override
+  String get personNoteMonth => 'Monat';
+
+  @override
+  String get personNoteYear => 'Jahr';
+
+  @override
+  String personNoteDayMonth(int day, String month) {
+    return '$day. $month';
+  }
+
+  @override
+  String get personNoteNoSuchDay =>
+      'Diesen Tag gibt es nicht: der Geburtstag bleibt, wie er war.';
+
+  @override
+  String get personNotePhones => 'Telefonnummern';
+
+  @override
+  String get personNoteEmails => 'E-Mail-Adressen';
+
+  @override
+  String get personNoteAddresses => 'Adressen';
+
+  @override
+  String get personNoteLabel => 'Bezeichnung';
+
+  @override
+  String get personNoteLabelHint => 'z. B. mobil / privat / Arbeit';
+
+  @override
+  String get personNotePhone => 'Telefonnummer';
+
+  @override
+  String get personNoteEmail => 'E-Mail-Adresse';
+
+  @override
+  String get personNoteStreet => 'Straße';
+
+  @override
+  String get personNotePostalCode => 'Postleitzahl';
+
+  @override
+  String get personNoteCity => 'Ort';
+
+  @override
+  String get personNoteRegion => 'Region';
+
+  @override
+  String get personNoteCountry => 'Land';
+
+  @override
+  String get personNoteAddPhone => 'Telefonnummer hinzufügen';
+
+  @override
+  String get personNoteAddEmail => 'E-Mail-Adresse hinzufügen';
+
+  @override
+  String get personNoteAddAddress => 'Adresse hinzufügen';
+
+  @override
+  String get personNoteRemovePhone => 'Telefonnummer entfernen';
+
+  @override
+  String get personNoteRemoveEmail => 'E-Mail-Adresse entfernen';
+
+  @override
+  String get personNoteRemoveAddress => 'Adresse entfernen';
+
+  @override
+  String get personNoteCompany => 'Firma';
+
+  @override
+  String get personNoteRole => 'Position';
+
+  @override
+  String get personNoteWebsite => 'Webseite';
+
+  @override
+  String get personNoteCall => 'Anrufen';
+
+  @override
+  String get personNoteWriteEmail => 'E-Mail schreiben';
+
+  @override
+  String get personNoteOpenWebsite => 'Im Browser öffnen';
+
+  @override
+  String get peopleAreaOfferTitle => 'Ein Bereich für deine Personen?';
+
+  @override
+  String get peopleAreaOfferText =>
+      'Ein Bereich namens Personen hält deine Personen beisammen. Diese Person kommt hinein.';
+
+  @override
+  String get peopleAreaMake => 'Bereich Personen anlegen';
+
+  @override
+  String get peopleAreaName => 'Personen';
+
+  @override
   String get noteName => 'Name';
 
   @override
@@ -8761,6 +8891,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotEditorParts =>
       'Die Teile einer Notiz stehen darunter. Zieh einen am Griff an eine andere Stelle.';
+
+  @override
+  String get spotEditorPerson =>
+      'Eine Person hält Namen, Geburtstag, Telefonnummern und Adressen; die Suche findet sie daran.';
 
   @override
   String get readPageBack => 'Zurück';

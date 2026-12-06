@@ -53,3 +53,7 @@ Amended by ADR 0039 (#191): the Session is a kind, read after the Tally and befo
 ## The Login (ADR 0064)
 
 Amended by ADR 0064 (obf-1195): the Login is a kind, read after the Tally and the Session from the Note's `kind`. Its name and description are its text; its username, password, addresses, one-time code and passkeys lie in fields of the Note, never in its text. The kind badge offers a Login from a Plain Note, its lines with a label or an address filling the fields, and a Plain Note from a Login, its fields lines of its text again.
+
+## The Person (ADR 0075)
+
+Amended by ADR 0075 (obf-1241): the Person is a kind, read after the Tally and the Session from the Note's `kind`, `person:<making id>`. Its text is its display name and notes; its name parts, birthday, phone numbers, email and postal addresses, company, role, website and picture lie in fields of the Note. The kind badge offers a Person from a Plain Note, its text kept, and a Plain Note from a Person, its fields kept unseen until it is a Person again.

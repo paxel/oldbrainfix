@@ -1769,6 +1769,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                     ),
                     tally: widget.notes,
                     session: widget.notes,
+                    person: widget.notes,
                     kind: () =>
                         NoteKinds(widget.notes.store).of(captured.note.id),
                     glance: () => glances.of(captured.note.id),

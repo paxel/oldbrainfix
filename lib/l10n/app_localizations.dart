@@ -9590,6 +9590,258 @@ abstract class AppLocalizations {
   /// **'Login'**
   String get kindLogin;
 
+  /// The kind of a Note that keeps what the person knows of someone (obf-1241): names, birthday, phone numbers, email and postal addresses; the value of the kind badge, and the name of a Person that has none.
+  ///
+  /// In en, this message translates to:
+  /// **'Person'**
+  String get kindPerson;
+
+  /// Heading of the row of a Person's picture in the Note editor, one of the Note's photos (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get personNotePicture;
+
+  /// Screen-reader label and tooltip of one of the Note's photos in a Person's Picture row: a tap makes it the Person's picture (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Use as picture'**
+  String get personNoteUsePicture;
+
+  /// Label of the field of a Person's titles before the name, such as Dr. (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Prefix'**
+  String get personNotePrefix;
+
+  /// Label of the field of a Person's given name (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Given name'**
+  String get personNoteGivenName;
+
+  /// Label of the field of a Person's further given names (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Middle name'**
+  String get personNoteMiddleName;
+
+  /// Label of the field of a Person's family name (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Family name'**
+  String get personNoteFamilyName;
+
+  /// Label of the field of what follows a Person's name, such as Jr. (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Suffix'**
+  String get personNoteSuffix;
+
+  /// Heading of a Person's birthday, typed as a day, a month and a year that may stay empty (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Birthday'**
+  String get personNoteBirthday;
+
+  /// Label of the field of the day of a Person's birthday (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get personNoteDay;
+
+  /// Label of the field of the month of a Person's birthday, 1 to 12 (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get personNoteMonth;
+
+  /// Label of the field of the year of a Person's birthday, which may stay empty (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get personNoteYear;
+
+  /// A Person's birthday without its year in words (obf-1241), the year following after a space where known: "3 May"; German "3. Mai".
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {month}'**
+  String personNoteDayMonth(int day, String month);
+
+  /// Shown under a Person's birthday when the day, month and year typed are no day of the calendar; nothing is written (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'There is no such day: the birthday stays as it was.'**
+  String get personNoteNoSuchDay;
+
+  /// Heading of a Person's phone numbers (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Phone numbers'**
+  String get personNotePhones;
+
+  /// Heading of a Person's email addresses (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Email addresses'**
+  String get personNoteEmails;
+
+  /// Heading of a Person's postal addresses (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Postal addresses'**
+  String get personNoteAddresses;
+
+  /// Label of the field of what a Person's phone number, email or postal address is for (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Label'**
+  String get personNoteLabel;
+
+  /// Hint in the field of what a Person's phone number, email or postal address is for (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. mobile / home / work'**
+  String get personNoteLabelHint;
+
+  /// Label of the field of one of a Person's phone numbers (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get personNotePhone;
+
+  /// Label of the field of one of a Person's email addresses (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get personNoteEmail;
+
+  /// Label of the field of the street of a Person's postal address, one or more lines (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Street'**
+  String get personNoteStreet;
+
+  /// Label of the field of the postal code of a Person's postal address (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Postal code'**
+  String get personNotePostalCode;
+
+  /// Label of the field of the city or town of a Person's postal address (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get personNoteCity;
+
+  /// Label of the field of the region or state of a Person's postal address (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get personNoteRegion;
+
+  /// Label of the field of the country of a Person's postal address (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get personNoteCountry;
+
+  /// Button under a Person's phone numbers that adds an empty row for one more (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Add phone number'**
+  String get personNoteAddPhone;
+
+  /// Button under a Person's email addresses that adds an empty row for one more (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Add email address'**
+  String get personNoteAddEmail;
+
+  /// Button under a Person's postal addresses that adds an empty one more (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Add address'**
+  String get personNoteAddAddress;
+
+  /// Tooltip and screen-reader label of the icon button beside one of a Person's phone numbers (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove phone number'**
+  String get personNoteRemovePhone;
+
+  /// Tooltip and screen-reader label of the icon button beside one of a Person's email addresses (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove email address'**
+  String get personNoteRemoveEmail;
+
+  /// Tooltip and screen-reader label of the icon button beside one of a Person's postal addresses (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove address'**
+  String get personNoteRemoveAddress;
+
+  /// Label of the field of the company a Person works for (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Company'**
+  String get personNoteCompany;
+
+  /// Label of the field of a Person's job title at the company (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Job title'**
+  String get personNoteRole;
+
+  /// Label of the field of a Person's web address (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Website'**
+  String get personNoteWebsite;
+
+  /// Screen-reader hint of a Person's phone number where it is read: a tap opens the phone app with it (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get personNoteCall;
+
+  /// Screen-reader hint of a Person's email address where it is read: a tap opens the mail app with it (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Write an email'**
+  String get personNoteWriteEmail;
+
+  /// Screen-reader hint of a Person's website where it is read: a tap opens it in the browser (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Open in the browser'**
+  String get personNoteOpenWebsite;
+
+  /// Title of the offer after the first Person is made (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'An Area for your people?'**
+  String get peopleAreaOfferTitle;
+
+  /// Text of the offer after the first Person is made (obf-1241); the Area is neither locked nor hidden from AI.
+  ///
+  /// In en, this message translates to:
+  /// **'An Area named People keeps your Persons together. This Person moves into it.'**
+  String get peopleAreaOfferText;
+
+  /// The button of the offer after the first Person is made that makes the Area People with the Person in it (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'Make People Area'**
+  String get peopleAreaMake;
+
+  /// The name of the Area for Persons the app offers when the first Person is made (obf-1241).
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get peopleAreaName;
+
   /// The label of the one-line field for the name of a Note of a kind, a Checklist, Shopping List or Tally (#188): the first line of its text, shown as its title.
   ///
   /// In en, this message translates to:
@@ -13675,6 +13927,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A Note\'s parts show below it. Drag one by its handle to move it.'**
   String get spotEditorParts;
+
+  /// A Spotlight (obf-1043) on a Person's fields in the Note editor (obf-1241): one sentence of what it keeps. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'A Person keeps names, birthday, phone numbers and addresses; Search finds it by them.'**
+  String get spotEditorPerson;
 
   /// Button under a long Note's text read in pages (obf-1240), on the detailed card: shows the page before. Greyed on the first page.
   ///

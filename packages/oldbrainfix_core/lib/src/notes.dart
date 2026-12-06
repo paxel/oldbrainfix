@@ -15,6 +15,7 @@ import 'markdown.dart';
 import 'named_places.dart';
 import 'note_kinds.dart';
 import 'nudges.dart';
+import 'person_notes.dart';
 import 'places.dart';
 import 'profiles.dart';
 import 'schedule.dart';
@@ -162,7 +163,15 @@ enum Importance { unimportant, normal, important }
 /// goes by its name ([Note.wordlessName]); a list without a Name and
 /// any of them by the list it is (#309), and a Login by its kind
 /// (obf-1195).
-enum Wordless { photo, voiceRecording, file, checklist, shoppingList, login }
+enum Wordless {
+  photo,
+  voiceRecording,
+  file,
+  checklist,
+  shoppingList,
+  login,
+  person,
+}
 
 /// The largest file that can be attached: the most a bundle, a Backup and
 /// the local network carry of one (ADR 0003, 0047).
@@ -567,6 +576,11 @@ class Note {
   /// code. Empty for any other Note.
   final List<String> loginTexts;
 
+  /// The names, company, email addresses and phone numbers of a Person
+  /// (obf-1241, ADR 0075), which search reads beside its text. Empty for
+  /// any other Note.
+  final List<String> personTexts;
+
   const Note({
     required this.id,
     required this.text,
@@ -596,6 +610,7 @@ class Note {
     this.boxes = const [],
     this.listKind,
     this.loginTexts = const [],
+    this.personTexts = const [],
   });
 
   /// When the Note was captured.
@@ -664,6 +679,7 @@ class Note {
       ChecklistKeys.checklist => Wordless.checklist,
       ShoppingKeys.shopping => Wordless.shoppingList,
       LoginKeys.login => Wordless.login,
+      PersonKeys.person => Wordless.person,
       _ => Wordless.photo,
     };
   }
@@ -1855,8 +1871,8 @@ class Notes {
   }
 
   /// Whether the Note [noteId] ever merges by its Kind (obf-1236): a
-  /// Plain Note, a Checklist, a Shopping List and a Login do; a Tally and
-  /// a Session never. The apps show no Merge into… for one that never
+  /// Plain Note, a Checklist, a Shopping List and a Login do; a Tally, a
+  /// Session and a Person never (ADR 0075). The apps show no Merge into… for one that never
   /// does. False for no Note.
   bool kindMerges(String noteId) =>
       byId(noteId) != null &&
@@ -1865,7 +1881,7 @@ class Notes {
         NoteKind.checklist ||
         NoteKind.shoppingList ||
         NoteKind.login => true,
-        NoteKind.tally || NoteKind.session => false,
+        NoteKind.tally || NoteKind.session || NoteKind.person => false,
       };
 
   /// Whether this Device may merge the Note [noteId] into the Note
@@ -1877,8 +1893,8 @@ class Notes {
   /// move, where this Device may add Lines to the target and both lie in
   /// one Area or neither in a Shared Area, as a Line is judged by the
   /// Area of the Note it was made in; a Login into a Login of the same
-  /// account ([Logins.sameAccount]). A Tally and a Session never merge,
-  /// nor any other pair. What the apps offer under Merge into….
+  /// account ([Logins.sameAccount]). A Tally, a Session and a Person
+  /// (ADR 0075) never merge, nor any other pair. What the apps offer under Merge into….
   bool mayMergeInto(String noteId, String intoId) {
     if (noteId == intoId) return false;
     for (final id in [noteId, intoId]) {
@@ -1915,7 +1931,7 @@ class Notes {
         final logins = Logins(store);
         final (a, b) = (logins.byNote(noteId), logins.byNote(intoId));
         return a != null && b != null && Logins.sameAccount(a, b);
-      case NoteKind.tally || NoteKind.session:
+      case NoteKind.tally || NoteKind.session || NoteKind.person:
         return false;
     }
   }
@@ -2493,6 +2509,7 @@ class Notes {
               ...Logins.addressesOf(fields[LoginKeys.addresses]),
             ]
           : const [],
+      personTexts: PersonNotes.searchTextsOf(fields),
     );
   }
 

@@ -45,6 +45,7 @@ import 'occurrence_answers.dart';
 import 'ocr_platform.dart';
 import 'pack_screen.dart';
 import 'page_bar.dart';
+import 'person_note_view.dart';
 import 'photo_platform.dart';
 import 'photo_views.dart';
 import 'place_names.dart';
@@ -441,8 +442,13 @@ NoteActions noteActions(
       }
 
       return (
-        // A Login becomes no Tally either (obf-1195).
-        isList: list != null || shops || Logins(notes.store).isLogin(id),
+        // A Login becomes no Tally either (obf-1195), nor a Person
+        // (obf-1241).
+        isList:
+            list != null ||
+            shops ||
+            Logins(notes.store).isLogin(id) ||
+            PersonNotes(notes.store).isPerson(id),
         make: lists.mayMake(id) ? () => run(makeChecklist) : null,
         makeShopping: shopping.mayMake(id) ? () => run(makeShoppingList) : null,
         toPlain:
@@ -1352,6 +1358,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final lists = Checklists(widget.notes.store);
     final shopping = ShoppingLists(widget.notes.store);
     final logins = Logins(widget.notes.store);
+    final persons = PersonNotes(widget.notes.store);
     _onAgenda =
         checklistOnAgendaEntry(lists, widget.noteId, _reload) ??
         shoppingOnAgendaEntry(shopping, widget.noteId, _reload);
@@ -1384,6 +1391,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         if (listed && advanced) NoteKind.tally,
         if (listed && advanced) NoteKind.session,
         if (logins.mayMake(widget.noteId)) NoteKind.login,
+        if (persons.mayMake(widget.noteId)) NoteKind.person,
       },
       NoteKind.checklist => {
         if (plainable) NoteKind.plain,
@@ -1398,6 +1406,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       NoteKind.session => {if (listed) NoteKind.plain},
       // Back to a Plain Note, its fields lines of its text (obf-1195).
       NoteKind.login => {if (logins.mayChange(widget.noteId)) NoteKind.plain},
+      // Back to a Plain Note, its fields kept unseen (obf-1241).
+      NoteKind.person => {if (persons.mayChange(widget.noteId)) NoteKind.plain},
     };
     _sections = widget.notes.sections(widget.noteId);
     _sectionBeside = {
@@ -2582,6 +2592,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       (NoteKind.session, NoteKind.plain) => _unmakeSession(),
       (NoteKind.login, NoteKind.plain) => _unmakeLogin(),
       (NoteKind.plain, NoteKind.login) => _makeLogin(),
+      (NoteKind.person, NoteKind.plain) => _unmakePerson(),
+      (NoteKind.plain, NoteKind.person) => _makePerson(),
       (NoteKind.shoppingList, NoteKind.plain) => shoppingListToPlain(notes, id),
       (_, NoteKind.plain) => checklistToPlain(notes, id),
       (NoteKind.plain, NoteKind.checklist) => makeChecklist(notes, id),
@@ -2602,12 +2614,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       );
     }
     if (!mounted || !changed) return;
-    // The first Login offers the Area for passwords (obf-1195), before
-    // a sorting moves on from the Note it left Unsorted with.
-    if (kind == NoteKind.login) {
+    // The first Login offers the Area for passwords (obf-1195), the
+    // first Person the Area for people (obf-1241), before a sorting moves
+    // on from the Note it left Unsorted with.
+    if (kind == NoteKind.login || kind == NoteKind.person) {
       setState(_load);
       _show();
-      await offerPasswordsArea(context, widget.notes.store, id);
+      if (kind == NoteKind.login) {
+        await offerPasswordsArea(context, widget.notes.store, id);
+      } else {
+        await offerPeopleArea(context, widget.notes.store, id);
+      }
       if (!mounted) return;
     }
     if (_movedOn(before)) return;
@@ -2631,6 +2648,26 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final logins = Logins(widget.notes.store);
     if (!logins.mayChange(widget.noteId)) return false;
     logins.toPlain(widget.noteId);
+    return true;
+  }
+
+  /// Makes the Plain Note a Person (obf-1241): its text stays, its first
+  /// line the name and the rest the description; fields it had as a
+  /// Person before come back. Whether it did.
+  bool _makePerson() {
+    final persons = PersonNotes(widget.notes.store);
+    if (!persons.mayMake(widget.noteId)) return false;
+    persons.make(widget.noteId);
+    return true;
+  }
+
+  /// Makes the Person a Plain Note again (obf-1241), its fields kept
+  /// unseen; what was typed in them is written first ([_saveText]).
+  /// Whether it did.
+  bool _unmakePerson() {
+    final persons = PersonNotes(widget.notes.store);
+    if (!persons.mayChange(widget.noteId)) return false;
+    persons.toPlain(widget.noteId);
     return true;
   }
 
@@ -4544,6 +4581,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             noteId: widget.noteId,
           ),
         shown,
+        // A Person's fields come under its description (obf-1241).
+        if (_kind == NoteKind.person)
+          PersonSection(
+            key: const ValueKey('person-fields'),
+            notes: widget.notes,
+            noteId: widget.noteId,
+            typed: _lines,
+          ),
       ],
     );
   }
@@ -5116,6 +5161,7 @@ IconData kindIcon(NoteKind kind) => switch (kind) {
   NoteKind.tally => Icons.bar_chart,
   NoteKind.session => Icons.event_repeat,
   NoteKind.login => Icons.vpn_key,
+  NoteKind.person => Icons.person,
 };
 
 /// The kind [kind] in words.
@@ -5126,6 +5172,7 @@ String kindName(AppLocalizations t, NoteKind kind) => switch (kind) {
   NoteKind.tally => t.tallyHeading,
   NoteKind.session => t.session,
   NoteKind.login => t.kindLogin,
+  NoteKind.person => t.kindPerson,
 };
 
 /// Says that a text is in a format this version does not know and shows

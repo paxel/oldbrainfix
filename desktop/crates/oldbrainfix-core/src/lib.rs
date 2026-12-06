@@ -70,6 +70,7 @@ pub mod pairing;
 pub mod password_exports;
 pub mod pending;
 pub mod people;
+pub mod person_notes;
 pub mod person_settings;
 pub mod photos;
 pub mod places;

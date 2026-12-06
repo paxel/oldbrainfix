@@ -11,6 +11,7 @@ import 'markdown.dart';
 import 'note_kinds.dart';
 import 'notes.dart';
 import 'packs.dart';
+import 'person_notes.dart';
 import 'person_settings.dart';
 import 'places.dart';
 import 'relations.dart';
@@ -157,7 +158,7 @@ List<Map<String, Object?>> askTools() {
   return [
     _tool(
       'read_note',
-      "Reads one Note in full: its text and its format (textFormat: plain, markdown for formatted text, or code for a text shown as written in a fixed-width font) with a Code text's language (codeLanguage: the scope of the grammar it is coloured by, such as source.rust, or null), Sections, Transcripts of its recordings, Photo Texts, photos, attached files (attachments: each file's hash, name, media type, size, pages when counted, and its Attachment Text, the text read out of it, cut after 4000 characters with its whole length in textLength; textState says read, empty when none was found, waiting while it is still to be read, fromComputer while the user's computer is still to read it, removed when the user removed it, or none for a kind of file without text; fileRemoved marks a file the user removed while its text stays), Capture Context, Boxes, Routines and Reminders with each Session's pool, count and picking rule, and its kind with its parts: for every kind but a plain Note its name (the text's first line, shown as its title) and description (the rest of the text, shown small under the name), a Tally's fields, a Session's setup (its pool, count, weekday counts and picking rule) with the Routines that run it, the Lines of a Checklist or Shopping List (on a Shopping List also those checked Once today, marked gone, as they stay struck through on the Agenda for the day), how a Shopping List or a Checklist without a Routine shows on the user's own Agenda (agenda: off, count or lines), a Login's username and addresses (web addresses and domains, apps as androidapp:// and their package) with whether it holds a password, a one-time code and a passkey, which are never read here, and its Frogs. Its Relations to other Notes (relations): each with its id, its kind (axt.related, oldbrainfix.part_of, oldbrainfix.about, oldbrainfix.met, oldbrainfix.follows, or another app's kind, kept by its name), its note, the other Note's id (other) and title, and holds: true when this Note holds it, so it reads from this Note to the other (this Note is part of, about, met or follows the other), false when the other Note holds it and it reads from the other to this one. Its parts (parts): the ids of the Notes that are part of it, each holding an oldbrainfix.part_of Relation to it, in the order it shows them below itself as one document. A Note copied from a Pack another person sent, kept with its \"From\" badge, names that person under from. A Note an Import made names under importedFrom the path of its file inside the folder or export imported (path) and the Area that Import made (importArea), where a second Import of the same source adds only what is missing; it cannot be changed here. A Note taken from an AXT file another app or one of the user's Devices wrote names under axtFrom the key of the app that signed it (sender, hexadecimal), the record's id, its type and the version taken; it cannot be changed here.",
+      "Reads one Note in full: its text and its format (textFormat: plain, markdown for formatted text, or code for a text shown as written in a fixed-width font) with a Code text's language (codeLanguage: the scope of the grammar it is coloured by, such as source.rust, or null), Sections, Transcripts of its recordings, Photo Texts, photos, attached files (attachments: each file's hash, name, media type, size, pages when counted, and its Attachment Text, the text read out of it, cut after 4000 characters with its whole length in textLength; textState says read, empty when none was found, waiting while it is still to be read, fromComputer while the user's computer is still to read it, removed when the user removed it, or none for a kind of file without text; fileRemoved marks a file the user removed while its text stays), Capture Context, Boxes, Routines and Reminders with each Session's pool, count and picking rule, and its kind with its parts: for every kind but a plain Note its name (the text's first line, shown as its title) and description (the rest of the text, shown small under the name), a Tally's fields, a Session's setup (its pool, count, weekday counts and picking rule) with the Routines that run it, the Lines of a Checklist or Shopping List (on a Shopping List also those checked Once today, marked gone, as they stay struck through on the Agenda for the day), how a Shopping List or a Checklist without a Routine shows on the user's own Agenda (agenda: off, count or lines), a Login's username and addresses (web addresses and domains, apps as androidapp:// and their package) with whether it holds a password, a one-time code and a passkey, which are never read here, a Person's name parts (prefix, givenName, middleName, familyName, suffix; its display name is the name), birthday (YYYY-MM-DD, or --MM-DD without a year), phones, emails and postal addresses, each with its label, company, role, website and whether it has a picture (hasPhoto), and its Frogs. Its Relations to other Notes (relations): each with its id, its kind (axt.related, oldbrainfix.part_of, oldbrainfix.about, oldbrainfix.met, oldbrainfix.follows, or another app's kind, kept by its name), its note, the other Note's id (other) and title, and holds: true when this Note holds it, so it reads from this Note to the other (this Note is part of, about, met or follows the other), false when the other Note holds it and it reads from the other to this one. Its parts (parts): the ids of the Notes that are part of it, each holding an oldbrainfix.part_of Relation to it, in the order it shows them below itself as one document. A Note copied from a Pack another person sent, kept with its \"From\" badge, names that person under from. A Note an Import made names under importedFrom the path of its file inside the folder or export imported (path) and the Area that Import made (importArea), where a second Import of the same source adds only what is missing; it cannot be changed here. A Note taken from an AXT file another app or one of the user's Devices wrote names under axtFrom the key of the app that signed it (sender, hexadecimal), the record's id, its type and the version taken; it cannot be changed here.",
       {'id': id('Note')},
       ['id'],
     ),
@@ -190,7 +191,7 @@ List<Map<String, Object?>> askTools() {
     ),
     _tool(
       'find_notes',
-      "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines and a Login's username and addresses, never its password, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its first line), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
+      "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines, a Login's username and addresses, never its password, and a Person's names, company, emails and phone numbers, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its first line), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
       {
         'limit': _integer(
           "How many Notes at most, 20 when left out, at most 50",
@@ -222,7 +223,7 @@ List<Map<String, Object?>> askTools() {
     ),
     _tool(
       'list_notes',
-      "Lists Notes by title, without their text: all of them, those in one Area or Topic, or the Unsorted ones, newest capture first. Each names its id, title (its first line), kind (plain, checklist, shoppingList, tally, session or login), capture time, when it last changed after its capture (changed: its text edited, or an Amend or a merged Note added; null while never), its Area and Topic, each with its id and name, or that it is Unsorted. found counts them all; from and limit page through them. read_note reads one in full. Neither the trash nor merged Notes count.",
+      "Lists Notes by title, without their text: all of them, those in one Area or Topic, or the Unsorted ones, newest capture first. Each names its id, title (its first line), kind (plain, checklist, shoppingList, tally, session, login or person), capture time, when it last changed after its capture (changed: its text edited, or an Amend or a merged Note added; null while never), its Area and Topic, each with its id and name, or that it is Unsorted. found counts them all; from and limit page through them. read_note reads one in full. Neither the trash nor merged Notes count.",
       {
         'from': _integer(
           "The Note to start at, counted from 0 in the order listed; 0 when left out",
@@ -303,6 +304,7 @@ const _checklist = 'checklist';
 const _shoppingList = 'shoppingList';
 const _session = 'session';
 const _login = 'login';
+const _person = 'person';
 
 /// The value under [key] of the arguments [args], when they are an
 /// object.
@@ -467,7 +469,7 @@ String _excerpt(Note note, String? word) {
 }
 
 /// What a Note is besides its text: `plain`, `checklist`,
-/// `shoppingList`, `tally`, `session` or `login` (a Note is one of
+/// `shoppingList`, `tally`, `session`, `login` or `person` (a Note is one of
 /// them), its open Frog, and the Routines that run its Session.
 typedef _NoteKind = ({String kind, String? frog, List<String> sessions});
 
@@ -769,13 +771,14 @@ extension AskTools on Store {
     );
   }
 
-  /// The list or the Login the Note [noteId] is by its kind:
-  /// `checklist`, `shoppingList`, `login`, or null for none.
+  /// The list, the Login or the Person the Note [noteId] is by its kind:
+  /// `checklist`, `shoppingList`, `login`, `person`, or null for none.
   String? _listOf(String noteId) =>
       switch (parseListKind(current(noteId, ChecklistKeys.kind))?.list) {
         ChecklistKeys.checklist => _checklist,
         ShoppingKeys.shopping => _shoppingList,
         LoginKeys.login => _login,
+        PersonKeys.person => _person,
         _ => null,
       };
 
@@ -1203,6 +1206,10 @@ extension AskTools on Store {
     // Its parts in the order it shows them (obf-1238), as the AI sees
     // the Notes.
     out['parts'] = [for (final r in Relations(this).partsOf(id)) r.other.id];
+    // A Person's fields (obf-1241, ADR 0075), its picture only as whether
+    // it has one.
+    final person = kind.kind == _person ? PersonNotes(this).byNote(id) : null;
+    out['person'] = person == null ? null : _personJson(person);
     out['photoTexts'] = _textsOf(note.photoTexts, 'photo');
     out['photos'] = note.photos;
     // Its Relations both ways (obf-1237), as the AI sees the Notes: one
@@ -1325,3 +1332,31 @@ extension AskTools on Store {
     return [for (final i in order) found[i].$2];
   }
 }
+
+/// The Person [person] as `read_note` hands it out (obf-1241, ADR 0075),
+/// keys sorted, its picture only as whether it has one.
+Map<String, Object?> _personJson(PersonNote person) => {
+  'addresses': [
+    for (final a in person.addresses)
+      {
+        'country': a.country,
+        'label': a.label,
+        'locality': a.locality,
+        'postalCode': a.postalCode,
+        'region': a.region,
+        'street': a.street,
+      },
+  ],
+  'birthday': person.birthday?.value,
+  'company': person.company,
+  'emails': [for (final e in person.emails) e.toJson()],
+  'familyName': person.familyName,
+  'givenName': person.givenName,
+  'hasPhoto': person.photo != null,
+  'middleName': person.middleName,
+  'phones': [for (final p in person.phones) p.toJson()],
+  'prefix': person.prefix,
+  'role': person.role,
+  'suffix': person.suffix,
+  'website': person.website,
+};

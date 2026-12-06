@@ -207,6 +207,7 @@ class _NoteHistoryScreenState extends State<NoteHistoryScreen> {
     ChecklistKeys.checklist => NoteKind.checklist,
     ShoppingKeys.shopping => NoteKind.shoppingList,
     LoginKeys.login => NoteKind.login,
+    PersonKeys.person => NoteKind.person,
     _ => NoteKind.plain,
   };
 

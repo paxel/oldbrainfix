@@ -170,6 +170,7 @@ pub enum Wordless {
     Checklist,
     ShoppingList,
     Login,
+    Person,
 }
 
 impl Wordless {
@@ -182,6 +183,7 @@ impl Wordless {
             Wordless::Checklist => "checklist",
             Wordless::ShoppingList => "shoppingList",
             Wordless::Login => "login",
+            Wordless::Person => "person",
         }
     }
 }
@@ -383,6 +385,10 @@ pub struct Note {
     /// which search reads beside its text; never its password or
     /// one-time code. Empty for any other Note.
     pub login_texts: Vec<String>,
+    /// The names, company, email addresses and phone numbers of a Person
+    /// (obf-1241, ADR 0075), which search reads beside its text. Empty
+    /// for any other Note.
+    pub person_texts: Vec<String>,
 }
 
 impl Note {
@@ -467,6 +473,7 @@ impl Note {
                 Some(crate::checklists::keys::CHECKLIST) => Wordless::Checklist,
                 Some(crate::shopping_lists::keys::SHOPPING) => Wordless::ShoppingList,
                 Some(crate::logins::keys::LOGIN) => Wordless::Login,
+                Some(crate::person_notes::keys::PERSON) => Wordless::Person,
                 _ => Wordless::Photo,
             }
         }
@@ -2077,8 +2084,8 @@ impl<'a> Notes<'a> {
     }
 
     /// Whether the Note `note_id` ever merges by its Kind (obf-1236): a
-    /// Plain Note, a Checklist, a Shopping List and a Login do; a Tally
-    /// and a Session never. The apps show no Merge into… for one that
+    /// Plain Note, a Checklist, a Shopping List and a Login do; a Tally, a
+    /// Session and a Person (ADR 0075) never. The apps show no Merge into… for one that
     /// never does. False for no Note.
     pub fn kind_merges(&self, note_id: &str) -> Result<bool> {
         if self.by_id(note_id)?.is_none() {
@@ -2088,7 +2095,7 @@ impl<'a> Notes<'a> {
             NoteKind::Plain | NoteKind::Checklist | NoteKind::ShoppingList | NoteKind::Login => {
                 true
             }
-            NoteKind::Tally | NoteKind::Session => false,
+            NoteKind::Tally | NoteKind::Session | NoteKind::Person => false,
         })
     }
 
@@ -2159,7 +2166,7 @@ impl<'a> Notes<'a> {
                     _ => false,
                 })
             }
-            NoteKind::Tally | NoteKind::Session => Ok(false),
+            NoteKind::Tally | NoteKind::Session | NoteKind::Person => Ok(false),
         }
     }
 
@@ -2539,6 +2546,7 @@ impl<'a> Notes<'a> {
             )
             .map(|(list, _)| list.to_string()),
             login_texts: login_texts(fields),
+            person_texts: crate::person_notes::search_texts_of(fields),
         }))
     }
 

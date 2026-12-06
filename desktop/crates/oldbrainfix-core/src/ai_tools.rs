@@ -40,6 +40,7 @@ use crate::note_kinds;
 use crate::notes::{Attachment, CapturedDetail, Importance, Note, Notes};
 use crate::one_time_codes::OneTimeCode;
 use crate::people::PersonFilter;
+use crate::person_notes::{self, PersonNote, PersonNotes, keys as person_keys};
 use crate::person_settings::PersonSettings;
 use crate::places::{NotesGo, Places};
 use crate::relations::{Relations, kinds as relation_kinds};
@@ -257,7 +258,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "find_notes",
-            "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines and a Login's username and addresses, never its password, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its first line), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
+            "Finds Notes by words, for asking about them (#267): each word is searched in the text, Sections, Transcripts, Photo Texts, attached files' names and Attachment Texts, Tally entries' lines, list Lines, a Login's username and addresses, never its password, and a Person's names, company, emails and phone numbers, ignoring case, and the Notes holding most of the words come first, then the newest. Each Note found names its id, title (its first line), capture time, Area or Topic, the words it holds and a short excerpt of its text; read_note reads it in full. Search again with other words, synonyms and spellings when little is found. Neither the trash nor merged Notes count.",
             true,
             json!({
                 "limit": {"description": "How many Notes at most, 20 when left out, at most 50", "type": "integer"},
@@ -515,6 +516,7 @@ pub fn tools() -> Vec<Value> {
     ];
     all.extend(set_up_tools());
     all.extend(login_tools());
+    all.extend(person_tools());
     all.extend(data_tools());
     all
 }
@@ -752,6 +754,84 @@ fn set_up_tools() -> Vec<Value> {
             "Turns a Note's open Frog back into a plain Note: the Frog goes to the trash, the Note stays.",
             false,
             json!({"id": id("Note")}),
+            &["id"],
+        ),
+    ]
+}
+
+/// The values of a Person `set_person` sets, and its fields of one line
+/// by them.
+const PERSON_LINES: [(&str, &str); 8] = [
+    ("prefix", person_keys::PREFIX),
+    ("givenName", person_keys::GIVEN_NAME),
+    ("middleName", person_keys::MIDDLE_NAME),
+    ("familyName", person_keys::FAMILY_NAME),
+    ("suffix", person_keys::SUFFIX),
+    ("company", person_keys::COMPANY),
+    ("role", person_keys::ROLE),
+    ("website", person_keys::WEBSITE),
+];
+const PERSON_LISTS: [&str; 4] = ["birthday", "phones", "emails", "addresses"];
+
+/// A Person's values as `make_person` and `set_person` take them.
+fn person_properties() -> Value {
+    let text = |what: &str| json!({"description": what, "type": ["string", "null"]});
+    let list = |what: &str, item: Value| json!({"description": what, "items": item, "type": ["array", "null"]});
+    let labelled = |value: &str, what: &str| {
+        json!({
+            "properties": {
+                "label": string("What it is for, such as home, work or mobile; may be empty"),
+                value: string(what),
+            },
+            "required": [value],
+            "type": "object",
+        })
+    };
+    json!({
+        "addresses": list(
+            "Its postal addresses in their order; null or empty for none",
+            json!({
+                "properties": {
+                    "country": string("The country, such as DE"),
+                    "label": string("What it is for, such as home or work; may be empty"),
+                    "locality": string("The city, town or village"),
+                    "postalCode": string("The postal code"),
+                    "region": string("The state, province or county"),
+                    "street": string("The street and house number, further lines after a line break"),
+                },
+                "type": "object",
+            }),
+        ),
+        "birthday": text("Its birthday: YYYY-MM-DD, or --MM-DD when the year is not known; null or empty for none"),
+        "company": text("The company the person works for; null or empty for none"),
+        "emails": list("Its email addresses in their order; null or empty for none", labelled("address", "The email address")),
+        "familyName": text("The family name; null or empty for none"),
+        "givenName": text("The given name; null or empty for none"),
+        "id": string("The id of the Note"),
+        "middleName": text("Further given names; null or empty for none"),
+        "phones": list("Its phone numbers in their order; null or empty for none", labelled("number", "The phone number as written")),
+        "prefix": text("Titles before the name, such as Dr.; null or empty for none"),
+        "role": text("The person's role or job; null or empty for none"),
+        "suffix": text("Additions after the name, such as Jr.; null or empty for none"),
+        "website": text("The person's web address; null or empty for none"),
+    })
+}
+
+/// The tools that make a Note a Person and set its values (obf-1241).
+fn person_tools() -> Vec<Value> {
+    vec![
+        tool(
+            "make_person",
+            "Makes a Note a Person (a contact): its first line stays the name shown and the rest its notes, then the values given are set.",
+            false,
+            person_properties(),
+            &["id"],
+        ),
+        tool(
+            "set_person",
+            "Sets a Person's name parts, birthday, phone numbers, email and postal addresses, company, role or website; what is left out stays, a list given replaces the whole list.",
+            false,
+            person_properties(),
             &["id"],
         ),
     ]
@@ -1169,8 +1249,8 @@ struct Kinds {
     sessions: BTreeMap<String, Vec<String>>,
 }
 
-/// The list or the Login the Note `note` is by its kind: `checklist`,
-/// `shoppingList`, `login`, or `None` for none.
+/// The list, the Login or the Person the Note `note` is by its kind:
+/// `checklist`, `shoppingList`, `login`, `person`, or `None` for none.
 fn list_of(store: &Store, note: &str) -> Result<Option<&'static str>> {
     let kind = store.current(note, checklist_keys::KIND)?;
     Ok(
@@ -1178,6 +1258,7 @@ fn list_of(store: &Store, note: &str) -> Result<Option<&'static str>> {
             Some(checklist_keys::CHECKLIST) => Some(CHECKLIST),
             Some(shopping_keys::SHOPPING) => Some(SHOPPING_LIST),
             Some(login_keys::LOGIN) => Some(LOGIN),
+            Some(person_keys::PERSON) => Some(PERSON),
             _ => None,
         },
     )
@@ -1188,6 +1269,7 @@ const CHECKLIST: &str = "checklist";
 const SHOPPING_LIST: &str = "shoppingList";
 const SESSION: &str = "session";
 const LOGIN: &str = "login";
+const PERSON: &str = "person";
 const PENDING: &str = "kept once the user accepts the AI Task";
 
 /// The days an answer is narrowed to, both included.
@@ -1837,6 +1919,16 @@ impl Store {
                         .map(|r| r.other.id)
                         .collect();
                     all.insert("parts".into(), json!(parts));
+                    // A Person's fields (obf-1241, ADR 0075), its picture
+                    // only as whether it has one.
+                    let person = match kind.kind {
+                        PERSON => PersonNotes::new(self).by_note(id)?,
+                        _ => None,
+                    };
+                    all.insert(
+                        "person".into(),
+                        person.as_ref().map_or(Value::Null, person_json),
+                    );
                     // Its Relations both ways (obf-1237), as the AI sees
                     // the Notes: one to a Note Hidden from AI is none.
                     let relations: Vec<Value> = Relations::new(self)
@@ -3070,6 +3162,38 @@ impl Store {
                 self.ai_set_login(note, args)?;
                 done(note)
             }
+            "make_person" => {
+                let note = id()?;
+                let persons = PersonNotes::new(self);
+                if persons.is_person(note)? {
+                    return Err(Error::Invalid(format!(
+                        "{note} is a Person already: set_person sets its values"
+                    )));
+                }
+                persons.make(note)?;
+                self.ai_set_person(note, args)?;
+                done(note)
+            }
+            "set_person" => {
+                let note = id()?;
+                if !PersonNotes::new(self).is_person(note)? {
+                    return Err(Error::Invalid(format!(
+                        "not a Person: {note}; make_person makes one"
+                    )));
+                }
+                let names = PERSON_LINES
+                    .iter()
+                    .map(|(name, _)| *name)
+                    .chain(PERSON_LISTS);
+                if names.clone().all(|key| args.get(key).is_none()) {
+                    return Err(Error::Invalid(format!(
+                        "nothing to set: give {}",
+                        names.collect::<Vec<_>>().join(", ")
+                    )));
+                }
+                self.ai_set_person(note, args)?;
+                done(note)
+            }
             "set_favourite" => {
                 let starred = id()?;
                 let on = args
@@ -3175,6 +3299,100 @@ impl Store {
         Ok(())
     }
 
+    /// Sets the values `args` gives on the Person `note` (obf-1241): a
+    /// value null or empty takes it off, one left out stays, a list given
+    /// replaces the whole list.
+    fn ai_set_person(&self, note: &str, args: &Value) -> Result<()> {
+        let persons = PersonNotes::new(self);
+        for (name, field) in PERSON_LINES {
+            match args.get(name) {
+                None => {}
+                Some(Value::Null) => persons.set_text(note, field, None)?,
+                Some(Value::String(value)) => persons.set_text(note, field, Some(value))?,
+                Some(_) => return Err(Error::Invalid(format!("{name} is no text"))),
+            }
+        }
+        match args.get("birthday") {
+            None => {}
+            Some(Value::Null) => persons.set_birthday(note, None)?,
+            Some(Value::String(value)) if value.trim().is_empty() => {
+                persons.set_birthday(note, None)?;
+            }
+            Some(Value::String(value)) => {
+                let birthday =
+                    person_notes::Birthday::parse(Some(value.trim())).ok_or_else(|| {
+                        Error::Invalid(format!("no birthday: {value}; YYYY-MM-DD or --MM-DD"))
+                    })?;
+                persons.set_birthday(note, Some(birthday))?;
+            }
+            Some(_) => return Err(Error::Invalid("birthday is no text".into())),
+        }
+        // The objects of the list `name`; `None` when left out.
+        let objects = |name: &str| -> Result<Option<Vec<&serde_json::Map<String, Value>>>> {
+            match args.get(name) {
+                None => Ok(None),
+                Some(Value::Null) => Ok(Some(Vec::new())),
+                Some(Value::Array(all)) => all
+                    .iter()
+                    .map(|item| {
+                        item.as_object()
+                            .ok_or_else(|| Error::Invalid(format!("{name} needs objects")))
+                    })
+                    .collect::<Result<Vec<_>>>()
+                    .map(Some),
+                Some(_) => Err(Error::Invalid(format!("{name} needs a list"))),
+            }
+        };
+        let part = |o: &serde_json::Map<String, Value>, key: &str| -> Result<String> {
+            match o.get(key) {
+                None | Some(Value::Null) => Ok(String::new()),
+                Some(Value::String(value)) => Ok(value.clone()),
+                Some(_) => Err(Error::Invalid(format!("{key} is no text"))),
+            }
+        };
+        if let Some(all) = objects("phones")? {
+            let phones = all
+                .iter()
+                .map(|o| {
+                    Ok(person_notes::PersonPhone {
+                        label: part(o, "label")?,
+                        number: part(o, "number")?,
+                    })
+                })
+                .collect::<Result<Vec<_>>>()?;
+            persons.set_phones(note, &phones)?;
+        }
+        if let Some(all) = objects("emails")? {
+            let emails = all
+                .iter()
+                .map(|o| {
+                    Ok(person_notes::PersonEmail {
+                        label: part(o, "label")?,
+                        address: part(o, "address")?,
+                    })
+                })
+                .collect::<Result<Vec<_>>>()?;
+            persons.set_emails(note, &emails)?;
+        }
+        if let Some(all) = objects("addresses")? {
+            let addresses = all
+                .iter()
+                .map(|o| {
+                    Ok(person_notes::PersonAddress {
+                        label: part(o, "label")?,
+                        street: part(o, "street")?,
+                        postal_code: part(o, "postalCode")?,
+                        locality: part(o, "locality")?,
+                        region: part(o, "region")?,
+                        country: part(o, "country")?,
+                    })
+                })
+                .collect::<Result<Vec<_>>>()?;
+            persons.set_addresses(note, &addresses)?;
+        }
+        Ok(())
+    }
+
     /// Adds the field `field` asks for to the Note `note`, its target
     /// given in its unit; the field's id.
     fn ai_add_field(&self, note: &str, field: &Value) -> Result<String> {
@@ -3255,6 +3473,41 @@ impl Store {
 mod guide;
 mod read_set;
 pub use read_set::{READ_TOOLS, read_tools};
+
+/// The Person `person` as `read_note` hands it out (obf-1241, ADR 0075),
+/// as the Dart core's `_personJson`, its picture only as whether it has
+/// one.
+fn person_json(person: &PersonNote) -> Value {
+    let addresses: Vec<Value> = person
+        .addresses
+        .iter()
+        .map(|a| {
+            json!({
+                "country": a.country,
+                "label": a.label,
+                "locality": a.locality,
+                "postalCode": a.postal_code,
+                "region": a.region,
+                "street": a.street,
+            })
+        })
+        .collect();
+    json!({
+        "addresses": addresses,
+        "birthday": person.birthday.map(|b| b.value()),
+        "company": person.company,
+        "emails": person.emails.iter().map(person_notes::PersonEmail::to_json).collect::<Vec<_>>(),
+        "familyName": person.family_name,
+        "givenName": person.given_name,
+        "hasPhoto": person.photo.is_some(),
+        "middleName": person.middle_name,
+        "phones": person.phones.iter().map(person_notes::PersonPhone::to_json).collect::<Vec<_>>(),
+        "prefix": person.prefix,
+        "role": person.role,
+        "suffix": person.suffix,
+        "website": person.website,
+    })
+}
 
 #[cfg(test)]
 mod tests;

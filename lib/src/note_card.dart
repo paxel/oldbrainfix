@@ -20,6 +20,7 @@ import 'iphone_words.dart';
 import 'l10n.dart';
 import 'look.dart';
 import 'menu_groups.dart';
+import 'person_note_view.dart';
 import 'person_screen.dart';
 import 'photo_views.dart';
 import 'place_names.dart';
@@ -445,6 +446,11 @@ class NoteCard extends StatelessWidget {
   /// (#191); nothing when null.
   final Notes? session;
 
+  /// The Notes the Note's Person is read from, if it is one: on a [full]
+  /// card all its phone numbers, email and postal addresses (obf-1241);
+  /// nothing when null.
+  final Notes? person;
+
   /// Reads the Note's kind (#188), never while building: a Note of a
   /// kind shows its name as the title, on a [full] card its description
   /// folded under it; a plain Note when null.
@@ -529,6 +535,7 @@ class NoteCard extends StatelessWidget {
     this.shopping,
     this.tally,
     this.session,
+    this.person,
     this.kind,
     this.glance,
     this.boxes,
@@ -610,13 +617,15 @@ class NoteCard extends StatelessWidget {
     final shopping = this.shopping;
     final tally = full ? this.tally : null;
     final session = full ? this.session : null;
+    final person = full ? this.person : null;
     // A Note is at most one of them; the others draw nothing. A Tally's
     // and a Session's compact view is its glance.
     Widget? lists(bool full) =>
         checklist == null &&
             shopping == null &&
             tally == null &&
-            session == null
+            session == null &&
+            person == null
         ? null
         : Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -636,6 +645,8 @@ class NoteCard extends StatelessWidget {
               if (tally != null) CardTally(notes: tally, noteId: note.id),
               if (session != null)
                 CardSession(notes: session, noteId: note.id, kind: kind),
+              if (person != null)
+                CardPerson(notes: person, noteId: note.id, kind: kind),
             ],
           );
     final acts =

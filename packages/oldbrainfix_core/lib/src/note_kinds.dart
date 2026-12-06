@@ -1,6 +1,7 @@
 import 'checklists.dart';
 import 'logins.dart';
 import 'notes.dart';
+import 'person_notes.dart';
 import 'sessions.dart';
 import 'shopping_lists.dart';
 import 'store.dart';
@@ -22,6 +23,10 @@ enum NoteKind {
   /// A Note that keeps a password with its username and addresses
   /// (obf-1195, ADR 0064).
   login,
+
+  /// A Note that keeps a person's names, birthday, phone numbers, email
+  /// and postal addresses (obf-1241, ADR 0075).
+  person,
 }
 
 /// Reads the kind of Notes, and splits the text of a Note of a kind into
@@ -34,8 +39,8 @@ class NoteKinds {
   /// The kind of the Note [noteId]: a Tally while it has a field, which
   /// wins over the rest (ADR 0030), else a Session while it has a pool,
   /// on the Note or as an older version left it on a Routine (ADR 0039),
-  /// else the list or the Login its `kind` names (ADR 0064), else a plain
-  /// Note. Its fields are read once (#216).
+  /// else the list, the Login (ADR 0064) or the Person (ADR 0075) its
+  /// `kind` names, else a plain Note. Its fields are read once (#216).
   NoteKind of(String noteId) {
     if (Tallies(store).isTally(noteId)) return NoteKind.tally;
     if (Sessions(store).isSessionNote(noteId)) return NoteKind.session;
@@ -45,6 +50,7 @@ class NoteKinds {
       ChecklistKeys.checklist => NoteKind.checklist,
       ShoppingKeys.shopping => NoteKind.shoppingList,
       LoginKeys.login => NoteKind.login,
+      PersonKeys.person => NoteKind.person,
       _ => NoteKind.plain,
     };
   }

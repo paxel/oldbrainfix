@@ -1306,6 +1306,8 @@ fn no_tool_writes_the_users_own_data() {
         "relate_notes",
         "remove_relation",
         "order_parts",
+        "make_person",
+        "set_person",
     ];
     assert_eq!(
         names(false),
@@ -2494,6 +2496,110 @@ fn a_note_is_made_a_login_with_its_values_as_a_pending_change() -> TestResult {
     // A Login already is set with set_login.
     let again = call(&store, &task, "make_login", &json!({"id": note}))?;
     assert!(again.is_error);
+    Ok(())
+}
+
+#[test]
+fn a_note_is_made_a_person_and_its_values_set_as_pending_changes() -> TestResult {
+    use crate::person_notes::{PersonEmail, PersonNotes, PersonPhone};
+    lands_as_pending(
+        "make_person",
+        |s| {
+            let note = Notes::new(s).capture("Anna Schmidt\nFrom yoga", None, None)?;
+            Ok(json!({
+                "id": note.id,
+                "givenName": "Anna",
+                "familyName": "Schmidt",
+                "birthday": "--05-03",
+                "phones": [{"label": "mobile", "number": "+49 171 5550123"}],
+                "emails": [{"address": "anna@example.org"}],
+                "addresses": [{"street": "Lindenweg 4", "locality": "Berlin", "country": "DE"}],
+            }))
+        },
+        |s, a| {
+            let Some(person) = PersonNotes::new(s).by_note(&arg(a, "id")?)? else {
+                return Ok(false);
+            };
+            assert_eq!(person.given_name.as_deref(), Some("Anna"));
+            assert_eq!(person.family_name.as_deref(), Some("Schmidt"));
+            assert_eq!(
+                person.birthday.map(|b| b.value()).as_deref(),
+                Some("--05-03")
+            );
+            assert_eq!(
+                person.phones,
+                [PersonPhone {
+                    label: "mobile".into(),
+                    number: "+49 171 5550123".into()
+                }]
+            );
+            assert_eq!(
+                person.emails,
+                [PersonEmail {
+                    label: String::new(),
+                    address: "anna@example.org".into()
+                }]
+            );
+            assert_eq!(person.addresses[0].locality, "Berlin");
+            Ok(true)
+        },
+    )?;
+    let store = store();
+    let note = Notes::new(&store).capture("Ben", None, None)?.id;
+    let task = store.open_ai_task()?;
+    // Not a Person yet: set_person refuses.
+    assert!(
+        call(
+            &store,
+            &task,
+            "set_person",
+            &json!({"id": note, "role": "x"})
+        )?
+        .is_error
+    );
+    let out = call(
+        &store,
+        &task,
+        "make_person",
+        &json!({"id": note, "company": "ACME"}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    let review = store.ai_review(&task)?;
+    assert!(
+        review
+            .groups
+            .iter()
+            .any(|(kind, _)| *kind == crate::ai_task::AiChangeKind::Person),
+        "grouped as a Person"
+    );
+    assert!(call(&store, &task, "make_person", &json!({"id": note}))?.is_error);
+    assert!(
+        call(&store, &task, "set_person", &json!({"id": note}))?.is_error,
+        "nothing to set"
+    );
+    let bad = call(
+        &store,
+        &task,
+        "set_person",
+        &json!({"id": note, "birthday": "1981-02-29"}),
+    )?;
+    assert!(bad.is_error, "no such day");
+    let out = call(
+        &store,
+        &task,
+        "set_person",
+        &json!({"id": note, "company": null, "role": "Nurse", "phones": null}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    let person = PersonNotes::new(&store).by_note(&note)?.ok_or("a Person")?;
+    assert_eq!(
+        (person.company, person.role.as_deref()),
+        (None, Some("Nurse"))
+    );
+    // read_note hands its fields out.
+    let read = call(&store, &task, "read_note", &json!({"id": note}))?;
+    assert_eq!(json_of(&read)?["person"]["role"], "Nurse");
+    assert_eq!(json_of(&read)?["kind"], "person");
     Ok(())
 }
 

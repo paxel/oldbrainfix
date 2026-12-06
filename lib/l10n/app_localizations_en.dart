@@ -6025,6 +6025,136 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kindLogin => 'Login';
 
   @override
+  String get kindPerson => 'Person';
+
+  @override
+  String get personNotePicture => 'Picture';
+
+  @override
+  String get personNoteUsePicture => 'Use as picture';
+
+  @override
+  String get personNotePrefix => 'Prefix';
+
+  @override
+  String get personNoteGivenName => 'Given name';
+
+  @override
+  String get personNoteMiddleName => 'Middle name';
+
+  @override
+  String get personNoteFamilyName => 'Family name';
+
+  @override
+  String get personNoteSuffix => 'Suffix';
+
+  @override
+  String get personNoteBirthday => 'Birthday';
+
+  @override
+  String get personNoteDay => 'Day';
+
+  @override
+  String get personNoteMonth => 'Month';
+
+  @override
+  String get personNoteYear => 'Year';
+
+  @override
+  String personNoteDayMonth(int day, String month) {
+    return '$day $month';
+  }
+
+  @override
+  String get personNoteNoSuchDay =>
+      'There is no such day: the birthday stays as it was.';
+
+  @override
+  String get personNotePhones => 'Phone numbers';
+
+  @override
+  String get personNoteEmails => 'Email addresses';
+
+  @override
+  String get personNoteAddresses => 'Postal addresses';
+
+  @override
+  String get personNoteLabel => 'Label';
+
+  @override
+  String get personNoteLabelHint => 'e.g. mobile / home / work';
+
+  @override
+  String get personNotePhone => 'Phone number';
+
+  @override
+  String get personNoteEmail => 'Email address';
+
+  @override
+  String get personNoteStreet => 'Street';
+
+  @override
+  String get personNotePostalCode => 'Postal code';
+
+  @override
+  String get personNoteCity => 'City';
+
+  @override
+  String get personNoteRegion => 'Region';
+
+  @override
+  String get personNoteCountry => 'Country';
+
+  @override
+  String get personNoteAddPhone => 'Add phone number';
+
+  @override
+  String get personNoteAddEmail => 'Add email address';
+
+  @override
+  String get personNoteAddAddress => 'Add address';
+
+  @override
+  String get personNoteRemovePhone => 'Remove phone number';
+
+  @override
+  String get personNoteRemoveEmail => 'Remove email address';
+
+  @override
+  String get personNoteRemoveAddress => 'Remove address';
+
+  @override
+  String get personNoteCompany => 'Company';
+
+  @override
+  String get personNoteRole => 'Job title';
+
+  @override
+  String get personNoteWebsite => 'Website';
+
+  @override
+  String get personNoteCall => 'Call';
+
+  @override
+  String get personNoteWriteEmail => 'Write an email';
+
+  @override
+  String get personNoteOpenWebsite => 'Open in the browser';
+
+  @override
+  String get peopleAreaOfferTitle => 'An Area for your people?';
+
+  @override
+  String get peopleAreaOfferText =>
+      'An Area named People keeps your Persons together. This Person moves into it.';
+
+  @override
+  String get peopleAreaMake => 'Make People Area';
+
+  @override
+  String get peopleAreaName => 'People';
+
+  @override
   String get noteName => 'Name';
 
   @override
@@ -8662,6 +8792,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotEditorParts =>
       'A Note\'s parts show below it. Drag one by its handle to move it.';
+
+  @override
+  String get spotEditorPerson =>
+      'A Person keeps names, birthday, phone numbers and addresses; Search finds it by them.';
 
   @override
   String get readPageBack => 'Back';

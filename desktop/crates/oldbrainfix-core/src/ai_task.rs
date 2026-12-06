@@ -31,6 +31,7 @@ use crate::frogs::keys as frog_keys;
 use crate::logins::keys as login_keys;
 use crate::notes::keys as note_keys;
 use crate::pending::{GiveWay, PendingDraft, unit_fields};
+use crate::person_notes::keys as person_keys;
 use crate::places::keys as place_keys;
 use crate::relations::keys as relation_keys;
 use crate::routines::{Routines, heads_up_keys, keys as routine_keys};
@@ -48,13 +49,14 @@ pub const AI_TASK_KIND: &str = "ai-task";
 /// Routines and Reminders with the user's own Heads-ups (obf-1046), and
 /// the set-up of Tallies, Sessions, Checklists, Shopping Lists and Frogs
 /// (#168), a Login's username, password, addresses and one-time code
-/// (obf-1260), never its passkeys, the user's own stars, a Note's
+/// (obf-1260), never its passkeys, a Person's fields but its picture
+/// (obf-1241), the user's own stars, a Note's
 /// Relations (`relation:<id>`, obf-1237) and the order of its parts
 /// (`parts:order`, obf-1238). Not a role,
 /// a block, an Override, a Sent Item's link, a Profile, nor a photo or
 /// recording; and none of the user's own data: no check-off, Tally
 /// entry, tick of a Line or Box, Session pick nor eaten Frog.
-const NOTE_FIELDS: [&str; 21] = [
+const NOTE_FIELDS: [&str; 33] = [
     note_keys::TYPE,
     note_keys::CAPTURED,
     note_keys::TEXT,
@@ -76,6 +78,18 @@ const NOTE_FIELDS: [&str; 21] = [
     login_keys::PASSWORD,
     login_keys::ADDRESSES,
     login_keys::ONE_TIME_CODE,
+    person_keys::PREFIX,
+    person_keys::GIVEN_NAME,
+    person_keys::MIDDLE_NAME,
+    person_keys::FAMILY_NAME,
+    person_keys::SUFFIX,
+    person_keys::BIRTHDAY,
+    person_keys::PHONES,
+    person_keys::EMAILS,
+    person_keys::ADDRESSES,
+    person_keys::COMPANY,
+    person_keys::ROLE,
+    person_keys::WEBSITE,
 ];
 /// The keys of a Tally's field on its Note, `tally:<field id>:<key>`.
 const TALLY_FIELD_KEYS: [&str; 6] = [
@@ -214,7 +228,9 @@ impl Drop for ScopeEnd<'_> {
 /// What a group of the review holds (#112, #168): the Notes added, filed,
 /// merged, moved to the trash or back, whose text or Importance changed,
 /// the Tallies set up, the Checklists and Shopping Lists with their
-/// Lines, the Logins made and their values set (obf-1260), the Frogs, the Routines and Reminders changed, the Sessions,
+/// Lines, the Logins made and their values set (obf-1260), the Persons
+/// made and their values set (obf-1241), the Frogs, the Routines and
+/// Reminders changed, the Sessions,
 /// the Areas and Topics changed, and anything else. In the order the
 /// review shows them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -229,6 +245,7 @@ pub enum AiChangeKind {
     Tally,
     List,
     Login,
+    Person,
     Frog,
     Routine,
     Session,
@@ -289,6 +306,13 @@ fn kind_of(ty: &str, made: bool, session: bool, field: &str, after: Option<&str>
                 && parse_list_kind(after).map(|(kind, _)| kind) == Some(login_keys::LOGIN) =>
         {
             AiChangeKind::Login
+        }
+        "note" if person_keys::ALL.contains(&field) => AiChangeKind::Person,
+        "note"
+            if field == line_keys::KIND
+                && parse_list_kind(after).map(|(kind, _)| kind) == Some(person_keys::PERSON) =>
+        {
+            AiChangeKind::Person
         }
         "note" if field == line_keys::KIND => AiChangeKind::List,
         "note" if made => AiChangeKind::NoteAdded,

@@ -27,3 +27,7 @@ Amends #183, #268, #273 and ADR 0030. A merged Note's buttons acted on its first
 - Merge into… lists only the Notes a Note may merge into, and a Note whose Kind never merges has none; a selection holding one greys it.
 - A Login of another account, a Tally and a Session can no longer be merged by hand; Grooming merged Plain Notes only already.
 - The log gains the Line field `from`, the Amend's `language` and Notes made by Split; the cross-core fixtures hold each.
+
+## The Person (obf-1241)
+
+Amended by obf-1241 (ADR 0075): a Person never merges, as a Tally and a Session never do: two Persons of one name are often two people, and one's numbers would be folded into the other's.

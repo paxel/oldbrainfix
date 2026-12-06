@@ -208,15 +208,17 @@ class Search {
   }
 
   /// Whether the Note's own text, Transcripts, Photo Texts, Attachment
-  /// Texts or file names, or a Login's username or addresses, [holds] the
-  /// query; never its password (ADR 0064).
+  /// Texts or file names, a Login's username or addresses, or a Person's
+  /// names, company, emails or phone numbers, [holds] the query; never a
+  /// Login's password (ADR 0064, 0075).
   static bool _holdsOwn(Note note, bool Function(String) holds) =>
       holds(note.visibleText) ||
       note.transcripts.values.any(holds) ||
       note.photoTexts.values.any(holds) ||
       note.attachmentTexts.values.any(holds) ||
       note.attachments.any((a) => holds(a.name)) ||
-      note.loginTexts.any(holds);
+      note.loginTexts.any(holds) ||
+      note.personTexts.any(holds);
 
   /// The making of the Checklist or Shopping List of each Note of
   /// [owners] whose Lines count now, and whether it is a Shopping List:

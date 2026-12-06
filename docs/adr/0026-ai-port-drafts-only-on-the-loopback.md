@@ -161,3 +161,7 @@ Amended by obf-1237 (ADR 0072): `read_note` lists a Note's Relations both ways u
 ## The order of a Note's parts (obf-1238)
 
 Amended by obf-1238 (ADR 0073): `read_note` lists a Note's parts in the order it shows them (`parts`, the ids of the Notes holding `oldbrainfix.part_of` to it), in the AI port and in Ask alike; a part Hidden from AI is none. `order_parts` sets that order as a Pending Change through `Relations::order_parts`, a part left out keeping its place. The trust rules change: an AI Task may write a Note's `parts:order`, as its role lets it change the Note; like a Session's pool, the order may keep the hidden parts it named, and one newly naming a Note Hidden from AI is refused as unknown (`draft_reaches_hidden`). The review shows it as "Order of parts", one title a line.
+
+## Persons (obf-1241)
+
+Amended by obf-1241 (ADR 0075): `read_note` hands out a Person's fields under `person` and `find_notes` matches its names, company, emails and phone numbers, in the AI port and in Ask alike. `make_person` makes a Note a Person and sets the values given, `set_person` sets any of them; one left out stays, null or empty takes it off, a list given replaces the whole list, a birthday is `YYYY-MM-DD` or `--MM-DD`. The trust rules change: an AI Task may write a Note's `person:*` fields but its picture, `person:photo`, as its role lets it change the Note. The review groups them under "Persons changed". No tool turns a Person back into a Plain Note.

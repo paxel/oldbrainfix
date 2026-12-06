@@ -90,6 +90,7 @@ use oldbrainfix_core::note_kinds::{self, NoteKind};
 use oldbrainfix_core::offers::{self, HeldAreaOffer, OfferError, Transport};
 use oldbrainfix_core::one_time_codes::OneTimeCode;
 use oldbrainfix_core::packs::{self, OpenedPack, Pack, PackError, PackFrom, PackTicks};
+use oldbrainfix_core::person_notes::{PersonNote, PersonNotes};
 use oldbrainfix_core::profile::ProfileChoice;
 use oldbrainfix_core::relations::Relations;
 use oldbrainfix_core::routines::{HeadsUpUnit, heads_up_keys, routines_by_name};
@@ -184,6 +185,7 @@ use crate::occurrence_answers::{self, Answer, Answers};
 use crate::pack_view::{self, PackAsk};
 use crate::parts_view::{self, PartAsk, Parts};
 use crate::paste;
+use crate::person_note_view::{self, PersonAsk, PersonShown};
 use crate::person_view::{self, Comparing, PersonAction, PersonView, SendBack};
 use crate::photo_out;
 use crate::profile_view::{self, CardForm, ProfileAction, ProfileView, Square};
@@ -816,6 +818,7 @@ struct CardsRead {
     card_tallies: HashMap<String, TallyShown>,
     card_sessions: HashMap<String, SessionCardShown>,
     card_logins: HashMap<String, LoginCard>,
+    card_persons: HashMap<String, PersonNote>,
 }
 
 impl CardsRead {
@@ -844,6 +847,7 @@ impl CardsRead {
             card_tallies: view.card_tallies.clone(),
             card_sessions: view.card_sessions.clone(),
             card_logins: view.card_logins.clone(),
+            card_persons: view.card_persons.clone(),
         }
     }
 }
@@ -1038,6 +1042,9 @@ struct View {
     /// The Notes listed that are a Login, with what their cards show
     /// under their name: their username and first address (obf-1195).
     card_logins: HashMap<String, LoginCard>,
+    /// The Notes listed that are a Person, with what their cards show
+    /// under their name (obf-1241).
+    card_persons: HashMap<String, PersonNote>,
     /// The Notes listed whose text this Device may change from their
     /// cards, a table full screen (#128): its to change, not in the
     /// trash, in a format known here.
@@ -1139,6 +1146,10 @@ struct View {
     /// Device may make the selected Note one (obf-1195).
     login: Option<LoginShown>,
     makes_login: bool,
+    /// The Person of the selected Note while it is one, and whether this
+    /// Device may make the selected Note one (obf-1241).
+    person_note: Option<PersonShown>,
+    makes_person: bool,
     /// The Frog view's open and Done Frogs, while it shows, and whether
     /// its "Done" section is open.
     frogs_open: Vec<FrogShown>,
@@ -1296,6 +1307,9 @@ enum Dialog {
     /// The offer after the first Login, the Note with this id, was made
     /// (obf-1195): an Area of their own for passwords, Hidden from AI.
     PasswordsArea(String),
+    /// The offer after the first Person, the Note with this id, was made
+    /// (obf-1241): an Area of their own for people.
+    PeopleArea(String),
     /// The offer after an Import of passwords made the Area with this id
     /// (obf-1199): that Area Hidden from AI, as the Area for passwords is.
     PasswordsImport(String),
@@ -2263,6 +2277,17 @@ enum Action {
     UnmakeLogin(String),
     /// What the page of the Login open asked (obf-1195).
     Login(LoginAsk),
+    /// Makes the plain Note with this id a Person, its text kept
+    /// (obf-1241).
+    MakePerson(String),
+    /// Makes the Person with this id a plain Note again, its fields kept
+    /// unseen (obf-1241).
+    UnmakePerson(String),
+    /// What the page of the Person open asked (obf-1241).
+    PersonNote(PersonAsk),
+    /// Makes the Area for people and files the Person with this id into
+    /// it, as the offer after the first Person asks (obf-1241).
+    MakePeopleArea(String),
     /// Makes the Area for passwords, Hidden from AI, and files the Login
     /// with this id into it, as the offer after the first Login asks
     /// (obf-1195).
@@ -2795,6 +2820,8 @@ pub struct App {
     card_spawns: Option<CardSpawns>,
     /// What is typed into the fields of the Login open (obf-1195).
     login_typed: login_view::Typed,
+    /// What is typed into the fields of the Person open (obf-1241).
+    person_typed: person_note_view::Typed,
     /// The region the system reports, an ISO country code, which picks
     /// the units Tallies show unless this Device chose them.
     region: Option<String>,
@@ -3624,6 +3651,7 @@ impl App {
             tally_whose: HashMap::new(),
             lines: TypedLines::default(),
             login_typed: login_view::Typed::default(),
+            person_typed: person_note_view::Typed::default(),
             card_menu: None,
             card_spawns: None,
             region: region_of(sys_locale::get_locale().as_deref()),
@@ -9261,6 +9289,7 @@ impl App {
             card_tallies,
             card_sessions,
             card_logins,
+            card_persons,
         } = cards;
         // A card in the trash shows none, also kept from the Note shown
         // last.
@@ -9448,6 +9477,18 @@ impl App {
         };
         let makes_login = match &detail {
             Some((p, _)) if !p.note.is_trashed() => Logins::new(store).may_make(&p.note.id)?,
+            _ => false,
+        };
+        // Its fields only while it is a Person, in the trash too, to read
+        // (obf-1241).
+        let person_note = match &detail {
+            Some((p, _)) if kind == Some(NoteKind::Person) => {
+                person_note_view::read(store, &p.note.id)?
+            }
+            _ => None,
+        };
+        let makes_person = match &detail {
+            Some((p, _)) if !p.note.is_trashed() => PersonNotes::new(store).may_make(&p.note.id)?,
             _ => false,
         };
         let mut removable = HashSet::new();
@@ -9677,6 +9718,7 @@ impl App {
             sessions,
             card_sessions,
             card_logins,
+            card_persons,
             card_changes,
             card_may,
             hidden_notes,
@@ -9719,6 +9761,8 @@ impl App {
             makes_session,
             login,
             makes_login,
+            person_note,
+            makes_person,
             frogs_open,
             all_routines,
             all_newer,
@@ -11269,6 +11313,38 @@ impl App {
                 }
             }
             Action::Login(asked) => self.login_action(asked)?,
+            Action::MakePerson(id) => {
+                // A sync while the dialog was open may have changed it.
+                if PersonNotes::new(&self.store).may_make(&id)? {
+                    self.save_text()?;
+                    PersonNotes::new(&self.store).make(&id)?;
+                    self.show_kind_written(&id)?;
+                    // The first one offers an Area for people, unless
+                    // another dialog shows.
+                    if self.dialog.is_none()
+                        && PersonNotes::new(&self.store).offers_people_area(&id)?
+                    {
+                        self.dialog = Some(Dialog::PeopleArea(id));
+                    }
+                }
+            }
+            Action::UnmakePerson(id) => {
+                if PersonNotes::new(&self.store).may_change(&id)? {
+                    // What is typed into its fields is kept first.
+                    self.save_text()?;
+                    PersonNotes::new(&self.store).to_plain(&id)?;
+                    self.show_kind_written(&id)?;
+                }
+            }
+            Action::PersonNote(asked) => self.person_note_action(asked)?,
+            Action::MakePeopleArea(id) => {
+                self.dialog = None;
+                let name = self.t.desk_people_area_name();
+                // A sync while the dialog was open may have changed it.
+                if PersonNotes::new(&self.store).is_person(&id)? {
+                    PersonNotes::new(&self.store).make_people_area(name, Some(&id))?;
+                }
+            }
             Action::RemoveOneTimeCode(id) => {
                 self.dialog = None;
                 let logins = Logins::new(&self.store);
@@ -12640,6 +12716,32 @@ impl App {
                 }
             }
             LoginAsk::Keep | LoginAsk::Open(_) => {}
+        }
+        Ok(())
+    }
+
+    /// Does what the page of the Person open asked (obf-1241): keeps what
+    /// is typed into its fields; copies a phone number or an email
+    /// address, as kept; opens its website; makes one of the Note's photos
+    /// its picture. Copied says nothing (UI laws).
+    fn person_note_action(&mut self, asked: PersonAsk) -> oldbrainfix_core::Result<()> {
+        if let PersonAsk::Open(url) = asked {
+            self.open_url = Some(url);
+            return Ok(());
+        }
+        self.person_typed.keep(&self.store)?;
+        let Some(note) = self.person_typed.note().map(str::to_string) else {
+            return Ok(());
+        };
+        match asked {
+            PersonAsk::Copy(text) => self.put_copy(text, None),
+            PersonAsk::Picture(hash) => {
+                let persons = PersonNotes::new(&self.store);
+                if persons.may_change(&note)? {
+                    persons.set_photo(&note, Some(&hash))?;
+                }
+            }
+            PersonAsk::Keep | PersonAsk::Open(_) => {}
         }
         Ok(())
     }
@@ -14272,8 +14374,10 @@ impl App {
         // What was typed into its Lines first, by anyone who may add them
         // (#141).
         self.lines.keep(&self.store, &*self.wall)?;
-        // What is typed into a Login's fields (obf-1195).
+        // What is typed into a Login's fields (obf-1195), and a
+        // Person's (obf-1241).
         self.login_typed.keep(&self.store)?;
+        self.person_typed.keep(&self.store)?;
         self.save_note_text()?;
         self.save_sections()?;
         // Kept in the log: its crash copy goes (obf-1178).
@@ -18076,17 +18180,23 @@ impl App {
         let chosen = self.menu_cards();
         // None while one of them is of a Kind that never merges
         // (obf-1236).
-        let never = chosen
-            .iter()
-            .any(|id| self.view.tallies.contains(id) || self.view.sessions.contains(id));
+        let never = chosen.iter().any(|id| {
+            self.view.tallies.contains(id)
+                || self.view.sessions.contains(id)
+                || self.view.card_persons.contains_key(id)
+        });
         (!chosen.is_empty() && !never && self.selection != Selection::Trash)
             .then_some(Action::AskMergeNotes(chosen))
     }
 
     /// Whether the Note open is of a Kind that ever merges (obf-1236):
-    /// not a Tally or a Session, which have no Merge into….
+    /// not a Tally, a Session or a Person (obf-1241), which have no Merge
+    /// into….
     fn kind_merges(&self) -> bool {
-        !matches!(self.view.kind, Some(NoteKind::Tally | NoteKind::Session))
+        !matches!(
+            self.view.kind,
+            Some(NoteKind::Tally | NoteKind::Session | NoteKind::Person)
+        )
     }
 
     /// The keys over the cards of a Note list (#274), as the pointer
@@ -20122,7 +20232,10 @@ impl App {
             let along = (chosen.len() >= 2).then(|| Along {
                 changed: count(&self.view.card_may) as i64,
                 all: chosen.len() as i64,
-                merges: count(&self.view.tallies) + count(&self.view.sessions) == 0,
+                merges: count(&self.view.tallies) + count(&self.view.sessions) == 0
+                    && !chosen
+                        .iter()
+                        .any(|id| self.view.card_persons.contains_key(id)),
             });
             // Ctrl (Cmd on macOS) and Shift as the card is clicked (#148).
             let modifiers = ui.input(|i| i.modifiers);
@@ -20237,6 +20350,7 @@ impl App {
                     session: self.view.sessions.contains(id),
                     session_shown: self.view.card_sessions.get(id),
                     login: self.view.card_logins.get(id),
+                    person: self.view.card_persons.get(id),
                     menu: self.card_menu.as_ref(),
                     spawns: self.card_spawns.as_ref(),
                     changes: self.view.card_changes.contains(id),
@@ -20554,9 +20668,11 @@ impl App {
             .iter()
             .filter(|p| chosen.contains(&p.note.id))
             .all(|p| p.note.is_unsorted());
-        let merges = !chosen
-            .iter()
-            .any(|id| self.view.tallies.contains(id) || self.view.sessions.contains(id));
+        let merges = !chosen.iter().any(|id| {
+            self.view.tallies.contains(id)
+                || self.view.sessions.contains(id)
+                || self.view.card_persons.contains_key(id)
+        });
         ui.add_enabled_ui(self.top_dialog().is_none(), |ui| {
             let bar = ui.horizontal_wrapped(|ui| {
                 let text = ui.visuals().text_color();
@@ -21089,6 +21205,9 @@ impl App {
         // Its fields follow the Login open (obf-1195).
         self.login_typed
             .follow(self.view.login.as_ref().map(|shown| &shown.login));
+        // And those of the Person open (obf-1241).
+        self.person_typed
+            .follow(self.view.person_note.as_ref().map(|shown| &shown.person));
         let Some((placed, sections)) = &self.view.detail else {
             return;
         };
@@ -21109,6 +21228,8 @@ impl App {
         let typed = &mut self.lines;
         let login = self.view.login.as_ref();
         let login_typed = &mut self.login_typed;
+        let person = self.view.person_note.as_ref();
+        let person_typed = &mut self.person_typed;
         let note_frog = self.view.note_frog.as_ref();
         let may = self.view.may;
         let t = self.t;
@@ -21842,6 +21963,14 @@ impl App {
                         let mut asked = Vec::new();
                         login_view::page(ui, (&t, now), shown, login_typed, &mut asked);
                         actions.extend(asked.into_iter().map(Action::Login));
+                    }
+                    // Its fields, nothing while the Note is no Person
+                    // (obf-1241).
+                    if let Some(shown) = person {
+                        let mut asked = Vec::new();
+                        let photos = (&mut *cache, &**store);
+                        person_note_view::page(ui, &t, photos, shown, person_typed, &mut asked);
+                        actions.extend(asked.into_iter().map(Action::PersonNote));
                     }
                 });
                 // A Session's pool and count, each change written at once;
@@ -22858,6 +22987,21 @@ impl App {
                             }
                             if theme::main_action(ui, true, t.desk_passwords_area_make()) {
                                 actions.push(Action::MakePasswordsArea(note.clone()));
+                            }
+                        });
+                    }
+                    // Asked once, after the first Person (obf-1241); Not
+                    // now, Esc and a click beside it leave it as it is.
+                    Dialog::PeopleArea(note) => {
+                        title(ui, t.desk_people_area_question());
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.desk_people_area_detail()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            if design::row_button(ui, t.not_now()).clicked() {
+                                actions.push(Action::CloseDialog);
+                            }
+                            if theme::main_action(ui, true, t.desk_people_area_make()) {
+                                actions.push(Action::MakePeopleArea(note.clone()));
                             }
                         });
                     }
@@ -26124,6 +26268,17 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
             card_logins.insert(id.clone(), card);
         }
     }
+    // What a Person's card shows under its name (obf-1241).
+    let mut card_persons = HashMap::new();
+    for id in listed
+        .iter()
+        .filter(|id| !tallies.contains(*id) && !sessions.contains(*id))
+        .filter(|id| !card_logins.contains_key(*id))
+    {
+        if let Some(card) = person_note_view::card_of(store, id)? {
+            card_persons.insert(id.clone(), card);
+        }
+    }
     Ok(CardsRead {
         notes: placed,
         sections,
@@ -26141,6 +26296,7 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         card_tallies,
         card_sessions,
         card_logins,
+        card_persons,
     })
 }
 
@@ -29248,6 +29404,7 @@ impl KindShown {
                     choices
                         .extend((view.makes_session && view.advanced).then_some(NoteKind::Session));
                     choices.extend(view.makes_login.then_some(NoteKind::Login));
+                    choices.extend(view.makes_person.then_some(NoteKind::Person));
                 }
                 NoteKind::Checklist => {
                     choices.extend(plain(view.checklist.as_ref().is_some_and(|l| l.plain)));
@@ -29266,6 +29423,11 @@ impl KindShown {
                 // (obf-1195).
                 NoteKind::Login => {
                     let changes = view.login.as_ref().is_some_and(|l| l.changes);
+                    choices.extend(changes.then_some(NoteKind::Plain));
+                }
+                // Back to a plain Note, its fields kept unseen (obf-1241).
+                NoteKind::Person => {
+                    let changes = view.person_note.as_ref().is_some_and(|p| p.changes);
                     choices.extend(changes.then_some(NoteKind::Plain));
                 }
             }
@@ -29290,6 +29452,7 @@ fn kind_action(id: &str, from: NoteKind, to: NoteKind) -> Action {
     match to {
         NoteKind::Plain if from == NoteKind::Session => Action::UnmakeSession(id),
         NoteKind::Plain if from == NoteKind::Login => Action::UnmakeLogin(id),
+        NoteKind::Plain if from == NoteKind::Person => Action::UnmakePerson(id),
         NoteKind::Plain if from == NoteKind::ShoppingList => {
             Action::Shopping(ShoppingAction::ToPlain(id))
         }
@@ -29299,6 +29462,7 @@ fn kind_action(id: &str, from: NoteKind, to: NoteKind) -> Action {
         NoteKind::Tally => Action::Tally(TallyAction::Make(id)),
         NoteKind::Session => Action::MakeSession(id),
         NoteKind::Login => Action::MakeLogin(id),
+        NoteKind::Person => Action::MakePerson(id),
     }
 }
 
@@ -29439,6 +29603,7 @@ fn kind_look(t: &L10n, kind: NoteKind) -> (char, &'static str) {
         NoteKind::Tally => (icons::TALLY, t.tally_heading()),
         NoteKind::Session => (icons::SESSION, t.session()),
         NoteKind::Login => (icons::LOGIN, t.kind_login()),
+        NoteKind::Person => (icons::PERSON, t.kind_person()),
     }
 }
 
@@ -29998,6 +30163,9 @@ struct CardLook<'a> {
     /// What a Login shows under its name and description, its username
     /// and first address (obf-1195); `None` for a Note that is no Login.
     login: Option<&'a LoginCard>,
+    /// What a Person shows under its name and description (obf-1241);
+    /// `None` for a Note that is no Person.
+    person: Option<&'a PersonNote>,
     menu: Option<&'a CardMenu>,
     /// What that menu offers of Routines, read as it opens (#281).
     spawns: Option<&'a CardSpawns>,
@@ -33006,7 +33174,11 @@ fn note_card(
                                 }
                                 (None, None) => None,
                             };
-                            if lines.is_some() || look.tally || look.session || look.login.is_some()
+                            if lines.is_some()
+                                || look.tally
+                                || look.session
+                                || look.login.is_some()
+                                || look.person.is_some()
                             {
                                 // Its name as its title, its description folded
                                 // under it (#188), its Lines right under them.
@@ -33062,6 +33234,9 @@ fn note_card(
                                 // Never its password (obf-1195).
                                 if let Some(login) = look.login {
                                     login_view::card_rows(ui, login);
+                                }
+                                if let Some(person) = look.person {
+                                    person_note_view::card_rows(ui, t, person, true);
                                 }
                                 shown.extend(media_view::whole_media(
                                     ui,
@@ -33127,6 +33302,7 @@ fn note_card(
                         || look.tally
                         || look.session
                         || look.login.is_some()
+                        || look.person.is_some()
                     {
                         // Its name, then how many Lines are open, or the Tally's
                         // totals today, or the Session's next run and week (#191).
@@ -33154,6 +33330,8 @@ fn note_card(
                             shopping_view::card_count(ui, t, list);
                         } else if let Some(login) = look.login {
                             login_view::card_rows(ui, login);
+                        } else if let Some(person) = look.person {
+                            person_note_view::card_rows(ui, t, person, false);
                         }
                         card_glance_lines(ui, look.glance);
                         return;
@@ -33454,7 +33632,13 @@ fn note_card(
         let pack_from = placed.pack_from.as_ref().filter(|_| look.changes);
         let hidden = spawns.and_then(|s| s.hidden);
         let kinds = menu.is_some_and(|m| {
-            m.make || m.make_shopping || m.to_plain || m.make_login || m.login_to_plain
+            m.make
+                || m.make_shopping
+                || m.to_plain
+                || m.make_login
+                || m.login_to_plain
+                || m.make_person
+                || m.person_to_plain
         });
         let on_agenda =
             menu.is_some_and(|m| m.on_agenda.is_some() || m.shopping_on_agenda.is_some());
@@ -33493,11 +33677,18 @@ fn note_card(
                             if menu.make_login && entry(ui, t.desk_make_login()) {
                                 picked = Some(Action::MakeLogin(note.id.clone()));
                             }
+                            // A Person's (obf-1241).
+                            if menu.make_person && entry(ui, t.desk_make_person()) {
+                                picked = Some(Action::MakePerson(note.id.clone()));
+                            }
                             if let Some(asked) = checklist_view::card_to_plain(ui, t, menu) {
                                 picked = Some(Action::Checklist(asked));
                             }
                             if menu.login_to_plain && entry(ui, t.checklist_to_plain()) {
                                 picked = Some(Action::UnmakeLogin(note.id.clone()));
+                            }
+                            if menu.person_to_plain && entry(ui, t.checklist_to_plain()) {
+                                picked = Some(Action::UnmakePerson(note.id.clone()));
                             }
                         });
                     }
@@ -33599,9 +33790,10 @@ fn note_card(
             ui.menu_button(RichText::new(t.editor_group_tidy()).color(text), |ui| {
                 // On an Unsorted Note's card the Merge is picked as a
                 // capture picks its Note (#308).
-                // None on a Tally or a Session, whose Kind never merges,
-                // greyed for a selection holding one (obf-1236).
-                let never = look.tally || look.session;
+                // None on a Tally, a Session or a Person, whose Kind never
+                // merges, greyed for a selection holding one (obf-1236,
+                // obf-1241).
+                let never = look.tally || look.session || look.person.is_some();
                 if look.may && (along.is_some() || !never) {
                     let merge = if note.is_unsorted() {
                         Action::AskAddToNote(one())

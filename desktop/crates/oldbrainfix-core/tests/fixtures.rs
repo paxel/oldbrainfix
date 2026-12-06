@@ -52,7 +52,7 @@ use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 44] = [
+const SCENARIOS: [&str; 45] = [
     "added-grammars",
     "area-order",
     "area-order-shown",
@@ -84,6 +84,7 @@ const SCENARIOS: [&str; 44] = [
     "notes",
     "parts",
     "passwords",
+    "persons",
     "place-merge",
     "places",
     "quiet-day",
@@ -3155,6 +3156,241 @@ fn notes_merge_by_kind_and_split_as_the_dart_core_has_it() -> TestResult {
     Ok(())
 }
 
+/// The generator's `persons` scenario (obf-1241).
+fn write_persons(store: &Store) -> Built {
+    persons_reads(store)?;
+    Ok(())
+}
+
+/// Writes the generator's `persons` scenario into `store` and reads what
+/// its `_persons` reads, at the same points, as `persons.json` holds it.
+fn persons_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::note_kinds::NoteKind;
+    use oldbrainfix_core::person_notes::{
+        Birthday, PersonAddress, PersonEmail, PersonNotes, PersonPhone, keys,
+    };
+    let notes = Notes::new(store);
+    let persons = PersonNotes::new(store);
+    let anna = notes
+        .capture("Anna Schmidt\nMet at the yoga class", None, None)?
+        .id;
+    let ben = notes.capture("Ben", None, None)?.id;
+    let plain = notes
+        .capture("Call Anna about the yoga class", None, None)?
+        .id;
+    let mut steps: Vec<Value> = Vec::new();
+    let mut step = |name: &str| -> Result<(), Box<dyn std::error::Error>> {
+        let mut read = serde_json::Map::new();
+        for id in [&anna, &ben, &plain] {
+            let person = persons.by_note(id)?.map(|p| {
+                json!({
+                    "prefix": p.prefix,
+                    "givenName": p.given_name,
+                    "middleName": p.middle_name,
+                    "familyName": p.family_name,
+                    "suffix": p.suffix,
+                    "birthday": p.birthday.map(|b| json!({"year": b.year, "month": b.month, "day": b.day})),
+                    "birthdayValue": p.birthday.map(|b| b.value()),
+                    "phones": p.phones.iter().map(PersonPhone::to_json).collect::<Vec<_>>(),
+                    "emails": p.emails.iter().map(PersonEmail::to_json).collect::<Vec<_>>(),
+                    "addresses": p.addresses.iter().map(PersonAddress::to_json).collect::<Vec<_>>(),
+                    "company": p.company,
+                    "role": p.role,
+                    "website": p.website,
+                    "photo": p.photo,
+                    "searchTexts": p.search_texts(),
+                })
+            });
+            read.insert(
+                id.clone(),
+                json!({
+                    "kind": kind_name(NoteKind::of(store, id)?),
+                    "mayMake": persons.may_make(id)?,
+                    "mayChange": persons.may_change(id)?,
+                    "offersPeopleArea": persons.offers_people_area(id)?,
+                    "place": store.current(id, note_keys::PLACE)?,
+                    "person": person,
+                }),
+            );
+        }
+        steps.push(json!({"step": name, "notes": read}));
+        Ok(())
+    };
+    let mut refused: Vec<&str> = Vec::new();
+    let mut refuse = |what: &'static str, result: oldbrainfix_core::Result<()>| {
+        if result.is_err() {
+            refused.push(what);
+        }
+    };
+    let phone = |label: &str, number: &str| PersonPhone {
+        label: label.into(),
+        number: number.into(),
+    };
+    let email = |label: &str, address: &str| PersonEmail {
+        label: label.into(),
+        address: address.into(),
+    };
+
+    step("captured")?;
+    persons.make(&anna)?;
+    step("anna made")?;
+    persons.set_text(&anna, keys::PREFIX, Some(" Dr. "))?;
+    persons.set_text(&anna, keys::GIVEN_NAME, Some("Anna"))?;
+    persons.set_text(&anna, keys::MIDDLE_NAME, Some("Maria"))?;
+    persons.set_text(&anna, keys::FAMILY_NAME, Some("Schmidt"))?;
+    persons.set_text(&anna, keys::SUFFIX, Some(""))?;
+    persons.set_text(&anna, keys::COMPANY, Some("Rosengarten GmbH"))?;
+    persons.set_text(&anna, keys::ROLE, Some("Gärtnerin"))?;
+    persons.set_text(&anna, keys::WEBSITE, Some("https://rosengarten.example"))?;
+    persons.set_birthday(
+        &anna,
+        Some(Birthday {
+            year: Some(1980),
+            month: 5,
+            day: 3,
+        }),
+    )?;
+    persons.set_phones(
+        &anna,
+        &[
+            phone(" mobile ", "+49 171 5550123 "),
+            phone("", "030 1234"),
+            phone("mobile", "+49 171 5550123"),
+            phone("fax", "  "),
+        ],
+    )?;
+    persons.set_emails(
+        &anna,
+        &[
+            email("work", "anna@rosengarten.example"),
+            email("say \"hi\" \\", "anna.\u{201c}home\u{201d}@example.org"),
+            email("old", " "),
+        ],
+    )?;
+    persons.set_addresses(
+        &anna,
+        &[
+            PersonAddress {
+                label: "home".into(),
+                street: " Lindenweg 4 \n \nc/o Meier".into(),
+                postal_code: "10115".into(),
+                locality: "Berlin".into(),
+                country: "DE".into(),
+                ..PersonAddress::default()
+            },
+            PersonAddress {
+                label: "empty".into(),
+                ..PersonAddress::default()
+            },
+        ],
+    )?;
+    step("anna set")?;
+    persons.set_text(&anna, keys::GIVEN_NAME, Some("Anna"))?;
+    let phones = persons.by_note(&anna)?.ok_or("anna")?.phones;
+    persons.set_phones(&anna, &phones)?;
+    step("anna set again")?;
+    persons.make(&ben)?;
+    persons.set_birthday(
+        &ben,
+        Some(Birthday {
+            year: None,
+            month: 2,
+            day: 29,
+        }),
+    )?;
+    step("ben made")?;
+    persons.make_people_area("People", Some(&anna))?;
+    let mut areas = serde_json::Map::new();
+    for area in Places::new(store).areas()? {
+        areas.insert(area.name.clone(), json!({"icon": area.icon}));
+    }
+    step("area made")?;
+    refuse("field", persons.set_text(&anna, keys::PHOTO, Some("x")));
+    refuse("two lines", persons.set_phones(&anna, &[phone("", "1\n2")]));
+    refuse(
+        "no day",
+        persons.set_birthday(
+            &anna,
+            Some(Birthday {
+                year: None,
+                month: 2,
+                day: 30,
+            }),
+        ),
+    );
+    refuse("photo", persons.set_photo(&anna, Some("abc")));
+    store.append(&ben, keys::PHONES, Some("not json"), None)?;
+    store.append(
+        &ben,
+        keys::EMAILS,
+        Some(r#"{"address":"ben@example.org"}"#),
+        None,
+    )?;
+    store.append(
+        &ben,
+        keys::ADDRESSES,
+        Some(r#"[1,{"locality":"Hamburg","postal_code":20095,"x":true},{"label":"x"}]"#),
+        None,
+    )?;
+    store.append(&ben, keys::BIRTHDAY, Some("1981-02-29"), None)?;
+    step("ben as no app writes")?;
+    store.append(&ben, keys::BIRTHDAY, Some("--13-01"), None)?;
+    step("ben no month")?;
+    store.append(&ben, keys::BIRTHDAY, Some("--02-29"), None)?;
+    persons.to_plain(&ben)?;
+    step("ben plain")?;
+    persons.make(&ben)?;
+    step("ben made again")?;
+    let may_merge = json!({
+        "anna into ben": notes.may_merge_into(&anna, &ben)?,
+        "ben into anna": notes.may_merge_into(&ben, &anna)?,
+        "plain into anna": notes.may_merge_into(&plain, &anna)?,
+        "kindMerges": notes.kind_merges(&anna)?,
+    });
+    let search = Search::new(store);
+    let mut found = serde_json::Map::new();
+    for query in [
+        "rosengarten",
+        "5550123",
+        "anna@rosengarten",
+        "maria",
+        "gärtnerin",
+        "lindenweg",
+        "hamburg",
+    ] {
+        let ids: Vec<String> = search
+            .notes(query, None)?
+            .into_iter()
+            .map(|n| n.id)
+            .collect();
+        found.insert(query.to_string(), json!(ids));
+    }
+    Ok(json!({
+        "steps": steps,
+        "refused": refused,
+        "area": areas,
+        "mayMerge": may_merge,
+        "search": found,
+    }))
+}
+
+#[test]
+fn persons_read_and_write_as_the_dart_core_has_them() -> TestResult {
+    let expected = read_json(&fixtures().join("persons").join("persons.json"))?;
+    let store = writer_store()?;
+    let ours = persons_reads(&store)?;
+    for key in ["refused", "area", "mayMerge", "search"] {
+        assert_eq!(ours[key], expected[key], "{key}");
+    }
+    let steps = ours["steps"].as_array().ok_or("steps")?;
+    let theirs = expected["steps"].as_array().ok_or("steps")?;
+    assert_eq!(steps.len(), theirs.len());
+    for (ours, theirs) in steps.iter().zip(theirs) {
+        assert_eq!(ours, theirs, "{}", theirs["step"]);
+    }
+    Ok(())
+}
+
 /// The generator's `place-merge` scenario (obf-1221).
 fn write_place_merge(store: &Store) -> Built {
     use oldbrainfix_core::{Grooming, GroomingGroup};
@@ -4367,7 +4603,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 44] = [
+    let writers: [(&str, Writer); 45] = [
         ("added-grammars", write_added_grammars),
         ("area-order", write_area_order),
         ("area-order-shown", write_area_order_shown),
@@ -4399,6 +4635,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("notes", write_notes),
         ("parts", write_parts),
         ("passwords", write_passwords),
+        ("persons", write_persons),
         ("place-merge", write_place_merge),
         ("places", write_places),
         ("quiet-day", write_quiet_day),
@@ -6494,6 +6731,7 @@ fn kind_name(kind: oldbrainfix_core::note_kinds::NoteKind) -> &'static str {
         NoteKind::Tally => "tally",
         NoteKind::Session => "session",
         NoteKind::Login => "login",
+        NoteKind::Person => "person",
     }
 }
 

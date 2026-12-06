@@ -259,6 +259,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "note-read-pages",
                 text: L10n::spot_read_pages,
             },
+            // tip for obf-1241: on a Person's fields, what it keeps and that Search finds it by them.
+            Tip {
+                id: "note-person",
+                anchor: "note-person",
+                text: L10n::spot_desk_note_person,
+            },
         ],
     },
     Screen {

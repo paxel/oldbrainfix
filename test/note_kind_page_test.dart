@@ -92,6 +92,8 @@ void main() {
             .make(id, pool: [pool], count: 1, rule: SessionRule.rolling);
       case NoteKind.login:
         Logins(store).make(id);
+      case NoteKind.person:
+        PersonNotes(store).make(id);
       case NoteKind.plain:
     }
     notes.edit(id, 'Trip\n$description');

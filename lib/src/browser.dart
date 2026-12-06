@@ -1236,6 +1236,7 @@ List<Widget> diaryCards(
               shopping: (read: () => shoppingOf(note), lists: shopping),
               tally: notes,
               session: notes,
+              person: notes,
               kind: () =>
                   reads.kinds[note.id] ??= NoteKinds(notes.store).of(note.id),
               glance: () => reads.glances[note.id] ??= glances.of(

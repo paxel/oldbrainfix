@@ -87,6 +87,7 @@ pub mod open_with;
 pub mod pack_view;
 pub mod parts_view;
 pub mod paste;
+pub mod person_note_view;
 pub mod person_view;
 pub mod photo_out;
 pub mod popup;

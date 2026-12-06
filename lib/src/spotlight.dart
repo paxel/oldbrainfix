@@ -64,6 +64,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('editor-relate', (t) => t.spotEditorRelate),
     // tip for obf-1238: a Note's parts below it as one document.
     SpotlightItem('editor-parts', (t) => t.spotEditorParts),
+    // tip for obf-1241: a Person keeps names, birthday, phone numbers and addresses.
+    SpotlightItem('editor-person', (t) => t.spotEditorPerson),
     // Last, as the UI laws say (obf-1072).
     SpotlightItem('editor-add-part', (t) => t.spotEditorAddPart),
   ],

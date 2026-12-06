@@ -399,8 +399,9 @@ impl<'a> Search<'a> {
 }
 
 /// Whether the Note's own text, Transcripts, Photo Texts, Attachment
-/// Texts or file names, or a Login's username or addresses, `holds` the
-/// query; never its password (ADR 0064).
+/// Texts or file names, a Login's username or addresses, or a Person's
+/// names, company, emails or phone numbers, `holds` the query; never a
+/// Login's password (ADR 0064, 0075).
 fn holds_own(note: &Note, holds: &impl Fn(&str) -> bool) -> bool {
     holds(&note.visible_text())
         || note.transcripts.values().any(|t| holds(t))
@@ -408,6 +409,7 @@ fn holds_own(note: &Note, holds: &impl Fn(&str) -> bool) -> bool {
         || note.attachment_texts.values().any(|t| holds(t))
         || note.attachments.iter().any(|a| holds(&a.name))
         || note.login_texts.iter().any(|t| holds(t))
+        || note.person_texts.iter().any(|t| holds(t))
 }
 
 /// Those of `ids` not in `read` yet.

@@ -454,6 +454,35 @@ fn a_login_the_task_makes_shows_its_password_covered_until_clicked_and_a_star() 
 }
 
 #[test]
+fn a_person_the_task_makes_shows_each_field_by_its_name() -> TestResult {
+    let store = device()?;
+    let t = L10n::new("en");
+    let ann = Notes::new(&store).capture("Ann Smith", None, None)?.id;
+    let task = store.open_ai_task()?;
+    let wall = |at: DateTime<Utc>| at.naive_utc();
+    let args = json!({
+        "id": ann,
+        "givenName": "Ann",
+        "birthday": "1980-05-03",
+        "phones": [{"label": "mobile", "number": "0170 1234"}],
+    });
+    let out = store.ai_tool(&task, "make_person", &args, &wall)?;
+    assert!(!out.is_error, "{out:?}");
+
+    let harness = window(App::new(store.clone(), "en"));
+    assert_eq!(harness.state().selection(), &Selection::AiReview);
+    assert!(shows(&harness, t.ai_kind_person()));
+    assert!(shows(&harness, &t.ai_after(t.kind_person())));
+    assert!(shows(&harness, t.desk_person_given_name()));
+    assert!(shows(&harness, &t.ai_after("Ann")));
+    assert!(shows(&harness, t.desk_person_birthday()));
+    assert!(shows(&harness, &t.ai_after("3 May 1980")));
+    assert!(shows(&harness, t.desk_person_phones()));
+    assert!(shows(&harness, &t.ai_after("mobile: 0170 1234")));
+    Ok(())
+}
+
+#[test]
 fn how_a_shopping_list_shows_on_the_agenda_reads_in_the_words_of_the_choice() -> TestResult {
     let store = device()?;
     let t = L10n::new("en");

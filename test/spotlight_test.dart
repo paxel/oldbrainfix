@@ -44,6 +44,7 @@ const _new110 = {
     'editor-split',
     'editor-relate',
     'editor-parts',
+    'editor-person',
   ],
 };
 

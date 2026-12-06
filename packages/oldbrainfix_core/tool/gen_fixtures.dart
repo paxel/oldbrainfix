@@ -175,6 +175,24 @@ final _scenarios = <Scenario>[
     build: _mergeKinds,
   ),
   (
+    name: 'persons',
+    about:
+        'The Person kind (obf-1241): "Anna Schmidt" made a Person and '
+        'offered the Area People, its name parts, company, role, website, '
+        'a birthday with its year, phones, emails and postal addresses set '
+        'with blanks, lines without their value and the same twice; "Ben" '
+        'made one with a birthday on 29 February without a year, then no '
+        'more offered the Area; the Area People made with Anna filed into '
+        'it; refused: a field of no line, a number of two lines, a day '
+        'there is not and a photo the Note does not hold; values as no app '
+        'writes them: phones that are no JSON, emails that are no list, '
+        'addresses with an item that is no object and a part that is a '
+        'number, birthdays of no day; Ben back to a Plain Note and made '
+        'again, his fields with him. `persons.json` holds what was read '
+        'after each step, which Notes may merge and what search finds.',
+    build: _persons,
+  ),
+  (
     name: 'formats',
     about:
         'Texts written with their format, plain; texts written before '
@@ -6730,6 +6748,159 @@ final _favouriteIds = <String, String>{};
 /// The ids of the `favourites` scenario each read asks about.
 final _favouriteWatched = <String>[];
 
+/// What the `persons` scenario read after each of its steps (obf-1241).
+final _personsReads = <String, Object?>{};
+
+/// The `persons` scenario (obf-1241).
+void _persons(Store store) {
+  final notes = Notes(store);
+  final persons = PersonNotes(store);
+  final anna = notes.capture('Anna Schmidt\nMet at the yoga class').id;
+  final ben = notes.capture('Ben').id;
+  final plain = notes.capture('Call Anna about the yoga class').id;
+  final steps = <Map<String, Object?>>[];
+  _personsReads['steps'] = steps;
+  Object? birthday(Birthday? b) =>
+      b == null ? null : {'year': b.year, 'month': b.month, 'day': b.day};
+  void step(String name) => steps.add({
+    'step': name,
+    'notes': {
+      for (final id in [anna, ben, plain])
+        id: {
+          'kind': NoteKinds(store).of(id).name,
+          'mayMake': persons.mayMake(id),
+          'mayChange': persons.mayChange(id),
+          'offersPeopleArea': persons.offersPeopleArea(id),
+          'place': store.current(id, NoteKeys.place),
+          'person': switch (persons.byNote(id)) {
+            null => null,
+            final p => {
+              'prefix': p.prefix,
+              'givenName': p.givenName,
+              'middleName': p.middleName,
+              'familyName': p.familyName,
+              'suffix': p.suffix,
+              'birthday': birthday(p.birthday),
+              'birthdayValue': p.birthday?.value,
+              'phones': [for (final x in p.phones) x.toJson()],
+              'emails': [for (final x in p.emails) x.toJson()],
+              'addresses': [for (final x in p.addresses) x.toJson()],
+              'company': p.company,
+              'role': p.role,
+              'website': p.website,
+              'photo': p.photo,
+              'searchTexts': p.searchTexts,
+            },
+          },
+        },
+    },
+  });
+  final refused = <String>[];
+  _personsReads['refused'] = refused;
+  void refuse(String what, void Function() body) {
+    try {
+      body();
+    } on ArgumentError {
+      refused.add(what);
+    }
+  }
+
+  step('captured');
+  persons.make(anna);
+  step('anna made');
+  persons
+    ..setText(anna, PersonKeys.prefix, ' Dr. ')
+    ..setText(anna, PersonKeys.givenName, 'Anna')
+    ..setText(anna, PersonKeys.middleName, 'Maria')
+    ..setText(anna, PersonKeys.familyName, 'Schmidt')
+    ..setText(anna, PersonKeys.suffix, '')
+    ..setText(anna, PersonKeys.company, 'Rosengarten GmbH')
+    ..setText(anna, PersonKeys.role, 'Gärtnerin')
+    ..setText(anna, PersonKeys.website, 'https://rosengarten.example')
+    ..setBirthday(anna, const Birthday(year: 1980, month: 5, day: 3))
+    ..setPhones(anna, const [
+      PersonPhone(label: ' mobile ', number: '+49 171 5550123 '),
+      PersonPhone(number: '030 1234'),
+      PersonPhone(label: 'mobile', number: '+49 171 5550123'),
+      PersonPhone(label: 'fax', number: '  '),
+    ])
+    ..setEmails(anna, const [
+      PersonEmail(label: 'work', address: 'anna@rosengarten.example'),
+      PersonEmail(
+        label: 'say "hi" \\',
+        address: 'anna.\u201chome\u201d@example.org',
+      ),
+      PersonEmail(label: 'old', address: ' '),
+    ])
+    ..setAddresses(anna, const [
+      PersonAddress(
+        label: 'home',
+        street: ' Lindenweg 4 \n \nc/o Meier',
+        postalCode: '10115',
+        locality: 'Berlin',
+        country: 'DE',
+      ),
+      PersonAddress(label: 'empty'),
+    ]);
+  step('anna set');
+  persons.setText(anna, PersonKeys.givenName, 'Anna');
+  persons.setPhones(anna, [for (final p in persons.byNote(anna)!.phones) p]);
+  step('anna set again');
+  persons.make(ben);
+  persons.setBirthday(ben, const Birthday(month: 2, day: 29));
+  step('ben made');
+  persons.makePeopleArea('People', noteId: anna);
+  _personsReads['area'] = {
+    for (final area in Places(store).areas()) area.name: {'icon': area.icon},
+  };
+  step('area made');
+  refuse('field', () => persons.setText(anna, PersonKeys.photo, 'x'));
+  refuse(
+    'two lines',
+    () => persons.setPhones(anna, const [PersonPhone(number: '1\n2')]),
+  );
+  refuse(
+    'no day',
+    () => persons.setBirthday(anna, const Birthday(month: 2, day: 30)),
+  );
+  refuse('photo', () => persons.setPhoto(anna, 'abc'));
+  store.append(ben, PersonKeys.phones, 'not json');
+  store.append(ben, PersonKeys.emails, '{"address":"ben@example.org"}');
+  store.append(
+    ben,
+    PersonKeys.addresses,
+    '[1,{"locality":"Hamburg","postal_code":20095,"x":true},{"label":"x"}]',
+  );
+  store.append(ben, PersonKeys.birthday, '1981-02-29');
+  step('ben as no app writes');
+  store.append(ben, PersonKeys.birthday, '--13-01');
+  step('ben no month');
+  store.append(ben, PersonKeys.birthday, '--02-29');
+  persons.toPlain(ben);
+  step('ben plain');
+  persons.make(ben);
+  step('ben made again');
+  _personsReads['mayMerge'] = {
+    'anna into ben': notes.mayMergeInto(anna, ben),
+    'ben into anna': notes.mayMergeInto(ben, anna),
+    'plain into anna': notes.mayMergeInto(plain, anna),
+    'kindMerges': notes.kindMerges(anna),
+  };
+  final search = Search(store);
+  _personsReads['search'] = {
+    for (final query in [
+      'rosengarten',
+      '5550123',
+      'anna@rosengarten',
+      'maria',
+      'gärtnerin',
+      'lindenweg',
+      'hamburg',
+    ])
+      query: [for (final n in search.notes(query)) n.id],
+  };
+}
+
 /// What the `merge-kinds` scenario read after each of its steps
 /// (obf-1236).
 final _mergeKindsReads = <String, Object?>{};
@@ -10444,6 +10615,33 @@ void _askToolsFixture(Directory root) {
       LoginKeys.passkey('cred-1'),
       '{"key":"PASSKEYSECRET"}',
     );
+    // A Person (obf-1241): Ask reads its fields and finds it by its
+    // names, company, emails and phone numbers.
+    final anna = notes.capture(
+      'Anna Schmidt\nMet at the yoga class',
+      place: home.id,
+    );
+    final persons = PersonNotes(store);
+    persons.make(anna.id);
+    persons.setText(anna.id, PersonKeys.givenName, 'Anna');
+    persons.setText(anna.id, PersonKeys.familyName, 'Schmidt');
+    persons.setText(anna.id, PersonKeys.company, 'Rosengarten GmbH');
+    persons.setBirthday(anna.id, const Birthday(month: 5, day: 3));
+    persons.setPhones(anna.id, [
+      const PersonPhone(label: 'mobile', number: '+49 171 5550123'),
+    ]);
+    persons.setEmails(anna.id, [
+      const PersonEmail(label: 'work', address: 'anna@rosengarten.example'),
+    ]);
+    persons.setAddresses(anna.id, [
+      const PersonAddress(
+        label: 'home',
+        street: 'Lindenweg 4',
+        postalCode: '10115',
+        locality: 'Berlin',
+        country: 'DE',
+      ),
+    ]);
     // Relations (obf-1237): read_note names them both ways; one to a
     // Note Hidden from AI is none.
     final relations = Relations(store);
@@ -10500,6 +10698,7 @@ void _askToolsFixture(Directory root) {
         older.id,
         gone.id,
         bankLogin.id,
+        anna.id,
         'note:gone',
       ])
         ('read_note', {'id': id}),
@@ -10554,6 +10753,12 @@ void _askToolsFixture(Directory root) {
         'find_notes',
         {
           'words': ['Tiger-Lily-58', 'OTTERSECRET', 'PASSKEYSECRET'],
+        },
+      ),
+      (
+        'find_notes',
+        {
+          'words': ['rosengarten', '5550123', 'anna@rosengarten'],
         },
       ),
       ('find_notes', {'words': <String>[]}),
@@ -17451,6 +17656,12 @@ Future<void> main(List<String> args) async {
             'reads': _groomingReads,
             'done': _groomingDone,
           })}\n',
+        );
+      }
+      if (scenario.name == 'persons') {
+        _write(
+          File('${out.path}/persons.json'),
+          '${_json.convert(_personsReads)}\n',
         );
       }
       if (scenario.name == 'merge-kinds') {

@@ -17,6 +17,7 @@ use oldbrainfix_core::frogs::keys as frog_keys;
 use oldbrainfix_core::highlight::Grammars;
 use oldbrainfix_core::logins::keys as login_keys;
 use oldbrainfix_core::notes::keys as note_keys;
+use oldbrainfix_core::person_notes::keys as person_keys;
 use oldbrainfix_core::places::keys as place_keys;
 use oldbrainfix_core::relations::{Relation, keys as relation_keys, read_parts_order};
 use oldbrainfix_core::routines::{heads_up_keys, keys as routine_keys};
@@ -131,6 +132,7 @@ pub fn kind_label(t: &L10n, kind: AiChangeKind) -> &'static str {
         AiChangeKind::Tally => t.ai_kind_tally(),
         AiChangeKind::List => t.ai_kind_list(),
         AiChangeKind::Login => t.ai_kind_login(),
+        AiChangeKind::Person => t.ai_kind_person(),
         AiChangeKind::Frog => t.ai_kind_frog(),
         AiChangeKind::Routine => t.ai_kind_routine(),
         AiChangeKind::Session => t.ai_kind_session(),
@@ -375,6 +377,14 @@ fn change_line(
                 synced: change.synced,
                 diff: false,
                 secret: true,
+            }));
+        }
+        // A Person's values (obf-1241), each by its name, its lists one
+        // a line.
+        (note_keys::TYPE_NOTE, field) if person_keys::ALL.contains(&field) => {
+            let label = crate::person_note_view::field_label(t, field);
+            return Ok(words(label.to_string(), &|v| {
+                crate::person_note_view::field_text(t, field, v)
             }));
         }
         // The user's own star (obf-1260), on the entity `star:<id>`.
@@ -658,13 +668,14 @@ fn language_text(t: &L10n, grammars: &Grammars, scope: Option<&str>) -> String {
     }
 }
 
-/// What a Note is by its `kind`: a Checklist, a Shopping List or a plain
-/// Note.
+/// What a Note is by its `kind`: a Checklist, a Shopping List, a Login,
+/// a Person (obf-1241) or a plain Note.
 fn list_text(t: &L10n, kind: Option<&str>) -> &'static str {
     match parse_list_kind(kind).map(|(list, _)| list) {
         Some(line_keys::CHECKLIST) => t.checklist_heading(),
         Some(shopping_keys::SHOPPING) => t.shopping_heading(),
         Some(login_keys::LOGIN) => t.kind_login(),
+        Some(person_keys::PERSON) => t.kind_person(),
         _ => t.ai_plain_note(),
     }
 }
