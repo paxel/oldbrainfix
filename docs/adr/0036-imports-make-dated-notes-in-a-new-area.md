@@ -34,7 +34,7 @@ A Note is captured when its file was last changed, and every entry the Import wr
 
 ## The Area
 
-The Notes land in a new private Area named as the app says, such as "From Notes" or the folder's name. An Import never mixes its Notes into an Area there already: when an Area has that name, the new one is named with " (2)" after it, or the first of " (3)", " (4)" and so on that is free. The Area's entries are dated now.
+The Notes land in a new private Area named as the app says, such as "From Notes" or the folder's name. An Import never mixes its Notes into an Area there already: when an Area has that name, the new one is named with " (2)" after it, or the first of " (3)", " (4)" and so on that is free. Since obf-1220 a name counts as had whatever its case and the spaces at its ends, as Add and Rename compare names (`Places.freeAreaName`, `Places::free_area_name`, ADR 0069). The Area's entries are dated now.
 
 The Notes are filed into the Area at once, so none of them is Unsorted and no Nudge comes for them, and no Nudge time is written. A Note of an old date left Unsorted would bring the Nudge at once, for every file of the folder.
 

@@ -6,14 +6,21 @@
 //! the model has read, and a question not answered stays under its
 //! question with its cause and fix until the next is asked (#317). The
 //! questions stand as a thread, the oldest first, the question field
-//! under it (#315): each with "Edit", which puts it into the field to
-//! ask again, and Up in the empty field fetches the last one. Each
+//! under it (#315), each question at the right in a tinted bubble, its
+//! answer under it at the left, as chat apps show them (obf-1230): each
+//! with "Edit" at the bubble's left, which puts it into the field to
+//! ask again. Up and Down in the field step through the last 100
+//! questions asked on this Device (obf-1231), kept through Start over,
+//! from what was typed to an empty field under it. Each
 //! answer shows with links to the Notes it came from, then to the other
 //! Notes the model read for it under "Also read" (#314), which open them,
 //! and "Copy text", "Keep as Note", "Add to Note…" and "Save as
 //! Markdown…" (#316), and "Report answer", which opens a mail to the
 //! developer with the question, the answer, the provider and the model
-//! (obf-1193). The model only reads: it changes nothing (ADR 0058). The thread is gone once the list shows another place.
+//! (obf-1193). What the model changed waits as an AI Task for its
+//! review. The thread stays until Start over (obf-1228, ADR 0051): kept
+//! on this Device after each answer, Keep as Note and Add to Note…, it
+//! comes back when the list shows the panel again, also after a restart.
 //!
 //! The AI settings' card where the provider is entered is here too: the
 //! protocol, the base URL of an OpenAI-compatible provider, the model and
@@ -22,6 +29,7 @@
 use egui::text::{CCursor, CCursorRange};
 use egui::{Align, Id, Key, Layout, RichText, Ui};
 use oldbrainfix_core::ask::{Answer, AskError, Exchange, Protocol, Provider, Unready};
+use oldbrainfix_core::ask_thread::ThreadEntry;
 use oldbrainfix_core::share::NoteShare;
 use oldbrainfix_core::{markdown, text_format};
 
@@ -32,8 +40,8 @@ use crate::l10n::L10n;
 use crate::text_marks_view::{self, BoxLook};
 use crate::theme::{self, Tones};
 
-/// The questions asked in the panel since it showed, the oldest first,
-/// and the one being asked.
+/// The questions asked in the panel, the oldest first, as kept on this
+/// Device until Start over (obf-1228), and the one being asked.
 #[derive(Debug, Default)]
 pub struct AskPanel {
     /// What is typed in the question field.
@@ -54,6 +62,16 @@ pub struct AskPanel {
     /// Whether the thread scrolls to its newest question, once it was
     /// asked or came back (#315).
     pub scroll: bool,
+    /// The questions asked on this Device, the oldest first, which Up
+    /// and Down step through (obf-1231); Start over leaves them.
+    pub history: Vec<String>,
+    /// What was typed, the newest step of Up and Down (obf-1231).
+    pub draft: String,
+    /// How many questions back Up went from what was typed (obf-1231).
+    pub back: usize,
+    /// Whether Down went past what was typed to the empty field under it
+    /// (obf-1231).
+    pub blank: bool,
 }
 
 /// A question not answered (#317): why, how to fix it, and what the
@@ -75,20 +93,50 @@ impl AskPanel {
             && self.failed.is_none()
     }
 
-    /// The last question asked, which Up in the empty field fetches
-    /// (#315): the one not answered, else the newest answered.
-    pub fn last_question(&self) -> Option<&str> {
-        match &self.failed {
-            Some(failed) => Some(&failed.question),
-            None => self.exchanges.last().map(|asked| asked.question.as_str()),
-        }
-    }
-
     /// Puts `question` into the field to be asked again, the cursor at
     /// its end (#315).
     pub fn put(&mut self, question: &str) {
         self.question = question.to_string();
         self.focus = true;
+        self.to_end = true;
+        self.typed();
+    }
+
+    /// What the field holds now is what was typed, the newest step of Up
+    /// and Down (obf-1231).
+    pub fn typed(&mut self) {
+        self.draft = self.question.clone();
+        self.back = 0;
+        self.blank = false;
+    }
+
+    /// Up (`older`) or Down in the field (obf-1231): Up an older question
+    /// asked, Down a newer one, then what was typed, then the empty
+    /// field, the cursor at the end; past the oldest question or the
+    /// empty field nothing moves. Typed text does not filter them, as
+    /// fish's history does not.
+    pub fn step(&mut self, older: bool) {
+        // 0 the empty field, 1 what was typed, 1 + n the n-th newest.
+        let at = if self.blank { 0 } else { self.back + 1 };
+        let to = if older {
+            (at + 1).min(self.history.len() + 1)
+        } else {
+            at.saturating_sub(1)
+        };
+        if to == at {
+            return;
+        }
+        let text = match to {
+            0 => String::new(),
+            1 => self.draft.clone(),
+            n => {
+                let newest = self.history.len().saturating_sub(n - 1);
+                self.history.get(newest).cloned().unwrap_or_default()
+            }
+        };
+        self.blank = to == 0;
+        self.back = to.saturating_sub(1);
+        self.question = text;
         self.to_end = true;
     }
 
@@ -129,6 +177,20 @@ pub struct Asked {
     pub model: String,
 }
 
+impl Asked {
+    /// It as this Device keeps it in the thread (obf-1228).
+    pub fn entry(&self) -> ThreadEntry {
+        ThreadEntry {
+            question: self.question.clone(),
+            answer: self.answer.clone(),
+            provider: self.provider.clone(),
+            model: self.model.clone(),
+            kept: self.kept.clone(),
+            added: self.added.as_ref().map(|(id, _)| id.clone()),
+        }
+    }
+}
+
 /// What was asked of the panel.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AskAsked {
@@ -154,6 +216,8 @@ pub enum AskAsked {
     Report(usize),
     /// Opens a Note an answer came from, or the one it was kept as.
     OpenNote(String),
+    /// Shows the review of the AI Task.
+    Review,
     /// Opens the AI settings at the provider's card (#335).
     Settings,
     /// Shows why the question failed, with the provider's message and
@@ -164,6 +228,10 @@ pub enum AskAsked {
 /// What the panel shows besides its questions.
 pub struct PanelShown<'a> {
     pub provider: &'a Provider,
+    /// Whether an AI Task waits, its changes for review.
+    pub task_waits: bool,
+    /// Whether its review may show: the AI port is closed.
+    pub reviews: bool,
 }
 
 /// Why a question was not answered, how to fix it, and what the
@@ -217,7 +285,8 @@ pub fn unready_line(t: &L10n, unready: Unready) -> &'static str {
 }
 
 /// The panel: its heading, whom the questions go to and what is sent,
-/// the questions asked as a thread, the oldest first (#315): each answered with "Edit", its answer, the Notes
+/// the review an AI Task waits for, the questions asked as a thread, the
+/// oldest first (#315): each answered with "Edit", its answer, the Notes
 /// it came from and what can be done with it (#316), then the one asked
 /// with its status line, or the last one not answered with its cause and
 /// fix (#317);
@@ -243,6 +312,15 @@ pub fn page(
                 .small()
                 .color(weak),
         );
+    }
+    if shown.task_waits {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(t.ask_task_waits()).color(text));
+            let review = egui::Button::new(RichText::new(t.ai_review_open()).color(text));
+            if ui.add_enabled(shown.reviews, review).clicked() {
+                asked.push(AskAsked::Review);
+            }
+        });
     }
     ui.add_space(6.0);
     // The field under the thread: laid out from the bottom up, so the
@@ -287,27 +365,35 @@ fn field_rows(
             });
         });
     }
-    // Up in the empty field fetches the last question (#315).
-    let typing = ui.memory(|m| m.has_focus(id));
-    if typing
-        && !asking
-        && panel.question.is_empty()
-        && ui.input(|i| i.key_pressed(Key::ArrowUp))
-        && let Some(last) = panel.last_question().map(str::to_string)
-    {
-        panel.put(&last);
+    // Up and Down in the field step through the questions asked
+    // (obf-1231), taken before the one-line field moves its cursor.
+    if ui.memory(|m| m.has_focus(id)) && !asking {
+        for (key, older) in [(Key::ArrowUp, true), (Key::ArrowDown, false)] {
+            if ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, key)) {
+                panel.step(older);
+            }
+        }
     }
     ui.horizontal(|ui| {
         let width = (ui.available_width() - 220.0).max(160.0);
+        // What is typed and its hint at the answers' size, content's
+        // (obf-1229).
+        let font = egui::FontId::proportional(theme::content(ui, theme::CONTENT));
         let field = ui.add_enabled(
             !asking,
             crate::theme::field(ui, &mut panel.question)
                 .id(id)
-                .hint_text(t.ask_hint())
+                .font(font.clone())
+                .margin(theme::field_margin(ui, &font))
+                .hint_text(RichText::new(t.ask_hint()).font(font))
                 .text_color(text)
                 .desired_width(width),
         );
         name_field(ui, &field, t.ask_hint());
+        // What is typed is the newest step of Up and Down (obf-1231).
+        if field.changed() {
+            panel.typed();
+        }
         if panel.focus && !asking {
             field.request_focus();
             if !ui.is_sizing_pass() && field.has_focus() {
@@ -374,13 +460,10 @@ fn thread(
                     ui.scroll_to_cursor(Some(Align::TOP));
                 }
                 embossed(ui, tones, false, None, |ui| {
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label(RichText::new(&exchange.question).strong());
-                        let edit = egui::Button::new(RichText::new(t.edit()).color(text));
-                        if ui.add_enabled(!asking, edit).clicked() {
-                            asked.push(AskAsked::Edit(at));
-                        }
-                    });
+                    let edit = Some((t.edit(), !asking));
+                    if question_bubble(ui, &exchange.question, edit) {
+                        asked.push(AskAsked::Edit(at));
+                    }
                     answer_rows(ui, t, (at, exchange, &exchange.answer), asked);
                 });
             }
@@ -389,7 +472,7 @@ fn thread(
             }
             if let Some(question) = &panel.asking {
                 embossed(ui, tones, false, None, |ui| {
-                    ui.label(RichText::new(question).strong());
+                    question_bubble(ui, question, None);
                     ui.horizontal(|ui| {
                         ui.spinner();
                         let status = match panel.read {
@@ -401,7 +484,7 @@ fn thread(
                 });
             } else if let Some(failed) = &panel.failed {
                 embossed(ui, tones, false, None, |ui| {
-                    ui.label(RichText::new(&failed.question).strong());
+                    question_bubble(ui, &failed.question, None);
                     ui.label(RichText::new(&failed.cause).color(error));
                     ui.label(RichText::new(&failed.fix).color(text));
                     if ui
@@ -413,6 +496,70 @@ fn thread(
                 });
             }
         });
+}
+
+/// The room a question's bubble leaves at its left where no Edit stands
+/// beside it, as chat apps leave it (obf-1230).
+const BUBBLE_ROOM: f32 = 48.0;
+
+/// The room between a question's bubble and its words (obf-1230).
+const BUBBLE_PAD: egui::Margin = egui::Margin::symmetric(12, 8);
+
+/// A question of the thread as chat apps show one (obf-1230): at the
+/// right in a bubble tinted with the accent's container tone, its bottom
+/// right corner nearly square, no outline or shadow, so no card in the
+/// card; its words at the answers' size, which grows with Text size as
+/// they do; the answer stands under it at the left. With `edit`, its
+/// words and whether it may be clicked, Edit stands at the bubble's left;
+/// whether it was clicked.
+fn question_bubble(ui: &mut Ui, question: &str, edit: Option<(&str, bool)>) -> bool {
+    let (fill, ink) = theme::question_bubble(ui.visuals().dark_mode);
+    let pad = BUBBLE_PAD.sum();
+    let edit = edit.map(|(words, enabled)| {
+        let label = RichText::new(words).color(ui.visuals().text_color());
+        (label, enabled)
+    });
+    let room = match &edit {
+        Some((label, _)) => {
+            let words = egui::WidgetText::from(label.clone()).into_galley(
+                ui,
+                Some(egui::TextWrapMode::Extend),
+                f32::INFINITY,
+                egui::TextStyle::Button,
+            );
+            words.size().x + 2.0 * ui.spacing().button_padding.x + ui.spacing().item_spacing.x
+        }
+        None => BUBBLE_ROOM,
+    };
+    let font = egui::FontId::proportional(theme::content(ui, theme::CONTENT));
+    let words = egui::WidgetText::from(RichText::new(question).font(font).color(ink)).into_galley(
+        ui,
+        Some(egui::TextWrapMode::Wrap),
+        (ui.available_width() - room - pad.x).max(1.0),
+        egui::FontSelection::Default,
+    );
+    let height = words.size().y + pad.y;
+    let mut clicked = false;
+    ui.allocate_ui_with_layout(
+        egui::vec2(ui.available_width(), height),
+        Layout::right_to_left(Align::Center),
+        |ui| {
+            egui::Frame::new()
+                .fill(fill)
+                .corner_radius(egui::CornerRadius {
+                    nw: 16,
+                    ne: 16,
+                    sw: 16,
+                    se: 4,
+                })
+                .inner_margin(BUBBLE_PAD)
+                .show(ui, |ui| ui.add(egui::Label::new(words)));
+            if let Some((label, enabled)) = edit {
+                clicked = ui.add_enabled(enabled, egui::Button::new(label)).clicked();
+            }
+        },
+    );
+    clicked
 }
 
 /// An answer as Markdown, its links opening the Notes they name, whether
@@ -431,11 +578,12 @@ fn answer_rows(
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
     let look = BoxLook::default();
+    // Content, as a Note's text, growing with Text size (obf-1229).
     let spots = text_marks_view::formatted_label(
         ui,
         (&answer.text, text_format::MARKDOWN, &look),
         (0, answer.text.len()),
-        (None, text),
+        (Some(theme::CONTENT), text),
         false,
     );
     let of = Id::unique(("ask answer", at));

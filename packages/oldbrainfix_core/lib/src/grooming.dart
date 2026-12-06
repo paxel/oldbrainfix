@@ -95,9 +95,6 @@ enum VersionWhy {
 /// Why Notes are offered as one subject (obf-1210), the first that
 /// joined two of them in this order.
 enum SubjectWhy {
-  /// Logins of the same username for one web domain or Android app.
-  login,
-
   /// The same title.
   title,
 
@@ -152,17 +149,49 @@ final class OneSubject extends MergeGroup {
   });
 }
 
+/// Two Areas, or two Topics of one Area, of one name ([Places.nameKey],
+/// obf-1221), as sync, a Shared Area, a Pack or an Import can bring
+/// them: Do it merges [other] into [keep] ([Places.mergePlace]) where
+/// [mergeable] says so, and the offer can be turned round; else the
+/// clash is named and a Rename offered.
+final class SameName extends GroomingGroup {
+  /// The place kept: a help Area first, then the first written
+  /// ([Places.byAge]).
+  final String keep;
+
+  /// The place merged into [keep].
+  final String other;
+
+  /// The Area of the two Topics; null for two Areas.
+  final String? areaId;
+
+  /// The name of [keep] as stored.
+  final String name;
+
+  /// Whether Do it may merge them, either way round: [Places.mayMerge]
+  /// allows it, and for two Areas neither has an Area Lock.
+  final bool mergeable;
+
+  const SameName({
+    required this.keep,
+    required this.other,
+    required this.areaId,
+    required this.name,
+    required this.mergeable,
+  });
+}
+
 /// Two Notes found alike by their indexes in a list and why, as the
 /// index of a [VersionWhy] or [SubjectWhy].
 typedef _Edge = (int, int, int);
 
 /// Grooming (obf-1209, ADR 0067): finds exact duplicates, junk and the
 /// Notes left in an import Area, and since obf-1210 older versions and
-/// Notes of one subject, only when asked, and does what a group
-/// proposes. It reads the user's own Notes: those filed nowhere and
-/// those of an Area neither shared nor closed; a Shared Area is
-/// everyone's in it and is left alone. The same in both cores
-/// (`grooming.rs`).
+/// Notes of one subject, and since obf-1221 Areas and Topics of one
+/// name, only when asked, and does what a group proposes. It reads the
+/// user's own Notes: those filed nowhere and those of an Area neither
+/// shared nor closed; a Shared Area is everyone's in it and is left
+/// alone, but for its name. The same in both cores (`grooming.rs`).
 class Grooming {
   final Store store;
 
@@ -172,12 +201,13 @@ class Grooming {
   /// the Note kept, oldest first; the junk, empty Notes before Checklists
   /// with every Line checked; the import Areas by when they were made;
   /// the older versions, then the Notes of one subject, each by the
-  /// capture of the Note kept, oldest first. The Notes of an Area of
-  /// [closed], the locked Areas not open now, are left out; a Note in an
-  /// Area of [locked], the Areas with a lock, is the one a group keeps
-  /// first. Days are the days of [wallClock]. [stop] is asked between the
-  /// Notes; once it says so, the search ends with null. Nothing is
-  /// written.
+  /// capture of the Note kept, oldest first; last the places of one name
+  /// ([SameName]). The Notes of an Area of [closed], the locked Areas not
+  /// open now, are left out, and so are its Topics; a Note in an Area of
+  /// [locked], the Areas with a lock, is the one a group keeps first, and
+  /// such an Area is merged with none. Days are the days of [wallClock].
+  /// [stop] is asked between the Notes; once it says so, the search ends
+  /// with null. Nothing is written.
   List<GroomingGroup>? search({
     required WallClock wallClock,
     Set<String> closed = const {},
@@ -262,7 +292,72 @@ class Grooming {
       ..._importAreas(notes, read),
       ...merging.versions,
       ...merging.subjects,
+      ..._sameNames(closed, locked),
     ];
+  }
+
+  /// The places of one name (obf-1221): of the Areas, and of the Topics
+  /// of each Area not in [closed], those whose names are one by
+  /// [Places.nameKey], each with the one kept first ([Places.byAge]) in
+  /// a group of its own. The Areas come first, then the Topics Area by
+  /// Area, each in the order [Places.byAge] gives the places they are
+  /// of, kept and merged. Two Areas are mergeable only when neither is
+  /// in [locked].
+  List<SameName> _sameNames(Set<String> closed, Set<String> locked) {
+    final places = Places(store);
+    final found = <SameName>[];
+    void clash(Map<String, String> names, String? areaId) {
+      final byName = <String, List<String>>{};
+      for (final MapEntry(key: id, value: name) in names.entries) {
+        (byName[Places.nameKey(name)] ??= []).add(id);
+      }
+      for (final ids in byName.values) {
+        if (ids.length < 2) continue;
+        final [keep, ...others] = places.byAge(ids);
+        for (final other in others) {
+          final unlocked =
+              areaId != null ||
+              (!locked.contains(keep) && !locked.contains(other));
+          found.add(
+            SameName(
+              keep: keep,
+              other: other,
+              areaId: areaId,
+              name: names[keep] ?? '',
+              mergeable: unlocked && places.mayMerge(other, keep),
+            ),
+          );
+        }
+      }
+    }
+
+    final areas = places.areas();
+    clash({for (final area in areas) area.id: area.name}, null);
+    for (final area in areas) {
+      if (closed.contains(area.id)) continue;
+      clash({
+        for (final topic in places.topics(area.id)) topic.id: topic.name,
+      }, area.id);
+    }
+    if (found.isEmpty) return found;
+    final rank = {
+      for (final (i, id) in places.byAge({
+        for (final same in found) ...[?same.areaId, same.keep, same.other],
+      }).indexed)
+        id: i,
+    };
+    int at(String? id) => id == null ? -1 : rank[id] ?? -1;
+    found.sort((a, b) {
+      for (final (x, y) in [
+        (at(a.areaId), at(b.areaId)),
+        (at(a.keep), at(b.keep)),
+        (at(a.other), at(b.other)),
+      ]) {
+        if (x != y) return x.compareTo(y);
+      }
+      return 0;
+    });
+    return found;
   }
 
   /// The older versions and the Notes of one subject among [notes]
@@ -271,9 +366,9 @@ class Grooming {
   /// a copy of another ([uncopied]) or holds at least 80 % of the lines
   /// of another of at least three; of the rest, those of the same title
   /// or the same tags, both with a few Notes only and the diary rule
-  /// kept, or with many rare words in common are one subject, and so are
-  /// Logins of one username for one web domain or app. Each group is a
-  /// set of Notes joined so, one Note in one group only.
+  /// kept, or with many rare words in common are one subject; a Login is
+  /// none (obf-1216). Each group is a set of Notes joined so, one Note in
+  /// one group only.
   ({List<OlderVersions> versions, List<OneSubject> subjects})? _merging(
     List<Note> notes,
     Map<String, _Content> contents,
@@ -284,18 +379,12 @@ class Grooming {
     bool Function() stopped,
   ) {
     final plain = <Note>[];
-    final logins = <(Note, Login)>[];
+    // A Login is never merged (obf-1216): merged, it fills nothing and
+    // offers its passkeys no more (ADR 0068).
     for (final note in notes) {
       final content = contents[note.id];
       if (content == null || left.contains(note.id)) continue;
       if (content.kind == _plain && note.textEditable) plain.add(note);
-      // A Login holding a passkey is never merged: a merged Login offers
-      // its passkeys no more (ADR 0068), which would lock its person out.
-      if (content.kind == LoginKeys.login) {
-        if (content.login case final login? when login.passkeys.isEmpty) {
-          logins.add((note, login));
-        }
-      }
     }
     if (stopped()) return null;
     final texts = [for (final note in plain) _Text.of(note)];
@@ -442,34 +531,6 @@ class Grooming {
       );
     }
 
-    // Logins of one username for one site or app.
-    if (stopped()) return null;
-    final sites = <String, List<int>>{};
-    for (final (i, (_, login)) in logins.indexed) {
-      for (final site in _sites(login)) {
-        (sites[site] ??= []).add(i);
-      }
-    }
-    final joined = <_Edge>[
-      for (final bucket in sites.values)
-        for (var a = 1; a < bucket.length; a++)
-          (bucket[a - 1], bucket[a], SubjectWhy.login.index),
-    ];
-    for (final (:members, :why) in _components(logins.length, joined)) {
-      final (keep, listed) = _newestKept(
-        [for (final i in members) logins[i].$1],
-        read,
-        locked,
-      );
-      subjects.add(
-        OneSubject(
-          keep: keep,
-          notes: listed,
-          why: SubjectWhy.values[_lowest(why)],
-        ),
-      );
-    }
-
     int byKept(MergeGroup a, MergeGroup b) =>
         _byCapture(a.notes.first, b.notes.first);
     return (versions: versions..sort(byKept), subjects: subjects..sort(byKept));
@@ -488,14 +549,10 @@ class Grooming {
   List<String> mergeGroup(MergeGroup group) {
     final notes = Notes(store);
     final read = _Read(store, const {});
-    final kind = switch (group) {
-      OneSubject(why: SubjectWhy.login) => LoginKeys.login,
-      _ => _plain,
-    };
     bool fits(Note note) =>
         read.takesPart(note) &&
-        read.kindOf(note) == kind &&
-        (kind != _plain || note.textEditable);
+        read.kindOf(note) == _plain &&
+        note.textEditable;
     final now = notes.byIds([for (final note in group.notes) note.id]);
     final kept = now[group.keep];
     if (kept == null || !fits(kept)) return const [];
@@ -875,36 +932,6 @@ class Grooming {
     return (keep.id, [keep, ...rest]);
   }
 
-  /// What makes Logins one subject: their username, its blanks at the
-  /// ends gone and in lower case, with each web domain of their
-  /// addresses ([hostOfAddresses]) and each Android app, in lower case.
-  static Set<String> _sites(Login login) {
-    final user = _asciiLower(_trimmed(login.username ?? ''));
-    return {
-      for (final address in login.addresses)
-        if (_site(address) case final site? when site.isNotEmpty)
-          '$user\n$site',
-    };
-  }
-
-  /// The web domain or the Android app [address] names, `web:` or
-  /// `app:` before it in lower case; null for none.
-  static String? _site(String address) {
-    const app = LoginKeys.appScheme;
-    if (address.length >= app.length &&
-        _asciiLower(address.substring(0, app.length)) == app) {
-      final package = _asciiLower(_trimmed(address.substring(app.length)));
-      return package.isEmpty ? null : 'app:$package';
-    }
-    final host = _asciiLower(hostOfAddresses([address]));
-    return host.isEmpty ? null : 'web:$host';
-  }
-
-  /// [text] with its ASCII capitals in lower case, nothing else changed.
-  static String _asciiLower(String text) => String.fromCharCodes([
-    for (final c in text.codeUnits) c >= 0x41 && c <= 0x5A ? c | 0x20 : c,
-  ]);
-
   /// [text] without the blanks and control characters of ASCII at its
   /// ends.
   static String _trimmed(String text) {
@@ -1249,17 +1276,7 @@ class _Content {
   /// Its kind, as [_Read.kindOf] names it.
   final String kind;
 
-  /// The Login it is; null for any other kind.
-  final Login? login;
-
-  const _Content(
-    this.key,
-    this.empty,
-    this.allChecked,
-    this.blobs,
-    this.kind,
-    this.login,
-  );
+  const _Content(this.key, this.empty, this.allChecked, this.blobs, this.kind);
 
   factory _Content.of(
     Note note,
@@ -1313,7 +1330,6 @@ class _Content {
           lines.every((line) => line.checked),
       hasBlobs,
       kind,
-      login,
     );
   }
 

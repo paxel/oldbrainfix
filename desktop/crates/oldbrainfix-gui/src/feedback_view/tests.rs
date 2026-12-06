@@ -102,3 +102,28 @@ fn the_mail_link_goes_to_the_developer_with_the_body_as_it_is() {
         "mailto:taum@tuta.io?subject=Old%20Brain%20Fix%20feedback&body=A%20%26%20B%0A%231"
     );
 }
+
+#[test]
+fn the_latest_hang_goes_last_while_ticked() {
+    let facts = FeedbackFacts {
+        version: "1.0.1".into(),
+        system: "Debian, x86_64".into(),
+        install: ".deb".into(),
+    };
+    let mut form = FeedbackForm {
+        text: "It froze.".into(),
+        system: false,
+        install: false,
+        hangs: Some((
+            "Hang 2026-12-05 10:00:00Z, no frame for 12 s\nIn: frame (ui)\n".into(),
+            3,
+        )),
+        ..FeedbackForm::default()
+    };
+    assert_eq!(
+        form.body(&facts),
+        "It froze.\n\nVersion: 1.0.1\n\nHang 2026-12-05 10:00:00Z, no frame for 12 s\nIn: frame (ui)"
+    );
+    form.hang = false;
+    assert_eq!(form.body(&facts), "It froze.\n\nVersion: 1.0.1");
+}

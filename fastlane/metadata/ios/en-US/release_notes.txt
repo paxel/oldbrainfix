@@ -2,10 +2,12 @@ Logins keep your passwords: addresses, a username, a covered password, a generat
 
 Legacy Contacts: a person you trust receives your Backups sealed for them and can open them only with their printed Legacy Sheet. They open a held legacy in a space of its own and take Areas over into their Notes.
 
-Grooming finds exact duplicates, empty Notes, done Checklists, older versions and Notes about one subject, and tidies or merges each group when you ask. Favourites put your starred Areas, Topics and Notes at the top.
+Grooming finds exact duplicates, empty Notes, done Checklists, older versions and Notes about one subject, and tidies or merges each group when you ask. It also offers to merge two Areas, or two Topics of one Area, with the same name and shared with the same people. A name another Area, or another Topic of the same Area, already has is refused, whatever its case. Favourites put your starred Areas, Topics and Notes at the top.
 
 Formatted text has underline, six colours, four sizes and highlights. Photos sit between paragraphs, rings and arrows mark words and move with them, and covered text stays hidden until tapped. Enter continues a list, Backspace takes the mark off, and one picker sets a line's kind.
 
-Ask now asks the provider you enter, straight from the phone, and Report answer opens a mail about an answer. Select all ticks every card the list shows. A Tally with a Check field shows when it was last ticked and counts per week, month and year.
+Ask now asks the provider you enter, straight from the phone. Each question stands at the right in a bubble with its answer below, as in a chat app, and the conversation stays on the Device until Start over. Earlier questions lists the last 100. Asked about the app itself, Ask answers from the user guide with a link to its section; it can also list Notes by title, kind, place and time, and read a Tally's latest entries. Report answer opens a mail about an answer.
 
-The Agenda's bar fits a narrow phone: New Routine and New Session moved to All Routines and Reminders. A green ! answers every tap that does something. A recording and its Transcript are removed each on its own.
+Select all ticks every card the list shows. A Tally with a Check field shows when it was last ticked and counts per week, month and year. The Agenda's bar fits a narrow phone: New Routine and New Session moved to All Routines and Reminders. A green ! answers every tap that does something. A recording and its Transcript are removed each on its own. Tips explain the new things once.
+
+A Tally opened from a link shows its chart and its latest entries above its setup. Another one in a Session goes round the whole pool again instead of switching between two Tallies. After pairing two Devices with their own Profiles, the help Area "Old Brain Fix" shows only once.

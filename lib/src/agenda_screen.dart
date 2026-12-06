@@ -1580,287 +1580,305 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
           _checklistRow(t, checklist),
     ];
     // Swipe left opens the notes browser, as the folder does: the pages'
-    // own swipe (HomePages).
-    return TagSearchScope(
-      onSearch: _searchTag,
-      child: Scaffold(
-        appBar: pageBar(
-          context,
-          // The band-aid brain of the feature graphic, title-high and
-          // silent: the title is still read as the app's name.
-          title: t.appTitle,
-          titleIcon: Image.asset(
-            'assets/brain.png',
-            key: const ValueKey('brain'),
-            height: 28,
-            excludeFromSemantics: true,
-          ),
-          actions: [
-            // The Areas list, first in the bar (#221); on the big screen
-            // the sidebar leads there (obf-1148).
-            if (!BigScreen.of(context))
-              Spotlight(
-                id: 'agenda-browse',
-                child: IconButton(
-                  key: const ValueKey('browse'),
-                  tooltip: t.browseTooltip,
-                  onPressed: _browse,
-                  icon: const Icon(Icons.folder_outlined),
+    // own swipe (HomePages). The tips wait for the first rows, which say
+    // whether today is quiet and Quiet today stays in the bar (obf-1214).
+    return _TipsWait(
+      held: _days == null,
+      child: TagSearchScope(
+        onSearch: _searchTag,
+        child: Scaffold(
+          appBar: pageBar(
+            context,
+            // The band-aid brain of the feature graphic, title-high and
+            // silent: the title is still read as the app's name.
+            title: t.appTitle,
+            titleIcon: Image.asset(
+              'assets/brain.png',
+              key: const ValueKey('brain'),
+              height: 28,
+              excludeFromSemantics: true,
+            ),
+            actions: [
+              // The Areas list, first in the bar (#221); on the big screen
+              // the sidebar leads there (obf-1148).
+              if (!BigScreen.of(context))
+                Spotlight(
+                  id: 'agenda-browse',
+                  child: IconButton(
+                    key: const ValueKey('browse'),
+                    tooltip: t.browseTooltip,
+                    onPressed: _browse,
+                    icon: const Icon(Icons.folder_outlined),
+                  ),
                 ),
-              ),
-            // What does not fit goes into ⋮, All Routines and Running
-            // first, then from the end; the folder and the Profile
-            // picture never (UI laws, "The bar", obf-1185). New Routine
-            // and New Session are on All Routines.
-            // Asking this phone's provider, once Ask is switched on
-            // (#333, obf-1192).
-            if (_mayAsk)
+              // What does not fit goes into ⋮, All Routines and Running
+              // first, then from the end; the folder and the Profile
+              // picture never (UI laws, "The bar", obf-1185). New Routine
+              // and New Session are on All Routines.
+              // Asking this phone's provider, once Ask is switched on
+              // (#333, obf-1192).
+              if (_mayAsk)
+                BarAction(
+                  key: const ValueKey('ask'),
+                  label: t.phoneAskTitle,
+                  onPressed: _openAsk,
+                  icon: Icons.question_answer_outlined,
+                ),
               BarAction(
-                key: const ValueKey('ask'),
-                label: t.phoneAskTitle,
-                onPressed: _openAsk,
-                icon: Icons.question_answer_outlined,
-              ),
-            BarAction(
-              key: const ValueKey('allRoutines'),
-              label: t.allRoutinesTitle,
-              onPressed: _openAllRoutines,
-              icon: Icons.format_list_bulleted,
-              foldsFirst: true,
-            ),
-            // The month calendar, whose bar leads to the Calendar page.
-            BarAction(
-              key: const ValueKey('monthCalendar'),
-              label: t.monthCalendarTitle,
-              onPressed: _openMonth,
-              icon: Icons.calendar_month_outlined,
-            ),
-            // Offered while today is not quiet; End on the line ends it
-            // (obf-1044).
-            if (_quietUntil == null)
-              BarAction(
-                key: const ValueKey('quietToday'),
-                spotlight: 'agenda-quiet',
-                label: t.quietToday,
-                onPressed: _quietToday,
-                icon: Icons.notifications_off_outlined,
-              ),
-            // What runs in the background, an icon of its own also when
-            // nothing runs, so a finished or failed job can be read
-            // afterwards; no ⋮ on the Agenda (obf-1172) unless the bar
-            // is full.
-            if (RunningScope.of(context) != null)
-              BarAction(
-                key: const ValueKey('running'),
-                label: t.jobsTitle,
-                onPressed: () => openRunning(context),
-                icon: Icons.timelapse,
+                key: const ValueKey('allRoutines'),
+                label: t.allRoutinesTitle,
+                onPressed: _openAllRoutines,
+                icon: Icons.format_list_bulleted,
                 foldsFirst: true,
               ),
-            // The Profile picture, where the settings gear was: Settings,
-            // Sync and Backups are reached through the Profile page.
-            Spotlight(
-              id: 'agenda-profile',
-              child: IconButton(
-                key: const ValueKey('profile'),
-                tooltip: t.profileTitle,
-                onPressed: _openProfile,
-                icon: OwnProfileAvatar(model: widget.profile),
+              // The month calendar, whose bar leads to the Calendar page.
+              BarAction(
+                key: const ValueKey('monthCalendar'),
+                label: t.monthCalendarTitle,
+                onPressed: _openMonth,
+                icon: Icons.calendar_month_outlined,
               ),
-            ),
-          ],
-        ),
-        // Where the list is, for a notification tap to scroll it.
-        body: NotificationListener<ScrollMetricsNotification>(
-          onNotification: (notification) {
-            if (notification.depth == 0) _listContext = notification.context;
-            return false;
-          },
-          child: ListView(
-            padding: clearOfFloatingButtons(
-              context,
-              const EdgeInsets.only(top: 8),
-            ),
-            children: [
-              // First in the Agenda's order (obf-1044).
-              if (_quietUntil != null) _QuietDayLine(onEnd: _endQuietDay),
-              if (widget.alarms.missing.isNotEmpty)
-                _AlarmsBanner(onTap: _setUp),
-              if (!_missed.isEmpty)
-                MissedSummaryCard(
-                  summary: _missed,
-                  masks: _locks.masks,
-                  onCheck: _checkMissed,
-                  ticked: (routine, occurrence) =>
-                      _tap(
-                        _boxKey(routine: routine.id, occurrence: occurrence),
-                      ) ??
-                      false,
-                  onSeen: _seen,
-                  marked: switch (_marked) {
-                    (:final occurrence, where: AgendaFound.missed) =>
-                      occurrence,
-                    _ => null,
-                  },
-                  markKey: _markKey,
+              // Offered while today is not quiet; End on the line ends it
+              // (obf-1044).
+              if (_quietUntil == null)
+                BarAction(
+                  key: const ValueKey('quietToday'),
+                  spotlight: 'agenda-quiet',
+                  label: t.quietToday,
+                  onPressed: _quietToday,
+                  icon: Icons.notifications_off_outlined,
                 ),
-              if (_unsorted > 0)
-                Spotlight(
-                  id: 'agenda-unsorted',
-                  child: _CountBanner(
-                    bannerKey: const ValueKey('unsortedBanner'),
-                    icon: Icons.move_to_inbox,
-                    text: t.unsortedBanner(_unsorted),
-                    onTap: _openUnsorted,
+              // What runs in the background, an icon of its own also when
+              // nothing runs, so a finished or failed job can be read
+              // afterwards; no ⋮ on the Agenda (obf-1172) unless the bar
+              // is full.
+              if (RunningScope.of(context) != null)
+                BarAction(
+                  key: const ValueKey('running'),
+                  label: t.jobsTitle,
+                  onPressed: () => openRunning(context),
+                  icon: Icons.timelapse,
+                  foldsFirst: true,
+                ),
+              // The Profile picture, where the settings gear was: Settings,
+              // Sync and Backups are reached through the Profile page.
+              Spotlight(
+                id: 'agenda-profile',
+                child: IconButton(
+                  key: const ValueKey('profile'),
+                  tooltip: t.profileTitle,
+                  onPressed: _openProfile,
+                  icon: OwnProfileAvatar(model: widget.profile),
+                ),
+              ),
+            ],
+          ),
+          // Where the list is, for a notification tap to scroll it.
+          body: NotificationListener<ScrollMetricsNotification>(
+            onNotification: (notification) {
+              if (notification.depth == 0) _listContext = notification.context;
+              return false;
+            },
+            child: ListView(
+              padding: clearOfFloatingButtons(
+                context,
+                const EdgeInsets.only(top: 8),
+              ),
+              children: [
+                // First in the Agenda's order (obf-1044).
+                if (_quietUntil != null) _QuietDayLine(onEnd: _endQuietDay),
+                if (widget.alarms.missing.isNotEmpty)
+                  _AlarmsBanner(onTap: _setUp),
+                if (!_missed.isEmpty)
+                  MissedSummaryCard(
+                    summary: _missed,
+                    masks: _locks.masks,
+                    onCheck: _checkMissed,
+                    ticked: (routine, occurrence) =>
+                        _tap(
+                          _boxKey(routine: routine.id, occurrence: occurrence),
+                        ) ??
+                        false,
+                    onSeen: _seen,
+                    marked: switch (_marked) {
+                      (:final occurrence, where: AgendaFound.missed) =>
+                        occurrence,
+                      _ => null,
+                    },
+                    markKey: _markKey,
                   ),
-                ),
-              if (_waiting > 0)
-                _CountBanner(
-                  bannerKey: const ValueKey('sentItemsWaiting'),
-                  icon: Icons.mark_email_unread_outlined,
-                  text: t.sentItemsWaiting(_waiting),
-                  onTap: _openHeld,
-                ),
-              if (_offers > 0)
-                _CountBanner(
-                  bannerKey: const ValueKey('areaOffersWaiting'),
-                  icon: Icons.group_add_outlined,
-                  text: t.areaOffersWaiting(_offers),
-                  onTap: _openOffers,
-                ),
-              if (captured != null) ...[
-                _Heading(t.justCaptured),
-                NoteCard(
-                  note: captured.note,
-                  when: DateFormat.yMd(locale).add_Hm(),
-                  area: captured.area,
-                  topic: captured.topic,
-                  showPlace: true,
-                  onFile: () => _file(captured.note),
-                  onMerge: () => _merge(captured.note),
-                  // Only a Manager spawns in a Shared Area (ADR 0013).
-                  onSchedule: captured.schedules
-                      ? (spawn) => _schedule(captured.note, spawn)
-                      : null,
-                  actions: noteActions(
-                    context,
-                    widget.notes,
-                    captured,
-                    _reload,
+                if (_unsorted > 0)
+                  Spotlight(
+                    id: 'agenda-unsorted',
+                    child: _CountBanner(
+                      bannerKey: const ValueKey('unsortedBanner'),
+                      icon: Icons.move_to_inbox,
+                      text: t.unsortedBanner(_unsorted),
+                      onTap: _openUnsorted,
+                    ),
+                  ),
+                if (_waiting > 0)
+                  _CountBanner(
+                    bannerKey: const ValueKey('sentItemsWaiting'),
+                    icon: Icons.mark_email_unread_outlined,
+                    text: t.sentItemsWaiting(_waiting),
+                    onTap: _openHeld,
+                  ),
+                if (_offers > 0)
+                  _CountBanner(
+                    bannerKey: const ValueKey('areaOffersWaiting'),
+                    icon: Icons.group_add_outlined,
+                    text: t.areaOffersWaiting(_offers),
+                    onTap: _openOffers,
+                  ),
+                if (captured != null) ...[
+                  _Heading(t.justCaptured),
+                  NoteCard(
+                    note: captured.note,
+                    when: DateFormat.yMd(locale).add_Hm(),
+                    area: captured.area,
+                    topic: captured.topic,
+                    showPlace: true,
+                    onFile: () => _file(captured.note),
+                    onMerge: () => _merge(captured.note),
+                    // Only a Manager spawns in a Shared Area (ADR 0013).
+                    onSchedule: captured.schedules
+                        ? (spawn) => _schedule(captured.note, spawn)
+                        : null,
+                    actions: noteActions(
+                      context,
+                      widget.notes,
+                      captured,
+                      _reload,
+                      onEdit: () => _open(captured.note),
+                    ),
+                    full: _compactId != captured.note.id,
+                    sections: () => widget.notes.sections(captured.note.id),
+                    checklist: (
+                      read: () =>
+                          Checklists(widget.notes.store)
+                              .shownNow(captured.note.id, deviceWallClock),
+                      lists: Checklists(widget.notes.store),
+                    ),
+                    shopping: (
+                      read: () =>
+                          ShoppingLists(widget.notes.store)
+                              .byNote(captured.note.id, deviceWallClock),
+                      lists: ShoppingLists(widget.notes.store),
+                    ),
+                    tally: widget.notes,
+                    session: widget.notes,
+                    kind: () =>
+                        NoteKinds(widget.notes.store).of(captured.note.id),
+                    glance: () => glances.of(captured.note.id),
+                    boxes: boxTicks(widget.notes, captured, _reload),
+                    onTable: tableEdit(widget.notes, captured, _reload),
+                    onTap: () => setState(
+                      () => _compactId = _compactId == captured.note.id
+                          ? null
+                          : captured.note.id,
+                    ),
                     onEdit: () => _open(captured.note),
                   ),
-                  full: _compactId != captured.note.id,
-                  sections: () => widget.notes.sections(captured.note.id),
-                  checklist: (
-                    read: () =>
-                        Checklists(widget.notes.store)
-                            .shownNow(captured.note.id, deviceWallClock),
-                    lists: Checklists(widget.notes.store),
-                  ),
-                  shopping: (
-                    read: () =>
-                        ShoppingLists(widget.notes.store)
-                            .byNote(captured.note.id, deviceWallClock),
-                    lists: ShoppingLists(widget.notes.store),
-                  ),
-                  tally: widget.notes,
-                  session: widget.notes,
-                  kind: () =>
-                      NoteKinds(widget.notes.store).of(captured.note.id),
-                  glance: () => glances.of(captured.note.id),
-                  boxes: boxTicks(widget.notes, captured, _reload),
-                  onTable: tableEdit(widget.notes, captured, _reload),
-                  onTap: () => setState(
-                    () => _compactId = _compactId == captured.note.id
-                        ? null
-                        : captured.note.id,
-                  ),
-                  onEdit: () => _open(captured.note),
-                ),
-              ],
-              // Nothing of the days before their first read is in (#207):
-              // no "Nothing planned" that is not so.
-              if (_days != null) ...[
-                Spotlight(
-                  id: 'agenda-today',
-                  child: _Heading(t.agendaToday, key: _todayKey),
-                ),
-                if (_today.isEmpty)
-                  BrowserEmpty(text: t.nothingToday)
-                else
-                  ...rows(_today),
-                // Under what is due, never above it (#101).
-                if (_frogsToday case final frogs?
-                    when _days?.showsFrogs(frogs) ?? frogs.visible) ...[
-                  _FrogsHeading(onTap: _openFrogs),
-                  for (final (:placed, :masked) in _frogRows)
-                    FrogRow(
-                      key: ValueKey('frog-${placed.frog.id}'),
-                      frog: placed.frog,
-                      // A Masked row tells nothing of its Area either.
-                      area: masked ? null : placed.area,
-                      title: masked ? t.maskedFrog : noteText(t, placed.note),
-                      done: _tap(_boxKey(frog: placed.frog.id)),
-                      onToggle: widget.notes.store.mayCheckOff(placed.frog.id)
-                          ? () => _toggleFrog(placed.frog)
-                          : null,
-                      onTap: () => _openFrogNote(placed.note),
-                      onMenu: (at) =>
-                          frogMenu(context, _frogs, placed.frog, at),
-                      onAnother: frogs.canSwap && !frogs.eaten
-                          ? () => _anotherFrog(placed.frog)
-                          : null,
-                    ),
                 ],
-                // The visible gap between today and tomorrow, as between
-                // the days after (obf-1137).
-                const SizedBox(height: 16),
-                Opacity(
-                  opacity: AgendaScreen.tomorrowOpacity,
-                  child: Column(
-                    children: [
-                      _Heading(t.agendaTomorrow),
-                      // Only today's empty day tells how to capture.
-                      if (_tomorrow.isEmpty)
-                        _NothingPlanned(t.nothingPlanned)
-                      else
-                        ...rows(_tomorrow),
-                    ],
+                // Nothing of the days before their first read is in (#207):
+                // no "Nothing planned" that is not so.
+                if (_days != null) ...[
+                  Spotlight(
+                    id: 'agenda-today',
+                    child: _Heading(t.agendaToday, key: _todayKey),
                   ),
-                ),
-                // The days after, each under its weekday and date; one with
-                // nothing due still shows.
-                for (final (:day, rows: later) in _later) ...[
+                  if (_today.isEmpty)
+                    BrowserEmpty(text: t.nothingToday)
+                  else
+                    ...rows(_today),
+                  // Under what is due, never above it (#101).
+                  if (_frogsToday case final frogs?
+                      when _days?.showsFrogs(frogs) ?? frogs.visible) ...[
+                    _FrogsHeading(onTap: _openFrogs),
+                    for (final (:placed, :masked) in _frogRows)
+                      FrogRow(
+                        key: ValueKey('frog-${placed.frog.id}'),
+                        frog: placed.frog,
+                        // A Masked row tells nothing of its Area either.
+                        area: masked ? null : placed.area,
+                        title: masked ? t.maskedFrog : noteText(t, placed.note),
+                        done: _tap(_boxKey(frog: placed.frog.id)),
+                        onToggle: widget.notes.store.mayCheckOff(placed.frog.id)
+                            ? () => _toggleFrog(placed.frog)
+                            : null,
+                        onTap: () => _openFrogNote(placed.note),
+                        onMenu: (at) =>
+                            frogMenu(context, _frogs, placed.frog, at),
+                        onAnother: frogs.canSwap && !frogs.eaten
+                            ? () => _anotherFrog(placed.frog)
+                            : null,
+                      ),
+                  ],
+                  // The visible gap between today and tomorrow, as between
+                  // the days after (obf-1137).
                   const SizedBox(height: 16),
                   Opacity(
                     opacity: AgendaScreen.tomorrowOpacity,
                     child: Column(
                       children: [
-                        _Heading(t.agendaDay(day.wall)),
-                        if (later.isEmpty)
+                        _Heading(t.agendaTomorrow),
+                        // Only today's empty day tells how to capture.
+                        if (_tomorrow.isEmpty)
                           _NothingPlanned(t.nothingPlanned)
                         else
-                          ...rows(later),
+                          ...rows(_tomorrow),
                       ],
                     ),
                   ),
+                  // The days after, each under its weekday and date; one with
+                  // nothing due still shows.
+                  for (final (:day, rows: later) in _later) ...[
+                    const SizedBox(height: 16),
+                    Opacity(
+                      opacity: AgendaScreen.tomorrowOpacity,
+                      child: Column(
+                        children: [
+                          _Heading(t.agendaDay(day.wall)),
+                          if (later.isEmpty)
+                            _NothingPlanned(t.nothingPlanned)
+                          else
+                            ...rows(later),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ],
-            ],
+            ),
           ),
-        ),
-        floatingActionButton: Spotlight(
-          id: 'agenda-plus',
-          child: CapturePlus(
-            plusKey: _plus,
-            heroTag: 'capture',
-            onPressed: _capture,
-            onLongPress: _captureText,
+          floatingActionButton: Spotlight(
+            id: 'agenda-plus',
+            child: CapturePlus(
+              plusKey: _plus,
+              heroTag: 'capture',
+              onPressed: _capture,
+              onLongPress: _captureText,
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Holds the tips while [held] and while the page is held from above, as
+/// the pages hold the one not shown. It reads the hold above itself, so a
+/// swipe that changes it rebuilds this alone, not the Agenda.
+class _TipsWait extends StatelessWidget {
+  final bool held;
+  final Widget child;
+
+  const _TipsWait({required this.held, required this.child});
+
+  @override
+  Widget build(BuildContext context) =>
+      SpotlightHold(held: held || SpotlightHold.of(context), child: child);
 }
 
 /// The red banner while alarms lack a permission; tapping it opens the

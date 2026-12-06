@@ -64,3 +64,15 @@ fn capture_times_read_in_the_apps_language() {
         "{de}"
     );
 }
+
+#[test]
+fn a_merge_row_shows_a_long_note_on_one_line() {
+    egui::__run_test_ui(|ui| {
+        let colours = (Color32::BLACK, Color32::BLUE);
+        let long = "Milk\nRoses for Ann\nA line that runs on and on past any row of the list";
+        let text = merge_row_text(ui, long, 120.0, colours);
+        assert_eq!(text.rows.len(), 1);
+        assert!(text.elided);
+        assert!(text.size().x <= 120.0 + 1.0, "{}", text.size().x);
+    });
+}

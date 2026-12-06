@@ -1795,6 +1795,11 @@ class Notes {
     );
   }
 
+  /// When the text of the Note or Section [id] was last edited, as
+  /// [Section.modified] says it (#183), as the desktop core's
+  /// `text_edited`; null while it was never edited.
+  DateTime? textEdited(String id) => _lastEdit(id)?.at;
+
   /// When the text of the Note or Section [id] was last edited, and who
   /// edited it (#183): the text that wins by latest wins, among those that
   /// count, once there is more than one; null while there is only the

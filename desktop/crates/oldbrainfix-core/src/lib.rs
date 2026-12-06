@@ -10,10 +10,13 @@
 //! writes the fixtures under `desktop/fixtures`; this crate must read them
 //! the same and write the same entries.
 
+pub mod ai_port;
+pub mod ai_task;
 pub mod ai_tools;
 pub mod alarms;
 pub mod app_link;
 pub mod ask;
+pub mod ask_thread;
 pub mod axt;
 pub mod backlinks;
 pub mod backup;
@@ -124,7 +127,7 @@ pub use file_text::{FileKind, FileReading};
 pub use frogs::{Frog, Frogs, FrogsToday};
 pub use grooming::{
     Duplicates, Grooming, GroomingGroup, ImportArea, Junk, JunkKind, OlderVersions, OneSubject,
-    SubjectWhy, VersionWhy,
+    SameName, SubjectWhy, VersionWhy,
 };
 pub use help_notes::{HelpNotes, HelpTexts, WhatsNew, compare_versions, parse_whats_new};
 pub use history::{

@@ -91,6 +91,9 @@ struct Texts {
     capture: &'static str,
     /// The "+" at the top of a list (#161).
     add_here: &'static str,
+    /// A Note with a typo, and its text as an AI Task fixes it.
+    typo: &'static str,
+    fixed: &'static str,
     /// A question in the Ask panel (#267), and its answer from the
     /// tyres' Note, `{id}` its id.
     ask_question: &'static str,
@@ -173,6 +176,8 @@ const EN: Texts = Texts {
     hint: "What's on your mind?",
     capture: "Ask Dana if she still needs the ladder",
     add_here: "Add here",
+    typo: "Pick up the parcel for Dana at the post office tomorow",
+    fixed: "Pick up the parcel for Dana at the post office tomorrow",
     ask_question: "Where are the winter tyres?",
     ask_answer: "In the cellar, on the left shelf, with the wheel bolts ([Winter tyres](oldbrainfix://note/{id})).",
     note_more: "More for this Note",
@@ -236,6 +241,8 @@ const DE: Texts = Texts {
     hint: "Was geht dir durch den Kopf?",
     capture: "Dana fragen, ob sie die Leiter noch braucht",
     add_here: "Hier hinzufügen",
+    typo: "Packet für Dana morgen bei der Post abhohlen",
+    fixed: "Paket für Dana morgen bei der Post abholen",
     ask_question: "Wo sind die Winterreifen?",
     ask_answer: "Im Keller, im linken Regal, mit den Radschrauben ([Winterreifen](oldbrainfix://note/{id})).",
     note_more: "Mehr zu dieser Notiz",
@@ -1056,6 +1063,29 @@ fn all_guide_frames() -> TestResult {
             problems.extend(match_frame(
                 &mut harness,
                 &box_frame("capture-and-sort", "grooming"),
+            )?);
+            // An AI Task that fixed a typo and filed two Unsorted Notes
+            // into the Household waits for its review: since before the
+            // window opened, so the review shows at once.
+            let mut harness = window_with(texts, language, theme, |store, ids| {
+                let notes = Notes::new(store);
+                let parcel = notes.capture(texts.typo, None, None)?;
+                let household = Places::new(store)
+                    .areas()?
+                    .into_iter()
+                    .find(|a| a.name == texts.household)
+                    .map(|a| a.id)
+                    .unwrap_or_default();
+                let task = store.open_ai_task()?;
+                store.drafting(&task, || {
+                    notes.edit(&parcel.id, texts.fixed)?;
+                    notes.file(&parcel.id, &household)?;
+                    notes.file(&ids[5], &household)
+                })
+            })?;
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("sharing-and-sync", "ai-task"),
             )?);
             // The Household's Notes under the kitchen tap's, filed into
             // Repairs, open in the Note dialog with its badges (#146,
@@ -1932,7 +1962,8 @@ fn sync_to(harness: &mut Harness<'static, App>, label: &str) -> TestResult {
 }
 
 /// The frames of the page "Sharing and sync" (#176), in `texts`' words,
-/// `language` and `theme`: the own Profile, People, Lena's Profile, the
+/// `language` and `theme`, but the AI Task's review, which
+/// [`guide_frames`] draws: the own Profile, People, Lena's Profile, the
 /// Household's Share dialog and its "Share with…", Work's People, a
 /// Note's dialog with Send…, the Sent Item Lena sent, the Household's
 /// Export as Pack and the Pack Lena made opened, the Sync menu, the Sync
@@ -2297,7 +2328,7 @@ type AppWindow = Box<Harness<'static, App>>;
 /// two cards selected, About opened from the Settings with its way back,
 /// Repairs shown below its path, the capture popup, a text kept from the
 /// command line in Unsorted, a dropped photo waiting in the quick note,
-/// the Agenda, the speech model, the Sync menu, the
+/// the Agenda, the speech model, the Sync menu, an AI Task's review, the
 /// View menu, the File menu and the Note dialog's ways to a photo.
 fn desktop_frames(
     texts: &Texts,
@@ -2419,6 +2450,15 @@ fn desktop_frames(
         theme,
         &box_frame("speech"),
     )?);
+    // An AI Task that fixed a typo waits for its review.
+    let mut harness = Box::new(window_with(texts, language, theme, |store, _| {
+        let notes = Notes::new(store);
+        let parcel = notes.capture(texts.typo, None, None)?;
+        let task = store.open_ai_task()?;
+        store.drafting(&task, || notes.edit(&parcel.id, texts.fixed))
+    })?);
+    problems.extend(match_frame(&mut harness, &box_frame("ai-port"))?);
+    drop(harness);
     problems.extend(ask_frame(texts, language, theme, &box_frame("ask"))?);
     Ok(problems)
 }

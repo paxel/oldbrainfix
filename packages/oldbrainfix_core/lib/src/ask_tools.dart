@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'ask_guide.dart';
 import 'axt.dart';
 import 'checklists.dart';
 import 'entry.dart';
@@ -130,9 +131,11 @@ Map<String, Object?> _rangeProperties(Map<String, Object?> extra) => {
 
 /// The tools Ask offers its model (#267, ADR 0051, 0058): finding and
 /// reading Notes, what is new, the Areas, Topics, tags and Routines with
-/// their check-offs. Every one only reads. No tool hands out every
-/// Note's text at once, nor a photo: only what the model finds and reads
-/// is sent.
+/// their check-offs, the Notes by title (obf-1224), a Tally's entries
+/// (obf-1225) and the user guide (obf-1223). Every one only reads. No tool hands out every Note's text at once, nor a photo: only
+/// what the model finds and reads is sent. Its `list_notes` is not the
+/// desktop's AI port's, which hands out the text: it gives titles, kinds,
+/// places and times only.
 const askToolNames = [
   'read_note',
   'read_attachment_text',
@@ -140,8 +143,11 @@ const askToolNames = [
   'list_tags',
   'find_notes',
   'list_new',
+  'list_notes',
   'list_routines',
   'read_check_offs',
+  'read_tally_entries',
+  'read_guide',
 ];
 
 /// The tools of [askToolNames], in that order, with their input schemas.
@@ -214,6 +220,26 @@ List<Map<String, Object?>> askTools() {
       ['since'],
     ),
     _tool(
+      'list_notes',
+      "Lists Notes by title, without their text: all of them, those in one Area or Topic, or the Unsorted ones, newest capture first. Each names its id, title (its first line), kind (plain, checklist, shoppingList, tally, session or login), capture time, when it last changed after its capture (changed: its text edited, or an Amend or a merged Note added; null while never), its Area and Topic, each with its id and name, or that it is Unsorted. found counts them all; from and limit page through them. read_note reads one in full. Neither the trash nor merged Notes count.",
+      {
+        'from': _integer(
+          "The Note to start at, counted from 0 in the order listed; 0 when left out",
+        ),
+        'limit': _integer(
+          "How many Notes at most, 50 when left out, at most 200",
+        ),
+        'place': _string(
+          "Only the Notes in this Area or Topic (an Area's Topics included), by its id as list_places gives it",
+        ),
+        'unsorted': {
+          'description': 'Only the Unsorted Notes, those nobody has processed yet; place is then left out',
+          'type': 'boolean',
+        },
+      },
+      [],
+    ),
+    _tool(
       'list_routines',
       "Lists the Routines and Reminders, of one Note or all, each Session with its pool, count and picking rule; those in the trash on request.",
       {
@@ -234,6 +260,21 @@ List<Map<String, Object?>> askTools() {
       }),
       [],
     ),
+    _tool(
+      'read_tally_entries',
+      "Reads the entries of a Tally, newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: when each counts for and its day, what it counts for each field in the field's unit (a number field its rule over the entry's sets, a Check field 1 when ticked), its sets, each a row across the number fields, and its line of text. The range goes by the entry's day.",
+      _rangeProperties({'note': id('Note of the Tally')}),
+      ['note'],
+    ),
+    _tool(
+      'read_guide',
+      "Reads the user guide, for a question about the app itself. Without a page it lists the pages by name and title; with a page it gives its boxes, each with its heading, link and purpose; with a page and a box that box's steps and details. In the language of the app.",
+      {
+        'box': _string("A box's name, after # in its link"),
+        'page': _string("A page's name, such as getting-started"),
+      },
+      [],
+    ),
   ];
 }
 
@@ -243,6 +284,15 @@ const _findLimit = 20;
 const _findMax = 50;
 const _newLimit = 50;
 const _newMax = 200;
+
+/// How many Notes `list_notes` gives when not told, and at most
+/// (obf-1224).
+const _listLimit = 50;
+const _listMax = 200;
+
+/// How many entries `read_tally_entries` gives at most, the latest
+/// (obf-1225).
+const _tallyEntriesMax = 200;
 
 /// The characters of a title and an excerpt the asking tools give.
 const _titleChars = 100;
@@ -658,12 +708,21 @@ extension AskTools on Store {
   /// 0051, 0058, 0063), as the AI sees the store ([forAi]): what is
   /// Hidden from AI does not exist. [wall] is this Device's clock, for
   /// the days of what is new and of the check-offs, and for a Shopping
-  /// List's struck Lines. A tool there is none of, or one that fails,
-  /// says why in an output marked as an error.
-  AskToolOutput askTool(String name, Object? args, WallClock wall) {
+  /// List's struck Lines. `read_guide` reads the guide in [language],
+  /// the app's, English where the guide has none (obf-1223). A tool
+  /// there is none of, or one that fails, says why in an output marked as
+  /// an error.
+  AskToolOutput askTool(
+    String name,
+    Object? args,
+    WallClock wall, {
+    String language = 'en',
+  }) {
     if (!askToolNames.contains(name)) {
       return AskToolOutput.failed('no tool $name');
     }
+    // The guide is none of the user's data.
+    if (name == 'read_guide') return readGuide(args, language);
     try {
       // What is Hidden from AI does not exist for it (#267, ADR 0049).
       return forAi(() => _aiRead(name, args, wall));
@@ -933,6 +992,8 @@ extension AskTools on Store {
               },
           ],
         });
+      case 'list_notes':
+        return AskToolOutput.json(_listNotes(notes, args));
       case 'list_routines':
         final routines = Routines(this);
         final trash = _arg(args, 'trash') == true;
@@ -945,9 +1006,78 @@ extension AskTools on Store {
         return AskToolOutput.json(_routinesValue(found));
       case 'read_check_offs':
         return AskToolOutput.json(_checkOffs(args));
+      case 'read_tally_entries':
+        return AskToolOutput.json(_tallyEntries(args, wall));
       default:
         throw _Invalid('no tool $name');
     }
+  }
+
+  /// What `list_notes` hands out (obf-1224): the Notes chosen by [args],
+  /// newest capture first, each with its title, kind, places and times,
+  /// never its text; the kinds and times only of the page handed out.
+  Map<String, Object?> _listNotes(Notes notes, Object? args) {
+    final places = Places(this);
+    // An empty place reads as left out, as a small model sends one.
+    final place = switch (_optionalText(args, 'place')) {
+      '' => null,
+      final place => place,
+    };
+    final List<Note> found;
+    if (_arg(args, 'unsorted') == true) {
+      found = [...notes.unsorted()];
+    } else if (place != null) {
+      // Hidden from AI reads as none at all.
+      if (places.areaById(place) == null && places.topicById(place) == null) {
+        throw _Invalid('not an Area or Topic: $place');
+      }
+      found = [...notes.inside(place)];
+    } else {
+      found = [...notes.all()];
+    }
+    found.sort((a, b) {
+      final byTime = b.captured.compareTo(a.captured);
+      return byTime != 0 ? byTime : _byBytes(a.id, b.id);
+    });
+    final from = _count(args, 'from') ?? 0;
+    final limit = _limitArg(args, _listLimit, _listMax);
+    final page = found.skip(from).take(limit).toList();
+    final sections = notes.sectionsOf([for (final n in page) n.id]);
+    final kinds = _kinds();
+    // Each place once: its Area and its Topic, each by id and name.
+    final named = <String, (Object?, Object?)>{};
+    Map<String, Object?>? area(String id) => switch (places.areaById(id)) {
+      final a? => {'id': a.id, 'name': a.name},
+      null => null,
+    };
+    (Object?, Object?) placeOf(String place) =>
+        named[place] ??= switch (places.topicById(place)) {
+          final topic? => (
+            area(topic.areaId),
+            {'id': topic.id, 'name': topic.name},
+          ),
+          null => (area(place), null),
+        };
+    final out = <Map<String, Object?>>[];
+    for (final note in page) {
+      final (inArea, inTopic) = switch (note.place) {
+        final place? => placeOf(place),
+        null => (null, null),
+      };
+      var changed = notes.textEdited(note.id);
+      for (final s in sections[note.id] ?? const <Section>[]) {
+        if (changed == null || s.created.isAfter(changed)) changed = s.created;
+      }
+      if (changed != null && !changed.isAfter(note.captured)) changed = null;
+      out.add({
+        ..._foundJson(note),
+        'area': inArea,
+        'changed': changed == null ? null : _iso(changed),
+        'kind': _kindOf(kinds, note).kind,
+        'topic': inTopic,
+      });
+    }
+    return {'found': found.length, 'from': from, 'notes': out};
   }
 
   /// What `read_note` hands out of the Note [id].
@@ -1077,6 +1207,61 @@ extension AskTools on Store {
     out['session'] = session;
     out['transcripts'] = _textsOf(note.transcripts, 'recording');
     return out;
+  }
+
+  /// The entries of the Tally asked for (obf-1225), as the desktop
+  /// core's AI port reads them, everyone's, narrowed to the days of
+  /// `from` and `until`, newest first: the latest [_tallyEntriesMax] of
+  /// them, with how many there are.
+  Map<String, Object?> _tallyEntries(Object? args, WallClock wall) {
+    final range = _Range.of(args);
+    final note = _textArg(args, 'note');
+    final tallies = Tallies(this);
+    final tally = tallies.byNote(note);
+    if (tally == null) throw _Invalid('not a Tally: $note');
+    double shown(double base, String unit) =>
+        TallyUnits.fromBase(base, unit, UnitSystem.metric);
+    final found = <(DateTime, Map<String, Object?>)>[];
+    for (final entry in tallies.entries(note)) {
+      final day = Day.today(entry.at, wall);
+      if (!range.holds(day)) continue;
+      found.add((
+        entry.at,
+        {
+          'at': _iso(entry.at),
+          'day': '$day',
+          'id': entry.id,
+          'line': entry.line,
+          'sets': [
+            for (final set in tally.setsOf(entry))
+              {
+                for (final f in tally.fields)
+                  if (set[f.id] case final base?) f.id: shown(base, f.unit),
+              },
+          ],
+          'values': [
+            for (final f in tally.fields)
+              if (tally.counted(entry, f.id) case final base?)
+                {
+                  'field': f.id,
+                  'name': f.name,
+                  'unit': f.unit,
+                  'value': shown(base, f.unit),
+                },
+          ],
+        },
+      ));
+    }
+    // Newest first; those at the same time as listed.
+    final order = [for (var i = 0; i < found.length; i++) i]
+      ..sort((a, b) {
+        final byTime = found[b].$1.compareTo(found[a].$1);
+        return byTime != 0 ? byTime : a.compareTo(b);
+      });
+    return {
+      'entries': [for (final i in order.take(_tallyEntriesMax)) found[i].$2],
+      'found': found.length,
+    };
   }
 
   /// The check-offs of the Routines and Reminders asked for, each with

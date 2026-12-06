@@ -132,6 +132,21 @@ abstract final class Findings {
     return out.toString();
   }
 
+  /// [text] with each character in lower case by the table [fold] lowers
+  /// by ([_lowerRuns]), and nothing else folded (obf-1220): "Garden" and
+  /// "GARDEN" alike, "Bär" and "Bar" apart, the same in both cores.
+  static String lowered(String text) {
+    final out = StringBuffer();
+    for (final rune in text.runes) {
+      if (rune < 0x80) {
+        out.writeCharCode(rune >= 0x41 && rune <= 0x5A ? rune + 0x20 : rune);
+      } else {
+        out.writeCharCode(_lower[rune] ?? rune);
+      }
+    }
+    return out.toString();
+  }
+
   /// The places [query], trimmed, is found in [shown], a text as it
   /// shows in [format], top first; none for a query that is blank or
   /// folds to nothing. Each is of [part], [key] and [section], as the

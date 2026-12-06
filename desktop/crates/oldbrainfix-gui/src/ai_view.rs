@@ -1,0 +1,931 @@
+//! The AI port on the desktop's screen (#112, ADR 0026): the AI settings
+//! card that opens it for one AI Task, for this computer only or for its
+//! Docker containers (#167), shows where a client reaches it
+//! and copies the client's config, and "Done, review", which closes it;
+//! and the review of the AI Task, its changes grouped by kind, each with
+//! what the log holds and what the task wrote, accepted or rejected as a
+//! whole. Sync goes on meanwhile (obf-1076): the review marks a change
+//! another Device's edit, synced in since, touches, and which one Accept
+//! keeps.
+
+use egui::{Id, RichText, Ui};
+use oldbrainfix_core::ai_port::{Reach, bridged_client_config, claude_code_command, client_config};
+use oldbrainfix_core::ai_task::{AiChangeKind, AiFieldChange, AiReviewItem};
+use oldbrainfix_core::checklists::{keys as line_keys, parse_list_kind};
+use oldbrainfix_core::frogs::keys as frog_keys;
+use oldbrainfix_core::highlight::Grammars;
+use oldbrainfix_core::notes::keys as note_keys;
+use oldbrainfix_core::places::keys as place_keys;
+use oldbrainfix_core::routines::{heads_up_keys, keys as routine_keys};
+use oldbrainfix_core::sessions::keys as session_keys;
+use oldbrainfix_core::shopping_lists::{Reappear, keys as shopping_keys};
+use oldbrainfix_core::tallies::keys as tally_keys;
+use oldbrainfix_core::tally_units::{self, UnitSystem};
+use oldbrainfix_core::{
+    Checklists, DeviceSettings, Importance, ListOnAgenda, Notes, PersonSettings, Places, Routines,
+    SessionRule, ShoppingOnAgenda, Store, StoredText, parse_time,
+};
+
+use crate::app::{clickable_card, embossed, list_scroll, row_title, when};
+use crate::l10n::L10n;
+use crate::names::{area_name, topic_name};
+use crate::schedule_text::{schedule_text, weekday_long};
+use crate::shopping_view::on_agenda_label;
+use crate::theme::{self, Tones};
+
+/// What the user asked of the AI port's card or of the review.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AiAction {
+    /// Opens the port, for the AI Task that waits or a new one.
+    Open,
+    /// Keeps who may connect the next time the port opens.
+    Reach(Reach),
+    /// Copies what this client needs to reach the port.
+    Copy(Client),
+    /// Closes the port and shows the review.
+    Done,
+    /// Shows the review of the AI Task that waits.
+    Review,
+    /// Keeps every change of the AI Task.
+    Accept,
+    /// Asks whether to reject every change of the AI Task, and does.
+    AskReject,
+    Reject,
+    /// Keeps whether the port stays open for the next AI Task after
+    /// Accept all or Reject all (obf-1212).
+    KeepOpen(bool),
+}
+
+/// The clients the card copies a config for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Client {
+    /// Any client that reads `mcpServers` and speaks HTTP.
+    Config,
+    /// Claude Code's command line.
+    ClaudeCode,
+    /// Claude Desktop, through `mcp-remote`.
+    ClaudeDesktop,
+}
+
+/// What `client` needs to reach the port at `url` with `token`.
+pub fn client_text(client: Client, url: &str, token: &str) -> String {
+    match client {
+        Client::Config => client_config(url, token),
+        Client::ClaudeCode => claude_code_command(url, token),
+        Client::ClaudeDesktop => bridged_client_config(url, token),
+    }
+}
+
+/// The review of an AI Task as it shows: its groups in order, each item
+/// with what it is about and its changes in words.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ReviewShown {
+    /// The AI Task's id.
+    pub task: String,
+    pub groups: Vec<(AiChangeKind, Vec<ReviewItem>)>,
+}
+
+/// One Note, Section, Routine, Area or Topic the AI Task changes: its
+/// title as the log holds it, the Note to open for it, and its changes.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReviewItem {
+    pub entity: String,
+    pub title: String,
+    pub note: Option<String>,
+    pub changes: Vec<ReviewChange>,
+}
+
+/// One change in words: what changes, before and after; neither for a
+/// deletion. `mine_wins` when the user's own edit came later and stays;
+/// `synced` when another Device's later edit came in by sync while the
+/// AI Task waited (obf-1076): with `mine_wins` one of the user's own,
+/// which stays, without another person's, which Accept writes over.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReviewChange {
+    pub label: String,
+    pub before: Option<String>,
+    pub after: Option<String>,
+    pub mine_wins: bool,
+    pub synced: bool,
+    /// A text (a Note's, a Section's, a Transcript): shown as a diff of
+    /// its lines (obf-1166), not before and after whole.
+    pub diff: bool,
+}
+
+/// What a group of the review is called.
+pub fn kind_label(t: &L10n, kind: AiChangeKind) -> &'static str {
+    match kind {
+        AiChangeKind::NoteAdded => t.ai_kind_note_added(),
+        AiChangeKind::NoteFiled => t.ai_kind_note_filed(),
+        AiChangeKind::NoteMerged => t.ai_kind_note_merged(),
+        AiChangeKind::NoteTrashed => t.ai_kind_note_trashed(),
+        AiChangeKind::NoteRestored => t.ai_kind_note_restored(),
+        AiChangeKind::NoteText => t.ai_kind_note_text(),
+        AiChangeKind::NoteImportance => t.ai_kind_note_importance(),
+        AiChangeKind::Tally => t.ai_kind_tally(),
+        AiChangeKind::List => t.ai_kind_list(),
+        AiChangeKind::Frog => t.ai_kind_frog(),
+        AiChangeKind::Routine => t.ai_kind_routine(),
+        AiChangeKind::Session => t.ai_kind_session(),
+        AiChangeKind::Place => t.ai_kind_place(),
+        AiChangeKind::Other => t.ai_kind_other(),
+    }
+}
+
+/// Reads the review of the AI Task `task` ([`Store::ai_review`]) in
+/// words.
+pub fn read_review(store: &Store, t: &L10n, task: &str) -> oldbrainfix_core::Result<ReviewShown> {
+    let mut groups = Vec::new();
+    for (kind, items) in store.ai_review(task)?.groups {
+        let mut shown = Vec::new();
+        for item in items {
+            shown.push(review_item(store, t, item)?);
+        }
+        groups.push((kind, shown));
+    }
+    Ok(ReviewShown {
+        task: task.to_string(),
+        groups,
+    })
+}
+
+fn review_item(
+    store: &Store,
+    t: &L10n,
+    item: AiReviewItem,
+) -> oldbrainfix_core::Result<ReviewItem> {
+    let ty = item.entity.split_once(':').map_or("", |(ty, _)| ty);
+    let title = item_title(store, t, &item)?;
+    let mut changes = Vec::new();
+    // A Routine's schedule shows as one, as the log holds it and as the
+    // task leaves it.
+    let schedule = |c: &&AiFieldChange| routine_keys::SCHEDULE_FIELDS.contains(&c.field.as_str());
+    if ty == routine_keys::TYPE_ROUTINE && item.changes.iter().any(|c| schedule(&c)) {
+        let routines = Routines::new(store);
+        let before = store.log_only(|| routines.by_id(&item.entity))?;
+        let after = routines.by_id(&item.entity)?;
+        let text = |r: Option<oldbrainfix_core::Routine>| {
+            r.map_or_else(
+                || t.conflict_empty().to_string(),
+                |r| schedule_text(t, &r.schedule),
+            )
+        };
+        changes.push(ReviewChange {
+            label: t.conflict_schedule().to_string(),
+            before: Some(text(before)),
+            after: Some(text(after)),
+            mine_wins: item.changes.iter().filter(schedule).any(|c| c.mine_wins),
+            synced: item.changes.iter().filter(schedule).any(|c| c.synced),
+            diff: false,
+        });
+    }
+    for change in &item.changes {
+        if ty == routine_keys::TYPE_ROUTINE && schedule(&change) {
+            continue;
+        }
+        if let Some(line) = change_line(store, t, ty, &item.entity, change)? {
+            changes.push(line);
+        }
+    }
+    Ok(ReviewItem {
+        entity: item.entity,
+        title,
+        note: item.note,
+        changes,
+    })
+}
+
+/// What an item is about: its Note as the log holds it, or as the task
+/// made it; the Area or Topic by its name.
+fn item_title(store: &Store, t: &L10n, item: &AiReviewItem) -> oldbrainfix_core::Result<String> {
+    if let Some(note) = &item.note {
+        return note_title(store, t, note);
+    }
+    Ok(place_name(store, t, &item.entity)?.unwrap_or_else(|| t.conflict_other().to_string()))
+}
+
+/// The Note `id` titled as the log holds it, or as the task made it.
+fn note_title(store: &Store, t: &L10n, id: &str) -> oldbrainfix_core::Result<String> {
+    let notes = Notes::new(store);
+    let note = match store.log_only(|| notes.by_id(id))? {
+        Some(note) => Some(note),
+        None => notes.by_id(id)?,
+    };
+    Ok(row_title(t, note.as_ref()))
+}
+
+/// The name of the Area or Topic `id`, as it shows now or, when the task
+/// deleted it, as the log holds it.
+fn place_name(store: &Store, t: &L10n, id: &str) -> oldbrainfix_core::Result<Option<String>> {
+    let places = Places::new(store);
+    let named = |places: &Places| -> oldbrainfix_core::Result<Option<String>> {
+        if let Some(area) = places.area_by_id(id)? {
+            return Ok(Some(area_name(t, &area)));
+        }
+        Ok(places.topic_by_id(id)?.map(|topic| topic_name(t, &topic)))
+    };
+    match named(&places)? {
+        Some(name) => Ok(Some(name)),
+        None => store.log_only(|| named(&places)),
+    }
+}
+
+/// One changed field of `entity` in words; `None` for one that says
+/// nothing the group or the item's title does not, as the type of a thing
+/// the task made.
+fn change_line(
+    store: &Store,
+    t: &L10n,
+    ty: &str,
+    entity: &str,
+    change: &AiFieldChange,
+) -> oldbrainfix_core::Result<Option<ReviewChange>> {
+    let field = change.field.as_str();
+    let only = |label: &str| {
+        Some(ReviewChange {
+            label: label.to_string(),
+            before: None,
+            after: None,
+            mine_wins: change.mine_wins,
+            synced: change.synced,
+            diff: false,
+        })
+    };
+    let words = |label: String, text: &dyn Fn(Option<&str>) -> String| {
+        Some(ReviewChange {
+            label,
+            before: Some(text(change.before.as_deref())),
+            after: Some(text(change.after.as_deref())),
+            mine_wins: change.mine_wins,
+            synced: change.synced,
+            diff: false,
+        })
+    };
+    if ty == note_keys::TYPE_NOTE
+        && let Some((id, part)) = field
+            .strip_prefix(tally_keys::FIELD_PREFIX)
+            .and_then(|rest| rest.rsplit_once(':'))
+    {
+        return tally_change(store, t, entity, id, part, change);
+    }
+    match (ty, field) {
+        // A Code text's language (obf-1036) by its grammar's name; one not
+        // known here as stored.
+        (note_keys::TYPE_NOTE, note_keys::LANGUAGE) => {
+            let grammars = PersonSettings::new(store).grammars()?;
+            return Ok(words(t.code_language().to_string(), &|v| {
+                language_text(t, &grammars, v)
+            }));
+        }
+        (note_keys::TYPE_NOTE, line_keys::KIND) => {
+            return Ok(words(t.ai_field_kind().to_string(), &|v| {
+                list_text(t, v).to_string()
+            }));
+        }
+        (line_keys::TYPE_LINE | frog_keys::TYPE_FROG, line_keys::NOTE | line_keys::MADE) => {
+            // The item is titled with its Note.
+            return Ok(None);
+        }
+        (line_keys::TYPE_LINE, line_keys::TEXT) => {
+            let text = |v: Option<&str>| match v {
+                Some(v) => StoredText::read(Some(v)).text,
+                None => t.conflict_empty().to_string(),
+            };
+            return Ok(words(t.ai_field_line().to_string(), &text));
+        }
+        (line_keys::TYPE_LINE, line_keys::ORDER) => {
+            let place = |store: &Store| line_place(store, entity);
+            let before = store.log_only(|| place(store))?;
+            let Some(after) = place(store)? else {
+                return Ok(None);
+            };
+            return Ok(Some(ReviewChange {
+                label: t.ai_field_line_order().to_string(),
+                before: Some(
+                    before.map_or_else(|| t.conflict_empty().to_string(), |n| n.to_string()),
+                ),
+                after: Some(after.to_string()),
+                mine_wins: change.mine_wins,
+                synced: change.synced,
+                diff: false,
+            }));
+        }
+        (line_keys::TYPE_LINE, line_keys::INDENT) => {
+            return Ok(words(t.ai_field_line_group().to_string(), &|v| {
+                match v {
+                    Some(_) => t.checklist_indent(),
+                    None => t.checklist_outdent(),
+                }
+                .to_string()
+            }));
+        }
+        (line_keys::TYPE_LINE, shopping_keys::REAPPEAR) => {
+            return Ok(words(t.shopping_reappear().to_string(), &|v| {
+                reappear_text(t, v)
+            }));
+        }
+        // The user's own choice of how a Shopping List shows on their
+        // Agenda (#186), on the entity `agenda:<note id>`.
+        (agenda, shopping_keys::AGENDA)
+            if line_keys::AGENDA_PREFIX.strip_suffix(':') == Some(agenda) =>
+        {
+            // None chosen yet: as this Device showed Shopping Lists.
+            let standard =
+                ShoppingOnAgenda::from_device(DeviceSettings::new(store).shopping_agenda()?);
+            return Ok(words(t.checklist_show_on_agenda().to_string(), &|v| {
+                let shows = match v {
+                    Some(code) => ShoppingOnAgenda::parse(code).unwrap_or(ShoppingOnAgenda::Count),
+                    None => standard,
+                };
+                on_agenda_label(t, shows).to_string()
+            }));
+        }
+        // How a Checklist shows on the user's own Agenda (#219), on the
+        // same entity: none chosen or a value no app writes is every open
+        // Line.
+        (agenda, line_keys::AGENDA)
+            if line_keys::AGENDA_PREFIX.strip_suffix(':') == Some(agenda) =>
+        {
+            return Ok(words(t.checklist_show_on_agenda().to_string(), &|v| {
+                let shows = match v {
+                    Some(line_keys::AGENDA_OFF) => ListOnAgenda::Off,
+                    Some(code) if code == ListOnAgenda::Count.code() => ListOnAgenda::Count,
+                    _ => ListOnAgenda::Lines,
+                };
+                on_agenda_label(t, shows).to_string()
+            }));
+        }
+        (line_keys::TYPE_LINE, line_keys::TRASHED) if change.after.is_some() => {
+            return Ok(only(t.ai_deleted()));
+        }
+        (frog_keys::TYPE_FROG, frog_keys::TRASHED) if change.after.is_some() => {
+            return Ok(only(t.checklist_to_plain()));
+        }
+        // The setup of a Session, on its Note (ADR 0039).
+        (routine_keys::TYPE_ROUTINE | note_keys::TYPE_NOTE, session_keys::POOL) => {
+            let pool = |v: Option<&str>| -> oldbrainfix_core::Result<String> {
+                let mut names = Vec::new();
+                for id in v.unwrap_or_default().split(',').filter(|id| !id.is_empty()) {
+                    names.push(note_title(store, t, id)?);
+                }
+                Ok(match names.is_empty() {
+                    true => t.conflict_empty().to_string(),
+                    false => names.join(", "),
+                })
+            };
+            return Ok(Some(ReviewChange {
+                label: t.session_pool().to_string(),
+                before: Some(pool(change.before.as_deref())?),
+                after: Some(pool(change.after.as_deref())?),
+                mine_wins: change.mine_wins,
+                synced: change.synced,
+                diff: false,
+            }));
+        }
+        (routine_keys::TYPE_ROUTINE | note_keys::TYPE_NOTE, session_keys::RULE) => {
+            return Ok(words(t.session_rule().to_string(), &|v| {
+                match v.and_then(SessionRule::parse) {
+                    Some(SessionRule::Random) => t.session_rule_random(),
+                    Some(SessionRule::Least) => t.session_rule_least(),
+                    Some(SessionRule::Rolling) | None => t.session_rule_rolling(),
+                }
+                .to_string()
+            }));
+        }
+        (note_keys::TYPE_NOTE, tally_keys::BAR) => {
+            return Ok(words(t.tally_period().to_string(), &|v| {
+                let bar = v
+                    .and_then(oldbrainfix_core::TallyPeriod::parse)
+                    .unwrap_or(oldbrainfix_core::TallyPeriod::Day);
+                crate::tally_view::period_label(t, bar).to_string()
+            }));
+        }
+        (note_keys::TYPE_NOTE, tally_keys::SETS) => {
+            return Ok(words(t.tally_counts_in_sets().to_string(), &|v| {
+                match v {
+                    Some("true") => t.setting_on(),
+                    _ => t.setting_off(),
+                }
+                .to_string()
+            }));
+        }
+        (note_keys::TYPE_NOTE, tally_keys::SET_COUNT) => {
+            return Ok(words(t.tally_sets().to_string(), &|v| {
+                v.unwrap_or("1").to_string()
+            }));
+        }
+        (routine_keys::TYPE_ROUTINE | note_keys::TYPE_NOTE, session_keys::COUNT) => {
+            return Ok(words(t.session_count().to_string(), &|v| {
+                v.unwrap_or("1").to_string()
+            }));
+        }
+        _ => {}
+    }
+    if (ty == routine_keys::TYPE_ROUTINE || ty == note_keys::TYPE_NOTE)
+        && let Some(weekday) = (1..=7).find(|d| field == session_keys::count_on(*d))
+    {
+        let label = t.ai_session_weekday_count(weekday_long(t, weekday));
+        return Ok(words(label, &|v| {
+            v.map_or_else(
+                || t.session_weekday_count_hint().to_string(),
+                str::to_string,
+            )
+        }));
+    }
+    if field == note_keys::TYPE {
+        // Deleted: an Area or Topic the task deleted.
+        return Ok(
+            (change.before.is_some() && change.after.is_none()).then(|| ReviewChange {
+                label: t.ai_deleted().to_string(),
+                before: None,
+                after: None,
+                mine_wins: change.mine_wins,
+                synced: change.synced,
+                diff: false,
+            }),
+        );
+    }
+    let label = match (ty, field) {
+        (note_keys::TYPE_NOTE, note_keys::TEXT) => t.conflict_note_text(),
+        (note_keys::TYPE_SECTION, note_keys::TEXT) => t.conflict_section_text(),
+        (note_keys::TYPE_NOTE, note_keys::PLACE) => t.ai_field_place(),
+        (note_keys::TYPE_NOTE, note_keys::IMPORTANCE) => t.importance(),
+        (note_keys::TYPE_NOTE, note_keys::MERGED) => t.ai_field_merged(),
+        (note_keys::TYPE_NOTE, note_keys::NUDGE) => t.ai_field_nudge(),
+        (_, note_keys::CAPTURED) => t.captured_heading(),
+        (_, note_keys::TRASHED) => t.trash_title(),
+        (_, routine_keys::NOTE) => t.note_title(),
+        (routine_keys::TYPE_ROUTINE, routine_keys::RENAG) => t.renag_heading(),
+        (routine_keys::TYPE_ROUTINE, routine_keys::ESCALATION) => t.escalation_heading(),
+        // The user's own Heads-ups of a Routine (obf-1046), on the entity
+        // `headsups:<routine id>`, as stored: minutes joined by commas.
+        (_, heads_up_keys::HEADS_UPS) => t.ai_field_heads_ups(),
+        (place_keys::TYPE_AREA, place_keys::NAME) => t.conflict_area_name(),
+        (place_keys::TYPE_TOPIC, place_keys::NAME) => t.conflict_topic_name(),
+        (place_keys::TYPE_AREA, place_keys::COLOUR) => t.colour_heading(),
+        (place_keys::TYPE_AREA | place_keys::TYPE_TOPIC, place_keys::ICON) => t.icon_heading(),
+        (place_keys::TYPE_TOPIC, place_keys::AREA) => t.ai_field_area(),
+        _ => t.conflict_other(),
+    };
+    // A Note's or Section's text, or a Transcript, as a diff (obf-1166).
+    let diff = matches!(
+        (ty, field),
+        (
+            note_keys::TYPE_NOTE | note_keys::TYPE_SECTION,
+            note_keys::TEXT
+        )
+    ) || field.starts_with(note_keys::TRANSCRIPT_PREFIX);
+    Ok(Some(ReviewChange {
+        label: label.to_string(),
+        before: Some(value_text(store, t, ty, field, change.before.as_deref())?),
+        after: Some(value_text(store, t, ty, field, change.after.as_deref())?),
+        mine_wins: change.mine_wins,
+        synced: change.synced,
+        diff,
+    }))
+}
+
+/// A stored value of `field` in words: a text as its source text, a
+/// place or a Note by its name, an Importance translated, a time in the
+/// app's format; anything else as stored.
+fn value_text(
+    store: &Store,
+    t: &L10n,
+    ty: &str,
+    field: &str,
+    value: Option<&str>,
+) -> oldbrainfix_core::Result<String> {
+    let Some(value) = value else {
+        return Ok(match field {
+            note_keys::TRASHED => t.ai_not_in_trash(),
+            note_keys::PLACE if ty == note_keys::TYPE_NOTE => t.unsorted(),
+            note_keys::IMPORTANCE => t.importance_normal(),
+            _ => t.conflict_empty(),
+        }
+        .to_string());
+    };
+    Ok(match (ty, field) {
+        (_, note_keys::TEXT) => {
+            let text = StoredText::read(Some(value)).text;
+            if text.is_empty() {
+                t.conflict_empty().to_string()
+            } else {
+                text
+            }
+        }
+        (_, note_keys::TRASHED) => t.ai_in_trash().to_string(),
+        (note_keys::TYPE_NOTE, note_keys::IMPORTANCE) => match Importance::from_name(Some(value)) {
+            Importance::Unimportant => t.importance_unimportant(),
+            Importance::Normal => t.importance_normal(),
+            Importance::Important => t.importance_important(),
+        }
+        .to_string(),
+        (note_keys::TYPE_NOTE, note_keys::PLACE) | (place_keys::TYPE_TOPIC, place_keys::AREA) => {
+            place_name(store, t, value)?.unwrap_or_else(|| t.conflict_empty().to_string())
+        }
+        (note_keys::TYPE_NOTE, note_keys::MERGED) | (_, routine_keys::NOTE) => {
+            note_title(store, t, value)?
+        }
+        (routine_keys::TYPE_ROUTINE, routine_keys::RENAG) => match value.parse::<i64>() {
+            Ok(minutes) => t.renag_minutes(minutes),
+            Err(_) => value.to_string(),
+        },
+        _ => match parse_time(value) {
+            Ok(at) => when(t, at),
+            Err(_) => value.to_string(),
+        },
+    })
+}
+
+/// A Code text's language `scope` in words (obf-1036): its grammar's
+/// name among the person's `grammars` (obf-1037), "No language" for
+/// none, and one not known here as stored.
+fn language_text(t: &L10n, grammars: &Grammars, scope: Option<&str>) -> String {
+    match scope.filter(|s| !s.is_empty()) {
+        None => t.code_language_none().to_string(),
+        Some(scope) => grammars
+            .by_scope(Some(scope))
+            .map_or_else(|| scope.to_string(), |g| g.name.clone()),
+    }
+}
+
+/// What a Note is by its `kind`: a Checklist, a Shopping List or a plain
+/// Note.
+fn list_text(t: &L10n, kind: Option<&str>) -> &'static str {
+    match parse_list_kind(kind).map(|(list, _)| list) {
+        Some(line_keys::CHECKLIST) => t.checklist_heading(),
+        Some(shopping_keys::SHOPPING) => t.shopping_heading(),
+        _ => t.ai_plain_note(),
+    }
+}
+
+/// A Shopping List's reappear time in words.
+fn reappear_text(t: &L10n, code: Option<&str>) -> String {
+    crate::shopping_view::reappear_label(t, Reappear::read(code))
+}
+
+/// Where the Line `line` stands in its Checklist, from 1; `None` when it
+/// is in none.
+fn line_place(store: &Store, line: &str) -> oldbrainfix_core::Result<Option<usize>> {
+    let Some(note) = store.current(line, line_keys::NOTE)? else {
+        return Ok(None);
+    };
+    Ok(Checklists::new(store)
+        .by_note(&note)?
+        .and_then(|list| list.lines.iter().position(|l| l.id == line))
+        .map(|i| i + 1))
+}
+
+/// One changed part `part` of the field `id` of the Tally of `note` in
+/// words: the field by its name, a target in its unit, a rule
+/// translated; hiding and showing it again without before and after.
+fn tally_change(
+    store: &Store,
+    t: &L10n,
+    note: &str,
+    id: &str,
+    part: &str,
+    change: &AiFieldChange,
+) -> oldbrainfix_core::Result<Option<ReviewChange>> {
+    let held = |key: &str| -> oldbrainfix_core::Result<Option<String>> {
+        let field = tally_keys::field(id, key);
+        Ok(match store.current(note, &field)? {
+            Some(value) => Some(value),
+            None => store.log_only(|| store.current(note, &field))?,
+        })
+    };
+    let name = held(tally_keys::NAME)?.unwrap_or_default();
+    let unit = held(tally_keys::UNIT)?.unwrap_or_default();
+    let label = |part: &str| t.ai_tally_field(&name, part);
+    let shown = |label: String| ReviewChange {
+        label,
+        before: None,
+        after: None,
+        mine_wins: change.mine_wins,
+        synced: change.synced,
+        diff: false,
+    };
+    let text = |value: Option<&str>| -> String {
+        match (part, value) {
+            (tally_keys::UNIT, None | Some("")) => t.tally_no_unit().to_string(),
+            (tally_keys::TARGET, None) => t.tally_no_target().to_string(),
+            (tally_keys::TARGET, Some(v)) => match tally_units::decode_number(Some(v)) {
+                Some(base) => {
+                    let value = tally_units::from_base(base, &unit, UnitSystem::Metric);
+                    format!("{value} {unit}").trim().to_string()
+                }
+                None => v.to_string(),
+            },
+            (tally_keys::RULE, Some("max")) => t.tally_rule_max().to_string(),
+            (tally_keys::KIND, Some(tally_keys::KIND_CHECK)) => {
+                t.tally_field_kind_check().to_string()
+            }
+            (tally_keys::KIND, _) => t.tally_field_kind_number().to_string(),
+            (tally_keys::RULE, _) => t.tally_rule_sum().to_string(),
+            (_, Some(v)) => v.to_string(),
+            (_, None) => t.conflict_empty().to_string(),
+        }
+    };
+    let part_label = match part {
+        tally_keys::NAME => t.tally_field_name(),
+        tally_keys::UNIT => t.tally_unit(),
+        tally_keys::TARGET => t.tally_target_badge(),
+        tally_keys::RULE => t.tally_rule(),
+        tally_keys::KIND => t.tally_field_kind(),
+        tally_keys::HIDDEN => {
+            return Ok(Some(shown(match change.after {
+                Some(_) => label(t.tally_field_hidden()),
+                None => label(t.tally_show_field()),
+            })));
+        }
+        _ => t.conflict_other(),
+    };
+    Ok(Some(ReviewChange {
+        label: label(part_label),
+        before: Some(text(change.before.as_deref())),
+        after: Some(text(change.after.as_deref())),
+        mine_wins: change.mine_wins,
+        synced: change.synced,
+        diff: false,
+    }))
+}
+
+/// What the AI port's card shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PortShown<'a> {
+    /// Whether the AI settings opened at the card, by the port's
+    /// announcement (#279, #335).
+    pub at: bool,
+    /// Where a client reaches the port while it is open.
+    pub url: Option<&'a str>,
+    /// Whether an AI Task waits for its review.
+    pub waiting: bool,
+    /// The client whose text was copied last.
+    pub copied: Option<Client>,
+    /// Who may connect the next time the port opens.
+    pub reach: Reach,
+    /// Whether the Docker choice found no Docker bridge, so the port
+    /// cannot open.
+    pub no_bridge: bool,
+}
+
+/// The AI port's card in the AI settings (#335): closed, who may
+/// connect, "Open the AI port", and the review when an AI Task waits for
+/// one; open, the address, the three ways to copy what a client needs,
+/// the copied one marked, and "Done, review".
+pub fn port_card(ui: &mut Ui, t: &L10n, tones: Tones, shown: PortShown<'_>) -> Option<AiAction> {
+    let text = ui.visuals().text_color();
+    let weak = ui.visuals().weak_text_color();
+    let mut asked = None;
+    embossed(ui, tones, false, None, |ui| {
+        let title = ui.label(RichText::new(t.ai_port_title()).strong());
+        if shown.at {
+            title.scroll_to_me_animation(
+                Some(egui::Align::TOP),
+                egui::style::ScrollAnimation::none(),
+            );
+        }
+        ui.label(RichText::new(t.ai_port_intro()).small().color(weak));
+        let Some(url) = shown.url else {
+            if shown.waiting {
+                ui.label(RichText::new(t.ai_task_waiting()).color(text));
+                if ui
+                    .button(RichText::new(t.ai_review_open()).color(text))
+                    .clicked()
+                {
+                    asked = Some(AiAction::Review);
+                }
+            }
+            ui.label(RichText::new(t.ai_reach_heading()).color(text));
+            for (reach, label) in [
+                (Reach::Local, t.ai_reach_local()),
+                (Reach::Docker, t.ai_reach_docker()),
+            ] {
+                let on = shown.reach == reach;
+                if ui.radio(on, RichText::new(label).color(text)).clicked() && !on {
+                    asked = Some(AiAction::Reach(reach));
+                }
+            }
+            if shown.reach == Reach::Docker {
+                ui.label(
+                    RichText::new(t.ai_reach_docker_detail())
+                        .small()
+                        .color(weak),
+                );
+            }
+            if shown.no_bridge {
+                let error = ui.visuals().error_fg_color;
+                ui.label(RichText::new(t.ai_reach_no_bridge()).color(error));
+            }
+            let open = egui::Button::new(RichText::new(t.ai_port_open()).color(text));
+            if ui.add_enabled(!shown.no_bridge, open).clicked() {
+                asked = Some(AiAction::Open);
+            }
+            return;
+        };
+        ui.label(RichText::new(t.ai_port_address(url)).color(text));
+        for (client, label, detail) in [
+            (
+                Client::Config,
+                t.ai_port_copy_config(),
+                t.ai_port_config_detail(),
+            ),
+            (Client::ClaudeCode, t.ai_port_copy_claude_code(), ""),
+            (
+                Client::ClaudeDesktop,
+                t.ai_port_copy_claude_desktop(),
+                t.ai_port_bridged_detail(),
+            ),
+        ] {
+            if ui.button(RichText::new(label).color(text)).clicked() {
+                asked = Some(AiAction::Copy(client));
+            }
+            if !detail.is_empty() {
+                ui.label(RichText::new(detail).small().color(weak));
+            }
+            if shown.copied == Some(client) {
+                ui.label(RichText::new(t.ai_port_copied()).small().color(weak));
+            }
+        }
+        if theme::primary(ui, true, t.ai_port_done()).clicked() {
+            asked = Some(AiAction::Done);
+        }
+    });
+    asked
+}
+
+/// The review page: what it is, Accept all and Reject all, then a section
+/// per kind of change, each item a card naming what it is about with its
+/// changes, before and after, the user's own later edits marked as
+/// staying. A click on an item with a Note opens that Note in the Note dialog,
+/// as the task leaves it. With no change yet it says so (obf-1077).
+/// While the port is `open`, "Close the port" stands beside Accept all
+/// and Reject all, which close it first (obf-1168), and so does "Keep
+/// the port open for the next task", ticked as `keeps_open`: then they
+/// end the task and the next one starts on the open port (obf-1212).
+/// Whether a Note was asked for, by its id.
+pub fn review_page(
+    ui: &mut Ui,
+    t: &L10n,
+    tones: Tones,
+    shown: &ReviewShown,
+    open: bool,
+    keeps_open: bool,
+    asked: &mut Option<AiAction>,
+) -> Option<String> {
+    let text = ui.visuals().text_color();
+    let weak = ui.visuals().weak_text_color();
+    ui.heading(RichText::new(t.ai_review_title()).color(text));
+    if shown.groups.is_empty() {
+        ui.label(RichText::new(t.ai_review_no_changes()).color(weak));
+    } else {
+        ui.label(RichText::new(t.ai_review_intro()).color(weak));
+    }
+    ui.add_space(4.0);
+    ui.horizontal(|ui| {
+        if !shown.groups.is_empty() {
+            if theme::primary(ui, true, t.ai_accept_all()).clicked() {
+                *asked = Some(AiAction::Accept);
+            }
+            if theme::destructive(ui, true, t.ai_reject_all()).clicked() {
+                *asked = Some(AiAction::AskReject);
+            }
+            // Only an open port can stay open (obf-1212).
+            let mut keep = keeps_open;
+            if open
+                && theme::checkbox(ui, &mut keep, RichText::new(t.ai_keep_open()).color(text))
+                    .changed()
+            {
+                *asked = Some(AiAction::KeepOpen(keep));
+            }
+        }
+        if open && ui.button(t.ai_port_close()).clicked() {
+            *asked = Some(AiAction::Done);
+        }
+    });
+    ui.add_space(8.0);
+    let mut open = None;
+    list_scroll(ui, "ai review", |ui| {
+        ui.spacing_mut().item_spacing.y = 12.0;
+        for (kind, items) in &shown.groups {
+            ui.add_space(4.0);
+            ui.label(RichText::new(kind_label(t, *kind)).strong());
+            for item in items {
+                let content = |ui: &mut Ui| {
+                    ui.label(RichText::new(&item.title).strong());
+                    for change in &item.changes {
+                        change_rows(ui, t, change);
+                    }
+                };
+                match &item.note {
+                    Some(note) => {
+                        let id = Id::unique(("ai review", *kind, &item.entity));
+                        if clickable_card(ui, tones, (id, &item.title), content) {
+                            open = Some(note.clone());
+                        }
+                    }
+                    None => {
+                        embossed(ui, tones, false, None, content);
+                    }
+                }
+            }
+        }
+        ui.add_space(8.0);
+    });
+    open
+}
+
+/// One change of an item: what changes, before and after, and where a
+/// later edit touches it which one Accept keeps: "Your edit stays" for
+/// the user's own here, their other Device's newer value for one synced
+/// from it, and a warning for another person's synced one, which Accept
+/// writes over (obf-1076).
+fn change_rows(ui: &mut Ui, t: &L10n, change: &ReviewChange) {
+    let text = ui.visuals().text_color();
+    let weak = ui.visuals().weak_text_color();
+    ui.label(RichText::new(&change.label).small().color(weak));
+    match (&change.before, &change.after) {
+        (Some(before), Some(after)) if change.diff => diff_rows(ui, t, before, after),
+        _ => {
+            if let Some(before) = &change.before {
+                ui.label(RichText::new(t.ai_before(before)).color(weak));
+            }
+            if let Some(after) = &change.after {
+                ui.label(RichText::new(t.ai_after(after)).color(text));
+            }
+        }
+    }
+    let mark = match (change.synced, change.mine_wins) {
+        (true, true) => Some((t.ai_synced_mine_stays(), ui.visuals().hyperlink_color)),
+        (true, false) => Some((t.ai_synced_overwritten(), ui.visuals().warn_fg_color)),
+        (false, true) => Some((t.ai_your_edit_stays(), ui.visuals().hyperlink_color)),
+        (false, false) => None,
+    };
+    if let Some((said, colour)) = mark {
+        ui.label(RichText::new(said).small().color(colour));
+    }
+}
+
+/// A text's change as `git diff` shows it (obf-1166): removed lines on
+/// red with "−", added ones on green with "+", the words that changed
+/// brighter, unchanged lines around them and the rest folded.
+fn diff_rows(ui: &mut Ui, t: &L10n, before: &str, after: &str) {
+    use crate::text_diff::{CONTEXT, DiffLine, unified};
+    use egui::text::{LayoutJob, TextFormat};
+    let text = ui.visuals().text_color();
+    let weak = ui.visuals().weak_text_color();
+    let red = ui.visuals().error_fg_color;
+    let green = ui.visuals().hyperlink_color;
+    let mono = egui::TextStyle::Monospace.resolve(ui.style());
+    let line = |sign: &str, words: &[(String, bool)], tint: egui::Color32| {
+        let mut job = LayoutJob::default();
+        let plain = TextFormat {
+            font_id: mono.clone(),
+            color: text,
+            background: tint.gamma_multiply(0.12),
+            ..Default::default()
+        };
+        let marked = TextFormat {
+            background: tint.gamma_multiply(0.35),
+            ..plain.clone()
+        };
+        job.append(sign, 0.0, plain.clone());
+        for (word, changed) in words {
+            job.append(
+                word,
+                0.0,
+                if *changed {
+                    marked.clone()
+                } else {
+                    plain.clone()
+                },
+            );
+        }
+        job
+    };
+    ui.spacing_mut().item_spacing.y = 0.0;
+    for row in unified(before, after, CONTEXT) {
+        match row {
+            DiffLine::Same(same) => {
+                ui.label(
+                    RichText::new(format!("  {same}"))
+                        .font(mono.clone())
+                        .color(weak),
+                );
+            }
+            DiffLine::Removed(words) => {
+                ui.label(line("− ", &words, red));
+            }
+            DiffLine::Added(words) => {
+                ui.label(line("+ ", &words, green));
+            }
+            DiffLine::Fold(n) => {
+                ui.label(
+                    RichText::new(t.ai_diff_folded(i64::try_from(n).unwrap_or(i64::MAX)))
+                        .small()
+                        .color(weak),
+                );
+            }
+        }
+    }
+}

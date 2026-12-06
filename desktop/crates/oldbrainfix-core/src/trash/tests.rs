@@ -173,14 +173,14 @@ fn what_is_in_the_trash_goes_at_once_and_the_count_names_it() -> TestResult {
 }
 
 #[test]
-fn what_a_pending_change_only_drafted_into_the_trash_stays_and_declined_is_back() -> TestResult {
+fn what_an_ai_task_only_drafted_into_the_trash_stays_and_rejected_is_back() -> TestResult {
     let ann = Devices::new().device(1, "Ann")?;
     let notes = Notes::new(&ann);
     let routines = Routines::new(&ann);
     let drafted = notes.capture("Drafted", None, None)?;
     let routine = routines.spawn(&drafted.id, &daily()?)?;
     let alone = routines.spawn(&notes.capture("Alone", None, None)?.id, &daily()?)?;
-    let set = ann.open_pending("bundle", true, None)?;
+    let set = ann.open_pending("ai-task", true, None)?;
     let at = dart_iso(ann.now());
     ann.draft_pending(&set, &drafted.id, TRASHED, Some(&at), None)?;
     ann.draft_pending(&set, &routine.id, routine_keys::TRASHED, Some(&at), None)?;

@@ -108,6 +108,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get rename => 'Umbenennen';
 
   @override
+  String get areaNameTaken => 'Ein anderer Bereich heißt schon so.';
+
+  @override
+  String get topicNameTaken =>
+      'Ein anderes Thema dieses Bereichs heißt schon so.';
+
+  @override
   String get delete => 'Löschen';
 
   @override
@@ -2021,28 +2028,32 @@ class AppLocalizationsDe extends AppLocalizations {
   String get printServiceOpen => 'Druckeinstellungen öffnen';
 
   @override
-  String get autofillService => 'Passwörter in anderen Apps ausfüllen';
-
-  @override
-  String get autofillServiceOn =>
-      'Ein. Passwortfelder in anderen Apps und im Browser bieten deine Zugänge nach Fingerabdruck oder Displaysperre an. Ausschalten lässt es sich in den Einstellungen von Android.';
-
-  @override
-  String get autofillServiceOff =>
-      'Aus. Mach Old Brain Fix zum Autofill-Dienst, um deine Zugänge in anderen Apps und im Browser auszufüllen.';
-
-  @override
   String get autofillServiceTurnOn => 'Einschalten';
 
   @override
-  String get passkeyProvider => 'Passkeys aus Old Brain Fix verwenden';
+  String get passwordsAndPasskeys => 'Passwörter und Passkeys';
 
   @override
-  String get passkeyProviderDetail =>
-      'Websites im Browser speichern ihre Passkeys in deinen Zugängen und melden dich damit an, nach Fingerabdruck oder Displaysperre. In den Einstellungen von Android schaltest du es ein und aus.';
+  String get passwordsAndPasskeysDetail =>
+      'Deine Zugänge füllen Passwörter in anderen Apps und im Browser aus, und Websites speichern ihre Passkeys darin, nach Fingerabdruck oder Displaysperre.';
 
   @override
-  String get passkeyProviderTurnOn => 'Einschalten';
+  String get passwordsOn => 'Passwörter an';
+
+  @override
+  String get passwordsOff => 'Passwörter aus';
+
+  @override
+  String get passkeysOn => 'Passkeys an';
+
+  @override
+  String get passkeysOff => 'Passkeys aus';
+
+  @override
+  String get passwordsChangeInAndroid => 'In Android ändern';
+
+  @override
+  String get passwordsTurnOff => 'Ausschalten';
 
   @override
   String get settingsCalendar => 'Kalender';
@@ -7217,6 +7228,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get phoneAskButton => 'Fragen';
 
   @override
+  String get phoneAskEarlier => 'Frühere Fragen';
+
+  @override
   String get phoneAskStartOver => 'Neu beginnen';
 
   @override
@@ -7696,6 +7710,34 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotSettingsTipsSwitch =>
       'Ausgeschaltet zeigt keine Seite einen Tipp; „Keine Tipps mehr“ tut dasselbe.';
+
+  @override
+  String get spotEditorFavourite =>
+      'Steht Favorit auf Ein, erscheint diese Notiz in den Favoriten oben bei den Bereichen.';
+
+  @override
+  String get spotEditorFormatBar =>
+      'Beim Schreiben färbt, verdeckt und zeichnet die Formatleiste über der Tastatur und fügt Bilder ein.';
+
+  @override
+  String get spotEditorLoginCode =>
+      'Scanne hier den QR-Code der Website; dann steht der aktuelle Einmalcode zum Kopieren da.';
+
+  @override
+  String get spotAreasFavourites =>
+      '„Zu Favoriten hinzufügen“ im ⋮ eines Bereichs, Themas oder einer Karte listet es hier.';
+
+  @override
+  String get spotAreasGrooming =>
+      'Aufräumen findet Doppeltes, leere Notizen und ältere Fassungen; „Erledigen“ räumt jede Gruppe auf.';
+
+  @override
+  String get spotSelectionAll =>
+      '„Alle auswählen“ wählt jede Karte dieser Liste aus, um mit allen zugleich etwas zu tun.';
+
+  @override
+  String get spotSettingsPasswords =>
+      'Hier füllen deine Zugänge Passwörter in anderen Apps aus, und Websites speichern Passkeys darin.';
 
   @override
   String get editorUndo => 'Rückgängig';
@@ -8535,7 +8577,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String groomingSubjectProposal(String why, int others) {
     String _temp0 = intl.Intl.selectLogic(why, {
-      'login': 'Es sind Zugänge mit demselben Benutzernamen für dieselbe Webadresse oder App.',
       'title': 'Sie haben denselben Titel.',
       'tags': 'Sie haben dieselben #Wörter.',
       'words': 'Sie haben viele seltene Wörter gemeinsam.',
@@ -8559,6 +8600,98 @@ class AppLocalizationsDe extends AppLocalizations {
       other: '$count Notizen mit $name zusammengeführt',
       one: '1 Notiz mit $name zusammengeführt',
     );
+    return '$_temp0';
+  }
+
+  @override
+  String groomingSameAreas(String name) {
+    return 'Zwei Bereiche namens $name';
+  }
+
+  @override
+  String groomingSameTopics(String name, String area) {
+    return 'Zwei Themen namens $name in $area';
+  }
+
+  @override
+  String get groomingSameAreasProposal =>
+      'Erledigen führt den zweiten Bereich mit dem ersten zusammen: Seine Notizen und Themen kommen in den ersten, ein Thema mit dem Namen eines Themas dort wird mit diesem zusammengeführt, und der zweite Bereich ist weg. Der erste behält Namen, Farbe und Symbol. Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String get groomingSameTopicsProposal =>
+      'Erledigen führt das zweite Thema mit dem ersten zusammen: Seine Notizen kommen in das erste, und das zweite Thema ist weg. Das erste behält Namen und Symbol. Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String get groomingSameApart =>
+      'Diese beiden lassen sich hier nicht zusammenführen: Sie sind unterschiedlich geteilt, einer ist gesperrt, oder dieses Gerät verwaltet sie nicht. Ein neuer Name hält sie auseinander.';
+
+  @override
+  String groomingSameFirst(String kind, String what) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'area': 'Der erste Bereich',
+      'other': 'Das erste Thema',
+    });
+    return '$_temp0: $what';
+  }
+
+  @override
+  String groomingSameSecond(String kind, String what) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'area': 'Der zweite Bereich',
+      'other': 'Das zweite Thema',
+    });
+    return '$_temp0: $what';
+  }
+
+  @override
+  String groomingSameAreaHolds(int notes, int topics) {
+    String _temp0 = intl.Intl.pluralLogic(
+      notes,
+      locale: localeName,
+      other: '$notes Notizen',
+      one: '1 Notiz',
+      zero: 'keine Notiz',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      topics,
+      locale: localeName,
+      other: '$topics Themen',
+      one: '1 Thema',
+      zero: 'kein Thema',
+    );
+    return '$_temp0, $_temp1';
+  }
+
+  @override
+  String groomingSameTopicHolds(int notes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      notes,
+      locale: localeName,
+      other: '$notes Notizen',
+      one: '1 Notiz',
+      zero: 'keine Notiz',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groomingSameTurn => 'Umdrehen';
+
+  @override
+  String groomingSameRename(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'area': 'Den zweiten umbenennen',
+      'other': 'Das zweite umbenennen',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String groomingSameRenameFirst(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'area': 'Den ersten umbenennen',
+      'other': 'Das erste umbenennen',
+    });
     return '$_temp0';
   }
 }

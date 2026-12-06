@@ -2504,6 +2504,13 @@ impl<'a> Notes<'a> {
         })
     }
 
+    /// When the text of the Note or Section `id` was last edited, as
+    /// [`Section::modified`] says it (#183), as the Dart core's
+    /// `textEdited`; `None` while it was never edited.
+    pub fn text_edited(&self, id: &str) -> Result<Option<DateTime<Utc>>> {
+        Ok(self.last_edit(id, None)?.0)
+    }
+
     /// When the text of the Note or Section `id` was last edited, and who
     /// edited it, as the Dart core's `_lastEdit` (#183): the text that wins
     /// by latest wins, among those that count, once there is more than

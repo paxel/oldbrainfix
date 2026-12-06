@@ -1,11 +1,14 @@
 package io.github.paxel.oldbrainfix
 
+import android.annotation.SuppressLint
 import android.annotation.TargetApi
 import android.app.Activity
 import android.app.PendingIntent
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.credentials.CredentialManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -84,6 +87,19 @@ object PasskeyProvider {
 
     /** Whether Android [sdk] has Credential Manager's providers: Android 14 on. */
     fun usable(sdk: Int): Boolean = sdk >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+
+    /**
+     * "on" while Android has the app's provider turned on, "off" while not,
+     * "unavailable" before Android 14 or without Credential Manager
+     * (obf-1215).
+     */
+    @SuppressLint("NewApi")
+    fun state(context: Context): String {
+        if (!usable(Build.VERSION.SDK_INT)) return "unavailable"
+        val manager = context.getSystemService(CredentialManager::class.java) ?: return "unavailable"
+        val service = ComponentName(context, PasskeyProviderService::class.java)
+        return if (manager.isEnabledCredentialProviderService(service)) "on" else "off"
+    }
 
     /**
      * Opens Android's screen of passkey and password providers, else

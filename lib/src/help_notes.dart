@@ -219,9 +219,12 @@ Map<String, Map<String, String>> parseWhatsNew(String json) => {
 
 /// Makes the help Notes due on this Device (#180) in [t]'s language,
 /// running [version]: the What's new of each version passed, none when
-/// [fresh], right after the first start. Called once the own Profile
-/// exists. Quick start and What the icons mean are made no more
-/// (obf-1043, ADR 0055); their words and pictures above go into no Note.
+/// [fresh], right after the first start. First, at every start, the help
+/// Areas of the Profile ids the own Profile replaced become its own
+/// (obf-1222), an Area of the Area Locks left as it is. Called once the
+/// own Profile exists. Quick start and What the icons mean are made no
+/// more (obf-1043, ADR 0055); their words and pictures above go into no
+/// Note.
 Future<List<String>> makeHelpNotes(
   Store store,
   HelpSource source,
@@ -229,6 +232,7 @@ Future<List<String>> makeHelpNotes(
   required String version,
   required bool fresh,
 }) async {
+  HelpNotes(store).joinAliases(locked: store.lockedAreas);
   // Read only when the version changed: every other start costs nothing.
   if (store.localSetting(HelpNotes.versionSetting) == version) return const [];
   final language = t.localeName;

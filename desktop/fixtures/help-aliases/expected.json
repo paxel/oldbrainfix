@@ -1,0 +1,310 @@
+{
+  "now": "2026-01-02T10:00:54.000Z",
+  "device": "65b60673d6ed884bf01c2c222d82ada0",
+  "areas": [
+    {
+      "id": "area:help-000000000000000000000000000000f1",
+      "name": "Old Brain Fix",
+      "starter": null,
+      "colour": "00796B",
+      "icon": "brain",
+      "topics": []
+    }
+  ],
+  "notes": [
+    {
+      "id": "note:00000000000000000000000000000003",
+      "text": "Ask about backups",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:19.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:help-00000000000000000000000000000001-whats-new-0.4.0",
+      "text": "What's new in 0.4.0\n\nAdded\n• Help Notes.",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:06.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:help-000000000000000000000000000000f1",
+      "importance": "normal",
+      "trashed": "2026-01-01T10:00:40.000Z",
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:help-00000000000000000000000000000001-whats-new-0.4.1",
+      "text": "What's new in 0.4.1\n\nFixed\n• A thing.",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:11.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:help-000000000000000000000000000000f1-whats-new-0.4.0",
+      "text": "What's new in 0.4.0\n\nAdded\n• Help Notes.",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T09:00:00.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:help-000000000000000000000000000000f1-whats-new-0.5.0",
+      "text": "What's new in 0.5.0\n\nAdded\n• More.",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T09:00:00.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:late",
+      "text": "Read the guide",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T09:30:00.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:help-000000000000000000000000000000f1",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    }
+  ],
+  "all": [
+    "note:00000000000000000000000000000003",
+    "note:help-00000000000000000000000000000001-whats-new-0.4.1",
+    "note:late",
+    "note:help-000000000000000000000000000000f1-whats-new-0.4.0",
+    "note:help-000000000000000000000000000000f1-whats-new-0.5.0"
+  ],
+  "unsorted": [
+    "note:help-000000000000000000000000000000f1-whats-new-0.5.0",
+    "note:help-000000000000000000000000000000f1-whats-new-0.4.0",
+    "note:help-00000000000000000000000000000001-whats-new-0.4.1",
+    "note:00000000000000000000000000000003"
+  ],
+  "trashed": [
+    "note:help-00000000000000000000000000000001-whats-new-0.4.0"
+  ],
+  "inside": {
+    "area:help-000000000000000000000000000000f1": [
+      "note:late"
+    ]
+  },
+  "sections": {
+    "note:00000000000000000000000000000003": [],
+    "note:help-00000000000000000000000000000001-whats-new-0.4.1": [],
+    "note:late": [],
+    "note:help-000000000000000000000000000000f1-whats-new-0.4.0": [],
+    "note:help-000000000000000000000000000000f1-whats-new-0.5.0": [],
+    "note:help-00000000000000000000000000000001-whats-new-0.4.0": []
+  },
+  "untranscribed": [],
+  "unreadPhotos": [],
+  "removable": {},
+  "shares": {
+    "note:00000000000000000000000000000003": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Ask about backups"
+    },
+    "note:help-00000000000000000000000000000001-whats-new-0.4.1": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "What's new in 0.4.1\n\nFixed\n• A thing."
+    },
+    "note:late": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Read the guide"
+    },
+    "note:help-000000000000000000000000000000f1-whats-new-0.4.0": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "What's new in 0.4.0\n\nAdded\n• Help Notes."
+    },
+    "note:help-000000000000000000000000000000f1-whats-new-0.5.0": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "What's new in 0.5.0\n\nAdded\n• More."
+    },
+    "note:help-00000000000000000000000000000001-whats-new-0.4.0": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "What's new in 0.4.0\n\nAdded\n• Help Notes."
+    }
+  },
+  "search": {
+    "": [
+      "note:00000000000000000000000000000003",
+      "note:help-00000000000000000000000000000001-whats-new-0.4.1",
+      "note:late",
+      "note:help-000000000000000000000000000000f1-whats-new-0.4.0",
+      "note:help-000000000000000000000000000000f1-whats-new-0.5.0"
+    ],
+    "sauce": [],
+    "MILK": [],
+    "receipt": [],
+    "dentist": [],
+    "x-ray": [],
+    "müller": [],
+    "MULLER": [],
+    "called": [],
+    "loop": [],
+    " e ": [
+      "note:help-00000000000000000000000000000001-whats-new-0.4.1",
+      "note:late",
+      "note:help-000000000000000000000000000000f1-whats-new-0.4.0",
+      "note:help-000000000000000000000000000000f1-whats-new-0.5.0"
+    ],
+    "heading": [],
+    "format": [],
+    "**": [],
+    "milk #code": [],
+    "4711": []
+  },
+  "searchWithin": {
+    "area:help-000000000000000000000000000000f1": [
+      "note:late"
+    ]
+  },
+  "findings": {
+    "MULLER": {},
+    "dentist": {},
+    "receipt": {},
+    "called": {},
+    "loop": {},
+    "lease": {},
+    "rent due": {}
+  },
+  "conflicts": []
+}

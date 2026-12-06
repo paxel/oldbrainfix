@@ -64,6 +64,20 @@ object LoginFill {
         return if (manager.hasEnabledAutofillServices()) "on" else "off"
     }
 
+    /**
+     * Stops the app being Android's Autofill service (obf-1215), for a
+     * Device before Android 14, which has no list of providers to open;
+     * false where it is not the service.
+     */
+    @SuppressLint("NewApi")
+    fun turnOff(context: Context): Boolean {
+        if (!usable(Build.VERSION.SDK_INT)) return false
+        val manager = context.getSystemService(AutofillManager::class.java) ?: return false
+        if (!manager.hasEnabledAutofillServices()) return false
+        manager.disableAutofillServices()
+        return true
+    }
+
     /** Opens Android's screen that makes the app the Autofill service; false where there is none. */
     @SuppressLint("NewApi")
     fun openSettings(context: Context): Boolean {

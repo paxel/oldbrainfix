@@ -1,0 +1,355 @@
+{
+  "now": "2026-01-02T10:01:10.000Z",
+  "device": "65b60673d6ed884bf01c2c222d82ada0",
+  "areas": [
+    {
+      "id": "area:0000000000000000000000000000000d",
+      "name": "CLUB",
+      "starter": null,
+      "colour": null,
+      "icon": null,
+      "topics": []
+    },
+    {
+      "id": "area:0000000000000000000000000000000b",
+      "name": "Club",
+      "starter": null,
+      "colour": null,
+      "icon": null,
+      "topics": []
+    },
+    {
+      "id": "area:00000000000000000000000000000001",
+      "name": "Garden",
+      "starter": null,
+      "colour": null,
+      "icon": null,
+      "topics": [
+        {
+          "id": "topic:00000000000000000000000000000002",
+          "areaId": "area:00000000000000000000000000000001",
+          "name": "Beds",
+          "starter": null
+        },
+        {
+          "id": "topic:00000000000000000000000000000006",
+          "areaId": "area:00000000000000000000000000000001",
+          "name": "Tools",
+          "starter": null
+        }
+      ]
+    },
+    {
+      "id": "area:0000000000000000000000000000000e",
+      "name": "Vault",
+      "starter": null,
+      "colour": null,
+      "icon": null,
+      "topics": []
+    },
+    {
+      "id": "area:00000000000000000000000000000010",
+      "name": "Work",
+      "starter": null,
+      "colour": null,
+      "icon": null,
+      "topics": [
+        {
+          "id": "topic:00000000000000000000000000000011",
+          "areaId": "area:00000000000000000000000000000010",
+          "name": "Calls",
+          "starter": null
+        }
+      ]
+    },
+    {
+      "id": "area:0000000000000000000000000000000f",
+      "name": "vault",
+      "starter": null,
+      "colour": null,
+      "icon": null,
+      "topics": []
+    }
+  ],
+  "notes": [
+    {
+      "id": "note:00000000000000000000000000000003",
+      "text": "Roses",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:06.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "topic:00000000000000000000000000000002",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:00000000000000000000000000000007",
+      "text": "Tulips",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:19.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "topic:00000000000000000000000000000002",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:00000000000000000000000000000008",
+      "text": "Spade",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:24.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "topic:00000000000000000000000000000006",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:00000000000000000000000000000009",
+      "text": "Seeds",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:29.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:0000000000000000000000000000000a",
+      "text": "Old plan",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:00:34.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000001",
+      "importance": "normal",
+      "trashed": "2026-01-01T10:00:39.000Z",
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    }
+  ],
+  "all": [
+    "note:00000000000000000000000000000009",
+    "note:00000000000000000000000000000008",
+    "note:00000000000000000000000000000007",
+    "note:00000000000000000000000000000003"
+  ],
+  "unsorted": [],
+  "trashed": [
+    "note:0000000000000000000000000000000a"
+  ],
+  "inside": {
+    "area:0000000000000000000000000000000d": [],
+    "area:0000000000000000000000000000000b": [],
+    "area:00000000000000000000000000000001": [
+      "note:00000000000000000000000000000009",
+      "note:00000000000000000000000000000008",
+      "note:00000000000000000000000000000007",
+      "note:00000000000000000000000000000003"
+    ],
+    "topic:00000000000000000000000000000002": [
+      "note:00000000000000000000000000000007",
+      "note:00000000000000000000000000000003"
+    ],
+    "topic:00000000000000000000000000000006": [
+      "note:00000000000000000000000000000008"
+    ],
+    "area:0000000000000000000000000000000e": [],
+    "area:00000000000000000000000000000010": [],
+    "topic:00000000000000000000000000000011": [],
+    "area:0000000000000000000000000000000f": []
+  },
+  "sections": {
+    "note:00000000000000000000000000000009": [],
+    "note:00000000000000000000000000000008": [],
+    "note:00000000000000000000000000000007": [],
+    "note:00000000000000000000000000000003": [],
+    "note:0000000000000000000000000000000a": []
+  },
+  "untranscribed": [],
+  "unreadPhotos": [],
+  "removable": {},
+  "shares": {
+    "note:00000000000000000000000000000009": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Seeds"
+    },
+    "note:00000000000000000000000000000008": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Spade"
+    },
+    "note:00000000000000000000000000000007": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Tulips"
+    },
+    "note:00000000000000000000000000000003": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Roses"
+    },
+    "note:0000000000000000000000000000000a": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Old plan"
+    }
+  },
+  "search": {
+    "": [
+      "note:00000000000000000000000000000009",
+      "note:00000000000000000000000000000008",
+      "note:00000000000000000000000000000007",
+      "note:00000000000000000000000000000003"
+    ],
+    "sauce": [],
+    "MILK": [],
+    "receipt": [],
+    "dentist": [],
+    "x-ray": [],
+    "müller": [],
+    "MULLER": [],
+    "called": [],
+    "loop": [],
+    " e ": [
+      "note:00000000000000000000000000000009",
+      "note:00000000000000000000000000000008",
+      "note:00000000000000000000000000000003"
+    ],
+    "heading": [],
+    "format": [],
+    "**": [],
+    "milk #code": [],
+    "4711": []
+  },
+  "searchWithin": {
+    "area:0000000000000000000000000000000d": [],
+    "area:0000000000000000000000000000000b": [],
+    "area:00000000000000000000000000000001": [
+      "note:00000000000000000000000000000009",
+      "note:00000000000000000000000000000008",
+      "note:00000000000000000000000000000003"
+    ],
+    "topic:00000000000000000000000000000002": [
+      "note:00000000000000000000000000000003"
+    ],
+    "topic:00000000000000000000000000000006": [
+      "note:00000000000000000000000000000008"
+    ],
+    "area:0000000000000000000000000000000e": [],
+    "area:00000000000000000000000000000010": [],
+    "topic:00000000000000000000000000000011": [],
+    "area:0000000000000000000000000000000f": []
+  },
+  "findings": {
+    "MULLER": {},
+    "dentist": {},
+    "receipt": {},
+    "called": {},
+    "loop": {},
+    "lease": {},
+    "rent due": {}
+  },
+  "conflicts": []
+}

@@ -143,6 +143,7 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
           key: const ValueKey('selection-all'),
           icon: Icons.select_all,
           label: t.selectAll,
+          spotlight: 'selection-all',
           onPressed: mayTick(shown) ? () => selectAll(shown) : null,
         ),
       if (onFile != null)

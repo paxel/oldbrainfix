@@ -796,14 +796,15 @@ impl<'a> Logins<'a> {
         Ok(logins == 1)
     }
 
-    /// Makes the Area `name` for passwords (obf-1195): with the icon
+    /// Makes the Area `name` for passwords (obf-1195), or the first free
+    /// name after it ([`Places::free_area_name`], obf-1220): with the icon
     /// `key`, Hidden from AI, the Login `note_id` filed into it when one
     /// is given, all at once. The phone locks it too; the desktop has no
     /// Area Locks.
     pub fn make_passwords_area(&self, name: &str, note_id: Option<&str>) -> Result<Area> {
         let places = Places::new(self.store);
         let area = self.store.batch(|| {
-            let area = places.add_area(name)?;
+            let area = places.add_area(&places.free_area_name(name)?)?;
             places.set_icon(&area.id, Some("key"))?;
             self.store.set_hidden_from_ai(&area.id, true)?;
             if let Some(note_id) = note_id {

@@ -23,6 +23,7 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, Node};
 use oldbrainfix_core::{Notes, PersonSettings, Places, SigningKey, Store};
 use oldbrainfix_gui::feedback_view::{self, FeedbackFacts, MAIL_BODY_LIMIT};
+use oldbrainfix_gui::hang_watch;
 use oldbrainfix_gui::{App, Page, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -365,5 +366,45 @@ fn the_notification_clicks_go_along_ticked_once_there_are_any() -> TestResult {
         .click();
     harness.run();
     assert!(!shows(&harness, "Notification clicks:\n"));
+    Ok(())
+}
+
+#[test]
+fn the_latest_hang_goes_along_while_the_watchdog_wrote_one() -> TestResult {
+    // obf-1218: none written, no tick.
+    let dir = tempfile::tempdir()?;
+    let log = dir.path().join(hang_watch::FILE);
+    let Opened { harness, .. } = open_with(Arc::new(store()?), dir.path(), |app| {
+        app.set_hang_log(log.clone());
+    });
+    assert!(!shows(&harness, "Where the app hung"));
+
+    let hang = |at: &str| {
+        format!(
+            "Hang 2026-12-05 {at}Z, no frame for 12 s\nIn: frame (ui)\nSteps:\n  {at}.000 frame (ui)\n  {at}.004 show: lock: handed files\nThreads: oldbrainfix (main, S futex_wait_queue)\n"
+        )
+    };
+    hang_watch::write(&log, &hang("09:00:00"))?;
+    hang_watch::write(&log, &hang("10:00:00"))?;
+    let Opened { mut harness, .. } = open_with(Arc::new(store()?), dir.path(), |app| {
+        app.set_hang_log(log.clone());
+    });
+    assert!(ticked(&harness, "Where the app hung"));
+    assert!(shows(
+        &harness,
+        "The latest of 2 times the window stood still"
+    ));
+    type_text(&mut harness, "It froze.");
+    let body = format!(
+        "It froze.\n\nVersion: 0.4.0\nSystem: Debian GNU/Linux 13 (trixie), x86_64\nInstalled from: .deb\n\n{}",
+        hang("10:00:00").trim_end()
+    );
+    assert!(shows(&harness, &body));
+    assert!(!shows(&harness, "09:00:00"));
+    harness
+        .get_by_role_and_label(Role::CheckBox, "Where the app hung")
+        .click();
+    harness.run();
+    assert!(!shows(&harness, "Hang 2026-12-05"));
     Ok(())
 }

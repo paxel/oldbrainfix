@@ -1,7 +1,5 @@
 # The AI port: an MCP server on the loopback that writes only Pending Changes
 
-Superseded by ADR 0058 (obf-1191): the AI port, AI Tasks and every tool that writes or sets something up are gone, and an AI Task left waiting is rejected when the store opens. The code named below (`ai_port.rs`, `ai_task.rs`, the write tools of `ai_tools.rs`) has been removed.
-
 An AI Task (#112) lets a model the user picks, local or in the cloud, work on the user's Notes for one job: fixing typos, a cleanup, finding and removing everything about a topic, better alarms. The desktop opens an MCP server for it on request. Everything the model changes waits as Pending Changes (ADR 0022) until the user has reviewed it. The port is in the Rust core (`ai_port.rs`, `ai_tools.rs`, `ai_task.rs`); the phone has none, and the Dart core does not change.
 
 ## The port
@@ -135,3 +133,11 @@ Amended by obf-1159 (ADR 0028): `read_note` reports a Tally's `sets` as its numb
 Sync no longer waits from the opening of the port until the review is decided. The AI Task's drafts are kept apart from the log, as a transaction is, so pausing guarded nothing that keeping them apart does not: every path that syncs, relays or backs up reads entries of the log, none reads a pending set (ADR 0022). The one path that read through the shown sets, the Sent Item made from a Note, now reads the log alone. What another Device writes meanwhile comes in by sync and goes into the log; the review marks each field such an edit touched since the task wrote it (`synced`), and Accept decides as before: an edit of the user's own Devices made after the draft stays, another person's is written over. The Trust rules, The review and the Consequences above say so; `Error::SyncPaused` is returned nowhere.
 
 Considered: keeping the pause (rejected: the other Devices, the phone above all, heard nothing while a long task waited, and nothing undecided could leave anyway); letting another person's later edit win at Accept too (rejected: it would change ADR 0022's rule for every set, and the review already shows such an edit before the user accepts).
+
+## The port kept open for the next task (obf-1212)
+
+Amended by obf-1212: Accept all and Reject all close the port first (obf-1168), unless "Keep the port open for the next task" beside them is ticked, which only shows while the port is open and is kept in the local setting `ai:keepOpen`, never synced and in no Backup. Ticked, the task under review is accepted or declined first, and only then the next AI Task opens on the same listener, port number and token (`AiPort::next_task`, which refuses while the task under review still waits). The tool calls are answered on the app's thread, so none is answered in between: a call that came while the user decided is drafted into the next task, and nothing reaches the task under review after the user saw it. `read_settings` reports the choice as `aiKeepsOpen`; no tool changes it. No trust rule changed.
+
+## Notes the port captures are formatted (obf-1227)
+
+Amended by obf-1227: `capture_note` captured every Note as plain text, so the links an AI Task wrote to other Notes, `[title](oldbrainfix://note/<id>)`, showed as written on both apps. It now takes `textFormat`, `plain` or `markdown`, and captures formatted text when it is left out, through `Notes::capture_as`; code or any other value is refused and nothing is captured. `edit_note` keeps the Note's format, as `Notes::edit` always did: a formatted text stays formatted, a code text code, and a plain text plain until `set_text_format` makes it formatted. Both tools say that links and formatting work only in formatted text; the Ask panel's `edit_note` (ADR 0051) says so as well. A Note captured by hand still starts as plain text (Q25). The format is part of the `text` the tool already writes, so no trust rule changed.

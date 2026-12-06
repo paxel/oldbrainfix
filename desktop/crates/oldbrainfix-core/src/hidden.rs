@@ -3,8 +3,8 @@
 //! kept like an Override, so it goes to the user's own Devices only and
 //! only what they wrote counts. For the AI such a Note, a Note in such an
 //! Area, and everything on them do not exist: inside [`Store::for_ai`],
-//! where every tool of the Ask panel runs ([`Store::ask_tool`]), the
-//! reads leave them out. Hidden and
+//! where every tool of the AI port runs ([`Store::ai_tool`]), the reads
+//! leave them out and an AI Task's drafts cannot reach them. Hidden and
 //! shared exclude each other: sharing something hidden is refused with
 //! [`Error::HiddenFromAi`]. Decided from the log alone, so a pending
 //! change hides or shows nothing.
@@ -20,6 +20,7 @@ use crate::frogs::keys as frog_keys;
 use crate::notes::{Notes, keys as note_keys};
 use crate::places::{Places, keys as place_keys};
 use crate::routines::{heads_up_keys, keys as routine_keys};
+use crate::sessions::keys as session_keys;
 use crate::store::{Store, utf16_cmp};
 use crate::tallies::keys as tally_keys;
 use crate::{Error, Result};
@@ -339,8 +340,9 @@ impl Store {
     /// Runs `body` as the AI sees the store (#267, ADR 0049): on this
     /// thread every read leaves out what is Hidden from AI, as if it had
     /// never been, and nothing worked out from the reads is kept or
-    /// taken from what was kept. [`Store::ask_tool`] runs every tool so
-    /// for the Ask panel. The marks are read once per scope.
+    /// taken from what was kept. [`Store::ai_tool`] runs every tool so,
+    /// for the AI port and the Ask panel alike. The marks are read once
+    /// per scope.
     pub fn for_ai<T>(&self, body: impl FnOnce() -> T) -> T {
         let thread = std::thread::current().id();
         {
@@ -421,6 +423,85 @@ impl Store {
             view.hides.insert(entity.to_string(), hidden);
         }
         Ok(hidden)
+    }
+
+    /// Whether an AI Task's draft of `field` on `entity` as `value`
+    /// reaches what is Hidden from AI: the entity itself, or the Note,
+    /// Area or Topic it is filed into, merged into or put on. A Session's
+    /// pool may keep the hidden Tallies it held, which the AI never saw.
+    pub(crate) fn draft_reaches_hidden(
+        &self,
+        entity: &str,
+        field: &str,
+        value: Option<&str>,
+    ) -> Result<bool> {
+        self.seeing_all(|| {
+            let marks = self.hidden_from_ai_marks()?;
+            if marks.is_empty() {
+                return Ok(false);
+            }
+            if !self.hidden_by(entity, &marks)?.is_empty() {
+                return Ok(true);
+            }
+            let Some(value) = value else {
+                return Ok(false);
+            };
+            let held = match field {
+                session_keys::POOL => self.logged(entity, field)?.unwrap_or_default(),
+                _ => String::new(),
+            };
+            let linked: Vec<&str> = match field {
+                note_keys::PLACE | note_keys::MERGED | note_keys::NOTE | place_keys::AREA => {
+                    vec![value]
+                }
+                session_keys::POOL => value
+                    .split(',')
+                    .filter(|id| !held.split(',').any(|h| h == *id))
+                    .collect(),
+                _ => Vec::new(),
+            };
+            for id in linked {
+                if !self.hidden_by(id, &marks)?.is_empty() {
+                    return Ok(true);
+                }
+            }
+            Ok(false)
+        })
+    }
+
+    /// The Tallies of the pool `pool` that are Hidden from AI, read all
+    /// the same: what a Session set up by the AI keeps (#267).
+    pub(crate) fn hidden_of(&self, pool: &[String]) -> Result<Vec<String>> {
+        self.seeing_all(|| {
+            let marks = self.hidden_from_ai_marks()?;
+            let mut out = Vec::new();
+            for id in pool {
+                if !self.hidden_by(id, &marks)?.is_empty() {
+                    out.push(id.clone());
+                }
+            }
+            Ok(out)
+        })
+    }
+
+    /// Whether the Area or Topic `place` holds a Note Hidden from AI,
+    /// read all the same: one the AI may not delete, as the Note would be
+    /// left behind or moved unseen.
+    pub(crate) fn holds_hidden_from_ai(&self, place: &str) -> Result<bool> {
+        self.seeing_all(|| {
+            let marks = self.hidden_from_ai_marks()?;
+            if marks.is_empty() {
+                return Ok(false);
+            }
+            for note in self.entities_of_type(note_keys::TYPE_NOTE)? {
+                let filed = self.logged(&note, note_keys::PLACE)?;
+                let inside = filed.as_deref() == Some(place) || self.scope_of(&note)? == place;
+                if inside && !self.hidden_by(&note, &marks)?.is_empty() {
+                    return Ok(true);
+                }
+            }
+            Ok(false)
+        })
     }
 }
 

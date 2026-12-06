@@ -67,6 +67,12 @@ void main() {
           keep,
           for (final n in notes) n.id,
         ],
+        SameName(:final keep, :final other, :final mergeable) => [
+          'sameName',
+          keep,
+          other,
+          '$mergeable',
+        ],
       },
   ];
 

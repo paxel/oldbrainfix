@@ -164,6 +164,18 @@ pub fn on_accent(dark: bool) -> Color32 {
     if dark { Color32::BLACK } else { Color32::WHITE }
 }
 
+/// The tint of a question in Ask's thread and the colour of its words
+/// (obf-1230), the dark look's while `dark`: the accent's container tone,
+/// the phone's `primaryContainer` and `onPrimaryContainer` of its seed,
+/// above 4.5:1 in both looks.
+pub fn question_bubble(dark: bool) -> (Color32, Color32) {
+    if dark {
+        (argb(0xFF00504A), argb(0xFF9DF2E8))
+    } else {
+        (argb(0xFF9FF2E2), argb(0xFF005047))
+    }
+}
+
 /// How round a button is (#218).
 pub const BUTTON_RADIUS: u8 = 8;
 

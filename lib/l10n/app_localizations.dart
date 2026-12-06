@@ -284,6 +284,18 @@ abstract class AppLocalizations {
   /// **'Rename'**
   String get rename;
 
+  /// Under the name field of New Area or Rename of an Area when another Area has the typed name, whatever its case (obf-1220); the button is greyed out.
+  ///
+  /// In en, this message translates to:
+  /// **'Another Area is called so already.'**
+  String get areaNameTaken;
+
+  /// Under the name field of New Topic or Rename of a Topic when another Topic of the same Area has the typed name, whatever its case (obf-1220); the button is greyed out.
+  ///
+  /// In en, this message translates to:
+  /// **'Another Topic of this Area is called so already.'**
+  String get topicNameTaken;
+
   /// No description provided for @delete.
   ///
   /// In en, this message translates to:
@@ -3146,47 +3158,59 @@ abstract class AppLocalizations {
   /// **'Open print settings'**
   String get printServiceOpen;
 
-  /// Settings ▸ Capture, Android only (obf-1197): the row of the app as Android's Autofill service, with which a password field of another app or a web page offers the Logins for it after the fingerprint or screen lock.
-  ///
-  /// In en, this message translates to:
-  /// **'Fill passwords in other apps'**
-  String get autofillService;
-
-  /// The Autofill row's line while Old Brain Fix is Android's Autofill service (obf-1197).
-  ///
-  /// In en, this message translates to:
-  /// **'On. Password fields in other apps and the browser offer your Logins after the fingerprint or screen lock. Android\'s settings turn it off.'**
-  String get autofillServiceOn;
-
-  /// The Autofill row's line while another or no Autofill service is picked (obf-1197).
-  ///
-  /// In en, this message translates to:
-  /// **'Off. Make Old Brain Fix the Autofill service to fill your Logins in other apps and the browser.'**
-  String get autofillServiceOff;
-
   /// The Autofill row's button while it is off (obf-1197): opens Android's screen that makes Old Brain Fix the Autofill service.
   ///
   /// In en, this message translates to:
   /// **'Turn on'**
   String get autofillServiceTurnOn;
 
-  /// Settings ▸ Capture, Android 14 and later only (obf-1198): the row of the app as Android's passkey provider, with which sites in the browser save passkeys in Logins and sign in with them after the fingerprint or screen lock.
+  /// Title of the one row in Settings for filling Logins into other apps and passkeys from them (obf-1215).
   ///
   /// In en, this message translates to:
-  /// **'Use passkeys from Old Brain Fix'**
-  String get passkeyProvider;
+  /// **'Passwords and passkeys'**
+  String get passwordsAndPasskeys;
 
-  /// The passkey row's line (obf-1198). Android does not tell the app whether it is on, so the line says what it does and where it is switched.
+  /// Under the row 'passwordsAndPasskeys' in Settings, after what is on (obf-1215).
   ///
   /// In en, this message translates to:
-  /// **'Sites in the browser save their passkeys in your Logins and sign you in with them, after the fingerprint or screen lock. Android\'s settings turn it on and off.'**
-  String get passkeyProviderDetail;
+  /// **'Your Logins fill passwords in other apps and the browser, and sites save their passkeys in them, after the fingerprint or screen lock.'**
+  String get passwordsAndPasskeysDetail;
 
-  /// The passkey row's button (obf-1198): opens Android's screen of passkey and password providers.
+  /// What the row 'passwordsAndPasskeys' says while the app is Android's Autofill service (obf-1215).
   ///
   /// In en, this message translates to:
-  /// **'Turn on'**
-  String get passkeyProviderTurnOn;
+  /// **'Passwords on'**
+  String get passwordsOn;
+
+  /// What the row 'passwordsAndPasskeys' says while the app is not Android's Autofill service (obf-1215).
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords off'**
+  String get passwordsOff;
+
+  /// What the row 'passwordsAndPasskeys' says while Android has the app's passkey provider on, from Android 14 (obf-1215).
+  ///
+  /// In en, this message translates to:
+  /// **'Passkeys on'**
+  String get passkeysOn;
+
+  /// What the row 'passwordsAndPasskeys' says while Android has the app's passkey provider off, from Android 14 (obf-1215).
+  ///
+  /// In en, this message translates to:
+  /// **'Passkeys off'**
+  String get passkeysOff;
+
+  /// The button of the row 'passwordsAndPasskeys' from Android 14: opens Android's list of providers, where passwords and passkeys are turned on and off (obf-1215).
+  ///
+  /// In en, this message translates to:
+  /// **'Change in Android'**
+  String get passwordsChangeInAndroid;
+
+  /// The button of the row 'passwordsAndPasskeys' before Android 14 while the app is the Autofill service: stops it being one (obf-1215).
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get passwordsTurnOff;
 
   /// No description provided for @settingsCalendar.
   ///
@@ -11438,6 +11462,12 @@ abstract class AppLocalizations {
   /// **'Ask'**
   String get phoneAskButton;
 
+  /// Tooltip of the Ask page's history button beside the question field, and the title of its page listing the questions asked on this phone, newest first, to pick one into the field.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier questions'**
+  String get phoneAskEarlier;
+
   /// Bar action of the Ask page that drops the questions asked, for a new one.
   ///
   /// In en, this message translates to:
@@ -12199,6 +12229,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Switched off, no screen shows a tip; No more tips does the same.'**
   String get spotSettingsTipsSwitch;
+
+  /// A Spotlight (obf-1043) on the Note editor's Favourite badge (new in 1.0.0, obf-1208, obf-1214): one sentence of what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'With Favourite on, this Note shows in Favourites at the top of the Areas.'**
+  String get spotEditorFavourite;
+
+  /// A Spotlight (obf-1043) on the Note editor's text in Advanced, whose Format bar shows only while typing (new in 1.0.0: colours, highlights, sizes, images, rings and arrows, covered text and the line kind picker, obf-1181 to obf-1184, obf-1189, obf-1190, obf-1214): one sentence of what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'While you type, the Format bar above the keyboard colours, covers, draws and adds images.'**
+  String get spotEditorFormatBar;
+
+  /// A Spotlight (obf-1043) on a Login's One-time code in the Note editor (new in 1.0.0, obf-1195, obf-1196, obf-1214): one sentence of what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the site\'s QR code here; the current one-time code then shows, ready to copy.'**
+  String get spotEditorLoginCode;
+
+  /// A Spotlight (obf-1043) on Favourites at the top of the Areas list (new in 1.0.0, obf-1208, obf-1214): one sentence of what it does and where a star is set; 'Add to Favourites' as the ⋮ menus name it.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Favourites, in the ⋮ of an Area, Topic or card, lists it here.'**
+  String get spotAreasFavourites;
+
+  /// A Spotlight (obf-1043) on Grooming on the Areas list (new in 1.0.0, obf-1209, obf-1210, obf-1214): one sentence of what it does; 'Do it' as its page names the button.
+  ///
+  /// In en, this message translates to:
+  /// **'Grooming finds duplicates, empty Notes and older versions; Do it tidies each group up.'**
+  String get spotAreasGrooming;
+
+  /// A Spotlight (obf-1043) on Select all in the bar of a list of cards while it selects (new in 1.0.0, obf-1206, obf-1214): one sentence of what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all selects every card this list shows, to act on them at once.'**
+  String get spotSelectionAll;
+
+  /// A Spotlight (obf-1043) on Passwords and passkeys in the Settings (obf-1197, obf-1198, obf-1215, obf-1214): one sentence of what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Here your Logins fill passwords in other apps, and sites save passkeys in them.'**
+  String get spotSettingsPasswords;
 
   /// In the Note editor's top bar (obf-1051): takes back the last change made since it opened.
   ///
@@ -13400,10 +13472,10 @@ abstract class AppLocalizations {
   /// **'{count} Notes about one subject'**
   String groomingSubject(int count);
 
-  /// Under 'groomingSubject' on the page Grooming (obf-1210): why the Notes were found, then what Do it does. why is login, title, tags or words; others is the number of Notes merged into the first.
+  /// Under 'groomingSubject' on the page Grooming (obf-1210): why the Notes were found, then what Do it does. why is title, tags or words; others is the number of Notes merged into the first.
   ///
   /// In en, this message translates to:
-  /// **'{why, select, login{They are Logins with the same username for one website or app.} title{They have the same title.} tags{They have the same tags.} words{They have many rare words in common.} other{They are about one subject.}} {others, plural, =1{Do it merges the other one into the first, where it becomes a Section.} other{Do it merges the other {others} into the first, where they become Sections.}} Their Routines and Reminders show under the one kept, and links go to it.'**
+  /// **'{why, select, title{They have the same title.} tags{They have the same tags.} words{They have many rare words in common.} other{They are about one subject.}} {others, plural, =1{Do it merges the other one into the first, where it becomes a Section.} other{Do it merges the other {others} into the first, where they become Sections.}} Their Routines and Reminders show under the one kept, and links go to it.'**
   String groomingSubjectProposal(String why, int others);
 
   /// Announced at the top after Do it on older versions or one subject on the page Grooming merged Notes (obf-1210); name is the first line of the Note kept.
@@ -13411,6 +13483,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 Note merged into {name}} other{{count} Notes merged into {name}}}'**
   String groomingMerged(int count, String name);
+
+  /// The title of a group of two Areas of one name on the page Grooming (obf-1221); name is the name the first one shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Two Areas named {name}'**
+  String groomingSameAreas(String name);
+
+  /// The title of a group of two Topics of one name in one Area on the page Grooming (obf-1221).
+  ///
+  /// In en, this message translates to:
+  /// **'Two Topics named {name} in {area}'**
+  String groomingSameTopics(String name, String area);
+
+  /// Under 'groomingSameAreas' on the page Grooming when the two Areas may be merged (obf-1221): what Do it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Do it merges the second Area into the first: its Notes and Topics move there, a Topic named as one of the first merges into that one, and the second Area is gone. The first keeps its name, colour and icon. This cannot be undone.'**
+  String get groomingSameAreasProposal;
+
+  /// Under 'groomingSameTopics' on the page Grooming when the two Topics may be merged (obf-1221): what Do it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Do it merges the second Topic into the first: its Notes move there, and the second Topic is gone. The first keeps its name and icon. This cannot be undone.'**
+  String get groomingSameTopicsProposal;
+
+  /// Under the title of two Areas or Topics of one name on the page Grooming when they may not be merged (obf-1221); there is no Do it then, only Rename and Later.
+  ///
+  /// In en, this message translates to:
+  /// **'These two cannot be merged here: they are shared differently, one is locked, or this Device does not manage them. A new name tells them apart.'**
+  String get groomingSameApart;
+
+  /// A line of a group of two places of one name on the page Grooming (obf-1221): what the first one, the one kept, holds. kind is area or topic; what is 'groomingSameAreaHolds' or 'groomingSameTopicHolds'.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, area{The first Area} other{The first Topic}}: {what}'**
+  String groomingSameFirst(String kind, String what);
+
+  /// A line of a group of two places of one name on the page Grooming (obf-1221): what the second one, the one merged, holds. kind is area or topic.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, area{The second Area} other{The second Topic}}: {what}'**
+  String groomingSameSecond(String kind, String what);
+
+  /// What an Area of a group of two Areas of one name holds, after 'groomingSameFirst' or 'groomingSameSecond' (obf-1221).
+  ///
+  /// In en, this message translates to:
+  /// **'{notes, plural, =0{no Note} =1{1 Note} other{{notes} Notes}}, {topics, plural, =0{no Topic} =1{1 Topic} other{{topics} Topics}}'**
+  String groomingSameAreaHolds(int notes, int topics);
+
+  /// What a Topic of a group of two Topics of one name holds, after 'groomingSameFirst' or 'groomingSameSecond' (obf-1221).
+  ///
+  /// In en, this message translates to:
+  /// **'{notes, plural, =0{no Note} =1{1 Note} other{{notes} Notes}}'**
+  String groomingSameTopicHolds(int notes);
+
+  /// The button of a group of two places of one name on the page Grooming that swaps the first and the second, so Do it merges the other way (obf-1221).
+  ///
+  /// In en, this message translates to:
+  /// **'Turn round'**
+  String get groomingSameTurn;
+
+  /// The button of a group of two places of one name on the page Grooming that renames the second one (obf-1221). kind is area or topic, for languages whose word for 'the second' follows the noun.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, area{Rename the second} other{Rename the second}}'**
+  String groomingSameRename(String kind);
+
+  /// The button of a group of two places of one name on the page Grooming that renames the first one, offered in place of 'groomingSameRename' where only the first may be renamed on this Device (obf-1221). kind is area or topic.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, area{Rename the first} other{Rename the first}}'**
+  String groomingSameRenameFirst(String kind);
 }
 
 class _AppLocalizationsDelegate

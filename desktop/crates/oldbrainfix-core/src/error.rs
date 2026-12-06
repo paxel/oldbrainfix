@@ -8,6 +8,13 @@ pub enum Error {
     Io(#[from] std::io::Error),
     #[error("{0}")]
     Invalid(String),
+    /// A name given to Add or Rename that another Area has, or another
+    /// Topic in the same Area (obf-1220), whatever its case and the
+    /// spaces at its ends ([`crate::places::name_key`]), as the Dart
+    /// core's `NameTaken`: holds the id of the place that has it, and
+    /// nothing was written.
+    #[error("the name is taken: {0} is called so already")]
+    NameTaken(String),
     /// A file that is no sync bundle this app can read.
     #[error("no sync bundle")]
     NotABundle,
@@ -32,6 +39,10 @@ pub enum Error {
     /// A LAN sync this Device joined that did not happen, and why.
     #[error("sync: {0:?}")]
     Sync(crate::join::SyncFailure),
+    /// The AI port was to let Docker containers connect, and this
+    /// computer has no Docker bridge (`docker0`, #167): it stays closed.
+    #[error("no Docker bridge (docker0) found")]
+    NoDockerBridge,
     /// A database a newer version of the app saved, with the
     /// `user_version` it holds, as the Dart core's `StoreNeedsUpdate`
     /// (ADR 0034): it is not opened, and nothing in it changed.

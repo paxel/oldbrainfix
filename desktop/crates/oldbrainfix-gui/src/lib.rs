@@ -15,6 +15,7 @@
 
 pub mod about_view;
 pub mod add_to_note;
+pub mod ai_view;
 pub mod alerts;
 pub mod all_routines_view;
 pub mod app;
@@ -50,6 +51,7 @@ pub mod folder_sync;
 pub mod format_bar;
 pub mod frogs_view;
 pub mod grooming_view;
+pub mod hang_watch;
 pub mod help_notes;
 pub mod history_view;
 pub mod hotkey;
@@ -114,6 +116,7 @@ pub mod tag_tree_view;
 pub mod tally_page;
 pub mod tally_unit_match;
 pub mod tally_view;
+pub mod text_diff;
 pub mod text_images;
 pub mod text_marks_view;
 pub mod text_menu;

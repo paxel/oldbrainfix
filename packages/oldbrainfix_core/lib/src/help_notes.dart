@@ -4,6 +4,8 @@ import 'checklists.dart';
 import 'notes.dart';
 import 'places.dart';
 import 'profiles.dart';
+import 'routines.dart';
+import 'shared_areas.dart';
 import 'store.dart';
 import 'text_format.dart';
 
@@ -71,7 +73,8 @@ class HelpNotes {
   /// after [since], for a Device that recorded none, unless [fresh]) up
   /// to [version] is made once per person, oldest first; a fresh start
   /// makes none. Nothing is made before the own Profile exists; then the
-  /// version is recorded and the same start again makes nothing. Returns
+  /// version is recorded ([stamp]) and the same start again makes nothing,
+  /// unless [whatsNew] holds no text for it yet. Returns
   /// the ids of the Notes made.
   List<String> makeDue({
     required String version,
@@ -109,9 +112,195 @@ class HelpNotes {
         );
         made.add(whatsNewId(person, v));
       }
-      store.setLocalSetting(versionSetting, version);
+      store.setLocalSetting(
+        versionSetting,
+        stamp(version: version, last: last, whatsNew: whatsNew),
+      );
     });
     return made;
+  }
+
+  /// The version a start of [version] records as made for, after [last]
+  /// (obf-1213): [version] itself once [whatsNew] holds its text, else
+  /// the newest bundled version up to it, never one before [last], so a
+  /// later build of the same version that brings its text still makes
+  /// its What's new. [version] when nothing up to it is bundled.
+  static String stamp({
+    required String version,
+    required String? last,
+    required Map<String, Map<String, String>> whatsNew,
+  }) {
+    if (whatsNew.containsKey(version)) return version;
+    String? newest = last;
+    for (final v in whatsNew.keys) {
+      if (compareVersions(v, version) > 0) continue;
+      if (newest == null || compareVersions(v, newest) > 0) newest = v;
+    }
+    return newest ?? version;
+  }
+
+  /// Brings the person's help Areas together (obf-1222, ADR 0042): two of
+  /// the user's own Devices that each had a Profile made a help Area for
+  /// each Profile id, and once paired, both show. The help Area of every
+  /// id the own Profile replaced ([Store.ownProfileAliases], ADR 0017) is
+  /// merged into the kept Profile's ([Places.joinArea]), whatever either
+  /// is called; the kept one is made again, with the other's look when it
+  /// never was, when it is gone. Notes still filed in an alias's help
+  /// Area that is gone, as when they arrived after it was deleted, are
+  /// filed into the kept one. Then of a What's new that exists twice for
+  /// one version the kept Profile's copy stays, else the first alias's,
+  /// and every other one goes to the trash.
+  ///
+  /// Only what the user's own Devices wrote counts: an Area or a Note
+  /// another person's Device wrote under one of the ids is left as it
+  /// is, and so is an alias's Area a Note of theirs is filed in. Nothing
+  /// is done in a Legacy space, for an Area of [locked] (the
+  /// Area Locks, which only the phone has), or for two Areas shared
+  /// otherwise ([Places.mayJoin]). Called at every start, as a pairing
+  /// changes no version; without an alias it reads one setting, and a
+  /// second call writes nothing. Returns whether it wrote anything.
+  bool joinAliases({Set<String> locked = const {}}) {
+    final aliases = store.ownProfileAliases.toList()..sort();
+    if (aliases.isEmpty) return false;
+    final profile = store.ownProfile;
+    if (profile == null || store.isLegacySpace) return false;
+    final into = areaId(profile.id);
+    var wrote = false;
+    store.batch(() {
+      final places = Places(store);
+      for (final alias in aliases) {
+        if (_joinArea(places, areaId(alias), into, locked)) wrote = true;
+      }
+      if (_trashTwins(places, [profile.id, ...aliases], locked)) {
+        wrote = true;
+      }
+    });
+    return wrote;
+  }
+
+  /// Merges the alias's help Area [from] into [into], or files the Notes
+  /// still filed in it into [into] when it is gone ([joinAliases]);
+  /// whether it wrote anything.
+  bool _joinArea(Places places, String from, String into, Set<String> locked) {
+    if (locked.contains(from) || locked.contains(into)) return false;
+    final there = places.areaById(from) != null;
+    final filed = _filedIn(from);
+    if (there ? !_ownMade(from) : filed.isEmpty) return false;
+    // A Note another person's Device wrote, moved, would count as made by
+    // the user's own (`_made`).
+    if (!filed.every(_ownMade)) return false;
+    if (places.areaById(into) == null) {
+      // Made again in no Shared Area: what lies in one stays there.
+      if (store.isShared(from)) return false;
+      _remake(into, from);
+    } else if (!_ownMade(into) || !places.mayJoin(from, into)) {
+      return false;
+    }
+    if (there) {
+      places.joinArea(from, into);
+    } else {
+      places.refile(from, into);
+    }
+    return true;
+  }
+
+  /// The Notes filed in [place] now, by id.
+  List<String> _filedIn(String place) {
+    final ever = store.everWith(NoteKeys.place, place);
+    if (ever.isEmpty) return const [];
+    final fields = store.currentFieldsOf(ever);
+    return [
+      for (final id in ever)
+        if (fields[id]?[NoteKeys.type] == NoteKeys.typeNote &&
+            fields[id]?[NoteKeys.place] == place)
+          id,
+    ]..sort();
+  }
+
+  /// Makes the help Area [id] again, as [_area] does; when it never was,
+  /// with the name, colour and icon of the Area [look].
+  void _remake(String id, String look) {
+    final never = store.loggedHistory(id).isEmpty;
+    final now = store.clock().toUtc();
+    store.append(id, PlaceKeys.type, PlaceKeys.typeArea, date: now);
+    if (!never) return;
+    final fields = store.currentFields(look);
+    for (final key in [PlaceKeys.name, PlaceKeys.colour, PlaceKeys.icon]) {
+      if (fields[key] case final value?) {
+        store.append(id, key, value, date: now);
+      }
+    }
+  }
+
+  /// Sends every What's new of one of [persons] that another one's copy
+  /// of the same version stands for to the trash, those of the earlier
+  /// person in [persons] kept ([joinAliases]); whether it sent any. Each
+  /// was made into a help Area of one of them, so their ids are found
+  /// there, by id; only those not in the trash, merged or another
+  /// person's count, and a version with one in an Area of [locked] is
+  /// left as it is.
+  bool _trashTwins(Places places, List<String> persons, Set<String> locked) {
+    final ever = [
+      ...{
+        for (final p in persons) ...store.everWith(NoteKeys.place, areaId(p)),
+      },
+    ]..sort();
+    final copies = <String, List<String>>{};
+    for (final p in persons) {
+      final prefix = whatsNewId(p, '');
+      for (final id in ever) {
+        if (!id.startsWith(prefix)) continue;
+        copies.putIfAbsent(id.substring(prefix.length), () => []).add(id);
+      }
+    }
+    final versions =
+        [
+          for (final MapEntry(:key, :value) in copies.entries)
+            if (value.length > 1) key,
+        ]..sort((a, b) {
+          final by = compareVersions(a, b);
+          return by != 0 ? by : a.compareTo(b);
+        });
+    final notes = Notes(store);
+    final routines = Routines(store);
+    var trashed = false;
+    for (final v in versions) {
+      final live = [
+        for (final id in copies[v] ?? const <String>[])
+          if (notes.byId(id) case final note?
+              when !note.isTrashed && !note.isMerged && _ownMade(id))
+            note,
+      ];
+      if (live.any((n) => locked.contains(_areaOf(places, n.place)))) {
+        continue;
+      }
+      for (final id in live.skip(1).map((n) => n.id)) {
+        routines.trashNote(id);
+        trashed = true;
+      }
+    }
+    return trashed;
+  }
+
+  /// The Area [place] is or lies in; null for none.
+  static String? _areaOf(Places places, String? place) {
+    if (place == null || places.areaById(place) != null) return place;
+    return places.topicById(place)?.areaId;
+  }
+
+  /// Whether the user's own Devices wrote every `$type` of [id] there is
+  /// in the log, and there is one.
+  bool _ownMade(String id) {
+    final own = <String, bool>{};
+    var any = false;
+    for (final e in store.loggedHistory(id)) {
+      if (e.field != NoteKeys.type) continue;
+      if (!own.putIfAbsent(e.device, () => store.writtenByOwn(e.device))) {
+        return false;
+      }
+      any = true;
+    }
+    return any;
   }
 
   /// Whether one of the user's own Devices ever wrote the Note [id] makes
@@ -129,8 +318,9 @@ class HelpNotes {
   }
 
   /// The Area the help Notes go into: the person's own, made now when
-  /// it never was, and made again with the look it had when the user
-  /// deleted it, so no help Note is ever Unsorted.
+  /// it never was, under the first free name after [name]
+  /// ([Places.freeAreaName], obf-1220), and made again with the look it
+  /// had when the user deleted it, so no help Note is ever Unsorted.
   String _area(String person, List<String> persons, String name) {
     final places = Places(store);
     for (final p in persons) {
@@ -141,7 +331,8 @@ class HelpNotes {
     final now = store.clock().toUtc();
     store.append(id, PlaceKeys.type, PlaceKeys.typeArea, date: now);
     if (never) {
-      store.append(id, PlaceKeys.name, name, date: now);
+      final free = places.freeAreaName(name);
+      store.append(id, PlaceKeys.name, free, date: now);
       store.append(id, PlaceKeys.colour, areaColour, date: now);
       store.append(id, PlaceKeys.icon, areaIcon, date: now);
     }

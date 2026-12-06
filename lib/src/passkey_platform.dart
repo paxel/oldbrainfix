@@ -2,10 +2,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
+import 'autofill_platform.dart';
+
 /// The platform seam for the phone as a passkey provider (obf-1198):
-/// whether this Device has Android's providers, and Android's screen to
-/// turn the app on as one (android/…/PasskeyProvider.kt). Whether it is
-/// on cannot be read. Widget tests hand in a fake or mock the channel.
+/// whether this Device has Android's providers, whether the app's is on
+/// (obf-1215), and Android's screen to turn it on and off
+/// (android/…/PasskeyProvider.kt). Widget tests hand in a fake or mock
+/// the channel.
 abstract interface class PasskeyPlatform {
   /// Whether this platform may have the provider at all; never on the
   /// iPhone.
@@ -13,6 +16,10 @@ abstract interface class PasskeyPlatform {
 
   /// Whether this Device has Android's providers: Android 14 on.
   Future<bool> supported();
+
+  /// Whether Android has the app's provider turned on (obf-1215);
+  /// unavailable before Android 14.
+  Future<AutofillServiceState> state();
 
   /// Opens Android's screen of providers, else its settings; whether one
   /// opened.
@@ -29,6 +36,10 @@ class NoPasskeys implements PasskeyPlatform {
 
   @override
   Future<bool> supported() async => false;
+
+  @override
+  Future<AutofillServiceState> state() async =>
+      AutofillServiceState.unavailable;
 
   @override
   Future<bool> openSettings() async => false;
@@ -54,6 +65,23 @@ class AndroidPasskeys implements PasskeyPlatform {
     } on MissingPluginException {
       return false;
     }
+  }
+
+  @override
+  Future<AutofillServiceState> state() async {
+    final String? state;
+    try {
+      state = await passkeyChannel.invokeMethod<String>('state');
+    } on PlatformException {
+      return AutofillServiceState.unavailable;
+    } on MissingPluginException {
+      return AutofillServiceState.unavailable;
+    }
+    return switch (state) {
+      'on' => AutofillServiceState.on,
+      'off' => AutofillServiceState.off,
+      _ => AutofillServiceState.unavailable,
+    };
   }
 
   @override

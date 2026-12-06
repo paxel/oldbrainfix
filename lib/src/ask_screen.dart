@@ -159,8 +159,10 @@ class _Asked {
   /// order read: "Also read" (#314).
   final List<(String, String)> alsoRead;
 
-  /// The provider that answered it, which Report answer names.
-  final AskProvider provider;
+  /// The provider that answered it and its model, which Report answer
+  /// names.
+  final String provider;
+  final String model;
 
   /// The Note it was kept as.
   String? kept;
@@ -175,6 +177,17 @@ class _Asked {
     this.sources,
     this.alsoRead,
     this.provider,
+    this.model,
+  );
+
+  /// It as this phone keeps it (obf-1228).
+  AskThreadEntry get entry => AskThreadEntry(
+    question: question,
+    answer: answer,
+    provider: provider,
+    model: model,
+    kept: kept,
+    added: added?.$1,
   );
 }
 
@@ -193,8 +206,9 @@ enum _Phase { reading, consent, ready }
 /// asked about again, and nothing is sent before.
 /// The questions stand as a thread, the oldest first, the question field
 /// under it (#315); each has Edit, which puts it into the field to ask
-/// again. A follow-up is asked after the earlier answers; Start over drops
-/// them, as leaving the page does. Keep as Note saves a question and its answer
+/// again. A follow-up is asked after the earlier answers. The thread is
+/// kept on this phone through leaving the page and a restart until Start
+/// over drops it (obf-1228). Keep as Note saves a question and its answer
 /// as a Markdown Note in Unsorted, with no Nudge; Add to Note… adds the same
 /// to a Note picked as a Section, and Copy text and Share to an app hand
 /// the answer on as Markdown (#316); Report answer opens the mail app with
@@ -238,8 +252,17 @@ class AskScreen extends StatefulWidget {
 
 class _AskScreenState extends State<AskScreen> {
   final _question = TextEditingController();
-  final _focus = FocusNode();
+  late final _focus = FocusNode(onKeyEvent: _arrow);
   final _scroll = ScrollController();
+
+  /// The questions asked on this phone, the oldest first (obf-1231).
+  var _history = const <String>[];
+
+  /// Where Up and Down stand in [_history] (obf-1231): 0 the empty field
+  /// under what was typed, 1 what was typed ([_draft]), and 1 + n the
+  /// n-th newest question asked.
+  var _step = 1;
+  var _draft = '';
 
   /// The newest entry of the thread, which a question asked or come back
   /// scrolls to (#315).
@@ -261,6 +284,9 @@ class _AskScreenState extends State<AskScreen> {
   /// The questions answered, the oldest first (#315).
   final _asked = <_Asked>[];
 
+  /// Whether the thread kept on this phone was read (obf-1228).
+  var _restored = false;
+
   @override
   void initState() {
     super.initState();
@@ -277,12 +303,45 @@ class _AskScreenState extends State<AskScreen> {
     super.dispose();
   }
 
-  /// Reads the provider entered on this phone.
+  /// Reads the provider entered on this phone, and the first time the
+  /// thread kept on it.
   Future<void> _look() async {
     final bot = await widget.bot.read();
     if (!mounted) return;
-    setState(() => _show(bot.provider));
+    setState(() {
+      _show(bot.provider);
+      if (!_restored) _restore();
+    });
+    _toNewest();
   }
+
+  /// The thread as this phone kept it (obf-1228), the Notes now Hidden
+  /// from AI or gone left out by the core.
+  void _restore() {
+    _restored = true;
+    _history = widget.store.askHistory();
+    final notes = Notes(widget.store);
+    for (final entry in widget.store.askThread()) {
+      final answer = entry.answer;
+      final asked = _Asked(
+        entry.question,
+        answer,
+        _sources(answer.notes),
+        _sources(answer.alsoRead),
+        entry.provider,
+        entry.model,
+      )..kept = entry.kept;
+      if (entry.added case final id?) {
+        final into = notes.byId(id);
+        asked.added = (id, into == null ? id : _title(into));
+      }
+      _asked.add(asked);
+    }
+  }
+
+  /// Keeps the thread on this phone as it stands (obf-1228).
+  void _keepThread() =>
+      widget.store.keepAskThread([for (final asked in _asked) asked.entry]);
 
   /// Shows [provider]: asked about first, unless the user allowed it or
   /// it cannot be asked yet, which the field says.
@@ -329,6 +388,8 @@ class _AskScreenState extends State<AskScreen> {
     final question = _question.text.trim();
     if (question.isEmpty || !_mayAsk) return;
     final t = context.t;
+    // The guide is read in the app's language (obf-1223).
+    final language = Localizations.localeOf(context).languageCode;
     final store = widget.store;
     // Read again before each question: the provider may have been
     // changed in the Settings since.
@@ -340,14 +401,18 @@ class _AskScreenState extends State<AskScreen> {
     }
     final id = Object();
     final earlier = _earlier;
+    // Kept as it is asked, whatever comes of it (obf-1231).
+    store.noteAskQuestion(question);
     setState(() {
       _provider = provider;
       _asking = question;
       _askingId = id;
       _read = 0;
       _failed = null;
+      _history = store.askHistory();
     });
     _question.clear();
+    _typed();
     _toNewest();
     bool current() => mounted && identical(_askingId, id);
     try {
@@ -357,6 +422,7 @@ class _AskScreenState extends State<AskScreen> {
           earlier,
           question,
           askNow(store.clock(), widget.wall),
+          language: language,
         ),
         widget.transport,
         widget.wall,
@@ -379,10 +445,12 @@ class _AskScreenState extends State<AskScreen> {
             answer,
             _sources(answer.notes),
             _sources(answer.alsoRead),
-            provider,
+            provider.name,
+            provider.model,
           ),
         );
       });
+      _keepThread();
       _toNewest();
     } on Object catch (e) {
       if (!current()) return;
@@ -394,6 +462,7 @@ class _AskScreenState extends State<AskScreen> {
         if (_question.text.isEmpty) _question.text = question;
         _failed = _Failed(question, cause, fix, '$e');
       });
+      _typed();
       _toNewest();
     }
   }
@@ -421,6 +490,73 @@ class _AskScreenState extends State<AskScreen> {
       text: asked.question,
       selection: TextSelection.collapsed(offset: asked.question.length),
     );
+    _typed();
+    _focus.requestFocus();
+  }
+
+  /// What the field holds now is what was typed, the newest step of Up
+  /// and Down (obf-1231).
+  void _typed() {
+    _step = 1;
+    _draft = _question.text;
+  }
+
+  /// Up and Down of a hardware keyboard in the field (obf-1231): Up an
+  /// older question asked, Down a newer one, then what was typed, then
+  /// the empty field; within a question of several lines they move the
+  /// cursor until it is on the first or last line.
+  KeyEventResult _arrow(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent || _asking != null) return KeyEventResult.ignored;
+    final up = event.logicalKey == LogicalKeyboardKey.arrowUp;
+    if (!up && event.logicalKey != LogicalKeyboardKey.arrowDown) {
+      return KeyEventResult.ignored;
+    }
+    final value = _question.value;
+    final at = value.selection;
+    if (!at.isValid || !at.isCollapsed || value.composing.isValid) {
+      return KeyEventResult.ignored;
+    }
+    final text = value.text;
+    final lines = up
+        ? text.substring(0, at.baseOffset)
+        : text.substring(at.baseOffset);
+    if (lines.contains('\n')) return KeyEventResult.ignored;
+    _stepTo(_step + (up ? 1 : -1));
+    return KeyEventResult.handled;
+  }
+
+  /// Puts the step [step] of Up and Down into the field, the cursor at
+  /// its end; past the oldest question or the empty field nothing moves.
+  void _stepTo(int step) {
+    final to = step.clamp(0, _history.length + 1);
+    if (to == _step) return;
+    _step = to;
+    final text = switch (to) {
+      0 => '',
+      1 => _draft,
+      _ => _history[_history.length - (to - 1)],
+    };
+    _question.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+
+  /// Earlier questions (obf-1231): the questions asked on this phone on a
+  /// page of their own, the newest first; the one picked goes into the
+  /// field, the cursor at its end.
+  Future<void> _earlierQuestions() async {
+    final picked = await Navigator.of(context).push(
+      MaterialPageRoute<String>(
+        builder: (_) => _EarlierQuestions(history: _history),
+      ),
+    );
+    if (picked == null || !mounted || _asking != null) return;
+    _question.value = TextEditingValue(
+      text: picked,
+      selection: TextSelection.collapsed(offset: picked.length),
+    );
+    _typed();
     _focus.requestFocus();
   }
 
@@ -435,6 +571,7 @@ class _AskScreenState extends State<AskScreen> {
       _askingId = null;
       if (_question.text.isEmpty) _question.text = question;
     });
+    _typed();
     _focus.requestFocus();
   }
 
@@ -512,6 +649,7 @@ class _AskScreenState extends State<AskScreen> {
     final note = Notes(widget.store)
         .capture(_keptText(asked), format: TextFormats.markdown);
     setState(() => asked.kept = note.id);
+    _keepThread();
   }
 
   /// What Keep as Note keeps and Add to Note… adds: the question its
@@ -567,8 +705,8 @@ class _AskScreenState extends State<AskScreen> {
       askReportMail(
         question: asked.question,
         answer: asked.answer.text,
-        provider: asked.provider.name,
-        model: asked.provider.model,
+        provider: asked.provider,
+        model: asked.model,
         version: version,
       ),
     );
@@ -611,6 +749,7 @@ class _AskScreenState extends State<AskScreen> {
     setState(
       () => asked.added = (intoId, into == null ? intoId : _title(into)),
     );
+    _keepThread();
   }
 
   void _open(String id) =>
@@ -621,6 +760,7 @@ class _AskScreenState extends State<AskScreen> {
       _asked.clear();
       _failed = null;
     });
+    widget.store.dropAskThread();
     _focus.requestFocus();
   }
 
@@ -731,7 +871,7 @@ class _AskScreenState extends State<AskScreen> {
       children: [
         Expanded(
           // Every entry built, so that the newest can be scrolled to:
-          // a session's thread is short.
+          // a thread holds questions asked by hand.
           child: SingleChildScrollView(
             key: const ValueKey('ask-thread'),
             controller: _scroll,
@@ -771,22 +911,43 @@ class _AskScreenState extends State<AskScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              TextField(
-                key: const ValueKey('ask-question'),
-                controller: _question,
-                focusNode: _focus,
-                enabled: asking == null,
-                minLines: 1,
-                maxLines: 4,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => unawaited(_ask()),
-                decoration: InputDecoration(
-                  hintText: t.phoneAskHint,
-                  border: const OutlineInputBorder(),
-                  errorText: unready,
-                  errorMaxLines: 6,
-                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('ask-question'),
+                      controller: _question,
+                      focusNode: _focus,
+                      enabled: asking == null,
+                      minLines: 1,
+                      maxLines: 4,
+                      textCapitalization: TextCapitalization.sentences,
+                      textInputAction: TextInputAction.send,
+                      onChanged: (_) => _typed(),
+                      onSubmitted: (_) => unawaited(_ask()),
+                      decoration: InputDecoration(
+                        hintText: t.phoneAskHint,
+                        border: const OutlineInputBorder(),
+                        errorText: unready,
+                        errorMaxLines: 6,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // Beside the field, at its first line's height.
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: IconButton(
+                      key: const ValueKey('ask-history'),
+                      tooltip: t.phoneAskEarlier,
+                      icon: const Icon(Icons.history),
+                      onPressed: asking == null && _history.isNotEmpty
+                          ? () => unawaited(_earlierQuestions())
+                          : null,
+                    ),
+                  ),
+                ],
               ),
               if (asking == null) ...[
                 const SizedBox(height: 8),
@@ -822,7 +983,6 @@ class _AskScreenState extends State<AskScreen> {
   /// The question asked, at the end of the thread, with its status line
   /// and Stop (#317).
   Widget _waiting(AppLocalizations t, String asking, String provider) {
-    final theme = Theme.of(context);
     return Column(
       key: _newest,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -830,7 +990,7 @@ class _AskScreenState extends State<AskScreen> {
         const SizedBox(height: 16),
         const Divider(),
         const SizedBox(height: 8),
-        Text(asking, style: theme.textTheme.titleSmall),
+        AskQuestionBubble.alone(asking),
         const SizedBox(height: 8),
         Row(
           key: const ValueKey('ask-waiting'),
@@ -869,10 +1029,9 @@ class _AskScreenState extends State<AskScreen> {
         const SizedBox(height: 16),
         const Divider(),
         const SizedBox(height: 8),
-        Text(
+        AskQuestionBubble.alone(
           failed.question,
-          key: const ValueKey('ask-failure-question'),
-          style: theme.textTheme.titleSmall,
+          textKey: const ValueKey('ask-failure-question'),
         ),
         const SizedBox(height: 8),
         Text(
@@ -917,19 +1076,21 @@ class _AskScreenState extends State<AskScreen> {
         const Divider(),
         const SizedBox(height: 8),
         Row(
+          mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            Expanded(
-              child: Text(
-                asked.question,
-                key: ValueKey('ask-question-$i'),
-                style: theme.textTheme.titleSmall,
-              ),
-            ),
             TextButton.icon(
               key: ValueKey('ask-edit-$i'),
               onPressed: _asking == null ? () => _edit(asked) : null,
               icon: const Icon(Icons.edit_outlined),
               label: Text(t.edit),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: AskQuestionBubble(
+                asked.question,
+                key: ValueKey('ask-bubble-$i'),
+                textKey: ValueKey('ask-question-$i'),
+              ),
             ),
           ],
         ),
@@ -1030,6 +1191,93 @@ class _AskScreenState extends State<AskScreen> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Earlier questions (obf-1231): the questions asked on this phone, the
+/// newest first, each to be picked into the question field.
+class _EarlierQuestions extends StatelessWidget {
+  /// The questions asked, the oldest first.
+  final List<String> history;
+
+  const _EarlierQuestions({required this.history});
+
+  @override
+  Widget build(BuildContext context) {
+    final newestFirst = history.reversed.toList();
+    return Scaffold(
+      appBar: pageBar(context, title: context.t.phoneAskEarlier),
+      body: ListView.builder(
+        key: const ValueKey('ask-history-list'),
+        padding: clearOfSystemBars(
+          context,
+          const EdgeInsets.symmetric(vertical: 8),
+        ),
+        itemCount: newestFirst.length,
+        itemBuilder: (context, i) => ListTile(
+          key: ValueKey('ask-history-$i'),
+          title: ContentText(
+            child: Text(
+              newestFirst[i],
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          onTap: () => Navigator.of(context).pop(newestFirst[i]),
+        ),
+      ),
+    );
+  }
+}
+
+/// A question of the thread as chat apps show one (obf-1230): at the
+/// right in a bubble tinted with the accent's container tone, its words
+/// at the answers' size, which grows with Text size as they do; the
+/// answer stands under it at the left.
+class AskQuestionBubble extends StatelessWidget {
+  final String question;
+
+  /// The key of the question's words.
+  final Key? textKey;
+
+  const AskQuestionBubble(this.question, {super.key, this.textKey});
+
+  /// The bubble at the right of its row, with room at its left as chat
+  /// apps leave it, where no Edit stands beside it.
+  static Widget alone(String question, {Key? textKey}) => Padding(
+    padding: const EdgeInsets.only(left: 48),
+    child: Align(
+      alignment: Alignment.centerRight,
+      child: AskQuestionBubble(question, textKey: textKey),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.primaryContainer,
+        // Its bottom right corner nearly square, as chat apps draw a
+        // message sent.
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(16),
+          topRight: Radius.circular(16),
+          bottomLeft: Radius.circular(16),
+          bottomRight: Radius.circular(4),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: ContentText(
+          child: Text(
+            question,
+            key: textKey,
+            style: TextStyle(color: scheme.onPrimaryContainer),
+          ),
+        ),
+      ),
     );
   }
 }

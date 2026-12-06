@@ -50,3 +50,69 @@ String? _translated(AppLocalizations t, String slug) => switch (slug) {
   'medication' => t.starterMedication,
   _ => null,
 };
+
+/// The names a new or renamed Area or Topic cannot take (obf-1220): those
+/// of the other Areas, or of the other Topics of its Area, as stored and
+/// as shown, compared as [Places.nameKey] compares them. A starter's
+/// translated name counts, so "Haushalt" is taken beside "Household" on
+/// a German phone.
+class TakenNames {
+  final Set<String> _taken;
+
+  /// The keys that stay free: the renamed place's own names, even where
+  /// a duplicate that arrived has them too, as the core leaves them.
+  final Set<String> _own;
+
+  /// What the name field says under it when a name is taken.
+  final String reason;
+
+  TakenNames._(this._taken, this._own, this.reason);
+
+  /// For a new Area, or a rename of [own].
+  factory TakenNames.areas(AppLocalizations t, Places places, {Area? own}) =>
+      TakenNames._(
+        {
+          for (final area in places.areas())
+            if (area.id != own?.id) ...[
+              Places.nameKey(area.name),
+              Places.nameKey(areaName(t, area)),
+            ],
+        },
+        {
+          if (own != null) ...[
+            Places.nameKey(own.name),
+            Places.nameKey(areaName(t, own)),
+          ],
+        },
+        t.areaNameTaken,
+      );
+
+  /// For a new Topic in [areaId], or a rename of [own].
+  factory TakenNames.topics(
+    AppLocalizations t,
+    Places places,
+    String areaId, {
+    Topic? own,
+  }) => TakenNames._(
+    {
+      for (final topic in places.topics(areaId))
+        if (topic.id != own?.id) ...[
+          Places.nameKey(topic.name),
+          Places.nameKey(topicName(t, topic)),
+        ],
+    },
+    {
+      if (own != null) ...[
+        Places.nameKey(own.name),
+        Places.nameKey(topicName(t, own)),
+      ],
+    },
+    t.topicNameTaken,
+  );
+
+  /// Whether [name] is taken.
+  bool has(String name) {
+    final key = Places.nameKey(name);
+    return !_own.contains(key) && _taken.contains(key);
+  }
+}

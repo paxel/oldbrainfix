@@ -325,7 +325,9 @@
   an Area and <strong>New Area…</strong> at the end ask for a name, New Area… with the typed text filled in, then make the Topic or Area and file the Note
   into it. New
   Topic… is there in Advanced only, and in a Shared Area only for a Manager. On the phone, a locked
-  Area that is not open shows no Topics, and New Topic… is not offered there.
+  Area that is not open shows no Topics, and New Topic… is not offered there. A name is taken once
+  per level, whatever its case: no two Areas, and no two Topics of one Area, have the same name, so
+  a taken name greys out Create or Rename here and on the Areas list and says why under the field.
 </p>
 <p>
   An Area has a colour and an icon, a Topic an icon only, shown in its Area's colour: on the phone
@@ -393,7 +395,7 @@
 
 <guide-box name="grooming">
 <h2>Tidy up your Notes</h2>
-<p>Find duplicates, older versions, empty Notes, done Checklists and Notes left after an Import.</p>
+<p>Find duplicates, older versions, empty Notes, done Checklists, Notes left after an Import and Areas or Topics of one name.</p>
 <box-tab device="phone" alt="Grooming with two Notes of the same text and what Do it does">
 <li>Tap <strong>Search and browse</strong> on the Agenda.</li>
 <li>Tap <strong>Grooming</strong> under Favourites.</li>
@@ -406,7 +408,7 @@
 </box-tab>
 <box-more>
 <p>
-  Grooming finds five kinds of groups. Exact duplicates are Notes of the same Kind and text, with
+  Grooming finds six kinds of groups. Exact duplicates are Notes of the same Kind and text, with
   the same photos, recordings and files, the same Lines and, for a Login, every field the same,
   its password too, and without an Amend. The same text in one place on different days is a diary
   and no duplicate. Junk is an empty Note, one without text, recording, photo, file, Routine,
@@ -419,9 +421,19 @@
   Older versions are Notes of which one is named as a copy of another, such as "Plan (conflicted
   copy)", "sync-conflict", "(1)" or "Copy", or holds at least 80 % of the lines of another. Notes
   about the same subject have the same title or the same tags, only a few of them and no diary,
-  or many rare words in common; Logins with the same username for one website or app are one
-  subject too. Checklists, Shopping Lists, Tallies and Sessions take part in neither, and the
+  or many rare words in common. Logins, Checklists, Shopping Lists, Tallies and Sessions take
+  part in neither, and the
   app's own Conflicts are no older versions. Each group says why it was found.
+</p>
+<p>
+  Two Areas, or two Topics of one Area, have one name when they differ only in case or in spaces at
+  the ends; such a pair arrives by sync, a Shared Area, a Pack or an Import, as a name taken is
+  refused where you give it. The first is the app's own Area "Old Brain Fix", else the one written first. Do it merges the
+  second into the first: its Notes and Topics move there, a Topic of a name the first has merges
+  into that one, and the second is gone; the first keeps its name, colour and icon. This cannot be
+  undone. Two Areas are merged only when they are shared with the same Devices and roles, or with
+  nobody, neither has an Area Lock and this Device manages both; otherwise the group only names the
+  clash, and a new name for one tells them apart.
 </p>
 <p>
   Each group shows its Notes with their places and what Do it does. For duplicates Do it keeps one,
@@ -443,13 +455,18 @@
   On the phone, Grooming first asks for the fingerprint or PIN while a locked Area is closed, to
   search the locked Areas too; refused, it searches the open Areas only. A tap on a Note opens it,
   and what Do it moved to the trash is offered back at the top; after a merge the top says how
-  many Notes were merged and offers to undo it.
+  many Notes were merged and offers to undo it. For two places of one name the group says what each
+  holds; <strong>Turn round</strong> swaps the first and the second, except where the first is the
+  app's own Area, and <strong>Rename the second</strong> asks for a new name for the second.
 </p>
 <p>
   On the desktop, which has no Area Locks, it asks nothing first. A click on a Note opens it in the
   Note dialog. After Do it the top of the window says how many Notes went, such as "2 Notes moved
   to the Trash." or "2 Notes merged into “Garden plan”."; Ctrl+Z or Edit ▸ Undo brings them back
-  or undoes the Merge.
+  or undoes the Merge. For two places of one name the group says what each holds;
+  <strong>Turn round</strong> swaps the first and the second, except where the first is the app's
+  own Area, and <strong>Rename the second</strong> asks for a new name for the second. Merged or
+  renamed apart, the group goes, with nothing said at the top and nothing to undo.
 </p>
 </box-more>
 </guide-box>

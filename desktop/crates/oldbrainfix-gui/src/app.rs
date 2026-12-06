@@ -72,9 +72,11 @@ use egui::{
     Color32, FontId, Frame, Id, Key, Margin, Modifiers, PointerButton, PopupCloseBehavior,
     RichText, Role, Sense, TextEdit, Ui, WidgetInfo,
 };
+use oldbrainfix_core::ai_port::{AiPort, Reach, Wake, docker_bridge};
 use oldbrainfix_core::ai_tools::ToolOutput;
 use oldbrainfix_core::app_link::AppLink;
 use oldbrainfix_core::ask::{self, Conversation, Provider, ToolCall};
+use oldbrainfix_core::ask_thread;
 use oldbrainfix_core::backup;
 use oldbrainfix_core::bundle::BundleResult;
 use oldbrainfix_core::cards::{self, CardOpened};
@@ -110,6 +112,7 @@ use oldbrainfix_core::{
 
 use crate::about_view;
 use crate::add_to_note::{self, NoteAsk, NotePicker};
+use crate::ai_view::{self, AiAction, Client, ReviewShown};
 use crate::alerts::{AgendaWanted, CATCH_UP_KEY, CHANGES_KEY, Event, NUDGE_KEY, OccurrenceWanted};
 use crate::all_routines_view::{self, AllRoutinesAction};
 use crate::app_links;
@@ -149,6 +152,7 @@ use crate::frogs_view::{self, FrogAction, FrogShown, NoteFrog};
 use crate::grooming_view::{
     self, GroomingAsked, GroomingPlace, GroomingShown, GroupShown, NoteShown,
 };
+use crate::hang_watch;
 use crate::help_notes;
 use crate::history_view::{self, HistoryShown};
 use crate::hotkey::{self, Chord};
@@ -170,7 +174,7 @@ use crate::media_view::{
     self, Generated, Made, Offers, Out, Photo, PhotoCache, Recording, Speech, Viewed, Viewer,
 };
 use crate::month_view::{self, MonthAction};
-use crate::names::{area_name, offered_area_name, topic_name};
+use crate::names::{TakenNames, area_name, offered_area_name, topic_name};
 use crate::navigation::Navigation;
 use crate::note_history_view;
 use crate::note_steps::{self, LinesKept, See, State, Steps};
@@ -265,6 +269,10 @@ pub enum Selection {
     /// The Areas shared from afar waiting for Accept or Decline (#108),
     /// reached from the Agenda's "x shared Areas waiting" line.
     AreaOffersWaiting,
+    /// The review of the AI Task (#112): its changes by kind, Accept all
+    /// and Reject all; reached by "Done, review" in the Settings dialog,
+    /// and on start while one waits.
+    AiReview,
     /// The Frog view (#101): the open Frogs, oldest first, and the
     /// folded "Done" section; reached from the Agenda's "Eat a frog".
     Frogs,
@@ -302,8 +310,9 @@ pub enum Selection {
 pub enum Page {
     /// This Device's settings: Edit ▸ Settings… (Ctrl+,).
     Settings,
-    /// Every AI setting on one page (#335): the main switch and the Ask
-    /// panel's provider; AI ▸ AI settings…, and "AI…" in the Settings.
+    /// Every AI setting on one page (#335): the main switch, the Ask
+    /// panel's provider and the AI port; AI ▸ AI settings…, and "AI…" in
+    /// the Settings.
     AiSettings,
     /// The version and the source: Help ▸ About, and from the Settings.
     About,
@@ -889,8 +898,9 @@ impl Reads {
             Action::FindReplace | Action::GoToHeading(_) => Reads::Nothing,
             // Only a question, with the counts read beside (obf-1095).
             Action::AskEmptyTrash => Reads::Nothing,
-            // Only hides a group of Grooming's (obf-1209).
-            Action::Grooming(GroomingAsked::Later(_)) => Reads::Nothing,
+            // Only hides a group of Grooming's (obf-1209), or swaps its
+            // two places of one name (obf-1221).
+            Action::Grooming(GroomingAsked::Later(_) | GroomingAsked::Turn(_)) => Reads::Nothing,
             _ => Reads::All,
         }
     }
@@ -1127,10 +1137,22 @@ struct View {
     profile_newer: bool,
     /// The other Profile "Which one is you?" asks about, if it does.
     profile_question: Option<ProfileChoice>,
+    /// The AI Task open or waiting for its review, by id (ADR 0026).
+    ai_task: Option<String>,
+    /// The AI Task's review, while it shows.
+    ai_review: Option<ReviewShown>,
+    /// How many Notes, Sections, Routines, Areas and Topics the AI Task
+    /// changes, as its review lists them: what the top line's Review
+    /// counts (obf-1075).
+    ai_changes: usize,
+    /// Whether the AI port stays open for the next AI Task after Accept
+    /// all or Reject all (obf-1212), as ticked on the review.
+    ai_keeps_open: bool,
     /// The provider the Ask panel asks, while it shows (#267).
     ask_provider: Option<Provider>,
     /// Whether "AI (experimental)" is switched on on this computer
-    /// (#334): the Ask panel and its provider.
+    /// (#334): the Ask panel and its provider; the AI port works either
+    /// way.
     ai_on: bool,
     /// The ids of what the user starred (obf-1208), read from the stars
     /// alone: the cards' marks, the menus' Add to Favourites or Remove
@@ -1297,19 +1319,23 @@ enum Dialog {
         unit: HeadsUpUnit,
         all_day: bool,
     },
-    /// Naming a new Area, or a new Topic of the Area `area`.
+    /// Naming a new Area, or a new Topic of the Area `area`, which
+    /// cannot take a name in `taken` (obf-1220).
     NewPlace {
         area: Option<String>,
         name: String,
+        taken: TakenNames,
     },
     /// Renaming the Area or Topic `id`, shown as `shown`, with its look
     /// as picked, `look`, one dialog: an Area's colour and icon
-    /// (obf-1014), a Topic's icon (obf-1156).
+    /// (obf-1014), a Topic's icon (obf-1156). Its name cannot be one in
+    /// `taken` (obf-1220).
     Rename {
         id: String,
         name: String,
         shown: String,
         look: Option<PlaceLook>,
+        taken: TakenNames,
     },
     Delete(Deleting),
     /// Picking the Note to merge `notes` into, by id and text: the
@@ -1511,6 +1537,8 @@ enum Dialog {
     ProfileQr {
         link: String,
     },
+    /// Whether every change of the AI Task is rejected (#112).
+    RejectAi,
     /// "Delete 128 Notes and 4 Routines for good?" (obf-1095): whether
     /// to empty the trash at once, with what it deletes.
     EmptyTrash {
@@ -1878,7 +1906,8 @@ enum Action {
     Fold(String, bool),
     /// Opens the AI settings (#335), at the card of this section when
     /// one is named: AI ▸ AI settings… at the top, the Ask panel's
-    /// "AI settings…" at the provider.
+    /// "AI settings…" at the provider, the AI port's announcement at the
+    /// port.
     OpenAiSettings(Option<&'static str>),
     /// Shows the Ask panel in the list, the cursor in its question field:
     /// AI ▸ Ask… and Ctrl+J (#267, obf-1188).
@@ -2395,6 +2424,8 @@ enum Action {
     Person(PersonAction),
     /// Something asked of the first start's view.
     Welcome(WelcomeAction),
+    /// Something asked of the AI port's card or the AI Task's review.
+    Ai(AiAction),
 }
 
 /// How far "Bigger text and icons" zooms the window (#224), as "Fat
@@ -2838,6 +2869,9 @@ pub struct App {
     /// Every click on a notification, as it came and where it went, for
     /// Send feedback (obf-1039).
     click_trace: ClickTrace,
+    /// The file the watchdog writes the window's hangs into, for Send
+    /// feedback (obf-1218); none in tests.
+    hang_log: Option<std::path::PathBuf>,
     /// Ask the system's dialogs where to save a bundle and which one to
     /// import.
     bundle_saver: FileSaver,
@@ -2974,12 +3008,17 @@ pub struct App {
     /// The tips explaining each screen (obf-1043): off unless the
     /// desktop binary switches them on, so tests see none.
     spotlights: Spotlights,
+    /// The AI port while it is open (#112, ADR 0026): closed by "Done,
+    /// review" or when the window goes.
+    ai_port: Option<AiPort>,
     /// Wakes the window from another thread, so what arrives there is
     /// answered without the window polling for it (#292).
     redraw: Option<Wake>,
     /// Whether the window is on screen: false while hidden into the tray,
     /// when nothing it draws is seen and no animation needs frames (#292).
     shown: bool,
+    /// The client whose config was copied last while the port is open.
+    ai_copied: Option<Client>,
     /// The Ask panel's questions and answers while it shows (#267).
     ask: AskPanel,
     /// The question asked off the window's thread, its tools answered
@@ -3068,12 +3107,9 @@ struct SpaceWindow {
 /// How large a Legacy space's window opens (obf-1202).
 const SPACE_WINDOW: egui::Vec2 = egui::vec2(1100.0, 760.0);
 
-/// What wakes the window from another thread (#292).
-pub type Wake = Arc<dyn Fn() + Send + Sync>;
-
 /// A question asked off the window's thread (#267): the provider's
 /// requests run there, the tools the model calls cross to the window,
-/// which answers them on its own thread.
+/// which answers them on its own thread as the AI port's are.
 struct AskRun {
     question: String,
     /// The provider asked, as the panel names it, and its model, which
@@ -3081,6 +3117,10 @@ struct AskRun {
     by: (String, String),
     arrives: std::sync::mpsc::Receiver<AskArrived>,
     outputs: Sender<Vec<ToolOutput>>,
+    /// The AI Task waiting before it was asked.
+    before: Option<String>,
+    /// The AI Task its changes go into.
+    task: Option<String>,
     /// The Notes its model read in full so far, for the status line
     /// (#317).
     read: Vec<String>,
@@ -3144,6 +3184,37 @@ fn changes_file_name(day: chrono::NaiveDate, person: &str, name: &str) -> String
     match base.rsplit_once('.') {
         Some((stem, ext)) => format!("{stem}-{short}.{ext}"),
         None => base,
+    }
+}
+
+/// The system's file dialogs, which hold the window's thread until the
+/// user answers: the watchdog counts no hang meanwhile (obf-1218).
+trait Answered {
+    fn picked_file(self) -> Option<std::path::PathBuf>;
+    fn picked_files(self) -> Option<Vec<std::path::PathBuf>>;
+    fn picked_folder(self) -> Option<std::path::PathBuf>;
+    fn saved_file(self) -> Option<std::path::PathBuf>;
+}
+
+impl Answered for rfd::FileDialog {
+    fn picked_file(self) -> Option<std::path::PathBuf> {
+        let _asking = hang_watch::asking("file dialog: open");
+        self.pick_file()
+    }
+
+    fn picked_files(self) -> Option<Vec<std::path::PathBuf>> {
+        let _asking = hang_watch::asking("file dialog: open files");
+        self.pick_files()
+    }
+
+    fn picked_folder(self) -> Option<std::path::PathBuf> {
+        let _asking = hang_watch::asking("file dialog: folder");
+        self.pick_folder()
+    }
+
+    fn saved_file(self) -> Option<std::path::PathBuf> {
+        let _asking = hang_watch::asking("file dialog: save");
+        self.save_file()
     }
 }
 
@@ -3351,9 +3422,14 @@ impl App {
         app
     }
 
-    /// Reads the panes for the first time.
+    /// Reads the panes for the first time, and again for an AI Task left
+    /// waiting for its review when the window went.
     fn first_read(&mut self) {
         self.refresh();
+        match self.review_ai() {
+            Ok(()) => self.refresh(),
+            Err(e) => self.error = Some(e.to_string()),
+        }
     }
 
     /// The App over `store` before it read anything.
@@ -3504,7 +3580,7 @@ impl App {
             speech_ready: false,
             speech_kept: None,
             speech_offer,
-            model_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).pick_file()),
+            model_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).picked_file()),
             photos: PhotoCache::default(),
             pictures: profile_view::Pictures::default(),
             query: String::new(),
@@ -3512,7 +3588,9 @@ impl App {
             sync: SyncHost::default(),
             sync_name: device_name(),
             arrived: 0,
-            folder_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).pick_folder()),
+            folder_picker: Box::new(|title| {
+                rfd::FileDialog::new().set_title(title).picked_folder()
+            }),
             folder_wanted: None,
             syncing: None,
             agenda_reads: None,
@@ -3528,47 +3606,50 @@ impl App {
                 trace.set_shown(true);
                 trace
             },
+            hang_log: None,
             bundle_saver: Box::new(|title, name| {
-                bundle_dialog(title).set_file_name(name).save_file()
+                bundle_dialog(title).set_file_name(name).saved_file()
             }),
-            bundle_opener: Box::new(|title| bundle_dialog(title).pick_file()),
-            import_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).pick_folder()),
-            import_zip_picker: Box::new(|title| zip_dialog(title).pick_file()),
-            import_csv_picker: Box::new(|title| csv_dialog(title).pick_file()),
+            bundle_opener: Box::new(|title| bundle_dialog(title).picked_file()),
+            import_picker: Box::new(|title| {
+                rfd::FileDialog::new().set_title(title).picked_folder()
+            }),
+            import_zip_picker: Box::new(|title| zip_dialog(title).picked_file()),
+            import_csv_picker: Box::new(|title| csv_dialog(title).picked_file()),
             import: FolderImport::default(),
             import_open: None,
             deletions: AreaDeletions::default(),
             trash_emptying: TrashEmptying::default(),
             grooming: GroomingPlace::default(),
             stopped_jobs: running::Stopped::default(),
-            vault_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).pick_folder()),
+            vault_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).picked_folder()),
             vault: VaultJob::default(),
-            item_saver: Box::new(|title, name| item_dialog(title).set_file_name(name).save_file()),
-            card_saver: Box::new(|title, name| card_dialog(title).set_file_name(name).save_file()),
-            pack_saver: Box::new(|title, name| pack_dialog(title).set_file_name(name).save_file()),
-            axt_saver: Box::new(|title, name| axt_dialog(title).set_file_name(name).save_file()),
+            item_saver: Box::new(|title, name| item_dialog(title).set_file_name(name).saved_file()),
+            card_saver: Box::new(|title, name| card_dialog(title).set_file_name(name).saved_file()),
+            pack_saver: Box::new(|title, name| pack_dialog(title).set_file_name(name).saved_file()),
+            axt_saver: Box::new(|title, name| axt_dialog(title).set_file_name(name).saved_file()),
             feedback_saver: Box::new(|title, name| {
                 rfd::FileDialog::new()
                     .set_title(title)
                     .add_filter("Text", &["txt"])
                     .set_file_name(name)
-                    .save_file()
+                    .saved_file()
             }),
             feedback_facts: FeedbackFacts::of_this_computer(),
             feedback: FeedbackForm::default(),
-            pack_opener: Box::new(|title| pack_dialog(title).pick_file()),
-            axt_opener: Box::new(|title| axt_dialog(title).pick_file()),
+            pack_opener: Box::new(|title| pack_dialog(title).picked_file()),
+            axt_opener: Box::new(|title| axt_dialog(title).picked_file()),
             calendar_saver: Box::new(|title, name| {
-                calendar_dialog(title).set_file_name(name).save_file()
+                calendar_dialog(title).set_file_name(name).saved_file()
             }),
             markdown_saver: Box::new(|title, name| {
                 rfd::FileDialog::new()
                     .set_title(title)
                     .add_filter("Markdown", &[MARKDOWN_EXTENSION])
                     .set_file_name(name)
-                    .save_file()
+                    .saved_file()
             }),
-            photo_saver: Box::new(|title, name| photo_dialog(title, name).save_file()),
+            photo_saver: Box::new(|title, name| photo_dialog(title, name).saved_file()),
             photo_opener: (
                 Box::new(photo_out::open_with_system),
                 directories::ProjectDirs::from("io.github", "paxel", "oldbrainfix").map_or_else(
@@ -3590,40 +3671,42 @@ impl App {
             secret_copy: None,
             question_view: ProfileView::default(),
             person_square: None,
-            files_picker: Box::new(|title| files_dialog(title).pick_files().unwrap_or_default()),
+            files_picker: Box::new(|title| files_dialog(title).picked_files().unwrap_or_default()),
             untranscribable: Vec::new(),
             again_failed: None,
             dialog_behind: None,
             question_later: false,
-            picture_picker: Box::new(|title| picture_dialog(title).pick_file()),
+            picture_picker: Box::new(|title| picture_dialog(title).picked_file()),
             backup_form: Passphrase::default(),
             welcome: None,
             sheet_saver: Box::new(|title, name| {
-                sheet_dialog(title).set_file_name(name).save_file()
+                sheet_dialog(title).set_file_name(name).saved_file()
             }),
-            backup_opener: Box::new(|title| backup_dialog(title).pick_file()),
+            backup_opener: Box::new(|title| backup_dialog(title).picked_file()),
             backup_notes_opener: Box::new(|title, folder| {
                 let dialog = backup_dialog(title);
                 match folder {
                     Some(folder) => dialog.set_directory(folder),
                     None => dialog,
                 }
-                .pick_file()
+                .picked_file()
             }),
             backup_notes: None,
             profile_defaults: Box::new(login::apply_system_defaults),
             help_version: None,
             spotlights: Spotlights::default(),
+            ai_port: None,
             ask: AskPanel::default(),
             ask_run: None,
             ask_transport: Arc::new(ask::Web::new()),
             ask_fields: None,
             redraw: None,
             shown: true,
-            sound_picker: Box::new(|title| sound_dialog(title).pick_file()),
+            ai_copied: None,
+            sound_picker: Box::new(|title| sound_dialog(title).picked_file()),
             // Any file: a grammar's name ends in `.sublime-syntax`, but
             // one saved under another is read all the same (obf-1037).
-            grammar_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).pick_file()),
+            grammar_picker: Box::new(|title| rfd::FileDialog::new().set_title(title).picked_file()),
             grammar_refused: None,
             sound_rung: None,
             note_windows: Vec::new(),
@@ -3637,7 +3720,7 @@ impl App {
             for_main: Vec::new(),
             viewers: Vec::new(),
             viewers_opened: 0,
-            markdown_picker: Box::new(|title| markdown_dialog(title).pick_file()),
+            markdown_picker: Box::new(|title| markdown_dialog(title).picked_file()),
             crash: CrashCopies::default(),
             legacy_dirs: None,
             legacy_opening: None,
@@ -3949,9 +4032,11 @@ impl App {
         self.vault.running()
     }
 
-    /// Whether File ▸ Export as vault… may start: none is written.
+    /// Whether File ▸ Export as vault… may start: none is written, and
+    /// neither is the AI port open nor an AI Task waiting for its review,
+    /// so no draft goes into the vault as a Note.
     fn may_export_vault(&self) -> bool {
-        !self.vault.running()
+        !self.vault.running() && self.ai_port.is_none() && self.view.ai_task.is_none()
     }
 
     /// Hands in the dialogs asking where to save the Recovery Sheet and
@@ -4525,10 +4610,18 @@ impl App {
         self.spotlights.showing()
     }
 
+    /// Where the light of the tip showing fell in the frame drawn last
+    /// (obf-1214).
+    pub fn spotlight_lit(&self) -> Option<egui::Rect> {
+        self.spotlights.lit()
+    }
+
     /// The screen whose tips may show now (obf-1043), by its manifest id,
     /// with what makes a new visit of it: the dialog on top or the list
     /// shown, none while a dialog, menu, photo or table lies over it, the
-    /// window is hidden or the first start's view shows.
+    /// window is hidden or the first start's view shows, and none on the
+    /// Agenda until its first read is in (obf-1214): Quiet today shows
+    /// only once it is known whether today is quiet.
     fn spotlight_screen(&self, ctx: &egui::Context) -> Option<(&'static str, String)> {
         if !self.spotlights.on()
             || self.welcome.is_some()
@@ -4552,6 +4645,7 @@ impl App {
             }
             Some(_) => return None,
             None => match &self.selection {
+                Selection::Agenda if self.agenda_waiting() => return None,
                 Selection::Agenda => spotlight::AGENDA,
                 Selection::Unsorted => spotlight::UNSORTED,
                 Selection::Place(id) => return Some((spotlight::LIST, id.clone())),
@@ -7222,17 +7316,17 @@ impl App {
             if self.import_open.is_some() {
                 let open = self.import_store();
                 self.grooming.start(open, self.wall.clone());
-            } else {
-                self.grooming.search_now(&self.store, &*self.wall);
+            } else if let Err(e) = self.grooming.search_now(&self.store, &*self.wall) {
+                self.error = Some(e.to_string());
             }
         }
         if !self.grooming.searching() {
             return;
         }
-        if self.grooming.arrived() {
-            ctx.request_repaint();
-        } else {
-            ctx.request_repaint_after(std::time::Duration::from_millis(30));
+        match self.grooming.arrived(&self.store) {
+            Ok(true) => ctx.request_repaint(),
+            Ok(false) => ctx.request_repaint_after(std::time::Duration::from_millis(30)),
+            Err(e) => self.error = Some(e.to_string()),
         }
     }
 
@@ -7590,6 +7684,12 @@ impl App {
         &self.click_trace
     }
 
+    /// Offers the latest hang in the watchdog's file `path` to Send
+    /// feedback (obf-1218).
+    pub fn set_hang_log(&mut self, path: std::path::PathBuf) {
+        self.hang_log = Some(path);
+    }
+
     /// Syncs through the shared folder now: on the folder thread, or here
     /// when there is none.
     fn folder_now(&mut self) -> oldbrainfix_core::Result<()> {
@@ -7662,13 +7762,179 @@ impl App {
         }
     }
 
+    /// The AI port while it is open (#112).
+    pub fn ai_port(&self) -> Option<&AiPort> {
+        self.ai_port.as_ref()
+    }
+
+    /// Shows the review of the AI Task that waits, if one does; one that
+    /// changed nothing is declined without asking.
+    fn review_ai(&mut self) -> oldbrainfix_core::Result<()> {
+        let Some(task) = self.store.ai_task()? else {
+            return Ok(());
+        };
+        if self.store.ai_review(&task)?.is_empty() {
+            self.store.decline_pending(&task)?;
+            if self.selection == Selection::AiReview {
+                self.go(Selection::Agenda);
+            }
+        } else {
+            // In the list, the dialogs over it closed.
+            self.pages.clear();
+            self.go(Selection::AiReview);
+        }
+        Ok(())
+    }
+
+    /// Closes the AI port, when open: what its client asked before still
+    /// counts.
+    fn close_ai_port(&mut self) {
+        if let Some(mut port) = self.ai_port.take() {
+            port.answer_waiting(&self.store, &*self.wall);
+            port.close();
+        }
+        self.ai_copied = None;
+    }
+
+    /// Whether Accept all and Reject all keep the AI port open for the
+    /// next AI Task (obf-1212): while it is open and that is ticked.
+    fn keeps_ai_port(&self) -> oldbrainfix_core::Result<bool> {
+        Ok(self.ai_port.is_some() && self.store.ai_keeps_open()?)
+    }
+
+    /// Starts the next AI Task on the open AI port, once the one under
+    /// review was accepted or rejected (obf-1212); the port closes when
+    /// it cannot.
+    fn next_ai_task(&mut self) -> oldbrainfix_core::Result<()> {
+        if let Some(port) = &mut self.ai_port
+            && let Err(e) = port.next_task(&self.store)
+        {
+            self.close_ai_port();
+            return Err(e);
+        }
+        Ok(())
+    }
+
+    /// What was asked of the AI port's card or of the review (#112).
+    fn ai_action(&mut self, asked: AiAction) -> oldbrainfix_core::Result<()> {
+        let t = self.t;
+        match asked {
+            AiAction::Open => {
+                if self.ai_port.is_none() {
+                    let opened = match &self.redraw {
+                        Some(redraw) => AiPort::open_waking(&self.store, redraw.clone()),
+                        None => AiPort::open(&self.store),
+                    };
+                    match opened {
+                        Ok(port) => self.ai_port = Some(port),
+                        // The card says so; nothing opened.
+                        Err(oldbrainfix_core::Error::NoDockerBridge) => return Ok(()),
+                        Err(e) => return Err(e),
+                    }
+                    self.ai_copied = None;
+                }
+                // The review waits again until "Done, review".
+                if self.selection == Selection::AiReview {
+                    self.go(Selection::Agenda);
+                }
+            }
+            AiAction::Reach(reach) => {
+                if self.ai_port.is_none() {
+                    self.store.set_ai_reach(reach)?;
+                }
+            }
+            AiAction::Copy(client) => {
+                if let Some(port) = &self.ai_port {
+                    self.copy = Some(ai_view::client_text(client, &port.url(), port.token()));
+                    self.ai_copied = Some(client);
+                }
+            }
+            AiAction::Done => {
+                self.close_ai_port();
+                self.review_ai()?;
+            }
+            AiAction::Review => {
+                // Always the review page (obf-1077): one that changed
+                // nothing, with the port closed, is declined as at
+                // "Done, review", and the page says "No changes yet".
+                if self.ai_port.is_none()
+                    && let Some(task) = self.store.ai_task()?
+                    && self.store.ai_review(&task)?.is_empty()
+                {
+                    self.store.decline_pending(&task)?;
+                }
+                // In the list, the dialogs over it closed.
+                self.pages.clear();
+                self.go(Selection::AiReview);
+            }
+            AiAction::Accept => {
+                // Accept closes the port first (obf-1168); kept open, the
+                // calls that wait go into the next task (obf-1212).
+                let keeps = self.keeps_ai_port()?;
+                if !keeps {
+                    self.close_ai_port();
+                }
+                if let Some(task) = self.store.ai_task()? {
+                    self.store.accept_pending(&task)?;
+                    self.notice = Some(t.ai_accepted().to_string());
+                }
+                if keeps {
+                    self.next_ai_task()?;
+                }
+                self.go(Selection::Agenda);
+            }
+            AiAction::AskReject => self.dialog = Some(Dialog::RejectAi),
+            AiAction::Reject => {
+                self.dialog = None;
+                // Reject closes the port first (obf-1168); kept open, the
+                // calls that wait go into the next task (obf-1212).
+                let keeps = self.keeps_ai_port()?;
+                if !keeps {
+                    self.close_ai_port();
+                }
+                if let Some(task) = self.store.ai_task()? {
+                    self.store.decline_pending(&task)?;
+                    self.notice = Some(t.ai_rejected().to_string());
+                }
+                if keeps {
+                    self.next_ai_task()?;
+                }
+                self.go(Selection::Agenda);
+            }
+            AiAction::KeepOpen(on) => self.store.set_ai_keeps_open(on)?,
+        }
+        Ok(())
+    }
+
+    /// The AI Task's review (#112), "No changes yet" without one, and
+    /// while the port is open the changes so far (obf-1077).
+    fn ai_review_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        let t = self.t;
+        let none = ReviewShown::default();
+        let shown = self.view.ai_review.as_ref().unwrap_or(&none);
+        let open = self.ai_port.is_some();
+        let mut asked = None;
+        let keeps_open = self.view.ai_keeps_open;
+        if let Some(note) = ai_view::review_page(ui, &t, tones, shown, open, keeps_open, &mut asked)
+        {
+            actions.push(Action::SelectNote(note));
+        }
+        if let Some(asked) = asked {
+            actions.push(Action::Ai(asked));
+        }
+    }
+
     /// The Ask panel (#267): its provider, the question field and the
     /// answers.
     fn ask_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         let Some(provider) = &self.view.ask_provider else {
             return;
         };
-        let shown = ask_view::PanelShown { provider };
+        let shown = ask_view::PanelShown {
+            provider,
+            task_waits: self.view.ai_task.is_some(),
+            reviews: self.ai_port.is_none(),
+        };
         let mut asked = Vec::new();
         ask_view::page(ui, &self.t, tones, &mut self.ask, shown, &mut asked);
         actions.extend(asked.into_iter().map(Action::Ask));
@@ -7693,14 +7959,17 @@ impl App {
                 // What was asked goes back into the field.
                 if let Some(question) = self.ask_stop()? {
                     self.ask.question = question;
+                    self.ask.typed();
                 }
                 self.ask.focus = true;
             }
+            // The only way the thread goes (obf-1228).
             AskAsked::StartOver => {
                 self.ask_stop()?;
                 self.ask.exchanges.clear();
                 self.ask.failed = None;
                 self.ask.focus = true;
+                ask_thread::drop_thread(&self.store)?;
             }
             AskAsked::Keep(at) => {
                 let Some(asked) = self.ask.exchanges.get(at) else {
@@ -7719,6 +7988,7 @@ impl App {
                 if let Some(asked) = self.ask.exchanges.get_mut(at) {
                     asked.kept = Some(note.id);
                 }
+                self.keep_ask_thread()?;
             }
             AskAsked::Copy(at) => {
                 if let Some(asked) = self.ask.exchanges.get(at) {
@@ -7758,6 +8028,7 @@ impl App {
                 }
             }
             AskAsked::OpenNote(id) => self.act(Action::SelectNote(id))?,
+            AskAsked::Review => self.act(Action::Ai(AiAction::Review))?,
             AskAsked::Settings => self.act(Action::OpenAiSettings(Some(ASK_SECTION)))?,
             AskAsked::Details => {
                 if let Some(failed) = &self.ask.failed {
@@ -7791,8 +8062,14 @@ impl App {
             .format("%Y-%m-%d %H:%M, %A")
             .to_string();
         let by = (provider.name(), provider.model.clone());
-        let mut conversation = Conversation::new(provider, &self.ask.earlier(), &question, &now);
+        // The guide is read in the window's language (obf-1223).
+        let mut conversation = Conversation::new(provider, &self.ask.earlier(), &question, &now)
+            .in_language(self.t.locale());
         self.ask.question.clear();
+        self.ask.typed();
+        // Kept as it is asked, whatever comes of it (obf-1231).
+        ask_thread::note_question(&self.store, &question)?;
+        self.ask.history = ask_thread::history(&self.store)?;
         // Asked again, the failure before goes (#317).
         self.ask.failed = None;
         self.ask.read = 0;
@@ -7803,7 +8080,7 @@ impl App {
             let asked = self
                 .store
                 .ask(&mut conversation, &*self.ask_transport, &*self.wall);
-            self.ask_answered(question, by, asked);
+            self.ask_answered(question, by, asked.map(|a| a.answer));
             return Ok(());
         };
         let (to_window, arrives) = std::sync::mpsc::channel();
@@ -7818,12 +8095,15 @@ impl App {
             drop(to_window.send(AskArrived::Done(done)));
             redraw();
         });
+        let before = self.store.ai_task()?;
         self.ask.asking = Some(question.clone());
         self.ask_run = Some(AskRun {
             question,
             by,
             arrives,
             outputs,
+            task: before.clone(),
+            before,
             read: Vec::new(),
         });
         Ok(())
@@ -7841,7 +8121,9 @@ impl App {
         loop {
             match run.arrives.try_recv() {
                 Ok(AskArrived::Tools(calls)) => {
-                    let outputs = self.store.ask_calls(&calls, &*self.wall);
+                    let outputs =
+                        self.store
+                            .ask_calls(&calls, &*self.wall, &mut run.task, self.t.locale());
                     for (call, output) in calls.iter().zip(&outputs) {
                         if let Some(id) = ask::note_read(call, output)
                             && !run.read.iter().any(|r| r == id)
@@ -7877,11 +8159,19 @@ impl App {
         }
     }
 
-    /// Ends the question asked off the window's thread. Its question, if
-    /// one was asked.
+    /// Ends the question asked off the window's thread: an AI Task it
+    /// opened and left without a change is declined, so sync goes on.
+    /// Its question, if one was asked.
     fn ask_finished(&mut self) -> Option<String> {
         let run = self.ask_run.take()?;
         self.ask.asking = None;
+        if run.before.is_none()
+            && self.ai_port.is_none()
+            && let Some(task) = &run.task
+            && let Err(e) = self.store.drop_empty_ai_task(task)
+        {
+            self.error = Some(e.to_string());
+        }
         Some(run.question)
     }
 
@@ -7933,27 +8223,13 @@ impl App {
                 }
                 if self.ask.question.trim().is_empty() {
                     self.ask.question = question;
+                    self.ask.typed();
                 }
                 return;
             }
         };
-        let notes = Notes::new(&self.store);
-        // The Notes here by id with their titles: not one in the trash.
-        let titled = |ids: &[String]| -> Vec<(String, String)> {
-            let mut out = Vec::new();
-            for id in ids {
-                if let Ok(Some(note)) = notes.by_id(id)
-                    && !note.is_trashed()
-                {
-                    let title = row_title(&self.t, Some(&note));
-                    let first = title.lines().next().unwrap_or_default().to_string();
-                    out.push((id.clone(), first));
-                }
-            }
-            out
-        };
-        let sources = titled(&answer.notes);
-        let also_read = titled(&answer.also_read());
+        let sources = self.ask_titled(&answer.notes);
+        let also_read = self.ask_titled(&answer.also_read());
         self.ask.exchanges.push(ask_view::Asked {
             question,
             answer,
@@ -7964,13 +8240,77 @@ impl App {
             provider,
             model,
         });
+        if let Err(e) = self.keep_ask_thread() {
+            self.error = Some(e.to_string());
+        }
     }
 
-    /// The list left the Ask panel: its question stops and its answers
-    /// go, but what was kept as a Note.
+    /// The Notes `ids` that are here, by id with the first line of their
+    /// titles, as the Ask panel names them: not one in the trash.
+    fn ask_titled(&self, ids: &[String]) -> Vec<(String, String)> {
+        let notes = Notes::new(&self.store);
+        let mut out = Vec::new();
+        for id in ids {
+            if let Ok(Some(note)) = notes.by_id(id)
+                && !note.is_trashed()
+            {
+                let title = row_title(&self.t, Some(&note));
+                let first = title.lines().next().unwrap_or_default().to_string();
+                out.push((id.clone(), first));
+            }
+        }
+        out
+    }
+
+    /// Keeps the Ask panel's thread on this Device as it stands
+    /// (obf-1228).
+    fn keep_ask_thread(&self) -> oldbrainfix_core::Result<()> {
+        let entries: Vec<_> = self.ask.exchanges.iter().map(|a| a.entry()).collect();
+        ask_thread::keep_thread(&self.store, &entries)
+    }
+
+    /// The list left the Ask panel: its question stops, and what it
+    /// shows goes; the thread stays kept on this Device (obf-1228).
     fn ask_left(&mut self) {
         self.ask_finished();
         self.ask = AskPanel::default();
+    }
+
+    /// The list shows the Ask panel: its thread comes back as this Device
+    /// kept it (obf-1228), the Notes now Hidden from AI or gone left out
+    /// by the core and the titles read again, scrolled to the newest,
+    /// with the questions asked for Up and Down (obf-1231). A Legacy
+    /// space asks nothing and keeps no thread (obf-1202).
+    fn ask_restore(&mut self) -> oldbrainfix_core::Result<()> {
+        if self.legacy_space.is_some() {
+            return Ok(());
+        }
+        let notes = Notes::new(&self.store);
+        let mut exchanges = Vec::new();
+        for entry in ask_thread::thread(&self.store)? {
+            let added = match &entry.added {
+                Some(id) => {
+                    let title = row_title(&self.t, notes.by_id(id)?.as_ref());
+                    let first = title.lines().next().unwrap_or_default().to_string();
+                    Some((id.clone(), first))
+                }
+                None => None,
+            };
+            exchanges.push(ask_view::Asked {
+                sources: self.ask_titled(&entry.answer.notes),
+                also_read: self.ask_titled(&entry.answer.also_read()),
+                question: entry.question,
+                answer: entry.answer,
+                kept: entry.kept,
+                added,
+                provider: entry.provider,
+                model: entry.model,
+            });
+        }
+        self.ask.exchanges = exchanges;
+        self.ask.history = ask_thread::history(&self.store)?;
+        self.ask.scroll = true;
+        Ok(())
     }
 
     /// The LAN session the Sync dialogs host.
@@ -8000,8 +8340,8 @@ impl App {
         self.shown && ctx.input(|i| i.viewport().minimized != Some(true))
     }
 
-    /// How another thread wakes the window: the tools a question's model
-    /// calls are then answered when they come, not polled for.
+    /// How another thread wakes the window: the AI port's tool calls
+    /// are then answered when they come, not polled for.
     pub fn set_redraw(&mut self, redraw: Wake) {
         self.redraw = Some(redraw);
     }
@@ -8293,6 +8633,7 @@ impl App {
     /// quick note's text as a new Note nudged in 1 h, as leaving the
     /// phone's capture screen does, and the open Note's edited text.
     pub fn flush(&mut self) {
+        hang_watch::step("flush");
         // The Note windows go with the window (#287), the Markdown files'
         // too (obf-1056); what was typed in a Legacy space's window is
         // saved into it (obf-1202).
@@ -8333,6 +8674,7 @@ impl App {
     /// Reads what the panes show from the log. A selected place that is
     /// gone falls back to All Notes.
     fn refresh(&mut self) {
+        hang_watch::step("refresh");
         self.refreshes += 1;
         // The Lines of a Note left: stored, those left empty dropped
         // (#141).
@@ -8379,9 +8721,9 @@ impl App {
             self.arrive(to, left);
             read = self.read();
         }
-        // The AI switched off (#334): the Ask panel goes, its answers
-        // and a question under way with it, back where it was opened
-        // from.
+        // The AI switched off (#334): the Ask panel goes, a question
+        // under way with it, back where it was opened from; its thread
+        // stays kept until Start over (obf-1228).
         if let (Ok(view), Selection::Ask) = (&read, &self.selection)
             && !view.ai_on
         {
@@ -9086,6 +9428,21 @@ impl App {
             Selection::Month => Some(self.month_shown()?),
             _ => None,
         };
+        let ai_task = self.store.ai_task()?;
+        let ai_review = match &ai_task {
+            Some(task) if self.selection == Selection::AiReview => {
+                Some(ai_view::read_review(&self.store, &self.t, task)?)
+            }
+            _ => None,
+        };
+        let ai_changes = match (&ai_review, &ai_task) {
+            (Some(shown), _) => shown.groups.iter().map(|(_, items)| items.len()).sum(),
+            (None, Some(task)) => {
+                let review = self.store.ai_review(task)?;
+                review.groups.iter().map(|(_, items)| items.len()).sum()
+            }
+            (None, None) => 0,
+        };
         let mut trashed_routines = Vec::new();
         if self.selection == Selection::Trash {
             for routine in routines.trashed()? {
@@ -9286,6 +9643,10 @@ impl App {
             profile_code: OwnProfile::new(&self.store).code()?,
             profile_newer: OwnProfile::new(&self.store).is_newer()?,
             profile_question: OwnProfile::new(&self.store).question()?,
+            ai_review,
+            ai_changes,
+            ai_keeps_open: self.store.ai_keeps_open()?,
+            ai_task,
             ask_provider: if self.selection == Selection::Ask {
                 Some(self.store.ask_provider()?)
             } else {
@@ -9410,6 +9771,7 @@ impl App {
         // Something asked of the window ends the typing that held back
         // its reads on its own (obf-1179).
         self.typed_at = None;
+        hang_watch::action(&action);
         // What it can change of what shows, told before it is done
         // (obf-1069): the read after it is no longer than that needs.
         let reads = match &action {
@@ -9574,6 +9936,7 @@ impl App {
                 if page == Page::Feedback {
                     self.feedback = FeedbackForm::default();
                     self.feedback.click_lines = self.click_trace.lines();
+                    self.feedback.hangs = self.hang_log.as_deref().and_then(hang_watch::latest);
                 }
                 self.pages.push(page);
             }
@@ -10342,15 +10705,19 @@ impl App {
             }
             Action::MergeAgain(merging, into) => self.merge_picked(merging, into)?,
             Action::NewArea => {
+                let taken = TakenNames::areas(&self.t, &places.areas()?, None);
                 self.dialog = Some(Dialog::NewPlace {
                     area: None,
                     name: String::new(),
+                    taken,
                 });
             }
             Action::NewTopic(area) => {
+                let taken = TakenNames::topics(&self.t, &places.topics(&area)?, None);
                 self.dialog = Some(Dialog::NewPlace {
                     area: Some(area),
                     name: String::new(),
+                    taken,
                 });
             }
             Action::Rename(id) => {
@@ -10369,11 +10736,20 @@ impl App {
                         .and_then(|a| a.colour.clone()),
                 });
                 let look = area.or(topic);
+                // The other Areas, or the other Topics of its Area.
+                let taken = match self.view.topic(&id) {
+                    Some(topic) => {
+                        let topics = places.topics(&topic.area_id)?;
+                        TakenNames::topics(&self.t, &topics, Some(&id))
+                    }
+                    None => TakenNames::areas(&self.t, &places.areas()?, Some(&id)),
+                };
                 self.dialog = Some(Dialog::Rename {
                     id,
                     name: shown.clone(),
                     shown,
                     look,
+                    taken,
                 });
             }
             // Not asked again for an Area being deleted (obf-1093).
@@ -10416,12 +10792,23 @@ impl App {
                 }
             }
             Action::AddPlace => {
-                if let Some(Dialog::NewPlace { area, name }) = &self.dialog {
-                    match area {
-                        Some(area) => drop(places.add_topic(area, name)?),
-                        None => drop(places.add_area(name)?),
+                if let Some(Dialog::NewPlace { area, name, taken }) = &mut self.dialog {
+                    let made = match area {
+                        Some(area) => places.add_topic(area, name).map(drop),
+                        None => places.add_area(name).map(drop),
+                    };
+                    match made {
+                        // A sync brought the name in meanwhile (obf-1220):
+                        // the dialog stays with the text and says why.
+                        Err(oldbrainfix_core::Error::NameTaken(_)) => {
+                            taken.refuse(name);
+                            self.focus = true;
+                        }
+                        made => {
+                            made?;
+                            self.dialog = None;
+                        }
                     }
-                    self.dialog = None;
                 }
             }
             Action::SaveName => {
@@ -10430,12 +10817,23 @@ impl App {
                     name,
                     shown,
                     look,
-                }) = &self.dialog
+                    taken,
+                }) = &mut self.dialog
                 {
                     // An unchanged starter name stays translatable.
                     if name.trim() != shown {
-                        places.rename(id, name)?;
+                        match places.rename(id, name) {
+                            // As for a new place (obf-1220): the look as
+                            // picked stays too, none of it kept yet.
+                            Err(oldbrainfix_core::Error::NameTaken(_)) => {
+                                taken.refuse(name);
+                                self.focus = true;
+                                return Ok(());
+                            }
+                            renamed => renamed?,
+                        }
                     }
+                    let look = &*look;
                     // Only what was changed: a sync meanwhile keeps the
                     // rest.
                     if let (Some(PlaceLook::Area(look)), Some(area)) = (look, self.view.area(id)) {
@@ -10453,6 +10851,11 @@ impl App {
                         places.set_topic_icon(id, icon.as_deref())?;
                     }
                     self.dialog = None;
+                    // Two of one name renamed apart leave Grooming
+                    // (obf-1221).
+                    if self.selection == Selection::Grooming {
+                        self.grooming.settle(&self.store)?;
+                    }
                 }
             }
             Action::DeletePlace(go) => {
@@ -11000,6 +11403,7 @@ impl App {
             Action::OpenPerson(id) => self.open_person(id, SendBack::No)?,
             Action::Person(asked) => self.person_action(asked)?,
             Action::Welcome(asked) => self.welcome_action(asked)?,
+            Action::Ai(asked) => self.ai_action(asked)?,
             Action::StartSend(id) => {
                 self.save_text()?;
                 // Asked before whom (#267).
@@ -11520,11 +11924,14 @@ impl App {
     /// a Note opens in the Note dialog; Later hides its group until the
     /// place shows again; Do it keeps one of the duplicates and moves the
     /// others to the Trash, moves the junk to the Trash, merges older
-    /// versions or Notes of one subject into the one kept (obf-1210), or
-    /// shows the import Area, moving nothing. What went to the Trash or
-    /// was merged is said at the top, and Ctrl+Z brings it back; the
-    /// group goes either way, as Do it reads it again and does less where
-    /// it changed since.
+    /// versions or Notes of one subject into the one kept (obf-1210),
+    /// merges the second of two places of one name into the first
+    /// (obf-1221), or shows the import Area, moving nothing. What went to
+    /// the Trash or was merged is said at the top, and Ctrl+Z brings it
+    /// back; the group goes either way, as Do it reads it again and does
+    /// less where it changed since. Places merged are said by their group
+    /// going, and nothing undoes it (ADR 0067). Turn round swaps the two
+    /// places of one name; Rename asks for a new name as Rename does.
     fn grooming_asked(&mut self, asked: GroomingAsked) -> oldbrainfix_core::Result<()> {
         let key = match asked {
             GroomingAsked::Open(id) => return self.act(Action::SelectNote(id)),
@@ -11532,11 +11939,25 @@ impl App {
                 self.grooming.put_off(&key);
                 return Ok(());
             }
+            GroomingAsked::Turn(key) => {
+                self.grooming.turn(&key);
+                return Ok(());
+            }
+            GroomingAsked::Rename(id) => return self.act(Action::Rename(id)),
             GroomingAsked::DoIt(key) => key,
         };
         let Some(group) = self.grooming.take(&key) else {
             return Ok(());
         };
+        if let oldbrainfix_core::GroomingGroup::SameName(same) = &group {
+            let (into, from) = self.grooming.pair(same);
+            match Places::new(&self.store).merge_place(from, into) {
+                // A sync changed them since the search: the group goes.
+                Err(oldbrainfix_core::Error::Invalid(_)) => {}
+                merged => merged?,
+            }
+            return self.grooming.settle(&self.store);
+        }
         if let oldbrainfix_core::GroomingGroup::ImportArea(area) = &group {
             let to = Selection::Place(area.area_id.clone());
             return self.act(Action::Select(to));
@@ -11571,7 +11992,8 @@ impl App {
                 oldbrainfix_core::GroomingGroup::Junk(j) => grooming.trash_junk(j, wall)?,
                 oldbrainfix_core::GroomingGroup::ImportArea(_)
                 | oldbrainfix_core::GroomingGroup::OlderVersions(_)
-                | oldbrainfix_core::GroomingGroup::OneSubject(_) => Vec::new(),
+                | oldbrainfix_core::GroomingGroup::OneSubject(_)
+                | oldbrainfix_core::GroomingGroup::SameName(_) => Vec::new(),
             }
         };
         let t = self.t;
@@ -14536,9 +14958,16 @@ impl App {
     /// person filter of its own, as on the phone, and its list scrolls
     /// to where it was, a new one to the top.
     fn arrive(&mut self, to: Selection, left: Left) {
-        // The answers go once the list shows another place (#267).
+        // What the Ask panel shows goes once the list shows another place
+        // (#267), and comes back with it, as kept (obf-1228).
         if self.selection == Selection::Ask && to != Selection::Ask {
             self.ask_left();
+        }
+        if to == Selection::Ask
+            && self.selection != Selection::Ask
+            && let Err(e) = self.ask_restore()
+        {
+            self.error = Some(e.to_string());
         }
         if to != self.selection {
             // Grooming's search stops once it is left, and what it found
@@ -14590,6 +15019,7 @@ impl App {
             ],
             Selection::SentItemsWaiting => vec![agenda(), here(t.sent_items_waiting_title())],
             Selection::AreaOffersWaiting => vec![agenda(), here(t.area_offers_waiting_title())],
+            Selection::AiReview => vec![agenda(), here(t.ai_review_title())],
             Selection::Place(id) => {
                 // The Areas live in the sidebar; their Notes in All Notes.
                 let mut path = vec![(t.areas_title().to_string(), Some(Selection::All))];
@@ -14746,7 +15176,9 @@ impl App {
         // action it starts (obf-1204).
         self.frame_time = (ui.ctx().input(|i| i.time), std::time::Instant::now());
         self.frame_click = design::click_now(ui.ctx());
+        hang_watch::step("show: save ticks");
         self.save_ticks(ui.ctx());
+        hang_watch::step("show: answers from threads");
         // What a crash left typed, offered first (obf-1178).
         self.offer_crash_copy();
         self.agenda_arrived(ui.ctx());
@@ -14797,6 +15229,7 @@ impl App {
         }
         ui.ctx()
             .request_repaint_after(std::time::Duration::from_secs(30));
+        hang_watch::step("show: lock: transcripts and texts");
         // What was asked to be read again and brought no text.
         let enrichers = [
             (&self.transcriber, Made::Recording),
@@ -14823,6 +15256,7 @@ impl App {
             }
             self.refresh();
         }
+        hang_watch::step("show: sync hosting");
         // A phone's requests are answered while the Sync dialogs show.
         if self.sync.hosting() {
             let asked = self.sync.asking().is_some();
@@ -14849,6 +15283,19 @@ impl App {
             let pace = if self.drawn(ui.ctx()) { 100 } else { 1000 };
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(pace));
+        }
+        hang_watch::step("show: sync joining");
+        // The AI port's tool calls are answered on this thread, while the
+        // window idles too; what they drafted shows at once. The port wakes
+        // the window for each call; without a way to wake it, it is polled.
+        if let Some(port) = &self.ai_port {
+            if port.answer_waiting(&self.store, &*self.wall) > 0 {
+                self.refresh();
+            }
+            if self.redraw.is_none() {
+                ui.ctx()
+                    .request_repaint_after(std::time::Duration::from_millis(100));
+            }
         }
         // A typed code being joined, also after leaving the Sync dialogs: its
         // answer is taken in when it comes.
@@ -14880,6 +15327,7 @@ impl App {
                     .request_repaint_after(std::time::Duration::from_millis(100)),
             }
         }
+        hang_watch::step("show: lock: import");
         // An Import running beside the window (obf-1061), also after its
         // dialog closed: its answer is announced when it comes.
         if self.import.running() {
@@ -14968,6 +15416,7 @@ impl App {
                     .request_repaint_after(std::time::Duration::from_millis(100)),
             }
         }
+        hang_watch::step("show: lock: area deletion");
         // An Area being deleted beside the window (obf-1093): a failure is
         // announced at the top when it comes; the Area leaves the list.
         if self.deletions.running() {
@@ -15018,6 +15467,7 @@ impl App {
                 ui.ctx().request_repaint();
             }
         }
+        hang_watch::step("show: trash emptying");
         // The trash being emptied beside the window (obf-1095): in one
         // transaction on a connection of its own; the Trash shows what
         // is left once it is in.
@@ -15034,6 +15484,7 @@ impl App {
                     .request_repaint_after(std::time::Duration::from_millis(100)),
             }
         }
+        hang_watch::step("show: vault");
         // A vault being written or rebuilt, also after its dialog closed:
         // its answer is announced when it comes, how far it is meanwhile.
         if self.vault.running() {
@@ -15068,6 +15519,7 @@ impl App {
             };
             self.announce_failure(t.sync_not_done(), t.sync_not_done_title(), why, details);
         }
+        hang_watch::step("show: lock: speech model");
         self.keep_speech_choice();
         // A speech model came: what waited is transcribed now.
         let ready = self.speech.as_ref().is_none_or(|s| s.current().is_some());
@@ -15088,6 +15540,7 @@ impl App {
         // are the files handed over from outside.
         let (own, files) = self.dropped(ui);
         actions.extend(own.into_iter().map(Action::OpenFile));
+        hang_watch::step("show: lock: handed files");
         if let Some(handed) = &self.handed
             && let Ok(mut handed) = handed.lock()
             && !handed.is_empty()
@@ -15114,6 +15567,7 @@ impl App {
             self.click_trace.went(CHANGES_KEY, "send changes");
             ui.ctx().request_repaint();
         }
+        hang_watch::step("show: lock: notification clicked");
         if let Some(wanted) = self
             .occurrence_wanted
             .as_ref()
@@ -15299,6 +15753,7 @@ impl App {
             tones.mark,
             self.scrolled * background::PARALLAX,
         );
+        hang_watch::step("show: draw");
         // The menu bar tops the window, over the announcements (#145).
         if self.welcome.is_none() {
             let bar = egui::Panel::top("menu bar")
@@ -15428,6 +15883,7 @@ impl App {
         if let Some(offset) = ui.data_mut(|d| d.remove_temp::<f32>(Id::unique(LIST_OFFSET))) {
             self.list_offset = offset;
         }
+        hang_watch::step("show: draw dialogs");
         // The dialogs of what were views, under the dialogs they open.
         self.page_dialog(ui.ctx(), tones, &mut actions);
         // The Note open (#146), and the quick note, under the pages and
@@ -15492,6 +15948,7 @@ impl App {
         let screen = self.spotlight_screen(ui.ctx());
         self.spotlights
             .show(ui.ctx(), (&self.store, &self.t, tones), screen);
+        hang_watch::step("show: actions");
         // A pause that ends the recording (obf-1053).
         self.watch_pause(ui.ctx(), &mut actions);
         for action in actions {
@@ -15499,6 +15956,7 @@ impl App {
                 self.apply(action);
             }
         }
+        hang_watch::step("show: other windows");
         // What other windows ask has no click of this one's.
         self.frame_click = None;
         // The Notes in windows of their own, beside this one (#287), and
@@ -16552,7 +17010,11 @@ impl App {
                 for (selection, icon, label) in rows {
                     let on = self.selection == selection;
                     let shown = (0.0, RowName::Plain);
-                    if row(ui, tones, on, shown, Some((icon, text)), label, false).clicked() {
+                    let resp = row(ui, tones, on, shown, Some((icon, text)), label, false);
+                    if selection == Selection::Favourites {
+                        spotlight::anchor(ui, "favourites", resp.rect);
+                    }
+                    if resp.clicked() {
                         actions.push(Action::Select(selection));
                     }
                 }
@@ -16774,7 +17236,9 @@ impl App {
                     let grooming = Some((icons::GROOMING, text));
                     let shown = (0.0, RowName::Plain);
                     let label = t.desk_grooming_title();
-                    if row(ui, tones, on, shown, grooming, label, false).clicked() {
+                    let resp = row(ui, tones, on, shown, grooming, label, false);
+                    spotlight::anchor(ui, "grooming", resp.rect);
+                    if resp.clicked() {
                         actions.push(Action::Select(Selection::Grooming));
                     }
                 }
@@ -16970,7 +17434,7 @@ impl App {
         } else if self.arrived > 0 && !self.pages.contains(&Page::Sync) {
             // One at a time: Conflicts from an automatic sync, a click
             // away from the Sync dialog that lists them; Review beside
-            // the words, an outlined button (obf-1113).
+            // the words, the outlined button the AI line has (obf-1113).
             let text = self.t.sync_conflicts_arrived(self.arrived as i64);
             let review = self.t.sync_conflicts_review();
             egui::Panel::top("announcement")
@@ -17015,6 +17479,69 @@ impl App {
                             .clicked()
                         {
                             actions.push(Action::SpeechOffer(false));
+                        }
+                    });
+                });
+        } else if self.ai_port.is_some() || self.view.ai_task.is_some() {
+            // The AI port open, or its AI Task waiting for its review,
+            // below every announcement that goes by a click; sync goes
+            // on meanwhile (obf-1076). The click leads to the port or the
+            // review; beside it Review with the count of changes, or
+            // with none yet "Close the port" (obf-1075).
+            let open = self.ai_port.is_some();
+            let (text, asked) = if open {
+                (
+                    self.t.ai_port_open_banner(),
+                    Action::OpenAiSettings(Some(AI_PORT_SECTION)),
+                )
+            } else {
+                (self.t.ai_review_banner(), Action::Ai(AiAction::Review))
+            };
+            // Not in a Note window, which has no list to review in.
+            let changes = self.view.ai_changes;
+            let offer = if self.alone.is_some() {
+                None
+            } else if changes > 0 {
+                Some((self.t.ai_review_changes(changes as i64), AiAction::Review))
+            } else if open {
+                Some((self.t.ai_port_close().to_string(), AiAction::Done))
+            } else {
+                None
+            };
+            // The review shows in the list: the Note dialog and the quick
+            // note close for it first, what was typed kept.
+            let mut leave = Vec::new();
+            if self.alone.is_none() {
+                if self.quick_open {
+                    leave.push(Action::CloseQuickNote);
+                }
+                if self.note_open() {
+                    leave.push(Action::CloseNote);
+                }
+            }
+            let reviews = |action: &Action| *action == Action::Ai(AiAction::Review);
+            egui::Panel::top("announcement")
+                .frame(Frame::NONE.inner_margin(Margin::same(12)).fill(tones.card))
+                .show(ui, |ui| {
+                    let colour = ui.visuals().text_color();
+                    ui.horizontal(|ui| {
+                        let label = egui::Label::new(RichText::new(text).strong().color(colour))
+                            .sense(egui::Sense::click());
+                        if ui.add(label).clicked() {
+                            if reviews(&asked) {
+                                actions.extend(leave.iter().cloned());
+                            }
+                            actions.push(asked);
+                        }
+                        if let Some((offered, action)) = offer {
+                            let button = RichText::new(offered).strong().color(colour);
+                            if ui.button(button).clicked() {
+                                let action = Action::Ai(action);
+                                if reviews(&action) {
+                                    actions.extend(leave.iter().cloned());
+                                }
+                                actions.push(action);
+                            }
                         }
                     });
                 });
@@ -17302,7 +17829,7 @@ impl App {
         if let Some(asked) = self.ask.exchanges.get_mut(at) {
             asked.added = Some((into.to_string(), first));
         }
-        Ok(())
+        self.keep_ask_thread()
     }
 
     /// Files what File into… was for into the place picked, a new one
@@ -17310,7 +17837,19 @@ impl App {
     fn file_into_picked(&mut self, picked: Picked) -> oldbrainfix_core::Result<()> {
         let place = match picked {
             Picked::Place(place) => place,
-            Picked::Make { area, name } => file_into::make(&self.store, area.as_deref(), &name)?,
+            Picked::Make { area, name } => {
+                match file_into::make(&self.store, area.as_deref(), &name) {
+                    // A sync brought the name in meanwhile (obf-1220): still
+                    // naming, with the text and why.
+                    Err(oldbrainfix_core::Error::NameTaken(_)) => {
+                        if let Some(Dialog::FileInto { picker, .. }) = &mut self.dialog {
+                            picker.refuse(&name);
+                        }
+                        return Ok(());
+                    }
+                    made => made?,
+                }
+            }
             Picked::Close => {
                 self.dialog = None;
                 return Ok(());
@@ -17731,7 +18270,9 @@ impl App {
                     ];
                     menu_entries(ui, items, actions);
                 });
-                // Greyed while one is written.
+                // Greyed while one is written, and while the AI port is
+                // open or its Task waits, whose drafts are no Notes yet
+                // (#267).
                 let vault = [(
                     t.menu_export_vault(),
                     None,
@@ -17866,7 +18407,9 @@ impl App {
                 });
             });
             // The main switch first (#334), then the Ask panel (#267)
-            // only while it is on, and every AI setting on one page (#335).
+            // only while it is on, every AI setting on one page (#335) and
+            // the review of the AI Task (#279), never greyed: with no change
+            // yet it says so (obf-1077).
             ui.menu_button(RichText::new(t.menu_ai()).color(text), |ui| {
                 let mut on = self.view.ai_on;
                 if theme::checkbox(ui, &mut on, RichText::new(t.ai_switch()).color(text)).changed()
@@ -17879,12 +18422,20 @@ impl App {
                     let ask = [(t.menu_ask(), keys(Key::J), true, Action::OpenAsk)];
                     menu_entries(ui, ask, actions);
                 }
-                let items = [(
-                    t.menu_ai_settings(),
-                    None,
-                    true,
-                    Action::OpenAiSettings(None),
-                )];
+                let items = [
+                    (
+                        t.menu_ai_settings(),
+                        None,
+                        true,
+                        Action::OpenAiSettings(None),
+                    ),
+                    (
+                        t.ai_review_title(),
+                        None,
+                        true,
+                        Action::Ai(AiAction::Review),
+                    ),
+                ];
                 menu_entries(ui, items, actions);
             });
             ui.menu_button(RichText::new(t.menu_sync()).color(text), |ui| {
@@ -18365,6 +18916,7 @@ impl App {
         let typed = self.text.as_str();
         if note.text_format == text_format::MARKDOWN {
             let outline = icon_button(ui, icons::OUTLINE, t.desk_outline(), text);
+            spotlight::anchor(ui, "note-outline", outline.rect);
             let field = Id::unique(("note text", &note.id));
             egui::Popup::menu(&outline).show(|ui| {
                 let headings = text_tools::outline(typed);
@@ -19034,6 +19586,7 @@ impl App {
             Selection::Month => return self.month_pane(ui, tones, actions),
             Selection::SentItemsWaiting => return self.held_pane(ui, tones, actions),
             Selection::AreaOffersWaiting => return self.offers_pane(ui, tones, actions),
+            Selection::AiReview => return self.ai_review_pane(ui, tones, actions),
             Selection::Ask => return self.ask_pane(ui, tones, actions),
             Selection::Grooming => return self.grooming_pane(ui, tones, actions),
             Selection::Frogs => {
@@ -19356,7 +19909,7 @@ impl App {
                 }
                 // Dragged, the card takes the cards selected with it when
                 // it is one of them (#148).
-                if draggable && clicks.card.drag_started() {
+                if draggable && clicks.dragged {
                     let moving = self.cards.moving(id, &order);
                     egui::DragAndDrop::set_payload(ui.ctx(), DraggedNotes(moving));
                 }
@@ -19618,7 +20171,7 @@ impl App {
             .filter(|p| chosen.contains(&p.note.id))
             .all(|p| p.note.is_unsorted());
         ui.add_enabled_ui(self.top_dialog().is_none(), |ui| {
-            ui.horizontal_wrapped(|ui| {
+            let bar = ui.horizontal_wrapped(|ui| {
                 let text = ui.visuals().text_color();
                 let button = |ui: &mut Ui, words: &str| {
                     ui.button(RichText::new(words).color(text)).clicked()
@@ -19665,6 +20218,7 @@ impl App {
                     actions.push(Action::TrashNotes(chosen.clone()));
                 }
             });
+            spotlight::anchor(ui, "selection-bar", bar.response.rect);
         });
     }
 
@@ -21197,26 +21751,30 @@ impl App {
                         unit,
                         all_day,
                     } => custom_heads_up_form(ui, &t, (count, focus), (unit, *all_day), actions),
-                    Dialog::NewPlace { area, name } => {
+                    Dialog::NewPlace { area, name, taken } => {
                         let title = if area.is_some() {
                             t.new_topic()
                         } else {
                             t.new_area()
                         };
                         let form = (title, t.create(), Action::AddPlace);
-                        name_form(ui, &t, form, (name, focus), actions);
+                        name_form(ui, &t, form, (name, focus, Some(taken)), actions);
                     }
                     Dialog::Rename {
-                        name, look: None, ..
+                        name,
+                        look: None,
+                        taken,
+                        ..
                     } => {
                         let form = (t.rename(), t.save(), Action::SaveName);
-                        name_form(ui, &t, form, (name, focus), actions);
+                        name_form(ui, &t, form, (name, focus, Some(taken)), actions);
                     }
                     Dialog::Rename {
                         name,
                         look: Some(look),
+                        taken,
                         ..
-                    } => area_look_form(ui, &t, (name, focus), look, actions),
+                    } => area_look_form(ui, &t, (name, focus, taken), look, actions),
                     Dialog::NewKind { kind, name } => {
                         let title = match kind {
                             NewKind::Checklist => t.new_checklist(),
@@ -21224,7 +21782,7 @@ impl App {
                             _ => t.new_frog(),
                         };
                         let form = (title, t.create(), Action::CreateNamed);
-                        name_form(ui, &t, form, (name, focus), actions);
+                        name_form(ui, &t, form, (name, focus, None), actions);
                     }
                     Dialog::Delete(deleting) => delete_form(ui, &t, deleting, actions),
                     Dialog::Merge { query, others, .. } => {
@@ -21877,6 +22435,17 @@ impl App {
                             }
                             if theme::main_action(ui, true, t.restore()) {
                                 actions.push(Action::CrashCopy(true));
+                            }
+                        });
+                    }
+                    Dialog::RejectAi => {
+                        title(ui, t.ai_reject_question());
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.ai_reject_detail()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            cancel(ui, &t, actions);
+                            if destructive(ui, t.ai_reject_all()) {
+                                actions.push(Action::Ai(AiAction::Reject));
                             }
                         });
                     }
@@ -22894,6 +23463,7 @@ impl App {
                             key,
                             proposal: t.desk_grooming_keep_one(going, &place),
                             notes: notes(d.notes.as_slice(), Some(d.keep.as_str())),
+                            ..GroupShown::doable()
                         }
                     }
                     GroomingGroup::Junk(j) => {
@@ -22906,6 +23476,7 @@ impl App {
                             key,
                             proposal,
                             notes: notes(j.notes.as_slice(), None),
+                            ..GroupShown::doable()
                         }
                     }
                     GroomingGroup::OlderVersions(v) => {
@@ -22918,12 +23489,12 @@ impl App {
                             key,
                             proposal,
                             notes: notes(v.notes.as_slice(), Some(v.keep.as_str())),
+                            ..GroupShown::doable()
                         }
                     }
                     GroomingGroup::OneSubject(o) => {
                         let going = o.notes.len().saturating_sub(1) as i64;
                         let proposal = match o.why {
-                            SubjectWhy::Login => t.desk_grooming_merge_login(going),
                             SubjectWhy::Title => t.desk_grooming_merge_title(going),
                             SubjectWhy::Tags => t.desk_grooming_merge_tags(going),
                             SubjectWhy::Words => t.desk_grooming_merge_words(going),
@@ -22932,6 +23503,7 @@ impl App {
                             key,
                             proposal,
                             notes: notes(o.notes.as_slice(), Some(o.keep.as_str())),
+                            ..GroupShown::doable()
                         }
                     }
                     GroomingGroup::ImportArea(a) => {
@@ -22946,11 +23518,65 @@ impl App {
                             key,
                             proposal: t.desk_grooming_import_area(a.count as i64, &name, &since),
                             notes: Vec::new(),
+                            ..GroupShown::doable()
                         }
                     }
+                    GroomingGroup::SameName(s) => self.grooming_same(key, s),
                 }
             })
             .collect()
+    }
+
+    /// A group of two Areas, or two Topics of one Area, of one name as it
+    /// shows (obf-1221), as the phone's: the clash by the name the first
+    /// shows, what Do it does or that they cannot be merged here, what
+    /// each holds; Do it and Turn round where they may be merged, Turn
+    /// round not where a help Area is kept; Rename of the second, else of
+    /// the first where only it may be renamed.
+    fn grooming_same(&self, key: String, s: &oldbrainfix_core::SameName) -> GroupShown {
+        let t = self.t;
+        let (into, from) = self.grooming.pair(s);
+        let shown = |id: &str| Some(self.shown_name(id)).filter(|n| !n.is_empty());
+        let name = shown(into).unwrap_or_else(|| s.name.clone());
+        let (proposal, kind) = match &s.area_id {
+            None => (t.grooming_same_areas(&name), "area"),
+            Some(area) => {
+                let area = shown(area).unwrap_or_default();
+                (t.grooming_same_topics(&name, &area), "topic")
+            }
+        };
+        let said = match (s.mergeable, kind) {
+            (false, _) => t.grooming_same_apart(),
+            (true, "area") => t.grooming_same_areas_proposal(),
+            (true, _) => t.grooming_same_topics_proposal(),
+        };
+        let holds = |id: &str| {
+            let held = self.grooming.holds(id);
+            match kind {
+                "area" => t.grooming_same_area_holds(held.notes as i64, held.topics as i64),
+                _ => t.grooming_same_topic_holds(held.notes as i64),
+            }
+        };
+        let rename = if self.grooming.holds(from).renamable {
+            Some((t.grooming_same_rename(kind), from.to_string()))
+        } else if self.grooming.holds(into).renamable {
+            Some((t.grooming_same_rename_first(kind), into.to_string()))
+        } else {
+            None
+        };
+        GroupShown {
+            key,
+            proposal,
+            lines: vec![
+                said.to_string(),
+                t.grooming_same_first(kind, &holds(into)),
+                t.grooming_same_second(kind, &holds(from)),
+            ],
+            notes: Vec::new(),
+            do_it: s.mergeable,
+            turn: grooming_view::may_turn(s),
+            rename,
+        }
     }
 
     /// A Note of a Grooming group as it shows (obf-1209): its first
@@ -23048,14 +23674,23 @@ impl App {
         });
     }
 
-    /// The AI settings (#335): the main switch "AI (experimental)", and
-    /// the Ask panel's provider under it only while it is on (#334).
-    /// Scrolled to the card the section asked for names, as the Settings
-    /// are.
+    /// The AI settings (#335): the main switch "AI (experimental)", the
+    /// Ask panel's provider under it only while it is on (#334), then the
+    /// AI port, which works either way. Scrolled to the card the section
+    /// asked for names, as the Settings are.
     fn ai_settings_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         let t = self.t;
         let text = ui.visuals().text_color();
         let weak = ui.visuals().weak_text_color();
+        let ai_url = self.ai_port.as_ref().map(AiPort::url);
+        let ai_waiting = self.ai_port.is_none() && self.view.ai_task.is_some();
+        let ai_reach = self.store.ai_reach().unwrap_or_default();
+        // Looked for every frame while it matters: Docker started
+        // meanwhile shows at once.
+        let ai_no_bridge = self.ai_port.is_none()
+            && ai_reach == Reach::Docker
+            && cfg!(target_os = "linux")
+            && docker_bridge().is_none();
         let section = self.settings_section.as_ref().map(|(s, _)| s.clone());
         self.settings_section = self
             .settings_section
@@ -23092,6 +23727,17 @@ impl App {
                             actions.push(Action::AskSetting(changed));
                         }
                     }
+                }
+                let ai_shown = ai_view::PortShown {
+                    at: section.as_deref() == Some(AI_PORT_SECTION),
+                    url: ai_url.as_deref(),
+                    waiting: ai_waiting,
+                    copied: self.ai_copied,
+                    reach: ai_reach,
+                    no_bridge: ai_no_bridge,
+                };
+                if let Some(asked) = ai_view::port_card(ui, &t, tones, ai_shown) {
+                    actions.push(Action::Ai(asked));
                 }
             });
     }
@@ -24128,7 +24774,7 @@ fn crumb(ui: &mut Ui, name: &str, (size, colour): (f32, Color32), up: Option<&st
 
 /// The words the Settings' row "AI…" is found by (#335): those of every
 /// setting on the AI settings page, so a search for any of them shows it.
-fn ai_settings_words(t: &L10n) -> [&'static str; 14] {
+fn ai_settings_words(t: &L10n) -> [&'static str; 20] {
     [
         t.ai_settings_open(),
         t.ai_settings_detail(),
@@ -24144,6 +24790,12 @@ fn ai_settings_words(t: &L10n) -> [&'static str; 14] {
         t.ask_thinks(),
         t.ask_thinks_detail(),
         t.ask_models_title(),
+        t.ai_port_title(),
+        t.ai_port_intro(),
+        t.ai_reach_heading(),
+        t.ai_reach_local(),
+        t.ai_reach_docker(),
+        t.ai_port_open(),
     ]
 }
 
@@ -24338,6 +24990,25 @@ fn title(ui: &mut Ui, title: &str) {
     design::dialog_title(ui, title);
 }
 
+/// Whether the name typed in `field` can be taken: not empty and not
+/// in `taken` (obf-1220), which is said under the field in red while it
+/// is. Enter there keeps the field the keyboard's.
+pub(crate) fn name_ready(
+    ui: &mut Ui,
+    field: &egui::Response,
+    name: &str,
+    taken: Option<&TakenNames>,
+) -> bool {
+    let reason = taken.and_then(|taken| taken.reason(name));
+    if let Some(reason) = reason {
+        ui.label(RichText::new(reason).color(ui.visuals().error_fg_color));
+        if field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+            field.request_focus();
+        }
+    }
+    reason.is_none() && !name.trim().is_empty()
+}
+
 /// A dialog's text field, taking the keyboard when `focus` says so.
 fn focused_field(
     ui: &mut Ui,
@@ -24508,6 +25179,10 @@ fn cancel(ui: &mut Ui, t: &L10n, actions: &mut Vec<Action>) {
 /// open (#90), the phone's.
 const BLOCKED_OPEN: &str = "peopleBlockedOpen";
 
+/// Where the AI port's announcement opens the AI settings (#279, #335):
+/// at the AI port's card, which no app link names.
+const AI_PORT_SECTION: &str = "ai port";
+
 /// Where the Ask panel opens the AI settings when its provider cannot be
 /// asked (#267, #335): at the provider's card, which no app link names.
 const ASK_SECTION: &str = "ask";
@@ -24613,6 +25288,7 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         | Selection::Month
         | Selection::SentItemsWaiting
         | Selection::AreaOffersWaiting
+        | Selection::AiReview
         | Selection::Frogs
         | Selection::AllRoutines
         | Selection::Tags
@@ -24911,17 +25587,18 @@ fn destructive(ui: &mut Ui, label: &str) -> bool {
     theme::destructive(ui, true, label).clicked()
 }
 
-/// Asks for a name: `(title, verb, done)` say what for. Enter takes it.
+/// Asks for a name: `(title, verb, done)` say what for. Enter takes it,
+/// unless `taken` holds it (obf-1220).
 fn name_form(
     ui: &mut Ui,
     t: &L10n,
     (heading, verb, done): (&str, &str, Action),
-    (name, focus): (&mut String, bool),
+    (name, focus, taken): (&mut String, bool, Option<&TakenNames>),
     actions: &mut Vec<Action>,
 ) {
     title(ui, heading);
     let field = focused_field(ui, t, (&mut *name, focus), "name", t.name_hint());
-    let ready = !name.trim().is_empty();
+    let ready = name_ready(ui, &field, name, taken);
     if ready && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
         actions.push(done.clone());
     }
@@ -25845,7 +26522,7 @@ fn people_form(
 fn area_look_form(
     ui: &mut Ui,
     t: &L10n,
-    (name, focus): (&mut String, bool),
+    (name, focus, taken): (&mut String, bool, &TakenNames),
     look: &mut PlaceLook,
     actions: &mut Vec<Action>,
 ) {
@@ -25856,7 +26533,7 @@ fn area_look_form(
         PlaceLook::Topic { .. } => title(ui, t.desk_topic_look_title()),
     }
     let field = focused_field(ui, t, (&mut *name, focus), "name", t.name_hint());
-    let ready = !name.trim().is_empty();
+    let ready = name_ready(ui, &field, name, Some(taken));
     if ready && field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
         actions.push(Action::SaveName);
     }
@@ -27722,14 +28399,25 @@ pub(crate) fn merge_row(ui: &mut Ui, tones: Tones, label: &str) -> egui::Respons
         }
         let x = rect.left() + 8.0;
         let colours = (ui.visuals().text_color(), ui.visuals().hyperlink_color);
-        let font = egui::TextStyle::Body.resolve(ui.style());
-        let mut job = text_marks_view::tag_job(label, (0, label.len()), font, colours);
-        job.wrap.max_width = (rect.right() - x - 8.0).max(0.0);
-        let text = ui.painter().layout_job(job);
+        let text = merge_row_text(ui, label, (rect.right() - x - 8.0).max(0.0), colours);
         let y = rect.center().y - text.size().y / 2.0;
         ui.painter().galley(egui::pos2(x, y), text, colours.0);
     }
     resp
+}
+
+/// A [`merge_row`]'s text on one line `width` wide, cut with "…": a
+/// Note's whole text, wrapped, ran over the rows around it (obf-1233).
+fn merge_row_text(
+    ui: &Ui,
+    label: &str,
+    width: f32,
+    colours: (Color32, Color32),
+) -> std::sync::Arc<egui::Galley> {
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let mut job = text_marks_view::tag_job(label, (0, label.len()), font, colours);
+    job.wrap = egui::text::TextWrapping::truncate_at_width(width);
+    ui.painter().layout_job(job)
 }
 
 /// Lays out `content` on a softly embossed card the width of `ui`;
@@ -27742,6 +28430,21 @@ pub(crate) fn embossed(
     content: impl FnOnce(&mut Ui),
 ) -> egui::Response {
     embossed_inside(ui, (tones, strong), (band, 14), content)
+}
+
+/// As [`embossed`], the card sensing `sense` under all it holds
+/// (obf-1217): what lies on it takes what it senses itself, the card
+/// the rest.
+fn embossed_sensing(
+    ui: &mut Ui,
+    (tones, strong): (Tones, bool),
+    band: Option<Color32>,
+    sense: Sense,
+    content: impl FnOnce(&mut Ui),
+) -> egui::Response {
+    let under = egui::UiBuilder::new().id_salt("embossed").sense(sense);
+    ui.scope_builder(under, |ui| embossed(ui, tones, strong, band, content))
+        .response
 }
 
 /// An Agenda row's card (#208): as [`embossed`], plain, with less room
@@ -28264,6 +28967,7 @@ fn note_badges(
                 t.add_to_favourites()
             };
             let star = badge(ui, look, (icons::STAR, None), t.favourite(), value, true);
+            spotlight::anchor(ui, "note-favourite", star.rect);
             if star.on_hover_text(said).clicked() {
                 actions.push(Action::Star(note.id.clone(), !on));
             }
@@ -28639,6 +29343,9 @@ impl CardBoxes<'_> {
 /// and what was picked in it (#120).
 struct CardClicks {
     card: egui::Response,
+    /// Whether a drag from beside its words began, which moves it
+    /// (#148, obf-1217).
+    dragged: bool,
     author: Option<egui::Response>,
     edit: egui::Response,
     /// The view button, switching the card's view (#189).
@@ -29532,6 +30239,8 @@ fn edited_text(
     // An arrow being put on from its words is dropped once the text
     // changed under it (obf-1184).
     doodles::keep_arrow(ui.ctx(), id, edited);
+    // The Note's own text's bar is the one its tip points at (obf-1214).
+    let own_text = !edit.section;
     let mut picked = match as_code || !edit.bar {
         true => None,
         false => pins.bar(ui, |ui| {
@@ -29548,7 +30257,11 @@ fn edited_text(
                 true => Some(&mut entries as &mut dyn FnMut(&mut Ui)),
                 false => None,
             };
-            format_bar::bar(ui, &t, &at, colours, &Format::ALL, field, image)
+            let picked = format_bar::bar(ui, &t, &at, colours, &Format::ALL, field, image);
+            if own_text {
+                spotlight::anchor(ui, "note-format-bar", ui.min_rect());
+            }
+            picked
         }),
     };
     // While a menu of the bar is open the field is still edited, though
@@ -30868,7 +31581,7 @@ fn whole(
     t: &L10n,
     part: Part,
     (cache, store, transcribing): ShownMedia,
-    (look, marks): (&BoxLook, &mut Spots),
+    (look, marks, words): (&BoxLook, &mut Spots, &mut Vec<egui::Rect>),
 ) -> Vec<(String, egui::Rect)> {
     let (photos, removed, texts) = part.photos;
     let mut placed = TextPhotos {
@@ -30878,12 +31591,14 @@ fn whole(
         photos,
         texts,
     };
-    card_text(
-        ui,
-        (part.id, part.text, part.format, look),
-        part.language,
-        (&mut *marks, &mut placed),
-    );
+    card_words(ui, words, |ui| {
+        card_text(
+            ui,
+            (part.id, part.text, part.format, look),
+            part.language,
+            (&mut *marks, &mut placed),
+        );
+    });
     // A click on one opens it full screen, as on a photo of the card.
     let mut shown: Vec<(String, egui::Rect)> = marks
         .images
@@ -30901,6 +31616,18 @@ fn whole(
         transcribing,
     ));
     shown
+}
+
+/// Draws the words of a Note or Section on its card with `add`,
+/// selectable by a drag over them (obf-1217); where they lie goes into
+/// `words`. A drag beside them still moves the card (#148).
+fn card_words<R>(ui: &mut Ui, words: &mut Vec<egui::Rect>, add: impl FnOnce(&mut Ui) -> R) -> R {
+    let drawn = ui.scope(|ui| {
+        ui.style_mut().interaction.selectable_labels = true;
+        add(ui)
+    });
+    words.push(drawn.response.rect);
+    drawn.inner
 }
 
 /// The whole text `text` of the Note or Section `id` in `format` on a
@@ -31165,7 +31892,8 @@ type ShownMedia<'a, 'b> = (&'b mut PhotoCache, &'a Store, Option<&'a str>);
 /// to a plain Note" and making it a Shopping List as this Device may
 /// (#120, #122). Important cards carry the accent marker and a stronger
 /// emboss; unimportant ones are dimmed. A `draggable` card can be
-/// dropped onto an Area or Topic, its drag started by the list; a
+/// dropped onto an Area or Topic, its drag started by the list from
+/// anywhere on it but its words, which a drag selects (obf-1217); a
 /// `selected` one is outlined while its editor shows; a `chosen` one,
 /// among the cards selected (#148), carries a check mark and a thicker
 /// outline, and says so to a screen reader.
@@ -31223,6 +31951,8 @@ fn note_card(
     let mut today_rects = Vec::new();
     // The places a search found in it, inside it (obf-1114).
     let mut found_rows = FoundRows::default();
+    // Where its words lie, which a drag selects (obf-1217).
+    let mut words = Vec::new();
     let CardMedia {
         photos,
         pictures,
@@ -31235,7 +31965,16 @@ fn note_card(
         }
         let text = ui.visuals().text_color();
         let weak = ui.visuals().weak_text_color();
-        let card = embossed(ui, tones, important, colour, |ui| {
+        // The card moves by a drag that starts beside its words (#148,
+        // obf-1217): sensed under all it holds, so its text takes a drag
+        // over it and the card's click over it all keeps the clicks. No
+        // second stop for Tab: the card's click is the one.
+        let carry = if draggable {
+            Sense::click_and_drag() - Sense::FOCUSABLE
+        } else {
+            Sense::hover()
+        };
+        let card = embossed_sensing(ui, (tones, important), colour, carry, |ui| {
             // Room for the Important marker right of the buttons
             // (obf-1139); the card's width is set, so its row keeps it.
             let marker = if important { 36.0 } else { 0.0 };
@@ -31318,8 +32057,9 @@ fn note_card(
                                 let text =
                                     (part.id, part.text, part.format, look.boxes.look(part.id));
                                 let untitled = l10n::untitled_list(t, note);
-                                description_rect =
-                                    card_kinded_text(ui, text, (unfolded, untitled), &mut marks);
+                                description_rect = card_words(ui, &mut words, |ui| {
+                                    card_kinded_text(ui, text, (unfolded, untitled), &mut marks)
+                                });
                                 if let Some(lines) = &lines {
                                     // A Shopping List's struck Lines fold under its
                                     // open ones (#189).
@@ -31378,7 +32118,8 @@ fn note_card(
                             } else {
                                 let media = (&mut *photos, store, transcribing);
                                 let boxes = look.boxes.look(part.id);
-                                shown.extend(whole(ui, t, part, media, (boxes, &mut marks)));
+                                let spots = (boxes, &mut marks, &mut words);
+                                shown.extend(whole(ui, t, part, media, spots));
                             }
                             let files = (
                                 note.attachments.as_slice(),
@@ -31399,7 +32140,8 @@ fn note_card(
                                 let mut spots = Spots::default();
                                 let media = (&mut *photos, store, transcribing);
                                 let boxes = look.boxes.look(part.id);
-                                shown.extend(whole(ui, t, part, media, (boxes, &mut spots)));
+                                let into = (boxes, &mut spots, &mut words);
+                                shown.extend(whole(ui, t, part, media, into));
                                 let files = (
                                     section.attachments.as_slice(),
                                     section.removed_attachments.as_slice(),
@@ -31447,14 +32189,16 @@ fn note_card(
                             // A list without a name by its kind (#309).
                             ui.label(RichText::new(kind).size(20.0).color(text));
                         } else if named > 0 {
-                            marks = text_marks_view::note_label(
-                                ui,
-                                text_of,
-                                language,
-                                (0, named),
-                                (Some(20.0), text),
-                                true,
-                            );
+                            marks = card_words(ui, &mut words, |ui| {
+                                text_marks_view::note_label(
+                                    ui,
+                                    text_of,
+                                    language,
+                                    (0, named),
+                                    (Some(20.0), text),
+                                    true,
+                                )
+                            });
                         }
                         if let Some((list, _)) = look.checklist {
                             checklist_view::card_count(ui, t, list);
@@ -31471,24 +32215,28 @@ fn note_card(
                     if let Some(line) =
                         card_first_line(&note.text, note.text_format == text_format::MARKDOWN)
                     {
-                        marks = text_marks_view::note_label(
-                            ui,
-                            text_of,
-                            language,
-                            line,
-                            (Some(16.0), text),
-                            true,
-                        );
+                        marks = card_words(ui, &mut words, |ui| {
+                            text_marks_view::note_label(
+                                ui,
+                                text_of,
+                                language,
+                                line,
+                                (Some(16.0), text),
+                                true,
+                            )
+                        });
                         if look.glance.is_empty() {
                             if let Some(next) = next_lines(&note.text, line.1) {
-                                let more = text_marks_view::note_label(
-                                    ui,
-                                    text_of,
-                                    language,
-                                    next,
-                                    (Some(14.0), text),
-                                    false,
-                                );
+                                let more = card_words(ui, &mut words, |ui| {
+                                    text_marks_view::note_label(
+                                        ui,
+                                        text_of,
+                                        language,
+                                        next,
+                                        (Some(14.0), text),
+                                        false,
+                                    )
+                                });
                                 marks.extend(more);
                             }
                         } else {
@@ -31610,14 +32358,16 @@ fn note_card(
                 egui::StrokeKind::Outside,
             );
         }
-        rect
+        (rect, card)
     });
-    let rect = inner.inner;
-    let sense = if draggable {
-        Sense::click_and_drag()
-    } else {
-        Sense::click()
-    };
+    let (rect, carried) = inner.inner;
+    // Dragged from beside its words, not from its Tally or Session.
+    let dragged = carried.drag_started()
+        && !tally_rect.is_some_and(|hole| {
+            ui.input(|i| i.pointer.press_origin())
+                .is_some_and(|at| hole.contains(at))
+        });
+    let sense = Sense::click();
     // Around the Tally or the Session of a full card, whose own buttons
     // take its clicks (#190, #191).
     let resp = match tally_rect {
@@ -32067,8 +32817,17 @@ fn note_card(
         app_links::linked_row_clicks(ui, &note.id, row);
     }
     let found = finding_clicks(ui, &note.id, look.found, &found_rows);
+    // Over its words the text cursor says a drag selects them (obf-1217).
+    let over_words = resp
+        .hover_pos()
+        .is_some_and(|at| words.iter().any(|r: &egui::Rect| r.contains(at)));
     CardClicks {
-        card: resp.on_hover_cursor(egui::CursorIcon::PointingHand),
+        card: if over_words {
+            resp
+        } else {
+            resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+        },
+        dragged,
         author,
         edit: edit.on_hover_text(t.edit()),
         view: view.on_hover_text(view_said),

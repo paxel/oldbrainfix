@@ -7,7 +7,9 @@
 //! "Save as file…". A mail link cannot carry the Pack: it is saved with
 //! "Save the Pack…" to be attached. The desktop keeps no crash report,
 //! so it offers none; it offers the trace of the last clicks on its
-//! notifications (obf-1039), ticked at first, while it holds any.
+//! notifications (obf-1039), ticked at first, while it holds any, and
+//! the latest hang the watchdog wrote (obf-1218), ticked at first, while
+//! there is one.
 
 use std::path::Path;
 
@@ -185,6 +187,11 @@ pub struct FeedbackForm {
     pub clicks: bool,
     /// The trace as the page opened, a line per click ([`crate::click_trace`]).
     pub click_lines: Vec<String>,
+    /// Whether the latest hang goes along.
+    pub hang: bool,
+    /// The latest hang as the page opened and how many the file holds
+    /// ([`crate::hang_watch`]); none without one.
+    pub hangs: Option<(String, usize)>,
 }
 
 impl Default for FeedbackForm {
@@ -202,13 +209,15 @@ impl Default for FeedbackForm {
             focus: true,
             clicks: true,
             click_lines: Vec::new(),
+            hang: true,
+            hangs: None,
         }
     }
 }
 
 impl FeedbackForm {
     /// The text sent with `facts` as ticked, then the notification
-    /// clicks under their heading while ticked.
+    /// clicks under their heading and the latest hang while ticked.
     pub fn body(&self, facts: &FeedbackFacts) -> String {
         let mut body = feedback_body(
             &self.text,
@@ -222,6 +231,12 @@ impl FeedbackForm {
             }
             body.push_str("Notification clicks:\n");
             body.push_str(&self.click_lines.join("\n"));
+        }
+        if let Some((hang, _)) = self.hangs.as_ref().filter(|_| self.hang) {
+            if !body.is_empty() {
+                body.push_str("\n\n");
+            }
+            body.push_str(hang.trim_end());
         }
         body
     }
@@ -288,6 +303,16 @@ pub fn form(
                     let label = RichText::new(t.feedback_notification_clicks()).color(text);
                     theme::checkbox(ui, &mut form.clicks, label);
                     let value = t.feedback_notification_clicks_value(count);
+                    ui.label(RichText::new(value).small().color(weak));
+                });
+            }
+            if let Some((_, count)) = &form.hangs {
+                let count = *count as i64;
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    let label = RichText::new(t.feedback_hang()).color(text);
+                    theme::checkbox(ui, &mut form.hang, label);
+                    let value = t.feedback_hang_value(count);
                     ui.label(RichText::new(value).small().color(weak));
                 });
             }

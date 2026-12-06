@@ -52,7 +52,7 @@ use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 39] = [
+const SCENARIOS: [&str; 41] = [
     "added-grammars",
     "area-order",
     "area-order-shown",
@@ -69,6 +69,7 @@ const SCENARIOS: [&str; 39] = [
     "frogs",
     "grooming",
     "help",
+    "help-aliases",
     "hidden-from-ai",
     "history",
     "import",
@@ -81,6 +82,7 @@ const SCENARIOS: [&str; 39] = [
     "not-today",
     "notes",
     "passwords",
+    "place-merge",
     "places",
     "quiet-day",
     "routines",
@@ -204,6 +206,15 @@ fn load(scenario: &str, now: &str) -> Result<Store, Box<dyn std::error::Error>> 
     // generator's store held Ada's.
     if scenario == "help" {
         oldbrainfix_core::OwnProfile::new(&store).apply_defaults("Ada", None)?;
+    }
+    // And the `help-aliases` one held the phone's, taken over (obf-1222).
+    if scenario == "help-aliases" {
+        let own = oldbrainfix_core::OwnProfile::new(&store);
+        let joiner = joiner_key().public_key();
+        own.apply_defaults("Ada", None)?;
+        own.take(None, &joiner)?;
+        let profile = read_json(&fixtures().join(scenario).join("profile.json"))?;
+        own.take(Some(&profile), &joiner)?;
     }
     Ok(store)
 }
@@ -2437,7 +2448,7 @@ fn write_grooming(store: &Store) -> Built {
             GroomingGroup::Junk(junk) => {
                 grooming.trash_junk(junk, &berlin)?;
             }
-            GroomingGroup::ImportArea(_) => {}
+            GroomingGroup::ImportArea(_) | GroomingGroup::SameName(_) => {}
             GroomingGroup::OlderVersions(_) | GroomingGroup::OneSubject(_) => {
                 grooming.merge_group(&group)?;
             }
@@ -2483,6 +2494,11 @@ fn grooming_json(groups: &[oldbrainfix_core::GroomingGroup]) -> Value {
                     "why": o.why.name(),
                     "keep": o.keep,
                     "notes": ids(&o.notes),
+                }),
+                GroomingGroup::SameName(same) => json!({
+                    "kind": "sameName",
+                    "keep": same.keep,
+                    "other": same.other,
                 }),
             })
             .collect(),
@@ -2535,7 +2551,7 @@ fn grooming_finds_and_does_what_the_dart_core_does() -> TestResult {
                 GroomingGroup::Junk(group) => {
                     done.push(grooming.trash_junk(group, &berlin)?);
                 }
-                GroomingGroup::ImportArea(_) => {}
+                GroomingGroup::ImportArea(_) | GroomingGroup::SameName(_) => {}
                 GroomingGroup::OlderVersions(_) | GroomingGroup::OneSubject(_) => {
                     done.push(grooming.merge_group(group)?);
                 }
@@ -2544,6 +2560,148 @@ fn grooming_finds_and_does_what_the_dart_core_does() -> TestResult {
     }
     assert_eq!(json!(done), expected["done"]);
     Ok(())
+}
+
+/// The generator's `place-merge` scenario (obf-1221).
+fn write_place_merge(store: &Store) -> Built {
+    use oldbrainfix_core::{Grooming, GroomingGroup};
+    use std::collections::HashSet;
+    let places = Places::new(store);
+    let notes = Notes::new(store);
+    let garden = places.add_area("Garden")?.id;
+    let beds = places.add_topic(&garden, "Beds")?.id;
+    notes.capture("Roses", Some(&beds), None)?;
+    let arrived = arrived_area(store, "garden ")?;
+    let their_beds = arrived_topic(store, &arrived, " BEDS")?;
+    let tools = places.add_topic(&arrived, "Tools")?.id;
+    notes.capture("Tulips", Some(&their_beds), None)?;
+    notes.capture("Spade", Some(&tools), None)?;
+    notes.capture("Seeds", Some(&arrived), None)?;
+    let old = notes.capture("Old plan", Some(&arrived), None)?.id;
+    notes.trash(&old)?;
+    store.set_hidden_from_ai(&arrived, true)?;
+    store.share(&places.add_area("Club")?.id)?;
+    store.share(&arrived_area(store, "club")?)?;
+    arrived_area(store, "CLUB")?;
+    let vault = places.add_area("Vault")?.id;
+    arrived_area(store, "vault")?;
+    let work = places.add_area("Work")?.id;
+    places.add_topic(&work, "Calls")?;
+    arrived_topic(store, &work, "calls")?;
+    let none = HashSet::new();
+    let locked = HashSet::from([vault]);
+    let search = || -> Result<Vec<GroomingGroup>, Box<dyn std::error::Error>> {
+        Ok(Grooming::new(store)
+            .search(&berlin, &none, &locked, &|| false)?
+            .ok_or("stopped")?)
+    };
+    // As the generator's reads before and after Do it.
+    search()?;
+    for group in search()? {
+        if let GroomingGroup::SameName(same) = group
+            && same.mergeable
+        {
+            places.merge_place(&same.other, &same.keep)?;
+        }
+    }
+    search()?;
+    Ok(())
+}
+
+/// The places of one name Grooming finds, as the generator's
+/// `_sameNamesOf` lists them.
+fn same_names_json(groups: &[oldbrainfix_core::GroomingGroup]) -> Value {
+    use oldbrainfix_core::GroomingGroup;
+    Value::Array(
+        groups
+            .iter()
+            .filter_map(|group| match group {
+                GroomingGroup::SameName(same) => Some(json!({
+                    "keep": same.keep,
+                    "other": same.other,
+                    "area": same.area_id,
+                    "name": same.name,
+                    "mergeable": same.mergeable,
+                })),
+                _ => None,
+            })
+            .collect(),
+    )
+}
+
+#[test]
+fn places_of_one_name_are_found_and_merged_as_the_dart_core_does() -> TestResult {
+    use oldbrainfix_core::{Grooming, GroomingGroup};
+    use std::collections::HashSet;
+    let expected = read_json(&fixtures().join("place-merge").join("place_merge.json"))?;
+    let locked: HashSet<String> = expected["locked"]
+        .as_array()
+        .ok_or("locked")?
+        .iter()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect();
+    assert_eq!(locked.len(), 1);
+    let none = HashSet::new();
+    let now = parse_time("2026-01-03T00:00:00.000Z")?;
+    let entries = log("place-merge")?;
+    let reads = expected["reads"].as_array().ok_or("reads")?;
+    assert_eq!(reads.len(), 2);
+    let mut done = Vec::new();
+    for (i, read) in reads.iter().enumerate() {
+        let length = read["entries"].as_u64().ok_or("entries")? as usize;
+        let store = Store::in_memory(Box::new(move || now), || Ok(writer_key()))?;
+        for entry in &entries[..length] {
+            store.insert(entry)?;
+        }
+        let groups = Grooming::new(&store)
+            .search(&berlin, &none, &locked, &|| false)?
+            .ok_or("stopped")?;
+        assert_eq!(
+            same_names_json(&groups),
+            read["groups"],
+            "after {length} entries"
+        );
+        if i > 0 {
+            continue;
+        }
+        // Do it on what the first read found, as the generator did.
+        let places = Places::new(&store);
+        for group in &groups {
+            if let GroomingGroup::SameName(same) = group
+                && same.mergeable
+            {
+                places.merge_place(&same.other, &same.keep)?;
+                done.push(json!([same.other, same.keep]));
+            }
+        }
+    }
+    assert_eq!(json!(done), expected["done"]);
+    Ok(())
+}
+
+/// Writes the Topic `name` into `area` as `Places::add_topic` does, past
+/// its check, as the generator's `_arrivedTopic`. Its id.
+fn arrived_topic(store: &Store, area: &str, name: &str) -> oldbrainfix_core::Result<String> {
+    store.batch(|| {
+        let id = format!("topic:{}", store.new_id()?);
+        store.append(&id, place_keys::TYPE, Some(place_keys::TYPE_TOPIC), None)?;
+        store.append(&id, place_keys::AREA, Some(area), None)?;
+        store.append(&id, place_keys::NAME, Some(name), None)?;
+        Ok(id)
+    })
+}
+
+/// Writes the Area `name` as `Places::add_area` does, past its check
+/// (obf-1220): one with a name another Area has, as it may arrive from
+/// elsewhere, as the generator's `_arrivedArea`. Its id.
+fn arrived_area(store: &Store, name: &str) -> oldbrainfix_core::Result<String> {
+    store.batch(|| {
+        let id = format!("area:{}", store.new_id()?);
+        store.append(&id, place_keys::TYPE, Some(place_keys::TYPE_AREA), None)?;
+        store.append(&id, place_keys::NAME, Some(name), None)?;
+        Ok(id)
+    })
 }
 
 /// The starter Areas of the generator's `area-order-shown` scenario as
@@ -2566,7 +2724,11 @@ fn write_area_order_shown(store: &Store) -> Built {
     let settings = PersonSettings::new(store);
     let starter = |slug: &str| oldbrainfix_core::places::starter_id(place_keys::TYPE_AREA, slug);
     places.plant_starter_set(&["household", "work", "car", "health"])?;
-    for name in ["bike", "Bike", "İnbox", "Zoo", "ΣΑΣ", "σας", "～", "😀"] {
+    // "Bike" beside "bike", as it may arrive from elsewhere (obf-1220).
+    for name in ["bike", "Bike", "İnbox", "Zoo", "ΣΑΣ", "σας"] {
+        arrived_area(store, name)?;
+    }
+    for name in ["～", "😀"] {
         places.add_area(name)?;
     }
     Notes::new(store).capture("Oil change", Some(&starter("car")), None)?;
@@ -2620,11 +2782,10 @@ fn help_texts(german: bool) -> oldbrainfix_core::HelpTexts<'static> {
     }
 }
 
-/// What the `help` scenario made at each step, as `help.json` holds it.
-fn write_help_steps(store: &Store) -> Result<Vec<Vec<String>>, Box<dyn std::error::Error>> {
-    use oldbrainfix_core::OwnProfile;
-    use oldbrainfix_core::help_notes::{self, HelpNotes, WhatsNew};
-    let mut bundle = WhatsNew::new();
+/// The What's new the `help` scenarios bundle, as the generator's
+/// `_helpBundle`.
+fn help_bundle() -> oldbrainfix_core::WhatsNew {
+    let mut bundle = oldbrainfix_core::WhatsNew::new();
     for (v, en, de) in [
         ("0.5.0", "Added\n• More.", "Neu\n• Mehr."),
         ("0.4.0", "Added\n• Help Notes.", "Neu\n• Hilfe-Notizen."),
@@ -2636,6 +2797,14 @@ fn write_help_steps(store: &Store) -> Result<Vec<Vec<String>>, Box<dyn std::erro
         ];
         bundle.insert(v.into(), by_lang.into());
     }
+    bundle
+}
+
+/// What the `help` scenario made at each step, as `help.json` holds it.
+fn write_help_steps(store: &Store) -> Result<Vec<Vec<String>>, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::OwnProfile;
+    use oldbrainfix_core::help_notes::{self, HelpNotes};
+    let bundle = help_bundle();
     OwnProfile::new(store).apply_defaults("Ada", None)?;
     let help = HelpNotes::new(store);
     let mut made = Vec::new();
@@ -2659,6 +2828,75 @@ fn write_help_steps(store: &Store) -> Result<Vec<Vec<String>>, Box<dyn std::erro
 /// The generator's `help` scenario (#180).
 fn write_help(store: &Store) -> Built {
     write_help_steps(store).map(drop)
+}
+
+/// The generator's `help-aliases` scenario (obf-1222): the computer's
+/// help Notes, the phone's arriving under its Profile id, the phone's
+/// Profile taken over (`profile.json`) and the aliases joined twice; then
+/// the kept Area deleted, a Note still filed in the alias's Area that is
+/// gone, and the aliases joined twice again.
+fn write_help_aliases(store: &Store) -> Built {
+    use oldbrainfix_core::OwnProfile;
+    use oldbrainfix_core::help_notes::{self, HelpNotes};
+    use oldbrainfix_core::text_format::{self, StoredText};
+    let joiner = joiner_key().public_key();
+    let own = OwnProfile::new(store);
+    own.apply_defaults("Ada", None)?;
+    own.take(None, &joiner)?;
+    let bundle = help_bundle();
+    let help = HelpNotes::new(store);
+    help.make_due("0.4.1", false, "en", &help_texts(false), &bundle)?;
+    let person = own.get()?.ok_or("a Profile")?.id;
+    let tips = Places::new(store).add_topic(&help_notes::area_id(&person), "Tips")?;
+    Notes::new(store).capture("Ask about backups", Some(&tips.id), None)?;
+    // What the phone wrote under its Profile id, as it arrives.
+    let phone = "000000000000000000000000000000f1";
+    let area = help_notes::area_id(phone);
+    store.append(&area, place_keys::TYPE, Some(place_keys::TYPE_AREA), None)?;
+    store.append(&area, place_keys::NAME, Some("Old Brain Fix"), None)?;
+    store.append(
+        &area,
+        place_keys::COLOUR,
+        Some(help_notes::AREA_COLOUR),
+        None,
+    )?;
+    store.append(&area, place_keys::ICON, Some(help_notes::AREA_ICON), None)?;
+    for v in ["0.4.0", "0.5.0"] {
+        let id = help_notes::whats_new_id(phone, v);
+        let en = &bundle[v]["en"];
+        let text = format!("What's new in {v}\n\n{en}");
+        let text = StoredText::of(text_format::PLAIN, &text, text_format::VERSION).encode();
+        store.append(&id, note_keys::TYPE, Some(note_keys::TYPE_NOTE), None)?;
+        store.append(
+            &id,
+            note_keys::CAPTURED,
+            Some("2026-01-01T09:00:00.000Z"),
+            None,
+        )?;
+        store.append(&id, note_keys::TEXT, Some(&text), None)?;
+        store.append(&id, note_keys::PLACE, Some(&area), None)?;
+    }
+    let profile = read_json(&fixtures().join("help-aliases").join("profile.json"))?;
+    own.take(Some(&profile), &joiner)?;
+    let none = std::collections::HashSet::new();
+    assert!(help.join_aliases(&none)?);
+    assert!(!help.join_aliases(&none)?);
+    Places::new(store).delete_area(&area, NotesGo::Unsorted)?;
+    let late = "note:late";
+    let text = StoredText::of(text_format::PLAIN, "Read the guide", text_format::VERSION).encode();
+    store.append(late, note_keys::TYPE, Some(note_keys::TYPE_NOTE), None)?;
+    store.append(
+        late,
+        note_keys::CAPTURED,
+        Some("2026-01-01T09:30:00.000Z"),
+        None,
+    )?;
+    store.append(late, note_keys::TEXT, Some(&text), None)?;
+    let mine = help_notes::area_id(&person);
+    store.append(late, note_keys::PLACE, Some(&mine), None)?;
+    assert!(help.join_aliases(&none)?);
+    assert!(!help.join_aliases(&none)?);
+    Ok(())
 }
 
 #[test]
@@ -3464,7 +3702,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 39] = [
+    let writers: [(&str, Writer); 41] = [
         ("added-grammars", write_added_grammars),
         ("area-order", write_area_order),
         ("area-order-shown", write_area_order_shown),
@@ -3481,6 +3719,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("frogs", write_frogs),
         ("grooming", write_grooming),
         ("help", write_help),
+        ("help-aliases", write_help_aliases),
         ("hidden-from-ai", write_hidden_from_ai),
         ("history", write_history),
         ("import", write_import),
@@ -3493,6 +3732,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("not-today", write_not_today),
         ("notes", write_notes),
         ("passwords", write_passwords),
+        ("place-merge", write_place_merge),
         ("places", write_places),
         ("quiet-day", write_quiet_day),
         ("routines", write_routines),
@@ -6819,9 +7059,10 @@ fn addresses_by_hand_are_read_as_the_dart_core_does() -> TestResult {
 /// Hidden from AI left out alike, and the model is told the same.
 #[test]
 fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
-    use oldbrainfix_core::ai_tools::{ToolContent, ask_tools};
+    use oldbrainfix_core::ai_tools::{ToolContent, read_tools};
     use oldbrainfix_core::ask::{
-        SYSTEM, answer_now, checked, linked_notes, read_first, search_first, url_allowed,
+        READ_SYSTEM, answer_again, answer_now, checked, linked_notes, read_first, search_first,
+        url_allowed,
     };
     let dir = fixtures().join("ask-tools");
     let fixture = read_json(&dir.join("ask_tools.json"))?;
@@ -6840,8 +7081,8 @@ fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
     let store = Store::in_memory(Box::new(move || now), || Ok(writer_key()))?;
     insert_lines(&store, &dir.join("notes.jsonl"))?;
 
-    assert_eq!(text(&fixture["system"])?, SYSTEM);
-    assert_eq!(fixture["tools"], json!(ask_tools()));
+    assert_eq!(text(&fixture["system"])?, READ_SYSTEM);
+    assert_eq!(fixture["tools"], json!(read_tools()));
     assert_eq!(
         text(&fixture["searchFirst"])?,
         search_first("Wo ist mein Pass? 🛂")
@@ -6849,6 +7090,10 @@ fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
     assert_eq!(
         text(&fixture["answerNow"])?,
         answer_now("Where is my \"passport\"?")
+    );
+    assert_eq!(
+        text(&fixture["answerAgain"])?,
+        answer_again("Wie kannst du mir helfen?")
     );
     let first: Vec<String> = fixture["calls"]
         .as_array()
@@ -6876,11 +7121,14 @@ fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
     assert!(calls.len() > 40);
     for call in calls {
         let name = text(&call["name"])?;
-        let out = store.ask_tool(&name, &call["args"], &berlin);
+        let out = store.read_tool(&name, &call["args"], &berlin);
         let said: Vec<&str> = out
             .content
             .iter()
-            .map(|ToolContent::Text(t)| t.as_str())
+            .filter_map(|c| match c {
+                ToolContent::Text(t) => Some(t.as_str()),
+                ToolContent::Jpeg(_) => None,
+            })
             .collect();
         assert_eq!(
             said.join("\n"),
@@ -6902,6 +7150,55 @@ fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
                 call["args"]
             );
         }
+        // No entry of a Tally Hidden from AI is read (obf-1225).
+        if name == "read_tally_entries" {
+            assert!(!said.join("\n").contains("81.5"), "{}", call["args"]);
+        }
+        // Ask's list_notes hands out titles, never a text, nor what is
+        // Hidden from AI (obf-1224).
+        if name == "list_notes" {
+            for text in [
+                "blue folder",
+                "kiwi-42",
+                "Mornings in the park",
+                "Rent is due",
+                "desk drawer",
+                "Kidney",
+            ] {
+                assert!(
+                    !said.join("\n").contains(text),
+                    "{name} {} {text}",
+                    call["args"]
+                );
+            }
+        }
+    }
+    // The user guide in the language of the app (obf-1223).
+    let guide = fixture["guide"].as_array().ok_or("guide")?;
+    assert!(guide.len() >= 10);
+    for call in guide {
+        let language = text(&call["language"])?;
+        let out = store.read_tool_in("read_guide", &call["args"], &berlin, &language);
+        let said: Vec<&str> = out
+            .content
+            .iter()
+            .filter_map(|c| match c {
+                ToolContent::Text(t) => Some(t.as_str()),
+                ToolContent::Jpeg(_) => None,
+            })
+            .collect();
+        assert_eq!(
+            said.join("\n"),
+            text(&call["output"])?,
+            "{language} {}",
+            call["args"]
+        );
+        assert_eq!(
+            json!(out.is_error),
+            call["isError"],
+            "{language} {}",
+            call["args"]
+        );
     }
     Ok(())
 }
@@ -10642,9 +10939,9 @@ fn pending_changes_go_as_the_dart_core_takes_them() -> TestResult {
     };
     let before = ann.current_seq()?;
 
-    // A set of drafts, and the user's own edits among them.
+    // The AI Task's changes, and the user's own edits among them.
     tick();
-    let ai = ann.open_pending("bundle", true, None)?;
+    let ai = ann.open_pending("ai-task", true, None)?;
     assert_eq!(ai, text("ai")?);
     tick();
     ann.draft_pending(&ai, milk, note_keys::TEXT, Some(&plain("Oat milk")), None)?;
@@ -10724,7 +11021,7 @@ fn pending_changes_go_as_the_dart_core_takes_them() -> TestResult {
 
     // A third set, declined: the log stays as it was.
     tick();
-    let other = ann.open_pending("bundle", true, None)?;
+    let other = ann.open_pending("ai-task", true, None)?;
     assert_eq!(other, text("other")?);
     ann.draft_pending(&other, bread, note_keys::TEXT, Some(&plain("Never")), None)?;
     assert!(ann.decline_pending(&other)?);

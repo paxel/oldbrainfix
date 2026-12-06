@@ -337,9 +337,8 @@ void main() {
     );
   });
 
-  testWidgets('two Logins of one username for one site are one subject', (
-    tester,
-  ) async {
+  testWidgets('two Logins of one username for one site are never offered to '
+      'merge (obf-1216)', (tester) async {
     final logins = Logins(store);
     String login(String name, String address) {
       final id = capture(name);
@@ -350,13 +349,11 @@ void main() {
       return id;
     }
 
-    final old = login('Bank', 'https://www.bank.example/login');
+    login('Bank', 'https://www.bank.example/login');
     final bank = login('Bank 2', 'bank.example');
     await openGrooming(tester);
-    expect(key('grooming-subject-$bank'), findsOneWidget);
-    expect(key('grooming-note-$old'), findsOneWidget);
-    expect(find.text(en.groomingSubject(2)), findsOneWidget);
-    expect(find.text(en.groomingSubjectProposal('login', 1)), findsOneWidget);
+    expect(key('grooming-subject-$bank'), findsNothing);
+    expect(find.text(en.groomingSubject(2)), findsNothing);
   });
 
   testWidgets('Later hides older versions and merges nothing', (tester) async {
@@ -368,6 +365,186 @@ void main() {
     expect(key('grooming-versions-$longer'), findsNothing);
     expect(notes.byId(shorter)?.isMerged, isFalse);
     expect(notes.sections(longer), isEmpty);
+  });
+
+  /// The Area [name] written as it arrives from elsewhere, past the check
+  /// of a taken name (obf-1221), a minute after what came before. Its id.
+  String arrivedArea(String name) {
+    now = now.add(const Duration(minutes: 1));
+    return store.batch(() {
+      final id = 'area:${Store.newId()}';
+      store.append(id, PlaceKeys.type, PlaceKeys.typeArea);
+      store.append(id, PlaceKeys.name, name);
+      return id;
+    });
+  }
+
+  /// "Garden" with a Topic and a Note, then "GARDEN" arrived with two
+  /// Notes: the first written is kept.
+  ({String garden, String arrived}) twoGardens() {
+    final garden = places.addArea('Garden').id;
+    places.addTopic(garden, 'Beds');
+    capture('Roses', place: garden);
+    final arrived = arrivedArea('GARDEN');
+    capture('Seeds', place: arrived);
+    capture('Spade', place: arrived);
+    return (garden: garden, arrived: arrived);
+  }
+
+  testWidgets('two Areas of one name show what each holds; Do it merges the '
+      'second into the first, which keeps its name', (tester) async {
+    final (:garden, :arrived) = twoGardens();
+    await openGrooming(tester);
+    final id = 'same-$garden-$arrived';
+    expect(key('grooming-$id'), findsOneWidget);
+    expect(find.text(en.groomingSameAreas('Garden')), findsOneWidget);
+    expect(find.text(en.groomingSameAreasProposal), findsOneWidget);
+    expect(
+      find.text(en.groomingSameFirst('area', en.groomingSameAreaHolds(1, 1))),
+      findsOneWidget,
+    );
+    expect(
+      find.text(en.groomingSameSecond('area', en.groomingSameAreaHolds(2, 0))),
+      findsOneWidget,
+    );
+    expect(key('grooming-turn-$id'), findsOneWidget);
+    expect(key('grooming-rename-$id'), findsOneWidget);
+
+    await tap(tester, key('grooming-do-$id'));
+    expect(places.areaById(arrived), isNull);
+    expect(places.areaById(garden)?.name, 'Garden');
+    expect(notes.inside(garden), hasLength(3));
+    expect(key('grooming-$id'), findsNothing);
+    expect(find.text(en.groomingNothing), findsOneWidget);
+  });
+
+  testWidgets('the app\'s own Area is kept and never turned round', (
+    tester,
+  ) async {
+    final help = store.batch(() {
+      const id = 'area:help-someone';
+      store.append(id, PlaceKeys.type, PlaceKeys.typeArea);
+      store.append(id, PlaceKeys.name, 'Garden');
+      return id;
+    });
+    final arrived = arrivedArea('GARDEN');
+    capture('Seeds', place: arrived);
+    await openGrooming(tester);
+    final id = 'same-$help-$arrived';
+    expect(key('grooming-$id'), findsOneWidget);
+    expect(key('grooming-do-$id'), findsOneWidget);
+    expect(key('grooming-turn-$id'), findsNothing);
+  });
+
+  testWidgets('turned round, Do it merges the first into the second', (
+    tester,
+  ) async {
+    final (:garden, :arrived) = twoGardens();
+    await openGrooming(tester);
+    final id = 'same-$garden-$arrived';
+
+    await tap(tester, key('grooming-turn-$id'));
+    expect(find.text(en.groomingSameAreas('GARDEN')), findsOneWidget);
+    expect(
+      find.text(en.groomingSameFirst('area', en.groomingSameAreaHolds(2, 0))),
+      findsOneWidget,
+    );
+
+    await tap(tester, key('grooming-do-$id'));
+    expect(places.areaById(garden), isNull);
+    expect(places.areaById(arrived)?.name, 'GARDEN');
+    expect(notes.inside(arrived), hasLength(3));
+    expect(places.topics(arrived).map((topic) => topic.name), ['Beds']);
+    expect(find.text(en.groomingNothing), findsOneWidget);
+  });
+
+  testWidgets('two Topics of one name in an Area merge by Do it', (
+    tester,
+  ) async {
+    final garden = places.addArea('Garden').id;
+    final beds = places.addTopic(garden, 'Beds').id;
+    now = now.add(const Duration(minutes: 1));
+    final arrived = store.batch(() {
+      final id = 'topic:${Store.newId()}';
+      store.append(id, PlaceKeys.type, PlaceKeys.typeTopic);
+      store.append(id, PlaceKeys.area, garden);
+      store.append(id, PlaceKeys.name, 'BEDS');
+      return id;
+    });
+    final tulips = capture('Tulips', place: arrived);
+    await openGrooming(tester);
+    final id = 'same-$beds-$arrived';
+    expect(find.text(en.groomingSameTopics('Beds', 'Garden')), findsOneWidget);
+    expect(
+      find.text(en.groomingSameSecond('topic', en.groomingSameTopicHolds(1))),
+      findsOneWidget,
+    );
+
+    await tap(tester, key('grooming-do-$id'));
+    expect(places.topicById(arrived), isNull);
+    expect(notes.byId(tulips)?.place, beds);
+  });
+
+  testWidgets('two Areas that may not be merged, one locked, only offer to '
+      'rename the second; renamed, the group goes', (tester) async {
+    final (:garden, :arrived) = twoGardens();
+    store.setPin('2468', iterations: 10);
+    store.biometricsOn = true;
+    store.setAreaLocked(arrived, true);
+    await openGrooming(tester);
+    final id = 'same-$garden-$arrived';
+    expect(key('grooming-$id'), findsOneWidget);
+    expect(find.text(en.groomingSameApart), findsOneWidget);
+    expect(key('grooming-do-$id'), findsNothing);
+    expect(key('grooming-turn-$id'), findsNothing);
+    expect(key('grooming-later-$id'), findsOneWidget);
+
+    await tap(tester, key('grooming-rename-$id'));
+    await tester.enterText(find.byType(TextField), 'Allotment');
+    await tester.pump();
+    await tap(tester, find.widgetWithText(TextButton, en.rename));
+    expect(places.areaById(arrived)?.name, 'Allotment');
+    expect(places.areaById(garden)?.name, 'Garden');
+    expect(key('grooming-$id'), findsNothing);
+    expect(find.text(en.groomingNothing), findsOneWidget);
+  });
+
+  testWidgets('renamed only in case, two Areas still have one name and the '
+      'group stays', (tester) async {
+    final (:garden, :arrived) = twoGardens();
+    await openGrooming(tester);
+    final id = 'same-$garden-$arrived';
+
+    await tap(tester, key('grooming-rename-$id'));
+    await tester.enterText(find.byType(TextField), 'Garden');
+    await tester.pump();
+    await tap(tester, find.widgetWithText(TextButton, en.rename));
+    expect(places.areaById(arrived)?.name, 'Garden');
+    expect(key('grooming-$id'), findsOneWidget);
+  });
+
+  testWidgets('with the unlock refused, a closed Area of one name shows but '
+      'not what it holds', (tester) async {
+    final (:garden, :arrived) = twoGardens();
+    store.setPin('2468', iterations: 10);
+    store.biometricsOn = true;
+    store.setAreaLocked(arrived, true);
+    biometrics.answer = false;
+    await openAreas(tester);
+    await tap(tester, key('grooming-row'));
+    await tap(tester, find.text(en.cancel));
+
+    final id = 'same-$garden-$arrived';
+    expect(key('grooming-$id'), findsOneWidget);
+    expect(find.text(en.groomingSameApart), findsOneWidget);
+    expect(
+      find.text(en.groomingSameSecond('area', en.areaLocked)),
+      findsOneWidget,
+    );
+    expect(
+      find.text(en.groomingSameSecond('area', en.groomingSameAreaHolds(2, 0))),
+      findsNothing,
+    );
   });
 
   test('the search job crosses into an isolate of its own and back, a Note '

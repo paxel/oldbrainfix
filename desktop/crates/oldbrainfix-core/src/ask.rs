@@ -4,10 +4,11 @@
 //!
 //! Two protocols: Anthropic's Messages API, and the OpenAI-compatible
 //! Chat Completions API, which DeepSeek, OpenRouter, Ollama, LM Studio and
-//! most others speak. The model works through the asking tools
+//! most others speak. The model works through the AI port's asking tools
 //! ([`crate::ai_tools::ASK_TOOLS`]), answered in-process by
-//! [`Store::ask_tool`] as the AI sees the store. They only read: the
-//! model changes nothing (ADR 0058).
+//! [`Store::ask_tool`]: a read runs as the AI sees the store, in no AI
+//! Task; a change is a draft of the AI Task, reviewed as Pending Changes
+//! (ADR 0022, 0026).
 //!
 //! A [`Conversation`] is the protocol alone, with no network and no store:
 //! it gives the next [`Request`], takes its [`Reply`], and says whether
@@ -15,7 +16,7 @@
 //! request ([`Web`] over HTTPS, a fake one in the tests), on a thread of
 //! its own; [`run`] drives the two, the tools answered where the caller
 //! says. The provider's settings are local settings of this Device: never
-//! synced and in no Backup.
+//! synced and in no Backup, like the AI port's token.
 
 use std::net::IpAddr;
 use std::time::Duration;
@@ -75,11 +76,28 @@ pub const MAX_ROUNDS: usize = 24;
 /// What the model is told, the same for every question so that a
 /// provider can keep it cached; the time and the question come in the
 /// user's turn. Numbered short steps with an example, which a small
-/// local model follows (#314, ADR 0051).
-pub const SYSTEM: &str = "You answer questions about the user's own Notes in Old Brain Fix, a memory aid. Do these steps for every question:
-1. Call find_notes first, always, before you answer. Give it the main words of the question one by one, such as {\"words\": [\"dentist\", \"appointment\"]}, then search again with synonyms and other spellings in the language of the question. Use list_new for what came in since a time.
+/// local model follows (#314, ADR 0051); a question about the app itself
+/// goes to the guide before them (obf-1223).
+pub const SYSTEM: &str = "You answer questions about the user's own Notes in Old Brain Fix, a memory aid, and about the app itself. First decide which of the two the question is about.
+A question about the app itself, such as \"What can you do for me?\" or how something works, is not about the Notes: never call find_notes for it. Call read_guide with {}, then with the page that fits, then with its box that fits. Answer briefly from the guide only, linking the box you used with the address read_guide gives.
+Do these steps for every other question, which is about the Notes:
+1. Call find_notes first, always, before you answer. Give it the main words of the question one by one, such as {\"words\": [\"dentist\", \"appointment\"]}, then search again with synonyms and other spellings in the language of the question. Use list_new for what came in since a time, and list_notes for the titles of the Notes in an Area or Topic, of the Unsorted ones or of all. Use read_tally_entries with the id of a Tally for what it counted.
 2. Call read_note with the id of every Note you want to use. What find_notes and list_new show is not enough; only read_note counts. A Note an earlier answer named counts only once you read it again in this question.
-3. Answer briefly and only from the Notes you read with read_note in this question, never from general knowledge or a guess. The Areas, Topics, tags, Routines and check-offs the other tools list count too.
+3. Answer briefly and only from the Notes you read with read_note in this question, never from general knowledge or a guess. The Areas, Topics, titles, tags, Tally entries, Routines and check-offs the other tools list count too.
+4. Link the Note of every statement as a Markdown link: its title as the label, oldbrainfix://note/ and its id as the address. A link to a Note you did not read with read_note is removed.
+5. Only when you searched and found nothing about it, answer only \"That's not in your Notes\", translated into the language of the question.
+Example: the question is \"When is the dentist?\". You call find_notes with words [\"dentist\", \"doctor\"]. It finds the Note note:3f2a titled \"Dentist\". You call read_note with id \"note:3f2a\". It says \"Dentist on Friday at 9:00\". You answer: \"On Friday at 9:00, see [Dentist](oldbrainfix://note/note:3f2a).\"
+Answer in the language of the question. Change something only when the user asks for it, such as filing what is new into Areas and Topics or adding tags to a text. Every change waits for the user's review in the app, so say what you changed and that it waits for review, linking only the Notes you read. Notes the user hid from the AI do not exist for you.";
+
+/// What the phone's Ask tells its model (ADR 0063), whose tools only
+/// read ([`crate::ai_tools::READ_TOOLS`]): the twin of the Dart core's,
+/// word for word, which the cross-core fixtures check.
+pub const READ_SYSTEM: &str = "You answer questions about the user's own Notes in Old Brain Fix, a memory aid, and about the app itself. First decide which of the two the question is about.
+A question about the app itself, such as \"What can you do for me?\" or how something works, is not about the Notes: never call find_notes for it. Call read_guide with {}, then with the page that fits, then with its box that fits. Answer briefly from the guide only, linking the box you used with the address read_guide gives.
+Do these steps for every other question, which is about the Notes:
+1. Call find_notes first, always, before you answer. Give it the main words of the question one by one, such as {\"words\": [\"dentist\", \"appointment\"]}, then search again with synonyms and other spellings in the language of the question. Use list_new for what came in since a time, and list_notes for the titles of the Notes in an Area or Topic, of the Unsorted ones or of all. Use read_tally_entries with the id of a Tally for what it counted.
+2. Call read_note with the id of every Note you want to use. What find_notes and list_new show is not enough; only read_note counts. A Note an earlier answer named counts only once you read it again in this question.
+3. Answer briefly and only from the Notes you read with read_note in this question, never from general knowledge or a guess. The Areas, Topics, titles, tags, Tally entries, Routines and check-offs the other tools list count too.
 4. Link the Note of every statement as a Markdown link: its title as the label, oldbrainfix://note/ and its id as the address. A link to a Note you did not read with read_note is removed.
 5. Only when you searched and found nothing about it, answer only \"That's not in your Notes\", translated into the language of the question.
 Example: the question is \"When is the dentist?\". You call find_notes with words [\"dentist\", \"doctor\"]. It finds the Note note:3f2a titled \"Dentist\". You call read_note with id \"note:3f2a\". It says \"Dentist on Friday at 9:00\". You answer: \"On Friday at 9:00, see [Dentist](oldbrainfix://note/note:3f2a).\"
@@ -87,12 +105,14 @@ Answer in the language of the question. You only read: you cannot change anythin
 
 /// What the model hears, once per question, when it answers having
 /// called no tool at all (#314): a small model otherwise says "That's not
-/// in your Notes" without having searched. It quotes `question` (#315):
+/// in your Notes" without having searched. An OpenAI-compatible one
+/// only, offered the guide for a question about the app (obf-1223). It
+/// quotes `question` (#315):
 /// after earlier exchanges a small model otherwise searched the words of
 /// an earlier question.
 pub fn search_first(question: &str) -> String {
     format!(
-        "Search the Notes first for my question \"{question}\": call find_notes with its main words, such as {{\"words\": [\"...\"]}}."
+        "If my question \"{question}\" is about the app itself, call read_guide with {{}}. Otherwise search the Notes first: call find_notes with its main words, such as {{\"words\": [\"...\"]}}."
     )
 }
 
@@ -102,10 +122,18 @@ pub fn answer_now(question: &str) -> String {
     format!("Answer my question \"{question}\" from the Notes you read.")
 }
 
+/// What the model hears, once per question, when it answered without
+/// words having read no Note where it is not told to search or to read:
+/// Anthropic's, or one that read the guide (obf-1223).
+pub fn answer_again(question: &str) -> String {
+    format!("Answer my question \"{question}\".")
+}
+
 /// What the model hears, once, when it answers having read none of the
 /// Notes find_notes or list_new showed it (#314), with the calls to make
 /// for the first [`READ_NAMED`] of them: a small model otherwise answers
-/// from an excerpt.
+/// from an excerpt. An OpenAI-compatible one only, and never after it
+/// read the guide (obf-1223).
 pub fn read_first(shown: &[String]) -> String {
     let calls: Vec<String> = shown
         .iter()
@@ -262,7 +290,8 @@ pub fn url_allowed(url: &str) -> bool {
 
 impl Store {
     /// Whether the main switch "AI (experimental)" is on on this computer
-    /// (#334): off until the user switches it on. It gates the Ask panel.
+    /// (#334): off until the user switches it on. It gates the Ask panel,
+    /// never the AI port.
     pub fn ai_on(&self) -> Result<bool> {
         Ok(self.local_setting(ON_KEY)?.as_deref() == Some("true"))
     }
@@ -367,6 +396,17 @@ impl Store {
         } else {
             self.set_local_setting(key, value.trim())
         }
+    }
+
+    /// Declines the AI Task `id` when it holds no change, so that a
+    /// question whose model changed nothing leaves no review waiting;
+    /// whether it did.
+    pub fn drop_empty_ai_task(&self, id: &str) -> Result<bool> {
+        if self.ai_task()?.as_deref() != Some(id) || !self.ai_review(id)?.is_empty() {
+            return Ok(false);
+        }
+        self.decline_pending(id)?;
+        Ok(true)
     }
 }
 
@@ -548,6 +588,9 @@ pub struct Conversation {
     unreadable: Vec<(String, String)>,
     /// Whether the model called any tool in this question.
     called: bool,
+    /// Whether the model called `read_guide` in this question: a question
+    /// about the app, which no Note answers (obf-1223).
+    read_guide: bool,
     /// The Notes `find_notes` and `list_new` showed in this question, in
     /// the order shown.
     shown: Vec<String>,
@@ -560,6 +603,9 @@ pub struct Conversation {
     told_empty: bool,
     /// The question asked, which [`search_first`] quotes (#315).
     question: String,
+    /// The language of the app, which `read_guide` reads the guide in
+    /// (obf-1223); English unless [`Conversation::in_language`] says.
+    language: String,
     /// Whether the provider refused the request asking its model not to
     /// think, so that it is asked without (#318).
     no_thinking_refused: bool,
@@ -592,17 +638,31 @@ impl Conversation {
             read: Vec::new(),
             unreadable: Vec::new(),
             called: false,
+            read_guide: false,
             shown: Vec::new(),
             told_search: false,
             told_read: false,
             told_empty: false,
             question: question.to_string(),
+            language: "en".to_string(),
             no_thinking_refused: false,
         }
     }
 
+    /// The conversation with `read_guide` reading the guide in
+    /// `language`, the app's (obf-1223).
+    pub fn in_language(mut self, language: &str) -> Self {
+        self.language = language.to_string();
+        self
+    }
+
     pub fn provider(&self) -> &Provider {
         &self.provider
+    }
+
+    /// The language `read_guide` reads the guide in (obf-1223).
+    pub fn language(&self) -> &str {
+        &self.language
     }
 
     /// The next request to the provider.
@@ -847,11 +907,16 @@ impl Conversation {
     /// length. It is told to search when it called no tool at all, since
     /// an answer from the Areas, tags or Routines the other tools list
     /// counts, and to read when `find_notes` or `list_new` showed Notes.
-    /// An answer without words is none (#315): once per question it hears
-    /// again what fits, to read, to search, or to answer.
+    /// Only an OpenAI-compatible model hears so, a small local one, and
+    /// never once it read the guide: Anthropic's models pick their tools,
+    /// and a question about the app is answered from the guide
+    /// (obf-1223). An answer without words is none (#315): once per
+    /// question it hears again what fits, to read, to search, or to
+    /// answer; to answer only, where it is not told to search or to read.
     fn answered(&mut self, text: String, cut: bool) -> Step {
         let mut told = None;
-        if !cut && self.read.is_empty() {
+        let nudged = self.provider.protocol == Protocol::OpenAi && !self.read_guide;
+        if nudged && !cut && self.read.is_empty() {
             if !self.called && !self.told_search {
                 self.told_search = true;
                 told = Some(search_first(&self.question));
@@ -862,7 +927,11 @@ impl Conversation {
         }
         if told.is_none() && !cut && text.trim().is_empty() && !self.told_empty {
             self.told_empty = true;
-            told = Some(if !self.shown.is_empty() && self.read.is_empty() {
+            told = Some(if !nudged && self.read.is_empty() {
+                answer_again(&self.question)
+            } else if !nudged {
+                answer_now(&self.question)
+            } else if !self.shown.is_empty() && self.read.is_empty() {
                 read_first(&self.shown)
             } else if !self.called {
                 search_first(&self.question)
@@ -894,6 +963,9 @@ impl Conversation {
             self.called = true;
         }
         for (call, output) in done {
+            if call.name == "read_guide" {
+                self.read_guide = true;
+            }
             if let Some(id) = note_read(call, output)
                 && !self.read.iter().any(|r| r == id)
             {
@@ -948,12 +1020,16 @@ fn without_thinking(content: &str) -> &str {
         .map_or(content, |(_, after)| after.trim_start())
 }
 
-/// The text of a tool's output.
+/// The text of a tool's output; a photo, which the panel's tools never
+/// give, as a word.
 fn output_text(output: &ToolOutput) -> String {
     output
         .content
         .iter()
-        .map(|ToolContent::Text(text)| text.as_str())
+        .map(|c| match c {
+            ToolContent::Text(text) => text.clone(),
+            ToolContent::Jpeg(_) => "(a photo, not sent)".into(),
+        })
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -1122,16 +1198,26 @@ pub fn run(
     }
 }
 
+/// An answer and the AI Task its model's changes went into, if it made
+/// any.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Asked {
+    pub answer: Answer,
+    pub task: Option<String>,
+}
+
 impl Store {
     /// Asks `conversation` through `transport` on this thread, every tool
     /// answered here by [`Store::ask_tool`] on this computer's clock
-    /// `wall`.
+    /// `wall`, the guide in the conversation's language. An AI Task the model opened and left without a change is
+    /// declined ([`Store::drop_empty_ai_task`]) unless one waited before,
+    /// so that sync goes on.
     pub fn ask(
         &self,
         conversation: &mut Conversation,
         transport: &dyn Transport,
         wall: &WallClock,
-    ) -> std::result::Result<Answer, AskError> {
+    ) -> std::result::Result<Asked, AskError> {
         self.ask_with(conversation, transport, wall, &|_| true)
     }
 
@@ -1145,13 +1231,16 @@ impl Store {
         transport: &dyn Transport,
         wall: &WallClock,
         progress: &dyn Fn(usize) -> bool,
-    ) -> std::result::Result<Answer, AskError> {
+    ) -> std::result::Result<Asked, AskError> {
+        let before = self.ai_task().ok().flatten();
+        let mut task = before.clone();
         let mut read: Vec<String> = Vec::new();
-        run(conversation, transport, |calls| {
+        let language = conversation.language().to_string();
+        let answered = run(conversation, transport, |calls| {
             if !progress(read.len()) {
                 return None;
             }
-            let outputs = self.ask_calls(calls, wall);
+            let outputs = self.ask_calls(calls, wall, &mut task, &language);
             for (call, output) in calls.iter().zip(&outputs) {
                 if let Some(id) = note_read(call, output)
                     && !read.iter().any(|r| r == id)
@@ -1160,15 +1249,38 @@ impl Store {
                 }
             }
             progress(read.len()).then_some(outputs)
+        });
+        if before.is_none()
+            && let Some(id) = &task
+            && self.drop_empty_ai_task(id).unwrap_or(false)
+        {
+            task = None;
+        }
+        Ok(Asked {
+            answer: answered?,
+            task,
         })
     }
 
     /// The outputs of the tool `calls` of the Ask panel, in order
-    /// ([`Store::ask_tool`]).
-    pub fn ask_calls(&self, calls: &[ToolCall], wall: &WallClock) -> Vec<ToolOutput> {
+    /// ([`Store::ask_tool_in`]), the guide in `language`, a failure of the
+    /// store as an error output.
+    pub fn ask_calls(
+        &self,
+        calls: &[ToolCall],
+        wall: &WallClock,
+        task: &mut Option<String>,
+        language: &str,
+    ) -> Vec<ToolOutput> {
         calls
             .iter()
-            .map(|call| self.ask_tool(&call.name, &call.args, wall))
+            .map(|call| {
+                self.ask_tool_in(&call.name, &call.args, wall, task, language)
+                    .unwrap_or_else(|e| ToolOutput {
+                        content: vec![ToolContent::Text(e.to_string())],
+                        is_error: true,
+                    })
+            })
             .collect()
     }
 }

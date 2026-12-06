@@ -138,7 +138,6 @@ void main() {
       ('edit_note', {'id': note.id, 'text': 'Changed'}),
       ('add_area', {'name': 'Attic'}),
       ('capture_note', {'text': 'New'}),
-      ('list_notes', <String, Object?>{}),
       ('read_photo', <String, Object?>{}),
     ]) {
       final out = store.askTool(gone, args, utc);
@@ -472,6 +471,152 @@ void main() {
     expect(bad.text, 'since is no day YYYY-MM-DD nor ISO 8601 time');
   });
 
+  test('list_notes lists titles, kinds, places and times, never the text', () {
+    final health = places.addArea('Health');
+    final back = places.addTopic(health.id, 'Back');
+    final diary = places.addArea('Diary');
+    final dentist = notes.capture(
+      'Dentist\nFriday at 9:00 with Dr. Kiwi',
+      place: health.id,
+    );
+    final physio = notes.capture('Physio\nStretch twice daily', place: back.id);
+    final loose = notes.capture('Loose thought\nbody-words-here');
+    final hidden = notes.capture('Hidden tax\nprivate');
+    store.setHiddenFromAi(hidden.id, true);
+    final letter = notes.capture('Letter', place: diary.id);
+    store.setHiddenFromAi(diary.id, true);
+    notes.trash(notes.capture('Gone').id);
+    final amend = notes.amend(dentist.id, 'Moved to Monday');
+    Map<String, Object?> list(Map<String, Object?> args) =>
+        read(store, 'list_notes', args) as Map<String, Object?>;
+    List<Object?> ids(Map<String, Object?> out) => [
+      for (final n in out['notes'] as List<Object?>)
+        (n as Map<String, Object?>)['id'],
+    ];
+    final all = store.askTool('list_notes', <String, Object?>{}, utc);
+    for (final secret in [
+      'Kiwi',
+      'Stretch',
+      'body-words-here',
+      'Monday',
+      'private',
+      hidden.id,
+      letter.id,
+      diary.id,
+    ]) {
+      expect(all.text, isNot(contains(secret)), reason: secret);
+    }
+    final listed = jsonDecode(all.text) as Map<String, Object?>;
+    expect(listed['found'], 3);
+    expect(ids(listed), [loose.id, physio.id, dentist.id]);
+    final [first, second, third] = [
+      for (final n in listed['notes'] as List<Object?>)
+        n as Map<String, Object?>,
+    ];
+    expect(first, {
+      'area': null,
+      'captured': loose.captured.toUtc().toIso8601String(),
+      'changed': null,
+      'id': loose.id,
+      'kind': 'plain',
+      'place': null,
+      'title': 'Loose thought',
+      'topic': null,
+      'unsorted': true,
+    });
+    expect(second['area'], {'id': health.id, 'name': 'Health'});
+    expect(second['topic'], {'id': back.id, 'name': 'Back'});
+    expect(second['kind'], 'plain');
+    expect(third['title'], 'Dentist');
+    expect(third['topic'], isNull);
+    expect(third['changed'], amend.created.toUtc().toIso8601String());
+    expect(ids(list({'place': health.id})), [physio.id, dentist.id]);
+    expect(ids(list({'place': back.id})), [physio.id]);
+    expect(ids(list({'unsorted': true, 'place': health.id})), [loose.id]);
+    final page = list({'from': 1, 'limit': 1});
+    expect(
+      [page['found'], page['from'], ids(page)],
+      [
+        3,
+        1,
+        [physio.id],
+      ],
+    );
+    // A hidden Area reads as one there is none of.
+    for (final place in [diary.id, 'area:none']) {
+      final out = store.askTool('list_notes', {'place': place}, utc);
+      expect(out.isError, isTrue);
+      expect(out.text, 'not an Area or Topic: $place');
+    }
+  });
+
+  test('read_tally_entries reads the latest 200 entries, newest first', () {
+    final tallies = Tallies(store);
+    final run = notes.capture('Run').id;
+    final laps = tallies.addField(run, name: 'Laps');
+    final stretched = tallies.addField(run, name: 'Stretched', check: true);
+    final start = DateTime.utc(2026, 1, 1);
+    final added = [
+      for (var i = 0; i < 202; i++)
+        tallies.add(
+          run,
+          values: {laps: i.toDouble(), if (i.isEven) stretched: 1},
+          line: i == 201 ? 'In the park' : '',
+          at: start.add(Duration(hours: i)),
+        ),
+    ];
+    final weight = notes.capture('Weight').id;
+    final kilos = tallies.addField(weight, name: 'Weight', unit: 'kg');
+    tallies.add(weight, values: {kilos: 80});
+    store.setHiddenFromAi(weight, true);
+    final logged = store.allEntries().length;
+    final out = read(store, 'read_tally_entries', {
+      'note': run,
+    }) as Map<String, Object?>;
+    expect(out['found'], 202);
+    final entries = [
+      for (final e in out['entries'] as List<Object?>)
+        e as Map<String, Object?>,
+    ];
+    expect(entries.length, 200);
+    expect(entries.first, {
+      'at': '2026-01-09T09:00:00.000Z',
+      'day': '2026-01-09',
+      'id': added.last.id,
+      'line': 'In the park',
+      'sets': [
+        {laps: 201.0},
+      ],
+      'values': [
+        {'field': laps, 'name': 'Laps', 'unit': '', 'value': 201.0},
+      ],
+    });
+    expect(entries[1]['values'], [
+      {'field': laps, 'name': 'Laps', 'unit': '', 'value': 200.0},
+      {'field': stretched, 'name': 'Stretched', 'unit': '', 'value': 1.0},
+    ]);
+    expect(entries.last['id'], added[2].id);
+    final day = read(store, 'read_tally_entries', {
+      'note': run,
+      'from': '2026-01-02',
+      'until': '2026-01-02',
+    }) as Map<String, Object?>;
+    expect(day['found'], 24);
+    expect((day['entries'] as List<Object?>).length, 24);
+    // A Tally Hidden from AI is none, and nothing is written.
+    final hidden = store.askTool('read_tally_entries', {'note': weight}, utc);
+    expect(hidden.isError, isTrue);
+    expect(hidden.text, 'not a Tally: $weight');
+    // The id is random and may hold "80" itself.
+    expect(hidden.text.replaceAll(weight, ''), isNot(contains('80')));
+    final bad = store.askTool('read_tally_entries', {
+      'note': run,
+      'from': 'soon',
+    }, utc);
+    expect([bad.isError, bad.text], [true, 'from is no day YYYY-MM-DD']);
+    expect(store.allEntries().length, logged);
+  });
+
   test('the asking tools leave out what is Hidden from AI', () {
     final area = places.addArea('Diary');
     final shown = notes.capture('Tax return 2026');
@@ -488,6 +633,7 @@ void main() {
         },
       ),
       ('list_new', {'since': '2026-01-01'}),
+      ('list_notes', <String, Object?>{}),
     ]) {
       final out = store.askTool(name, args, utc);
       expect(

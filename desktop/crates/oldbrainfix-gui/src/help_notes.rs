@@ -4,6 +4,8 @@
 //! build time. The Quick start's and the icons' words and pictures below
 //! no longer go into a Note (obf-1043, ADR 0055).
 
+use std::collections::HashSet;
+
 use oldbrainfix_core::app_link::AppLink;
 use oldbrainfix_core::markdown;
 use oldbrainfix_core::{HelpNotes, HelpTexts, Result, Store, parse_whats_new};
@@ -184,8 +186,11 @@ pub fn pictures(t: &L10n) -> Vec<&'static [u8]> {
 
 /// Makes the What's new due on this Device in `t`'s language, running
 /// `version`; `fresh` right after the first start, which makes none.
-/// Returns the ids made.
+/// First, at every start, the help Areas of the Profile ids the own
+/// Profile replaced become its own (obf-1222); the desktop has no Area
+/// Locks. Returns the ids made.
 pub fn make_due(store: &Store, t: &L10n, version: &str, fresh: bool) -> Result<Vec<String>> {
+    HelpNotes::new(store).join_aliases(&HashSet::new())?;
     let texts = HelpTexts {
         area_name: t.help_area_name().to_string(),
         whats_new_title: Box::new(|v| t.help_whats_new_title(v)),

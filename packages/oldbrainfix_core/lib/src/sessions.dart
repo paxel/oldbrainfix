@@ -204,6 +204,10 @@ class SessionMarks {
   /// Every Tally a pick of each Occurrence ever held.
   final Map<String, Set<String>> offered;
 
+  /// How many picks written for each Occurrence held each Tally
+  /// (obf-1219): "Another one" offers the one held least.
+  final Map<String, Map<String, int>> offers;
+
   /// The entries recorded for each Occurrence: the Tally's Note by entry
   /// id.
   final Map<String, Map<String, String>> entries;
@@ -212,8 +216,13 @@ class SessionMarks {
   /// Tally's Note, oldest first: read with the marks, in one query.
   final Map<String, Map<String, List<TallyEntry>>> _recorded;
 
-  SessionMarks._(this.stored, this.offered, this.entries, this._recorded)
-    : picks = {for (final MapEntry(:key, :value) in stored.entries) key: value};
+  SessionMarks._(
+    this.stored,
+    this.offered,
+    this.offers,
+    this.entries,
+    this._recorded,
+  ) : picks = {for (final MapEntry(:key, :value) in stored.entries) key: value};
 
   /// The marks of the Routine [id], read once until the log changes
   /// (#204) and shared by every caller, so nobody changes them.
@@ -228,6 +237,7 @@ class SessionMarks {
     final own = <String, bool>{};
     final latest = <String, Entry>{};
     final offered = <String, Set<String>>{};
+    final offers = <String, Map<String, int>>{};
     // The place each Tally had in the latest pick that held it.
     final places = <String, Map<String, (Entry, int)>>{};
     for (final e in history ?? store.history(id)) {
@@ -245,6 +255,10 @@ class SessionMarks {
       if (key != null) {
         final ids = _noteIds(e.value);
         offered.putIfAbsent(key, () => {}).addAll(ids);
+        final counted = offers.putIfAbsent(key, () => {});
+        for (final noteId in ids.toSet()) {
+          counted[noteId] = (counted[noteId] ?? 0) + 1;
+        }
         final placed = places.putIfAbsent(key, () => {});
         for (final (i, noteId) in ids.indexed) {
           final was = placed[noteId];
@@ -300,7 +314,7 @@ class SessionMarks {
         });
       }
     }
-    return SessionMarks._(stored, offered, entries, recorded)
+    return SessionMarks._(stored, offered, offers, entries, recorded)
       .._heal(store, places);
   }
 
@@ -681,9 +695,11 @@ class Sessions {
 
   /// "Another one": swaps the Tally of [noteId] picked for [occurrence]
   /// of the Session [id] for the next by the Session's rule, in its
-  /// place: one this Occurrence has not offered yet, else the first not
-  /// picked. The one swapped out keeps its place in the rule. Nothing
-  /// happens when the pool holds no other, or when the pick has an entry.
+  /// place: of those not picked, the one its picks held least, first by
+  /// the rule, so each Tally of the pool comes once before any comes
+  /// again and a round starts anew once all came (obf-1219). The one
+  /// swapped out keeps its place in the rule. Nothing happens when the
+  /// pool holds no other, or when the pick has an entry.
   void another(String id, Occurrence occurrence, String noteId) {
     final session = _requireDue(id, occurrence);
     _requireCheckOff(id);
@@ -696,11 +712,14 @@ class Sessions {
     }
     // A pick with an entry stays in the pick.
     if (marks.entriesFor(store, occurrence.key, noteId).isNotEmpty) return;
-    final offered = {...?marks.offered[occurrence.key], ...wanted};
-    final order = _order(session, occurrence, pool, marks, runners);
-    final next =
-        order.where((t) => !offered.contains(t)).firstOrNull ??
-        order.where((t) => !wanted.contains(t)).firstOrNull;
+    final offers = marks.offers[occurrence.key] ?? const <String, int>{};
+    String? next;
+    var fewest = 0;
+    for (final t in _order(session, occurrence, pool, marks, runners)) {
+      if (wanted.contains(t)) continue;
+      final held = offers[t] ?? 0;
+      if (next == null || held < fewest) (next, fewest) = (t, held);
+    }
     if (next == null) return;
     store.batch(() {
       // The pick it swaps from counts as offered.

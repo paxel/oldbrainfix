@@ -169,7 +169,8 @@ There are three kinds, and an action takes the first that fits.
   sections. Any other step there is a break. A block's own inner
   measures (a button's 10 × 4 padding, a chip's, the Area band's 6) are
   part of its look and stay as this section gives them.
-- **Text sizes**: content (a card's text, Lines, typed text) is 16 and
+- **Text sizes**: content (a card's text, Lines, typed text, Ask's
+  answers on the desktop, obf-1229) is 16 and
   grows with Text size (#326; phone `bodyLarge` in `ContentText`,
   desktop `theme::content`). A page's or band's title is 22 (phone
   `titleLarge`, desktop egui's heading text style, `ui.heading`, and
@@ -305,7 +306,9 @@ There are three kinds, and an action takes the first that fits.
   Devices on the same Wi-Fi? Try again." on one line, with no dialog
   and no Report: the user can act on it, a developer could not.
 - An answer to a form field (name taken, not a code) is that field's
-  own error text, red, under the field.
+  own error text, red, under the field. A taken Area or Topic name shows
+  it as it is typed and greys out Create or Rename, the text kept
+  (obf-1220).
 - **The playing bar is no announcement** (obf-1155): while a recording
   plays, and its Note is left, every screen shows a slim bar at the
   top, under the status bar (on the desktop under the menu bar, and at
@@ -1334,6 +1337,13 @@ There are three kinds, and an action takes the first that fits.
   the fold is scrolled into sight first. A tip whose element is not on
   the screen (Advanced only in Simple, Linked from without a link)
   waits for a visit where it is.
+- **A tip follows its element** (obf-1214): while it shows, the light
+  and the card move with the element after every frame the page draws,
+  as when a bar loses a button, and the tip closes as soon as the
+  element leaves the page, the rest of the tour still due. The Agenda,
+  on the phone and the desktop, starts its tour only once its first
+  rows are read, so a tip does not point at a button that goes with
+  them, as Quiet today on a quiet day.
 - The marks are this Device's (local settings), and "Show tips again"
   in the Settings brings every tip back on it. Tests, kittests and the
   screenshot generators show none; no guide frame shows a tip.
@@ -1385,7 +1395,9 @@ There are three kinds, and an action takes the first that fits.
   another dialog is open), and egui's own zoom keys are off: Ctrl+0 does
   nothing. The Agenda's widget keeps Fat fingers alone. Phone:
   `TextSizeScale` and `ContentText` in `look.dart`; desktop:
-  `theme::content` and `Look::of` in `text_marks_view.rs`.
+  `theme::content` and `Look::of` in `text_marks_view.rs`. The AI port
+  reads it in read_settings (`textSize`) and, as every setting, does not
+  set it.
 - **Formatted text reads calm** (#327, obf-1020): wherever a formatted
   text shows, on both apps, every measure in parts of its font's size,
   so a bigger text keeps the look. Its lines lie 1.5 sizes apart. Between
@@ -1528,8 +1540,17 @@ There are three kinds, and an action takes the first that fits.
   and one subject ("3 Notes about one subject", obf-1210) say why they
   were found and that Do it merges the others into the first; Do it
   merges them and says at the top "1 Note merged into Garden plan"
-  with Undo, which makes each merged Note its own again. With nothing
-  found it says "Nothing to tidy up."
+  with Undo, which makes each merged Note its own again. Two Areas, or
+  two Topics of one Area, of one name (obf-1221, ADR 0067) come last:
+  "Two Areas named Garden", what the first and the second each hold,
+  and that Do it merges the second into the first, which cannot be
+  undone; Turn round (text with icon) swaps the two, never when the
+  first is the app's own Area, and Rename the
+  second (text with icon) asks for a new name as Rename does. Done or
+  renamed apart, the group goes without an announcement. Two that may
+  not be merged say so and have no Do it and no Turn round; Rename the
+  second is then outlined, offered where this Device may rename it.
+  With nothing found it says "Nothing to tidy up."
 - **The tag tree** (#267, Q623, Q639): "All tags…" at the end of the row
   of tags opens every tag of the Notes by its levels, the top
   level as written (`#life`), a level below by its own part (`health`),
@@ -1573,7 +1594,15 @@ There are three kinds, and an action takes the first that fits.
   next round. A question not answered goes back into the field,
   and its cause and fix stay under it, with Details, until the next is
   asked (#317). **The questions stand as a thread above the field, the
-  oldest first** (#315), each with Edit, greyed while a question runs,
+  oldest first** (#315), **each question at the right in a bubble, its
+  answer under it at the left**, as chat apps show them (obf-1230): the
+  bubble is tinted the accent's container tone (`primaryContainer`, its
+  words `onPrimaryContainer`, at least 4.5:1 in light and dark), with
+  rounded corners, its bottom right one nearly square, and no outline
+  or shadow, so it is no card; its words are at the answers' size and
+  grow with Text size as they do (`AskQuestionBubble`). The question
+  asked and the last one not answered stand in the same bubble. Each
+  question has Edit at the bubble's left, greyed while a question runs,
   which puts it into the field with the cursor at its end to be asked
   again after the whole thread, and under it its answer with "From
   these Notes", "Also read" and a row of Copy text, Keep as Note, Add to
@@ -1590,7 +1619,19 @@ There are three kinds, and an action takes the first that fits.
   taking it is announced at the top. The question asked, or
   the last one not answered, ends the thread, which scrolls to it once
   it is asked and once it comes back. Start over in the bar drops
-  them, and so does leaving the page. **An address by hand** sits under each
+  them; leaving the page and a restart keep them, on this phone only
+  (obf-1228). **The questions asked are a history, as fish's**
+  (obf-1231): the last 100 asked on this phone, kept as a local setting
+  (`askHistory`, never synced, never in the log, in no Backup), an
+  immediate repeat once, and Start over leaves them. Up of a hardware
+  keyboard in the field steps to an older one and Down back, through
+  what was typed, the newest step, to an empty field under it; typed
+  text does not filter them, and in a question of several lines the
+  arrows move the cursor until it is on the first or last line.
+  "Earlier questions", a history icon beside the field, greyed while
+  none was asked or a question runs, opens a page of them, the newest
+  first (a menu would outgrow itself), and the one tapped goes into the
+  field. **An address by hand** sits under each
   paired Device of the user's own that hosts on the Sync page, a field with its line of what it is
   for and its error under it once it is left or submitted; one kept
   while Ask is off is still tried by sync.
@@ -1817,12 +1858,14 @@ There are three kinds, and an action takes the first that fits.
   says whether Android has the service on and opens Android's print
   settings, where only the user turns it on; the iPhone has no row.
 - **Logins fill other apps and web pages through Android's Autofill**
-  (obf-1197): Settings ▸ Capture ▸ "Fill passwords in other apps", in
-  Simple and Advanced, from Android 10 on and not on the iPhone, says
-  whether Old Brain Fix is Android's Autofill service; while it is not,
-  its button Turn on opens Android's screen to pick it, and while it
-  is, the row offers nothing, as only Android's settings turn it off.
-  In a form of another app or a browser, a username, password or
+  (obf-1197): Settings ▸ Capture ▸ "Passwords and passkeys" (obf-1215),
+  in Simple and Advanced, from Android 10 on and not on the iPhone, says
+  what is on, read again whenever the app comes back: "Passwords on" or
+  "Passwords off", and from Android 14 "· Passkeys on" or "· Passkeys
+  off" after it, then what it does. From Android 14 its one button
+  Change in Android opens Android's list of providers, where both are
+  turned on and off; before Android 14 Turn on opens Android's screen
+  to pick the Autofill service and Turn off stops it. In a form of another app or a browser, a username, password or
   one-time code field offers one row, "Old Brain Fix: unlock to fill",
   which holds no Login. A tap asks for the fingerprint, face or screen
   lock every time; given, the Logins for that app's package, or for the
@@ -1834,13 +1877,9 @@ There are three kinds, and an action takes the first that fits.
   is the one kind of announcement not at the top. Nothing is saved from
   other apps.
 - **Passkeys live in their Login and serve the browser alone**
-  (obf-1198, ADR 0068): Settings ▸ Capture ▸ "Use passkeys from Old
-  Brain Fix", below the Autofill row, in Simple and Advanced, from
-  Android 14 on and not on the iPhone, says what it does and that
-  Android's settings turn it on and off, and its button Turn on opens
-  Android's screen of passkey providers (Android's settings where that
-  screen is missing); it shows no on or off, which Android does not
-  tell reliably. A site's sign-in in a browser on Google's list of
+  (obf-1198, ADR 0068): the row "Passwords and passkeys" above turns
+  them on and off in Android's list of providers (Android's settings
+  where that screen is missing) and says whether they are on. A site's sign-in in a browser on Google's list of
   privileged browsers offers one action, "Old Brain Fix: unlock for
   passkeys", which holds no passkey; a tap asks for the fingerprint,
   face or screen lock, then lists the site's passkeys by username and
@@ -2748,8 +2787,9 @@ There are three kinds, and an action takes the first that fits.
   Space for itself). Esc, Alt+Left, the mouse's back button, F9 and the
   button lead back, after closing a menu, photo, table or dialog that lies
   over it. It opens off in every new window and stays as switched while
-  the window is open; nothing is stored. Its texts select and copy as
-  a text only read in the Note dialog does (obf-1175).
+  the window is open; nothing is stored, so the AI port has nothing to
+  read or set. Its texts select and copy as a text only read in the
+  Note dialog does (obf-1175).
 - **A Markdown file opens in a viewer of its own** (obf-1056, Q1–Q7):
   from the command line (`oldbrainfix notes.md more.md`, several at
   once, into the running app, no second app), from "Open with" for `.md`
@@ -2764,8 +2804,9 @@ There are three kinds, and an action takes the first that fits.
   text wide (about 70 characters, `md_view::measure`): all of CommonMark with GitHub's tables (as obf-1048 draws
   them), task lists, strike-through and footnotes, six heading levels,
   the front matter as a small table of properties at the top, Obsidian's
-  callouts and highlights. Nothing goes into the store or syncs; it
-  shows the file again as it changes on disk. `[[Name]]`, `[[Name|label]]` and `[[Name#Heading]]`
+  callouts and highlights. Nothing goes into the store or syncs, so the
+  AI port has nothing to read or set; it shows the file again as it
+  changes on disk. `[[Name]]`, `[[Name|label]]` and `[[Name#Heading]]`
   open Name.md in the same window at that heading, found in the nearest
   folder above holding `.obsidian`, else the file's own, and their
   folders; a name not found is dimmed, and nothing outside that folder is
@@ -2816,8 +2857,8 @@ There are three kinds, and an action takes the first that fits.
   why in brackets: "Merge 1 older version into the newest one (one is
   named as a copy of another)" or "(one holds at least 80 % of the lines
   of another)", "Merge 2 Notes about the same subject into the newest
-  one (same title)", "(same tags)", "(many rare words in common)" or
-  "(same username for one website or app)"; the desktop has no Area
+  one (same title)", "(same tags)" or "(many rare words in common)"; a
+  Login is never merged (obf-1216); the desktop has no Area
   Locks, so the one kept is the newest),
   its Notes as rows (the Area's icon in its colour, the first line,
   "Empty Note" for one without any, and under it the place, the day
@@ -2832,7 +2873,12 @@ There are three kinds, and an action takes the first that fits.
   Notes merged into “Garden plan”.", "Nothing was merged: these Notes
   changed since the search."); Ctrl+Z brings them back or undoes the
   Merge and takes that line away; on an import Area it shows the Area
-  and moves nothing. With
+  and moves nothing. Two Areas, or two Topics of one Area, of one name
+  (obf-1221, ADR 0067) come last, as on the phone: "Two Areas named
+  Garden", what the first and the second each hold, Do it (merges the
+  second into the first, no notice, no Undo), Turn round (never when
+  the first is the app's own Area) and Rename the second; two that may
+  not be merged say so and offer only Rename. With
   nothing found the place says "Nothing to tidy up."; with the rest put
   off by Later, "Nothing else for now. What you put off with Later shows
   again when you next open Grooming."; a search that broke off says so,
@@ -3061,17 +3107,40 @@ There are three kinds, and an action takes the first that fits.
   switch "AI (experimental)" (#334) comes first, off by default and
   also at the top of the AI settings; only while it is on are there
   Ask… (Ctrl+J, #267, obf-1188), the Ask panel and its provider's card.
-  Ask… shows the Ask panel, and AI settings… opens the page with every
-  AI setting. No AI model changes anything: Ask only reads (ADR 0058).
+  The AI port works either way. Ask… shows the Ask panel, AI settings…
+  opens the page with every AI setting, and Review the AI Task shows the
+  review of the AI Task, never greyed (obf-1077): with no change yet it
+  says "No changes yet", and while the port is open "Close the port"
+  stands beside Accept all and Reject all, which close it first
+  (obf-1168), under the changes so far. Beside them, only while the port
+  is open, "Keep the port open for the next task" (obf-1212), kept on
+  this Device: ticked, Accept all and Reject all end the task and the
+  next one starts on the open port with the same token, what the client
+  asks from then on going into it.
 - **The AI settings are one page** (#335, Q748): a Page dialog like
-  the Settings, with "AI (experimental)" on top and under it the
-  provider's card only while it is on. The Settings keep one row "AI…"
-  in its place, which opens the page with the arrow back to the
-  Settings; the Settings' search finds the row by the words of every
-  setting on the page.
+  the Settings, with "AI (experimental)" on top, under it the
+  provider's card only while it is on, then the AI port's card with its
+  token's client config to copy. The Settings keep one row "AI…" in
+  its place, which opens the page with the arrow back to the Settings;
+  the Settings' search finds the row by the words of every setting on
+  the page. The announcement of the open AI port opens the page at the
+  port's card. The standing line at the top says "AI port open" or "AI
+  Task waits for review", no word of a pause: sync goes on (obf-1076),
+  the drafts sent nowhere until Accept. On every page and dialog it
+  offers "Review (3 changes)" while the AI Task holds changes, which
+  closes the dialogs over the list and opens the review, and with
+  none yet "Close the port" (obf-1075, C18); the count is the one
+  value an announcement holds, replacing "Values never go into an
+  announcement" for this line. A Note window shows the line alone.
+  The review marks each change a
+  later edit synced in touches: one of the user's other Devices' as
+  staying, another person's, in the warning colour, as written over by
+  Accept.
 - **The Ask panel is a place in the list** (#267, ADR 0051), reached
   by Ask… and Ctrl+J (obf-1188), which also work while typing and over the Note
-  dialog and put the cursor into its question field. Under its heading
+  dialog and put the cursor into its question field, whose text and
+  hint are content, as big as the answers, 16 grown by Text size
+  (`theme::CONTENT`, obf-1229). Under its heading
   a line names the provider and the model and says that only what the
   model finds and reads is sent, never what is Hidden from AI; while
   the provider cannot be asked, a line under the question field says
@@ -3080,8 +3149,17 @@ There are three kinds, and an action takes the first that fits.
   (#317). Enter or Ask (Ctrl+Enter) asks; while it waits, a status line
   under the question says whom it asks and how many Notes were read,
   and Stop puts the question back into the field. **The questions stand
-  as a thread above the field, the oldest first** (#315), each with
-  Edit, greyed while a question runs, which puts it into the field with
+  as a thread above the field, the oldest first** (#315), **each
+  question at the right in a bubble, its answer under it at the left**,
+  as on the phone (obf-1230): the bubble is tinted the accent's
+  container tone, the phone's `primaryContainer` with its words in
+  `onPrimaryContainer` (`theme::question_bubble`, at least 4.5:1 in light
+  and dark), corners of 16 with the bottom right one 4, its words 12 by
+  8 from its edges, no outline or shadow, so it is no card in the card;
+  its words are content, as big as the answers. The question asked and
+  the last one not answered stand in the same bubble, 48 left free at
+  its left. Each question has Edit at the bubble's left, greyed while a
+  question runs, which puts it into the field with
   the cursor at its end to be asked again after the whole thread, then
   its answer as a formatted text whose links open their Notes, "From
   these Notes" and "Also read" with each Note's title as a link, and a
@@ -3100,14 +3178,26 @@ There are three kinds, and an action takes the first that fits.
   1800 characters; nothing goes anywhere until the user sends it. The
   question asked,
   or the last one not answered, ends the thread, which scrolls to it
-  once it is asked and once it comes back. Up in the empty field
-  fetches the last question. A question not answered goes back into the field, and
+  once it is asked and once it comes back. **The questions asked are a
+  history, as fish's** (obf-1231), as on the phone: the last 100 asked
+  on this computer, kept as a local setting (`askHistory`, never
+  synced, never in the log, in no Backup), recorded when sent, an
+  immediate repeat once, and Start over leaves them. Up in the field,
+  which has one line, steps to an older one and Down back, through
+  what was typed, the newest step, to an empty field under it, the
+  cursor at the end; typed text does not filter them. A question not answered goes back into the field, and
   its cause and fix stay under it until the next is asked, "Details…"
   opening them with the provider's message and Report (#317). A Note
   opens in the Note dialog over the panel, which stays. A follow-up is
-  asked after the earlier answers; Start over drops them, and so does
-  showing another place. The provider's
-  card in the AI settings: the protocol as
+  asked after the earlier answers; they stay on this computer through
+  showing another place, a link followed from an answer and a restart,
+  as a local setting (`askThread`, never synced, never in the log, in
+  no Backup), a Note Hidden from AI since left out, until Start over
+  drops them (obf-1228); a question still asked or not answered is not
+  kept. While an AI Task waits, a line says that its
+  changes wait for review and stay on this computer until decided,
+  beside Review. The provider's
+  card in the AI settings sits before the AI port's: the protocol as
   radio buttons, the base URL only for an OpenAI-compatible provider
   with its error under it, the model, the API key hidden as typed, and
   that the key stays on this computer; for an OpenAI-compatible provider
@@ -3508,8 +3598,12 @@ There are three kinds, and an action takes the first that fits.
   formats, which it keeps; a click on a link, a box, a tag or a table in
   it still does what it does. A right-click on it opens Copy, greyed
   while nothing is selected, and Select all, which selects that whole
-  text; the right-click and the menu keep the selection. The cards in
-  the list stay click-to-select.
+  text; the right-click and the menu keep the selection. On a card in
+  the list a drag over the words of the Note's or a Section's text
+  selects them as well (obf-1217), in the compact and the detailed
+  view, and Ctrl+C copies them; a click on them still selects the card
+  and a double-click opens it, and the card's right-click stays its
+  menu.
   The Note's or a Section's own text as it reads before it is edited
   selects the same way (obf-1175), in the dialog and in a Note's own
   window: a drag selects, a click without one still edits it, and its
@@ -3528,7 +3622,9 @@ There are three kinds, and an action takes the first that fits.
   its Sections as they show, a list's Lines as a Markdown task list
   (#323), with HTML beside it, the boxes as glyphs.
 - **Cards move into an Area or Topic together** (#148): dragged onto it
-  in the sidebar, which outlines the row under the pointer, or with
+  in the sidebar, which outlines the row under the pointer, by a drag
+  that starts anywhere on the card but the words of its text, such as
+  its edge or the line naming its place (obf-1217), or with
   File into… from the card's right-click or Ctrl+M,
   whose dialog names how many go. A selected card takes the selection
   along; one outside it goes alone. A card this Device may not move
@@ -3863,7 +3959,7 @@ There are three kinds, and an action takes the first that fits.
   the reading view, in the Markdown viewer, on the Note dialog's grid
   (not in the cell being edited, whose field selects its words, the
   cell edited being left as the drag starts) and full screen; never on a
-  card, whose text selects nothing, nor in the Note dialog's text as it
+  card, where a drag selects words (obf-1217), nor in the Note dialog's text as it
   reads, a click on which edits it. The cells from the one pressed to
   the one under the pointer, in the rows as they show, are tinted; the
   pointer past the table's edge stays on its last row or column.

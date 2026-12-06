@@ -1,4 +1,8 @@
+import 'package:meta/meta.dart';
+
 import 'device_settings.dart';
+import 'findings.dart';
+import 'hidden_from_ai.dart';
 import 'notes.dart';
 import 'routines.dart';
 import 'shared_areas.dart';
@@ -174,6 +178,19 @@ typedef MoveProgress = void Function(int moved, int of);
 /// before each Note it writes. What was done before stays done.
 typedef Stopping = bool Function();
 
+/// A name given to Add or Rename that another Area has, or another
+/// Topic in the same Area (obf-1220), whatever its case and the spaces at
+/// its ends ([Places.nameKey]): nothing was written.
+class NameTaken implements Exception {
+  /// The id of the Area or Topic that has the name.
+  final String placeId;
+
+  const NameTaken(this.placeId);
+
+  @override
+  String toString() => 'NameTaken($placeId)';
+}
+
 /// Where a deleted place's Notes go.
 enum NotesGo {
   /// Back to Unsorted.
@@ -192,16 +209,19 @@ class Places {
 
   Places(this.store);
 
-  /// Creates an Area named [name].
+  /// Creates an Area named [name]; [NameTaken] when another Area has
+  /// that name (obf-1220).
   Area addArea(String name, {String? starter}) {
     final trimmed = _name(name);
+    _refuseTaken(trimmed, null, null);
     final id = store.batch(() => _appendArea(trimmed, starter));
     return areaById(id) ??
         (throw StateError('$id does not read back after it was written'));
   }
 
   /// Creates a Topic named [name] inside the Area [areaId]. Only an Area
-  /// holds Topics: there is no third level.
+  /// holds Topics: there is no third level. [NameTaken] when another
+  /// Topic of that Area has that name (obf-1220).
   Topic addTopic(String areaId, String name, {String? starter}) {
     if (areaById(areaId) == null) {
       throw ArgumentError.value(areaId, 'areaId', 'not an Area');
@@ -210,19 +230,48 @@ class Places {
       throw StateError('not a Manager of $areaId');
     }
     final trimmed = _name(name);
+    _refuseTaken(trimmed, areaId, null);
     final id = store.batch(() => _appendTopic(areaId, trimmed, starter));
     return topicById(id) ??
         (throw StateError('$id does not read back after it was written'));
   }
 
-  /// Renames the Area or Topic [id].
+  /// Renames the Area or Topic [id]; [NameTaken] when another Area, or
+  /// another Topic of its Area, has that name (obf-1220). Its own name,
+  /// in any case, is always free: a duplicate that arrived stays as it is.
   void rename(String id, String name) {
     final trimmed = _name(name);
-    if (areaById(id) == null && topicById(id) == null) {
+    final ({String? areaId, String name}) held;
+    if (areaById(id) case final area?) {
+      held = (areaId: null, name: area.name);
+    } else if (topicById(id) case final topic?) {
+      held = (areaId: topic.areaId, name: topic.name);
+    } else {
       throw ArgumentError.value(id, 'id', 'not an Area or Topic');
+    }
+    if (nameKey(held.name) != nameKey(trimmed)) {
+      _refuseTaken(trimmed, held.areaId, id);
     }
     store.append(id, PlaceKeys.name, trimmed);
   }
+
+  /// [name] trimmed, or with " (2)", " (3)" and so on after it when an
+  /// Area is called so already ([nameKey]): the name of an Area the app
+  /// makes itself on this Device (obf-1220), which is never refused.
+  String freeAreaName(String name) {
+    final trimmed = _name(name);
+    final taken = {for (final area in areas()) nameKey(area.name)};
+    if (!taken.contains(nameKey(trimmed))) return trimmed;
+    for (var n = 2; ; n++) {
+      final candidate = '$trimmed ($n)';
+      if (!taken.contains(nameKey(candidate))) return candidate;
+    }
+  }
+
+  /// [name] as the names of places compare (obf-1220): without the
+  /// spaces at its ends, in lower case ([Findings.lowered]), so "Garden"
+  /// and "garden " are the same name.
+  static String nameKey(String name) => Findings.lowered(name.trim());
 
   /// Sets or clears the colour of the Area [areaId].
   void setColour(String areaId, String? colour) {
@@ -364,6 +413,186 @@ class Places {
     return true;
   }
 
+  /// Whether the Area or Topic [from] may be merged into [into]
+  /// ([mergePlace], obf-1221): two Areas, or two Topics of one Area, of
+  /// one name ([nameKey]); this Device a Manager of their Areas
+  /// ([SharedAreas.mayManage]); two Areas shared alike ([sameSharing]);
+  /// and no Legacy space. An Area Lock is the apps' to ask, as Grooming's
+  /// `locked` says.
+  bool mayMerge(String from, String into) {
+    if (from == into || store.isLegacySpace) return false;
+    if ((areaById(from), areaById(into)) case (final a?, final b?)) {
+      return nameKey(a.name) == nameKey(b.name) && mayJoin(a.id, b.id);
+    }
+    if ((topicById(from), topicById(into)) case (final a?, final b?)) {
+      return a.areaId == b.areaId &&
+          nameKey(a.name) == nameKey(b.name) &&
+          store.mayManage(a.areaId);
+    }
+    return false;
+  }
+
+  /// Whether the Areas [a] and [b] may become one, whatever their names
+  /// (obf-1221, obf-1222): this Device a Manager of both and both shared
+  /// alike ([sameSharing]).
+  @internal
+  bool mayJoin(String a, String b) =>
+      store.mayManage(a) && store.mayManage(b) && sameSharing(a, b);
+
+  /// Whether the Areas [a] and [b] are shared alike (obf-1221): both
+  /// with nobody, or both with the same Devices, each holding the same
+  /// grant, the person and the role, and none of them a grant that needs
+  /// a newer version of the app ([Grant.newer]). What a Note moved from
+  /// one to the other allows anyone then stays as it was.
+  bool sameSharing(String a, String b) {
+    final shared = store.isShared(a);
+    if (shared != store.isShared(b)) return false;
+    if (!shared) return true;
+    Map<String, String>? held(String area) {
+      final grants = store.grantsOf(area);
+      if (grants == null) return null;
+      final out = <String, String>{};
+      for (final device in grants.devices) {
+        final grant = grants.grantOf(device);
+        if (grant == null) continue;
+        if (grant.newer) return null;
+        out[device] = grant.encode();
+      }
+      return out;
+    }
+
+    final (x, y) = (held(a), held(b));
+    if (x == null || y == null || x.length != y.length) return false;
+    return x.entries.every((e) => y[e.key] == e.value);
+  }
+
+  /// Merges the Area or Topic [from] into [into] (obf-1221), in one
+  /// batch, where [mayMerge] allows it ([StateError] where not,
+  /// [ArgumentError] for what is no place). Every Note filed in [from],
+  /// those in the trash and merged ones too, is filed into [into]. Of two
+  /// Areas, each Topic of [from] goes into [into], the first written
+  /// first, or merges into a Topic of [into] of its name ([nameKey]), the
+  /// first written of them, as a Topic merges; and [into] is Hidden from
+  /// AI afterwards when [from] was. Last, [from] is deleted, as Delete
+  /// does. [into] keeps its name, colour and icon; a star or a place in
+  /// the person's order of what is gone reads as nothing, as after
+  /// Delete.
+  void mergePlace(String from, String into) {
+    for (final (id, name) in [(from, 'from'), (into, 'into')]) {
+      if (!isPlace(id)) {
+        throw ArgumentError.value(id, name, 'not an Area or Topic');
+      }
+    }
+    if (!mayMerge(from, into)) {
+      throw StateError('$from may not be merged into $into');
+    }
+    store.batch(() {
+      if (areaById(from) == null) {
+        _mergeTopic(from, into);
+        return;
+      }
+      joinArea(from, into);
+    });
+  }
+
+  /// The writes of [mergePlace] for the Area [from] merged into the Area
+  /// [into], in one batch and without its checks: also for the help
+  /// Areas of one person (obf-1222, `HelpNotes.joinAliases`), which may
+  /// carry two names.
+  @internal
+  void joinArea(String from, String into) {
+    store.batch(() {
+      final kept = {for (final topic in topics(into)) topic.id: topic.name};
+      final named = <String, String>{};
+      for (final id in byAge(kept.keys)) {
+        named.putIfAbsent(nameKey(kept[id] ?? ''), () => id);
+      }
+      final moving = {for (final topic in topics(from)) topic.id: topic.name};
+      for (final id in byAge(moving.keys)) {
+        final key = nameKey(moving[id] ?? '');
+        if (named[key] case final same?) {
+          _mergeTopic(id, same);
+        } else {
+          store.append(id, PlaceKeys.area, into);
+          named[key] = id;
+        }
+      }
+      refile(from, into);
+      if (store.isMarkedHiddenFromAi(from) &&
+          !store.isMarkedHiddenFromAi(into) &&
+          store.mayHideFromAi(into)) {
+        store.setHiddenFromAi(into, true);
+      }
+      store.append(from, PlaceKeys.type, null);
+    });
+  }
+
+  /// [ids] of Areas and Topics in the order a merge keeps them (obf-1221):
+  /// a help Area first ([HelpNotes], whose Notes go to it by its id),
+  /// then by when each was first written ([firstWritten]), those the log
+  /// does not date last, by id among equals.
+  List<String> byAge(Iterable<String> ids) {
+    final dated = [for (final id in ids) (id, firstWritten(id))];
+    dated.sort((a, b) {
+      final help = (a.$1.startsWith(_helpArea) ? 0 : 1).compareTo(
+        b.$1.startsWith(_helpArea) ? 0 : 1,
+      );
+      if (help != 0) return help;
+      final byDate = switch ((a.$2, b.$2)) {
+        (final x?, final y?) => x.compareTo(y),
+        (null, null) => 0,
+        (null, _) => 1,
+        (_, null) => -1,
+      };
+      return byDate != 0 ? byDate : a.$1.compareTo(b.$1);
+    });
+    return [for (final (id, _) in dated) id];
+  }
+
+  /// When the Area or Topic [id] was first written: the earliest date of
+  /// its `$type` as an Area or a Topic in the log; null when the log has
+  /// none, as for one that only waits as a Pending Change.
+  DateTime? firstWritten(String id) {
+    DateTime? since;
+    for (final e in store.loggedHistory(id)) {
+      if (e.field != PlaceKeys.type ||
+          (e.value != PlaceKeys.typeArea && e.value != PlaceKeys.typeTopic)) {
+        continue;
+      }
+      if (since == null || e.date.isBefore(since)) since = e.date;
+    }
+    return since;
+  }
+
+  /// The start of the id of a help Area (`HelpNotes.areaId`).
+  static const _helpArea = 'area:help-';
+
+  /// Merges the Topic [from] into the Topic [into], inside a batch: its
+  /// Notes are filed into [into], then it is deleted.
+  void _mergeTopic(String from, String into) {
+    refile(from, into);
+    store.append(from, PlaceKeys.type, null);
+  }
+
+  /// Files every Note whose place is [place] now into [to], those in the
+  /// trash and merged ones too, so none comes back into a place that is
+  /// gone; by id. Also for Notes still filed in a help Area that is gone
+  /// (obf-1222, `HelpNotes.joinAliases`).
+  @internal
+  void refile(String place, String to) {
+    final ever = store.everWith(NoteKeys.place, place).toList()..sort();
+    final fields = store.currentFieldsOf(ever);
+    for (final id in ever) {
+      final held = fields[id];
+      if (held == null ||
+          held[NoteKeys.type] != NoteKeys.typeNote ||
+          held[NoteKeys.place] != place) {
+        continue;
+      }
+      store.append(id, NoteKeys.place, to);
+    }
+  }
+
   /// Plants the Starter Set entries whose slugs are in [picked]. A Topic
   /// is planted only together with its Area.
   ///
@@ -477,6 +706,25 @@ class Places {
     store.append(id, PlaceKeys.name, name);
     if (starter != null) store.append(id, PlaceKeys.starter, starter);
     return id;
+  }
+
+  /// Throws [NameTaken] when an Area other than [except] has [name], or,
+  /// given [areaId], a Topic of that Area other than [except]. Only
+  /// places that exist count; what arrived from elsewhere is never
+  /// checked here.
+  void _refuseTaken(String name, String? areaId, String? except) {
+    final key = nameKey(name);
+    final held = areaId == null
+        ? [for (final area in areas()) (id: area.id, name: area.name)]
+        : [
+            for (final topic in topics(areaId))
+              (id: topic.id, name: topic.name),
+          ];
+    for (final place in held) {
+      if (place.id != except && nameKey(place.name) == key) {
+        throw NameTaken(place.id);
+      }
+    }
   }
 
   void _requireArea(String id) {

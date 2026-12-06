@@ -229,6 +229,7 @@ impl Drop for Shared {
     fn drop(&mut self) {
         self.jobs = None;
         if let Some(thread) = self.thread.take() {
+            crate::hang_watch::step("wait: crash copies thread ends");
             let _ = thread.join();
         }
     }
@@ -416,6 +417,7 @@ impl CrashCopies {
         };
         let (answer, done) = mpsc::channel();
         shared.send(Job::Settle(answer));
+        crate::hang_watch::step("wait: crash copies written");
         let _ = done.recv();
     }
 }

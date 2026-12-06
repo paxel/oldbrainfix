@@ -18,6 +18,10 @@
 //! [`Store::current_fields`] and the lists of entities and fields) sees
 //! the shown sets on top of it; what is held, passed on, numbered or
 //! trusted reads the log alone.
+//!
+//! What an AI Task does (ADR 0026) goes through the same writes as the
+//! user's: on the thread that answers it, inside [`Store::drafting`],
+//! every write becomes a draft of its pending set instead of an entry.
 
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
@@ -34,8 +38,8 @@ use crate::blobs::{Blobs, FileBlobs, MemoryBlobs};
 use crate::conflicts::{conflict_unit, conflict_unit_fields, encode_context};
 use crate::entry::{Entry, WireEntry, dart_iso, parse_time};
 use crate::pending::{
-    AI_TASK_KIND, FilePendingFiles, GiveWay, MemoryPendingFiles, PendingChange, PendingFiles,
-    PendingSet, PendingState,
+    FilePendingFiles, GiveWay, MemoryPendingFiles, PendingChange, PendingFiles, PendingSet,
+    PendingState,
 };
 use crate::photos::strip_jpeg_metadata;
 use crate::shared::{JudgedLog, ROLE_PREFIX, judge_log, judged_link};
@@ -331,9 +335,10 @@ pub struct Store {
     /// The pending sets held, and what is worked out from the shown ones
     /// after every change. Never held while the connection is taken.
     pending: Mutex<PendingState>,
-    /// The threads that read the log alone ([`Store::log_only`]) and those
+    /// The pending set each thread drafts into ([`Store::drafting`]), the
+    /// threads that read the log alone ([`Store::log_only`]) and those
     /// that read as the AI ([`Store::for_ai`]).
-    pub(crate) scopes: Mutex<crate::pending::Scopes>,
+    pub(crate) scopes: Mutex<crate::ai_task::Scopes>,
 }
 
 impl Store {
@@ -419,7 +424,7 @@ impl Store {
             own_keys: Mutex::new(None),
             pending_files,
             pending: Mutex::new(PendingState::default()),
-            scopes: Mutex::new(crate::pending::Scopes::default()),
+            scopes: Mutex::new(crate::ai_task::Scopes::default()),
         };
         if store.local_setting("device")?.is_none() {
             let key = new_key()?;
@@ -755,6 +760,7 @@ impl Store {
     /// update notice says so ([`crate::sync::SETTINGS_SOURCE`]), as the
     /// Dart core's `setLocalSetting`.
     pub fn set_local_setting(&self, key: &str, value: &str) -> Result<()> {
+        self.refuse_while_drafting()?;
         if self.keeps_later(key)? {
             return Ok(());
         }
@@ -768,6 +774,7 @@ impl Store {
     /// Removes `key`, unless a later version wrote it, as
     /// [`Store::set_local_setting`].
     pub fn remove_local_setting(&self, key: &str) -> Result<()> {
+        self.refuse_while_drafting()?;
         if self.keeps_later(key)? {
             return Ok(());
         }
@@ -817,6 +824,7 @@ impl Store {
     /// ([`strip_jpeg_metadata`]) and returns the hash it is kept under.
     /// The same photo twice is kept once.
     pub fn put_photo(&self, bytes: &[u8]) -> Result<String> {
+        self.refuse_while_drafting()?;
         let clean = strip_jpeg_metadata(bytes);
         let hash = hex::encode(Sha256::digest(&clean));
         self.photos.put(&hash, &clean)?;
@@ -833,6 +841,7 @@ impl Store {
     /// Keeps the voice recording `bytes` as they are and returns the hash
     /// it is kept under. The same recording twice is kept once.
     pub fn put_audio(&self, bytes: &[u8]) -> Result<String> {
+        self.refuse_while_drafting()?;
         let hash = hex::encode(Sha256::digest(bytes));
         self.audio.put(&hash, bytes)?;
         Ok(hash)
@@ -850,6 +859,7 @@ impl Store {
     /// returns the hash they are kept under (ADR 0047). The same file
     /// twice is kept once.
     pub fn put_file(&self, bytes: &[u8]) -> Result<String> {
+        self.refuse_while_drafting()?;
         let hash = hex::encode(Sha256::digest(bytes));
         self.files.put(&hash, bytes)?;
         Ok(hash)
@@ -885,6 +895,7 @@ impl Store {
     /// Lets go of the bytes of the `kind` blob `hash`; returns whether
     /// they were here. Only the log says when that is right (ADR 0020).
     pub fn drop_blob(&self, kind: &str, hash: &str) -> Result<bool> {
+        self.refuse_while_drafting()?;
         match self.blobs_of(kind) {
             Some(blobs) => blobs.remove(hash),
             None => Ok(false),
@@ -895,6 +906,7 @@ impl Store {
     /// Bytes whose SHA-256 is not `hash`, or of an unknown `kind`, are
     /// not kept; returns whether they were.
     pub fn put_blob(&self, kind: &str, hash: &str, bytes: &[u8]) -> Result<bool> {
+        self.refuse_while_drafting()?;
         if hex::encode(Sha256::digest(bytes)) != hash {
             return Ok(false);
         }
@@ -909,7 +921,9 @@ impl Store {
 
     /// Appends one fact under this Device, signed as the Dart core signs.
     /// `date` defaults to now. An edit to a field concurrent edits are a
-    /// Conflict on carries its causal context ([`Entry::ctx`]).
+    /// Conflict on carries its causal context ([`Entry::ctx`]). Inside
+    /// [`Store::drafting`] it is drafted into the AI Task instead, as the
+    /// draft shows ([`Store::draft_entry`]).
     pub fn append(
         &self,
         entity: &str,
@@ -917,6 +931,9 @@ impl Store {
         value: Option<&str>,
         date: Option<DateTime<Utc>>,
     ) -> Result<Entry> {
+        if let Some(set) = self.drafting_into() {
+            return self.draft_entry(&set, entity, field, value, date);
+        }
         let db = self.db.lock();
         // Its number read and taken in one transaction, so another
         // connection's append waits for it instead of taking the same
@@ -1074,6 +1091,7 @@ impl Store {
     /// when this version would write it otherwise, and its version when
     /// it is not 1.
     pub fn insert(&self, entry: &WireEntry) -> Result<bool> {
+        self.refuse_while_drafting()?;
         let v = entry.v();
         // Keys of a later version live only in what the entry came as.
         let raw = match &entry.raw {
@@ -1450,6 +1468,7 @@ impl Store {
     /// does (ADR 0021), for what a blocked person wrote. Nothing else ever
     /// leaves the log.
     pub fn delete_entries(&self, device: &str, dseqs: &[i64]) -> Result<()> {
+        self.refuse_while_drafting()?;
         let mut deleted = 0;
         {
             let db = self.db.lock();
@@ -2197,10 +2216,8 @@ impl Store {
     }
 
     /// Takes in the sets a restart left. One accepted before its file
-    /// was gone is gone now, and so is an AI Task an earlier version left
-    /// waiting ([`AI_TASK_KIND`], ADR 0058): rejected, its Notes as they
-    /// were before it. A file that is no set this version reads stays on
-    /// disk, unread.
+    /// was gone is gone now; a file that is no set this version reads
+    /// stays on disk, unread.
     fn load_pending(&self) -> Result<()> {
         let files = self.pending_files.read_all()?;
         for (id, text) in &files {
@@ -2214,10 +2231,6 @@ impl Store {
             if let Some(set) = PendingSet::parse(text)
                 && &set.id == id
             {
-                if set.kind == AI_TASK_KIND {
-                    self.forget_pending_set(id)?;
-                    continue;
-                }
                 self.pending.lock().sets.insert(id.clone(), set);
             }
         }

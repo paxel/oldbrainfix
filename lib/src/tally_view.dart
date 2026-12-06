@@ -150,7 +150,8 @@ int weekStartOf(BuildContext context) {
 /// entries, "Hidden" while it is hidden; a tap on the
 /// name or a badge opens the field's page for who may change the Note,
 /// and "Add field" the page of a new one. The chart and the entries show
-/// on the card, not here. It follows the log as it changes.
+/// above it, in [EditorTally] (obf-1226). It follows the log as it
+/// changes.
 class TallySetup extends StatefulWidget {
   final Notes notes;
   final String noteId;
@@ -402,7 +403,8 @@ class _TallySetupState extends State<TallySetup> with ReloadsOnLogChange {
   }
 }
 
-/// A Tally on its Note's detailed card (#190), nothing while the Note is
+/// A Tally on its Note's detailed card (#190) and in its editor above the
+/// setup (obf-1226), nothing while the Note is
 /// no Tally: "Add entry" for who may add one; in a Shared Area the choice
 /// of whose entries show, the user's own by default; one chart per field
 /// shown but those counting sets, a bar per the Tally's bar length
@@ -880,6 +882,61 @@ class _CardTallyState extends State<CardTally> {
       ),
     );
   }
+}
+
+/// The Tally of [noteId] in its Note's editor (obf-1226): [CardTally]
+/// above the setup, so a Tally opened from a link shows its latest
+/// entries and its charts; read again as the log changes, so a bar length
+/// or a field set up below shows in the charts at once.
+class EditorTally extends StatefulWidget {
+  final Notes notes;
+  final String noteId;
+
+  const EditorTally({super.key, required this.notes, required this.noteId});
+
+  @override
+  State<EditorTally> createState() => _EditorTallyState();
+}
+
+class _EditorTallyState extends State<EditorTally> with ReloadsOnLogChange {
+  late final _tallies = Tallies(widget.notes.store);
+
+  /// Whether the Note is a Tally, for the space above the setup.
+  var _tally = false;
+
+  /// The card as last read. The same widget while the log stays as it
+  /// is, so the editor's rebuilds as the user types read nothing.
+  late Widget _card;
+
+  @override
+  Store get log => widget.notes.store;
+
+  @override
+  void reloadLog() => setState(_load);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(EditorTally old) {
+    super.didUpdateWidget(old);
+    if (old.noteId != widget.noteId || old.notes != widget.notes) _load();
+  }
+
+  // A new card reads the Tally again.
+  void _load() {
+    _tally = _tallies.byNote(widget.noteId) != null;
+    _card = CardTally(notes: widget.notes, noteId: widget.noteId);
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: _tally ? 16 : 0),
+    child: _card,
+  );
 }
 
 /// Removes the entry [id] without asking and offers to undo it at the

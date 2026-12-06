@@ -6,8 +6,12 @@
 //! it in a mail the user still sends (obf-1193), and
 //! leaves a change the model made waiting for its review; the provider's
 //! card in the Settings keeps it all on this computer. The questions
-//! stand as a thread, the oldest first, each with Edit, and Up in the
-//! empty field fetches the last (#315). All of it only
+//! stand as a thread, the oldest first, each with Edit (#315), Up and
+//! Down step through the questions asked, kept through Start over and a
+//! restart (obf-1231), each question at the right in a
+//! tinted bubble above its answer at the left (obf-1230); the thread stays on this Device
+//! until Start over, through other places, links and a restart
+//! (obf-1228). All of it only
 //! while "AI (experimental)" is switched on (#334), off by default.
 //! Driven headless by egui_kittest, never over the network.
 
@@ -28,7 +32,9 @@ use egui::{Key, Modifiers};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::ask::{Protocol, Reply, Request, Transport};
-use oldbrainfix_core::{DeviceSettings, Notes, Places, SigningKey, Store, parse_time};
+use oldbrainfix_core::{
+    DeviceSettings, Notes, Places, SigningKey, Store, TextSize, ThemeChoice, parse_time,
+};
 use oldbrainfix_gui::l10n::L10n;
 use oldbrainfix_gui::media::Clipboard;
 use oldbrainfix_gui::{App, Page, Selection};
@@ -93,7 +99,12 @@ fn store() -> Result<(Store, String), Box<dyn std::error::Error>> {
 }
 
 fn harness(store: Store, fake: &Fake) -> Harness<'static, App> {
-    let mut app = App::new(store, "en");
+    harness_in(store, fake, "en")
+}
+
+/// [`harness`] with the window in `locale`.
+fn harness_in(store: Store, fake: &Fake, locale: &str) -> Harness<'static, App> {
+    let mut app = App::new(store, locale);
     app.set_ask_transport(Arc::new(fake.clone()));
     let mut harness = Harness::builder()
         .with_accessibility_check(false)
@@ -224,10 +235,13 @@ fn the_ai_is_off_by_default_also_with_a_provider_set_up_before() -> TestResult {
     harness.run();
     assert_eq!(harness.state().query(), "");
     assert_eq!(harness.state().selection(), &Selection::All);
-    // The AI settings (#335): the switch, no provider's.
+    // The AI settings (#335): the switch and the AI port's card, no
+    // provider's.
     harness.state_mut().open(Page::AiSettings);
     harness.run();
     assert!(labelled(&harness, t.ai_switch()));
+    assert!(labelled(&harness, t.ai_port_title()));
+    assert!(labelled(&harness, t.ai_port_open()));
     assert!(!labelled(&harness, t.ask_settings_title()));
     assert!(!labelled(&harness, t.ask_key()));
     // Found by a search of the Settings, the page still has none.
@@ -462,14 +476,14 @@ fn the_other_notes_read_show_as_also_read_under_the_linked_ones_and_open() -> Te
 }
 
 #[test]
-fn keep_as_note_saves_the_question_and_its_answer_and_leaving_drops_the_rest() -> TestResult {
+fn keep_as_note_saves_the_question_and_its_answer_and_leaving_keeps_the_thread() -> TestResult {
     let (store, passport) = store()?;
     let answer = format!("In the [blue folder](oldbrainfix://note/{passport}).");
     let fake = Fake::new(vec![
         tool_use("read_note", json!({"id": passport})),
         end_turn(&answer),
-        end_turn("Also in the drawer."),
-        // Told to search first (#314), it answers the same.
+        // Anthropic's model is told neither to search nor to read
+        // (obf-1223): its answer stands.
         end_turn("Also in the drawer."),
     ]);
     let t = L10n::new("en");
@@ -499,8 +513,10 @@ fn keep_as_note_saves_the_question_and_its_answer_and_leaving_drops_the_rest() -
     harness.run();
     harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
-    assert!(harness.state().ask_panel().exchanges.is_empty());
-    assert!(!shows(&harness, "And the ID card?"));
+    // The thread came back, the answer still kept (obf-1228).
+    assert_eq!(harness.state().ask_panel().exchanges.len(), 2);
+    assert!(shows(&harness, "And the ID card?"));
+    assert!(shows(&harness, t.ask_kept()));
     Ok(())
 }
 
@@ -524,8 +540,6 @@ fn a_note_hidden_from_ai_is_in_no_request() -> TestResult {
         tool_use("list_places", json!({})),
         tool_use("list_tags", json!({})),
         end_turn("Nothing about that."),
-        // Told to read the passport list_new showed (#314).
-        end_turn("Nothing about that."),
     ]);
     let mut harness = harness(store, &fake);
     ask(&mut harness, "What about my kidney?");
@@ -538,21 +552,31 @@ fn a_note_hidden_from_ai_is_in_no_request() -> TestResult {
 }
 
 #[test]
-fn a_change_the_model_asks_for_is_refused_and_nothing_waits() -> TestResult {
+fn a_change_the_model_makes_waits_for_its_review() -> TestResult {
     let (store, passport) = store()?;
     let area = Places::new(&store).add_area("Papers")?;
     let fake = Fake::new(vec![
+        tool_use("find_notes", json!({"words": ["passport"]})),
+        // Not told to read the Note found (obf-1223): the answer stands.
+        end_turn("Nothing to change."),
         tool_use("file_note", json!({"id": passport, "place": area.id})),
-        end_turn("I cannot file it."),
+        end_turn("Filed into Papers; it waits for your review."),
     ]);
+    let t = L10n::new("en");
     let mut harness = harness(store, &fake);
+    ask(&mut harness, "Where is my passport?");
+    // Asking reads only: no AI Task.
+    assert_eq!(harness.state().store().ai_task()?, None);
+    assert!(!shows(&harness, t.ask_task_waits()));
+
     ask(&mut harness, "Sort what's new");
-    // The model only reads (ADR 0058): nothing is written or waits.
-    let store = harness.state().store();
-    assert!(store.pending_sets()?.is_empty());
-    let kept = Notes::new(store).by_id(&passport)?.ok_or("the passport")?;
-    assert_eq!(kept.place, None);
-    assert!(fake.sent().contains("no tool file_note"));
+    assert!(harness.state().store().ai_task()?.is_some());
+    assert!(shows(&harness, t.ask_task_waits()));
+    harness
+        .get_by_role_and_label(Role::Button, t.ai_review_open())
+        .click();
+    harness.run();
+    assert_eq!(harness.state().selection(), &Selection::AiReview);
     Ok(())
 }
 
@@ -692,8 +716,6 @@ fn a_question_not_answered_stays_under_it_with_its_cause_and_fix_until_asked_aga
     let mut app = App::new(store, "en");
     app.set_ask_transport(Arc::new(Replies::new(vec![
         Err("Connection refused".into()),
-        reply(200, &end_turn("In the blue folder.").to_string()),
-        // Told to search first (#314), it answers the same.
         reply(200, &end_turn("In the blue folder.").to_string()),
     ])));
     let mut harness = Harness::builder()
@@ -871,14 +893,12 @@ fn off_the_windows_thread_the_tools_are_answered_on_it() -> TestResult {
 fn a_link_to_a_note_not_read_goes_and_the_answer_says_a_source_could_not_be_checked() -> TestResult
 {
     let (store, passport) = store()?;
-    // The model only found the Note, and links it, also once told to
-    // read it (#314).
+    // The model only found the Note, and links it.
     let linked = end_turn(&format!(
         "It is in the [blue folder](oldbrainfix://note/{passport})."
     ));
     let fake = Fake::new(vec![
         tool_use("find_notes", json!({"words": ["passport"]})),
-        linked.clone(),
         linked,
     ]);
     let t = L10n::new("en");
@@ -1121,8 +1141,23 @@ fn edit_puts_a_question_into_the_field_to_ask_again_and_the_thread_keeps_it() ->
     Ok(())
 }
 
+/// Presses `key` in the question field and says what it holds then.
+fn pressed(harness: &mut Harness<'_, App>, key: Key) -> String {
+    harness.key_press(key);
+    harness.run();
+    harness.state().ask_panel().question.clone()
+}
+
+/// The questions this Device keeps for Up and Down (obf-1231).
+fn kept_history(harness: &Harness<'_, App>) -> Vec<String> {
+    oldbrainfix_core::ask_thread::history(harness.state().store()).unwrap()
+}
+
+/// Up and Down step through the questions asked as fish's history does
+/// (obf-1231): from what was typed, not filtered by it, back to the
+/// oldest, and down past it to an empty field.
 #[test]
-fn up_in_the_empty_field_fetches_the_last_question() -> TestResult {
+fn up_and_down_step_through_the_questions_asked_from_what_was_typed() -> TestResult {
     let (store, passport) = store()?;
     let fake = Fake::new(
         [
@@ -1136,32 +1171,37 @@ fn up_in_the_empty_field_fetches_the_last_question() -> TestResult {
     harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
     harness.run();
     // Nothing asked yet: Up fetches nothing.
-    harness.key_press(Key::ArrowUp);
-    harness.run();
-    assert!(harness.state().ask_panel().question.is_empty());
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "");
     ask(&mut harness, "Where is my passport?");
     ask(&mut harness, "And which drawer?");
+    assert_eq!(
+        kept_history(&harness),
+        ["Where is my passport?", "And which drawer?"]
+    );
     assert!(field(&harness, hint).accesskit_node().is_focused());
-    // With words in the field, Up leaves them.
     field(&harness, hint).type_text("Wh");
     harness.run();
-    harness.key_press(Key::ArrowUp);
-    harness.run();
-    assert_eq!(harness.state().ask_panel().question, "Wh");
-    // egui's own Up took the cursor to the start.
-    harness.key_press(Key::End);
-    harness.key_press(Key::Backspace);
-    harness.key_press(Key::Backspace);
-    harness.run();
-    assert!(harness.state().ask_panel().question.is_empty());
-    harness.key_press(Key::ArrowUp);
-    harness.run();
-    assert_eq!(harness.state().ask_panel().question, "And which drawer?");
-    // The cursor at its end.
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "And which drawer?");
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "Where is my passport?");
+    // Past the oldest nothing moves.
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "Where is my passport?");
+    assert_eq!(pressed(&mut harness, Key::ArrowDown), "And which drawer?");
+    // What was typed is the newest step, an empty field under it.
+    assert_eq!(pressed(&mut harness, Key::ArrowDown), "Wh");
+    assert_eq!(pressed(&mut harness, Key::ArrowDown), "");
+    assert_eq!(pressed(&mut harness, Key::ArrowDown), "");
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "Wh");
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "And which drawer?");
+    // The cursor at its end; what is typed then is the newest step.
     field(&harness, hint).type_text(" Left?");
     harness.run();
     assert_eq!(
         harness.state().ask_panel().question,
+        "And which drawer? Left?"
+    );
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "And which drawer?");
+    assert_eq!(
+        pressed(&mut harness, Key::ArrowDown),
         "And which drawer? Left?"
     );
     Ok(())
@@ -1441,6 +1481,15 @@ fn add_to_note_adds_the_question_and_answer_to_the_note_picked_as_a_section() ->
     harness.get_all_by_label(&added).next().unwrap().click();
     harness.run();
     assert_eq!(harness.state().selected_note(), Some(papers.id.as_str()));
+    harness.key_press(Key::Escape);
+    harness.run();
+    // Kept with the thread, it names the Note after coming back
+    // (obf-1228).
+    harness.state_mut().select(Selection::Agenda);
+    harness.run();
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert!(shows(&harness, &added));
     Ok(())
 }
 
@@ -1549,5 +1598,399 @@ fn report_answer_cuts_a_long_answer_to_fit_a_mail_and_says_so() -> TestResult {
     );
     assert!(body.ends_with(&format!("\nVersion: {}", env!("CARGO_PKG_VERSION"))));
     assert!(body.len() < answer.len(), "{body}");
+    Ok(())
+}
+
+#[test]
+fn the_guide_is_read_in_the_windows_language_on_and_off_its_thread() -> TestResult {
+    // A question about the app is answered from the user guide, in the
+    // language of the window (obf-1223).
+    for off_thread in [false, true] {
+        let (store, _) = store()?;
+        let fake = Fake::new(vec![
+            tool_use("read_guide", json!({"page": "getting-started"})),
+            end_turn("Fertig."),
+        ]);
+        let mut harness = harness_in(store, &fake, "de");
+        if off_thread {
+            harness.state_mut().set_redraw(Arc::new(|| {}));
+        }
+        harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+        harness.run();
+        field(&harness, L10n::new("de").ask_hint()).type_text("Wie fange ich an?");
+        harness.run();
+        harness.key_press(Key::Enter);
+        if off_thread {
+            harness.run_steps(3);
+            until(&mut harness, |app| !app.ask_panel().exchanges.is_empty());
+        } else {
+            harness.run();
+        }
+        let sent = fake.sent();
+        assert!(
+            sent.contains("Erste Schritte"),
+            "off its thread: {off_thread}"
+        );
+        assert!(
+            !sent.contains("Getting started"),
+            "off its thread: {off_thread}"
+        );
+    }
+    Ok(())
+}
+
+/// The thread kept on the Device of `harness`'s store (obf-1228).
+fn kept_thread(harness: &Harness<'_, App>) -> Vec<String> {
+    oldbrainfix_core::ask_thread::thread(harness.state().store())
+        .unwrap()
+        .into_iter()
+        .map(|entry| entry.question)
+        .collect()
+}
+
+#[test]
+fn the_thread_stays_through_another_place_but_what_is_hidden_from_ai_since() -> TestResult {
+    let (store, passport) = store()?;
+    let mut replies = [
+        read_then(
+            &passport,
+            &format!("In the [blue folder](oldbrainfix://note/{passport})."),
+        ),
+        read_then(&passport, "In the drawer of the desk."),
+    ]
+    .concat();
+    replies.push(end_turn("In the wallet."));
+    let fake = Fake::new(replies);
+    let t = L10n::new("en");
+    let mut harness = harness(store, &fake);
+    ask(&mut harness, "Where is my passport?");
+    ask(&mut harness, "And which drawer?");
+    assert_eq!(
+        kept_thread(&harness),
+        ["Where is my passport?", "And which drawer?"]
+    );
+    harness.state_mut().select(Selection::Agenda);
+    harness.run();
+    assert!(!shows(&harness, "And which drawer?"));
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert!(shows(&harness, "Where is my passport?"));
+    assert!(shows(&harness, "In the drawer of the desk."));
+    assert!(
+        harness
+            .query_all_by_role_and_label(Role::Link, PASSPORT)
+            .next()
+            .is_some()
+    );
+    // A follow-up is asked after the thread that came back.
+    ask(&mut harness, "And the ID card?");
+    assert!(fake.sent().contains("In the drawer of the desk."));
+
+    // Hidden from AI meanwhile, the Note is left out of it, its link's
+    // words kept (ADR 0051).
+    harness.state_mut().select(Selection::Agenda);
+    harness.run();
+    harness
+        .state()
+        .store()
+        .set_hidden_from_ai(&passport, true)?;
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    let first = &harness.state().ask_panel().exchanges[0];
+    assert!(first.sources.is_empty());
+    assert_eq!(first.answer.text, "In the blue folder.");
+    assert!(
+        harness
+            .query_all_by_role_and_label(Role::Link, PASSPORT)
+            .next()
+            .is_none()
+    );
+    assert!(!shows(&harness, t.ask_from_notes()));
+    Ok(())
+}
+
+#[test]
+fn the_thread_comes_back_after_a_restart() -> TestResult {
+    let dir = tempfile::tempdir()?;
+    let path = dir.path().join("notes.db");
+    let open = |path: &std::path::Path| -> Result<Store, Box<dyn std::error::Error>> {
+        let now = parse_time("2026-11-13T09:00:00.000Z")?;
+        Ok(Store::open(path, Box::new(move || now), || {
+            Ok(SigningKey::from_seed([7; 32]))
+        })?)
+    };
+    let store = open(&path)?;
+    let passport = Notes::new(&store).capture(PASSPORT, None, None)?.id;
+    store.set_ai_on(true)?;
+    store.set_ask_key("sk-ant-test-key")?;
+    let fake = Fake::new(read_then(&passport, "In the blue folder.").to_vec());
+    let mut first = harness(store, &fake);
+    ask(&mut first, "Where is my passport?");
+    drop(first);
+
+    let later = Fake::new(vec![end_turn("Also in the drawer.")]);
+    let mut harness = harness(open(&path)?, &later);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert!(shows(&harness, "Where is my passport?"));
+    assert!(shows(&harness, "In the blue folder."));
+    assert_eq!(
+        harness.state().ask_panel().exchanges[0].also_read,
+        vec![(passport.clone(), PASSPORT.to_string())]
+    );
+    // The questions asked stay for Up too (obf-1231).
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "Where is my passport?");
+    assert_eq!(pressed(&mut harness, Key::ArrowDown), "");
+    ask(&mut harness, "And the ID card?");
+    assert!(later.sent().contains("In the blue folder."));
+    Ok(())
+}
+
+#[test]
+fn start_over_drops_the_thread_from_the_device() -> TestResult {
+    let (store, passport) = store()?;
+    let fake = Fake::new(read_then(&passport, "In the blue folder.").to_vec());
+    let t = L10n::new("en");
+    let mut harness = harness(store, &fake);
+    ask(&mut harness, "Where is my passport?");
+    assert_eq!(kept_thread(&harness), ["Where is my passport?"]);
+    press(&mut harness, t.ask_start_over());
+    assert!(harness.state().ask_panel().exchanges.is_empty());
+    assert!(kept_thread(&harness).is_empty());
+    harness.state_mut().select(Selection::Agenda);
+    harness.run();
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert!(!shows(&harness, "Where is my passport?"));
+    // The questions asked stay for Up (obf-1231).
+    assert_eq!(kept_history(&harness), ["Where is my passport?"]);
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "Where is my passport?");
+    Ok(())
+}
+
+#[test]
+fn a_link_in_an_answer_to_another_place_keeps_the_thread_for_back() -> TestResult {
+    let (store, passport) = store()?;
+    let fake =
+        Fake::new(read_then(&passport, "Look at [the Agenda](oldbrainfix://agenda).").to_vec());
+    let mut harness = harness(store, &fake);
+    ask(&mut harness, "Where is my passport?");
+    harness
+        .get_by_role_and_label(Role::Link, "the Agenda")
+        .click();
+    harness.run();
+    assert_eq!(harness.state().selection(), &Selection::Agenda);
+    harness.key_press_modifiers(Modifiers::ALT, Key::ArrowLeft);
+    harness.run();
+    assert_eq!(harness.state().selection(), &Selection::Ask);
+    assert!(shows(&harness, "Where is my passport?"));
+    // Its link opens the place again.
+    harness
+        .get_by_role_and_label(Role::Link, "the Agenda")
+        .click();
+    harness.run();
+    assert_eq!(harness.state().selection(), &Selection::Agenda);
+    Ok(())
+}
+
+/// The size of each text drawn, out of its lists, with its words.
+fn sized(shape: &egui::Shape, into: &mut Vec<(String, f32)>) {
+    match shape {
+        egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| sized(s, into)),
+        egui::Shape::Text(text) => {
+            let job = &text.galley.job;
+            if let Some(section) = job.sections.first() {
+                into.push((text.galley.text().to_string(), section.format.font_id.size));
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The size `words` are drawn at.
+fn drawn_size(harness: &Harness<'_, App>, words: &str) -> f32 {
+    let mut texts = Vec::new();
+    for egui::epaint::ClippedShape { shape, .. } in &harness.output().shapes {
+        sized(shape, &mut texts);
+    }
+    match texts.iter().find(|(text, _)| text == words) {
+        Some((_, size)) => *size,
+        None => panic!("{words} not drawn among {texts:?}"),
+    }
+}
+
+/// The question field's text, its hint and the answers are content, 16,
+/// growing with Text size (obf-1229).
+#[test]
+fn the_question_field_shows_its_text_at_the_size_of_the_answers() -> TestResult {
+    for size in [TextSize::Normal, TextSize::Largest] {
+        let (store, passport) = store()?;
+        DeviceSettings::new(&store).set_text_size(size)?;
+        let fake = Fake::new(read_then(&passport, "In the blue folder.").to_vec());
+        let mut harness = harness(store, &fake);
+        let hint = L10n::new("en").ask_hint();
+        harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+        harness.run();
+        let hinted = drawn_size(&harness, hint);
+        ask(&mut harness, "Where is my passport?");
+        field(&harness, hint).type_text("And the ID card?");
+        harness.run();
+        let answer = drawn_size(&harness, "In the blue folder.");
+        assert_eq!(
+            drawn_size(&harness, "And the ID card?"),
+            answer,
+            "typed at {size:?}"
+        );
+        assert_eq!(hinted, answer, "the hint at {size:?}");
+        let factor = if size == TextSize::Largest { 1.3 } else { 1.0 };
+        assert!(
+            (answer - 16.0 * factor).abs() < 0.01,
+            "{answer} at {size:?}"
+        );
+    }
+    Ok(())
+}
+
+/// Every rectangle filled, out of its lists, with its fill.
+fn filled(shape: &egui::Shape, into: &mut Vec<(egui::Rect, egui::Color32)>) {
+    match shape {
+        egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| filled(s, into)),
+        egui::Shape::Rect(rect) => into.push((rect.rect, rect.fill)),
+        _ => {}
+    }
+}
+
+/// Every text drawn, out of its lists, with the colour of its first part.
+fn inked(shape: &egui::Shape, into: &mut Vec<(String, egui::Color32)>) {
+    match shape {
+        egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| inked(s, into)),
+        egui::Shape::Text(text) => {
+            if let Some(section) = text.galley.job.sections.first() {
+                into.push((text.galley.text().to_string(), section.format.color));
+            }
+        }
+        _ => {}
+    }
+}
+
+/// The bubble drawn behind `question`, and the card around it.
+fn bubble_and_card(harness: &Harness<'_, App>, question: &str) -> (egui::Rect, egui::Rect) {
+    let dark = harness.ctx.global_style().visuals.dark_mode;
+    let (tint, _) = oldbrainfix_gui::theme::question_bubble(dark);
+    let card = oldbrainfix_gui::theme::tones(&harness.ctx.global_style().visuals).card;
+    let words = harness.get_all_by_label(question).next().unwrap().rect();
+    let mut rects = Vec::new();
+    for egui::epaint::ClippedShape { shape, .. } in &harness.output().shapes {
+        filled(shape, &mut rects);
+    }
+    let around = |fill: egui::Color32| {
+        rects
+            .iter()
+            .filter(|(rect, colour)| *colour == fill && rect.contains_rect(words))
+            .map(|(rect, _)| *rect)
+            .min_by(|a, b| a.area().total_cmp(&b.area()))
+    };
+    let bubble = around(tint).expect("no bubble behind the question");
+    (bubble, around(card).expect("no card around the bubble"))
+}
+
+/// Each question stands at the right in a bubble, its answer under it at
+/// the left, as chat apps show them (obf-1230), Edit at the bubble's left.
+#[test]
+fn a_question_stands_at_the_right_in_a_bubble_above_its_answer_at_the_left() -> TestResult {
+    // A long question wraps inside the card, Edit still at its left.
+    let long = "Where did I put the passport, the ID card, the vaccination \
+        certificate, the birth certificate and the papers of the car when we \
+        moved into the flat in the spring of the year before last?";
+    for question in ["Where is my passport?", long] {
+        let (store, passport) = store()?;
+        let fake = Fake::new(read_then(&passport, "In the blue folder.").to_vec());
+        let mut harness = harness(store, &fake);
+        ask(&mut harness, question);
+        let (bubble, card) = bubble_and_card(&harness, question);
+        let answer = harness
+            .get_all_by_label("In the blue folder.")
+            .next()
+            .unwrap()
+            .rect();
+        assert!(card.max.x - bubble.max.x < 40.0, "{bubble:?} in {card:?}");
+        assert!(answer.min.x - card.min.x < 40.0, "{answer:?} in {card:?}");
+        assert!(bubble.max.y <= answer.min.y, "{bubble:?} above {answer:?}");
+        let edit = edit_of(&harness, question).rect();
+        assert!(card.min.x < edit.min.x, "{edit:?} in {card:?}");
+        assert!(edit.max.x <= bubble.min.x, "{edit:?} left of {bubble:?}");
+        if question == long {
+            assert!(bubble.height() > 50.0, "wrapped: {bubble:?}");
+        } else {
+            assert!(bubble.min.x - card.min.x > 200.0, "{bubble:?} in {card:?}");
+        }
+    }
+    Ok(())
+}
+
+/// The question not answered stands in the same bubble, with room at its
+/// left where no Edit stands (obf-1230).
+#[test]
+fn a_question_not_answered_stands_in_the_same_bubble() -> TestResult {
+    let (store, _) = store()?;
+    let mut app = App::new(store, "en");
+    app.set_ask_transport(Arc::new(Replies::new(vec![Err(
+        "Connection refused".into()
+    )])));
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1280.0, 900.0))
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        );
+    harness.run();
+    ask(&mut harness, "Tell me something");
+    let (bubble, card) = bubble_and_card(&harness, "Tell me something");
+    assert!(card.max.x - bubble.max.x < 40.0, "{bubble:?} in {card:?}");
+    assert!(bubble.min.x - card.min.x > 200.0, "{bubble:?} in {card:?}");
+    Ok(())
+}
+
+/// The bubble is the accent's container tone, its words readable on it
+/// at 4.5:1 and more in light and dark, and as big as the answers at
+/// every Text size (obf-1230).
+#[test]
+fn a_questions_bubble_is_readable_in_both_looks_at_the_answers_size() -> TestResult {
+    for (choice, size) in [
+        (ThemeChoice::Light, TextSize::Normal),
+        (ThemeChoice::Dark, TextSize::Largest),
+    ] {
+        let (store, passport) = store()?;
+        let settings = DeviceSettings::new(&store);
+        settings.set_theme(choice)?;
+        settings.set_text_size(size)?;
+        let fake = Fake::new(read_then(&passport, "In the blue folder.").to_vec());
+        let mut harness = harness(store, &fake);
+        ask(&mut harness, "Where is my passport?");
+        let dark = harness.ctx.global_style().visuals.dark_mode;
+        assert_eq!(dark, choice == ThemeChoice::Dark);
+        let (tint, _) = oldbrainfix_gui::theme::question_bubble(dark);
+        bubble_and_card(&harness, "Where is my passport?");
+        let mut texts = Vec::new();
+        for egui::epaint::ClippedShape { shape, .. } in &harness.output().shapes {
+            inked(shape, &mut texts);
+        }
+        let ink = texts
+            .iter()
+            .find(|(text, _)| text == "Where is my passport?")
+            .map(|(_, colour)| *colour)
+            .unwrap();
+        let ratio = oldbrainfix_gui::theme::contrast(ink, tint);
+        assert!(ratio >= 4.5, "{ratio} at {choice:?}");
+        assert_eq!(
+            drawn_size(&harness, "Where is my passport?"),
+            drawn_size(&harness, "In the blue folder."),
+            "at {size:?}"
+        );
+    }
     Ok(())
 }

@@ -53,7 +53,3 @@ No tool reads or writes the mark: a mark the AI can read names what is hidden, a
 - The AI may learn that something exists only where refusing gives it away: `delete_place` on a place holding a hidden Note. It learns neither what nor how many.
 - Inside `for_ai` each read of an entity walks up from it once per call while any mark is set, a few reads of the log each; without a mark nothing changes.
 - The cross-core fixture `hidden-from-ai` writes the same log from both cores and reads the same marks, hiding and refusals after each step.
-
-## Ask only reads (ADR 0058)
-
-Amended by ADR 0058 (obf-1191): the AI port and AI Tasks are gone, so no draft is checked any more; every tool the Ask panel offers runs inside `for_ai` through `Store::ask_tool`, and the mark hides as before.

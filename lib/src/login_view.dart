@@ -16,6 +16,7 @@ import 'page_bar.dart';
 import 'pairing_platform.dart';
 import 'photo_platform.dart';
 import 'place_names.dart';
+import 'spotlight.dart';
 import 'system_bars.dart';
 import 'text_marks_view.dart';
 
@@ -637,83 +638,89 @@ class _LoginSectionState extends State<LoginSection> with ReloadsOnLogChange {
                     ),
             ),
           ),
-          field(
-            'login-one-time-code',
-            t.loginOneTimeCode,
-            switch ((_otp, _code)) {
-              (final otp?, final code?) => _CodeNow(
-                code: code,
-                left: _left,
-                period: otp.period,
-                style: value,
-              ),
-              _ when login.oneTimeCode == null => Text(
-                t.loginOneTimeCodeNotSet,
-                style: empty,
-              ),
-              _ => Text(t.loginCodeUnusable, style: value),
-            },
-            actions: [
-              if (_otp != null)
-                button('login-code-copy', Icons.copy, t.loginCopy, _copyCode),
-              if (_changes) ...[
-                if (photos.available)
-                  button(
-                    'login-code-scan',
-                    Icons.qr_code_scanner,
-                    t.loginCodeScan,
-                    _reading ? null : () => unawaited(_scan(camera: true)),
-                  ),
-                if (photos.pickable)
-                  button(
-                    'login-code-picture',
-                    Icons.image_outlined,
-                    t.loginCodePicture,
-                    _reading ? null : () => unawaited(_scan(camera: false)),
-                  ),
-                button(
-                  'login-code-paste',
-                  Icons.link,
-                  t.loginCodePaste,
-                  () => unawaited(_pasteCode()),
+          // Its tip says where the code comes from, for who may set it
+          // (obf-1214).
+          Spotlight(
+            id: 'editor-login-code',
+            on: _changes,
+            child: field(
+              'login-one-time-code',
+              t.loginOneTimeCode,
+              switch ((_otp, _code)) {
+                (final otp?, final code?) => _CodeNow(
+                  code: code,
+                  left: _left,
+                  period: otp.period,
+                  style: value,
                 ),
-                if (login.oneTimeCode != null)
+                _ when login.oneTimeCode == null => Text(
+                  t.loginOneTimeCodeNotSet,
+                  style: empty,
+                ),
+                _ => Text(t.loginCodeUnusable, style: value),
+              },
+              actions: [
+                if (_otp != null)
+                  button('login-code-copy', Icons.copy, t.loginCopy, _copyCode),
+                if (_changes) ...[
+                  if (photos.available)
+                    button(
+                      'login-code-scan',
+                      Icons.qr_code_scanner,
+                      t.loginCodeScan,
+                      _reading ? null : () => unawaited(_scan(camera: true)),
+                    ),
+                  if (photos.pickable)
+                    button(
+                      'login-code-picture',
+                      Icons.image_outlined,
+                      t.loginCodePicture,
+                      _reading ? null : () => unawaited(_scan(camera: false)),
+                    ),
                   button(
-                    'login-code-remove',
-                    Icons.delete_outline,
-                    t.remove,
-                    () => unawaited(_removeCode()),
+                    'login-code-paste',
+                    Icons.link,
+                    t.loginCodePaste,
+                    () => unawaited(_pasteCode()),
                   ),
+                  if (login.oneTimeCode != null)
+                    button(
+                      'login-code-remove',
+                      Icons.delete_outline,
+                      t.remove,
+                      () => unawaited(_removeCode()),
+                    ),
+                ],
               ],
-            ],
-            under: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_heldProblem case final problem?)
-                  Text(
-                    oneTimeCodeProblemText(t, problem),
-                    key: const ValueKey('login-code-held-problem'),
-                    style: small?.copyWith(color: theme.colorScheme.error),
-                  ),
-                if (_codeProblem case final problem?)
-                  Text(
-                    problem,
-                    key: const ValueKey('login-code-problem'),
-                    style: small?.copyWith(color: theme.colorScheme.error),
-                  ),
-                ValueListenableBuilder(
-                  valueListenable: SecretClipboard.pending,
-                  builder: (context, owner, _) => owner != _codeOwner
-                      ? const SizedBox.shrink()
-                      : Text(
-                          t.loginCopiedClears(
-                            SecretClipboard.clearAfter.inSeconds,
+              under: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (_heldProblem case final problem?)
+                    Text(
+                      oneTimeCodeProblemText(t, problem),
+                      key: const ValueKey('login-code-held-problem'),
+                      style: small?.copyWith(color: theme.colorScheme.error),
+                    ),
+                  if (_codeProblem case final problem?)
+                    Text(
+                      problem,
+                      key: const ValueKey('login-code-problem'),
+                      style: small?.copyWith(color: theme.colorScheme.error),
+                    ),
+                  ValueListenableBuilder(
+                    valueListenable: SecretClipboard.pending,
+                    builder: (context, owner, _) => owner != _codeOwner
+                        ? const SizedBox.shrink()
+                        : Text(
+                            t.loginCopiedClears(
+                              SecretClipboard.clearAfter.inSeconds,
+                            ),
+                            key: const ValueKey('login-code-copied'),
+                            style: small?.copyWith(color: weak),
                           ),
-                          key: const ValueKey('login-code-copied'),
-                          style: small?.copyWith(color: weak),
-                        ),
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
           if (login.passkeys.isNotEmpty)

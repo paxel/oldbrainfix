@@ -321,6 +321,7 @@ impl Recorder for MicRecorder {
                 hand_over(&mut chunk);
             })
         };
+        crate::hang_watch::step("wait: microphone opens");
         if open.recv().unwrap_or(false) {
             self.running = Some(Running {
                 stop,
@@ -338,6 +339,7 @@ impl Recorder for MicRecorder {
     fn stop(&mut self) -> Option<Vec<u8>> {
         let running = self.running.take()?;
         running.stop.store(true, Ordering::Relaxed);
+        crate::hang_watch::step("wait: recording ends");
         drop(running.thread.join());
         let heard = std::mem::replace(
             &mut *running.heard.lock(),

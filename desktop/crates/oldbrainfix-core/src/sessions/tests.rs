@@ -367,6 +367,27 @@ fn another_one_swaps_in_place_and_the_one_swapped_keeps_its_place() -> TestResul
     Ok(())
 }
 
+/// "Another one" goes round the whole pool again and again, never
+/// between two only (obf-1219).
+#[test]
+fn another_one_goes_round_the_whole_pool_again() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let sessions = Sessions::new(&ann);
+    let t = tallies(&ann, &["A", "B", "C"], None)?;
+    let s = session(&ann, &t, 1, SessionRule::Rolling, None)?;
+    let today = day(&ann, 0);
+    assert_eq!(picked(&ann, &s, 0)?, [t[0].clone()]);
+    let mut seen = Vec::new();
+    for _ in 0..7 {
+        let now = shown(&ann, &s, 0)?.first().cloned().ok_or("a pick")?;
+        sessions.another(s.id(), &today, &now)?;
+        seen.push(now);
+    }
+    let of = |i: &[usize]| -> Vec<String> { i.iter().map(|i| t[*i].clone()).collect() };
+    assert_eq!(seen, of(&[0, 1, 2, 0, 1, 2, 0]));
+    Ok(())
+}
+
 #[test]
 fn a_tally_gone_from_the_pool_is_replaced_unless_it_has_an_entry() -> TestResult {
     let ann = device(1, "Ann")?;

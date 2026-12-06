@@ -358,7 +358,17 @@ fn nothing_is_picked_on_a_card() -> TestResult {
     let pos = at(&harness, "two");
     shift_click(&mut harness, pos);
     ctrl_c(&mut harness);
-    assert!(copied.borrow().is_empty(), "{:?}", copied.borrow());
+    // A drag over a card's text selects its words (obf-1217), never
+    // cells, which would copy as a Markdown table.
+    let copies = copied.borrow();
+    assert!(
+        copies.iter().all(|(said, _)| !said.contains('|')),
+        "{copies:?}"
+    );
+    assert!(
+        copies.iter().any(|(said, _)| said.contains("ilk")),
+        "{copies:?}"
+    );
     Ok(())
 }
 

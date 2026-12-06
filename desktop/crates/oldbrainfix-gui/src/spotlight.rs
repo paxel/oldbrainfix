@@ -17,7 +17,8 @@
 //!
 //! Each element a tip points at says where it is drawn, frame by frame,
 //! with [`anchor`]; [`Spotlights`] runs the tour over what the window
-//! drew. Tours run only where the desktop binary switches them on
+//! drew: the tip showing follows its element from frame to frame and
+//! closes in the first frame without it (obf-1214). Tours run only where the desktop binary switches them on
 //! (`App::set_spotlights`), so no test and no guide frame sees one.
 
 use std::collections::{HashMap, HashSet};
@@ -72,7 +73,7 @@ pub const ROUTINE_EDITOR: &str = "routineEditor";
 pub const SETTINGS: &str = "settings";
 
 /// Every screen's tips, in the order each tour shows them. A ticket that
-/// adds something to a screen appends its tip to that screen's list here
+/// adds something to a screen adds its tip to that screen's list here
 /// (and its sentence to `desktop/l10n/desktop_*.arb`), and never adds it
 /// to [`BEFORE_070`]: a Device that had the screen before then shows it
 /// the new tip alone.
@@ -89,6 +90,19 @@ pub const MANIFEST: &[Screen] = &[
                 id: "agenda-places",
                 anchor: "sidebar",
                 text: L10n::spot_desk_agenda_places,
+            },
+            // obf-1208, obf-1214: on Favourites in the sidebar.
+            Tip {
+                id: "agenda-favourites",
+                anchor: "favourites",
+                text: L10n::spot_desk_agenda_favourites,
+            },
+            // obf-1209, obf-1214: on Grooming in the sidebar, as the
+            // phone says it.
+            Tip {
+                id: "agenda-grooming",
+                anchor: "grooming",
+                text: L10n::spot_areas_grooming,
             },
             Tip {
                 id: "agenda-back",
@@ -172,6 +186,39 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "note-linked-from",
                 text: L10n::spot_desk_note_linked_from,
             },
+            // obf-1208, obf-1214: on the Favourite badge.
+            Tip {
+                id: "note-favourite",
+                anchor: "note-favourite",
+                text: L10n::spot_desk_note_favourite,
+            },
+            // obf-1181 to obf-1184, obf-1189, obf-1190, obf-1214: on the
+            // format bar of the Note's text.
+            Tip {
+                id: "note-format-bar",
+                anchor: "note-format-bar",
+                text: L10n::spot_desk_note_format_bar,
+            },
+            // obf-1196, obf-1214: on a Login's One-time code.
+            Tip {
+                id: "note-login-code",
+                anchor: "note-login-code",
+                text: L10n::spot_desk_note_login_code,
+            },
+            // obf-1180, obf-1214: on Outline in the Note's bar, while the
+            // text is formatted and edited here.
+            Tip {
+                id: "note-outline",
+                anchor: "note-outline",
+                text: L10n::spot_desk_note_outline,
+            },
+            // obf-1180, obf-1214: on Replace in the find bar, once it
+            // shows.
+            Tip {
+                id: "note-replace",
+                anchor: "note-replace",
+                text: L10n::spot_desk_note_replace,
+            },
         ],
     },
     Screen {
@@ -208,6 +255,13 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "place-more",
                 text: L10n::spot_desk_list_place_more,
             },
+            // obf-1205, obf-1214: on the selection bar, once two cards
+            // are selected.
+            Tip {
+                id: "list-selection",
+                anchor: "selection-bar",
+                text: L10n::spot_desk_selection_bar,
+            },
         ],
     },
     Screen {
@@ -227,6 +281,12 @@ pub const MANIFEST: &[Screen] = &[
                 id: "unsorted-steps",
                 anchor: "first-card",
                 text: L10n::spot_desk_unsorted_steps,
+            },
+            // obf-1205, obf-1214.
+            Tip {
+                id: "unsorted-selection",
+                anchor: "selection-bar",
+                text: L10n::spot_desk_selection_bar,
             },
         ],
     },
@@ -522,6 +582,8 @@ struct Tour {
     at: usize,
     /// The card's size as drawn last.
     card: Vec2,
+    /// What the light lit in the frame drawn last.
+    lit: Option<Rect>,
     /// The field that had the keyboard as it began, given it back as it
     /// ends: the quick note's text goes on being typed.
     focus: Option<Id>,
@@ -592,6 +654,12 @@ impl Spotlights {
             .as_ref()
             .and_then(|tour| tour.due.get(tour.at))
             .map(|tip| tip.id)
+    }
+
+    /// Where the light around the tip showing fell in the frame drawn
+    /// last, its element's place in that frame.
+    pub fn lit(&self) -> Option<Rect> {
+        self.tour.as_ref().and_then(|tour| tour.lit)
     }
 
     /// Before anything else of the frame takes them: while a tip shows,
@@ -714,6 +782,7 @@ impl Spotlights {
             due: fresh,
             at: 0,
             card: Vec2::new(CARD_WIDTH, FIRST_HEIGHT),
+            lit: None,
             focus: ctx.memory(|m| m.focused()),
         });
         if self.arrive_at(ctx, store, &drawn, 0) {
@@ -773,9 +842,10 @@ impl Spotlights {
         }
     }
 
-    /// Draws the tip showing: the window dimmed with its element lit,
-    /// which follows it as it moves, and the card beside it; takes the
-    /// card's buttons and a click beside it.
+    /// Draws the tip showing: the window dimmed with its element lit
+    /// where this frame drew it, so the light and the card follow it as
+    /// it moves, and the card beside it; takes the card's buttons and a
+    /// click beside it. An element this frame did not draw ends the tour.
     fn draw(&mut self, ctx: &Context, (store, t, tones): (&Store, &L10n, Tones), drawn: &Anchors) {
         let Some(tour) = &self.tour else {
             return;
@@ -785,9 +855,10 @@ impl Spotlights {
             return;
         };
         let Some(element) = drawn.get(tip.anchor) else {
-            // Gone from the screen: on to the next tip there is.
-            let from = tour.at + 1;
-            self.arrive_at(ctx, store, drawn, from);
+            // Gone from the screen (obf-1214): the tip closes, lighting
+            // nothing where the element was, and the rest of the tour
+            // stays due for the next visit.
+            self.end(ctx, store, false);
             return;
         };
         let last = tour
@@ -867,6 +938,7 @@ impl Spotlights {
         }
         if let Some(tour) = &mut self.tour {
             tour.card = card;
+            tour.lit = Some(lit);
         }
         match answer {
             Some(Answer::Next) => {

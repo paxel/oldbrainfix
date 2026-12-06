@@ -121,9 +121,9 @@ fn png() -> Made<Vec<u8>> {
     Ok(out.into_inner())
 }
 
-/// The Ask panel's tool `name` called with `args`, on a clock in UTC.
-fn call(store: &Store, name: &str, args: &Value) -> Result<ToolOutput> {
-    Ok(store.ask_tool(name, args, &|t: DateTime<Utc>| t.naive_utc()))
+/// The tool `name` called with `args` for `task`, on a clock in UTC.
+fn call(store: &Store, task: &str, name: &str, args: &Value) -> Result<ToolOutput> {
+    store.ai_tool(task, name, args, &|t: DateTime<Utc>| t.naive_utc())
 }
 
 #[test]
@@ -586,16 +586,21 @@ fn a_pack_of_everything_leaves_out_what_is_hidden_and_a_backup_keeps_it() -> Tes
 }
 
 /// What every reading tool without an id hands out, one line each.
-fn read_all(store: &Store, ids: &[(&str, &String)]) -> Made<Vec<String>> {
+fn read_all(store: &Store, task: &str, ids: &[(&str, &String)]) -> Made<Vec<String>> {
     let mut out = Vec::new();
     let mut reads = vec![
-        ("find_notes", json!({"words": ["secret", "plan"]})),
-        ("list_new", json!({"since": "2000-01-01"})),
+        ("list_notes", json!({})),
+        ("list_notes", json!({"search": "secret"})),
+        ("list_notes", json!({"which": "trash"})),
+        ("list_notes", json!({"which": "unsorted"})),
         ("list_places", json!({})),
         ("list_tags", json!({})),
         ("list_routines", json!({})),
         ("list_routines", json!({"trash": true})),
+        ("read_settings", json!({})),
         ("read_check_offs", json!({})),
+        ("read_skips", json!({})),
+        ("read_eaten_frogs", json!({})),
     ];
     for (name, id) in ids {
         let key = match *name {
@@ -605,7 +610,10 @@ fn read_all(store: &Store, ids: &[(&str, &String)]) -> Made<Vec<String>> {
         reads.push((name, json!({ key: id })));
     }
     for (name, args) in reads {
-        out.push(format!("{name} {args}: {:?}", call(store, name, &args)?));
+        out.push(format!(
+            "{name} {args}: {:?}",
+            call(store, task, name, &args)?
+        ));
     }
     Ok(out)
 }
@@ -627,8 +635,14 @@ fn for_the_ai_what_is_hidden_does_not_exist() -> TestResult {
         1,
         SessionRule::Rolling,
     )?;
-    let visible = [("read_note", &plan), ("read_note", &training)];
-    let before = read_all(&ann, &visible)?;
+    let task = ann.open_ai_task()?;
+    let visible = [
+        ("read_note", &plan),
+        ("read_note", &training),
+        ("read_tally_entries", &laps),
+        ("read_note_history", &plan),
+    ];
+    let before = read_all(&ann, &task, &visible)?;
 
     // Everything a Note can carry, in a hidden Area and on a hidden
     // Note, and a hidden Tally in the pool of the visible Session.
@@ -673,44 +687,184 @@ fn for_the_ai_what_is_hidden_does_not_exist() -> TestResult {
     assert!(!TagTree::new(&ann).tree(&HashSet::new())?.is_empty());
     assert_eq!(Search::new(&ann).notes("secret", None)?.len(), 4);
 
-    assert_eq!(read_all(&ann, &visible)?, before);
+    assert_eq!(read_all(&ann, &task, &visible)?, before);
     // Read by its id, a hidden one reads as one there never was.
     let never = "note:00000000000000000000000000000000";
+    let photo = physio.photos.first().ok_or("a photo")?.clone();
     let by_id = [
         ("read_note", json!({"id": physio.id})),
         ("read_note", json!({"id": extra})),
-        ("read_note", json!({"id": push})),
-        ("read_note", json!({"id": bag})),
+        ("read_photo", json!({"note": physio.id, "photo": photo})),
         (
             "read_attachment_text",
             json!({"file": hash, "note": physio.id}),
         ),
-        ("find_notes", json!({"place": health, "words": ["secret"]})),
+        ("list_notes", json!({"place": health})),
         ("list_routines", json!({"note": physio.id})),
+        ("read_tally_entries", json!({"note": push})),
+        ("read_ticks", json!({"note": bag})),
         ("read_check_offs", json!({"note": physio.id})),
-        ("read_check_offs", json!({"routine": routine})),
+        ("read_note_history", json!({"note": diary})),
+        ("read_session_picks", json!({"id": routine})),
     ];
     for (name, args) in by_id {
-        let hidden = format!("{:?}", call(&ann, name, &args)?);
+        let hidden = format!("{:?}", call(&ann, &task, name, &args)?);
         let mut text = args.to_string();
         let mut shown = hidden.clone();
         for id in [&physio.id, &extra, &health, &push, &bag, &diary, &routine] {
             text = text.replace(id.as_str(), never);
             shown = shown.replace(id.as_str(), never);
         }
-        let unknown = format!("{:?}", call(&ann, name, &serde_json::from_str(&text)?)?);
+        let unknown = format!(
+            "{:?}",
+            call(&ann, &task, name, &serde_json::from_str(&text)?)?
+        );
         assert_eq!(shown, unknown, "{name}");
     }
     // The user still sees all of it.
     assert_eq!(Search::new(&ann).notes("secret", None)?.len(), 4);
+    assert!(
+        ann.pending_set(&task)?
+            .ok_or("the task")?
+            .drafts()
+            .is_empty()
+    );
     Ok(())
 }
 
 #[test]
-fn a_merged_note_and_its_routines_name_nothing_hidden() -> TestResult {
+fn writes_cannot_reach_what_is_hidden() -> TestResult {
     let ann = store();
     let places = Places::new(&ann);
     let notes = Notes::new(&ann);
+    let work = places.add_area("Work")?.id;
+    let plan = notes.capture("Plan", Some(&work), None)?.id;
+    let health = places.add_area("Health")?.id;
+    let back = places.add_topic(&health, "Back")?.id;
+    let physio = notes.capture("Physio", Some(&back), None)?.id;
+    let routine = Routines::new(&ann).spawn(&physio, &schedule()?)?.id;
+    let bag = notes.capture("Bag\nShoes", Some(&health), None)?.id;
+    Checklists::new(&ann).make(&bag)?;
+    let line = Checklists::new(&ann).add(&bag, "Towel", None, false)?;
+    let diary = notes.capture("Diary", None, None)?.id;
+    ann.set_hidden_from_ai(&health, true)?;
+    ann.set_hidden_from_ai(&diary, true)?;
+    let task = ann.open_ai_task()?;
+    let never = "note:00000000000000000000000000000000";
+    let writes = [
+        ("edit_note", json!({"id": diary, "text": "x"})),
+        ("amend_note", json!({"id": physio, "text": "x"})),
+        ("file_note", json!({"id": plan, "place": health})),
+        ("file_note", json!({"id": plan, "place": back})),
+        ("file_note", json!({"id": diary, "place": work})),
+        ("merge_notes", json!({"id": plan, "into": diary})),
+        ("merge_notes", json!({"id": diary, "into": plan})),
+        (
+            "set_importance",
+            json!({"id": diary, "importance": "important"}),
+        ),
+        ("trash_note", json!({"id": diary})),
+        ("restore_note", json!({"id": diary})),
+        ("capture_note", json!({"place": back, "text": "x"})),
+        ("add_topic", json!({"area": health, "name": "x"})),
+        ("rename_place", json!({"id": health, "name": "x"})),
+        (
+            "set_area_colour",
+            json!({"colour": "#ff0000", "id": health}),
+        ),
+        ("delete_place", json!({"id": back, "notesGo": "unsorted"})),
+        ("delete_place", json!({"id": health, "notesGo": "trash"})),
+        (
+            "add_routine",
+            json!({"note": diary, "start": "2026-01-01", "times": ["08:00"]}),
+        ),
+        (
+            "reschedule_routine",
+            json!({"id": routine, "start": "2026-01-02", "times": ["09:00"]}),
+        ),
+        ("set_heads_ups", json!({"id": routine, "minutes": [20]})),
+        ("trash_routine", json!({"id": routine})),
+        (
+            "make_tally",
+            json!({"fields": [{"name": "Laps"}], "id": diary}),
+        ),
+        ("make_list", json!({"id": diary, "list": "checklist"})),
+        ("add_line", json!({"id": bag, "text": "x"})),
+        ("rename_line", json!({"id": line, "text": "x"})),
+        ("remove_line", json!({"id": line})),
+        (
+            "set_checklist_agenda",
+            json!({"agenda": "count", "id": bag}),
+        ),
+        ("make_frog", json!({"id": diary})),
+        ("set_text_format", json!({"format": "code", "id": diary})),
+        ("merge_places", json!({"id": health, "into": work})),
+    ];
+    for (name, args) in writes {
+        let hidden = format!("{:?}", call(&ann, &task, name, &args)?);
+        let mut text = args.to_string();
+        let mut shown = hidden.clone();
+        for id in [&diary, &physio, &health, &back, &routine, &bag, &line] {
+            let kind = id.split_once(':').map_or("", |(kind, _)| kind);
+            let unknown = format!("{kind}:00000000000000000000000000000000");
+            text = text.replace(id.as_str(), &unknown);
+            shown = shown.replace(id.as_str(), &unknown);
+        }
+        let unknown = format!(
+            "{:?}",
+            call(&ann, &task, name, &serde_json::from_str(&text)?)?
+        );
+        assert_eq!(shown, unknown, "{name} {args}");
+        assert!(hidden.contains("is_error: true"), "{name} {args}: {hidden}");
+    }
+    assert!(
+        ann.pending_set(&task)?
+            .ok_or("the task")?
+            .drafts()
+            .is_empty()
+    );
+    assert!(!never.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_draft_reaching_something_hidden_is_refused_whatever_writes_it() -> TestResult {
+    let ann = store();
+    let places = Places::new(&ann);
+    let notes = Notes::new(&ann);
+    let plan = notes.capture("Plan", None, None)?.id;
+    let health = places.add_area("Health")?.id;
+    let diary = notes.capture("Diary", None, None)?.id;
+    ann.set_hidden_from_ai(&health, true)?;
+    ann.set_hidden_from_ai(&diary, true)?;
+    let task = ann.open_ai_task()?;
+    // Outside the AI's view the reads see everything: the draft's
+    // check alone stands in the way.
+    assert!(ann.drafting(&task, || notes.file(&plan, &health)).is_err());
+    assert!(ann.drafting(&task, || notes.merge(&plan, &diary)).is_err());
+    assert!(ann.drafting(&task, || notes.edit(&diary, "x")).is_err());
+    assert!(
+        ann.pending_set(&task)?
+            .ok_or("the task")?
+            .drafts()
+            .is_empty()
+    );
+    ann.drafting(&task, || notes.edit(&plan, "Plan B"))?;
+    Ok(())
+}
+
+#[test]
+fn picks_history_and_a_merged_note_name_nothing_hidden() -> TestResult {
+    let ann = store();
+    let places = Places::new(&ann);
+    let notes = Notes::new(&ann);
+    let (laps, _) = tally(&ann, "Laps", None)?;
+    let (push, _) = tally(&ann, "Push-ups", None)?;
+    let training = notes.capture("Training", None, None)?.id;
+    let pool = [laps.clone(), push.clone()];
+    let session =
+        Sessions::new(&ann).spawn(&training, &schedule()?, &pool, 2, SessionRule::Rolling)?;
+    Sessions::new(&ann).pick_today(&|t: DateTime<Utc>| t.naive_utc())?;
     let health = places.add_area("Health")?.id;
     let plan = notes.capture("Plan", Some(&health), None)?.id;
     notes.file(&plan, &places.add_area("Work")?.id)?;
@@ -718,16 +872,27 @@ fn a_merged_note_and_its_routines_name_nothing_hidden() -> TestResult {
     notes.amend(&diary, "Amend secret")?;
     let reminder = Routines::new(&ann).spawn(&diary, &schedule()?)?.id;
     notes.merge(&diary, &plan)?;
-    for id in [&health, &diary] {
+    for id in [&push, &health, &diary] {
         ann.set_hidden_from_ai(id, true)?;
     }
+    let task = ann.open_ai_task()?;
+    let picks = format!(
+        "{:?}",
+        call(
+            &ann,
+            &task,
+            "read_session_picks",
+            &json!({"id": session.id()})
+        )?
+    );
+    assert!(picks.contains(&laps) && !picks.contains(&push), "{picks}");
     for (name, args) in [
+        ("read_note_history", json!({"note": plan})),
         ("read_note", json!({"id": plan})),
         ("list_routines", json!({})),
-        ("find_notes", json!({"words": ["secret"]})),
-        ("list_new", json!({"since": "2000-01-01"})),
+        ("list_notes", json!({"search": "secret"})),
     ] {
-        let out = format!("{:?}", call(&ann, name, &args)?);
+        let out = format!("{:?}", call(&ann, &task, name, &args)?);
         assert!(!out.contains("is_error: true"), "{name}: {out}");
         for hidden in [&health, &diary, &reminder] {
             assert!(!out.contains(hidden.as_str()), "{name}: {out}");
@@ -738,11 +903,13 @@ fn a_merged_note_and_its_routines_name_nothing_hidden() -> TestResult {
 }
 
 #[test]
-fn a_sessions_pool_reads_without_its_hidden_tallies() -> TestResult {
+fn a_sessions_pool_keeps_its_hidden_tallies_and_a_place_holding_one_stays() -> TestResult {
     let ann = store();
+    let places = Places::new(&ann);
     let notes = Notes::new(&ann);
     let (laps, _) = tally(&ann, "Laps", None)?;
     let (push, _) = tally(&ann, "Push-ups", None)?;
+    let (sit, _) = tally(&ann, "Sit-ups", None)?;
     let training = notes.capture("Training", None, None)?.id;
     Sessions::new(&ann).make(
         &training,
@@ -751,13 +918,32 @@ fn a_sessions_pool_reads_without_its_hidden_tallies() -> TestResult {
         SessionRule::Rolling,
     )?;
     ann.set_hidden_from_ai(&push, true)?;
-    let read = call(&ann, "read_note", &json!({"id": training}))?;
+    let home = places.add_area("Home")?.id;
+    let diary = notes.capture("Diary", Some(&home), None)?.id;
+    ann.set_hidden_from_ai(&diary, true)?;
+    let task = ann.open_ai_task()?;
+    let read = call(&ann, &task, "read_note", &json!({"id": training}))?;
     assert!(!format!("{read:?}").contains(&push), "{read:?}");
-    assert!(format!("{read:?}").contains(&laps), "{read:?}");
-    // The user still holds both.
+    let set = call(
+        &ann,
+        &task,
+        "set_session",
+        &json!({"id": training, "pool": [sit]}),
+    )?;
+    assert!(!set.is_error, "{set:?}");
+    let deleted = call(
+        &ann,
+        &task,
+        "delete_place",
+        &json!({"id": home, "notesGo": "unsorted"}),
+    )?;
+    assert!(deleted.is_error, "{deleted:?}");
+    ann.accept_pending(&task)?;
     let setup = Sessions::new(&ann)
         .setup_of(&training)?
         .ok_or("a Session")?;
-    assert_eq!(setup.pool, [laps, push]);
+    assert_eq!(setup.pool, [sit, push]);
+    assert!(places.area_by_id(&home)?.is_some());
+    assert_eq!(notes.by_id(&diary)?.and_then(|n| n.place), Some(home));
     Ok(())
 }

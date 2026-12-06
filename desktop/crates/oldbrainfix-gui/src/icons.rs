@@ -267,6 +267,9 @@ pub const OUTLINE: char = '\u{e669}';
 /// phone's row; `schedule`: its Later.
 pub const GROOMING: char = '\u{ef56}';
 pub const LATER: char = '\u{e556}';
+/// `swap_vert`: Grooming's Turn round on places of one name (obf-1221),
+/// as the phone's.
+pub const TURN_ROUND: char = '\u{e627}';
 
 /// How the phone draws each of the core's Area and Topic icons: the
 /// codepoints of the Material icons named, as Flutter's `icons.dart`

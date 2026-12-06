@@ -193,6 +193,56 @@ void main() {
     expect(store.recentlyFiledInto, [travel.id]);
   });
 
+  testWidgets('New Area… with a taken name says so and makes nothing '
+      '(obf-1220)', (tester) async {
+    final picked = await open(tester);
+    // The filter's text is another Area's name: the reason shows at once.
+    await tester.enterText(find.byType(TextField), 'work ');
+    await tester.pumpAndSettle();
+    await tap(tester, key('file-into-new-area'));
+    expect(find.text(en.areaNameTaken), findsOneWidget);
+    final create = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.widgetWithText(TextButton, en.create),
+    );
+    expect(tester.widget<TextButton>(create).onPressed, isNull);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(places.areas(), hasLength(2));
+    expect(picked, isEmpty);
+  });
+
+  testWidgets('New Topic… refuses a Topic name of its Area, not of another', (
+    tester,
+  ) async {
+    final picked = await open(tester);
+    final field = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextField),
+    );
+    await tap(tester, key('file-into-new-topic-${work.id}'));
+    await tester.enterText(field, 'meetings');
+    await tester.pump();
+    expect(find.text(en.topicNameTaken), findsOneWidget);
+    final create = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.widgetWithText(TextButton, en.create),
+    );
+    expect(tester.widget<TextButton>(create).onPressed, isNull);
+
+    await tester.enterText(field, 'Kitchen');
+    await tester.pump();
+    expect(find.text(en.topicNameTaken), findsNothing);
+    await tap(tester, create);
+
+    final made = places.topics(work.id).singleWhere((t) => t.name == 'Kitchen');
+    expect(made.id, isNot(kitchen.id));
+    expect(picked, [made.id]);
+    expect(places.topics(work.id), hasLength(2));
+  });
+
   testWidgets('a name dialog left with Cancel makes nothing and stays', (
     tester,
   ) async {

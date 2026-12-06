@@ -1,10 +1,10 @@
-Old Brain Fix is a note and reminder app for Android. A desktop app for Linux, Windows and macOS uses the same data. There is no account and no server; all data is stored on the user's own devices.
+Old Brain Fix is a note and reminder app for Android. A desktop app for Linux, Windows and macOS uses the same data. All data is stored on the user's own devices.
 
 <b>Capture</b>
-• Text, photo and voice Notes, opened from the + button, home-screen widgets, Quick Settings tiles, app shortcuts, or a hardware button where the phone allows assigning one.
+• Text, photo and voice Notes, opened from the + button, home-screen widgets, Quick Settings tiles, app shortcuts, or a hardware button where the phone allows one.
 • Content shared from other apps is saved as a Note.
 • Print to Old Brain Fix from any app; the page comes in as a PDF.
-• Each Note records the time of capture. Optional: the location (shown as a Named Place such as "Home" when one matches), the current calendar event and the connected Bluetooth device.
+• Each Note records the time of capture. Optional: the location (as a Named Place such as "Home"), the current calendar event and the connected Bluetooth device.
 • Voice Notes are transcribed on the device with Whisper (English and German). The speech model (148 MB) is downloaded once, on request.
 • Text in photos and screenshots is recognised on the device with RustO.
 • Transcripts and recognised text are included in search.
@@ -14,13 +14,13 @@ Old Brain Fix is a note and reminder app for Android. A desktop app for Linux, W
 • New Notes are kept in Unsorted. A notification (Nudge) reports Unsorted Notes at a set interval; Quiet Hours suppress it at night.
 • Notes are filed into Areas and Topics (two levels), each with a colour and an icon; tags nest, such as #life/health.
 • Notes can be edited, amended and merged. Deleted items stay in the trash for 30 days.
-• A Note can become a Checklist, a Shopping List whose items come back after a set number of days, weeks, months or years, a Tally with entries and charts, or a Session that picks Tallies. Its text can be formatted with headings, lists, tables, code blocks, boxes to tick and links that open other Notes and places in the app.
+• A Note can become a Checklist, a Shopping List whose items come back after a set time, a Tally with entries and charts, or a Session that picks Tallies. Its text can be formatted with headings, lists, tables, code blocks, boxes to tick and links that open other Notes and places in the app.
 
 <b>Routines and Reminders</b>
 • Any Note can have Reminders (one time) and Routines (repeating by a recurrence rule, several times a day if needed). Heads-ups can warn ahead of time.
-• Alarms ring at the exact minute, also on the lock screen, and are restored after a restart. This requires the "Alarms & reminders" permission.
+• Alarms ring at the exact minute, also on the lock screen, and survive a restart. This requires the "Alarms & reminders" permission.
 • An alarm that is neither marked Done nor snoozed rings again at a set interval (Re-nag, default 10 minutes). Optionally, after a set number of repeats it is shown as a full-screen alarm with sound.
-• The Agenda lists today's Routines and Reminders, missed ones and the number of Unsorted Notes. It is also available as a home-screen widget.
+• The Agenda lists today's Routines and Reminders, missed ones and the number of Unsorted Notes. It is also a home-screen widget.
 • Each Routine has a history with streak and adherence.
 • Routines and Reminders can be written to a device calendar or exported as an ICS file.
 
@@ -28,14 +28,16 @@ Old Brain Fix is a note and reminder app for Android. A desktop app for Linux, W
 • Phone and desktop sync directly over the local network (TLS, paired by QR code or typed code), through a shared folder such as Syncthing or Nextcloud (end-to-end encrypted), or through an encrypted file sent with any app.
 • A single Area can be shared with another person. Other Areas are not shared.
 • Your Profile unites all of your Devices. Your name, a unique code and an optional picture show on the Notes you share with others.
-• A Note can be sent to another person as a file, together with its Routines and Reminders. The receiver can accept or decline it.
+• A Note can be sent to another person as a file, with its Routines and Reminders, to accept or decline.
 • Notes, Topics or whole Areas go to people as a Pack of copies, and to other apps as AXT files.
 
 <b>Privacy and security</b>
 • No account, no server, no analytics, no advertising.
 • The app uses the network only for sync, the speech model download and Ask: your question and the Notes the AI model reads go to the provider you entered.
 • Optional App Lock (PIN, fingerprint) and Area Locks. Capture and alarms keep working while locked.
+• Logins keep passwords, one-time codes and, from Android 14, passkeys, and fill them into apps and the browser (Autofill).
 • Encrypted Backups (Argon2id, XChaCha20-Poly1305) into a chosen folder, optionally weekly, with a printable Recovery Sheet. Optionally, Android's backup to Google stores the encrypted Backup file and nothing else.
+• Legacy Contacts open your Backups, sealed for them, only with their printed Legacy Sheet.
 
 <b>Other</b>
 • English and German. Light and dark theme. Text in three sizes.

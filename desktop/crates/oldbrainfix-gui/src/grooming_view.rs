@@ -7,16 +7,21 @@
 //! and forgets what it found. Each group shows its Notes with their
 //! places, what Do it does, Do it and Later; Later hides it until the
 //! place is shown again. Older versions and Notes of one subject
-//! (obf-1210) show as duplicates do, Do it merging them into one. A kind of group the core adds gets its words in
-//! the window ([`GroupShown`]); this page draws every kind alike.
+//! (obf-1210) show as duplicates do, Do it merging them into one. Two
+//! Areas, or two Topics of one Area, of one name (obf-1221) show what
+//! each holds instead of Notes; Do it merges the second into the first,
+//! Turn round swaps the two, and Rename names one anew. A kind of group
+//! the core adds gets its words in the window ([`GroupShown`]); this
+//! page draws every kind alike.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use egui::{Color32, Id, RichText, Role, Sense, Ui, WidgetInfo};
-use oldbrainfix_core::{Day, Grooming, GroomingGroup, Store, WallClock};
+use oldbrainfix_core::places::name_key;
+use oldbrainfix_core::{Day, Grooming, GroomingGroup, Notes, Places, SameName, Store, WallClock};
 
 use crate::app::{Wall, agenda_card, list_scroll};
 use crate::design;
@@ -56,6 +61,15 @@ enum State {
     Failed,
 }
 
+/// What a place of one name holds (obf-1221), and whether this Device
+/// may rename it.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Holds {
+    pub notes: usize,
+    pub topics: usize,
+    pub renamable: bool,
+}
+
 /// The place Grooming's search and what it found, while it shows.
 #[derive(Default)]
 pub struct GroomingPlace {
@@ -63,6 +77,13 @@ pub struct GroomingPlace {
     /// Whether a group was put off with Later since it was shown: with
     /// none left, it is not "Nothing to tidy up.".
     put_off: bool,
+    /// What each place of one name holds, by its id, read from the
+    /// window's store once the groups are there and after each change
+    /// ([`GroomingPlace::settle`]), never per frame.
+    holds: HashMap<String, Holds>,
+    /// The keys of the groups of places of one name turned round: the
+    /// one kept is merged into the other.
+    turned: HashSet<String>,
 }
 
 impl GroomingPlace {
@@ -92,15 +113,35 @@ impl GroomingPlace {
         };
     }
 
-    /// Searches on the window's own `store`, at once.
-    pub fn search_now(&mut self, store: &Store, wall: &WallClock) {
+    /// Searches on the window's own `store`, at once, and reads what the
+    /// places of one name hold there.
+    pub fn search_now(&mut self, store: &Store, wall: &WallClock) -> oldbrainfix_core::Result<()> {
         self.state = State::Idle;
         let found = search(store, wall, &|| false);
         self.found(found);
+        let settled = self.settle(store);
+        if settled.is_err() {
+            self.state = State::Failed;
+        }
+        settled
     }
 
     /// Takes the search's answer in once it is there; whether it came.
-    pub fn arrived(&mut self) -> bool {
+    /// What the places of one name hold is then read from `store`, the
+    /// window's.
+    pub fn arrived(&mut self, store: &Store) -> oldbrainfix_core::Result<bool> {
+        if !self.answered() {
+            return Ok(false);
+        }
+        if let Err(e) = self.settle(store) {
+            // Nothing is offered on a half read; it is not "nothing found".
+            self.state = State::Failed;
+            return Err(e);
+        }
+        Ok(true)
+    }
+
+    fn answered(&mut self) -> bool {
         let State::Searching(running) = &self.state else {
             return false;
         };
@@ -167,7 +208,111 @@ impl GroomingPlace {
     pub fn leave(&mut self) {
         self.state = State::Idle;
         self.put_off = false;
+        self.holds.clear();
+        self.turned.clear();
     }
+
+    /// The groups of places of one name in `store` that no longer clash,
+    /// as one was merged, renamed or deleted, go; what the others hold
+    /// is read anew. As the phone's `_settle`. Read wrong, what shows
+    /// stays as it was.
+    pub fn settle(&mut self, store: &Store) -> oldbrainfix_core::Result<()> {
+        let State::Found(groups) = &self.state else {
+            return Ok(());
+        };
+        let places = Places::new(store);
+        let mut gone = Vec::new();
+        for (at, group) in groups.iter().enumerate() {
+            if let GroomingGroup::SameName(s) = group
+                && !clashes(&places, s)?
+            {
+                gone.push(at);
+            }
+        }
+        let notes = Notes::new(store);
+        let mut holds = HashMap::new();
+        for (at, group) in groups.iter().enumerate() {
+            if gone.contains(&at) {
+                continue;
+            }
+            let GroomingGroup::SameName(s) = group else {
+                continue;
+            };
+            for id in [&s.keep, &s.other] {
+                let area = match places.topic_by_id(id)? {
+                    Some(topic) => topic.area_id,
+                    None => id.clone(),
+                };
+                let topics = if s.area_id.is_none() {
+                    places.topics(id)?.len()
+                } else {
+                    0
+                };
+                let held = Holds {
+                    notes: notes.count_inside(id)?,
+                    topics,
+                    renamable: !store.is_legacy_space()? && store.may_manage(Some(&area))?,
+                };
+                holds.insert(id.clone(), held);
+            }
+        }
+        if let State::Found(groups) = &mut self.state {
+            let mut at = 0;
+            groups.retain(|_| {
+                at += 1;
+                !gone.contains(&(at - 1))
+            });
+        }
+        self.holds = holds;
+        Ok(())
+    }
+
+    /// What the place of one name `id` holds, as last read.
+    pub fn holds(&self, id: &str) -> Holds {
+        self.holds.get(id).copied().unwrap_or_default()
+    }
+
+    /// Turn round: the group `key` names merges the other way, or back.
+    pub fn turn(&mut self, key: &str) {
+        if !self.turned.remove(key) {
+            self.turned.insert(key.to_string());
+        }
+    }
+
+    /// The two places of one name of `same` as shown: the one merged
+    /// into first, the one merged second.
+    pub fn pair<'s>(&self, same: &'s SameName) -> (&'s str, &'s str) {
+        if self.turned.contains(&same_key(same)) {
+            (&same.other, &same.keep)
+        } else {
+            (&same.keep, &same.other)
+        }
+    }
+}
+
+/// Whether the two places of `same` still have one name: both there, two
+/// Areas or two Topics of its Area.
+fn clashes(places: &Places<'_>, same: &SameName) -> oldbrainfix_core::Result<bool> {
+    let key = |id: &str| -> oldbrainfix_core::Result<Option<String>> {
+        if same.area_id.is_none() {
+            return Ok(places.area_by_id(id)?.map(|a| name_key(&a.name)));
+        }
+        Ok(places
+            .topic_by_id(id)?
+            .filter(|t| Some(&t.area_id) == same.area_id.as_ref())
+            .map(|t| name_key(&t.name)))
+    };
+    let kept = key(&same.keep)?;
+    Ok(kept.is_some() && kept == key(&same.other)?)
+}
+
+/// Whether Turn round is offered on `same`: never where a help Area is
+/// kept, as merging it away would delete the app's own Area, which What's
+/// new brings back.
+pub fn may_turn(same: &SameName) -> bool {
+    // The help Areas' ids all start as the one of nobody does.
+    let help = oldbrainfix_core::help_notes::area_id("");
+    same.mergeable && !same.keep.starts_with(&help)
 }
 
 /// Searches `store` for the groups; the desktop has no Area Locks, so
@@ -189,7 +334,14 @@ pub fn group_key(group: &GroomingGroup) -> String {
         GroomingGroup::ImportArea(a) => format!("importArea:{}", a.area_id),
         GroomingGroup::OlderVersions(v) => format!("olderVersions:{}", v.keep),
         GroomingGroup::OneSubject(o) => format!("oneSubject:{}", o.keep),
+        GroomingGroup::SameName(s) => same_key(s),
     }
+}
+
+/// What names a group of places of one name: the two as found, turned
+/// round or not.
+fn same_key(same: &SameName) -> String {
+    format!("sameName:{}:{}", same.keep, same.other)
 }
 
 /// The day an import Area was made, as a group names it: "3 Nov" or
@@ -220,7 +372,32 @@ pub struct NoteShown {
 pub struct GroupShown {
     pub key: String,
     pub proposal: String,
+    /// Under the proposal: for places of one name (obf-1221), what Do it
+    /// does or that they cannot be merged, then what each holds.
+    pub lines: Vec<String>,
     pub notes: Vec<NoteShown>,
+    /// Whether it has Do it: not for places of one name that may not be
+    /// merged.
+    pub do_it: bool,
+    /// Whether it has Turn round.
+    pub turn: bool,
+    /// Rename's words and the place it renames, where it has Rename.
+    pub rename: Option<(String, String)>,
+}
+
+impl GroupShown {
+    /// The rest of a group of Notes: no lines, Do it and Later only.
+    pub fn doable() -> Self {
+        GroupShown {
+            key: String::new(),
+            proposal: String::new(),
+            lines: Vec::new(),
+            notes: Vec::new(),
+            do_it: true,
+            turn: false,
+            rename: None,
+        }
+    }
 }
 
 /// What the page shows under its heading.
@@ -240,6 +417,10 @@ pub enum GroomingAsked {
     DoIt(String),
     /// Hides the group with this key until the place shows again.
     Later(String),
+    /// Swaps the two places of one name of the group with this key.
+    Turn(String),
+    /// Renames the Area or Topic with this id.
+    Rename(String),
 }
 
 /// The place Grooming: its heading, then "Searching…", the groups, or
@@ -292,7 +473,8 @@ pub fn page(
     });
 }
 
-/// One group on its card: what Do it does, its Notes, Do it and Later.
+/// One group on its card: what Do it does, its lines, its Notes, then
+/// Later, Rename, Turn round and Do it, those it has.
 fn group_card(ui: &mut Ui, t: &L10n, group: &GroupShown, asked: &mut Vec<GroomingAsked>) {
     let text = ui.visuals().text_color();
     ui.add_space(4.0);
@@ -301,20 +483,48 @@ fn group_card(ui: &mut Ui, t: &L10n, group: &GroupShown, asked: &mut Vec<Groomin
             .size(theme::content(ui, 16.0))
             .color(text),
     );
+    for line in &group.lines {
+        ui.add_space(2.0);
+        ui.label(
+            RichText::new(line)
+                .size(theme::content(ui, 14.0))
+                .color(text),
+        );
+    }
     for note in &group.notes {
         ui.add_space(4.0);
         note_row(ui, note, asked);
     }
     ui.add_space(6.0);
-    // As the phone's: Later a text button, Do it outlined after it.
+    // As the phone's: Later, Rename and Turn round text buttons, Do it
+    // outlined after them; without Do it, Rename is the outlined one.
     ui.horizontal(|ui| {
         if design::text_button(ui, icons::LATER, t.desk_grooming_later()).clicked() {
             asked.push(GroomingAsked::Later(group.key.clone()));
         }
-        ui.add_space(8.0);
-        let doit = RichText::new(t.desk_grooming_do_it()).color(text);
-        if ui.button(doit).clicked() {
-            asked.push(GroomingAsked::DoIt(group.key.clone()));
+        if let Some((words, id)) = &group.rename {
+            ui.add_space(8.0);
+            let renamed = if group.do_it {
+                design::text_button(ui, icons::EDIT, words)
+            } else {
+                ui.button(RichText::new(words).color(text))
+            };
+            if renamed.clicked() {
+                asked.push(GroomingAsked::Rename(id.clone()));
+            }
+        }
+        if group.turn {
+            ui.add_space(8.0);
+            if design::text_button(ui, icons::TURN_ROUND, t.grooming_same_turn()).clicked() {
+                asked.push(GroomingAsked::Turn(group.key.clone()));
+            }
+        }
+        if group.do_it {
+            ui.add_space(8.0);
+            let doit = RichText::new(t.desk_grooming_do_it()).color(text);
+            if ui.button(doit).clicked() {
+                asked.push(GroomingAsked::DoIt(group.key.clone()));
+            }
         }
     });
     ui.add_space(4.0);

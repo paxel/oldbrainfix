@@ -1,0 +1,234 @@
+{
+  "notes": [
+    {
+      "id": "note:00000000000000000000000000000003",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:42.000Z",
+          "entity": "note:00000000000000000000000000000003",
+          "kind": "filed",
+          "before": "topic:00000000000000000000000000000002",
+          "after": null,
+          "format": null,
+          "by": "Ada L.",
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:19.000Z",
+          "entity": "note:00000000000000000000000000000003",
+          "kind": "filed",
+          "before": null,
+          "after": "topic:00000000000000000000000000000002",
+          "format": null,
+          "by": "Ada L.",
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:19.000Z",
+          "entity": "note:00000000000000000000000000000003",
+          "kind": "captured",
+          "before": null,
+          "after": "Ask about backups",
+          "format": "plain",
+          "by": "Ada L.",
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:help-00000000000000000000000000000001-whats-new-0.4.0",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:41.000Z",
+          "entity": "note:help-00000000000000000000000000000001-whats-new-0.4.0",
+          "kind": "trashed",
+          "before": null,
+          "after": null,
+          "format": null,
+          "by": "Ada L.",
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:37.000Z",
+          "entity": "note:help-00000000000000000000000000000001-whats-new-0.4.0",
+          "kind": "filed",
+          "before": "area:help-00000000000000000000000000000001",
+          "after": "area:help-000000000000000000000000000000f1",
+          "format": null,
+          "by": "Ada L.",
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:06.000Z",
+          "entity": "note:help-00000000000000000000000000000001-whats-new-0.4.0",
+          "kind": "filed",
+          "before": null,
+          "after": "area:help-00000000000000000000000000000001",
+          "format": null,
+          "by": "Ada L.",
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:06.000Z",
+          "entity": "note:help-00000000000000000000000000000001-whats-new-0.4.0",
+          "kind": "captured",
+          "before": null,
+          "after": "What's new in 0.4.0\n\nAdded\n• Help Notes.",
+          "format": "plain",
+          "by": "Ada L.",
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:help-00000000000000000000000000000001-whats-new-0.4.1",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:43.000Z",
+          "entity": "note:help-00000000000000000000000000000001-whats-new-0.4.1",
+          "kind": "filed",
+          "before": "area:help-000000000000000000000000000000f1",
+          "after": null,
+          "format": null,
+          "by": "Ada L.",
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:38.000Z",
+          "entity": "note:help-00000000000000000000000000000001-whats-new-0.4.1",
+          "kind": "filed",
+          "before": "area:help-00000000000000000000000000000001",
+          "after": "area:help-000000000000000000000000000000f1",
+          "format": null,
+          "by": "Ada L.",
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:11.000Z",
+          "entity": "note:help-00000000000000000000000000000001-whats-new-0.4.1",
+          "kind": "filed",
+          "before": null,
+          "after": "area:help-00000000000000000000000000000001",
+          "format": null,
+          "by": "Ada L.",
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:11.000Z",
+          "entity": "note:help-00000000000000000000000000000001-whats-new-0.4.1",
+          "kind": "captured",
+          "before": null,
+          "after": "What's new in 0.4.1\n\nFixed\n• A thing.",
+          "format": "plain",
+          "by": "Ada L.",
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:help-000000000000000000000000000000f1-whats-new-0.4.0",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:44.000Z",
+          "entity": "note:help-000000000000000000000000000000f1-whats-new-0.4.0",
+          "kind": "filed",
+          "before": "area:help-000000000000000000000000000000f1",
+          "after": null,
+          "format": null,
+          "by": "Ada L.",
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:31.000Z",
+          "entity": "note:help-000000000000000000000000000000f1-whats-new-0.4.0",
+          "kind": "filed",
+          "before": null,
+          "after": "area:help-000000000000000000000000000000f1",
+          "format": null,
+          "by": "Ada L.",
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:30.000Z",
+          "entity": "note:help-000000000000000000000000000000f1-whats-new-0.4.0",
+          "kind": "captured",
+          "before": null,
+          "after": "What's new in 0.4.0\n\nAdded\n• Help Notes.",
+          "format": "plain",
+          "by": "Ada L.",
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:help-000000000000000000000000000000f1-whats-new-0.5.0",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:45.000Z",
+          "entity": "note:help-000000000000000000000000000000f1-whats-new-0.5.0",
+          "kind": "filed",
+          "before": "area:help-000000000000000000000000000000f1",
+          "after": null,
+          "format": null,
+          "by": "Ada L.",
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:35.000Z",
+          "entity": "note:help-000000000000000000000000000000f1-whats-new-0.5.0",
+          "kind": "filed",
+          "before": null,
+          "after": "area:help-000000000000000000000000000000f1",
+          "format": null,
+          "by": "Ada L.",
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:34.000Z",
+          "entity": "note:help-000000000000000000000000000000f1-whats-new-0.5.0",
+          "kind": "captured",
+          "before": null,
+          "after": "What's new in 0.5.0\n\nAdded\n• More.",
+          "format": "plain",
+          "by": "Ada L.",
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:late",
+      "history": [
+        {
+          "at": "2026-01-01T10:00:54.000Z",
+          "entity": "note:late",
+          "kind": "filed",
+          "before": "area:help-00000000000000000000000000000001",
+          "after": "area:help-000000000000000000000000000000f1",
+          "format": null,
+          "by": "Ada L.",
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:51.000Z",
+          "entity": "note:late",
+          "kind": "filed",
+          "before": null,
+          "after": "area:help-00000000000000000000000000000001",
+          "format": null,
+          "by": "Ada L.",
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:00:50.000Z",
+          "entity": "note:late",
+          "kind": "captured",
+          "before": null,
+          "after": "Read the guide",
+          "format": "plain",
+          "by": "Ada L.",
+          "mayUse": false
+        }
+      ]
+    }
+  ]
+}

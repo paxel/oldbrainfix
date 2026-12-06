@@ -349,6 +349,9 @@
   getippten Text schon eingesetzt; dann legen sie das Thema oder den Bereich an und die Notiz darin
   ab. Neues Thema … gibt es nur in Erweitert, in einem geteilten Bereich nur für einen Verwalter. Auf dem Handy
   zeigt ein gesperrter Bereich, der nicht offen ist, keine Themen und bietet Neues Thema … nicht an.
+  Einen Namen gibt es je Ebene nur einmal, gleich in welcher Schreibweise: Keine zwei Bereiche und
+  keine zwei Themen eines Bereichs heißen gleich, darum graut ein vergebener Name hier und in der
+  Bereichsliste Anlegen oder Umbenennen aus und sagt unter dem Feld, warum.
 </p>
 <p>
   Ein Bereich hat eine Farbe und ein Symbol, ein Thema nur ein Symbol, in der Farbe seines
@@ -420,7 +423,7 @@
 
 <guide-box name="grooming">
 <h2>Deine Notizen aufräumen</h2>
-<p>Finde Doppel, ältere Fassungen, leere Notizen, erledigte Checklisten und Notizen, die ein Import liegen ließ.</p>
+<p>Finde Doppel, ältere Fassungen, leere Notizen, erledigte Checklisten, Notizen, die ein Import liegen ließ, und Bereiche oder Themen desselben Namens.</p>
 <box-tab device="phone" alt="Aufräumen mit zwei Notizen desselben Textes und dem, was Erledigen tut">
 <li>Tippe <strong>Suchen und stöbern</strong> auf der Agenda.</li>
 <li>Tippe <strong>Aufräumen</strong> unter Favoriten.</li>
@@ -433,7 +436,7 @@
 </box-tab>
 <box-more>
 <p>
-  Aufräumen findet fünf Arten von Gruppen. Genaue Doppel sind Notizen derselben Art und desselben
+  Aufräumen findet sechs Arten von Gruppen. Genaue Doppel sind Notizen derselben Art und desselben
   Textes, mit denselben Fotos, Aufnahmen und Dateien, denselben Zeilen und bei einem Zugang jedem
   Feld gleich, auch dem Passwort, und ohne Ergänzung. Derselbe Text an einem Ort an verschiedenen
   Tagen ist ein Tagebuch und kein Doppel. Kram ist eine leere Notiz, eine ohne Text, Aufnahme,
@@ -447,10 +450,22 @@
   Ältere Fassungen sind Notizen, von denen eine wie die Kopie einer anderen heißt, etwa „Plan
   (conflicted copy)“, „sync-conflict“, „(1)“ oder „Kopie“, oder mindestens 80 % der Zeilen einer
   anderen enthält. Notizen über dieselbe Sache haben denselben Titel oder dieselben #Wörter, nur
-  wenige und kein Tagebuch, oder viele seltene Wörter gemeinsam; Zugänge mit demselben
-  Benutzernamen für dieselbe Webadresse oder App sind ebenfalls eine Sache. Checklisten,
+  wenige und kein Tagebuch, oder viele seltene Wörter gemeinsam. Zugänge, Checklisten,
   Einkaufslisten, Strichlisten und Einheiten nehmen an keinem teil, und die eigenen Konflikte der
   App sind keine älteren Fassungen. Jede Gruppe sagt, warum sie gefunden wurde.
+</p>
+<p>
+  Zwei Bereiche oder zwei Themen eines Bereichs haben denselben Namen, wenn sie sich nur in Groß-
+  und Kleinschreibung oder in Leerzeichen an den Enden unterscheiden; so ein Paar kommt durch die
+  Synchronisierung, einen geteilten Bereich, ein Paket oder einen Import, denn wo du einen Namen
+  gibst, wird ein vergebener abgelehnt. Der erste ist der eigene Bereich „Old Brain Fix“ der App, sonst der
+  zuerst geschriebene. Erledigen führt den zweiten mit dem ersten zusammen: Seine Notizen und Themen
+  kommen in den ersten, ein Thema mit dem Namen eines Themas dort wird mit diesem zusammengeführt,
+  und der zweite ist weg; der erste behält Namen, Farbe und Symbol. Das lässt sich nicht
+  rückgängig machen. Zwei Bereiche werden nur zusammengeführt, wenn sie mit denselben Geräten und
+  Rollen geteilt sind oder mit niemandem, keiner eine Bereichssperre hat und dieses Gerät beide
+  verwaltet; sonst nennt die Gruppe nur den doppelten Namen, und ein neuer Name für einen hält sie
+  auseinander.
 </p>
 <p>
   Jede Gruppe zeigt ihre Notizen mit ihren Orten und was Erledigen tut. Bei Doppeln behält Erledigen
@@ -474,13 +489,19 @@
   zu ist, um auch die gesperrten Bereiche zu durchsuchen; lehnst du ab, durchsucht es nur die
   offenen. Ein Tippen auf eine Notiz öffnet sie, und was Erledigen in den Papierkorb gelegt hat,
   bietet es oben zum Zurückholen an; nach einem Zusammenführen sagt es oben, wie viele Notizen
-  zusammengeführt wurden, und bietet an, es rückgängig zu machen.
+  zusammengeführt wurden, und bietet an, es rückgängig zu machen. Bei zwei Orten desselben Namens
+  sagt die Gruppe, was jeder enthält; <strong>Umdrehen</strong> tauscht den ersten und den zweiten,
+  außer wenn der erste der eigene Bereich der App ist, und <strong>Den zweiten umbenennen</strong> fragt nach einem neuen Namen für den zweiten.
 </p>
 <p>
   Am Computer, der keine Bereichssperren hat, fragt es vorher nichts. Ein Klick auf eine Notiz
   öffnet sie im Notiz-Dialog. Nach Erledigen sagt das Fenster oben, wie viele Notizen gingen, etwa
   „2 Notizen in den Papierkorb gelegt.“ oder „2 Notizen mit ‚Gartenplan‘ zusammengeführt.“; Strg+Z
-  oder Bearbeiten ▸ Rückgängig holt sie zurück oder macht das Zusammenführen rückgängig.
+  oder Bearbeiten ▸ Rückgängig holt sie zurück oder macht das Zusammenführen rückgängig. Bei zwei
+  Orten desselben Namens sagt die Gruppe, was jeder enthält; <strong>Umdrehen</strong> tauscht den
+  ersten und den zweiten, außer wenn der erste der eigene Bereich der App ist, und <strong>Den
+  zweiten umbenennen</strong> fragt nach einem neuen Namen für den zweiten. Zusammengeführt oder
+  umbenannt geht die Gruppe, ohne dass oben etwas steht und ohne etwas zum Rückgängigmachen.
 </p>
 </box-more>
 </guide-box>

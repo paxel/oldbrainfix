@@ -1,4 +1,4 @@
-<!-- page: title="The desktop app" track="guide" order=10 summary="Old Brain Fix on Linux, Windows and macOS: installing it, the window and its cards, the Note dialog, the menu bar, dialogs and keys, the tray and the start at login, the capture popup, the hotkey and oldbrainfix capture, drag and drop, notifications, Transcripts, sync with the phone, asking about the Notes, the theme and the size, and what only the phone has." -->
+<!-- page: title="The desktop app" track="guide" order=10 summary="Old Brain Fix on Linux, Windows and macOS: installing it, the window and its cards, the Note dialog, the menu bar, dialogs and keys, the tray and the start at login, the capture popup, the hotkey and oldbrainfix capture, drag and drop, notifications, Transcripts, sync with the phone, the AI port, asking about the Notes, the theme and the size, and what only the phone has." -->
 <p class="lede">
   The desktop app runs on Linux, Windows and macOS and holds the same Notes, Areas and Routines as
   the phone once the two are paired. It is a window with a menu bar, the places on the left and the
@@ -179,7 +179,9 @@
   card alone, also when more cards are selected. In the Trash a card has no ⋮; its right-click offers
   <strong>Restore</strong> alone. A card dragged onto
   an Area or Topic in the sidebar is filed there, an Unsorted one leaving Unsorted; Notes in the Trash
-  are not dragged.
+  are not dragged. A card is dragged from anywhere but the words of its text, such as its edge or the
+  line naming its place; a drag over those words selects them instead, and Ctrl+C (Cmd+C on macOS)
+  copies them.
 </p>
 <p>
   Ctrl-click (Cmd-click on macOS) adds a card to the selection or takes it away again, and
@@ -380,7 +382,7 @@
   <li><strong>File</strong>: <strong>New Note</strong> (Ctrl+N) opens the quick note as a dialog over the window, the cursor in its field; while an Area or a Topic is shown, it opens the Note dialog on a new Note filed there instead, the cursor in its text (see <a href="capture-and-sort.html#on-the-desktop">Capture and sort</a>). <strong>Quick note</strong> opens the capture popup, as the hotkey does. <strong>Import…</strong> opens the Import dialog with <strong>A folder…</strong>, which makes Notes of a folder of Markdown, text, AsciiDoc, Org, reStructuredText or HTML files, and <strong>Google Keep…</strong>, which makes them of a Google Takeout export of Keep (see <a href="getting-started.html#import-notes-from-another-app">Import notes from another app</a>). <strong>Open</strong> holds <strong>Markdown file…</strong>, which shows a Markdown file in a viewer of its own, to read or import (see <a href="#capture-from-the-command-line">Capture from the command line</a>), <strong>Pack…</strong>, which opens a Pack someone sent you (see <a href="sharing-and-sync.html">Sharing and sync</a>), <strong>AXT file…</strong>, which shows the records another app wrote, to take as Notes, and <strong>A Backup…</strong>, which opens a Backup to take Notes back from it, as on the Backups dialog (see <a href="backups-locks-and-privacy.html">Backups, locks and privacy</a>). <strong>Export as vault…</strong> writes every Note as Markdown files for another app (see <a href="#take-your-notes-to-another-app">Take your Notes to another app</a>). <strong>Quit</strong> ends the app, also where closing the window leaves it in the tray.</li>
   <li><strong>Edit</strong>: <strong>Undo</strong> (Ctrl+Z) takes back the last delete, check-off, filing or Merge, of all the cards selected at once where they went together; with a Note open, the Note's last change instead, unless the delete or check-off came later. It is greyed while there is nothing to undo. <strong>Cut</strong>, <strong>Copy</strong> and <strong>Paste</strong> for the text field the cursor was in. <strong>Search</strong> (Ctrl+F) puts the cursor into the search field of the list shown, All Notes' where the list has none, such as the Agenda, and over the Settings into theirs; with a Note open in the Note dialog it reads <strong>Find in Note</strong> and opens the Note's find bar instead. <strong>Settings…</strong> (Ctrl+,) opens the Settings, whose search field at the top shows only the settings that hold the words typed. In the Settings, <strong>AI…</strong> opens the AI settings; the search finds it by the words of every AI setting, such as "API key".</li>
   <li><strong>View</strong>: <strong>Go to</strong> with Agenda, Unsorted, All Notes, Frogs and All Routines and Reminders; <strong>Detailed views</strong> and <strong>Compact views</strong> for the cards of the list shown; <strong>Running</strong>, what runs in the background, with Abort (see <a href="#find-your-way-in-the-window">Find your way in the window</a>); <strong>Theme</strong> and <strong>Text size</strong>, with <strong>Larger text</strong> (Ctrl+Plus) and <strong>Smaller text</strong> (Ctrl+Minus) (see <a href="#change-the-theme-and-the-size">Change the theme and the size</a>).</li>
-  <li><strong>AI</strong>: <strong>AI (experimental)</strong> at the top switches the AI on or off, off at first; <strong>Ask…</strong> (Ctrl+J), there only while it is on, shows the Ask panel in the list (see <a href="#ask-about-your-notes">Ask about your Notes</a>), and <strong>AI settings…</strong> opens the page with every AI setting, the switch and the Ask panel's provider.</li>
+  <li><strong>AI</strong>: <strong>AI (experimental)</strong> at the top switches the AI on or off, off at first; <strong>Ask…</strong> (Ctrl+J), there only while it is on, shows the Ask panel in the list (see <a href="#ask-about-your-notes">Ask about your Notes</a>), <strong>AI settings…</strong> opens the page with every AI setting, the switch, the Ask panel's provider and the AI port, and <strong>Review the AI Task</strong> shows the review of the AI Task, or "No changes yet" while there is none (see <a href="#open-the-ai-port">Open the AI port</a>).</li>
   <li><strong>Sync</strong>: <strong>Sync now</strong>, <strong>Pair a Device</strong>, <strong>People</strong>, <strong>Profile</strong> and <strong>Backups…</strong>, each a dialog (see <a href="#close-a-dialog-or-go-back-in-it">Close a dialog or go back in it</a>).</li>
   <li><strong>Help</strong>: <strong>User guide</strong> opens this page in the browser; <strong>About Old Brain Fix</strong> shows the version, the documentation and privacy policy, the source code and every third-party component with its licence.</li>
 </ul>
@@ -398,7 +400,11 @@
   Pack…</strong>, <strong>Export as AXT file…</strong>, <strong>Add to Favourites</strong> and
   <strong>Delete</strong>. Each is greyed where the right-click leaves it out,
   such as Hidden from AI for a Shared Area, Move up for the first Area and Move down for the last,
-  and all of them while a dialog, the Note dialog too, lies over the list. A Note's actions are in
+  and all of them while a dialog, the Note dialog too, lies over the list. A name is taken once per
+  level, whatever its case: no two Areas, and no two Topics of one Area, have the same name, so a
+  taken name greys out Create or Save in <strong>New Area</strong>, <strong>New Topic</strong>,
+  <strong>Name, colour and icon…</strong>, <strong>Name and icon…</strong> and
+  <strong>File into…</strong> and says why under the field. A Note's actions are in
   its card's ⋮ and right-click, grouped as in the Note dialog, and in the Note dialog: its badges,
   its buttons and the ⋮ at its top, which holds <strong>Revert all changes</strong> and
   <strong>History</strong>.
@@ -727,17 +733,63 @@
 </box-more>
 </guide-box>
 
+<guide-box name="ai-port">
+<h2>Open the AI port</h2>
+<p>Let an AI model of your choice do one task on your Notes, then review it.</p>
+<box-tab device="phone" alt="The phone's Sync with the Laptop among its paired Devices, the shared folder and the bundles">
+<li>Pair the phone with the computer.</li>
+<li>Run the AI Task in the desktop app.</li>
+<li>Sync the phone once the review is done.</li>
+</box-tab>
+<box-tab device="desktop" alt="Review the AI Task: a typo fixed, with before and after, Accept all and Reject all, and the line AI Task waits for review with Review (1 change)">
+<li>Click <strong>AI ▸ AI settings…</strong>, then <strong>Open the AI port</strong>.</li>
+<li>Click <strong>Copy client config</strong> and paste it into the AI client.</li>
+<li>Give the AI its task.</li>
+<li>Click <strong>Done, review</strong>.</li>
+<li>Click <strong>Accept all</strong>, or <strong>Reject all</strong>.</li>
+</box-tab>
+<box-more>
+<p>
+  Only the desktop has the AI port. Its card is in <strong>AI ▸ AI settings…</strong>, also
+  reached by <strong>AI…</strong> in the Settings; a click on "AI port open" at the top
+  opens that page at the card. Beside it, on every page and dialog, <strong>Review (3 changes)</strong>
+  counts the changes the review lists and opens it; while the AI has changed nothing yet,
+  <strong>Close the port</strong> stands there instead.
+  <strong>AI ▸ Review the AI Task</strong> shows the review of an AI
+  Task left waiting; while the port is open it shows the changes so far, or "No changes yet", with
+  <strong>Close the port</strong> beside <strong>Accept all</strong> and <strong>Reject all</strong>,
+  which close the port first. <strong>Keep the port open for the next task</strong> beside them,
+  shown only there while the port is open, keeps it open instead when ticked: the next task starts on it with the same token, so the AI client needs no
+  new config. This computer remembers the tick.
+  <strong>Open the AI port</strong> lets an AI model of
+  your choice work on your Notes for one task, reachable only with its token, from this computer or,
+  as chosen under <strong>Who may connect</strong>, from Docker containers on it. Sync goes on
+  meanwhile; the AI's changes stay on this computer, sent nowhere, until you accept them.
+  <strong>Done, review</strong> closes the port and lists
+  every change with its before and after, to accept or reject as a whole (see
+  <a href="sharing-and-sync.html#the-ai-task">Let an AI work on your Notes</a>).
+</p>
+<p>
+  Besides the Notes, their kinds and parts, the Areas, Topics, Routines and Reminders, the AI reads
+  a Note's History, the format of a Note's text and this computer's settings, Simple or Advanced and
+  the Trash setting among them. It sets a Note's text format, sets up Tallies, Sessions, Checklists,
+  Shopping Lists and Frogs, and turns a Checklist into a Shopping List and back, each as a change that
+  waits for the review. What you recorded it only reads.
+</p>
+</box-more>
+</guide-box>
+
 <guide-box name="ask">
 <h2>Ask about your Notes</h2>
 <p>Ask an AI model of your choice about your Notes, answered with links to them.</p>
-<box-tab device="phone" alt="Ask on the phone: the line naming the provider and the model, the question Where is the spare key? with Edit, the answer with a link to the Note, From these Notes with the Note's title, Copy text, Keep as Note, Add to Note…, Share to an app and Report answer, and under them the question field with Ask">
+<box-tab device="phone" alt="Ask on the phone: the line naming the provider and the model, the question Where is the spare key? at the right in a tinted bubble with Edit beside it, the answer under it with a link to the Note, From these Notes with the Note's title, Copy text, Keep as Note, Add to Note…, Share to an app and Report answer, and under them the question field with Earlier questions beside it and Ask">
 <li>Switch on <strong>Ask (experimental)</strong> in the Settings.</li>
 <li>Enter provider, model and API key under <strong>Provider</strong> below it.</li>
 <li>Tap <strong>Ask</strong> in the Agenda's bar.</li>
 <li>Read what is sent, then tap <strong>Allow</strong>.</li>
 <li>Type your question and tap <strong>Ask</strong>.</li>
 </box-tab>
-<box-tab device="desktop" alt="The Ask panel: the question Where are the winter tyres? with Edit, the answer with a link to the Note, From these Notes with the Note's title, Copy text, Keep as Note, Add to Note…, Save as Markdown… and Report answer, and under them the question field with Ask and Start over">
+<box-tab device="desktop" alt="The Ask panel: the question Where are the winter tyres? at the right in a tinted bubble with Edit beside it, the answer under it with a link to the Note, From these Notes with the Note's title, Copy text, Keep as Note, Add to Note…, Save as Markdown… and Report answer, and under them the question field with Ask and Start over">
 <li>Tick <strong>AI (experimental)</strong> at the top of the <strong>AI</strong> menu.</li>
 <li>Enter provider, model and API key in <strong>AI ▸ AI settings…</strong>.</li>
 <li>Press Ctrl+J, or click <strong>AI ▸ Ask…</strong>.</li>
@@ -750,7 +802,7 @@
   <strong>AI (experimental)</strong> at the top of the <strong>AI</strong> menu or of the AI settings,
   for this computer only: the switch is not synced and is in no Backup. While it is off there is no
   Ask panel, no <strong>AI ▸ Ask…</strong>, no Ctrl+J and no <strong>Ask panel</strong> card in the
-  AI settings. A provider and key entered before stay kept.
+  AI settings. A provider and key entered before stay kept. The AI port works either way.
 </p>
 <p>
   Old Brain Fix provides no model and no account: under <strong>Ask panel</strong>
@@ -786,16 +838,21 @@
   sent, not even as a count.
 </p>
 <p>
-  The questions stand one below the other, the oldest first, with the question field under them, and a
+  The questions stand one below the other, the oldest first, with the question field under them, each
+  at the right in a tinted bubble with its answer under it at the left, as in a chat app, and a
   question after an answer is asked after it, so you can ask on. <strong>Edit</strong> beside a question
   puts it into the field to change and ask again; it is then asked after all the others, and the first
-  wording stays where it was. In the empty field, the Up arrow key fetches the last question. While it is asked, the line under it
+  wording stays where it was. The Up and Down arrow keys in the field step through the last 100 questions asked on this
+  computer, from what you typed back to the oldest and down to an empty field, also after
+  <strong>Start over</strong>. While a question is asked, the line under it
   says whom it asks and, once the model has read Notes, how many, such as "reading 3 Notes".
   <strong>Start over</strong> drops the questions asked, and <strong>Stop</strong> puts a question back
   into the field. A question that gets no answer goes back into the field too, and why and what to do
   stay under it until you ask again; <strong>Details…</strong> shows the provider's own words, with
-  <strong>Report</strong>. The answers are
-  gone once the list shows another place; <strong>Keep as Note</strong> saves the question and its
+  <strong>Report</strong>. The questions and their answers stay on this computer when the list shows
+  another place, a link in an answer is followed or the app starts again, until <strong>Start over</strong>
+  drops them; they are not synced and are in no Backup, and a Note Hidden from AI since then is left out
+  of them. <strong>Keep as Note</strong> saves the question and its
   answer, with its links, as a new Note in Unsorted. <strong>Add to Note…</strong> adds the same to a
   Note you pick, as a Section, and "Added to" with its title under the answer opens it.
   <strong>Copy text</strong> puts the answer alone on the clipboard, as Markdown with its links, and
@@ -803,8 +860,11 @@
   words offers neither, and a question not answered offers none of them. <strong>Report answer</strong>
   opens your mail app with a mail to the developer holding the question, the answer, the provider, the
   model and the app's version, nothing else; a long answer is cut to fit a mail, which the mail says,
-  and nothing is sent until you send the mail. The model only reads: it
-  changes nothing in your Notes, also when you ask it to.
+  and nothing is sent until you send the mail. When you ask the model to change something, such
+  as "sort what's new" into Areas and Topics, its changes wait as an AI Task: the panel says so, and
+  <strong>Review</strong> shows them to accept or reject as a whole (see
+  <a href="#open-the-ai-port">Open the AI port</a>). Until you decide they stay on this computer,
+  and sync goes on.
 </p>
 <p>
   On the phone, asking is experimental and off at first as well. <strong>Ask (experimental)</strong>
@@ -825,9 +885,15 @@
   phone names the provider, the model and its address and what is sent, the same as above, and asks
   your permission; nothing is sent before you tap <strong>Allow</strong>, and <strong>Not now</strong>
   sends nothing. The questions stand one below the other, the oldest first, with the field under them,
-  and <strong>Edit</strong> beside a question puts it into the field to ask it again. A follow-up is
-  asked after the earlier answers, <strong>Start over</strong> drops them, as leaving the page does, and
-  a tap on a Note under <strong>From these Notes</strong> or <strong>Also read</strong> opens it.
+  each at the right in a tinted bubble with its answer under it at the left, as in a chat app, and
+  <strong>Edit</strong> beside a question puts it into the field to ask it again. The history button
+  beside the field, <strong>Earlier questions</strong>, lists the last 100 questions asked on this
+  phone, the newest first, and a tap puts one into the field; with a keyboard attached, the Up and
+  Down arrow keys in the field step through them. Start over leaves them. A follow-up is
+  asked after the earlier answers. The questions and their answers stay on this phone when you leave
+  the page or the app starts again, until <strong>Start over</strong> drops them; they are not synced
+  and are in no Backup, and a Note Hidden from AI since then is left out of them. A tap on a Note
+  under <strong>From these Notes</strong> or <strong>Also read</strong> opens it.
   <strong>Keep as Note</strong> saves the question and its answer as a new Note in Unsorted,
   <strong>Add to Note…</strong> adds them to a Note you pick, and <strong>Copy text</strong> and
   <strong>Share to an app</strong> hand the answer alone to the clipboard or another app.

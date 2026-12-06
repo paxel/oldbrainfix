@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
@@ -11,6 +13,8 @@ import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/app_links.dart';
 import 'package:oldbrainfix/src/ask_bot.dart';
 import 'package:oldbrainfix/src/ask_screen.dart';
+import 'package:oldbrainfix/src/l10n.dart';
+import 'package:oldbrainfix/src/look.dart';
 import 'package:oldbrainfix/src/bundle_platform.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
@@ -61,19 +65,35 @@ void main() {
     AskBotStore? bots,
     Size size = const Size(1200, 3600),
     BundlePlatform bundles = const NoBundles(),
+    Locale locale = const Locale('en'),
+    bool linksOpenPages = false,
+    ThemeData? theme,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
-        locale: const Locale('en'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        theme: theme,
+        locale: locale,
+        localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => AnnouncementsScope(
           announcements: announcements,
           child: AppLinkScope(
-            onOpen: (_, link) async => opened.add(link),
+            onOpen: (context, link) async {
+              opened.add(link);
+              if (!linksOpenPages) return;
+              // A page for the link, as the app opens a Note.
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(),
+                    body: Text('page of ${link.target}'),
+                  ),
+                ),
+              );
+            },
             child: BundleScope(
               bundles: bundles,
               child: AskBotScope(
@@ -427,6 +447,20 @@ void main() {
       expect(find.text('A source could not be checked.'), findsOneWidget);
     });
 
+    testWidgets('the guide is read in the language of the app '
+        '(obf-1223)', (tester) async {
+      store.allowAsking(fakeClaude);
+      final fake = FakeProvider()
+        ..tool('read_guide', {'page': 'getting-started'});
+      await pumpAsk(tester, fake, locale: const Locale('de'));
+      await tester.enterText(key('ask-question'), 'Wie fange ich an?');
+      await tester.tap(key('ask-button'));
+      await tester.pumpAndSettle();
+      expect(fake.sent, hasLength(2));
+      expect(fake.sent[1].body, contains('Erste Schritte'));
+      expect(fake.sent[1].body, isNot(contains('Getting started')));
+    });
+
     testWidgets('Keep as Note saves the question and the answer as a '
         'Markdown Note in Unsorted with no Nudge', (tester) async {
       store.allowAsking(fakeClaude);
@@ -447,6 +481,264 @@ void main() {
       await tester.tap(key('ask-kept-0'));
       await tester.pumpAndSettle();
       expect(opened, [AppLink(AppLinkKind.note, kept.id)]);
+    });
+  });
+
+  group('the thread kept (obf-1228)', () {
+    Future<void> reopen(WidgetTester tester) async {
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('stays through leaving the page and a new start of the app '
+        'until Start over, on this phone only', (tester) async {
+      store.allowAsking(fakeClaude);
+      final passport = Notes(store).capture('Passport\nIn the blue folder');
+      final fake = FakeProvider(
+        answer: (question) => question.startsWith('Where')
+            ? 'In the [blue folder](oldbrainfix://note/${passport.id}).'
+            : 'Since May.',
+      );
+      reads(fake, [passport]);
+      await pumpAsk(tester, fake);
+      await ask(tester, 'Where is my passport?');
+      await ask(tester, 'Since when?');
+      await tester.tap(key('ask-keep-1'));
+      await tester.pumpAndSettle();
+      final entries = store.allEntries().length;
+
+      await reopen(tester);
+      expect(
+        tester.widget<Text>(key('ask-question-0')).data,
+        'Where is my '
+        'passport?',
+      );
+      expect(tester.widget<Text>(key('ask-question-1')).data, 'Since when?');
+      expect(key('ask-source-0-${passport.id}'), findsOneWidget);
+      expect(key('ask-kept-1'), findsOneWidget, reason: 'kept, as before');
+      expect(store.allEntries(), hasLength(entries), reason: 'not in the log');
+
+      // A new start of the app: another widget tree on the same store.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await pumpAsk(tester, fake);
+      expect(find.text('Since when?'), findsOneWidget);
+      expect(key('ask-source-0-${passport.id}'), findsOneWidget);
+      await ask(tester, 'Anything else?');
+      expect(
+        fake.turns.last,
+        contains('Q: Where is my passport?'),
+        reason: 'a follow-up carries the thread kept',
+      );
+      expect(key('ask-question-2'), findsOneWidget);
+
+      await tester.tap(key('ask-start-over'));
+      await tester.pumpAndSettle();
+      expect(key('ask-question-0'), findsNothing);
+      expect(store.askThread(), isEmpty);
+      await reopen(tester);
+      expect(key('ask-question-0'), findsNothing);
+      expect(key('ask-start-over'), findsNothing);
+    });
+
+    testWidgets('leaves out a Note Hidden from AI after the answer', (
+      tester,
+    ) async {
+      store.allowAsking(fakeClaude);
+      final passport = Notes(store).capture('Passport\nIn the blue folder');
+      final booth = Notes(store).capture('Photo booth at the station');
+      final fake = FakeProvider(
+        answer: (_) =>
+            'In the [blue folder](oldbrainfix://note/${passport.id}).',
+      );
+      reads(fake, [booth, passport]);
+      await pumpAsk(tester, fake);
+      await ask(tester, 'Where is my passport?');
+      expect(key('ask-source-0-${passport.id}'), findsOneWidget);
+      expect(key('ask-also-read-0-${booth.id}'), findsOneWidget);
+
+      store.setHiddenFromAi(passport.id, true);
+      await reopen(tester);
+      expect(key('ask-answer-0'), findsOneWidget, reason: 'the answer stays');
+      expect(key('ask-source-0-${passport.id}'), findsNothing);
+      expect(key('ask-also-read-0-${booth.id}'), findsOneWidget);
+      final kept = store.localSetting(AskThread.askThreadKey) ?? '';
+      expect(kept, contains(booth.id));
+      expect(kept, isNot(contains(passport.id)));
+      await tester.tapOnText(find.textRange.ofSubstring('blue folder'));
+      await tester.pumpAndSettle();
+      expect(opened, isEmpty, reason: 'its link is words now');
+    });
+
+    testWidgets('a link in an answer works after coming back from the '
+        'last one, and after the app was in the background', (tester) async {
+      store.allowAsking(fakeClaude);
+      final passport = Notes(store).capture('Passport\nIn the blue folder');
+      final card = Notes(store).capture('ID card\nIn the desk');
+      final fake = FakeProvider(
+        answer: (_) =>
+            'In the [blue folder](oldbrainfix://note/${passport.id}) and '
+            'the [desk](oldbrainfix://note/${card.id}).',
+      );
+      reads(fake, [passport, card]);
+      await pumpAsk(tester, fake, linksOpenPages: true);
+      await ask(tester, 'Where are my papers?');
+      Future<void> follow(Future<void> Function() tap, String id) async {
+        await tap();
+        await tester.pumpAndSettle();
+        expect(find.text('page of $id'), findsOneWidget);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> tapText(String text) =>
+          tester.tapOnText(find.textRange.ofSubstring(text));
+      await follow(() => tapText('blue folder'), passport.id);
+      await follow(() => tapText('desk'), card.id);
+      await follow(() => tester.tap(key('ask-source-0-${card.id}')), card.id);
+      await follow(() => tapText('blue folder'), passport.id);
+      // Into the background and back, as a link to the web leaves it.
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+        await tester.pump();
+      }
+      await follow(() => tapText('desk'), card.id);
+      // And after the page was left and opened again.
+      await reopen(tester);
+      await follow(() => tapText('blue folder'), passport.id);
+      await follow(() => tapText('desk'), card.id);
+      expect(opened, hasLength(7));
+    });
+  });
+
+  group('the questions asked (obf-1231)', () {
+    FakeProvider echo() => FakeProvider(answer: (q) => 'Answer to $q');
+
+    Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pump();
+    }
+
+    testWidgets('Up steps to older questions and Down back, through what '
+        'was typed to an empty field; typed text does not filter', (
+      tester,
+    ) async {
+      store.allowAsking(fakeClaude);
+      await pumpAsk(tester, echo());
+      await ask(tester, 'First?');
+      await ask(tester, 'Second?');
+      await tester.enterText(key('ask-question'), 'Fi');
+      await tester.pump();
+      const up = LogicalKeyboardKey.arrowUp;
+      const down = LogicalKeyboardKey.arrowDown;
+      await press(tester, up);
+      expect(field(tester), 'Second?', reason: 'not filtered by "Fi"');
+      final selection = tester
+          .widget<TextField>(key('ask-question'))
+          .controller!
+          .selection;
+      expect(selection.baseOffset, 'Second?'.length, reason: 'cursor at end');
+      await press(tester, up);
+      expect(field(tester), 'First?');
+      await press(tester, up);
+      expect(field(tester), 'First?', reason: 'the oldest');
+      await press(tester, down);
+      expect(field(tester), 'Second?');
+      await press(tester, down);
+      expect(field(tester), 'Fi', reason: 'what was typed');
+      await press(tester, down);
+      expect(field(tester), '', reason: 'the empty field below it');
+      await press(tester, down);
+      expect(field(tester), '');
+      await press(tester, up);
+      expect(field(tester), 'Fi');
+
+      // A question picked and changed is what was typed now.
+      await press(tester, up);
+      await tester.enterText(key('ask-question'), 'Second, again?');
+      await tester.pump();
+      await press(tester, up);
+      expect(field(tester), 'Second?');
+      await press(tester, down);
+      expect(field(tester), 'Second, again?');
+
+      // Within several lines the arrows move the cursor first.
+      await tester.enterText(key('ask-question'), 'Two\nlines');
+      await tester.pump();
+      await press(tester, up);
+      expect(field(tester), 'Two\nlines');
+    });
+
+    testWidgets('Earlier questions beside the field lists them, the newest '
+        'first, and puts the one picked into the field', (tester) async {
+      store.allowAsking(fakeClaude);
+      await pumpAsk(tester, echo());
+      IconButton history() => tester.widget<IconButton>(key('ask-history'));
+      expect(history().onPressed, isNull, reason: 'none asked yet');
+      expect(find.byTooltip('Earlier questions'), findsOneWidget);
+      await ask(tester, 'First?');
+      await ask(tester, 'Second?');
+      await ask(tester, 'Second?');
+      expect(
+        tester.getCenter(key('ask-history')).dx,
+        greaterThan(tester.getRect(key('ask-question')).right),
+        reason: 'beside the field',
+      );
+      await tester.tap(key('ask-history'));
+      await tester.pumpAndSettle();
+      expect(find.text('Earlier questions'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: key('ask-history-0'),
+          matching: find.text('Second?'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: key('ask-history-1'),
+          matching: find.text('First?'),
+        ),
+        findsOneWidget,
+      );
+      expect(key('ask-history-2'), findsNothing, reason: 'a repeat once');
+      await tester.tap(key('ask-history-1'));
+      await tester.pumpAndSettle();
+      expect(key('ask-history-list'), findsNothing);
+      expect(field(tester), 'First?');
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expect(field(tester), '', reason: 'the question picked was typed');
+    });
+
+    testWidgets('Start over keeps them, and they stay through leaving the '
+        'page', (tester) async {
+      store.allowAsking(fakeClaude);
+      await pumpAsk(tester, echo());
+      await ask(tester, 'Where is my passport?');
+      await tester.tap(key('ask-start-over'));
+      await tester.pumpAndSettle();
+      expect(key('ask-question-0'), findsNothing);
+      expect(store.askHistory(), ['Where is my passport?']);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<IconButton>(key('ask-history')).onPressed,
+        isNotNull,
+      );
+      await tester.tap(key('ask-question'));
+      await tester.pump();
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      expect(field(tester), 'Where is my passport?');
     });
   });
 
@@ -697,6 +989,64 @@ void main() {
         tester.widget<Text>(key('ask-question-1')).data,
         'And which drawer?',
       );
+    });
+
+    testWidgets('a question stands at the right in its bubble, at the '
+        'answers\' size, the answer under it at the left (obf-1230)', (
+      tester,
+    ) async {
+      store.allowAsking(fakeClaude);
+      await pumpAsk(
+        tester,
+        echo(),
+        theme: lookTheme(Brightness.light, textSize: TextSize.largest),
+      );
+      await ask(tester, 'Where is my passport?');
+      final bubble = tester.getRect(key('ask-bubble-0'));
+      final answer = tester.getRect(key('ask-answer-0'));
+      final thread = tester.getRect(key('ask-thread'));
+      expect(bubble.right, thread.right - 16, reason: 'at the right');
+      expect(answer.left, thread.left + 16, reason: 'at the left');
+      expect(bubble.left, greaterThan(answer.left));
+      expect(bubble.bottom, lessThanOrEqualTo(answer.top), reason: 'above');
+      expect(
+        tester.getRect(key('ask-edit-0')).right,
+        lessThanOrEqualTo(bubble.left),
+        reason: 'Edit beside it',
+      );
+      final box = tester.widget<DecoratedBox>(
+        find.descendant(
+          of: key('ask-bubble-0'),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      final scheme = lookTheme(Brightness.light).colorScheme;
+      expect((box.decoration as BoxDecoration).color, scheme.primaryContainer);
+      RenderParagraph words(Finder of) => tester.renderObject(
+        find.descendant(of: of, matching: find.byType(RichText)).first,
+      );
+      final question = words(key('ask-question-0'));
+      final answered = words(key('ask-answer-0'));
+      expect(question.text.style?.fontSize, isNotNull);
+      expect(question.text.style?.fontSize, answered.text.style?.fontSize);
+      expect(question.textScaler, answered.textScaler);
+      expect(question.textScaler.scale(10), closeTo(13, 0.01));
+    });
+
+    test('the bubble\'s words keep 4.5:1 to it, light and dark', () {
+      double contrast(Color a, Color b) {
+        final (x, y) = (a.computeLuminance(), b.computeLuminance());
+        return (max(x, y) + 0.05) / (min(x, y) + 0.05);
+      }
+
+      for (final brightness in Brightness.values) {
+        final scheme = lookTheme(brightness).colorScheme;
+        expect(
+          contrast(scheme.onPrimaryContainer, scheme.primaryContainer),
+          greaterThanOrEqualTo(4.5),
+          reason: '$brightness',
+        );
+      }
     });
 
     testWidgets('Edit puts a question into the field, the cursor at its end, '
@@ -1065,6 +1415,61 @@ void main() {
       expect(store.askOn, isFalse);
       expect(askSwitch, findsNothing);
     });
+  });
+
+  testWidgets('in the app, links of a thread kept open their Notes, one '
+      'after the other (obf-1228)', (tester) async {
+    store
+      ..askOn = true
+      ..allowAsking(fakeClaude);
+    final passport = Notes(store).capture('Passport\nIn the blue folder');
+    final card = Notes(store).capture('ID card\nIn the desk');
+    store.keepAskThread([
+      AskThreadEntry(
+        question: 'Where are my papers?',
+        answer: AskAnswer(
+          text:
+              'In the [blue folder](oldbrainfix://note/${passport.id}) and '
+              'the [desk](oldbrainfix://note/${card.id}).',
+          notes: [passport.id, card.id],
+          read: [passport.id, card.id],
+        ),
+        provider: fakeClaude.name,
+        model: fakeClaude.model,
+      ),
+    ]);
+    final secrets = FakeSecrets();
+    final bot = AskBot(protocol: fakeClaude.protocol).withProvider(fakeClaude);
+    secrets.kept['ask-bot'] = jsonEncode(bot.toJson());
+    await startApp(tester, secrets: secrets);
+    tester.view.physicalSize = const Size(411, 860);
+    await tester.pumpAndSettle();
+    await tester.tap(key('ask'));
+    await tester.pumpAndSettle();
+    expect(key('ask-answer-0'), findsOneWidget);
+    await tester.tap(key('ask-question'));
+    await tester.pumpAndSettle();
+    for (final (text, id) in [
+      ('blue folder', passport.id),
+      ('desk', card.id),
+      ('blue folder', passport.id),
+    ]) {
+      await tester.ensureVisible(key('ask-answer-0'));
+      await tester.pumpAndSettle();
+      await tester.tapOnText(find.textRange.ofSubstring(text));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(ValueKey('note-text')),
+        findsOneWidget,
+        reason: 'the Note editor of $id',
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(key('ask-answer-0'), findsOneWidget);
+    }
+    await tester.tap(key('ask-source-0-${card.id}'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('note-text')), findsOneWidget);
   });
 
   group('the provider (obf-1192)', () {

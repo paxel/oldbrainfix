@@ -69,7 +69,7 @@ use oldbrainfix_gui::text_menu;
 use oldbrainfix_gui::theme;
 use oldbrainfix_gui::tray::{self, Command, OnClose, Tray};
 use oldbrainfix_gui::window_sizes::{self, WindowPlace};
-use oldbrainfix_gui::{App, instance, local_wall};
+use oldbrainfix_gui::{App, hang_watch, instance, local_wall};
 
 /// The window's context while it is open, to wake it from other threads.
 type Window = Arc<Mutex<Option<egui::Context>>>;
@@ -146,9 +146,12 @@ impl Native {
 impl eframe::App for Native {
     /// Runs while the window is hidden too, which `ui` does not.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // Watched for hangs (obf-1218), as each part of a frame is.
+        let _watched = hang_watch::frame("frame (logic)");
         App::install(ctx);
         text_menu::read_clipboard_by(ctx, system_clipboard_text);
         self.system_theme.hand_to(ctx);
+        hang_watch::step("lock: tray commands");
         for command in waiting(&self.commands) {
             match command {
                 Command::Open => {
@@ -190,6 +193,7 @@ impl eframe::App for Native {
             }
         }
         if let Some(popup) = &mut self.popup {
+            hang_watch::step("capture popup");
             let builder = popup.viewport();
             let outcome = ctx.show_viewport_immediate(popup_id(), builder, |ui, _| popup.show(ui));
             match outcome {
@@ -208,6 +212,7 @@ impl eframe::App for Native {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let _watched = hang_watch::frame("frame (ui)");
         self.app.show(ui);
         // Drawn only while it shows, not while in the tray.
         self.note_place(ui.ctx());
@@ -229,6 +234,7 @@ impl eframe::App for Native {
     }
 
     fn on_exit(&mut self) {
+        let _watched = hang_watch::frame("window closes");
         if let Some(popup) = &mut self.popup {
             popup.leave();
         }
@@ -255,6 +261,7 @@ struct PopupWindow {
 
 impl eframe::App for PopupWindow {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let _watched = hang_watch::frame("frame (capture popup)");
         App::install(ui.ctx());
         text_menu::read_clipboard_by(ui.ctx(), system_clipboard_text);
         self.system_theme.hand_to(ui.ctx());
@@ -265,6 +272,7 @@ impl eframe::App for PopupWindow {
             ui.ctx().set_zoom_factor(zoom);
         }
         let mut outcome = Outcome::Open;
+        hang_watch::step("lock: tray commands");
         for command in waiting(&self.commands) {
             match command {
                 Command::Capture => self.popup.refocus(),
@@ -288,6 +296,7 @@ impl eframe::App for PopupWindow {
     }
 
     fn on_exit(&mut self) {
+        let _watched = hang_watch::frame("capture popup closes");
         self.popup.leave();
     }
 }
@@ -469,6 +478,8 @@ impl Shell {
         app.set_changes_wanted(self.changes_wanted.clone());
         app.set_occurrence_wanted(self.occurrence_wanted.clone());
         app.set_click_trace(self.click_trace.clone());
+        // The hangs the watchdog wrote, for Send feedback (obf-1218).
+        app.set_hang_log(self.dir.join(hang_watch::FILE));
         app.set_handed_files(self.handed.clone());
         app.set_autostart(self.autostart.clone());
         // Nothing written here yet: a Backup may be restored first.
@@ -818,6 +829,9 @@ fn run() -> Result<i32, String> {
     if instance::hand_over(&socket, first) {
         return Ok(cli::OK);
     }
+    // A frame of the window's thread longer than 10 s is written down
+    // beside the database (obf-1218).
+    hang_watch::start(dir.join(hang_watch::FILE));
     // The menu entry and icon the window's app id names, kept current.
     #[cfg(target_os = "linux")]
     std::thread::spawn(oldbrainfix_gui::launcher::register);

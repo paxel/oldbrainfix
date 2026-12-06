@@ -450,6 +450,59 @@ final _scenarios = <Scenario>[
     },
   ),
   (
+    name: 'place-merge',
+    about:
+        'Areas and Topics of one name (obf-1221): "Garden" with its Topic '
+        '"Beds" and a Note in it; "garden " as it may arrive from '
+        'elsewhere, Hidden from AI, with the Topics " BEDS" and "Tools", a '
+        'Note in each, one in the Area and one in the trash; "Club" and '
+        '"club" both shared and "CLUB" not; "Vault", taken as locked, and '
+        '"vault"; in "Work" the Topics "Calls" and "calls". '
+        '`place_merge.json` holds the Area taken as locked, what Grooming '
+        'finds of one name before and after Do it merged each it may, with '
+        'the length of the log each read was made at, and each merge as '
+        'the place gone and the one kept.',
+    build: (store) {
+      final places = Places(store);
+      final notes = Notes(store);
+      final garden = places.addArea('Garden').id;
+      final beds = places.addTopic(garden, 'Beds').id;
+      notes.capture('Roses', place: beds);
+      final arrived = _arrivedArea(store, 'garden ');
+      final theirBeds = _arrivedTopic(store, arrived, ' BEDS');
+      final tools = places.addTopic(arrived, 'Tools').id;
+      notes.capture('Tulips', place: theirBeds);
+      notes.capture('Spade', place: tools);
+      notes.capture('Seeds', place: arrived);
+      notes.trash(notes.capture('Old plan', place: arrived).id);
+      store.setHiddenFromAi(arrived, true);
+      store.share(places.addArea('Club').id);
+      store.share(_arrivedArea(store, 'club'));
+      _arrivedArea(store, 'CLUB');
+      final vault = places.addArea('Vault').id;
+      _arrivedArea(store, 'vault');
+      _placeMergeLocked = vault;
+      final work = places.addArea('Work').id;
+      places.addTopic(work, 'Calls');
+      _arrivedTopic(store, work, 'calls');
+      void read() => _placeMergeReads.add({
+        'entries': store.allEntries().length,
+        'groups': _sameNamesOf(store),
+      });
+      read();
+      final groups =
+          Grooming(store).search(wallClock: _europe, locked: {vault}) ??
+          (throw StateError('stopped'));
+      for (final group in groups) {
+        if (group case SameName(:final other, :final keep, mergeable: true)) {
+          places.mergePlace(other, keep);
+          _placeMergeDone.add([other, keep]);
+        }
+      }
+      read();
+    },
+  ),
+  (
     name: 'places',
     about:
         'The whole Starter Set planted, one starter Area renamed; an Area '
@@ -713,8 +766,9 @@ final _scenarios = <Scenario>[
       });
       String starter(String slug) => Places.starterId(PlaceKeys.typeArea, slug);
       places.plantStarterSet(german.keys.toSet());
+      // "Bike" beside "bike", as it may arrive from elsewhere (obf-1220).
       for (final name in ['bike', 'Bike', 'İnbox', 'Zoo', 'ΣΑΣ', 'σας']) {
-        places.addArea(name);
+        _arrivedArea(store, name);
       }
       places.addArea('～');
       places.addArea('😀');
@@ -1135,7 +1189,7 @@ final _scenarios = <Scenario>[
             );
           case Junk():
             _groomingDone.add(grooming.trashJunk(group, wallClock: _europe));
-          case ImportArea():
+          case ImportArea() || SameName():
             break;
           case MergeGroup():
             _groomingDone.add(grooming.mergeGroup(group));
@@ -1178,6 +1232,74 @@ final _scenarios = <Scenario>[
       make('0.4.1', fresh: false);
       Places(store).deleteArea(HelpNotes.areaId(person), NotesGo.trash);
       make('0.5.0', fresh: false);
+    },
+  ),
+  (
+    name: 'help-aliases',
+    about:
+        'One help Area after two Profiles met (obf-1222, ADR 0042): Ada\'s '
+        'computer makes the What\'s new of 0.4.0 and 0.4.1 in its help Area, '
+        'with a Topic "Tips" and a Note in it; the help Area and the What\'s '
+        'new of 0.4.0 and 0.5.0 her phone made under its own Profile id '
+        'arrive; the computer takes the phone\'s Profile over '
+        '(`help-aliases/profile.json`, signed by the joiner\'s key), its own '
+        'id becoming the alias. Joining the aliases files the alias\'s help '
+        'Area into the kept one with its Topic and deletes it, and sends the '
+        'alias\'s copy of the What\'s new of 0.4.0 to the trash; a second '
+        'join writes nothing. The kept Area deleted with its Notes sent back '
+        'to Unsorted, a Note arrives still filed in the alias\'s Area that '
+        'is gone: joining makes the kept Area again and files the Note into '
+        'it; one more join writes nothing.',
+    build: (store) {
+      final joiner = SigningKey.fromSeed(_joinerSeed);
+      store
+        ..applyProfileDefaults(name: 'Ada')
+        ..takeOwnProfile(null, from: joiner.publicKey);
+      final help = HelpNotes(store);
+      help.makeDue(
+        version: '0.4.1',
+        fresh: false,
+        language: 'en',
+        texts: _helpEnglish,
+        whatsNew: _helpBundle,
+      );
+      final mine = HelpNotes.areaId(store.ownProfile!.id);
+      final tips = Places(store).addTopic(mine, 'Tips');
+      Notes(store).capture('Ask about backups', place: tips.id);
+      // What the phone wrote under its Profile id, as it arrives.
+      const phone = _helpAliasKept;
+      final area = HelpNotes.areaId(phone);
+      store.append(area, PlaceKeys.type, PlaceKeys.typeArea);
+      store.append(area, PlaceKeys.name, 'Old Brain Fix');
+      store.append(area, PlaceKeys.colour, HelpNotes.areaColour);
+      store.append(area, PlaceKeys.icon, HelpNotes.areaIcon);
+      for (final v in ['0.4.0', '0.5.0']) {
+        final id = HelpNotes.whatsNewId(phone, v);
+        final text = "What's new in $v\n\n${_helpBundle[v]?['en']}";
+        store.append(id, NoteKeys.type, NoteKeys.typeNote);
+        store.append(id, NoteKeys.captured, '2026-01-01T09:00:00.000Z');
+        store.append(
+          id,
+          NoteKeys.text,
+          StoredText.of(TextFormats.plain, text).encode(),
+        );
+        store.append(id, NoteKeys.place, area);
+      }
+      store.takeOwnProfile(_helpAliasProfile(), from: joiner.publicKey);
+      help.joinAliases();
+      help.joinAliases();
+      Places(store).deleteArea(area, NotesGo.unsorted);
+      const late = 'note:late';
+      store.append(late, NoteKeys.type, NoteKeys.typeNote);
+      store.append(late, NoteKeys.captured, '2026-01-01T09:30:00.000Z');
+      store.append(
+        late,
+        NoteKeys.text,
+        StoredText.of(TextFormats.plain, 'Read the guide').encode(),
+      );
+      store.append(late, NoteKeys.place, mine);
+      help.joinAliases();
+      help.joinAliases();
     },
   ),
   (
@@ -6207,6 +6329,38 @@ final _favouriteIds = <String, String>{};
 /// The ids of the `favourites` scenario each read asks about.
 final _favouriteWatched = <String>[];
 
+/// What the `place-merge` scenario read after each of its steps.
+final _placeMergeReads = <Map<String, Object>>[];
+
+/// Each merge of the `place-merge` scenario: the place gone, the one kept.
+final _placeMergeDone = <List<String>>[];
+
+/// The Area the `place-merge` scenario takes as locked.
+String? _placeMergeLocked;
+
+/// The places of one name Grooming finds in [store] (obf-1221), the Area
+/// of [_placeMergeLocked] taken as locked, nothing closed.
+List<Object> _sameNamesOf(Store store) => [
+  for (final group
+      in Grooming(store)
+              .search(wallClock: _europe, locked: {?_placeMergeLocked}) ??
+          (throw StateError('stopped')))
+    if (group case SameName(
+      :final keep,
+      :final other,
+      :final areaId,
+      :final name,
+      :final mergeable,
+    ))
+      {
+        'keep': keep,
+        'other': other,
+        'area': areaId,
+        'name': name,
+        'mergeable': mergeable,
+      },
+];
+
 /// What the `grooming` scenario read after each of its steps.
 final _groomingReads = <Map<String, Object>>[];
 
@@ -6252,6 +6406,11 @@ List<Object> _groomingOf(Store store) => [
         'why': why.name,
         'keep': keep,
         'notes': [for (final note in notes) note.id],
+      },
+      SameName(:final keep, :final other) => {
+        'kind': 'sameName',
+        'keep': keep,
+        'other': other,
       },
     },
 ];
@@ -6334,6 +6493,30 @@ Map<String, Object> _favouritesForeign(Store writer, Directory out) {
 
 /// The ids each step of the `help` scenario made.
 final _helpMade = <List<String>>[];
+
+/// The Profile id the `help-aliases` scenario's phone made, the one kept.
+const _helpAliasKept = '000000000000000000000000000000f1';
+
+/// The phone's Profile the `help-aliases` scenario's computer takes over:
+/// named by the user, so a Profile with the defaults takes it without a
+/// question, signed by the joiner's key.
+Map<String, Object?> _helpAliasProfile() {
+  final joiner = SigningKey.fromSeed(_joinerSeed);
+  final record = const Profile(
+    id: _helpAliasKept,
+    name: 'Ada L.',
+    version: 3,
+  ).encode();
+  return SignedProfile(
+    record: record,
+    signer: joiner.publicBase64,
+    sig: joiner.sign(profileRecordBytes(record)),
+    first: joiner.publicBase64,
+    keys: const [],
+    aliases: const [],
+    fresh: false,
+  ).toJson();
+}
 
 /// The texts of the `help` scenario, as an English and a German Device
 /// write them.
@@ -6782,6 +6965,27 @@ Store _store() {
   store.setLocalSetting('author', 'Ada');
   return store;
 }
+
+/// Writes the Area [name] as [Places.addArea] does, past its check
+/// (obf-1220): one with a name another Area has, as it may arrive from
+/// elsewhere. Its id.
+String _arrivedArea(Store store, String name) => store.batch(() {
+  final id = 'area:${Store.newId()}';
+  store.append(id, PlaceKeys.type, PlaceKeys.typeArea);
+  store.append(id, PlaceKeys.name, name);
+  return id;
+});
+
+/// Writes the Topic [name] into [areaId] as [Places.addTopic] does, past
+/// its check, as [_arrivedArea] writes an Area. Its id.
+String _arrivedTopic(Store store, String areaId, String name) =>
+    store.batch(() {
+      final id = 'topic:${Store.newId()}';
+      store.append(id, PlaceKeys.type, PlaceKeys.typeTopic);
+      store.append(id, PlaceKeys.area, areaId);
+      store.append(id, PlaceKeys.name, name);
+      return id;
+    });
 
 /// The second Device's fixed key seed: bytes 33 to 64.
 final _joinerSeed = Uint8List.fromList(List<int>.generate(32, (i) => 33 + i));
@@ -8891,7 +9095,7 @@ void _blockFixture(Directory root) {
   }
 }
 
-/// Pending Changes (ADR 0022, #111): Ann drafts changes into a set and a
+/// Pending Changes (ADR 0022, #111): Ann's AI Task drafts changes and a
 /// bundle brings Bob's entries; Ann edits some of the same fields
 /// herself meanwhile, declines a third set and accepts the two. Every
 /// step at a held clock, so the desktop core can take the same steps.
@@ -8935,9 +9139,9 @@ void _pendingFixture(Directory root) {
     void tick() => _held = times[step++];
     final before = ann.currentSeq();
 
-    // A set of drafts, and the user's own edits among them.
+    // The AI Task's changes, and the user's own edits among them.
     tick();
-    final ai = ann.openPending('bundle', shown: true);
+    final ai = ann.openPending('ai-task', shown: true);
     tick();
     ann.draftPending(
       ai,
@@ -8983,7 +9187,7 @@ void _pendingFixture(Directory root) {
 
     // A third set, declined: the log stays as it was.
     tick();
-    final other = ann.openPending('bundle', shown: true);
+    final other = ann.openPending('ai-task', shown: true);
     ann.draftPending(
       other,
       bread.id,
@@ -9300,9 +9504,9 @@ void _askToolsFixture(Directory root) {
     final run = notes.capture('Run\nMornings in the park');
     final distance = tallies.addField(run.id, name: 'Distance', unit: 'km');
     tallies.setTarget(run.id, distance, 5000);
-    tallies.addField(run.id, name: 'Stretched', check: true);
+    final stretched = tallies.addField(run.id, name: 'Stretched', check: true);
     final weight = notes.capture('Weight');
-    tallies.addField(weight.id, name: 'Weight', unit: 'kg');
+    final kilos = tallies.addField(weight.id, name: 'Weight', unit: 'kg');
     store.setHiddenFromAi(weight.id, true);
     final workout = notes.capture('Workout');
     Sessions(store).spawn(
@@ -9362,6 +9566,24 @@ void _askToolsFixture(Directory root) {
       bankLogin.id,
       LoginKeys.passkey('cred-1'),
       '{"key":"PASSKEYSECRET"}',
+    );
+    // Tally entries (obf-1225): Ask reads them, never those of a Tally
+    // Hidden from AI.
+    tallies.add(
+      run.id,
+      values: {distance: 5000, stretched: 1},
+      line: 'Park loop',
+      at: DateTime.utc(2026, 1, 1, 7),
+    );
+    tallies.add(
+      run.id,
+      values: {distance: 3200},
+      at: DateTime.utc(2026, 1, 2, 23, 30),
+    );
+    tallies.add(
+      weight.id,
+      values: {kilos: 81.5},
+      at: DateTime.utc(2026, 1, 1, 7),
     );
     final since = _iso(physio.captured);
     final calls = <(String, Object?)>[
@@ -9454,6 +9676,20 @@ void _askToolsFixture(Directory root) {
       ('list_new', {'since': '2026-01-02'}),
       ('list_new', {'since': since, 'limit': 3}),
       ('list_new', {'since': 'soon'}),
+      // Ask's list_notes (obf-1224): titles, kinds, places and times,
+      // never a text, nor what is Hidden from AI.
+      ('list_notes', <String, Object?>{}),
+      ('list_notes', {'place': home.id}),
+      ('list_notes', {'place': health.id, 'from': 1, 'limit': 2}),
+      ('list_notes', {'place': back.id}),
+      ('list_notes', {'place': diary.id}),
+      ('list_notes', {'place': 'area:none'}),
+      ('list_notes', {'place': '', 'limit': 3}),
+      ('list_notes', {'unsorted': true, 'place': home.id}),
+      ('list_notes', {'limit': 1}),
+      ('list_notes', {'from': -1, 'limit': 2.5}),
+      ('list_notes', {'from': 'x', 'unsorted': 'yes', 'limit': 0}),
+      ('list_notes', {'from': 100}),
       ('list_routines', <String, Object?>{}),
       ('list_routines', {'note': physio.id}),
       ('list_routines', {'note': secret.id}),
@@ -9464,6 +9700,13 @@ void _askToolsFixture(Directory root) {
       ('read_check_offs', {'from': '2026-01-02'}),
       ('read_check_offs', {'until': '2026-01-01', 'routine': stretch.id}),
       ('read_check_offs', {'from': 'October'}),
+      ('read_tally_entries', {'note': run.id}),
+      ('read_tally_entries', {'note': run.id, 'from': '2026-01-03'}),
+      ('read_tally_entries', {'note': run.id, 'until': '2026-01-01'}),
+      ('read_tally_entries', {'note': weight.id}),
+      ('read_tally_entries', {'note': passport.id}),
+      ('read_tally_entries', {'note': run.id, 'from': 'May'}),
+      ('read_tally_entries', <String, Object?>{}),
       ('file_note', {'id': passport.id, 'place': health.id}),
     ];
     final log = StringBuffer();
@@ -9477,7 +9720,8 @@ void _askToolsFixture(Directory root) {
         'See [Passport](oldbrainfix://note/${passport.id}), '
         '**[bank](OLDBRAINFIX://note/${bank.id})**, '
         '[[x](oldbrainfix://note/note:c)](oldbrainfix://note/${secret.id}), '
-        '`[code](oldbrainfix://note/note:d)` and [Home](oldbrainfix://area/${home.id}).';
+        '`[code](oldbrainfix://note/note:d)`, [Home](oldbrainfix://area/${home.id}) '
+        'and [Start new](oldbrainfix://guide/getting-started#start-new).';
     _write(
       File('${out.path}/ask_tools.json'),
       '${_json.convert({
@@ -9487,6 +9731,7 @@ void _askToolsFixture(Directory root) {
         'searchFirst': searchFirst('Wo ist mein Pass? 🛂'),
         'readFirst': readFirst([passport.id, wifi.id, lease.id, physio.id]),
         'answerNow': answerNow('Where is my "passport"?'),
+        'answerAgain': answerAgain('Wie kannst du mir helfen?'),
         'askNow': askNow(now, _europe),
         'checked': [
           for (final read in [
@@ -9505,6 +9750,24 @@ void _askToolsFixture(Directory root) {
           for (final (name, args) in calls) () {
               final output = store.askTool(name, args, _europe);
               return {'name': name, 'args': args, 'output': output.text, 'isError': output.isError};
+            }(),
+        ],
+        // The user guide in the language of the app (obf-1223).
+        'guide': [
+          for (final (language, args) in [
+            ('en', <String, Object?>{}),
+            ('de', <String, Object?>{}),
+            ('en', {'page': 'calendar-apps'}),
+            ('de', {'page': 'calendar-apps'}),
+            ('en', {'page': 'calendar-apps', 'box': 'see-your-family-calendar-on-the-agenda'}),
+            ('de', {'page': 'getting-started', 'box': 'neu-anfangen'}),
+            ('fr', {'page': 'calendar-apps'}),
+            ('en', {'page': 'nope'}),
+            ('en', {'page': 'calendar-apps', 'box': 'nope'}),
+            ('en', {'page': 7, 'box': 'start-new'}),
+          ]) () {
+              final output = store.askTool('read_guide', args, _europe, language: language);
+              return {'language': language, 'args': args, 'output': output.text, 'isError': output.isError};
             }(),
         ],
       })}\n',
@@ -14306,7 +14569,8 @@ Map<String, Object?> _transcriptPrompts() {
       for (var i = 1; i <= 45; i++) {
         places.addTopic(short.id, 'K$i');
       }
-      places.addTopic(short.id, 'k1');
+      // "k1" beside "K1", as it may arrive from elsewhere (obf-1220).
+      _arrivedTopic(places.store, short.id, 'k1');
     },
     'numbers': (places) {
       final numbers = places.addArea('Nummern');
@@ -15379,6 +15643,8 @@ Future<void> main(List<String> args) async {
     'and the marks it named, at the length of the log it was tried on.\n'
     '- `help/help.json`: the ids of the help Notes each step of the `help` '
     'scenario made, in the order it made them.\n'
+    '- `help-aliases/profile.json`: the phone\'s signed Profile the '
+    '`help-aliases` scenario\'s computer takes over.\n'
     '- `list-switch/kinds.json`: the kind of each Note of the '
     '`list-switch` log, with the name and description its text shows as; '
     'its `checklists.json` and `shopping.json` as for the logs above.\n'
@@ -15890,8 +16156,8 @@ Future<void> main(List<String> args) async {
     '- `pending/`: Pending Changes (ADR 0022): Ann\'s log '
     '(`before.jsonl`); Bob, who holds it, edits her Note and writes one of '
     'his own (`received.jsonl`, with his key record in `key.json`). At '
-    'held clocks (`times`), ids counted from 0x801, Ann opens a set and '
-    'drafts a text, a filing, a new Note and a Routine\'s rule; '
+    'held clocks (`times`), ids counted from 0x801, Ann opens an AI Task\'s '
+    'set and drafts a text, a filing, a new Note and a Routine\'s rule; '
     'she edits that text and the Routine\'s start herself; she opens a '
     'set for a bundle and takes Bob\'s entries into it, then edits the '
     'Note he edited (her edits: `edits.jsonl`). Both sets\' files '
@@ -16174,10 +16440,26 @@ Future<void> main(List<String> args) async {
           })}\n',
         );
       }
+      if (scenario.name == 'place-merge') {
+        _write(
+          File('${out.path}/place_merge.json'),
+          '${_json.convert({
+            'locked': [?_placeMergeLocked],
+            'reads': _placeMergeReads,
+            'done': _placeMergeDone,
+          })}\n',
+        );
+      }
       if (scenario.name == 'help') {
         _write(
           File('${out.path}/help.json'),
           '${_json.convert({'made': _helpMade})}\n',
+        );
+      }
+      if (scenario.name == 'help-aliases') {
+        _write(
+          File('${out.path}/profile.json'),
+          '${_json.convert(_helpAliasProfile())}\n',
         );
       }
       if (scenario.name == 'list-switch') {

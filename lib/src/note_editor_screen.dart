@@ -2898,14 +2898,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           ),
         // Not offered for a Note in the trash (obf-1208).
         if (_star case (:final on, :final toggle))
-          SettingBadge(
-            key: const ValueKey('badge-favourite'),
-            setting: t.favourite,
-            icon: Icons.star_border,
-            value: on ? t.settingOn : t.settingOff,
-            valueIcon: switchIcon(on),
-            onTap: (_) =>
-                _editSwitch(t.favourite, Icons.star_border, on, toggle),
+          Spotlight(
+            id: 'editor-favourite',
+            child: SettingBadge(
+              key: const ValueKey('badge-favourite'),
+              setting: t.favourite,
+              icon: Icons.star_border,
+              value: on ? t.settingOn : t.settingOff,
+              valueIcon: switchIcon(on),
+              onTap: (_) =>
+                  _editSwitch(t.favourite, Icons.star_border, on, toggle),
+            ),
           ),
       ],
     );
@@ -4563,36 +4566,42 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 if (_named)
                   _nameAndDescription(note, editable: editable)
                 else
-                  TwoRowTextField(
-                    key: const ValueKey('note-text'),
-                    controller: _text,
-                    twoRows: _twoRows,
-                    readOnly: !editable,
-                    autofocus: widget.typeText && editable,
-                    // ☐ goes in at the cursor; a tap on a box ticks it,
-                    // also where the text is only read (ADR 0035).
-                    boxes: true,
-                    bar: widget.notes.store.advanced,
-                    onBox: _tapBox,
-                    // The first format is written at once (ADR 0033).
-                    formats: true,
-                    onFormatted: () => setState(_saveText),
-                    // Image places one of its photos in it (obf-1183).
-                    onImage: _imagesToPlace,
-                    // A paste that looks like code offers it (#213).
-                    onCodePasted:
-                        editable &&
-                            _kind == NoteKind.plain &&
-                            note.textFormat != TextFormats.code
-                        ? (pasted) => setState(() {
-                            _offersCode = true;
-                            _pastedCode = pasted;
-                          })
-                        : null,
-                    style: Theme.of(context).textTheme.bodyLarge,
-                    decoration: const InputDecoration(
-                      filled: false,
-                      border: InputBorder.none,
+                  // The Format bar shows only while typing; its tip
+                  // points at the text it formats (obf-1214).
+                  Spotlight(
+                    id: 'editor-format-bar',
+                    on: editable && widget.notes.store.advanced,
+                    child: TwoRowTextField(
+                      key: const ValueKey('note-text'),
+                      controller: _text,
+                      twoRows: _twoRows,
+                      readOnly: !editable,
+                      autofocus: widget.typeText && editable,
+                      // ☐ goes in at the cursor; a tap on a box ticks it,
+                      // also where the text is only read (ADR 0035).
+                      boxes: true,
+                      bar: widget.notes.store.advanced,
+                      onBox: _tapBox,
+                      // The first format is written at once (ADR 0033).
+                      formats: true,
+                      onFormatted: () => setState(_saveText),
+                      // Image places one of its photos in it (obf-1183).
+                      onImage: _imagesToPlace,
+                      // A paste that looks like code offers it (#213).
+                      onCodePasted:
+                          editable &&
+                              _kind == NoteKind.plain &&
+                              note.textFormat != TextFormats.code
+                          ? (pasted) => setState(() {
+                              _offersCode = true;
+                              _pastedCode = pasted;
+                            })
+                          : null,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                      decoration: const InputDecoration(
+                        filled: false,
+                        border: InputBorder.none,
+                      ),
                     ),
                   ),
                 // The kind's content right under its name, in the same
@@ -4611,6 +4620,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   noteId: widget.noteId,
                   typed: _lines,
                   startLine: widget.typeLines,
+                ),
+                // A Tally's latest entries and charts above its setup
+                // (obf-1226).
+                EditorTally(
+                  key: const ValueKey('tally-editor-card'),
+                  notes: widget.notes,
+                  noteId: widget.noteId,
                 ),
                 TallySetup(
                   key: const ValueKey('tally-section'),

@@ -1369,7 +1369,7 @@ mod many_lists {
         let id = |text: &str| -> Boxed<String> { Ok(by_text.get(text).ok_or("a Note")?.clone()) };
         // Shown, but trusted for nothing (ADR 0022): it moves no Note into
         // an Area and marks none as somebody else's.
-        let pending = ann.open_pending("bundle", true, None)?;
+        let pending = ann.open_pending("ai-task", true, None)?;
         let (plain, packed, shop) = (id("Plain 0")?, id("Pack 0")?, id("Shop 1")?);
         ann.draft_pending(&pending, &plain, "place", Some(&w.area), None)?;
         let forged = link(&key_of(ben)?, &own_id(ben)?);

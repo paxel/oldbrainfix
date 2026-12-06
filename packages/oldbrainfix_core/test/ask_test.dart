@@ -540,29 +540,28 @@ void main() {
     );
   });
 
-  test('a model that answers before any tool is told once to search', () async {
+  test('an OpenAI-compatible model that answers before any tool is told '
+      'once to search', () async {
     final note = notes.capture('Wifi password: kiwi-42');
     final fake = Fake([
-      endTurn("That's not in your Notes"),
-      toolUse('find_notes', {
-        'words': ['wifi'],
-      }),
-      toolUse('read_note', {'id': note.id}),
-      endTurn('kiwi-42.'),
+      said("That's not in your Notes"),
+      calls('c1', 'find_notes', '{"words": ["wifi"]}'),
+      calls('c2', 'read_note', jsonEncode({'id': note.id})),
+      said('kiwi-42.'),
     ]);
-    final asked = await ask(store, fake, anthropic, 'Wifi?');
+    final asked = await ask(store, fake, openai(), 'Wifi?');
     expect(asked.text, 'kiwi-42.');
     expect(asked.read, [note.id]);
     expect(fake.bodies, hasLength(4));
     final second = fake.bodies[1]['messages'] as List<Object?>;
-    expect(second, hasLength(3));
-    expect(second[2], {'role': 'user', 'content': searchFirst('Wifi?')});
+    expect(second, hasLength(4));
+    expect(second[3], {'role': 'user', 'content': searchFirst('Wifi?')});
     expect(searchFirst('Wifi?'), contains('"Wifi?"'));
     final stubborn = Fake([
-      endTurn("That's not in your Notes"),
-      endTurn('Still not.'),
+      said("That's not in your Notes"),
+      said('Still not.'),
     ]);
-    expect((await ask(store, stubborn, anthropic, 'Wifi?')).text, 'Still not.');
+    expect((await ask(store, stubborn, openai(), 'Wifi?')).text, 'Still not.');
     expect(stubborn.bodies, hasLength(2));
   });
 

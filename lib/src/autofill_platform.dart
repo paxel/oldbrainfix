@@ -22,6 +22,10 @@ abstract interface class AutofillPlatform {
   /// Opens Android's screen to make the app the Autofill service;
   /// whether it opened.
   Future<bool> openSettings();
+
+  /// Stops the app being the Autofill service (obf-1215), for a Device
+  /// before Android 14, which has no list of providers; whether it was.
+  Future<bool> turnOff();
 }
 
 /// No Autofill service: the default where none is handed in, and the
@@ -38,6 +42,9 @@ class NoAutofill implements AutofillPlatform {
 
   @override
   Future<bool> openSettings() async => false;
+
+  @override
+  Future<bool> turnOff() async => false;
 }
 
 /// The channel of Settings' row in the app and of the fill's own engine.
@@ -71,6 +78,17 @@ class AndroidAutofill implements AutofillPlatform {
   Future<bool> openSettings() async {
     try {
       return await autofillChannel.invokeMethod<bool>('openSettings') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> turnOff() async {
+    try {
+      return await autofillChannel.invokeMethod<bool>('turnOff') ?? false;
     } on PlatformException {
       return false;
     } on MissingPluginException {
