@@ -35,7 +35,7 @@ The kind badge makes a Plain Note a Person where a Login could be made (`PersonN
 The model is ready for them; nothing of them is built here.
 
 - Birthday reminders (obf-1243) read `person:birthday`, with and without its year: built, see ADR 0076.
-- "Met with" (obf-1244) relates a Note to a Person with the Relation `oldbrainfix.met` (ADR 0072).
+- "Met with" (obf-1244) relates a Note to a Person with the Relation `oldbrainfix.met` (ADR 0072): built, see below.
 - An Import of contacts and vCards (obf-1242) writes these fields and files into the Area for people. AXT import and export of a Person map AXT's `Person` field by field: its `display_name` the Name, its `notes` the Description, its relations the Relations (ADR 0072), company, role, website and photo an extension of the app's own.
 - Until then a Pack, a Sent Item, Share to an app, the vault and an AXT export carry a Person as a Plain Note of its Name and Description, without its fields, as a Relation is not carried yet (ADR 0072). A Backup holds everything. A Note's History does not list the changes of its fields yet; they stay in the log.
 
@@ -63,3 +63,13 @@ The model is ready for them; nothing of them is built here.
 - ADR 0048: the index reads a Person's name parts, company, emails and phone numbers, version 4.
 - ADR 0071: a Person never merges.
 - ADR 0063 and 0026: `read_note` hands out a Person's fields, `find_notes` matches them, `list_notes` names the kind `person`; the AI port makes and sets Persons with `make_person` and `set_person`.
+
+## Met with a Person (obf-1244)
+
+Amended by obf-1244 (#576, Q11 of 2026-12-06): "Met with someone…" on the New Tally page picks a Person or makes one, and links its Tally to it.
+
+- **Who is met.** The page lists the Persons in the lists with a name, but those of a closed locked Area, whose name holds what is typed, all while nothing is. One picked is met; a name typed with none picked makes a new Person of it (`PersonNotes.add`, `add`: a Note of the name made a Person in one batch), filed where the Tally goes. A name the same as a listed Person's is never matched to it on its own, as two people of one name are common. A new Person that is the first offers the Area for people, as the kind badge's first Person does.
+- **The Tally holds the Relation.** `Tallies.makeMetWithPerson` (`make_met_with_person`) makes the Tally as `makeMetWith` does, named after the Person's name, and gives it the Relation `oldbrainfix.met` to the Person in the same batch. The Tally holds it, as the Note made holds what it makes (ADR 0072), so a Person this Device may not change, such as another's in a Shared Area, can be met too. Both cores write it alike (the fixture `persons`).
+- **The Person shows it.** A Relation Met to a Tally with a Check field shows under Related, below its row, the day that Tally's first Check field was last ticked and how often this week, month and year, as the Tally's own card counts them (obf-1203), either way round; nothing is stored for it.
+- **Tallies made before.** A "Met with" Tally made before this is left as it is, unlinked; Relate to… with Met links it, and the Person then shows it. Its name is not matched to a Person, for the same reason as above.
+- **The AI port** has no "Met with" tool: `make_tally`, `make_person` and `relate_notes` draft the same. `read_note` of a Person lists the Relation with the Tally's id; `read_tally_entries` reads its ticks, so no counts are added to `read_note`, whose week would start on a day the AI port does not know.

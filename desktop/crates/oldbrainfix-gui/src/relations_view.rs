@@ -2,8 +2,11 @@
 //! 0072), as the phone's: after its Sections and parts and before Linked
 //! from, "Related" over one row per Relation that is none of its parts
 //! (obf-1238), its wording from the Note open and the other Note's first
-//! line with words, the Relation's note under it; a click opens the other Note as an app link does, and a remove
-//! button stands where this Device may change the Note holding it.
+//! line with words, the Relation's note under it, and under a "Met" one
+//! with a Tally that Tally's last tick and counts, as "Met with …" links
+//! a Person (obf-1244); a click opens the other Note as an app link does,
+//! and a remove button stands where this Device may change the Note
+//! holding it.
 //! "How is it related?" asks the kind of a new one, worded from the Note
 //! open, which holds it, and its optional note.
 
@@ -13,13 +16,14 @@ use egui::accesskit::Role;
 use egui::{Id, RichText, Sense, TextEdit, Ui, WidgetInfo};
 use oldbrainfix_core::app_link::AppLink;
 use oldbrainfix_core::relations::{Relations, ShownRelation, keys, kinds};
-use oldbrainfix_core::{Note, Store};
+use oldbrainfix_core::{Note, Store, Tallies, WallClock};
 
 use crate::app::{icon_button, when};
 use crate::app_links::name_of;
 use crate::design;
 use crate::icons;
 use crate::l10n::L10n;
+use crate::tally_view::{self, CheckSummary};
 use crate::text_marks_view;
 use crate::theme;
 
@@ -29,19 +33,62 @@ use crate::theme;
 pub struct RelationRow {
     pub shown: ShownRelation,
     pub removable: bool,
+    /// For a "Met" Relation to a Tally with a Check field, that field's
+    /// last tick and counts (obf-1244).
+    pub met: Option<CheckSummary>,
 }
 
 /// The Relations of the Note `note` as it shows them, read once per read
 /// of the window: the desktop has no Area Locks, so nothing is closed.
-/// Its parts show apart, below it as one document (obf-1238).
-pub fn read(store: &Store, note: &str) -> oldbrainfix_core::Result<Vec<RelationRow>> {
+/// Its parts show apart, below it as one document (obf-1238). A "Met"
+/// one to a Tally reads its first Check field's last tick and counts on
+/// `wall`, weeks from `week_start`, of the entries its cards count
+/// (obf-1244).
+pub fn read(
+    store: &Store,
+    note: &str,
+    (wall, week_start): (&WallClock, u32),
+) -> oldbrainfix_core::Result<Vec<RelationRow>> {
     let relations = Relations::new(store);
     let mut rows = Vec::new();
     for shown in relations.related_of(note, &HashSet::new())? {
         let removable = relations.may_remove(&shown.relation.holder)?;
-        rows.push(RelationRow { shown, removable });
+        let met = match shown.relation.kind.as_str() {
+            kinds::MET => met_summary(store, &shown.other.id, (wall, week_start))?,
+            _ => None,
+        };
+        rows.push(RelationRow {
+            shown,
+            removable,
+            met,
+        });
     }
     Ok(rows)
+}
+
+/// The last tick and counts of the first Check field of the Tally of
+/// `note`, as its cards count them; `None` for a Note that is no Tally
+/// or a Tally without one.
+fn met_summary(
+    store: &Store,
+    note: &str,
+    (wall, week_start): (&WallClock, u32),
+) -> oldbrainfix_core::Result<Option<CheckSummary>> {
+    let tallies = Tallies::new(store);
+    let Some(tally) = tallies.by_note(note)? else {
+        return Ok(None);
+    };
+    let Some(field) = tally.checks().first().map(|f| f.id.clone()) else {
+        return Ok(None);
+    };
+    let entries = tallies.entries(note, &tally_view::default_filter(store, note)?)?;
+    Ok(Some(CheckSummary::of(
+        &tally,
+        &field,
+        &entries,
+        (store.now(), wall),
+        week_start,
+    )))
 }
 
 /// The kind `kind` in words, from the Note that holds it when `outgoing`,
@@ -132,9 +179,13 @@ pub fn show(
                 removed = Some((relation.holder.clone(), relation.id.clone()));
             }
         });
-        // Its note under it in the weak colour.
+        // Its note under it in the weak colour, then what a Tally it met
+        // counts (obf-1244).
         if !relation.note.trim().is_empty() {
             ui.add(egui::Label::new(RichText::new(relation.note.trim()).color(weak)).wrap());
+        }
+        for line in row.met.iter().flat_map(|met| met.lines(t)) {
+            ui.add(egui::Label::new(RichText::new(line).color(weak)).wrap());
         }
     }
     removed

@@ -20,6 +20,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 ### Changed
 
 - The editor's button groups sit folded on a bar at the bottom, on the desktop a rail at the right, each opening in place ([obf-1239](https://github.com/paxel/oldbrainfix/issues/572)).
+- Met with someone… picks a Person or makes one and links its Tally to it; the Person shows when you last met and how often ([obf-1244](https://github.com/paxel/oldbrainfix/issues/576)).
 
 ### Fixed
 

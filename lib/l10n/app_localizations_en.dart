@@ -4022,6 +4022,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tallyMetField => 'Met';
 
   @override
+  String get tallyMetWithHint => 'Name, or pick a Person below';
+
+  @override
+  String get tallyMetWithNewPerson => 'New Person';
+
+  @override
   String sessionCardNext(String when) {
     return 'Next: $when';
   }

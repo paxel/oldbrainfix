@@ -503,6 +503,22 @@ impl<'a> PersonNotes<'a> {
         })
     }
 
+    /// Makes a new Person named `name` in `place`, or in none
+    /// (obf-1244): a Note of the name made a Person at once, as "Met
+    /// with …" makes one; returns its id. Refused for a name without
+    /// words.
+    pub fn add(&self, name: &str, place: Option<&str>) -> Result<String> {
+        let who = name.trim();
+        if who.is_empty() {
+            return Err(Error::Invalid("a Person's name must not be empty".into()));
+        }
+        self.store.batch(|| {
+            let id = Notes::new(self.store).capture(who, place, None)?.id;
+            self.make(&id)?;
+            Ok(id)
+        })
+    }
+
     /// Whether this Device may change the Person `note_id`: its fields,
     /// and back to a Plain Note. A Person in the lists, of a text known
     /// here, which it may change.

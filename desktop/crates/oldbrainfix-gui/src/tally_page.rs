@@ -14,12 +14,16 @@
 //! opened, or by Cancel, it makes nothing.
 //!
 //! "Met with someone…" (obf-1203), while no field is typed and not on the
-//! way to a Session, turns the page into one that asks the person's name
-//! only: Save makes "Met with" and the name, a Tally of the one Check
-//! field "Met", as the phone's makes it; "New Tally" in its place turns
+//! way to a Session, turns the page into one that asks who was met: a
+//! name, with the Persons whose name holds what is typed listed under it
+//! to pick (obf-1244). Save makes "Met with" and the Person's name, a
+//! Tally of the one Check field "Met" holding the Relation "Met" to the
+//! Person picked, or to a new Person of the name typed, made where the
+//! Tally goes, as the phone's makes it; "New Tally" in its place turns
 //! it back, the name kept.
 
 use egui::{Id, RichText, Ui};
+use oldbrainfix_core::person_notes::PersonNotes;
 use oldbrainfix_core::tally_units;
 use oldbrainfix_core::{Notes, Store, Tallies, TallyRule, UnitSystem};
 
@@ -158,9 +162,36 @@ pub struct TallyPage {
     /// the person's name and the Check field's name, in the app's
     /// language; the name then is the person's.
     met: Option<(String, String)>,
+    /// The Persons "Met with someone…" offers, by id and name (obf-1244).
+    persons: Vec<(String, String)>,
+    /// The Person picked among them, until the name is typed otherwise.
+    picked: Option<String>,
+    /// The Person the last Save made for "Met with someone…", to offer
+    /// the Area for people when it is the first.
+    pub made_person: Option<String>,
 }
 
 const NAME_FIELD: &str = "new tally name";
+
+/// The Persons "Met with someone…" offers (obf-1244): those in the lists
+/// with a name, by id and name, ordered by name whatever its case; the
+/// desktop has no Area Locks, so none is closed.
+pub fn persons_of(store: &Store) -> oldbrainfix_core::Result<Vec<(String, String)>> {
+    let persons = PersonNotes::new(store);
+    let mut shown = Vec::new();
+    for note in Notes::new(store).all()? {
+        if !persons.is_person(&note.id)? {
+            continue;
+        }
+        let text = note.screen_text();
+        let name = oldbrainfix_core::note_kinds::name(&text).trim();
+        if !name.is_empty() {
+            shown.push((note.id.clone(), name.to_string()));
+        }
+    }
+    shown.sort_by_cached_key(|(_, name)| name.to_lowercase());
+    Ok(shown)
+}
 
 fn field_id(key: u64) -> Id {
     Id::unique(("new tally field", key))
@@ -183,7 +214,17 @@ impl TallyPage {
             focus: Some(Id::unique(NAME_FIELD)),
             next: 1,
             met: None,
+            persons: Vec::new(),
+            picked: None,
+            made_person: None,
         }
+    }
+
+    /// The page offering the Persons `persons`, by id and name, to "Met
+    /// with someone…" (obf-1244).
+    pub fn with_persons(mut self, persons: Vec<(String, String)>) -> TallyPage {
+        self.persons = persons;
+        self
     }
 
     /// The page with its name starting as `name`, such as the tags a
@@ -260,7 +301,34 @@ impl TallyPage {
         let name = self.name.trim().to_string();
         let place = self.place.as_deref();
         if let Some((prefix, check)) = &self.met {
-            let id = Tallies::new(store).make_met_with(&name, prefix, check, place)?;
+            // A sync while the page was open may have taken the Person
+            // away; then a new one is made of the name.
+            let picked = match &self.picked {
+                Some(id) => match Notes::new(store).by_id(id)? {
+                    Some(note)
+                        if !note.is_trashed()
+                            && !note.is_merged()
+                            && PersonNotes::new(store).is_person(id)? =>
+                    {
+                        Some(id.clone())
+                    }
+                    _ => None,
+                },
+                None => None,
+            };
+            let (id, made) = store.batch(|| {
+                let (person, made) = match &picked {
+                    Some(id) => (id.clone(), None),
+                    None => {
+                        let id = PersonNotes::new(store).add(&name, place)?;
+                        (id.clone(), Some(id))
+                    }
+                };
+                let tally =
+                    Tallies::new(store).make_met_with_person(&person, prefix, check, place)?;
+                Ok((tally, made))
+            })?;
+            self.made_person = made;
             return Ok(Some(id));
         }
         let system = self.system;
@@ -288,6 +356,50 @@ impl TallyPage {
             Ok(note.id)
         })?;
         Ok(Some(id))
+    }
+
+    /// The Persons whose name holds the name typed, all while none is,
+    /// each a chip a click picks, which puts its name into the field; the
+    /// pick goes once the name is typed otherwise (obf-1244).
+    fn show_persons(&mut self, ui: &mut Ui, t: &L10n) {
+        let typed = self.name.trim().to_lowercase();
+        if let Some(picked) = &self.picked
+            && !self
+                .persons
+                .iter()
+                .any(|(id, name)| id == picked && name.to_lowercase() == typed)
+        {
+            self.picked = None;
+        }
+        let matching: Vec<&(String, String)> = self
+            .persons
+            .iter()
+            .filter(|(_, name)| name.to_lowercase().contains(&typed))
+            .collect();
+        let weak = ui.visuals().weak_text_color();
+        ui.label(RichText::new(t.tally_met_with_hint()).color(weak));
+        if matching.is_empty() {
+            return;
+        }
+        let mut clicked = None;
+        egui::ScrollArea::vertical()
+            .id_salt("met with persons")
+            .max_height(200.0)
+            .show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    for (id, name) in matching {
+                        let picked = self.picked.as_deref() == Some(id.as_str());
+                        if design::chip(ui, picked, name).clicked() {
+                            clicked = Some((id.clone(), name.clone()));
+                        }
+                    }
+                });
+            });
+        if let Some((id, name)) = clicked {
+            self.name = name;
+            self.picked = Some(id);
+            self.name_missing = false;
+        }
     }
 
     /// Draws the page and the small editor open over it; what was asked.
@@ -364,8 +476,10 @@ impl TallyPage {
                         ui.label(RichText::new(t.kind_name_missing()).color(error));
                     }
                 });
-                // Its one Check field is made by Save.
+                // Its one Check field is made by Save; the Persons whose
+                // name holds what is typed to pick from (obf-1244).
                 if met {
+                    self.show_persons(ui, t);
                     return;
                 }
                 ui.label(RichText::new(t.tally_fields()).strong());

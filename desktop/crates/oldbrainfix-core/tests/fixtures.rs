@@ -3169,6 +3169,7 @@ fn persons_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
     use oldbrainfix_core::person_notes::{
         Birthday, PersonAddress, PersonEmail, PersonNotes, PersonPhone, birthday_schedule, keys,
     };
+    use oldbrainfix_core::relations::Relations;
     use oldbrainfix_core::routines::keys as routine_keys;
     let notes = Notes::new(store);
     let persons = PersonNotes::new(store);
@@ -3440,6 +3441,52 @@ fn persons_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
             .collect();
         found.insert(query.to_string(), json!(ids));
     }
+    // "Met with …" (obf-1244): a Tally of meeting Anna, holding "met" to
+    // her; "Carla" made a Person for it, with a Tally of meeting her;
+    // refused: a Plain Note and a name without words.
+    let tallies = Tallies::new(store);
+    let met_anna = tallies.make_met_with_person(&anna, "Met with", "Met", None)?;
+    let carla = persons.add(" Carla ", None)?;
+    let met_carla = tallies.make_met_with_person(&carla, "Treffen mit ", "Getroffen", None)?;
+    refuse(
+        "met plain",
+        tallies
+            .make_met_with_person(&plain, "Met with", "Met", None)
+            .map(|_| ()),
+    );
+    refuse("no name", persons.add("  ", None).map(|_| ()));
+    let carla_note = notes.by_id(&carla)?.ok_or("carla")?;
+    let mut met_tallies = serde_json::Map::new();
+    for id in [&met_anna, &met_carla] {
+        let fields: Vec<Value> = tallies
+            .by_note(id)?
+            .ok_or("a Tally")?
+            .fields
+            .iter()
+            .map(|f| json!([f.name, f.check]))
+            .collect();
+        let relations: Vec<Value> = Relations::new(store)
+            .held_by(id)?
+            .iter()
+            .map(|r| json!({"kind": r.kind, "note": r.note, "target": r.target}))
+            .collect();
+        met_tallies.insert(
+            id.clone(),
+            json!({
+                "text": notes.by_id(id)?.ok_or("a Note")?.text,
+                "fields": fields,
+                "relations": relations,
+            }),
+        );
+    }
+    let met_with = json!({
+        "carla": {
+            "kind": kind_name(NoteKind::of(store, &carla)?),
+            "text": carla_note.text,
+            "unsorted": carla_note.is_unsorted(),
+        },
+        "tallies": met_tallies,
+    });
     Ok(json!({
         "steps": steps,
         "refused": refused,
@@ -3447,6 +3494,7 @@ fn persons_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
         "mayMerge": may_merge,
         "search": found,
         "benOccurrences": ben_occurrences,
+        "metWith": met_with,
     }))
 }
 
@@ -3455,7 +3503,14 @@ fn persons_read_and_write_as_the_dart_core_has_them() -> TestResult {
     let expected = read_json(&fixtures().join("persons").join("persons.json"))?;
     let store = writer_store()?;
     let ours = persons_reads(&store)?;
-    for key in ["refused", "area", "mayMerge", "search", "benOccurrences"] {
+    for key in [
+        "refused",
+        "area",
+        "mayMerge",
+        "search",
+        "benOccurrences",
+        "metWith",
+    ] {
         assert_eq!(ours[key], expected[key], "{key}");
     }
     let steps = ours["steps"].as_array().ok_or("steps")?;
@@ -7632,7 +7687,7 @@ fn units_json() -> Value {
 
 #[test]
 fn tallies_and_their_charts_come_to_what_the_dart_core_says() -> TestResult {
-    for scenario in ["done-trash", "history", "list-switch", "tallies"] {
+    for scenario in ["done-trash", "history", "list-switch", "persons", "tallies"] {
         tallies_come_to_what_the_dart_core_says(scenario)?;
     }
     Ok(())

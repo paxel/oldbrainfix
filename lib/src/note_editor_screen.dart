@@ -2039,9 +2039,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     bool sameAll(List<ShownRelation> a, List<ShownRelation> b) =>
         a.length == b.length &&
         [for (var i = 0; i < a.length; i++) same(a[i], b[i])].every((s) => s);
+    // A "Met" one shows its Tally's ticks, which change apart from it
+    // (obf-1244).
     if (read.orders == _ordersParts &&
         sameAll(read.related, _relations) &&
-        sameAll(read.parts, _parts)) {
+        sameAll(read.parts, _parts) &&
+        !read.related.any((r) => r.relation.kind == RelationKinds.met)) {
       return;
     }
     setState(() => _setRelations(read));
@@ -5095,6 +5098,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         ),
         // After its Sections and parts, before Linked from (obf-1237).
         RelationsPart(
+          store: widget.notes.store,
           relations: _relations,
           removable: _relationsRemovable,
           onRemove: (relation) {

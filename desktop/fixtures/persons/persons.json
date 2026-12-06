@@ -1952,7 +1952,9 @@
     "field",
     "two lines",
     "no day",
-    "photo"
+    "photo",
+    "met plain",
+    "no name"
   ],
   "area": {
     "People": {
@@ -1985,5 +1987,46 @@
     "gärtnerin": [],
     "lindenweg": [],
     "hamburg": []
+  },
+  "metWith": {
+    "carla": {
+      "kind": "person",
+      "text": "Carla",
+      "unsorted": false
+    },
+    "tallies": {
+      "note:0000000000000000000000000000000b": {
+        "text": "Met with Anna Schmidt",
+        "fields": [
+          [
+            "Met",
+            true
+          ]
+        ],
+        "relations": [
+          {
+            "kind": "oldbrainfix.met",
+            "note": "",
+            "target": "note:00000000000000000000000000000001"
+          }
+        ]
+      },
+      "note:00000000000000000000000000000010": {
+        "text": "Treffen mit Carla",
+        "fields": [
+          [
+            "Getroffen",
+            true
+          ]
+        ],
+        "relations": [
+          {
+            "kind": "oldbrainfix.met",
+            "note": "",
+            "target": "note:0000000000000000000000000000000e"
+          }
+        ]
+      }
+    }
   }
 }

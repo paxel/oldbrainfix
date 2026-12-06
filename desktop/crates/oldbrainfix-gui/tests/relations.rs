@@ -287,3 +287,32 @@ fn the_ai_review_words_a_relation_it_drafts() -> TestResult {
     );
     Ok(())
 }
+
+#[test]
+fn a_person_shows_the_last_tick_and_counts_of_the_tally_that_met_it() -> TestResult {
+    use oldbrainfix_core::Tallies;
+    use oldbrainfix_core::person_notes::PersonNotes;
+    let store = Arc::new(store_of(9, "Desk")?);
+    let anna = PersonNotes::new(&store).add("Anna", None)?;
+    let tallies = Tallies::new(&store);
+    let met = tallies.make_met_with_person(&anna, "Met with", "Met", None)?;
+    let field = tallies.by_note(&met)?.ok_or("a Tally")?.fields[0]
+        .id
+        .clone();
+    let ticked = std::collections::BTreeMap::from([(field, 1.0)]);
+    let at = DateTime::parse_from_rfc3339("2026-12-03T12:00:00Z")?.with_timezone(&Utc);
+    tallies.add(&met, &ticked, "", Some(at))?;
+    let harness = window(&store, &anna);
+    assert!(says(&harness, "Related"));
+    assert!(says(&harness, "Last: 3 days ago"));
+    assert!(says(&harness, "This week 0 · this month 1 · this year 1"));
+    // Ticked today, it was last met today.
+    tallies.add(&met, &ticked, "", None)?;
+    let harness = window(&store, &anna);
+    assert!(says(&harness, "Last: today"));
+    assert!(says(&harness, "This week 1 · this month 2 · this year 2"));
+    // The Tally names the Person, without counts of its own there.
+    let harness = window(&store, &met);
+    assert!(says(&harness, "Met: Anna"));
+    Ok(())
+}

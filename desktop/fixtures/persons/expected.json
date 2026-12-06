@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-02T10:01:14.000Z",
+  "now": "2026-01-02T10:01:43.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [
     {
@@ -101,9 +101,102 @@
       "removedTranscripts": [],
       "removedPhotoTexts": [],
       "wordless": "photo"
+    },
+    {
+      "id": "note:0000000000000000000000000000000b",
+      "text": "Met with Anna Schmidt",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:01:15.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:0000000000000000000000000000000e",
+      "text": "Carla",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:01:26.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "person"
+    },
+    {
+      "id": "note:00000000000000000000000000000010",
+      "text": "Treffen mit Carla",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:01:33.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": true,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
     }
   ],
   "all": [
+    "note:00000000000000000000000000000010",
+    "note:0000000000000000000000000000000e",
+    "note:0000000000000000000000000000000b",
     "note:00000000000000000000000000000003",
     "note:00000000000000000000000000000002",
     "note:00000000000000000000000000000001"
@@ -118,6 +211,9 @@
     ]
   },
   "sections": {
+    "note:00000000000000000000000000000010": [],
+    "note:0000000000000000000000000000000e": [],
+    "note:0000000000000000000000000000000b": [],
     "note:00000000000000000000000000000003": [],
     "note:00000000000000000000000000000002": [],
     "note:00000000000000000000000000000001": []
@@ -126,6 +222,24 @@
   "unreadPhotos": [],
   "removable": {},
   "shares": {
+    "note:00000000000000000000000000000010": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Treffen mit Carla"
+    },
+    "note:0000000000000000000000000000000e": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Carla"
+    },
+    "note:0000000000000000000000000000000b": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Met with Anna Schmidt"
+    },
     "note:00000000000000000000000000000003": {
       "html": null,
       "photos": [],
@@ -147,6 +261,9 @@
   },
   "search": {
     "": [
+      "note:00000000000000000000000000000010",
+      "note:0000000000000000000000000000000e",
+      "note:0000000000000000000000000000000b",
       "note:00000000000000000000000000000003",
       "note:00000000000000000000000000000002",
       "note:00000000000000000000000000000001"
@@ -161,6 +278,8 @@
     "called": [],
     "loop": [],
     " e ": [
+      "note:00000000000000000000000000000010",
+      "note:0000000000000000000000000000000b",
       "note:00000000000000000000000000000003",
       "note:00000000000000000000000000000002",
       "note:00000000000000000000000000000001"

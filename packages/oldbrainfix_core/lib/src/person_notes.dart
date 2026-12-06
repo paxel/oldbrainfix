@@ -367,6 +367,22 @@ class PersonNotes {
     });
   }
 
+  /// Makes a new Person named [name] in [place], or in none
+  /// (obf-1244): a Note of the name made a Person at once, as "Met with
+  /// …" makes one; returns its id. Throws an [ArgumentError] for a name
+  /// without words.
+  String add(String name, {String? place}) {
+    final who = name.trim();
+    if (who.isEmpty) {
+      throw ArgumentError.value(name, 'name', 'must not be empty');
+    }
+    return store.batch(() {
+      final id = Notes(store).capture(who, place: place).id;
+      make(id);
+      return id;
+    });
+  }
+
   /// Whether this Device may change the Person [noteId]: its fields, and
   /// back to a Plain Note. A Person in the lists, of a text known here,
   /// which it may change.

@@ -707,6 +707,41 @@ void main() {
       expect(ann.allEntries(), hasLength(before));
     });
 
+    test('"Met with" a Person links its Tally to the Person, a new one '
+        'made by its name (obf-1244)', () {
+      final tallies = Tallies(ann);
+      final persons = PersonNotes(ann);
+      final friends = Places(ann).addArea('Friends').id;
+      final anna = persons.add(' Anna Weber ', place: friends);
+      expect(persons.isPerson(anna), isTrue);
+      expect(Notes(ann).byId(anna)?.text, 'Anna Weber');
+      expect(Notes(ann).byId(anna)?.place, friends);
+      final note = tallies.makeMetWithPerson(
+        anna,
+        prefix: 'Met with',
+        check: 'Met',
+      );
+      expect(Notes(ann).byId(note)?.text, 'Met with Anna Weber');
+      expect(
+        [for (final f in tallies.byNote(note)!.fields) (f.name, f.check)],
+        [('Met', true)],
+      );
+      // The Tally holds it; the Person shows it the other way.
+      final held = Relations(ann).heldBy(note).single;
+      expect((held.kind, held.target), (RelationKinds.met, anna));
+      final shown = Relations(ann).of(anna).single;
+      expect((shown.outgoing, shown.other.id), (false, note));
+      // Nothing is written for a Note that is no Person, or no name.
+      final plain = Notes(ann).capture('Anna').id;
+      final before = ann.allEntries().length;
+      expect(
+        () => tallies.makeMetWithPerson(plain, prefix: 'Met', check: 'Met'),
+        throwsArgumentError,
+      );
+      expect(() => persons.add('  '), throwsArgumentError);
+      expect(ann.allEntries(), hasLength(before));
+    });
+
     test('the last day and the counts of the calendar week, month and year '
         'go by the day an entry counts for', () {
       final tallies = Tallies(ann);

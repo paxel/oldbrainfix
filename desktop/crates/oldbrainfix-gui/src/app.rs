@@ -9425,7 +9425,11 @@ impl App {
         };
         // Those of the Note shown alone, none of the cards' (obf-1237).
         let relations = match &detail {
-            Some((p, _)) if !p.note.is_trashed() => relations_view::read(store, &p.note.id)?,
+            Some((p, _)) if !p.note.is_trashed() => relations_view::read(
+                store,
+                &p.note.id,
+                (&*self.wall, history_view::week_start(&self.t)),
+            )?,
             _ => Vec::new(),
         };
         let (checklist, makes_checklist) = match &detail {
@@ -13934,7 +13938,8 @@ impl App {
             }
             NewKind::Tally => {
                 let system = self.unit_system()?;
-                self.tally_page = Some(TallyPage::new(place, false, system));
+                let persons = crate::tally_page::persons_of(&self.store)?;
+                self.tally_page = Some(TallyPage::new(place, false, system).with_persons(persons));
             }
             NewKind::Session => {
                 // The Tallies of where it goes; from All Notes, any.
@@ -14033,6 +14038,10 @@ impl App {
                 let Some(id) = page.save(&self.store)? else {
                     return Ok(());
                 };
+                // A Person "Met with someone…" made that is the first
+                // offers the Area for people, as the first Person does
+                // (obf-1244).
+                let made = page.made_person.take();
                 if page.for_session {
                     match (&mut self.editor, &self.view.session_setup) {
                         (Some(editor), _) => editor.add_made_tally(&id, page.name()),
@@ -14048,6 +14057,12 @@ impl App {
                     self.say_if_filter_hides(&id)?;
                 }
                 self.tally_page = None;
+                if let Some(person) = made
+                    && self.dialog.is_none()
+                    && PersonNotes::new(&self.store).offers_people_area(&person)?
+                {
+                    self.dialog = Some(Dialog::PeopleArea(person));
+                }
             }
         }
         Ok(())

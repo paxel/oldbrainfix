@@ -262,6 +262,39 @@ void main() {
     expect(key('editor-relate'), findsNothing);
   });
 
+  testWidgets('a Person shows the last tick and counts of the Tally that '
+      'met it, and the Tally the Person (obf-1244)', (tester) async {
+    final anna = PersonNotes(store).add('Anna');
+    final tallies = Tallies(store);
+    final met = tallies.makeMetWithPerson(
+      anna,
+      prefix: 'Met with',
+      check: 'Met',
+    );
+    final field = tallies.byNote(met)!.fields.single.id;
+    tallies.add(met, values: {field: 1}, at: DateTime.utc(2026, 10, 21, 12));
+    await edit(tester, anna);
+    await revealInEditor(tester, key('relations'));
+    expect(shown(tester), ['Met: Met with Anna']);
+    expect(find.textContaining('Last: 3 days ago'), findsOneWidget);
+    expect(
+      find.textContaining('This week 1 · this month 1 · this year 1'),
+      findsOneWidget,
+    );
+    // A tick added while the Person is open shows at once.
+    tallies.add(met, values: {field: 1});
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Last: today'), findsOneWidget);
+    expect(
+      find.textContaining('This week 2 · this month 2 · this year 2'),
+      findsOneWidget,
+    );
+
+    await edit(tester, met);
+    await revealInEditor(tester, key('relations'));
+    expect(shown(tester), ['Met: Anna']);
+  });
+
   group('in a Shared Area', () {
     late Store ben;
     late String trip;

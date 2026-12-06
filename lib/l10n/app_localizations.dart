@@ -6338,6 +6338,18 @@ abstract class AppLocalizations {
   /// **'Met'**
   String get tallyMetField;
 
+  /// The hint in the name field of 'Who did you meet?' (obf-1244): a name typed makes a new Person; the Persons listed under it, matching what is typed, can be picked instead.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, or pick a Person below'**
+  String get tallyMetWithHint;
+
+  /// The button of 'Who did you meet?' (obf-1244) that makes a new Person of the name typed and the Tally of meeting them, linked by the Relation 'Met'.
+  ///
+  /// In en, this message translates to:
+  /// **'New Person'**
+  String get tallyMetWithNewPerson;
+
   /// The compact view of the card of a Note that runs a Session (#189): its next run, a date and a time.
   ///
   /// In en, this message translates to:

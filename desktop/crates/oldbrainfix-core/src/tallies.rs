@@ -12,8 +12,11 @@ use chrono::{DateTime, Utc};
 
 use crate::checklists::{keys as checklist_keys, parse_list_kind};
 use crate::entry::{dart_iso, parse_time};
+use crate::note_kinds;
 use crate::notes::{Notes, keys as note_keys};
 use crate::people::PersonFilter;
+use crate::person_notes::PersonNotes;
+use crate::relations::{Relations, kinds};
 use crate::schedule::{Day, WallClock};
 use crate::store::{Fields, Store, utf16_cmp};
 use crate::tally_units::{self, TallyRule, UnitKind};
@@ -618,6 +621,40 @@ impl<'a> Tallies<'a> {
             let note = Notes::new(self.store).capture(&name, place, None)?;
             self.add_check(&note.id, check, None)?;
             Ok(note.id)
+        })
+    }
+
+    /// Makes a Tally of the times the user met the Person `person_id`
+    /// (obf-1244), as [`Tallies::make_met_with`] does, named `prefix` and
+    /// the Person's name, the Tally holding the Relation "met"
+    /// ([`kinds::MET`], ADR 0072) to the Person, all at once; returns the
+    /// Tally's Note id. The Tally holds it, being the Note made, so a
+    /// Person this Device may not change can be met too. Refused for a
+    /// Note that is no Person in the lists, or one without a name.
+    pub fn make_met_with_person(
+        &self,
+        person_id: &str,
+        prefix: &str,
+        check: &str,
+        place: Option<&str>,
+    ) -> Result<String> {
+        let person = Notes::new(self.store).by_id(person_id)?;
+        let Some(person) = person.filter(|n| !n.is_trashed() && !n.is_merged()) else {
+            return Err(Error::Invalid(format!(
+                "no Person in the lists: {person_id}"
+            )));
+        };
+        if !PersonNotes::new(self.store).is_person(person_id)? {
+            return Err(Error::Invalid(format!(
+                "no Person in the lists: {person_id}"
+            )));
+        }
+        let text = person.screen_text();
+        let name = note_kinds::name(&text);
+        self.store.batch(|| {
+            let id = self.make_met_with(name, prefix, check, place)?;
+            Relations::new(self.store).relate(&id, person_id, kinds::MET, "")?;
+            Ok(id)
         })
     }
 

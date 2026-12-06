@@ -648,7 +648,9 @@ There are three kinds, and an action takes the first that fits.
   colour (obf-1238), then one row per Relation that is none of its
   parts, its wording from this Note's side ("Part of", "Written about
   in", a kind another app wrote by its name) and the other Note's first line with words, the Relation's note
-  under it; a tap or click opens that Note, and a remove button stands
+  under it, and under a "Met" one with a Tally that Tally's first Check
+  field's "Last: …" and "This week … · this month … · this year …" in
+  the weak colour (obf-1244); a tap or click opens that Note, and a remove button stands
   where this Device may change the Note holding it. In the Note editor,
   the Note dialog and a Note's own window, only while it has one. Only
   Notes this reader may see, as for Linked from. **Relate to…** under

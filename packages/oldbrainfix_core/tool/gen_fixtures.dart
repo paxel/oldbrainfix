@@ -192,7 +192,9 @@ final _scenarios = <Scenario>[
         'again, his fields with him; Anna\'s birthday Routine deleted and '
         'not made again for the same birthday, made anew for a new one, '
         'given a time that a further birthday keeps, and trashed with the '
-        'birthday taken off; Ben\'s Occurrences in 2027 and 2028. '
+        'birthday taken off; Ben\'s Occurrences in 2027 and 2028; "Met with" '
+        '(obf-1244) a Tally holding "met" to Anna, "Carla" made a Person '
+        'with hers, refused for a Plain Note and a name without words. '
         '`persons.json` holds what was read after each step, which Notes '
         'may merge and what search finds.',
     build: _persons,
@@ -6949,6 +6951,46 @@ void _persons(Store store) {
       'hamburg',
     ])
       query: [for (final n in search.notes(query)) n.id],
+  };
+  // "Met with …" (obf-1244): a Tally of meeting Anna, holding "met" to
+  // her; "Carla" made a Person for it, with a Tally of meeting her;
+  // refused: a Plain Note and a name without words.
+  final tallies = Tallies(store);
+  final metAnna = tallies.makeMetWithPerson(
+    anna,
+    prefix: 'Met with',
+    check: 'Met',
+  );
+  final carla = persons.add(' Carla ');
+  final metCarla = tallies.makeMetWithPerson(
+    carla,
+    prefix: 'Treffen mit ',
+    check: 'Getroffen',
+  );
+  refuse(
+    'met plain',
+    () => tallies.makeMetWithPerson(plain, prefix: 'Met with', check: 'Met'),
+  );
+  refuse('no name', () => persons.add('  '));
+  _personsReads['metWith'] = {
+    'carla': {
+      'kind': NoteKinds(store).of(carla).name,
+      'text': notes.byId(carla)?.text,
+      'unsorted': notes.byId(carla)?.isUnsorted,
+    },
+    'tallies': {
+      for (final id in [metAnna, metCarla])
+        id: {
+          'text': notes.byId(id)?.text,
+          'fields': [
+            for (final f in tallies.byNote(id)!.fields) [f.name, f.check],
+          ],
+          'relations': [
+            for (final r in Relations(store).heldBy(id))
+              {'kind': r.kind, 'note': r.note, 'target': r.target},
+          ],
+        },
+    },
   };
 }
 

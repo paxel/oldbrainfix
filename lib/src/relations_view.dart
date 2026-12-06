@@ -14,6 +14,7 @@ import 'look.dart';
 import 'note_card.dart';
 import 'page_bar.dart';
 import 'system_bars.dart';
+import 'tally_view.dart';
 import 'text_marks_view.dart';
 
 /// The kind [kind] of a Relation in words (obf-1237), read from the Note
@@ -121,18 +122,48 @@ void removeRelation(BuildContext context, Store store, Relation relation) {
   });
 }
 
+/// What a Relation "met" to a Tally says under its row (obf-1244), as
+/// "Met with …" links a Person: the day the Tally's first Check field was
+/// last ticked and how often this week, month and year, as the Tally
+/// shows them, counting the entries its cards count; nothing for any
+/// other Relation, or a Tally without a Check field.
+List<String> metTallyLines(
+  BuildContext context,
+  Store store,
+  ShownRelation shown,
+) {
+  if (shown.relation.kind != RelationKinds.met) return const [];
+  final tallies = Tallies(store);
+  final id = shown.other.id;
+  final tally = tallies.byNote(id);
+  final field = tally?.counting.where((f) => f.check).firstOrNull;
+  if (tally == null || field == null) return const [];
+  return tallyCheckLines(
+    context.t,
+    tally,
+    field,
+    tallies.entries(id, filter: tallyDefaultFilter(store, id)),
+    store.clock(),
+    weekStart: weekStartOf(context),
+  );
+}
+
 /// The Relations of a Note at its end in the editor (obf-1237), but its
 /// parts, which show above it (obf-1238), headed "Related" in the weak
 /// colour as [LinkedFrom]: each as its kind in words and the other
-/// Note's first line, its note under it; a tap opens the other Note. Those whose holder is in [removable] have a remove
-/// button, [onRemove]. Nothing while there are none.
+/// Note's first line, its note under it, and under a "Met" one with a
+/// Tally that Tally's last tick and counts ([metTallyLines], obf-1244); a
+/// tap opens the other Note. Those whose holder is in [removable] have a
+/// remove button, [onRemove]. Nothing while there are none.
 class RelationsPart extends StatelessWidget {
+  final Store store;
   final List<ShownRelation> relations;
   final Set<String> removable;
   final ValueChanged<Relation> onRemove;
 
   const RelationsPart({
     super.key,
+    required this.store,
     required this.relations,
     required this.removable,
     required this.onRemove,
@@ -177,9 +208,15 @@ class RelationsPart extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
-            subtitle: shown.relation.note.trim().isEmpty
-                ? null
-                : Text(shown.relation.note.trim()),
+            subtitle: switch ([
+              if (shown.relation.note.trim() case final note
+                  when note.isNotEmpty)
+                note,
+              ...metTallyLines(context, store, shown),
+            ]) {
+              [] => null,
+              final lines => Text(lines.join('\n')),
+            },
             trailing: removable.contains(shown.relation.holder)
                 ? IconButton(
                     key: ValueKey('relation-remove:${shown.relation.id}'),

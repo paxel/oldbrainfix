@@ -4066,6 +4066,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get tallyMetField => 'Getroffen';
 
   @override
+  String get tallyMetWithHint => 'Name, oder unten eine Person wählen';
+
+  @override
+  String get tallyMetWithNewPerson => 'Neue Person';
+
+  @override
   String sessionCardNext(String when) {
     return 'Als Nächstes: $when';
   }

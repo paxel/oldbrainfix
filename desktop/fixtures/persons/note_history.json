@@ -94,6 +94,61 @@
           "mayUse": false
         }
       ]
+    },
+    {
+      "id": "note:0000000000000000000000000000000b",
+      "history": [
+        {
+          "at": "2026-01-01T10:01:15.000Z",
+          "entity": "note:0000000000000000000000000000000b",
+          "kind": "captured",
+          "before": null,
+          "after": "Met with Anna Schmidt",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:0000000000000000000000000000000e",
+      "history": [
+        {
+          "at": "2026-01-01T10:01:30.000Z",
+          "entity": "note:0000000000000000000000000000000e",
+          "kind": "kind",
+          "before": null,
+          "after": "person",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-01T10:01:26.000Z",
+          "entity": "note:0000000000000000000000000000000e",
+          "kind": "captured",
+          "before": null,
+          "after": "Carla",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
+    },
+    {
+      "id": "note:00000000000000000000000000000010",
+      "history": [
+        {
+          "at": "2026-01-01T10:01:33.000Z",
+          "entity": "note:00000000000000000000000000000010",
+          "kind": "captured",
+          "before": null,
+          "after": "Treffen mit Carla",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        }
+      ]
     }
   ]
 }

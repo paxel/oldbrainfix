@@ -1049,6 +1049,8 @@
   "tallyMetWithTitle": "Wen hast du getroffen?",
   "tallyMetWithPrefix": "Treffen mit",
   "tallyMetField": "Getroffen",
+  "tallyMetWithHint": "Name, oder unten eine Person wählen",
+  "tallyMetWithNewPerson": "Neue Person",
   "sessionCardNext": "Als Nächstes: {when}",
   "sessionCardWeek": "diese Woche {done} erledigt / {skipped} ausgelassen",
   "sessionHistory": "Letzte 4 Wochen",
