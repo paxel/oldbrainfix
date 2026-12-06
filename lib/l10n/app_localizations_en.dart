@@ -6098,6 +6098,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keepAsCode => 'Keep as code';
 
   @override
+  String get showAsFormattedText => 'Show as formatted text';
+
+  @override
   String get codeLanguage => 'Language';
 
   @override
@@ -7614,6 +7617,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotCalendarAgenda =>
       'Shows your calendar\'s appointments among your Routines on the Agenda.';
+
+  @override
+  String get spotEditorShowFormatted =>
+      'Shows the text read out of a document with its headings, bold and lists.';
 
   @override
   String get editorUndo => 'Undo';

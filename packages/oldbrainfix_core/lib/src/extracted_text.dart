@@ -1,4 +1,5 @@
 import 'checklists.dart';
+import 'markdown.dart';
 import 'text_boxes.dart';
 import 'text_format.dart';
 
@@ -17,6 +18,25 @@ abstract final class ExtractedText {
   /// that it reads as itself ([TextFormats.literal]).
   static String block(String format, String text) =>
       '$header\n${TextFormats.literal(format, text.trim())}';
+
+  /// The block the formatted text [text], read out of a file as Markdown
+  /// (`FileKind.givesMarkdown`, obf-1235), goes into a Note's text in
+  /// [format] as: [header], then the text trimmed, as written; into a
+  /// Note's text that is not formatted, a text that uses no format as it
+  /// reads ([Markdown.plain]), so it shows no `\` that escapes a mark.
+  static String markdownBlock(String format, String text) {
+    final trimmed = text.trim();
+    final kept = format != TextFormats.markdown && !Markdown.uses(trimmed)
+        ? Markdown.plain(trimmed)
+        : trimmed;
+    return '$header\n$kept';
+  }
+
+  /// Whether the editor offers to show the Note's text [text] in
+  /// [format] as formatted text (obf-1235): it is plain, and a block read
+  /// out into it ([split]) uses a format ([Markdown.uses]).
+  static bool offersFormatting(String format, String text) =>
+      format == TextFormats.plain && split(text).$2.any(Markdown.uses);
 
   /// [text] with [block] after it, a blank line between; [block] alone
   /// when [text] is blank.

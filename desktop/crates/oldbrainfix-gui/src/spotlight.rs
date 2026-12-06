@@ -223,6 +223,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "note-replace",
                 text: L10n::spot_desk_note_replace,
             },
+            // tip for obf-1235: one click shows a text read out as Markdown formatted.
+            Tip {
+                id: "note-show-formatted",
+                anchor: "note-show-formatted",
+                text: L10n::spot_desk_note_show_formatted,
+            },
         ],
     },
     Screen {

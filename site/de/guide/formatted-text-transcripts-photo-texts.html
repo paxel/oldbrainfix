@@ -655,7 +655,7 @@
 </box-more>
 </guide-box>
 
-<guide-box name="attachment">
+<guide-box name="attachment" data-tickets="obf-1235">
 <h2>Eine Datei an eine Notiz hängen</h2>
 <p>Bewahre einen Brief, einen Vertrag oder jede andere Datei bei der Notiz auf, zu der sie gehört.</p>
 <box-tab device="phone" alt="Die Karte des Mietvertrags, sein Anhang Mietvertrag 2026.pdf mit Größe und Seiten und sein Anhangtext im Text der Notiz">
@@ -697,10 +697,16 @@
 <p>
   Der Text einer Datei wird gelesen, wo ihr Format es erlaubt: der eigene Text eines PDFs und, mit
   derselben Texterkennung wie bei Fotos, seine gescannten Seiten; <code>.docx</code>-,
-  <code>.odt</code>-, <code>.xlsx</code>- und <code>.ods</code>-Dateien; reiner Text und Markdown. Dieser
+  <code>.odt</code>-, <code>.xlsx</code>- und <code>.ods</code>-Dateien; reiner Text und Markdown. Ein
+  Word-Dokument und ein OpenDocument-Text behalten Überschriften, Fett, Kursiv, Listen, Tabellen und
+  Links, ein PDF Überschriften, Fett, Kursiv und Aufzählungen; ein altes <code>.doc</code> hat keinen
+  Text. Dieser
   Anhangtext kommt wie ein Transkript in den eigenen Text der Notiz, unter den Zeilen
   <code>-----8&lt;--------</code> und <code># Extracted text</code>, und wird dann wie getippter Text
-  bearbeitet; unter dem Anhang steht nichts. Die Suche findet ihn im Text der Notiz und findet den
+  bearbeitet; unter dem Anhang steht nichts. In einem formatierten Text zeigen sich seine Formate
+  sofort. In einem noch nicht formatierten Text steht er mit seinen Zeichen da, etwa <code>**</code>;
+  <strong>Als formatierten Text zeigen</strong> unter dem Text im Notiz-Editor macht den Text der
+  Notiz mit einem Tippen oder Klick zu formatiertem Text. Die Suche findet ihn im Text der Notiz und findet den
   Namen der Datei. Das Handy liest ein PDF bis zehn Seiten und andere Dateien bis 10 MB selbst,
   im Hintergrund. Ein längeres PDF oder eine größere Datei bleibt deinem Computer überlassen: Bis er
   sie gelesen hat und der Text der Notiz zurück synchronisiert ist, zeigt das Handy „Der Text folgt vom

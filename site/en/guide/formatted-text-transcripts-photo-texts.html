@@ -614,7 +614,7 @@
 </box-more>
 </guide-box>
 
-<guide-box name="attachment">
+<guide-box name="attachment" data-tickets="obf-1235">
 <h2>Attach a file to a Note</h2>
 <p>Keep a letter, a contract or any other file with the Note it belongs to.</p>
 <box-tab device="phone" alt="The card of the lease, its file Lease 2026.pdf with its size and pages, and its Attachment Text in the Note's text">
@@ -652,9 +652,14 @@
 <p>
   The text of a file is read out where its format allows: a PDF's own text and, through the same
   text recognition as for photos, its scanned pages; <code>.docx</code>, <code>.odt</code>,
-  <code>.xlsx</code> and <code>.ods</code> files; plain text and Markdown. This Attachment Text goes
+  <code>.xlsx</code> and <code>.ods</code> files; plain text and Markdown. A Word document and an
+  OpenDocument text keep their headings, bold, italic, lists, tables and links, a PDF its headings,
+  bold, italic and bulleted lists; an old <code>.doc</code> has no text. This Attachment Text goes
   into the Note's own text as a Transcript does, under the lines <code>-----8&lt;--------</code> and
-  <code># Extracted text</code>, and is then edited like typed text; nothing shows under the file. The
+  <code># Extracted text</code>, and is then edited like typed text; nothing shows under the file.
+  In a formatted text its formats show at once. In a text not formatted yet it shows with its marks, such as
+  <code>**</code>; <strong>Show as formatted text</strong> under the text in the Note editor makes the
+  Note's text formatted with one tap or click. The
   search finds it in the Note's text and finds the file's name. The phone reads a PDF of up to ten pages and other files up to 10 MB itself, in the
   background. A longer PDF, or a larger file, is left to your computer: until it has read the file
   and the Note's text has synced back, the phone shows "The text follows from the computer." Other files,

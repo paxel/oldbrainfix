@@ -7,8 +7,32 @@ use std::collections::HashMap;
 use crate::file::File;
 use crate::object::{Dict, Lexer, Obj};
 
+/// Whether a font's text is bold and italic, as its name says
+/// (obf-1235).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Style {
+    pub bold: bool,
+    pub italic: bool,
+}
+
+impl Style {
+    /// The style the font name `name` says, such as `ABCDEF+Arial-BoldMT`
+    /// or `Times-BoldItalic`: bold for "bold", "black" or "heavy" in it,
+    /// italic for "italic" or "oblique", in any case of ASCII letters.
+    pub fn named(name: &[u8]) -> Style {
+        let lower = name.to_ascii_lowercase();
+        let has = |word: &[u8]| lower.windows(word.len()).any(|w| w == word);
+        Style {
+            bold: has(b"bold") || has(b"black") || has(b"heavy"),
+            italic: has(b"italic") || has(b"oblique"),
+        }
+    }
+}
+
 /// A font as far as its text goes.
 pub struct Font {
+    /// Bold and italic, as its name says.
+    pub style: Style,
     /// A composite font: two-byte codes unless its map says otherwise.
     composite: bool,
     map: Option<CMap>,
@@ -36,7 +60,11 @@ impl Font {
             .and_then(|m| file.resolve(m))
             .and_then(|m| file.decoded(&m))
             .map(|data| CMap::read(&data));
+        let style = file
+            .name_in(dict, b"BaseFont")
+            .map_or_else(Style::default, |name| Style::named(&name));
         let mut font = Font {
+            style,
             composite,
             map,
             simple: Vec::new(),
@@ -55,6 +83,7 @@ impl Font {
     /// A font that is not there: one byte a glyph, as Latin-1 reads.
     pub fn missing() -> Font {
         Font {
+            style: Style::default(),
             composite: false,
             map: None,
             simple: (0u32..256)

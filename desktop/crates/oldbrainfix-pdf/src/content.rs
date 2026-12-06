@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::file::{File, MAX_DECODED};
-use crate::font::Font;
+use crate::font::{Font, Style};
 use crate::object::{Dict, Lexer, Obj, find, is_white};
 
 type Matrix = [f64; 6];
@@ -36,9 +36,35 @@ const MAX_OPERATORS: usize = 5_000_000;
 #[derive(Default)]
 pub struct Shown {
     pub text: String,
+    /// The same text by its lines, with its fonts' styles and sizes
+    /// (obf-1235).
+    pub lines: Vec<Line>,
     /// The largest picture drawn: the stream's object number, its
     /// pixels.
     pub picture: Option<(u32, u64)>,
+}
+
+/// A line of text a page shows: its runs in the order shown, each in
+/// the style of its font, and the size of its largest text other than
+/// blanks, in device space.
+#[derive(Debug, Default)]
+pub struct Line {
+    pub runs: Vec<(String, Style)>,
+    pub size: f64,
+}
+
+impl Line {
+    /// Adds `text` in `style`, of `size`, to the line: to its last run
+    /// when that has the style.
+    fn push(&mut self, text: &str, style: Style, size: f64) {
+        if text.chars().any(|c| !c.is_whitespace()) && size > self.size {
+            self.size = size;
+        }
+        match self.runs.last_mut() {
+            Some((run, held)) if *held == style => run.push_str(text),
+            _ => self.runs.push((text.to_string(), style)),
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -238,14 +264,27 @@ impl<'f, 'b> Runner<'f, 'b> {
                 let out = &mut self.shown.text;
                 if (y - last_y).abs() > 0.5 * tall {
                     out.push('\n');
+                    self.shown.lines.push(Line::default());
                 } else if x - last_x > 0.15 * size.max(1e-9)
                     && !out.ends_with([' ', '\n'])
                     && !text.starts_with(' ')
                 {
                     out.push(' ');
+                    // A space between runs belongs to the one before.
+                    if let Some((run, _)) =
+                        self.shown.lines.last_mut().and_then(|l| l.runs.last_mut())
+                    {
+                        run.push(' ');
+                    }
                 }
             }
             self.shown.text.push_str(&text);
+            if self.shown.lines.is_empty() {
+                self.shown.lines.push(Line::default());
+            }
+            if let Some(line) = self.shown.lines.last_mut() {
+                line.push(&text, font.style, size);
+            }
         }
         let s = &self.state;
         for glyph in &glyphs {

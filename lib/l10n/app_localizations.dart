@@ -9722,6 +9722,12 @@ abstract class AppLocalizations {
   /// **'Keep as code'**
   String get keepAsCode;
 
+  /// The button under the Note's text in the Note editor while the plain text holds a block of Extracted text that uses a format, read out of a document as Markdown (obf-1235): makes the whole text Formatted text, its words as written.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as formatted text'**
+  String get showAsFormattedText;
+
   /// The heading of the language choice in the text format badge's dialog while Code is picked (obf-1036): the language a Code text is coloured by.
   ///
   /// In en, this message translates to:
@@ -12205,6 +12211,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shows your calendar\'s appointments among your Routines on the Agenda.'**
   String get spotCalendarAgenda;
+
+  /// A Spotlight (obf-1043) on Show as formatted text under the Note's text in the Note editor (obf-1235): one sentence of what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows the text read out of a document with its headings, bold and lists.'**
+  String get spotEditorShowFormatted;
 
   /// In the Note editor's top bar (obf-1051): takes back the last change made since it opened.
   ///

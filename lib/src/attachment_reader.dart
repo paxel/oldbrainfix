@@ -256,7 +256,9 @@ class AttachmentReader extends ChangeNotifier {
           usedOcr = true;
           final read = await ocr.read(scan);
           if (read == null) return (text: null, ocr: usedOcr);
-          text = read;
+          // A page's own text is Markdown already (obf-1235); a scan's
+          // reads as it was read.
+          text = Markdown.escape(read);
         }
         pages.add(text);
       }

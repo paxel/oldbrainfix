@@ -4,6 +4,9 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 
 import 'imports.dart';
+import 'markdown.dart';
+
+part 'file_markdown.dart';
 
 /// What an attached file is, as far as its text goes (ADR 0047).
 enum FileKind {
@@ -29,6 +32,11 @@ enum FileKind {
 
   /// Whether a text is read out of a file of this kind.
   bool get hasText => this != other;
+
+  /// Whether the text read out of a file of this kind is formatted text,
+  /// the subset of Markdown of ADR 0033 (obf-1235): a PDF's, a Word
+  /// document's and an OpenDocument text's.
+  bool get givesMarkdown => this == pdf || this == docx || this == odt;
 }
 
 /// What reading a file gives.
@@ -64,8 +72,9 @@ final class NoTextRead extends FileReading {
 /// The text of an attached file (ADR 0047), as the desktop core's
 /// `file_text.rs` reads it, character for character: what a file is by
 /// its name and media type, who reads its text (Q645), and the text of
-/// `.docx`, `.xlsx`, `.odt` and `.ods` files (zip and XML, text only) and
-/// of plain text and Markdown. Any other file is kept without text.
+/// `.docx` and `.odt` files as Markdown with their formats (obf-1235),
+/// of `.xlsx` and `.ods` files (zip and XML, text only) and of plain text
+/// and Markdown. Any other file is kept without text.
 ///
 /// Nothing here throws: a file that does not read as its kind says gives
 /// an empty text, which records that nothing was found.
@@ -168,9 +177,9 @@ abstract final class FileTexts {
     FileKind.pdf => const PdfToRead(),
     FileKind.other => const NoTextRead(),
     FileKind.text => TextRead(tidy(decodeTextFile(bytes) ?? '')),
-    FileKind.docx => TextRead(tidy(_zipped(bytes, _docx) ?? '')),
+    FileKind.docx => TextRead(tidy(_zipped(bytes, _docxMarkdown) ?? '')),
     FileKind.xlsx => TextRead(tidy(_zipped(bytes, _xlsx) ?? '')),
-    FileKind.odt => TextRead(tidy(_zipped(bytes, _odt) ?? '')),
+    FileKind.odt => TextRead(tidy(_zipped(bytes, _odtMarkdown) ?? '')),
     FileKind.ods => TextRead(tidy(_zipped(bytes, _ods) ?? '')),
   };
 
@@ -248,38 +257,6 @@ abstract final class FileTexts {
       return null;
     }
     return read(_Parts(archive));
-  }
-
-  /// The text of a Word document: each paragraph on a line, tabs and line
-  /// breaks as written, deleted text and field codes left out.
-  static String _docx(_Parts parts) {
-    final xml = parts.text('word/document.xml');
-    if (xml == null) return '';
-    final out = StringBuffer();
-    var inText = 0;
-    for (final event in _Xml(xml).events()) {
-      switch (event) {
-        case _Start(:final tag):
-          switch (_local(tag.name)) {
-            case 't' when !tag.empty:
-              inText++;
-            case 'tab' when tag.empty:
-              out.write('\t');
-            case 'br' || 'cr' || 'p' when tag.empty:
-              out.write('\n');
-          }
-        case _End(:final name):
-          switch (_local(name)) {
-            case 't':
-              if (inText > 0) inText--;
-            case 'p':
-              out.write('\n');
-          }
-        case _Text(:final text):
-          if (inText > 0) out.write(text);
-      }
-    }
-    return out.toString();
   }
 
   /// The text of an Excel workbook: each sheet under its name, in the
@@ -474,56 +451,6 @@ abstract final class FileTexts {
       end--;
     }
     return spaced.substring(start, end);
-  }
-
-  /// The text of an OpenDocument text: each paragraph and heading on a
-  /// line, its spaces, tabs and line breaks as written, deleted text left
-  /// out.
-  static String _odt(_Parts parts) {
-    final xml = parts.text('content.xml');
-    if (xml == null) return '';
-    final out = StringBuffer();
-    var inBody = 0;
-    var inParagraph = 0;
-    var inDeleted = 0;
-    for (final event in _Xml(xml).events()) {
-      switch (event) {
-        case _Start(:final tag):
-          final name = _local(tag.name);
-          if (tag.empty) {
-            if (inBody > 0 && inParagraph > 0 && inDeleted == 0) {
-              _inlineMark(tag, out);
-            }
-            if ((name == 'p' || name == 'h') && inBody > 0 && inDeleted == 0) {
-              out.write('\n');
-            }
-            continue;
-          }
-          switch (name) {
-            case 'body':
-              inBody++;
-            case 'p' || 'h':
-              inParagraph++;
-            case 'tracked-changes':
-              inDeleted++;
-          }
-        case _End(:final name):
-          switch (_local(name)) {
-            case 'body':
-              if (inBody > 0) inBody--;
-            case 'p' || 'h':
-              if (inParagraph > 0) inParagraph--;
-              if (inBody > 0 && inDeleted == 0) out.write('\n');
-            case 'tracked-changes':
-              if (inDeleted > 0) inDeleted--;
-          }
-        case _Text(:final text):
-          if (inBody > 0 && inParagraph > 0 && inDeleted == 0) {
-            out.write(text);
-          }
-      }
-    }
-    return out.toString();
   }
 
   /// Writes what the empty OpenDocument element [tag] inside a paragraph

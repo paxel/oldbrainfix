@@ -702,6 +702,7 @@ fn attached_files_read_as_the_dart_core_reads_them() -> TestResult {
         let kind = file_text::kind_of(name, k["type"].as_str().ok_or("type")?);
         assert_eq!(kind.name(), k["kind"], "{name}");
         assert_eq!(file_text::media_type_of(name), k["mediaType"], "{name}");
+        assert_eq!(json!(kind.gives_markdown()), k["markdown"], "{name}");
     }
     for v in expected["values"].as_array().ok_or("values")? {
         let value = v["value"].as_str().ok_or("value")?;
@@ -731,6 +732,30 @@ fn attached_files_read_as_the_dart_core_reads_them() -> TestResult {
     for p in expected["pages"].as_array().ok_or("pages")? {
         let pages: Vec<String> = serde_json::from_value(p["pages"].clone())?;
         assert_eq!(file_text::join_pages(&pages), p["joined"]);
+    }
+    for b in expected["blocks"].as_array().ok_or("blocks")? {
+        let (format, text) = (
+            b["format"].as_str().ok_or("format")?,
+            b["text"].as_str().ok_or("text")?,
+        );
+        assert_eq!(
+            oldbrainfix_core::extracted_text::markdown_block(format, text),
+            b["block"],
+            "{format} {text:?}"
+        );
+    }
+    for o in expected["offers"].as_array().ok_or("offers")? {
+        let (format, text) = (
+            o["format"].as_str().ok_or("format")?,
+            o["text"].as_str().ok_or("text")?,
+        );
+        assert_eq!(
+            json!(oldbrainfix_core::extracted_text::offers_formatting(
+                format, text
+            )),
+            o["offers"],
+            "{format} {text:?}"
+        );
     }
     Ok(())
 }

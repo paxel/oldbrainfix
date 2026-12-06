@@ -1037,10 +1037,22 @@ impl<'a> Notes<'a> {
     /// Puts `text`, the Attachment Text read out of the file `hash` of the
     /// Note `note_id`, a merged one included, tidied
     /// ([`file_text::tidy`]), into the Note's text as [`Notes::read_out`]
-    /// does; whether it did.
+    /// does; whether it did. A text read out of a file of a kind that
+    /// gives Markdown ([`FileKind::gives_markdown`]) goes in as formatted
+    /// text ([`extracted_text::markdown_block`], obf-1235).
     pub fn set_attachment_text(&self, note_id: &str, hash: &str, text: &str) -> Result<bool> {
         self.require_attached(note_id, hash)?;
-        self.read_out(note_id, &keys::file_text(hash), &file_text::tidy(text))
+        let markdown = self.by_id(note_id)?.is_some_and(|n| {
+            n.attachments
+                .iter()
+                .any(|a| a.hash == hash && a.kind().gives_markdown())
+        });
+        self.read_out(
+            note_id,
+            &keys::file_text(hash),
+            &file_text::tidy(text),
+            markdown,
+        )
     }
 
     /// Puts `text`, read out of a file of the Note `note_id`, into its
@@ -1053,8 +1065,10 @@ impl<'a> Notes<'a> {
     /// did: nothing is written, and the file stays unread for the owner's
     /// Device, while the Note is not this Device's to change
     /// ([`Store::may_change`]) or its text is in a format not known here
-    /// (ADR 0018). As the Dart core's `_readOut`.
-    fn read_out(&self, note_id: &str, field: &str, text: &str) -> Result<bool> {
+    /// (ADR 0018). A `markdown` text goes in as formatted text
+    /// ([`extracted_text::markdown_block`]). As the Dart core's
+    /// `_readOut`.
+    fn read_out(&self, note_id: &str, field: &str, text: &str, markdown: bool) -> Result<bool> {
         let Some(note) = self.by_id(note_id)? else {
             return Ok(false);
         };
@@ -1063,7 +1077,11 @@ impl<'a> Notes<'a> {
         }
         self.store.batch(|| {
             if !dart_trim(text).is_empty() {
-                let block = extracted_text::block(&note.text_format, text);
+                let block = if markdown {
+                    extracted_text::markdown_block(&note.text_format, text)
+                } else {
+                    extracted_text::block(&note.text_format, text)
+                };
                 self.edit(note_id, &extracted_text::append(&note.text, &block))?;
             }
             self.store.append(note_id, field, None, None).map(drop)
@@ -1271,7 +1289,7 @@ impl<'a> Notes<'a> {
                 "not a recording of {note_id}: {hash}"
             )));
         }
-        self.read_out(note_id, &keys::transcript(hash), text)
+        self.read_out(note_id, &keys::transcript(hash), text, false)
     }
 
     /// Puts `text`, the Photo Text of the photo `hash` of the Note
@@ -1284,7 +1302,7 @@ impl<'a> Notes<'a> {
         if !held {
             return Err(Error::Invalid(format!("not a photo of {note_id}: {hash}")));
         }
-        self.read_out(note_id, &keys::ocr(hash), text)
+        self.read_out(note_id, &keys::ocr(hash), text, false)
     }
 
     /// The voice recordings not transcribed yet, newest capture first:

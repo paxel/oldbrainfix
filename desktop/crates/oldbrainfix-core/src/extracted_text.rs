@@ -4,6 +4,7 @@
 //! `ExtractedText`.
 
 use crate::checklists::split_lines;
+use crate::markdown;
 use crate::text_boxes;
 use crate::text_format;
 use crate::transcript_prompts::{dart_trim, is_space};
@@ -25,6 +26,28 @@ pub fn block(format: &str, text: &str) -> String {
         "{HEADER}\n{}",
         text_format::literal(format, dart_trim(text))
     )
+}
+
+/// The block the formatted text `text`, read out of a file as Markdown
+/// ([`crate::file_text::FileKind::gives_markdown`], obf-1235), goes into
+/// a Note's text in `format` as: [`HEADER`], then the text trimmed, as
+/// written; into a Note's text that is not formatted, a text that uses
+/// no format as it reads ([`markdown::plain`]), so it shows no `\` that
+/// escapes a mark. As the Dart core's `ExtractedText.markdownBlock`.
+pub fn markdown_block(format: &str, text: &str) -> String {
+    let trimmed = dart_trim(text);
+    if format != text_format::MARKDOWN && !markdown::uses(trimmed) {
+        format!("{HEADER}\n{}", markdown::plain(trimmed))
+    } else {
+        format!("{HEADER}\n{trimmed}")
+    }
+}
+
+/// Whether the editor offers to show the Note's text `text` in `format`
+/// as formatted text (obf-1235): it is plain, and a block read out into
+/// it ([`split`]) uses a format ([`markdown::uses`]).
+pub fn offers_formatting(format: &str, text: &str) -> bool {
+    format == text_format::PLAIN && split(text).1.iter().any(|b| markdown::uses(b))
 }
 
 /// `text` with `block` after it, a blank line between; `block` alone

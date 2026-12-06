@@ -29,7 +29,9 @@ use std::sync::mpsc::{Receiver, Sender};
 use std::time::Instant;
 
 use oldbrainfix_core::file_text::{self, FileKind, FileReading};
-use oldbrainfix_core::{Blob, Notes, Places, ShoppingLists, Store, TranscriptPrompts, pdf};
+use oldbrainfix_core::{
+    Blob, Notes, Places, ShoppingLists, Store, TranscriptPrompts, markdown, pdf,
+};
 use oldbrainfix_whisper::Prompts;
 use parking_lot::Mutex;
 use rten_tensor::prelude::*;
@@ -379,8 +381,9 @@ fn read_all(notes: &Notes, note_id: &str, skipped: &HashSet<String>) -> Option<b
 
 /// The Attachment Text of the file `bytes` of `kind` (ADR 0047): a PDF
 /// page by page, at most one page's scan in memory, each scan read by
-/// `engine` as a photo is, the pages joined with a blank line between
-/// them; a page whose scan cannot be read gives none. A file that does
+/// `engine` as a photo is and escaped into Markdown as the pages' own
+/// texts are Markdown (obf-1235), the pages joined with a blank line
+/// between them; a page whose scan cannot be read gives none. A file that does
 /// not read as its kind says gives an empty text.
 pub fn attachment_text(kind: FileKind, bytes: &[u8], engine: &mut dyn Engine) -> String {
     match file_text::read(kind, bytes) {
@@ -395,8 +398,10 @@ pub fn attachment_text(kind: FileKind, bytes: &[u8], engine: &mut dyn Engine) ->
                 let Some(page) = pdf.page(index) else {
                     continue;
                 };
+                // A page's own text is Markdown already (obf-1235); a
+                // scan's reads as it was read.
                 pages.push(match page.scan {
-                    Some(scan) => engine.read(scan).unwrap_or_default(),
+                    Some(scan) => markdown::escape(&engine.read(scan).unwrap_or_default()),
                     None => page.text,
                 });
             }

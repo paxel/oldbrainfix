@@ -54,6 +54,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('editor-favourite', (t) => t.spotEditorFavourite),
     SpotlightItem('editor-format-bar', (t) => t.spotEditorFormatBar),
     SpotlightItem('editor-login-code', (t) => t.spotEditorLoginCode),
+    // tip for obf-1235: one tap shows a text read out as Markdown formatted.
+    SpotlightItem('editor-show-formatted', (t) => t.spotEditorShowFormatted),
     // Last, as the UI laws say (obf-1072).
     SpotlightItem('editor-add-part', (t) => t.spotEditorAddPart),
   ],

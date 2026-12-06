@@ -3325,6 +3325,175 @@ Map<String, Object?> _fileTexts() {
     ),
     ('Broken.docx', '', _bytesOf('PK\u0003\u0004 broken')),
     ('no-part.docx', '', _zipOf({'other.xml': '<w:t>x</w:t>'})),
+    (
+      'Formats.docx',
+      '',
+      _zipOf({
+        'word/document.xml':
+            '<w:document xmlns:w="w" xmlns:r="r"><w:body>'
+            '<w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr><w:r><w:rPr>'
+            '<w:b/></w:rPr><w:t>Lease</w:t></w:r></w:p>'
+            '<w:p><w:pPr><w:pStyle w:val="berschrift2"/><w:tabs><w:tab/>'
+            '</w:tabs></w:pPr><w:r><w:t>Rent</w:t><w:br/><w:t>and more'
+            '</w:t></w:r></w:p>'
+            '<w:p><w:pPr><w:pStyle w:val="Heading5"/></w:pPr><w:r><w:t>'
+            'Deep</w:t></w:r></w:p>'
+            '<w:p><w:pPr><w:pStyle w:val="berschrift2"/><w:outlineLvl '
+            'w:val="9"/></w:pPr><w:r><w:t>Body</w:t></w:r></w:p>'
+            '<w:p><w:r><w:t xml:space="preserve">Pay </w:t></w:r><w:r>'
+            '<w:rPr><w:b/></w:rPr><w:t xml:space="preserve">900 € </w:t>'
+            '</w:r><w:r><w:rPr><w:b/><w:i/></w:rPr><w:t>now</w:t></w:r>'
+            '<w:r><w:t>, see </w:t></w:r><w:hyperlink r:id="rId9"><w:r>'
+            '<w:rPr><w:rStyle w:val="Strong"/></w:rPr><w:t>the site</w:t>'
+            '</w:r></w:hyperlink><w:r><w:t>. 3 * 4 = 12 | x_y_z </w:t>'
+            '</w:r><w:hyperlink r:id="rId8"><w:r><w:t>file</w:t></w:r>'
+            '</w:hyperlink><w:hyperlink r:id="rId7"><w:r><w:t> odd </w:t>'
+            '</w:r></w:hyperlink><w:hyperlink w:anchor="top"><w:r><w:t>'
+            'top</w:t></w:r></w:hyperlink></w:p>'
+            '<w:p><w:r><w:rPr><w:b w:val="0"/><w:i w:val="true"/></w:rPr>'
+            '<w:t>lean</w:t><w:br/><w:t xml:space="preserve"> two </w:t>'
+            '</w:r><w:r><w:rPr><w:rStyle w:val="Strong"/><w:b '
+            'w:val="false"/></w:rPr><w:t>off</w:t></w:r></w:p>'
+            '<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/>'
+            '</w:numPr></w:pPr><w:r><w:t>first</w:t></w:r></w:p>'
+            '<w:p><w:pPr><w:numPr><w:ilvl w:val="3"/><w:numId w:val="1"/>'
+            '</w:numPr></w:pPr><w:r><w:t>inner</w:t></w:r></w:p>'
+            '<w:p><w:pPr><w:pStyle w:val="ListNumber"/></w:pPr><w:r><w:t>'
+            '- one</w:t></w:r></w:p>'
+            '<w:p><w:pPr><w:numPr><w:numId w:val="3"/></w:numPr></w:pPr>'
+            '<w:r><w:t>no mark</w:t></w:r></w:p>'
+            '<w:p><w:pPr><w:numPr><w:numId w:val="0"/></w:numPr></w:pPr>'
+            '<w:r><w:t>not listed</w:t></w:r></w:p>'
+            '<w:p><w:pPr><w:numPr><w:numId w:val="7"/></w:numPr></w:pPr>'
+            '<w:r><w:t>unknown list</w:t></w:r></w:p>'
+            '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Item</w:t></w:r></w:p></w:tc>'
+            '<w:tc><w:tcPr><w:gridSpan w:val="2"/></w:tcPr><w:p><w:r><w:t>'
+            'Cost|€</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Due'
+            '</w:t></w:r></w:p></w:tc></w:tr>'
+            '<w:tr><w:tc><w:p><w:r><w:t>Rent</w:t></w:r></w:p><w:p><w:r>'
+            '<w:t>warm</w:t><w:tab/><w:t>x</w:t></w:r></w:p></w:tc><w:tc>'
+            '<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>900</w:t></w:r></w:p>'
+            '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>in</w:t></w:r></w:p></w:tc>'
+            '</w:tr></w:tbl></w:tc></w:tr><w:tr><w:tc><w:p/></w:tc></w:tr>'
+            '</w:tbl>'
+            '<w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>'
+            '<w:p><w:r><w:t># not a heading</w:t></w:r></w:p>'
+            '<w:p><w:r><w:t>Box: </w:t></w:r><w:r><w:pict><w:txbxContent>'
+            '<w:p><w:r><w:t>in a box</w:t></w:r></w:p></w:txbxContent>'
+            '</w:pict></w:r><w:r><w:t>after</w:t></w:r></w:p>'
+            '</w:body></w:document>',
+        'word/styles.xml':
+            '<w:styles xmlns:w="w"><w:style w:type="paragraph" '
+            'w:styleId="berschrift2"><w:name w:val="heading 2"/><w:pPr>'
+            '<w:outlineLvl w:val="1"/><w:rPr><w:i/></w:rPr></w:pPr><w:rPr>'
+            '<w:b/></w:rPr></w:style><w:style w:type="paragraph" '
+            'w:styleId="Heading5"><w:name w:val="Heading 5"/><w:basedOn '
+            'w:val="Normal"/></w:style><w:style w:type="paragraph" '
+            'w:styleId="Normal"><w:name w:val="Normal"/></w:style>'
+            '<w:style w:type="character" w:styleId="Strong"><w:name '
+            'w:val="Strong"/><w:rPr><w:b/></w:rPr></w:style>'
+            '<w:style w:type="paragraph" w:styleId="ListNumber"><w:name '
+            'w:val="List Number"/><w:basedOn w:val="Loop"/><w:pPr><w:numPr>'
+            '<w:numId w:val="2"/></w:numPr></w:pPr></w:style>'
+            '<w:style w:type="paragraph" w:styleId="Loop"><w:basedOn '
+            'w:val="ListNumber"/></w:style></w:styles>',
+        'word/numbering.xml':
+            '<w:numbering xmlns:w="w"><w:abstractNum w:abstractNumId="0">'
+            '<w:lvl w:ilvl="0"><w:numFmt w:val="bullet"/></w:lvl><w:lvl '
+            'w:ilvl="3"><w:numFmt w:val="lowerLetter"/></w:lvl>'
+            '</w:abstractNum><w:abstractNum w:abstractNumId="5"><w:lvl '
+            'w:ilvl="0"><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum>'
+            '<w:abstractNum w:abstractNumId="6"><w:lvl w:ilvl="0"><w:numFmt '
+            'w:val="none"/></w:lvl></w:abstractNum><w:num w:numId="1">'
+            '<w:abstractNumId w:val="0"/></w:num><w:num w:numId="2">'
+            '<w:abstractNumId w:val="5"/></w:num><w:num w:numId="3">'
+            '<w:abstractNumId w:val="6"/><w:lvlOverride w:ilvl="0"><w:lvl '
+            'w:ilvl="0"><w:numFmt w:val="decimal"/></w:lvl></w:lvlOverride>'
+            '</w:num></w:numbering>',
+        'word/_rels/document.xml.rels':
+            '<Relationships><Relationship Id="rId9" Type="hyperlink" '
+            'Target=" https://example.org/a b " TargetMode="External"/>'
+            '<Relationship Id="rId8" Target="file:///etc/passwd"/>'
+            '<Relationship Id="rId7" Target="HTTP://x.org/(a"/>'
+            '</Relationships>',
+      }),
+    ),
+    (
+      'Plain.docx',
+      '',
+      _zipOf({
+        'word/document.xml':
+            '<w:p><w:r><w:t>3 * 4 = 12, a_b and [x]</w:t></w:r></w:p>'
+            '<w:p><w:r><w:t>- not a list</w:t></w:r></w:p>',
+      }),
+    ),
+    (
+      'Formats.odt',
+      '',
+      _zipOf({
+        'content.xml':
+            '<office:document-content><office:automatic-styles>'
+            '<style:style style:name="T1" style:family="text">'
+            '<style:text-properties fo:font-weight="bold"/></style:style>'
+            '<style:style style:name="T2" style:family="text" '
+            'style:parent-style-name="Emph"/>'
+            '<style:style style:name="T3" style:family="text">'
+            '<style:text-properties fo:font-weight="700" '
+            'fo:font-style="normal"/></style:style>'
+            '<style:style style:name="P1" style:family="paragraph">'
+            '<style:text-properties fo:font-style="oblique" '
+            'style:font-weight-asian="bold"/></style:style>'
+            '<text:list-style style:name="L1"><text:list-level-style-number '
+            'text:level="1" style:num-format="1"/><text:list-level-style-bullet '
+            'text:level="2"/><text:list-level-style-number text:level="3" '
+            'style:num-format=""/></text:list-style>'
+            '</office:automatic-styles><office:body><office:text>'
+            '<text:tracked-changes><text:changed-region><text:deletion>'
+            '<text:p>old</text:p></text:deletion></text:changed-region>'
+            '</text:tracked-changes>'
+            '<text:h text:outline-level="1">Lease</text:h>'
+            '<text:h text:outline-level="3">Deep</text:h><text:h>None</text:h>'
+            '<text:p>Pay <text:span text:style-name="T1">900 </text:span>'
+            '<text:span text:style-name="T2">now</text:span> at <text:a '
+            'xlink:href="mailto:a@b.de">mail</text:a><text:s text:c="2"/>'
+            '<text:a xlink:href="javascript:x">js</text:a></text:p>'
+            '<text:p text:style-name="P1">all <text:span '
+            'text:style-name="T3">strong<text:line-break/>both</text:span>'
+            '</text:p>'
+            '<text:list text:style-name="L1"><text:list-header><text:p>head'
+            '</text:p></text:list-header><text:list-item><text:p>one'
+            '</text:p><text:p>more</text:p><text:list><text:list-item>'
+            '<text:p>inner</text:p><text:list><text:list-item><text:p>third'
+            '</text:p></text:list-item></text:list></text:list-item>'
+            '</text:list></text:list-item><text:list-item><text:h '
+            'text:outline-level="2">Listed heading</text:h></text:list-item>'
+            '<text:list-item><text:p>two <text:note><text:note-body><text:p>'
+            'a note</text:p></text:note-body></text:note>end</text:p>'
+            '</text:list-item></text:list>'
+            '<text:list><text:list-item><text:p>plain bullet</text:p>'
+            '</text:list-item></text:list>'
+            '<table:table><table:table-row><table:table-cell><text:p>A'
+            '</text:p></table:table-cell><table:table-cell '
+            'table:number-columns-repeated="2"><text:p>B|</text:p>'
+            '</table:table-cell><table:covered-table-cell/>'
+            '<table:table-cell table:number-columns-repeated="500"/>'
+            '</table:table-row><table:table-row '
+            'table:number-columns-repeated="3"><table:table-cell '
+            'table:number-columns-repeated="3"/></table:table-row>'
+            '<table:table-row table:number-rows-repeated="2">'
+            '<table:table-cell><text:p><text:span text:style-name="T1">1'
+            '</text:span></text:p><text:list><text:list-item><text:p>x'
+            '</text:p></text:list-item></text:list></table:table-cell>'
+            '</table:table-row></table:table>'
+            '<text:p>after</text:p></office:text></office:body>'
+            '</office:document-content>',
+        'styles.xml':
+            '<office:document-styles><office:styles><style:style '
+            'style:name="Emph" style:family="text"><style:text-properties '
+            'fo:font-style="italic"/></style:style></office:styles>'
+            '</office:document-styles>',
+      }),
+    ),
     ('Costs.xlsx', '', _zipOf(_workbook)),
     (
       'Brief',
@@ -3466,6 +3635,7 @@ Map<String, Object?> _fileTexts() {
           'type': type,
           'kind': FileTexts.kindOf(name, type).name,
           'mediaType': FileTexts.mediaTypeOf(name),
+          'markdown': FileTexts.kindOf(name, type).givesMarkdown,
         },
     ],
     'values': [
@@ -3514,6 +3684,42 @@ Map<String, Object?> _fileTexts() {
         ['a\n\n\n\nb', 'c'],
       ])
         {'pages': pages, 'joined': FileTexts.joinPages(pages)},
+    ],
+    'blocks': [
+      for (final format in [
+        TextFormats.plain,
+        TextFormats.markdown,
+        TextFormats.code,
+      ])
+        for (final text in [
+          ' # Lease\n\n**900** \\| x \n',
+          '3 \\* 4 = 12, a_b and \\[x\\]\n\\- not a list',
+          '',
+        ])
+          {
+            'format': format,
+            'text': text,
+            'block': ExtractedText.markdownBlock(format, text),
+          },
+    ],
+    'offers': [
+      for (final (format, text) in [
+        (TextFormats.plain, 'Call Ann\n\n${ExtractedText.header}\n# Lease'),
+        (TextFormats.markdown, '${ExtractedText.header}\n# Lease'),
+        (TextFormats.plain, '${ExtractedText.header}\n3 \\* 4'),
+        (TextFormats.plain, '# Typed\n\n${ExtractedText.header}\nplain'),
+        (
+          TextFormats.plain,
+          '${ExtractedText.header}\nA\n\n'
+              '${ExtractedText.header}\n- item',
+        ),
+        (TextFormats.plain, '- typed, no block'),
+      ])
+        {
+          'format': format,
+          'text': text,
+          'offers': ExtractedText.offersFormatting(format, text),
+        },
     ],
   };
 }

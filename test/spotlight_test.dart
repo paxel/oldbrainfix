@@ -38,6 +38,7 @@ const _new100 = {
 /// The tips of 1.1.0's new things: never in [before070] either.
 const _new110 = {
   'calendar': ['calendar-agenda'],
+  'editor': ['editor-show-formatted'],
 };
 
 Set<String> _seen(Store store, String screen) => {
@@ -789,6 +790,31 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('spotNext')));
       await tester.pumpAndSettle();
       expect(find.byType(SpotlightTip), findsNothing);
+    });
+
+    testWidgets('the Note editor explains Show as formatted text under a '
+        'text read out as Markdown (obf-1235)', (tester) async {
+      store.starterSetOffered = true;
+      Notes(store).capture('Lease\n\n${ExtractedText.header}\n# Rent');
+      seedSpotlights(store, firstStartDue: false);
+      markAllSpotlightsSeen(store);
+      store.removeLocalSetting(spotlightKey('editor'));
+      markSpotlightsSeen(store, 'editor', [
+        for (final item in spotlightManifest['editor']!)
+          if (item.id != 'editor-show-formatted') item.id,
+      ]);
+      await start(tester);
+      await tester.tap(find.byKey(const ValueKey('browse')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(en.allNotesTitle));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.textContaining('Lease').first);
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotEditorShowFormatted), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SpotlightTip), findsNothing);
+      expect(_seen(store, 'editor'), contains('editor-show-formatted'));
     });
 
     testWidgets('on a quiet day the Quiet today tip does not show, and '

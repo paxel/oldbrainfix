@@ -21072,6 +21072,11 @@ impl App {
                         if offers_code {
                             code_offer(ui, &t, actions);
                         }
+                        // Under it, as the code offer, while a block read
+                        // out into the plain text uses a format (obf-1235).
+                        if offers_formatting(ui, note, edited.as_str()) {
+                            formatting_offer(ui, &t, actions);
+                        }
                     });
                     if !kinded {
                         draw_sections(ui, &mut *cache, tones.card, actions);
@@ -28537,6 +28542,39 @@ fn code_offer(ui: &mut Ui, t: &L10n, actions: &mut Vec<Action>) {
             actions.push(Action::OfferCode(false, None));
         }
     });
+}
+
+/// Whether "Show as formatted text" goes under `note`'s text as typed,
+/// `typed` ([`extracted_text::offers_formatting`], obf-1235): never while
+/// the text is not plain or holds no block read out, else worked out
+/// again only once the text changed, not in every frame.
+fn offers_formatting(ui: &Ui, note: &Note, typed: &str) -> bool {
+    let format = note.text_format.as_str();
+    if format != text_format::PLAIN || !typed.contains(extracted_text::SCISSORS) {
+        return false;
+    }
+    let at = Id::unique(("offers formatting", &note.id));
+    let key = Id::unique(typed);
+    if let Some((was, offers)) = ui.data(|d| d.get_temp::<(Id, bool)>(at))
+        && was == key
+    {
+        return offers;
+    }
+    let offers = extracted_text::offers_formatting(format, typed);
+    ui.data_mut(|d| d.insert_temp(at, (key, offers)));
+    offers
+}
+
+/// Under the Note's text while a block read out into the plain text uses
+/// a format (obf-1235): one click shows the whole text as formatted text,
+/// as the Text format badge does, its words as written (ADR 0033).
+fn formatting_offer(ui: &mut Ui, t: &L10n, actions: &mut Vec<Action>) {
+    let (icon, _) = text_format_look(t, text_format::MARKDOWN);
+    let button = design::text_button(ui, icon, t.show_as_formatted_text());
+    spotlight::anchor(ui, "note-show-formatted", button.rect);
+    if button.clicked() {
+        actions.push(Action::SetTextFormat(text_format::MARKDOWN));
+    }
 }
 
 /// The value icon of the text format `format` in its badge, and the

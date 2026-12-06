@@ -1,6 +1,7 @@
 //! The text of a PDF for Old Brain Fix's Attachment Texts (ADR 0047):
 //! the text each page shows, read from its content in the order it is
-//! drawn, through the fonts' ToUnicode maps and encodings; and for a
+//! drawn, through the fonts' ToUnicode maps and encodings, as Markdown
+//! with its headings, bold, italic and bulleted lists (obf-1235); and for a
 //! page without text, the scan it shows, for the OCR to read (ADR 0007).
 //! Pure Rust, so the desktop and the phones' native library read every
 //! PDF alike.
@@ -11,6 +12,7 @@
 mod content;
 mod file;
 mod font;
+mod markdown;
 mod object;
 mod scan;
 
@@ -20,8 +22,11 @@ use object::Obj;
 /// A page as far as its text goes.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Page {
-    /// The text the page shows, a line break where it moves down; empty
-    /// when it shows none.
+    /// The text the page shows, a line break where it moves down, as
+    /// Markdown in the subset of Old Brain Fix's formatted text (ADR 0033,
+    /// obf-1235): a line in larger type a heading, a line starting with a
+    /// bullet an item, text in a bold or italic font between `**` and
+    /// `*`, every other mark escaped; empty when it shows none.
     pub text: String,
     /// For a page with (almost) no text, the picture it shows when one
     /// is large enough to be its scan: a JPEG or a PNG for the OCR.
@@ -60,8 +65,8 @@ impl<'b> Pdf<'b> {
         let page = self.pages.get(index)?;
         let data = self.contents(page);
         let shown = content::Runner::new(&self.file).run_page(&data, page.resources.as_ref());
-        let text = lines(&shown.text);
-        let words = text.chars().filter(|c| !c.is_whitespace()).count();
+        let words = shown.text.chars().filter(|c| !c.is_whitespace()).count();
+        let text = lines(&markdown::page(&shown.lines));
         let scan = match shown.picture {
             Some((number, pixels)) if words < MIN_TEXT_CHARS && pixels >= scan::MIN_PIXELS => {
                 scan::picture(&self.file, number)

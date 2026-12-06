@@ -7,6 +7,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 ### Neu
 
 - Die Kalenderseite auf dem Handy und Exportieren auf dem Desktop erklären sich mit einem Tipp, und „Neu in …“ verlinkt Neues mit der Anleitung. ([obf-1248](https://github.com/paxel/oldbrainfix/issues/560))
+- Aus Word-, OpenDocument- und PDF-Dateien gelesener Text behält Überschriften, Fett, Kursiv und Listen, aus Word und OpenDocument auch Tabellen und Links. ([obf-1235](https://github.com/paxel/oldbrainfix/issues/569))
 
 ### Behoben
 

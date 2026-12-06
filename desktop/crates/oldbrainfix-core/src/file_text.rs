@@ -1,7 +1,8 @@
 //! The text of an attached file (ADR 0047), as the Dart core's
 //! `file_text.dart` reads it, character for character: what a file is by
 //! its name and media type, who reads its text (Q645), and the text of
-//! `.docx`, `.xlsx`, `.odt` and `.ods` files (zip and XML, text only)
+//! `.docx` and `.odt` files as Markdown with their formats (obf-1235,
+//! [`markdown`]), of `.xlsx` and `.ods` files (zip and XML, text only)
 //! and of plain text and Markdown. A PDF is read by [`crate::pdf`] on
 //! the desktop and by the phone's own platform; their page texts, a
 //! scanned page's read by the OCR, are joined by [`join_pages`]. Any
@@ -49,6 +50,13 @@ impl FileKind {
     /// Whether a text is read out of a file of this kind.
     pub fn has_text(self) -> bool {
         self != FileKind::Other
+    }
+
+    /// Whether the text read out of a file of this kind is formatted
+    /// text, the subset of Markdown of ADR 0033 (obf-1235): a PDF's, a
+    /// Word document's and an OpenDocument text's.
+    pub fn gives_markdown(self) -> bool {
+        matches!(self, FileKind::Pdf | FileKind::Docx | FileKind::Odt)
     }
 }
 
@@ -156,9 +164,9 @@ pub fn read(kind: FileKind, bytes: &[u8]) -> FileReading {
         FileKind::Pdf => return FileReading::Pdf,
         FileKind::Other => return FileReading::Nothing,
         FileKind::Text => crate::imports::decode(bytes).unwrap_or_default(),
-        FileKind::Docx => zipped(bytes, docx).unwrap_or_default(),
+        FileKind::Docx => zipped(bytes, markdown::docx).unwrap_or_default(),
         FileKind::Xlsx => zipped(bytes, xlsx).unwrap_or_default(),
-        FileKind::Odt => zipped(bytes, odt).unwrap_or_default(),
+        FileKind::Odt => zipped(bytes, markdown::odt).unwrap_or_default(),
         FileKind::Ods => zipped(bytes, ods).unwrap_or_default(),
     };
     FileReading::Text(tidy(&text))
@@ -240,34 +248,6 @@ impl Parts<'_> {
         let bytes = bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(&bytes);
         String::from_utf8(bytes.to_vec()).ok()
     }
-}
-
-/// The text of a Word document: each paragraph on a line, tabs and line
-/// breaks as written, deleted text and field codes left out.
-fn docx(parts: &mut Parts) -> String {
-    let Some(xml) = parts.text("word/document.xml") else {
-        return String::new();
-    };
-    let mut out = String::new();
-    let mut in_text = 0usize;
-    for event in Xml::new(&xml) {
-        match event {
-            Event::Start(tag) => match local(tag.name) {
-                "t" if !tag.empty => in_text += 1,
-                "tab" if tag.empty => out.push('\t'),
-                "br" | "cr" | "p" if tag.empty => out.push('\n'),
-                _ => {}
-            },
-            Event::End(name) => match local(name) {
-                "t" => in_text = in_text.saturating_sub(1),
-                "p" => out.push('\n'),
-                _ => {}
-            },
-            Event::Text(text) if in_text > 0 => out.push_str(&text),
-            Event::Text(_) => {}
-        }
-    }
-    out
 }
 
 /// The text of an Excel workbook: each sheet under its name, in the
@@ -454,56 +434,6 @@ fn one_line(text: &str) -> String {
         })
         .collect();
     spaced.trim_matches(' ').to_string()
-}
-
-/// The text of an OpenDocument text: each paragraph and heading on a
-/// line, its spaces, tabs and line breaks as written, deleted text left
-/// out.
-fn odt(parts: &mut Parts) -> String {
-    let Some(xml) = parts.text("content.xml") else {
-        return String::new();
-    };
-    let mut out = String::new();
-    let (mut in_body, mut in_paragraph, mut in_deleted) = (0usize, 0usize, 0usize);
-    for event in Xml::new(&xml) {
-        match event {
-            Event::Start(tag) => {
-                let name = local(tag.name);
-                if tag.empty {
-                    if in_body > 0 && in_paragraph > 0 && in_deleted == 0 {
-                        inline_mark(&tag, &mut out);
-                    }
-                    if matches!(name, "p" | "h") && in_body > 0 && in_deleted == 0 {
-                        out.push('\n');
-                    }
-                    continue;
-                }
-                match name {
-                    "body" => in_body += 1,
-                    "p" | "h" => in_paragraph += 1,
-                    "tracked-changes" => in_deleted += 1,
-                    _ => {}
-                }
-            }
-            Event::End(name) => match local(name) {
-                "body" => in_body = in_body.saturating_sub(1),
-                "p" | "h" => {
-                    in_paragraph = in_paragraph.saturating_sub(1);
-                    if in_body > 0 && in_deleted == 0 {
-                        out.push('\n');
-                    }
-                }
-                "tracked-changes" => in_deleted = in_deleted.saturating_sub(1),
-                _ => {}
-            },
-            Event::Text(text) => {
-                if in_body > 0 && in_paragraph > 0 && in_deleted == 0 {
-                    out.push_str(&text);
-                }
-            }
-        }
-    }
-    out
 }
 
 /// Writes what the empty OpenDocument element `tag` inside a paragraph
@@ -839,6 +769,8 @@ fn reference(name: &str) -> Option<char> {
     }
     char::from_u32(code)
 }
+
+mod markdown;
 
 #[cfg(test)]
 mod tests;

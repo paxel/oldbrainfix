@@ -1007,9 +1007,21 @@ class Notes {
   /// Puts [text], the Attachment Text read out of the file [hash] of the
   /// Note [noteId], a merged one included, tidied ([FileTexts.tidy]),
   /// into the Note's text as [_readOut] does; whether it did.
+  /// A text read out of a file of a kind that gives Markdown
+  /// ([FileKind.givesMarkdown]) goes in as formatted text
+  /// ([ExtractedText.markdownBlock], obf-1235).
   bool setAttachmentText(String noteId, String hash, String text) {
     _requireAttached(noteId, hash);
-    return _readOut(noteId, NoteKeys.fileText(hash), FileTexts.tidy(text));
+    final markdown =
+        byId(noteId)?.attachments
+            .any((a) => a.hash == hash && a.kind.givesMarkdown) ??
+        false;
+    return _readOut(
+      noteId,
+      NoteKeys.fileText(hash),
+      FileTexts.tidy(text),
+      markdown: markdown,
+    );
   }
 
   /// Puts [text], read out of a file of the Note [noteId], into its text
@@ -1021,8 +1033,14 @@ class Notes {
   /// Read again, the file adds one more block. Whether it did: nothing is
   /// written, and the file stays unread for the owner's Device, while
   /// the Note is not this Device's to change ([SharedAreas.mayChange]) or
-  /// its text is in a format not known here (ADR 0018).
-  bool _readOut(String noteId, String field, String text) {
+  /// its text is in a format not known here (ADR 0018). A [markdown]
+  /// text goes in as formatted text ([ExtractedText.markdownBlock]).
+  bool _readOut(
+    String noteId,
+    String field,
+    String text, {
+    bool markdown = false,
+  }) {
     final note = byId(noteId);
     if (note == null || !_mayReadOutInto(note)) return false;
     store.batch(() {
@@ -1031,7 +1049,9 @@ class Notes {
           noteId,
           ExtractedText.append(
             note.text,
-            ExtractedText.block(note.textFormat, text),
+            markdown
+                ? ExtractedText.markdownBlock(note.textFormat, text)
+                : ExtractedText.block(note.textFormat, text),
           ),
         );
       }

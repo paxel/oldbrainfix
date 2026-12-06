@@ -64,6 +64,30 @@ fn a_text_that_starts_with_a_block_names_a_note_from_the_first_line_with_words_a
 }
 
 #[test]
+fn a_markdown_block_goes_in_as_written_a_plain_one_into_a_note_not_formatted_as_it_reads() {
+    assert_eq!(
+        markdown_block("plain", " # A\n\\* b "),
+        extracted("# A\n\\* b")
+    );
+    assert_eq!(markdown_block("plain", "a \\* b"), extracted("a * b"));
+    assert_eq!(markdown_block("markdown", "a \\* b"), extracted("a \\* b"));
+}
+
+#[test]
+fn a_plain_note_with_a_formatted_block_offers_formatted_text() {
+    assert!(offers_formatting(
+        "plain",
+        &format!("x\n\n{}", extracted("# A"))
+    ));
+    assert!(!offers_formatting("markdown", &extracted("# A")));
+    assert!(!offers_formatting(
+        "plain",
+        &format!("# typed\n\n{}", extracted("b"))
+    ));
+    assert!(!offers_formatting("plain", "- typed"));
+}
+
+#[test]
 fn a_block_goes_after_the_text_with_a_blank_line_or_alone() {
     assert_eq!(append("", "B"), "B");
     assert_eq!(append(" \n\t", "B"), "B");

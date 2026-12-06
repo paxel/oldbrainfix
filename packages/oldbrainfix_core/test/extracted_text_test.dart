@@ -117,6 +117,35 @@ void main() {
     });
   });
 
+  group('formatted text read out (obf-1235)', () {
+    test('a Markdown block goes in as written, a plain one into a Note '
+        'not formatted as it reads', () {
+      expect(
+        ExtractedText.markdownBlock(TextFormats.plain, ' # A\n\\* b '),
+        '${ExtractedText.header}\n# A\n\\* b',
+      );
+      expect(
+        ExtractedText.markdownBlock(TextFormats.plain, 'a \\* b'),
+        '${ExtractedText.header}\na * b',
+      );
+      expect(
+        ExtractedText.markdownBlock(TextFormats.markdown, 'a \\* b'),
+        '${ExtractedText.header}\na \\* b',
+      );
+    });
+
+    test('a plain Note with a formatted block offers formatted text', () {
+      const h = ExtractedText.header;
+      expect(ExtractedText.offersFormatting('plain', 'x\n\n$h\n# A'), isTrue);
+      expect(ExtractedText.offersFormatting('markdown', '$h\n# A'), isFalse);
+      expect(
+        ExtractedText.offersFormatting('plain', '# typed\n\n$h\nb'),
+        isFalse,
+      );
+      expect(ExtractedText.offersFormatting('plain', '- typed'), isFalse);
+    });
+  });
+
   group('reading a file out', () {
     late DateTime Function() clock;
     late Store ann;
@@ -159,6 +188,44 @@ void main() {
         expect(read.removedTranscripts, [hash]);
       }
       expect(notes.untranscribed(), isEmpty);
+    });
+
+    test('the text of a Word document goes in as Markdown, a text '
+        "file's escaped into a formatted Note (obf-1235)", () {
+      const read = '# Lease\n**900** \\* 2';
+      for (final (format, docx, txt) in [
+        (TextFormats.plain, read, read),
+        (TextFormats.markdown, read, '\\# Lease\n\\*\\*900\\*\\* \\\\\\* 2'),
+      ]) {
+        final note = notes.capture(
+          'Lease',
+          format: format,
+          files: [_file('Lease.docx', 'docx'), _file('Lease.txt', 'txt')],
+        );
+        for (final file in note.attachments) {
+          notes.setAttachmentText(note.id, file.hash, read);
+        }
+        final blocks = ExtractedText.split(notes.byId(note.id)!.text).$2;
+        final byName = {
+          for (final (i, file) in note.attachments.indexed)
+            file.name: blocks[i].trim(),
+        };
+        expect(byName, {'Lease.docx': docx, 'Lease.txt': txt}, reason: format);
+      }
+    });
+
+    test('a Word document without formats goes into a plain Note as it '
+        'reads (obf-1235)', () {
+      final note = notes.capture('Shed', files: [_file('a.docx', 'x')]);
+      notes.setAttachmentText(
+        note.id,
+        note.attachments.single.hash,
+        '3 \\* 4\n\\- x',
+      );
+      expect(
+        notes.byId(note.id)!.text,
+        'Shed\n\n${ExtractedText.header}\n3 * 4\n- x',
+      );
     });
 
     test('a Markdown Note shows the text read out as it was said', () {

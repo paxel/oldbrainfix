@@ -6169,6 +6169,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get keepAsCode => 'Als Code behalten';
 
   @override
+  String get showAsFormattedText => 'Als formatierten Text zeigen';
+
+  @override
   String get codeLanguage => 'Sprache';
 
   @override
@@ -7702,6 +7705,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotCalendarAgenda =>
       'Zeigt die Termine deines Kalenders bei deinen Routinen in der Agenda.';
+
+  @override
+  String get spotEditorShowFormatted =>
+      'Zeigt den aus einem Dokument gelesenen Text mit Überschriften, Fett und Listen.';
 
   @override
   String get editorUndo => 'Rückgängig';

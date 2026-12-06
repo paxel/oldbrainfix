@@ -1022,6 +1022,8 @@
   "@spotDeskNoteOutline": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside Outline in the Note dialog's bar (obf-1180, obf-1214)."},
   "spotDeskNoteReplace": "Find and replace changes the place found, or every place, into other words.",
   "@spotDeskNoteReplace": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside the find bar's Find and replace in the Note dialog (obf-1180, obf-1214); 'Find and replace' as deskReplaceOpen names it."},
+  "spotDeskNoteShowFormatted": "Shows the text read out of a document with its headings, bold and lists.",
+  "@spotDeskNoteShowFormatted": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside Show as formatted text under the Note's text in the Note dialog (obf-1235); as the phone's spotEditorShowFormatted."},
   "spotDeskSelectionBar": "Each button here acts on all selected cards; Select all selects the whole list.",
   "@spotDeskSelectionBar": {"description": "A Spotlight's sentence (obf-1043) on the desktop, beside the bar of an Area's, a Topic's or Unsorted's list while two or more cards are selected (obf-1205, obf-1214); 'Select all' as deskSelectAllCards names it."},
   "deskAddDescription": "Add a description",

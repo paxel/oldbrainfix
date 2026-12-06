@@ -804,6 +804,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// name its language (obf-1036).
   String _pastedCode = '';
 
+  /// Whether "Show as formatted text" stands under the text (obf-1235):
+  /// while a Plain Note's text this Device may change is plain and a
+  /// block read out into it uses a format ([ExtractedText.offersFormatting]).
+  final _offersFormatting = ValueNotifier(false);
+
   /// A Session Note's setup (#191), and its pool and count as its page
   /// edits them; null for any other Note.
   SessionSetup? _setup;
@@ -894,8 +899,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       ..addListener(_typed)
       ..addListener(_findTyped)
       ..addListener(_textChanged)
-      ..addListener(_placedChanged);
+      ..addListener(_placedChanged)
+      ..addListener(_formattingChanged);
     _placedChanged();
+    _formattingChanged();
     _name
       ..addListener(_typed)
       ..addListener(_nameTyped)
@@ -956,6 +963,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _name.dispose();
     _descriptionFocus.dispose();
     _pasteEmpty.dispose();
+    _offersFormatting.dispose();
     _placedPhotos.dispose();
     _findWords.dispose();
     _findFocus.dispose();
@@ -1404,6 +1412,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _loadSectionTexts(editable: note != null && !note.isTrashed);
     // What the find bar found, in the Note as read now.
     if (_finding) _findAll();
+    _formattingChanged();
   }
 
   /// Opens the find bar (obf-1047), finding [words] when given, else what
@@ -1724,6 +1733,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _text.codeLanguage = note?.codeLanguage;
     _quietly(() => _setTyped(note?.text ?? ''));
     _noteTaken = note?.text;
+    _formattingChanged();
   }
 
   /// Writes the text when it changed; a blank text keeps the old one.
@@ -2586,6 +2596,26 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     ),
   );
 
+  /// Under the text while a block read out into the plain text uses a
+  /// format (obf-1235): one tap shows the whole text as formatted text,
+  /// as the format badge does, its words as written (ADR 0033).
+  Widget _formattingOffer(AppLocalizations t) => Padding(
+    key: const ValueKey('formatting-offer'),
+    padding: const EdgeInsets.only(top: 8),
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Spotlight(
+        id: 'editor-show-formatted',
+        child: TextButton.icon(
+          key: const ValueKey('show-formatted'),
+          onPressed: () => _setFormat(TextFormats.markdown),
+          icon: Icon(textFormatIcon(TextFormats.markdown)),
+          label: Text(t.showAsFormattedText),
+        ),
+      ),
+    ),
+  );
+
   /// The "From …" badge's menu at the finger [at]: Remove “From [name]”,
   /// which removes it (#164) without asking; the announcement at the top
   /// undoes it (#268).
@@ -3426,6 +3456,23 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final placed = _text.markdown ? placedPhotos(text) : const <String>[];
     if (listEquals(placed, _placedPhotos.value)) return;
     _placedPhotos.value = placed;
+  }
+
+  /// Whether to offer "Show as formatted text" for the text as typed now
+  /// ([_offersFormatting]): where the format badge may change it, a
+  /// Plain Note's whole text in the field, not formatted while typing.
+  void _formattingChanged() {
+    final placed = _placed;
+    final note = placed?.note;
+    _offersFormatting.value =
+        placed != null &&
+        note != null &&
+        placed.changes &&
+        note.textEditable &&
+        _kind == NoteKind.plain &&
+        !_named &&
+        !_text.markdown &&
+        ExtractedText.offersFormatting(note.textFormat, _text.text);
   }
 
   /// What the format bar's Image places (obf-1183), asked at [at], the
@@ -4315,6 +4362,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           ),
         ),
         if (_offersCode && !_named) _codeOffer(t),
+        // Under the text, as the code offer: the text is one field, so
+        // nothing stands between its lines (obf-1235).
+        ValueListenableBuilder(
+          valueListenable: _offersFormatting,
+          builder: (context, offers, _) =>
+              offers ? _formattingOffer(t) : const SizedBox.shrink(),
+        ),
         if (_sessionDraft case final draft?) ...[
           const SizedBox(height: 16),
           SessionNoteSetup(

@@ -188,7 +188,8 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
             "note-format-bar",
             "note-login-code",
             "note-outline",
-            "note-replace"
+            "note-replace",
+            "note-show-formatted"
         ]
     );
     assert_eq!(
@@ -887,5 +888,23 @@ fn the_note_dialogs_tour_points_at_the_format_bar_outline_and_replace() -> TestR
     harness.key_press_modifiers(Modifiers::COMMAND, Key::F);
     harness.run_steps(10);
     assert_eq!(walk(&mut harness)?, ["note-replace"]);
+    Ok(())
+}
+
+#[test]
+fn the_note_dialogs_tour_points_at_show_as_formatted_text() -> TestResult {
+    let store = store()?;
+    let note = Notes::new(&store).capture(
+        "Lease\n\n-----8<--------\n# Extracted text\n# Rent\n**900**",
+        None,
+        None,
+    )?;
+    let mut harness = window(&store, Selection::Unsorted)?;
+    click(&mut harness, "Skip")?;
+    harness.state_mut().edit_note(&note.id);
+    harness.run();
+    let shown = walk(&mut harness)?;
+    assert!(shown.contains(&"note-show-formatted"), "{shown:?}");
+    assert!(!due(&store, spotlight::NOTE_DIALOG)?.contains(&"note-show-formatted"));
     Ok(())
 }

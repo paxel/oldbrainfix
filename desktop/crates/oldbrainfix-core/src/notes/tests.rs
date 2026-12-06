@@ -2170,6 +2170,33 @@ fn new_file<'b>(name: &'b str, bytes: &'b [u8], pages: Option<u64>) -> NewFile<'
 }
 
 #[test]
+fn the_text_of_a_word_document_goes_in_as_markdown_and_as_it_reads_without_formats() -> TestResult {
+    let store = crate::store::tests::store();
+    let notes = Notes::new(&store);
+    let files = [
+        new_file("Lease.docx", b"docx", None),
+        new_file("Plain.docx", b"plain", None),
+        new_file("Lease.txt", b"txt", None),
+    ];
+    let note = notes.capture_with_files("Lease", None, None, &[], &[], &files)?;
+    let h = |i: usize| note.attachments[i].hash.clone();
+    notes.set_attachment_text(&note.id, &h(0), "# Lease\n**900** \\* 2")?;
+    notes.set_attachment_text(&note.id, &h(1), "3 \\* 4")?;
+    notes.set_attachment_text(&note.id, &h(2), "# Lease\n3 * 4")?;
+    let read = notes.by_id(&note.id)?.ok_or("note")?;
+    assert_eq!(
+        read.text,
+        format!(
+            "Lease\n\n{}\n\n{}\n\n{}",
+            extracted("# Lease\n**900** \\* 2"),
+            extracted("3 * 4"),
+            extracted("# Lease\n3 * 4")
+        )
+    );
+    Ok(())
+}
+
+#[test]
 fn a_file_is_attached_as_it_is_and_waits_to_be_read_where_its_kind_allows() -> TestResult {
     let store = crate::store::tests::store();
     let notes = Notes::new(&store);
