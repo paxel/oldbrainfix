@@ -27,6 +27,9 @@
          and Reminders written into the one calendar the user chose.
          Only events the app wrote there are ever changed or removed. -->
     <uses-permission android:name="android.permission.WRITE_CALENDAR"/>
+    <!-- People from and to the phone's contacts (obf-1242), each asked when used. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS"/>
+    <uses-permission android:name="android.permission.WRITE_CONTACTS"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
     <uses-permission
         android:name="android.permission.BLUETOOTH"

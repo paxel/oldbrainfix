@@ -1672,5 +1672,21 @@
   "spotDeskNotePerson": "A Person keeps names, birthday, phone numbers and addresses; Search finds it by them.",
   "@spotDeskNotePerson": {"description": "A Spotlight's sentence (obf-1043) on the desktop, on a Person's fields in the Note dialog (obf-1241). At most 15 words."},
   "spotDeskNotePersonBirthday": "A birthday reminds you every year, all day; you can delete its Routine.",
-  "@spotDeskNotePersonBirthday": {"description": "A Spotlight's sentence (obf-1043) on the desktop, on a Person's birthday in the Note dialog (obf-1243): a birthday makes a yearly all-day Routine on the Person, which can be deleted. At most 15 words."}
+  "@spotDeskNotePersonBirthday": {"description": "A Spotlight's sentence (obf-1043) on the desktop, on a Person's birthday in the Note dialog (obf-1243): a birthday makes a yearly all-day Routine on the Person, which can be deleted. At most 15 words."},
+  "deskImportVcardsOpen": "A vCard file (.vcf)…",
+  "@deskImportVcardsOpen": {"description": "Button of the desktop's Import dialog that picks a vCard file and makes a Person of each card (obf-1242); 'importVcardsDetail' under it."},
+  "deskExportVcardsOpen": "Export people as vCard…",
+  "@deskExportVcardsOpen": {"description": "Button of the desktop's Import dialog that saves every Person into one vCard file (obf-1242); 'exportVcardsDetail' under it."},
+  "deskVcardsOpenTitle": "Choose a vCard file",
+  "@deskVcardsOpenTitle": {"description": "Title of the open dialog of 'deskImportVcardsOpen' (obf-1242)."},
+  "deskVcardsSaveTitle": "Save your people as a vCard file",
+  "@deskVcardsSaveTitle": {"description": "Title of the save dialog of 'deskExportVcardsOpen' (obf-1242)."},
+  "deskVcardsSaved": "The vCard file was saved.",
+  "@deskVcardsSaved": {"description": "Said at the top once the vCard file of every Person was saved (obf-1242)."},
+  "deskVcardsNotSaved": "The vCard file was not saved.",
+  "@deskVcardsNotSaved": {"description": "Said at the top when the vCard file of the Persons could not be written (obf-1242); also the title of its dialog."},
+  "deskVcardsNotSavedCause": "The file could not be written there.",
+  "@deskVcardsNotSavedCause": {"description": "Cause in the dialog behind 'deskVcardsNotSaved' (obf-1242)."},
+  "spotDeskNotePersonVcards": "Persons come from vCard files and go out as one: Import… in the File menu.",
+  "@spotDeskNotePersonVcards": {"description": "A Spotlight (obf-1043) on a Person's fields in the Note dialog (obf-1242): vCard files in and out. At most 15 words."}
 }

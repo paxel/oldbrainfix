@@ -19,6 +19,7 @@ import 'big_screen.dart';
 import 'box_ids.dart';
 import 'capture_screen.dart' show insertAtCursor, pourIntoShopping;
 import 'calendar_platform.dart';
+import 'contacts_platform.dart';
 import 'checklist_view.dart';
 import 'context_platform.dart';
 import 'drafts.dart';
@@ -45,6 +46,7 @@ import 'occurrence_answers.dart';
 import 'ocr_platform.dart';
 import 'pack_screen.dart';
 import 'page_bar.dart';
+import 'people_cards.dart';
 import 'person_note_view.dart';
 import 'photo_platform.dart';
 import 'photo_views.dart';
@@ -3253,6 +3255,20 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           },
           icon: Icons.inventory_2_outlined,
         ),
+        // A Person into the phone's contacts, a new contact each time
+        // (obf-1242).
+        if (_kind == NoteKind.person && ContactsScope.of(context).available)
+          _groupButton(
+            key: const ValueKey('editor-write-to-phone'),
+            label: t.writeToPhone,
+            onPressed: () {
+              _saveText();
+              unawaited(
+                writeToPhone(context, widget.notes.store, [widget.noteId]),
+              );
+            },
+            icon: Icons.phone_android_outlined,
+          ),
         _groupButton(
           key: const ValueKey('axt-note'),
           label: t.exportAsAxt,

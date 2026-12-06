@@ -91,3 +91,4 @@ export 'src/text_pages.dart';
 export 'src/text_tags.dart';
 export 'src/transcript_prompts.dart';
 export 'src/trash.dart';
+export 'src/vcards.dart';

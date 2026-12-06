@@ -8926,4 +8926,167 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotReadPages =>
       'Eine lange Notiz liest sich in Seiten. Ganze Notiz zeigt sie auf einmal.';
+
+  @override
+  String get importPeople => 'Personen';
+
+  @override
+  String get importPeopleReading => 'Die Personen werden angelegt …';
+
+  @override
+  String get importContacts => 'Kontakte importieren';
+
+  @override
+  String get importContactsDetail =>
+      'Wähle Leute aus den Kontakten dieses Telefons. Jede wird eine Person im Bereich Personen; nichts bleibt verbunden.';
+
+  @override
+  String get importVcards => 'Eine vCard-Datei importieren';
+
+  @override
+  String get importVcardsDetail =>
+      'Jeder Kontakt einer .vcf-Datei wird eine Person im Bereich Personen.';
+
+  @override
+  String get exportVcards => 'Personen als vCard exportieren';
+
+  @override
+  String get exportVcardsDetail =>
+      'Alle deine Personen in einer .vcf-Datei, für ein Adressbuch.';
+
+  @override
+  String get writeAllToPhone => 'Alle ins Telefon schreiben';
+
+  @override
+  String get writeAllToPhoneDetail =>
+      'Fügt jede Person den Kontakten dieses Telefons hinzu, jedes Mal als neuen Kontakt.';
+
+  @override
+  String get writeToPhone => 'Ins Telefon schreiben';
+
+  @override
+  String get contactsNone => 'Dieses Telefon hat keine Kontakte.';
+
+  @override
+  String get contactsNoName => '(ohne Namen)';
+
+  @override
+  String contactsImport(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen importieren',
+      one: '1 Person importieren',
+      zero: 'Importieren',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get contactsNotAllowed => 'Die Kontakte konnten nicht gelesen werden.';
+
+  @override
+  String get contactsNotAllowedCause =>
+      'Old Brain Fix darf die Kontakte dieses Telefons nicht nutzen.';
+
+  @override
+  String get contactsNotAllowedFix =>
+      'Erlaube Old Brain Fix die Kontakte in den Einstellungen des Telefons und versuch es dann noch einmal.';
+
+  @override
+  String get contactsWriteNotAllowed =>
+      'Nichts wurde in die Kontakte des Telefons geschrieben.';
+
+  @override
+  String get contactsWriteFailed =>
+      'Die Kontakte konnten nicht geschrieben werden.';
+
+  @override
+  String get contactsWriteFailedCause =>
+      'Die Kontakte des Telefons haben sie nicht angenommen.';
+
+  @override
+  String contactsWritten(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count Personen wurden den Kontakten dieses Telefons hinzugefügt.',
+      one: '1 Person wurde den Kontakten dieses Telefons hinzugefügt.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String peopleAdded(int count, String area) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Personen kamen in den Bereich $area.',
+      one: '1 Person kam in den Bereich $area.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String peopleSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Karten nannten niemanden und wurden übersprungen.',
+      one: '1 Karte nannte niemanden und wurde übersprungen.',
+      zero: 'Keine Karte wurde übersprungen.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get peopleNothing => 'Keine Person zum Importieren gefunden.';
+
+  @override
+  String get peopleNothingCause =>
+      'Die Datei hält keine vCard, die eine Person nennt.';
+
+  @override
+  String get peopleNothingFix =>
+      'Wähle eine .vcf-Datei, die ein Adressbuch exportiert hat. Nichts wurde geändert.';
+
+  @override
+  String get vcardsFailed => 'Die vCard-Datei konnte nicht gelesen werden.';
+
+  @override
+  String get vcardsFailedCause =>
+      'Sie war nicht lesbar oder ist größer als 32 MB.';
+
+  @override
+  String get vcardsFailedFix =>
+      'Nichts wurde importiert. Exportiere die Kontakte noch einmal und importiere die neue Datei.';
+
+  @override
+  String get peopleFailed => 'Die Personen konnten nicht alle angelegt werden.';
+
+  @override
+  String get peopleFailedCause =>
+      'Sie auf diesem Gerät zu schreiben ist fehlgeschlagen.';
+
+  @override
+  String get peopleFailedFix =>
+      'Die schon angelegten Personen bleiben. Importiere den Rest noch einmal.';
+
+  @override
+  String get vcardsNoPeople => 'Es gibt keine Person zum Schreiben.';
+
+  @override
+  String get vcardsNotSent => 'Die vCard-Datei wurde nicht gesendet.';
+
+  @override
+  String get vcardsNotSentCause =>
+      'Die Datei konnte auf diesem Telefon nicht geschrieben werden.';
+
+  @override
+  String get spotImportsPeople =>
+      'Personen kommen aus den Kontakten dieses Telefons oder einer vCard-Datei in den Bereich Personen.';
+
+  @override
+  String get contactsWrittenDone => 'In die Kontakte des Telefons geschrieben.';
 }

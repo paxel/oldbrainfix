@@ -271,6 +271,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "note-person-birthday",
                 text: L10n::spot_desk_note_person_birthday,
             },
+            // tip for obf-1242: on a Person's fields, that vCard files bring Persons in and take them out.
+            Tip {
+                id: "note-person-vcards",
+                anchor: "note-person",
+                text: L10n::spot_desk_note_person_vcards,
+            },
         ],
     },
     Screen {

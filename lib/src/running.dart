@@ -603,6 +603,7 @@ class _RunningScreenState extends State<RunningScreen> {
   static String _importWhat(AppLocalizations t, ImportJob? job) =>
       switch ((job?.kind, job?.name)) {
         (ImportKind.keep, _) => t.importKeep,
+        (ImportKind.people, null) => t.importContacts,
         (_, final name?) => t.jobsImport(name),
         _ => t.importFolder,
       };

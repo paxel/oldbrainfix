@@ -719,6 +719,10 @@ class PersonNotes {
     return kept.isEmpty ? null : kept;
   }
 
+  /// [text] without white space at its ends, as Rust's `str::trim` takes
+  /// it.
+  static String trimmed(String text) => _trimmed(text);
+
   /// The street [street] as an address holds it: its lines each trimmed,
   /// those empty left out, joined by LF.
   static String streetOf(String street) => [

@@ -52,7 +52,7 @@ use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 45] = [
+const SCENARIOS: [&str; 46] = [
     "added-grammars",
     "area-order",
     "area-order-shown",
@@ -84,6 +84,7 @@ const SCENARIOS: [&str; 45] = [
     "notes",
     "parts",
     "passwords",
+    "person-cards",
     "persons",
     "place-merge",
     "places",
@@ -3498,6 +3499,116 @@ fn persons_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
     }))
 }
 
+/// The vCard samples of the generator's `_vcardSamples`, as
+/// `vcards.json` holds them (obf-1242).
+fn vcard_samples() -> Result<Vec<String>, Box<dyn std::error::Error>> {
+    let fixture = read_json(&fixtures().join("vcards.json"))?;
+    Ok(fixture["samples"]
+        .as_array()
+        .ok_or("samples")?
+        .iter()
+        .filter_map(|s| s["text"].as_str().map(str::to_string))
+        .collect())
+}
+
+#[test]
+fn vcards_read_and_write_as_the_dart_core_has_them() -> TestResult {
+    use oldbrainfix_core::vcards;
+    let fixture = read_json(&fixtures().join("vcards.json"))?;
+    for sample in fixture["samples"].as_array().ok_or("samples")? {
+        let about = sample["about"].as_str().ok_or("about")?;
+        let read = vcards::read(sample["text"].as_str().ok_or("text")?);
+        let cards: Vec<Value> = read.cards.iter().map(|c| c.to_json()).collect();
+        assert_eq!(json!(cards), sample["cards"], "{about}");
+        assert_eq!(json!(read.skipped), sample["skipped"], "{about}");
+        assert_eq!(
+            vcards::write(&read.cards),
+            sample["written"].as_str().ok_or("written")?,
+            "{about}"
+        );
+    }
+    let latin = &fixture["latin1"];
+    for (bytes, text) in [("bytes", "text"), ("latinBytes", "latinText")] {
+        let raw = BASE64.decode(latin[bytes].as_str().ok_or("bytes")?)?;
+        assert_eq!(vcards::decode(&raw), latin[text].as_str().ok_or("text")?);
+    }
+    Ok(())
+}
+
+/// The generator's `person-cards` scenario (obf-1242).
+fn write_person_cards(store: &Store) -> Built {
+    person_cards_reads(store)?;
+    Ok(())
+}
+
+/// Writes the generator's `person-cards` scenario into `store` and reads
+/// what its `_personCards` reads, as `person_cards.json` holds it.
+fn person_cards_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::person_notes::{PEOPLE_ICON, PersonNotes};
+    use oldbrainfix_core::vcards::{self, PersonCards};
+    let samples = vcard_samples()?;
+    let text = |i: usize| samples.get(i).cloned().ok_or("a sample");
+    let cards = PersonCards::new(store);
+    let places = Places::new(store);
+    let area_name = |id: Option<&str>| -> Result<Value, Box<dyn std::error::Error>> {
+        Ok(match id {
+            Some(id) => json!(places.area_by_id(id)?.map(|a| a.name)),
+            None => Value::Null,
+        })
+    };
+    let mut both = vcards::read(&text(0)?).cards;
+    both.extend(vcards::read(&text(1)?).cards);
+    let first = cards.add(&both, "People")?;
+    let zoo = places.add_area("Zoo")?;
+    places.set_icon(&zoo.id, Some(PEOPLE_ICON))?;
+    let second = cards.add(&vcards::read(&text(2)?).cards, "Personen")?;
+    let none = cards.add(&[], "Nobody")?;
+    let persons = cards.persons()?;
+    let mut all = Vec::new();
+    let mut listed = Vec::new();
+    for id in &persons {
+        let card = cards.card_of(id)?;
+        listed.push(json!({
+            "card": card.as_ref().map(|c| c.to_json()),
+            "area": area_name(store.current(id, note_keys::PLACE)?.as_deref())?,
+            "birthdayRoutines": PersonNotes::new(store).birthday_routines(id)?.len(),
+        }));
+        all.extend(card);
+    }
+    let mut areas = serde_json::Map::new();
+    for a in places.areas()? {
+        areas.insert(a.name, json!(a.icon));
+    }
+    Ok(json!({
+        "first": {"area": area_name(first.area_id.as_deref())?, "made": first.persons.len()},
+        "second": {"area": area_name(second.area_id.as_deref())?, "made": second.persons.len()},
+        "none": {"area": none.area_id, "made": none.persons.len()},
+        "areas": areas,
+        "peopleArea": cards.people_area()?.map(|a| a.name),
+        "persons": listed,
+        "written": vcards::write(&all),
+    }))
+}
+
+#[test]
+fn person_cards_are_made_and_written_as_the_dart_core_has_them() -> TestResult {
+    let expected = read_json(&fixtures().join("person-cards").join("person_cards.json"))?;
+    let store = writer_store()?;
+    let ours = person_cards_reads(&store)?;
+    for key in [
+        "first",
+        "second",
+        "none",
+        "areas",
+        "peopleArea",
+        "persons",
+        "written",
+    ] {
+        assert_eq!(ours[key], expected[key], "{key}");
+    }
+    Ok(())
+}
+
 #[test]
 fn persons_read_and_write_as_the_dart_core_has_them() -> TestResult {
     let expected = read_json(&fixtures().join("persons").join("persons.json"))?;
@@ -4734,7 +4845,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 45] = [
+    let writers: [(&str, Writer); 46] = [
         ("added-grammars", write_added_grammars),
         ("area-order", write_area_order),
         ("area-order-shown", write_area_order_shown),
@@ -4766,6 +4877,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("notes", write_notes),
         ("parts", write_parts),
         ("passwords", write_passwords),
+        ("person-cards", write_person_cards),
         ("persons", write_persons),
         ("place-merge", write_place_merge),
         ("places", write_places),

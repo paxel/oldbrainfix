@@ -186,9 +186,10 @@ Future<T> _isolated<T>(
   token: token,
 );
 
-/// The Imports of Settings: a folder of files, Google Keep's export, or
-/// the CSV export of passwords (obf-1199).
-enum ImportKind { folder, keep, passwords }
+/// The Imports of Settings: a folder of files, Google Keep's export, the
+/// CSV export of passwords (obf-1199), or People from contacts and vCard
+/// files (obf-1242).
+enum ImportKind { folder, keep, passwords, people }
 
 /// How an Import ended, as its page shows it: [text], and the new [area]
 /// to open when Notes came in.

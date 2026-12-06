@@ -200,6 +200,17 @@ final _scenarios = <Scenario>[
     build: _persons,
   ),
   (
+    name: 'person-cards',
+    about:
+        'People from vCard files (obf-1242): the cards of a vCard 2.1 file '
+        'as a phone writes it and of a 3.0 file made Persons, which makes '
+        'the Area for people "People"; then an Area "Zoo" with its icon, '
+        'and the cards of a 4.0 file going into "People", first by name. '
+        '`person_cards.json` holds where they went, the card of each '
+        'Person and the vCard file of all of them.',
+    build: _personCards,
+  ),
+  (
     name: 'formats',
     about:
         'Texts written with their format, plain; texts written before '
@@ -6754,6 +6765,153 @@ final _favouriteIds = <String, String>{};
 
 /// The ids of the `favourites` scenario each read asks about.
 final _favouriteWatched = <String>[];
+
+/// vCard files as phones and address books write them (obf-1242): a
+/// vCard 2.1 file of Android with Quoted-Printable values, bare types, a
+/// soft line break, a picture in Base64 and a card naming nobody; a 3.0
+/// file of Google with labels of Apple's `X-ABLabel`, escapes and a
+/// birthday without its year; a 4.0 file with Apple's year left out, a
+/// quoted TYPE, a `tel:` number, a PNG as a `data:` address and a long
+/// note, and a card named by its company with a day there is not and a
+/// picture that is only a link.
+const _vcardSamples = [
+  (
+    about: 'android 2.1',
+    text:
+        'BEGIN:VCARD\r\n'
+        'VERSION:2.1\r\n'
+        'N;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:M=C3=BCller;J=C3=BCrgen;;Dr.;\r\n'
+        'FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Dr. J=C3=BCrgen M=C3=BCller\r\n'
+        'TEL;CELL:+49 171 5550199\r\n'
+        'TEL;HOME;VOICE:030 555 12\r\n'
+        'TEL;WORK;FAX:030 555 13\r\n'
+        'EMAIL;HOME:juergen@example.org\r\n'
+        'ADR;HOME;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:;;Hauptstra=C3=9Fe 1=0AHinterh=\r\n'
+        'aus;Berlin;;10117;Deutschland\r\n'
+        'BDAY:1975-11-02\r\n'
+        'NOTE;ENCODING=QUOTED-PRINTABLE:Kennt Anna vom Chor.=0D=0AMag Tee.\r\n'
+        'PHOTO;ENCODING=BASE64;JPEG:/9j/2wAE\r\n'
+        '  AQL/2Q==\r\n'
+        '\r\n'
+        'END:VCARD\r\n'
+        'BEGIN:VCARD\r\n'
+        'VERSION:2.1\r\n'
+        'NOTE:nobody\r\n'
+        'END:VCARD\r\n',
+  ),
+  (
+    about: 'google 3.0',
+    text:
+        'BEGIN:VCARD\n'
+        'VERSION:3.0\n'
+        'FN:Anna Schmidt\n'
+        'N:Schmidt;Anna;Maria;;\n'
+        'EMAIL;TYPE=INTERNET;TYPE=WORK:anna@rosengarten.example\n'
+        'TEL;TYPE=CELL:+49 171 5550123\n'
+        'item1.TEL:0171 999\n'
+        'item1.X-ABLabel:Handy privat\n'
+        r'item2.ADR:;;Lindenweg 4\nc/o Meier;Berlin;;10115;DE'
+        '\n'
+        r'item2.X-ABLabel:_$!<Home>!$_'
+        '\n'
+        'ORG:Rosengarten GmbH;Einkauf\n'
+        r'TITLE:Gärtnerin\, Leitung'
+        '\n'
+        r'URL:https\://rosengarten.example'
+        '\n'
+        'BDAY:--0503\n'
+        r'NOTE:Met at the yoga class\nLikes roses'
+        '\n'
+        'CATEGORIES:myContacts\n'
+        'END:VCARD\n',
+  ),
+  (
+    about: 'apple 4.0',
+    text:
+        'BEGIN:VCARD\r\n'
+        'VERSION:4.0\r\n'
+        'FN:Ben\r\n'
+        'N:;Ben;;;\r\n'
+        'BDAY;X-APPLE-OMIT-YEAR=1604:1604-02-29\r\n'
+        'TEL;VALUE=uri;TYPE="voice,cell":tel:+49-30-1234\r\n'
+        'EMAIL;TYPE=home,work:ben@example.org\r\n'
+        'PHOTO:data:image/png;base64,iVBORw0KGgoAAAAA\r\n'
+        'NOTE:A very long note that goes on and on so that the line has to be fo\r\n'
+        ' lded when it is written again\\, with ümlauts and an emoji \u{1F642} in it.\r\n'
+        'END:VCARD\r\n'
+        'BEGIN:VCARD\r\n'
+        'VERSION:3.0\r\n'
+        'ORG:Stadtwerke\r\n'
+        'TEL:0800 123\r\n'
+        'BDAY:1990-02-30\r\n'
+        'PHOTO;VALUE=uri:https://example.org/p.jpg\r\n'
+        'END:VCARD\r\n',
+  ),
+];
+
+/// The vCard files read and written again (obf-1242): each sample's
+/// cards and the cards it skipped, and the vCard 3.0 file of its cards;
+/// a file in Latin-1 decoded.
+Map<String, Object?> _vcards() => {
+  'samples': [
+    for (final sample in _vcardSamples)
+      if (VCards.read(sample.text) case final read)
+        {
+          'about': sample.about,
+          'text': sample.text,
+          'cards': [for (final c in read.cards) c.toJson()],
+          'skipped': read.skipped,
+          'written': VCards.write(read.cards),
+        },
+  ],
+  'latin1': {
+    'bytes': base64.encode([0xEF, 0xBB, 0xBF, 0x41]),
+    'text': VCards.decode(Uint8List.fromList([0xEF, 0xBB, 0xBF, 0x41])),
+    'latinBytes': base64.encode([0x46, 0x4E, 0x3A, 0x4A, 0xFC, 0x72, 0x67]),
+    'latinText': VCards.decode(
+      Uint8List.fromList([0x46, 0x4E, 0x3A, 0x4A, 0xFC, 0x72, 0x67]),
+    ),
+  },
+};
+
+/// What the `person-cards` scenario read (obf-1242).
+final _personCardsReads = <String, Object?>{};
+
+/// The `person-cards` scenario (obf-1242).
+void _personCards(Store store) {
+  final cards = PersonCards(store);
+  final places = Places(store);
+  String? areaName(String? id) => id == null ? null : places.areaById(id)?.name;
+  final first = cards.add([
+    ...VCards.read(_vcardSamples[0].text).cards,
+    ...VCards.read(_vcardSamples[1].text).cards,
+  ], 'People');
+  final zoo = places.addArea('Zoo');
+  places.setIcon(zoo.id, PersonNotes.peopleIcon);
+  final second = cards.add(
+    VCards.read(_vcardSamples[2].text).cards,
+    'Personen',
+  );
+  final none = cards.add(const [], 'Nobody');
+  final persons = cards.persons();
+  final all = [for (final id in persons) ?cards.cardOf(id)];
+  _personCardsReads.addAll({
+    'first': {'area': areaName(first.areaId), 'made': first.persons.length},
+    'second': {'area': areaName(second.areaId), 'made': second.persons.length},
+    'none': {'area': none.areaId, 'made': none.persons.length},
+    'areas': {for (final a in places.areas()) a.name: a.icon},
+    'peopleArea': cards.peopleArea()?.name,
+    'persons': [
+      for (final id in persons)
+        {
+          'card': cards.cardOf(id)?.toJson(),
+          'area': areaName(store.current(id, NoteKeys.place)),
+          'birthdayRoutines': PersonNotes(store).birthdayRoutines(id).length,
+        },
+    ],
+    'written': VCards.write(all),
+  });
+}
 
 /// What the `persons` scenario read after each of its steps (obf-1241).
 final _personsReads = <String, Object?>{};
@@ -16842,6 +17000,9 @@ Future<void> main(List<String> args) async {
     '- `schedules.json`: RRULEs read, written back or refused, schedules '
     'with their Occurrences, days normalised, and the instants of '
     'wall-clock times around daylight-saving switches in Central Europe.\n'
+    '- `vcards.json`: vCard files of 2.1, 3.0 and 4.0 read into the '
+    'cards of People and written again as vCard 3.0 (obf-1242), and a '
+    'file in Latin-1 and one with a byte order mark decoded.\n'
     '- `ics.json`: Routines and Reminders as calendar files at a held '
     'stamp, the export of all of them and each shared on its own, with '
     'ends by COUNT and UNTIL, timed and all-day events and titles that '
@@ -17488,6 +17649,7 @@ Future<void> main(List<String> args) async {
     '${_json.convert(_schedules())}\n',
   );
   _write(File('${root.path}/ics.json'), '${_json.convert(_ics())}\n');
+  _write(File('${root.path}/vcards.json'), '${_json.convert(_vcards())}\n');
   _write(
     File('${root.path}/pair_codes.json'),
     '${_json.convert(_pairCodes())}\n',
@@ -17755,6 +17917,12 @@ Future<void> main(List<String> args) async {
         _write(
           File('${out.path}/persons.json'),
           '${_json.convert(_personsReads)}\n',
+        );
+      }
+      if (scenario.name == 'person-cards') {
+        _write(
+          File('${out.path}/person_cards.json'),
+          '${_json.convert(_personCardsReads)}\n',
         );
       }
       if (scenario.name == 'merge-kinds') {

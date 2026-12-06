@@ -16,6 +16,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - A long Note reads in pages of about 25 lines with Back and Next, or whole with one switch ([obf-1240](https://github.com/paxel/oldbrainfix/issues/573)).
 - A Note can be a Person with names, birthday, phone numbers, emails and addresses; Search finds it, and the first offers an Area People ([obf-1241](https://github.com/paxel/oldbrainfix/issues/561)).
 - A Person's birthday reminds you every year by an all-day Routine on the Person, moved with the birthday and deletable ([obf-1243](https://github.com/paxel/oldbrainfix/issues/575)).
+- People come in from the phone's contacts, a shared contact or a vCard file, and go out as vCard or into the phone's contacts ([obf-1242](https://github.com/paxel/oldbrainfix/issues/574)).
 
 ### Changed
 

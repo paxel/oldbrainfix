@@ -15,6 +15,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Eine lange Notiz liest sich in Seiten von etwa 25 Zeilen mit Zurück und Weiter, oder mit einem Schalter ganz. ([obf-1240](https://github.com/paxel/oldbrainfix/issues/573))
 - Eine Notiz kann eine Person sein, mit Namen, Geburtstag, Telefonnummern, E-Mails und Adressen; die Suche findet sie, die erste bietet einen Bereich Personen an. ([obf-1241](https://github.com/paxel/oldbrainfix/issues/561))
 - Der Geburtstag einer Person erinnert jedes Jahr mit einer ganztägigen Routine an der Person, die mit dem Geburtstag mitzieht und sich löschen lässt. ([obf-1243](https://github.com/paxel/oldbrainfix/issues/575))
+- Personen kommen aus den Kontakten des Telefons, einem geteilten Kontakt oder einer vCard-Datei und gehen als vCard oder in die Kontakte hinaus. ([obf-1242](https://github.com/paxel/oldbrainfix/issues/574))
 
 ### Geändert
 

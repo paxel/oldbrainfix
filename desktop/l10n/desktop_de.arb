@@ -867,5 +867,13 @@
   "deskPersonRole": "Position",
   "deskPersonWebsite": "Webseite",
   "spotDeskNotePerson": "Eine Person hält Namen, Geburtstag, Telefonnummern und Adressen; die Suche findet sie daran.",
-  "spotDeskNotePersonBirthday": "Ein Geburtstag erinnert jedes Jahr, ganztägig; seine Routine kannst du löschen."
+  "spotDeskNotePersonBirthday": "Ein Geburtstag erinnert jedes Jahr, ganztägig; seine Routine kannst du löschen.",
+  "deskImportVcardsOpen": "Eine vCard-Datei (.vcf) …",
+  "deskExportVcardsOpen": "Personen als vCard exportieren …",
+  "deskVcardsOpenTitle": "vCard-Datei wählen",
+  "deskVcardsSaveTitle": "Deine Personen als vCard-Datei speichern",
+  "deskVcardsSaved": "Die vCard-Datei wurde gespeichert.",
+  "deskVcardsNotSaved": "Die vCard-Datei wurde nicht gespeichert.",
+  "deskVcardsNotSavedCause": "Die Datei konnte dort nicht geschrieben werden.",
+  "spotDeskNotePersonVcards": "Personen kommen aus vCard-Dateien und gehen als eine hinaus: Importieren … im Menü Datei."
 }

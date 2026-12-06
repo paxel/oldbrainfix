@@ -5,8 +5,9 @@
 //! and none larger than [`MAX_FILE_BYTES`]; every other file is handed
 //! over unread, so the core counts it as skipped. A file that cannot be
 //! read fails the Import, and then nothing is written. The import from
-//! Google Keep (`keep_import`) and the Import of passwords (obf-1199) run
-//! the same way, one Import at a time.
+//! Google Keep (`keep_import`), the Import of passwords (obf-1199) and
+//! that of People from a vCard file (obf-1242) run the same way, one
+//! Import at a time.
 //! It runs beside the window on a connection of its own (obf-1061), each
 //! Note written in a transaction of its own and a rest after it, so the
 //! window reads and writes on meanwhile; how many of its Notes are in
@@ -32,6 +33,8 @@ use oldbrainfix_core::imports::{
     MAX_PASSWORD_BYTES,
 };
 
+use oldbrainfix_core::vcards::{PersonCard, PersonCards};
+
 use crate::keep_import::{self, KeepSource};
 
 /// How an Import ended: what it made, or why it failed, in full.
@@ -48,6 +51,12 @@ pub enum Importing {
     Markdown(String),
     /// Of the CSV export of passwords (obf-1199), by its file's name.
     Passwords(String),
+    /// Of People from a vCard file (obf-1242), by its file's name, with
+    /// how many of its cards named nobody and were skipped.
+    People {
+        name: String,
+        skipped: usize,
+    },
 }
 
 /// Hands the Import's thread its store: a connection of its own to the
@@ -297,6 +306,32 @@ impl FolderImport {
                 .passwords(&area_name, &read)
                 .map(Some)
                 .map_err(|e| e.to_string())
+        });
+    }
+
+    /// Starts making a Person of each of `cards`, read from the vCard file
+    /// `name`, in the Area for people, made as `area_name` when there is
+    /// none (obf-1242, ADR 0077), `skipped` of its cards naming nobody.
+    /// Nothing while an Import runs.
+    pub fn start_people(
+        &mut self,
+        open: ImportStore,
+        cards: Vec<PersonCard>,
+        (name, skipped): (String, usize),
+        area_name: String,
+    ) {
+        self.run(Importing::People { name, skipped }, open, move |hooks| {
+            let added = PersonCards::new(hooks.store)
+                .reporting(hooks.tell)
+                .stopping(hooks.stop)
+                .add(&cards, &area_name)
+                .map_err(|e| e.to_string())?;
+            Ok(Some(ImportSummary {
+                area_id: added.area_id,
+                notes: added.persons.len(),
+                stopped: added.stopped,
+                ..ImportSummary::default()
+            }))
         });
     }
 

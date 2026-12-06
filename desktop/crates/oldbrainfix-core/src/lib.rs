@@ -103,6 +103,7 @@ pub mod text_tags;
 pub mod transcript_prompts;
 pub mod trash;
 pub mod vault;
+pub mod vcards;
 
 /// The symbol of `alphabet` for the low five bits of `value`, as the
 /// pair codes, the Recovery Sheet and the Profile codes write base32.

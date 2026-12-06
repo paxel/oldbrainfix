@@ -100,6 +100,7 @@ use oldbrainfix_core::sent::{
 use oldbrainfix_core::settings::RECORDING_PAUSE_CHOICES;
 use oldbrainfix_core::share::{self, NoteShare};
 use oldbrainfix_core::sync::SETTINGS_SOURCE;
+use oldbrainfix_core::vcards::{self, PersonCards};
 use oldbrainfix_core::{
     AREA_ICON_GROUPS, AgendaRow, Alarms, Area, AreaAccess, AreaRole, Attachment, Blob, BoxState,
     Boxes, CaptureContext, CapturedDetail, CardTaken, Checklist, ChecklistAgendaRow, Checklists,
@@ -3025,6 +3026,10 @@ pub struct App {
     pack_saver: FileSaver,
     /// Asks where to save an AXT file (obf-1145).
     axt_saver: FileSaver,
+    /// Asks the system's dialog for a vCard file to import, and where to
+    /// save the one of every Person (obf-1242).
+    vcard_picker: FolderPicker,
+    vcard_saver: FileSaver,
     /// Asks where to save the text of Send feedback (#214).
     feedback_saver: FileSaver,
     /// What Send feedback says of this computer, and its page's state
@@ -3413,6 +3418,13 @@ fn zip_dialog(title: &str) -> rfd::FileDialog {
         .add_filter(title, &["zip"])
 }
 
+/// The dialogs' filter for vCard files (obf-1242).
+fn vcard_dialog(title: &str) -> rfd::FileDialog {
+    rfd::FileDialog::new()
+        .set_title(title)
+        .add_filter("vCard", &["vcf", "VCF", "vcard"])
+}
+
 /// The open dialog's filter for the CSV export of passwords (obf-1199).
 fn csv_dialog(title: &str) -> rfd::FileDialog {
     rfd::FileDialog::new()
@@ -3496,6 +3508,8 @@ fn calendar_dialog(title: &str) -> rfd::FileDialog {
 /// the phone's `calendarFileName`.
 const CALENDAR_EXTENSION: &str = "ics";
 const CALENDAR_FILE_NAME: &str = "oldbrainfix.ics";
+/// The name an exported vCard file is proposed under (obf-1242).
+const VCARD_FILE_NAME: &str = "people.vcf";
 
 /// The region of a system locale such as `en-US`, `de_DE.UTF-8` or
 /// `zh-Hans-CN`: its two-letter country code, or `None` when it names
@@ -3747,6 +3761,10 @@ impl App {
             card_saver: Box::new(|title, name| card_dialog(title).set_file_name(name).saved_file()),
             pack_saver: Box::new(|title, name| pack_dialog(title).set_file_name(name).saved_file()),
             axt_saver: Box::new(|title, name| axt_dialog(title).set_file_name(name).saved_file()),
+            vcard_picker: Box::new(|title| vcard_dialog(title).picked_file()),
+            vcard_saver: Box::new(|title, name| {
+                vcard_dialog(title).set_file_name(name).saved_file()
+            }),
             feedback_saver: Box::new(|title, name| {
                 rfd::FileDialog::new()
                     .set_title(title)
@@ -4821,6 +4839,13 @@ impl App {
         self.axt_saver = saver;
     }
 
+    /// Hands in the dialogs asking for a vCard file to import and where
+    /// to save one (obf-1242); tests hand in paths.
+    pub fn set_vcard_files(&mut self, picker: FolderPicker, saver: FileSaver) {
+        self.vcard_picker = picker;
+        self.vcard_saver = saver;
+    }
+
     /// Hands in the dialog asking which Pack to open (#165).
     pub fn set_pack_opener(&mut self, opener: FolderPicker) {
         self.pack_opener = opener;
@@ -5659,6 +5684,7 @@ impl App {
             Importing::Folder(name) | Importing::Markdown(name) | Importing::Passwords(name) => {
                 self.t.running_import(name)
             }
+            Importing::People { name, .. } => self.t.running_import(name),
             Importing::Keep => self.t.running_import_keep().to_string(),
         }
     }
@@ -5955,6 +5981,121 @@ impl App {
         self.pack_aside(PackWork::AxtSaving, move |store| {
             PackDid::AxtSaved(axt_view::write_file(store, &ids, &path, secrets))
         });
+        Ok(())
+    }
+
+    /// Makes a Person of each card of the vCard file at `path` (obf-1242),
+    /// filed into the Area for people, made as "People" when there is
+    /// none, beside the window as the other Imports run
+    /// ([`FolderImport::start_people`]); its end says how many went
+    /// where ([`App::announce_people_imported`]). A file of no card
+    /// naming anybody, too large or not to be read is announced as failed
+    /// at once.
+    fn import_vcards(&mut self, path: &std::path::Path) {
+        let t = self.t;
+        let bytes = std::fs::metadata(path).and_then(|m| {
+            if m.len() > vcards::MAX_BYTES as u64 {
+                Err(std::io::Error::other("larger than the largest read"))
+            } else {
+                std::fs::read(path)
+            }
+        });
+        let bytes = match bytes {
+            Ok(bytes) => bytes,
+            Err(e) => {
+                self.announce_failure(
+                    t.vcards_failed(),
+                    t.import_failed_title(),
+                    (t.vcards_failed_cause(), t.vcards_failed_fix()),
+                    format!("vcard: {e}"),
+                );
+                return;
+            }
+        };
+        let read = vcards::read(&vcards::decode(&bytes));
+        if read.cards.is_empty() {
+            self.announce_failure(
+                t.people_nothing(),
+                t.import_nothing_title(),
+                (t.people_nothing_cause(), t.people_nothing_fix()),
+                t.people_skipped(read.skipped as i64),
+            );
+            return;
+        }
+        let area = t.desk_people_area_name().to_string();
+        let open = self.import_store();
+        self.import
+            .start_people(open, read.cards, (folder_name(path), read.skipped), area);
+        self.slow_started(Slow::Import);
+    }
+
+    /// Announces how an Import of People ended (obf-1242): "Import
+    /// finished.", a click showing how many Persons went into which Area
+    /// and how many cards were skipped, with a way into the Area; or that
+    /// it failed. Stopped before its first Person it says nothing here:
+    /// [`App::import_stopped`] does.
+    fn announce_people_imported(&mut self, imported: Imported, skipped: usize) {
+        let t = self.t;
+        let summary = match imported {
+            Ok(summary) => summary,
+            Err(details) => {
+                self.announce_failure(
+                    t.vcards_failed(),
+                    t.import_failed_title(),
+                    (t.vcards_failed_cause(), t.vcards_failed_fix()),
+                    details,
+                );
+                return;
+            }
+        };
+        let Some(area) = summary.area_id else {
+            return;
+        };
+        let shown = match Places::new(&self.store).area_by_id(&area) {
+            Ok(Some(made)) => area_name(&t, &made),
+            _ => String::new(),
+        };
+        let mut details = t.people_added(summary.notes as i64, &shown);
+        if skipped > 0 {
+            details.push('\n');
+            details.push_str(&t.people_skipped(skipped as i64));
+        }
+        self.notice = Some(t.import_finished().to_string());
+        self.notice_dialog = Some((
+            t.import_finished().to_string(),
+            Dialog::Imported { details, area },
+        ));
+    }
+
+    /// Export people as vCard… (obf-1242): every Person in one vCard 3.0
+    /// file, saved where the system's dialog says; with none, it says so
+    /// and asks nothing.
+    fn export_vcards(&mut self) -> oldbrainfix_core::Result<()> {
+        let t = self.t;
+        let cards = PersonCards::new(&self.store);
+        let mut going = Vec::new();
+        for id in cards.persons()? {
+            going.extend(cards.card_of(&id)?);
+        }
+        if going.is_empty() {
+            self.notice = Some(t.vcards_no_people().to_string());
+            return Ok(());
+        }
+        let Some(mut path) = (self.vcard_saver)(t.desk_vcards_save_title(), VCARD_FILE_NAME) else {
+            return Ok(());
+        };
+        if path.extension().is_none() {
+            path.set_extension("vcf");
+        }
+        match std::fs::write(&path, vcards::write(&going)) {
+            Ok(()) => self.notice = Some(t.desk_vcards_saved().to_string()),
+            Err(e) => self.announce_failure(
+                t.desk_vcards_not_saved(),
+                t.desk_vcards_not_saved(),
+                (t.desk_vcards_not_saved_cause(), t.nothing_lost_fix()),
+                format!("vcard: {e}"),
+            ),
+        }
         Ok(())
     }
 
@@ -11645,6 +11786,19 @@ impl App {
                     self.dialog = Some(Dialog::ImportKeep);
                 }
             }
+            Action::Sync(SyncAction::ImportVcards) => {
+                self.dialog = None;
+                // One Import at a time; its button is greyed meanwhile.
+                if !self.import.running()
+                    && let Some(file) = (self.vcard_picker)(self.t.desk_vcards_open_title())
+                {
+                    self.import_vcards(&file);
+                }
+            }
+            Action::Sync(SyncAction::ExportVcards) => {
+                self.dialog = None;
+                self.export_vcards()?;
+            }
             Action::Sync(SyncAction::ImportPasswords) => {
                 // One Import at a time; its button is greyed meanwhile.
                 if !self.import.running()
@@ -15820,6 +15974,9 @@ impl App {
                         Importing::Keep => self.announce_keep_imported(imported, fill_in),
                         Importing::Passwords(name) => {
                             offer = self.announce_passwords_imported(&name, imported);
+                        }
+                        Importing::People { skipped, .. } => {
+                            self.announce_people_imported(imported, skipped);
                         }
                         Importing::Markdown(name) => {
                             self.announce_markdown_imported(&name, imported, fill_in);
@@ -22896,6 +23053,19 @@ impl App {
                                 (t.import_passwords_detail(), t.import_passwords_reading()),
                                 t.import_passwords_open(),
                                 Action::Sync(SyncAction::ImportPasswords),
+                            ),
+                            // People in and out (obf-1242).
+                            (
+                                matches!(importing, Some(Importing::People { .. })),
+                                (t.import_vcards_detail(), t.import_people_reading()),
+                                t.desk_import_vcards_open(),
+                                Action::Sync(SyncAction::ImportVcards),
+                            ),
+                            (
+                                false,
+                                (t.export_vcards_detail(), t.export_vcards_detail()),
+                                t.desk_export_vcards_open(),
+                                Action::Sync(SyncAction::ExportVcards),
                             ),
                         ];
                         for (running, (detail, reading), label, asked) in imports {

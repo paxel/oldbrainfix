@@ -105,6 +105,11 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('settings-passwords', (t) => t.spotSettingsPasswords),
   ],
   // The Calendar page.
+  // The Imports page (obf-1096).
+  'imports': [
+    // tip for obf-1242: People from the phone's contacts or a vCard file, and back.
+    SpotlightItem('imports-people', (t) => t.spotImportsPeople),
+  ],
   'calendar': [
     // tip for obf-1248: what connects the calendar to the Agenda.
     SpotlightItem('calendar-agenda', (t) => t.spotCalendarAgenda),

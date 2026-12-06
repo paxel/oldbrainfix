@@ -8827,4 +8827,164 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotReadPages =>
       'A long Note reads in pages. Whole Note shows it all at once.';
+
+  @override
+  String get importPeople => 'People';
+
+  @override
+  String get importPeopleReading => 'Making the Persons…';
+
+  @override
+  String get importContacts => 'Import contacts';
+
+  @override
+  String get importContactsDetail =>
+      'Pick people from this phone\'s contacts. Each becomes a Person in the Area People; nothing stays linked.';
+
+  @override
+  String get importVcards => 'Import a vCard file';
+
+  @override
+  String get importVcardsDetail =>
+      'Each contact of a .vcf file becomes a Person in the Area People.';
+
+  @override
+  String get exportVcards => 'Export people as vCard';
+
+  @override
+  String get exportVcardsDetail =>
+      'All your Persons in one .vcf file, for an address book.';
+
+  @override
+  String get writeAllToPhone => 'Write all to phone';
+
+  @override
+  String get writeAllToPhoneDetail =>
+      'Adds every Person to this phone\'s contacts, as new contacts each time.';
+
+  @override
+  String get writeToPhone => 'Write to phone';
+
+  @override
+  String get contactsNone => 'This phone has no contacts.';
+
+  @override
+  String get contactsNoName => '(no name)';
+
+  @override
+  String contactsImport(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Import $count people',
+      one: 'Import 1 person',
+      zero: 'Import',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get contactsNotAllowed => 'The contacts could not be read.';
+
+  @override
+  String get contactsNotAllowedCause =>
+      'Old Brain Fix may not use this phone\'s contacts.';
+
+  @override
+  String get contactsNotAllowedFix =>
+      'Allow Contacts for Old Brain Fix in the phone\'s settings, then try again.';
+
+  @override
+  String get contactsWriteNotAllowed =>
+      'Nothing was written to the phone\'s contacts.';
+
+  @override
+  String get contactsWriteFailed => 'The contacts could not be written.';
+
+  @override
+  String get contactsWriteFailedCause =>
+      'The phone\'s contacts did not take them.';
+
+  @override
+  String contactsWritten(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Persons were added to this phone\'s contacts.',
+      one: '1 Person was added to this phone\'s contacts.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String peopleAdded(int count, String area) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Persons went into the Area $area.',
+      one: '1 Person went into the Area $area.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String peopleSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards named nobody and were skipped.',
+      one: '1 card named nobody and was skipped.',
+      zero: 'No card was skipped.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get peopleNothing => 'No person found to import.';
+
+  @override
+  String get peopleNothingCause =>
+      'The file holds no vCard that names a person.';
+
+  @override
+  String get peopleNothingFix =>
+      'Pick a .vcf file an address book exported. Nothing was changed.';
+
+  @override
+  String get vcardsFailed => 'The vCard file could not be read.';
+
+  @override
+  String get vcardsFailedCause =>
+      'It could not be read, or it is larger than 32 MB.';
+
+  @override
+  String get vcardsFailedFix =>
+      'Nothing was imported. Export the contacts again and import the new file.';
+
+  @override
+  String get peopleFailed => 'The Persons could not all be made.';
+
+  @override
+  String get peopleFailedCause => 'Writing them on this Device failed.';
+
+  @override
+  String get peopleFailedFix =>
+      'The Persons made before stay. Import the rest again.';
+
+  @override
+  String get vcardsNoPeople => 'There is no Person to write.';
+
+  @override
+  String get vcardsNotSent => 'The vCard file was not sent.';
+
+  @override
+  String get vcardsNotSentCause =>
+      'The file could not be written on this phone.';
+
+  @override
+  String get spotImportsPeople =>
+      'People come from this phone\'s contacts or a vCard file into the Area People.';
+
+  @override
+  String get contactsWrittenDone => 'Written to the phone\'s contacts.';
 }

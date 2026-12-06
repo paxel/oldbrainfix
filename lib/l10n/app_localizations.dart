@@ -13987,6 +13987,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A long Note reads in pages. Whole Note shows it all at once.'**
   String get spotReadPages;
+
+  /// Heading of the section of the Imports page that brings People in and out (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'People'**
+  String get importPeople;
+
+  /// What the page of an Import of People says while the Persons are made, before it counts them (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'Making the Persons…'**
+  String get importPeopleReading;
+
+  /// Row of the Imports page that picks people of the phone's contacts and makes Persons of them (obf-1242); also the title of the page that picks them.
+  ///
+  /// In en, this message translates to:
+  /// **'Import contacts'**
+  String get importContacts;
+
+  /// Subtitle of 'importContacts' (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'Pick people from this phone\'s contacts. Each becomes a Person in the Area People; nothing stays linked.'**
+  String get importContactsDetail;
+
+  /// Row of the Imports page that makes Persons of the cards of a .vcf file (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a vCard file'**
+  String get importVcards;
+
+  /// Subtitle of 'importVcards' (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Each contact of a .vcf file becomes a Person in the Area People.'**
+  String get importVcardsDetail;
+
+  /// Row of the Imports page that writes every Person into one .vcf file (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Export people as vCard'**
+  String get exportVcards;
+
+  /// Subtitle of 'exportVcards' (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'All your Persons in one .vcf file, for an address book.'**
+  String get exportVcardsDetail;
+
+  /// Row of the Imports page that adds every Person to the phone's contacts as new contacts (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'Write all to phone'**
+  String get writeAllToPhone;
+
+  /// Subtitle of 'writeAllToPhone' (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'Adds every Person to this phone\'s contacts, as new contacts each time.'**
+  String get writeAllToPhoneDetail;
+
+  /// Button in the Share group of a Person's editor that adds it to the phone's contacts as a new contact (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'Write to phone'**
+  String get writeToPhone;
+
+  /// On the page that picks contacts to import when the phone has none (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has no contacts.'**
+  String get contactsNone;
+
+  /// A contact without a name on the page that picks contacts to import (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'(no name)'**
+  String get contactsNoName;
+
+  /// The main button of the page that picks contacts to import, with how many are ticked (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Import} =1{Import 1 person} other{Import {count} people}}'**
+  String contactsImport(int count);
+
+  /// Announced when the contacts permission was not given for an Import of contacts (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'The contacts could not be read.'**
+  String get contactsNotAllowed;
+
+  /// Cause in the dialog behind 'contactsNotAllowed' and 'contactsWriteNotAllowed' (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'Old Brain Fix may not use this phone\'s contacts.'**
+  String get contactsNotAllowedCause;
+
+  /// Fix in the dialog behind 'contactsNotAllowed' and 'contactsWriteNotAllowed' (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Contacts for Old Brain Fix in the phone\'s settings, then try again.'**
+  String get contactsNotAllowedFix;
+
+  /// Announced when the contacts permission was not given for Write to phone (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was written to the phone\'s contacts.'**
+  String get contactsWriteNotAllowed;
+
+  /// Announced when the phone took none of the Persons written to its contacts (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'The contacts could not be written.'**
+  String get contactsWriteFailed;
+
+  /// Cause in the dialog behind 'contactsWriteFailed' (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s contacts did not take them.'**
+  String get contactsWriteFailedCause;
+
+  /// In the dialog behind 'contactsWrittenDone' after Write to phone (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Person was added to this phone\'s contacts.} other{{count} Persons were added to this phone\'s contacts.}}'**
+  String contactsWritten(int count);
+
+  /// In the dialog behind 'importFinished' after contacts or a vCard file were imported (obf-1242), with Open the Area. Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Person went into the Area {area}.} other{{count} Persons went into the Area {area}.}}'**
+  String peopleAdded(int count, String area);
+
+  /// After 'peopleAdded' and in the dialog behind 'peopleNothing': cards without any name, company, email or phone number (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No card was skipped.} =1{1 card named nobody and was skipped.} other{{count} cards named nobody and were skipped.}}'**
+  String peopleSkipped(int count);
+
+  /// Announced when contacts or a vCard file held no card naming anybody (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'No person found to import.'**
+  String get peopleNothing;
+
+  /// Cause in the dialog behind 'peopleNothing' (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'The file holds no vCard that names a person.'**
+  String get peopleNothingCause;
+
+  /// Fix in the dialog behind 'peopleNothing' (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a .vcf file an address book exported. Nothing was changed.'**
+  String get peopleNothingFix;
+
+  /// Announced when a vCard file could not be read or is larger than 32 MB (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'The vCard file could not be read.'**
+  String get vcardsFailed;
+
+  /// Cause in the dialog behind 'vcardsFailed' (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be read, or it is larger than 32 MB.'**
+  String get vcardsFailedCause;
+
+  /// Fix in the dialog behind 'vcardsFailed' (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was imported. Export the contacts again and import the new file.'**
+  String get vcardsFailedFix;
+
+  /// Announcement when writing the Persons of an Import of People failed on the way (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'The Persons could not all be made.'**
+  String get peopleFailed;
+
+  /// Cause in the dialog behind 'peopleFailed' (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'Writing them on this Device failed.'**
+  String get peopleFailedCause;
+
+  /// Fix in the dialog behind 'peopleFailed' (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'The Persons made before stay. Import the rest again.'**
+  String get peopleFailedFix;
+
+  /// Announced when Export people as vCard or Write to phone finds no Person (obf-1242). Shared with the desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no Person to write.'**
+  String get vcardsNoPeople;
+
+  /// Announced when the vCard file of the Persons could not be written or handed to an app (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'The vCard file was not sent.'**
+  String get vcardsNotSent;
+
+  /// Cause in the dialog behind 'vcardsNotSent' (obf-1242).
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be written on this phone.'**
+  String get vcardsNotSentCause;
+
+  /// A Spotlight (obf-1043) on the People section of the Imports page (obf-1242). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'People come from this phone\'s contacts or a vCard file into the Area People.'**
+  String get spotImportsPeople;
+
+  /// Announced after Write to phone (obf-1242), without values; a tap shows 'contactsWritten'.
+  ///
+  /// In en, this message translates to:
+  /// **'Written to the phone\'s contacts.'**
+  String get contactsWrittenDone;
 }
 
 class _AppLocalizationsDelegate

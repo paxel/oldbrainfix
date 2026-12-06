@@ -1,0 +1,99 @@
+import 'dart:typed_data';
+
+import 'package:oldbrainfix_core/oldbrainfix_core.dart';
+import 'package:test/test.dart';
+
+import 'ask_tools_test.dart' show ticking;
+
+void main() {
+  test('a vCard 2.1 card of a phone reads into a card', () {
+    final read = VCards.read(
+      'BEGIN:VCARD\r\n'
+      'VERSION:2.1\r\n'
+      'N;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:M=C3=BCller;J=C3=BCrgen;;;\r\n'
+      'TEL;CELL:0171 1\r\n'
+      'BDAY:--0229\r\n'
+      'END:VCARD\r\n',
+    );
+    final card = read.cards.single;
+    expect(card.name, 'Jürgen Müller');
+    expect(
+      card.phones.single,
+      const PersonPhone(label: 'mobile', number: '0171 1'),
+    );
+    expect(card.birthday, const Birthday(month: 2, day: 29));
+  });
+
+  test('a card naming nobody is skipped and counted', () {
+    final read = VCards.read('BEGIN:VCARD\nNOTE:x\nEND:VCARD\n');
+    expect(read.cards, isEmpty);
+    expect(read.skipped, 1);
+  });
+
+  test('a label that is no vCard type goes out as X-ABLabel and back', () {
+    const card = PersonCard(
+      name: 'Anna',
+      phones: [PersonPhone(label: 'Handy', number: '1')],
+    );
+    final written = VCards.write([card]);
+    expect(written, contains('item1.TEL:1\r\nitem1.X-ABLabel:Handy\r\n'));
+    expect(VCards.read(written).cards.single.phones, card.phones);
+  });
+
+  test('cards land in the Area for people with their birthday Routine', () {
+    final store = ticking();
+    final cards = PersonCards(store);
+    final added = cards.add(const [
+      PersonCard(name: 'Ben', birthday: Birthday(month: 3, day: 1)),
+    ], 'People');
+    final id = added.persons.single;
+    expect(cards.peopleArea()?.id, added.areaId);
+    expect(PersonNotes(store).birthdayRoutines(id), hasLength(1));
+    expect(cards.cardOf(id)?.name, 'Ben');
+    expect(cards.add(const [], 'People').areaId, isNull);
+  });
+
+  test('a picture that is no JPEG or PNG is left out', () {
+    final read = VCards.read(
+      'BEGIN:VCARD\nFN:A\nPHOTO;ENCODING=b:QUJD\nEND:VCARD\n',
+    );
+    expect(read.cards.single.photo, isNull);
+    expect(VCards.decode(Uint8List.fromList([0xFC])), 'ü');
+  });
+
+  test('a Shared Area is never the Area for people', () {
+    final store = ticking();
+    final places = Places(store);
+    final club = places.addArea('Club');
+    places.setIcon(club.id, PersonNotes.peopleIcon);
+    final shared = store.share(club.id);
+    expect(store.isShared(shared), isTrue);
+    final cards = PersonCards(store);
+    expect(cards.peopleArea(), isNull);
+    final added = cards.add(const [PersonCard(name: 'Ben')], 'People');
+    expect(added.areaId, isNot(shared));
+    expect(places.areaById(added.areaId!)?.name, 'People');
+  });
+
+  test('adding cards tells how far it is and stops when asked', () {
+    final store = ticking();
+    final told = <(int, int)>[];
+    var asked = 0;
+    final added = PersonCards(store).add(
+      const [
+        PersonCard(name: 'Anna'),
+        PersonCard(name: 'Ben'),
+        PersonCard(name: 'Cleo'),
+      ],
+      'People',
+      progress: (done, of) => told.add((done, of)),
+      stop: () => ++asked > 2,
+    );
+    expect(added.persons, hasLength(1));
+    expect(added.stopped, 3);
+    expect(told, [(0, 3), (1, 3)]);
+    final none = PersonCards(ticking())
+        .add(const [PersonCard(name: 'Anna')], 'People', stop: () => true);
+    expect((none.areaId, none.stopped), (null, 1));
+  });
+}

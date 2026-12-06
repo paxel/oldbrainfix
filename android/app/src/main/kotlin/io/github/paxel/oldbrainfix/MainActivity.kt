@@ -570,6 +570,24 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // People in and out of the phone's contacts (obf-1242), each
+        // permission asked when it is used.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CONTACTS_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                val args = call.arguments as? Map<*, *> ?: emptyMap<Any, Any>()
+                when (call.method) {
+                    "allowRead" -> requestContacts(Contacts.READ, REQUEST_CONTACTS_READ, result)
+                    "allowWrite" -> requestContacts(Contacts.WRITE, REQUEST_CONTACTS_WRITE, result)
+                    "list" -> inBackground(result) { Contacts.list(this) }
+                    "read" -> inBackground(result) {
+                        Contacts.read(this, (args["ids"] as? List<*>).orEmpty().filterIsInstance<String>())
+                    }
+                    "write" -> inBackground(result) {
+                        Contacts.write(this, (args["people"] as? List<*>).orEmpty().filterIsInstance<Map<*, *>>())
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         // Why the process died last time, as Android 11+ remembers it: a
         // battery saver's kill is not a crash and gets no report.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, EXIT_CHANNEL)
@@ -1144,6 +1162,14 @@ class MainActivity : FlutterActivity() {
         requestPermissions(arrayOf(permission), code)
     }
 
+    /** Asks for the contacts [permission] (obf-1242); answers whether it is allowed now. */
+    private fun requestContacts(permission: String, code: Int, result: MethodChannel.Result) {
+        if (Contacts.granted(this, permission)) return result.success(true)
+        contextAnswers.remove(code)?.success(false)
+        contextAnswers[code] = result
+        requestPermissions(arrayOf(permission), code)
+    }
+
     /** Asks to read and write calendars for the mirror; answers whether both are allowed now. */
     private fun requestMirror(result: MethodChannel.Result) {
         if (CalendarMirror.granted(this)) return result.success(true)
@@ -1162,6 +1188,8 @@ class MainActivity : FlutterActivity() {
             REQUEST_CALENDAR -> contextAnswers.remove(requestCode)?.success(Calendar.granted(this))
             REQUEST_BLUETOOTH -> contextAnswers.remove(requestCode)?.success(Bluetooth.granted(this))
             REQUEST_CALENDAR_MIRROR -> contextAnswers.remove(requestCode)?.success(CalendarMirror.granted(this))
+            REQUEST_CONTACTS_READ -> contextAnswers.remove(requestCode)?.success(Contacts.granted(this, Contacts.READ))
+            REQUEST_CONTACTS_WRITE -> contextAnswers.remove(requestCode)?.success(Contacts.granted(this, Contacts.WRITE))
             REQUEST_MICROPHONE -> {
                 microphoneAnswer?.success(Voice.granted(this))
                 microphoneAnswer = null
@@ -1311,6 +1339,7 @@ class MainActivity : FlutterActivity() {
         private const val FILES_CHANNEL = "io.github.paxel.oldbrainfix/files"
         private const val PRINT_CHANNEL = "io.github.paxel.oldbrainfix/print"
         private const val CALENDAR_CHANNEL = "io.github.paxel.oldbrainfix/calendar"
+        private const val CONTACTS_CHANNEL = "io.github.paxel.oldbrainfix/contacts"
         private const val LOCK_CHANNEL = "io.github.paxel.oldbrainfix/lock"
         private const val EXIT_CHANNEL = "io.github.paxel.oldbrainfix/exit"
         private const val DEVICE_CHANNEL = "io.github.paxel.oldbrainfix/device"
@@ -1327,6 +1356,8 @@ class MainActivity : FlutterActivity() {
         private const val REQUEST_PICTURE = 7
         private const val REQUEST_GALLERY = 8
         private const val REQUEST_FILES = 16
+        private const val REQUEST_CONTACTS_READ = 17
+        private const val REQUEST_CONTACTS_WRITE = 18
         private const val REQUEST_CALENDAR = 10
         private const val REQUEST_BLUETOOTH = 11
         private const val REQUEST_MICROPHONE = 12

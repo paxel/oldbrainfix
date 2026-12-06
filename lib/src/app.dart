@@ -30,6 +30,7 @@ import 'bundle_platform.dart';
 import 'conflicts_screen.dart';
 import 'calendar_mirror.dart';
 import 'calendar_platform.dart';
+import 'contacts_platform.dart';
 import 'capture_fan.dart';
 import 'capture_requests.dart';
 import 'capture_screen.dart';
@@ -172,6 +173,10 @@ class OldBrainFixApp extends StatefulWidget {
   /// with; none when not given.
   final CalendarPlatform calendar;
 
+  /// The phone's contacts, for People in and out (obf-1242); none when
+  /// not given.
+  final ContactsPlatform contacts;
+
   /// The Device's calendars to mirror Routines and Reminders into; none
   /// when not given.
   final MirrorPlatform mirror;
@@ -289,6 +294,7 @@ class OldBrainFixApp extends StatefulWidget {
     this.speech = const NoSpeech(),
     this.ocr = const NoOcr(),
     this.calendar = const NoCalendar(),
+    this.contacts = const NoContacts(),
     this.mirror = const NoMirror(),
     this.mirrorDelay = CalendarMirror.defaultDelay,
     this.appointments = const NoAppointments(),
@@ -727,7 +733,10 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
                                                                               _big(
                                                                                 AutofillScope(
                                                                                   autofill: widget.autofill,
-                                                                                  child: PasskeyScope(passkeys: widget.passkeys, child: child ?? const SizedBox.shrink()),
+                                                                                  child: PasskeyScope(
+                                                                                    passkeys: widget.passkeys,
+                                                                                    child: ContactsScope(contacts: widget.contacts, child: child ?? const SizedBox.shrink()),
+                                                                                  ),
                                                                                 ),
                                                                               ),
                                                                             ),

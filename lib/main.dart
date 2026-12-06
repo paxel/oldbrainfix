@@ -21,6 +21,7 @@ import 'src/passkey_platform.dart';
 import 'src/bundle_platform.dart';
 import 'src/calendar_mirror.dart';
 import 'src/calendar_platform.dart';
+import 'src/contacts_platform.dart';
 import 'src/capture_requests.dart';
 import 'src/context_platform.dart';
 import 'src/crash_guard.dart';
@@ -156,6 +157,8 @@ Future<void> _openAndRun(Directory dir) async {
       speech: AndroidSpeech(),
       ocr: const AndroidOcr(),
       calendar: const AndroidCalendar(),
+      // Only Android's side of the contacts is built (obf-1242).
+      contacts: Platform.isIOS ? const NoContacts() : const AndroidContacts(),
       mirror: const AndroidMirror(),
       appointments: const AndroidAppointments(),
       lock: const AndroidBiometrics(),
