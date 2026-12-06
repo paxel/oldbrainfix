@@ -42,6 +42,7 @@ use crate::one_time_codes::OneTimeCode;
 use crate::people::PersonFilter;
 use crate::person_settings::PersonSettings;
 use crate::places::{NotesGo, Places};
+use crate::relations::{Relations, kinds as relation_kinds};
 use crate::routines::{Routine, Routines};
 use crate::schedule::{ClockTime, Day, Occurrence, Recurrence, Schedule, WallClock};
 use crate::search::Search;
@@ -195,7 +196,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "read_note",
-            "Reads one Note in full: its text and its format (textFormat: plain, markdown for formatted text, or code for a text shown as written in a fixed-width font) with a Code text's language (codeLanguage: the scope of the grammar it is coloured by, such as source.rust, or null), Sections, Transcripts of its recordings, Photo Texts, photos, attached files (attachments: each file's hash, name, media type, size, pages when counted, and its Attachment Text, the text read out of it, cut after 4000 characters with its whole length in textLength; textState says read, empty when none was found, waiting while it is still to be read, fromComputer while the user's computer is still to read it, removed when the user removed it, or none for a kind of file without text; fileRemoved marks a file the user removed while its text stays), Capture Context, Boxes, Routines and Reminders with each Session's pool, count and picking rule, and its kind with its parts: for every kind but a plain Note its name (the text's first line, shown as its title) and description (the rest of the text, shown small under the name), a Tally's fields, a Session's setup (its pool, count, weekday counts and picking rule) with the Routines that run it, the Lines of a Checklist or Shopping List (on a Shopping List also those checked Once today, marked gone, as they stay struck through on the Agenda for the day), how a Shopping List or a Checklist without a Routine shows on the user's own Agenda (agenda: off, count or lines), a Login's username and addresses (web addresses and domains, apps as androidapp:// and their package) with whether it holds a password, a one-time code and a passkey, its password and one-time code link (oneTimeCode) only with secrets, never a passkey, and its Frogs. A Note copied from a Pack another person sent, kept with its \"From\" badge, names that person under from. A Note an Import made names under importedFrom the path of its file inside the folder or export imported (path) and the Area that Import made (importArea), where a second Import of the same source adds only what is missing; it cannot be changed here. A Note taken from an AXT file another app or one of the user's Devices wrote names under axtFrom the key of the app that signed it (sender, hexadecimal), the record's id, its type and the version taken; it cannot be changed here.",
+            "Reads one Note in full: its text and its format (textFormat: plain, markdown for formatted text, or code for a text shown as written in a fixed-width font) with a Code text's language (codeLanguage: the scope of the grammar it is coloured by, such as source.rust, or null), Sections, Transcripts of its recordings, Photo Texts, photos, attached files (attachments: each file's hash, name, media type, size, pages when counted, and its Attachment Text, the text read out of it, cut after 4000 characters with its whole length in textLength; textState says read, empty when none was found, waiting while it is still to be read, fromComputer while the user's computer is still to read it, removed when the user removed it, or none for a kind of file without text; fileRemoved marks a file the user removed while its text stays), Capture Context, Boxes, Routines and Reminders with each Session's pool, count and picking rule, and its kind with its parts: for every kind but a plain Note its name (the text's first line, shown as its title) and description (the rest of the text, shown small under the name), a Tally's fields, a Session's setup (its pool, count, weekday counts and picking rule) with the Routines that run it, the Lines of a Checklist or Shopping List (on a Shopping List also those checked Once today, marked gone, as they stay struck through on the Agenda for the day), how a Shopping List or a Checklist without a Routine shows on the user's own Agenda (agenda: off, count or lines), a Login's username and addresses (web addresses and domains, apps as androidapp:// and their package) with whether it holds a password, a one-time code and a passkey, its password and one-time code link (oneTimeCode) only with secrets, never a passkey, and its Frogs. Its Relations to other Notes (relations): each with its id, its kind (axt.related, oldbrainfix.part_of, oldbrainfix.about, oldbrainfix.met, oldbrainfix.follows, or another app's kind, kept by its name), its note, the other Note's id (other) and title, and holds: true when this Note holds it, so it reads from this Note to the other (this Note is part of, about, met or follows the other), false when the other Note holds it and it reads from the other to this one. A Note copied from a Pack another person sent, kept with its \"From\" badge, names that person under from. A Note an Import made names under importedFrom the path of its file inside the folder or export imported (path) and the Area that Import made (importArea), where a second Import of the same source adds only what is missing; it cannot be changed here. A Note taken from an AXT file another app or one of the user's Devices wrote names under axtFrom the key of the app that signed it (sender, hexadecimal), the record's id, its type and the version taken; it cannot be changed here.",
             true,
             json!({
                 "id": id("Note"),
@@ -771,9 +772,11 @@ fn login_properties() -> Value {
     })
 }
 
-/// The tools that make a Note a Login and set its values (obf-1260), and
-/// star what the user keeps among their Favourites.
+/// The tools that make a Note a Login and set its values (obf-1260),
+/// star what the user keeps among their Favourites, and relate Notes
+/// (obf-1237).
 fn login_tools() -> Vec<Value> {
+    let id = |what: &str| string(&format!("The id of the {what}"));
     vec![
         tool(
             "make_login",
@@ -798,6 +801,28 @@ fn login_tools() -> Vec<Value> {
                 "id": string("The id of the Area, Topic or Note"),
             }),
             &["id", "favourite"],
+        ),
+        tool(
+            "relate_notes",
+            "Gives a Note a Relation to another Note, of a kind and with an optional note about it; both Notes show it, read_note lists it under relations. The Note given it holds it, and the kind reads from it to the other: axt.related (the two are related), oldbrainfix.part_of (it is part of the other), oldbrainfix.about (it is about the other), oldbrainfix.met (it met the other) or oldbrainfix.follows (it follows the other). Refused for a Note in the trash or merged, for the Note itself and where the Note holds a Relation of that kind to the other already.",
+            false,
+            json!({
+                "id": id("Note that holds the Relation"),
+                "kind": {"enum": relation_kinds::ALL, "type": "string"},
+                "note": string("A note about the Relation, empty when left out"),
+                "other": id("other Note"),
+            }),
+            &["id", "other", "kind"],
+        ),
+        tool(
+            "remove_relation",
+            "Removes a Relation from both Notes, by its id and the Note that holds it, as read_note lists them: the Note read when holds is true, else the other Note.",
+            false,
+            json!({
+                "id": id("Note that holds the Relation"),
+                "relation": string("The id of the Relation"),
+            }),
+            &["id", "relation"],
         ),
     ]
 }
@@ -1794,6 +1819,23 @@ impl Store {
                         json!(texts_of(&note.photo_texts, "photo")),
                     );
                     all.insert("photos".into(), json!(note.photos));
+                    // Its Relations both ways (obf-1237), as the AI sees
+                    // the Notes: one to a Note Hidden from AI is none.
+                    let relations: Vec<Value> = Relations::new(self)
+                        .of(id, &HashSet::new())?
+                        .iter()
+                        .map(|r| {
+                            json!({
+                                "holds": r.outgoing,
+                                "id": r.relation.id,
+                                "kind": r.relation.kind,
+                                "note": r.relation.note,
+                                "other": r.other.id,
+                                "title": found_json(&r.other).get("title").cloned().unwrap_or(Value::Null),
+                            })
+                        })
+                        .collect();
+                    all.insert("relations".into(), Value::Array(relations));
                     all.insert("routines".into(), json!(routines));
                     all.insert("sections".into(), json!(sections));
                     all.insert("tally".into(), json!(tally));
@@ -3031,6 +3073,26 @@ impl Store {
                     self.append(&entity, favourite_keys::STARRED, value, None)?;
                 }
                 done(starred)
+            }
+            "relate_notes" => {
+                let note = id()?;
+                let other = text_arg(args, "other")?;
+                let kind = text_arg(args, "kind")?;
+                // Only the kinds the app makes (obf-1237).
+                if !relation_kinds::ALL.contains(&kind) {
+                    return Err(Error::Invalid(format!(
+                        "not a kind of Relation: {kind}; one of {}",
+                        relation_kinds::ALL.join(", ")
+                    )));
+                }
+                let about = optional_text(args, "note").unwrap_or_default();
+                Relations::new(self).relate(note, other, kind, about)?;
+                done(note)
+            }
+            "remove_relation" => {
+                let note = id()?;
+                Relations::new(self).remove(note, text_arg(args, "relation")?)?;
+                done(note)
             }
             _ => return Err(Error::Invalid(format!("no tool {name}"))),
         })

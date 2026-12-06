@@ -8692,4 +8692,66 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotEditorSplit =>
       'Markiere Text, dann macht „In eigene Notiz auslagern“ daraus eine eigene Notiz.';
+
+  @override
+  String get relateTo => 'Beziehung zu …';
+
+  @override
+  String get relations => 'Beziehungen';
+
+  @override
+  String get relateHow => 'Wie hängen sie zusammen?';
+
+  @override
+  String get relate => 'In Beziehung setzen';
+
+  @override
+  String get relationNoteHint => 'Zu dieser Beziehung (optional)';
+
+  @override
+  String get relationNoteTooLong =>
+      'Zu lang für eine Beziehung. Kürze den Text.';
+
+  @override
+  String get removeRelation => 'Beziehung entfernen';
+
+  @override
+  String get undoRelationRemoved => 'Beziehung entfernt';
+
+  @override
+  String get noNoteToRelateTo =>
+      'Es gibt keine andere Notiz für eine Beziehung.';
+
+  @override
+  String relationLine(String kind, String note) {
+    return '$kind: $note';
+  }
+
+  @override
+  String get relationRelated => 'Hängt zusammen mit';
+
+  @override
+  String get relationPartOf => 'Teil von';
+
+  @override
+  String get relationHasPart => 'Hat als Teil';
+
+  @override
+  String get relationAbout => 'Über';
+
+  @override
+  String get relationWrittenAboutIn => 'Behandelt in';
+
+  @override
+  String get relationMet => 'Getroffen';
+
+  @override
+  String get relationFollows => 'Folgt auf';
+
+  @override
+  String get relationFollowedBy => 'Gefolgt von';
+
+  @override
+  String get spotEditorRelate =>
+      'Verbinde diese Notiz mit einer anderen, etwa einen Tag mit seiner Reise.';
 }

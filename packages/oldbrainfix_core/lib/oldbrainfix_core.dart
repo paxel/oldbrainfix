@@ -68,6 +68,7 @@ export 'src/places.dart';
 export 'src/profiles.dart';
 export 'src/question_marks.dart';
 export 'src/recovery_sheet.dart';
+export 'src/relations.dart';
 export 'src/routines.dart';
 export 'src/schedule.dart';
 export 'src/schedule_sentence.dart';

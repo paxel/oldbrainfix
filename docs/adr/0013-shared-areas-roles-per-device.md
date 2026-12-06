@@ -86,3 +86,7 @@ Amended by obf-1234 (ADR 0025): a Member no longer adds Transcripts, Photo Texts
 ## Judging again inside a batch (#405)
 
 Amended by #405: what the roles allow stays what the whole raw log says, but a Device no longer works it out from the whole log after each of its own entries inside a batch. Judging an entity looks only at its own entries and at those of the Areas, Topics and Notes their values name, linked on in turn (`judgedLink`, `judged_link`). After an own entry inside a batch, both cores judge again the entity it lies on, every entity that links to it, directly or through others, and everything those link to, and keep the rest as judged; the result is the one the whole log gives, which the tests check after every entry. A judgement worked out before the batch is not carried on, and an entry taken in from another Device, a deletion and the end of the batch forget it, so it is worked out from the whole log again. A rule that looks at an entity beyond these links widens `judgedLink` with it.
+
+## Relations (obf-1237)
+
+Amended by obf-1237 (ADR 0072): a Relation is a field of the Note that holds it, `relation:<id>`, so it is judged as any other edit of that Note: its owner or a Manager makes and removes it, a Member only on their own Notes. The Note it points at plays no part in judging it, and its value names no entity `judgedLink` follows. A Relation to a Note the reader may not see is not shown.

@@ -241,6 +241,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "note-split",
                 text: L10n::spot_desk_note_split,
             },
+            // tip for obf-1237: on Relate to… under Add, a Relation to another Note.
+            Tip {
+                id: "note-relate",
+                anchor: "note-relate",
+                text: L10n::spot_desk_note_relate,
+            },
         ],
     },
     Screen {

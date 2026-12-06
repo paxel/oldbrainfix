@@ -145,6 +145,10 @@ _Avoid_: Deep Link, interner Link, URL-Schema, Dateilink (ein Dateilink ist eine
 Der Teil am Ende einer Notiz, nach ihren Abschnitten, der die Notizen nennt, deren Text oder Abschnitte einen App-Link zu ihr enthalten, eine Zeile je Notiz mit ihrer ersten Zeile, wie sie sich liest; ein Tippen oder Klicken öffnet sie. Er steht in der Detailansicht, im Notiz-Editor, im Notiz-Dialog und im eigenen Fenster einer Notiz, nie in der Kompaktansicht, und nur, solange eine Notiz dorthin verlinkt. Genannt werden nur Notizen, die dieser Leser sehen darf: keine aus dem Papierkorb, keine zusammengeführten, keine eines geteilten Bereichs, dessen Mitglied er nicht ist, und keine eines gesperrten Bereichs, solange er zu ist. Dafür wird nichts gespeichert; es wird aus den Texten gelesen. Links zu Bereichen, Themen, Seiten und Dateien haben keines, Weblinks auch nicht.
 _Avoid_: Backlink, Rückverweis, Erwähnung
 
+**Beziehung** [Relation]:
+Eine Verbindung mit Bedeutung von einer Notiz zu einer anderen: eine Art und eine freie Anmerkung, gehalten von der Notiz, an der sie angelegt wurde, und auf beiden gezeigt. Die Arten sind „Hängt zusammen mit“ (in beide Richtungen), „Teil von“ / „Hat als Teil“, „Über“ / „Behandelt in“, „Getroffen“ (in beide Richtungen) und „Folgt auf“ / „Gefolgt von“; eine Art aus einer anderen App bleibt erhalten und wird mit ihrem Namen gezeigt. „Beziehung zu …“ im Notiz-Editor, im Notiz-Dialog und im eigenen Fenster einer Notiz wählt die andere Notiz, dann Art und Anmerkung. Jede Notiz nennt ihre Beziehungen nach ihren Abschnitten, vor „Verlinkt von“. Eine Beziehung zu einer Notiz im Papierkorb, einer zusammengeführten, einer in einem gesperrten Bereich, solange er zu ist, oder einer, die dieser Leser nicht sehen darf, wird nicht gezeigt.
+_Avoid_: Link, Verweis, Verknüpfung (Verknüpfen meidet das Zusammenführen)
+
 ## Sortieren
 
 **Bereich** [Area]:

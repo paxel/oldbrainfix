@@ -801,5 +801,21 @@
   "deskGroomingMergeTags": "{count, plural, =1{1 Notiz über dieselbe Sache} other{{count} Notizen über dieselbe Sache}} mit der neuesten zusammenführen (dieselben #Wörter)",
   "deskGroomingMergeWords": "{count, plural, =1{1 Notiz über dieselbe Sache mit der neuesten zusammenführen (viele seltene Wörter gemeinsam)} other{{count} Notizen über dieselbe Sache mit der neuesten zusammenführen (viele seltene Wörter gemeinsam)}}",
   "deskGroomingMerged": "{count, plural, =1{1 Notiz mit „{name}“ zusammengeführt.} other{{count} Notizen mit „{name}“ zusammengeführt.}}",
-  "deskGroomingNothingMerged": "Nichts wurde zusammengeführt: Diese Notizen haben sich seit der Suche geändert."
+  "deskGroomingNothingMerged": "Nichts wurde zusammengeführt: Diese Notizen haben sich seit der Suche geändert.",
+  "deskRelateTo": "Beziehung zu …",
+  "deskRelations": "Beziehungen",
+  "deskRelation": "Beziehung",
+  "deskRelationHow": "Wie hängen sie zusammen?",
+  "deskRelationRelate": "In Beziehung setzen",
+  "deskRelationNote": "Zu dieser Beziehung (optional)",
+  "deskRelationRemove": "Beziehung entfernen",
+  "deskRelationRelated": "Hängt zusammen mit",
+  "deskRelationPartOf": "Teil von",
+  "deskRelationHasPart": "Hat als Teil",
+  "deskRelationAbout": "Über",
+  "deskRelationWrittenAboutIn": "Behandelt in",
+  "deskRelationMet": "Getroffen",
+  "deskRelationFollows": "Folgt auf",
+  "deskRelationFollowedBy": "Gefolgt von",
+  "spotDeskNoteRelate": "Verbinde diese Notiz mit einer anderen, etwa einen Tag mit seiner Reise."
 }

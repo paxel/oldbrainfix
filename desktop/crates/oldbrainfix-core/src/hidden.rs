@@ -19,6 +19,7 @@ use crate::favourites::keys as star_keys;
 use crate::frogs::keys as frog_keys;
 use crate::notes::{Notes, keys as note_keys};
 use crate::places::{Places, keys as place_keys};
+use crate::relations::{Relation, keys as relation_keys};
 use crate::routines::{heads_up_keys, keys as routine_keys};
 use crate::sessions::keys as session_keys;
 use crate::store::{Store, utf16_cmp};
@@ -460,6 +461,12 @@ impl Store {
                     .collect(),
                 _ => Vec::new(),
             };
+            // A Relation's target lies in its value (obf-1237).
+            let target = field
+                .strip_prefix(relation_keys::PREFIX)
+                .and_then(|id| Relation::read(entity, id, Some(value)))
+                .map(|r| r.target);
+            let linked: Vec<&str> = linked.into_iter().chain(target.as_deref()).collect();
             for id in linked {
                 if !self.hidden_by(id, &marks)?.is_empty() {
                     return Ok(true);

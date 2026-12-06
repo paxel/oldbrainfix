@@ -191,7 +191,8 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
             "note-replace",
             "note-show-formatted",
             "note-rich-paste",
-            "note-split"
+            "note-split",
+            "note-relate"
         ]
     );
     assert_eq!(
@@ -938,5 +939,21 @@ fn the_note_dialogs_tour_points_at_the_text_split_to_own_note_takes_from() -> Te
     let shown = walk(&mut harness)?;
     assert!(shown.contains(&"note-split"), "{shown:?}");
     assert!(!due(&store, spotlight::NOTE_DIALOG)?.contains(&"note-split"));
+    Ok(())
+}
+
+#[test]
+fn the_note_dialogs_tour_points_at_relate_to() -> TestResult {
+    // obf-1237: the tip of Relate to…, under Add of a Note this Device
+    // may change.
+    let store = store()?;
+    let note = Notes::new(&store).capture("Day one", None, None)?;
+    let mut harness = window(&store, Selection::Unsorted)?;
+    click(&mut harness, "Skip")?;
+    harness.state_mut().edit_note(&note.id);
+    harness.run();
+    let shown = walk(&mut harness)?;
+    assert!(shown.contains(&"note-relate"), "{shown:?}");
+    assert!(!due(&store, spotlight::NOTE_DIALOG)?.contains(&"note-relate"));
     Ok(())
 }

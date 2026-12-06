@@ -147,6 +147,10 @@ _Avoid_: deep link, internal link, URL scheme, file link (a file link is one kin
 The part at a Note's end, after its Sections, that lists the Notes whose text or Sections hold an App link to it, one row per Note by its first line as it reads, a tap or click opening it (obf-1035). It shows in the detailed view, the Note editor, the Note dialog and a Note's own window, never on the compact view, and only while a Note links there. Only Notes this reader may see are listed: none from the trash, merged ones, a Shared Area they are no member of or a closed locked Area. Nothing is stored for it; it is read from the texts. Links to Areas, Topics, pages and files have none, nor have web links. German: Verlinkt von.
 _Avoid_: backlink, reference, mention
 
+**Relation**:
+A link with a meaning from one Note to another (obf-1237, ADR 0072): a kind and an optional note, held by the Note it was made on and shown on both. The kinds are Related to (both ways), Part of / Has part, About / Written about in, Met (both ways) and Follows / Followed by, each read from the Note that holds it; a kind from another app is kept and shown by its name, as AXT's relations map onto these. "Relate to…" in the Note editor, the Note dialog and a Note's own window picks the other Note, then the kind and the note. Each Note lists its Relations after its Sections, before Linked from, a tap or click opening the other Note. It is made and removed by whoever may change the Note that holds it. A Relation to a Note in the trash, merged, in a closed locked Area or one this reader may not see is not shown. German: Beziehung.
+_Avoid_: link (an App link lies in the text), reference, connection, Merge (a Merge folds a Note into another)
+
 ### Sorting
 
 **Area**:

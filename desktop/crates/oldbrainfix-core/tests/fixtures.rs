@@ -52,7 +52,7 @@ use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 42] = [
+const SCENARIOS: [&str; 43] = [
     "added-grammars",
     "area-order",
     "area-order-shown",
@@ -86,6 +86,7 @@ const SCENARIOS: [&str; 42] = [
     "place-merge",
     "places",
     "quiet-day",
+    "relations",
     "routines",
     "sections",
     "session-legacy",
@@ -2337,6 +2338,200 @@ fn favourites_read_as_the_dart_core_reads_them() -> TestResult {
     )
 }
 
+/// The generator's `relations` scenario (obf-1237).
+fn write_relations(store: &Store) -> Built {
+    use oldbrainfix_core::AreaRole;
+    use oldbrainfix_core::relations::{Relations, keys, kinds};
+    use oldbrainfix_core::signing::device_id_from_key;
+    let places = Places::new(store);
+    let notes = Notes::new(store);
+    let relations = Relations::new(store);
+    let health = places.add_area("Health")?.id;
+    let back = places.add_topic(&health, "Back")?.id;
+    let family = store.share(&places.add_area("Family")?.id)?;
+    let ben = device_id_from_key(&restored_key().public_key());
+    store.invite(&family, &ben, AreaRole::Member, &ben)?;
+    let trip = notes.capture("Trip to Rome", None, None)?.id;
+    let day1 = notes.capture("Day one: Colosseum", None, None)?.id;
+    let day2 = notes.capture("Day two: Vatican", None, None)?.id;
+    let anna = notes.capture("Anna", None, None)?.id;
+    let physio = notes.capture("Physio exercises", Some(&back), None)?.id;
+    let milk = notes.capture("Milk", Some(&family), None)?.id;
+    let later = notes.capture("Trip notes, later", None, None)?.id;
+    relations.relate(&day1, &trip, kinds::PART_OF, "")?;
+    relations.relate(&day2, &trip, kinds::PART_OF, "")?;
+    relations.relate(&day2, &day1, kinds::FOLLOWS, "")?;
+    relations.relate(
+        &anna,
+        &trip,
+        kinds::MET,
+        "At the station \"Termini\", ünïcode\nand a second line",
+    )?;
+    relations.relate(&physio, &anna, kinds::ABOUT, "")?;
+    let to_milk = relations.relate(&trip, &milk, kinds::RELATED, "")?;
+    let long = "ü".repeat(keys::MAX_NOTE_BYTES / 2 + 1);
+    for (note, other, kind, about) in [
+        (&day1, &trip, kinds::PART_OF, ""),
+        (&trip, &trip, kinds::RELATED, ""),
+        (&trip, &"note:gone".to_string(), kinds::RELATED, ""),
+        (&trip, &anna, "related", ""),
+        (&trip, &anna, "axt.1related", ""),
+        (&trip, &anna, kinds::RELATED, long.as_str()),
+    ] {
+        assert!(
+            relations.relate(note, other, kind, about).is_err(),
+            "{kind}"
+        );
+    }
+    let raw = |note: &str, id: &str, value: String| -> Built {
+        store.append(note, &keys::of(id), Some(&value), None)?;
+        Ok(())
+    };
+    raw(
+        &trip,
+        "unknown",
+        format!(r#"{{"kind":"org.example.pet","note":"","target":"{anna}","x":1}}"#),
+    )?;
+    raw(&trip, "nojson", "not json".to_string())?;
+    raw(
+        &trip,
+        "area",
+        format!(r#"{{"kind":"axt.related","note":"","target":"{health}"}}"#),
+    )?;
+    raw(
+        &anna,
+        "itself",
+        format!(r#"{{"kind":"axt.related","note":"","target":"{anna}"}}"#),
+    )?;
+    raw(
+        &anna,
+        "number",
+        format!(r#"{{"kind":"axt.related","note":7,"target":"{day2}"}}"#),
+    )?;
+    relations.remove(&trip, &to_milk)?;
+    notes.trash(&day1)?;
+    notes.restore(&day1)?;
+    relations.relate(&later, &anna, kinds::RELATED, "")?;
+    notes.merge(&later, &trip)?;
+    notes.undo_merge(&later)?;
+    Ok(())
+}
+
+/// What the generator's `_relationsOf` reads of the Relations.
+fn relations_json(
+    store: &Store,
+    watched: &[String],
+    closed: &std::collections::HashSet<String>,
+) -> Result<Value, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::relations::{Relations, ShownRelation};
+    use std::collections::HashSet;
+    let relations = Relations::new(store);
+    let shown = |list: Vec<ShownRelation>| -> Value {
+        Value::Array(
+            list.into_iter()
+                .map(|r| {
+                    json!({
+                        "id": r.relation.id,
+                        "holder": r.relation.holder,
+                        "target": r.relation.target,
+                        "kind": r.relation.kind,
+                        "note": r.relation.note,
+                        "outgoing": r.outgoing,
+                        "other": r.other.id,
+                    })
+                })
+                .collect(),
+        )
+    };
+    let mut of = serde_json::Map::new();
+    let mut in_closed = serde_json::Map::new();
+    let mut held = serde_json::Map::new();
+    let mut may_relate = serde_json::Map::new();
+    let mut may_remove = serde_json::Map::new();
+    for id in watched {
+        of.insert(id.clone(), shown(relations.of(id, &HashSet::new())?));
+        in_closed.insert(id.clone(), shown(relations.of(id, closed)?));
+        held.insert(
+            id.clone(),
+            json!(
+                relations
+                    .held_by(id)?
+                    .into_iter()
+                    .map(|r| r.id)
+                    .collect::<Vec<_>>()
+            ),
+        );
+        for other in watched {
+            if other != id {
+                may_relate.insert(
+                    format!("{id} {other}"),
+                    json!(relations.may_relate(id, other)?),
+                );
+            }
+        }
+        may_remove.insert(id.clone(), json!(relations.may_remove(id)?));
+    }
+    Ok(json!({
+        "of": of,
+        "closed": in_closed,
+        "held": held,
+        "mayRelate": may_relate,
+        "mayRemove": may_remove,
+    }))
+}
+
+#[test]
+fn relations_read_as_the_dart_core_reads_them() -> TestResult {
+    use std::collections::HashSet;
+    let dir = fixtures().join("relations");
+    let expected = read_json(&dir.join("relations.json"))?;
+    let closed: HashSet<String> = expected["closed"]
+        .as_array()
+        .ok_or("closed")?
+        .iter()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect();
+    assert!(!closed.is_empty());
+    let now = parse_time("2026-01-03T00:00:00.000Z")?;
+    let reader = || Store::in_memory(Box::new(move || now), || Ok(writer_key()));
+    let entries = log("relations")?;
+    let reads = expected["reads"].as_array().ok_or("reads")?;
+    assert!(reads.len() > 5);
+    let watched: Vec<String> = reads[0]["mayRemove"]
+        .as_object()
+        .ok_or("mayRemove")?
+        .keys()
+        .cloned()
+        .collect();
+    assert!(watched.len() > 5);
+    let check = |store: &Store, read: &Value, at: &str| -> TestResult {
+        let ours = relations_json(store, &watched, &closed)?;
+        for key in ["of", "closed", "held", "mayRelate", "mayRemove"] {
+            assert_eq!(ours[key], read[key], "{key} {at}");
+        }
+        Ok(())
+    };
+    for read in reads {
+        let length = read["entries"].as_u64().ok_or("entries")? as usize;
+        let store = reader()?;
+        for entry in &entries[..length] {
+            store.insert(entry)?;
+        }
+        check(&store, read, &format!("after {length} entries"))?;
+    }
+    // With Ben's Relation on Ada's Note in Family, which counts for
+    // nothing.
+    let store = reader()?;
+    for entry in &entries {
+        store.insert(entry)?;
+    }
+    insert_lines(&store, &dir.join("ben.jsonl"))?;
+    let ben = expected["ben"].as_str().ok_or("ben")?;
+    assert!(store.all_entries()?.iter().any(|e| e.device == ben));
+    check(&store, &expected["foreign"], "with Ben's Relation")
+}
+
 /// The generator's `grooming` scenario (obf-1209).
 fn write_grooming(store: &Store) -> Built {
     use oldbrainfix_core::app_link::AppLink;
@@ -4040,7 +4235,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 42] = [
+    let writers: [(&str, Writer); 43] = [
         ("added-grammars", write_added_grammars),
         ("area-order", write_area_order),
         ("area-order-shown", write_area_order_shown),
@@ -4074,6 +4269,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("place-merge", write_place_merge),
         ("places", write_places),
         ("quiet-day", write_quiet_day),
+        ("relations", write_relations),
         ("routines", write_routines),
         ("sections", write_sections),
         ("session-legacy", write_session_legacy),

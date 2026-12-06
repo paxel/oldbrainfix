@@ -10,6 +10,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Aus Word-, OpenDocument- und PDF-Dateien gelesener Text behält Überschriften, Fett, Kursiv und Listen, aus Word und OpenDocument auch Tabellen und Links. ([obf-1235](https://github.com/paxel/oldbrainfix/issues/569))
 - Aus Word, Teams oder einer Webseite eingefügter Text behält Überschriften, Fett, Kursiv, Listen, Tabellen, Links und Code. ([obf-1174](https://github.com/paxel/oldbrainfix/issues/497))
 - „In eigene Notiz auslagern“ macht den markierten Text einer Notiz oder eines Abschnitts zu einer eigenen Notiz im selben Bereich oder Thema. ([obf-1236](https://github.com/paxel/oldbrainfix/issues/566))
+- „Beziehung zu …“ verbindet eine Notiz mit einer anderen: hängt zusammen, Teil von, über, getroffen oder folgt auf, mit Anmerkung; beide Notizen zeigen sie. ([obf-1237](https://github.com/paxel/oldbrainfix/issues/570))
 
 ### Behoben
 

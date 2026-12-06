@@ -1075,6 +1075,27 @@ final _scenarios = <Scenario>[
     },
   ),
   (
+    name: 'relations',
+    about:
+        'Relations between Notes (obf-1237): an Area Health with a Topic '
+        'Back, an Area Family shared, Ben\'s Device given a role there as a '
+        'Member; "Trip to Rome" with two days part of it, the second '
+        'following the first, "Anna" met there with a note, "Physio '
+        'exercises" in Back about Anna and the trip related to "Milk" in '
+        'Family; refused: the same Relation again, one to itself, to a Note '
+        'that is not there, kinds that are no names and a note too long; '
+        'written as no app writes them: a kind no app here knows with a key '
+        'more, a value that is no JSON, one pointing at an Area, one at '
+        'its own Note and one whose note is a number; the Relation to Milk '
+        'removed; a day moved to the trash and back; a Note related to Anna '
+        'merged into the trip and the Merge undone. `relations.json` holds '
+        'after each length of the log what each Note shows, the same with '
+        'Health closed, what each holds, where a Relation may be made and '
+        'removed; then, read with Ben\'s Relation on Milk, which counts for '
+        'nothing (`ben.jsonl`), the same once more (`foreign`).',
+    build: _relationsScenario,
+  ),
+  (
     name: 'grooming',
     about:
         'Grooming (obf-1209): Areas From Keep, Secrets (locked), Diary and '
@@ -6960,6 +6981,188 @@ List<Object> _groomingOf(Store store) => [
     },
 ];
 
+/// What the `relations` scenario read after each of its steps
+/// (obf-1237).
+final _relationReads = <Map<String, Object>>[];
+
+/// The ids of the `relations` scenario its later reads name.
+final _relationIds = <String, String>{};
+
+/// The Notes of the `relations` scenario each read asks about.
+final _relationWatched = <String>[];
+
+/// The `relations` scenario (obf-1237).
+void _relationsScenario(Store store) {
+  final places = Places(store);
+  final notes = Notes(store);
+  final relations = Relations(store);
+  final health = places.addArea('Health').id;
+  final back = places.addTopic(health, 'Back').id;
+  final family = store.share(places.addArea('Family').id);
+  final ben = deviceIdFromKey(SigningKey.fromSeed(_restoredSeed).publicKey);
+  store.invite(family, ben, role: AreaRole.member, profile: ben);
+  final trip = notes.capture('Trip to Rome').id;
+  final day1 = notes.capture('Day one: Colosseum').id;
+  final day2 = notes.capture('Day two: Vatican').id;
+  final anna = notes.capture('Anna').id;
+  final physio = notes.capture('Physio exercises', place: back).id;
+  final milk = notes.capture('Milk', place: family).id;
+  final later = notes.capture('Trip notes, later').id;
+  _relationIds
+    ..clear()
+    ..addAll({'health': health, 'trip': trip, 'milk': milk});
+  _relationWatched
+    ..clear()
+    ..addAll([trip, day1, day2, anna, physio, milk, later, 'note:gone']);
+  void read() => _relationReads.add({
+    'entries': store.allEntries().length,
+    ..._relationsOf(store),
+  });
+  void refused(void Function() body) {
+    try {
+      body();
+    } on ArgumentError {
+      return;
+    }
+    throw StateError('a Relation was not refused');
+  }
+
+  read();
+  relations.relate(day1, trip, RelationKinds.partOf);
+  relations.relate(day2, trip, RelationKinds.partOf);
+  relations.relate(day2, day1, RelationKinds.follows);
+  relations.relate(
+    anna,
+    trip,
+    RelationKinds.met,
+    note: 'At the station "Termini", ünïcode\nand a second line',
+  );
+  relations.relate(physio, anna, RelationKinds.about);
+  final toMilk = relations.relate(trip, milk, RelationKinds.related);
+  read();
+  refused(() => relations.relate(day1, trip, RelationKinds.partOf));
+  refused(() => relations.relate(trip, trip, RelationKinds.related));
+  refused(() => relations.relate(trip, 'note:gone', RelationKinds.related));
+  refused(() => relations.relate(trip, anna, 'related'));
+  refused(() => relations.relate(trip, anna, 'axt.1related'));
+  refused(
+    () => relations.relate(
+      trip,
+      anna,
+      RelationKinds.related,
+      note: 'ü' * (RelationKeys.maxNoteBytes ~/ 2 + 1),
+    ),
+  );
+  store.append(
+    trip,
+    RelationKeys.of('unknown'),
+    '{"kind":"org.example.pet","note":"","target":"$anna","x":1}',
+  );
+  store.append(trip, RelationKeys.of('nojson'), 'not json');
+  store.append(
+    trip,
+    RelationKeys.of('area'),
+    '{"kind":"axt.related","note":"","target":"$health"}',
+  );
+  store.append(
+    anna,
+    RelationKeys.of('itself'),
+    '{"kind":"axt.related","note":"","target":"$anna"}',
+  );
+  store.append(
+    anna,
+    RelationKeys.of('number'),
+    '{"kind":"axt.related","note":7,"target":"$day2"}',
+  );
+  read();
+  relations.remove(trip, toMilk);
+  read();
+  notes.trash(day1);
+  read();
+  notes.restore(day1);
+  read();
+  relations.relate(later, anna, RelationKinds.related);
+  notes.merge(later, trip);
+  read();
+  notes.undoMerge(later);
+  read();
+}
+
+/// What [store] reads of the Relations (obf-1237): what each watched
+/// Note shows, the same with Health closed, what each holds, where a
+/// Relation may be made and removed.
+Map<String, Object> _relationsOf(Store store) {
+  final relations = Relations(store);
+  List<Object> shown(List<ShownRelation> list) => [
+    for (final r in list)
+      {
+        'id': r.relation.id,
+        'holder': r.relation.holder,
+        'target': r.relation.target,
+        'kind': r.relation.kind,
+        'note': r.relation.note,
+        'outgoing': r.outgoing,
+        'other': r.other.id,
+      },
+  ];
+  final closed = {?_relationIds['health']};
+  return {
+    'of': {for (final id in _relationWatched) id: shown(relations.of(id))},
+    'closed': {
+      for (final id in _relationWatched)
+        id: shown(relations.of(id, closed: closed)),
+    },
+    'held': {
+      for (final id in _relationWatched)
+        id: [for (final r in relations.heldBy(id)) r.id],
+    },
+    'mayRelate': {
+      for (final a in _relationWatched)
+        for (final b in _relationWatched)
+          if (a != b) '$a $b': relations.mayRelate(a, b),
+    },
+    'mayRemove': {
+      for (final id in _relationWatched) id: relations.mayRemove(id),
+    },
+  };
+}
+
+/// The `relations` scenario read again with a Relation from elsewhere:
+/// Ben's Device, a Member of Family, gives Ada's Note "Milk" there a
+/// Relation (`ben.jsonl`), which counts for nothing.
+Map<String, Object> _relationsForeign(Store writer, Directory out) {
+  String id(String name) =>
+      _relationIds[name] ?? (throw StateError('no $name'));
+  final ben = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 2, 10),
+    newKey: () => SigningKey.fromSeed(_restoredSeed),
+  )..setLocalSetting('author', 'Ben');
+  final reader = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 3),
+    newKey: () => SigningKey.fromSeed(_seed),
+  );
+  try {
+    ben.append(
+      id('milk'),
+      RelationKeys.of('ben'),
+      Relation.value(RelationKinds.related, id('trip'), 'Ben was here'),
+    );
+    _write(File('${out.path}/ben.jsonl'), _log(ben));
+    for (final e in [...writer.allEntries(), ...ben.allEntries()]) {
+      reader.insert(e);
+    }
+    return {
+      'closed': [id('health')],
+      'reads': _relationReads,
+      'ben': ben.deviceId,
+      'foreign': _relationsOf(reader),
+    };
+  } finally {
+    ben.close();
+    reader.close();
+  }
+}
+
 /// What [store] reads of the stars (obf-1208): what is starred, the place
 /// Favourites, the same with Health closed, and where a star may be set.
 Map<String, Object> _favouritesOf(Store store) {
@@ -10125,6 +10328,17 @@ void _askToolsFixture(Directory root) {
       LoginKeys.passkey('cred-1'),
       '{"key":"PASSKEYSECRET"}',
     );
+    // Relations (obf-1237): read_note names them both ways; one to a
+    // Note Hidden from AI is none.
+    final relations = Relations(store);
+    relations.relate(
+      lease.id,
+      passport.id,
+      RelationKinds.related,
+      note: 'The passport copy is at its end',
+    );
+    relations.relate(physio.id, dentist.id, RelationKinds.follows);
+    relations.relate(passport.id, secret.id, RelationKinds.about);
     // Tally entries (obf-1225): Ask reads them, never those of a Tally
     // Hidden from AI.
     tallies.add(
@@ -17013,6 +17227,12 @@ Future<void> main(List<String> args) async {
         _write(
           File('${out.path}/favourites.json'),
           '${_json.convert(_favouritesForeign(store, out))}\n',
+        );
+      }
+      if (scenario.name == 'relations') {
+        _write(
+          File('${out.path}/relations.json'),
+          '${_json.convert(_relationsForeign(store, out))}\n',
         );
       }
       if (scenario.name == 'grooming') {

@@ -32,6 +32,7 @@ use crate::logins::keys as login_keys;
 use crate::notes::keys as note_keys;
 use crate::pending::{GiveWay, PendingDraft, unit_fields};
 use crate::places::keys as place_keys;
+use crate::relations::keys as relation_keys;
 use crate::routines::{Routines, heads_up_keys, keys as routine_keys};
 use crate::sessions::{Sessions, keys as session_keys};
 use crate::shopping_lists::{ShoppingLists, keys as shopping_keys};
@@ -47,7 +48,8 @@ pub const AI_TASK_KIND: &str = "ai-task";
 /// Routines and Reminders with the user's own Heads-ups (obf-1046), and
 /// the set-up of Tallies, Sessions, Checklists, Shopping Lists and Frogs
 /// (#168), a Login's username, password, addresses and one-time code
-/// (obf-1260), never its passkeys, and the user's own stars. Not a role,
+/// (obf-1260), never its passkeys, the user's own stars and a Note's
+/// Relations (`relation:<id>`, obf-1237). Not a role,
 /// a block, an Override, a Sent Item's link, a Profile, nor a photo or
 /// recording; and none of the user's own data: no check-off, Tally
 /// entry, tick of a Line or Box, Session pick nor eaten Frog.
@@ -453,8 +455,13 @@ impl Store {
         if context && value.is_some() {
             return refuse("a captured detail it only removes");
         }
+        // A Relation to another Note (obf-1237), as the screens make it.
         let set_up = match ty {
-            "note" => is_tally_field(field) || is_weekday_count(field),
+            "note" => {
+                is_tally_field(field)
+                    || is_weekday_count(field)
+                    || field.starts_with(relation_keys::PREFIX)
+            }
             _ => false,
         };
         if !context && !set_up && !fields.contains(&field) {

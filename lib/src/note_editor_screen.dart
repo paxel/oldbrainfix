@@ -48,6 +48,7 @@ import 'photo_platform.dart';
 import 'photo_views.dart';
 import 'place_names.dart';
 import 'profile.dart' show profileDisplayName;
+import 'relations_view.dart';
 import 'routine_editor_screen.dart';
 import 'schedule_text.dart';
 import 'selection_toolbar.dart';
@@ -804,6 +805,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// marked text offers Split to own Note (obf-1236).
   Set<String> _splits = const {};
 
+  /// Whether Add offers Relate to… (obf-1237): this Device may change
+  /// the Note, in the lists, with room for one more Relation.
+  bool _relates = false;
+
+  /// The Relations of the Note shown at its end (obf-1237), but those to
+  /// a closed locked Area's Notes.
+  List<ShownRelation> _relations = const [];
+
+  /// The Notes holding those of [_relations] this Device may remove.
+  Set<String> _relationsRemovable = const {};
+
   /// Whether a paste that looks like code waits for "Keep as code"
   /// under the text (#213), until it is taken or closed.
   bool _offersCode = false;
@@ -939,6 +951,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     if (lock != _lock) {
       _lock = lock;
       _readShopping();
+      _setRelations(_readRelations());
     }
     final linked = LinkedFromScope.of(context);
     if (linked != _linkedFromCache) {
@@ -1419,6 +1432,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         _sections.any((section) => section.boxes.isNotEmpty);
     _loadSectionTexts(editable: note != null && !note.isTrashed);
     _merges = notes.kindMerges(widget.noteId);
+    _relates =
+        listed &&
+        Relations(store).heldBy(widget.noteId).length < RelationKeys.maxPerNote;
+    _setRelations(_readRelations());
     // A Plain Note's own text and each of its Sections' with a field, a
     // Plain Note merged into it too (obf-1236).
     final kinds = NoteKinds(store);
@@ -1852,9 +1869,61 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _carrySoon = true;
     scheduleMicrotask(() {
       _carrySoon = false;
-      if (!mounted || !_carryReadOut()) return;
-      setState(_load);
+      if (!mounted) return;
+      if (_carryReadOut()) {
+        setState(_load);
+        return;
+      }
+      _showRelations();
     });
+  }
+
+  /// The Relations of the Note as the log has them now (obf-1237), but
+  /// those to a Note of a closed locked Area; cheap, the core keeps them
+  /// until the log changes.
+  List<ShownRelation> _readRelations() =>
+      Relations(widget.notes.store)
+          .of(widget.noteId, closed: _lock?.closedAreas ?? const <String>{});
+
+  /// Takes [relations] as those shown, with who may remove them.
+  void _setRelations(List<ShownRelation> relations) {
+    final book = Relations(widget.notes.store);
+    _relations = relations;
+    _relationsRemovable = {
+      for (final shown in relations)
+        if (book.mayRemove(shown.relation.holder)) shown.relation.holder,
+    };
+  }
+
+  /// Shows the Relations read again after a change of the log, such as a
+  /// sync, where they changed.
+  void _showRelations() {
+    final relations = _readRelations();
+    bool same(ShownRelation a, ShownRelation b) =>
+        a.relation.id == b.relation.id &&
+        a.relation.holder == b.relation.holder &&
+        a.relation.kind == b.relation.kind &&
+        a.relation.note == b.relation.note &&
+        a.outgoing == b.outgoing &&
+        a.other.id == b.other.id &&
+        a.other.text == b.other.text;
+    if (relations.length == _relations.length &&
+        [
+          for (var i = 0; i < relations.length; i++)
+            same(relations[i], _relations[i]),
+        ].every((same) => same)) {
+      return;
+    }
+    setState(() => _setRelations(relations));
+  }
+
+  /// Relate to… (obf-1237): what is typed is saved first; the Relation
+  /// made shows at the Note's end.
+  Future<void> _relate() async {
+    _saveText();
+    await relateNote(context, widget.notes, widget.places, widget.noteId);
+    if (!mounted) return;
+    _reload();
   }
 
   /// Puts the blocks read out of a file ([ExtractedText]) that were
@@ -2959,6 +3028,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               label: t.addAPart,
               onPressed: () => unawaited(_amend()),
               icon: Icons.post_add,
+            ),
+          ),
+        if (_relates)
+          Spotlight(
+            id: 'editor-relate',
+            child: _groupButton(
+              key: const ValueKey('editor-relate'),
+              label: t.relateTo,
+              onPressed: () => unawaited(_relate()),
+              icon: Icons.hub_outlined,
             ),
           ),
       ]),
@@ -4665,6 +4744,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 children: _sectionPart(i, section, note, when),
               ),
             ),
+        // After its Sections, before Linked from (obf-1237).
+        RelationsPart(
+          relations: _relations,
+          removable: _relationsRemovable,
+          onRemove: (relation) {
+            _saveText();
+            removeRelation(context, widget.notes.store, relation);
+            _reload();
+          },
+        ),
         // At the Note's end, after its Sections (obf-1035).
         if (_linkedFrom.isEmpty)
           LinkedFrom(linking: _linkedFrom)

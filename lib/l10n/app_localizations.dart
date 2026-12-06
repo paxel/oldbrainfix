@@ -13549,6 +13549,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mark text, then Split to own Note makes it a Note of its own.'**
   String get spotEditorSplit;
+
+  /// The button in the Add group of the Note editor (obf-1237) that opens a page to pick another Note this Note gets a Relation to, and the title of that page.
+  ///
+  /// In en, this message translates to:
+  /// **'Relate to…'**
+  String get relateTo;
+
+  /// The heading over the Relations of a Note at its end in the Note editor (obf-1237), just before Linked from.
+  ///
+  /// In en, this message translates to:
+  /// **'Relations'**
+  String get relations;
+
+  /// The title of the dialog after a Note is picked under Relate to… (obf-1237): the kinds of Relation as radio buttons and a field for its note.
+  ///
+  /// In en, this message translates to:
+  /// **'How is it related?'**
+  String get relateHow;
+
+  /// The button of the dialog 'relateHow' (obf-1237) that gives this Note the Relation chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Relate'**
+  String get relate;
+
+  /// The hint of the field for the note of a Relation in the dialog 'relateHow' (obf-1237).
+  ///
+  /// In en, this message translates to:
+  /// **'About this Relation (optional)'**
+  String get relationNoteHint;
+
+  /// The error under the field for a Relation's note (obf-1237) when it holds more than 4096 bytes; Relate is greyed out meanwhile.
+  ///
+  /// In en, this message translates to:
+  /// **'Too long for a Relation. Shorten the text.'**
+  String get relationNoteTooLong;
+
+  /// The tooltip of the button at the end of a Relation's row in the Note editor (obf-1237) that removes it at once, with an offer to undo at the top.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Relation'**
+  String get removeRelation;
+
+  /// The offer at the top after a Relation was removed in the Note editor (obf-1237), followed by 'Undo'.
+  ///
+  /// In en, this message translates to:
+  /// **'Relation removed'**
+  String get undoRelationRemoved;
+
+  /// The text of the page Relate to… (obf-1237) while it offers no Note.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no other Note to relate to.'**
+  String get noNoteToRelateTo;
+
+  /// A Relation's row in the Note editor (obf-1237): its kind in words, such as 'Part of', then the other Note's first line.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind}: {note}'**
+  String relationLine(String kind, String note);
+
+  /// A Relation's kind axt.related in words (obf-1237), the same both ways.
+  ///
+  /// In en, this message translates to:
+  /// **'Related to'**
+  String get relationRelated;
+
+  /// A Relation's kind part_of in words from the Note that holds it (obf-1237): this Note is part of the other.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of'**
+  String get relationPartOf;
+
+  /// A Relation's kind part_of in words from the Note it points at (obf-1237): this Note has the other as a part.
+  ///
+  /// In en, this message translates to:
+  /// **'Has part'**
+  String get relationHasPart;
+
+  /// A Relation's kind about in words from the Note that holds it (obf-1237): this Note is about the other.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get relationAbout;
+
+  /// A Relation's kind about in words from the Note it points at (obf-1237): this Note is written about in the other.
+  ///
+  /// In en, this message translates to:
+  /// **'Written about in'**
+  String get relationWrittenAboutIn;
+
+  /// A Relation's kind met in words (obf-1237), the same both ways: this Note's person met the other's, such as a person and an event.
+  ///
+  /// In en, this message translates to:
+  /// **'Met'**
+  String get relationMet;
+
+  /// A Relation's kind follows in words from the Note that holds it (obf-1237): this Note comes after the other.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows'**
+  String get relationFollows;
+
+  /// A Relation's kind follows in words from the Note it points at (obf-1237): the other Note comes after this one.
+  ///
+  /// In en, this message translates to:
+  /// **'Followed by'**
+  String get relationFollowedBy;
+
+  /// A Spotlight (obf-1043) on Relate to… in the Note editor (obf-1237). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Relate this Note to another, such as a day to its trip.'**
+  String get spotEditorRelate;
 }
 
 class _AppLocalizationsDelegate

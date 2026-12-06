@@ -91,6 +91,7 @@ use oldbrainfix_core::offers::{self, HeldAreaOffer, OfferError, Transport};
 use oldbrainfix_core::one_time_codes::OneTimeCode;
 use oldbrainfix_core::packs::{self, OpenedPack, Pack, PackError, PackFrom, PackTicks};
 use oldbrainfix_core::profile::ProfileChoice;
+use oldbrainfix_core::relations::Relations;
 use oldbrainfix_core::routines::{HeadsUpUnit, heads_up_keys, routines_by_name};
 use oldbrainfix_core::sent::{
     self, HeldSentItem, OpenError, Opened, Received, Recipient, SenderTrust, SentItemState,
@@ -186,6 +187,7 @@ use crate::person_view::{self, Comparing, PersonAction, PersonView, SendBack};
 use crate::photo_out;
 use crate::profile_view::{self, CardForm, ProfileAction, ProfileView, Square};
 use crate::read_text;
+use crate::relations_view::{self, KindAsk};
 use crate::rich_paste;
 use crate::ring::{self, Rung};
 use crate::routine_editor::{Intent, RENAG_CHOICES, RoutineEditor};
@@ -868,6 +870,26 @@ type CardsArrived = (CardsKey, oldbrainfix_core::Result<CardsRead>);
 /// id and the title they show under.
 type DialogFound = oldbrainfix_core::Result<Vec<(String, String)>>;
 
+/// What a dialog's search offers (obf-1068): what the Notes merged may go
+/// into, what the Notes added may be added to, or what the Note may be
+/// given a Relation to (obf-1237).
+enum DialogOffer {
+    Merge(Vec<String>),
+    AddTo(Vec<String>),
+    Relate(String),
+}
+
+impl DialogOffer {
+    /// The Notes it offers for `query`.
+    fn find(&self, store: &Store, t: &L10n, query: &str) -> DialogFound {
+        match self {
+            DialogOffer::Merge(merging) => merge_candidates(store, t, query, merging),
+            DialogOffer::AddTo(adding) => add_to_note::offered(store, t, query, adding),
+            DialogOffer::Relate(note) => relate_candidates(store, t, query, note),
+        }
+    }
+}
+
 /// What an [`Action`] can change of what shows (obf-1069), told by
 /// [`Reads::of`]: what is not named reads it all again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -901,7 +923,9 @@ impl Reads {
             | Action::Badge(_) => Reads::Detail,
             // A letter in a dialog's search changes only the dialog
             // (obf-1068).
-            Action::MergeQuery | Action::AddToNotePicked(NoteAsk::Find) => Reads::Nothing,
+            Action::MergeQuery | Action::RelateQuery | Action::AddToNotePicked(NoteAsk::Find) => {
+                Reads::Nothing
+            }
             // Only the Note's steps, or a question about them (obf-1051).
             Action::WholeStep { .. } | Action::AskRevert => Reads::Nothing,
             // Only the find bar or the cursor of the Note open (obf-1180).
@@ -984,6 +1008,9 @@ struct View {
     /// (obf-1035), newest first, read once per read for the full cards,
     /// the Note dialog and its window; a Note none links to is not in it.
     linked_from: BTreeMap<String, Vec<Note>>,
+    /// The Relations of the selected Note (obf-1237), read once per read
+    /// for the Note dialog and its window, never for the cards.
+    relations: Vec<relations_view::RelationRow>,
     /// The Checklists of the Notes listed that are one, read in one pass
     /// for the cards as they show now, each with whether this Device may
     /// check its Lines (#120, #121).
@@ -1350,6 +1377,24 @@ enum Dialog {
         notes: Vec<String>,
         query: String,
         others: Vec<(String, String)>,
+    },
+    /// Relate to… (obf-1237): picking the Note the Note `note` is given
+    /// a Relation to, by id and text, as Merge into… picks.
+    Relate {
+        note: String,
+        query: String,
+        others: Vec<(String, String)>,
+    },
+    /// "How is it related?" (obf-1237): the kind of the Relation the
+    /// Note `note` is given to the Note `other`, named `name`, the kinds
+    /// it holds to that Note already, and the Relation's note as typed.
+    RelateKind {
+        note: String,
+        other: String,
+        name: String,
+        kind: &'static str,
+        held: Vec<String>,
+        text: String,
     },
     /// Sharing the Area `area`: the role the other person gets, and the
     /// People it can go to from afar (#108).
@@ -2135,6 +2180,19 @@ enum Action {
     StartMerge,
     /// The merge dialog's search changed.
     MergeQuery,
+    /// Relate to… for the Note with this id (obf-1237).
+    StartRelate(String),
+    /// Relate to…'s search changed.
+    RelateQuery,
+    /// The Note picked in Relate to…, whose kind is asked next.
+    RelatePick(String),
+    /// Gives the Note the Relation "How is it related?" says.
+    Relate,
+    /// Removes the Relation `id` the Note `holder` holds.
+    RemoveRelation {
+        holder: String,
+        id: String,
+    },
     CloseDialog,
     /// Adds the custom Heads-up typed to the Routine editor (obf-1087).
     AddCustomHeadsUp,
@@ -7606,17 +7664,22 @@ impl App {
         (self.cards_key_now().as_ref() == Some(&key)).then_some(cards)
     }
 
-    /// The search of Merge into… or Add to Note…, whichever shows: the
-    /// Notes it offers, found on the thread.
+    /// The search of Merge into…, Add to Note… or Relate to…, whichever
+    /// shows: the Notes it offers, found on the thread.
     fn dialog_search_arrived(&mut self, ctx: &egui::Context, open: &StoreOpener) {
         // Merge into… offers what the Notes merged may go into, Add to
-        // Note… what the Note added alone may be added to.
-        let (query, merging, alone) = match &self.dialog {
+        // Note… what the Note added alone may be added to, Relate to…
+        // what the Note may be given a Relation to (obf-1237).
+        let (query, offer) = match &self.dialog {
             Some(Dialog::Merge { notes, query, .. }) => {
-                (query.clone(), Some(notes.clone()), Vec::new())
+                (query.clone(), DialogOffer::Merge(notes.clone()))
             }
-            Some(Dialog::AddToNote { picker, .. }) => {
-                (picker.query().to_string(), None, picker.adding().to_vec())
+            Some(Dialog::AddToNote { picker, .. }) => (
+                picker.query().to_string(),
+                DialogOffer::AddTo(picker.adding().to_vec()),
+            ),
+            Some(Dialog::Relate { note, query, .. }) => {
+                (query.clone(), DialogOffer::Relate(note.clone()))
             }
             // Another dialog, or none: the next starts on its own.
             _ => {
@@ -7629,21 +7692,13 @@ impl App {
         // typed since the last search is searched here at once.
         let enter = ctx.input(|i| i.key_pressed(egui::Key::Enter));
         let arrived = if enter && query != self.dialog_searching.searched() {
-            let found = match &merging {
-                Some(merging) => merge_candidates(&self.store, &t, &query, merging),
-                None => add_to_note::offered(&self.store, &t, &query, &alone),
-            };
+            let found = offer.find(&self.store, &t, &query);
             Some((query, found))
         } else {
             let open = open.clone();
             let start = |query: &str| -> Option<Work<DialogFound>> {
                 let query = query.to_string();
-                Some(match merging {
-                    Some(merging) => {
-                        Box::new(move || merge_candidates(&open(), &t, &query, &merging))
-                    }
-                    None => Box::new(move || add_to_note::offered(&open(), &t, &query, &alone)),
-                })
+                Some(Box::new(move || offer.find(&open(), &t, &query)))
             };
             self.dialog_searching.frame(ctx, &query, start)
         };
@@ -7661,6 +7716,7 @@ impl App {
         match &mut self.dialog {
             Some(Dialog::Merge { others, .. }) => *others = found,
             Some(Dialog::AddToNote { picker, .. }) => picker.set_found(found),
+            Some(Dialog::Relate { others, .. }) => *others = found,
             _ => {}
         }
     }
@@ -9300,6 +9356,11 @@ impl App {
             },
             None => NoteMay::default(),
         };
+        // Those of the Note shown alone, none of the cards' (obf-1237).
+        let relations = match &detail {
+            Some((p, _)) if !p.note.is_trashed() => relations_view::read(store, &p.note.id)?,
+            _ => Vec::new(),
+        };
         let (checklist, makes_checklist) = match &detail {
             Some((p, _)) if !p.note.is_trashed() => (
                 checklist_view::read(store, &p.note, may.changes, &*self.wall)?,
@@ -9569,6 +9630,7 @@ impl App {
             table_ticking: self.table_ticking(&box_looks, &box_ticks)?,
             sections,
             linked_from,
+            relations,
             checklists,
             shopping_lists,
             tallies,
@@ -9911,6 +9973,7 @@ impl App {
                 | Action::NewTopic(_)
                 | Action::Rename(_)
                 | Action::StartMerge
+                | Action::StartRelate(_)
                 | Action::AskMergeNotes(_)
                 | Action::Share(_)
         ) {
@@ -10800,6 +10863,78 @@ impl App {
                     if let Some(Dialog::Merge { others, .. }) = &mut self.dialog {
                         *others = found;
                     }
+                }
+            }
+            Action::StartRelate(note) => {
+                let others = relate_candidates(&self.store, &self.t, "", &note)?;
+                self.dialog = Some(Dialog::Relate {
+                    note,
+                    query: String::new(),
+                    others,
+                });
+            }
+            // As Merge into…'s, on the search's thread where there is one.
+            Action::RelateQuery if self.agenda_reads.is_some() => {}
+            Action::RelateQuery => {
+                if let Some(Dialog::Relate { note, query, .. }) = &self.dialog {
+                    let found = relate_candidates(&self.store, &self.t, query, note)?;
+                    if let Some(Dialog::Relate { others, .. }) = &mut self.dialog {
+                        *others = found;
+                    }
+                }
+            }
+            Action::RelatePick(other) => {
+                if let Some(Dialog::Relate { note, others, .. }) = &self.dialog {
+                    let note = note.clone();
+                    let name = others
+                        .iter()
+                        .find(|(id, _)| *id == other)
+                        .map(|(_, name)| name.clone())
+                        .unwrap_or_default();
+                    // A kind it holds to that Note already is greyed: the
+                    // core makes no second one.
+                    let held: Vec<String> = Relations::new(&self.store)
+                        .held_by(&note)?
+                        .into_iter()
+                        .filter(|r| r.target == other)
+                        .map(|r| r.kind)
+                        .collect();
+                    self.dialog = Some(Dialog::RelateKind {
+                        note,
+                        other,
+                        name,
+                        kind: relations_view::first_free(&held),
+                        held,
+                        text: String::new(),
+                    });
+                    self.focus = true;
+                }
+            }
+            Action::Relate => {
+                if let Some(Dialog::RelateKind {
+                    note,
+                    other,
+                    kind,
+                    text,
+                    ..
+                }) = self.dialog.take()
+                {
+                    Relations::new(&self.store).relate(&note, &other, kind, text.trim())?;
+                }
+            }
+            // At once, as a deletion that comes back (#268): Ctrl+Z makes
+            // it again.
+            Action::RemoveRelation { holder, id } => {
+                let relations = Relations::new(&self.store);
+                let held = relations.held_by(&holder)?.into_iter().find(|r| r.id == id);
+                if let Some(relation) = held {
+                    relations.remove(&holder, &id)?;
+                    self.undo = Some(Undo::Relation {
+                        holder,
+                        target: relation.target,
+                        kind: relation.kind,
+                        note: relation.note,
+                    });
                 }
             }
             Action::CloseDialog => self.close_dialog()?,
@@ -16963,6 +17098,7 @@ impl App {
             .linked_from
             .get(&note.id)
             .map_or(&[][..], Vec::as_slice);
+        let relations = self.view.relations.as_slice();
         let no_boxes = BoxLook::default();
         let box_looks = &self.view.box_looks;
         let box_ticks = &self.view.box_ticks;
@@ -17103,6 +17239,8 @@ impl App {
                     let beside = section.photos_beside();
                     read_photos(ui, &t, (cache, store), &section.id, &beside, actions);
                 }
+                // After the Sections, read only (obf-1237).
+                relations_view::show(ui, &t, &note.id, relations, false);
                 // At its end, after the Sections (obf-1035).
                 app_links::linked_from(ui, &t, &note.id, linked_from);
             });
@@ -20891,6 +21029,7 @@ impl App {
             .linked_from
             .get(&note.id)
             .map_or(&[][..], Vec::as_slice);
+        let relations = self.view.relations.as_slice();
         // "Keep as code" under a paste that looks like code (#213).
         let offers_code = self.code_offer.is_some()
             && self.code_offer == self.text_of
@@ -21477,6 +21616,12 @@ impl App {
                             draw_sections(ui, &mut *cache, tones.background, actions)
                         });
                 }
+                // After its Sections, before Linked from (obf-1237).
+                if let Some((holder, id)) =
+                    relations_view::show(ui, &t, &note.id, relations, !trashed)
+                {
+                    actions.push(Action::RemoveRelation { holder, id });
+                }
                 // At the Note's end, after its Sections (obf-1035).
                 app_links::linked_from(ui, &t, &note.id, linked_from);
                 if trashed {
@@ -21738,6 +21883,14 @@ impl App {
                             *amend_focus = true;
                             ui.ctx().request_repaint();
                         }
+                        // Picks another Note, then the kind (obf-1237).
+                        if may.changes {
+                            let relate = group_button(ui, None, t.desk_relate_to());
+                            crate::spotlight::anchor(ui, "note-relate", relate.rect);
+                            if relate.clicked() {
+                                actions.push(Action::StartRelate(note_id.clone()));
+                            }
+                        }
                     };
                     groups.push(ActionGroup::new("add", t.add(), draw));
                 }
@@ -21970,7 +22123,55 @@ impl App {
                     }
                     Dialog::Delete(deleting) => delete_form(ui, &t, deleting, actions),
                     Dialog::Merge { query, others, .. } => {
-                        merge_form(ui, &t, tones, (query, focus), others, actions);
+                        let asks = (
+                            t.merge_into(),
+                            Action::MergeQuery,
+                            Action::Merge as NotePick,
+                        );
+                        merge_form(
+                            ui,
+                            &t,
+                            tones,
+                            (query, focus),
+                            (others.as_slice(), asks),
+                            actions,
+                        );
+                    }
+                    // As Merge into… picks (obf-1237).
+                    Dialog::Relate { query, others, .. } => {
+                        let asks = (
+                            t.desk_relate_to(),
+                            Action::RelateQuery,
+                            Action::RelatePick as NotePick,
+                        );
+                        merge_form(
+                            ui,
+                            &t,
+                            tones,
+                            (query, focus),
+                            (others.as_slice(), asks),
+                            actions,
+                        );
+                    }
+                    Dialog::RelateKind {
+                        name,
+                        kind,
+                        held,
+                        text,
+                        ..
+                    } => {
+                        let asked = relations_view::kind_form(
+                            ui,
+                            &t,
+                            (name.as_str(), focus),
+                            (kind, held.as_slice()),
+                            text,
+                        );
+                        match asked {
+                            Some(KindAsk::Relate) => actions.push(Action::Relate),
+                            Some(KindAsk::Cancel) => actions.push(Action::CloseDialog),
+                            None => {}
+                        }
                     }
                     Dialog::Share { area, role, afar } => {
                         let shown = view
@@ -25425,6 +25626,27 @@ fn merge_candidates(
     Ok(offered)
 }
 
+/// The Notes the core's search finds for `query` that the Note `note`
+/// may be given a Relation to (obf-1237), by id and the title they show
+/// under, newest first: every other Note neither in the trash nor merged
+/// ([`Relations::may_relate`]), none at all where this Device may not
+/// change `note`.
+fn relate_candidates(
+    store: &Store,
+    t: &L10n,
+    query: &str,
+    note: &str,
+) -> oldbrainfix_core::Result<Vec<(String, String)>> {
+    let relations = Relations::new(store);
+    let mut offered = Vec::new();
+    for n in Search::new(store).notes(query, None)? {
+        if relations.may_relate(note, &n.id)? {
+            offered.push((n.id.clone(), row_title(t, Some(&n))));
+        }
+    }
+    Ok(offered)
+}
+
 /// Whether the Notes `merging` may all go into the Note `into` by their
 /// Kinds (obf-1236), as Merge into… and Add to Note… offer it: each but
 /// `into` itself as [`Notes::may_merge_into`] says, or Plain into Plain,
@@ -26909,18 +27131,28 @@ fn delete_form(ui: &mut Ui, t: &L10n, deleting: &Deleting, actions: &mut Vec<Act
     });
 }
 
+/// What picks a Note in [`merge_form`]: the Action for the Note of this
+/// id.
+type NotePick = fn(String) -> Action;
+
+/// What [`merge_form`] is about: its title, the Action telling that what
+/// is typed changed, and the one for the Note picked.
+type NoteAsks<'a> = (&'a str, Action, NotePick);
+
 /// Picks the Note to merge the selected one into, from every other Note,
-/// newest first, narrowed by what their text holds.
+/// newest first, narrowed by what their text holds; under the title
+/// `heading` the same picks the Note of a Relation (obf-1237), `asked`
+/// telling that what is typed changed and `pick` the Note picked.
 fn merge_form(
     ui: &mut Ui,
     t: &L10n,
     tones: Tones,
     (query, focus): (&mut String, bool),
-    others: &[(String, String)],
+    (others, (heading, asked, pick)): (&[(String, String)], NoteAsks<'_>),
     actions: &mut Vec<Action>,
 ) {
     let weak = ui.visuals().weak_text_color();
-    title(ui, t.merge_into());
+    title(ui, heading);
     // On its band, so the Notes scroll under its line (obf-1088).
     let field = theme::search_band(ui, |ui| {
         focused_field(
@@ -26932,7 +27164,7 @@ fn merge_form(
         )
     });
     if field.changed() {
-        actions.push(Action::MergeQuery);
+        actions.push(asked);
     }
     // Ctrl+Enter merges into the first Note found, once something is
     // typed to find it by (#277).
@@ -26940,7 +27172,7 @@ fn merge_form(
         && let Some((id, _)) = others.first()
         && theme::ctrl_enter(ui)
     {
-        actions.push(Action::Merge(id.clone()));
+        actions.push(pick(id.clone()));
     }
     // The core's search, as on the phone: Transcripts, Photo Texts and
     // Sections count too.
@@ -26962,7 +27194,7 @@ fn merge_form(
             ui.add_space(4.0);
             for (id, text) in shown {
                 if merge_row(ui, tones, text).clicked() {
-                    actions.push(Action::Merge(id.clone()));
+                    actions.push(pick(id.clone()));
                 }
             }
         });

@@ -136,6 +136,7 @@ void main() {
       'editor-paste',
       'attach-file',
       'editor-add-part',
+      'editor-relate',
     ]);
     expect(members(tester, 'editor-group-share'), [
       'send-note-file',

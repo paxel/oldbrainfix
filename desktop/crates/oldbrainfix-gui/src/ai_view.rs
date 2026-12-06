@@ -18,6 +18,7 @@ use oldbrainfix_core::highlight::Grammars;
 use oldbrainfix_core::logins::keys as login_keys;
 use oldbrainfix_core::notes::keys as note_keys;
 use oldbrainfix_core::places::keys as place_keys;
+use oldbrainfix_core::relations::{Relation, keys as relation_keys};
 use oldbrainfix_core::routines::{heads_up_keys, keys as routine_keys};
 use oldbrainfix_core::sessions::keys as session_keys;
 use oldbrainfix_core::shopping_lists::{Reappear, keys as shopping_keys};
@@ -281,6 +282,35 @@ fn change_line(
             .and_then(|rest| rest.rsplit_once(':'))
     {
         return tally_change(store, t, entity, id, part, change);
+    }
+    // A Relation the Note holds (obf-1237), worded from it, with the
+    // other Note's title and its note; none where it was removed.
+    if ty == note_keys::TYPE_NOTE
+        && let Some(id) = field.strip_prefix(relation_keys::PREFIX)
+    {
+        let text = |value: Option<&str>| -> oldbrainfix_core::Result<String> {
+            let Some(relation) = Relation::read(entity, id, value) else {
+                return Ok(t.conflict_empty().to_string());
+            };
+            let line = format!(
+                "{}: {}",
+                crate::relations_view::wording(t, &relation.kind, true),
+                note_title(store, t, &relation.target)?
+            );
+            Ok(match relation.note.trim() {
+                "" => line,
+                note => format!("{line}\n{note}"),
+            })
+        };
+        return Ok(Some(ReviewChange {
+            label: t.desk_relation().to_string(),
+            before: Some(text(change.before.as_deref())?),
+            after: Some(text(change.after.as_deref())?),
+            mine_wins: change.mine_wins,
+            synced: change.synced,
+            diff: false,
+            secret: false,
+        }));
     }
     match (ty, field) {
         // A Code text's language (obf-1036) by its grammar's name; one not

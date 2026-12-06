@@ -91,6 +91,7 @@ pub mod photo_out;
 pub mod popup;
 pub mod profile_view;
 pub mod read_text;
+pub mod relations_view;
 pub mod rich_paste;
 pub mod ring;
 pub mod routine_editor;

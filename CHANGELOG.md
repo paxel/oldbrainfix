@@ -11,6 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Text read out of Word, OpenDocument and PDF files keeps its headings, bold, italic and lists, Word and OpenDocument tables and links too ([obf-1235](https://github.com/paxel/oldbrainfix/issues/569)).
 - Text pasted from Word, Teams or a web page keeps its headings, bold, italic, lists, tables, links and code ([obf-1174](https://github.com/paxel/oldbrainfix/issues/497)).
 - Split to own Note makes the marked text of a Note or Section a Note of its own, in the same Area or Topic ([obf-1236](https://github.com/paxel/oldbrainfix/issues/566)).
+- Relate to… links a Note to another as related, part of, about, met or follows, with a note; both Notes show it ([obf-1237](https://github.com/paxel/oldbrainfix/issues/570)).
 
 ### Fixed
 

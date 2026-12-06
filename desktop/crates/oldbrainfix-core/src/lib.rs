@@ -76,6 +76,7 @@ pub mod places;
 pub mod profile;
 pub mod question_marks;
 pub mod recovery;
+pub mod relations;
 pub mod routines;
 pub mod schedule;
 pub mod schedule_sentence;

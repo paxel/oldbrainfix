@@ -607,6 +607,17 @@ There are three kinds, and an action takes the first that fits.
   there. Only Notes this reader may see: none from the trash, merged
   ones, a Shared Area they are no member of, or a closed locked Area.
   On a desktop card a row takes its own click, not the card's.
+- **A Note shows its Relations** (obf-1237, ADR 0072): after its
+  Sections and before Linked from, "Relations" in the weak text colour,
+  then one row per Relation, its wording from this Note's side ("Part
+  of", "Has part", "Written about in", a kind another app wrote by its
+  name) and the other Note's first line with words, the Relation's note
+  under it; a tap or click opens that Note, and a remove button stands
+  where this Device may change the Note holding it. In the Note editor,
+  the Note dialog and a Note's own window, only while it has one. Only
+  Notes this reader may see, as for Linked from. **Relate to…** under
+  Add picks the other Note as Merge into… does, then the kind, worded
+  from this Note's side, and an optional note.
 - **The compact view is a glance, by the Note's kind** (#189): a Plain
   Note its first line and the two lines after it, a Checklist its name
   and how many Lines are open ("3 of 7 open"), a Shopping List its name
@@ -1951,7 +1962,8 @@ There are three kinds, and an action takes the first that fits.
 - **The Note editor's actions stand in four named groups** (obf-1073),
   as in the desktop's Note dialog: **This Note**, the row of badges
   under the text; at the page's end, after all the Note holds, **Add**
-  ("+", Voice, Photo, Gallery, Paste, Attach a file…, Add a part),
+  ("+", Voice, Photo, Gallery, Paste, Attach a file…, Add a part,
+  Relate to…),
   **Share** (Send to a person, Share to an app, Export as Pack…, Export
   as AXT file…, obf-1145) and
   **Tidy** (Merge into…, Add to a Shopping List, Move to trash, the
@@ -3494,7 +3506,7 @@ There are three kinds, and an action takes the first that fits.
   others a Note has), with Make it a Tally in Advanced; at the dialog's
   end, after the Note's files, Sections and Linked from, **Add** ("+"
   with Remind me…, Frog and Session…, Voice, Paste, Attach a file…, Add
-  a part), **Share** (Send to a person, Copy text, Save as Markdown…,
+  a part, Relate to…), **Share** (Send to a person, Copy text, Save as Markdown…,
   Export as Pack…, Export as AXT file…, obf-1145) and
   **Tidy** (Merge into…, Add to a Shopping List, Move to trash in the
   error colour). Each group is a small strong heading, read as a

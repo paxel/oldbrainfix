@@ -1,6 +1,7 @@
 //! What Ctrl+Z and Edit ▸ Undo take back on the desktop (#268, Q646
 //! (c)): the last delete of what can be restored, check-off, Skip or
-//! Tomorrow (#269), filing or Merge, or Split to own Note (obf-1236), in place of asking before it. Deleting what comes back asks
+//! Tomorrow (#269), filing or Merge, Split to own Note (obf-1236), or the
+//! removal of a Relation (obf-1237), in place of asking before it. Deleting what comes back asks
 //! nothing; deleting for good still asks once. The cards selected and
 //! moved to the trash or merged together come back with one (#273).
 //!
@@ -8,6 +9,7 @@
 //! it does. Where a sync, the Trash or another step got there first and
 //! nothing is left to bring back, it does nothing.
 
+use oldbrainfix_core::relations::{Relations, keys as relation_keys, kinds as relation_kinds};
 use oldbrainfix_core::{
     Checklists, Frogs, Notes, Occurrence, Places, Routines, ShoppingLists, Store, Tallies,
 };
@@ -65,6 +67,15 @@ pub enum Undo {
         from: String,
         text: String,
         made: String,
+    },
+    /// The Relation of `kind` with `note` the Note `holder` held to the
+    /// Note `target`, removed (obf-1237). Its undo gives `holder` the same
+    /// Relation again, under a new id.
+    Relation {
+        holder: String,
+        target: String,
+        kind: String,
+        note: String,
     },
 }
 
@@ -180,6 +191,27 @@ impl Undo {
                     }
                     Ok(())
                 })?;
+            }
+            Undo::Relation {
+                holder,
+                target,
+                kind,
+                note,
+            } => {
+                // Not where a sync made it again, or where the core would
+                // refuse it now.
+                let relations = Relations::new(store);
+                let held = relations
+                    .held_by(&holder)?
+                    .iter()
+                    .any(|r| r.target == target && r.kind == kind);
+                if !held
+                    && relation_kinds::is_name(&kind)
+                    && note.len() <= relation_keys::MAX_NOTE_BYTES
+                    && relations.may_relate(&holder, &target)?
+                {
+                    relations.relate(&holder, &target, &kind, &note)?;
+                }
             }
             Undo::Filed(moves) => {
                 let notes = Notes::new(store);

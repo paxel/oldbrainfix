@@ -60,6 +60,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('editor-rich-paste', (t) => t.spotEditorRichPaste),
     // tip for obf-1236: marked text split off into a Note of its own.
     SpotlightItem('editor-split', (t) => t.spotEditorSplit),
+    // tip for obf-1237: a Note related to another, both showing it.
+    SpotlightItem('editor-relate', (t) => t.spotEditorRelate),
     // Last, as the UI laws say (obf-1072).
     SpotlightItem('editor-add-part', (t) => t.spotEditorAddPart),
   ],

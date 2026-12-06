@@ -8594,4 +8594,65 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotEditorSplit =>
       'Mark text, then Split to own Note makes it a Note of its own.';
+
+  @override
+  String get relateTo => 'Relate to…';
+
+  @override
+  String get relations => 'Relations';
+
+  @override
+  String get relateHow => 'How is it related?';
+
+  @override
+  String get relate => 'Relate';
+
+  @override
+  String get relationNoteHint => 'About this Relation (optional)';
+
+  @override
+  String get relationNoteTooLong =>
+      'Too long for a Relation. Shorten the text.';
+
+  @override
+  String get removeRelation => 'Remove Relation';
+
+  @override
+  String get undoRelationRemoved => 'Relation removed';
+
+  @override
+  String get noNoteToRelateTo => 'There is no other Note to relate to.';
+
+  @override
+  String relationLine(String kind, String note) {
+    return '$kind: $note';
+  }
+
+  @override
+  String get relationRelated => 'Related to';
+
+  @override
+  String get relationPartOf => 'Part of';
+
+  @override
+  String get relationHasPart => 'Has part';
+
+  @override
+  String get relationAbout => 'About';
+
+  @override
+  String get relationWrittenAboutIn => 'Written about in';
+
+  @override
+  String get relationMet => 'Met';
+
+  @override
+  String get relationFollows => 'Follows';
+
+  @override
+  String get relationFollowedBy => 'Followed by';
+
+  @override
+  String get spotEditorRelate =>
+      'Relate this Note to another, such as a day to its trip.';
 }

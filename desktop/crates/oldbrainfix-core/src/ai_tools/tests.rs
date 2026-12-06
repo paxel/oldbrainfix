@@ -1303,6 +1303,8 @@ fn no_tool_writes_the_users_own_data() {
         "make_login",
         "set_login",
         "set_favourite",
+        "relate_notes",
+        "remove_relation",
     ];
     assert_eq!(
         names(false),
@@ -2776,5 +2778,63 @@ fn what_is_hidden_from_ai_is_neither_starred_nor_listed_as_a_favourite() -> Test
         }
     }
     assert!(store.ai_review(&task)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn relations_are_read_both_ways_and_set_up_as_pending_changes() -> TestResult {
+    use crate::relations::{Relations, kinds};
+    let store = store();
+    let notes = Notes::new(&store);
+    let trip = notes.capture("Trip to Rome", None, None)?.id;
+    let day = notes.capture("Day one", None, None)?.id;
+    let secret = notes.capture("Kidney results", None, None)?.id;
+    Relations::new(&store).relate(&trip, &secret, kinds::ABOUT, "")?;
+    store.set_hidden_from_ai(&secret, true)?;
+    let task = store.open_ai_task()?;
+    let out = call(
+        &store,
+        &task,
+        "relate_notes",
+        &json!({"id": day, "other": trip, "kind": kinds::PART_OF, "note": "The first day"}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    // Only the kinds the app makes, never to what is Hidden from AI.
+    for (other, kind) in [(&trip, "org.example.pet"), (&secret, kinds::RELATED)] {
+        let refused = call(
+            &store,
+            &task,
+            "relate_notes",
+            &json!({"id": day, "other": other, "kind": kind}),
+        )?;
+        assert!(refused.is_error, "{kind}");
+    }
+    let read = |id: &str| -> Made<Value> {
+        Ok(json_of(&call(&store, &task, "read_note", &json!({"id": id}))?)?["relations"].clone())
+    };
+    let held = read(&day)?;
+    assert_eq!(held[0]["holds"], json!(true));
+    assert_eq!(held[0]["kind"], json!(kinds::PART_OF));
+    assert_eq!(held[0]["note"], json!("The first day"));
+    assert_eq!(held[0]["other"], json!(trip));
+    assert_eq!(held[0]["title"], json!("Trip to Rome"));
+    // The trip shows it the other way, and not its Relation to the
+    // hidden Note.
+    let shown = read(&trip)?;
+    assert_eq!(shown.as_array().map(Vec::len), Some(1));
+    assert_eq!(shown[0]["holds"], json!(false));
+    assert_eq!(shown[0]["other"], json!(day));
+    let relation = held[0]["id"].as_str().ok_or("an id")?.to_string();
+    assert_eq!(store.ai_review(&task)?.groups.len(), 1);
+    let removed = call(
+        &store,
+        &task,
+        "remove_relation",
+        &json!({"id": day, "relation": relation}),
+    )?;
+    assert!(!removed.is_error, "{removed:?}");
+    assert_eq!(read(&day)?, json!([]));
+    // Nothing reached the log before Accept.
+    assert!(Relations::new(&store).held_by(&day)?.is_empty());
     Ok(())
 }
