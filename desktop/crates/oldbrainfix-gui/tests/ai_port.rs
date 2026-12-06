@@ -393,6 +393,67 @@ fn the_set_ups_of_tallies_lists_frogs_and_sessions_show_in_groups_of_their_own()
 }
 
 #[test]
+fn a_login_the_task_makes_shows_its_password_covered_until_clicked_and_a_star() -> TestResult {
+    let store = device()?;
+    let t = L10n::new("en");
+    let notes = Notes::new(&store);
+    let bank = notes.capture("Bank\nuser: ann", None, None)?.id;
+    let milk = notes.capture("Milk", None, None)?.id;
+    let task = store.open_ai_task()?;
+    let wall = |at: DateTime<Utc>| at.naive_utc();
+    for (name, args) in [
+        ("make_login", json!({"id": bank, "password": "hunter2"})),
+        ("set_favourite", json!({"id": milk, "favourite": true})),
+    ] {
+        let out = store.ai_tool(&task, name, &args, &wall)?;
+        assert!(!out.is_error, "{name}: {out:?}");
+    }
+
+    let mut harness = window(App::new(store.clone(), "en"));
+    assert_eq!(harness.state().selection(), &Selection::AiReview);
+    assert!(shows(&harness, t.ai_kind_login()));
+    assert!(shows(&harness, &t.ai_after(t.kind_login())));
+    assert!(shows(&harness, t.desk_login_username()));
+    assert!(shows(&harness, &t.ai_after("ann")));
+    assert!(shows(&harness, t.desk_login_password()));
+    let anywhere = |harness: &Harness<'_, App>, words: &str| {
+        harness
+            .query_all_by(|n| {
+                n.label().is_some_and(|l| l.contains(words))
+                    || n.value().is_some_and(|v| v.contains(words))
+            })
+            .next()
+            .is_some()
+    };
+    assert!(!anywhere(&harness, "hunter2"), "covered");
+    assert!(!shows(&harness, t.desk_covered_shown()));
+    assert!(shows(&harness, t.favourite()));
+    assert!(shows(&harness, &t.ai_after(t.setting_on())));
+
+    // A click shows it, and opens no Note.
+    harness
+        .get_all_by_label(t.desk_covered_text())
+        .last()
+        .ok_or("the covered password")?
+        .click();
+    harness.run_steps(4);
+    assert!(!harness.state().note_open(), "no Note opens");
+    assert_eq!(harness.state().selected_note(), None);
+    assert!(shows(&harness, t.desk_covered_shown()));
+    // A click on a card elsewhere opens its Note, as before: the first
+    // card of the Login, which files it, titled as the log has it.
+    harness
+        .get_all_by_role_and_label(egui::accesskit::Role::Button, "Bank\nuser: ann")
+        .next()
+        .ok_or("the card of Bank")?
+        .click();
+    harness.run_steps(4);
+    assert_eq!(harness.state().selected_note(), Some(bank.as_str()));
+    assert!(harness.state().note_open());
+    Ok(())
+}
+
+#[test]
 fn how_a_shopping_list_shows_on_the_agenda_reads_in_the_words_of_the_choice() -> TestResult {
     let store = device()?;
     let t = L10n::new("en");
@@ -555,6 +616,7 @@ fn review_with(mine_wins: bool, synced: bool) -> Harness<'static, ()> {
                     mine_wins,
                     synced,
                     diff: false,
+                    secret: false,
                 }],
             }],
         )],

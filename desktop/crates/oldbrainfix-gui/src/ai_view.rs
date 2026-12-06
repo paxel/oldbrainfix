@@ -12,8 +12,10 @@ use egui::{Id, RichText, Ui};
 use oldbrainfix_core::ai_port::{Reach, bridged_client_config, claude_code_command, client_config};
 use oldbrainfix_core::ai_task::{AiChangeKind, AiFieldChange, AiReviewItem};
 use oldbrainfix_core::checklists::{keys as line_keys, parse_list_kind};
+use oldbrainfix_core::favourites::keys as star_keys;
 use oldbrainfix_core::frogs::keys as frog_keys;
 use oldbrainfix_core::highlight::Grammars;
+use oldbrainfix_core::logins::keys as login_keys;
 use oldbrainfix_core::notes::keys as note_keys;
 use oldbrainfix_core::places::keys as place_keys;
 use oldbrainfix_core::routines::{heads_up_keys, keys as routine_keys};
@@ -26,7 +28,7 @@ use oldbrainfix_core::{
     SessionRule, ShoppingOnAgenda, Store, StoredText, parse_time,
 };
 
-use crate::app::{clickable_card, embossed, list_scroll, row_title, when};
+use crate::app::{embossed, list_scroll, row_title, when};
 use crate::l10n::L10n;
 use crate::names::{area_name, topic_name};
 use crate::schedule_text::{schedule_text, weekday_long};
@@ -110,6 +112,9 @@ pub struct ReviewChange {
     /// A text (a Note's, a Section's, a Transcript): shown as a diff of
     /// its lines (obf-1166), not before and after whole.
     pub diff: bool,
+    /// A secret, a Login's password or one-time code (obf-1260): before
+    /// and after shown covered until clicked, as in a Note's History.
+    pub secret: bool,
 }
 
 /// What a group of the review is called.
@@ -124,6 +129,7 @@ pub fn kind_label(t: &L10n, kind: AiChangeKind) -> &'static str {
         AiChangeKind::NoteImportance => t.ai_kind_note_importance(),
         AiChangeKind::Tally => t.ai_kind_tally(),
         AiChangeKind::List => t.ai_kind_list(),
+        AiChangeKind::Login => t.ai_kind_login(),
         AiChangeKind::Frog => t.ai_kind_frog(),
         AiChangeKind::Routine => t.ai_kind_routine(),
         AiChangeKind::Session => t.ai_kind_session(),
@@ -177,6 +183,7 @@ fn review_item(
             mine_wins: item.changes.iter().filter(schedule).any(|c| c.mine_wins),
             synced: item.changes.iter().filter(schedule).any(|c| c.synced),
             diff: false,
+            secret: false,
         });
     }
     for change in &item.changes {
@@ -201,7 +208,12 @@ fn item_title(store: &Store, t: &L10n, item: &AiReviewItem) -> oldbrainfix_core:
     if let Some(note) = &item.note {
         return note_title(store, t, note);
     }
-    Ok(place_name(store, t, &item.entity)?.unwrap_or_else(|| t.conflict_other().to_string()))
+    // A star on an Area or Topic by its name (obf-1260).
+    let place = item
+        .entity
+        .strip_prefix(star_keys::PREFIX)
+        .unwrap_or(&item.entity);
+    Ok(place_name(store, t, place)?.unwrap_or_else(|| t.conflict_other().to_string()))
 }
 
 /// The Note `id` titled as the log holds it, or as the task made it.
@@ -249,6 +261,7 @@ fn change_line(
             mine_wins: change.mine_wins,
             synced: change.synced,
             diff: false,
+            secret: false,
         })
     };
     let words = |label: String, text: &dyn Fn(Option<&str>) -> String| {
@@ -259,6 +272,7 @@ fn change_line(
             mine_wins: change.mine_wins,
             synced: change.synced,
             diff: false,
+            secret: false,
         })
     };
     if ty == note_keys::TYPE_NOTE
@@ -280,6 +294,44 @@ fn change_line(
         (note_keys::TYPE_NOTE, line_keys::KIND) => {
             return Ok(words(t.ai_field_kind().to_string(), &|v| {
                 list_text(t, v).to_string()
+            }));
+        }
+        // A Login's values (obf-1260), each by its name; the password
+        // and the one-time code covered, as in a Note's History.
+        (note_keys::TYPE_NOTE, login_keys::USERNAME) => {
+            return Ok(words(t.desk_login_username().to_string(), &|v| {
+                v.unwrap_or(t.desk_login_none()).to_string()
+            }));
+        }
+        (note_keys::TYPE_NOTE, login_keys::ADDRESSES) => {
+            return Ok(words(t.desk_login_addresses().to_string(), &|v| match v {
+                Some(v) => oldbrainfix_core::logins::addresses_of(Some(v)).join(", "),
+                None => t.desk_login_none().to_string(),
+            }));
+        }
+        (note_keys::TYPE_NOTE, login_keys::PASSWORD | login_keys::ONE_TIME_CODE) => {
+            let label = match field {
+                login_keys::PASSWORD => t.desk_login_password(),
+                _ => t.desk_login_one_time_code(),
+            };
+            return Ok(Some(ReviewChange {
+                label: label.to_string(),
+                before: change.before.clone(),
+                after: change.after.clone(),
+                mine_wins: change.mine_wins,
+                synced: change.synced,
+                diff: false,
+                secret: true,
+            }));
+        }
+        // The user's own star (obf-1260), on the entity `star:<id>`.
+        (_, star_keys::STARRED) if entity.starts_with(star_keys::PREFIX) => {
+            return Ok(words(t.favourite().to_string(), &|v| {
+                match v {
+                    Some(star_keys::ON) => t.setting_on(),
+                    _ => t.setting_off(),
+                }
+                .to_string()
             }));
         }
         (line_keys::TYPE_LINE | frog_keys::TYPE_FROG, line_keys::NOTE | line_keys::MADE) => {
@@ -308,6 +360,7 @@ fn change_line(
                 mine_wins: change.mine_wins,
                 synced: change.synced,
                 diff: false,
+                secret: false,
             }));
         }
         (line_keys::TYPE_LINE, line_keys::INDENT) => {
@@ -380,6 +433,7 @@ fn change_line(
                 mine_wins: change.mine_wins,
                 synced: change.synced,
                 diff: false,
+                secret: false,
             }));
         }
         (routine_keys::TYPE_ROUTINE | note_keys::TYPE_NOTE, session_keys::RULE) => {
@@ -442,6 +496,7 @@ fn change_line(
                 mine_wins: change.mine_wins,
                 synced: change.synced,
                 diff: false,
+                secret: false,
             }),
         );
     }
@@ -482,6 +537,7 @@ fn change_line(
         mine_wins: change.mine_wins,
         synced: change.synced,
         diff,
+        secret: false,
     }))
 }
 
@@ -555,6 +611,7 @@ fn list_text(t: &L10n, kind: Option<&str>) -> &'static str {
     match parse_list_kind(kind).map(|(list, _)| list) {
         Some(line_keys::CHECKLIST) => t.checklist_heading(),
         Some(shopping_keys::SHOPPING) => t.shopping_heading(),
+        Some(login_keys::LOGIN) => t.kind_login(),
         _ => t.ai_plain_note(),
     }
 }
@@ -604,6 +661,7 @@ fn tally_change(
         mine_wins: change.mine_wins,
         synced: change.synced,
         diff: false,
+        secret: false,
     };
     let text = |value: Option<&str>| -> String {
         match (part, value) {
@@ -647,6 +705,7 @@ fn tally_change(
         mine_wins: change.mine_wins,
         synced: change.synced,
         diff: false,
+        secret: false,
     }))
 }
 
@@ -814,13 +873,33 @@ pub fn review_page(
                 let content = |ui: &mut Ui| {
                     ui.label(RichText::new(&item.title).strong());
                     for change in &item.changes {
-                        change_rows(ui, t, change);
+                        change_rows(ui, t, &item.entity, change);
                     }
                 };
                 match &item.note {
                     Some(note) => {
                         let id = Id::unique(("ai review", *kind, &item.entity));
-                        if clickable_card(ui, tones, (id, &item.title), content) {
+                        // The card senses its click under its rows, so a
+                        // covered secret on it takes its own (obf-1260).
+                        let card = ui
+                            .scope_builder(
+                                egui::UiBuilder::new()
+                                    .scope_id(id)
+                                    .sense(egui::Sense::click()),
+                                |ui| embossed(ui, tones, false, None, content),
+                            )
+                            .response;
+                        card.widget_info(|| {
+                            egui::WidgetInfo::labeled(
+                                egui::accesskit::Role::Button,
+                                true,
+                                &item.title,
+                            )
+                        });
+                        if card
+                            .on_hover_cursor(egui::CursorIcon::PointingHand)
+                            .clicked()
+                        {
                             open = Some(note.clone());
                         }
                     }
@@ -840,11 +919,29 @@ pub fn review_page(
 /// the user's own here, their other Device's newer value for one synced
 /// from it, and a warning for another person's synced one, which Accept
 /// writes over (obf-1076).
-fn change_rows(ui: &mut Ui, t: &L10n, change: &ReviewChange) {
+fn change_rows(ui: &mut Ui, t: &L10n, entity: &str, change: &ReviewChange) {
     let text = ui.visuals().text_color();
     let weak = ui.visuals().weak_text_color();
     ui.label(RichText::new(&change.label).small().color(weak));
     match (&change.before, &change.after) {
+        // A secret before and after, covered until clicked (obf-1260),
+        // "None" for none.
+        (before, after) if change.secret => {
+            for (i, (said, value)) in [(t.ai_before(""), before), (t.ai_after(""), after)]
+                .into_iter()
+                .enumerate()
+            {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(said.trim_end()).color(weak));
+                    crate::login_view::history_secret(
+                        ui,
+                        t,
+                        ("ai review", entity, &change.label, i),
+                        value.as_deref(),
+                    );
+                });
+            }
+        }
         (Some(before), Some(after)) if change.diff => diff_rows(ui, t, before, after),
         _ => {
             if let Some(before) = &change.before {

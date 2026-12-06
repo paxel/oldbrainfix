@@ -346,6 +346,8 @@
   "@aiKindTally": {"description": "Section of the review page: fields of Tallies added, renamed, changed or removed."},
   "aiKindList": "Checklists and Shopping Lists changed",
   "@aiKindList": {"description": "Section of the review page: Notes made a Checklist or Shopping List or back to a plain Note, and their Lines added, renamed, moved, grouped or deleted."},
+  "aiKindLogin": "Logins changed",
+  "@aiKindLogin": {"description": "Section of the review page: Notes made a Login, and a Login's username, password, addresses or one-time code set (obf-1260)."},
   "aiKindFrog": "Frogs changed",
   "@aiKindFrog": {"description": "Section of the review page: Frogs made, or turned back into a plain Note."},
   "aiKindSession": "Sessions changed",

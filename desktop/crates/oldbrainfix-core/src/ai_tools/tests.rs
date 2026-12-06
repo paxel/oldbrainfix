@@ -1300,6 +1300,9 @@ fn no_tool_writes_the_users_own_data() {
         "set_checklist_agenda",
         "make_frog",
         "frog_to_plain",
+        "make_login",
+        "set_login",
+        "set_favourite",
     ];
     assert_eq!(
         names(false),
@@ -2379,5 +2382,349 @@ fn the_ask_panel_offers_read_guide_and_reads_it_without_an_ai_task() -> TestResu
     assert!(!out.is_error);
     assert_eq!((task, store.ai_task()?), (None, None));
     assert_eq!(json_of(&out)?["title"], "Erste Schritte");
+    Ok(())
+}
+
+/// The Login of `note`, as the reads see it.
+fn login_of(store: &Store, note: &str) -> Made<crate::logins::Login> {
+    Ok(Logins::new(store).by_note(note)?.ok_or("a Login")?)
+}
+
+#[test]
+fn a_note_is_made_a_login_with_its_values_as_a_pending_change() -> TestResult {
+    lands_as_pending(
+        "make_login",
+        |s| {
+            let note =
+                Notes::new(s).capture("Bank\nuser: ann\nhttps://bank.example", None, None)?;
+            Ok(json!({
+                "id": note.id,
+                "oneTimeCode": "JBSWY3DPEHPK3PXP",
+                "password": "hunter2",
+                "username": "ann@bank.example",
+            }))
+        },
+        |s, a| {
+            let Some(login) = Logins::new(s).by_note(&arg(a, "id")?)? else {
+                return Ok(false);
+            };
+            // Its lines filled what was not given; the values given win.
+            assert_eq!(login.username.as_deref(), Some("ann@bank.example"));
+            assert_eq!(login.password.as_deref(), Some("hunter2"));
+            assert_eq!(login.addresses, ["https://bank.example"]);
+            assert_eq!(
+                login.one_time_code.as_deref(),
+                Some("otpauth://totp/Bank?secret=JBSWY3DPEHPK3PXP")
+            );
+            Ok(true)
+        },
+    )?;
+    // Grouped as a Login in the review.
+    let store = store();
+    let note = Notes::new(&store).capture("Bank", None, None)?.id;
+    let task = store.open_ai_task()?;
+    let out = call(
+        &store,
+        &task,
+        "make_login",
+        &json!({"id": note, "password": "x"}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    let review = store.ai_review(&task)?;
+    let (_, items) = review
+        .groups
+        .iter()
+        .find(|(kind, _)| *kind == crate::ai_task::AiChangeKind::Login)
+        .ok_or("the Logins")?;
+    let fields: Vec<&str> = items[0].changes.iter().map(|c| c.field.as_str()).collect();
+    assert!(fields.contains(&login_keys::PASSWORD), "{fields:?}");
+    // A Login already is set with set_login.
+    let again = call(&store, &task, "make_login", &json!({"id": note}))?;
+    assert!(again.is_error);
+    Ok(())
+}
+
+#[test]
+fn a_logins_values_are_set_cleared_or_left_as_they_are() -> TestResult {
+    let store = store();
+    let note = Notes::new(&store).capture("Bank", None, None)?.id;
+    let logins = Logins::new(&store);
+    logins.make(&note)?;
+    logins.set_username(&note, Some("ann"))?;
+    logins.set_password(&note, Some("old"))?;
+    logins.set_addresses(&note, &["bank.example"])?;
+    let task = store.open_ai_task()?;
+
+    let set = |args: Value| -> Made<ToolOutput> {
+        let mut all = json!({"id": note});
+        if let (Some(all), Value::Object(more)) = (all.as_object_mut(), args) {
+            all.extend(more);
+        }
+        Ok(call(&store, &task, "set_login", &all)?)
+    };
+    let out = set(
+        json!({"password": "new pass ", "addresses": ["a.example", " b.example", "a.example"]}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    let login = login_of(&store, &note)?;
+    assert_eq!(login.username.as_deref(), Some("ann"), "left out stays");
+    assert_eq!(login.password.as_deref(), Some("new pass "), "as given");
+    assert_eq!(login.addresses, ["a.example", "b.example"]);
+
+    let out = set(json!({"username": null, "password": "", "addresses": null}))?;
+    assert!(!out.is_error, "{out:?}");
+    let login = login_of(&store, &note)?;
+    assert_eq!(
+        (login.username, login.password, login.addresses.len()),
+        (None, None, 0)
+    );
+
+    let link = "otpauth://totp/Bank:ann?secret=JBSWY3DPEHPK3PXP&issuer=Bank";
+    assert!(!set(json!({"oneTimeCode": link}))?.is_error);
+    assert_eq!(
+        login_of(&store, &note)?.one_time_code.as_deref(),
+        Some(link)
+    );
+    // What is no one-time code is refused, and the code stays.
+    for wrong in [
+        "https://bank.example",
+        "otpauth://hotp/X?secret=JBSWY3DP",
+        "not base32!",
+    ] {
+        let out = set(json!({"oneTimeCode": wrong}))?;
+        assert!(out.is_error, "{wrong}");
+    }
+    assert_eq!(
+        login_of(&store, &note)?.one_time_code.as_deref(),
+        Some(link)
+    );
+    assert!(!set(json!({"oneTimeCode": ""}))?.is_error);
+    assert_eq!(login_of(&store, &note)?.one_time_code, None);
+
+    // A password of two lines, nothing to set, and a Note no Login.
+    assert!(set(json!({"password": "a\nb"}))?.is_error);
+    assert!(set(json!({}))?.is_error);
+    let plain = Notes::new(&store).capture("Milk", None, None)?.id;
+    let out = call(
+        &store,
+        &task,
+        "set_login",
+        &json!({"id": plain, "username": "x"}),
+    )?;
+    assert!(out.is_error);
+    // Nothing reached the log.
+    assert_eq!(
+        store
+            .log_only(|| login_of(&store, &note))?
+            .password
+            .as_deref(),
+        Some("old")
+    );
+    Ok(())
+}
+
+#[test]
+fn read_note_gives_a_logins_secrets_on_the_port_only_when_asked() -> TestResult {
+    let store = store();
+    let note = Notes::new(&store).capture("Bank", None, None)?.id;
+    let logins = Logins::new(&store);
+    logins.make(&note)?;
+    logins.set_username(&note, Some("ann"))?;
+    logins.set_password(&note, Some("hunter2"))?;
+    let link = "otpauth://totp/Bank?secret=JBSWY3DPEHPK3PXP";
+    logins.set_one_time_code(&note, Some(link))?;
+    let task = store.open_ai_task()?;
+
+    let read = |args: Value| -> Made<Value> {
+        Ok(json_of(&call(&store, &task, "read_note", &args)?)?["login"].clone())
+    };
+    let plain = read(json!({"id": note}))?;
+    assert_eq!(plain["hasPassword"], json!(true));
+    assert!(plain.get("password").is_none() && plain.get("oneTimeCode").is_none());
+    assert_eq!(read(json!({"id": note, "secrets": false}))?, plain);
+    let secrets = read(json!({"id": note, "secrets": true}))?;
+    assert_eq!(secrets["password"], json!("hunter2"));
+    assert_eq!(secrets["oneTimeCode"], json!(link));
+    assert_eq!(secrets["username"], json!("ann"));
+
+    // Ask never hands them out, asked or not: the same bytes.
+    let asked = json!({"id": note, "secrets": true});
+    let without = store.read_tool("read_note", &json!({"id": note}), &utc);
+    let ask_read = store.read_tool("read_note", &asked, &utc);
+    assert_eq!(ask_read, without);
+    let mut none = None;
+    let panel = store.ask_tool("read_note", &asked, &utc, &mut none)?;
+    assert_eq!(panel, without);
+    assert!(none.is_none());
+    for out in [&ask_read, &panel] {
+        let ToolContent::Text(text) = &out.content[0] else {
+            return Err("no text".into());
+        };
+        assert!(
+            !text.contains("hunter2") && !text.contains("JBSWY3DP"),
+            "{text}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn a_login_hidden_from_ai_is_neither_made_nor_set_nor_read() -> TestResult {
+    let store = store();
+    let notes = Notes::new(&store);
+    let area = Places::new(&store).add_area("Passwords")?;
+    let filed = notes
+        .capture("Bank\npass: hunter2", Some(&area.id), None)?
+        .id;
+    let made = notes.capture("Shop", Some(&area.id), None)?.id;
+    Logins::new(&store).make(&made)?;
+    let own = notes.capture("Mail", None, None)?.id;
+    Logins::new(&store).make(&own)?;
+    store.set_hidden_from_ai(&area.id, true)?;
+    store.set_hidden_from_ai(&own, true)?;
+    let task = store.open_ai_task()?;
+    for (name, note) in [
+        ("make_login", &filed),
+        ("set_login", &made),
+        ("set_login", &own),
+    ] {
+        let out = call(&store, &task, name, &json!({"id": note, "password": "x"}))?;
+        assert!(out.is_error, "{name} {note}");
+        let read = call(
+            &store,
+            &task,
+            "read_note",
+            &json!({"id": note, "secrets": true}),
+        )?;
+        assert!(read.is_error, "read {note}");
+    }
+    assert!(store.ai_review(&task)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn stars_are_set_and_taken_off_as_pending_changes_and_listed_once_accepted() -> TestResult {
+    let store = store();
+    let notes = Notes::new(&store);
+    let places = Places::new(&store);
+    let area = places.add_area("Home")?;
+    let topic = places.add_topic(&area.id, "Garden")?;
+    let milk = notes.capture("Milk", None, None)?.id;
+    let task = store.open_ai_task()?;
+    for id in [&area.id, &topic.id, &milk] {
+        let out = call(
+            &store,
+            &task,
+            "set_favourite",
+            &json!({"id": id, "favourite": true}),
+        )?;
+        assert!(!out.is_error, "{id}: {out:?}");
+    }
+    // Read from the log alone: not listed before Accept.
+    let listed = |store: &Store| -> Made<Value> {
+        let task = store.open_ai_task()?;
+        json_of(&call(store, &task, "list_favourites", &json!({}))?)
+    };
+    let none = json_of(&call(&store, &task, "list_favourites", &json!({}))?)?;
+    assert_eq!(none, json!({"areas": [], "notes": [], "topics": []}));
+    let review = store.ai_review(&task)?;
+    let items: Vec<_> = review.groups.iter().flat_map(|(_, items)| items).collect();
+    assert_eq!(items.len(), 3);
+    assert_eq!(
+        items
+            .iter()
+            .find(|i| i.entity.ends_with(&milk))
+            .and_then(|i| i.note.clone()),
+        Some(milk.clone()),
+        "a star on a Note opens it"
+    );
+    store.accept_pending(&task)?;
+    assert!(
+        store.is_starred(&area.id)? && store.is_starred(&topic.id)? && store.is_starred(&milk)?
+    );
+    let all = listed(&store)?;
+    assert_eq!(all["areas"][0]["id"], json!(area.id));
+    assert_eq!(all["topics"][0]["id"], json!(topic.id));
+    assert_eq!(all["topics"][0]["area"], json!(area.id));
+    assert_eq!(all["notes"][0]["id"], json!(milk));
+
+    // Off and on again in one task is no change; on and off again in
+    // another, neither.
+    let task = store.open_ai_task()?;
+    for on in [false, true] {
+        let out = call(
+            &store,
+            &task,
+            "set_favourite",
+            &json!({"id": milk, "favourite": on}),
+        )?;
+        assert!(!out.is_error, "{out:?}");
+    }
+    assert!(store.ai_review(&task)?.is_empty());
+    store.decline_pending(&task)?;
+    let bread = notes.capture("Bread", None, None)?.id;
+    let task = store.open_ai_task()?;
+    for on in [true, false] {
+        let out = call(
+            &store,
+            &task,
+            "set_favourite",
+            &json!({"id": bread, "favourite": on}),
+        )?;
+        assert!(!out.is_error, "{out:?}");
+    }
+    assert!(store.ai_review(&task)?.is_empty());
+    // Taking the star off waits for Accept too.
+    let out = call(
+        &store,
+        &task,
+        "set_favourite",
+        &json!({"id": milk, "favourite": false}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    assert!(store.is_starred(&milk)?);
+    store.accept_pending(&task)?;
+    assert!(!store.is_starred(&milk)?);
+    // What is no Area, Topic or Note is not starred.
+    let task = store.open_ai_task()?;
+    let out = call(
+        &store,
+        &task,
+        "set_favourite",
+        &json!({"id": "note:none", "favourite": true}),
+    )?;
+    assert!(out.is_error);
+    Ok(())
+}
+
+#[test]
+fn what_is_hidden_from_ai_is_neither_starred_nor_listed_as_a_favourite() -> TestResult {
+    let store = store();
+    let notes = Notes::new(&store);
+    let places = Places::new(&store);
+    let area = places.add_area("Diary")?;
+    let topic = places.add_topic(&area.id, "Dreams")?;
+    let note = notes.capture("Dear diary", Some(&topic.id), None)?.id;
+    let own = notes.capture("Tax", None, None)?.id;
+    for id in [&area.id, &topic.id, &note, &own] {
+        store.set_starred(id, true)?;
+    }
+    store.set_hidden_from_ai(&area.id, true)?;
+    store.set_hidden_from_ai(&own, true)?;
+    let task = store.open_ai_task()?;
+    let listed = json_of(&call(&store, &task, "list_favourites", &json!({}))?)?;
+    assert_eq!(listed, json!({"areas": [], "notes": [], "topics": []}));
+    for id in [&area.id, &topic.id, &note, &own] {
+        for on in [false, true] {
+            let out = call(
+                &store,
+                &task,
+                "set_favourite",
+                &json!({"id": id, "favourite": on}),
+            )?;
+            assert!(out.is_error, "{id} {on}");
+        }
+    }
+    assert!(store.ai_review(&task)?.is_empty());
     Ok(())
 }

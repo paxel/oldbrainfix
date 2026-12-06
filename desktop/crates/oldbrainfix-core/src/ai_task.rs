@@ -24,9 +24,11 @@ use std::thread::ThreadId;
 
 use chrono::{DateTime, Utc};
 
-use crate::checklists::{Checklists, keys as line_keys};
+use crate::checklists::{Checklists, keys as line_keys, parse_list_kind};
 use crate::entry::Entry;
+use crate::favourites::keys as star_keys;
 use crate::frogs::keys as frog_keys;
+use crate::logins::keys as login_keys;
 use crate::notes::keys as note_keys;
 use crate::pending::{GiveWay, PendingDraft, unit_fields};
 use crate::places::keys as place_keys;
@@ -44,11 +46,12 @@ pub const AI_TASK_KIND: &str = "ai-task";
 /// user can do with Notes, Areas, Topics, Merges, the trash, Importance,
 /// Routines and Reminders with the user's own Heads-ups (obf-1046), and
 /// the set-up of Tallies, Sessions, Checklists, Shopping Lists and Frogs
-/// (#168). Not a role, a block, an Override, a Sent Item's link, a
-/// Profile, nor a photo or recording; and none of the user's own data: no
-/// check-off, Tally entry, tick of a Line or Box, Session pick nor eaten
-/// Frog.
-const NOTE_FIELDS: [&str; 17] = [
+/// (#168), a Login's username, password, addresses and one-time code
+/// (obf-1260), never its passkeys, and the user's own stars. Not a role,
+/// a block, an Override, a Sent Item's link, a Profile, nor a photo or
+/// recording; and none of the user's own data: no check-off, Tally
+/// entry, tick of a Line or Box, Session pick nor eaten Frog.
+const NOTE_FIELDS: [&str; 21] = [
     note_keys::TYPE,
     note_keys::CAPTURED,
     note_keys::TEXT,
@@ -66,6 +69,10 @@ const NOTE_FIELDS: [&str; 17] = [
     tally_keys::BAR,
     tally_keys::SETS,
     tally_keys::SET_COUNT,
+    login_keys::USERNAME,
+    login_keys::PASSWORD,
+    login_keys::ADDRESSES,
+    login_keys::ONE_TIME_CODE,
 ];
 /// The keys of a Tally's field on its Note, `tally:<field id>:<key>`.
 const TALLY_FIELD_KEYS: [&str; 6] = [
@@ -132,6 +139,11 @@ const AGENDA_FIELDS: [&str; 2] = [shopping_keys::AGENDA, line_keys::AGENDA];
 const HEADS_UPS_TYPE: &str = "headsups";
 /// The user's own Heads-ups of a Routine: its offsets.
 const HEADS_UPS_FIELDS: [&str; 1] = [heads_up_keys::HEADS_UPS];
+/// The type of the user's own star on an Area, Topic or Note, the entity
+/// `star:<id>` ([`star_keys::PREFIX`], obf-1208, obf-1260).
+const STAR_TYPE: &str = "star";
+/// The user's own star: whether it is set.
+const STAR_FIELDS: [&str; 1] = [star_keys::STARRED];
 
 /// The fields of a Note's or Section's Capture Context, which an AI Task
 /// only ever removes (ADR 0037): it never says where or when something
@@ -199,7 +211,7 @@ impl Drop for ScopeEnd<'_> {
 /// What a group of the review holds (#112, #168): the Notes added, filed,
 /// merged, moved to the trash or back, whose text or Importance changed,
 /// the Tallies set up, the Checklists and Shopping Lists with their
-/// Lines, the Frogs, the Routines and Reminders changed, the Sessions,
+/// Lines, the Logins made and their values set (obf-1260), the Frogs, the Routines and Reminders changed, the Sessions,
 /// the Areas and Topics changed, and anything else. In the order the
 /// review shows them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -213,6 +225,7 @@ pub enum AiChangeKind {
     NoteImportance,
     Tally,
     List,
+    Login,
     Frog,
     Routine,
     Session,
@@ -267,6 +280,13 @@ fn kind_of(ty: &str, made: bool, session: bool, field: &str, after: Option<&str>
     match ty {
         "note" if is_tally_field(field) => AiChangeKind::Tally,
         "note" if session_keys::is_setup(field) => AiChangeKind::Session,
+        "note" if login_keys::FROM_TEXT.contains(&field) => AiChangeKind::Login,
+        "note"
+            if field == line_keys::KIND
+                && parse_list_kind(after).map(|(kind, _)| kind) == Some(login_keys::LOGIN) =>
+        {
+            AiChangeKind::Login
+        }
         "note" if field == line_keys::KIND => AiChangeKind::List,
         "note" if made => AiChangeKind::NoteAdded,
         "note" => match field {
@@ -426,6 +446,7 @@ impl Store {
             frog_keys::TYPE_FROG => &FROG_FIELDS,
             AGENDA_TYPE => &AGENDA_FIELDS,
             HEADS_UPS_TYPE => &HEADS_UPS_FIELDS,
+            STAR_TYPE => &STAR_FIELDS,
             _ => &[],
         };
         let context = matches!(ty, "note" | "section") && CONTEXT_FIELDS.contains(&field);
@@ -506,6 +527,12 @@ impl Store {
                 let routine = entity.split_once(':').map_or("", |(_, routine)| routine);
                 Routines::new(self).by_id(routine)?.is_some()
             }
+            // The user's own star (obf-1260), whatever their role: set as
+            // the apps offer it, taken off always.
+            STAR_TYPE => {
+                let starred = entity.split_once(':').map_or("", |(_, id)| id);
+                value.is_none() || self.may_star(starred)?
+            }
             "area" => made || self.may_manage(Some(entity))?,
             "topic" => {
                 (made || self.may_manage(self.area_of(entity)?.as_deref())?)
@@ -572,6 +599,11 @@ impl Store {
                     self.current(entity, note_keys::NOTE)?
                 }
                 AGENDA_TYPE => entity.split_once(':').map(|(_, note)| note.to_string()),
+                // A star on a Note opens it (obf-1260).
+                STAR_TYPE => entity
+                    .split_once(':')
+                    .map(|(_, id)| id.to_string())
+                    .filter(|id| id.starts_with("note:")),
                 HEADS_UPS_TYPE => match entity.split_once(':') {
                     Some((_, routine)) => self.current(routine, routine_keys::NOTE)?,
                     None => None,

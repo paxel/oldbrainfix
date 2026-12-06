@@ -12,8 +12,10 @@
 //! Session's picks and the eaten Frogs, is only read, each with its date.
 //! Nothing reaches other people: no sending, sharing, Profile cards nor
 //! blocking, and settings are only read. Of a Login they read its
-//! username and addresses, never its password, one-time code or
-//! passkeys (ADR 0064), and no tool writes one.
+//! username and addresses, its password and one-time code only when
+//! `read_note` is asked for them, never its passkeys; they make a Note a
+//! Login and set its values (obf-1260). They star and unstar Areas,
+//! Topics and Notes, the user's Favourites.
 
 use std::io::Cursor;
 
@@ -29,12 +31,14 @@ use crate::checklists::{
     Checklists, LineChecks, keys as checklist_keys, list_of_text, parse_list_kind,
 };
 use crate::entry::{dart_iso, parse_time};
+use crate::favourites::keys as favourite_keys;
 use crate::frogs::Frogs;
 use crate::imports::Imports;
 use crate::logins::{Logins, keys as login_keys};
 use crate::note_history::NoteHistory;
 use crate::note_kinds;
 use crate::notes::{Attachment, CapturedDetail, Importance, Note, Notes};
+use crate::one_time_codes::OneTimeCode;
 use crate::people::PersonFilter;
 use crate::person_settings::PersonSettings;
 use crate::places::{NotesGo, Places};
@@ -191,9 +195,12 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "read_note",
-            "Reads one Note in full: its text and its format (textFormat: plain, markdown for formatted text, or code for a text shown as written in a fixed-width font) with a Code text's language (codeLanguage: the scope of the grammar it is coloured by, such as source.rust, or null), Sections, Transcripts of its recordings, Photo Texts, photos, attached files (attachments: each file's hash, name, media type, size, pages when counted, and its Attachment Text, the text read out of it, cut after 4000 characters with its whole length in textLength; textState says read, empty when none was found, waiting while it is still to be read, fromComputer while the user's computer is still to read it, removed when the user removed it, or none for a kind of file without text; fileRemoved marks a file the user removed while its text stays), Capture Context, Boxes, Routines and Reminders with each Session's pool, count and picking rule, and its kind with its parts: for every kind but a plain Note its name (the text's first line, shown as its title) and description (the rest of the text, shown small under the name), a Tally's fields, a Session's setup (its pool, count, weekday counts and picking rule) with the Routines that run it, the Lines of a Checklist or Shopping List (on a Shopping List also those checked Once today, marked gone, as they stay struck through on the Agenda for the day), how a Shopping List or a Checklist without a Routine shows on the user's own Agenda (agenda: off, count or lines), a Login's username and addresses (web addresses and domains, apps as androidapp:// and their package) with whether it holds a password, a one-time code and a passkey, which are never read here, and its Frogs. A Note copied from a Pack another person sent, kept with its \"From\" badge, names that person under from. A Note an Import made names under importedFrom the path of its file inside the folder or export imported (path) and the Area that Import made (importArea), where a second Import of the same source adds only what is missing; it cannot be changed here. A Note taken from an AXT file another app or one of the user's Devices wrote names under axtFrom the key of the app that signed it (sender, hexadecimal), the record's id, its type and the version taken; it cannot be changed here.",
+            "Reads one Note in full: its text and its format (textFormat: plain, markdown for formatted text, or code for a text shown as written in a fixed-width font) with a Code text's language (codeLanguage: the scope of the grammar it is coloured by, such as source.rust, or null), Sections, Transcripts of its recordings, Photo Texts, photos, attached files (attachments: each file's hash, name, media type, size, pages when counted, and its Attachment Text, the text read out of it, cut after 4000 characters with its whole length in textLength; textState says read, empty when none was found, waiting while it is still to be read, fromComputer while the user's computer is still to read it, removed when the user removed it, or none for a kind of file without text; fileRemoved marks a file the user removed while its text stays), Capture Context, Boxes, Routines and Reminders with each Session's pool, count and picking rule, and its kind with its parts: for every kind but a plain Note its name (the text's first line, shown as its title) and description (the rest of the text, shown small under the name), a Tally's fields, a Session's setup (its pool, count, weekday counts and picking rule) with the Routines that run it, the Lines of a Checklist or Shopping List (on a Shopping List also those checked Once today, marked gone, as they stay struck through on the Agenda for the day), how a Shopping List or a Checklist without a Routine shows on the user's own Agenda (agenda: off, count or lines), a Login's username and addresses (web addresses and domains, apps as androidapp:// and their package) with whether it holds a password, a one-time code and a passkey, its password and one-time code link (oneTimeCode) only with secrets, never a passkey, and its Frogs. A Note copied from a Pack another person sent, kept with its \"From\" badge, names that person under from. A Note an Import made names under importedFrom the path of its file inside the folder or export imported (path) and the Area that Import made (importArea), where a second Import of the same source adds only what is missing; it cannot be changed here. A Note taken from an AXT file another app or one of the user's Devices wrote names under axtFrom the key of the app that signed it (sender, hexadecimal), the record's id, its type and the version taken; it cannot be changed here.",
             true,
-            json!({"id": id("Note")}),
+            json!({
+                "id": id("Note"),
+                "secrets": {"description": "A Login's password and one-time code too", "type": "boolean"},
+            }),
             &["id"],
         ),
         tool(
@@ -222,6 +229,13 @@ pub fn tools() -> Vec<Value> {
         tool(
             "list_places",
             "Lists the Areas in the person's own order, a setting of the person kept on all of their own Devices that cannot be changed here (Areas missing from it, such as new ones, come last by name), with their Topics, and whether each Area is shared and what this Device may do there.",
+            true,
+            json!({}),
+            &[],
+        ),
+        tool(
+            "list_favourites",
+            "Lists the Areas, Topics and Notes the user starred, their own on all their Devices. A star set_favourite drafted shows only once accepted.",
             true,
             json!({}),
             &[],
@@ -499,6 +513,7 @@ pub fn tools() -> Vec<Value> {
         ),
     ];
     all.extend(set_up_tools());
+    all.extend(login_tools());
     all.extend(data_tools());
     all
 }
@@ -737,6 +752,52 @@ fn set_up_tools() -> Vec<Value> {
             false,
             json!({"id": id("Note")}),
             &["id"],
+        ),
+    ]
+}
+
+/// The values of a Login `set_login` sets.
+const LOGIN_VALUES: [&str; 4] = ["username", "password", "addresses", "oneTimeCode"];
+
+/// A Login's values as `make_login` and `set_login` take them.
+fn login_properties() -> Value {
+    let text = |what: &str| json!({"description": what, "type": ["string", "null"]});
+    json!({
+        "addresses": {"description": "Its web addresses, domains and apps (androidapp://<package>); null or empty for none", "items": {"type": "string"}, "type": ["array", "null"]},
+        "id": string("The id of the Note"),
+        "oneTimeCode": text("Its one-time code: an otpauth:// link or the base32 secret; null or empty for none"),
+        "password": text("Its password, as given; null or empty for none"),
+        "username": text("Its username; null or empty for none"),
+    })
+}
+
+/// The tools that make a Note a Login and set its values (obf-1260), and
+/// star what the user keeps among their Favourites.
+fn login_tools() -> Vec<Value> {
+    vec![
+        tool(
+            "make_login",
+            "Makes a Note a Login: its lines with a label (user:, pass:, otp:, url:) or an address fill its values, then the values given replace them.",
+            false,
+            login_properties(),
+            &["id"],
+        ),
+        tool(
+            "set_login",
+            "Sets a Login's username, password, addresses or one-time code; what is left out stays.",
+            false,
+            login_properties(),
+            &["id"],
+        ),
+        tool(
+            "set_favourite",
+            "Stars an Area, Topic or Note among the user's Favourites, or takes the star off.",
+            false,
+            json!({
+                "favourite": {"description": "true to star it, false to take the star off", "type": "boolean"},
+                "id": string("The id of the Area, Topic or Note"),
+            }),
+            &["id", "favourite"],
         ),
     ]
 }
@@ -1343,7 +1404,7 @@ impl Store {
         // What is Hidden from AI does not exist for it (#267, ADR 0049).
         let done = self.for_ai(|| {
             if reads_only(name) {
-                self.ai_read(name, args, wall)
+                self.ai_read_as(name, args, wall, true)
             } else {
                 self.drafting(task, || self.ai_change(name, args, wall))
                     .map(|value| ToolOutput::json(&value))
@@ -1537,7 +1598,22 @@ impl Store {
         })
     }
 
+    /// A tool that only reads, as Ask has it: never a Login's secrets.
     fn ai_read(&self, name: &str, args: &Value, wall: &WallClock) -> Result<ToolOutput> {
+        self.ai_read_as(name, args, wall, false)
+    }
+
+    /// A tool that only reads; `port` for the AI port's own, where
+    /// `read_note` hands out a Login's password and one-time code when
+    /// asked with `secrets` (obf-1260). Ask never does: its model may be
+    /// a provider's.
+    fn ai_read_as(
+        &self,
+        name: &str,
+        args: &Value,
+        wall: &WallClock,
+        port: bool,
+    ) -> Result<ToolOutput> {
         let notes = Notes::new(self);
         Ok(match name {
             "list_notes" => {
@@ -1683,22 +1759,31 @@ impl Store {
                     }
                     all.insert("lines".into(), lines);
                     // A Login's username and addresses, and only whether
-                    // it holds its secrets: never the password, the
-                    // one-time code or a passkey (obf-1195, ADR 0064).
+                    // it holds its secrets (obf-1195, ADR 0064); the
+                    // password and the one-time code only on the AI port
+                    // asked with secrets (obf-1260), a passkey never.
                     let login = match kind.kind {
                         LOGIN => Logins::new(self).by_note(id)?,
                         _ => None,
                     };
+                    let secrets = port && args.get("secrets") == Some(&Value::Bool(true));
                     all.insert(
                         "login".into(),
                         match login {
-                            Some(login) => json!({
-                                "addresses": login.addresses,
-                                "hasOneTimeCode": login.one_time_code.is_some(),
-                                "hasPasskey": !login.passkeys.is_empty(),
-                                "hasPassword": login.password.is_some(),
-                                "username": login.username,
-                            }),
+                            Some(login) => {
+                                let mut shown = json!({
+                                    "addresses": login.addresses,
+                                    "hasOneTimeCode": login.one_time_code.is_some(),
+                                    "hasPasskey": !login.passkeys.is_empty(),
+                                    "hasPassword": login.password.is_some(),
+                                    "username": login.username,
+                                });
+                                if let (true, Some(values)) = (secrets, shown.as_object_mut()) {
+                                    values.insert("oneTimeCode".into(), json!(login.one_time_code));
+                                    values.insert("password".into(), json!(login.password));
+                                }
+                                shown
+                            }
                             None => Value::Null,
                         },
                     );
@@ -1798,6 +1883,22 @@ impl Store {
                     }));
                 }
                 ToolOutput::json(&Value::Array(out))
+            }
+            "list_favourites" => {
+                // As the place Favourites lists them; what is Hidden from
+                // AI does not exist here, and the desktop has no Area
+                // Locks.
+                let starred = self.favourites(&HashSet::new())?;
+                let place = |id: &str, name: &str| json!({"id": id, "name": name});
+                ToolOutput::json(&json!({
+                    "areas": starred.areas.iter().map(|a| place(&a.id, &a.name)).collect::<Vec<_>>(),
+                    "notes": starred.notes.iter().map(found_json).collect::<Vec<_>>(),
+                    "topics": starred
+                        .topics
+                        .iter()
+                        .map(|t| json!({"area": t.area_id, "id": t.id, "name": t.name}))
+                        .collect::<Vec<_>>(),
+                }))
             }
             "list_code_languages" => {
                 let all: Vec<Value> = PersonSettings::new(self)
@@ -2499,8 +2600,9 @@ impl Store {
         Ok(json!({"id": made, "pending": PENDING}))
     }
 
-    /// One set-up of a Tally, Session, Checklist, Shopping List or Frog,
-    /// inside [`Store::drafting`]; what it made, by id.
+    /// One set-up of a Tally, Session, Checklist, Shopping List, Frog or
+    /// Login, or a star (obf-1260), inside [`Store::drafting`]; what it
+    /// made, by id.
     fn ai_set_up(&self, name: &str, args: &Value, wall: &WallClock) -> Result<Value> {
         let tallies = Tallies::new(self);
         let sessions = Sessions::new(self);
@@ -2860,8 +2962,112 @@ impl Store {
                 }
                 done(note)
             }
+            "make_login" => {
+                let note = id()?;
+                let logins = Logins::new(self);
+                if logins.is_login(note)? {
+                    return Err(Error::Invalid(format!(
+                        "{note} is a Login already: set_login sets its values"
+                    )));
+                }
+                logins.make(note)?;
+                self.ai_set_login(note, args)?;
+                done(note)
+            }
+            "set_login" => {
+                let note = id()?;
+                if !Logins::new(self).is_login(note)? {
+                    return Err(Error::Invalid(format!(
+                        "not a Login: {note}; make_login makes one"
+                    )));
+                }
+                if LOGIN_VALUES.iter().all(|key| args.get(key).is_none()) {
+                    return Err(Error::Invalid(format!(
+                        "nothing to set: give {}",
+                        LOGIN_VALUES.join(", ")
+                    )));
+                }
+                self.ai_set_login(note, args)?;
+                done(note)
+            }
+            "set_favourite" => {
+                let starred = id()?;
+                let on = args
+                    .get("favourite")
+                    .and_then(Value::as_bool)
+                    .ok_or_else(|| Error::Invalid("favourite is missing".into()))?;
+                // What is Hidden from AI does not exist for it (#267).
+                if self.ai_hides(starred)? || (on && !self.may_star(starred)?) {
+                    return Err(Error::Invalid(format!(
+                        "not an Area, Topic or Note: {starred}"
+                    )));
+                }
+                // Read with this task's drafts, as a star is written as
+                // the screens write it (Store::set_starred) but read from
+                // the log alone: a second call undoes the first.
+                let entity = favourite_keys::of(starred);
+                let value = on.then_some(favourite_keys::ON);
+                if self.current(&entity, favourite_keys::STARRED)?.as_deref() != value {
+                    self.append(&entity, favourite_keys::STARRED, value, None)?;
+                }
+                done(starred)
+            }
             _ => return Err(Error::Invalid(format!("no tool {name}"))),
         })
+    }
+
+    /// Sets the values `args` gives on the Login `note` (obf-1260): a
+    /// value null or empty takes it off, one left out stays. A one-time
+    /// code is taken as the screens take it typed or pasted
+    /// ([`OneTimeCode::link_of`]), under the Login's name.
+    fn ai_set_login(&self, note: &str, args: &Value) -> Result<()> {
+        let logins = Logins::new(self);
+        // `None` when left out, `Some(None)` for none.
+        let given = |key: &str| -> Result<Option<Option<&str>>> {
+            match args.get(key) {
+                None => Ok(None),
+                Some(Value::Null) => Ok(Some(None)),
+                Some(Value::String(value)) => Ok(Some(Some(value.as_str()))),
+                Some(_) => Err(Error::Invalid(format!("{key} is no text"))),
+            }
+        };
+        if let Some(username) = given("username")? {
+            logins.set_username(note, username)?;
+        }
+        if let Some(password) = given("password")? {
+            logins.set_password(note, password)?;
+        }
+        match args.get("addresses") {
+            None => {}
+            Some(Value::Null) => logins.set_addresses(note, &[])?,
+            Some(Value::Array(all)) => {
+                let addresses = all
+                    .iter()
+                    .map(|a| {
+                        a.as_str()
+                            .ok_or_else(|| Error::Invalid(format!("not an address: {a}")))
+                    })
+                    .collect::<Result<Vec<_>>>()?;
+                logins.set_addresses(note, &addresses)?;
+            }
+            Some(_) => return Err(Error::Invalid("addresses needs a list".into())),
+        }
+        if let Some(code) = given("oneTimeCode")? {
+            match code.filter(|c| !c.trim().is_empty()) {
+                None => logins.set_one_time_code(note, None)?,
+                Some(typed) => {
+                    let name = Notes::new(self)
+                        .by_id(note)?
+                        .map(|n| note_kinds::name(&n.text).trim().to_string())
+                        .unwrap_or_default();
+                    let link = OneTimeCode::link_of(typed, &name).map_err(|problem| {
+                        Error::Invalid(format!("no one-time code: {}", problem.name()))
+                    })?;
+                    logins.set_one_time_code(note, Some(&link))?;
+                }
+            }
+        }
+        Ok(())
     }
 
     /// Adds the field `field` asks for to the Note `note`, its target
