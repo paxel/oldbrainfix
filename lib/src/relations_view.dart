@@ -121,10 +121,10 @@ void removeRelation(BuildContext context, Store store, Relation relation) {
   });
 }
 
-/// The Relations of a Note at its end in the editor (obf-1237), headed
-/// "Relations" in the weak colour as [LinkedFrom]: each as its kind in
-/// words and the other Note's first line, its note under it; a tap opens
-/// the other Note. Those whose holder is in [removable] have a remove
+/// The Relations of a Note at its end in the editor (obf-1237), but its
+/// parts, which show above it (obf-1238), headed "Related" in the weak
+/// colour as [LinkedFrom]: each as its kind in words and the other
+/// Note's first line, its note under it; a tap opens the other Note. Those whose holder is in [removable] have a remove
 /// button, [onRemove]. Nothing while there are none.
 class RelationsPart extends StatelessWidget {
   final List<ShownRelation> relations;

@@ -42,6 +42,12 @@ pub mod keys {
     pub const MAX_NOTE_BYTES: usize = 4096;
     pub const MAX_KIND_BYTES: usize = 256;
     pub const MAX_PER_NOTE: usize = 256;
+    /// The order of a Note's parts as one document shows them (obf-1238,
+    /// ADR 0073), on the Note they are part of: their Note ids joined by
+    /// `,`, as a Session's pool; null for none. A field of that Note, so
+    /// it syncs and is judged as any edit of it. Not under [`PREFIX`]: it
+    /// is no Relation.
+    pub const PARTS_ORDER: &str = "parts:order";
 
     /// The field of the Relation `relation_id`.
     pub fn of(relation_id: &str) -> String {
@@ -219,6 +225,127 @@ impl<'a> Relations<'a> {
         Ok(out)
     }
 
+    /// The parts of the Note `note_id` as one document shows them under
+    /// it (obf-1238, ADR 0073): the Notes holding a Relation
+    /// [`kinds::PART_OF`] to it that [`Relations::of`] shows, each once,
+    /// by its Relation of the lowest id. Those [`keys::PARTS_ORDER`]
+    /// names come first in its order, the others after them by their
+    /// capture, oldest first, then their id.
+    pub fn parts_of(&self, note_id: &str, closed: &HashSet<String>) -> Result<Vec<ShownRelation>> {
+        let mut seen = HashSet::new();
+        let mut parts: Vec<ShownRelation> = self
+            .of(note_id, closed)?
+            .into_iter()
+            .filter(|r| {
+                !r.outgoing && r.relation.kind == kinds::PART_OF && seen.insert(r.other.id.clone())
+            })
+            .collect();
+        if parts.len() < 2 {
+            return Ok(parts);
+        }
+        let mut rank: HashMap<String, usize> = HashMap::new();
+        for id in self.parts_order_of(note_id)? {
+            let next = rank.len();
+            rank.entry(id).or_insert(next);
+        }
+        parts.sort_by(
+            |a, b| match (rank.get(&a.other.id), rank.get(&b.other.id)) {
+                (Some(ra), Some(rb)) => ra.cmp(rb),
+                (Some(_), None) => Ordering::Less,
+                (None, Some(_)) => Ordering::Greater,
+                (None, None) => a
+                    .other
+                    .captured
+                    .cmp(&b.other.captured)
+                    .then_with(|| utf16_cmp(&a.other.id, &b.other.id)),
+            },
+        );
+        Ok(parts)
+    }
+
+    /// The Relations of the Note `note_id` that [`Relations::of`] shows
+    /// apart from its parts ([`Relations::parts_of`]): what its "Related"
+    /// row lists (obf-1238).
+    pub fn related_of(
+        &self,
+        note_id: &str,
+        closed: &HashSet<String>,
+    ) -> Result<Vec<ShownRelation>> {
+        Ok(self
+            .of(note_id, closed)?
+            .into_iter()
+            .filter(|r| r.outgoing || r.relation.kind != kinds::PART_OF)
+            .collect())
+    }
+
+    /// The Note ids [`keys::PARTS_ORDER`] of the Note `note_id` names, as
+    /// its current value holds them, whether they are its parts or not.
+    pub fn parts_order_of(&self, note_id: &str) -> Result<Vec<String>> {
+        Ok(read_parts_order(
+            self.store.current(note_id, keys::PARTS_ORDER)?.as_deref(),
+        ))
+    }
+
+    /// Whether this Device may set the order of the parts of the Note
+    /// `note_id`: it is neither in the trash nor merged and this Device
+    /// may change it.
+    pub fn may_order_parts(&self, note_id: &str) -> Result<bool> {
+        Ok(match Notes::new(self.store).by_id(note_id)? {
+            Some(note) => {
+                !note.is_trashed() && !note.is_merged() && self.store.may_change(note_id)?
+            }
+            None => false,
+        })
+    }
+
+    /// Sets the order of the parts of the Note `note_id` to `order`, Note
+    /// ids of its parts ([`Relations::parts_of`]) as this reader sees
+    /// them. The ids its order named before that `order` leaves out keep
+    /// their places, so a part this reader does not see stays where it
+    /// was; those of `order` take the places its ids had, in its order,
+    /// and the rest of them go after. Writes nothing where that is the
+    /// order already. Refused for an id twice or one that is none of its
+    /// parts, and where [`Relations::may_order_parts`] says no.
+    pub fn order_parts(&self, note_id: &str, order: &[String]) -> Result<()> {
+        if !self.may_order_parts(note_id)? {
+            return Err(Error::Invalid(format!("{note_id} may not be changed")));
+        }
+        let parts: HashSet<String> = self
+            .parts_of(note_id, &HashSet::new())?
+            .into_iter()
+            .map(|r| r.other.id)
+            .collect();
+        let given: HashSet<&String> = order.iter().collect();
+        if given.len() != order.len() || !given.iter().all(|id| parts.contains(*id)) {
+            return Err(Error::Invalid(format!("not the parts of {note_id}")));
+        }
+        let mut before: Vec<String> = Vec::new();
+        for id in self.parts_order_of(note_id)? {
+            if !before.contains(&id) {
+                before.push(id);
+            }
+        }
+        let mut rest = order.iter();
+        let mut out: Vec<String> = Vec::new();
+        for id in before {
+            if given.contains(&id) {
+                if let Some(next) = rest.next() {
+                    out.push(next.clone());
+                }
+            } else {
+                out.push(id);
+            }
+        }
+        out.extend(rest.cloned());
+        let value = (!out.is_empty()).then(|| out.join(","));
+        if value == self.store.current(note_id, keys::PARTS_ORDER)? {
+            return Ok(());
+        }
+        self.store
+            .append(note_id, keys::PARTS_ORDER, value.as_deref(), None)?;
+        Ok(())
+    }
+
     /// The Relations the Note `note_id` holds as the log has them,
     /// whatever their other Note, by their id.
     pub fn held_by(&self, note_id: &str) -> Result<Vec<Relation>> {
@@ -354,6 +481,17 @@ impl<'a> Relations<'a> {
             Ok(index)
         })
     }
+}
+
+/// The Note ids a value of [`keys::PARTS_ORDER`] names, in its order;
+/// an empty name is none.
+pub fn read_parts_order(value: Option<&str>) -> Vec<String> {
+    value
+        .unwrap_or("")
+        .split(',')
+        .filter(|id| !id.is_empty())
+        .map(str::to_string)
+        .collect()
 }
 
 /// The order of two kinds as [`Relations::of`] shows them.

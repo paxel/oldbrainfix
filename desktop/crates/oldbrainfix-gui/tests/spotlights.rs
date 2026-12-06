@@ -30,6 +30,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::NodeT;
 use egui_kittest::kittest::Queryable;
 use oldbrainfix_core::logins::Logins;
+use oldbrainfix_core::relations::{Relations, kinds};
 use oldbrainfix_core::{
     DeviceSettings, Notes, PersonSettings, Places, SigningKey, Store, parse_time,
 };
@@ -192,7 +193,8 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
             "note-show-formatted",
             "note-rich-paste",
             "note-split",
-            "note-relate"
+            "note-relate",
+            "note-parts"
         ]
     );
     assert_eq!(
@@ -955,5 +957,34 @@ fn the_note_dialogs_tour_points_at_relate_to() -> TestResult {
     let shown = walk(&mut harness)?;
     assert!(shown.contains(&"note-relate"), "{shown:?}");
     assert!(!due(&store, spotlight::NOTE_DIALOG)?.contains(&"note-relate"));
+    Ok(())
+}
+
+#[test]
+fn the_note_dialogs_tour_points_at_a_parts_handle() -> TestResult {
+    // obf-1238: the tip on the first part below a Note, where its parts
+    // have their handles; none on a Note with one part, which has none.
+    let store = store()?;
+    let notes = Notes::new(&store);
+    let trip = notes.capture("Paris trip", None, None)?;
+    let relations = Relations::new(&store);
+    let day = notes.capture("Day one", None, None)?;
+    relations.relate(&day.id, &trip.id, kinds::PART_OF, "")?;
+    let mut harness = window(&store, Selection::Unsorted)?;
+    click(&mut harness, "Skip")?;
+    harness.state_mut().edit_note(&trip.id);
+    harness.run();
+    let shown = walk(&mut harness)?;
+    assert!(!shown.contains(&"note-parts"), "{shown:?}");
+    assert!(due(&store, spotlight::NOTE_DIALOG)?.contains(&"note-parts"));
+    let two = notes.capture("Day two", None, None)?;
+    relations.relate(&two.id, &trip.id, kinds::PART_OF, "")?;
+    harness.state_mut().close_note();
+    harness.run();
+    harness.state_mut().edit_note(&trip.id);
+    harness.run();
+    let shown = walk(&mut harness)?;
+    assert!(shown.contains(&"note-parts"), "{shown:?}");
+    assert!(!due(&store, spotlight::NOTE_DIALOG)?.contains(&"note-parts"));
     Ok(())
 }

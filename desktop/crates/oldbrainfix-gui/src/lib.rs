@@ -85,6 +85,7 @@ pub mod occurrence_answers;
 pub mod older_app;
 pub mod open_with;
 pub mod pack_view;
+pub mod parts_view;
 pub mod paste;
 pub mod person_view;
 pub mod photo_out;

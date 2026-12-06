@@ -43,6 +43,7 @@ const _new110 = {
     'editor-rich-paste',
     'editor-split',
     'editor-relate',
+    'editor-parts',
   ],
 };
 
@@ -895,6 +896,35 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SpotlightTip), findsNothing);
       expect(_seen(store, 'editor'), contains('editor-relate'));
+    });
+
+    testWidgets('the Note editor explains the parts below a Note at its '
+        'first part (obf-1238)', (tester) async {
+      store.starterSetOffered = true;
+      final trip = Notes(store).capture('Trip to Rome').id;
+      for (final day in ['Day one', 'Day two']) {
+        Relations(store)
+            .relate(Notes(store).capture(day).id, trip, RelationKinds.partOf);
+      }
+      seedSpotlights(store, firstStartDue: false);
+      markAllSpotlightsSeen(store);
+      store.removeLocalSetting(spotlightKey('editor'));
+      markSpotlightsSeen(store, 'editor', [
+        for (final item in spotlightManifest['editor']!)
+          if (item.id != 'editor-parts') item.id,
+      ]);
+      await start(tester);
+      await tester.tap(find.byKey(const ValueKey('browse')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(en.allNotesTitle));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.textContaining('Trip to Rome').first);
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotEditorParts), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SpotlightTip), findsNothing);
+      expect(_seen(store, 'editor'), contains('editor-parts'));
     });
 
     testWidgets('on a quiet day the Quiet today tip does not show, and '

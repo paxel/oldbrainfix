@@ -52,7 +52,7 @@ use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 43] = [
+const SCENARIOS: [&str; 44] = [
     "added-grammars",
     "area-order",
     "area-order-shown",
@@ -82,6 +82,7 @@ const SCENARIOS: [&str; 43] = [
     "merge-kinds",
     "not-today",
     "notes",
+    "parts",
     "passwords",
     "place-merge",
     "places",
@@ -2532,6 +2533,137 @@ fn relations_read_as_the_dart_core_reads_them() -> TestResult {
     check(&store, &expected["foreign"], "with Ben's Relation")
 }
 
+/// The generator's `parts` scenario (obf-1238).
+fn write_parts(store: &Store) -> Built {
+    use oldbrainfix_core::relations::{Relation, Relations, keys, kinds};
+    let places = Places::new(store);
+    let notes = Notes::new(store);
+    let relations = Relations::new(store);
+    let health = places.add_area("Health")?.id;
+    let trip = notes.capture("Trip to Rome", None, None)?.id;
+    let day1 = notes.capture("Day one: Colosseum", None, None)?.id;
+    let day2 = notes.capture("Day two: Vatican", None, None)?.id;
+    let day3 = notes
+        .capture("Day three: blisters", Some(&health), None)?
+        .id;
+    let italy = notes.capture("Italy", None, None)?.id;
+    let anna = notes.capture("Anna", None, None)?.id;
+    for day in [&day1, &day2, &day3] {
+        relations.relate(day, &trip, kinds::PART_OF, "")?;
+    }
+    relations.relate(&day1, &italy, kinds::PART_OF, "")?;
+    relations.relate(&trip, &anna, kinds::RELATED, "")?;
+    store.append(
+        &day2,
+        &keys::of("second"),
+        Some(&Relation::value(
+            kinds::PART_OF,
+            &trip,
+            "Made at once elsewhere",
+        )),
+        None,
+    )?;
+    relations.order_parts(&trip, &[day3.clone(), day1.clone(), day2.clone()])?;
+    relations.order_parts(&trip, &[day2.clone(), day1.clone()])?;
+    relations.order_parts(&trip, &[day2.clone(), day1.clone()])?;
+    for order in [
+        vec![day1.clone(), day1.clone()],
+        vec![anna.clone()],
+        vec![trip.clone()],
+    ] {
+        assert!(relations.order_parts(&trip, &order).is_err(), "{order:?}");
+    }
+    store.append(
+        &trip,
+        keys::PARTS_ORDER,
+        Some(&format!("note:gone,,not a note,{day1}")),
+        None,
+    )?;
+    notes.trash(&day1)?;
+    notes.restore(&day1)?;
+    store.append(&trip, keys::PARTS_ORDER, None, None)?;
+    notes.trash(&italy)?;
+    Ok(())
+}
+
+/// What the generator's `_partsOf` reads of the parts.
+fn parts_json(
+    store: &Store,
+    watched: &[String],
+    closed: &std::collections::HashSet<String>,
+) -> Result<Value, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::relations::{Relations, ShownRelation};
+    use std::collections::HashSet;
+    let relations = Relations::new(store);
+    let shown = |list: Vec<ShownRelation>| -> Value {
+        Value::Array(
+            list.into_iter()
+                .map(|r| json!({"id": r.relation.id, "other": r.other.id}))
+                .collect(),
+        )
+    };
+    let mut parts = serde_json::Map::new();
+    let mut in_closed = serde_json::Map::new();
+    let mut related = serde_json::Map::new();
+    let mut order = serde_json::Map::new();
+    let mut may_order = serde_json::Map::new();
+    for id in watched {
+        parts.insert(id.clone(), shown(relations.parts_of(id, &HashSet::new())?));
+        in_closed.insert(id.clone(), shown(relations.parts_of(id, closed)?));
+        related.insert(
+            id.clone(),
+            shown(relations.related_of(id, &HashSet::new())?),
+        );
+        order.insert(id.clone(), json!(relations.parts_order_of(id)?));
+        may_order.insert(id.clone(), json!(relations.may_order_parts(id)?));
+    }
+    Ok(json!({
+        "parts": parts,
+        "closed": in_closed,
+        "related": related,
+        "order": order,
+        "mayOrder": may_order,
+    }))
+}
+
+#[test]
+fn parts_read_as_the_dart_core_reads_them() -> TestResult {
+    use std::collections::HashSet;
+    let dir = fixtures().join("parts");
+    let expected = read_json(&dir.join("parts.json"))?;
+    let closed: HashSet<String> = expected["closed"]
+        .as_array()
+        .ok_or("closed")?
+        .iter()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect();
+    assert!(!closed.is_empty());
+    let now = parse_time("2026-01-03T00:00:00.000Z")?;
+    let entries = log("parts")?;
+    let reads = expected["reads"].as_array().ok_or("reads")?;
+    assert!(reads.len() > 5);
+    let watched: Vec<String> = reads[0]["mayOrder"]
+        .as_object()
+        .ok_or("mayOrder")?
+        .keys()
+        .cloned()
+        .collect();
+    assert!(watched.len() > 5);
+    for read in reads {
+        let length = read["entries"].as_u64().ok_or("entries")? as usize;
+        let store = Store::in_memory(Box::new(move || now), || Ok(writer_key()))?;
+        for entry in &entries[..length] {
+            store.insert(entry)?;
+        }
+        let ours = parts_json(&store, &watched, &closed)?;
+        for key in ["parts", "closed", "related", "order", "mayOrder"] {
+            assert_eq!(ours[key], read[key], "{key} after {length} entries");
+        }
+    }
+    Ok(())
+}
+
 /// The generator's `grooming` scenario (obf-1209).
 fn write_grooming(store: &Store) -> Built {
     use oldbrainfix_core::app_link::AppLink;
@@ -4235,7 +4367,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 43] = [
+    let writers: [(&str, Writer); 44] = [
         ("added-grammars", write_added_grammars),
         ("area-order", write_area_order),
         ("area-order-shown", write_area_order_shown),
@@ -4265,6 +4397,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("merge-kinds", write_merge_kinds),
         ("not-today", write_not_today),
         ("notes", write_notes),
+        ("parts", write_parts),
         ("passwords", write_passwords),
         ("place-merge", write_place_merge),
         ("places", write_places),

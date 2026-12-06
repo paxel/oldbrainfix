@@ -1096,6 +1096,25 @@ final _scenarios = <Scenario>[
     build: _relationsScenario,
   ),
   (
+    name: 'parts',
+    about:
+        'A Note shown with its parts as one document (obf-1238): an Area '
+        'Health; "Trip to Rome" with three days part of it, the third in '
+        'Health, the first also part of "Italy", the trip related to '
+        '"Anna"; a second Relation of the second day to the trip, as two '
+        'Devices make one at once; the parts ordered third, first, second, '
+        'then only the first two given, the third keeping its place, then '
+        'the same order once more, which writes nothing; refused: a part '
+        'twice, a Note that is no part and the trip itself; written as no '
+        'app writes it: an order naming a Note not there, an empty name '
+        'and no Note; the first day moved to the trash and back; the order '
+        'removed; "Italy" moved to the trash. `parts.json` holds after each '
+        'length of the log each Note\'s parts in order, the same with '
+        'Health closed, its other Relations, the order it holds and '
+        'whether its parts may be ordered.',
+    build: _partsScenario,
+  ),
+  (
     name: 'grooming',
     about:
         'Grooming (obf-1209): Areas From Keep, Secrets (locked), Diary and '
@@ -7163,6 +7182,103 @@ Map<String, Object> _relationsForeign(Store writer, Directory out) {
   }
 }
 
+/// What the `parts` scenario read after each of its steps (obf-1238).
+final _partReads = <Map<String, Object>>[];
+
+/// The Notes of the `parts` scenario each read asks about.
+final _partWatched = <String>[];
+
+/// The Area the `parts` scenario reads closed.
+String? _partsClosed;
+
+/// The `parts` scenario (obf-1238).
+void _partsScenario(Store store) {
+  final places = Places(store);
+  final notes = Notes(store);
+  final relations = Relations(store);
+  final health = places.addArea('Health').id;
+  final trip = notes.capture('Trip to Rome').id;
+  final day1 = notes.capture('Day one: Colosseum').id;
+  final day2 = notes.capture('Day two: Vatican').id;
+  final day3 = notes.capture('Day three: blisters', place: health).id;
+  final italy = notes.capture('Italy').id;
+  final anna = notes.capture('Anna').id;
+  _partsClosed = health;
+  _partWatched
+    ..clear()
+    ..addAll([trip, day1, day2, day3, italy, anna, 'note:gone']);
+  void read() => _partReads.add({
+    'entries': store.allEntries().length,
+    ..._partsOf(store),
+  });
+  void refused(void Function() body) {
+    try {
+      body();
+    } on ArgumentError {
+      return;
+    }
+    throw StateError('an order was not refused');
+  }
+
+  read();
+  for (final day in [day1, day2, day3]) {
+    relations.relate(day, trip, RelationKinds.partOf);
+  }
+  relations.relate(day1, italy, RelationKinds.partOf);
+  relations.relate(trip, anna, RelationKinds.related);
+  read();
+  store.append(
+    day2,
+    RelationKeys.of('second'),
+    Relation.value(RelationKinds.partOf, trip, 'Made at once elsewhere'),
+  );
+  read();
+  relations.orderParts(trip, [day3, day1, day2]);
+  read();
+  relations.orderParts(trip, [day2, day1]);
+  read();
+  relations.orderParts(trip, [day2, day1]);
+  read();
+  refused(() => relations.orderParts(trip, [day1, day1]));
+  refused(() => relations.orderParts(trip, [anna]));
+  refused(() => relations.orderParts(trip, [trip]));
+  store.append(trip, RelationKeys.partsOrder, 'note:gone,,not a note,$day1');
+  read();
+  notes.trash(day1);
+  read();
+  notes.restore(day1);
+  read();
+  store.append(trip, RelationKeys.partsOrder, null);
+  read();
+  notes.trash(italy);
+  read();
+}
+
+/// What [store] reads of the parts (obf-1238): each watched Note's parts
+/// in order, the same with Health closed, its other Relations, the order
+/// it holds and whether its parts may be ordered.
+Map<String, Object> _partsOf(Store store) {
+  final relations = Relations(store);
+  List<Object> shown(List<ShownRelation> list) => [
+    for (final r in list) {'id': r.relation.id, 'other': r.other.id},
+  ];
+  final closed = {?_partsClosed};
+  return {
+    'parts': {for (final id in _partWatched) id: shown(relations.partsOf(id))},
+    'closed': {
+      for (final id in _partWatched)
+        id: shown(relations.partsOf(id, closed: closed)),
+    },
+    'related': {
+      for (final id in _partWatched) id: shown(relations.relatedOf(id)),
+    },
+    'order': {for (final id in _partWatched) id: relations.partsOrderOf(id)},
+    'mayOrder': {
+      for (final id in _partWatched) id: relations.mayOrderParts(id),
+    },
+  };
+}
+
 /// What [store] reads of the stars (obf-1208): what is starred, the place
 /// Favourites, the same with Health closed, and where a star may be set.
 Map<String, Object> _favouritesOf(Store store) {
@@ -10339,6 +10455,12 @@ void _askToolsFixture(Directory root) {
     );
     relations.relate(physio.id, dentist.id, RelationKinds.follows);
     relations.relate(passport.id, secret.id, RelationKinds.about);
+    // Parts (obf-1238): read_note names them in their order; a part
+    // Hidden from AI is none.
+    for (final part in [wifi.id, physio.id, secret.id]) {
+      relations.relate(part, lease.id, RelationKinds.partOf);
+    }
+    relations.orderParts(lease.id, [physio.id, secret.id, wifi.id]);
     // Tally entries (obf-1225): Ask reads them, never those of a Tally
     // Hidden from AI.
     tallies.add(
@@ -17233,6 +17355,15 @@ Future<void> main(List<String> args) async {
         _write(
           File('${out.path}/relations.json'),
           '${_json.convert(_relationsForeign(store, out))}\n',
+        );
+      }
+      if (scenario.name == 'parts') {
+        _write(
+          File('${out.path}/parts.json'),
+          '${_json.convert({
+            'closed': [?_partsClosed],
+            'reads': _partReads,
+          })}\n',
         );
       }
       if (scenario.name == 'grooming') {

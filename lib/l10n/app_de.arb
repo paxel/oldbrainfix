@@ -2251,7 +2251,7 @@
   "sectionTextFormat": "Textformat dieses Abschnitts",
   "spotEditorSplit": "Markiere Text, dann macht „In eigene Notiz auslagern“ daraus eine eigene Notiz.",
   "relateTo": "Beziehung zu …",
-  "relations": "Beziehungen",
+  "relations": "Zusammenhänge",
   "relateHow": "Wie hängen sie zusammen?",
   "relate": "In Beziehung setzen",
   "relationNoteHint": "Zu dieser Beziehung (optional)",
@@ -2268,5 +2268,7 @@
   "relationMet": "Getroffen",
   "relationFollows": "Folgt auf",
   "relationFollowedBy": "Gefolgt von",
-  "spotEditorRelate": "Verbinde diese Notiz mit einer anderen, etwa einen Tag mit seiner Reise."
+  "spotEditorRelate": "Verbinde diese Notiz mit einer anderen, etwa einen Tag mit seiner Reise.",
+  "partTakeOut": "Aus diesem Dokument nehmen",
+  "spotEditorParts": "Die Teile einer Notiz stehen darunter. Zieh einen am Griff an eine andere Stelle."
 }

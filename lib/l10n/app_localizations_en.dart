@@ -8599,7 +8599,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get relateTo => 'Relate to…';
 
   @override
-  String get relations => 'Relations';
+  String get relations => 'Related';
 
   @override
   String get relateHow => 'How is it related?';
@@ -8655,4 +8655,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotEditorRelate =>
       'Relate this Note to another, such as a day to its trip.';
+
+  @override
+  String get partTakeOut => 'Take out of this document';
+
+  @override
+  String get spotEditorParts =>
+      'A Note\'s parts show below it. Drag one by its handle to move it.';
 }

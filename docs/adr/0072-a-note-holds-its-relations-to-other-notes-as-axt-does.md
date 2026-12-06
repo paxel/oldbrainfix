@@ -23,3 +23,7 @@ Notes could point at each other only through App links in their text (ADR 0046).
 - The log gains the Note field `relation:<id>`; the cross-core fixtures (`relations`, and `ask-tools` for `read_note`) hold it, kinds unknown and values no app writes included.
 - A Sent Item, a Pack and Share to an app carry no Relations; AXT import and export (obf-1254, obf-1033) will carry them.
 - A Note's History does not list Relations yet.
+
+## Parts as one document (obf-1238)
+
+Amended by obf-1238 (ADR 0073): a Note with parts, the Notes holding `oldbrainfix.part_of` to it, shows them below itself as one document, each with its own Kind and buttons, in an order kept on it as `parts:order`. Its other Relations follow under "Related", before Linked from; the "Has part" rows are no longer listed there.

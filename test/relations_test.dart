@@ -118,7 +118,7 @@ void main() {
     await revealInEditor(tester, key('relations'));
     expect(shown(tester), ['Part of: Trip to Rome']);
     expect(
-      find.descendant(of: key('relations'), matching: find.text('Relations')),
+      find.descendant(of: key('relations'), matching: find.text('Related')),
       findsOneWidget,
     );
     expect(
@@ -129,13 +129,13 @@ void main() {
       findsOneWidget,
     );
 
-    // The other Note shows it the other way.
+    // The other Note shows it as its part below it (obf-1238), not
+    // under Related.
     await edit(tester, trip);
-    await revealInEditor(tester, key('relations'));
-    expect(shown(tester), ['Has part: Day at the Colosseum']);
-    expect(find.text('the second day'), findsOneWidget);
-    // Its tap opens the other Note.
-    await tap(tester, find.text('Has part: Day at the Colosseum'));
+    await revealInEditor(tester, key('part:$day'));
+    expect(key('relations'), findsNothing);
+    // Its first line opens the other Note.
+    await tap(tester, key('part-open:$day'));
     expect(
       tester.widget<NoteEditorScreen>(find.byType(NoteEditorScreen)).noteId,
       day,
@@ -266,6 +266,7 @@ void main() {
     late Store ben;
     late String trip;
     late String day;
+    late String night;
 
     Map<String, Object?> wire(Map<String, Object?> json) =>
         jsonDecode(jsonEncode(json)) as Map<String, Object?>;
@@ -284,6 +285,9 @@ void main() {
       tick();
       day = notes.capture('Day at the Colosseum', place: house).id;
       Relations(store).relate(day, trip, RelationKinds.partOf, note: 'Monday');
+      tick();
+      night = notes.capture('Night at the opera', place: house).id;
+      Relations(store).relate(night, trip, RelationKinds.partOf);
       final area = store.share(house);
       // Ann's computer invites Ben's phone as a Member.
       final done = answerSync(
@@ -314,10 +318,14 @@ void main() {
       expect(find.byTooltip('Remove Relation'), findsNothing);
       expect(key('editor-relate'), findsNothing);
 
+      // Its parts without a handle nor a remove button (obf-1238).
       await edit(tester, trip, on: ben);
-      await revealInEditor(tester, key('relations'));
-      expect(shown(tester), ['Has part: Day at the Colosseum']);
-      expect(find.byTooltip('Remove Relation'), findsNothing);
+      await revealInEditor(tester, key('part:$night'));
+      expect(key('part:$day'), findsOneWidget);
+      expect(key('part-move:$day'), findsNothing);
+      expect(key('part-move:$night'), findsNothing);
+      expect(find.byTooltip('Take out of this document'), findsNothing);
+      expect(key('relations'), findsNothing);
     });
   });
 }

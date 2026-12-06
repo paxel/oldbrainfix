@@ -90,3 +90,7 @@ Amended by #405: what the roles allow stays what the whole raw log says, but a D
 ## Relations (obf-1237)
 
 Amended by obf-1237 (ADR 0072): a Relation is a field of the Note that holds it, `relation:<id>`, so it is judged as any other edit of that Note: its owner or a Manager makes and removes it, a Member only on their own Notes. The Note it points at plays no part in judging it, and its value names no entity `judgedLink` follows. A Relation to a Note the reader may not see is not shown.
+
+## The order of parts (obf-1238)
+
+Amended by obf-1238 (ADR 0073): the order of a Note's parts is a field of that Note, `parts:order`, judged as any other edit of it; the parts it names play no part in judging it, and `judgedLink` follows none of them.

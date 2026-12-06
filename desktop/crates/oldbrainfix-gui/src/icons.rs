@@ -134,6 +134,9 @@ pub const FORMAT_BULLETS: char = '\u{e2b8}';
 pub const FORMAT_NUMBERS: char = '\u{e2b9}';
 pub const FORMAT_QUOTE: char = '\u{e2bc}';
 pub const LINK: char = '\u{e380}';
+/// A part taken out of its document (obf-1238), as the phone's
+/// `Icons.link_off`.
+pub const LINK_OFF: char = '\u{e381}';
 /// The format bar's "Link to…" (#261), as the phone's `Icons.add_link`.
 pub const ADD_LINK: char = '\u{e053}';
 pub const CODE: char = '\u{e176}';

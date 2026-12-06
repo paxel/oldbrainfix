@@ -1,8 +1,8 @@
 //! A Note's Relations to other Notes on the desktop (obf-1237, ADR
-//! 0072), as the phone's: after its Sections and before Linked from,
-//! "Relations" over one row per Relation, its wording from the Note open
-//! and the other Note's first line with words, the Relation's note under
-//! it; a click opens the other Note as an app link does, and a remove
+//! 0072), as the phone's: after its Sections and parts and before Linked
+//! from, "Related" over one row per Relation that is none of its parts
+//! (obf-1238), its wording from the Note open and the other Note's first
+//! line with words, the Relation's note under it; a click opens the other Note as an app link does, and a remove
 //! button stands where this Device may change the Note holding it.
 //! "How is it related?" asks the kind of a new one, worded from the Note
 //! open, which holds it, and its optional note.
@@ -33,10 +33,11 @@ pub struct RelationRow {
 
 /// The Relations of the Note `note` as it shows them, read once per read
 /// of the window: the desktop has no Area Locks, so nothing is closed.
+/// Its parts show apart, below it as one document (obf-1238).
 pub fn read(store: &Store, note: &str) -> oldbrainfix_core::Result<Vec<RelationRow>> {
     let relations = Relations::new(store);
     let mut rows = Vec::new();
-    for shown in relations.of(note, &HashSet::new())? {
+    for shown in relations.related_of(note, &HashSet::new())? {
         let removable = relations.may_remove(&shown.relation.holder)?;
         rows.push(RelationRow { shown, removable });
     }

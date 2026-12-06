@@ -48,6 +48,7 @@ import 'photo_platform.dart';
 import 'photo_views.dart';
 import 'place_names.dart';
 import 'profile.dart' show profileDisplayName;
+import 'parts_view.dart';
 import 'relations_view.dart';
 import 'routine_editor_screen.dart';
 import 'schedule_text.dart';
@@ -695,6 +696,15 @@ class NoteEditorScreen extends StatefulWidget {
 /// by its id.
 typedef _Texts = ({String note, Map<String, String> sections});
 
+/// The Relations of a Note as its editor reads them: every one but its
+/// parts (obf-1237), its parts in their order and whether this Device
+/// may order them (obf-1238).
+typedef _ReadRelations = ({
+  List<ShownRelation> related,
+  List<ShownRelation> parts,
+  bool orders,
+});
+
 class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// Its tags are highlighted as they are typed (ADR 0032), a formatted
   /// text formatted, its marks shown in the bottom row (ADR 0033).
@@ -810,11 +820,21 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   bool _relates = false;
 
   /// The Relations of the Note shown at its end (obf-1237), but those to
-  /// a closed locked Area's Notes.
+  /// a closed locked Area's Notes and its parts.
   List<ShownRelation> _relations = const [];
 
   /// The Notes holding those of [_relations] this Device may remove.
   Set<String> _relationsRemovable = const {};
+
+  /// The parts of the Note shown below it as one document (obf-1238), in
+  /// their order, but those of a closed locked Area.
+  List<ShownRelation> _parts = const [];
+
+  /// The parts this Device may take out of the document.
+  Set<String> _partsRemovable = const {};
+
+  /// Whether this Device may order the parts.
+  bool _ordersParts = false;
 
   /// Whether a paste that looks like code waits for "Keep as code"
   /// under the text (#213), until it is taken or closed.
@@ -1878,27 +1898,40 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     });
   }
 
-  /// The Relations of the Note as the log has them now (obf-1237), but
-  /// those to a Note of a closed locked Area; cheap, the core keeps them
-  /// until the log changes.
-  List<ShownRelation> _readRelations() =>
-      Relations(widget.notes.store)
-          .of(widget.noteId, closed: _lock?.closedAreas ?? const <String>{});
-
-  /// Takes [relations] as those shown, with who may remove them.
-  void _setRelations(List<ShownRelation> relations) {
+  /// The Relations of the Note as the log has them now (obf-1237), its
+  /// parts apart in their order (obf-1238), but those to a Note of a
+  /// closed locked Area; cheap, the core keeps them until the log changes.
+  _ReadRelations _readRelations() {
     final book = Relations(widget.notes.store);
-    _relations = relations;
-    _relationsRemovable = {
-      for (final shown in relations)
-        if (book.mayRemove(shown.relation.holder)) shown.relation.holder,
-    };
+    final closed = _lock?.closedAreas ?? const <String>{};
+    return (
+      related: book.relatedOf(widget.noteId, closed: closed),
+      parts: book.partsOf(widget.noteId, closed: closed),
+      orders: book.mayOrderParts(widget.noteId),
+    );
   }
 
-  /// Shows the Relations read again after a change of the log, such as a
-  /// sync, where they changed.
+  /// Takes [read] as the Relations and parts shown, with who may remove
+  /// them.
+  void _setRelations(_ReadRelations read) {
+    final book = Relations(widget.notes.store);
+    _relations = read.related;
+    _relationsRemovable = {
+      for (final shown in read.related)
+        if (book.mayRemove(shown.relation.holder)) shown.relation.holder,
+    };
+    _parts = read.parts;
+    _partsRemovable = {
+      for (final shown in read.parts)
+        if (book.mayRemove(shown.relation.holder)) shown.relation.holder,
+    };
+    _ordersParts = read.orders;
+  }
+
+  /// Shows the Relations and parts read again after a change of the log,
+  /// such as a sync, where they changed.
   void _showRelations() {
-    final relations = _readRelations();
+    final read = _readRelations();
     bool same(ShownRelation a, ShownRelation b) =>
         a.relation.id == b.relation.id &&
         a.relation.holder == b.relation.holder &&
@@ -1906,15 +1939,30 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         a.relation.note == b.relation.note &&
         a.outgoing == b.outgoing &&
         a.other.id == b.other.id &&
-        a.other.text == b.other.text;
-    if (relations.length == _relations.length &&
-        [
-          for (var i = 0; i < relations.length; i++)
-            same(relations[i], _relations[i]),
-        ].every((same) => same)) {
+        a.other.text == b.other.text &&
+        a.other.textFormat == b.other.textFormat;
+    bool sameAll(List<ShownRelation> a, List<ShownRelation> b) =>
+        a.length == b.length &&
+        [for (var i = 0; i < a.length; i++) same(a[i], b[i])].every((s) => s);
+    if (read.orders == _ordersParts &&
+        sameAll(read.related, _relations) &&
+        sameAll(read.parts, _parts)) {
       return;
     }
-    setState(() => _setRelations(relations));
+    setState(() => _setRelations(read));
+  }
+
+  /// Puts the parts in [order], the ids of those shown, at once
+  /// (obf-1238); what is typed is saved first.
+  void _orderParts(List<String> order) {
+    _saveText();
+    try {
+      Relations(widget.notes.store).orderParts(widget.noteId, order);
+    } on ArgumentError {
+      // A sync changed the parts or the right meanwhile: they show as
+      // they are now.
+    }
+    _reload();
   }
 
   /// Relate to… (obf-1237): what is typed is saved first; the Relation
@@ -4744,7 +4792,21 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 children: _sectionPart(i, section, note, when),
               ),
             ),
-        // After its Sections, before Linked from (obf-1237).
+        // Its parts after its Sections and files, as one document
+        // (obf-1238).
+        PartsPart(
+          notes: widget.notes,
+          parts: _parts,
+          orders: _ordersParts,
+          removable: _partsRemovable,
+          onOrder: _orderParts,
+          onRemove: (relation) {
+            _saveText();
+            removeRelation(context, widget.notes.store, relation);
+            _reload();
+          },
+        ),
+        // After its Sections and parts, before Linked from (obf-1237).
         RelationsPart(
           relations: _relations,
           removable: _relationsRemovable,

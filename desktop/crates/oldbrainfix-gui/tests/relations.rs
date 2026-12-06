@@ -1,9 +1,9 @@
 //! Relations between Notes on the desktop (obf-1237, ADR 0072), driven
 //! headless by egui_kittest: Relate to… under Add picks another Note as
 //! Merge into… does, then "How is it related?" its kind, worded from the
-//! Note open, and an optional note; both Notes show it under
-//! "Relations", each from its own side, a click on the row opening the
-//! other Note. A kind held to that Note already is greyed. The remove
+//! Note open, and an optional note; both Notes show it under "Related",
+//! each from its own side, a click on the row opening the other Note, but
+//! a part, which shows below the Note it is part of (obf-1238). A kind held to that Note already is greyed. The remove
 //! button takes it away at once and Ctrl+Z makes it again; a Note this
 //! Device may not change shows neither Relate to… nor a remove button. A
 //! kind another app wrote shows by its name, and the AI review words a
@@ -110,7 +110,7 @@ fn says(harness: &Harness<'_, App>, text: &str) -> bool {
 fn relate_to_picks_a_note_then_its_kind_and_both_notes_show_it() -> TestResult {
     let (store, trip, day) = trip_and_day()?;
     let mut harness = window(&store, &day);
-    assert!(!says(&harness, "Relations"));
+    assert!(!says(&harness, "Related"));
     click(&mut harness, Role::Button, "Relate to…")?;
     // The picker offers the trip, as Merge into… would.
     click(&mut harness, Role::Button, TRIP)?;
@@ -126,14 +126,16 @@ fn relate_to_picks_a_note_then_its_kind_and_both_notes_show_it() -> TestResult {
     assert_eq!(held[0].kind, kinds::PART_OF);
     assert_eq!(held[0].note, "Day 1 of 5");
     // The day shows it its way, the note under it.
-    assert!(says(&harness, "Relations"));
+    assert!(says(&harness, "Related"));
     assert!(has(&harness, Role::Link, "Part of: Paris trip"));
     assert!(says(&harness, "Day 1 of 5"));
-    // A click opens the trip, which shows it the other way.
+    // A click opens the trip, which shows the day below it as its part
+    // (obf-1238), not under Related.
     click(&mut harness, Role::Link, "Part of: Paris trip")?;
     assert_eq!(harness.state().selected_note(), Some(trip.as_str()));
-    assert!(has(&harness, Role::Link, "Has part: Day one in Paris"));
-    assert!(says(&harness, "Day 1 of 5"));
+    assert!(has(&harness, Role::Link, DAY));
+    assert!(!has(&harness, Role::Link, "Has part: Day one in Paris"));
+    assert!(!says(&harness, "Related"));
     Ok(())
 }
 
@@ -175,7 +177,7 @@ fn remove_takes_it_away_and_ctrl_z_makes_it_again() -> TestResult {
     click(&mut harness, Role::Button, "Remove Relation")?;
     assert!(Relations::new(&store).held_by(&day)?.is_empty());
     assert!(!has(&harness, Role::Link, "Followed by: Day one in Paris"));
-    assert!(!says(&harness, "Relations"));
+    assert!(!says(&harness, "Related"));
 
     harness.key_press_modifiers(Modifiers::COMMAND, Key::Z);
     harness.run();
@@ -250,11 +252,13 @@ fn a_note_this_device_may_not_change_shows_no_remove_and_no_relate_to() -> TestR
     assert!(has(&harness, Role::Link, "Part of: Paris trip"));
     assert!(!has(&harness, Role::Button, "Remove Relation"));
     assert!(!has(&harness, Role::Button, "Relate to…"));
-    // Nor on the trip: Ann's day holds it.
+    // Nor on the trip, which shows the day as its part (obf-1238): Ann's
+    // day holds it.
     harness.state_mut().select_note(&trip);
     harness.run();
-    assert!(has(&harness, Role::Link, "Has part: Day one in Paris"));
+    assert!(has(&harness, Role::Link, DAY));
     assert!(!has(&harness, Role::Button, "Remove Relation"));
+    assert!(!has(&harness, Role::Button, "Take out of this document"));
     Ok(())
 }
 

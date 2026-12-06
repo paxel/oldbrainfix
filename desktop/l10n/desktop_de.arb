@@ -803,8 +803,9 @@
   "deskGroomingMerged": "{count, plural, =1{1 Notiz mit „{name}“ zusammengeführt.} other{{count} Notizen mit „{name}“ zusammengeführt.}}",
   "deskGroomingNothingMerged": "Nichts wurde zusammengeführt: Diese Notizen haben sich seit der Suche geändert.",
   "deskRelateTo": "Beziehung zu …",
-  "deskRelations": "Beziehungen",
+  "deskRelations": "Zusammenhänge",
   "deskRelation": "Beziehung",
+  "deskPartsOrder": "Reihenfolge der Teile",
   "deskRelationHow": "Wie hängen sie zusammen?",
   "deskRelationRelate": "In Beziehung setzen",
   "deskRelationNote": "Zu dieser Beziehung (optional)",
@@ -817,5 +818,11 @@
   "deskRelationMet": "Getroffen",
   "deskRelationFollows": "Folgt auf",
   "deskRelationFollowedBy": "Gefolgt von",
-  "spotDeskNoteRelate": "Verbinde diese Notiz mit einer anderen, etwa einen Tag mit seiner Reise."
+  "spotDeskNoteRelate": "Verbinde diese Notiz mit einer anderen, etwa einen Tag mit seiner Reise.",
+  "deskPartMore": "„{part}“ verschieben",
+  "deskPartMoveUp": "Nach oben verschieben",
+  "deskPartMoveDown": "Nach unten verschieben",
+  "deskPartMoveToStart": "An den Anfang verschieben",
+  "deskPartMoveToEnd": "Ans Ende verschieben",
+  "spotDeskNoteParts": "Die Teile einer Notiz stehen darunter. Zieh einen am Griff an eine andere Stelle."
 }

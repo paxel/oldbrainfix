@@ -447,15 +447,19 @@ impl Store {
             let Some(value) = value else {
                 return Ok(false);
             };
+            // The order of a Note's parts (obf-1238) may keep the hidden
+            // parts it named, as a pool its Tallies.
             let held = match field {
-                session_keys::POOL => self.logged(entity, field)?.unwrap_or_default(),
+                session_keys::POOL | relation_keys::PARTS_ORDER => {
+                    self.logged(entity, field)?.unwrap_or_default()
+                }
                 _ => String::new(),
             };
             let linked: Vec<&str> = match field {
                 note_keys::PLACE | note_keys::MERGED | note_keys::NOTE | place_keys::AREA => {
                     vec![value]
                 }
-                session_keys::POOL => value
+                session_keys::POOL | relation_keys::PARTS_ORDER => value
                     .split(',')
                     .filter(|id| !held.split(',').any(|h| h == *id))
                     .collect(),

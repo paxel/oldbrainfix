@@ -8697,7 +8697,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get relateTo => 'Beziehung zu …';
 
   @override
-  String get relations => 'Beziehungen';
+  String get relations => 'Zusammenhänge';
 
   @override
   String get relateHow => 'Wie hängen sie zusammen?';
@@ -8754,4 +8754,11 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotEditorRelate =>
       'Verbinde diese Notiz mit einer anderen, etwa einen Tag mit seiner Reise.';
+
+  @override
+  String get partTakeOut => 'Aus diesem Dokument nehmen';
+
+  @override
+  String get spotEditorParts =>
+      'Die Teile einer Notiz stehen darunter. Zieh einen am Griff an eine andere Stelle.';
 }

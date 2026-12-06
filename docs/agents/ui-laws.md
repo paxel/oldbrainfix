@@ -607,11 +607,30 @@ There are three kinds, and an action takes the first that fits.
   there. Only Notes this reader may see: none from the trash, merged
   ones, a Shared Area they are no member of, or a closed locked Area.
   On a desktop card a row takes its own click, not the card's.
+- **A Note shows its parts below it as one document** (obf-1238, ADR
+  0073): in the Note editor, the Note dialog and a Note's own window,
+  after its own Sections and files, each Note that is Part of it, in the
+  order kept with it, under a tear line as a Section and in no box of
+  its own, with its own Kind and its own buttons (its text as it reads,
+  a Checklist's or Shopping List's Lines to tick, a Tally's entries and
+  charts; boxes in its text tick as on its card); its first line or
+  name is its title and opens it in its own editor, never edited in
+  place. Where this Device may change the Note and it has two parts or
+  more, each part has a drag handle that moves it, the order written at
+  once, and Move up, Move down, Move to the start and Move to the end
+  for the keyboard and screen readers (the phone's reorder actions, the
+  desktop's ⋮ "Move …" on each part, greyed where it cannot go); the remove
+  button, "Take out of this document", takes it out of the document
+  where this Device may change the part, which stays a Note, and
+  "Relation removed" offers Undo. Only one level: a part's parts are not
+  shown under it. The desktop's reading view shows the parts too,
+  tickable, without handle, ⋮ or remove. The note of a "Part of"
+  Relation is not shown on the Note the part belongs to.
 - **A Note shows its Relations** (obf-1237, ADR 0072): after its
-  Sections and before Linked from, "Relations" in the weak text colour,
-  then one row per Relation, its wording from this Note's side ("Part
-  of", "Has part", "Written about in", a kind another app wrote by its
-  name) and the other Note's first line with words, the Relation's note
+  Sections and parts and before Linked from, "Related" in the weak text
+  colour (obf-1238), then one row per Relation that is none of its
+  parts, its wording from this Note's side ("Part of", "Written about
+  in", a kind another app wrote by its name) and the other Note's first line with words, the Relation's note
   under it; a tap or click opens that Note, and a remove button stands
   where this Device may change the Note holding it. In the Note editor,
   the Note dialog and a Note's own window, only while it has one. Only

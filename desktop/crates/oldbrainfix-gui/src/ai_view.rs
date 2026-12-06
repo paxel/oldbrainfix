@@ -18,7 +18,7 @@ use oldbrainfix_core::highlight::Grammars;
 use oldbrainfix_core::logins::keys as login_keys;
 use oldbrainfix_core::notes::keys as note_keys;
 use oldbrainfix_core::places::keys as place_keys;
-use oldbrainfix_core::relations::{Relation, keys as relation_keys};
+use oldbrainfix_core::relations::{Relation, keys as relation_keys, read_parts_order};
 use oldbrainfix_core::routines::{heads_up_keys, keys as routine_keys};
 use oldbrainfix_core::sessions::keys as session_keys;
 use oldbrainfix_core::shopping_lists::{Reappear, keys as shopping_keys};
@@ -282,6 +282,29 @@ fn change_line(
             .and_then(|rest| rest.rsplit_once(':'))
     {
         return tally_change(store, t, entity, id, part, change);
+    }
+    // The order of a Note's parts (obf-1238), one title a line.
+    if ty == note_keys::TYPE_NOTE && field == relation_keys::PARTS_ORDER {
+        let text = |value: Option<&str>| -> oldbrainfix_core::Result<String> {
+            let ids = read_parts_order(value);
+            if ids.is_empty() {
+                return Ok(t.conflict_empty().to_string());
+            }
+            let titles = ids
+                .iter()
+                .map(|id| note_title(store, t, id))
+                .collect::<oldbrainfix_core::Result<Vec<_>>>()?;
+            Ok(titles.join("\n"))
+        };
+        return Ok(Some(ReviewChange {
+            label: t.desk_parts_order().to_string(),
+            before: Some(text(change.before.as_deref())?),
+            after: Some(text(change.after.as_deref())?),
+            mine_wins: change.mine_wins,
+            synced: change.synced,
+            diff: false,
+            secret: false,
+        }));
     }
     // A Relation the Note holds (obf-1237), worded from it, with the
     // other Note's title and its note; none where it was removed.

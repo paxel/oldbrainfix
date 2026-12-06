@@ -1305,6 +1305,7 @@ fn no_tool_writes_the_users_own_data() {
         "set_favourite",
         "relate_notes",
         "remove_relation",
+        "order_parts",
     ];
     assert_eq!(
         names(false),
@@ -2836,5 +2837,53 @@ fn relations_are_read_both_ways_and_set_up_as_pending_changes() -> TestResult {
     assert_eq!(read(&day)?, json!([]));
     // Nothing reached the log before Accept.
     assert!(Relations::new(&store).held_by(&day)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn parts_are_read_in_their_order_and_ordered_as_pending_changes() -> TestResult {
+    use crate::relations::{Relations, kinds};
+    let store = store();
+    let notes = Notes::new(&store);
+    let relations = Relations::new(&store);
+    let trip = notes.capture("Trip to Rome", None, None)?.id;
+    let day1 = notes.capture("Day one", None, None)?.id;
+    let day2 = notes.capture("Day two", None, None)?.id;
+    let secret = notes.capture("Kidney results", None, None)?.id;
+    for part in [&day1, &day2, &secret] {
+        relations.relate(part, &trip, kinds::PART_OF, "")?;
+    }
+    relations.order_parts(&trip, &[secret.clone(), day1.clone(), day2.clone()])?;
+    store.set_hidden_from_ai(&secret, true)?;
+    let task = store.open_ai_task()?;
+    let read = || -> Made<Value> {
+        Ok(json_of(&call(&store, &task, "read_note", &json!({"id": trip}))?)?["parts"].clone())
+    };
+    // The part Hidden from AI is none.
+    assert_eq!(read()?, json!([day1, day2]));
+    let out = call(
+        &store,
+        &task,
+        "order_parts",
+        &json!({"id": trip, "parts": [day2, day1]}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    assert_eq!(read()?, json!([day2, day1]));
+    // A Note that is none of its parts is refused.
+    let refused = call(
+        &store,
+        &task,
+        "order_parts",
+        &json!({"id": trip, "parts": [day2, trip]}),
+    )?;
+    assert!(refused.is_error);
+    // Nothing reached the log before Accept.
+    assert_eq!(
+        store.log_only(|| relations.parts_order_of(&trip))?,
+        vec![secret.clone(), day1.clone(), day2.clone()]
+    );
+    store.accept_pending(&task)?;
+    // The hidden part keeps its place.
+    assert_eq!(relations.parts_order_of(&trip)?, vec![secret, day2, day1]);
     Ok(())
 }

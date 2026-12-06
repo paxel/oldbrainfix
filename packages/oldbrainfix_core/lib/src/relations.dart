@@ -31,6 +31,13 @@ abstract final class RelationKeys {
   static const maxNoteBytes = 4096;
   static const maxKindBytes = 256;
   static const maxPerNote = 256;
+
+  /// The order of a Note's parts as one document shows them (obf-1238,
+  /// ADR 0073), on the Note they are part of: their Note ids joined by
+  /// `,`, as a Session's pool; null for none. A field of that Note, so it
+  /// syncs and is judged as any edit of it. Not under [prefix]: it is no
+  /// Relation.
+  static const partsOrder = 'parts:order';
 }
 
 /// The kinds of Relations the app makes (obf-1237, Q23), each read from
@@ -189,6 +196,102 @@ class Relations {
       return byId != 0 ? byId : a.relation.holder.compareTo(b.relation.holder);
     });
     return out;
+  }
+
+  /// The parts of the Note [noteId] as one document shows them under it
+  /// (obf-1238, ADR 0073): the Notes holding a Relation
+  /// [RelationKinds.partOf] to it that [of] shows, each once, by its
+  /// Relation of the lowest id. Those [RelationKeys.partsOrder] names
+  /// come first in its order, the others after them by their capture,
+  /// oldest first, then their id.
+  List<ShownRelation> partsOf(String noteId, {Set<String> closed = const {}}) {
+    final seen = <String>{};
+    final parts = [
+      for (final r in of(noteId, closed: closed))
+        if (!r.outgoing &&
+            r.relation.kind == RelationKinds.partOf &&
+            seen.add(r.other.id))
+          r,
+    ];
+    if (parts.length < 2) return parts;
+    final rank = <String, int>{};
+    for (final id in partsOrderOf(noteId)) {
+      rank.putIfAbsent(id, () => rank.length);
+    }
+    parts.sort((a, b) {
+      final ra = rank[a.other.id];
+      final rb = rank[b.other.id];
+      if (ra != null || rb != null) {
+        if (ra == null) return 1;
+        if (rb == null) return -1;
+        return ra.compareTo(rb);
+      }
+      final byCapture = a.other.captured.compareTo(b.other.captured);
+      return byCapture != 0 ? byCapture : a.other.id.compareTo(b.other.id);
+    });
+    return parts;
+  }
+
+  /// The Relations of the Note [noteId] that [of] shows apart from its
+  /// parts ([partsOf]): what its "Related" row lists (obf-1238).
+  List<ShownRelation> relatedOf(
+    String noteId, {
+    Set<String> closed = const {},
+  }) => [
+    for (final r in of(noteId, closed: closed))
+      if (r.outgoing || r.relation.kind != RelationKinds.partOf) r,
+  ];
+
+  /// The Note ids [RelationKeys.partsOrder] of the Note [noteId] names,
+  /// as its current value holds them, whether they are its parts or not.
+  List<String> partsOrderOf(String noteId) =>
+      readPartsOrder(store.current(noteId, RelationKeys.partsOrder));
+
+  /// The Note ids a value of [RelationKeys.partsOrder] names, in its
+  /// order; an empty name is none.
+  static List<String> readPartsOrder(String? value) => [
+    for (final id in (value ?? '').split(','))
+      if (id.isNotEmpty) id,
+  ];
+
+  /// Whether this Device may set the order of the parts of the Note
+  /// [noteId]: it is neither in the trash nor merged and this Device may
+  /// change it.
+  bool mayOrderParts(String noteId) {
+    final note = Notes(store).byId(noteId);
+    return note != null &&
+        !note.isTrashed &&
+        !note.isMerged &&
+        store.mayChange(noteId);
+  }
+
+  /// Sets the order of the parts of the Note [noteId] to [order], Note
+  /// ids of its parts ([partsOf]) as this reader sees them. The ids its
+  /// order named before that [order] leaves out keep their places, so a
+  /// part this reader does not see stays where it was; those of [order]
+  /// take the places its ids had, in its order, and the rest of them go
+  /// after. Writes nothing where that is the order already. Throws an
+  /// [ArgumentError] for an id twice or one that is none of its parts,
+  /// and where [mayOrderParts] says no.
+  void orderParts(String noteId, List<String> order) {
+    if (!mayOrderParts(noteId)) {
+      throw ArgumentError.value(noteId, 'noteId', 'may not be changed');
+    }
+    final parts = {for (final r in partsOf(noteId)) r.other.id};
+    final given = order.toSet();
+    if (given.length != order.length || !parts.containsAll(given)) {
+      throw ArgumentError.value(order, 'order', 'not its parts');
+    }
+    final before = partsOrderOf(noteId).toSet().toList();
+    final out = <String>[];
+    var next = 0;
+    for (final id in before) {
+      out.add(given.contains(id) ? order[next++] : id);
+    }
+    out.addAll(order.skip(next));
+    final value = out.isEmpty ? null : out.join(',');
+    if (value == store.current(noteId, RelationKeys.partsOrder)) return;
+    store.append(noteId, RelationKeys.partsOrder, value);
   }
 
   /// The Relations the Note [noteId] holds as the log has them, whatever

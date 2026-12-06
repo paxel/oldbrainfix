@@ -714,10 +714,12 @@ fn entry_row(
     if !shown.changes {
         return;
     }
+    // Its id holds the layer: a Tally shows on its card and, as a part,
+    // below another Note in the Note dialog over it (obf-1238).
     let open = ui
         .interact(
             body.response.rect,
-            Id::unique(("tally entry", &entry.id)),
+            Id::unique(("tally entry", ui.layer_id(), &entry.id)),
             Sense::click(),
         )
         .on_hover_cursor(egui::CursorIcon::PointingHand);

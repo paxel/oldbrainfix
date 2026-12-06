@@ -4604,8 +4604,8 @@
   "@spotEditorSplit": {"description": "A Spotlight (obf-1043) on the Note's text in the Note editor (obf-1236): marked text can be split off into a Note of its own. At most 15 words."},
   "relateTo": "Relate to…",
   "@relateTo": {"description": "The button in the Add group of the Note editor (obf-1237) that opens a page to pick another Note this Note gets a Relation to, and the title of that page."},
-  "relations": "Relations",
-  "@relations": {"description": "The heading over the Relations of a Note at its end in the Note editor (obf-1237), just before Linked from."},
+  "relations": "Related",
+  "@relations": {"description": "The heading over the Relations of a Note at its end in the Note editor (obf-1237), just before Linked from; its parts show above it apart, so it reads Related (obf-1238)."},
   "relateHow": "How is it related?",
   "@relateHow": {"description": "The title of the dialog after a Note is picked under Relate to… (obf-1237): the kinds of Relation as radio buttons and a field for its note."},
   "relate": "Relate",
@@ -4639,5 +4639,9 @@
   "relationFollowedBy": "Followed by",
   "@relationFollowedBy": {"description": "A Relation's kind follows in words from the Note it points at (obf-1237): the other Note comes after this one."},
   "spotEditorRelate": "Relate this Note to another, such as a day to its trip.",
-  "@spotEditorRelate": {"description": "A Spotlight (obf-1043) on Relate to… in the Note editor (obf-1237). At most 15 words."}
+  "@spotEditorRelate": {"description": "A Spotlight (obf-1043) on Relate to… in the Note editor (obf-1237). At most 15 words."},
+  "partTakeOut": "Take out of this document",
+  "@partTakeOut": {"description": "The tooltip of the button beside a part of a Note in the Note editor (obf-1238): it removes the part's Relation \"Part of\", with Undo; the part stays a Note."},
+  "spotEditorParts": "A Note's parts show below it. Drag one by its handle to move it.",
+  "@spotEditorParts": {"description": "A Spotlight (obf-1043) on the first part of a Note in the Note editor, shown below it as one document (obf-1238). At most 15 words."}
 }

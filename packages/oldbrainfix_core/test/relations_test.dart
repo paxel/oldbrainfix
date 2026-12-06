@@ -107,4 +107,53 @@ void main() {
     );
     expect(RelationKinds.all.every(RelationKinds.isName), isTrue);
   });
+
+  group('parts as one document (obf-1238)', () {
+    List<String> parts(String id) => [
+      for (final r in relations.partsOf(id)) r.other.id,
+    ];
+
+    test('show oldest first until ordered, then in the order', () {
+      final trip = capture('Trip');
+      final day1 = capture('Day one');
+      final day2 = capture('Day two');
+      final anna = capture('Anna');
+      relations.relate(day2, trip, RelationKinds.partOf);
+      relations.relate(day1, trip, RelationKinds.partOf);
+      relations.relate(trip, anna, RelationKinds.met);
+      expect(parts(trip), [day1, day2]);
+      expect([for (final r in relations.relatedOf(trip)) r.other.id], [anna]);
+      relations.orderParts(trip, [day2, day1]);
+      expect(parts(trip), [day2, day1]);
+      expect(relations.partsOrderOf(trip), [day2, day1]);
+      // A new part goes after those ordered.
+      final day3 = capture('Day three');
+      relations.relate(day3, trip, RelationKinds.partOf);
+      expect(parts(trip), [day2, day1, day3]);
+    });
+
+    test('a part left out of an order keeps its place', () {
+      final trip = capture('Trip');
+      final a = capture('A');
+      final b = capture('B');
+      final c = capture('C');
+      for (final part in [a, b, c]) {
+        relations.relate(part, trip, RelationKinds.partOf);
+      }
+      relations.orderParts(trip, [c, a, b]);
+      relations.orderParts(trip, [b, a]);
+      expect(relations.partsOrderOf(trip), [c, b, a]);
+      final length = store.allEntries().length;
+      relations.orderParts(trip, [b, a]);
+      expect(store.allEntries().length, length);
+      expect(
+        () => relations.orderParts(trip, [a, a]),
+        throwsA(isA<ArgumentError>()),
+      );
+      expect(
+        () => relations.orderParts(trip, [trip]),
+        throwsA(isA<ArgumentError>()),
+      );
+    });
+  });
 }

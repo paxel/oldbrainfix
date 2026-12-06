@@ -182,6 +182,7 @@ use crate::note_steps::{self, LinesKept, See, State, Steps};
 use crate::note_window::{self, Alone, Shown};
 use crate::occurrence_answers::{self, Answer, Answers};
 use crate::pack_view::{self, PackAsk};
+use crate::parts_view::{self, PartAsk, Parts};
 use crate::paste;
 use crate::person_view::{self, Comparing, PersonAction, PersonView, SendBack};
 use crate::photo_out;
@@ -1011,6 +1012,9 @@ struct View {
     /// The Relations of the selected Note (obf-1237), read once per read
     /// for the Note dialog and its window, never for the cards.
     relations: Vec<relations_view::RelationRow>,
+    /// The parts of the selected Note in their order (obf-1238), read
+    /// with it for the Note dialog and its window, never for the cards.
+    parts: Parts,
     /// The Checklists of the Notes listed that are one, read in one pass
     /// for the cards as they show now, each with whether this Device may
     /// check its Lines (#120, #121).
@@ -2192,6 +2196,12 @@ enum Action {
     RemoveRelation {
         holder: String,
         id: String,
+    },
+    /// Sets the order of the parts of the Note `note` (obf-1238), the
+    /// ids of all it shows.
+    OrderParts {
+        note: String,
+        order: Vec<String>,
     },
     CloseDialog,
     /// Adds the custom Heads-up typed to the Routine editor (obf-1087).
@@ -9286,6 +9296,18 @@ impl App {
             }
             _ => None,
         };
+        // The parts of the Note shown alone (obf-1238), before their
+        // boxes are read with the rest.
+        let parts = match &detail {
+            Some((p, _)) if !p.note.is_trashed() => parts_view::read(
+                store,
+                &p.note.id,
+                &self.tally_whose,
+                (self.unit_system()?, history_view::week_start(&self.t)),
+                &*self.wall,
+            )?,
+            _ => Parts::default(),
+        };
         // Every text with boxes listed or shown, with the Note it is of
         // and whether that is in the trash.
         let mut texts: Vec<(&str, &[ShownBox], &str, bool)> = Vec::new();
@@ -9301,6 +9323,10 @@ impl App {
             for section in of_note.chain(detailed) {
                 texts.push((&section.id, &section.boxes, &note.id, note.is_trashed()));
             }
+        }
+        for row in &parts.rows {
+            let part = row.note();
+            texts.push((&part.id, &part.boxes, &part.id, part.is_trashed()));
         }
         let (box_looks, box_ticks, show_ticks) = self.box_looks(&texts)?;
         let kept_open = |prefix: &str| -> oldbrainfix_core::Result<HashSet<String>> {
@@ -9631,6 +9657,7 @@ impl App {
             sections,
             linked_from,
             relations,
+            parts,
             checklists,
             shopping_lists,
             tallies,
@@ -10935,6 +10962,16 @@ impl App {
                         kind: relation.kind,
                         note: relation.note,
                     });
+                }
+            }
+            // At once, as a Line moved by its handle (#283). A sync may
+            // have changed the parts meanwhile: the core refuses an order
+            // that is no longer theirs, and the read shows them as they
+            // are now.
+            Action::OrderParts { note, order } => {
+                match Relations::new(&self.store).order_parts(&note, &order) {
+                    Err(oldbrainfix_core::Error::Invalid(_)) => {}
+                    done => done?,
                 }
             }
             Action::CloseDialog => self.close_dialog()?,
@@ -17099,6 +17136,7 @@ impl App {
             .get(&note.id)
             .map_or(&[][..], Vec::as_slice);
         let relations = self.view.relations.as_slice();
+        let parts = &self.view.parts;
         let no_boxes = BoxLook::default();
         let box_looks = &self.view.box_looks;
         let box_ticks = &self.view.box_ticks;
@@ -17239,7 +17277,19 @@ impl App {
                     let beside = section.photos_beside();
                     read_photos(ui, &t, (cache, store), &section.id, &beside, actions);
                 }
-                // After the Sections, read only (obf-1237).
+                // After the Sections, read as they are, none moved or taken
+                // out (obf-1238).
+                let boxes = (box_looks, box_ticks);
+                let drawn = (&mut *cache, store);
+                note_parts(
+                    ui,
+                    (&t, tones),
+                    (&note.id, parts, false),
+                    boxes,
+                    drawn,
+                    actions,
+                );
+                // After the Sections and parts, read only (obf-1237).
                 relations_view::show(ui, &t, &note.id, relations, false);
                 // At its end, after the Sections (obf-1035).
                 app_links::linked_from(ui, &t, &note.id, linked_from);
@@ -21030,6 +21080,7 @@ impl App {
             .get(&note.id)
             .map_or(&[][..], Vec::as_slice);
         let relations = self.view.relations.as_slice();
+        let parts = &self.view.parts;
         // "Keep as code" under a paste that looks like code (#213).
         let offers_code = self.code_offer.is_some()
             && self.code_offer == self.text_of
@@ -21616,7 +21667,25 @@ impl App {
                             draw_sections(ui, &mut *cache, tones.background, actions)
                         });
                 }
-                // After its Sections, before Linked from (obf-1237).
+                // After its Sections and files, on the page as a Note of a
+                // kind's Sections are, so they read as one document
+                // (obf-1238).
+                if !parts.rows.is_empty() {
+                    Frame::NONE
+                        .inner_margin(Margin::symmetric(16, 0))
+                        .show(ui, |ui| {
+                            note_parts(
+                                ui,
+                                (&t, tones),
+                                (&note.id, parts, !trashed),
+                                (box_looks, box_ticks),
+                                (&mut *cache, &**store),
+                                actions,
+                            );
+                        });
+                }
+                // After its Sections and parts, before Linked from
+                // (obf-1237).
                 if let Some((holder, id)) =
                     relations_view::show(ui, &t, &note.id, relations, !trashed)
                 {
@@ -32044,6 +32113,166 @@ fn read_part(
         }
         text_marks_view::link_clicks(ui, id, &spots.links);
     });
+}
+
+/// How the boxes of the parts shown show, by text, and which of them
+/// this Device may tick.
+type PartsBoxes<'a> = (&'a HashMap<String, BoxLook>, &'a HashSet<String>);
+
+/// The parts `parts` of the Note `of` below it as one document
+/// (obf-1238, ADR 0073), in their order: each under a tear line as a
+/// Section, in no box of its own, its first line with its buttons
+/// ([`parts_view::head`]), then its text as it reads and its kind's
+/// content, ticked and counted in place ([`part_body`]). With `edits`,
+/// a part dragged by its handle shows where it goes; taken out or moved,
+/// what was asked goes into `actions`. Nothing while it has none.
+fn note_parts(
+    ui: &mut Ui,
+    (t, tones): (&L10n, Tones),
+    (of, parts, edits): (&str, &Parts, bool),
+    boxes: PartsBoxes<'_>,
+    (cache, store): (&mut PhotoCache, &Store),
+    actions: &mut Vec<Action>,
+) {
+    if parts.rows.is_empty() {
+        return;
+    }
+    let mut asked = None;
+    let mut drawn = Vec::new();
+    for (at, row) in parts.rows.iter().enumerate() {
+        let block = ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 8.0;
+            theme::tear_line(ui);
+            if let Some(head) = parts_view::head(ui, t, (parts, at), edits) {
+                asked = Some(head);
+            }
+            part_body(ui, (t, tones), row, boxes, (&mut *cache, store), actions);
+        });
+        drawn.push(checklist_view::DragRow {
+            id: row.note().id.clone(),
+            in_group: false,
+            rect: block.response.rect,
+        });
+    }
+    if edits
+        && parts.moves()
+        && let Some(order) = parts_view::drop_shown(ui, tones, &drawn)
+    {
+        asked = Some(order);
+    }
+    match asked {
+        Some(PartAsk::Remove { holder, id }) => actions.push(Action::RemoveRelation { holder, id }),
+        Some(PartAsk::Order(order)) => actions.push(Action::OrderParts {
+            note: of.to_string(),
+            order,
+        }),
+        None => {}
+    }
+}
+
+/// What a part shows under its first line, as its detailed card does
+/// (obf-1238), never edited here: its text after that line as it reads,
+/// its boxes ticking where this Device may, its tags, links, tables and
+/// images as in the reading view; a Checklist's or Shopping List's Lines
+/// to tick, a Tally's entries and charts with its entry button.
+fn part_body(
+    ui: &mut Ui,
+    (t, tones): (&L10n, Tones),
+    row: &parts_view::PartRow,
+    (looks, ticks): PartsBoxes<'_>,
+    (cache, store): (&mut PhotoCache, &Store),
+    actions: &mut Vec<Action>,
+) {
+    let note = row.note();
+    let text = note.text.as_str();
+    // A Note of a kind under its name, a Plain Note under its first line
+    // with words; not the line break after it. One whose first line
+    // opens a code block, which a card's first line passes, reads all of
+    // it, so nothing of it is lost.
+    let start = if row.kinded {
+        note_kinds::name(text).len()
+    } else {
+        let formatted = note.text_format == text_format::MARKDOWN;
+        match (first_line(text), card_first_line(text, formatted)) {
+            (Some((first, _)), Some((line, end))) if first == line => end,
+            (Some(_), Some(_)) => 0,
+            _ => text.len(),
+        }
+    };
+    let rest = text.get(start..).unwrap_or_default();
+    let start = start + rest.len() - rest.trim_start_matches(['\n', '\r']).len();
+    if text
+        .get(start..)
+        .is_some_and(|rest| !rest.trim().is_empty())
+    {
+        let no_boxes = BoxLook::default();
+        let look = looks.get(&note.id).unwrap_or(&no_boxes);
+        let ticked = ticked_in(&note.boxes);
+        let ticks: (bool, &dyn Fn(&str) -> bool) = (ticks.contains(&note.id), &ticked);
+        let part = (
+            note.id.as_str(),
+            text,
+            &*note.text_format,
+            note.code_language.as_deref(),
+        );
+        let wide = ui.max_rect().x_range();
+        // Its images show its photos (obf-1183).
+        let mut photos = TextPhotos {
+            t: *t,
+            cache: &mut *cache,
+            store,
+            photos: &note.photos,
+        };
+        let shown = (((start, text.len()), theme::CONTENT), wide);
+        read_part(
+            ui,
+            t,
+            part,
+            shown,
+            (look, ticks),
+            Some(&mut photos),
+            actions,
+        );
+    }
+    let of = format!("part {}", note.id);
+    if let Some((list, checks)) = &row.checklist {
+        let on = list.on.as_ref();
+        let lines = checklist_view::shown_lines(list);
+        let lines = checklist_view::as_clicked(ui.ctx(), &lines, on);
+        let boxes = checklist_view::card_lines(ui, tones, &lines);
+        if let Some((line, checked)) = checklist_view::card_checks(ui, tones, &of, &boxes, *checks)
+        {
+            let check = ChecklistAction::Check(line, checked, on.cloned());
+            actions.push(Action::Checklist(check));
+        }
+    }
+    if let Some((list, checks)) = &row.shopping {
+        // Its open Lines, the struck ones under them.
+        let lines = shopping_view::shown_lines(t, list);
+        let (open, struck): (Vec<_>, Vec<_>) = lines.into_iter().partition(|l| !l.checked);
+        let open = checklist_view::as_clicked(ui.ctx(), &open, None);
+        let struck = checklist_view::as_clicked(ui.ctx(), &struck, None);
+        let mut boxes = checklist_view::card_lines(ui, tones, &open);
+        if !struck.is_empty() {
+            let said = t.shopping_struck_count(struck.len() as i64);
+            let weak = ui.visuals().weak_text_color();
+            ui.label(RichText::new(said).color(weak));
+            boxes.extend(checklist_view::card_lines(ui, tones, &struck));
+        }
+        if let Some((line, checked)) = checklist_view::card_checks(ui, tones, &of, &boxes, *checks)
+        {
+            actions.push(Action::Shopping(ShoppingAction::Check(line, checked)));
+        }
+    }
+    if let Some(shown) = &row.tally {
+        let mut asked = Vec::new();
+        ui.scope(|ui| tally_view::card(ui, t, shown, &mut asked));
+        actions.extend(
+            asked
+                .into_iter()
+                .map(|asked| Action::CardTally(note.id.clone(), asked)),
+        );
+    }
 }
 
 /// The photos `hashes` of the Note or Section `of` in the reading view

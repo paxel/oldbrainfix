@@ -13556,10 +13556,10 @@ abstract class AppLocalizations {
   /// **'Relate to…'**
   String get relateTo;
 
-  /// The heading over the Relations of a Note at its end in the Note editor (obf-1237), just before Linked from.
+  /// The heading over the Relations of a Note at its end in the Note editor (obf-1237), just before Linked from; its parts show above it apart, so it reads Related (obf-1238).
   ///
   /// In en, this message translates to:
-  /// **'Relations'**
+  /// **'Related'**
   String get relations;
 
   /// The title of the dialog after a Note is picked under Relate to… (obf-1237): the kinds of Relation as radio buttons and a field for its note.
@@ -13663,6 +13663,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Relate this Note to another, such as a day to its trip.'**
   String get spotEditorRelate;
+
+  /// The tooltip of the button beside a part of a Note in the Note editor (obf-1238): it removes the part's Relation "Part of", with Undo; the part stays a Note.
+  ///
+  /// In en, this message translates to:
+  /// **'Take out of this document'**
+  String get partTakeOut;
+
+  /// A Spotlight (obf-1043) on the first part of a Note in the Note editor, shown below it as one document (obf-1238). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'A Note\'s parts show below it. Drag one by its handle to move it.'**
+  String get spotEditorParts;
 }
 
 class _AppLocalizationsDelegate

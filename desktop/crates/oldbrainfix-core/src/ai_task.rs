@@ -48,8 +48,9 @@ pub const AI_TASK_KIND: &str = "ai-task";
 /// Routines and Reminders with the user's own Heads-ups (obf-1046), and
 /// the set-up of Tallies, Sessions, Checklists, Shopping Lists and Frogs
 /// (#168), a Login's username, password, addresses and one-time code
-/// (obf-1260), never its passkeys, the user's own stars and a Note's
-/// Relations (`relation:<id>`, obf-1237). Not a role,
+/// (obf-1260), never its passkeys, the user's own stars, a Note's
+/// Relations (`relation:<id>`, obf-1237) and the order of its parts
+/// (`parts:order`, obf-1238). Not a role,
 /// a block, an Override, a Sent Item's link, a Profile, nor a photo or
 /// recording; and none of the user's own data: no check-off, Tally
 /// entry, tick of a Line or Box, Session pick nor eaten Frog.
@@ -455,12 +456,14 @@ impl Store {
         if context && value.is_some() {
             return refuse("a captured detail it only removes");
         }
-        // A Relation to another Note (obf-1237), as the screens make it.
+        // A Relation to another Note (obf-1237) and the order of a Note's
+        // parts (obf-1238), as the screens make them.
         let set_up = match ty {
             "note" => {
                 is_tally_field(field)
                     || is_weekday_count(field)
                     || field.starts_with(relation_keys::PREFIX)
+                    || field == relation_keys::PARTS_ORDER
             }
             _ => false,
         };
