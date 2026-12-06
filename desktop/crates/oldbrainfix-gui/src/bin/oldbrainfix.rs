@@ -852,6 +852,11 @@ fn run() -> Result<i32, String> {
     if let Err(e) = login::apply_at_launch(&store) {
         eprintln!("oldbrainfix: {e}");
     }
+    // Texts earlier versions kept beside files go into their Notes'
+    // texts, before anything reads them (obf-1234).
+    if let Err(e) = Notes::new(&store).move_extracted_texts(&local_wall) {
+        eprintln!("oldbrainfix: {e}");
+    }
 
     // On by default: set up unless switched off, so a moved program is
     // found again.

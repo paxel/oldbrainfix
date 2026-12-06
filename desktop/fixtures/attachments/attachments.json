@@ -68,18 +68,12 @@
         {
           "key": "n0",
           "kind": "note",
-          "size": 42,
+          "size": 154,
           "children": [
             {
               "key": "n0.d0",
               "kind": "file",
               "size": 1712,
-              "children": []
-            },
-            {
-              "key": "n0.dt1",
-              "kind": "fileText",
-              "size": 16,
               "children": []
             }
           ]
@@ -87,18 +81,12 @@
         {
           "key": "n1",
           "kind": "note",
-          "size": 42,
+          "size": 161,
           "children": [
             {
               "key": "n1.d0",
               "kind": "file",
               "size": 24,
-              "children": []
-            },
-            {
-              "key": "n1.dt0",
-              "kind": "fileText",
-              "size": 23,
               "children": []
             },
             {
@@ -114,12 +102,6 @@
               "children": []
             },
             {
-              "key": "n1.dt2",
-              "kind": "fileText",
-              "size": 15,
-              "children": []
-            },
-            {
               "key": "n1.d3",
               "kind": "file",
               "size": 16,
@@ -130,12 +112,6 @@
               "kind": "file",
               "size": 200,
               "children": []
-            },
-            {
-              "key": "n1.dt4",
-              "kind": "fileText",
-              "size": 0,
-              "children": []
             }
           ]
         }
@@ -145,24 +121,16 @@
   "all": [
     "n0",
     "n0.d0",
-    "n0.dt1",
     "n1",
     "n1.d0",
     "n1.d1",
     "n1.d2",
     "n1.d3",
-    "n1.d4",
-    "n1.dt0",
-    "n1.dt2",
-    "n1.dt4"
+    "n1.d4"
   ],
   "start": [
     "n0",
-    "n0.dt1",
-    "n1",
-    "n1.dt0",
-    "n1.dt2",
-    "n1.dt4"
+    "n1"
   ],
-  "size": 2138
+  "size": 2315
 }

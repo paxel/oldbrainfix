@@ -27,8 +27,8 @@ import 'open_capture.dart';
 /// Attachments on the phone (#267, ADR 0047): a file of any kind picked
 /// in Capture, the editor or shared in goes onto the Note; it shows with
 /// its name and size, alone as the Note's card, opens with the system's
-/// app, its text is read here or left to the computer, and the file and
-/// its text are removed as a photo's are.
+/// app, its text is read here or left to the computer and goes into the
+/// Note's text (obf-1234), and the file is removed as a photo is.
 void main() {
   // The app's own way of keeping a picked file, off the UI isolate.
   final keepAside = keepDeviceFile;
@@ -107,8 +107,11 @@ void main() {
 
   Uint8List bytesOf(String text) => Uint8List.fromList(utf8.encode(text));
 
+  /// [text] as an Attachment Text goes into a plain Note's text.
+  String block(String text) => ExtractedText.block(TextFormats.plain, text);
+
   testWidgets('File in Capture attaches the picked files; a text file\'s '
-      'text is read here and shows dimmed under its label', (tester) async {
+      'text is read here and goes into the Note\'s text', (tester) async {
     files.nextPicked = [
       (name: 'Shopping.txt', bytes: bytesOf('Milk\nBread\n'), type: ''),
       (name: 'Plan.zip', bytes: Uint8List(1200), type: 'application/zip'),
@@ -131,22 +134,20 @@ void main() {
     await settle(tester);
 
     final read = notes.byId(note.id)!;
-    expect(read.attachmentTexts[read.attachments.first.hash], 'Milk\nBread');
+    expect(read.text, block('Milk\nBread'));
+    expect(read.removedAttachmentTexts, [read.attachments.first.hash]);
     // A .zip has no text and is not read.
-    expect(read.attachmentTexts.length, 1);
+    expect(read.attachmentTexts, isEmpty);
     await tap(tester, find.byTooltip('Search and browse'));
     await tap(tester, find.byTooltip('All Notes'));
-    expect(find.text('Attachment Text'), findsOneWidget);
-    final shown = tester.widget<Text>(
-      key('file-text:${read.attachments.first.hash}'),
-    );
-    expect(shown.data, 'Milk\nBread');
     expect(
-      shown.style?.color,
-      Theme.of(tester.element(find.byType(NoteCard)))
-          .colorScheme
-          .onSurfaceVariant,
+      find.descendant(
+        of: find.byType(NoteCard),
+        matching: find.textContaining('Milk', findRichText: true),
+      ),
+      findsWidgets,
     );
+    expect(key('file-text:${read.attachments.first.hash}'), findsNothing);
   });
 
   testWidgets('a Note of one file alone shows the file as its card, titled '
@@ -315,11 +316,8 @@ void main() {
     await allNotes(tester);
     await settle(tester);
     final note = notes.byId(id)!;
-    expect(
-      note.attachmentTexts[attached.first.hash],
-      'Invoice 42\n\nTotal 19.99',
-    );
-    expect(note.attachmentTexts.containsKey(attached.last.hash), isFalse);
+    expect(note.text, 'Bills\n\n${block('Invoice 42\n\nTotal 19.99')}');
+    expect(note.removedAttachmentTexts, [attached.first.hash]);
     expect(ocr.readPhotos.single.length, scan.length);
     expect(ocr.idles, greaterThan(0));
     expect(find.text('The text follows from the computer.'), findsOneWidget);
@@ -430,8 +428,9 @@ void main() {
     expect(mayInstall(file('apk')), isFalse);
   });
 
-  testWidgets('the editor removes the Attachment Text at once with an undo, '
-      'and the file after asking once, its text staying', (tester) async {
+  testWidgets('the editor removes the file after asking once, its text '
+      'staying in the Note\'s text; Read the text again adds one more '
+      'block (obf-1234)', (tester) async {
     final id = notes
         .capture(
           'Rent',
@@ -439,45 +438,44 @@ void main() {
         )
         .id;
     final hash = notes.byId(id)!.attachments.single.hash;
-    notes.setAttachmentText(id, hash, '500 EUR');
     await allNotes(tester);
-    await tester.longPress(find.text('Rent'));
+    await settle(tester);
+    final text = 'Rent\n\n${block('500 EUR')}';
+    expect(notes.byId(id)!.text, text);
+    await tester.longPress(
+      find.textContaining('Rent', findRichText: true).first,
+    );
     await tester.pumpAndSettle();
     expect(find.byType(NoteEditorScreen), findsOneWidget);
+    expect(key('remove-text:$hash'), findsNothing);
 
-    // Both remove: filled on the error colour (obf-1107).
-    for (final name in ['remove-text:$hash', 'remove:$hash']) {
-      expect(
-        tester
-            .widget<Material>(
-              find
-                  .descendant(of: key(name), matching: find.byType(Material))
-                  .first,
-            )
-            .color,
-        Theme.of(tester.element(key(name))).colorScheme.error,
-        reason: name,
-      );
-    }
-    await tap(tester, key('remove-text:$hash'));
-    expect(notes.byId(id)!.removedAttachmentTexts, [hash]);
-    expect(announcements.visible, 'Attachment Text removed');
-    announcements.visibleAction?.call();
-    await tester.pumpAndSettle();
-    expect(notes.byId(id)!.attachmentTexts[hash], '500 EUR');
-
+    await tap(tester, key('again:$hash'));
     await settle(tester);
-    await tap(tester, key('remove:$hash'));
+    final twice = '$text\n\n${block('500 EUR')}';
+    expect(notes.byId(id)!.text, twice);
+
+    // It removes: filled on the error colour (obf-1107).
     expect(
-      find.text('Remove this Attachment and keep its Attachment Text?'),
-      findsOneWidget,
+      tester
+          .widget<Material>(
+            find
+                .descendant(
+                  of: key('remove:$hash'),
+                  matching: find.byType(Material),
+                )
+                .first,
+          )
+          .color,
+      Theme.of(tester.element(key('remove:$hash'))).colorScheme.error,
     );
+    await tap(tester, key('remove:$hash'));
+    expect(find.text('Remove this Attachment?'), findsOneWidget);
     await tap(tester, find.text('Remove'));
     final note = notes.byId(id)!;
     expect(note.attachments, isEmpty);
-    expect(note.removedAttachments.single.name, 'Rent.txt');
-    expect(note.attachmentTexts[hash], '500 EUR');
-    expect(find.text('500 EUR'), findsOneWidget);
+    expect(note.removedAttachments, isEmpty);
+    expect(note.text, twice);
+    expect(find.text(twice), findsOneWidget);
   });
 
   testWidgets('the editor\'s Attach a file adds files to the Note', (

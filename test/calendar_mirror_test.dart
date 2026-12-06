@@ -270,8 +270,8 @@ void main() {
       expect(mirror.events[foreign]?.title, 'Dentist');
     });
 
-    testWidgets('a Note without words goes by its Transcript once it is '
-        'written (obf-1049)', (tester) async {
+    testWidgets('a Note without words goes by its own text once its '
+        'Transcript went into it (obf-1049, obf-1234)', (tester) async {
       final memo = notes.capture(
         '',
         recordings: [
@@ -284,15 +284,20 @@ void main() {
 
       notes.setTranscript(memo.id, memo.recordings.single, 'pills\nblue');
       await settle(tester);
+      final block = ExtractedText.block(TextFormats.plain, 'pills\nblue');
       final event = mirror.mirroredIn('1')[uid(pills, 8)];
+      // Named from the first line with words after the block's header.
       expect(event?.title, 'pills');
       expect(event?.description, 'pills\nblue');
-      expect(notes.byId(memo.id)?.text, '');
+      expect(notes.byId(memo.id)?.text, block);
 
       // Only the description changes: the event follows.
-      notes.setTranscript(memo.id, memo.recordings.single, 'pills\nred');
+      notes.edit(memo.id, '$block\nred');
       await settle(tester);
-      expect(mirror.mirroredIn('1')[uid(pills, 8)]?.description, 'pills\nred');
+      expect(
+        mirror.mirroredIn('1')[uid(pills, 8)]?.description,
+        'pills\nblue\nred',
+      );
     });
 
     testWidgets('an event removed by hand comes back', (tester) async {

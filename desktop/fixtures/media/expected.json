@@ -1,11 +1,11 @@
 {
-  "now": "2026-01-02T10:01:55.000Z",
+  "now": "2026-01-02T10:02:45.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [],
   "notes": [
     {
       "id": "note:00000000000000000000000000000001",
-      "text": "RECEIPT\nTotal 12,50",
+      "text": "-----8<--------\n# Extracted text\nRECEIPT\nTotal 12,50",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
@@ -35,11 +35,11 @@
     },
     {
       "id": "note:00000000000000000000000000000002",
-      "text": "Groceries",
+      "text": "Groceries\n\n-----8<--------\n# Extracted text\nMilk, eggs and bread",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:00:07.000Z",
+      "captured": "2026-01-01T10:00:08.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -57,25 +57,21 @@
         "49ef0140b3d9715c2016cef8da04fbfb1cb913d6ec53c7e9bb29f414f2efbbbb"
       ],
       "recordings": [],
-      "transcripts": {
-        "bd1898f18f38946acbf9a54575f929632db9b4e01e79fbb635fe382437a5e5d0": "Milk, eggs and bread"
-      },
+      "transcripts": {},
       "photoTexts": {},
       "removedPhotos": [],
-      "removedRecordings": [
-        "bd1898f18f38946acbf9a54575f929632db9b4e01e79fbb635fe382437a5e5d0"
-      ],
+      "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
       "wordless": "photo"
     },
     {
       "id": "note:00000000000000000000000000000003",
-      "text": "Shed",
+      "text": "Shed\n\n-----8<--------\n# Extracted text\nSpare key under the pot",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:00:15.000Z",
+      "captured": "2026-01-01T10:00:17.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -98,17 +94,17 @@
         "dc71e8a1145dc55a601110bac83fd735449595d88a85e07740dcd04a0102c8fd",
         "1ea0b82fcff189743ed6ce83a48c90e6804df158c4d6f34e6eecaf556a3173bc"
       ],
-      "transcripts": {
-        "dc71e8a1145dc55a601110bac83fd735449595d88a85e07740dcd04a0102c8fd": ""
-      },
-      "photoTexts": {
-        "7ec527edac2e24eb8eacd5511812e56933e694219d6c927c23672c55371c2664": "",
-        "0b6a0c7fce2f928971ccdff4431e34871dabb53e11455a29afc2fd5bed4d2e90": "Spare key under the pot"
-      },
+      "transcripts": {},
+      "photoTexts": {},
       "removedPhotos": [],
       "removedRecordings": [],
-      "removedTranscripts": [],
-      "removedPhotoTexts": [],
+      "removedTranscripts": [
+        "dc71e8a1145dc55a601110bac83fd735449595d88a85e07740dcd04a0102c8fd"
+      ],
+      "removedPhotoTexts": [
+        "7ec527edac2e24eb8eacd5511812e56933e694219d6c927c23672c55371c2664",
+        "0b6a0c7fce2f928971ccdff4431e34871dabb53e11455a29afc2fd5bed4d2e90"
+      ],
       "wordless": "photo"
     },
     {
@@ -117,7 +113,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:00:26.000Z",
+      "captured": "2026-01-01T10:00:28.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -145,11 +141,11 @@
     },
     {
       "id": "note:00000000000000000000000000000005",
-      "text": "Dr. Müller, Tuesday 9:00",
+      "text": "-----8<--------\n# Extracted text\nDr. Müller, Tuesday 9:00",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:00:30.000Z",
+      "captured": "2026-01-01T10:00:32.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -179,7 +175,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:00:37.000Z",
+      "captured": "2026-01-01T10:00:40.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -211,7 +207,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:00:43.000Z",
+      "captured": "2026-01-01T10:00:46.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -222,7 +218,7 @@
       },
       "place": null,
       "importance": "normal",
-      "trashed": "2026-01-01T10:00:49.000Z",
+      "trashed": "2026-01-01T10:00:52.000Z",
       "mergedInto": null,
       "spawned": false,
       "photos": [
@@ -295,19 +291,19 @@
       "recordings": [
         "acc46e54dc1fb67e91de5283bcb4adc566cdf6b5ee4b24e47565e00e2bacf4d4"
       ],
-      "transcripts": {
-        "acc46e54dc1fb67e91de5283bcb4adc566cdf6b5ee4b24e47565e00e2bacf4d4": ""
-      },
+      "transcripts": {},
       "photoTexts": {},
       "removedPhotos": [],
       "removedRecordings": [],
-      "removedTranscripts": [],
+      "removedTranscripts": [
+        "acc46e54dc1fb67e91de5283bcb4adc566cdf6b5ee4b24e47565e00e2bacf4d4"
+      ],
       "removedPhotoTexts": [],
       "wordless": "voiceRecording"
     },
     {
       "id": "note:0000000000000000000000000000000a",
-      "text": "Bike",
+      "text": "Bike\n\n-----8<--------\n# Extracted text\nFrame no. 4711\n\n-----8<--------\n# Extracted text\nLock code is one two\n\n-----8<--------\n# Extracted text\nLock code 1234",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
@@ -331,13 +327,13 @@
       "recordings": [
         "d759190e4e60e44f152b196c4e9bc710e6e5aabe0ceb0c486a12aa8d17222d58"
       ],
-      "transcripts": {
-        "d759190e4e60e44f152b196c4e9bc710e6e5aabe0ceb0c486a12aa8d17222d58": "Lock code 1234"
-      },
+      "transcripts": {},
       "photoTexts": {},
       "removedPhotos": [],
       "removedRecordings": [],
-      "removedTranscripts": [],
+      "removedTranscripts": [
+        "d759190e4e60e44f152b196c4e9bc710e6e5aabe0ceb0c486a12aa8d17222d58"
+      ],
       "removedPhotoTexts": [
         "557383277bf8ba9fdbe899439670c7a47a5e0abfb679f48025ce9d6cf1fd4872"
       ],
@@ -345,11 +341,11 @@
     },
     {
       "id": "note:0000000000000000000000000000000b",
-      "text": "",
+      "text": "-----8<--------\n# Extracted text\nSALE\n\n-----8<--------\n# Extracted text\nCall the plumber  \r\nabout the leak",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:01:23.000Z",
+      "captured": "2026-01-01T10:01:24.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -370,28 +366,26 @@
         "98945068172a0463cddca60309d3f78259b2acb25cd3e0aef8b12bf3dcdc2aa5",
         "6b19a45a0b2581c81270acb7e9eefb624714b8b238d4626c4ef1cbe8cce36216"
       ],
-      "transcripts": {
-        "98945068172a0463cddca60309d3f78259b2acb25cd3e0aef8b12bf3dcdc2aa5": "",
-        "6b19a45a0b2581c81270acb7e9eefb624714b8b238d4626c4ef1cbe8cce36216": "Call the plumber  \r\nabout the leak"
-      },
-      "photoTexts": {
-        "0bc4334e5e65486ee581a16b55aecf1faec6cd5f5e28a7e4a9a2e6fb0bad32e7": "SALE"
-      },
+      "transcripts": {},
+      "photoTexts": {},
       "removedPhotos": [],
       "removedRecordings": [],
-      "removedTranscripts": [],
-      "removedPhotoTexts": [],
-      "wordless": "photo",
-      "shownName": "Call the plumber",
-      "calendarText": "Call the plumber  \r\nabout the leak"
+      "removedTranscripts": [
+        "98945068172a0463cddca60309d3f78259b2acb25cd3e0aef8b12bf3dcdc2aa5",
+        "6b19a45a0b2581c81270acb7e9eefb624714b8b238d4626c4ef1cbe8cce36216"
+      ],
+      "removedPhotoTexts": [
+        "0bc4334e5e65486ee581a16b55aecf1faec6cd5f5e28a7e4a9a2e6fb0bad32e7"
+      ],
+      "wordless": "photo"
     },
     {
       "id": "note:0000000000000000000000000000000c",
-      "text": "",
+      "text": "-----8<--------\n# Extracted text\nTen\n\n-----8<--------\n# Extracted text\nEleven",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:01:33.000Z",
+      "captured": "2026-01-01T10:01:36.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -410,26 +404,24 @@
         "c4d5bfb8981cdd0e8f808acb9b573eb086e896febb075dc979814e796a74fd99",
         "d5ff5e2f0a53ea36b1aaee83d1183b3ffa9dc47ade2dc8e129b3a6588bec8785"
       ],
-      "transcripts": {
-        "c4d5bfb8981cdd0e8f808acb9b573eb086e896febb075dc979814e796a74fd99": "Ten",
-        "d5ff5e2f0a53ea36b1aaee83d1183b3ffa9dc47ade2dc8e129b3a6588bec8785": "Eleven"
-      },
+      "transcripts": {},
       "photoTexts": {},
       "removedPhotos": [],
       "removedRecordings": [],
-      "removedTranscripts": [],
+      "removedTranscripts": [
+        "c4d5bfb8981cdd0e8f808acb9b573eb086e896febb075dc979814e796a74fd99",
+        "d5ff5e2f0a53ea36b1aaee83d1183b3ffa9dc47ade2dc8e129b3a6588bec8785"
+      ],
       "removedPhotoTexts": [],
-      "wordless": "voiceRecording",
-      "shownName": "Ten",
-      "calendarText": "Ten"
+      "wordless": "voiceRecording"
     },
     {
       "id": "note:0000000000000000000000000000000d",
-      "text": "",
+      "text": "-----8<--------\n# Extracted text\nTen\n\n-----8<--------\n# Extracted text\nEleven",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:01:39.000Z",
+      "captured": "2026-01-01T10:01:42.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -448,26 +440,24 @@
         "d5ff5e2f0a53ea36b1aaee83d1183b3ffa9dc47ade2dc8e129b3a6588bec8785",
         "c4d5bfb8981cdd0e8f808acb9b573eb086e896febb075dc979814e796a74fd99"
       ],
-      "transcripts": {
-        "c4d5bfb8981cdd0e8f808acb9b573eb086e896febb075dc979814e796a74fd99": "Ten",
-        "d5ff5e2f0a53ea36b1aaee83d1183b3ffa9dc47ade2dc8e129b3a6588bec8785": "Eleven"
-      },
+      "transcripts": {},
       "photoTexts": {},
       "removedPhotos": [],
       "removedRecordings": [],
-      "removedTranscripts": [],
+      "removedTranscripts": [
+        "d5ff5e2f0a53ea36b1aaee83d1183b3ffa9dc47ade2dc8e129b3a6588bec8785",
+        "c4d5bfb8981cdd0e8f808acb9b573eb086e896febb075dc979814e796a74fd99"
+      ],
       "removedPhotoTexts": [],
-      "wordless": "voiceRecording",
-      "shownName": "Eleven",
-      "calendarText": "Eleven"
+      "wordless": "voiceRecording"
     },
     {
       "id": "note:0000000000000000000000000000000e",
-      "text": "",
+      "text": "-----8<--------\n# Extracted text\nWater the ferns",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:01:49.000Z",
+      "captured": "2026-01-01T10:01:56.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -483,22 +473,187 @@
       "spawned": false,
       "photos": [],
       "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:0000000000000000000000000000000f",
+      "text": "Kept\n\n-----8<--------\n# Extracted text\nGate 4\n\n-----8<--------\n# Extracted text\nMeet at gate four",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:02:04.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [
+        "10d3559321af37494bd33102598482b1733e96246d61a9aabd06cab1ba25f97f"
+      ],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [
+        "10d3559321af37494bd33102598482b1733e96246d61a9aabd06cab1ba25f97f"
+      ],
+      "removedPhotoTexts": [],
+      "wordless": "voiceRecording"
+    },
+    {
+      "id": "note:00000000000000000000000000000010",
+      "text": "",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:02:13.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [
+        "1b96a253b9c77f5049756efd7ee6b144be3c7d3367db9eeaf40c09c359a4b3ea"
+      ],
       "transcripts": {
-        "e40fd9795873210f465b369ab11db5ca2981e30069f574f9eb7121988d7c6712": "Water the ferns"
+        "1b96a253b9c77f5049756efd7ee6b144be3c7d3367db9eeaf40c09c359a4b3ea": ""
       },
       "photoTexts": {},
       "removedPhotos": [],
-      "removedRecordings": [
-        "e40fd9795873210f465b369ab11db5ca2981e30069f574f9eb7121988d7c6712"
-      ],
+      "removedRecordings": [],
       "removedTranscripts": [],
       "removedPhotoTexts": [],
-      "wordless": "voiceRecording",
-      "shownName": "Water the ferns",
-      "calendarText": "Water the ferns"
+      "wordless": "voiceRecording"
+    },
+    {
+      "id": "note:00000000000000000000000000000011",
+      "text": "**Plan**\n\n-----8<--------\n# Extracted text\n1\\. \\*step\\*",
+      "textFormat": "markdown",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:02:19.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:00000000000000000000000000000012",
+      "text": "echo hi\n\n-----8<--------\n# Extracted text\n# done",
+      "textFormat": "code",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-01T10:02:26.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [
+        "da5b1d77202be30a63a8d0db00f2fe63767df5450a351df5639cb27df98f8fb9"
+      ],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [
+        "da5b1d77202be30a63a8d0db00f2fe63767df5450a351df5639cb27df98f8fb9"
+      ],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:00000000000000000000000000000013",
+      "text": "Later",
+      "textFormat": "later",
+      "textVersion": 1,
+      "textEditable": false,
+      "captured": "2026-01-01T10:02:32.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [
+        "6b111257abaeb093c8cca510d4a7d81e2ca4c2de7f0dcdd786f3637247d8d698"
+      ],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {
+        "6b111257abaeb093c8cca510d4a7d81e2ca4c2de7f0dcdd786f3637247d8d698": "Not mine"
+      },
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
     }
   ],
   "all": [
+    "note:00000000000000000000000000000013",
+    "note:00000000000000000000000000000012",
+    "note:00000000000000000000000000000011",
+    "note:00000000000000000000000000000010",
+    "note:0000000000000000000000000000000f",
     "note:0000000000000000000000000000000e",
     "note:0000000000000000000000000000000d",
     "note:0000000000000000000000000000000c",
@@ -520,13 +675,23 @@
     "note:0000000000000000000000000000000b",
     "note:0000000000000000000000000000000c",
     "note:0000000000000000000000000000000d",
-    "note:0000000000000000000000000000000e"
+    "note:0000000000000000000000000000000e",
+    "note:0000000000000000000000000000000f",
+    "note:00000000000000000000000000000010",
+    "note:00000000000000000000000000000011",
+    "note:00000000000000000000000000000012",
+    "note:00000000000000000000000000000013"
   ],
   "trashed": [
     "note:00000000000000000000000000000007"
   ],
   "inside": {},
   "sections": {
+    "note:00000000000000000000000000000013": [],
+    "note:00000000000000000000000000000012": [],
+    "note:00000000000000000000000000000011": [],
+    "note:00000000000000000000000000000010": [],
+    "note:0000000000000000000000000000000f": [],
     "note:0000000000000000000000000000000e": [],
     "note:0000000000000000000000000000000d": [],
     "note:0000000000000000000000000000000c": [],
@@ -535,7 +700,7 @@
       {
         "id": "note:0000000000000000000000000000000a",
         "noteId": "note:00000000000000000000000000000009",
-        "text": "Bike",
+        "text": "Bike\n\n-----8<--------\n# Extracted text\nFrame no. 4711\n\n-----8<--------\n# Extracted text\nLock code is one two\n\n-----8<--------\n# Extracted text\nLock code 1234",
         "textFormat": "plain",
         "textVersion": 1,
         "textEditable": true,
@@ -554,17 +719,17 @@
         "recordings": [
           "d759190e4e60e44f152b196c4e9bc710e6e5aabe0ceb0c486a12aa8d17222d58"
         ],
-        "transcripts": {
-          "d759190e4e60e44f152b196c4e9bc710e6e5aabe0ceb0c486a12aa8d17222d58": "Lock code 1234"
-        },
+        "transcripts": {},
         "photoTexts": {},
         "removedPhotos": [],
         "removedRecordings": [],
-        "removedTranscripts": [],
+        "removedTranscripts": [
+          "d759190e4e60e44f152b196c4e9bc710e6e5aabe0ceb0c486a12aa8d17222d58"
+        ],
         "removedPhotoTexts": [
           "557383277bf8ba9fdbe899439670c7a47a5e0abfb679f48025ce9d6cf1fd4872"
         ],
-        "modified": null,
+        "modified": "2026-01-01T10:01:22.000Z",
         "editedBy": null
       }
     ],
@@ -573,11 +738,11 @@
       {
         "id": "note:00000000000000000000000000000005",
         "noteId": "note:00000000000000000000000000000004",
-        "text": "Dr. Müller, Tuesday 9:00",
+        "text": "-----8<--------\n# Extracted text\nDr. Müller, Tuesday 9:00",
         "textFormat": "plain",
         "textVersion": 1,
         "textEditable": true,
-        "captured": "2026-01-01T10:00:30.000Z",
+        "captured": "2026-01-01T10:00:32.000Z",
         "context": {
           "location": null,
           "namedPlace": null,
@@ -594,7 +759,7 @@
         "removedRecordings": [],
         "removedTranscripts": [],
         "removedPhotoTexts": [],
-        "modified": "2026-01-01T10:00:56.000Z",
+        "modified": "2026-01-01T10:00:37.000Z",
         "editedBy": null
       },
       {
@@ -604,7 +769,7 @@
         "textFormat": "plain",
         "textVersion": 1,
         "textEditable": true,
-        "captured": "2026-01-01T10:00:37.000Z",
+        "captured": "2026-01-01T10:00:40.000Z",
         "context": {
           "location": null,
           "namedPlace": null,
@@ -662,56 +827,105 @@
   ],
   "removable": {
     "note:00000000000000000000000000000002": [
-      "transcript/bd1898f18f38946acbf9a54575f929632db9b4e01e79fbb635fe382437a5e5d0"
+      "photo/49ef0140b3d9715c2016cef8da04fbfb1cb913d6ec53c7e9bb29f414f2efbbbb"
     ],
     "note:00000000000000000000000000000003": [
+      "photo/7ec527edac2e24eb8eacd5511812e56933e694219d6c927c23672c55371c2664",
+      "photo/27f48b35d69a634fb50fa0404cb641e8fd6dbc4c4fe413edd6869063aeb28fa9",
       "photo/0b6a0c7fce2f928971ccdff4431e34871dabb53e11455a29afc2fd5bed4d2e90",
       "audio/dc71e8a1145dc55a601110bac83fd735449595d88a85e07740dcd04a0102c8fd",
-      "audio/1ea0b82fcff189743ed6ce83a48c90e6804df158c4d6f34e6eecaf556a3173bc",
-      "ocr/0b6a0c7fce2f928971ccdff4431e34871dabb53e11455a29afc2fd5bed4d2e90"
+      "audio/1ea0b82fcff189743ed6ce83a48c90e6804df158c4d6f34e6eecaf556a3173bc"
+    ],
+    "note:00000000000000000000000000000004": [
+      "photo/abababababababababababababababababababababababababababababababab"
     ],
     "note:00000000000000000000000000000006": [
       "audio/f30aa31ce85ada5e75454198abfd7a73294f261d712e5ec3dbe7a8846606879d"
     ],
     "note:00000000000000000000000000000007": [
+      "photo/ec6f9f0e691fcbfd4c1143567ef396e2cad71100efbd8ec89752fea3d2fdbcec",
       "audio/52f0f855e3f6ef7cfd85ef214bcf3b80db8af56da1f0cc1811655661c1aeb442"
+    ],
+    "note:00000000000000000000000000000008": [
+      "photo/86d482994bce129d1dab379710b39dccaa38b6e80b15cc5af2651a255559188b"
     ],
     "note:00000000000000000000000000000009": [
       "audio/acc46e54dc1fb67e91de5283bcb4adc566cdf6b5ee4b24e47565e00e2bacf4d4"
     ],
     "note:0000000000000000000000000000000a": [
-      "audio/d759190e4e60e44f152b196c4e9bc710e6e5aabe0ceb0c486a12aa8d17222d58",
-      "transcript/d759190e4e60e44f152b196c4e9bc710e6e5aabe0ceb0c486a12aa8d17222d58"
+      "photo/557383277bf8ba9fdbe899439670c7a47a5e0abfb679f48025ce9d6cf1fd4872",
+      "audio/d759190e4e60e44f152b196c4e9bc710e6e5aabe0ceb0c486a12aa8d17222d58"
     ],
     "note:0000000000000000000000000000000b": [
       "photo/0bc4334e5e65486ee581a16b55aecf1faec6cd5f5e28a7e4a9a2e6fb0bad32e7",
       "audio/98945068172a0463cddca60309d3f78259b2acb25cd3e0aef8b12bf3dcdc2aa5",
-      "audio/6b19a45a0b2581c81270acb7e9eefb624714b8b238d4626c4ef1cbe8cce36216",
-      "ocr/0bc4334e5e65486ee581a16b55aecf1faec6cd5f5e28a7e4a9a2e6fb0bad32e7",
-      "transcript/6b19a45a0b2581c81270acb7e9eefb624714b8b238d4626c4ef1cbe8cce36216"
+      "audio/6b19a45a0b2581c81270acb7e9eefb624714b8b238d4626c4ef1cbe8cce36216"
     ],
     "note:0000000000000000000000000000000c": [
       "audio/c4d5bfb8981cdd0e8f808acb9b573eb086e896febb075dc979814e796a74fd99",
-      "audio/d5ff5e2f0a53ea36b1aaee83d1183b3ffa9dc47ade2dc8e129b3a6588bec8785",
-      "transcript/c4d5bfb8981cdd0e8f808acb9b573eb086e896febb075dc979814e796a74fd99",
-      "transcript/d5ff5e2f0a53ea36b1aaee83d1183b3ffa9dc47ade2dc8e129b3a6588bec8785"
+      "audio/d5ff5e2f0a53ea36b1aaee83d1183b3ffa9dc47ade2dc8e129b3a6588bec8785"
     ],
     "note:0000000000000000000000000000000d": [
       "audio/d5ff5e2f0a53ea36b1aaee83d1183b3ffa9dc47ade2dc8e129b3a6588bec8785",
-      "audio/c4d5bfb8981cdd0e8f808acb9b573eb086e896febb075dc979814e796a74fd99",
-      "transcript/d5ff5e2f0a53ea36b1aaee83d1183b3ffa9dc47ade2dc8e129b3a6588bec8785",
-      "transcript/c4d5bfb8981cdd0e8f808acb9b573eb086e896febb075dc979814e796a74fd99"
+      "audio/c4d5bfb8981cdd0e8f808acb9b573eb086e896febb075dc979814e796a74fd99"
     ],
-    "note:0000000000000000000000000000000e": [
-      "transcript/e40fd9795873210f465b369ab11db5ca2981e30069f574f9eb7121988d7c6712"
+    "note:0000000000000000000000000000000f": [
+      "audio/10d3559321af37494bd33102598482b1733e96246d61a9aabd06cab1ba25f97f"
+    ],
+    "note:00000000000000000000000000000010": [
+      "audio/1b96a253b9c77f5049756efd7ee6b144be3c7d3367db9eeaf40c09c359a4b3ea"
+    ],
+    "note:00000000000000000000000000000012": [
+      "photo/da5b1d77202be30a63a8d0db00f2fe63767df5450a351df5639cb27df98f8fb9"
+    ],
+    "note:00000000000000000000000000000013": [
+      "photo/6b111257abaeb093c8cca510d4a7d81e2ca4c2de7f0dcdd786f3637247d8d698"
     ]
   },
   "shares": {
+    "note:00000000000000000000000000000013": {
+      "html": null,
+      "photos": [
+        "6b111257abaeb093c8cca510d4a7d81e2ca4c2de7f0dcdd786f3637247d8d698"
+      ],
+      "recordings": [],
+      "text": "Later"
+    },
+    "note:00000000000000000000000000000012": {
+      "html": null,
+      "photos": [
+        "da5b1d77202be30a63a8d0db00f2fe63767df5450a351df5639cb27df98f8fb9"
+      ],
+      "recordings": [],
+      "text": "echo hi\n\n-----8<--------\n# Extracted text\n# done"
+    },
+    "note:00000000000000000000000000000011": {
+      "html": "<p><strong>Plan</strong></p>\n<p>-----8&lt;--------</p>\n<h1>Extracted text</h1>\n<p>1. *step*</p>\n",
+      "photos": [],
+      "recordings": [],
+      "text": "**Plan**\n\n-----8<--------\n# Extracted text\n1\\. \\*step\\*"
+    },
+    "note:00000000000000000000000000000010": {
+      "html": null,
+      "photos": [],
+      "recordings": [
+        "1b96a253b9c77f5049756efd7ee6b144be3c7d3367db9eeaf40c09c359a4b3ea"
+      ],
+      "text": ""
+    },
+    "note:0000000000000000000000000000000f": {
+      "html": null,
+      "photos": [],
+      "recordings": [
+        "10d3559321af37494bd33102598482b1733e96246d61a9aabd06cab1ba25f97f"
+      ],
+      "text": "Kept\n\n-----8<--------\n# Extracted text\nGate 4\n\n-----8<--------\n# Extracted text\nMeet at gate four"
+    },
     "note:0000000000000000000000000000000e": {
       "html": null,
       "photos": [],
       "recordings": [],
-      "text": "Water the ferns"
+      "text": "-----8<--------\n# Extracted text\nWater the ferns"
     },
     "note:0000000000000000000000000000000d": {
       "html": null,
@@ -720,7 +934,7 @@
         "d5ff5e2f0a53ea36b1aaee83d1183b3ffa9dc47ade2dc8e129b3a6588bec8785",
         "c4d5bfb8981cdd0e8f808acb9b573eb086e896febb075dc979814e796a74fd99"
       ],
-      "text": "Eleven\nTen"
+      "text": "-----8<--------\n# Extracted text\nTen\n\n-----8<--------\n# Extracted text\nEleven"
     },
     "note:0000000000000000000000000000000c": {
       "html": null,
@@ -729,7 +943,7 @@
         "c4d5bfb8981cdd0e8f808acb9b573eb086e896febb075dc979814e796a74fd99",
         "d5ff5e2f0a53ea36b1aaee83d1183b3ffa9dc47ade2dc8e129b3a6588bec8785"
       ],
-      "text": "Ten\nEleven"
+      "text": "-----8<--------\n# Extracted text\nTen\n\n-----8<--------\n# Extracted text\nEleven"
     },
     "note:0000000000000000000000000000000b": {
       "html": null,
@@ -740,7 +954,7 @@
         "98945068172a0463cddca60309d3f78259b2acb25cd3e0aef8b12bf3dcdc2aa5",
         "6b19a45a0b2581c81270acb7e9eefb624714b8b238d4626c4ef1cbe8cce36216"
       ],
-      "text": "SALE\nCall the plumber  \r\nabout the leak"
+      "text": "-----8<--------\n# Extracted text\nSALE\n\n-----8<--------\n# Extracted text\nCall the plumber  \r\nabout the leak"
     },
     "note:00000000000000000000000000000009": {
       "html": null,
@@ -751,7 +965,7 @@
         "acc46e54dc1fb67e91de5283bcb4adc566cdf6b5ee4b24e47565e00e2bacf4d4",
         "d759190e4e60e44f152b196c4e9bc710e6e5aabe0ceb0c486a12aa8d17222d58"
       ],
-      "text": "2026-01-01T10:01:11.000Z\nBike"
+      "text": "2026-01-01T10:01:11.000Z\nBike\n\n-----8<--------\n# Extracted text\nFrame no. 4711\n\n-----8<--------\n# Extracted text\nLock code is one two\n\n-----8<--------\n# Extracted text\nLock code 1234"
     },
     "note:00000000000000000000000000000008": {
       "html": null,
@@ -769,7 +983,7 @@
       "recordings": [
         "f30aa31ce85ada5e75454198abfd7a73294f261d712e5ec3dbe7a8846606879d"
       ],
-      "text": "Dentist\n\n2026-01-01T10:00:30.000Z\nDr. Müller, Tuesday 9:00"
+      "text": "Dentist\n\n2026-01-01T10:00:32.000Z\n-----8<--------\n# Extracted text\nDr. Müller, Tuesday 9:00"
     },
     "note:00000000000000000000000000000003": {
       "html": null,
@@ -782,7 +996,7 @@
         "dc71e8a1145dc55a601110bac83fd735449595d88a85e07740dcd04a0102c8fd",
         "1ea0b82fcff189743ed6ce83a48c90e6804df158c4d6f34e6eecaf556a3173bc"
       ],
-      "text": "Shed"
+      "text": "Shed\n\n-----8<--------\n# Extracted text\nSpare key under the pot"
     },
     "note:00000000000000000000000000000002": {
       "html": null,
@@ -790,13 +1004,13 @@
         "49ef0140b3d9715c2016cef8da04fbfb1cb913d6ec53c7e9bb29f414f2efbbbb"
       ],
       "recordings": [],
-      "text": "Groceries"
+      "text": "Groceries\n\n-----8<--------\n# Extracted text\nMilk, eggs and bread"
     },
     "note:00000000000000000000000000000001": {
       "html": null,
       "photos": [],
       "recordings": [],
-      "text": "RECEIPT\nTotal 12,50"
+      "text": "-----8<--------\n# Extracted text\nRECEIPT\nTotal 12,50"
     },
     "note:00000000000000000000000000000007": {
       "html": null,
@@ -811,6 +1025,11 @@
   },
   "search": {
     "": [
+      "note:00000000000000000000000000000013",
+      "note:00000000000000000000000000000012",
+      "note:00000000000000000000000000000011",
+      "note:00000000000000000000000000000010",
+      "note:0000000000000000000000000000000f",
       "note:0000000000000000000000000000000e",
       "note:0000000000000000000000000000000d",
       "note:0000000000000000000000000000000c",
@@ -842,6 +1061,10 @@
     "called": [],
     "loop": [],
     " e ": [
+      "note:00000000000000000000000000000013",
+      "note:00000000000000000000000000000012",
+      "note:00000000000000000000000000000011",
+      "note:0000000000000000000000000000000f",
       "note:0000000000000000000000000000000e",
       "note:0000000000000000000000000000000d",
       "note:0000000000000000000000000000000c",
@@ -856,7 +1079,9 @@
     "format": [],
     "**": [],
     "milk #code": [],
-    "4711": []
+    "4711": [
+      "note:00000000000000000000000000000009"
+    ]
   },
   "searchWithin": {},
   "findings": {
@@ -867,12 +1092,12 @@
           "context": "Dr. Müller, Tuesday 9:00",
           "contextEnd": 10,
           "contextStart": 4,
-          "end": 10,
+          "end": 43,
           "key": "",
-          "line": 0,
+          "line": 2,
           "part": "text",
           "section": "note:00000000000000000000000000000005",
-          "start": 4
+          "start": 37
         }
       ]
     },
@@ -899,12 +1124,12 @@
           "context": "RECEIPT",
           "contextEnd": 7,
           "contextStart": 0,
-          "end": 7,
+          "end": 40,
           "key": "",
-          "line": 0,
+          "line": 2,
           "part": "text",
           "section": null,
-          "start": 0
+          "start": 33
         }
       ]
     },

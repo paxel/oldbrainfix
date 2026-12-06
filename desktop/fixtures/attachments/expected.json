@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-02T10:00:51.000Z",
+  "now": "2026-01-02T10:00:55.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [
     {
@@ -14,7 +14,7 @@
   "notes": [
     {
       "id": "note:00000000000000000000000000000002",
-      "text": "Lease",
+      "text": "Lease\n\n-----8<--------\n# Extracted text\nRent due\n\n on the first\n\n-----8<--------\n# Extracted text\n# Notes\nKeys: 2",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
@@ -97,23 +97,23 @@
           "kind": "other"
         }
       ],
-      "attachmentTexts": {
-        "eaab03fbe06d497a2c9c0c5b6a51eca18fca153e674b3a86001f44b72e51527e": "Rent due\n\n on the first",
-        "e745bc10bab62e45b77074b22a7d6cc19dcfd44c4fb1fe55c3529ce5227597b1": "# Notes\nKeys: 2",
-        "347e8f631b8f267b90b104971601bf42f43ac0324464e02a8b55fcbd1f1e43c2": ""
-      },
+      "attachmentTexts": {},
       "removedAttachments": [],
-      "removedAttachmentTexts": [],
+      "removedAttachmentTexts": [
+        "eaab03fbe06d497a2c9c0c5b6a51eca18fca153e674b3a86001f44b72e51527e",
+        "e745bc10bab62e45b77074b22a7d6cc19dcfd44c4fb1fe55c3529ce5227597b1",
+        "347e8f631b8f267b90b104971601bf42f43ac0324464e02a8b55fcbd1f1e43c2"
+      ],
       "aloneFile": null,
       "wordlessName": "Lease.pdf"
     },
     {
       "id": "note:00000000000000000000000000000003",
-      "text": "",
+      "text": "-----8<--------\n# Extracted text\nGrüße aus Bern  😀 ﬁ",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:00:16.000Z",
+      "captured": "2026-01-01T10:00:18.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -147,21 +147,21 @@
           "kind": "odt"
         }
       ],
-      "attachmentTexts": {
-        "65d1bb01f4bb8f88efaac5ccdd7dc0b8b347b077725d02da19332aff0d01dcc1": "Grüße aus Bern  😀 ﬁ"
-      },
+      "attachmentTexts": {},
       "removedAttachments": [],
-      "removedAttachmentTexts": [],
-      "aloneFile": "65d1bb01f4bb8f88efaac5ccdd7dc0b8b347b077725d02da19332aff0d01dcc1",
+      "removedAttachmentTexts": [
+        "65d1bb01f4bb8f88efaac5ccdd7dc0b8b347b077725d02da19332aff0d01dcc1"
+      ],
+      "aloneFile": null,
       "wordlessName": "Brief.odt"
     },
     {
       "id": "note:00000000000000000000000000000004",
-      "text": "Bills",
+      "text": "Bills\n\n-----8<--------\n# Extracted text\nCosts\nRent\t950.5\n\n-----8<--------\n# Extracted text\nPower bill March",
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:00:22.000Z",
+      "captured": "2026-01-01T10:00:25.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -195,20 +195,8 @@
           "kind": "xlsx"
         }
       ],
-      "attachmentTexts": {
-        "253c25f1b8e1a244413c926b3485b5cf3bcec32f2a6ae3ba58d56740784318cb": "Power bill March"
-      },
-      "removedAttachments": [
-        {
-          "hash": "253c25f1b8e1a244413c926b3485b5cf3bcec32f2a6ae3ba58d56740784318cb",
-          "name": "power.txt",
-          "type": "text/plain",
-          "size": 16,
-          "pages": null,
-          "computer": false,
-          "kind": "text"
-        }
-      ],
+      "attachmentTexts": {},
+      "removedAttachments": [],
       "removedAttachmentTexts": [
         "a9992dc9369f7d851e444df60a18b825b9445115974d92e8899577bb7c22ee8b"
       ],
@@ -221,7 +209,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:00:33.000Z",
+      "captured": "2026-01-01T10:00:37.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -267,7 +255,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:00:37.000Z",
+      "captured": "2026-01-01T10:00:41.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -313,7 +301,7 @@
       "textFormat": "plain",
       "textVersion": 1,
       "textEditable": true,
-      "captured": "2026-01-01T10:00:44.000Z",
+      "captured": "2026-01-01T10:00:48.000Z",
       "context": {
         "location": null,
         "namedPlace": null,
@@ -324,7 +312,7 @@
       },
       "place": null,
       "importance": "normal",
-      "trashed": "2026-01-01T10:00:49.000Z",
+      "trashed": "2026-01-01T10:00:53.000Z",
       "mergedInto": null,
       "spawned": false,
       "photos": [],
@@ -382,7 +370,7 @@
         "textFormat": "plain",
         "textVersion": 1,
         "textEditable": true,
-        "captured": "2026-01-01T10:00:37.000Z",
+        "captured": "2026-01-01T10:00:41.000Z",
         "context": {
           "location": null,
           "namedPlace": null,
@@ -427,13 +415,26 @@
   "removable": {
     "note:00000000000000000000000000000002": [
       "file/eaab03fbe06d497a2c9c0c5b6a51eca18fca153e674b3a86001f44b72e51527e",
+      "file/00d5228c923a31c458518926ae2f123193a2925bf0fe66ec0dcd719302c05060",
       "file/e745bc10bab62e45b77074b22a7d6cc19dcfd44c4fb1fe55c3529ce5227597b1",
-      "fileText/eaab03fbe06d497a2c9c0c5b6a51eca18fca153e674b3a86001f44b72e51527e",
-      "fileText/e745bc10bab62e45b77074b22a7d6cc19dcfd44c4fb1fe55c3529ce5227597b1"
+      "file/20ee1e5148eb1ee683c98b7d94b32a41743bb02c10d1fc1ca63c595b62ccc125",
+      "file/347e8f631b8f267b90b104971601bf42f43ac0324464e02a8b55fcbd1f1e43c2",
+      "file/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
     ],
     "note:00000000000000000000000000000003": [
-      "file/65d1bb01f4bb8f88efaac5ccdd7dc0b8b347b077725d02da19332aff0d01dcc1",
-      "fileText/65d1bb01f4bb8f88efaac5ccdd7dc0b8b347b077725d02da19332aff0d01dcc1"
+      "file/65d1bb01f4bb8f88efaac5ccdd7dc0b8b347b077725d02da19332aff0d01dcc1"
+    ],
+    "note:00000000000000000000000000000004": [
+      "file/a9992dc9369f7d851e444df60a18b825b9445115974d92e8899577bb7c22ee8b"
+    ],
+    "note:00000000000000000000000000000005": [
+      "file/f5bf2db642f8f7bb0c39837e6fa8f70f7fb55f034e4e9c825847007d13fb35a4"
+    ],
+    "note:00000000000000000000000000000006": [
+      "file/c5438fd1551955a50d7d268278e4f0d9dce14fb42d58c1ed9095657cd77b7f39"
+    ],
+    "note:00000000000000000000000000000007": [
+      "file/cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4"
     ]
   },
   "shares": {
@@ -447,19 +448,19 @@
       "html": null,
       "photos": [],
       "recordings": [],
-      "text": "Bills"
+      "text": "Bills\n\n-----8<--------\n# Extracted text\nCosts\nRent\t950.5\n\n-----8<--------\n# Extracted text\nPower bill March"
     },
     "note:00000000000000000000000000000003": {
       "html": null,
       "photos": [],
       "recordings": [],
-      "text": ""
+      "text": "-----8<--------\n# Extracted text\nGrüße aus Bern  😀 ﬁ"
     },
     "note:00000000000000000000000000000002": {
       "html": null,
       "photos": [],
       "recordings": [],
-      "text": "Lease"
+      "text": "Lease\n\n-----8<--------\n# Extracted text\nRent due\n\n on the first\n\n-----8<--------\n# Extracted text\n# Notes\nKeys: 2"
     },
     "note:00000000000000000000000000000007": {
       "html": null,
@@ -543,12 +544,12 @@
           "context": "Rent due",
           "contextEnd": 8,
           "contextStart": 0,
-          "end": 8,
-          "key": "eaab03fbe06d497a2c9c0c5b6a51eca18fca153e674b3a86001f44b72e51527e",
-          "line": 0,
-          "part": "attachmentText",
+          "end": 48,
+          "key": "",
+          "line": 4,
+          "part": "text",
           "section": null,
-          "start": 0
+          "start": 40
         }
       ]
     }

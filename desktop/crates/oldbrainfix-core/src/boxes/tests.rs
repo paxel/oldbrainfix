@@ -90,7 +90,13 @@ fn shown(store: &Store, id: &str) -> Made<String> {
 fn capture_edit_and_amend_make_boxes_and_the_text_written_comes_back() -> TestResult {
     let store = device(3, "Ann")?;
     let notes = Notes::new(&store);
-    let note = notes.capture("☐ milk", None, None)?;
+    let note = notes.capture_with(
+        "☐ milk",
+        None,
+        None,
+        &[vec![0xFF, 0xD8, 0xFF, 0xD9, 1]],
+        &[],
+    )?;
     let first = note.boxes.first().ok_or("a box")?.id.clone();
     assert_ne!(note.text, "☐ milk");
     assert_eq!(note.shown_text(), "☐ milk");
@@ -100,12 +106,15 @@ fn capture_edit_and_amend_make_boxes_and_the_text_written_comes_back() -> TestRe
     assert_eq!(edited.boxes[0].id, first);
     let section = notes.amend(&note.id, "❌ bread")?;
     assert_eq!(section.boxes[0].state, BoxState::Failed);
-    let written = notes.take_over(&note.id, "☐ from a photo", true)?;
-    assert_eq!(
-        Some(&written),
-        notes.by_id(&note.id)?.map(|n| n.text).as_ref()
+    notes.set_photo_text(&note.id, &note.photos[0], "☐ from a photo")?;
+    let read = notes.by_id(&note.id)?.ok_or("a Note")?;
+    assert_eq!(read.boxes.len(), 3);
+    assert_eq!(read.boxes[0].id, first);
+    assert_eq!(find(&read.text).len(), 3);
+    assert!(
+        read.shown_text()
+            .ends_with("# Extracted text\n☐ from a photo")
     );
-    assert_eq!(find(&written).len(), 3);
     Ok(())
 }
 

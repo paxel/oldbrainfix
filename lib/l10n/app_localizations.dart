@@ -2504,12 +2504,6 @@ abstract class AppLocalizations {
   /// **'Transcribing…'**
   String get transcribing;
 
-  /// No description provided for @noWordsHeard.
-  ///
-  /// In en, this message translates to:
-  /// **'No words heard.'**
-  String get noWordsHeard;
-
   /// No description provided for @historyTitle.
   ///
   /// In en, this message translates to:
@@ -5390,7 +5384,7 @@ abstract class AppLocalizations {
   /// **'Move this Note and its 1 Reminder to the trash?'**
   String get deleteNoteReminderQuestion;
 
-  /// Button under a voice recording, and entry of the card's menu: removes the recording while its Transcript stays (obf-1207).
+  /// Button under a voice recording, and entry of the card's menu: removes the recording only; its Transcript stays in the Note's text (obf-1207, obf-1234).
   ///
   /// In en, this message translates to:
   /// **'Remove recording'**
@@ -5399,7 +5393,7 @@ abstract class AppLocalizations {
   /// No description provided for @removePhotoKeepText.
   ///
   /// In en, this message translates to:
-  /// **'Remove photo, keep text'**
+  /// **'Remove photo'**
   String get removePhotoKeepText;
 
   /// No description provided for @removeRecordingQuestion.
@@ -5411,14 +5405,8 @@ abstract class AppLocalizations {
   /// No description provided for @removePhotoQuestion.
   ///
   /// In en, this message translates to:
-  /// **'Remove this photo and keep its words in the text?'**
+  /// **'Remove this photo?'**
   String get removePhotoQuestion;
-
-  /// No description provided for @removeMediaDetail.
-  ///
-  /// In en, this message translates to:
-  /// **'The file goes from all your Devices and from everyone you share the Note\'s Area with. Its words go into the text, to be edited or deleted like typed text.'**
-  String get removeMediaDetail;
 
   /// No description provided for @removeAttachmentDetail.
   ///
@@ -5486,41 +5474,17 @@ abstract class AppLocalizations {
   /// **'The detail stays on the Note. A Manager of the Area can remove it.'**
   String get removeCapturedFailedFix;
 
-  /// Button under a Transcript or Photo Text that makes it the Note's text.
-  ///
-  /// In en, this message translates to:
-  /// **'Replace Note text'**
-  String get replaceNoteText;
-
-  /// Button under a Transcript or Photo Text that adds it to the end of the Note's text.
-  ///
-  /// In en, this message translates to:
-  /// **'Append to Note text'**
-  String get appendToNoteText;
-
-  /// Button under a Transcript or Photo Text that removes the text and keeps the recording or photo.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove generated text'**
-  String get removeGeneratedText;
-
-  /// Button under a voice recording that makes its Transcript anew.
+  /// Button under a voice recording that transcribes it again and appends the Transcript to the Note's text as one more block (obf-1234).
   ///
   /// In en, this message translates to:
   /// **'Transcribe again'**
   String get transcribeAgain;
 
-  /// Button under a photo that makes its Photo Text anew.
+  /// Button under a photo or file that reads its text again and appends it to the Note's text as one more block (obf-1234).
   ///
   /// In en, this message translates to:
   /// **'Read the text again'**
   String get readTextAgain;
-
-  /// No description provided for @removeTranscriptQuestion.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove this Transcript?'**
-  String get removeTranscriptQuestion;
 
   /// No description provided for @removePhotoTextQuestion.
   ///
@@ -5533,12 +5497,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search no longer finds the text, on all your Devices. The file stays, and the text can be made from it again.'**
   String get removeGeneratedTextDetail;
-
-  /// Body of the question before removing the Transcript of a recording that was removed (obf-1207).
-  ///
-  /// In en, this message translates to:
-  /// **'Search no longer finds it, on all your Devices. Its recording was removed, so it cannot be made again.'**
-  String get removeLoneTranscriptDetail;
 
   /// Announcement when Transcribe again brought no Transcript.
   ///
@@ -7417,18 +7375,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show detailed views'**
   String get showNotesFull;
-
-  /// Small label above a Transcript on a Note card.
-  ///
-  /// In en, this message translates to:
-  /// **'Transcript'**
-  String get transcriptLabel;
-
-  /// Small label above a Photo Text on a Note card.
-  ///
-  /// In en, this message translates to:
-  /// **'Photo Text'**
-  String get photoTextLabel;
 
   /// Section title in Settings for how text is typed.
   ///
@@ -10964,18 +10910,6 @@ abstract class AppLocalizations {
   /// **'“From” label removed'**
   String get undoPackFromRemoved;
 
-  /// Announced after a Transcript was removed without asking; its tap brings it back.
-  ///
-  /// In en, this message translates to:
-  /// **'Transcript removed'**
-  String get undoTranscriptRemoved;
-
-  /// Announced after a Photo Text was removed without asking; its tap brings it back.
-  ///
-  /// In en, this message translates to:
-  /// **'Photo Text removed'**
-  String get undoPhotoTextRemoved;
-
   /// Announced after Not today ▸ Skip in the app (#269); its tap takes the skip back.
   ///
   /// In en, this message translates to:
@@ -11258,12 +11192,6 @@ abstract class AppLocalizations {
   /// **'Attach a file…'**
   String get attachFile;
 
-  /// Label over the text read out of an attached file, shown dimmed so it does not read as typed text (like Photo Text).
-  ///
-  /// In en, this message translates to:
-  /// **'Attachment Text'**
-  String get attachmentTextLabel;
-
   /// Under an attached file whose text the phone leaves to the user's computer (a PDF of more than 10 pages, or a large file): the computer reads it once it has the file, and the text syncs back.
   ///
   /// In en, this message translates to:
@@ -11378,23 +11306,17 @@ abstract class AppLocalizations {
   /// **'Nothing was written; the file is still where it was.'**
   String get fileNotAttachedFix;
 
-  /// Button under an attached file with an Attachment Text, and entry of the card's menu: removes the file while its text stays (ADR 0020).
+  /// Button under an attached file, and entry of the card's menu: removes the file only; text read out of it stays in the Note's text (ADR 0020, obf-1234).
   ///
   /// In en, this message translates to:
-  /// **'Remove Attachment, keep text'**
+  /// **'Remove Attachment'**
   String get removeFileKeepText;
 
-  /// The question before removing an attached file while its text stays.
+  /// The question before removing an attached file.
   ///
   /// In en, this message translates to:
-  /// **'Remove this Attachment and keep its Attachment Text?'**
+  /// **'Remove this Attachment?'**
   String get removeFileQuestion;
-
-  /// Offer at the top to undo removing an Attachment Text (#268).
-  ///
-  /// In en, this message translates to:
-  /// **'Attachment Text removed'**
-  String get undoAttachmentTextRemoved;
 
   /// Announcement when reading an attached file's text again failed.
   ///

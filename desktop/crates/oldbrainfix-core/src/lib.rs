@@ -34,6 +34,7 @@ pub mod conflicts;
 pub mod discovery;
 pub mod entry;
 pub mod error;
+pub mod extracted_text;
 pub mod favourites;
 pub mod file_text;
 pub mod findings;

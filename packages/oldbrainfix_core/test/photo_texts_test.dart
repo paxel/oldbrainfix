@@ -5,6 +5,8 @@ import 'package:crypto/crypto.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'package:test/test.dart';
 
+import 'remove_media_test.dart' show extracted;
+
 /// Stand-ins for photos: the store keeps any bytes as they are.
 Uint8List photo(int n) => Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xD9, n]);
 
@@ -29,14 +31,18 @@ void main() {
   }
 
   group('Photo Texts', () {
-    test('a Photo Text is kept next to its photo, which stays', () {
+    test('a Photo Text goes into the Note\'s text, the photo stays', () {
       final note = capture([photo(1)]);
       final hash = note.photos.single;
-      notes.setPhotoText(note.id, hash, '  Dr. Weber\nMon 9-12 ');
+      expect(
+        notes.setPhotoText(note.id, hash, '  Dr. Weber\nMon 9-12 '),
+        isTrue,
+      );
       final read = notes.byId(note.id);
-      expect(read?.photoTexts, {hash: 'Dr. Weber\nMon 9-12'});
+      expect(read?.text, extracted('Dr. Weber\nMon 9-12'));
+      expect(read?.photoTexts, isEmpty);
+      expect(read?.removedPhotoTexts, [hash]);
       expect(read?.photos, [hash]);
-      expect(read?.text, '');
       expect(notes.photoBytes(hash), photo(1));
     });
 
@@ -44,21 +50,22 @@ void main() {
       expect(capture([photo(1)]).photoTexts, isEmpty);
     });
 
-    test('each photo of a Note has its own Photo Text', () {
+    test('each photo of a Note gives a block of its own, in the order '
+        'read', () {
       final note = capture([photo(1), photo(2)]);
       notes.setPhotoText(note.id, hashOf(photo(2)), 'second');
       notes.setPhotoText(note.id, hashOf(photo(1)), 'first');
-      expect(notes.byId(note.id)?.photoTexts, {
-        hashOf(photo(1)): 'first',
-        hashOf(photo(2)): 'second',
-      });
+      expect(
+        notes.byId(note.id)?.text,
+        '${extracted('second')}\n\n${extracted('first')}',
+      );
     });
 
     test('a photo added later gets its own Photo Text', () {
       final note = capture([], 'parking');
       final hash = notes.addPhoto(note.id, photo(1));
       notes.setPhotoText(note.id, hash, 'Level 3');
-      expect(notes.byId(note.id)?.photoTexts, {hash: 'Level 3'});
+      expect(notes.byId(note.id)?.text, 'parking\n\n${extracted('Level 3')}');
     });
 
     test('a Photo Text goes only to a photo of that Note', () {
@@ -87,8 +94,9 @@ void main() {
         throwsArgumentError,
       );
       final read = notes.byId(note.id);
-      expect(read?.transcripts, isEmpty);
-      expect(read?.photoTexts, {hashOf(photo(1)): 'on the photo'});
+      expect(read?.text, extracted('on the photo'));
+      expect(read?.removedPhotoTexts, [hashOf(photo(1))]);
+      expect(read?.removedTranscripts, isEmpty);
     });
 
     test('Photo Texts are in the log and survive a reopen', () {
@@ -100,9 +108,10 @@ void main() {
       opened.close();
       final reopened = Store.open('${dir.path}/log.db');
       addTearDown(reopened.close);
-      expect(Notes(reopened).byId(note.id)?.photoTexts, {
-        hashOf(photo(1)): 'receipt',
-      });
+      final read = Notes(reopened).byId(note.id);
+      expect(read?.text, extracted('receipt'));
+      expect(read?.removedPhotoTexts, [hashOf(photo(1))]);
+      expect(Notes(reopened).unreadPhotos(), isEmpty);
     });
 
     test('a merged Note brings its Photo Texts as a Section', () {
@@ -112,12 +121,14 @@ void main() {
       notes.merge(merged.id, into.id);
       final section = notes.sections(into.id).single;
       expect(section.photos, [hashOf(photo(2))]);
-      expect(section.photoTexts, {hashOf(photo(2)): 'Room 12'});
-      // Read after the Merge, it still lands next to its photo.
+      expect(section.text, extracted('Room 12'));
+      // Read again after the Merge, it lands in the Section's text.
       notes.setPhotoText(merged.id, hashOf(photo(2)), 'Room 14');
-      expect(notes.sections(into.id).single.photoTexts, {
-        hashOf(photo(2)): 'Room 14',
-      });
+      expect(
+        notes.sections(into.id).single.text,
+        '${extracted('Room 12')}\n\n${extracted('Room 14')}',
+      );
+      expect(notes.byId(into.id)?.text, 'appointment');
     });
   });
 
@@ -138,7 +149,9 @@ void main() {
       final note = capture([photo(1), photo(2)]);
       notes.setPhotoText(note.id, hashOf(photo(1)), '');
       expect(notes.unreadPhotos(), [(noteId: note.id, hash: hashOf(photo(2)))]);
-      expect(notes.byId(note.id)?.photoTexts, {hashOf(photo(1)): ''});
+      final read = notes.byId(note.id);
+      expect(read?.text, isEmpty, reason: 'nothing to append');
+      expect(read?.removedPhotoTexts, [hashOf(photo(1))]);
       notes.setPhotoText(note.id, hashOf(photo(2)), 'words');
       expect(notes.unreadPhotos(), isEmpty);
     });

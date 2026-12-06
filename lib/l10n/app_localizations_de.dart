@@ -1624,9 +1624,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get transcribing => 'Wird transkribiert …';
 
   @override
-  String get noWordsHeard => 'Keine Worte erkannt.';
-
-  @override
   String get historyTitle => 'Verlauf';
 
   @override
@@ -3442,18 +3439,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get removeRecording => 'Aufnahme entfernen';
 
   @override
-  String get removePhotoKeepText => 'Foto entfernen, Text behalten';
+  String get removePhotoKeepText => 'Foto entfernen';
 
   @override
   String get removeRecordingQuestion => 'Diese Aufnahme entfernen?';
 
   @override
-  String get removePhotoQuestion =>
-      'Dieses Foto entfernen und seine Worte im Text behalten?';
-
-  @override
-  String get removeMediaDetail =>
-      'Die Datei verschwindet von all deinen Geräten und bei allen, mit denen du den Bereich der Notiz teilst. Ihre Worte kommen in den Text und werden wie getippter Text bearbeitet oder gelöscht.';
+  String get removePhotoQuestion => 'Dieses Foto entfernen?';
 
   @override
   String get removeAttachmentDetail =>
@@ -3519,22 +3511,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Angabe bleibt an der Notiz. Ein Verwalter des Bereichs kann sie entfernen.';
 
   @override
-  String get replaceNoteText => 'Notiztext ersetzen';
-
-  @override
-  String get appendToNoteText => 'An Notiztext anhängen';
-
-  @override
-  String get removeGeneratedText => 'Erkannten Text entfernen';
-
-  @override
   String get transcribeAgain => 'Erneut transkribieren';
 
   @override
   String get readTextAgain => 'Text erneut lesen';
-
-  @override
-  String get removeTranscriptQuestion => 'Dieses Transkript entfernen?';
 
   @override
   String get removePhotoTextQuestion => 'Diesen Fototext entfernen?';
@@ -3542,10 +3522,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get removeGeneratedTextDetail =>
       'Die Suche findet den Text auf keinem deiner Geräte mehr. Die Datei bleibt, und der Text lässt sich daraus neu erkennen.';
-
-  @override
-  String get removeLoneTranscriptDetail =>
-      'Die Suche findet es auf keinem deiner Geräte mehr. Seine Aufnahme wurde entfernt, es lässt sich also nicht neu erkennen.';
 
   @override
   String get transcribeAgainFailed =>
@@ -4782,12 +4758,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get showNotesFull => 'Detailansichten zeigen';
-
-  @override
-  String get transcriptLabel => 'Transkript';
-
-  @override
-  String get photoTextLabel => 'Fototext';
 
   @override
   String get settingsTyping => 'Schreiben';
@@ -6921,12 +6891,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get undoPackFromRemoved => '„Von“ entfernt';
 
   @override
-  String get undoTranscriptRemoved => 'Transkript entfernt';
-
-  @override
-  String get undoPhotoTextRemoved => 'Fototext entfernt';
-
-  @override
   String get undoSkipped => 'Ausgelassen';
 
   @override
@@ -7097,9 +7061,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get attachFile => 'Datei anhängen …';
 
   @override
-  String get attachmentTextLabel => 'Anhangtext';
-
-  @override
   String get attachmentTextFromComputer => 'Der Text folgt vom Computer.';
 
   @override
@@ -7179,14 +7140,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Nichts wurde geschrieben; die Datei liegt noch, wo sie war.';
 
   @override
-  String get removeFileKeepText => 'Anhang entfernen, Text behalten';
+  String get removeFileKeepText => 'Anhang entfernen';
 
   @override
-  String get removeFileQuestion =>
-      'Diesen Anhang entfernen und seinen Anhangtext behalten?';
-
-  @override
-  String get undoAttachmentTextRemoved => 'Anhangtext entfernt';
+  String get removeFileQuestion => 'Diesen Anhang entfernen?';
 
   @override
   String get fileReadAgainFailed =>

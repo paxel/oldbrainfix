@@ -149,10 +149,11 @@ void main() {
       expect(find.text('Health'), findsOneWidget);
       expect(find.text('Running'), findsOneWidget);
       final pack = store.packOf(health.id);
-      final route = pack.notes.indexWhere((n) => n.text == 'Route');
+      // Its Photo Text is in its text (obf-1234).
+      final route = pack.notes.indexWhere((n) => n.text.startsWith('Route'));
       expect(ticked(tester, PackItemKeys.note(route)), isTrue);
       expect(ticked(tester, PackItemKeys.photo(route, 0)), isFalse);
-      expect(ticked(tester, PackItemKeys.photoText(route, 0)), isTrue);
+      expect(item(PackItemKeys.photoText(route, 0)), findsNothing);
       expect(find.text('Photo · 3 KB'), findsOneWidget);
       final before = sizeShown(tester);
       await tap(tester, item(PackItemKeys.photo(route, 0)));

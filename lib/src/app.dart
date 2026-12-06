@@ -412,6 +412,8 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
     widget.runStop?._stop = _restarted;
     // What has been in the trash for 30 days goes for good, once the
     // first frame shows: it builds every Note in the trash (obf-1090).
+    // Texts earlier versions kept beside files go into their Notes then
+    // (obf-1234).
     WidgetsBinding.instance.addPostFrameCallback((_) => _purgeTrash());
     _alarms = AlarmSync(
       store: widget.store,
@@ -446,11 +448,14 @@ class _OldBrainFixAppState extends State<OldBrainFixApp> {
   }
 
   /// Purges what has been in the trash for 30 days, after the first frame
-  /// (obf-1090); not once the app is gone.
+  /// (obf-1090), and moves the Transcripts, Photo Texts and Attachment
+  /// Texts still beside their files into their Notes' texts (obf-1234);
+  /// not once the app is gone.
   void _purgeTrash() {
     if (!mounted) return;
     _notes.purgeTrash();
     Routines(widget.store).purgeTrash();
+    _notes.moveExtractedTexts(deviceWallClock);
   }
 
   /// Restart stops this run: its screens, should they stay, read nothing
@@ -1773,6 +1778,9 @@ class _HomeState extends State<_Home> {
     }
     unawaited(widget.profile.applyDefaults());
     _helpDue(fresh: true);
+    // Restored or synced in, texts earlier versions kept beside files go
+    // into their Notes now, as at a start (obf-1234).
+    Notes(widget.store).moveExtractedTexts(deviceWallClock);
     unawaited(widget.alarms.refresh());
     widget.autoSync.devicesChanged();
   }

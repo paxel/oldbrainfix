@@ -2087,9 +2087,13 @@ void main() {
             return t;
           }
 
-          /// The card's text of [text], as drawn on the list.
-          Finder cardText(String text) =>
-              find.byWidgetPredicate((w) => w is MarkedText && w.text == text);
+          /// The card's text of [text], as drawn on the list, the blocks
+          /// read out of its files after it included (obf-1234).
+          Finder cardText(String text) => find.byWidgetPredicate(
+            (w) =>
+                w is MarkedText &&
+                (w.text == text || w.text.startsWith('$text\n')),
+          );
 
           /// Scrolls the Household's list to [finder].
           Future<void> scrollTo(WidgetTester tester, Finder finder) async {
@@ -2284,8 +2288,8 @@ void main() {
 
           boxFrame(texts175, 'photo-text', (tester) async {
             await formattedNotes(tester);
-            // The receipt's card, its photo decoded, its Photo Text under
-            // it.
+            // The receipt's card, its photo decoded, its Photo Text at the
+            // end of its text (obf-1234).
             final receipt = cardText(texts.receipt);
             await scrollTo(tester, receipt);
             await tester.runAsync(
@@ -2297,7 +2301,7 @@ void main() {
           });
 
           // A Note of one PDF alone, as its card (#267): its name and
-          // size, and its Attachment Text under it.
+          // size, and its Attachment Text in its text (obf-1234).
           boxFrame(texts175, 'attachment', (tester) async {
             final seeded = seed();
             final notes = Notes(seeded.store);

@@ -362,8 +362,12 @@ class _LinkToScreenState extends State<LinkToScreen> {
     return lock.isAreaClosed(area);
   }
 
-  /// The first line of [note] as it reads.
-  static String _name(Note note) => note.visibleText.split('\n').first.trim();
+  /// The first line of [note] as it reads, after the header of a block
+  /// read out of a file its text starts with (obf-1234).
+  static String _name(Note note) => TextFormats.visible(
+    note.textFormat,
+    ExtractedText.unheaded(note.shownText),
+  ).split('\n').first.trim();
 
   @override
   Widget build(BuildContext context) {

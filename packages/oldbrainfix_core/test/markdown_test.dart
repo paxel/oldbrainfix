@@ -4,6 +4,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'package:test/test.dart';
 
 import 'conflicts_test.dart' as conflicts;
+import 'remove_media_test.dart' show extracted, photo;
 import 'sent_items_test.dart' as sent;
 import 'sync_test.dart' show ticking;
 
@@ -1000,21 +1001,30 @@ void main() {
       expect(store.history(note.id), hasLength(entries));
     });
 
-    test('a Transcript taken over into a formatted text reads as itself', () {
-      final note = notes.capture('**Todo**', format: TextFormats.markdown);
-      final written = notes.takeOver(
-        note.id,
-        '2*3*4 and #tag_x\n- not a list ',
-        append: true,
+    test('a Photo Text read out into a formatted text reads as itself', () {
+      final note = notes.capture(
+        '**Todo**',
+        format: TextFormats.markdown,
+        photos: [photo(1)],
       );
-      expect(written, '**Todo**\n2\\*3\\*4 and #tag_x\n\\- not a list');
+      notes.setPhotoText(
+        note.id,
+        note.photos.single,
+        '2*3*4 and #tag_x\n- not a list ',
+      );
       final got = notes.byId(note.id)!;
-      expect(got.text, written);
-      expect(got.visibleText, 'Todo\n2*3*4 and #tag_x\n- not a list');
-      expect(notes.takeOver(note.id, '*x*', append: false), r'\*x\*');
+      expect(
+        got.text,
+        '**Todo**\n\n${extracted('2\\*3\\*4 and #tag_x\n\\- not a list')}',
+      );
+      expect(
+        got.visibleText,
+        endsWith('Extracted text\n2*3*4 and #tag_x\n- not a list'),
+      );
       // Into a plain text it goes as it is.
-      final plain = notes.capture('Plain');
-      expect(notes.takeOver(plain.id, '*x*', append: true), 'Plain\n*x*');
+      final plain = notes.capture('Plain', photos: [photo(2)]);
+      notes.setPhotoText(plain.id, plain.photos.single, '*x*');
+      expect(notes.byId(plain.id)!.text, 'Plain\n\n${extracted('*x*')}');
     });
 
     test('a Checklist or Shopping List keeps the text formatted', () {

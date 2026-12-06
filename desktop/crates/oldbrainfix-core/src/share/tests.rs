@@ -93,7 +93,10 @@ fn transcripts_go_along_only_without_words() -> Result<()> {
     let voice = vec![0x52, 0x49, 0x46, 0x46, 1];
     let silent = notes.capture_with("", None, None, &[], std::slice::from_ref(&voice))?;
     let hash = silent.recordings[0].clone();
-    notes.set_transcript(&silent.id, &hash, "*buy* milk ")?;
+    // Transcripts beside the recordings, as versions before obf-1234
+    // kept them.
+    let heard = crate::notes::keys::transcript(&hash);
+    store.append(&silent.id, &heard, Some("*buy* milk"), None)?;
     let silent = notes
         .by_id(&silent.id)?
         .ok_or_else(|| crate::Error::Invalid("gone".into()))?;
@@ -102,7 +105,7 @@ fn transcripts_go_along_only_without_words() -> Result<()> {
     assert_eq!(share.html, None);
     assert_eq!(share.recordings, vec![hash.clone()]);
     let worded = notes.capture_with("Shop", None, None, &[], &[voice])?;
-    notes.set_transcript(&worded.id, &hash, "buy milk")?;
+    store.append(&worded.id, &heard, Some("buy milk"), None)?;
     let worded = notes
         .by_id(&worded.id)?
         .ok_or_else(|| crate::Error::Invalid("gone".into()))?;

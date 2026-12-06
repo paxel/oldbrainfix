@@ -35,6 +35,60 @@
       "shownName": "a || b, ||x|| and ||y||",
       "text": "a || b, `||x||` and \\||y||",
       "visible": "a || b, ||x|| and ||y||"
+    },
+    {
+      "alarm": "RECEIPT 2*3\nTotal",
+      "calendarText": "RECEIPT 2*3\nTotal",
+      "headsUp": "RECEIPT 2*3\nTotal",
+      "screen": "-----8<--------\nExtracted text\nRECEIPT 2*3\nTotal",
+      "shownName": "RECEIPT 2*3\nTotal",
+      "text": "-----8<--------\n# Extracted text\nRECEIPT 2\\*3\nTotal",
+      "visible": "-----8<--------\nExtracted text\nRECEIPT 2*3\nTotal"
+    },
+    {
+      "alarm": "••• bank\nnext",
+      "calendarText": "••• bank\nnext",
+      "headsUp": "••• bank\nnext",
+      "screen": "\n -----8<-------- \nExtracted text\n\n••• bank\nnext",
+      "shownName": "••• bank\nnext",
+      "text": "\n -----8<-------- \n# Extracted text\n\n||PIN 12|| bank\nnext",
+      "visible": "\n -----8<-------- \nExtracted text\n\nPIN 12 bank\nnext"
+    },
+    {
+      "alarm": "A\n-----8<--------\nExtracted text\nB",
+      "calendarText": "A\n-----8<--------\nExtracted text\nB",
+      "headsUp": "A\n-----8<--------\nExtracted text\nB",
+      "screen": "-----8<--------\nExtracted text\n-----8<--------\nExtracted text\nA\n-----8<--------\nExtracted text\nB",
+      "shownName": "A\n-----8<--------\nExtracted text\nB",
+      "text": "-----8<--------\n# Extracted text\n-----8<--------\n# Extracted text\nA\n-----8<--------\n# Extracted text\nB",
+      "visible": "-----8<--------\nExtracted text\n-----8<--------\nExtracted text\nA\n-----8<--------\nExtracted text\nB"
+    },
+    {
+      "alarm": "",
+      "calendarText": "",
+      "headsUp": "",
+      "screen": "-----8<--------\nExtracted text\n  \n",
+      "shownName": "",
+      "text": "-----8<--------\n# Extracted text\n  \n",
+      "visible": "-----8<--------\nExtracted text\n  \n"
+    },
+    {
+      "alarm": "-----8<--------\nNo block",
+      "calendarText": "-----8<--------\nNo block",
+      "headsUp": "-----8<--------\nNo block",
+      "screen": "-----8<--------\nNo block",
+      "shownName": "-----8<--------\nNo block",
+      "text": "-----8<--------\nNo block",
+      "visible": "-----8<--------\nNo block"
+    },
+    {
+      "alarm": "Shed\n\n-----8<--------\nExtracted text\nA",
+      "calendarText": "Shed\n\n-----8<--------\nExtracted text\nA",
+      "headsUp": "Shed\n\n-----8<--------\nExtracted text\nA",
+      "screen": "Shed\n\n-----8<--------\nExtracted text\nA",
+      "shownName": "Shed\n\n-----8<--------\nExtracted text\nA",
+      "text": "Shed\n\n-----8<--------\n# Extracted text\nA",
+      "visible": "Shed\n\n-----8<--------\nExtracted text\nA"
     }
   ]
 }

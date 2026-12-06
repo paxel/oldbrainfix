@@ -69,8 +69,10 @@ void main() {
       recordings: [_bytes(2, 600)],
     );
     final m = notes.byId(media.id)!;
-    notes.setPhotoText(media.id, m.photos.single, 'Map text');
-    notes.setTranscript(media.id, m.recordings.single, 'Go left');
+    // Texts beside the files, as versions before obf-1234 kept them.
+    ann
+      ..append(media.id, NoteKeys.ocr(m.photos.single), 'Map text')
+      ..append(media.id, NoteKeys.transcript(m.recordings.single), 'Go left');
     return (
       area: health.id,
       running: running.id,

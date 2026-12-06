@@ -150,12 +150,7 @@
       "note:00000000000000000000000000000004": []
     },
     "untranscribed": [],
-    "unreadPhotos": [
-      {
-        "noteId": "note:00000000000000000000000000000004",
-        "hash": "bda8f56e957a41b23c58ed8a6a501e94988c9641324d323893cc12cf663baef5"
-      }
-    ],
+    "unreadPhotos": [],
     "removable": {},
     "shares": {
       "note:00000000000000000000000000000007": {

@@ -111,7 +111,9 @@ Future<void> openNote(
 /// What the calendar offers for [note], with [text] as typed in place
 /// of its text: the Note on its own at a time the calendar app lets the
 /// user pick, each event of its Routines and Reminders, and all of those
-/// events as one calendar file when there are any.
+/// events as one calendar file when there are any. As for
+/// [Note.calendarText], [text] goes from the first line with words after
+/// the header of a block it starts with (obf-1234).
 NoteCalendar noteCalendar(
   BuildContext context,
   Routines routines,
@@ -119,7 +121,7 @@ NoteCalendar noteCalendar(
   String text = '',
 }) {
   final t = context.t;
-  final typed = text.trim();
+  final typed = ExtractedText.unheaded(text).trim();
   final owned = routines.ofNote(note.id);
   final events = [
     for (final routine in owned) ...eventsOf(context, routines, routine),
@@ -218,16 +220,14 @@ void removePackFrom(BuildContext context, Store store, String noteId) {
 
 /// Asks once whether the photo ([photo]) or voice recording [hash] of
 /// the Note or Section [noteId] goes, with the verb on the button in the
-/// error colour, and removes it; whether it did. A photo's words go into
-/// the text there (obf-1084); a recording's Transcript stays as it is
-/// (obf-1207). [removing] runs just before.
+/// error colour, and removes it; whether it did. Only the file goes: the
+/// text read out of it stays in the text there (obf-1234).
 Future<bool> removeMedia(
   BuildContext context,
   Notes notes,
   String noteId,
   String hash, {
   required bool photo,
-  VoidCallback? removing,
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
@@ -236,7 +236,7 @@ Future<bool> removeMedia(
           ? context.t.removePhotoQuestion
           : context.t.removeRecordingQuestion,
       detail: photo
-          ? context.t.removeMediaDetail
+          ? context.t.removeAttachmentDetail
           : context.t.removeRecordingDetail,
     ),
   );
@@ -245,7 +245,6 @@ Future<bool> removeMedia(
       ? notes.mayRemovePhoto(noteId, hash)
       : notes.mayRemoveRecording(noteId, hash);
   if (confirmed != true || !allowed) return false;
-  removing?.call();
   if (photo) {
     notes.removePhoto(noteId, hash);
   } else {
@@ -255,8 +254,8 @@ Future<bool> removeMedia(
 }
 
 /// Asks once whether the Attachment [hash] of the Note or Section
-/// [noteId] goes while its Attachment Text stays (ADR 0020, #267), and
-/// removes it; whether it did.
+/// [noteId] goes, the text read out of it staying in the text there
+/// (ADR 0020, #267, obf-1234), and removes it; whether it did.
 Future<bool> removeAttachment(
   BuildContext context,
   Notes notes,
@@ -278,107 +277,8 @@ Future<bool> removeAttachment(
   return true;
 }
 
-/// Removes the Attachment Text of the file [hash] of the Note or Section
-/// [noteId] while the file stays, without asking, and offers to undo it
-/// at the top (#268); whether it did (ADR 0025). The undo writes the text
-/// back.
-bool removeAttachmentText(
-  BuildContext context,
-  Notes notes,
-  String noteId,
-  String hash,
-) {
-  final text = notes.byId(noteId)?.attachmentTexts[hash];
-  if (!notes.mayRemoveAttachmentText(noteId, hash) || text == null) {
-    return false;
-  }
-  notes.removeAttachmentText(noteId, hash);
-  AnnouncementsScope.of(context)
-      ?.offerUndo(context.t.undoAttachmentTextRemoved, () {
-        // Read again meanwhile, or the file gone: nothing to bring back.
-        final now = notes.byId(noteId);
-        final removed =
-            now != null &&
-            now.attachments.any((a) => a.hash == hash) &&
-            now.removedAttachmentTexts.contains(hash);
-        if (!removed || !notes.store.mayChange(noteId)) return;
-        notes.setAttachmentText(noteId, hash, text);
-      });
-  return true;
-}
-
-/// Removes the Photo Text ([photo]) or Transcript of the photo or voice
-/// recording [hash] of the Note or Section [noteId] while the file stays,
-/// without asking, and offers to undo it at the top (#268); whether it
-/// did (ADR 0025). The undo writes the text back.
-bool removeGeneratedText(
-  BuildContext context,
-  Notes notes,
-  String noteId,
-  String hash, {
-  required bool photo,
-}) {
-  final allowed = photo
-      ? notes.mayRemovePhotoText(noteId, hash)
-      : notes.mayRemoveTranscript(noteId, hash);
-  final note = notes.byId(noteId);
-  final text = photo ? note?.photoTexts[hash] : note?.transcripts[hash];
-  if (!allowed || text == null) return false;
-  if (photo) {
-    notes.removePhotoText(noteId, hash);
-  } else {
-    notes.removeTranscript(noteId, hash);
-  }
-  final t = context.t;
-  AnnouncementsScope.of(context)
-      ?.offerUndo(photo ? t.undoPhotoTextRemoved : t.undoTranscriptRemoved, () {
-        // Made again meanwhile, or the file gone: nothing to bring back.
-        final now = notes.byId(noteId);
-        final removed = photo
-            ? now != null &&
-                  now.photos.contains(hash) &&
-                  now.removedPhotoTexts.contains(hash)
-            : now != null &&
-                  now.recordings.contains(hash) &&
-                  now.removedTranscripts.contains(hash);
-        if (!removed || !notes.store.mayChange(noteId)) return;
-        if (photo) {
-          notes.setPhotoText(noteId, hash, text);
-        } else {
-          notes.setTranscript(noteId, hash, text);
-        }
-      });
-  return true;
-}
-
-/// Asks once whether the Transcript [hash] of the Note or Section
-/// [noteId], whose recording was removed, goes (obf-1207): it cannot be
-/// made again, so it is no step to undo (#268). Removes it; whether it
-/// did.
-Future<bool> removeLoneTranscript(
-  BuildContext context,
-  Notes notes,
-  String noteId,
-  String hash,
-) async {
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (context) => _RemoveDialog(
-      title: context.t.removeTranscriptQuestion,
-      detail: context.t.removeLoneTranscriptDetail,
-    ),
-  );
-  // A sync while the dialog was open may have taken it already.
-  if (confirmed != true || !notes.mayRemoveTranscript(noteId, hash)) {
-    return false;
-  }
-  notes.removeTranscript(noteId, hash);
-  return true;
-}
-
-/// The photos and recordings of the Note [noteId] that this Device may
-/// remove, a photo's text going into the Note's and a recording's
-/// Transcript staying, for its card's ⋮ menu; a merged Note's Sections
+/// The photos, recordings and files of the Note [noteId] that this
+/// Device may remove, for its card's ⋮ menu; a merged Note's Sections
 /// are not on the card and are left to the editor.
 List<MediaRemoval> mediaRemovals(
   BuildContext context,
@@ -388,19 +288,17 @@ List<MediaRemoval> mediaRemovals(
 ) {
   final note = notes.byId(noteId);
   if (note == null) return const [];
-  MediaRemoval removal(String hash, String? text, {required bool photo}) => (
+  MediaRemoval removal(String hash, {required bool photo}) => (
     kind: photo ? RemovedMedia.photo : RemovedMedia.recording,
     hash: hash,
-    text: text ?? '',
+    text: '',
     run: () => then(removeMedia(context, notes, noteId, hash, photo: photo)),
   );
   return [
     for (final hash in note.photos)
-      if (notes.mayRemovePhoto(noteId, hash))
-        removal(hash, note.photoTexts[hash], photo: true),
+      if (notes.mayRemovePhoto(noteId, hash)) removal(hash, photo: true),
     for (final hash in note.recordings)
-      if (notes.mayRemoveRecording(noteId, hash))
-        removal(hash, note.transcripts[hash], photo: false),
+      if (notes.mayRemoveRecording(noteId, hash)) removal(hash, photo: false),
     // Its files too (#267), named by the file, not its text.
     for (final file in note.attachments)
       if (notes.mayRemoveAttachment(noteId, file.hash))
@@ -843,24 +741,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   Frog? _frog;
 
   /// The photos and recordings, by the Note or Section they belong to,
-  /// that this Device may remove: a photo while its text goes into the
-  /// text there, a recording while its Transcript stays (obf-1207).
+  /// that this Device may remove, the text read out of them staying in
+  /// the text there (obf-1234).
   Set<(String, String)> _removable = const {};
 
   /// The files of the Note and of its Sections, as for [_removable], this
-  /// Device may remove while their texts stay, and whose texts it may
-  /// remove or read again (#267).
+  /// Device may remove, and whose texts it may read again (#267).
   Set<(String, String)> _fileRemovable = const {};
-  Set<(String, String)> _fileTextRemovable = const {};
   Set<(String, String)> _fileReadable = const {};
 
   /// The photos and recordings, as for [_removable], whose texts this
-  /// Device may remove while they stay; the recordings removed while
-  /// their Transcripts stay too (obf-1207).
-  Set<(String, String)> _textRemovable = const {};
-
-  /// The photos and recordings, as for [_removable], whose texts this
-  /// Device may make again: their files are here.
+  /// Device may read out again: their files are here, and the text they
+  /// go into may take them.
   Set<(String, String)> _remakeable = const {};
 
   /// Those being made again now.
@@ -869,9 +761,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// The captured details, by the Note or Section they belong to, that
   /// this Device may remove while the capture time stays (ADR 0037).
   Set<(String, CapturedDetail)> _capturedRemovable = const {};
-
-  /// The Note and Sections whose text this Device may change, by id.
-  Set<String> _textChangeable = const {};
 
   /// The fields of the Sections whose text this Device may edit (#183),
   /// by the Section's id, each holding its text as stored, the ids of its
@@ -977,6 +866,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// what is stored: no typing for Undo.
   var _quiet = 0;
 
+  /// The Note's text as stored when its fields last took it, and each
+  /// Section's with a field by its id: what tells the blocks read out of
+  /// a file since (obf-1234), which [_carryReadOut] puts into the fields.
+  String? _noteTaken;
+  final _sectionTaken = <String, String>{};
+
+  /// Whether [_carryReadOut] is to run once the change of the log that
+  /// asked for it is done.
+  var _carrySoon = false;
+
   @override
   void initState() {
     super.initState();
@@ -1004,6 +903,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       ..addListener(_textChanged);
     _history.addListener(_historyChanged);
     _descriptionFocus.addListener(_descriptionFocused);
+    widget.notes.store.addListener(_logChanged);
     _lifecycle = AppLifecycleListener(onStateChange: _lifecycleChanged);
     // Fire and forget: a draft cut off mid-write reads as none, and
     // anything else reaches the crash guard.
@@ -1046,6 +946,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   @override
   void dispose() {
+    widget.notes.store.removeListener(_logChanged);
     _linkedFromCache?.removeListener(_linkedFromRead);
     _announcements?.undone.removeListener(_undone);
     _history.dispose();
@@ -1425,36 +1326,28 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final notes = widget.notes;
     final store = notes.store;
     final files = [
-      if (note != null)
-        (note.id, note.photos, note.recordings, note.removedRecordings),
+      if (note != null) (note.id, note.photos, note.recordings),
       for (final section in _sections)
-        (
-          section.id,
-          section.photos,
-          section.recordings,
-          section.removedRecordings,
-        ),
+        (section.id, section.photos, section.recordings),
     ];
     _removable = {
-      for (final (id, photos, recordings, _) in files) ...[
+      for (final (id, photos, recordings) in files) ...[
         for (final hash in photos)
           if (notes.mayRemovePhoto(id, hash)) (id, hash),
         for (final hash in recordings)
           if (notes.mayRemoveRecording(id, hash)) (id, hash),
       ],
     };
-    _textRemovable = {
-      for (final (id, photos, recordings, removed) in files) ...[
-        for (final hash in photos)
-          if (notes.mayRemovePhotoText(id, hash)) (id, hash),
-        for (final hash in [...recordings, ...removed])
-          if (notes.mayRemoveTranscript(id, hash)) (id, hash),
-      ],
+    // Read out again only into a text that may take it (obf-1234): one
+    // in a format known here, of a Note this Device may change.
+    final takes = {
+      if (note != null && note.textEditable) note.id,
+      for (final section in _sections)
+        if (section.textEditable) section.id,
     };
-    // Not of a removed recording: its bytes are gone.
     _remakeable = {
-      for (final (id, photos, recordings, _) in files)
-        if (store.mayChange(id)) ...[
+      for (final (id, photos, recordings) in files)
+        if (takes.contains(id) && store.mayChange(id)) ...[
           for (final hash in photos)
             if (notes.photoBytes(hash) != null) (id, hash),
           for (final hash in recordings)
@@ -1470,14 +1363,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         for (final file in files)
           if (notes.mayRemoveAttachment(id, file.hash)) (id, file.hash),
     };
-    _fileTextRemovable = {
-      for (final (id, files) in attached)
-        for (final file in files)
-          if (notes.mayRemoveAttachmentText(id, file.hash)) (id, file.hash),
-    };
     _fileReadable = {
       for (final (id, files) in attached)
-        if (store.mayChange(id))
+        if (takes.contains(id) && store.mayChange(id))
           for (final file in files)
             // Not one left to a computer (Q645).
             if (file.kind.hasText && !file.computer) (id, file.hash),
@@ -1486,12 +1374,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       for (final id in [?note?.id, for (final section in _sections) section.id])
         for (final detail in CapturedDetail.values)
           if (notes.mayRemoveCaptured(id, detail)) (id, detail),
-    };
-    _textChangeable = {
-      if (_placed case final placed? when placed.changes)
-        if (placed.note.textEditable) placed.note.id,
-      for (final section in _sections)
-        if (section.textEditable && store.mayChange(section.id)) section.id,
     };
     // Ticks wherever this Device holds a role, unless in the trash.
     final ticks = note != null && !note.isTrashed;
@@ -1605,10 +1487,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   /// Finds the find bar's words in the Note as the page shows it, the
   /// fields as they hold their texts now, in the page's order: the
-  /// Note's text, then, for a plain Note, its Sections, then its photos'
-  /// Photo Texts, its recordings' Transcripts and its files' names and
-  /// Attachment Texts; a Note of a kind's Sections come last. Each
-  /// Section is its text and then its media.
+  /// Note's text, then, for a plain Note, its Sections, then its files'
+  /// names; a Note of a kind's Sections come last. Each Section is its
+  /// text and then its files' names.
   void _findAll() {
     _foundIn = _findSource();
     final note = _placed?.note;
@@ -1620,48 +1501,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       return;
     }
     final format = note.textFormat;
-    List<NoteHit> media(
-      String? section, {
-      required List<String> photos,
-      required List<String> removedPhotos,
-      required Map<String, String> photoTexts,
-      required List<String> recordings,
-      required List<String> removedRecordings,
-      required Map<String, String> transcripts,
-      required List<Attachment> files,
-      required List<Attachment> removedFiles,
-      required Map<String, String> fileTexts,
-    }) {
-      List<NoteHit> find(FindingPart part, String key, String text) =>
-          NoteHit.inText(
-            text,
-            TextFormats.plain,
-            query,
-            part: part,
-            key: key,
-            section: section,
-          );
-      return [
-        for (final hash in [...photos, ...removedPhotos])
-          ...find(FindingPart.photoText, hash, photoTexts[hash] ?? ''),
-        for (final hash in [...recordings, ...removedRecordings])
-          ...find(FindingPart.transcript, hash, transcripts[hash] ?? ''),
-        for (final file in files) ...[
-          ...find(FindingPart.fileName, file.hash, file.name),
-          ...find(
-            FindingPart.attachmentText,
-            file.hash,
-            fileTexts[file.hash] ?? '',
-          ),
-        ],
-        for (final file in removedFiles)
-          ...find(
-            FindingPart.attachmentText,
-            file.hash,
-            fileTexts[file.hash] ?? '',
-          ),
-      ];
-    }
+    List<NoteHit> media(String? section, List<Attachment> files) => [
+      for (final file in files)
+        ...NoteHit.inText(
+          file.name,
+          TextFormats.plain,
+          query,
+          part: FindingPart.fileName,
+          key: file.hash,
+          section: section,
+        ),
+    ];
 
     List<NoteHit> ofSection(Section section) => [
       if (_sectionTexts[section.id] case final field?)
@@ -1679,18 +1529,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           part: FindingPart.text,
           section: section.id,
         ),
-      ...media(
-        section.id,
-        photos: section.photos,
-        removedPhotos: section.removedPhotos,
-        photoTexts: section.photoTexts,
-        recordings: section.recordings,
-        removedRecordings: section.removedRecordings,
-        transcripts: section.transcripts,
-        files: section.attachments,
-        removedFiles: section.removedAttachments,
-        fileTexts: section.attachmentTexts,
-      ),
+      ...media(section.id, section.attachments),
     ];
     final hits = [
       if (_named) ...[
@@ -1705,18 +1544,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         ...NoteHit.inField(_text, format, query),
         for (final section in _sections) ...ofSection(section),
       ],
-      ...media(
-        null,
-        photos: note.photos,
-        removedPhotos: note.removedPhotos,
-        photoTexts: note.photoTexts,
-        recordings: note.recordings,
-        removedRecordings: note.removedRecordings,
-        transcripts: note.transcripts,
-        files: note.attachments,
-        removedFiles: note.removedAttachments,
-        fileTexts: note.attachmentTexts,
-      ),
+      ...media(null, note.attachments),
       if (_named)
         for (final section in _sections) ...ofSection(section),
     ];
@@ -1778,6 +1606,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     for (final id in [..._sectionTexts.keys]) {
       if (ids.contains(id)) continue;
       final gone = _sectionTexts.remove(id);
+      _sectionTaken.remove(id);
       // Its field lets go of it in the next frame.
       if (gone != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) => gone.dispose());
@@ -1793,6 +1622,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           ..addListener(_findTyped)
           ..addListener(_textChanged),
       );
+      _sectionTaken.putIfAbsent(section.id, () => section.text);
       field.boxes = _sectionTicking[section.id];
       field.photos = section.photos;
     }
@@ -1876,11 +1706,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     setState(() {
       _load();
       _show();
-      for (final section in _sections) {
-        if (_sectionTexts[section.id] case final field?) {
-          _takeStored(field, section.text);
-        }
-      }
+      _takeSections();
     });
   }
 
@@ -1897,14 +1723,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _text.code = !_named && note?.textFormat == TextFormats.code;
     _text.codeLanguage = note?.codeLanguage;
     _quietly(() => _setTyped(note?.text ?? ''));
+    _noteTaken = note?.text;
   }
 
   /// Writes the text when it changed; a blank text keeps the old one.
-  /// The draft goes either way: the log now holds what counts. What was
+  /// Text read out of a file meanwhile goes into the fields first
+  /// ([_carryReadOut]). The draft goes either way: the log now holds what
+  /// counts. What was
   /// typed into the Lines is stored first, by anyone who may add them;
   /// the Sections' texts after it ([_saveSections]).
   void _saveText() {
     _draftTimer?.cancel();
+    _carryReadOut();
     _lines.keep();
     _saveNoteText();
     _saveSections();
@@ -1936,6 +1766,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
     _load();
     final stored = _placed?.note.text;
+    _noteTaken = stored ?? _noteTaken;
     if (!_named || stored == null) {
       _takeStored(_text, stored);
       return;
@@ -1967,11 +1798,66 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
     if (!saved) return;
     _load();
+    _takeSections();
+  }
+
+  /// Takes the text of each Section with a field as it is stored back into
+  /// its field, as [_takeStored] does.
+  void _takeSections() {
     for (final section in _sections) {
       if (_sectionTexts[section.id] case final field?) {
         _takeStored(field, section.text);
+        _sectionTaken[section.id] = section.text;
       }
     }
+  }
+
+  /// The log changed: text read out of a file into the Note or a Section
+  /// meanwhile goes into its field ([_carryReadOut]), once the change is
+  /// done and what the editor wrote itself is taken.
+  void _logChanged() {
+    if (_carrySoon) return;
+    _carrySoon = true;
+    scheduleMicrotask(() {
+      _carrySoon = false;
+      if (!mounted || !_carryReadOut()) return;
+      setState(_load);
+    });
+  }
+
+  /// Puts the blocks read out of a file ([ExtractedText]) that were
+  /// appended to the stored text of the Note or of a Section with a field
+  /// since the field took it after what the field holds (obf-1234), the
+  /// cursor where it was: the next save keeps both what was typed and
+  /// them. A Note of a kind takes them into its description. Whether
+  /// there were any.
+  bool _carryReadOut() {
+    final notes = widget.notes;
+    var carried = false;
+    void carry(TagTextController field, String? taken, String stored) {
+      if (taken == null) return;
+      final added = ExtractedText.appended(taken, stored);
+      // Only blocks: what the editor wrote itself is no news to it.
+      if (!added.startsWith(ExtractedText.scissors)) return;
+      _quietly(
+        () => field.value = field.value.copyWith(
+          text: ExtractedText.append(field.text, added),
+        ),
+      );
+      carried = true;
+    }
+
+    if (notes.byId(widget.noteId) case final note? when note.textEditable) {
+      carry(_text, _noteTaken, note.text);
+      _noteTaken = note.text;
+    }
+    for (final MapEntry(key: id, value: field) in _sectionTexts.entries) {
+      if (notes.section(id) case final section? when section.textEditable) {
+        carry(field, _sectionTaken[id], section.text);
+        _sectionTaken[id] = section.text;
+      }
+    }
+    return carried;
   }
 
   /// Takes the text as it was kept ([stored]) back into [field], its new
@@ -3346,41 +3232,22 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   /// Removes the photo ([photo]) or recording [hash] of the Note or
-  /// Section [id] after asking once. A photo's words go into the text
-  /// there, which the fields then show, as one step for Undo (obf-1084);
-  /// a recording's Transcript stays as it is, no text changing
-  /// (obf-1207).
+  /// Section [id] after asking once; the text read out of it stays in
+  /// the text (obf-1234).
   Future<void> _removeMedia(String id, String hash, bool photo) async {
     _saveText();
-    if (!photo) {
-      final removed = await removeMedia(
-        context,
-        widget.notes,
-        id,
-        hash,
-        photo: false,
-      );
-      if (mounted && removed) _reload();
-      return;
-    }
-    var stored = _storedTexts();
     final removed = await removeMedia(
       context,
       widget.notes,
       id,
       hash,
       photo: photo,
-      // What a sync wrote while the dialog was open is no part of it.
-      removing: () => stored = _storedTexts(),
     );
-    if (!mounted || !removed) return;
-    _recordStored(stored);
-    _showStored(id);
+    if (mounted && removed) _reload();
   }
 
   /// The button under the photo ([photo]) or recording [hash] of the
-  /// Note or Section [id] that removes it, a photo keeping its words in
-  /// the text, a recording its Transcript; none when it may not go.
+  /// Note or Section [id] that removes it; none when it may not go.
   List<Widget> _removeButton(String id, String hash, {required bool photo}) {
     if (!_removable.contains((id, hash))) return const [];
     final t = context.t;
@@ -3395,8 +3262,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     ];
   }
 
-  /// The actions under a generated text, its photo, recording or file
-  /// (obf-1107): side by side where they fit, wrapping, as a group's
+  /// The actions under a photo, recording or file (obf-1107): side by side where they fit, wrapping, as a group's
   /// buttons; none without [buttons].
   List<Widget> _actionRow(List<Widget> buttons) => buttons.isEmpty
       ? const []
@@ -3407,35 +3273,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           ),
         ];
 
-  /// Makes the Transcript or Photo Text [generated] the text of the Note
-  /// or Section [id], or adds it on a line of its own after the text
-  /// there ([append]); the Note's field then shows the result.
-  void _takeOver(String id, String generated, {required bool append}) {
-    _saveText();
-    final target = widget.notes.byId(id);
-    if (target == null || !target.textEditable) return;
-    final stored = _storedTexts();
-    // Into a formatted text it goes escaped, reading as itself.
-    widget.notes.takeOver(id, generated, append: append);
-    _recordStored(stored);
-    _showStored(id);
-  }
-
-  /// Reads the Note again and puts the stored text of the Note or
-  /// Section [id] into its field, or the next save would put the old one
-  /// back.
-  void _showStored(String id) {
-    setState(_load);
-    if (id == widget.noteId) _show();
-    if ((_sectionTexts[id], widget.notes.section(id)) case (
-      final field?,
-      final section?,
-    )) {
-      field.markdown = section.textFormat == TextFormats.markdown;
-      _quietly(() => field.text = section.text);
-    }
-  }
-
   /// The texts of the Note and of its Sections as stored, by id.
   Map<String, String> _storedTexts() => {
     if (widget.notes.byId(widget.noteId) case final note?) note.id: note.text,
@@ -3444,8 +3281,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   };
 
   /// Takes what changed in the stored texts since [before] as a step for
-  /// Undo (obf-1051), such as a text History brought back or a
-  /// Transcript taken over: Undo writes the earlier ones as new edits.
+  /// Undo (obf-1051), such as a text History brought back: Undo writes the earlier ones as new edits.
   void _recordStored(Map<String, String> before) {
     final after = _storedTexts();
     final was = <String, String>{};
@@ -3482,41 +3318,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
     setState(_load);
     _show();
-    for (final section in _sections) {
-      if (_sectionTexts[section.id] case final field?) {
-        _takeStored(field, section.text);
-      }
-    }
+    _takeSections();
   }
 
-  /// Removes the Photo Text ([photo]) or Transcript of [hash] of the Note
-  /// or Section [id] without asking; the file stays, and the announcement
-  /// at the top undoes it (#268). The Transcript of a recording removed
-  /// before cannot be made again: it goes after asking once (obf-1207).
-  Future<void> _removeGenerated(String id, String hash, bool photo) async {
-    _saveText();
-    final notes = widget.notes;
-    if (!photo && notes.byId(id)?.removedRecordings.contains(hash) == true) {
-      if (await removeLoneTranscript(context, notes, id, hash) && mounted) {
-        _reload();
-      }
-      return;
-    }
-    if (removeGeneratedText(context, notes, id, hash, photo: photo)) {
-      _reload();
-    }
-  }
-
-  /// The files of the Note or Section [id] (#267): each with its
-  /// Attachment Text, Replace and Append for a text that says something,
-  /// Remove for the text and for the file where this Device may, and
-  /// Read the text again; then the texts of the files removed while their
-  /// texts stay, under their names.
+  /// The files of the Note or Section [id] (#267): each with Read the
+  /// text again and Remove where this Device may. Their texts are in the
+  /// text (obf-1234).
   List<Widget> _fileParts(
     String id,
     List<Attachment> files,
     Map<String, String> texts,
-    List<Attachment> removed,
+    List<String> removedTexts,
   ) {
     final t = context.t;
     Widget button(
@@ -3533,26 +3345,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       icon: icon,
       warns: warns,
     );
-    List<Widget> takeOver(String hash, String? text) => [
-      if (text != null &&
-          text.trim().isNotEmpty &&
-          _textChangeable.contains(id)) ...[
-        button(
-          'replace-text',
-          hash,
-          Icons.swap_horiz,
-          t.replaceNoteText,
-          () => _takeOver(id, text, append: false),
-        ),
-        button(
-          'append-text',
-          hash,
-          Icons.playlist_add,
-          t.appendToNoteText,
-          () => _takeOver(id, text, append: true),
-        ),
-      ],
-    ];
     return [
       for (final file in files) ...[
         const SizedBox(height: 16),
@@ -3560,30 +3352,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           key: ValueKey('file:${file.hash}'),
           file: file,
           noteId: id,
-          text: texts[file.hash],
         ),
-        AttachmentText(file: file, text: texts[file.hash]),
+        AttachmentTextLater(
+          file: file,
+          read: attachmentRead(texts, removedTexts, file.hash),
+        ),
         ..._actionRow([
-          ...takeOver(file.hash, texts[file.hash]),
-          if (_fileTextRemovable.contains((id, file.hash)))
-            button(
-              'remove-text',
-              file.hash,
-              Icons.backspace_outlined,
-              t.removeGeneratedText,
-              () {
-                _saveText();
-                if (removeAttachmentText(
-                  context,
-                  widget.notes,
-                  id,
-                  file.hash,
-                )) {
-                  _reload();
-                }
-              },
-              warns: true,
-            ),
           if (_fileReadable.contains((id, file.hash)))
             button(
               'again',
@@ -3613,16 +3387,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               warns: true,
             ),
         ]),
-      ],
-      // Removed, the file shows no more; its text stays.
-      for (final file in removed) ...[
-        const SizedBox(height: 16),
-        GeneratedTextLabel(
-          key: ValueKey('removed-file:${file.hash}'),
-          label: file.name.isEmpty ? t.attachmentTextLabel : file.name,
-          child: AttachmentText(file: file, text: texts[file.hash]),
-        ),
-        ..._actionRow(takeOver(file.hash, texts[file.hash])),
       ],
     ];
   }
@@ -3880,17 +3644,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
-  /// The buttons under the Photo Text ([photo]) or Transcript [text] of
-  /// [hash] of the Note or Section [id], for [_actionRow]: Replace and Append
-  /// for a text that says something, Remove for one this Device may
-  /// remove, and again while the file is here and an engine runs. Only
-  /// "again" shows for a removed text.
-  List<Widget> _generatedButtons(
-    String id,
-    String hash,
-    String? text, {
-    required bool photo,
-  }) {
+  /// The button under the photo ([photo]) or recording [hash] of the
+  /// Note or Section [id], for [_actionRow], that reads its text out
+  /// again into the text (obf-1234), while the file is here and an engine
+  /// runs.
+  List<Widget> _againButton(String id, String hash, {required bool photo}) {
     final t = context.t;
     // RustO is tried until it is known not to run; Whisper needs a model.
     final engine = photo
@@ -3900,44 +3658,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           }
         : SpeechScope.of(context)?.model.current != null;
     final remaking = _remaking.contains((id, hash));
-    Widget button(
-      String key,
-      IconData icon,
-      String label,
-      VoidCallback? run, {
-      bool warns = false,
-    }) => _groupButton(
-      key: ValueKey('$key:$hash'),
-      label: label,
-      onPressed: run,
-      icon: icon,
-      warns: warns,
-    );
     return [
-      if (text != null &&
-          text.trim().isNotEmpty &&
-          _textChangeable.contains(id)) ...[
-        button(
-          'replace-text',
-          Icons.swap_horiz,
-          t.replaceNoteText,
-          () => _takeOver(id, text, append: false),
-        ),
-        button(
-          'append-text',
-          Icons.playlist_add,
-          t.appendToNoteText,
-          () => _takeOver(id, text, append: true),
-        ),
-      ],
-      if (_textRemovable.contains((id, hash)))
-        button(
-          'remove-text',
-          Icons.backspace_outlined,
-          t.removeGeneratedText,
-          () => _removeGenerated(id, hash, photo),
-          warns: true,
-        ),
       if (engine && _remakeable.contains((id, hash)))
         OutlinedButton.icon(
           key: ValueKey('again:$hash'),
@@ -4044,45 +3765,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         ),
       for (final hash in section.photos) ...[
         const SizedBox(height: 8),
-        // A photo placed in the text shows there (obf-1183); its Photo
-        // Text and buttons stay here.
+        // A photo placed in the text shows there (obf-1183); its buttons
+        // stay here.
         if (_sectionBeside[section.id]?.contains(hash) ?? true)
           NotePhoto(
             key: ValueKey(hash),
             hash: hash,
             onTap: () => viewPhoto(context, hash),
           ),
-        PhotoText(
-          key: ValueKey('ocr:$hash'),
-          noteId: section.id,
-          hash: hash,
-          photoText: section.photoTexts[hash],
-        ),
         ..._actionRow([
-          ..._generatedButtons(
-            section.id,
-            hash,
-            section.photoTexts[hash],
-            photo: true,
-          ),
+          ..._againButton(section.id, hash, photo: true),
           ..._removeButton(section.id, hash, photo: true),
         ]),
-      ],
-      for (final hash in section.removedPhotos) ...[
-        PhotoText(
-          key: ValueKey('ocr:$hash'),
-          noteId: section.id,
-          hash: hash,
-          photoText: section.photoTexts[hash],
-        ),
-        ..._actionRow(
-          _generatedButtons(
-            section.id,
-            hash,
-            section.photoTexts[hash],
-            photo: true,
-          ),
-        ),
       ],
       for (final hash in section.recordings) ...[
         const SizedBox(height: 8),
@@ -4092,46 +3786,22 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           noteId: widget.noteId,
           compact: false,
         ),
-        TranscriptText(
+        Transcribing(
           key: ValueKey('transcript:$hash'),
-          noteId: section.id,
           hash: hash,
-          transcript: section.transcripts[hash],
           compact: false,
         ),
         ..._actionRow([
-          ..._generatedButtons(
-            section.id,
-            hash,
-            section.transcripts[hash],
-            photo: false,
-          ),
+          ..._againButton(section.id, hash, photo: false),
           ..._removeButton(section.id, hash, photo: false),
         ]),
-      ],
-      for (final hash in section.removedRecordings) ...[
-        TranscriptText(
-          key: ValueKey('transcript:$hash'),
-          noteId: section.id,
-          hash: hash,
-          transcript: section.transcripts[hash],
-          compact: false,
-        ),
-        ..._actionRow(
-          _generatedButtons(
-            section.id,
-            hash,
-            section.transcripts[hash],
-            photo: false,
-          ),
-        ),
       ],
       // A merged Note's files travel with it (ADR 0047).
       ..._fileParts(
         section.id,
         section.attachments,
         section.attachmentTexts,
-        section.removedAttachments,
+        section.removedAttachmentTexts,
       ),
       const SizedBox(height: 4),
       // Its details, each removable on its own, in the same dialog as the
@@ -4672,7 +4342,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         for (final hash in note.photos) ...[
           const SizedBox(height: 16),
           // A photo placed in the text shows there, not again here
-          // (obf-1183); its Photo Text and buttons stay.
+          // (obf-1183); its buttons stay.
           ValueListenableBuilder(
             key: ValueKey('beside:$hash'),
             valueListenable: _placedPhotos,
@@ -4684,38 +4354,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     onTap: () => viewPhoto(context, hash),
                   ),
           ),
-          PhotoText(
-            key: ValueKey('ocr:$hash'),
-            noteId: note.id,
-            hash: hash,
-            photoText: note.photoTexts[hash],
-          ),
           ..._actionRow([
-            ..._generatedButtons(
-              note.id,
-              hash,
-              note.photoTexts[hash],
-              photo: true,
-            ),
+            ..._againButton(note.id, hash, photo: true),
             ..._removeButton(note.id, hash, photo: true),
           ]),
-        ],
-        // Removed, the file shows no more; its text stays.
-        for (final hash in note.removedPhotos) ...[
-          PhotoText(
-            key: ValueKey('ocr:$hash'),
-            noteId: note.id,
-            hash: hash,
-            photoText: note.photoTexts[hash],
-          ),
-          ..._actionRow(
-            _generatedButtons(
-              note.id,
-              hash,
-              note.photoTexts[hash],
-              photo: true,
-            ),
-          ),
         ],
         for (final hash in note.recordings) ...[
           const SizedBox(height: 16),
@@ -4728,45 +4370,21 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               compact: false,
             ),
           ),
-          TranscriptText(
+          Transcribing(
             key: ValueKey('transcript:$hash'),
-            noteId: note.id,
             hash: hash,
-            transcript: note.transcripts[hash],
             compact: false,
           ),
           ..._actionRow([
-            ..._generatedButtons(
-              note.id,
-              hash,
-              note.transcripts[hash],
-              photo: false,
-            ),
+            ..._againButton(note.id, hash, photo: false),
             ..._removeButton(note.id, hash, photo: false),
           ]),
-        ],
-        for (final hash in note.removedRecordings) ...[
-          TranscriptText(
-            key: ValueKey('transcript:$hash'),
-            noteId: note.id,
-            hash: hash,
-            transcript: note.transcripts[hash],
-            compact: false,
-          ),
-          ..._actionRow(
-            _generatedButtons(
-              note.id,
-              hash,
-              note.transcripts[hash],
-              photo: false,
-            ),
-          ),
         ],
         ..._fileParts(
           note.id,
           note.attachments,
           note.attachmentTexts,
-          note.removedAttachments,
+          note.removedAttachmentTexts,
         ),
         // A Note of a kind's Sections, its diary part under all else
         // (#188), each under a tear line in no box, its text where

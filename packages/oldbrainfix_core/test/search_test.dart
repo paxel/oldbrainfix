@@ -122,9 +122,10 @@ void main() {
       '',
       recordings: [Uint8List.fromList(utf8.encode('voice'))],
     );
-    notes.setTranscript(
+    // Texts beside the files, as versions before obf-1234 kept them.
+    store.append(
       voice.id,
-      voice.recordings.single,
+      NoteKeys.transcript(voice.recordings.single),
       'Pick up the parcel',
     );
     now = now.add(const Duration(minutes: 1));
@@ -132,7 +133,7 @@ void main() {
       '',
       photos: [Uint8List.fromList(utf8.encode('photo'))],
     );
-    notes.setPhotoText(photo.id, photo.photos.single, 'RECEIPT 12,50');
+    store.append(photo.id, NoteKeys.ocr(photo.photos.single), 'RECEIPT 12,50');
     final amended = capture('Saturday');
     now = now.add(const Duration(minutes: 1));
     notes.amend(amended.id, 'Bring the bags');

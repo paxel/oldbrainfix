@@ -543,13 +543,29 @@
 </box-tab>
 <box-more>
 <p>
-  Eine Sprachaufnahme bekommt ein Transkript: die darin erkannten Wörter, neben der Aufnahme
-  aufbewahrt. Whisper schreibt es auf dem Gerät, auf Deutsch oder Englisch, je nachdem, wonach die
-  Aufnahme eher klingt, im Hintergrund und eine Aufnahme nach der anderen, sobald die Notiz
-  gespeichert ist; Aufnahmen, die vor dem Sprachmodell erfasst wurden, folgen. Solange es läuft,
-  steht „Wird transkribiert …“ unter der Aufnahme; eine Aufnahme ohne Sprache zeigt „Keine Worte
-  erkannt.“. In der Schnellnotiz des Handys kommt das Transkript, sobald es fertig ist, auch in den
-  Text (siehe <a href="capture-and-sort.html">Erfassen und sortieren</a>). Die Aufnahme bleibt immer erhalten.
+  Eine Sprachaufnahme bekommt ein Transkript: die darin erkannten Wörter. Whisper schreibt es auf
+  dem Gerät, auf Deutsch oder Englisch, je nachdem, wonach die Aufnahme eher klingt, im Hintergrund
+  und eine Aufnahme nach der anderen, sobald die Notiz gespeichert ist; Aufnahmen, die vor dem
+  Sprachmodell erfasst wurden, folgen. Solange es läuft, steht „Wird transkribiert …“ unter der
+  Aufnahme. Die Aufnahme bleibt immer erhalten.
+</p>
+<p>
+  Das Transkript kommt ganz in den eigenen Text der Notiz, sobald es fertig ist: als Block nach dem
+  Text, mit einer Leerzeile dazwischen, oder als ganzer Text einer leeren Notiz. Der Block beginnt
+  mit der Zeile <code>-----8&lt;--------</code>, dann der Zeile <code># Extracted text</code>, dann den
+  Wörtern. Von da an ist er Text der Notiz: Bearbeite, formatiere oder lösche ihn wie getippten
+  Text, und die Suche findet ihn dort. In einen formatierten Text geht er so geschrieben, dass er
+  sich selbst liest. Unter der Aufnahme bleibt nichts stehen, und eine Aufnahme ohne Sprache fügt
+  nichts an. In der Schnellnotiz des Handys kommt das Transkript, sobald es fertig ist, unter
+  denselben zwei Zeilen in das Textfeld (siehe <a href="capture-and-sort.html">Erfassen und
+  sortieren</a>). Fototexte und Anhangtexte kommen ebenso in den Text.
+</p>
+<p>
+  In einem geteilten Bereich schreibt das Gerät eines Mitglieds keinen Text in die Notiz einer
+  anderen Person: Das Gerät der Person, der die Notiz gehört, liest die Datei und fügt den Text an.
+  Texte, die frühere Versionen neben einer Aufnahme, einem Foto oder einer Datei aufbewahrt haben,
+  auch einer inzwischen entfernten, kommen beim ersten Start nach dem Update einmal so in ihre
+  Notizen.
 </p>
 <p>
   Whisper bekommt die Namen deiner Bereiche und Themen vorgegeben, bei deutscher Sprache auch die
@@ -601,23 +617,23 @@
 <guide-box name="photo-text">
 <h2>Den Text eines Fotos bekommen</h2>
 <p>Lass die App den Text auf einem Foto lesen, etwa einem Kassenbon, als seinen Fototext.</p>
-<box-tab device="phone" alt="Die Karte eines Belegs vom Bäcker mit seinem Foto und dem Fototext darunter, Zeile für Zeile">
+<box-tab device="phone" alt="Die Karte eines Belegs vom Bäcker mit seinem Foto und dem Fototext im Text der Notiz, Zeile für Zeile">
 <li>Tippe <strong>+</strong> auf der Agenda.</li>
 <li>Tippe <strong>Foto</strong> oder <strong>Galerie</strong>.</li>
 <li>Mach oder wähle das Foto.</li>
 <li>Tippe <strong>10 Min.</strong>, <strong>30 Min.</strong> oder <strong>1 Std.</strong></li>
-<li>Lies den Fototext unter dem Foto auf seiner Karte.</li>
+<li>Lies den Fototext im Text der Notiz auf ihrer Karte.</li>
 </box-tab>
-<box-tab device="desktop" alt="Der Notiz-Dialog eines Belegs vom Bäcker mit seinem Foto und dem Fototext darunter, Zeile für Zeile">
+<box-tab device="desktop" alt="Der Notiz-Dialog eines Belegs vom Bäcker mit seinem Foto und dem Fototext im Text der Notiz, Zeile für Zeile">
 <li>Drücke Strg+N oder klicke <strong>Datei ▸ Neue Notiz</strong>.</li>
 <li>Drücke Strg+V oder ziehe das Foto auf das Fenster.</li>
 <li>Klicke <strong>10 Min.</strong>, <strong>30 Min.</strong> oder <strong>1 Std.</strong></li>
 <li>Doppelklicke die Karte der Notiz.</li>
-<li>Lies den Fototext unter dem Foto.</li>
+<li>Lies den Fototext am Ende des Textes der Notiz.</li>
 </box-tab>
 <box-more>
 <p>
-  Ein Foto oder Bild bekommt einen Fototext: den darin erkannten Text, neben dem Foto aufbewahrt.
+  Ein Foto oder Bild bekommt einen Fototext: den darin erkannten Text.
   RustO liest ihn auf dem Gerät mit den Modellen PP-OCRv6 Tiny von PaddleOCR, die Teil der App sind,
   sodass nichts heruntergeladen wird und nichts das Gerät verlässt. Es liest deutsche Buchstaben (ä,
   ö, ü, ß) und € und behält die Zeilen so, wie sie auf dem Foto liegen, sodass ein Preis auf der
@@ -626,15 +642,15 @@
   nie darauf.
 </p>
 <p>
-  In der Detailansicht einer Karte stehen Transkripte und Fototexte gedämpft unter dem Wort
-  „Transkript“ oder „Fototext“. Die Kompaktansicht einer Notiz ohne Worte zeigt die ersten drei
-  Zeilen ihrer Transkripte und der Fototexte entfernter Fotos; ein Foto, das noch da ist, erscheint
-  als kleines Bild. Solange keines ihrer Transkripte Worte hat, steht die erste Zeile des Fototexts
-  eines Fotos als Name der Notiz über den Bildern.
+  Der Fototext kommt wie ein Transkript in den eigenen Text der Notiz, unter den Zeilen
+  <code>-----8&lt;--------</code> und <code># Extracted text</code>, und wird dann wie getippter Text
+  bearbeitet; unter dem Foto steht nichts. Eine Notiz, die nur aus einem Foto, einer Aufnahme oder
+  einer Datei gemacht wurde, beginnt daher mit der Zeile <code>-----8&lt;--------</code> und heißt
+  nach ihrem eigenen Text, auf ihrer Karte, in der Agenda, in Benachrichtigungen und im Kalender,
+  wie jede Notiz.
 </p>
 <p>
-  Auf dem Desktop funktionieren Fototexte ebenso, solange die App läuft; der Notiz-Dialog zeigt jeden
-  unter seinem Foto.
+  Auf dem Desktop funktionieren Fototexte ebenso, solange die App läuft.
 </p>
 </box-more>
 </guide-box>
@@ -642,14 +658,14 @@
 <guide-box name="attachment">
 <h2>Eine Datei an eine Notiz hängen</h2>
 <p>Bewahre einen Brief, einen Vertrag oder jede andere Datei bei der Notiz auf, zu der sie gehört.</p>
-<box-tab device="phone" alt="Die Karte des Mietvertrags, sein Anhang Mietvertrag 2026.pdf mit Größe und Seiten und sein Anhangtext darunter">
+<box-tab device="phone" alt="Die Karte des Mietvertrags, sein Anhang Mietvertrag 2026.pdf mit Größe und Seiten und sein Anhangtext im Text der Notiz">
 <li>Tippe <strong>+</strong> auf der Agenda.</li>
 <li>Tippe <strong>Datei</strong>.</li>
 <li>Wähle eine oder mehrere Dateien.</li>
 <li>Tippe <strong>10 Min.</strong>, <strong>30 Min.</strong> oder <strong>1 Std.</strong></li>
 <li>Tippe den Anhang auf seiner Karte, um ihn zu öffnen.</li>
 </box-tab>
-<box-tab device="desktop" alt="Die Notizen des Haushalts im Desktop-Fenster, die Karte von Mietvertrag 2026.pdf mit Größe und Seiten und ihrem Anhangtext darunter">
+<box-tab device="desktop" alt="Die Notizen des Haushalts im Desktop-Fenster, die Karte von Mietvertrag 2026.pdf mit Größe und Seiten und ihrem Anhangtext im Text der Notiz">
 <li>Zieh eine oder mehrere Dateien auf das Fenster.</li>
 <li>Drücke Strg+Enter.</li>
 <li>Klicke die Datei auf ihrer Karte, um sie zu öffnen.</li>
@@ -662,7 +678,8 @@
   <strong>+</strong> kommt ein Anhang herein, wenn du eine Datei aus einer anderen App mit Old Brain
   Fix teilst, und über <strong>Datei anhängen …</strong> unter Hinzufügen am Ende des Notiz-Editors. Eine Datei,
   die größer als 256 MB ist, wird nicht angehängt, und die App sagt es oben. Eine Notiz, die nur aus
-  einer Datei gemacht wurde, zeigt die Datei als ihre Karte und heißt nach ihr, auch in Alarmen. Ein
+  einer Datei gemacht wurde, zeigt die Datei als ihre Karte und heißt nach ihr, solange sie keinen
+  Text hat, auch in Alarmen. Ein
   Tippen auf ein PDF zeigt es in der App; ein Tippen auf jeden anderen Anhang öffnet ihn mit der App
   des Handys, die diese Art öffnet. Ein Anhang, der noch nicht auf das Handy synchronisiert ist oder
   den keine App öffnet, wird oben gemeldet. Eine Android-App (<code>.apk</code>) fragt zuerst
@@ -672,8 +689,7 @@
   Ein PDF erscheint im Vollbild, wie ein Foto. Wische zur Seite, um seine Seiten umzublättern, und
   zieh zwei Finger auseinander, um es zu vergrößern; eine vergrößerte Seite bewegt sich unter dem
   Finger und blättert erst wieder um, wenn sie ihre Größe zurückhat. „Seite 2 von 12“ oben sagt,
-  welche Seite zu sehen ist. Der Knopf <strong>Anhangtext</strong> oben zeigt statt der Seiten den
-  Text, der aus dem PDF gelesen wurde, und ein zweites Tippen wieder die Seiten. <strong>In anderer
+  welche Seite zu sehen ist. <strong>In anderer
   App öffnen</strong> in seinem ⋮ gibt es an die App des Handys für PDFs. Zurück schließt es. Ein PDF,
   das das Handy nicht zeigen kann, etwa eines mit Passwort, öffnet sich stattdessen mit der App des
   Handys für PDFs. Word-, Excel- und andere Dateien öffnen sich mit der App des Handys dafür.
@@ -682,18 +698,19 @@
   Der Text einer Datei wird gelesen, wo ihr Format es erlaubt: der eigene Text eines PDFs und, mit
   derselben Texterkennung wie bei Fotos, seine gescannten Seiten; <code>.docx</code>-,
   <code>.odt</code>-, <code>.xlsx</code>- und <code>.ods</code>-Dateien; reiner Text und Markdown. Dieser
-  Anhangtext steht abgeblendet unter dem Anhang, unter dem Wort „Anhangtext“, und die Suche findet ihn
-  und den Namen der Datei. Das Handy liest ein PDF bis zehn Seiten und andere Dateien bis 10 MB selbst,
+  Anhangtext kommt wie ein Transkript in den eigenen Text der Notiz, unter den Zeilen
+  <code>-----8&lt;--------</code> und <code># Extracted text</code>, und wird dann wie getippter Text
+  bearbeitet; unter dem Anhang steht nichts. Die Suche findet ihn im Text der Notiz und findet den
+  Namen der Datei. Das Handy liest ein PDF bis zehn Seiten und andere Dateien bis 10 MB selbst,
   im Hintergrund. Ein längeres PDF oder eine größere Datei bleibt deinem Computer überlassen: Bis er
-  sie gelesen hat und der Text zurück synchronisiert ist, zeigt das Handy „Der Text folgt vom
+  sie gelesen hat und der Text der Notiz zurück synchronisiert ist, zeigt das Handy „Der Text folgt vom
   Computer.“ Andere Dateien, etwa ein <code>.zip</code>, haben keinen Text.
 </p>
 <p>
-  Im Notiz-Editor unter jedem Anhang: <strong>Notiztext ersetzen</strong> und <strong>An Notiztext
-  anhängen</strong> übernehmen seinen Text, <strong>Erkannten Text entfernen</strong> entfernt den
-  Text (die Meldung oben holt ihn zurück), <strong>Text erneut lesen</strong> liest ihn neu, und
-  <strong>Anhang entfernen, Text behalten</strong> fragt einmal und entfernt die Datei von all deinen
-  Geräten, während ihr Text bleibt. Das ⋮ der Karte bietet das Letzte unter Aufräumen auch an.
+  Im Notiz-Editor unter jedem Anhang: <strong>Text erneut lesen</strong> liest ihn neu und fügt dem
+  Text der Notiz einen weiteren Block an, und <strong>Anhang entfernen</strong> fragt einmal und
+  entfernt die Datei von all deinen Geräten, während der Text in der Notiz bleibt. Das ⋮ der Karte
+  bietet das Letzte unter Aufräumen auch an.
 </p>
 <p>
   Auf dem Desktop wartet eine Datei, die auf das Fenster gezogen wird, in der Schnellnotiz und wird
@@ -705,11 +722,10 @@
   oben gemeldet. Eine Datei, die ein Programm starten könnte, etwa eine <code>.exe</code>, ein Skript
   oder eine Verknüpfung, fragt zuerst „Trotzdem öffnen?“ und nennt, wer sie angehängt hat, wenn es
   eine andere Person war; Dokumente, Bilder, Ton, Video und <code>.zip</code>-Dateien öffnen sofort. Der Computer liest im Hintergrund den Text jeder wartenden Datei, auch ein längeres
-  PDF oder eine größere Datei, die ein Handy ihm überlassen hat, und der Text kommt mit dem
-  Synchronisieren auf das Handy. Eine Datei, deren Text sich nicht lesen lässt, bekommt keinen und
-  wird erst mit <strong>Text erneut lesen</strong> wieder gelesen. Der Notiz-Dialog hat unter jeder
-  Datei dieselben Knöpfe wie der Notiz-Editor des Handys; <strong>Erkannten Text entfernen</strong>
-  nimmt Strg+Z oder <strong>Bearbeiten</strong> ▸ <strong>Rückgängig</strong> zurück.
+  PDF oder eine größere Datei, die ein Handy ihm überlassen hat, fügt den Text der Notiz an, und die
+  Notiz kommt mit dem Synchronisieren auf das Handy. Eine Datei, deren Text sich nicht lesen lässt,
+  bekommt keinen und wird erst mit <strong>Text erneut lesen</strong> wieder gelesen. Der Notiz-Dialog
+  hat unter jeder Datei dieselben Knöpfe wie der Notiz-Editor des Handys.
 </p>
 </box-more>
 </guide-box>
@@ -724,7 +740,7 @@
 <li>Wähle <strong>Old Brain Fix</strong> als Drucker und tippe den Druckknopf.</li>
 <li>Tippe <strong>10 Min.</strong>, <strong>30 Min.</strong> oder <strong>1 Std.</strong></li>
 </box-tab>
-<box-tab device="desktop" alt="Die Notizen des Haushalts im Desktop-Fenster, die Karte von Mietvertrag 2026.pdf mit Größe und Seiten und ihrem Anhangtext darunter">
+<box-tab device="desktop" alt="Die Notizen des Haushalts im Desktop-Fenster, die Karte von Mietvertrag 2026.pdf mit Größe und Seiten und ihrem Anhangtext im Text der Notiz">
 <li>Drucke die Seite im anderen Programm als PDF.</li>
 <li>Zieh das PDF auf das Fenster von Old Brain Fix.</li>
 <li>Drücke Strg+Enter.</li>
@@ -764,49 +780,37 @@
 </guide-box>
 
 <guide-box name="generated">
-<h2>Ein Transkript oder einen Fototext übernehmen oder entfernen</h2>
-<p>Nimm ein Transkript oder einen Fototext in den Text der Notiz, oder entferne ihn.</p>
-<box-tab device="phone" alt="Der Notiz-Editor einer Sprachnotiz mit ihrem Transkript und den Tasten Notiztext ersetzen, An Notiztext anhängen, Erkannten Text entfernen, Erneut transkribieren und Aufnahme entfernen">
+<h2>Eine Aufnahme, ein Foto oder eine Datei erneut lesen oder entfernen</h2>
+<p>Füge ihren Text noch einmal in die Notiz ein, oder entferne nur die Datei.</p>
+<box-tab device="phone" alt="Der Notiz-Editor einer Sprachnotiz mit ihrem Transkript im Text und den Tasten Erneut transkribieren und Aufnahme entfernen unter der Aufnahme">
 <li>Drücke lange auf die Karte der Notiz.</li>
-<li>Tippe <strong>Notiztext ersetzen</strong> oder <strong>An Notiztext anhängen</strong>.</li>
-<li>Tippe stattdessen <strong>Erkannten Text entfernen</strong>.</li>
+<li>Tippe <strong>Erneut transkribieren</strong> oder <strong>Text erneut lesen</strong>.</li>
+<li>Tippe stattdessen <strong>Aufnahme entfernen</strong>, <strong>Foto entfernen</strong> oder <strong>Anhang entfernen</strong>.</li>
+<li>Tippe <strong>Entfernen</strong>.</li>
 </box-tab>
-<box-tab device="desktop" alt="Der Notiz-Dialog einer Sprachnotiz mit ihrem Transkript und den Tasten Notiztext ersetzen, An Notiztext anhängen, Erkannten Text entfernen und Aufnahme entfernen">
+<box-tab device="desktop" alt="Der Notiz-Dialog einer Sprachnotiz mit ihrem Transkript im Text und den Tasten Erneut transkribieren und Aufnahme entfernen unter der Aufnahme">
 <li>Doppelklicke die Karte der Notiz.</li>
-<li>Klicke <strong>Notiztext ersetzen</strong> oder <strong>An Notiztext anhängen</strong>.</li>
-<li>Klicke stattdessen <strong>Erkannten Text entfernen</strong>.</li>
+<li>Klicke <strong>Erneut transkribieren</strong> oder <strong>Text erneut lesen</strong>.</li>
+<li>Klicke stattdessen <strong>Aufnahme entfernen</strong>, <strong>Foto entfernen</strong> oder <strong>Anhang entfernen</strong>.</li>
+<li>Klicke <strong>Entfernen</strong>.</li>
 </box-tab>
 <box-more>
 <p>
-  Ein Transkript oder Fototext wird nur von der App geschrieben; er lässt sich nicht bearbeiten. Im
-  Notiz-Editor steht unter jedem Transkript und Fototext, auch denen eines Abschnitts einer
-  zusammengeführten Notiz:
+  Ein Transkript, Fototext oder Anhangtext ist Teil des Textes der Notiz, sobald er gelesen ist
+  (siehe die Kästen oben); unter der Datei bleibt nichts stehen. Im Notiz-Editor steht unter jeder
+  Aufnahme, jedem Foto und jeder Datei, auch denen eines Abschnitts einer zusammengeführten Notiz:
 </p>
 <ul>
-  <li><strong>Notiztext ersetzen</strong> macht ihn zum Text; <strong>An Notiztext anhängen</strong> fügt ihn auf einer eigenen Zeile nach dem Text an. Unter dem Transkript oder Fototext eines Abschnitts ändern sie den Text dieses Abschnitts. Der Text wird dann wie gewohnt bearbeitet. In einen formatierten Text geht er als einfacher Text, so geschrieben, dass er sich selbst liest. Beide erscheinen, solange der erkannte Text Worte hat und der Text geändert werden darf.</li>
-  <li><strong>Erkannten Text entfernen</strong> fragt nichts. Auf dem Handy holt die Meldung oben, „Transkript entfernt“ oder „Fototext entfernt“, den Text mit einem Tippen zurück, auf dem Desktop Strg+Z oder Bearbeiten ▸ Rückgängig. Dann findet die Suche den Text auf keinem deiner Geräte mehr, und Aufnahme oder Foto bleiben, sodass sich der Text daraus neu erkennen lässt. Das Transkript einer entfernten Aufnahme lässt sich nicht neu erkennen: Es zu entfernen fragt einmal nach („Dieses Transkript entfernen?“) und lässt sich nicht rückgängig machen. Der Fototext eines Fotos, das mit einer früheren Version entfernt wurde, bleibt darunter stehen und lässt sich nicht entfernen; er ist alles, was davon bleibt.</li>
-  <li><strong>Erneut transkribieren</strong> und <strong>Text erneut lesen</strong> erzeugen den Text neu aus der Datei, anstelle des vorigen oder eines entfernten. Sie erscheinen, solange die Datei auf diesem Gerät ist und das Sprachmodell oder RustO dort läuft. Kommt nichts dabei heraus, sagt eine Meldung oben das, und ein Tippen darauf nennt den Grund; die Datei bleibt.</li>
+  <li><strong>Erneut transkribieren</strong> unter einer Aufnahme und <strong>Text erneut lesen</strong> unter einem Foto oder einer Datei lesen die Datei neu und fügen nach dem Text der Notiz einen weiteren Block an, der mit <code>-----8&lt;--------</code> und <code># Extracted text</code> beginnt. Die früheren Blöcke bleiben, wie du sie bearbeitet hast. Sie erscheinen, solange die Datei auf diesem Gerät ist, das Sprachmodell oder RustO dort läuft und du die Notiz ändern darfst. Kommt nichts dabei heraus, sagt eine Meldung oben das, und ein Tippen darauf nennt den Grund; die Datei bleibt.</li>
+  <li><strong>Aufnahme entfernen</strong>, <strong>Foto entfernen</strong> und <strong>Anhang entfernen</strong> fragen einmal nach („Diese Aufnahme entfernen?“, „Dieses Foto entfernen?“, „Diesen Anhang entfernen?“), dann verschwindet die Datei von all deinen Geräten und bei allen, mit denen du den Bereich der Notiz teilst. Nur die Datei geht: Der Text, der schon in der Notiz steht, bleibt, wie er ist.</li>
 </ul>
 <p>
-  <strong>Aufnahme entfernen</strong>, im Editor und unter Aufräumen im ⋮ der Karte, steht unter
-  jeder Aufnahme, mit Transkript oder ohne: Es fragt einmal nach („Diese Aufnahme entfernen?“), dann
-  verschwindet die Aufnahme von all deinen Geräten und bei allen, mit denen du den Bereich der
-  Notiz teilst. Ihr Transkript bleibt, wie es war, dort, wo die Aufnahme war, mit Ersetzen,
-  Anhängen und Erkannten Text entfernen, aber ohne Erneut transkribieren; der Text der Notiz
-  ändert sich nicht.
+  Das ⋮ der Karte bietet die Tasten zum Entfernen unter Aufräumen auch an, für die eigenen Dateien
+  der Notiz. In einem geteilten Bereich tut ein Mitglied all das nur bei seinen eigenen Notizen.
 </p>
 <p>
-  <strong>Foto entfernen, Text behalten</strong> tut das Gleiche für ein Foto mit Fototext und
-  fragt „Dieses Foto entfernen und seine Worte im Text behalten?“. Sein Text kommt als eigener
-  Absatz nach einer Leerzeile in den Text der Notiz, oder wird ihr Text, wenn sie keinen hat; er
-  wird dann wie getippter Text bearbeitet oder gelöscht, und kein Fototext bleibt. Das ⋮ der Karte
-  bietet beide für die eigenen Dateien der Notiz an, der Editor auch für die ihrer Abschnitte. In
-  einem geteilten Bereich tut ein Mitglied all das nur bei seinen eigenen Notizen.
-</p>
-<p>
-  Auf dem Desktop stehen all diese Tasten im Notiz-Dialog, unter jedem Foto und jeder Aufnahme; das ⋮
-  der Karte hat keine davon. Dort nimmt Strg+Z oder Bearbeiten ▸ Rückgängig die Worte eines
-  entfernten Fotos wieder aus dem Text, außer der Text war leer; das Foto bleibt entfernt.
+  Auf dem Desktop stehen all diese Tasten im Notiz-Dialog, unter jedem Foto, jeder Aufnahme und
+  jeder Datei; das ⋮ der Karte hat keine davon.
 </p>
 </box-more>
 </guide-box>
@@ -833,11 +837,10 @@
   darunter haben eine gemeinsame, von der Seite abgesetzte Farbe, mit einer Linie unter dem
   Streifen, und die Notizen laufen unter ihm durch. Die Suche findet,
   was getippt wird, in beliebiger Groß- und Kleinschreibung, im Text einer Notiz und ihrer
-  Abschnitte, in ihren Transkripten und Fototexten, in den Namen und Anhangtexten ihrer Anhänge, in
+  Abschnitte, samt der Transkripte, Fototexte und Anhangtexte darin, in den Namen ihrer Anhänge, in
   den Textzeilen der Einträge ihrer Strichliste
   und in den Zeilen ihrer Checkliste oder Einkaufsliste. Ein formatierter Text wird so durchsucht,
-  wie er sich liest: „fett“ findet „**fett**“, und die Markdown-Zeichen werden nirgends gefunden. Ein
-  entferntes Transkript oder ein entfernter Fototext wird nicht mehr gefunden.
+  wie er sich liest: „fett“ findet „**fett**“, und die Markdown-Zeichen werden nirgends gefunden.
 </p>
 <p>
   Auf dem Handy listet jede Karte einer Suche die ersten drei Stellen, die in ihrer Notiz gefunden

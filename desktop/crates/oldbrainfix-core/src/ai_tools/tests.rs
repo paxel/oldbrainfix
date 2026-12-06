@@ -73,7 +73,14 @@ fn attached_files_are_read_with_their_texts_but_never_their_bytes() -> TestResul
         ],
     )?;
     let [pdf, scan, dwg] = [0, 1, 2].map(|i| lease.attachments[i].hash.clone());
-    notes.set_attachment_text(&lease.id, &pdf, &long)?;
+    // A text beside the file, as versions before obf-1234 kept one.
+    let tidy = crate::file_text::tidy(&long);
+    store.append(
+        &lease.id,
+        &crate::notes::keys::file_text(&pdf),
+        Some(&tidy),
+        None,
+    )?;
     let task = store.open_ai_task()?;
     let read = json_of(&call(&store, &task, "read_note", &json!({"id": lease.id}))?)?;
     let files = read["attachments"].as_array().ok_or("attachments")?;

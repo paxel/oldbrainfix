@@ -5,9 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
-import 'found_marks.dart';
 import 'import_run.dart' show ReaderBusy;
-import 'l10n.dart';
 
 /// The platform seam for Photo Texts: RustO with its models bundled in
 /// the app (android/ocr, android/…/Ocr.kt), so it works offline and
@@ -123,18 +121,13 @@ class PhotoReader extends ChangeNotifier {
     _kick();
   }
 
-  /// The Photo Text of the photo [hash] of the Note [noteId] as it is
-  /// now, or null when it has none.
-  String? photoTextOf(String noteId, String hash) =>
-      notes.byId(noteId)?.photoTexts[hash];
-
   /// Whether RustO runs here: null until known.
   bool? get supported => _supported;
 
   /// Reads the text in the photo [hash] of the Note [noteId] again, after
-  /// the one running if any, and keeps it as its Photo Text in place of
-  /// the one before or of a removed one; whether it did. A photo that
-  /// could not be read before is tried again.
+  /// the one running if any, and appends it to the Note's text as one
+  /// more block (obf-1234); whether it did. A photo that could not be
+  /// read before is tried again.
   Future<bool> readAgain(String noteId, String hash) {
     if (_disposed || _supported == false) return Future.value(false);
     final done = Completer<bool>();
@@ -201,13 +194,14 @@ class PhotoReader extends ChangeNotifier {
         }
         // Still there: the Note may have been trashed meanwhile.
         final note = notes.byId(next.noteId);
-        final kept =
+        var kept =
             text != null && note != null && note.photos.contains(next.hash);
         if (text == null) {
           _skipped.add(next.hash);
         } else if (kept) {
           _skipped.remove(next.hash);
-          notes.setPhotoText(next.noteId, next.hash, text);
+          // A Note not this Device's to change takes nothing.
+          kept = notes.setPhotoText(next.noteId, next.hash, text);
         }
         waiting?.complete(kept);
         waiting = null;
@@ -262,117 +256,4 @@ class PhotoReaderScope extends InheritedWidget {
   @override
   bool updateShouldNotify(PhotoReaderScope oldWidget) =>
       reader != oldWidget.reader;
-}
-
-/// A Transcript or Photo Text under its [label], both dimmed, so it does
-/// not read as typed text.
-class GeneratedTextLabel extends StatelessWidget {
-  final String label;
-  final Widget child;
-
-  const GeneratedTextLabel({
-    super.key,
-    required this.label,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        child,
-      ],
-    );
-  }
-}
-
-/// The Photo Text of the photo [hash] of the Note [noteId], shown under
-/// the photo: [photoText] as read with the Note, and whatever the
-/// [PhotoReader] writes while it shows. A photo without text, or not
-/// read yet, shows nothing. [compact], on a card, shows the first three
-/// lines; [labelled], on a full card, shows it whole under the word
-/// "Photo Text", so it does not read as typed text.
-class PhotoText extends StatefulWidget {
-  final String noteId;
-  final String hash;
-  final String? photoText;
-  final bool compact;
-  final bool labelled;
-
-  const PhotoText({
-    super.key,
-    required this.noteId,
-    required this.hash,
-    required this.photoText,
-    this.compact = false,
-    this.labelled = false,
-  });
-
-  @override
-  State<PhotoText> createState() => _PhotoTextState();
-}
-
-class _PhotoTextState extends State<PhotoText> {
-  PhotoReader? _reader;
-  late String? _text = widget.photoText;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reader = PhotoReaderScope.of(context);
-    if (reader == _reader) return;
-    _reader?.removeListener(_changed);
-    _reader = reader?..addListener(_changed);
-    // Read since the Note was: a lazy list builds this late.
-    _text ??= reader?.photoTextOf(widget.noteId, widget.hash);
-  }
-
-  @override
-  void didUpdateWidget(PhotoText oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.photoText != oldWidget.photoText) _text = widget.photoText;
-  }
-
-  @override
-  void dispose() {
-    _reader?.removeListener(_changed);
-    super.dispose();
-  }
-
-  void _changed() {
-    final text = _text ?? _reader?.photoTextOf(widget.noteId, widget.hash);
-    if (text != _text) setState(() => _text = text);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final text = _text;
-    if (text == null || text.isEmpty) return const SizedBox.shrink();
-    final theme = Theme.of(context);
-    // The places a search or the find bar found in it (obf-1047).
-    final shown = foundText(
-      context,
-      text,
-      FindScope.of(context, widget.noteId, FindingPart.photoText, widget.hash),
-      maxLines: widget.compact ? 3 : null,
-      overflow: widget.compact ? TextOverflow.ellipsis : null,
-      style: theme.textTheme.bodyMedium?.copyWith(
-        color: theme.colorScheme.onSurfaceVariant,
-      ),
-    );
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: widget.labelled
-          ? GeneratedTextLabel(label: context.t.photoTextLabel, child: shown)
-          : shown,
-    );
-  }
 }

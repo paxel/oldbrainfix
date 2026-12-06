@@ -259,13 +259,6 @@ fn note_json(note: &Note) -> Value {
         if note.wordless() == Wordless::File {
             all.insert("wordlessName".into(), json!(note.wordless_name()));
         }
-        // The name a Note without text of its own is shown by (obf-1049):
-        // only when it is not its text as it shows (obf-1190).
-        let calendar = note.calendar_text();
-        if !calendar.is_empty() && calendar != note.screen_text() {
-            all.insert("shownName".into(), json!(note.shown_name()));
-            all.insert("calendarText".into(), json!(calendar));
-        }
     }
     out
 }
@@ -443,24 +436,9 @@ fn read(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
                     refs.push(format!("audio/{hash}"));
                 }
             }
-            for hash in &note.photos {
-                if notes.may_remove_photo_text(id, hash)? {
-                    refs.push(format!("ocr/{hash}"));
-                }
-            }
-            for hash in note.recordings.iter().chain(&note.removed_recordings) {
-                if notes.may_remove_transcript(id, hash)? {
-                    refs.push(format!("transcript/{hash}"));
-                }
-            }
             for a in &note.attachments {
                 if notes.may_remove_attachment(id, &a.hash)? {
                     refs.push(format!("file/{}", a.hash));
-                }
-            }
-            for a in &note.attachments {
-                if notes.may_remove_attachment_text(id, &a.hash)? {
-                    refs.push(format!("fileText/{}", a.hash));
                 }
             }
             if !refs.is_empty() {
@@ -1192,7 +1170,8 @@ fn write_markdown(store: &Store) -> Built {
     let eggs = notes.capture("- eggs\n- ~~bread~~", None, None)?;
     notes.set_format(&eggs.id, MARKDOWN)?;
     notes.amend_as(&shop.id, "> ~~old~~ *new*", MARKDOWN)?;
-    notes.take_over(&shop.id, "2*3 [x] _y_", true)?;
+    let pic = notes.add_photo(&shop.id, &photo(61))?;
+    notes.set_photo_text(&shop.id, &pic, "2*3 [x] _y_")?;
     let packing = notes.capture_as("**Packing**\n- socks\n  - wool", MARKDOWN, None, None)?;
     Checklists::new(store).make(&packing.id)?;
     Checklists::new(store).to_plain(&packing.id)?;
@@ -1275,7 +1254,8 @@ fn write_boxes(store: &Store) -> Built {
     boxes.tick(&shoes.id, &shoes.boxes[0].id, BoxState::Done)?;
     notes.merge(&shoes.id, &trip.id)?;
     boxes.tick(&shoes.id, &shoes.boxes[0].id, BoxState::Open)?;
-    notes.take_over(&trip.id, "❌ from a photo", true)?;
+    let pic = notes.add_photo(&trip.id, &photo(62))?;
+    notes.set_photo_text(&trip.id, &pic, "❌ from a photo")?;
     Ok(())
 }
 
@@ -3504,8 +3484,6 @@ fn write_media(store: &Store) -> Built {
     notes.set_photo_text(&bike.id, frame, "Frame no. 4711")?;
     notes.set_transcript(&bike.id, lock, "Lock code is one two")?;
     notes.merge(&bike.id, &hum.id)?;
-    notes.remove_photo_text(&bike.id, frame)?;
-    notes.remove_transcript(&bike.id, lock)?;
     notes.set_transcript(&bike.id, lock, "Lock code 1234")?;
     let plumber = notes.capture_with("", None, None, &[photo(9)], &[recording(8), recording(9)])?;
     notes.set_photo_text(&plumber.id, &plumber.photos[0], "SALE")?;
@@ -3520,14 +3498,69 @@ fn write_media(store: &Store) -> Built {
     }
     let ferns = notes.capture_with("", None, None, &[], &[recording(12)])?;
     notes.set_transcript(&ferns.id, &ferns.recordings[0], "Water the ferns")?;
-    // As versions before obf-1084 removed it, and remove_recording does
-    // again (obf-1207): the Transcript stays.
+    notes.remove_recording(&ferns.id, &ferns.recordings[0])?;
+    // Texts versions before obf-1234 kept beside files, moved once.
+    let kept = notes.capture_with("Kept", None, None, &[photo(63)], &[recording(63)])?;
     store.append(
-        &ferns.id,
-        &note_keys::audio(&ferns.recordings[0]),
+        &kept.id,
+        &note_keys::ocr(&kept.photos[0]),
+        Some(" Gate 4 "),
+        None,
+    )?;
+    store.append(
+        &kept.id,
+        &note_keys::transcript(&kept.recordings[0]),
+        Some("Meet at gate four"),
+        None,
+    )?;
+    store.append(&kept.id, &note_keys::photo(&kept.photos[0]), None, None)?;
+    let quiet = notes.capture_with("", None, None, &[], &[recording(64)])?;
+    store.append(
+        &quiet.id,
+        &note_keys::transcript(&quiet.recordings[0]),
+        Some(""),
+        None,
+    )?;
+    let formatted = notes.capture_as(
+        "**Plan**",
+        oldbrainfix_core::text_format::MARKDOWN,
         None,
         None,
     )?;
+    let plan = notes.attach_file(
+        &formatted.id,
+        &oldbrainfix_core::NewFile {
+            name: "plan.txt",
+            media_type: "",
+            bytes: b"1. *step*",
+            pages: None,
+        },
+    )?;
+    store.append(
+        &formatted.id,
+        &note_keys::file_text(&plan),
+        Some("1. *step*"),
+        None,
+    )?;
+    store.append(&formatted.id, &note_keys::file(&plan), None, None)?;
+    let script = notes.capture_as("echo hi", oldbrainfix_core::text_format::CODE, None, None)?;
+    let shot = notes.add_photo(&script.id, &photo(64))?;
+    store.append(&script.id, &note_keys::ocr(&shot), Some("# done"), None)?;
+    let later = notes.capture_with("", None, None, &[photo(65)], &[])?;
+    store.append(
+        &later.id,
+        note_keys::TEXT,
+        Some(r#"{"format":"later","v":1,"text":"Later"}"#),
+        None,
+    )?;
+    store.append(
+        &later.id,
+        &note_keys::ocr(&later.photos[0]),
+        Some("Not mine"),
+        None,
+    )?;
+    notes.move_extracted_texts(&berlin)?;
+    notes.move_extracted_texts(&berlin)?;
     store.drop_removed_blobs()?;
     Ok(())
 }
@@ -3617,7 +3650,6 @@ fn write_attachments(store: &Store) -> Built {
     );
     notes.set_attachment_text(&bills.id, &xlsx, "Costs\nRent\t950.5")?;
     notes.set_attachment_text(&bills.id, &txt, "Power bill March")?;
-    notes.remove_attachment_text(&bills.id, &xlsx)?;
     notes.remove_attachment(&bills.id, &txt)?;
     let target = notes.capture("Moving", None, None)?;
     let ods = input("Plan.ods")?;
@@ -6084,7 +6116,7 @@ fn write_shopping_lists(store: &Store) -> Built {
     lists.move_line(&line(&errands, "Milk")?, &wall, None)?;
     // Said into a list (#311): a voice capture with a typed line still
     // owing the items of its Transcript, and one transcribed since, which
-    // added them once.
+    // added them once, its Transcript read out into its text.
     let market = notes.capture("Market\nFlour", None, None)?.id;
     lists.make(&market)?;
     let waiting = notes.capture_with("Sugar", None, None, &[], &[recording(31)])?;
@@ -6096,17 +6128,18 @@ fn write_shopping_lists(store: &Store) -> Built {
         &said.recordings[0],
         "Butter, flour und 1,5 Liter Milch.",
     )?;
-    lists.add_owed_lines(&said.id, &wall)?;
-    // Said into the quick note (obf-1082): its text holds the Transcript,
-    // whose line is no Line, the items said split instead; and a typed line
-    // made a Line before the same words came as its Transcript.
-    let heard = notes.capture_with("Honey\n\nTea and jam", None, None, &[], &[recording(33)])?;
+    lists.add_owed_lines(&said.id, "Butter, flour und 1,5 Liter Milch.", &wall)?;
+    // Transcribed before (obf-1234): its text holds the Transcript under
+    // the header, whose items said are split, the header no Line; and a
+    // typed line made a Line before the same words came as its
+    // Transcript, whose items said come too.
+    let heard = notes.capture_with("Honey", None, None, &[], &[recording(33)])?;
     notes.set_transcript(&heard.id, &heard.recordings[0], "Tea and jam")?;
     lists.add_voice_capture(&market, &heard.id, &wall)?;
     let typed = notes.capture_with("Rice and oats", None, None, &[], &[recording(34)])?;
     lists.add_voice_capture(&market, &typed.id, &wall)?;
     notes.set_transcript(&typed.id, &typed.recordings[0], "Rice and oats")?;
-    lists.add_owed_lines(&typed.id, &wall)?;
+    lists.add_owed_lines(&typed.id, "Rice and oats", &wall)?;
     Ok(())
 }
 
@@ -10110,7 +10143,9 @@ fn heads_up_choices_and_lengths_are_the_dart_cores() -> TestResult {
 /// The generator's `covered.json` (obf-1190, ADR 0062): formatted Notes
 /// holding covered text, each with a Reminder and a Heads-up, shown with
 /// it as dots in their name, calendar entry, alarm and Heads-up, as the
-/// Dart core shows them where no tap uncovers it.
+/// Dart core shows them where no tap uncovers it; and Notes that start
+/// with a block read out of a file, named from the first line with words
+/// after its header (obf-1234).
 #[test]
 fn covered_text_shows_as_dots_where_no_tap_uncovers_it() -> TestResult {
     let fixture = read_json(&fixtures().join("covered.json"))?;

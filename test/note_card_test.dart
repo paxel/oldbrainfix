@@ -9,8 +9,8 @@ import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/note_card.dart';
-import 'package:oldbrainfix/src/photo_views.dart';
 import 'package:oldbrainfix/src/sent_item_screen.dart';
+import 'package:oldbrainfix/src/text_marks_view.dart' show MarkedText;
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'bundle_test.dart' show FakeBundles;
@@ -301,32 +301,40 @@ void main() {
     Uint8List voice(int n) => Uint8List.fromList([0x52, 0x49, 0x46, 0x46, n]);
     Note read(String id) => notes.byId(id)!;
 
-    testWidgets('a photo Note is named by the first line of its Photo Text', (
-      tester,
-    ) async {
+    testWidgets('a photo Note\'s Photo Text is its text, shown on the card '
+        '(obf-1234)', (tester) async {
       final receipt = notes.capture('', photos: [photo(1)]);
       notes.setPhotoText(receipt.id, receipt.photos.single, ' RECEIPT\nTotal');
       await card(tester, read(receipt.id));
 
-      final name = find.byKey(const ValueKey('note-photo-name'));
-      expect(tester.widget<Text>(name).data, 'RECEIPT');
-      expect(top(tester, name), lessThan(top(tester, find.byType(NotePhoto))));
-      expect(read(receipt.id).text, '');
+      expect(
+        read(receipt.id).text,
+        ExtractedText.block(TextFormats.plain, 'RECEIPT\nTotal'),
+      );
+      expect(find.byKey(const ValueKey('note-photo-name')), findsNothing);
+      expect(
+        find.textContaining('RECEIPT', findRichText: true),
+        findsOneWidget,
+      );
+      // Named from the first line with words after the block's header.
+      final first = tester.widget<MarkedText>(
+        find.byKey(const ValueKey('note-first-line')),
+      );
+      expect(first.text.substring(first.start!, first.end), 'RECEIPT');
     });
 
-    testWidgets('a voice Note shows its Transcript once, under the play '
-        'button', (tester) async {
+    testWidgets('a voice Note shows its Transcript once, in its text', (
+      tester,
+    ) async {
       final memo = notes.capture('', recordings: [voice(1)]);
       notes.setTranscript(memo.id, memo.recordings.single, 'Pills\nblue');
       await card(tester, read(memo.id));
 
-      expect(find.byKey(const ValueKey('note-photo-name')), findsNothing);
-      expect(find.textContaining('Pills'), findsOneWidget);
+      expect(find.textContaining('Pills', findRichText: true), findsOneWidget);
     });
 
-    testWidgets('a photo Note with a Transcript goes by it, shown once', (
-      tester,
-    ) async {
+    testWidgets('a photo Note with a Transcript shows both once, in its '
+        'text', (tester) async {
       final both = notes.capture(
         '',
         photos: [photo(2)],
@@ -335,10 +343,13 @@ void main() {
       notes
         ..setPhotoText(both.id, both.photos.single, 'RECEIPT')
         ..setTranscript(both.id, both.recordings.single, 'Pills');
-      await card(tester, read(both.id));
+      await card(tester, read(both.id), full: true);
 
-      expect(find.byKey(const ValueKey('note-photo-name')), findsNothing);
-      expect(find.text('Pills'), findsOneWidget);
+      expect(
+        find.textContaining('RECEIPT', findRichText: true),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Pills', findRichText: true), findsOneWidget);
     });
 
     testWidgets('without any words it shows no name', (tester) async {

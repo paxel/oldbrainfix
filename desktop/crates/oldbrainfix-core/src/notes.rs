@@ -13,11 +13,14 @@ use chrono::{DateTime, Duration, Utc};
 
 use crate::boxes::{self, Boxes};
 use crate::entry::{Entry, dart_iso, parse_time};
+use crate::extracted_text;
 use crate::file_text::{self, FileKind};
 use crate::named_places::{Coordinates, NamedPlace, NamedPlaces, named_place_at};
 use crate::nudges::NudgeAnchor;
 use crate::places::Places;
 use crate::profile::Profile;
+use crate::schedule::WallClock;
+use crate::shopping_lists::ShoppingLists;
 use crate::store::{Fields, Store};
 use crate::text_boxes::{self, ShownBox};
 use crate::text_format::{self, StoredText};
@@ -49,35 +52,33 @@ pub mod keys {
 
     /// One field per photo, `photo:<hash>` = [`ADDED`], so photos added on
     /// two Devices at once are both kept. The bytes are in the store's
-    /// photos, under the hash. Null once the photo was removed and its
-    /// Photo Text kept (ADR 0020).
+    /// photos, under the hash. Null once the photo was removed (ADR 0020).
     pub const PHOTO_PREFIX: &str = "photo:";
     /// One field per voice recording, `audio:<hash>` = [`ADDED`], as for
     /// photos. The bytes are in the store's audio, under the hash. Null
-    /// once the recording was removed and its Transcript kept (ADR 0020).
+    /// once the recording was removed (ADR 0020).
     pub const AUDIO_PREFIX: &str = "audio:";
     /// The value of a photo's or a recording's field.
     pub const ADDED: &str = "added";
-    /// The Transcript of a voice recording, `transcript:<hash>` = its
-    /// text, on the Note holding `audio:<hash>`. An empty text means
-    /// Whisper heard no words; absent means not transcribed (yet); null
-    /// means removed while the recording stays (ADR 0025).
+    /// The Transcript of a voice recording, `transcript:<hash>`, on the
+    /// Note holding `audio:<hash>`. Null once it was read out into the
+    /// Note's text (obf-1234, ADR 0025), or removed by a version before;
+    /// absent means not transcribed (yet). A text is one versions before
+    /// obf-1234 kept beside the recording, moved into the Note's text
+    /// once ([`super::Notes::move_extracted_texts`]); an empty one means
+    /// no words were heard.
     pub const TRANSCRIPT_PREFIX: &str = "transcript:";
-    /// The Photo Text of a photo, `ocr:<hash>` = the text RustO recognised
-    /// in it, on the Note holding `photo:<hash>`. An empty text means no
-    /// text was found; absent means not read (yet); null means removed
-    /// while the photo stays (ADR 0025).
+    /// The Photo Text of a photo, `ocr:<hash>`, on the Note holding
+    /// `photo:<hash>`, as for [`TRANSCRIPT_PREFIX`].
     pub const OCR_PREFIX: &str = "ocr:";
     /// One field per attached file (ADR 0047), `file:<hash>` = its name,
     /// media type and size as JSON ([`super::Attachment`]), so files
     /// attached on two Devices at once are both kept. The bytes are in
     /// the store's files, under the hash. Null once the file was removed
-    /// and its Attachment Text kept, as for photos (ADR 0020).
+    /// (ADR 0020).
     pub const FILE_PREFIX: &str = "file:";
-    /// The Attachment Text of an attached file, `fileText:<hash>` = the
-    /// text read out of it, on the Note holding `file:<hash>`. An empty
-    /// text means no text was found; absent means not read (yet); null
-    /// means removed while the file stays (ADR 0025).
+    /// The Attachment Text of an attached file, `fileText:<hash>`, on the
+    /// Note holding `file:<hash>`, as for [`TRANSCRIPT_PREFIX`].
     pub const FILE_TEXT_PREFIX: &str = "fileText:";
     /// Where a Note or Section was captured, `<latitude>,<longitude>`;
     /// absent while unknown.
@@ -332,39 +333,40 @@ pub struct Note {
     pub photos: Vec<String>,
     /// The hashes of its voice recordings, in the order they were added.
     pub recordings: Vec<String>,
-    /// The Transcripts of its voice recordings, by recording hash; a
-    /// recording not transcribed yet has none.
+    /// The Transcripts of its voice recordings still beside them, by
+    /// recording hash: only those versions before obf-1234 kept there and
+    /// not moved into its text yet ([`Notes::move_extracted_texts`]).
     pub transcripts: BTreeMap<String, String>,
-    /// The Photo Texts of its photos, by photo hash; a photo not read yet
-    /// has none.
+    /// The Photo Texts of its photos still beside them, as for
+    /// `transcripts`.
     pub photo_texts: BTreeMap<String, String>,
     /// The hashes of its photos that were removed while their Photo Text
     /// stays, in the order they were added; the text is in
-    /// `photo_texts`. Only versions before obf-1084 removed one so; a
-    /// removal now puts the text into the Note's text.
+    /// `photo_texts`. Only versions before obf-1084 removed one so.
     pub removed_photos: Vec<String>,
     /// The hashes of its voice recordings that were removed while their
     /// Transcript stays (obf-1207), in the order they were added; the
     /// text is in `transcripts`.
     pub removed_recordings: Vec<String>,
-    /// The hashes of its voice recordings whose Transcript was removed
-    /// while the recording stays, in the order they were added; they are
-    /// not transcribed again unless asked to (ADR 0025).
+    /// The hashes of its voice recordings whose Transcript was read out
+    /// into its text (obf-1234), or removed by a version before, while
+    /// the recording stays, in the order they were added; they are not
+    /// transcribed again unless asked to (ADR 0025).
     pub removed_transcripts: Vec<String>,
-    /// The hashes of its photos whose Photo Text was removed while the
+    /// The hashes of its photos whose Photo Text was read out while the
     /// photo stays, as for `removed_transcripts`.
     pub removed_photo_texts: Vec<String>,
     /// The files attached to it (ADR 0047), in the order they were
     /// attached.
     pub attachments: Vec<Attachment>,
-    /// The Attachment Texts of its files, by file hash; a file not read
-    /// yet, or of a kind without text, has none.
+    /// The Attachment Texts of its files still beside them, as for
+    /// `transcripts`.
     pub attachment_texts: BTreeMap<String, String>,
     /// Its files that were removed while their Attachment Text stays, in
     /// the order they were attached, as they were before; the text is in
     /// `attachment_texts`.
     pub removed_attachments: Vec<Attachment>,
-    /// The hashes of its files whose Attachment Text was removed while
+    /// The hashes of its files whose Attachment Text was read out while
     /// the file stays, as for `removed_photo_texts`.
     pub removed_attachment_texts: Vec<String>,
     /// The boxes of `text` as they show now, in the order they come (ADR
@@ -485,53 +487,32 @@ impl Note {
     /// The name the Note is shown by where only its words fit: on cards,
     /// the Agenda, in the calendar and in notifications (obf-1049). Its
     /// text as it reads on the screen ([`Note::screen_text`], its covered
-    /// text as [`crate::markdown::COVERED_MASK`], obf-1190) while it has
-    /// any; else the first line of [`Note::calendar_text`], the Transcript
-    /// or Photo Text it goes by; empty when it has none of them, and then
-    /// it is titled by [`Note::wordless`]. Nothing of it is copied into
-    /// the Note. As the Dart core's `shownName`.
+    /// text as [`crate::markdown::COVERED_MASK`], obf-1190), text read out
+    /// of its files included (obf-1234), from the first line with words
+    /// after the header of a block it starts with
+    /// ([`extracted_text::unheaded`]); empty when it has none, and then it
+    /// is titled by [`Note::wordless`]. As the Dart core's `shownName`.
     pub fn shown_name(&self) -> String {
-        let screen = self.screen_text();
-        if !dart_trim(&screen).is_empty() {
-            return screen;
-        }
-        let stand_in = self.stand_in();
-        let first = stand_in.split('\n').next().unwrap_or_default();
-        dart_trim(first).to_string()
-    }
-
-    /// What a calendar entry of the Note reads, its first line the
-    /// entry's title and the whole its description: its text as it reads
-    /// on the screen ([`Note::screen_text`], obf-1190) while it has any,
-    /// as a calendar shows it where no tap uncovers it; else the first
-    /// Transcript of its recordings, else the first Photo Text of its
-    /// photos, removed ones included, each in the order added (obf-1049);
-    /// empty when it has none of them. As the Dart core's `calendarText`.
-    pub fn calendar_text(&self) -> String {
-        let screen = self.screen_text();
+        let screen = text_format::screen(
+            &self.text_format,
+            extracted_text::unheaded(&self.shown_text()),
+        );
         if dart_trim(&screen).is_empty() {
-            self.stand_in().to_string()
+            String::new()
         } else {
             screen
         }
     }
 
-    /// The first Transcript with words, else the first Photo Text with
-    /// words, trimmed; empty when there is none. Walked in the order the
-    /// files were added, never in the maps' order.
-    fn stand_in(&self) -> &str {
-        let lists = [
-            (&self.recordings, &self.transcripts),
-            (&self.removed_recordings, &self.transcripts),
-            (&self.photos, &self.photo_texts),
-            (&self.removed_photos, &self.photo_texts),
-        ];
-        lists
-            .into_iter()
-            .flat_map(|(hashes, texts)| hashes.iter().filter_map(|h| texts.get(h)))
-            .map(|text| dart_trim(text))
-            .find(|text| !text.is_empty())
-            .unwrap_or_default()
+    /// What a calendar entry of the Note reads, its first line the
+    /// entry's title and the whole its description: its text as it reads
+    /// on the screen ([`Note::screen_text`], obf-1190), as a calendar
+    /// shows it where no tap uncovers it, from the first line with words
+    /// after the header of a block it starts with, as
+    /// [`Note::shown_name`]; empty when it has none. As the Dart core's
+    /// `calendarText`.
+    pub fn calendar_text(&self) -> String {
+        self.shown_name()
     }
 }
 
@@ -1053,29 +1034,155 @@ impl<'a> Notes<'a> {
         self.store.has_blob("file", hash)
     }
 
-    /// Keeps `text`, tidied ([`file_text::tidy`]), as the Attachment Text
-    /// of the file `hash` of the Note `note_id`, a merged one included,
-    /// next to the file. An empty text records that no text was found,
-    /// so the file is not read again. Given again, as when reading the
-    /// file again, it replaces the Attachment Text, a removed one
-    /// included.
-    pub fn set_attachment_text(&self, note_id: &str, hash: &str, text: &str) -> Result<()> {
+    /// Puts `text`, the Attachment Text read out of the file `hash` of the
+    /// Note `note_id`, a merged one included, tidied
+    /// ([`file_text::tidy`]), into the Note's text as [`Notes::read_out`]
+    /// does; whether it did.
+    pub fn set_attachment_text(&self, note_id: &str, hash: &str, text: &str) -> Result<bool> {
         self.require_attached(note_id, hash)?;
-        self.store
-            .append(
-                note_id,
-                &keys::file_text(hash),
-                Some(&file_text::tidy(text)),
-                None,
-            )
-            .map(drop)
+        self.read_out(note_id, &keys::file_text(hash), &file_text::tidy(text))
+    }
+
+    /// Puts `text`, read out of a file of the Note `note_id`, into its
+    /// text at once (obf-1234): a block of its own after the text, under
+    /// [`extracted_text::HEADER`] ([`extracted_text::block`]), whatever
+    /// its length; nothing when it has no words. Its `field`, the file's
+    /// text field, becomes null in the same batch: nothing stays beside
+    /// the file, and the file counts as read, so no Device reads it again
+    /// on its own. Read again, the file adds one more block. Whether it
+    /// did: nothing is written, and the file stays unread for the owner's
+    /// Device, while the Note is not this Device's to change
+    /// ([`Store::may_change`]) or its text is in a format not known here
+    /// (ADR 0018). As the Dart core's `_readOut`.
+    fn read_out(&self, note_id: &str, field: &str, text: &str) -> Result<bool> {
+        let Some(note) = self.by_id(note_id)? else {
+            return Ok(false);
+        };
+        if !self.may_read_out_into(&note)? {
+            return Ok(false);
+        }
+        self.store.batch(|| {
+            if !dart_trim(text).is_empty() {
+                let block = extracted_text::block(&note.text_format, text);
+                self.edit(note_id, &extracted_text::append(&note.text, &block))?;
+            }
+            self.store.append(note_id, field, None, None).map(drop)
+        })?;
+        Ok(true)
+    }
+
+    /// Those of the Notes `ids` this Device may change
+    /// ([`Store::may_change`]), their Areas read once for all of them and
+    /// a Note's entries only for a Member (obf-1069), as the Dart core's
+    /// `_changeable`.
+    fn changeable(&self, ids: &[String]) -> Result<HashSet<String>> {
+        if ids.is_empty() {
+            return Ok(HashSet::new());
+        }
+        let scopes = self.store.scopes_of(ids)?;
+        let mut out = HashSet::new();
+        for id in ids {
+            let area = scopes
+                .get(id)
+                .map(String::as_str)
+                .filter(|s| *s != crate::keys::PERSONAL_SCOPE);
+            let may = self.store.may_change_in(area, || {
+                Ok(self
+                    .store
+                    .history(id)?
+                    .into_iter()
+                    .find(|e| e.field == "$type")
+                    .map(|e| e.device))
+            })?;
+            if may {
+                out.insert(id.clone());
+            }
+        }
+        Ok(out)
+    }
+
+    /// Whether text read out of a file may go into the text of `note`: it
+    /// is in a format known here and the Note is this Device's to change.
+    fn may_read_out_into(&self, note: &Note) -> Result<bool> {
+        Ok(note.text_editable && self.store.may_change(&note.id)?)
+    }
+
+    /// Moves every Transcript, Photo Text and Attachment Text still
+    /// beside a file, of a removed file too, into its Note's text
+    /// (obf-1234), each as [`Notes::read_out`] puts one there, Note by
+    /// Note in the order of their ids, the texts of one Note in the order
+    /// their fields were first written, in one batch per Note; an empty
+    /// one, of a reading that found nothing, stays as it is. Notes this
+    /// Device may not change, or whose text is in a format not known
+    /// here, are skipped: their owner's Device moves them. Run at each
+    /// start, it moves only what came from versions before since. A
+    /// voice capture still owing a Shopping List the items said
+    /// ([`ShoppingLists::owed_to`]) gets them added first, as
+    /// [`ShoppingLists::add_owed_lines`] adds them. Returns how many
+    /// Notes it changed. As the Dart core's `moveExtractedTexts`.
+    pub fn move_extracted_texts(&self, wall: &WallClock) -> Result<usize> {
+        const PREFIXES: [&str; 3] = [
+            keys::TRANSCRIPT_PREFIX,
+            keys::OCR_PREFIX,
+            keys::FILE_TEXT_PREFIX,
+        ];
+        let mut ids = BTreeSet::new();
+        for prefix in PREFIXES {
+            for (id, _) in self.store.fields_with_prefix(prefix)? {
+                ids.insert(id);
+            }
+        }
+        let mut moved = 0;
+        for id in ids {
+            let fields = self.store.current_fields(&id)?;
+            if fields.get(keys::TYPE) != Some(keys::TYPE_NOTE) {
+                continue;
+            }
+            let texts: Vec<(String, String)> = fields
+                .iter()
+                .filter_map(|(key, value)| {
+                    let value = value?;
+                    (!dart_trim(value).is_empty() && PREFIXES.iter().any(|p| key.starts_with(p)))
+                        .then(|| (key.to_string(), value.to_string()))
+                })
+                .collect();
+            if texts.is_empty() {
+                continue;
+            }
+            let Some(note) = self.by_id(&id)? else {
+                continue;
+            };
+            if !self.may_read_out_into(&note)? {
+                continue;
+            }
+            self.store.batch(|| {
+                let mut text = note.text.clone();
+                for (_, value) in &texts {
+                    let block = extracted_text::block(&note.text_format, value);
+                    text = extracted_text::append(&text, &block);
+                }
+                self.edit(&id, &text)?;
+                // Each before its field is null, so the owed Lines are
+                // settled only with the last.
+                let shopping = ShoppingLists::new(self.store);
+                for (key, value) in &texts {
+                    self.store.append(&id, key, None, None)?;
+                    if key.starts_with(keys::TRANSCRIPT_PREFIX) {
+                        shopping.add_owed_lines(&id, value, wall)?;
+                    }
+                }
+                Ok(())
+            })?;
+            moved += 1;
+        }
+        Ok(moved)
     }
 
     /// The attached files whose text is still to be read, newest capture
-    /// first: those of a kind with text ([`FileKind::has_text`]) without
-    /// an Attachment Text, nor one that was removed, on every Note not in
-    /// the trash, merged ones included. On a phone (`computer` false)
-    /// those only a computer reads are left out (Q645).
+    /// first: those of a kind with text ([`FileKind::has_text`]) not read
+    /// yet, on every Note not in the trash, merged ones included, whose
+    /// text may take it ([`Notes::read_out`]). On a phone (`computer`
+    /// false) those only a computer reads are left out (Q645).
     pub fn unread_attachments(&self, computer: bool) -> Result<Vec<Blob>> {
         let waits = |note: &Note, file: &Attachment| {
             file.kind().has_text()
@@ -1087,11 +1194,15 @@ impl<'a> Notes<'a> {
         for id in self.store.entities_of_type(keys::TYPE_NOTE)? {
             if let Some(note) = self.by_id(&id)?
                 && !note.is_trashed()
+                && note.text_editable
                 && note.attachments.iter().any(|a| waits(&note, a))
             {
                 notes.push(note);
             }
         }
+        let ids: Vec<String> = notes.iter().map(|n| n.id.clone()).collect();
+        let changeable = self.changeable(&ids)?;
+        notes.retain(|n| changeable.contains(&n.id));
         // By id within one capture time, so both cores list them alike.
         notes.sort_by(|a, b| b.captured.cmp(&a.captured).then_with(|| a.id.cmp(&b.id)));
         let mut out = Vec::new();
@@ -1109,25 +1220,21 @@ impl<'a> Notes<'a> {
     }
 
     /// Whether this Device may remove the attached file `hash` of the
-    /// Note `note_id`, a merged one included, and keep its Attachment
-    /// Text beside the Note: the file has one that is not empty, and the
+    /// Note `note_id`, a merged one included: the file is there, and the
     /// Note is this Device's to change.
     pub fn may_remove_attachment(&self, note_id: &str, hash: &str) -> Result<bool> {
         let Some(note) = self.by_id(note_id)? else {
             return Ok(false);
         };
-        if !note.attachments.iter().any(|a| a.hash == hash)
-            || !has_text(note.attachment_texts.get(hash))
-        {
+        if !note.attachments.iter().any(|a| a.hash == hash) {
             return Ok(false);
         }
         self.store.may_change(note_id)
     }
 
-    /// Removes the attached file `hash` from the Note `note_id` and keeps
-    /// its Attachment Text beside the Note, which search still finds (ADR
-    /// 0020); unlike a photo's text it does not go into the Note's text.
-    /// Refused unless [`Notes::may_remove_attachment`].
+    /// Removes the attached file `hash` from the Note `note_id`; nothing
+    /// else changes, its text read out stays in the Note's text (ADR
+    /// 0020, obf-1234). Refused unless [`Notes::may_remove_attachment`].
     pub fn remove_attachment(&self, note_id: &str, hash: &str) -> Result<()> {
         self.require_attached(note_id, hash)?;
         if !self.may_remove_attachment(note_id, hash)? {
@@ -1137,30 +1244,6 @@ impl<'a> Notes<'a> {
         }
         self.store.append(note_id, &keys::file(hash), None, None)?;
         self.store.drop_removed_blobs().map(drop)
-    }
-
-    /// Whether this Device may remove the Attachment Text of the file
-    /// `hash` of the Note `note_id` and keep the file, as for
-    /// [`Notes::may_remove_photo_text`].
-    pub fn may_remove_attachment_text(&self, note_id: &str, hash: &str) -> Result<bool> {
-        self.may_remove_attachment(note_id, hash)
-    }
-
-    /// Removes the Attachment Text of the file `hash` from the Note
-    /// `note_id`; the file stays (ADR 0025). Search no longer finds the
-    /// text, and the file is not read again until
-    /// [`Notes::set_attachment_text`] is given a new one. Refused unless
-    /// [`Notes::may_remove_attachment_text`].
-    pub fn remove_attachment_text(&self, note_id: &str, hash: &str) -> Result<()> {
-        self.require_attached(note_id, hash)?;
-        if !self.may_remove_attachment_text(note_id, hash)? {
-            return Err(Error::Invalid(format!(
-                "the Attachment Text of {hash} may not be removed here"
-            )));
-        }
-        self.store
-            .append(note_id, &keys::file_text(hash), None, None)
-            .map(drop)
     }
 
     /// An error unless `hash` is a file attached to the Note `note_id`.
@@ -1175,13 +1258,11 @@ impl<'a> Notes<'a> {
         }
     }
 
-    /// Keeps `text`, trimmed, as the Transcript of the voice recording
-    /// `hash` of the Note `note_id`, a merged one included, next to the
-    /// recording. An empty text records that no words were heard, so the
-    /// recording is not transcribed again. Given again, as when
-    /// transcribing again, it replaces the Transcript, a removed one
-    /// included.
-    pub fn set_transcript(&self, note_id: &str, hash: &str, text: &str) -> Result<()> {
+    /// Puts `text`, the Transcript of the voice recording `hash` of the
+    /// Note `note_id`, a merged one included, into the Note's text as
+    /// [`Notes::read_out`] does; whether it did. The recording stays as
+    /// it is.
+    pub fn set_transcript(&self, note_id: &str, hash: &str, text: &str) -> Result<bool> {
         let held = self
             .by_id(note_id)?
             .is_some_and(|n| n.recordings.iter().any(|h| h == hash));
@@ -1190,49 +1271,46 @@ impl<'a> Notes<'a> {
                 "not a recording of {note_id}: {hash}"
             )));
         }
-        self.store
-            .append(note_id, &keys::transcript(hash), Some(text.trim()), None)
-            .map(drop)
+        self.read_out(note_id, &keys::transcript(hash), text)
     }
 
-    /// Keeps `text`, trimmed, as the Photo Text of the photo `hash` of
-    /// the Note `note_id`, a merged one included, next to the photo. An
-    /// empty text records that no text was found, so the photo is not
-    /// read again. Given again, as when reading the text again, it
-    /// replaces the Photo Text, a removed one included.
-    pub fn set_photo_text(&self, note_id: &str, hash: &str, text: &str) -> Result<()> {
+    /// Puts `text`, the Photo Text of the photo `hash` of the Note
+    /// `note_id`, a merged one included, into the Note's text as
+    /// [`Notes::read_out`] does; whether it did. The photo stays as it is.
+    pub fn set_photo_text(&self, note_id: &str, hash: &str, text: &str) -> Result<bool> {
         let held = self
             .by_id(note_id)?
             .is_some_and(|n| n.photos.iter().any(|h| h == hash));
         if !held {
             return Err(Error::Invalid(format!("not a photo of {note_id}: {hash}")));
         }
-        self.store
-            .append(note_id, &keys::ocr(hash), Some(text.trim()), None)
-            .map(drop)
+        self.read_out(note_id, &keys::ocr(hash), text)
     }
 
-    /// The voice recordings without a Transcript, newest capture first:
-    /// those of every Note not in the trash, merged ones included. One
-    /// whose Transcript was removed is not among them.
+    /// The voice recordings not transcribed yet, newest capture first:
+    /// those of every Note not in the trash, merged ones included, whose
+    /// text may take their Transcript ([`Notes::read_out`]).
     pub fn untranscribed(&self) -> Result<Vec<Blob>> {
         self.waiting(keys::AUDIO_PREFIX, keys::transcript)
     }
 
-    /// The photos without a Photo Text, newest capture first: those of
-    /// every Note not in the trash, merged ones included. One whose Photo
-    /// Text was removed is not among them.
+    /// The photos not read yet, newest capture first, as for
+    /// [`Notes::untranscribed`].
     pub fn unread_photos(&self) -> Result<Vec<Blob>> {
         self.waiting(keys::PHOTO_PREFIX, keys::ocr)
     }
 
     /// Whether this Device may remove the photo `hash` of the Note
-    /// `note_id`, a merged one included, and keep its Photo Text in the
-    /// Note's text: the photo has one that is not empty, the Note's text
-    /// is in a format known here (ADR 0018), and the Note is this
-    /// Device's to change ([`Store::may_change`]).
+    /// `note_id`, a merged one included: the photo is there, and the Note
+    /// is this Device's to change ([`Store::may_change`]).
     pub fn may_remove_photo(&self, note_id: &str, hash: &str) -> Result<bool> {
-        self.may_remove(note_id, hash, true, |n| (&n.photos, &n.photo_texts))
+        let held = self
+            .by_id(note_id)?
+            .is_some_and(|n| n.photos.iter().any(|h| h == hash));
+        if !held {
+            return Ok(false);
+        }
+        self.store.may_change(note_id)
     }
 
     /// Whether this Device may remove the voice recording `hash` of the
@@ -1249,60 +1327,30 @@ impl<'a> Notes<'a> {
         self.store.may_change(note_id)
     }
 
-    /// Whether the file or the text `hash` of `of` may go: the file is
-    /// there with a text that is not empty, the Note's text takes it when
-    /// `into_text`, and the Note is this Device's to change.
-    fn may_remove(
-        &self,
-        note_id: &str,
-        hash: &str,
-        into_text: bool,
-        of: impl Fn(&Note) -> (&Vec<String>, &BTreeMap<String, String>),
-    ) -> Result<bool> {
-        let Some(note) = self.by_id(note_id)? else {
-            return Ok(false);
-        };
-        let (blobs, texts) = of(&note);
-        if !blobs.iter().any(|h| h == hash) || !has_text(texts.get(hash)) {
-            return Ok(false);
-        }
-        if into_text && !note.text_editable {
-            return Ok(false);
-        }
-        self.store.may_change(note_id)
-    }
-
-    /// Removes the photo `hash` from the Note `note_id` and keeps its
-    /// Photo Text as a paragraph of the Note's own text, edited or deleted
-    /// as typed text is (ADR 0020, obf-1084); no Photo Text is left. The
-    /// edit syncs like any other; every Device lets the bytes go once no
-    /// Note refers to them. Refused unless [`Notes::may_remove_photo`].
+    /// Removes the photo `hash` from the Note `note_id`; nothing else
+    /// changes, its text read out stays in the Note's text (ADR 0020,
+    /// obf-1234). The edit syncs like any other; every Device lets the
+    /// bytes go once no Note refers to them. Refused unless
+    /// [`Notes::may_remove_photo`].
     pub fn remove_photo(&self, note_id: &str, hash: &str) -> Result<()> {
-        let Some(note) = self
+        let held = self
             .by_id(note_id)?
-            .filter(|n| n.photos.iter().any(|h| h == hash))
-        else {
+            .is_some_and(|n| n.photos.iter().any(|h| h == hash));
+        if !held {
             return Err(Error::Invalid(format!("not a photo of {note_id}: {hash}")));
-        };
+        }
         if !self.may_remove_photo(note_id, hash)? {
             return Err(Error::Invalid(format!(
                 "the photo {hash} of {note_id} may not be removed here"
             )));
         }
-        let words = note.photo_texts.get(hash).map_or("", String::as_str);
-        self.store.batch(|| {
-            self.keep_in_text(&note, words)?;
-            self.store.append(note_id, &keys::ocr(hash), None, None)?;
-            self.store.append(note_id, &keys::photo(hash), None, None)
-        })?;
+        self.store.append(note_id, &keys::photo(hash), None, None)?;
         self.store.drop_removed_blobs().map(drop)
     }
 
-    /// Removes the voice recording `hash` from the Note `note_id`; its
-    /// Transcript, if any, stays as it is, beside the Note among
-    /// [`Note::removed_recordings`] (ADR 0020, obf-1207). The edit syncs
-    /// like any other; every Device lets the bytes go once no Note refers
-    /// to them. Refused unless [`Notes::may_remove_recording`].
+    /// Removes the voice recording `hash` from the Note `note_id`, as
+    /// [`Notes::remove_photo`] removes a photo. Refused unless
+    /// [`Notes::may_remove_recording`].
     pub fn remove_recording(&self, note_id: &str, hash: &str) -> Result<()> {
         let held = self
             .by_id(note_id)?
@@ -1319,89 +1367,6 @@ impl<'a> Notes<'a> {
         }
         self.store.append(note_id, &keys::audio(hash), None, None)?;
         self.store.drop_removed_blobs().map(drop)
-    }
-
-    /// Adds the Photo Text `words` of a photo removed from `note` to its
-    /// text (obf-1084): a paragraph of its own after the text, a blank
-    /// line between, or the whole text when it has none. Into a
-    /// formatted text it goes escaped, reading as itself, as
-    /// [`Notes::take_over`] writes it.
-    fn keep_in_text(&self, note: &Note, words: &str) -> Result<()> {
-        let taken = text_format::literal(&note.text_format, words);
-        let joined = if note.text.trim().is_empty() {
-            taken
-        } else {
-            format!("{}\n\n{}", note.text.trim_end(), taken)
-        };
-        self.edit(&note.id, &joined)
-    }
-
-    /// Whether this Device may remove the Photo Text of the photo `hash`
-    /// of the Note `note_id`, a merged one included, and keep the photo:
-    /// the photo is there with a text that is not empty, and the Note is
-    /// this Device's to change ([`Store::may_change`]).
-    pub fn may_remove_photo_text(&self, note_id: &str, hash: &str) -> Result<bool> {
-        self.may_remove(note_id, hash, false, |n| (&n.photos, &n.photo_texts))
-    }
-
-    /// Whether this Device may remove the Transcript of the voice
-    /// recording `hash` of the Note `note_id` and keep the recording, as
-    /// for [`Notes::may_remove_photo_text`]; the Transcript of a recording
-    /// removed while it stays too (obf-1207).
-    pub fn may_remove_transcript(&self, note_id: &str, hash: &str) -> Result<bool> {
-        let Some(note) = self.by_id(note_id)? else {
-            return Ok(false);
-        };
-        if !held_or_removed(&note, hash) || !has_text(note.transcripts.get(hash)) {
-            return Ok(false);
-        }
-        self.store.may_change(note_id)
-    }
-
-    /// Removes the Photo Text of the photo `hash` from the Note
-    /// `note_id`; the photo stays (ADR 0025). Search no longer finds the
-    /// text, and the photo is not read again until
-    /// [`Notes::set_photo_text`] is given a new one. Refused unless
-    /// [`Notes::may_remove_photo_text`].
-    pub fn remove_photo_text(&self, note_id: &str, hash: &str) -> Result<()> {
-        let held = self
-            .by_id(note_id)?
-            .is_some_and(|n| n.photos.iter().any(|h| h == hash));
-        if !held {
-            return Err(Error::Invalid(format!("not a photo of {note_id}: {hash}")));
-        }
-        if !self.may_remove_photo_text(note_id, hash)? {
-            return Err(Error::Invalid(format!(
-                "the Photo Text of {hash} may not be removed here"
-            )));
-        }
-        self.store
-            .append(note_id, &keys::ocr(hash), None, None)
-            .map(drop)
-    }
-
-    /// Removes the Transcript of the voice recording `hash` from the
-    /// Note `note_id` and keeps the recording, as
-    /// [`Notes::remove_photo_text`] does. Of a recording removed before,
-    /// nothing is left then (obf-1207). Refused unless
-    /// [`Notes::may_remove_transcript`].
-    pub fn remove_transcript(&self, note_id: &str, hash: &str) -> Result<()> {
-        let held = self
-            .by_id(note_id)?
-            .is_some_and(|n| held_or_removed(&n, hash));
-        if !held {
-            return Err(Error::Invalid(format!(
-                "not a recording of {note_id}: {hash}"
-            )));
-        }
-        if !self.may_remove_transcript(note_id, hash)? {
-            return Err(Error::Invalid(format!(
-                "the Transcript of {hash} may not be removed here"
-            )));
-        }
-        self.store
-            .append(note_id, &keys::transcript(hash), None, None)
-            .map(drop)
     }
 
     /// Whether this Device may remove `detail` from the Capture Context
@@ -1453,9 +1418,9 @@ impl<'a> Notes<'a> {
     }
 
     /// The photos or recordings, fields under `prefix` holding
-    /// [`keys::ADDED`], without a text in their `text` field, nor one
-    /// that was removed, newest capture first: those of every Note not in
-    /// the trash, merged ones included. Told from the fields of the Notes
+    /// [`keys::ADDED`], without their `text` field, newest capture first:
+    /// those of every Note not in the trash, merged ones included, whose
+    /// text may take their text ([`Notes::read_out`]). Told from the fields of the Notes
     /// holding one, read in one query, without making a Note: made one by
     /// one, they held the reader up for each photo or recording read after
     /// an import (obf-1094), as the Dart core's `_waiting`.
@@ -1484,7 +1449,7 @@ impl<'a> Notes<'a> {
             let Some(captured) = fields.get(keys::CAPTURED) else {
                 continue;
             };
-            // Absent means not read yet; empty or null, read or removed.
+            // Absent means not read yet; null or a text, read.
             let hashes: Vec<String> = added(&fields, prefix)
                 .into_iter()
                 .filter(|hash| {
@@ -1492,10 +1457,14 @@ impl<'a> Notes<'a> {
                     !fields.iter().any(|(key, _)| key == field.as_str())
                 })
                 .collect();
-            if !hashes.is_empty() {
-                notes.push((parse_time(captured)?, id, hashes));
+            if hashes.is_empty() || !StoredText::read(fields.get(keys::TEXT)).editable {
+                continue;
             }
+            notes.push((parse_time(captured)?, id, hashes));
         }
+        let ids: Vec<String> = notes.iter().map(|(_, id, _)| id.clone()).collect();
+        let changeable = self.changeable(&ids)?;
+        notes.retain(|(_, id, _)| changeable.contains(id));
         notes.sort_by_key(|(captured, _, _)| std::cmp::Reverse(*captured));
         Ok(notes
             .into_iter()
@@ -1624,29 +1593,6 @@ impl<'a> Notes<'a> {
         self.store
             .append(note_id, keys::TEXT, Some(&text), None)
             .map(drop)
-    }
-
-    /// Takes the Transcript or Photo Text `generated` over into the text
-    /// of the Note `note_id` (ADR 0025): it becomes the text, or with
-    /// `append` goes on a line of its own after it. Into a formatted text
-    /// it goes as plain text, escaped so that it reads as itself. Gives
-    /// the text written, its boxes with their ids (ADR 0035).
-    pub fn take_over(&self, note_id: &str, generated: &str, append: bool) -> Result<String> {
-        let Some(note) = self.by_id(note_id)? else {
-            return Err(Error::Invalid(format!("not a Note: {note_id}")));
-        };
-        let taken = text_format::literal(&note.text_format, generated);
-        let joined = if !append || note.text.trim().is_empty() {
-            taken
-        } else {
-            format!("{}\n{}", note.text.trim_end(), taken)
-        };
-        self.edit(note_id, &joined)?;
-        // As written: its glyphs boxes with their ids.
-        match self.by_id(note_id)? {
-            Some(note) => Ok(note.text),
-            None => Ok(Self::text(&joined)?.to_string()),
-        }
     }
 
     /// Amends the Note `note_id` with a new Section holding `text`,
@@ -2846,15 +2792,6 @@ fn removed_text(fields: &Fields, field: &str) -> bool {
 /// nothing was found.
 fn has_text(text: Option<&String>) -> bool {
     text.is_some_and(|t| !t.trim().is_empty())
-}
-
-/// Whether `hash` is a voice recording of `note`, or one removed while
-/// its Transcript stays (obf-1207).
-fn held_or_removed(note: &Note, hash: &str) -> bool {
-    note.recordings
-        .iter()
-        .chain(&note.removed_recordings)
-        .any(|h| h == hash)
 }
 
 /// A stored JSON list of names, its strings in their order; empty when

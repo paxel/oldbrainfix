@@ -3,9 +3,11 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
+import 'area_keys.dart';
 import 'boxes.dart';
 import 'checklists.dart';
 import 'entry.dart';
+import 'extracted_text.dart';
 import 'file_text.dart';
 import 'hidden_from_ai.dart';
 import 'logins.dart';
@@ -14,6 +16,7 @@ import 'named_places.dart';
 import 'nudges.dart';
 import 'places.dart';
 import 'profiles.dart';
+import 'schedule.dart';
 import 'shared_areas.dart';
 import 'shopping_lists.dart';
 import 'store.dart';
@@ -64,7 +67,7 @@ abstract final class NoteKeys {
   /// One field per photo, `photo:<hash>` = [photoAdded], so photos added
   /// on two Devices at once are both kept. The bytes are in the store's
   /// photos, under the hash ([Store.photo]). Null once the photo was
-  /// removed and its Photo Text kept (ADR 0020).
+  /// removed (ADR 0020).
   static const photoPrefix = 'photo:';
   static const photoAdded = 'added';
 
@@ -72,27 +75,25 @@ abstract final class NoteKeys {
 
   /// One field per voice recording, `audio:<hash>` = [audioAdded], as for
   /// photos. The bytes are in the store's audio, under the hash
-  /// ([Store.audio]). Null once the recording was removed and its
-  /// Transcript kept (ADR 0020).
+  /// ([Store.audio]). Null once the recording was removed (ADR 0020).
   static const audioPrefix = 'audio:';
   static const audioAdded = 'added';
 
   static String audio(String hash) => '$audioPrefix$hash';
 
-  /// The Transcript of a voice recording, `transcript:<hash>` = its text,
-  /// on the Note holding `audio:<hash>`, next to the recording and never
-  /// in its place (CONTEXT.md). An empty text means Whisper heard no
-  /// words; absent means not transcribed (yet); null means removed while
-  /// the recording stays (ADR 0025).
+  /// The Transcript of a voice recording, `transcript:<hash>`, on the
+  /// Note holding `audio:<hash>`. Null once it was read out into the
+  /// Note's text (obf-1234, ADR 0025), or removed by a version before;
+  /// absent means not transcribed (yet). A text is one versions before
+  /// obf-1234 kept beside the recording, moved into the Note's text once
+  /// ([Notes.moveExtractedTexts]); an empty one means no words were
+  /// heard.
   static const transcriptPrefix = 'transcript:';
 
   static String transcript(String hash) => '$transcriptPrefix$hash';
 
-  /// The Photo Text of a photo, `ocr:<hash>` = the text RustO recognised
-  /// in it, on the Note holding `photo:<hash>`, next to the photo and
-  /// never in its place (CONTEXT.md). An empty text means no text was
-  /// found; absent means not read (yet); null means removed while the
-  /// photo stays (ADR 0025).
+  /// The Photo Text of a photo, `ocr:<hash>`, on the Note holding
+  /// `photo:<hash>`, as for [transcriptPrefix].
   static const ocrPrefix = 'ocr:';
 
   static String ocr(String hash) => '$ocrPrefix$hash';
@@ -101,15 +102,13 @@ abstract final class NoteKeys {
   /// media type and size as JSON ([Attachment.value]), so files attached
   /// on two Devices at once are both kept. The bytes are in the store's
   /// files, under the hash ([Store.file]). Null once the file was removed
-  /// and its Attachment Text kept, as for photos (ADR 0020).
+  /// (ADR 0020).
   static const filePrefix = 'file:';
 
   static String file(String hash) => '$filePrefix$hash';
 
-  /// The Attachment Text of an attached file, `fileText:<hash>` = the
-  /// text read out of it, on the Note holding `file:<hash>`. An empty
-  /// text means no text was found; absent means not read (yet); null
-  /// means removed while the file stays (ADR 0025).
+  /// The Attachment Text of an attached file, `fileText:<hash>`, on the
+  /// Note holding `file:<hash>`, as for [transcriptPrefix].
   static const fileTextPrefix = 'fileText:';
 
   static String fileText(String hash) => '$fileTextPrefix$hash';
@@ -503,18 +502,18 @@ class Note {
   /// The hashes of its voice recordings, in the order they were added.
   final List<String> recordings;
 
-  /// The Transcripts of its voice recordings, by recording hash; a
-  /// recording not transcribed yet has none.
+  /// The Transcripts of its voice recordings still beside them, by
+  /// recording hash: only those versions before obf-1234 kept there and
+  /// not moved into its text yet ([Notes.moveExtractedTexts]).
   final Map<String, String> transcripts;
 
-  /// The Photo Texts of its photos, by photo hash; a photo not read yet
-  /// has none.
+  /// The Photo Texts of its photos still beside them, as for
+  /// [transcripts].
   final Map<String, String> photoTexts;
 
   /// The hashes of its photos that were removed while their Photo Text
   /// stays, in the order they were added; the text is in [photoTexts].
-  /// Only versions before obf-1084 removed one so; a removal now puts the
-  /// text into the Note's text.
+  /// Only versions before obf-1084 removed one so.
   final List<String> removedPhotos;
 
   /// The hashes of its voice recordings that were removed while their
@@ -522,12 +521,13 @@ class Note {
   /// is in [transcripts].
   final List<String> removedRecordings;
 
-  /// The hashes of its voice recordings whose Transcript was removed
-  /// while the recording stays, in the order they were added; they are
-  /// not transcribed again unless asked to (ADR 0025).
+  /// The hashes of its voice recordings whose Transcript was read out
+  /// into its text (obf-1234), or removed by a version before, while the
+  /// recording stays, in the order they were added; they are not
+  /// transcribed again unless asked to (ADR 0025).
   final List<String> removedTranscripts;
 
-  /// The hashes of its photos whose Photo Text was removed while the
+  /// The hashes of its photos whose Photo Text was read out while the
   /// photo stays, as for [removedTranscripts].
   final List<String> removedPhotoTexts;
 
@@ -535,8 +535,8 @@ class Note {
   /// attached.
   final List<Attachment> attachments;
 
-  /// The Attachment Texts of its files, by file hash; a file not read
-  /// yet, or of a kind without text, has none.
+  /// The Attachment Texts of its files still beside them, as for
+  /// [transcripts].
   final Map<String, String> attachmentTexts;
 
   /// Its files that were removed while their Attachment Text stays, in
@@ -544,7 +544,7 @@ class Note {
   /// [attachmentTexts].
   final List<Attachment> removedAttachments;
 
-  /// The hashes of its files whose Attachment Text was removed while the
+  /// The hashes of its files whose Attachment Text was read out while the
   /// file stays, as for [removedPhotoTexts].
   final List<String> removedAttachmentTexts;
 
@@ -673,44 +673,24 @@ class Note {
   /// The name the Note is shown by where only its words fit: on cards,
   /// the Agenda, in the calendar and in notifications (obf-1049). Its text
   /// as it reads on the screen ([screenText], its covered text as
-  /// [Markdown.coveredMask], obf-1190) while it has any; else the first
-  /// line of [calendarText], the Transcript or Photo Text it goes by;
-  /// empty when it has none of them, and then it is titled by [wordless].
-  /// Nothing of it is copied into the Note.
+  /// [Markdown.coveredMask], obf-1190), text read out of its files
+  /// included (obf-1234), from the first line with words after the
+  /// header of a block it starts with ([ExtractedText.unheaded]); empty
+  /// when it has none, and then it is titled by [wordless].
   String get shownName {
-    final screen = screenText;
-    if (screen.trim().isNotEmpty) return screen;
-    return _standIn.split(RegExp(r'\r?\n')).first.trim();
+    final screen = TextFormats.screen(
+      textFormat,
+      ExtractedText.unheaded(shownText),
+    );
+    return screen.trim().isEmpty ? '' : screen;
   }
 
   /// What a calendar entry of the Note reads, its first line the entry's
   /// title and the whole its description: its text as it reads on the
-  /// screen ([screenText], obf-1190) while it has any, as a calendar
-  /// shows it where no tap uncovers it; else the first Transcript of its
-  /// recordings, else the first Photo Text of its photos, removed ones
-  /// included, each in the order added (obf-1049); empty when it has
-  /// none of them.
-  String get calendarText {
-    final screen = screenText;
-    return screen.trim().isNotEmpty ? screen : _standIn;
-  }
-
-  /// The first Transcript with words, else the first Photo Text with
-  /// words, trimmed; empty when there is none.
-  String get _standIn {
-    for (final (hashes, texts) in [
-      (recordings, transcripts),
-      (removedRecordings, transcripts),
-      (photos, photoTexts),
-      (removedPhotos, photoTexts),
-    ]) {
-      for (final hash in hashes) {
-        final text = texts[hash]?.trim() ?? '';
-        if (text.isNotEmpty) return text;
-      }
-    }
-    return '';
-  }
+  /// screen ([screenText], obf-1190), as a calendar shows it where no tap
+  /// uncovers it, from the first line with words after the header of a
+  /// block it starts with, as [shownName]; empty when it has none.
+  String get calendarText => shownName;
 }
 
 /// A dated part of a Note, added by Amend or Merge (CONTEXT.md).
@@ -1024,21 +1004,112 @@ class Notes {
   /// this Device (yet).
   Uint8List? fileBytes(String hash) => store.file(hash);
 
-  /// Keeps [text], tidied ([FileTexts.tidy]), as the Attachment Text of
-  /// the file [hash] of the Note [noteId], a merged one included, next to
-  /// the file. An empty text records that no text was found, so the file
-  /// is not read again. Given again, as when reading the file again, it
-  /// replaces the Attachment Text, a removed one included.
-  void setAttachmentText(String noteId, String hash, String text) {
+  /// Puts [text], the Attachment Text read out of the file [hash] of the
+  /// Note [noteId], a merged one included, tidied ([FileTexts.tidy]),
+  /// into the Note's text as [_readOut] does; whether it did.
+  bool setAttachmentText(String noteId, String hash, String text) {
     _requireAttached(noteId, hash);
-    store.append(noteId, NoteKeys.fileText(hash), FileTexts.tidy(text));
+    return _readOut(noteId, NoteKeys.fileText(hash), FileTexts.tidy(text));
+  }
+
+  /// Puts [text], read out of a file of the Note [noteId], into its text
+  /// at once (obf-1234): a block of its own after the text, under
+  /// [ExtractedText.header] ([ExtractedText.block]), whatever its length;
+  /// nothing when it has no words. Its [field], the file's text field,
+  /// becomes null in the same batch: nothing stays beside the file, and
+  /// the file counts as read, so no Device reads it again on its own.
+  /// Read again, the file adds one more block. Whether it did: nothing is
+  /// written, and the file stays unread for the owner's Device, while
+  /// the Note is not this Device's to change ([SharedAreas.mayChange]) or
+  /// its text is in a format not known here (ADR 0018).
+  bool _readOut(String noteId, String field, String text) {
+    final note = byId(noteId);
+    if (note == null || !_mayReadOutInto(note)) return false;
+    store.batch(() {
+      if (text.trim().isNotEmpty) {
+        edit(
+          noteId,
+          ExtractedText.append(
+            note.text,
+            ExtractedText.block(note.textFormat, text),
+          ),
+        );
+      }
+      store.append(noteId, field, null);
+    });
+    return true;
+  }
+
+  /// Whether text read out of a file may go into the text of [note]: it
+  /// is in a format known here and the Note is this Device's to change.
+  bool _mayReadOutInto(Note note) =>
+      note.textEditable && store.mayChange(note.id);
+
+  /// Moves every Transcript, Photo Text and Attachment Text still beside
+  /// a file, of a removed file too, into its Note's text (obf-1234), each
+  /// as [_readOut] puts one there, Note by Note in the order of their ids,
+  /// the texts of one Note in the order their fields were first written,
+  /// in one batch per Note; an empty one, of a reading that found
+  /// nothing, stays as it is. Notes this Device may not change, or whose
+  /// text is in a format not known here, are skipped: their owner's
+  /// Device moves them. Run at each start, it moves only what came from
+  /// versions before since. A voice capture still owing a Shopping List
+  /// the items said ([ShoppingLists.owedTo]) gets them added first, as
+  /// [ShoppingLists.addOwedLines] adds them. Returns how many Notes it
+  /// changed.
+  int moveExtractedTexts(WallClock wallClock) {
+    const prefixes = [
+      NoteKeys.transcriptPrefix,
+      NoteKeys.ocrPrefix,
+      NoteKeys.fileTextPrefix,
+    ];
+    final ids = {
+      for (final prefix in prefixes)
+        for (final (id, _) in store.fieldsWithPrefix(prefix)) id,
+    }.toList()..sort();
+    var moved = 0;
+    for (final id in ids) {
+      final fields = store.currentFields(id);
+      if (fields[NoteKeys.type] != NoteKeys.typeNote) continue;
+      final texts = [
+        for (final MapEntry(:key, :value) in fields.entries)
+          if (value != null &&
+              value.trim().isNotEmpty &&
+              prefixes.any(key.startsWith))
+            (key, value),
+      ];
+      if (texts.isEmpty) continue;
+      final note = byId(id);
+      if (note == null || !_mayReadOutInto(note)) continue;
+      store.batch(() {
+        var text = note.text;
+        for (final (_, value) in texts) {
+          text = ExtractedText.append(
+            text,
+            ExtractedText.block(note.textFormat, value),
+          );
+        }
+        edit(id, text);
+        // Each before its field is null, so the owed Lines are settled
+        // only with the last.
+        final shopping = ShoppingLists(store);
+        for (final (key, value) in texts) {
+          store.append(id, key, null);
+          if (key.startsWith(NoteKeys.transcriptPrefix)) {
+            shopping.addOwedLines(id, value, wallClock);
+          }
+        }
+      });
+      moved++;
+    }
+    return moved;
   }
 
   /// The attached files whose text is still to be read, newest capture
-  /// first: those of a kind with text ([FileKind.hasText]) without an
-  /// Attachment Text, nor one that was removed, on every Note not in the
-  /// trash, merged ones included. On a phone ([computer] false) those only
-  /// a computer reads are left out (Q645).
+  /// first: those of a kind with text ([FileKind.hasText]) not read yet,
+  /// on every Note not in the trash, merged ones included, whose text may
+  /// take it ([_readOut]). On a phone ([computer] false) those only a
+  /// computer reads are left out (Q645).
   List<({String noteId, String hash})> unreadAttachments({
     required bool computer,
   }) {
@@ -1047,9 +1118,15 @@ class Notes {
         (computer || !file.computer) &&
         !note.attachmentTexts.containsKey(file.hash) &&
         !note.removedAttachmentTexts.contains(file.hash);
-    final notes = [
+    final waiting = [
       for (final note in _holding(NoteKeys.filePrefix))
-        if (note.attachments.any((a) => waits(note, a))) note,
+        if (note.textEditable && note.attachments.any((a) => waits(note, a)))
+          note,
+    ];
+    final changeable = _changeable([for (final note in waiting) note.id]);
+    final notes = [
+      for (final note in waiting)
+        if (changeable.contains(note.id)) note,
     ];
     // By id within one capture time, so both cores list them alike.
     notes.sort((a, b) {
@@ -1064,21 +1141,18 @@ class Notes {
   }
 
   /// Whether this Device may remove the attached file [hash] of the Note
-  /// [noteId], a merged one included, and keep its Attachment Text beside
-  /// the Note: the file has one that is not empty, and the Note is this
-  /// Device's to change.
+  /// [noteId], a merged one included: the file is there, and the Note is
+  /// this Device's to change.
   bool mayRemoveAttachment(String noteId, String hash) {
     final note = byId(noteId);
     return note != null &&
         note.attachments.any((a) => a.hash == hash) &&
-        _hasText(note.attachmentTexts[hash]) &&
         store.mayChange(noteId);
   }
 
-  /// Removes the attached file [hash] from the Note [noteId] and keeps its
-  /// Attachment Text beside the Note, which search still finds (ADR 0020);
-  /// unlike a photo's text it does not go into the Note's text. Refused
-  /// unless [mayRemoveAttachment].
+  /// Removes the attached file [hash] from the Note [noteId]; nothing
+  /// else changes, its text read out stays in the Note's text (ADR 0020,
+  /// obf-1234). Refused unless [mayRemoveAttachment].
   void removeAttachment(String noteId, String hash) {
     _requireAttached(noteId, hash);
     if (!mayRemoveAttachment(noteId, hash)) {
@@ -1088,74 +1162,50 @@ class Notes {
     store.dropRemovedBlobs();
   }
 
-  /// Whether this Device may remove the Attachment Text of the file
-  /// [hash] of the Note [noteId] and keep the file, as for
-  /// [mayRemovePhotoText].
-  bool mayRemoveAttachmentText(String noteId, String hash) =>
-      mayRemoveAttachment(noteId, hash);
-
-  /// Removes the Attachment Text of the file [hash] from the Note
-  /// [noteId]; the file stays (ADR 0025). Search no longer finds the text,
-  /// and the file is not read again until [setAttachmentText] is given a
-  /// new one. Refused unless [mayRemoveAttachmentText].
-  void removeAttachmentText(String noteId, String hash) {
-    _requireAttached(noteId, hash);
-    if (!mayRemoveAttachmentText(noteId, hash)) {
-      throw StateError('the Attachment Text of $hash may not be removed here');
-    }
-    store.append(noteId, NoteKeys.fileText(hash), null);
-  }
-
   void _requireAttached(String noteId, String hash) {
     if (byId(noteId)?.attachments.any((a) => a.hash == hash) != true) {
       throw ArgumentError.value(hash, 'hash', 'not a file of $noteId');
     }
   }
 
-  /// Keeps [text] as the Transcript of the voice recording [hash] of the
-  /// Note [noteId], a merged one included, next to the recording; the
-  /// recording stays as it is. An empty [text] records that no words
-  /// were heard, so the recording is not transcribed again. Given again,
-  /// as when transcribing again, it replaces the Transcript, a removed
-  /// one included.
-  void setTranscript(String noteId, String hash, String text) {
+  /// Puts [text], the Transcript of the voice recording [hash] of the
+  /// Note [noteId], a merged one included, into the Note's text as
+  /// [_readOut] does; whether it did. The recording stays as it is.
+  bool setTranscript(String noteId, String hash, String text) {
     if (byId(noteId)?.recordings.contains(hash) != true) {
       throw ArgumentError.value(hash, 'hash', 'not a recording of $noteId');
     }
-    store.append(noteId, NoteKeys.transcript(hash), text.trim());
+    return _readOut(noteId, NoteKeys.transcript(hash), text);
   }
 
-  /// The voice recordings without a Transcript, newest capture first:
-  /// those of every Note not in the trash, merged ones included. One
-  /// whose Transcript was removed is not among them.
+  /// The voice recordings not transcribed yet, newest capture first:
+  /// those of every Note not in the trash, merged ones included, whose
+  /// text may take their Transcript ([_readOut]).
   List<({String noteId, String hash})> untranscribed() => _waiting(
     NoteKeys.audioPrefix,
     NoteKeys.audioAdded,
     NoteKeys.transcriptPrefix,
   );
 
-  /// Keeps [text] as the Photo Text of the photo [hash] of the Note
-  /// [noteId], a merged one included, next to the photo; the photo stays
-  /// as it is. An empty [text] records that no text was found, so the
-  /// photo is not read again. Given again, as when reading the text
-  /// again, it replaces the Photo Text, a removed one included.
-  void setPhotoText(String noteId, String hash, String text) {
+  /// Puts [text], the Photo Text of the photo [hash] of the Note
+  /// [noteId], a merged one included, into the Note's text as [_readOut]
+  /// does; whether it did. The photo stays as it is.
+  bool setPhotoText(String noteId, String hash, String text) {
     if (byId(noteId)?.photos.contains(hash) != true) {
       throw ArgumentError.value(hash, 'hash', 'not a photo of $noteId');
     }
-    store.append(noteId, NoteKeys.ocr(hash), text.trim());
+    return _readOut(noteId, NoteKeys.ocr(hash), text);
   }
 
-  /// The photos without a Photo Text, newest capture first: those of
-  /// every Note not in the trash, merged ones included. One whose Photo
-  /// Text was removed is not among them.
+  /// The photos not read yet, newest capture first, as for
+  /// [untranscribed].
   List<({String noteId, String hash})> unreadPhotos() =>
       _waiting(NoteKeys.photoPrefix, NoteKeys.photoAdded, NoteKeys.ocrPrefix);
 
   /// The photos or recordings, fields under [prefix] holding [added],
-  /// without a text under [textPrefix], nor one that was removed, newest
-  /// capture first: those of every Note not in the trash, merged ones
-  /// included. Told from the fields of the Notes holding one, read in one
+  /// without a field under [textPrefix], newest capture first: those of
+  /// every Note not in the trash, merged ones included, whose text may
+  /// take their text ([_readOut]). Told from the fields of the Notes holding one, read in one
   /// query, without making a Note: made one by one, they held the phone
   /// up for each photo or recording read after an import (obf-1094).
   List<({String noteId, String hash})> _waiting(
@@ -1179,19 +1229,40 @@ class Notes {
       }
       final captured = fields[NoteKeys.captured];
       if (captured == null) continue;
-      // Absent means not read yet; empty or null, read or removed.
+      // Absent means not read yet; null or a text, read.
       final hashes = [
         for (final hash in _blobs(fields, prefix, added))
           if (!fields.containsKey('$textPrefix$hash')) hash,
       ];
-      if (hashes.isEmpty) continue;
+      if (hashes.isEmpty || !StoredText.read(fields[NoteKeys.text]).editable) {
+        continue;
+      }
       notes.add((id: id, captured: DateTime.parse(captured), hashes: hashes));
     }
-    notes.sort((a, b) => b.captured.compareTo(a.captured));
+    final changeable = _changeable([for (final note in notes) note.id]);
+    notes
+      ..retainWhere((note) => changeable.contains(note.id))
+      ..sort((a, b) => b.captured.compareTo(a.captured));
     return [
       for (final note in notes)
         for (final hash in note.hashes) (noteId: note.id, hash: hash),
     ];
+  }
+
+  /// Those of the Notes [ids] this Device may change
+  /// ([SharedAreas.mayChange]), their Areas read once for all of them
+  /// and a Note's entries only for a Member (obf-1069).
+  Set<String> _changeable(List<String> ids) {
+    if (ids.isEmpty) return const {};
+    final scopes = store.scopesOf(ids);
+    return {
+      for (final id in ids)
+        if (store.mayChangeIn(switch (scopes[id]) {
+          null || personalScope => null,
+          final area => area,
+        }, () => store.history(id)))
+          id,
+    };
   }
 
   /// The Notes not in the trash, merged ones included, that hold a
@@ -1209,16 +1280,12 @@ class Notes {
   }
 
   /// Whether this Device may remove the photo [hash] of the Note
-  /// [noteId], a merged one included, and keep its Photo Text in the
-  /// Note's text: the photo has one that is not empty, the Note's text is
-  /// in a format known here (ADR 0018), and the Note is this Device's to
-  /// change ([SharedAreas.mayChange]).
+  /// [noteId], a merged one included: the photo is there, and the Note is
+  /// this Device's to change ([SharedAreas.mayChange]).
   bool mayRemovePhoto(String noteId, String hash) {
     final note = byId(noteId);
     return note != null &&
         note.photos.contains(hash) &&
-        _hasText(note.photoTexts[hash]) &&
-        note.textEditable &&
         store.mayChange(noteId);
   }
 
@@ -1233,32 +1300,24 @@ class Notes {
         store.mayChange(noteId);
   }
 
-  /// Removes the photo [hash] from the Note [noteId] and keeps its Photo
-  /// Text as a paragraph of the Note's own text, edited or deleted as
-  /// typed text is (ADR 0020, obf-1084); no Photo Text is left. The edit
-  /// syncs like any other; every Device lets the bytes go once no Note
-  /// refers to them. Refused unless [mayRemovePhoto].
+  /// Removes the photo [hash] from the Note [noteId]; nothing else
+  /// changes, its text read out stays in the Note's text (ADR 0020,
+  /// obf-1234). The edit syncs like any other; every Device lets the
+  /// bytes go once no Note refers to them. Refused unless
+  /// [mayRemovePhoto].
   void removePhoto(String noteId, String hash) {
-    final note = byId(noteId);
-    if (note == null || !note.photos.contains(hash)) {
+    if (byId(noteId)?.photos.contains(hash) != true) {
       throw ArgumentError.value(hash, 'hash', 'not a photo of $noteId');
     }
     if (!mayRemovePhoto(noteId, hash)) {
       throw StateError('the photo $hash of $noteId may not be removed here');
     }
-    store.batch(() {
-      _keepInText(note, note.photoTexts[hash] ?? '');
-      store.append(noteId, NoteKeys.ocr(hash), null);
-      store.append(noteId, NoteKeys.photo(hash), null);
-    });
+    store.append(noteId, NoteKeys.photo(hash), null);
     store.dropRemovedBlobs();
   }
 
-  /// Removes the voice recording [hash] from the Note [noteId]; its
-  /// Transcript, if any, stays as it is, beside the Note among
-  /// [Note.removedRecordings] (ADR 0020, obf-1207). The edit syncs like
-  /// any other; every Device lets the bytes go once no Note refers to
-  /// them. Refused unless [mayRemoveRecording].
+  /// Removes the voice recording [hash] from the Note [noteId], as
+  /// [removePhoto] removes a photo. Refused unless [mayRemoveRecording].
   void removeRecording(String noteId, String hash) {
     if (byId(noteId)?.recordings.contains(hash) != true) {
       throw ArgumentError.value(hash, 'hash', 'not a recording of $noteId');
@@ -1270,75 +1329,6 @@ class Notes {
     }
     store.append(noteId, NoteKeys.audio(hash), null);
     store.dropRemovedBlobs();
-  }
-
-  /// Adds the Photo Text [words] of a photo removed from [note] to its
-  /// text (obf-1084): a paragraph of its own after the text, a blank line
-  /// between, or the whole text when it has none. Into a formatted text
-  /// it goes escaped, reading as itself, as [takeOver] writes it.
-  void _keepInText(Note note, String words) {
-    final taken = TextFormats.literal(note.textFormat, words);
-    final text = note.text;
-    edit(
-      note.id,
-      text.trim().isEmpty ? taken : '${text.trimRight()}\n\n$taken',
-    );
-  }
-
-  /// Whether this Device may remove the Photo Text of the photo [hash]
-  /// of the Note [noteId], a merged one included, and keep the photo:
-  /// the photo is there with a text that is not empty, and the Note is
-  /// this Device's to change ([SharedAreas.mayChange]).
-  bool mayRemovePhotoText(String noteId, String hash) {
-    final note = byId(noteId);
-    return note != null &&
-        note.photos.contains(hash) &&
-        _hasText(note.photoTexts[hash]) &&
-        store.mayChange(noteId);
-  }
-
-  /// Whether this Device may remove the Transcript of the voice
-  /// recording [hash] of the Note [noteId] and keep the recording, as
-  /// for [mayRemovePhotoText]; the Transcript of a recording removed
-  /// while it stays too (obf-1207).
-  bool mayRemoveTranscript(String noteId, String hash) {
-    final note = byId(noteId);
-    return note != null &&
-        (note.recordings.contains(hash) ||
-            note.removedRecordings.contains(hash)) &&
-        _hasText(note.transcripts[hash]) &&
-        store.mayChange(noteId);
-  }
-
-  /// Removes the Photo Text of the photo [hash] from the Note [noteId];
-  /// the photo stays (ADR 0025). Search no longer finds the text, and the
-  /// photo is not read again until [setPhotoText] is given a new one.
-  /// Refused unless [mayRemovePhotoText].
-  void removePhotoText(String noteId, String hash) {
-    if (byId(noteId)?.photos.contains(hash) != true) {
-      throw ArgumentError.value(hash, 'hash', 'not a photo of $noteId');
-    }
-    if (!mayRemovePhotoText(noteId, hash)) {
-      throw StateError('the Photo Text of $hash may not be removed here');
-    }
-    store.append(noteId, NoteKeys.ocr(hash), null);
-  }
-
-  /// Removes the Transcript of the voice recording [hash] from the Note
-  /// [noteId] and keeps the recording, as [removePhotoText] does. Of a
-  /// recording removed before, nothing is left then (obf-1207). Refused
-  /// unless [mayRemoveTranscript].
-  void removeTranscript(String noteId, String hash) {
-    final note = byId(noteId);
-    if (note == null ||
-        !(note.recordings.contains(hash) ||
-            note.removedRecordings.contains(hash))) {
-      throw ArgumentError.value(hash, 'hash', 'not a recording of $noteId');
-    }
-    if (!mayRemoveTranscript(noteId, hash)) {
-      throw StateError('the Transcript of $hash may not be removed here');
-    }
-    store.append(noteId, NoteKeys.transcript(hash), null);
   }
 
   /// Whether a Transcript or Photo Text says anything: an empty one
@@ -1459,26 +1449,6 @@ class Notes {
     final value = language == null || language.isEmpty ? null : language;
     if (note.codeLanguage == value) return;
     store.append(noteId, NoteKeys.language, value);
-  }
-
-  /// Takes the Transcript or Photo Text [generated] over into the text
-  /// of the Note [noteId] (ADR 0025): it becomes the text, or with
-  /// [append] goes on a line of its own after it. Into a formatted text
-  /// it goes as plain text, escaped so that it reads as itself. Gives
-  /// the text written, its boxes with their ids (ADR 0035).
-  String takeOver(String noteId, String generated, {required bool append}) {
-    final note = byId(noteId);
-    if (note == null) {
-      throw ArgumentError.value(noteId, 'noteId', 'not a Note');
-    }
-    final taken = TextFormats.literal(note.textFormat, generated);
-    final text = note.text;
-    final joined = !append || text.trim().isEmpty
-        ? taken
-        : '${text.trimRight()}\n$taken';
-    edit(noteId, joined);
-    // As written: its glyphs boxes with their ids.
-    return byId(noteId)?.text ?? _text(joined);
   }
 
   /// When the text of the Note [noteId] was last set, by capture or edit;

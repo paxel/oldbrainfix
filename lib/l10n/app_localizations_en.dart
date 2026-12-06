@@ -1613,9 +1613,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transcribing => 'Transcribing…';
 
   @override
-  String get noWordsHeard => 'No words heard.';
-
-  @override
   String get historyTitle => 'History';
 
   @override
@@ -3411,18 +3408,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeRecording => 'Remove recording';
 
   @override
-  String get removePhotoKeepText => 'Remove photo, keep text';
+  String get removePhotoKeepText => 'Remove photo';
 
   @override
   String get removeRecordingQuestion => 'Remove this recording?';
 
   @override
-  String get removePhotoQuestion =>
-      'Remove this photo and keep its words in the text?';
-
-  @override
-  String get removeMediaDetail =>
-      'The file goes from all your Devices and from everyone you share the Note\'s Area with. Its words go into the text, to be edited or deleted like typed text.';
+  String get removePhotoQuestion => 'Remove this photo?';
 
   @override
   String get removeAttachmentDetail =>
@@ -3487,22 +3479,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The detail stays on the Note. A Manager of the Area can remove it.';
 
   @override
-  String get replaceNoteText => 'Replace Note text';
-
-  @override
-  String get appendToNoteText => 'Append to Note text';
-
-  @override
-  String get removeGeneratedText => 'Remove generated text';
-
-  @override
   String get transcribeAgain => 'Transcribe again';
 
   @override
   String get readTextAgain => 'Read the text again';
-
-  @override
-  String get removeTranscriptQuestion => 'Remove this Transcript?';
 
   @override
   String get removePhotoTextQuestion => 'Remove this Photo Text?';
@@ -3510,10 +3490,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get removeGeneratedTextDetail =>
       'Search no longer finds the text, on all your Devices. The file stays, and the text can be made from it again.';
-
-  @override
-  String get removeLoneTranscriptDetail =>
-      'Search no longer finds it, on all your Devices. Its recording was removed, so it cannot be made again.';
 
   @override
   String get transcribeAgainFailed => 'A recording could not be transcribed.';
@@ -4737,12 +4713,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get showNotesFull => 'Show detailed views';
-
-  @override
-  String get transcriptLabel => 'Transcript';
-
-  @override
-  String get photoTextLabel => 'Photo Text';
 
   @override
   String get settingsTyping => 'Typing';
@@ -6840,12 +6810,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get undoPackFromRemoved => '“From” label removed';
 
   @override
-  String get undoTranscriptRemoved => 'Transcript removed';
-
-  @override
-  String get undoPhotoTextRemoved => 'Photo Text removed';
-
-  @override
   String get undoSkipped => 'Skipped';
 
   @override
@@ -7015,9 +6979,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attachFile => 'Attach a file…';
 
   @override
-  String get attachmentTextLabel => 'Attachment Text';
-
-  @override
   String get attachmentTextFromComputer =>
       'The text follows from the computer.';
 
@@ -7096,14 +7057,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Nothing was written; the file is still where it was.';
 
   @override
-  String get removeFileKeepText => 'Remove Attachment, keep text';
+  String get removeFileKeepText => 'Remove Attachment';
 
   @override
-  String get removeFileQuestion =>
-      'Remove this Attachment and keep its Attachment Text?';
-
-  @override
-  String get undoAttachmentTextRemoved => 'Attachment Text removed';
+  String get removeFileQuestion => 'Remove this Attachment?';
 
   @override
   String get fileReadAgainFailed =>

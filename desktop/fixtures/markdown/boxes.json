@@ -9,9 +9,9 @@
     },
     {
       "id": "note:00000000000000000000000000000002",
-      "text": "# Shopping\n- **oat milk** `#code` #real\n2\\*3 \\[x] \\_y\\_",
-      "shown": "# Shopping\n- **oat milk** `#code` #real\n2\\*3 \\[x] \\_y\\_",
-      "visible": "Shopping\noat milk #code #real\n2*3 [x] _y_",
+      "text": "# Shopping\n- **oat milk** `#code` #real\n\n-----8<--------\n# Extracted text\n2\\*3 \\[x] \\_y\\_",
+      "shown": "# Shopping\n- **oat milk** `#code` #real\n\n-----8<--------\n# Extracted text\n2\\*3 \\[x] \\_y\\_",
+      "visible": "Shopping\noat milk #code #real\n\n-----8<--------\nExtracted text\n2*3 [x] _y_",
       "boxes": []
     },
     {

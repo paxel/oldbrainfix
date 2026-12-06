@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'package:test/test.dart';
 
+import 'remove_media_test.dart' show photo;
 import 'shared_areas_test.dart' show ticking;
 
 /// A box of the id [id] with the glyph of [state].
@@ -142,10 +143,10 @@ void main() {
       store.close();
     });
 
-    test('capture, edit and Amend make boxes; a Transcript taken over '
-        'too, and the text written comes back with its ids', () {
+    test('capture, edit and Amend make boxes; a Photo Text read out too, '
+        'the boxes there keeping their ids', () {
       final notes = Notes(store);
-      final note = notes.capture('☐ milk');
+      final note = notes.capture('☐ milk', photos: [photo(1)]);
       final first = note.boxes.single;
       expect(note.text, isNot('☐ milk'));
       expect(note.shownText, '☐ milk');
@@ -155,9 +156,12 @@ void main() {
       expect(edited.boxes, hasLength(2));
       final section = notes.amend(note.id, '❌ bread');
       expect(section.boxes.single.state, BoxState.failed);
-      final written = notes.takeOver(note.id, '☐ from a photo', append: true);
-      expect(written, notes.byId(note.id)!.text);
-      expect(TextBoxes.find(written), hasLength(3));
+      notes.setPhotoText(note.id, note.photos.single, '☐ from a photo');
+      final read = notes.byId(note.id)!;
+      expect(read.boxes, hasLength(3));
+      expect(read.boxes.first.id, first.id);
+      expect(TextBoxes.find(read.text), hasLength(3));
+      expect(read.shownText, endsWith('# Extracted text\n☐ from a photo'));
     });
 
     test('a tick shows, the later one wins, each stays in the history', () {

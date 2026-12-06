@@ -64,3 +64,7 @@ A blob field on a Note whose `$type` is null no longer counts as one the log ref
 The AI port has no tool for it: an AI Task writes a type only as what the entity's id says it is (ADR 0026), and the purge cannot be undone.
 
 Considered: setting every blob field of the purged Notes to null (rejected: a removal by the user's own Device lets the bytes go on every Device and shows in the Note's History, where "from this Device" was asked for).
+
+## Removing touches only the file (obf-1234)
+
+Amended by obf-1234 (ADR 0025): a Transcript, Photo Text or Attachment Text no longer stays beside its file; it goes into the Note's text as soon as it is read out. Removing a photo, recording or file therefore touches only the file: `removePhoto`, `removeRecording` and `removeAttachment` (`remove_photo` … in Rust) write `photo:<hash>`, `audio:<hash>` or `file:<hash>` set to null and nothing else, and the obf-1084 rule that moved a photo's text into the Note is gone. `mayRemovePhoto`, `mayRemoveRecording` and `mayRemoveAttachment` ask only that the file is there and that the Note is this Device's to change (`mayChange`); they no longer ask for a text, nor for a text format known here. Texts versions before kept beside removed files are moved into the Note's text once, as ADR 0025 says. The bytes go as before.

@@ -101,31 +101,32 @@ impl Kind {
         }
     }
 
-    /// Keeps `text` for `blob`, unless its Note let go of it meanwhile;
-    /// whether it did. A voice capture said into a Shopping List gets the
-    /// items said as Lines with its last Transcript, once (#311), the days
-    /// on this computer's clock.
+    /// Puts `text` for `blob` into its Note's text (obf-1234), unless its
+    /// Note let go of the file meanwhile or is not this computer's to
+    /// change, when its owner's Device reads it; whether it did. A voice
+    /// capture said into a Shopping List gets the items said as Lines with
+    /// its last Transcript, once (#311), the days on this computer's clock.
     fn keep(self, store: &Store, blob: &Blob, text: &str) -> oldbrainfix_core::Result<bool> {
         let notes = Notes::new(store);
         let Some(note) = notes.by_id(&blob.note_id)? else {
             return Ok(false);
         };
         match self {
-            Kind::Transcripts if note.recordings.contains(&blob.hash) => {
-                store.batch(|| {
-                    notes.set_transcript(&blob.note_id, &blob.hash, text)?;
-                    ShoppingLists::new(store).add_owed_lines(&blob.note_id, &local_wall)
-                })?;
-            }
+            Kind::Transcripts if note.recordings.contains(&blob.hash) => store.batch(|| {
+                if !notes.set_transcript(&blob.note_id, &blob.hash, text)? {
+                    return Ok(false);
+                }
+                ShoppingLists::new(store).add_owed_lines(&blob.note_id, text, &local_wall)?;
+                Ok(true)
+            }),
             Kind::PhotoTexts if note.photos.contains(&blob.hash) => {
-                notes.set_photo_text(&blob.note_id, &blob.hash, text)?;
+                notes.set_photo_text(&blob.note_id, &blob.hash, text)
             }
             Kind::AttachmentTexts if note.attachments.iter().any(|a| a.hash == blob.hash) => {
-                notes.set_attachment_text(&blob.note_id, &blob.hash, text)?;
+                notes.set_attachment_text(&blob.note_id, &blob.hash, text)
             }
-            _ => return Ok(false),
+            _ => Ok(false),
         }
-        Ok(true)
     }
 }
 

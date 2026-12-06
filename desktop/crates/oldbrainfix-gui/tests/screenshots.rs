@@ -46,6 +46,7 @@ use oldbrainfix_core::{
     NewFile, Notes, OwnProfile, PairedDevice, PersonSettings, Places, Routines, Schedule,
     ShoppingLists, SigningKey, Store, Tallies, parse_time, text_format,
 };
+use oldbrainfix_gui::enrich::{Engine, Enricher, Kind};
 use oldbrainfix_gui::feedback_view::FeedbackFacts;
 use oldbrainfix_gui::l10n::L10n;
 use oldbrainfix_gui::popup::{CapturePopup, Outcome};
@@ -478,6 +479,16 @@ struct TextNotes {
     script: String,
     voice: String,
     receipt: String,
+}
+
+/// Hears nothing in a recording, for a window whose recordings are
+/// transcribed already.
+struct Hears;
+
+impl Engine for Hears {
+    fn read(&mut self, _: Vec<u8>) -> Option<String> {
+        Some(String::new())
+    }
 }
 
 /// The photo of a bakery's receipt the OCR tests read.
@@ -1477,8 +1488,9 @@ fn lease_card(harness: &mut TextsWindow, _: &TextNotes, texts: &Texts) -> TestRe
 /// (#175), in `texts`' words, `language` and `theme`: the boiler's service
 /// being edited under the format bar, the script's Text format, the meter
 /// readings edited as a grid in the Note dialog (#257), a box's History, a #tag's and a word's search,
-/// the receipt's Photo Text, the voice note's Transcript with its buttons
-/// and the speech model in the Settings.
+/// the receipt's Photo Text, the voice note's Transcript in its text with
+/// the buttons under its recording (obf-1234) and the speech model in the
+/// Settings.
 fn texts_frames(
     texts: &Texts,
     language: &str,
@@ -1596,20 +1608,29 @@ fn texts_frames(
         ("photo-text", |harness, notes, _| {
             harness.state_mut().select_note(&notes.receipt);
             harness.run();
-            // The Photo Text under the photo in view, to its last line.
+            // The text read out of the photo, a block of the Note's text
+            // (obf-1234), in view to its last line.
             harness
-                .query_all_by_label_contains("Vielen Dank")
+                .query_all_by(|n| n.value().is_some_and(|v| v.contains("Vielen Dank")))
                 .last()
-                .ok_or("the receipt's Photo Text")?
+                .ok_or("the receipt's text read out")?
                 .scroll_to_me();
             harness.run();
             Ok(())
         }),
         ("generated", |harness, notes, _| {
+            // A transcriber, so "Transcribe again" shows beside "Remove
+            // recording" (obf-1234); the recording is transcribed already.
+            let store = harness.state().shared_store();
+            let transcriber =
+                Enricher::spawn(store, Kind::Transcripts, Box::new(Hears), Box::new(|| {}));
+            harness
+                .state_mut()
+                .set_enrichers(Some(transcriber), None, None);
             harness.state_mut().select_note(&notes.voice);
             harness.run();
-            let replace = harness.state().t().replace_note_text().to_string();
-            harness.get_by_label(&replace).scroll_to_me();
+            let remove = harness.state().t().remove_recording().to_string();
+            harness.get_by_label(&remove).scroll_to_me();
             harness.run();
             Ok(())
         }),

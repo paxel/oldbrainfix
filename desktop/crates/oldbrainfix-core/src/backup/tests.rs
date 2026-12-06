@@ -851,7 +851,9 @@ fn with_notes(dir: &Path) -> Result<(Store, std::path::PathBuf, [u8; KEY_BYTES])
     let notes = Notes::new(&store);
     let pills = notes.all()?.into_iter().next().ok_or(damaged_err())?;
     let recording = pills.recordings.first().ok_or(damaged_err())?;
-    notes.set_transcript(&pills.id, recording, "Eight sharp")?;
+    // A Transcript beside it, as versions before obf-1234 kept one.
+    let heard = crate::notes::keys::transcript(recording);
+    store.append(&pills.id, &heard, Some("Eight sharp"), None)?;
     let area = Places::new(&store).add_area("Old")?;
     let doctor = pills.place.clone().ok_or(damaged_err())?;
     let old = notes.capture("Old list", Some(&doctor), None)?;
@@ -1000,7 +1002,9 @@ fn a_backup_carries_attached_files_back_whole_and_into_copies() -> Result<()> {
             pages: Some(1),
         },
     )?;
-    notes.set_attachment_text(&pills.id, &lease, "Rent due")?;
+    // A text beside the file, as versions before obf-1234 kept one.
+    let rent = crate::notes::keys::file_text(&lease);
+    old.append(&pills.id, &rent, Some("Rent due"), None)?;
     let code = set_up(&old, PASSPHRASE, CHEAP, &mut system_random)?;
     let path = dir.path().join(format!("f.{EXTENSION}"));
     write_backup(&old, &path, &mut system_random)?;

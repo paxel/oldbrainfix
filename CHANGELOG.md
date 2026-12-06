@@ -9,6 +9,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 - The phone's Calendar page and the desktop's Export explain themselves with a tip, and What's new links each new feature to its guide section ([obf-1248](https://github.com/paxel/oldbrainfix/issues/560)).
 
+### Fixed
+
+- Text read out of a PDF, photo or recording goes straight into the Note, also an empty one, and removing the file keeps it ([obf-1234](https://github.com/paxel/oldbrainfix/issues/567)).
+
 ---
 
 Historical changes have been moved to [OLDER_CHANGES.md](OLDER_CHANGES.md).

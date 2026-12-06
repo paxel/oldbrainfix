@@ -173,7 +173,8 @@ void main() {
       ],
     );
     final [pdf, scan, dwg] = [for (final a in lease.attachments) a.hash];
-    notes.setAttachmentText(lease.id, pdf, long);
+    // A text beside the file, as versions before obf-1234 kept one.
+    store.append(lease.id, NoteKeys.fileText(pdf), FileTexts.tidy(long));
     final note = readNote(store, lease.id);
     final files = note['attachments'] as List<Object?>;
     final first = files[0] as Map<String, Object?>;

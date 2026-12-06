@@ -341,8 +341,8 @@ final _scenarios = <Scenario>[
     about:
         'Formatted texts: one captured so and edited, a plain one formatted '
         'at an edit that stays formatted when edited as plain, one '
-        'formatted as it is, an Amend formatted, a Transcript\'s words '
-        'taken over escaped, a formatted Note made a Checklist and back, '
+        'formatted as it is, an Amend formatted, a Photo Text read out '
+        'into it escaped under its header (obf-1234), a formatted Note made a Checklist and back, '
         'a plain text holding marks, searched as written, a table '
         'whose cell was set, written anew; a script captured as code, its '
         'glyph no box, that stays code when edited as formatted, a '
@@ -363,7 +363,11 @@ final _scenarios = <Scenario>[
       final eggs = notes.capture('- eggs\n- ~~bread~~');
       notes.setFormat(eggs.id, markdown);
       notes.amend(shop.id, '> ~~old~~ *new*', format: markdown);
-      notes.takeOver(shop.id, '2*3 [x] _y_', append: true);
+      notes.setPhotoText(
+        shop.id,
+        notes.addPhoto(shop.id, _photo(61)),
+        '2*3 [x] _y_',
+      );
       final packing = notes.capture(
         '**Packing**\n- socks\n  - wool',
         format: markdown,
@@ -406,7 +410,7 @@ final _scenarios = <Scenario>[
         'copies one, whose copy gets an id of its own; a formatted Note '
         'whose code and link address keep their glyphs and whose table '
         'cell is ticked; an Amend and a Note merged in, each ticked; a '
-        'Transcript\'s words taken over.',
+        'Photo Text read out into it (obf-1234).',
     build: (store) {
       final notes = Notes(store);
       final boxes = Boxes(store);
@@ -446,7 +450,11 @@ final _scenarios = <Scenario>[
       boxes.tick(shoes.id, shoes.boxes.single.id, BoxState.done);
       notes.merge(shoes.id, trip.id);
       boxes.tick(shoes.id, shoes.boxes.single.id, BoxState.open);
-      notes.takeOver(trip.id, '❌ from a photo', append: true);
+      notes.setPhotoText(
+        trip.id,
+        notes.addPhoto(trip.id, _photo(62)),
+        '❌ from a photo',
+      );
     },
   ),
   (
@@ -1551,19 +1559,19 @@ final _scenarios = <Scenario>[
         'empty ones for nothing found; a Note with a Photo Text and one '
         'with an untranscribed recording merged into another; a trashed '
         'Note whose media waits for nothing; a photo from another Device '
-        'whose bytes are not here; a photo that may be removed; a photo '
-        'removed and its Photo Text kept as the Note\'s text, '
-        'its bytes kept for the other Note showing it; a merged Note\'s '
-        'photo removed, its bytes gone, its text kept as a paragraph of '
-        'the text, none left beside it (obf-1084); a recording removed, '
-        'its bytes gone, its Transcript kept beside the Note as it was '
-        '(obf-1207); Notes without words titled as a photo or as a voice '
-        'recording, one with an empty Transcript; a Note merged into that '
-        'one whose Photo Text was removed and whose Transcript was removed '
-        'and transcribed again; Notes without text of their own named by '
-        'their first Transcript with words before a Photo Text, by the '
-        'order their recordings were added, and by a Transcript whose '
-        'recording was removed (obf-1049).',
+        'whose bytes are not here; every text read out going into its '
+        'Note\'s text at once under its header, the field left null, an '
+        'empty Note getting it as its whole text (obf-1234); a photo '
+        'removed, its bytes kept for the other Note showing it, and a '
+        'merged Note\'s photo removed, its bytes gone, and a recording '
+        'removed, each leaving the text as it is; Notes without words '
+        'titled as a photo or as a voice recording, one with an empty '
+        'Transcript; a Note merged into that one transcribed again, a '
+        'second block added; texts versions before kept beside files, of '
+        'a removed photo, recording and file too, moved into their Notes '
+        'once, a plain, a formatted and a code Note, an empty text left '
+        'as it is, a Note in a format not known here skipped, and a '
+        'second move that changes nothing.',
     build: (store) {
       final notes = Notes(store);
       final receipt = notes.capture('', photos: [_photo(1)]);
@@ -1626,8 +1634,6 @@ final _scenarios = <Scenario>[
       notes.setPhotoText(bike.id, frame, 'Frame no. 4711');
       notes.setTranscript(bike.id, lock, 'Lock code is one two');
       notes.merge(bike.id, hum.id);
-      notes.removePhotoText(bike.id, frame);
-      notes.removeTranscript(bike.id, lock);
       notes.setTranscript(bike.id, lock, 'Lock code 1234');
       final plumber = notes.capture(
         '',
@@ -1655,9 +1661,44 @@ final _scenarios = <Scenario>[
       }
       final ferns = notes.capture('', recordings: [_recording(12)]);
       notes.setTranscript(ferns.id, ferns.recordings.single, 'Water the ferns');
-      // As versions before obf-1084 removed it, and removeRecording does
-      // again (obf-1207): the Transcript stays.
-      store.append(ferns.id, NoteKeys.audio(ferns.recordings.single), null);
+      notes.removeRecording(ferns.id, ferns.recordings.single);
+      // Texts versions before obf-1234 kept beside files, moved once.
+      final kept = notes.capture(
+        'Kept',
+        photos: [_photo(63)],
+        recordings: [_recording(63)],
+      );
+      store
+        ..append(kept.id, NoteKeys.ocr(kept.photos.single), ' Gate 4 ')
+        ..append(
+          kept.id,
+          NoteKeys.transcript(kept.recordings.single),
+          'Meet at gate four',
+        )
+        ..append(kept.id, NoteKeys.photo(kept.photos.single), null);
+      final quiet = notes.capture('', recordings: [_recording(64)]);
+      store.append(quiet.id, NoteKeys.transcript(quiet.recordings.single), '');
+      final formatted = notes.capture('**Plan**', format: TextFormats.markdown);
+      final plan = notes.attachFile(
+        formatted.id,
+        NewFile(name: 'plan.txt', bytes: _bytesOf('1. *step*')),
+      );
+      store
+        ..append(formatted.id, NoteKeys.fileText(plan), '1. *step*')
+        ..append(formatted.id, NoteKeys.file(plan), null);
+      final script = notes.capture('echo hi', format: TextFormats.code);
+      final shot = notes.addPhoto(script.id, _photo(64));
+      store.append(script.id, NoteKeys.ocr(shot), '# done');
+      final later = notes.capture('', photos: [_photo(65)]);
+      store
+        ..append(
+          later.id,
+          NoteKeys.text,
+          '{"format":"later","v":1,"text":"Later"}',
+        )
+        ..append(later.id, NoteKeys.ocr(later.photos.single), 'Not mine');
+      notes.moveExtractedTexts(_europe);
+      notes.moveExtractedTexts(_europe);
       store.dropRemovedBlobs();
     },
   ),
@@ -2555,7 +2596,7 @@ final _scenarios = <Scenario>[
         ..move(line(errands, 'Milk'), wall);
       // Said into a list (#311): a voice capture with a typed line still
       // owing the items of its Transcript, and one transcribed since,
-      // which added them once.
+      // which added them once, its Transcript read out into its text.
       final market = notes.capture('Market\nFlour').id;
       lists.make(market);
       final waiting = notes.capture('Sugar', recordings: [_recording(31)]);
@@ -2567,14 +2608,12 @@ final _scenarios = <Scenario>[
         said.recordings.single,
         'Butter, flour und 1,5 Liter Milch.',
       );
-      lists.addOwedLines(said.id, wall);
-      // Said into the quick note (obf-1082): its text holds the Transcript,
-      // whose line is no Line, the items said split instead; and a typed
-      // line made a Line before the same words came as its Transcript.
-      final heard = notes.capture(
-        'Honey\n\nTea and jam',
-        recordings: [_recording(33)],
-      );
+      lists.addOwedLines(said.id, 'Butter, flour und 1,5 Liter Milch.', wall);
+      // Transcribed before (obf-1234): its text holds the Transcript under
+      // the header, whose items said are split, the header no Line; and a
+      // typed line made a Line before the same words came as its
+      // Transcript, whose items said come too.
+      final heard = notes.capture('Honey', recordings: [_recording(33)]);
       notes.setTranscript(heard.id, heard.recordings.single, 'Tea and jam');
       lists.addVoiceCapture(market, heard.id, wall);
       final typed = notes.capture(
@@ -2583,7 +2622,7 @@ final _scenarios = <Scenario>[
       );
       lists.addVoiceCapture(market, typed.id, wall);
       notes.setTranscript(typed.id, typed.recordings.single, 'Rice and oats');
-      lists.addOwedLines(typed.id, wall);
+      lists.addOwedLines(typed.id, 'Rice and oats', wall);
     },
   ),
   (
@@ -3177,7 +3216,6 @@ final _scenarios = <Scenario>[
       final [xlsx, txt] = [for (final a in bills.attachments) a.hash];
       notes.setAttachmentText(bills.id, xlsx, 'Costs\nRent\t950.5');
       notes.setAttachmentText(bills.id, txt, 'Power bill March');
-      notes.removeAttachmentText(bills.id, xlsx);
       notes.removeAttachment(bills.id, txt);
       final target = notes.capture('Moving');
       final plan = notes.capture(
@@ -4869,12 +4907,6 @@ Map<String, Object?> _note(Note note) => {
   ),
   if (note.attachments.isNotEmpty) 'aloneFile': note.aloneFile?.hash,
   if (note.wordless == Wordless.file) 'wordlessName': note.wordlessName,
-  // The name a Note without text of its own is shown by (obf-1049): only
-  // when it is not its text as it shows (obf-1190).
-  if (note.calendarText.isNotEmpty && note.calendarText != note.screenText) ...{
-    'shownName': note.shownName,
-    'calendarText': note.calendarText,
-  },
 };
 
 /// The attached files of a Note or Section, only when it has any, so a
@@ -4965,25 +4997,15 @@ Map<String, Object?> _section(Section section) => {
   },
 };
 
-/// The photos and recordings of [note] this Device may remove, as
-/// `photo/<hash>` and `audio/<hash>`, and the texts it may remove and
-/// keep the file of, as `ocr/<hash>` and `transcript/<hash>`, the
-/// Transcripts of removed recordings after them (obf-1207).
+/// The photos, recordings and files of [note] this Device may remove, as
+/// `photo/<hash>`, `audio/<hash>` and `file/<hash>`.
 List<String> _removable(Notes notes, Note note) => [
   for (final hash in note.photos)
     if (notes.mayRemovePhoto(note.id, hash)) 'photo/$hash',
   for (final hash in note.recordings)
     if (notes.mayRemoveRecording(note.id, hash)) 'audio/$hash',
-  for (final hash in note.photos)
-    if (notes.mayRemovePhotoText(note.id, hash)) 'ocr/$hash',
-  for (final hash in note.recordings)
-    if (notes.mayRemoveTranscript(note.id, hash)) 'transcript/$hash',
-  for (final hash in note.removedRecordings)
-    if (notes.mayRemoveTranscript(note.id, hash)) 'transcript/$hash',
   for (final a in note.attachments)
     if (notes.mayRemoveAttachment(note.id, a.hash)) 'file/${a.hash}',
-  for (final a in note.attachments)
-    if (notes.mayRemoveAttachmentText(note.id, a.hash)) 'fileText/${a.hash}',
 ];
 
 List<Map<String, String>> _blobs(List<({String noteId, String hash})> list) => [
@@ -8665,11 +8687,11 @@ Future<void> _sharedFixture(Directory root) async {
       ..editSection(hot, 'The hot one, it drips');
     _writeAfter(ann, mark, File('${out.path}/captured.jsonl'));
 
-    // Ben, a Member: his own Note, an Amend and its edit, a Done and a
-    // text his machine read count; editing and trashing Ann's Note,
-    // editing her Amend, removing that text or a captured detail of
-    // Ann's, renaming the Area, rescheduling and a Topic and a Routine of
-    // his own are ignored everywhere.
+    // Ben, a Member: his own Note, an Amend and its edit and a Done
+    // count; a text his machine read on Ann's Note (obf-1234), editing
+    // and trashing her Note, editing her Amend, removing that text or a
+    // captured detail of Ann's, renaming the Area, rescheduling and a
+    // Topic and a Routine of his own are ignored everywhere.
     _held = DateTime.utc(2026, 2, 1, 11);
     mark = ben.currentSeq();
     if (Notes(ben).mayRemoveCaptured(toner, CapturedDetail.device)) {
@@ -8695,8 +8717,8 @@ Future<void> _sharedFixture(Directory root) async {
     final oat = Notes(ben).amend(milk.id, 'Oat milk please').id;
     Notes(ben).editSection(oat, 'Oat milk, two litres');
     Routines(ben).markDone(bins.id, Occurrence(Day(2026, 2, 1), _at(8)));
-    // As a modified app would write them: a Photo Text on Ann's Note,
-    // which a Member's machine may add, and its removal, which it may not.
+    // As a version before or a modified app would write them: a Photo
+    // Text on Ann's Note and its removal, neither a Member's to write.
     ben.append(milk.id, NoteKeys.ocr('cd' * 32), 'Oat milk 1,29');
     ben.append(milk.id, NoteKeys.ocr('cd' * 32), null);
     ben.append(toner, NoteKeys.bluetooth, null);
@@ -9088,7 +9110,7 @@ void _blockFixture(Directory root) {
       name: 'Phone',
       hostDevice: ann.deviceId,
     );
-    if (Notes(ann).byId(rude.id)?.text != 'Rude words' ||
+    if (Notes(ann).byId(rude.id)?.text.startsWith('Rude words') != true ||
         !ann.missingBlobs().contains('photo/$hash') ||
         Places(ann).areaById(school)?.name != null ||
         ann.refusalMarks().isNotEmpty ||
@@ -10214,8 +10236,14 @@ void _packFixture(Directory root) {
       recordings: [_recording(42)],
     );
     final media = notes.byId(route.id)!;
-    notes.setPhotoText(route.id, media.photos.single, 'Park map');
-    notes.setTranscript(route.id, media.recordings.single, 'Turn left');
+    // Texts beside the files, as versions before obf-1234 kept them.
+    ada
+      ..append(route.id, NoteKeys.ocr(media.photos.single), 'Park map')
+      ..append(
+        route.id,
+        NoteKeys.transcript(media.recordings.single),
+        'Turn left',
+      );
     final frog = notes.capture('Fix the bike', place: health.id);
     Frogs(ada).spawn(frog.id);
     final eaten = notes.capture('Buy shoes', place: health.id);
@@ -10604,8 +10632,10 @@ Future<void> _backupNotesFixture(Directory root) async {
     final media = notes.byId(route.id)!;
     final photo = media.photos.single;
     final recording = media.recordings.single;
-    notes.setPhotoText(route.id, photo, 'Park map');
-    notes.setTranscript(route.id, recording, 'Turn left');
+    // Texts beside the files, as versions before obf-1234 kept them.
+    ada
+      ..append(route.id, NoteKeys.ocr(photo), 'Park map')
+      ..append(route.id, NoteKeys.transcript(recording), 'Turn left');
     final bike = notes.capture('Fix the bike', place: health.id);
     Frogs(ada).spawn(bike.id);
     final old = notes.capture('Old list', place: office.id);
@@ -12354,13 +12384,22 @@ Map<String, Object?> _monthMarks() {
 /// in a fresh store, each with a Reminder and a Heads-up: their text as
 /// it reads and as it shows, their name, their calendar entry and the
 /// texts of their alarm and Heads-up, which a lock screen shows where no
-/// tap uncovers it.
+/// tap uncovers it. Those that start with a block read out of a file are
+/// named from the first line with words after its header (obf-1234).
 Map<String, Object?> _covered() {
   const texts = [
     'Bank PIN ||4711||\nat the **||desk||**',
     '||only covered||',
     '# Wifi\n- pass: ||kiwi 42|| ok',
     'a || b, `||x||` and \\||y||',
+    '-----8<--------\n# Extracted text\nRECEIPT 2\\*3\nTotal',
+    '\n -----8<-------- \n# Extracted text\n\n||PIN 12|| bank\nnext',
+    '-----8<--------\n# Extracted text\n'
+        '-----8<--------\n# Extracted text\nA\n'
+        '-----8<--------\n# Extracted text\nB',
+    '-----8<--------\n# Extracted text\n  \n',
+    '-----8<--------\nNo block',
+    'Shed\n\n-----8<--------\n# Extracted text\nA',
   ];
   var at = DateTime.utc(2026, 12, 3, 8);
   final store = Store.inMemory(

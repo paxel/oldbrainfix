@@ -503,15 +503,11 @@ pub fn judge_log(entries: &[Entry]) -> JudgedLog {
                 if a != AreaAccess::Member {
                     return false;
                 }
-                // Any Note gets its texts from a Member's machine;
-                // removing one is the owner's (ADR 0025, 0047).
-                if e.value.is_some()
-                    && (e.field.starts_with(note_keys::TRANSCRIPT_PREFIX)
-                        || e.field.starts_with(note_keys::OCR_PREFIX)
-                        || e.field.starts_with(note_keys::FILE_TEXT_PREFIX))
-                {
-                    return true;
-                }
+                // A text read out of a file is an edit of the Note like
+                // any other: one a Member's Device wrote on another
+                // person's Note never goes into its text (obf-1234,
+                // ADR 0025).
+
                 // Anyone ticks the boxes of any text (ADR 0035).
                 if e.field.starts_with(boxes::PREFIX) {
                     return true;

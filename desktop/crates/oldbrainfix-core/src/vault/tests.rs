@@ -111,9 +111,11 @@ fn full(clock: &Arc<parking_lot::Mutex<DateTime<Utc>>>) -> Made<Store> {
     let voice = notes.capture_with("Shopping idea", None, None, &[], &[bytes(3, 400)])?;
     let voiced = notes.by_id(&voice.id)?.ok_or("the voice Note")?;
     let recording = voiced.recordings.first().ok_or("its recording")?.clone();
-    notes.set_transcript(&voice.id, &recording, "Buy oat milk")?;
-    // Removed as versions before obf-1084 removed it: the Transcript
+    // A Transcript beside it, as versions before obf-1234 kept one,
+    // removed as versions before obf-1084 removed it: the Transcript
     // stays beside the Note.
+    let heard = crate::notes::keys::transcript(&recording);
+    store.append(&voice.id, &heard, Some("Buy oat milk"), None)?;
     let audio = crate::notes::keys::audio(&recording);
     store.append(&voice.id, &audio, None, None)?;
     store.drop_removed_blobs()?;

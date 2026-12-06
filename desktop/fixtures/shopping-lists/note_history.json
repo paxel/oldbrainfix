@@ -1039,11 +1039,41 @@
       "id": "note:00000000000000000000000000000034",
       "history": [
         {
+          "at": "2026-01-31T11:40:01.000Z",
+          "entity": "line:00000000000000000000000000000043",
+          "kind": "lineAdded",
+          "before": null,
+          "after": "oats",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-31T11:39:53.000Z",
+          "entity": "line:00000000000000000000000000000042",
+          "kind": "lineAdded",
+          "before": null,
+          "after": "Rice",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-31T11:39:50.000Z",
+          "entity": "note:00000000000000000000000000000040",
+          "kind": "amendEdited",
+          "before": "Rice and oats",
+          "after": "Rice and oats\n\n-----8<--------\n# Extracted text\nRice and oats",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        },
+        {
           "at": "2026-01-31T11:39:48.000Z",
           "entity": "note:00000000000000000000000000000040",
           "kind": "mergedIn",
           "before": null,
-          "after": "Rice and oats",
+          "after": "Rice and oats\n\n-----8<--------\n# Extracted text\nRice and oats",
           "format": null,
           "by": null,
           "mayUse": false
@@ -1059,7 +1089,17 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-31T11:39:26.000Z",
+          "at": "2026-01-31T11:39:31.000Z",
+          "entity": "note:0000000000000000000000000000003c",
+          "kind": "mergedIn",
+          "before": null,
+          "after": "Honey\n\n-----8<--------\n# Extracted text\nTea and jam",
+          "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-31T11:39:24.000Z",
           "entity": "line:0000000000000000000000000000003f",
           "kind": "lineAdded",
           "before": null,
@@ -1069,7 +1109,7 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-31T11:39:18.000Z",
+          "at": "2026-01-31T11:39:16.000Z",
           "entity": "line:0000000000000000000000000000003e",
           "kind": "lineAdded",
           "before": null,
@@ -1079,22 +1119,22 @@
           "mayUse": false
         },
         {
-          "at": "2026-01-31T11:39:14.000Z",
-          "entity": "note:0000000000000000000000000000003c",
-          "kind": "mergedIn",
-          "before": null,
-          "after": "Honey\n\nTea and jam",
-          "format": null,
-          "by": null,
-          "mayUse": false
-        },
-        {
-          "at": "2026-01-31T11:39:07.000Z",
+          "at": "2026-01-31T11:39:08.000Z",
           "entity": "line:0000000000000000000000000000003d",
           "kind": "lineAdded",
           "before": null,
           "after": "Honey",
           "format": null,
+          "by": null,
+          "mayUse": false
+        },
+        {
+          "at": "2026-01-31T11:39:04.000Z",
+          "entity": "note:0000000000000000000000000000003c",
+          "kind": "amendEdited",
+          "before": "Honey",
+          "after": "Honey\n\n-----8<--------\n# Extracted text\nTea and jam",
+          "format": "plain",
           "by": null,
           "mayUse": false
         },
@@ -1119,11 +1159,21 @@
           "mayUse": false
         },
         {
+          "at": "2026-01-31T11:38:39.000Z",
+          "entity": "note:00000000000000000000000000000039",
+          "kind": "amendEdited",
+          "before": "",
+          "after": "-----8<--------\n# Extracted text\nButter, flour und 1,5 Liter Milch.",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        },
+        {
           "at": "2026-01-31T11:38:37.000Z",
           "entity": "note:00000000000000000000000000000039",
           "kind": "mergedIn",
           "before": null,
-          "after": "",
+          "after": "-----8<--------\n# Extracted text\nButter, flour und 1,5 Liter Milch.",
           "format": null,
           "by": null,
           "mayUse": false
@@ -1219,6 +1269,16 @@
       "id": "note:00000000000000000000000000000039",
       "history": [
         {
+          "at": "2026-01-31T11:38:39.000Z",
+          "entity": "note:00000000000000000000000000000039",
+          "kind": "text",
+          "before": "",
+          "after": "-----8<--------\n# Extracted text\nButter, flour und 1,5 Liter Milch.",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        },
+        {
           "at": "2026-01-31T11:38:31.000Z",
           "entity": "note:00000000000000000000000000000039",
           "kind": "recordingAdded",
@@ -1236,13 +1296,23 @@
           "after": "",
           "format": "plain",
           "by": null,
-          "mayUse": false
+          "mayUse": true
         }
       ]
     },
     {
       "id": "note:0000000000000000000000000000003c",
       "history": [
+        {
+          "at": "2026-01-31T11:39:04.000Z",
+          "entity": "note:0000000000000000000000000000003c",
+          "kind": "text",
+          "before": "Honey",
+          "after": "Honey\n\n-----8<--------\n# Extracted text\nTea and jam",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        },
         {
           "at": "2026-01-31T11:38:59.000Z",
           "entity": "note:0000000000000000000000000000003c",
@@ -1258,16 +1328,26 @@
           "entity": "note:0000000000000000000000000000003c",
           "kind": "captured",
           "before": null,
-          "after": "Honey\n\nTea and jam",
+          "after": "Honey",
           "format": "plain",
           "by": null,
-          "mayUse": false
+          "mayUse": true
         }
       ]
     },
     {
       "id": "note:00000000000000000000000000000040",
       "history": [
+        {
+          "at": "2026-01-31T11:39:50.000Z",
+          "entity": "note:00000000000000000000000000000040",
+          "kind": "text",
+          "before": "Rice and oats",
+          "after": "Rice and oats\n\n-----8<--------\n# Extracted text\nRice and oats",
+          "format": "plain",
+          "by": null,
+          "mayUse": false
+        },
         {
           "at": "2026-01-31T11:39:34.000Z",
           "entity": "note:00000000000000000000000000000040",
@@ -1286,7 +1366,7 @@
           "after": "Rice and oats",
           "format": "plain",
           "by": null,
-          "mayUse": false
+          "mayUse": true
         }
       ]
     }

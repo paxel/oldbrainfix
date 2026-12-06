@@ -12,8 +12,6 @@ use oldbrainfix_core::{
     Checklists, Frogs, Notes, Occurrence, Places, Routines, ShoppingLists, Store, Tallies,
 };
 
-use crate::media_view::Made;
-
 /// The one thing the next undo takes back.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Undo {
@@ -37,14 +35,6 @@ pub enum Undo {
     },
     /// The "From …" badge of the Note removed.
     PackFrom(String),
-    /// The Photo Text, Transcript or Attachment Text (#267) of `hash` of
-    /// the Note `note` removed, with the text it had.
-    Text {
-        note: String,
-        hash: String,
-        made: Made,
-        text: String,
-    },
     /// The Note with this id merged into another.
     Merge(String),
     /// The Notes selected and merged into another together (#273).
@@ -106,34 +96,6 @@ impl Undo {
             Undo::PackFrom(note) => {
                 if store.pack_from(&note)?.is_none() && store.may_change(&note)? {
                     store.restore_pack_from(&note)?;
-                }
-            }
-            Undo::Text {
-                note,
-                hash,
-                made,
-                text,
-            } => {
-                let notes = Notes::new(store);
-                // Made again meanwhile, or the file gone: nothing to
-                // bring back.
-                let removed = notes.by_id(&note)?.is_some_and(|n| {
-                    let (held, removed) = match made {
-                        Made::Photo => (n.photos.contains(&hash), &n.removed_photo_texts),
-                        Made::Recording => (n.recordings.contains(&hash), &n.removed_transcripts),
-                        Made::File => (
-                            n.attachments.iter().any(|a| a.hash == hash),
-                            &n.removed_attachment_texts,
-                        ),
-                    };
-                    held && removed.contains(&hash)
-                });
-                if removed && store.may_change(&note)? {
-                    match made {
-                        Made::Photo => notes.set_photo_text(&note, &hash, &text)?,
-                        Made::Recording => notes.set_transcript(&note, &hash, &text)?,
-                        Made::File => notes.set_attachment_text(&note, &hash, &text)?,
-                    }
                 }
             }
             Undo::Merge(id) => {

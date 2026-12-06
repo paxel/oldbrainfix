@@ -73,8 +73,11 @@ fn health(ann: &Store) -> Made<Health> {
         &[bytes(2, 600)],
     )?;
     let m = notes.by_id(&media.id)?.ok_or("the Note")?;
-    notes.set_photo_text(&media.id, &m.photos[0], "Map text")?;
-    notes.set_transcript(&media.id, &m.recordings[0], "Go left")?;
+    // Texts beside the files, as versions before obf-1234 kept them.
+    let ocr = crate::notes::keys::ocr(&m.photos[0]);
+    ann.append(&media.id, &ocr, Some("Map text"), None)?;
+    let heard = crate::notes::keys::transcript(&m.recordings[0]);
+    ann.append(&media.id, &heard, Some("Go left"), None)?;
     Ok(Health {
         area: area.id,
         running: running.id,
@@ -438,7 +441,9 @@ fn an_attached_file_goes_with_its_name_only_when_ticked_and_its_text_without_it(
         ],
     )?;
     let pdf = lease.attachments[0].hash.clone();
-    notes.set_attachment_text(&lease.id, &pdf, "Rent due")?;
+    // A text beside the file, as versions before obf-1234 kept one.
+    let rent = crate::notes::keys::file_text(&pdf);
+    ann.append(&lease.id, &rent, Some("Rent due"), None)?;
     let pack = ann.pack_of(&lease.id, &HashSet::new())?;
     let kinds: Vec<PackItemKind> = pack.tree()[0].children[0]
         .children

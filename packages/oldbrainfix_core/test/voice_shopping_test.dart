@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'package:test/test.dart';
 
+import 'remove_media_test.dart' show extracted;
+
 /// A recording; [n] tells them apart.
 Uint8List _recording(int n) =>
     Uint8List.fromList([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, n]);
@@ -98,13 +100,16 @@ void main() {
       final voice = notes.capture('', recordings: [_recording(1)]);
       final hash = voice.recordings.single;
       lists.addVoiceCapture(list, voice.id, _wall);
-      expect(lists.addOwedLines(voice.id, _wall), isEmpty);
+      expect(lists.addOwedLines(voice.id, '', _wall), isEmpty);
       expect(shown(), ['Flour']);
+      expect(lists.owedTo(voice.id), list, reason: 'still waits');
 
-      notes.setTranscript(voice.id, hash, 'Butter, flour und Eier');
-      lists.addOwedLines(voice.id, _wall);
+      const said = 'Butter, flour und Eier';
+      expect(notes.setTranscript(voice.id, hash, said), isTrue);
+      lists.addOwedLines(voice.id, said, _wall);
       expect(shown(), ['Flour', 'Butter', 'Eier']);
       expect(lists.owedTo(voice.id), isNull);
+      expect(notes.byId(voice.id)?.text, extracted(said));
 
       // Struck, and transcribed again: it stays struck.
       final butter = lists
@@ -113,7 +118,7 @@ void main() {
           .firstWhere((l) => l.text == 'Butter');
       lists.check(butter.id, _wall);
       notes.setTranscript(voice.id, hash, 'Butter und Tee');
-      expect(lists.addOwedLines(voice.id, _wall), isEmpty);
+      expect(lists.addOwedLines(voice.id, 'Butter und Tee', _wall), isEmpty);
       expect(shown(), ['Flour', 'Eier', '~Butter']);
     });
 
@@ -125,12 +130,9 @@ void main() {
       expect(lists.owedTo(voice.id), isNull);
     });
 
-    test('makes the lines of a Transcript its text holds no Line, as the '
-        'quick note puts it there, but adds the items said (obf-1082)', () {
-      final voice = notes.capture(
-        'Sugar\n\n Salt and tea ',
-        recordings: [_recording(1)],
-      );
+    test('makes the lines of a text read out no Line, but adds the items '
+        'said in each', () {
+      final voice = notes.capture('Sugar', recordings: [_recording(1)]);
       notes.addRecording(voice.id, _recording(2));
       final [first, second] = notes.byId(voice.id)!.recordings;
       notes.setTranscript(voice.id, first, 'Salt and tea');
@@ -138,63 +140,62 @@ void main() {
       lists.addVoiceCapture(list, voice.id, _wall);
       expect(shown(), ['Flour', 'Sugar', 'Salt', 'tea', 'Milk', 'Honey']);
       expect(lists.owedTo(voice.id), isNull);
-      expect(notes.byId(voice.id)?.text, 'Sugar\n\n Salt and tea ');
+      expect(
+        notes.byId(voice.id)?.text,
+        'Sugar\n\n${extracted('Salt and tea')}\n\n'
+        '${extracted('Milk und Honey')}',
+      );
     });
 
-    test('adds the items said of a Transcript its text holds once the '
-        'other recording is transcribed', () {
-      final voice = notes.capture('Salt and tea', recordings: [_recording(1)]);
+    test('adds the items said of a text read out at once, those of the '
+        'other recording once it is transcribed', () {
+      final voice = notes.capture('Bread', recordings: [_recording(1)]);
       notes.addRecording(voice.id, _recording(2));
       final [first, second] = notes.byId(voice.id)!.recordings;
       notes.setTranscript(voice.id, first, 'Salt and tea');
       lists.addVoiceCapture(list, voice.id, _wall);
-      expect(shown(), ['Flour']);
+      expect(shown(), ['Flour', 'Bread', 'Salt', 'tea']);
+      expect(lists.owedTo(voice.id), list);
       notes.setTranscript(voice.id, second, 'Milk');
-      lists.addOwedLines(voice.id, _wall);
-      expect(shown(), ['Flour', 'Salt', 'tea', 'Milk']);
-    });
-
-    test('adds none of a Transcript its text held as a Line before it '
-        'came', () {
-      final voice = notes.capture('Tea and jam', recordings: [_recording(1)]);
-      lists.addVoiceCapture(list, voice.id, _wall);
-      notes.setTranscript(voice.id, voice.recordings.single, 'Tea and jam');
-      lists.addOwedLines(voice.id, _wall);
-      expect(shown(), ['Flour', 'Tea and jam']);
+      lists.addOwedLines(voice.id, 'Milk', _wall);
+      expect(shown(), ['Flour', 'Bread', 'Salt', 'tea', 'Milk']);
       expect(lists.owedTo(voice.id), isNull);
     });
 
-    test('brings back the struck Lines its text and its Transcript both '
-        'name', () {
+    test('brings back the struck Lines its typed text and its text read '
+        'out name', () {
       for (final text in ['Milk', 'Eggs']) {
         lists.check(lists.add(list, text, _wall), _wall);
       }
       expect(shown(), ['Flour', '~Milk', '~Eggs']);
-      final voice = notes.capture('Milk\nEggs', recordings: [_recording(1)]);
-      notes.setTranscript(voice.id, voice.recordings.single, 'Milk\nEggs');
+      final voice = notes.capture('Milk', recordings: [_recording(1)]);
+      notes.setTranscript(voice.id, voice.recordings.single, 'Eggs');
       lists.addVoiceCapture(list, voice.id, _wall);
       expect(shown(), ['Flour', 'Milk', 'Eggs']);
     });
 
-    test('adds a Transcript held only in part of a line of its text', () {
+    test('adds the items said beside a typed line holding them in part', () {
       final voice = notes.capture('Milchreis', recordings: [_recording(1)]);
       lists.addVoiceCapture(list, voice.id, _wall);
       notes.setTranscript(voice.id, voice.recordings.single, 'Milch');
-      lists.addOwedLines(voice.id, _wall);
+      lists.addOwedLines(voice.id, 'Milch', _wall);
       expect(shown(), ['Flour', 'Milchreis', 'Milch']);
     });
 
-    test('waits for every recording, then adds them in their order', () {
+    test('adds the items said of each recording as it is transcribed, and '
+        'owes nothing once the last is', () {
       final voice = notes.capture('', recordings: [_recording(1)]);
       notes.addRecording(voice.id, _recording(2));
       final [first, second] = notes.byId(voice.id)!.recordings;
       lists.addVoiceCapture(list, voice.id, _wall);
       notes.setTranscript(voice.id, second, 'Tea');
-      lists.addOwedLines(voice.id, _wall);
-      expect(shown(), ['Flour']);
+      lists.addOwedLines(voice.id, 'Tea', _wall);
+      expect(shown(), ['Flour', 'Tea']);
+      expect(lists.owedTo(voice.id), list);
       notes.setTranscript(voice.id, first, 'Milk');
-      lists.addOwedLines(voice.id, _wall);
-      expect(shown(), ['Flour', 'Milk', 'Tea']);
+      lists.addOwedLines(voice.id, 'Milk', _wall);
+      expect(shown(), ['Flour', 'Tea', 'Milk']);
+      expect(lists.owedTo(voice.id), isNull);
     });
 
     test('goes where the list lies', () {
@@ -211,7 +212,7 @@ void main() {
       lists.addVoiceCapture(list, voice.id, _wall);
       notes.undoMerge(voice.id);
       notes.setTranscript(voice.id, voice.recordings.single, 'Tea');
-      expect(lists.addOwedLines(voice.id, _wall), isEmpty);
+      expect(lists.addOwedLines(voice.id, 'Tea', _wall), isEmpty);
       expect(lists.owedTo(voice.id), isNull);
       expect(shown(), ['Flour']);
 
@@ -219,7 +220,7 @@ void main() {
       lists.addVoiceCapture(list, other.id, _wall);
       lists.toPlain(list, _wall);
       notes.setTranscript(other.id, other.recordings.single, 'Tea');
-      expect(lists.addOwedLines(other.id, _wall), isEmpty);
+      expect(lists.addOwedLines(other.id, 'Tea', _wall), isEmpty);
       expect(lists.owedTo(other.id), isNull);
     });
 

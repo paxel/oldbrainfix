@@ -106,8 +106,8 @@ use oldbrainfix_core::{
     OwnProfile, Person, PersonFilter, PersonSettings, Places, Profile, QuietHours, Routine,
     RoutineOccurrence, Routines, Search, Section, SessionSetup, Sessions, ShoppingLine,
     ShoppingList, ShoppingLists, ShoppingOnAgenda, ShownBox, SpeechModelChoice, SpeechModelSource,
-    Store, Tallies, TextSize, ThemeChoice, Topic, UnitSystem, bundle, markdown, text_boxes,
-    text_format,
+    Store, Tallies, TextSize, ThemeChoice, Topic, UnitSystem, bundle, extracted_text, markdown,
+    text_boxes, text_format,
 };
 
 use crate::about_view;
@@ -171,7 +171,7 @@ use crate::media::{
     photo_extension, photo_from_file,
 };
 use crate::media_view::{
-    self, Generated, Made, Offers, Out, Photo, PhotoCache, Recording, Speech, Viewed, Viewer,
+    self, Made, Offers, Out, Photo, PhotoCache, Recording, Speech, Viewed, Viewer,
 };
 use crate::month_view::{self, MonthAction};
 use crate::names::{TakenNames, area_name, offered_area_name, topic_name};
@@ -951,17 +951,13 @@ struct View {
     mine: std::collections::HashMap<String, String>,
     /// What this Device may do to the selected Note.
     may: NoteMay,
-    /// The photos and voice recordings of the selected Note and its
-    /// Sections this Device may remove, a photo's text going into the
-    /// text (ADR 0020), a recording's Transcript staying (obf-1207), by
-    /// Note id and hash.
+    /// The photos, voice recordings and files of the selected Note and
+    /// its Sections this Device may remove, the text read out of them
+    /// staying in the text (obf-1234), by Note id and hash.
     removable: HashSet<(String, String)>,
-    /// Those, as for `removable`, whose Transcripts and Photo Texts this
-    /// Device may remove while they stay (ADR 0025), and the recordings
-    /// removed while their Transcripts stay (obf-1207).
-    text_removable: HashSet<(String, String)>,
-    /// Those, as for `removable`, whose texts this Device may make
-    /// again: their files are here and the Note is its to change.
+    /// Those, as for `removable`, this Device may read out again into
+    /// the text (obf-1234): their files are here, and the text they go
+    /// into is one this Device may change in a format known here.
     remakeable: HashSet<(String, String)>,
     /// The selected Note and its Sections whose text this Device may
     /// change, by id.
@@ -1451,18 +1447,12 @@ enum Dialog {
         retry: Box<Action>,
     },
     /// Whether the photo, voice recording or file `hash` of the Note
-    /// `note` goes while its text or Transcript stays (ADR 0020,
-    /// obf-1207).
+    /// `note` goes; the text read out of it stays in the text (ADR 0020,
+    /// obf-1234).
     RemoveMedia {
         note: String,
         hash: String,
         made: Made,
-    },
-    /// Whether the Transcript of the recording `hash` of the Note `note`,
-    /// removed before, goes: it cannot be made again (obf-1207).
-    RemoveTranscript {
-        note: String,
-        hash: String,
     },
     /// Whether the captured `detail` of the Note or Section `id` goes
     /// while the capture time stays (ADR 0037).
@@ -2357,19 +2347,16 @@ enum Action {
     },
     /// Takes the person asked about out of the Area.
     RemovePerson,
-    /// Asks whether the photo (`photo`) or voice recording `hash` of the
-    /// Note `note`, the selected one or one merged into it, goes while
-    /// its text stays.
+    /// Asks whether the photo, voice recording or file `hash` of the
+    /// Note `note`, the selected one or one merged into it, goes.
     AskRemoveMedia {
         note: String,
         hash: String,
         made: Made,
     },
-    /// Removes the photo or recording asked about and keeps its text.
+    /// Removes the photo, recording or file asked about; nothing else
+    /// changes (obf-1234).
     RemoveMedia,
-    /// Removes the Transcript asked about, its recording removed before
-    /// (obf-1207).
-    RemoveTranscript,
     /// Asks whether the captured `detail` of the Note or Section `id`,
     /// the selected Note or one of its Sections, goes (ADR 0037).
     AskRemoveCaptured {
@@ -2378,26 +2365,9 @@ enum Action {
     },
     /// Removes the captured detail asked about; the capture time stays.
     RemoveCaptured,
-    /// Makes the Photo Text (`photo`) or Transcript of `hash` the text of
-    /// the Note `note`, the selected one or one merged into it, or adds
-    /// it on a line of its own after that text (`append`) (ADR 0025).
-    TakeOver {
-        note: String,
-        hash: String,
-        made: Made,
-        append: bool,
-    },
-    /// Removes the Photo Text (`photo`) or Transcript of `hash` of the
-    /// Note `note` while its file stays, without asking (#268); asks
-    /// first for the Transcript of a recording removed before
-    /// (obf-1207).
-    RemoveText {
-        note: String,
-        hash: String,
-        made: Made,
-    },
-    /// Reads the photo (`photo`) or transcribes the recording `hash` of
-    /// the Note `note` again.
+    /// Reads the photo or file, or transcribes the recording, `hash` of
+    /// the Note `note` again, its text appended to the Note's text as one
+    /// more block (obf-1234).
     Again {
         note: String,
         hash: String,
@@ -2602,6 +2572,10 @@ pub struct App {
     text_of: Option<String>,
     name: String,
     text_kinded: bool,
+    /// The shown Note's text as stored when [`App::carry_read_out`] last
+    /// looked, or when its field took it: what tells the blocks read out
+    /// of a file since (obf-1234).
+    text_taken: Option<String>,
     /// Whether its text is being edited: a formatted text shows its
     /// source in the field meanwhile, and as it reads otherwise (#127).
     text_editing: bool,
@@ -3495,6 +3469,7 @@ impl App {
             amend_wanted: None,
             text: String::new(),
             text_of: None,
+            text_taken: None,
             name: String::new(),
             text_kinded: false,
             text_editing: false,
@@ -4569,6 +4544,9 @@ impl App {
         backup_view::restore_answered(&self.store)?;
         self.welcome = None;
         (self.profile_defaults)(&self.store)?;
+        // Restored or synced in, texts earlier versions kept beside files
+        // go into their Notes now, as at a start (obf-1234).
+        Notes::new(&self.store).move_extracted_texts(&*self.wall)?;
         // Right after the first start: no What's new (#180), only the
         // version recorded. When that fails the start goes on, as at
         // launch.
@@ -8862,6 +8840,7 @@ impl App {
         if shown.map(|n| &n.id) != self.text_of.as_ref() {
             let stored = shown.map(|n| n.text.clone()).unwrap_or_default();
             self.text_of = shown.map(|n| n.id.clone());
+            self.text_taken = shown.map(|n| n.text.clone());
             self.text_kinded = kinded;
             self.put_typed(stored);
             // Its steps start as it opens (obf-1051).
@@ -8900,9 +8879,14 @@ impl App {
                     .entry(section.id.clone())
                     .or_insert_with(|| SectionField {
                         text: section.text.clone(),
+                        taken: section.text.clone(),
                         ..SectionField::default()
                     });
             }
+        }
+        // Read out of a file meanwhile, into the fields open (obf-1234).
+        if let Err(e) = self.carry_read_out() {
+            self.error = Some(e.to_string());
         }
         // "To full editor": the Note's text takes the keyboard (#142).
         if let Some(wanted) = self.edit_wanted.take()
@@ -9333,7 +9317,6 @@ impl App {
             _ => false,
         };
         let mut removable = HashSet::new();
-        let mut text_removable = HashSet::new();
         let mut remakeable = HashSet::new();
         let mut text_changeable = HashSet::new();
         let mut captured_removable = HashSet::new();
@@ -9359,16 +9342,15 @@ impl App {
             let note = (&p.note.id, &p.note.photos, &p.note.recordings);
             let merged = sections.iter().map(|s| (&s.id, &s.photos, &s.recordings));
             for (id, photos, recordings) in std::iter::once(note).chain(merged) {
-                let changes = self.store.may_change(id)?;
+                // Read out again only into a text that may take it
+                // (obf-1234).
+                let takes = text_changeable.contains(id) && self.store.may_change(id)?;
                 for hash in photos {
                     let key = (id.clone(), hash.clone());
                     if notes.may_remove_photo(id, hash)? {
                         removable.insert(key.clone());
                     }
-                    if notes.may_remove_photo_text(id, hash)? {
-                        text_removable.insert(key.clone());
-                    }
-                    if changes && notes.photo_bytes(hash).is_some() {
+                    if takes && notes.photo_bytes(hash).is_some() {
                         remakeable.insert(key);
                     }
                 }
@@ -9377,22 +9359,8 @@ impl App {
                     if notes.may_remove_recording(id, hash)? {
                         removable.insert(key.clone());
                     }
-                    if notes.may_remove_transcript(id, hash)? {
-                        text_removable.insert(key.clone());
-                    }
-                    if changes && notes.recording_bytes(hash).is_some() {
+                    if takes && notes.recording_bytes(hash).is_some() {
                         remakeable.insert(key);
-                    }
-                }
-            }
-            // The Transcripts of recordings removed while they stay
-            // (obf-1207): removed after asking, never made again.
-            let note = (&p.note.id, &p.note.removed_recordings);
-            let merged = sections.iter().map(|s| (&s.id, &s.removed_recordings));
-            for (id, removed) in std::iter::once(note).chain(merged) {
-                for hash in removed {
-                    if notes.may_remove_transcript(id, hash)? {
-                        text_removable.insert((id.clone(), hash.clone()));
                     }
                 }
             }
@@ -9401,16 +9369,13 @@ impl App {
             let note = (&p.note.id, &p.note.attachments);
             let merged = sections.iter().map(|s| (&s.id, &s.attachments));
             for (id, files) in std::iter::once(note).chain(merged) {
-                let changes = self.store.may_change(id)?;
+                let takes = text_changeable.contains(id) && self.store.may_change(id)?;
                 for file in files {
                     let key = (id.clone(), file.hash.clone());
                     if notes.may_remove_attachment(id, &file.hash)? {
                         removable.insert(key.clone());
                     }
-                    if notes.may_remove_attachment_text(id, &file.hash)? {
-                        text_removable.insert(key.clone());
-                    }
-                    if changes && file.kind().has_text() && notes.has_file(&file.hash) {
+                    if takes && file.kind().has_text() && notes.has_file(&file.hash) {
                         remakeable.insert(key);
                     }
                 }
@@ -9562,7 +9527,6 @@ impl App {
             mine,
             may,
             removable,
-            text_removable,
             remakeable,
             text_changeable,
             captured_removable,
@@ -11713,40 +11677,29 @@ impl App {
             Action::RemoveMedia => {
                 if let Some(Dialog::RemoveMedia { note, hash, made }) = self.dialog.take() {
                     // A sync while the dialog was open may have taken it
-                    // already.
-                    let mut into_text = false;
-                    if made == Made::Photo {
-                        if notes.may_remove_photo(&note, &hash)? {
-                            notes.remove_photo(&note, &hash)?;
-                            into_text = true;
-                        }
-                    } else if made == Made::File {
-                        if notes.may_remove_attachment(&note, &hash)? {
-                            notes.remove_attachment(&note, &hash)?;
-                        }
-                    } else if notes.may_remove_recording(&note, &hash)? {
-                        if self.playing.as_deref() == Some(hash.as_str()) {
-                            if let Some(player) = &mut self.player {
-                                player.stop();
+                    // already. Only the file goes (obf-1234).
+                    match made {
+                        Made::Photo => {
+                            if notes.may_remove_photo(&note, &hash)? {
+                                notes.remove_photo(&note, &hash)?;
                             }
-                            self.playing = None;
                         }
-                        // Its Transcript stays as it is (obf-1207).
-                        notes.remove_recording(&note, &hash)?;
-                    }
-                    // A photo's words went into the text (obf-1084): the
-                    // field shows them, a step Ctrl+Z takes back.
-                    if into_text && let Some(removed) = notes.by_id(&note)? {
-                        self.show_written(&note, removed.text);
-                    }
-                }
-            }
-            Action::RemoveTranscript => {
-                if let Some(Dialog::RemoveTranscript { note, hash }) = self.dialog.take() {
-                    // A sync while the dialog was open may have taken it
-                    // already.
-                    if notes.may_remove_transcript(&note, &hash)? {
-                        notes.remove_transcript(&note, &hash)?;
+                        Made::File => {
+                            if notes.may_remove_attachment(&note, &hash)? {
+                                notes.remove_attachment(&note, &hash)?;
+                            }
+                        }
+                        Made::Recording => {
+                            if notes.may_remove_recording(&note, &hash)? {
+                                if self.playing.as_deref() == Some(hash.as_str()) {
+                                    if let Some(player) = &mut self.player {
+                                        player.stop();
+                                    }
+                                    self.playing = None;
+                                }
+                                notes.remove_recording(&note, &hash)?;
+                            }
+                        }
                     }
                 }
             }
@@ -11757,74 +11710,6 @@ impl App {
             Action::RemoveCaptured => {
                 if let Some(Dialog::RemoveCaptured { id, detail }) = self.dialog.take() {
                     self.remove_captured(&id, detail)?;
-                }
-            }
-            Action::TakeOver {
-                note,
-                hash,
-                made,
-                append,
-            } => {
-                self.save_text()?;
-                let notes = Notes::new(&self.store);
-                let Some(target) = notes.by_id(&note)? else {
-                    return Ok(());
-                };
-                let texts = match made {
-                    Made::Photo => &target.photo_texts,
-                    Made::Recording => &target.transcripts,
-                    Made::File => &target.attachment_texts,
-                };
-                let Some(generated) = texts.get(&hash).filter(|g| !g.trim().is_empty()) else {
-                    return Ok(());
-                };
-                if !target.text_editable || !self.store.may_change(&note)? {
-                    return Ok(());
-                }
-                // As the phone joins them, escaped into a formatted text
-                // (ADR 0033).
-                let written = notes.take_over(&note, generated, append)?;
-                self.show_written(&note, written);
-            }
-            Action::RemoveText { note, hash, made } => {
-                self.save_text()?;
-                let notes = Notes::new(&self.store);
-                // Without its recording it cannot be made again: asked
-                // once, no step to undo (obf-1207).
-                let lone = made == Made::Recording
-                    && notes
-                        .by_id(&note)?
-                        .is_some_and(|n| n.removed_recordings.contains(&hash));
-                if lone {
-                    self.dialog = Some(Dialog::RemoveTranscript { note, hash });
-                    return Ok(());
-                }
-                // The text is kept for the undo, which writes it back.
-                let held = notes.by_id(&note)?.and_then(|n| {
-                    let texts = match made {
-                        Made::Photo => n.photo_texts,
-                        Made::Recording => n.transcripts,
-                        Made::File => n.attachment_texts,
-                    };
-                    texts.get(&hash).cloned()
-                });
-                let may = match made {
-                    Made::Photo => notes.may_remove_photo_text(&note, &hash)?,
-                    Made::Recording => notes.may_remove_transcript(&note, &hash)?,
-                    Made::File => notes.may_remove_attachment_text(&note, &hash)?,
-                };
-                if let Some(text) = held.filter(|_| may) {
-                    match made {
-                        Made::Photo => notes.remove_photo_text(&note, &hash)?,
-                        Made::Recording => notes.remove_transcript(&note, &hash)?,
-                        Made::File => notes.remove_attachment_text(&note, &hash)?,
-                    }
-                    self.undo = Some(Undo::Text {
-                        note,
-                        hash,
-                        made,
-                        text,
-                    });
                 }
             }
             Action::Again { note, hash, made } => {
@@ -14124,6 +14009,9 @@ impl App {
     /// each of its Sections' (#183); an emptied text goes back to what it
     /// was.
     fn save_text(&mut self) -> oldbrainfix_core::Result<()> {
+        // Text read out of a file meanwhile goes into the fields first, so
+        // the save keeps both it and what was typed (obf-1234).
+        self.carry_read_out()?;
         // What was typed into its Lines first, by anyone who may add them
         // (#141).
         self.lines.keep(&self.store, &*self.wall)?;
@@ -14678,6 +14566,68 @@ impl App {
         Ok(())
     }
 
+    /// Puts the blocks read out of a file ([`extracted_text`]) appended
+    /// to the stored text of the shown Note, or of a Section with a field,
+    /// since [`App::carry_read_out`] last looked after what the field
+    /// holds (obf-1234), as the phone's `_carryReadOut`: the next save
+    /// keeps both what was typed and them. A Note of a kind takes them
+    /// into its description. A block the field ends with already, as
+    /// after it took the stored text, is no news to it, nor is anything
+    /// but a block. No step for Undo of its own (obf-1051). Whether there
+    /// were any.
+    fn carry_read_out(&mut self) -> oldbrainfix_core::Result<bool> {
+        let notes = Notes::new(&self.store);
+        // What `stored` appended to `taken` that `field` lacks.
+        let news = |taken: &str, stored: &str, field: &str| {
+            let added = extracted_text::appended(taken, stored);
+            let held = text_boxes::strip(field);
+            (added.starts_with(extracted_text::SCISSORS)
+                && !held.trim_end().ends_with(added.as_str()))
+            .then_some(added)
+        };
+        let mut into_note = None;
+        if let Some(id) = &self.text_of
+            && let Some(note) = notes.by_id(id)?
+            && note.text_editable
+        {
+            let taken = self.text_taken.replace(note.text.clone());
+            if let Some(added) = taken.and_then(|t| news(&t, &note.text, &self.text)) {
+                self.text = extracted_text::append(&self.text, &added);
+                into_note = Some(added);
+            }
+        }
+        let mut into_sections = Vec::new();
+        for (id, field) in &mut self.section_texts {
+            let Some(section) = notes.section_by_id(id)? else {
+                continue;
+            };
+            if !section.text_editable {
+                continue;
+            }
+            let taken = std::mem::replace(&mut field.taken, section.text.clone());
+            if let Some(added) = news(&taken, &section.text, &field.text) {
+                field.text = extracted_text::append(&field.text, &added);
+                into_sections.push((id.clone(), added));
+            }
+        }
+        if into_note.is_none() && into_sections.is_empty() {
+            return Ok(false);
+        }
+        if let Some(steps) = &mut self.steps {
+            steps.carried(|typed| {
+                if let Some(added) = &into_note {
+                    typed.text = extracted_text::append(&typed.text, added);
+                }
+                for (id, added) in &into_sections {
+                    if let Some(text) = typed.sections.get_mut(id) {
+                        *text = extracted_text::append(text, added);
+                    }
+                }
+            });
+        }
+        Ok(true)
+    }
+
     /// The shown Note's text as typed: of a Note of a kind its name and
     /// its description joined (#188).
     fn typed_text(&self) -> String {
@@ -14685,16 +14635,6 @@ impl App {
             note_kinds::join(&self.name, &self.text)
         } else {
             self.text.clone()
-        }
-    }
-
-    /// Puts `written`, the text the Note or Section `note` has now, into
-    /// its field, or the next save would put the old one back (#183).
-    fn show_written(&mut self, note: &str, written: String) {
-        if self.text_of.as_deref() == Some(note) {
-            self.put_typed(written);
-        } else if let Some(field) = self.section_texts.get_mut(note) {
-            field.text = written;
         }
     }
 
@@ -16903,7 +16843,6 @@ impl App {
                         cache: &mut *cache,
                         store,
                         photos: &note.photos,
-                        texts: &note.photo_texts,
                     };
                     let boxes = (looks(&note.id), ticks);
                     read_part(ui, &t, part, shown, boxes, Some(&mut photos), actions);
@@ -16966,7 +16905,6 @@ impl App {
                             cache: &mut *cache,
                             store,
                             photos: &section.photos,
-                            texts: &section.photo_texts,
                         };
                         let boxes = (looks(&section.id), ticks);
                         read_part(ui, &t, part, shown, boxes, Some(&mut photos), actions);
@@ -20875,7 +20813,6 @@ impl App {
                                             cache: &mut *cache,
                                             store,
                                             photos: &section.photos,
-                                            texts: &section.photo_texts,
                                         }),
                                         adds_photo: false,
                                     };
@@ -20899,7 +20836,6 @@ impl App {
                                         cache: &mut *cache,
                                         store,
                                         photos: &section.photos,
-                                        texts: &section.photo_texts,
                                     };
                                     let spots = read_text::shown(ui, |ui| {
                                         text_marks_view::picture_label(
@@ -20962,21 +20898,9 @@ impl App {
                                 let beside = section.photos_beside();
                                 let media = Media {
                                     id: &section.id,
-                                    photos: (
-                                        &beside,
-                                        &section.removed_photos,
-                                        &section.photo_texts,
-                                    ),
-                                    recordings: (
-                                        &section.recordings,
-                                        &section.removed_recordings,
-                                        &section.transcripts,
-                                    ),
-                                    files: (
-                                        &section.attachments,
-                                        &section.removed_attachments,
-                                        &section.attachment_texts,
-                                    ),
+                                    photos: &beside,
+                                    recordings: &section.recordings,
+                                    files: &section.attachments,
                                 };
                                 let shown = (&mut *cache, &**store, offering);
                                 editor_media(
@@ -21058,7 +20982,6 @@ impl App {
                                 cache: &mut *cache,
                                 store,
                                 photos: &note.photos,
-                                texts: &note.photo_texts,
                             };
                             let spots = read_text::shown(ui, |ui| {
                                 text_marks_view::picture_label(
@@ -21141,7 +21064,6 @@ impl App {
                                 cache: &mut *cache,
                                 store,
                                 photos: &note.photos,
-                                texts: &note.photo_texts,
                             }),
                             adds_photo: true,
                         };
@@ -21253,28 +21175,14 @@ impl App {
                     true => note.photos.clone(),
                     false => note.photos_beside(),
                 };
-                let media = [
-                    &beside,
-                    &note.recordings,
-                    &note.removed_photos,
-                    &note.removed_recordings,
-                ];
-                let files = !note.attachments.is_empty() || !note.removed_attachments.is_empty();
-                if media.iter().any(|m| !m.is_empty()) || files {
+                if !beside.is_empty() || !note.recordings.is_empty() || !note.attachments.is_empty()
+                {
                     embossed(ui, tones, false, None, |ui| {
                         let media = Media {
                             id: &note.id,
-                            photos: (&beside, &note.removed_photos, &note.photo_texts),
-                            recordings: (
-                                &note.recordings,
-                                &note.removed_recordings,
-                                &note.transcripts,
-                            ),
-                            files: (
-                                &note.attachments,
-                                &note.removed_attachments,
-                                &note.attachment_texts,
-                            ),
+                            photos: &beside,
+                            recordings: &note.recordings,
+                            files: &note.attachments,
                         };
                         let shown = (&mut *cache, &**store, offering);
                         editor_media(
@@ -22012,9 +21920,10 @@ impl App {
                             },
                         );
                         let text = ui.visuals().text_color();
+                        // The text read out of it stays (obf-1234), as the
+                        // phone says.
                         let detail = match made {
-                            Made::File => t.remove_attachment_detail(),
-                            Made::Photo => t.remove_media_detail(),
+                            Made::File | Made::Photo => t.remove_attachment_detail(),
                             Made::Recording => t.remove_recording_detail(),
                         };
                         ui.label(RichText::new(detail).color(text));
@@ -22022,18 +21931,6 @@ impl App {
                             cancel(ui, &t, actions);
                             if destructive(ui, t.remove()) {
                                 actions.push(Action::RemoveMedia);
-                            }
-                        });
-                    }
-                    Dialog::RemoveTranscript { .. } => {
-                        title(ui, t.remove_transcript_question());
-                        let text = ui.visuals().text_color();
-                        let detail = t.remove_lone_transcript_detail();
-                        ui.label(RichText::new(detail).color(text));
-                        ui.horizontal(|ui| {
-                            cancel(ui, &t, actions);
-                            if destructive(ui, t.remove()) {
-                                actions.push(Action::RemoveTranscript);
                             }
                         });
                     }
@@ -29076,23 +28973,18 @@ fn frog_badge(
     });
 }
 
-/// The photos and voice recordings of the Note `id`, or of a Note merged
-/// into it, each as `(shown, removed, texts)`.
+/// The photos, voice recordings and Attachments (#267) of the Note `id`,
+/// or of a Note merged into it.
 struct Media<'a> {
     id: &'a str,
-    photos: (&'a [String], &'a [String], &'a BTreeMap<String, String>),
-    recordings: (&'a [String], &'a [String], &'a BTreeMap<String, String>),
-    /// Its Attachments (#267).
-    files: (
-        &'a [Attachment],
-        &'a [Attachment],
-        &'a BTreeMap<String, String>,
-    ),
+    photos: &'a [String],
+    recordings: &'a [String],
+    files: &'a [Attachment],
 }
 
-/// What the editor may offer under the photos and recordings it shows
-/// and their texts: the Transcripts are made again by `transcriber`,
-/// the Photo Texts by `reader`, each one given only while it can.
+/// What the editor may offer under the photos, recordings and files it
+/// shows: the Transcripts are made again by `transcriber`, the Photo
+/// Texts by `reader`, each one given only while it can.
 struct Offering<'a> {
     view: &'a View,
     transcriber: Option<&'a Enricher>,
@@ -29103,7 +28995,7 @@ struct Offering<'a> {
 
 impl Offering<'_> {
     /// What shows under the photo, recording or file `hash` of the Note
-    /// or Section `id` (ADR 0020, ADR 0025).
+    /// or Section `id` (ADR 0020, obf-1234).
     fn offers(&self, id: &str, hash: &str, made: Made) -> Offers {
         let key = (id.to_string(), hash.to_string());
         let engine = match made {
@@ -29112,8 +29004,6 @@ impl Offering<'_> {
             Made::File => self.files,
         };
         Offers {
-            take_over: self.view.text_changeable.contains(id),
-            remove_text: self.view.text_removable.contains(&key),
             again: engine
                 .filter(|_| self.view.remakeable.contains(&key))
                 .map(|e| e.busy_with(hash)),
@@ -29122,11 +29012,10 @@ impl Offering<'_> {
     }
 }
 
-/// What the editor shows of `media`: the photos with their Photo Texts,
-/// the recordings with their play buttons and playback `speed` while
-/// `can_play`, the texts of those removed where the files were
-/// (ADR 0020), and under each text and file the buttons `offering`
-/// gives (ADR 0025).
+/// What the editor shows of `media`: the photos, the recordings with
+/// their play buttons and playback `speed` while `can_play`, and the
+/// files, under each the buttons `offering` gives: read again into the
+/// text and remove (obf-1234).
 fn editor_media(
     ui: &mut Ui,
     t: &L10n,
@@ -29136,39 +29025,28 @@ fn editor_media(
     actions: &mut Vec<Action>,
 ) {
     let id = media.id;
-    let (photos, removed_photos, photo_texts) = media.photos;
-    let (recordings, removed_recordings, transcripts) = media.recordings;
     let ask = |hash: String, made: Made| Action::AskRemoveMedia {
         note: id.to_string(),
         hash,
         made,
     };
-    let text = |asked: Generated, made: Made| {
-        let note = id.to_string();
-        match asked {
-            Generated::TakeOver { hash, append } => Action::TakeOver {
-                note,
-                hash,
-                made,
-                append,
-            },
-            Generated::Remove(hash) => Action::RemoveText { note, hash, made },
-            Generated::Again(hash) => Action::Again { note, hash, made },
-        }
+    let again = |hash: String, made: Made| Action::Again {
+        note: id.to_string(),
+        hash,
+        made,
     };
     let photo_offers = |hash: &str| offering.offers(id, hash, Made::Photo);
-    match media_view::photos(ui, t, (cache, store), photos, photo_texts, &photo_offers) {
+    match media_view::photos(ui, t, (cache, store), media.photos, &photo_offers) {
         Some(Photo::View(hash)) => actions.push(Action::ViewPhoto(hash)),
         Some(Photo::Remove(hash)) => actions.push(ask(hash, Made::Photo)),
-        Some(Photo::Text(asked)) => actions.push(text(asked, Made::Photo)),
+        Some(Photo::Again(hash)) => actions.push(again(hash, Made::Photo)),
         Some(Photo::Out(hash, out)) => actions.push(Action::PhotoOut(hash, out)),
         None => {}
     }
     let asked = media_view::recordings(
         ui,
         t,
-        recordings,
-        transcripts,
+        media.recordings,
         (playing, transcribing, speed),
         (can_play, true),
         &|hash| offering.offers(id, hash, Made::Recording),
@@ -29176,19 +29054,9 @@ fn editor_media(
     match asked {
         Some(Recording::Play(hash)) => actions.push(Action::Play(hash)),
         Some(Recording::Remove(hash)) => actions.push(ask(hash, Made::Recording)),
-        Some(Recording::Text(asked)) => actions.push(text(asked, Made::Recording)),
+        Some(Recording::Again(hash)) => actions.push(again(hash, Made::Recording)),
         Some(Recording::Speed(speed)) => actions.push(Action::Speed(speed)),
         None => {}
-    }
-    if let Some((photo, asked)) = media_view::removed_texts(
-        ui,
-        t,
-        (removed_photos, photo_texts),
-        (removed_recordings, transcripts),
-        &|hash, photo| offering.offers(id, hash, made_of(photo)),
-        true,
-    ) {
-        actions.push(text(asked, made_of(photo)));
     }
     // Its files after them (#267).
     let file_offers = |hash: &str| offering.offers(id, hash, Made::File);
@@ -29197,14 +29065,9 @@ fn editor_media(
             actions.push(Action::OpenAttachment(id.to_string(), hash));
         }
         Some(attachment_view::Asked::Remove(hash)) => actions.push(ask(hash, Made::File)),
-        Some(attachment_view::Asked::Text(asked)) => actions.push(text(asked, Made::File)),
+        Some(attachment_view::Asked::Again(hash)) => actions.push(again(hash, Made::File)),
         None => {}
     }
-}
-
-/// A photo's (`photo`) or a recording's text.
-fn made_of(photo: bool) -> Made {
-    if photo { Made::Photo } else { Made::Recording }
 }
 
 /// What a card needs to show its photos and recordings.
@@ -31334,28 +31197,18 @@ fn found_in(note: &Note, sections: &[Section], texts: bool) -> u64 {
     let names = |files: &[oldbrainfix_core::Attachment]| -> Vec<String> {
         files.iter().map(|f| f.name.clone()).collect()
     };
-    let part = |text: &str, media: [&BTreeMap<String, String>; 3], files: Vec<String>| {
-        Id::unique((text, media, files)).value()
-    };
-    let mut keys = vec![
-        u64::from(texts),
-        part(
-            &note.text,
-            [&note.transcripts, &note.photo_texts, &note.attachment_texts],
-            names(&note.attachments),
-        ),
-    ];
+    let part = |text: &str, files: Vec<String>| Id::unique((text, files)).value();
+    let mut keys = vec![u64::from(texts), part(&note.text, names(&note.attachments))];
     for s in sections {
-        let media = [&s.transcripts, &s.photo_texts, &s.attachment_texts];
-        keys.push(part(&s.text, media, names(&s.attachments)));
+        keys.push(part(&s.text, names(&s.attachments)));
     }
     Id::unique(keys).value()
 }
 
 /// Where `finding` lies as [`find_marks::Current`] names it: in the text
 /// of `note` or of one of its `sections` as it is drawn, a text's
-/// source, a Transcript, a Photo Text, an Attachment Text or a file's
-/// name; with `split`, the Note's own text as its name and description
+/// source or a file's name; none in a Transcript, Photo Text or
+/// Attachment Text, which shows only in the text (obf-1234); with `split`, the Note's own text as its name and description
 /// are drawn apart (#188).
 fn finding_text(
     note: &Note,
@@ -31385,14 +31238,9 @@ fn finding_text(
         Some(id) => Some(sections.iter().find(|s| &s.id == id)?),
         None => None,
     };
-    let (text, transcripts, photo_texts, attachment_texts) = match section {
-        Some(s) => (&s.text, &s.transcripts, &s.photo_texts, &s.attachment_texts),
-        None => (
-            &note.text,
-            &note.transcripts,
-            &note.photo_texts,
-            &note.attachment_texts,
-        ),
+    let text = match section {
+        Some(s) => &s.text,
+        None => &note.text,
     };
     let files = match section {
         Some(s) => s.attachments.iter(),
@@ -31401,9 +31249,9 @@ fn finding_text(
     let key = finding.key.as_str();
     let said = match finding.part {
         FindingPart::Text => text.as_str(),
-        FindingPart::Transcript => transcripts.get(key)?.as_str(),
-        FindingPart::PhotoText => photo_texts.get(key)?.as_str(),
-        FindingPart::AttachmentText => attachment_texts.get(key)?.as_str(),
+        FindingPart::Transcript | FindingPart::PhotoText | FindingPart::AttachmentText => {
+            return None;
+        }
         FindingPart::FileName => files.into_iter().find(|f| f.hash == key)?.name.as_str(),
     };
     Some(at(said, finding.start))
@@ -31520,21 +31368,23 @@ fn read_photos(
 #[derive(Debug, Clone, Default)]
 struct SectionField {
     text: String,
+    /// Its text as stored when [`App::carry_read_out`] last looked, or
+    /// when the field was made (obf-1234).
+    taken: String,
     editing: bool,
     focus: bool,
     select: Option<(usize, usize)>,
 }
 
-/// The text of a Note or Section and its photos and voice recordings,
-/// each as `(shown, removed, texts)`.
+/// The text of a Note or Section and its photos and voice recordings.
 struct Part<'a> {
     id: &'a str,
     text: &'a str,
     format: &'a str,
     /// The scope of the grammar a Code text is coloured by (obf-1036).
     language: Option<&'a str>,
-    photos: (&'a [String], &'a [String], &'a BTreeMap<String, String>),
-    recordings: (&'a [String], &'a [String], &'a BTreeMap<String, String>),
+    photos: &'a [String],
+    recordings: &'a [String],
 }
 
 impl<'a> Part<'a> {
@@ -31544,12 +31394,8 @@ impl<'a> Part<'a> {
             text: &note.text,
             format: &note.text_format,
             language: note.code_language.as_deref(),
-            photos: (&note.photos, &note.removed_photos, &note.photo_texts),
-            recordings: (
-                &note.recordings,
-                &note.removed_recordings,
-                &note.transcripts,
-            ),
+            photos: &note.photos,
+            recordings: &note.recordings,
         }
     }
 
@@ -31559,22 +31405,15 @@ impl<'a> Part<'a> {
             text: &section.text,
             format: &section.text_format,
             language: None,
-            photos: (
-                &section.photos,
-                &section.removed_photos,
-                &section.photo_texts,
-            ),
-            recordings: (
-                &section.recordings,
-                &section.removed_recordings,
-                &section.transcripts,
-            ),
+            photos: &section.photos,
+            recordings: &section.recordings,
         }
     }
 }
 
 /// The text, photos and recordings of a Note or Section in full on a
-/// card (#114), with their Transcripts and Photo Texts; the photos shown
+/// card (#114), what was read out of them in the text (obf-1234); the
+/// photos shown
 /// with where they lie, those placed in its text among them (obf-1183),
 /// the others under it.
 fn whole(
@@ -31584,13 +31423,12 @@ fn whole(
     (cache, store, transcribing): ShownMedia,
     (look, marks, words): (&BoxLook, &mut Spots, &mut Vec<egui::Rect>),
 ) -> Vec<(String, egui::Rect)> {
-    let (photos, removed, texts) = part.photos;
+    let photos = part.photos;
     let mut placed = TextPhotos {
         t: *t,
         cache: &mut *cache,
         store,
         photos,
-        texts,
     };
     card_words(ui, words, |ui| {
         card_text(
@@ -31612,7 +31450,7 @@ fn whole(
         ui,
         t,
         (cache, store),
-        (&beside, removed, texts),
+        &beside,
         part.recordings,
         transcribing,
     ));
@@ -31655,19 +31493,6 @@ fn card_text(
             Some(photos),
         ));
     }
-}
-
-/// Whether `note`, without words, goes by a Photo Text of a photo it
-/// still shows (obf-1049), which its compact card shows nowhere else; the
-/// Texts of its recordings and of its removed photos show on it already.
-/// The phone's `_namedByPhoto`.
-fn named_by_photo(note: &Note) -> bool {
-    let words = |text: Option<&String>| text.is_some_and(|t| !t.trim().is_empty());
-    let heard = |hashes: &[String]| hashes.iter().any(|h| words(note.transcripts.get(h)));
-    note.visible_text().trim().is_empty()
-        && !heard(&note.recordings)
-        && !heard(&note.removed_recordings)
-        && note.photos.iter().any(|h| words(note.photo_texts.get(h)))
 }
 
 /// How the tables of the Note or Section `id` show on its card
@@ -31783,10 +31608,11 @@ fn finding_job(ui: &Ui, t: &L10n, finding: &Finding) -> egui::text::LayoutJob {
     let mut job = egui::text::LayoutJob::default();
     let what = match finding.part {
         FindingPart::Text => None,
-        FindingPart::Transcript => Some(t.transcript_label()),
-        FindingPart::PhotoText => Some(t.photo_text_label()),
-        FindingPart::FileName => Some(t.attachment()),
-        FindingPart::AttachmentText => Some(t.attachment_text_label()),
+        // By the file it was read out of, as the phone's icon says
+        // (obf-1234).
+        FindingPart::Transcript => Some(t.voice_recording()),
+        FindingPart::PhotoText => Some(t.photo()),
+        FindingPart::FileName | FindingPart::AttachmentText => Some(t.attachment()),
     };
     if let Some(what) = what {
         let small = FontId::proportional(theme::content(ui, 12.0));
@@ -32122,12 +31948,8 @@ fn note_card(
                                 let spots = (boxes, &mut marks, &mut words);
                                 shown.extend(whole(ui, t, part, media, spots));
                             }
-                            let files = (
-                                note.attachments.as_slice(),
-                                note.removed_attachments.as_slice(),
-                                &note.attachment_texts,
-                            );
-                            let drawn = attachment_view::card_files(ui, t, files, false, alone);
+                            let drawn =
+                                attachment_view::card_files(ui, t, &note.attachments, alone);
                             files_shown
                                 .extend(drawn.into_iter().map(|(f, r)| (note.id.clone(), f, r)));
                             // Each part's Capture Context under its text (#170).
@@ -32143,12 +31965,8 @@ fn note_card(
                                 let boxes = look.boxes.look(part.id);
                                 let into = (boxes, &mut spots, &mut words);
                                 shown.extend(whole(ui, t, part, media, into));
-                                let files = (
-                                    section.attachments.as_slice(),
-                                    section.removed_attachments.as_slice(),
-                                    &section.attachment_texts,
-                                );
-                                let drawn = attachment_view::card_files(ui, t, files, false, false);
+                                let drawn =
+                                    attachment_view::card_files(ui, t, &section.attachments, false);
                                 files_shown.extend(
                                     drawn.into_iter().map(|(f, r)| (section.id.clone(), f, r)),
                                 );
@@ -32246,13 +32064,7 @@ fn note_card(
                         return;
                     }
                     card_glance_lines(ui, look.glance);
-                    // Without words it shows what it holds instead, named by
-                    // the first line of a photo's text when it has one
-                    // (obf-1049).
-                    if named_by_photo(note) {
-                        let name = RichText::new(note.shown_name()).size(16.0).color(text);
-                        ui.add(egui::Label::new(name).truncate());
-                    }
+                    // Without words it shows what it holds instead.
                     if !note.photos.is_empty() {
                         media_view::thumbnails(ui, t, photos, store, &note.photos, 64.0, 3);
                     }
@@ -32260,26 +32072,12 @@ fn note_card(
                         ui,
                         t,
                         &note.recordings,
-                        &note.transcripts,
                         (None, transcribing, 1.0),
                         (false, false),
                         &|_| Offers::default(),
                     );
-                    media_view::removed_texts(
-                        ui,
-                        t,
-                        (&note.removed_photos, &note.photo_texts),
-                        (&note.removed_recordings, &note.transcripts),
-                        &|_, _| Offers::default(),
-                        false,
-                    );
                     // Its files (#267): one alone is the card, titled by its name.
-                    let files = (
-                        note.attachments.as_slice(),
-                        note.removed_attachments.as_slice(),
-                        &note.attachment_texts,
-                    );
-                    let drawn = attachment_view::card_files(ui, t, files, true, alone);
+                    let drawn = attachment_view::card_files(ui, t, &note.attachments, alone);
                     files_shown.extend(drawn.into_iter().map(|(f, r)| (note.id.clone(), f, r)));
                 });
                 ui.allocate_ui_with_layout(
@@ -32878,11 +32676,16 @@ fn next_lines(text: &str, from: usize) -> Option<(usize, usize)> {
 }
 
 /// Where the first line a compact card shows of `text` lies, in bytes:
-/// [`first_line`], or, a formatted text opening with a code block, the
-/// first line with words after its opening fence, which shows nothing
-/// (#212).
+/// [`first_line`] after the header of a block read out of a file the
+/// text starts with ([`extracted_text::name_start`], obf-1234), or, a
+/// formatted text opening with a code block, the first line with words
+/// after its opening fence, which shows nothing (#212).
 fn card_first_line(text: &str, formatted: bool) -> Option<(usize, usize)> {
-    let line = first_line(text)?;
+    let from = extracted_text::name_start(text);
+    let (a, b) = text.get(from..).and_then(first_line)?;
+    // The line itself without the blanks it ends with.
+    let b = a + text.get(from + a..from + b)?.trim_end().len();
+    let line = (from + a, from + b);
     if formatted
         && let Some(block) = markdown::parsed(text).get(markdown::line_at(text, line.0))
         && block

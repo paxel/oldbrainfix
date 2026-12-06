@@ -2,9 +2,9 @@
   "notes": [
     {
       "id": "note:00000000000000000000000000000001",
-      "text": "Trip a☐󠁵󠁸󠁰󠀰󠁿passport\n✅️󠁰󠀰󠁶󠁫󠁿 tickets \n☐󠀹󠁦󠀵󠁦󠁿 charger ☐󠁳󠁦󠁡󠁩󠁿\n❌󠁪󠀹󠀰󠁰󠁿 from a photo",
-      "shown": "Trip a✅passport\n✅ tickets \n☐ charger ❌\n❌ from a photo",
-      "visible": "Trip a✅passport\n✅ tickets \n☐ charger ❌\n❌ from a photo",
+      "text": "Trip a☐󠁵󠁸󠁰󠀰󠁿passport\n✅️󠁰󠀰󠁶󠁫󠁿 tickets \n☐󠀹󠁦󠀵󠁦󠁿 charger ☐󠁳󠁦󠁡󠁩󠁿\n\n-----8<--------\n# Extracted text\n❌󠁪󠀹󠀰󠁰󠁿 from a photo",
+      "shown": "Trip a✅passport\n✅ tickets \n☐ charger ❌\n\n-----8<--------\n# Extracted text\n❌ from a photo",
+      "visible": "Trip a✅passport\n✅ tickets \n☐ charger ❌\n\n-----8<--------\n# Extracted text\n❌ from a photo",
       "boxes": [
         {
           "id": "uxp0",
@@ -100,11 +100,11 @@
           "id": "j90p",
           "state": "failed",
           "starting": "failed",
-          "start": 39,
-          "end": 40,
-          "sourceStart": 60,
-          "idStart": 61,
-          "sourceEnd": 66,
+          "start": 73,
+          "end": 74,
+          "sourceStart": 94,
+          "idStart": 95,
+          "sourceEnd": 100,
           "last": null,
           "history": []
         }

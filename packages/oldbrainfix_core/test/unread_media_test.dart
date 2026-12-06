@@ -49,12 +49,18 @@ List<String> _seed(Notes notes, int n) {
       recordings: [voice(n + 2 + i)],
     );
     final (p, r) = (note.photos.single, note.recordings.single);
+    if (kind == 'removed text') {
+      // As versions before obf-1234 kept a text beside, then removed it.
+      for (final field in [NoteKeys.ocr(p), NoteKeys.transcript(r)]) {
+        notes.store
+          ..append(note.id, field, 'Text')
+          ..append(note.id, field, null);
+      }
+      continue;
+    }
     notes.setPhotoText(note.id, p, 'Text');
     notes.setTranscript(note.id, r, 'Words');
-    if (kind == 'removed text') {
-      notes.removePhotoText(note.id, p);
-      notes.removeTranscript(note.id, r);
-    } else if (kind == 'removed') {
+    if (kind == 'removed') {
       notes.removePhoto(note.id, p);
       notes.removeRecording(note.id, r);
     }
@@ -150,7 +156,7 @@ void main() {
   });
 
   test('a removal of a text not read yet, written by one who may not, '
-      'leaves the photo and recording waiting', () {
+      'leaves the photo and recording waiting for the owner\'s Device', () {
     final clock = ticking();
     final ann = Store.inMemory(clock: clock)..applyProfileDefaults(name: 'Ann');
     final ben = Store.inMemory(clock: clock)..applyProfileDefaults(name: 'Ben');
@@ -167,13 +173,14 @@ void main() {
     ben.append(note.id, NoteKeys.ocr(note.photos.single), null);
     ben.append(note.id, NoteKeys.transcript(note.recordings.single), null);
     syncAll(ben, ann);
-    for (final store in [ann, ben]) {
-      expect(Notes(store).unreadPhotos(), [
-        (noteId: note.id, hash: note.photos.single),
-      ]);
-      expect(Notes(store).untranscribed(), [
-        (noteId: note.id, hash: note.recordings.single),
-      ]);
-    }
+    expect(Notes(ann).unreadPhotos(), [
+      (noteId: note.id, hash: note.photos.single),
+    ]);
+    expect(Notes(ann).untranscribed(), [
+      (noteId: note.id, hash: note.recordings.single),
+    ]);
+    // Ben's Device does not read them into Ann's Note (obf-1234).
+    expect(Notes(ben).unreadPhotos(), isEmpty);
+    expect(Notes(ben).untranscribed(), isEmpty);
   });
 }

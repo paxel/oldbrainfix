@@ -74,3 +74,7 @@ A version before this one ignores both fields: its Notes show without the files,
 - A file another Device attached arrives with the next sync that brings its bytes; until then the Note lists it without them (`Notes.fileBytes` gives null, `Notes::has_file` false).
 - A file that went into a Pack without its bytes but with its text arrives with its text and without its name.
 - A large scanned PDF attached on a phone has no text until a computer has read it; with no computer, it has none.
+
+## The text goes into the Note (obf-1234)
+
+Amended by obf-1234 (ADR 0025): the Attachment Text no longer stays next to the file. It goes into the Note's own text under the `-----8<--------` / `# Extracted text` header as soon as it is read, tidied as before (`FileTexts.tidy`, `file_text::tidy`), and `fileText:<hash>` is set to null, which now means read. A file is removed on its own, with or without a text (ADR 0020), and nothing can remove a text beside it any more. A PDF added to an empty Note thus gives the Note its text, name and calendar entry. A Member's Device no longer adds an Attachment Text to another person's Note: one it writes there is ignored, as any other edit of that Note (ADR 0025). Texts kept beside files by versions before are moved into the Note's text once.

@@ -18,8 +18,8 @@ final talk = Uint8List.fromList([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 1]);
 final hum = Uint8List.fromList([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 2]);
 final mumble = Uint8List.fromList([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 3]);
 
-/// A text in a format this version does not know.
-const _future = '{"format":"x-future","text":"# Shopping"}';
+/// [text] as a block read out of a file goes into a plain Note's text.
+String block(String text) => ExtractedText.block(TextFormats.plain, text);
 
 void main() {
   late Store store;
@@ -76,8 +76,8 @@ void main() {
     expect(find.byType(NoteEditorScreen), findsOneWidget);
   }
 
-  /// A Note with [text], a photo with a Photo Text, a recording with a
-  /// Transcript and one where no words were heard.
+  /// A Note with [text], a photo whose Photo Text went into its text, a
+  /// recording whose Transcript did, and one where no words were heard.
   Note mixed([String text = 'doctor']) {
     final captured = notes.capture(
       text,
@@ -105,21 +105,33 @@ void main() {
   }
 
   group('in the Note editor', () {
+    testWidgets('the texts read out are in the Note\'s text, none beside '
+        'its files (obf-1234)', (tester) async {
+      final note = mixed();
+      await start(tester);
+      await edit(tester, note.id);
+      expect(
+        await field(tester),
+        'doctor\n\n${block('Room 12')}\n\n'
+        '${block('Bring the insurance card')}',
+      );
+      for (final hash in [...note.photos, ...note.recordings]) {
+        for (final name in ['replace-text', 'append-text', 'remove-text']) {
+          expect(key(name, hash), findsNothing, reason: name);
+        }
+      }
+      expect(find.text('No words heard.'), findsNothing);
+    });
+
     testWidgets('the actions stand side by side as outlined buttons, '
         'Remove filled on the error colour (obf-1107)', (tester) async {
       final note = mixed();
       final spoken = note.recordings.first;
       await start(tester);
       await edit(tester, note.id);
-      await seek(tester, key('remove-text', spoken));
-      for (final name in ['replace-text', 'append-text', 'again']) {
-        expect(
-          tester.widget(key(name, spoken)),
-          isA<OutlinedButton>(),
-          reason: name,
-        );
-      }
-      final remove = key('remove-text', spoken);
+      await seek(tester, key('remove', spoken));
+      expect(tester.widget(key('again', spoken)), isA<OutlinedButton>());
+      final remove = key('remove', spoken);
       expect(
         tester
             .widget<Material>(
@@ -130,196 +142,40 @@ void main() {
             .color,
         Theme.of(tester.element(remove)).colorScheme.error,
       );
-      // Side by side where they fit, wrapping: one Wrap holds them all.
+      // Side by side where they fit, wrapping: one Wrap holds them both.
       final row = find.ancestor(of: remove, matching: find.byType(Wrap));
       expect(row, findsOneWidget);
-      for (final name in ['replace-text', 'append-text', 'again']) {
-        expect(
-          find.descendant(of: row, matching: key(name, spoken)),
-          findsOneWidget,
-          reason: name,
-        );
-      }
-    });
-
-    testWidgets('Replace makes the Transcript the Note text', (tester) async {
-      final note = mixed();
-      await start(tester);
-      await edit(tester, note.id);
-      await tap(tester, key('replace-text', note.recordings.first));
-
-      expect(notes.byId(note.id)!.text, 'Bring the insurance card');
-      expect(await field(tester), 'Bring the insurance card');
-      // Leaving writes nothing more.
-      final entries = store.history(note.id).length;
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(store.history(note.id).length, entries);
-    });
-
-    testWidgets('Append adds the Photo Text on a line of its own', (
-      tester,
-    ) async {
-      final note = mixed('doctor  ');
-      await start(tester);
-      await edit(tester, note.id);
-      await tap(tester, key('append-text', note.photos.single));
-
-      expect(notes.byId(note.id)!.text, 'doctor\nRoom 12');
-      expect(await field(tester), 'doctor\nRoom 12');
-    });
-
-    testWidgets('Append into a formatted Note writes the Transcript '
-        'escaped, so it reads as itself', (tester) async {
-      final captured = notes.capture(
-        '**doctor**',
-        format: TextFormats.markdown,
-        recordings: [talk],
+      expect(
+        find.descendant(of: row, matching: key('again', spoken)),
+        findsOneWidget,
       );
-      notes.setTranscript(
-        captured.id,
-        captured.recordings.single,
-        'Bring *2* cards',
-      );
-      await start(tester);
-      await edit(tester, captured.id);
-      await tap(tester, key('append-text', captured.recordings.single));
-
-      final note = notes.byId(captured.id)!;
-      expect(note.text, '**doctor**\nBring \\*2\\* cards');
-      expect(note.textFormat, TextFormats.markdown);
-      expect(note.visibleText, 'doctor\nBring *2* cards');
-      expect(await field(tester), '**doctor**\nBring \\*2\\* cards');
     });
 
-    testWidgets('Append saves what was typed first', (tester) async {
-      final note = mixed();
-      await start(tester);
-      await edit(tester, note.id);
-      await tester.enterText(find.byType(TextField).first, 'dentist');
-      await tap(tester, key('append-text', note.recordings.first));
-
-      expect(notes.byId(note.id)!.text, 'dentist\nBring the insurance card');
-    });
-
-    testWidgets('Append to a Note without text gives it the Transcript', (
+    testWidgets('Transcribe again appends one more block, the earlier one '
+        'staying as edited; the field shows it and leaving keeps it', (
       tester,
     ) async {
       final note = mixed('');
-      await start(tester);
-      await edit(tester, note.id);
-      await tap(tester, key('append-text', note.recordings.first));
-
-      expect(notes.byId(note.id)!.text, 'Bring the insurance card');
-    });
-
-    testWidgets('no Replace or Append where no words were heard', (
-      tester,
-    ) async {
-      final note = mixed();
-      await start(tester);
-      await edit(tester, note.id);
-      final silent = note.recordings.last;
-      await seek(tester, find.text('No words heard.'));
-      expect(key('replace-text', silent), findsNothing);
-      expect(key('append-text', silent), findsNothing);
-      expect(key('remove-text', silent), findsNothing);
-      expect(key('again', silent), findsOneWidget);
-    });
-
-    testWidgets('no Replace or Append for a text in an unknown format', (
-      tester,
-    ) async {
-      final note = mixed();
-      store.append(note.id, NoteKeys.text, _future);
-      await start(tester);
-      await edit(tester, note.id);
       final spoken = note.recordings.first;
-      await seek(tester, key('remove-text', spoken));
-      expect(key('replace-text', spoken), findsNothing);
-      expect(key('append-text', spoken), findsNothing);
-      expect(key('replace-text', note.photos.single), findsNothing);
-    });
-
-    testWidgets('Remove removes the Transcript without asking and keeps the '
-        'recording; only "again" stays', (tester) async {
-      final note = mixed();
-      final spoken = note.recordings.first;
-      await start(tester);
-      await edit(tester, note.id);
-      await tap(tester, key('remove-text', spoken));
-      expect(find.byType(AlertDialog), findsNothing);
-
-      final after = notes.byId(note.id)!;
-      expect(after.recordings, note.recordings);
-      expect(after.removedTranscripts, [spoken]);
-      expect(find.text('Bring the insurance card'), findsNothing);
-      await seek(tester, key('again', spoken));
-      // The silent one still says so; the removed one says nothing.
-      await seek(tester, find.text('No words heard.'));
-      expect(find.text('No words heard.'), findsOneWidget);
-      expect(key('replace-text', spoken), findsNothing);
-      expect(key('append-text', spoken), findsNothing);
-      expect(key('remove-text', spoken), findsNothing);
-      expect(key('again', spoken), findsOneWidget);
-      // The recording keeps its own Remove (obf-1207).
-      expect(key('remove', spoken), findsOneWidget);
-    });
-
-    testWidgets('the announcement at the top brings a removed Photo Text '
-        'back, as it was (#268)', (tester) async {
-      final note = mixed();
-      final photo = note.photos.single;
-      await start(tester);
-      await edit(tester, note.id);
-      await tap(tester, key('remove-text', photo));
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(notes.byId(note.id)!.photoTexts, isEmpty);
-      expect(find.text('Room 12'), findsNothing);
-
-      await tap(tester, find.text('Photo Text removed'));
-      expect(notes.byId(note.id)!.photoTexts, {photo: 'Room 12'});
-      expect(notes.byId(note.id)!.removedPhotoTexts, isEmpty);
-      await seek(tester, find.text('Room 12'));
-      expect(find.text('Room 12'), findsOneWidget);
-    });
-
-    testWidgets('the undo leaves a Transcript made again meanwhile', (
-      tester,
-    ) async {
-      final note = mixed();
-      final spoken = note.recordings.first;
-      await start(tester);
-      await edit(tester, note.id);
-      await tap(tester, key('remove-text', spoken));
-      notes.setTranscript(note.id, spoken, 'Bring the card');
-      await tap(tester, find.text('Transcript removed'));
-      expect(notes.byId(note.id)!.transcripts[spoken], 'Bring the card');
-    });
-
-    testWidgets('Transcribe again brings a removed Transcript back', (
-      tester,
-    ) async {
-      final note = mixed();
-      final spoken = note.recordings.first;
-      notes.removeTranscript(note.id, spoken);
       speech.transcripts[1] = 'Bring the card';
       await start(tester);
       expect(speech.transcribed, isEmpty, reason: 'not on its own');
       await edit(tester, note.id);
-      expect(find.text('Bring the insurance card'), findsNothing);
+      await tester.enterText(find.byType(TextField).first, 'Card please');
       await tap(tester, key('again', spoken));
 
       expect(speech.transcribed, [talk]);
-      final after = notes.byId(note.id)!;
-      expect(after.transcripts[spoken], 'Bring the card');
-      expect(after.removedTranscripts, isEmpty);
-      expect(find.text('Bring the card'), findsOneWidget);
-      expect(key('replace-text', spoken), findsOneWidget);
+      final both = 'Card please\n\n${block('Bring the card')}';
+      expect(notes.byId(note.id)!.text, both);
+      expect(await field(tester), both);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(notes.byId(note.id)!.text, both);
     });
 
-    testWidgets('Transcribe again replaces a Transcript and shows it is '
-        'running meanwhile', (tester) async {
+    testWidgets('Transcribe again shows it is running meanwhile', (
+      tester,
+    ) async {
       final note = mixed();
       final spoken = note.recordings.first;
       speech
@@ -340,9 +196,14 @@ void main() {
 
       speech.transcribeGate!.complete();
       await tester.pumpAndSettle();
-      expect(notes.byId(note.id)!.transcripts[spoken], 'Bring the card');
-      expect(find.text('Bring the card'), findsOneWidget);
-      expect(find.text('Bring the insurance card'), findsNothing);
+      expect(find.text('Transcribing…'), findsNothing);
+      expect(
+        notes.byId(note.id)!.text,
+        endsWith(
+          '${block('Bring the insurance card')}\n\n'
+          '${block('Bring the card')}',
+        ),
+      );
     });
 
     testWidgets('Transcribe again tries a recording that failed before', (
@@ -352,13 +213,13 @@ void main() {
       final hash = note.recordings.single;
       await start(tester);
       expect(speech.transcribed, [mumble]);
-      expect(notes.byId(note.id)!.transcripts, isEmpty);
+      expect(notes.byId(note.id)!.text, 'call');
 
       speech.transcripts[3] = 'Call Ann';
       await edit(tester, note.id);
       await tap(tester, key('again', hash));
       expect(speech.transcribed, [mumble, mumble]);
-      expect(notes.byId(note.id)!.transcripts[hash], 'Call Ann');
+      expect(notes.byId(note.id)!.text, 'call\n\n${block('Call Ann')}');
     });
 
     testWidgets('a failed Transcribe again is announced at the top', (
@@ -371,10 +232,7 @@ void main() {
       await tap(tester, key('again', note.recordings.first));
 
       expect(find.text('A recording could not be transcribed.'), findsOne);
-      expect(
-        notes.byId(note.id)!.transcripts[note.recordings.first],
-        'Bring the insurance card',
-      );
+      expect(notes.byId(note.id)!.text, note.text);
       await tester.tap(find.text('A recording could not be transcribed.'));
       await tester.pumpAndSettle();
       expect(find.text('Recording not transcribed'), findsOneWidget);
@@ -386,96 +244,133 @@ void main() {
       await start(tester);
       await edit(tester, note.id);
       await seek(tester, key('again', note.photos.single));
-      await seek(tester, key('remove-text', note.recordings.first));
+      await seek(tester, key('remove', note.recordings.first));
       expect(key('again', note.recordings.first), findsNothing);
     });
 
-    testWidgets('Read the text again brings a removed Photo Text back', (
+    testWidgets('no Transcribe again into a text in an unknown format', (
+      tester,
+    ) async {
+      final note = mixed();
+      store.append(
+        note.id,
+        NoteKeys.text,
+        '{"format":"x-future","text":"# Shopping"}',
+      );
+      await start(tester);
+      await edit(tester, note.id);
+      await seek(tester, key('remove', note.recordings.first));
+      expect(key('again', note.recordings.first), findsNothing);
+      expect(key('again', note.photos.single), findsNothing);
+    });
+
+    testWidgets('Read the text again appends the Photo Text once more', (
       tester,
     ) async {
       final note = mixed();
       final photo = note.photos.single;
-      notes.removePhotoText(note.id, photo);
       ocr.texts[onePixelPng.length] = 'Room 14';
       await start(tester);
       expect(ocr.readPhotos, isEmpty, reason: 'not on its own');
       await edit(tester, note.id);
-      expect(find.text('Room 12'), findsNothing);
-      expect(key('replace-text', photo), findsNothing);
       await tap(tester, key('again', photo));
 
-      final after = notes.byId(note.id)!;
-      expect(after.photoTexts[photo], 'Room 14');
-      expect(after.removedPhotoTexts, isEmpty);
-      expect(find.text('Room 14'), findsOneWidget);
+      final text = '${note.text}\n\n${block('Room 14')}';
+      expect(notes.byId(note.id)!.text, text);
+      expect(await field(tester), text);
     });
 
-    testWidgets('a recording and its Transcript each have a Remove of '
-        'their own; removed, the recording leaves its Transcript, to take '
-        'over or remove, never to make again (obf-1207)', (tester) async {
+    testWidgets('removing a recording removes only the file; its Transcript '
+        'stays in the text (obf-1234)', (tester) async {
       final note = mixed();
       final spoken = note.recordings.first;
       await start(tester);
       await edit(tester, note.id);
-      await seek(tester, key('remove', spoken));
-      expect(key('remove-text', spoken), findsOneWidget);
-      expect(key('again', spoken), findsOneWidget);
       await tap(tester, key('remove', spoken));
       expect(find.text('Remove this recording?'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('remove-media-confirm')));
       await tester.pumpAndSettle();
 
       final after = notes.byId(note.id)!;
-      expect(after.removedRecordings, [spoken]);
-      expect(after.transcripts[spoken], 'Bring the insurance card');
-      expect(after.text, 'doctor');
-      await seek(tester, key('remove-text', spoken));
-      expect(key('remove', spoken), findsNothing);
+      expect(after.recordings, isNot(contains(spoken)));
+      expect(after.text, note.text);
       expect(key('again', spoken), findsNothing);
-      expect(key('replace-text', spoken), findsOneWidget);
-      await tap(tester, key('append-text', spoken));
-      expect(notes.byId(note.id)!.text, 'doctor\nBring the insurance card');
+      expect(await field(tester), note.text);
     });
 
-    testWidgets('the Transcript of a removed recording goes after asking '
-        'once, as it cannot be made again (obf-1207)', (tester) async {
-      final note = mixed();
-      final spoken = note.recordings.first;
-      notes.removeRecording(note.id, spoken);
+    testWidgets('a Transcript read out while the editor is open goes after '
+        'what was typed, and leaving keeps both (obf-1234)', (tester) async {
+      // Nothing is transcribed on its own: the test reads it out.
+      speech.installed = null;
+      final note = notes.capture('doctor', recordings: [talk]);
       await start(tester);
       await edit(tester, note.id);
-      await tap(tester, key('remove-text', spoken));
-      expect(find.text('Remove this Transcript?'), findsOneWidget);
-      expect(
-        find.text(
-          'Search no longer finds it, on all your Devices. Its recording '
-          'was removed, so it cannot be made again.',
-        ),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Cancel'));
+      await tester.enterText(find.byType(TextField).first, 'doctor at 9');
+      await tester.pump();
+      notes.setTranscript(note.id, note.recordings.single, 'Bring the card');
       await tester.pumpAndSettle();
-      expect(
-        notes.byId(note.id)!.transcripts[spoken],
-        'Bring the insurance card',
-      );
 
-      await tap(tester, key('remove-text', spoken));
-      await tester.tap(find.byKey(const ValueKey('remove-media-confirm')));
+      final both = 'doctor at 9\n\n${block('Bring the card')}';
+      expect(await field(tester), both);
+      await tester.pageBack();
       await tester.pumpAndSettle();
-      final after = notes.byId(note.id)!;
-      expect(after.transcripts.containsKey(spoken), isFalse);
-      expect(after.removedRecordings, isEmpty);
-      expect(find.text('Transcript removed'), findsNothing, reason: 'no undo');
-      expect(key('remove-text', spoken), findsNothing);
-      expect(find.text('Bring the insurance card'), findsNothing);
+      expect(notes.byId(note.id)!.text, both);
     });
+
+    testWidgets('a Photo Text read out while nothing was typed shows in the '
+        'field, and leaving writes nothing more', (tester) async {
+      final note = notes.capture('doctor', photos: [onePixelPng]);
+      ocr.readGate = Completer<void>();
+      ocr.texts[onePixelPng.length] = 'Room 12';
+      await start(tester);
+      await edit(tester, note.id);
+      ocr.readGate!.complete();
+      await tester.pumpAndSettle();
+
+      final text = 'doctor\n\n${block('Room 12')}';
+      expect(notes.byId(note.id)!.text, text);
+      expect(await field(tester), text);
+      final entries = store.history(note.id).length;
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(notes.byId(note.id)!.text, text);
+      expect(store.history(note.id).length, entries);
+    });
+  });
+
+  testWidgets('texts an earlier version kept beside a photo or a removed '
+      'recording go into the Note\'s text at the start (obf-1234)', (
+    tester,
+  ) async {
+    speech.installed = null;
+    final note = notes.capture(
+      'doctor',
+      photos: [onePixelPng],
+      recordings: [talk],
+    );
+    final recording = note.recordings.single;
+    // As a version before obf-1234 wrote them.
+    store
+      ..append(note.id, NoteKeys.ocr(note.photos.single), 'Room 12')
+      ..append(note.id, NoteKeys.transcript(recording), 'Bring the card')
+      ..append(note.id, NoteKeys.audio(recording), null);
+    await start(tester);
+
+    final after = notes.byId(note.id)!;
+    expect(
+      after.text,
+      'doctor\n\n${block('Room 12')}\n\n${block('Bring the card')}',
+    );
+    expect(after.photoTexts, isEmpty);
+    expect(after.transcripts, isEmpty);
+    expect(after.removedRecordings, isEmpty);
+    expect(ocr.readPhotos, isEmpty, reason: 'read before');
   });
 
   group('in a Section', () {
     /// "doctor" merged into "Health": its texts show in a Section.
-    Future<(Note, String)> merged(WidgetTester tester) async {
-      final note = mixed();
+    Future<(Note, String)> merged(WidgetTester tester, [Note? note]) async {
+      note ??= mixed();
       final into = notes.capture('Health');
       notes.merge(note.id, into.id);
       await start(tester);
@@ -483,31 +378,53 @@ void main() {
       return (note, into.id);
     }
 
-    testWidgets('Replace and Append change the Section\'s text', (
+    testWidgets('Transcribe again appends to the Section\'s text', (
       tester,
     ) async {
       final (note, into) = await merged(tester);
-      await tap(tester, key('replace-text', note.recordings.first));
-      expect(notes.byId(note.id)!.text, 'Bring the insurance card');
-      await tap(tester, key('append-text', note.photos.single));
-      expect(notes.byId(note.id)!.text, 'Bring the insurance card\nRoom 12');
+      final spoken = note.recordings.first;
+      speech.transcripts[1] = 'Bring the card';
+      await tap(tester, key('again', spoken));
+      expect(
+        notes.byId(note.id)!.text,
+        '${note.text}\n\n${block('Bring the card')}',
+      );
       expect(notes.byId(into)!.text, 'Health');
       expect(await field(tester), 'Health');
     });
 
-    testWidgets('Remove and Transcribe again work on the Section', (
+    testWidgets('a Transcript read out while the Section\'s field is open '
+        'goes after what was typed there, and leaving keeps both', (
       tester,
     ) async {
-      final (note, _) = await merged(tester);
-      final spoken = note.recordings.first;
-      await tap(tester, key('remove-text', spoken));
-      expect(notes.byId(note.id)!.removedTranscripts, [spoken]);
-      expect(key('replace-text', spoken), findsNothing);
+      speech.installed = null;
+      final (note, _) = await merged(
+        tester,
+        notes.capture('doctor', recordings: [talk]),
+      );
+      final section = find.byKey(ValueKey('section-text:${note.id}'));
+      await seek(tester, section);
+      await tester.enterText(
+        find.descendant(of: section, matching: find.byType(EditableText)),
+        'doctor at 9',
+      );
+      await tester.pump();
+      notes.setTranscript(note.id, note.recordings.single, 'Bring the card');
+      await tester.pumpAndSettle();
 
-      speech.transcripts[1] = 'Bring the card';
-      await tap(tester, key('again', spoken));
-      expect(notes.byId(note.id)!.transcripts[spoken], 'Bring the card');
-      expect(key('replace-text', spoken), findsOneWidget);
+      final both = 'doctor at 9\n\n${block('Bring the card')}';
+      expect(
+        tester
+            .widget<EditableText>(
+              find.descendant(of: section, matching: find.byType(EditableText)),
+            )
+            .controller
+            .text,
+        both,
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(notes.byId(note.id)!.text, both);
     });
   });
 }

@@ -341,14 +341,10 @@ JudgedLog judgeLog(Iterable<Entry> entries) {
       may: (a, e, area) {
         if (full(a)) return true;
         if (a != AreaAccess.member) return false;
-        // Any Note gets its texts from a Member's machine; removing one
-        // is the owner's (ADR 0025, 0047).
-        if (e.value != null &&
-            (e.field.startsWith(NoteKeys.transcriptPrefix) ||
-                e.field.startsWith(NoteKeys.ocrPrefix) ||
-                e.field.startsWith(NoteKeys.fileTextPrefix))) {
-          return true;
-        }
+        // A text read out of a file is an edit of the Note like any
+        // other: one a Member's Device wrote on another person's Note
+        // never goes into its text (obf-1234, ADR 0025).
+
         // Anyone ticks the boxes of any text (ADR 0035).
         if (e.field.startsWith(BoxKeys.prefix)) return true;
         final owner = ownerIn(area, list);

@@ -6,7 +6,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 import 'package:test/test.dart';
 
 import 'people_test.dart' show device;
-import 'remove_media_test.dart' show found, photo, syncAll;
+import 'remove_media_test.dart' show extracted, found, photo, syncAll;
 import 'shared_areas_test.dart' show exchange, ticking;
 
 Uint8List _b(String text) => Uint8List.fromList(utf8.encode(text));
@@ -70,10 +70,15 @@ void main() {
       h(2),
       h(3),
     ]);
-    notes.setAttachmentText(note.id, h(0), '  Rent \r\n\r\n\r\n due ');
-    notes.setAttachmentText(note.id, h(2), '');
+    expect(
+      notes.setAttachmentText(note.id, h(0), '  Rent \r\n\r\n\r\n due '),
+      isTrue,
+    );
+    expect(notes.setAttachmentText(note.id, h(2), ''), isTrue);
     final read = notes.byId(note.id)!;
-    expect(read.attachmentTexts[h(0)], 'Rent\n\n due');
+    expect(read.text, 'Papers\n\n${extracted('Rent\n\n due')}');
+    expect(read.attachmentTexts, isEmpty);
+    expect(read.removedAttachmentTexts, [h(0), h(2)]);
     expect(hashes(notes.unreadAttachments(computer: true)), [h(1), h(3)]);
     expect(
       () => notes.setAttachmentText(note.id, '0' * 64, 'x'),
@@ -146,8 +151,8 @@ void main() {
     expect(notes.byId(letter.id)!.attachments[1].hash, hash);
   });
 
-  test('removing a file\'s text keeps the file and removing a file keeps '
-      'its text', () {
+  test('a file goes whether it was read or not; the text read out of it '
+      'stays in the Note\'s text, and reading it again adds a block', () {
     final note = notes.capture(
       '',
       files: [
@@ -159,26 +164,34 @@ void main() {
     final [lease, bill, zip] = [for (final a in note.attachments) a.hash];
     notes.setAttachmentText(note.id, lease, 'Rent due');
     notes.setAttachmentText(note.id, bill, 'Power bill');
-    // Nothing would be left of a file without a text (ADR 0020).
-    expect(notes.mayRemoveAttachment(note.id, zip), isFalse);
-    expect(() => notes.removeAttachment(note.id, zip), throwsStateError);
-    notes.removeAttachmentText(note.id, bill);
+    final both = '${extracted('Rent due')}\n\n${extracted('Power bill')}';
     var read = notes.byId(note.id)!;
-    expect(read.removedAttachmentTexts, [bill]);
-    expect(read.attachments.any((a) => a.hash == bill), isTrue);
-    expect(notes.fileBytes(bill), isNotNull);
-    expect(hashes(notes.unreadAttachments(computer: true)), isNot([bill]));
-    expect(notes.mayRemoveAttachmentText(note.id, bill), isFalse);
+    expect(read.text, both);
+    expect(read.attachmentTexts, isEmpty);
+    expect(read.removedAttachmentTexts, [lease, bill]);
+    expect(hashes(notes.unreadAttachments(computer: true)), isEmpty);
+    expect(notes.mayRemoveAttachment(note.id, zip), isTrue);
+    notes.removeAttachment(note.id, zip);
+    final mark = ann.currentSeq();
     notes.removeAttachment(note.id, lease);
+    expect(
+      [for (final e in ann.entriesAfter(mark)) e.field],
+      [NoteKeys.file(lease)],
+      reason: 'the file\'s field alone',
+    );
     read = notes.byId(note.id)!;
-    expect(read.attachments.any((a) => a.hash == lease), isFalse);
-    expect([for (final a in read.removedAttachments) a.name], ['Lease.txt']);
-    expect(read.attachmentTexts[lease], 'Rent due');
+    expect([for (final a in read.attachments) a.hash], [bill]);
+    expect(read.removedAttachments, isEmpty);
+    expect(read.text, both);
     expect(notes.fileBytes(lease), isNull, reason: 'its bytes go');
     expect(ann.knowsBlob('file/$lease'), isFalse);
     expect(ann.missingBlobs(), isEmpty);
+    expect(notes.mayRemoveAttachment(note.id, lease), isFalse);
     notes.setAttachmentText(note.id, bill, 'Power bill, March');
-    expect(notes.byId(note.id)!.removedAttachmentTexts, isEmpty);
+    expect(
+      notes.byId(note.id)!.text,
+      '$both\n\n${extracted('Power bill, March')}',
+    );
   });
 
   test('what another Device wrote of a file is read as data only', () {
@@ -214,18 +227,25 @@ void main() {
     expect(cleanType('tëxt/plain'), unknownType);
   });
 
-  test('attachment texts and file names are searched and a removed text is '
-      'not', () {
+  test('the text read out of a file, one a version before kept beside it '
+      'and file names are searched', () {
     final letter = notes.capture('', files: [_file('Lease.txt', 'lease')]);
     final hash = letter.attachments.single.hash;
     notes.setAttachmentText(letter.id, hash, 'Rent due on the first');
     final target = notes.capture('Papers');
     final merged = notes.capture('', files: [_file('plan.dwg', 'dwg')]);
     notes.merge(merged.id, target.id);
+    final old = notes.capture('Water', files: [_file('Water.txt', 'water')]);
+    ann.append(
+      old.id,
+      NoteKeys.fileText(old.attachments.single.hash),
+      'Meter reading 4711',
+    );
     expect(found(ann, 'RENT DUE'), [letter.id]);
     expect(found(ann, 'lease.t'), [letter.id]);
     expect(found(ann, 'plan.dwg'), [target.id]);
-    notes.removeAttachmentText(letter.id, hash);
+    expect(found(ann, 'meter'), [old.id]);
+    notes.edit(letter.id, 'Lease');
     expect(found(ann, 'rent'), isEmpty);
     expect(found(ann, 'lease'), [letter.id]);
   });
@@ -251,11 +271,13 @@ void main() {
     expect(hashes(Notes(desk).unreadAttachments(computer: true)), [hash]);
     Notes(desk).setAttachmentText(scan.id, hash, 'Page one\n\nPage two');
     syncAll(desk, ann);
-    expect(notes.byId(scan.id)!.attachmentTexts[hash], 'Page one\n\nPage two');
+    expect(notes.byId(scan.id)!.text, extracted('Page one\n\nPage two'));
+    expect(notes.unreadAttachments(computer: true), isEmpty);
   });
 
-  test('a Member\'s machine gives another\'s file its text and only the '
-      'owner removes it', () {
+  test('a Member\'s machine leaves another\'s file to the owner\'s; a text '
+      'of his beside it, as versions before wrote one, and a removal of it '
+      'are ignored, so the owner\'s Device reads the file', () {
     final ben = Store.inMemory(clock: clock)..applyProfileDefaults(name: 'Ben');
     addTearDown(ben.close);
     final area = ann.share(Places(ann).addArea('Household').id);
@@ -267,24 +289,45 @@ void main() {
     );
     final [docx, bill] = [for (final a in lease.attachments) a.hash];
     notes.setAttachmentText(lease.id, bill, 'Power bill');
+    final own = Notes(
+      ben,
+    ).capture('Receipt', place: area, files: [_file('Receipt.txt', 'receipt')]);
+    final receipt = own.attachments.single.hash;
     syncAll(ben, ann);
-    // Ben's machine reads the file for Ann's Note.
-    Notes(ben).setAttachmentText(lease.id, docx, 'Rent due');
-    expect(Notes(ben).mayRemoveAttachmentText(lease.id, bill), isFalse);
-    // As a modified app would write them: a removal and a file of his.
-    ben.append(lease.id, NoteKeys.fileText(bill), null);
+    expect(hashes(Notes(ben).unreadAttachments(computer: true)), [receipt]);
+    expect(hashes(notes.unreadAttachments(computer: true)), [receipt, docx]);
+    final mark = ben.currentSeq();
+    expect(Notes(ben).setAttachmentText(lease.id, docx, 'Rent due'), isFalse);
+    expect(ben.entriesAfter(mark), isEmpty, reason: 'nothing written');
+    expect(Notes(ben).setAttachmentText(own.id, receipt, 'Paid'), isTrue);
+    // As a version before obf-1234 wrote it, then a modified app: a
+    // removal, a text of his and a file of his.
+    ben.append(lease.id, NoteKeys.fileText(docx), 'Rent due');
+    ben.append(lease.id, NoteKeys.fileText(docx), null);
+    ben.append(lease.id, NoteKeys.text, StoredText.plain('Gone').encode());
     ben.append(
       lease.id,
       NoteKeys.file('b' * 64),
       '{"name":"x.exe","size":1,"type":"application/x"}',
     );
     syncAll(ben, ann);
+    final read = 'Lease\n\n${extracted('Power bill')}';
     for (final store in [ann, ben]) {
-      final read = Notes(store).byId(lease.id)!;
-      expect(read.attachmentTexts[docx], 'Rent due');
-      expect(read.attachmentTexts[bill], 'Power bill');
-      expect(read.removedAttachmentTexts, isEmpty);
-      expect(read.attachments, hasLength(2), reason: 'his file is ignored');
+      final note = Notes(store).byId(lease.id)!;
+      expect(note.text, read);
+      expect(note.attachmentTexts, isEmpty, reason: 'his text is ignored');
+      expect(note.attachments, hasLength(2), reason: 'his file is ignored');
+    }
+    expect(Notes(ben).moveExtractedTexts(_wall), 0, reason: 'not his');
+    expect(notes.moveExtractedTexts(_wall), 0, reason: 'his is no text');
+    expect(hashes(notes.unreadAttachments(computer: true)), [docx]);
+    expect(notes.setAttachmentText(lease.id, docx, 'Rent'), isTrue);
+    syncAll(ben, ann);
+    for (final store in [ann, ben]) {
+      final note = Notes(store).byId(lease.id)!;
+      expect(note.text, '$read\n\n${extracted('Rent')}');
+      expect(note.attachmentTexts, isEmpty);
+      expect(note.removedAttachmentTexts, [docx, bill]);
     }
   });
 
@@ -306,7 +349,8 @@ void main() {
       ],
     );
     final pdf = lease.attachments.first.hash;
-    notes.setAttachmentText(lease.id, pdf, 'Rent due');
+    // A text beside the file, as versions before obf-1234 kept one.
+    ann.append(lease.id, NoteKeys.fileText(pdf), 'Rent due');
     final pack = ann.packOf(lease.id);
     expect(
       [for (final c in pack.tree().single.children.single.children) c.kind],

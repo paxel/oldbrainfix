@@ -59,10 +59,10 @@ void main() {
   }
 
   double top(WidgetTester tester, String text) =>
-      tester.getTopLeft(find.text(text)).dy;
+      tester.getTopLeft(find.textContaining(text, findRichText: true)).dy;
 
-  /// A Note with a recording and a photo and their texts, a Note merged
-  /// into it later and an Amend after that.
+  /// A Note with a recording and a photo, their texts in its text
+  /// (obf-1234), a Note merged into it later and an Amend after that.
   Note amendedNote() {
     final note = notes.capture(
       'Original first line\nOriginal second line',
@@ -83,7 +83,7 @@ void main() {
 
   group('a full card', () {
     testWidgets('shows every Section oldest first, each over its time, '
-        'and the Transcripts and Photo Texts labelled', (tester) async {
+        'the Transcripts and Photo Texts in the text', (tester) async {
       amendedNote();
       await start(tester);
       await openAllNotes(tester);
@@ -98,8 +98,6 @@ void main() {
               .format(DateTime.utc(2026, 10, 24, 8 + hours).toLocal());
       final order = [
         top(tester, 'Original first line\nOriginal second line'),
-        top(tester, 'Words on the photo'),
-        top(tester, 'Spoken words'),
         top(tester, at(0)),
         top(tester, 'Merged in'),
         top(tester, time(1)),
@@ -111,9 +109,17 @@ void main() {
       for (var i = 1; i < order.length; i++) {
         expect(order[i], greaterThan(order[i - 1]), reason: 'step $i');
       }
-      expect(find.text('Photo Text'), findsOneWidget);
-      expect(find.text('Transcript'), findsOneWidget);
-      expect(top(tester, 'Transcript'), lessThan(top(tester, 'Spoken words')));
+      // In the Note's text, no label over them.
+      for (final text in ['Spoken words', 'Words on the photo']) {
+        expect(
+          find.textContaining(text, findRichText: true),
+          findsOneWidget,
+          reason: text,
+        );
+        expect(top(tester, text), lessThan(top(tester, at(0))), reason: text);
+      }
+      expect(find.text('Photo Text'), findsNothing);
+      expect(find.text('Transcript'), findsNothing);
       // The photo at full width, not as a thumbnail.
       final photo = find.descendant(
         of: find.byType(NoteCard),

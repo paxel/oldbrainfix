@@ -393,6 +393,16 @@ impl Steps {
         self.typing = None;
     }
 
+    /// Puts what `carry` puts into the fields, blocks read out of a file
+    /// meanwhile (obf-1234), into the step the Note is at and into what is
+    /// being typed, so they make no step of their own.
+    pub fn carried(&mut self, carry: impl Fn(&mut Typed)) {
+        carry(&mut self.at.typed);
+        if let Some((typed, _)) = &mut self.typing {
+            carry(typed);
+        }
+    }
+
     /// Ends the steps where one could not be taken back as it was made
     /// (a Tally or a Session made or unmade): they start again from `now`.
     pub fn restart(&mut self, now: State) {

@@ -17,6 +17,9 @@ import 'fake_ocr.dart';
 import 'fake_photos.dart';
 import 'open_capture.dart';
 
+/// [text] as a Photo Text goes into a plain Note's text (obf-1234).
+String block(String text) => ExtractedText.block(TextFormats.plain, text);
+
 void main() {
   late Store store;
   late Notes notes;
@@ -61,7 +64,7 @@ void main() {
 
       expect(ocr.readPhotos, [onePixelPng]);
       final read = notes.byId(note.id);
-      expect(read?.photoTexts, {read?.photos.single: 'Dr. Weber\nMon 9-12'});
+      expect(read?.text, block('Dr. Weber\nMon 9-12'));
       // The photo stays.
       expect(notes.photoBytes(read?.photos.single ?? ''), onePixelPng);
       expect(ocr.idles, 1);
@@ -94,11 +97,11 @@ void main() {
       expect(find.byType(NoteCard), findsOneWidget);
       expect(ocr.readPhotos, [onePixelPng]);
       final note = notes.all().single;
-      expect(note.photoTexts, isEmpty);
+      expect(note.text, '');
 
       ocr.readGate?.complete();
       await tester.pumpAndSettle();
-      expect(notes.byId(note.id)?.photoTexts.values, ['Level 3, row F']);
+      expect(notes.byId(note.id)?.text, block('Level 3, row F'));
     });
 
     testWidgets('a shared photo is read too', (tester) async {
@@ -108,7 +111,7 @@ void main() {
       await tester.pumpAndSettle();
       await saveCapture(tester);
 
-      expect(notes.all().single.photoTexts.values, ['Invoice 42']);
+      expect(notes.all().single.text, block('Invoice 42'));
     });
 
     testWidgets('a photo picked from the gallery is read too', (tester) async {
@@ -118,7 +121,7 @@ void main() {
       await openCaptureBy(tester, 'gallery');
       await saveCapture(tester);
 
-      expect(notes.all().single.photoTexts.values, ['Parking P4']);
+      expect(notes.all().single.text, block('Parking P4'));
     });
 
     testWidgets('a photo that cannot be read is not tried again until the '
@@ -126,7 +129,7 @@ void main() {
       final note = notes.capture('', photos: [onePixelPng]);
       await start(tester);
       expect(ocr.readPhotos, [onePixelPng]);
-      expect(notes.byId(note.id)?.photoTexts, isEmpty);
+      expect(notes.byId(note.id)?.text, '');
 
       notes.edit(note.id, 'something else changes the log');
       await tester.pumpAndSettle();
@@ -134,21 +137,22 @@ void main() {
       expect(notes.byId(note.id)?.photos, hasLength(1));
     });
 
-    testWidgets('a photo without text is kept as such and not read again', (
+    testWidgets('a photo without text adds nothing and is not read again', (
       tester,
     ) async {
       ocr.texts[onePixelPng.length] = '';
       final note = notes.capture('', photos: [onePixelPng]);
       await start(tester);
-      expect(notes.byId(note.id)?.photoTexts.values, ['']);
+      expect(notes.byId(note.id)?.text, '');
+      expect(notes.unreadPhotos(), isEmpty);
 
       notes.edit(note.id, 'something else changes the log');
       await tester.pumpAndSettle();
       expect(ocr.readPhotos, [onePixelPng]);
     });
 
-    testWidgets('the editor shows each photo\'s text, a merged Note\'s '
-        'too', (tester) async {
+    testWidgets('the editor shows each photo\'s text in the text, a merged '
+        'Note\'s too', (tester) async {
       ocr
         ..texts[onePixelPng.length] = 'Room 12'
         ..texts[otherPng.length] = 'Bring your insurance card';
@@ -165,7 +169,10 @@ void main() {
           .first;
       // The merged Note's reads on in the Note's text (#307), the Note's
       // own under the badges.
-      for (final text in ['Bring your insurance card', 'Room 12']) {
+      for (final text in [
+        block('Bring your insurance card'),
+        'doctor\n\n${block('Room 12')}',
+      ]) {
         await tester.scrollUntilVisible(find.text(text), 100, scrollable: page);
         expect(
           find.descendant(of: editor, matching: find.text(text)),
@@ -174,29 +181,24 @@ void main() {
       }
     });
 
-    testWidgets('the editor shows text found while it is open', (tester) async {
+    testWidgets('the editor shows text found while it is open in its text '
+        'field', (tester) async {
       ocr
         ..texts[onePixelPng.length] = 'Gate B7'
         ..readGate = Completer<void>();
       final note = notes.capture('flight', photos: [onePixelPng]);
       await start(tester);
       await edit(tester, note.id);
-      expect(find.text('Gate B7', skipOffstage: false), findsNothing);
+      final text = 'flight\n\n${block('Gate B7')}';
+      expect(find.text(text, skipOffstage: false), findsNothing);
 
       ocr.readGate?.complete();
       await tester.pumpAndSettle();
-      // Under the photo, which may fill the screen.
-      await tester.scrollUntilVisible(
-        find.text('Gate B7'),
-        100,
-        scrollable: find
-            .descendant(
-              of: find.byType(NoteEditorScreen),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      expect(find.text('Gate B7'), findsOneWidget);
+      expect(find.text(text), findsOneWidget);
+      // Leaving keeps it.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(notes.byId(note.id)?.text, text);
     });
 
     testWidgets('the notes browser finds a Note by its Photo Text', (

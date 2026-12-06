@@ -21,7 +21,7 @@
 //! The pictures come from the window's photo cache, decoded once, and
 //! only once their place comes into sight.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 
 use egui::widgets::text_edit::TextEditOutput;
 use egui::{Id, Popup, Rect, RichText, Role, Sense, Ui, Vec2, WidgetInfo};
@@ -31,7 +31,7 @@ use oldbrainfix_core::markdown::{self, Change};
 
 use crate::icons;
 use crate::l10n::L10n;
-use crate::media_view::{self, PhotoCache};
+use crate::media_view::PhotoCache;
 use crate::text_marks_view::{self, SourceLine};
 
 /// The highest an image is drawn, so a photo of extreme proportions
@@ -51,13 +51,12 @@ const MENU_INSET: f32 = 4.0;
 
 /// The photos of the Note or Section whose formatted text is drawn, for
 /// its images: the window's photo cache and the store they are read
-/// from, the photos it has, by hash, and their Photo Texts.
+/// from, and the photos it has, by hash.
 pub struct TextPhotos<'a> {
     pub t: L10n,
     pub cache: &'a mut PhotoCache,
     pub store: &'a Store,
     pub photos: &'a [String],
-    pub texts: &'a BTreeMap<String, String>,
 }
 
 /// The size in pixels of each photo a text places, by hash; `None` for
@@ -189,15 +188,6 @@ pub fn block(ui: &mut Ui, image: &Image, len: usize, photos: &mut TextPhotos<'_>
             (rect, false)
         }
     };
-    // Its Photo Text under it, as under a photo on a full card.
-    let said = photos
-        .texts
-        .get(&image.photo)
-        .filter(|s| !s.trim().is_empty() && image.shows(photos.photos));
-    if let Some(said) = said {
-        ui.add_space(4.0);
-        media_view::photo_text(ui, &t, said);
-    }
     ImageSpot {
         at: image.start,
         photo: image.photo.clone(),
@@ -487,11 +477,7 @@ pub fn entries(
         .auto_shrink([false, true])
         .show(ui, |ui| {
             for (n, hash) in beside.iter().enumerate() {
-                let name = photos
-                    .texts
-                    .get(hash)
-                    .and_then(|s| s.lines().map(str::trim).find(|l| !l.is_empty()))
-                    .map_or_else(|| t.desk_image_photo(n as i64 + 1), str::to_string);
+                let name = t.desk_image_photo(n as i64 + 1);
                 let words = RichText::new(name).color(text);
                 let entry = match photos.cache.get(ui, photos.store, hash) {
                     Some(texture) => {

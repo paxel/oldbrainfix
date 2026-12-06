@@ -140,8 +140,9 @@ void main() {
       expect(event.rule, isNull);
     });
 
-    testWidgets('a Note without words goes by its Transcript, the whole of '
-        'it the description (obf-1049)', (tester) async {
+    testWidgets('a Note without words goes by its text once its Transcript '
+        'went into it, the whole of it the description (obf-1049, '
+        'obf-1234)', (tester) async {
       final memo = notes.capture(
         '',
         recordings: [
@@ -159,24 +160,31 @@ void main() {
 
       await tap(tester, calendarButton);
       await tap(tester, find.text('Add to calendar at a time you pick'));
+      final block = ExtractedText.block(
+        TextFormats.plain,
+        'Ring the plumber\nabout the tap',
+      );
+      // Named from the first line with words after the block's header.
+      const said = 'Ring the plumber\nabout the tap';
       final event = calendar.inserted.single;
       expect(event.summary, 'Ring the plumber');
-      expect(event.description, 'Ring the plumber\nabout the tap');
+      expect(event.description, said);
 
       await tap(tester, calendarButton);
       await tap(tester, find.text('Add to calendar: Every day · 08:00'));
       expect(calendar.inserted.last.summary, 'Ring the plumber');
-      expect(
-        calendar.inserted.last.description,
-        'Ring the plumber\nabout the tap',
-      );
+      expect(calendar.inserted.last.description, said);
 
       await tap(tester, calendarButton);
       await tap(tester, find.text(share));
       final (_, ics) = calendar.shared.single;
-      expect(ics, contains('SUMMARY:Ring the plumber'));
-      expect(ics, contains('DESCRIPTION:Ring the plumber\\nabout the tap'));
-      expect(notes.byId(memo.id)?.text, '');
+      expect(ics, contains('SUMMARY:Ring the plumber\r\n'));
+      // Folded at 75 octets.
+      expect(
+        ics.replaceAll('\r\n ', ''),
+        contains('Ring the plumber\\nabout the tap'),
+      );
+      expect(notes.byId(memo.id)?.text, block);
     });
 
     testWidgets('a Note without any words keeps its word for what it holds', (
@@ -326,8 +334,8 @@ void main() {
       expect('BEGIN:VALARM'.allMatches(ics), hasLength(3));
     });
 
-    testWidgets('Export names a Note without words by its Transcript '
-        '(obf-1049)', (tester) async {
+    testWidgets('Export names a Note without words by its text once its '
+        'Transcript went into it (obf-1049, obf-1234)', (tester) async {
       final memo = notes.capture(
         '',
         recordings: [
@@ -341,8 +349,8 @@ void main() {
 
       await tap(tester, exportButton);
       final (_, ics) = calendar.shared.single;
-      expect(ics, contains('SUMMARY:pills'));
-      expect(ics, contains('DESCRIPTION:pills\\nblue'));
+      expect(ics, contains('SUMMARY:pills\r\n'));
+      expect(ics.replaceAll('\r\n ', ''), contains('pills\\nblue'));
     });
 
     testWidgets('nothing to export says so', (tester) async {

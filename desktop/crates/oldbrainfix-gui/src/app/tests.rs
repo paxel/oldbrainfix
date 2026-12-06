@@ -76,3 +76,19 @@ fn a_merge_row_shows_a_long_note_on_one_line() {
         assert!(text.size().x <= 120.0 + 1.0, "{}", text.size().x);
     });
 }
+
+#[test]
+fn a_compact_card_names_a_text_that_starts_with_a_block_from_the_first_line_with_words_after_its_header()
+ {
+    let first = |text: &str, formatted: bool| {
+        card_first_line(text, formatted).and_then(|(a, b)| text.get(a..b).map(str::to_string))
+    };
+    let block = format!("{}\n\n RECEIPT \nTotal", extracted_text::HEADER);
+    assert_eq!(first(&block, false).as_deref(), Some("RECEIPT"));
+    assert_eq!(first(&block, true).as_deref(), Some("RECEIPT"));
+    // Nothing with words after it: no first line.
+    assert_eq!(first(extracted_text::HEADER, false), None);
+    // A block after the text changes nothing.
+    let after = format!("Shed\n\n{block}");
+    assert_eq!(first(&after, false).as_deref(), Some("Shed"));
+}

@@ -83,7 +83,8 @@ fn an_alarm_names_what_its_note_without_words_holds() -> Result<()> {
 }
 
 #[test]
-fn an_alarm_and_a_heads_up_name_a_note_without_text_by_its_transcript() -> Result<()> {
+fn an_alarm_and_a_heads_up_name_a_note_without_typed_text_by_its_transcript_read_out() -> Result<()>
+{
     let store = crate::store::tests::store();
     let notes = Notes::new(&store);
     let routines = Routines::new(&store);
@@ -108,10 +109,10 @@ fn an_alarm_and_a_heads_up_name_a_note_without_text_by_its_transcript() -> Resul
         .into_iter()
         .map(|h| (h.routine_id, h.text))
         .collect();
-    let expected = BTreeMap::from([
-        (named, Some("Pills".to_string())),
-        (wordless, Some(String::new())),
-    ]);
+    // Its text from the first line with words after the header of the
+    // Transcript read out into it (obf-1234).
+    let read = "Pills\nblue".to_string();
+    let expected = BTreeMap::from([(named, Some(read)), (wordless, Some(String::new()))]);
     assert_eq!(rung, expected);
     assert_eq!(warned, expected);
     Ok(())

@@ -4,7 +4,7 @@ use chrono::{DateTime, NaiveDateTime, Utc};
 
 use crate::boxes::Boxes;
 use crate::checklists::Checklists;
-use crate::notes::{NewFile, Note, Notes};
+use crate::notes::{NewFile, Note, Notes, keys};
 use crate::places::Places;
 use crate::search::Search;
 use crate::shopping_lists::{Reappear, ShoppingLists};
@@ -119,11 +119,20 @@ fn fill(store: &Store) -> Result<Made> {
     store.append("place:odd", "file:abc", Some("odd place sauce"), None)?;
     store.append(&sauce.id, "file:def", Some("{not json sauce"), None)?;
     let voice = notes.capture_with("", None, None, &[], &[b"voice".to_vec()])?;
-    notes.set_transcript(&voice.id, &voice.recordings[0], "Pick up parcel")?;
+    // Texts beside the files, as versions before obf-1234 kept them: one
+    // removed, then given again.
+    let parcel = Some("Pick up parcel");
+    store.append(
+        &voice.id,
+        &keys::transcript(&voice.recordings[0]),
+        parcel,
+        None,
+    )?;
     let photo = notes.capture_with("", None, None, &[b"photo".to_vec()], &[])?;
-    notes.set_photo_text(&photo.id, &photo.photos[0], "RECEIPT 4711")?;
-    notes.remove_photo_text(&photo.id, &photo.photos[0])?;
-    notes.set_photo_text(&photo.id, &photo.photos[0], "receipt 12,50")?;
+    let ocr = keys::ocr(&photo.photos[0]);
+    store.append(&photo.id, &ocr, Some("RECEIPT 4711"), None)?;
+    store.append(&photo.id, &ocr, None, None)?;
+    store.append(&photo.id, &ocr, Some("receipt 12,50"), None)?;
     let file = |name: &'static str, bytes: &'static [u8]| NewFile {
         name,
         media_type: "",
@@ -138,10 +147,11 @@ fn fill(store: &Store) -> Result<Made> {
         &[],
         &[file("Lease.txt", &[1, 2]), file("plan.dwg", &[3])],
     )?;
-    notes.set_attachment_text(
+    store.append(
         &letter.id,
-        &letter.attachments[0].hash,
-        "Rent due on the first",
+        &keys::file_text(&letter.attachments[0].hash),
+        Some("Rent due on the first"),
+        None,
     )?;
     let host = notes.capture("Errands", Some(&home), None)?;
     let merged = notes.capture("Opening hours", None, None)?;

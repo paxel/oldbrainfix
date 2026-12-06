@@ -689,7 +689,12 @@ void main() {
       final store = fullDevice(dir);
       final notes = Notes(store);
       final pills = notes.all().single;
-      notes.setTranscript(pills.id, pills.recordings.single, 'Eight sharp');
+      // A Transcript beside it, as versions before obf-1234 kept one.
+      store.append(
+        pills.id,
+        NoteKeys.transcript(pills.recordings.single),
+        'Eight sharp',
+      );
       final area = Places(store).areas().single;
       final old = notes.capture('Old list', place: area.id);
       notes.trash(old.id);
@@ -814,7 +819,8 @@ void main() {
           pages: 1,
         ),
       );
-      notes.setAttachmentText(pills.id, lease, 'Rent due');
+      // A text beside the file, as versions before obf-1234 kept one.
+      old.append(pills.id, NoteKeys.fileText(lease), 'Rent due');
       final code = await setUpBackups(old, passphrase, kdf: cheap);
       final path = '${dir.path}/f.$backupExtension';
       await writeBackup(old, path);

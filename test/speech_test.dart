@@ -34,6 +34,9 @@ const wrongHash =
 /// What a speech model not kept is announced as.
 const notKept = 'The speech model was not kept.';
 
+/// [text] as a Transcript goes into a plain Note's text (obf-1234).
+String block(String text) => ExtractedText.block(TextFormats.plain, text);
+
 /// Why and what to do when the download broke off.
 const brokeOff =
     'The download did not finish. Nothing was kept; try again later.';
@@ -726,7 +729,7 @@ void main() {
       speech.transcribeGate?.complete();
       await tester.pumpAndSettle();
       expect(speech.transcribed, [first]);
-      expect(notes.byId(one.id)?.transcripts.values, ['buy more sauce']);
+      expect(notes.byId(one.id)?.text, block('buy more sauce'));
       expect(
         find.text('Stopped: the others wait until Go on or the next start.'),
         findsOneWidget,
@@ -772,7 +775,7 @@ void main() {
       speech.transcripts[1] = 'buy more sauce';
       await start(tester);
       expect(speech.transcribed, isEmpty);
-      expect(notes.all().single.transcripts, isEmpty);
+      expect(notes.all().single.text, '');
     });
 
     testWidgets('recordings from before the model are transcribed once it '
@@ -787,7 +790,7 @@ void main() {
 
       expect(speech.transcribed, [first]);
       final read = notes.byId(note.id);
-      expect(read?.transcripts, {read?.recordings.single: 'buy more sauce'});
+      expect(read?.text, block('buy more sauce'));
       // The recording stays.
       expect(notes.recordingBytes(read?.recordings.single ?? ''), first);
       expect(speech.idles, greaterThan(0));
@@ -858,7 +861,10 @@ void main() {
       speech.transcribeGate?.complete();
       await tester.pumpAndSettle();
       expect(
-        find.descendant(of: card, matching: find.text('call the garage')),
+        find.descendant(
+          of: card,
+          matching: find.textContaining('call the garage'),
+        ),
         findsOneWidget,
       );
       expect(find.text('Transcribing…'), findsNothing);
@@ -869,14 +875,12 @@ void main() {
       final transcribing = find.byWidgetPredicate(
         (w) => '${w.key}'.contains('capture-transcribing-'),
       );
-      final fold = find.byWidgetPredicate(
-        (w) => '${w.key}'.contains('capture-transcript-'),
-      );
       String typed(WidgetTester tester) =>
           tester.widget<TextField>(find.byType(TextField)).controller!.text;
 
       testWidgets('says it transcribes, then fills the empty text with the '
-          'Transcript, which stays folded under the recording', (tester) async {
+          'Transcript under its header, nothing under the recording '
+          '(obf-1234)', (tester) async {
         speech
           ..installed = WhisperModel.base.sha256
           ..transcripts[1] = 'call the garage'
@@ -901,25 +905,21 @@ void main() {
         speech.transcribeGate?.complete();
         await tester.pumpAndSettle();
         expect(transcribing, findsNothing);
-        expect(typed(tester), 'call the garage');
-        expect(
-          find.descendant(of: fold, matching: find.text('Transcript')),
-          findsOneWidget,
-        );
-        expect(
-          find.descendant(of: fold, matching: find.text('call the garage')),
-          findsNothing,
-        );
-        await tap(tester, find.text('Transcript'));
-        expect(
-          find.descendant(of: fold, matching: find.text('call the garage')),
-          findsOneWidget,
-        );
+        expect(typed(tester), block('call the garage'));
+        expect(find.text('call the garage'), findsNothing);
 
+        int texts() => store
+            .history(notes.all().single.id)
+            .where((entry) => entry.field == NoteKeys.text)
+            .length;
+        final written = texts();
         await saveCapture(tester);
         final note = notes.all().single;
-        expect(note.text, 'call the garage');
-        expect(note.transcripts, {store.putAudio(first): 'call the garage'});
+        expect(note.text, block('call the garage'));
+        expect(note.transcripts, isEmpty);
+        expect(note.removedTranscripts, [store.putAudio(first)]);
+        // Saved as it was, the text is not written again.
+        expect(texts(), written);
       });
 
       testWidgets('waits for a pause in typing, then adds the Transcript as '
@@ -945,7 +945,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 900));
         expect(typed(tester), 'plumber Monday');
         await tester.pump(const Duration(milliseconds: 100));
-        expect(typed(tester), 'plumber Monday\n\ncall the garage');
+        expect(typed(tester), 'plumber Monday\n\n${block('call the garage')}');
         // The cursor stays where the typing ended.
         expect(
           tester
@@ -958,8 +958,7 @@ void main() {
         await tap(tester, find.byKey(const ValueKey('captureToEditor')));
         expect(find.byType(NoteEditorScreen), findsOneWidget);
         final note = notes.all().single;
-        expect(note.text, 'plumber Monday\n\ncall the garage');
-        expect(note.transcripts, {store.putAudio(first): 'call the garage'});
+        expect(note.text, 'plumber Monday\n\n${block('call the garage')}');
       });
 
       testWidgets('a Transcript waiting for a pause in typing is saved with '
@@ -979,13 +978,14 @@ void main() {
         await tap(tester, find.byKey(const ValueKey('nudge10')));
 
         expect(find.byType(CaptureScreen), findsNothing);
-        expect(notes.all().single.text, 'plumber \n\ncall the garage');
+        expect(
+          notes.all().single.text,
+          'plumber\n\n${block('call the garage')}',
+        );
       });
 
       testWidgets('left before it is transcribed, the saved Note keeps the '
-          'text typed and gets the Transcript as the recording\'s', (
-        tester,
-      ) async {
+          'text typed and gets the Transcript after it', (tester) async {
         speech
           ..installed = WhisperModel.base.sha256
           ..transcripts[1] = 'call the garage'
@@ -1000,9 +1000,10 @@ void main() {
 
         speech.transcribeGate?.complete();
         await tester.pumpAndSettle();
-        final note = notes.all().single;
-        expect(note.text, 'plumber');
-        expect(note.transcripts, {store.putAudio(first): 'call the garage'});
+        expect(
+          notes.all().single.text,
+          'plumber\n\n${block('call the garage')}',
+        );
       });
 
       testWidgets('a recording that cannot be transcribed stops saying so and '
@@ -1012,7 +1013,6 @@ void main() {
         await openCaptureBy(tester, 'voice');
         await tap(tester, stop);
         expect(transcribing, findsNothing);
-        expect(fold, findsNothing);
         expect(find.byType(SweepLine), findsNothing);
         expect(typed(tester), '');
       });
@@ -1042,17 +1042,26 @@ void main() {
       expect(notes.byId(note.id)?.recordings, hasLength(1));
     });
 
-    testWidgets('silence is kept as "no words heard"', (tester) async {
+    testWidgets('silence adds nothing, and the recording counts as '
+        'transcribed (obf-1234)', (tester) async {
       speech
         ..installed = WhisperModel.base.sha256
         ..transcripts[1] = '';
       final note = notes.capture('', recordings: [first]);
       await start(tester);
-      expect(notes.byId(note.id)?.transcripts.values, ['']);
-      final agenda = tester.element(find.byType(AgendaScreen));
-      unawaited(openNote(agenda, notes, Places(store), notes.byId(note.id)!));
+      final read = notes.byId(note.id);
+      expect(read?.text, '');
+      expect(read?.removedTranscripts, read?.recordings);
+      final transcriber = SpeechScope.of(
+        tester.element(find.byType(AgendaScreen)),
+      )?.transcriber;
+      expect(
+        transcriber?.isTranscribed(note.id, read!.recordings.single),
+        true,
+      );
+      notes.edit(note.id, 'something else changes the log');
       await tester.pumpAndSettle();
-      expect(find.text('No words heard.'), findsOneWidget);
+      expect(speech.transcribed, [first]);
     });
 
     testWidgets('Whisper repeating its lead-in is kept as "no words heard", '
@@ -1070,14 +1079,11 @@ void main() {
       final echo = notes.capture('', recordings: [first]);
       final said = notes.capture('', recordings: [second]);
       await start(tester);
-      expect(notes.byId(echo.id)?.transcripts.values, ['']);
-      expect(notes.byId(said.id)?.transcripts.values, [
-        'Morgen um zehn zum Arzt.',
-      ]);
+      expect(notes.byId(echo.id)?.text, '');
+      expect(notes.byId(said.id)?.text, block('Morgen um zehn zum Arzt.'));
       final agenda = tester.element(find.byType(AgendaScreen));
       unawaited(openNote(agenda, notes, places, notes.byId(echo.id)!));
       await tester.pumpAndSettle();
-      expect(find.text('No words heard.'), findsOneWidget);
       expect(find.textContaining('Notiz auf Deutsch'), findsNothing);
     });
 
@@ -1103,9 +1109,13 @@ void main() {
       // The merged Note's reads on in the Note's text (#307), the Note's
       // own under the badges.
       for (final text in ['and fresh basil', 'sauce from the shop']) {
-        await tester.scrollUntilVisible(find.text(text), 100, scrollable: page);
+        await tester.scrollUntilVisible(
+          find.textContaining(text),
+          100,
+          scrollable: page,
+        );
         expect(
-          find.descendant(of: editor, matching: find.text(text)),
+          find.descendant(of: editor, matching: find.textContaining(text)),
           findsOneWidget,
         );
       }
@@ -1128,21 +1138,22 @@ void main() {
       await tester.pumpAndSettle();
       final editor = find.byType(NoteEditorScreen);
       expect(editor, findsOneWidget);
-      expect(find.byType(TranscriptText, skipOffstage: false), findsNothing);
+      expect(find.textContaining('the garage closes at six'), findsNothing);
 
       speech.transcribeGate?.complete();
       await tester.pumpAndSettle();
-      expect(notes.byId(note.id)?.transcripts.values, [
-        'the garage closes at six',
-      ]);
+      expect(
+        notes.byId(note.id)?.text,
+        endsWith('car\n\n${block('the garage closes at six')}'),
+      );
       await tester.scrollUntilVisible(
-        find.text('the garage closes at six'),
+        find.textContaining('the garage closes at six'),
         200,
         scrollable: find
             .descendant(of: editor, matching: find.byType(Scrollable))
             .first,
       );
-      expect(find.text('the garage closes at six'), findsOneWidget);
+      expect(find.textContaining('the garage closes at six'), findsOneWidget);
     });
 
     testWidgets('the notes browser finds a Note by its Transcript', (
@@ -1167,10 +1178,13 @@ void main() {
 
       final card = find.byType(NoteCard);
       expect(card, findsOneWidget);
-      // Its Transcript, and among the places found under it (obf-1047).
+      // Its Transcript, in its text (obf-1234), found (obf-1047).
       expect(
-        find.descendant(of: card, matching: find.text('buy more sauce')),
-        findsNWidgets(2),
+        find.descendant(
+          of: card,
+          matching: find.textContaining('buy more sauce'),
+        ),
+        findsWidgets,
       );
     });
   });

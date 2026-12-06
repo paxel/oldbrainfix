@@ -98,7 +98,8 @@ void main() {
       photos: [onePixelPng],
       recordings: [voice],
     );
-    notes.setTranscript(note.id, note.recordings.single, 'not shared');
+    // In the text, it goes with it (obf-1234).
+    notes.setTranscript(note.id, note.recordings.single, 'Room 4');
     now = now.add(const Duration(days: 1));
     final section = notes.amend(note.id, 'Moved to Friday');
     await shareFromCard(tester);
@@ -107,7 +108,8 @@ void main() {
     final date = DateFormat.yMd('en')
         .add_Hm()
         .format(section.context.captured.toLocal());
-    expect(shared.text, 'Dentist\n\n$date\nMoved to Friday');
+    final block = ExtractedText.block(TextFormats.plain, 'Room 4');
+    expect(shared.text, 'Dentist\n\n$block\n\n$date\nMoved to Friday');
     expect(shared.html, isNull);
     expect([for (final f in shared.files) f.type], ['image/png', 'audio/mp4']);
     expect(shared.files.first.path, startsWith(dir.path));
@@ -169,13 +171,18 @@ void main() {
     expect(recording.type, 'audio/wav');
   });
 
-  testWidgets('a Note without words hands its Transcript', (tester) async {
+  testWidgets('a Note without words hands its Transcript, in its text', (
+    tester,
+  ) async {
     final note = notes.capture('', recordings: [voice]);
     notes.setTranscript(note.id, note.recordings.single, 'call the plumber');
     await shareFromCard(tester);
 
     final shared = files.texts.single;
-    expect(shared.text, 'call the plumber');
+    expect(
+      shared.text,
+      ExtractedText.block(TextFormats.plain, 'call the plumber'),
+    );
     expect(shared.files.single.type, 'audio/mp4');
   });
 

@@ -344,19 +344,18 @@ class _CaptureScreenState extends State<CaptureScreen> {
   /// (obf-1082).
   final _transcribing = <String>{};
 
-  /// The Transcripts of the recordings made here, by hash, as they came.
-  final _transcripts = <String, String>{};
+  /// The Note's text as stored when the field last took it or wrote it:
+  /// what tells the blocks read out of its files since (obf-1234), which
+  /// [_carryReadOut] puts into the field.
+  String? _taken;
 
-  /// The Transcripts come while the user typed, waiting for a pause
-  /// before they go into the text field.
-  final _held = <String>[];
+  /// Whether a Transcript came while the user typed, waiting for a pause
+  /// before it goes into the text field.
+  var _held = false;
 
   /// Runs from each letter typed for [EditHistory.typingPause]; a
   /// Transcript waits for it.
   Timer? _typing;
-
-  /// The recordings whose Transcript is unfolded under them.
-  final _unfolded = <String>{};
 
   /// Set once leaving began, so a second tap does not leave twice.
   var _leaving = false;
@@ -477,8 +476,9 @@ class _CaptureScreenState extends State<CaptureScreen> {
   /// Typing paused: what Transcripts came meanwhile go into the text.
   void _typingPaused() {
     _typing = null;
-    if (!mounted || _leaving || _held.isEmpty) return;
-    setState(_takeTranscripts);
+    if (!mounted || _leaving || !_held) return;
+    _held = false;
+    setState(_carryReadOut);
   }
 
   /// Waits for the Transcript of the recording [hash] made here, saying
@@ -489,57 +489,59 @@ class _CaptureScreenState extends State<CaptureScreen> {
     if (speech == null || speech.model.current == null) return;
     final transcriber = speech.transcriber;
     _transcribing.add(hash);
-    final kept = await transcriber.transcribed(noteId, hash);
-    final transcript = transcriber.transcriptOf(noteId, hash);
+    await transcriber.transcribed(noteId, hash);
     _transcribing.remove(hash);
-    // Left meanwhile: it is the saved Note's Transcript, as it is
-    // anyway.
+    // Left meanwhile: it is in the saved Note's text, as it is anyway.
     if (!mounted || _leaving) return;
     setState(() {
-      if (!kept || transcript == null) return;
-      _transcripts[hash] = transcript;
-      _held.add(hash);
-      if (!(_typing?.isActive ?? false)) _takeTranscripts();
+      if (_typing?.isActive ?? false) {
+        _held = true;
+      } else {
+        _carryReadOut();
+      }
     });
   }
 
-  /// Puts the Transcripts held into the text field: into an empty one,
-  /// else after the text as a new paragraph, the cursor left where it
-  /// was. A recording with no words heard adds nothing.
-  void _takeTranscripts() {
-    for (final hash in _held) {
-      final transcript = _transcripts[hash]?.trim() ?? '';
-      if (transcript.isEmpty) continue;
-      final value = _text.value;
-      final typed = value.text;
-      // What was typed stays as it is, so does the cursor in it.
-      final joined = typed.trim().isEmpty
-          ? transcript
-          : typed.endsWith('\n\n')
-          ? '$typed$transcript'
-          : typed.endsWith('\n')
-          ? '$typed\n$transcript'
-          : '$typed\n\n$transcript';
-      // Not typing: the Transcript does not hold the next Transcript back.
-      _typed = joined;
-      _text.value = TextEditingValue(
-        text: joined,
-        selection: typed.trim().isEmpty
-            ? TextSelection.collapsed(offset: joined.length)
-            : value.selection,
-      );
-    }
-    _held.clear();
+  /// Puts the blocks read out of the Note's files ([ExtractedText]) that
+  /// were appended to its stored text since the field took it after what
+  /// the field holds (obf-1234): into an empty field as its text, else
+  /// after a blank line, the cursor left where it was. A recording with
+  /// no words heard adds nothing. Whether there were any.
+  bool _carryReadOut() {
+    final captured = _captured;
+    final taken = _taken;
+    if (captured == null || taken == null) return false;
+    final note = widget.notes.byId(captured.noteId);
+    if (note == null) return false;
+    _taken = note.text;
+    final added = ExtractedText.appended(taken, note.text);
+    // Only blocks: what was written from here is no news to it.
+    if (!added.startsWith(ExtractedText.scissors)) return false;
+    final value = _text.value;
+    final typed = value.text;
+    final joined = ExtractedText.append(typed, added);
+    // Not typing: it does not hold the next Transcript back.
+    _typed = joined;
+    _text.value = TextEditingValue(
+      text: joined,
+      selection: typed.trim().isEmpty || value.selection.end > joined.length
+          ? TextSelection.collapsed(offset: joined.length)
+          : value.selection,
+    );
+    return true;
   }
 
   /// Writes the text as a Note, or into the one already written; nothing
   /// while it is empty and there is no Note yet, so no empty Note is
-  /// saved. A new Unsorted Note is nudged [nudgeIn] from now, 1 h when
-  /// null; an existing one only when [nudgeIn] is given. A photo Note
+  /// saved. Text read out of its files meanwhile goes into the field
+  /// first ([_carryReadOut]). A new Unsorted Note is nudged [nudgeIn]
+  /// from now, 1 h when null; an existing one only when [nudgeIn] is
+  /// given. A photo Note
   /// keeps its text when it is emptied. All of it is one batch: when a
   /// write on the way fails, none of it is written, and the screen still
   /// holds all of it (#113).
   void _write(Duration? nudgeIn) {
+    _carryReadOut();
     final text = _text.text.trim();
     final captured = _captured;
     if (captured == null && text.isEmpty) return;
@@ -555,6 +557,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
           // Its boxes got ids when it was kept (ADR 0035).
           TextBoxes.strip(note.text) != text) {
         notes.edit(captured.noteId, text, format: _formatOf(text));
+        _taken = notes.byId(captured.noteId)?.text ?? _taken;
       }
       if (nudgeIn != null && !_sorted) {
         notes.setNudge(captured.noteId, nudgeIn);
@@ -596,13 +599,15 @@ class _CaptureScreenState extends State<CaptureScreen> {
   );
 
   /// Formatted for a text that uses a format, pasted, shared or typed as
-  /// Markdown (ADR 0033); null leaves it as it is.
+  /// Markdown (ADR 0033); null leaves it as it is. The blocks read out of
+  /// its files ([ExtractedText]) make it no format.
   String? _formatOf(String text) =>
-      Markdown.uses(text) ? TextFormats.markdown : null;
+      Markdown.uses(ExtractedText.split(text).$1) ? TextFormats.markdown : null;
 
   /// Holds the written [note] as the one being captured, and attaches
   /// where and amid what it was captured once that is known.
   void _adopt(Note note) {
+    _taken = note.text;
     _captured = (
       noteId: note.id,
       attached: [
@@ -781,8 +786,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
     await _stopRecording();
     await _picking;
     if (!mounted) return;
-    // A Transcript waiting for a pause in typing is saved with the text.
-    _takeTranscripts();
+    // A Transcript waiting for a pause in typing is saved with the text
+    // ([_write]).
     try {
       _write(nudgeIn);
     } catch (_) {
@@ -806,7 +811,6 @@ class _CaptureScreenState extends State<CaptureScreen> {
     await _stopRecording();
     await _picking;
     if (!mounted) return;
-    _takeTranscripts();
     try {
       _write(null);
     } catch (_) {
@@ -1030,8 +1034,8 @@ class _CaptureScreenState extends State<CaptureScreen> {
   ];
 
   /// Under the recording [hash] made here: "Transcribing…" over the
-  /// sync line's sweep while it is transcribed, then its Transcript
-  /// folded under the word "Transcript"; nothing for any other.
+  /// sync line's sweep while it is transcribed; nothing otherwise, its
+  /// Transcript goes into the text field (obf-1234).
   Widget? _transcriptOf(BuildContext context, String hash) {
     final t = context.t;
     final theme = Theme.of(context);
@@ -1056,27 +1060,7 @@ class _CaptureScreenState extends State<CaptureScreen> {
         ),
       );
     }
-    final transcript = _transcripts[hash];
-    if (transcript == null) return null;
-    return ExpansionTile(
-      key: ValueKey('capture-transcript-$hash'),
-      shape: const Border(),
-      collapsedShape: const Border(),
-      tilePadding: EdgeInsets.zero,
-      childrenPadding: EdgeInsets.zero,
-      expandedCrossAxisAlignment: CrossAxisAlignment.start,
-      dense: true,
-      title: Text(t.transcriptLabel),
-      initiallyExpanded: _unfolded.contains(hash),
-      onExpansionChanged: (open) =>
-          open ? _unfolded.add(hash) : _unfolded.remove(hash),
-      children: [
-        Text(
-          transcript.trim().isEmpty ? t.noWordsHeard : transcript,
-          style: TextStyle(color: weak),
-        ),
-      ],
-    );
+    return null;
   }
 }
 

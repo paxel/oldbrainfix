@@ -291,9 +291,13 @@ void main() {
     final saved = notes.byId(note.id)!;
     expect(saved.isUnsorted, isTrue);
     expect(saved.nudge, now.add(Notes.defaultNudge));
+    // Read here, into the Note's text (obf-1234).
     expect(
-      saved.attachmentTexts[attachment.hash],
-      'Kontoauszug März\n\nKontostand 1.234,56 €',
+      saved.text,
+      ExtractedText.block(
+        TextFormats.plain,
+        'Kontoauszug März\n\nKontostand 1.234,56 €',
+      ),
     );
   });
 }
