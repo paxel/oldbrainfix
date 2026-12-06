@@ -667,6 +667,20 @@ fn attached_files_wait_are_found_and_go_in_a_pack_as_the_dart_core_has_them() ->
 }
 
 #[test]
+fn rich_pastes_read_as_the_dart_core_reads_them() -> TestResult {
+    // obf-1174: the HTML of a clipboard as Markdown, character for
+    // character.
+    let expected = read_json(&fixtures().join("html_markdown.json"))?;
+    for case in expected.as_array().ok_or("cases")? {
+        let html = case["html"].as_str().ok_or("html")?;
+        let text = case["text"].as_str().ok_or("text")?;
+        let markdown = oldbrainfix_core::file_text::pasted_markdown(html, text);
+        assert_eq!(json!(markdown), case["markdown"], "{html}");
+    }
+    Ok(())
+}
+
+#[test]
 fn attached_files_read_as_the_dart_core_reads_them() -> TestResult {
     use oldbrainfix_core::file_text::{self, FileKind, FileReading};
     use oldbrainfix_core::notes::{clean_name, clean_type};

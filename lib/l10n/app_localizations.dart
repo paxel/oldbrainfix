@@ -9722,6 +9722,18 @@ abstract class AppLocalizations {
   /// **'Keep as code'**
   String get keepAsCode;
 
+  /// The title of the question after a paste of rich text (HTML from Word, Teams or a web page) into a plain Note's or Section's text in the Note editor (obf-1174): Yes makes the text a formatted one and pastes with the formats, No pastes the words alone.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this a formatted text?'**
+  String get richPasteQuestion;
+
+  /// The sentences under richPasteQuestion (obf-1174); 'No' as the app's button no names it.
+  ///
+  /// In en, this message translates to:
+  /// **'What you pasted has formats such as headings, bold, lists or tables. A formatted text keeps them; No pastes the words alone.'**
+  String get richPasteBody;
+
   /// The button under the Note's text in the Note editor while the plain text holds a block of Extracted text that uses a format, read out of a document as Markdown (obf-1235): makes the whole text Formatted text, its words as written.
   ///
   /// In en, this message translates to:
@@ -12217,6 +12229,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shows the text read out of a document with its headings, bold and lists.'**
   String get spotEditorShowFormatted;
+
+  /// A Spotlight (obf-1043) on the Note's text in the Note editor (obf-1174): a paste of rich text keeps its formats.
+  ///
+  /// In en, this message translates to:
+  /// **'Pasted from Word, Teams or a web page, text keeps headings, bold, lists and tables.'**
+  String get spotEditorRichPaste;
 
   /// In the Note editor's top bar (obf-1051): takes back the last change made since it opened.
   ///

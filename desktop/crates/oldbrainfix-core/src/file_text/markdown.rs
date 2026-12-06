@@ -1,6 +1,7 @@
 //! The text of Word documents and OpenDocument texts as Markdown
 //! (obf-1235, ADR 0047), within the subset of ADR 0033: headings, bold,
-//! italic, lists, tables and links; as the Dart core's
+//! italic, lists, tables and links; strike-through, code and code blocks
+//! too for a rich paste (obf-1174, `html.rs`); as the Dart core's
 //! `file_markdown.dart` writes it, character for character.
 
 use std::collections::HashMap;
@@ -12,17 +13,25 @@ use crate::markdown;
 use crate::transcript_prompts::dart_trim;
 
 /// A run of text read out of a document, with its formats.
-struct Run {
-    text: String,
-    bold: bool,
-    italic: bool,
+#[derive(Default)]
+pub(super) struct Run {
+    pub(super) text: String,
+    pub(super) bold: bool,
+    pub(super) italic: bool,
     /// Where the link it is in leads; `None` outside a link.
-    link: Option<String>,
+    pub(super) link: Option<String>,
+    /// Struck through, and code (obf-1174).
+    pub(super) strike: bool,
+    pub(super) code: bool,
 }
 
 impl Run {
     fn same_format(&self, other: &Run) -> bool {
-        other.bold == self.bold && other.italic == self.italic && other.link == self.link
+        other.bold == self.bold
+            && other.italic == self.italic
+            && other.link == self.link
+            && other.strike == self.strike
+            && other.code == self.code
     }
 }
 
@@ -30,17 +39,17 @@ impl Run {
 /// item of a list, `numbered` or bulleted, `level` 0 to 2 in (two spaces
 /// each, obf-1187), else `numbered` `None`; and its runs.
 #[derive(Default)]
-struct Para {
-    heading: usize,
-    numbered: Option<bool>,
-    level: usize,
-    runs: Vec<Run>,
+pub(super) struct Para {
+    pub(super) heading: usize,
+    pub(super) numbered: Option<bool>,
+    pub(super) level: usize,
+    pub(super) runs: Vec<Run>,
 }
 
 /// Writes a document's paragraphs and tables as Markdown: each
 /// paragraph on a line, a table between blank lines.
 #[derive(Default)]
-struct MarkdownOut {
+pub(super) struct MarkdownOut {
     out: String,
     paras: Vec<Para>,
     /// How deep in tables the reading is; only the outermost one is
@@ -53,40 +62,73 @@ struct MarkdownOut {
 }
 
 impl MarkdownOut {
+    /// The text written.
+    pub(super) fn written(&self) -> &str {
+        &self.out
+    }
+
     /// The paragraph being read, the innermost one.
-    fn para(&mut self) -> Option<&mut Para> {
+    pub(super) fn para(&mut self) -> Option<&mut Para> {
         self.paras.last_mut()
     }
 
     /// Starts a paragraph, inside the one being read too (a text box, a
     /// note), which is then written first.
-    fn paragraph(&mut self) {
+    pub(super) fn paragraph(&mut self) {
         self.paras.push(Para::default());
     }
 
     /// Adds `text` to the paragraph being read, with its formats.
     fn text(&mut self, text: &str, bold: bool, italic: bool, link: Option<String>) {
-        if text.is_empty() {
+        self.add(Run {
+            text: text.to_string(),
+            bold,
+            italic,
+            link,
+            ..Run::default()
+        });
+    }
+
+    /// Adds `run` to the paragraph being read, its line breaks as `\n`.
+    pub(super) fn add(&mut self, run: Run) {
+        if run.text.is_empty() {
             return;
         }
         if let Some(p) = self.paras.last_mut() {
             p.runs.push(Run {
-                text: text.replace("\r\n", "\n").replace('\r', "\n"),
-                bold,
-                italic,
-                link,
+                text: run.text.replace("\r\n", "\n").replace('\r', "\n"),
+                ..run
             });
         }
     }
 
+    /// Writes `code` as a fenced code block on lines of its own, its
+    /// fences of backticks longer than any run of them in it and at
+    /// least three, as `markdown::code_block` makes them; nothing for
+    /// code of blanks alone or inside a table.
+    pub(super) fn code_block(&mut self, code: &str) {
+        if self.tables > 0 {
+            return;
+        }
+        let lines = code.replace("\r\n", "\n").replace('\r', "\n");
+        let lines = lines.trim_end_matches('\n');
+        if lines.chars().all(|c| matches!(c, ' ' | '\t' | '\n')) {
+            return;
+        }
+        let fence = "`".repeat((longest_ticks(lines) + 1).max(3));
+        self.out.push_str(&format!("{fence}\n{lines}\n{fence}\n"));
+    }
+
     /// Ends the paragraph being read: a line of its own, or in a table's
     /// cell a part of the cell's text.
-    fn end_paragraph(&mut self) {
+    pub(super) fn end_paragraph(&mut self) {
         let Some(p) = self.paras.pop() else {
             return;
         };
         if self.tables > 0 {
-            let line = inline(&p.runs, true, true).trim_matches(' ').to_string();
+            let line = inline(&p.runs, (true, true), true)
+                .trim_matches(' ')
+                .to_string();
             if let Some((_, parts)) = &mut self.cell
                 && !line.is_empty()
             {
@@ -104,7 +146,7 @@ impl MarkdownOut {
             ),
             _ => String::new(),
         };
-        let body = inline(&p.runs, p.heading > 0, p.heading == 0);
+        let body = inline(&p.runs, (p.heading > 0, p.heading == 0), false);
         if !dart_trim(&body).is_empty() {
             self.out.push_str(&prefix);
             self.out.push_str(&body);
@@ -112,7 +154,7 @@ impl MarkdownOut {
         self.out.push('\n');
     }
 
-    fn table(&mut self) {
+    pub(super) fn table(&mut self) {
         if self.tables == 0 {
             self.rows = Some(Vec::new());
         }
@@ -120,14 +162,14 @@ impl MarkdownOut {
     }
 
     /// Starts a row, written `repeat` times.
-    fn row(&mut self, repeat: usize) {
+    pub(super) fn row(&mut self, repeat: usize) {
         if self.tables == 1 {
             self.row = Some((repeat, Vec::new()));
         }
     }
 
     /// Starts a cell, written `repeat` times.
-    fn cell(&mut self, repeat: usize) {
+    pub(super) fn cell(&mut self, repeat: usize) {
         if self.tables == 1 {
             self.cell = Some((repeat, Vec::new()));
             self.span = 1;
@@ -135,13 +177,13 @@ impl MarkdownOut {
     }
 
     /// The cell being read spans `span` columns: empty cells follow it.
-    fn span(&mut self, span: usize) {
+    pub(super) fn span(&mut self, span: usize) {
         if self.tables == 1 {
             self.span = span;
         }
     }
 
-    fn end_cell(&mut self) {
+    pub(super) fn end_cell(&mut self) {
         if self.tables != 1 {
             return;
         }
@@ -157,7 +199,7 @@ impl MarkdownOut {
         }
     }
 
-    fn end_row(&mut self) {
+    pub(super) fn end_row(&mut self) {
         if self.tables != 1 {
             return;
         }
@@ -172,7 +214,7 @@ impl MarkdownOut {
     /// Ends a table: the outermost one is written as GFM's, its first
     /// row the header row, rows without text left out, as many columns
     /// as the last cell with text needs; nothing when no cell has text.
-    fn end_table(&mut self) {
+    pub(super) fn end_table(&mut self) {
         if self.tables == 0 {
             return;
         }
@@ -213,12 +255,24 @@ impl MarkdownOut {
     }
 }
 
+/// The longest run of backticks in `text`.
+fn longest_ticks(text: &str) -> usize {
+    let mut longest = 0;
+    let mut run = 0;
+    for c in text.chars() {
+        run = if c == '`' { run + 1 } else { 0 };
+        longest = longest.max(run);
+    }
+    longest
+}
+
 /// `runs` as one line's Markdown, or several where they break the line:
 /// runs alike joined, each one's text escaped ([`markdown::escape`]),
-/// bold and italic ones between `**` and `*` where `emphasis` asks for
-/// them, runs in a link as its label. `one_line` writes tabs and line
-/// breaks as spaces.
-fn inline(runs: &[Run], one_line: bool, emphasis: bool) -> String {
+/// bold, italic and struck through ones between `**`, `*` and `~~`
+/// where `emphasis` asks for them, code between backticks, runs in a
+/// link as its label. `one_line` writes tabs and line breaks as spaces;
+/// in a table's `cell` a `|` of code is `\|`.
+fn inline(runs: &[Run], (one_line, emphasis): (bool, bool), cell: bool) -> String {
     let mut merged: Vec<Run> = Vec::new();
     for run in runs {
         let text = if one_line {
@@ -231,6 +285,8 @@ fn inline(runs: &[Run], one_line: bool, emphasis: bool) -> String {
             bold: emphasis && run.bold,
             italic: emphasis && run.italic,
             link: destination(run.link.as_deref()),
+            strike: emphasis && run.strike,
+            code: run.code,
         };
         match merged.last_mut() {
             Some(last) if last.same_format(&kept) => last.text.push_str(&kept.text),
@@ -244,7 +300,7 @@ fn inline(runs: &[Run], one_line: bool, emphasis: bool) -> String {
         let mut label = String::new();
         loop {
             if let Some(run) = merged.get(k) {
-                label.push_str(&emphasised(run));
+                label.push_str(&emphasised(run, cell));
             }
             k += 1;
             match (&link, merged.get(k)) {
@@ -262,20 +318,24 @@ fn inline(runs: &[Run], one_line: bool, emphasis: bool) -> String {
     out
 }
 
-/// The text of `run` escaped, each of its lines between the marks of
-/// its formats, the spaces at their ends outside them.
-fn emphasised(run: &Run) -> String {
-    let marks = match (run.bold, run.italic) {
+/// The text of `run` escaped, or as code ([`code_span`]), each of its
+/// lines between the marks of its formats, the spaces at their ends
+/// outside them.
+fn emphasised(run: &Run, cell: bool) -> String {
+    let emphasis = match (run.bold, run.italic) {
         (true, true) => "***",
         (true, false) => "**",
         (false, true) => "*",
         (false, false) => "",
     };
+    let strike = if run.strike { "~~" } else { "" };
+    let marks = format!("{strike}{emphasis}");
+    let closing = format!("{emphasis}{strike}");
     let lines: Vec<String> = run
         .text
         .split('\n')
         .map(|line| {
-            if marks.is_empty() {
+            if marks.is_empty() && !run.code {
                 return markdown::escape(line);
             }
             let core = line.trim_matches(white);
@@ -284,15 +344,33 @@ fn emphasised(run: &Run) -> String {
             }
             let start = line.len() - line.trim_start_matches(white).len();
             let end = start + core.len();
-            format!(
-                "{}{marks}{}{marks}{}",
-                &line[..start],
-                markdown::escape(core),
-                &line[end..]
-            )
+            let inner = if run.code {
+                code_span(core, cell)
+            } else {
+                markdown::escape(core)
+            };
+            format!("{}{marks}{inner}{closing}{}", &line[..start], &line[end..])
         })
         .collect();
     lines.join("\n")
+}
+
+/// `code` between runs of backticks longer than any in it, a space
+/// inside both where it starts or ends with one; in a table's `cell`
+/// each `|` as `\|`, which code there shows as `|` (ADR 0033).
+fn code_span(code: &str, cell: bool) -> String {
+    let ticks = "`".repeat(longest_ticks(code) + 1);
+    let pad = if code.starts_with('`') || code.ends_with('`') {
+        " "
+    } else {
+        ""
+    };
+    let kept = if cell {
+        code.replace('|', "\\|")
+    } else {
+        code.to_string()
+    };
+    format!("{ticks}{pad}{kept}{pad}{ticks}")
 }
 
 /// Whether `c` counts as space next to an emphasis mark (ADR 0033).

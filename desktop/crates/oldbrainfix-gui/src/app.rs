@@ -186,6 +186,7 @@ use crate::person_view::{self, Comparing, PersonAction, PersonView, SendBack};
 use crate::photo_out;
 use crate::profile_view::{self, CardForm, ProfileAction, ProfileView, Square};
 use crate::read_text;
+use crate::rich_paste;
 use crate::ring::{self, Rung};
 use crate::routine_editor::{Intent, RENAG_CHOICES, RoutineEditor};
 use crate::running::{self, Abort, Ended, Job, JobId};
@@ -18605,8 +18606,10 @@ impl App {
         {
             ctx.memory_mut(|m| m.surrender_focus(focused));
         }
-        // Esc is the dialog's while nothing lies over it.
+        // Esc is the dialog's while nothing lies over it, nor the
+        // question of a rich paste (obf-1174).
         let top = self.top_dialog() == Some(TopDialog::Note)
+            && !rich_paste::asking(ctx)
             && self.dialog.is_none()
             && self.badge.is_none()
             && self.viewer.is_none()
@@ -30418,8 +30421,13 @@ fn edited_text(
         // Pasted, a text that looks like code offers it and formats
         // nothing (#213); else pasted with a format, a plain text
         // becomes a formatted one (ADR 0033).
-        // With the language guessed for it (obf-1036).
-        let pasted_code = (edit.offers_code && focused)
+        // With the language guessed for it (obf-1036). A rich paste
+        // goes in as Markdown or waits for the question first, and
+        // Ctrl+Shift+V pastes the words alone (obf-1174).
+        let rich = focused
+            && !as_code
+            && rich_paste::take(ui, id, (formatted, edit.offers_code), selected);
+        let pasted_code = (edit.offers_code && focused && !rich)
             .then(|| {
                 ui.input(|i| {
                     i.events.iter().find_map(|e| match e {
@@ -30521,6 +30529,11 @@ fn edited_text(
                     .inner
             }
         };
+        // A paste from Word, Teams or a web page keeps its formats here
+        // (obf-1174): the tip points at the Note's own text.
+        if own_text && !as_code {
+            spotlight::anchor(ui, "note-rich-paste", output.response.response.rect);
+        }
         // Its right-click menu, with the bar's formats for a selection
         // in a formatted text (#253).
         let offered: &[Format] = if formatted && edit.bar && !as_code {
@@ -30638,11 +30651,14 @@ fn edited_text(
         // and so does the keyboard going into a cell of its
         // grids or back.
         let away = menu.beside && picked.is_none() && !output.response.response.has_focus();
+        // Nor while a rich paste waits for its question (obf-1174),
+        // which took the keyboard.
         let lost = (output.response.response.lost_focus() || away)
             && picked.is_none()
             && !grid.holds
             && !images.holds
-            && !menu.open;
+            && !menu.open
+            && !rich_paste::waits(ui.ctx(), id);
         if lost || grid.left {
             *editing = false;
             actions.push(Action::SaveText);
@@ -30729,6 +30745,26 @@ fn edited_text(
         }
     }
     pins.field_end(ui);
+    // "Make this a formatted text?" after a rich paste into a plain text
+    // (obf-1174): Yes pastes its Markdown into the text made formatted, No
+    // its words; either is a step of the Note's Undo, as Image's is.
+    if let Some(answer) = rich_paste::question(ui, (&t, tones), id) {
+        let (changed, cursor) = rich_paste::pasted(edited, &answer);
+        let before = std::mem::replace(edited, changed);
+        format_bar::select(ui, id, edited, (cursor, cursor));
+        *editing = true;
+        *focus = true;
+        *select = Some((cursor, cursor));
+        actions.push(Action::WholeStep {
+            section: section(),
+            before,
+        });
+        actions.push(if answer.formatted {
+            format_text()
+        } else {
+            Action::SaveText
+        });
+    }
     // A photo picked in Image's menu goes in at the cursor on a line of
     // its own, the text formatted from then on; "Add a photo…" asks for
     // a picture file first (obf-1183).

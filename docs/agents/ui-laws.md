@@ -1137,6 +1137,15 @@ There are three kinds, and an action takes the first that fits.
   moves sideways. **A paste that looks like code** into a Plain Note's
   text in the Note editor formats nothing and puts "Keep as code" under
   the text, with a cross that lets the paste be; Capture never asks.
+- **A rich paste keeps its formats** (obf-1174, ADR 0033): HTML on the
+  clipboard pasted into a Note's, a description's or a Section's text in
+  the Note editor goes into a formatted text as Markdown at once; into a
+  plain text it asks once "Make this a formatted text?" with No and Yes
+  (filled), Yes pasting with the formats, No the words, Back, Esc or a
+  tap beside it nothing. Ctrl+Shift+V on the desktop pastes the words
+  alone; a Code text, a table's cell, Capture and every other field take
+  the words; a paste that looks like code keeps "Keep as code". Phone:
+  `TwoRowTextField.richPaste`. Desktop: `rich_paste.rs`.
 - **Code is coloured by its language** (obf-1036, ADR 0054): a Code text
   with a language and a code block whose fence names a language a
   grammar knows are drawn in the syntax colours wherever they show

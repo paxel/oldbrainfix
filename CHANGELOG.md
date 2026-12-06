@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 - The phone's Calendar page and the desktop's Export explain themselves with a tip, and What's new links each new feature to its guide section ([obf-1248](https://github.com/paxel/oldbrainfix/issues/560)).
 - Text read out of Word, OpenDocument and PDF files keeps its headings, bold, italic and lists, Word and OpenDocument tables and links too ([obf-1235](https://github.com/paxel/oldbrainfix/issues/569)).
+- Text pasted from Word, Teams or a web page keeps its headings, bold, italic, lists, tables, links and code ([obf-1174](https://github.com/paxel/oldbrainfix/issues/497)).
 
 ### Fixed
 

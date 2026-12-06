@@ -2,8 +2,9 @@ part of 'file_text.dart';
 
 // The text of Word documents and OpenDocument texts as Markdown
 // (obf-1235, ADR 0047), within the subset of ADR 0033: headings, bold,
-// italic, lists, tables and links; as the desktop core's
-// `file_text/markdown.rs` writes it, character for character.
+// italic, lists, tables and links; strike-through, code and code blocks
+// too for a rich paste (obf-1174, `html_markdown.dart`); as the desktop
+// core's `file_text/markdown.rs` writes it, character for character.
 
 /// A run of text read out of a document, with its formats.
 class _Run {
@@ -14,10 +15,25 @@ class _Run {
   /// Where the link it is in leads; null outside a link.
   final String? link;
 
-  _Run(this.text, this.bold, this.italic, this.link);
+  /// Struck through, and code (obf-1174).
+  final bool strike;
+  final bool code;
+
+  _Run(
+    this.text,
+    this.bold,
+    this.italic,
+    this.link, {
+    this.strike = false,
+    this.code = false,
+  });
 
   bool sameFormat(_Run other) =>
-      other.bold == bold && other.italic == italic && other.link == link;
+      other.bold == bold &&
+      other.italic == italic &&
+      other.link == link &&
+      other.strike == strike &&
+      other.code == code;
 }
 
 /// A paragraph being read: a heading of [heading] 1 or 2, else 0; an
@@ -60,6 +76,8 @@ class _MarkdownOut {
     bool bold = false,
     bool italic = false,
     String? link,
+    bool strike = false,
+    bool code = false,
   }) {
     final p = para;
     if (p == null || text.isEmpty) return;
@@ -69,8 +87,40 @@ class _MarkdownOut {
         bold,
         italic,
         link,
+        strike: strike,
+        code: code,
       ),
     );
+  }
+
+  /// Writes [code] as a fenced code block on lines of its own, its
+  /// fences of backticks longer than any run of them in it and at least
+  /// three, as `Markdown.codeBlock` makes them; nothing for code of
+  /// blanks alone or inside a table.
+  void codeBlock(String code) {
+    if (_tables > 0) return;
+    var lines = code.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+    var end = lines.length;
+    while (end > 0 && lines.codeUnitAt(end - 1) == 0x0A) {
+      end--;
+    }
+    lines = lines.substring(0, end);
+    if (lines.codeUnits.every((c) => c == 0x20 || c == 0x09 || c == 0x0A)) {
+      return;
+    }
+    final fence = '`' * math.max(3, _longestTicks(lines) + 1);
+    _out.write('$fence\n$lines\n$fence\n');
+  }
+
+  /// The longest run of backticks in [text].
+  static int _longestTicks(String text) {
+    var longest = 0;
+    var run = 0;
+    for (final c in text.codeUnits) {
+      run = c == 0x60 ? run + 1 : 0;
+      if (run > longest) longest = run;
+    }
+    return longest;
   }
 
   /// Ends the paragraph being read: a line of its own, or in a table's
@@ -79,7 +129,7 @@ class _MarkdownOut {
     if (_paras.isEmpty) return;
     final p = _paras.removeLast();
     if (_tables > 0) {
-      final line = _trimSpaces(_inline(p.runs, oneLine: true));
+      final line = _trimSpaces(_inline(p.runs, oneLine: true, cell: true));
       if (_cell case (_, final parts)? when line.isNotEmpty) parts.add(line);
       return;
     }
@@ -93,6 +143,7 @@ class _MarkdownOut {
       p.runs,
       oneLine: p.heading > 0,
       emphasis: p.heading == 0,
+      cell: false,
     );
     if (body.trim().isNotEmpty) _out.write('$prefix$body');
     _out.write('\n');
@@ -177,13 +228,15 @@ class _MarkdownOut {
 
   /// [runs] as one line's Markdown, or several where they break the
   /// line: runs alike joined, each one's text escaped
-  /// ([Markdown.escape]), bold and italic ones between `**` and `*` where
-  /// [emphasis] asks for them, runs in a link as its label. [oneLine]
-  /// writes tabs and line breaks as spaces.
+  /// ([Markdown.escape]), bold, italic and struck through ones between
+  /// `**`, `*` and `~~` where [emphasis] asks for them, code between
+  /// backticks, runs in a link as its label. [oneLine] writes tabs and
+  /// line breaks as spaces; in a table's [cell] a `|` of code is `\|`.
   static String _inline(
     List<_Run> runs, {
     bool oneLine = false,
     bool emphasis = true,
+    required bool cell,
   }) {
     final merged = <_Run>[];
     for (final run in runs) {
@@ -195,6 +248,8 @@ class _MarkdownOut {
         emphasis && run.bold,
         emphasis && run.italic,
         _destination(run.link),
+        strike: emphasis && run.strike,
+        code: run.code,
       );
       if (merged.isNotEmpty && merged.last.sameFormat(kept)) {
         merged.last.text += text;
@@ -208,7 +263,7 @@ class _MarkdownOut {
       final link = merged[k].link;
       final label = StringBuffer();
       do {
-        label.write(_emphasised(merged[k]));
+        label.write(_emphasised(merged[k], cell: cell));
         k++;
       } while (link != null && k < merged.length && merged[k].link == link);
       final written = label.toString();
@@ -221,20 +276,24 @@ class _MarkdownOut {
     return out.toString();
   }
 
-  /// The text of [run] escaped, each of its lines between the marks of
-  /// its formats, the spaces at their ends outside them.
-  static String _emphasised(_Run run) {
-    final marks = run.bold && run.italic
+  /// The text of [run] escaped, or as code ([_codeSpan]), each of its
+  /// lines between the marks of its formats, the spaces at their ends
+  /// outside them.
+  static String _emphasised(_Run run, {required bool cell}) {
+    final emphasis = run.bold && run.italic
         ? '***'
         : run.bold
         ? '**'
         : run.italic
         ? '*'
         : '';
+    final strike = run.strike ? '~~' : '';
+    final marks = '$strike$emphasis';
+    final closing = '$emphasis$strike';
     return run.text
         .split('\n')
         .map((line) {
-          if (marks.isEmpty) return Markdown.escape(line);
+          if (marks.isEmpty && !run.code) return Markdown.escape(line);
           var start = 0;
           var end = line.length;
           while (start < end && _white(line.codeUnitAt(start))) {
@@ -244,11 +303,22 @@ class _MarkdownOut {
             end--;
           }
           if (start == end) return line;
+          final inner = line.substring(start, end);
           return '${line.substring(0, start)}$marks'
-              '${Markdown.escape(line.substring(start, end))}'
-              '$marks${line.substring(end)}';
+              '${run.code ? _codeSpan(inner, cell: cell) : Markdown.escape(inner)}'
+              '$closing${line.substring(end)}';
         })
         .join('\n');
+  }
+
+  /// [code] between runs of backticks longer than any in it, a space
+  /// inside both where it starts or ends with one; in a table's [cell]
+  /// each `|` as `\|`, which code there shows as `|` (ADR 0033).
+  static String _codeSpan(String code, {required bool cell}) {
+    final ticks = '`' * (_longestTicks(code) + 1);
+    final pad = code.startsWith('`') || code.endsWith('`') ? ' ' : '';
+    final kept = cell ? code.replaceAll('|', r'\|') : code;
+    return '$ticks$pad$kept$pad$ticks';
   }
 
   /// Whether [c] counts as space next to an emphasis mark (ADR 0033).

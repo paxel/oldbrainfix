@@ -56,6 +56,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('editor-login-code', (t) => t.spotEditorLoginCode),
     // tip for obf-1235: one tap shows a text read out as Markdown formatted.
     SpotlightItem('editor-show-formatted', (t) => t.spotEditorShowFormatted),
+    // tip for obf-1174: a paste from Word, Teams or a web page keeps its formats.
+    SpotlightItem('editor-rich-paste', (t) => t.spotEditorRichPaste),
     // Last, as the UI laws say (obf-1072).
     SpotlightItem('editor-add-part', (t) => t.spotEditorAddPart),
   ],

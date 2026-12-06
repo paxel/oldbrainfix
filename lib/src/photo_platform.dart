@@ -130,6 +130,11 @@ abstract interface class PhotoPlatform {
   /// other the text (#324); whether it is there. Flutter's own clipboard
   /// carries plain text only.
   Future<bool> copyHtml(String text, String html);
+
+  /// The clipboard's text and the HTML beside it, read now and only now,
+  /// as Paste was tapped in a text that keeps formats (obf-1174); null
+  /// where it holds no HTML or cannot be read.
+  Future<({String text, String html})?> clipboardHtml();
 }
 
 /// No camera and no shares: the default where none is handed in.
@@ -169,6 +174,9 @@ class NoPhotos implements PhotoPlatform {
 
   @override
   Future<bool> copyHtml(String text, String html) async => false;
+
+  @override
+  Future<({String text, String html})?> clipboardHtml() async => null;
 }
 
 /// Android's own camera intent, picture picker and share target behind the
@@ -327,6 +335,22 @@ class AndroidPhotos implements PhotoPlatform {
     } on MissingPluginException {
       return false;
     }
+  }
+
+  @override
+  Future<({String text, String html})?> clipboardHtml() async {
+    final Map<String, Object?>? raw;
+    try {
+      raw = await _channel.invokeMapMethod<String, Object?>('html');
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+    if (raw case {'text': final String text, 'html': final String html}) {
+      return (text: text, html: html);
+    }
+    return null;
   }
 }
 

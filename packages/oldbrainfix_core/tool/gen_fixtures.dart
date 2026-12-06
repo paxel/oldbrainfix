@@ -3269,6 +3269,118 @@ final _attachmentInputs = {
   'Plan.ods': _zipOf({'content.xml': '<a/>'}),
 };
 
+/// Rich pastes (obf-1174): the HTML and the text of a clipboard and the
+/// Markdown pasted, null where the text is pasted as it is.
+List<Map<String, Object?>> _htmlMarkdown() {
+  const own =
+      '# Plan\n- **bold** ==marked== ~~gone~~\n| a | b |\n| --- | --- |';
+  final cases = <(String, String)>[
+    (
+      '<p>A <b>bold</b> and <i>italic</i> <s>gone</s> <code>x = 1</code> '
+          '<a href="https://example.org">link</a>.</p>',
+      'A bold and italic gone x = 1 link.',
+    ),
+    (
+      '<h1>Title</h1><h3>Small</h3><ul><li>one</li><li>two<ul><li>deeper'
+          '<ul><li>deepest<ul><li>too deep</li></ul></li></ul></li></ul>'
+          '</li></ul><ol><li>first<li>second</ol>',
+      '',
+    ),
+    (
+      '<table><tr><th>Name</th><th>Age</th></tr><tr><td colspan="2">Both '
+          '<b>x</b></td></tr><tr><td>Ann</td><td><code>a|b</code></td></tr>'
+          '<tr><td><table><tr><td>inner</td></tr></table></td><td>'
+          '<pre>p  re\nline</pre></td></tr><tr><td></td></tr></table>',
+      '',
+    ),
+    (
+      '<p>Run:</p><pre><code>\nif x:\n    y()\n```\n\n</code></pre>'
+          '<pre>  </pre><pre>a<br>b<span style="color:red">c</span></pre>',
+      '',
+    ),
+    (
+      '<meta charset="utf-8"><b style="font-weight:normal;" '
+          'id="docs-internal-guid-1"><p dir="ltr"><span style="font-weight:'
+          '700;">Strong</span><span style="font-weight:400;"> words</span>'
+          '</p><ul><li dir="ltr"><p dir="ltr"><span style="font-style:'
+          'italic">item</span></p><p>more</p></li></ul></b>',
+      'Strong words',
+    ),
+    (
+      '<html><head><style>p {margin:0}</style><title>x</title></head>'
+          '<body lang=DE><p class=MsoNormal><b>Plan</b><o:p></o:p></p>'
+          "<p class=MsoListParagraphCxSpFirst style='mso-list:l0 level1 "
+          "lfo1'><![if !supportLists]><span>1.<span>&nbsp;&nbsp; </span>"
+          '</span><![endif]>Eggs<o:p></o:p></p><p class=MsoListParagraph'
+          "CxSpMiddle style='mso-list:l0 level2 lfo1'><![if !support"
+          "Lists]><span style='font-family:\"Courier New\"'>o<span>&nbsp; "
+          '</span></span><![endif]>Milk</p><p style="mso-list:l1 level4 '
+          'lfo2"><![if !supportLists]>a)<![endif]>deep</p>'
+          '<p class=MsoNormal>&nbsp;</p><p class=MsoNormal>Gr&uuml;&szlig;e'
+          "<br style='mso-special-character:line-break'><![if !support"
+          'LineBreakNewLine]><br><![endif]></p></body></html>',
+      'Plan\nEggs\nMilk',
+    ),
+    (
+      '<div><div>Hi *all* # 1. [x]<br>see <em>this</em><br></div>'
+          '<div><br></div><div>bye</div></div>',
+      '',
+    ),
+    ('<p>Just <span>words</span></p>', 'Just words'),
+    (
+      '<p>* no item, _no_ *mark* [x](y) | a | b ~~ `</p><p># no heading</p>'
+          '<p>1. no number</p>',
+      '* no item',
+    ),
+    (
+      '<p><u>under</u> <img src="x.png"> <a href="javascript:x()">no</a></p>',
+      '',
+    ),
+    (Markdown.html(own), own),
+    ('<html><body>${Markdown.html(own)}</body></html>', own),
+    (Markdown.html(own), 'other text'),
+    (
+      '<script>if (a < b) document.write("<b>x</b>")</script><!-- <b>no</b> '
+          '--><P>1 < 2 and <STRONG>yes</STRONG> &amp; &unknown; &#x1F600; '
+          '&#128512; &#0; &#xD800;</P><style>b{}</STYLE><p>😀 <i>ü</i></p>',
+      '',
+    ),
+    (
+      '<p style="text-decoration: underline line-through">struck</p>'
+          '<p><del style="text-decoration:none">kept</del> <em style='
+          '"font-style:normal">plain</em> <span style="font-weight: bolder">'
+          'b</span><span style="font-style:oblique 10deg">i</span></p>',
+      '',
+    ),
+    (
+      '<p><a href=https://example.org/a_(b)>unquoted</a> <a href="mailto:'
+          'x@y.org">mail</a> <a href="https://x.org/a b">space</a> '
+          '<a>none</a> <a href="https://x.org/(">open</a></p>',
+      '',
+    ),
+    (
+      '<p>``tick`` <code>`a``</code> <b><code>c</code></b> <code> s </code>'
+          '</p><h2><b>Bold</b> <code>head</code><br>line</h2>',
+      '',
+    ),
+    ('<p>a\r\n  b\t<b>  c  </b>  d</p>\r\n<p>   </p>', ''),
+    ('<p><b>unended', ''),
+    ('<p><b>cut</b> <i', ''),
+    ('<p><!-- open', ''),
+    ('<li>outside a list <b>x</b></li><p>after</p>', ''),
+    ('<blockquote><p><b>quoted</b></p></blockquote><hr><p>end</p>', ''),
+    ('', ''),
+  ];
+  return [
+    for (final (html, text) in cases)
+      {
+        'html': html,
+        'text': text,
+        'markdown': FileTexts.pastedMarkdown(html, text),
+      },
+  ];
+}
+
 /// The texts of attached files, the kinds of names and the values of
 /// attached files as both cores read them (ADR 0047).
 Map<String, Object?> _fileTexts() {
@@ -16100,6 +16212,12 @@ Future<void> main(List<String> args) async {
     'another Device may write them, crafted ones among them, read as data; '
     'names and types as kept; who reads a file by its kind, size and '
     'pages (Q645); texts tidied and page texts joined.\n'
+    '- `html_markdown.json`: rich pastes (obf-1174): for each the HTML '
+    'a clipboard carries and its text, and the Markdown pasted, none '
+    'where the text is pasted as it is: Word, Google Docs, Teams and web '
+    'pages, formats by tag and by style, headings, lists, tables, code '
+    'and code blocks, references, comments, scripts, stray and unended '
+    'tags, and this app\'s own copies.\n'
     '- `schedule_sentences.json`: schedules as sentences (ADR 0044) on a '
     'held day: each schedule of the simple editor written in English and '
     'German and read back, texts read as typed with the parts not '
@@ -16490,6 +16608,10 @@ Future<void> main(List<String> args) async {
   _write(
     File('${root.path}/file_texts.json'),
     '${_json.convert(_fileTexts())}\n',
+  );
+  _write(
+    File('${root.path}/html_markdown.json'),
+    '${_json.convert(_htmlMarkdown())}\n',
   );
   _write(File('${root.path}/markdown.json'), '${_json.convert(_markdown())}\n');
   _write(

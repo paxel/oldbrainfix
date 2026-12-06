@@ -705,6 +705,13 @@ pub fn system_clipboard_text() -> Option<String> {
     SystemClipboard::default().text()
 }
 
+/// The system clipboard's HTML, read anew, for a rich paste (obf-1174);
+/// `None` where it holds none or does not open. Device-only.
+pub fn system_clipboard_html() -> Option<String> {
+    let html = arboard::Clipboard::new().ok()?.get().html().ok()?;
+    (!html.trim().is_empty()).then_some(html)
+}
+
 impl SystemClipboard {
     fn open(&mut self) -> Option<&mut arboard::Clipboard> {
         if self.open.is_none() {

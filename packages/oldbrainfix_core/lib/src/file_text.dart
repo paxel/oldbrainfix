@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -7,6 +8,7 @@ import 'imports.dart';
 import 'markdown.dart';
 
 part 'file_markdown.dart';
+part 'html_markdown.dart';
 
 /// What an attached file is, as far as its text goes (ADR 0047).
 enum FileKind {
@@ -182,6 +184,18 @@ abstract final class FileTexts {
     FileKind.odt => TextRead(tidy(_zipped(bytes, _odtMarkdown) ?? '')),
     FileKind.ods => TextRead(tidy(_zipped(bytes, _ods) ?? '')),
   };
+
+  /// What a rich paste puts in (obf-1174, ADR 0033): the [html] a
+  /// clipboard carries beside its [text], as Markdown of the subset;
+  /// null where the paste takes [text] as it is, as the HTML uses no
+  /// format the subset keeps, or is what this app writes for [text]
+  /// ([Markdown.html]): a formatted text of its own, copied.
+  static String? pastedMarkdown(String html, String text) {
+    final own = _trimEndXml(_trimStartXml(Markdown.html(text)));
+    if (own.isNotEmpty && html.contains(own)) return null;
+    final markdown = _HtmlReader().read(html);
+    return Markdown.uses(markdown) ? markdown : null;
+  }
 
   /// The texts of a PDF's [pages], in their order, as one Attachment
   /// Text: a blank line between them, blank pages left out.

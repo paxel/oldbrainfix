@@ -15,6 +15,7 @@ import 'doodles.dart';
 import 'edit_history.dart';
 import 'l10n.dart';
 import 'look.dart';
+import 'photo_platform.dart';
 import 'photo_views.dart';
 import 'selection_toolbar.dart';
 import 'table_grid.dart';
@@ -427,6 +428,16 @@ typedef FieldAction = ({
 /// it with what was pasted, and the paste does not make the text
 /// formatted.
 ///
+/// With [richPaste], a whole text of the Note editor that keeps formats
+/// takes a rich paste (obf-1174, ADR 0033): Paste of its toolbar and
+/// Ctrl+V read the HTML beside the clipboard's text
+/// ([PhotoPlatform.clipboardHtml]); where it holds formats the subset
+/// keeps ([FileTexts.pastedMarkdown]), a formatted text takes its
+/// Markdown and a plain one asks once "Make this a formatted text?": Yes
+/// makes it formatted and pastes the Markdown, No pastes the words and
+/// keeps it plain. A paste that looks like code still goes to
+/// [onCodePasted]; a Code text takes the clipboard's text exactly.
+///
 /// An image of a formatted text (obf-1183, ADR 0060) shows in place of
 /// its line as its photo, one of the controller's
 /// [TagTextController.photos], or a placeholder; the cursor passes it as
@@ -482,6 +493,7 @@ class TwoRowTextField extends StatefulWidget {
   final bool bar;
   final VoidCallback? onFormatted;
   final ValueChanged<String>? onCodePasted;
+  final bool richPaste;
   final List<FieldAction> actions;
   final FocusNode? focusNode;
   final VoidCallback? onNext;
@@ -506,6 +518,7 @@ class TwoRowTextField extends StatefulWidget {
     this.bar = true,
     this.onFormatted,
     this.onCodePasted,
+    this.richPaste = false,
     this.actions = const [],
     this.focusNode,
     this.onNext,
@@ -918,6 +931,87 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     controller.markdown = true;
     widget.onFormatted?.call();
   }
+
+  /// The controller a paste may be rich for (obf-1174): a whole text
+  /// that keeps formats, not a table's cell.
+  TagTextController? get _rich =>
+      widget.richPaste && widget.lineFormats ? _formatting : null;
+
+  /// Paste of the toolbar or Ctrl+V (obf-1174): where the clipboard
+  /// carries HTML with formats, a formatted text takes its Markdown and
+  /// a plain one asks first; else [plain], the field's own paste.
+  Future<void> _paste(VoidCallback plain) async {
+    final controller = _rich;
+    if (controller == null) return plain();
+    final clip = await PhotoScope.of(context).clipboardHtml();
+    if (!mounted) return;
+    if (clip == null ||
+        (widget.onCodePasted != null &&
+            clip.text.length > 1 &&
+            TextFormats.looksLikeCode(clip.text))) {
+      return plain();
+    }
+    final markdown = FileTexts.pastedMarkdown(clip.html, clip.text);
+    if (markdown == null) return plain();
+    if (!controller.markdown) {
+      final formatted = await _askFormatted();
+      if (!mounted || formatted == null) return;
+      if (!formatted) return _putPasted(clip.text, user: false);
+      _becomeFormatted(controller);
+    }
+    _putPasted(markdown, user: true);
+  }
+
+  /// "Make this a formatted text?" with No and Yes; null where it was
+  /// left without an answer, which pastes nothing.
+  Future<bool?> _askFormatted() {
+    final t = context.t;
+    return showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.richPasteQuestion),
+        content: Text(t.richPasteBody),
+        actions: [
+          TextButton(
+            key: const ValueKey('rich-paste-no'),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(t.no),
+          ),
+          FilledButton(
+            key: const ValueKey('rich-paste-yes'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(t.yes),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Puts [text] in place of the selection, the cursor after it: as the
+  /// [user]'s change, which formats its task list items, or, for the
+  /// words of No, as it is, the text kept plain.
+  void _putPasted(String text, {required bool user}) {
+    final value = widget.controller.value;
+    final selection = value.selection.isValid
+        ? value.selection
+        : TextSelection.collapsed(offset: value.text.length);
+    final next = TextEditingValue(
+      text: value.text.replaceRange(selection.start, selection.end, text),
+      selection: TextSelection.collapsed(offset: selection.start + text.length),
+    );
+    final editable = user ? _editable() : null;
+    if (editable == null) {
+      widget.controller.value = next;
+      return;
+    }
+    editable.userUpdateTextEditingValue(next, SelectionChangedCause.toolbar);
+  }
+
+  /// The field with Ctrl+V's paste as [_paste] has it, where a paste may
+  /// be rich.
+  Widget _pasting(Widget field) => _rich == null
+      ? field
+      : Actions(actions: {PasteTextIntent: _RichPaste(this)}, child: field);
 
   /// Applies [edit] of the bar to the selection, or to the cursor, and
   /// selects what it gives; a change makes the text formatted.
@@ -1956,10 +2050,26 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
         else
           item,
     ];
+    // Paste may be rich (obf-1174).
+    final pasting = _rich == null
+        ? system
+        : [
+            for (final item in system)
+              if (item.type == ContextMenuButtonType.paste)
+                item.copyWith(
+                  onPressed: () {
+                    final plain = item.onPressed;
+                    editable.hideToolbar();
+                    unawaited(_paste(() => plain?.call()));
+                  },
+                )
+              else
+                item,
+          ];
     return selectionToolbar(
       context,
       anchors: editable.contextMenuAnchors,
-      system: system,
+      system: pasting,
       words: words,
       hide: editable.hideToolbar,
       // The menu is built in the overlay: the field's own place knows
@@ -2037,7 +2147,7 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
               : null,
         ),
       );
-      final keyed = _keyed(_doodled(field));
+      final keyed = _keyed(_doodled(_pasting(field)));
       final Widget shown = _code ? _sideways(context, keyed) : keyed;
       final Widget tapped = widget.onBox == null && _formatting == null
           ? shown
@@ -2089,7 +2199,7 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
     // menu work as in the field.
     final Widget gestures = _gestures.buildGestureDetector(
       behavior: HitTestBehavior.translucent,
-      child: _NoPointer(child: _keyed(_doodled(field))),
+      child: _NoPointer(child: _keyed(_doodled(_pasting(field)))),
     );
     final region = TextFieldTapRegion(
       // The grids of the tables take their own taps and drags.
@@ -2538,6 +2648,21 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
 
 /// The top row's gestures: those of a text field, but a drag moves no
 /// cursor.
+/// Ctrl+V in a field where a paste may be rich (obf-1174): the field's
+/// own paste unless the clipboard's HTML says otherwise.
+class _RichPaste extends ContextAction<PasteTextIntent> {
+  final _TwoRowTextFieldState state;
+
+  _RichPaste(this.state);
+
+  @override
+  Object? invoke(PasteTextIntent intent, [BuildContext? context]) {
+    final own = callingAction;
+    unawaited(state._paste(() => own?.invoke(intent)));
+    return null;
+  }
+}
+
 class _TopRowGestures extends TextSelectionGestureDetectorBuilder {
   final _TwoRowTextFieldState _field;
 

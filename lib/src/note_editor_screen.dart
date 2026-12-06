@@ -3771,6 +3771,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           onBox: (start, at) => _tapBox(start, at, section: section.id),
           formats: true,
           onFormatted: () => setState(_saveText),
+          // A paste from Word, Teams or a web page keeps its formats
+          // (obf-1174).
+          richPaste: true,
           style: Theme.of(context).textTheme.bodyLarge,
           // It sits where its text was read before.
           decoration: const InputDecoration(
@@ -3899,6 +3902,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               onBox: _tapBox,
               formats: true,
               onFormatted: () => setState(_saveText),
+              richPaste: true,
               onImage: _imagesToPlace,
               style: small,
               decoration: InputDecoration(
@@ -4284,40 +4288,48 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   _nameAndDescription(note, editable: editable)
                 else
                   // The Format bar shows only while typing; its tip
-                  // points at the text it formats (obf-1214).
+                  // points at the text it formats (obf-1214), as the
+                  // tip of a rich paste does (obf-1174).
                   Spotlight(
-                    id: 'editor-format-bar',
-                    on: editable && widget.notes.store.advanced,
-                    child: TwoRowTextField(
-                      key: const ValueKey('note-text'),
-                      controller: _text,
-                      twoRows: _twoRows,
-                      readOnly: !editable,
-                      autofocus: widget.typeText && editable,
-                      // ☐ goes in at the cursor; a tap on a box ticks it,
-                      // also where the text is only read (ADR 0035).
-                      boxes: true,
-                      bar: widget.notes.store.advanced,
-                      onBox: _tapBox,
-                      // The first format is written at once (ADR 0033).
-                      formats: true,
-                      onFormatted: () => setState(_saveText),
-                      // Image places one of its photos in it (obf-1183).
-                      onImage: _imagesToPlace,
-                      // A paste that looks like code offers it (#213).
-                      onCodePasted:
-                          editable &&
-                              _kind == NoteKind.plain &&
-                              note.textFormat != TextFormats.code
-                          ? (pasted) => setState(() {
-                              _offersCode = true;
-                              _pastedCode = pasted;
-                            })
-                          : null,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                      decoration: const InputDecoration(
-                        filled: false,
-                        border: InputBorder.none,
+                    id: 'editor-rich-paste',
+                    on: editable && note.textFormat != TextFormats.code,
+                    child: Spotlight(
+                      id: 'editor-format-bar',
+                      on: editable && widget.notes.store.advanced,
+                      child: TwoRowTextField(
+                        key: const ValueKey('note-text'),
+                        controller: _text,
+                        twoRows: _twoRows,
+                        readOnly: !editable,
+                        autofocus: widget.typeText && editable,
+                        // ☐ goes in at the cursor; a tap on a box ticks it,
+                        // also where the text is only read (ADR 0035).
+                        boxes: true,
+                        bar: widget.notes.store.advanced,
+                        onBox: _tapBox,
+                        // The first format is written at once (ADR 0033).
+                        formats: true,
+                        onFormatted: () => setState(_saveText),
+                        // Image places one of its photos in it (obf-1183).
+                        onImage: _imagesToPlace,
+                        // A paste from Word, Teams or a web page keeps its
+                        // formats (obf-1174).
+                        richPaste: true,
+                        // A paste that looks like code offers it (#213).
+                        onCodePasted:
+                            editable &&
+                                _kind == NoteKind.plain &&
+                                note.textFormat != TextFormats.code
+                            ? (pasted) => setState(() {
+                                _offersCode = true;
+                                _pastedCode = pasted;
+                              })
+                            : null,
+                        style: Theme.of(context).textTheme.bodyLarge,
+                        decoration: const InputDecoration(
+                          filled: false,
+                          border: InputBorder.none,
+                        ),
                       ),
                     ),
                   ),

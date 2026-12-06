@@ -56,7 +56,9 @@ use oldbrainfix_gui::hotkey::{self, Hotkey};
 use oldbrainfix_gui::instance::Way;
 use oldbrainfix_gui::l10n::{L10n, locale_for_system};
 use oldbrainfix_gui::login;
-use oldbrainfix_gui::media::{MicRecorder, SpeakerPlayer, SystemClipboard, system_clipboard_text};
+use oldbrainfix_gui::media::{
+    MicRecorder, SpeakerPlayer, SystemClipboard, system_clipboard_html, system_clipboard_text,
+};
 use oldbrainfix_gui::notify::DesktopNotifier;
 use oldbrainfix_gui::older_app::OlderAppView;
 use oldbrainfix_gui::popup::{self, CapturePopup, Outcome};
@@ -150,6 +152,7 @@ impl eframe::App for Native {
         let _watched = hang_watch::frame("frame (logic)");
         App::install(ctx);
         text_menu::read_clipboard_by(ctx, system_clipboard_text);
+        text_menu::read_clipboard_html_by(ctx, system_clipboard_html);
         self.system_theme.hand_to(ctx);
         hang_watch::step("lock: tray commands");
         for command in waiting(&self.commands) {

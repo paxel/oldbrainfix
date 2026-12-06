@@ -291,6 +291,8 @@ pub type ReadClipboard = fn() -> Option<String>;
 pub struct Clips {
     asked: Vec<(ViewportId, Event)>,
     read: Option<ReadClipboard>,
+    /// Where a rich paste reads the clipboard's HTML (obf-1174).
+    read_html: Option<ReadClipboard>,
 }
 
 impl Plugin for Clips {
@@ -320,6 +322,26 @@ impl Plugin for Clips {
 /// `ctx`.
 pub fn read_clipboard_by(ctx: &Context, read: ReadClipboard) {
     ctx.plugin_or_default::<Clips>().lock().read = Some(read);
+}
+
+/// Where a rich paste reads the system clipboard's HTML (obf-1174), for
+/// every window of `ctx`.
+pub fn read_clipboard_html_by(ctx: &Context, read: ReadClipboard) {
+    ctx.plugin_or_default::<Clips>().lock().read_html = Some(read);
+}
+
+/// The system clipboard's text, read now; `None` where it cannot be
+/// read or holds none.
+pub fn clipboard_text(ctx: &Context) -> Option<String> {
+    let read = ctx.plugin_or_default::<Clips>().lock().read;
+    read.and_then(|read| read())
+}
+
+/// The system clipboard's HTML, read now (obf-1174); `None` where it
+/// cannot be read or holds none.
+pub fn clipboard_html(ctx: &Context) -> Option<String> {
+    let read = ctx.plugin_or_default::<Clips>().lock().read_html;
+    read.and_then(|read| read())
 }
 
 /// Gives the field `id` `clip` at the start of its window's next frame,

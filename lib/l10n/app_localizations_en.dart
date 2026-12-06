@@ -6098,6 +6098,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keepAsCode => 'Keep as code';
 
   @override
+  String get richPasteQuestion => 'Make this a formatted text?';
+
+  @override
+  String get richPasteBody =>
+      'What you pasted has formats such as headings, bold, lists or tables. A formatted text keeps them; No pastes the words alone.';
+
+  @override
   String get showAsFormattedText => 'Show as formatted text';
 
   @override
@@ -7621,6 +7628,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotEditorShowFormatted =>
       'Shows the text read out of a document with its headings, bold and lists.';
+
+  @override
+  String get spotEditorRichPaste =>
+      'Pasted from Word, Teams or a web page, text keeps headings, bold, lists and tables.';
 
   @override
   String get editorUndo => 'Undo';

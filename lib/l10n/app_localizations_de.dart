@@ -6169,6 +6169,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get keepAsCode => 'Als Code behalten';
 
   @override
+  String get richPasteQuestion => 'Daraus einen formatierten Text machen?';
+
+  @override
+  String get richPasteBody =>
+      'Das Eingefügte hat Formate wie Überschriften, Fett, Listen oder Tabellen. Ein formatierter Text behält sie; Nein fügt nur die Wörter ein.';
+
+  @override
   String get showAsFormattedText => 'Als formatierten Text zeigen';
 
   @override
@@ -7709,6 +7716,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotEditorShowFormatted =>
       'Zeigt den aus einem Dokument gelesenen Text mit Überschriften, Fett und Listen.';
+
+  @override
+  String get spotEditorRichPaste =>
+      'Aus Word, Teams oder einer Webseite eingefügter Text behält Überschriften, Fett, Listen und Tabellen.';
 
   @override
   String get editorUndo => 'Rückgängig';

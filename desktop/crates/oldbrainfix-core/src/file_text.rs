@@ -770,7 +770,10 @@ fn reference(name: &str) -> Option<char> {
     char::from_u32(code)
 }
 
+mod html;
 mod markdown;
+
+pub use html::pasted_markdown;
 
 #[cfg(test)]
 mod tests;

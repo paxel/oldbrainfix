@@ -252,6 +252,7 @@ class MainActivity : FlutterActivity() {
                             ),
                         )
                     }
+                    "html" -> result.success(Clipboards.html(this@MainActivity))
                     else -> result.notImplemented()
                 }
             }

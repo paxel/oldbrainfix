@@ -229,6 +229,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "note-show-formatted",
                 text: L10n::spot_desk_note_show_formatted,
             },
+            // tip for obf-1174: a paste from Word, Teams or a web page keeps its formats.
+            Tip {
+                id: "note-rich-paste",
+                anchor: "note-rich-paste",
+                text: L10n::spot_desk_note_rich_paste,
+            },
         ],
     },
     Screen {
