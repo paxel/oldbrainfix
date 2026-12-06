@@ -63,3 +63,6 @@ desktop/.claude/agent-memory/obf-desk-ui
 
 # Local working notes, never committed
 /.scratch/
+
+# Crash dumps of the desktop app or its tests.
+/desktop/core
