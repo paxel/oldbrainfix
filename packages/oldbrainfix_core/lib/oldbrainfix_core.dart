@@ -86,6 +86,7 @@ export 'src/tallies.dart';
 export 'src/tally_units.dart';
 export 'src/text_boxes.dart';
 export 'src/text_format.dart';
+export 'src/text_pages.dart';
 export 'src/text_tags.dart';
 export 'src/transcript_prompts.dart';
 export 'src/trash.dart';

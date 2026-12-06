@@ -13675,6 +13675,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A Note\'s parts show below it. Drag one by its handle to move it.'**
   String get spotEditorParts;
+
+  /// Button under a long Note's text read in pages (obf-1240), on the detailed card: shows the page before. Greyed on the first page.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get readPageBack;
+
+  /// Button under a long Note's text read in pages (obf-1240), on the detailed card: shows the next page. Greyed on the last page.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get readPageNext;
+
+  /// Between Back and Next under a long Note's text read in pages (obf-1240): the page shown and how many there are.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {pages}'**
+  String readPageOf(int page, int pages);
+
+  /// Button after Back, the page number and Next under a long Note's text read in pages (obf-1240): shows the whole text at once instead, on every long Note, until Read in pages. Kept on this Device.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole Note'**
+  String get readWholeNote;
+
+  /// Button under a long Note's whole text once Whole Note was chosen (obf-1240): reads it, and every long Note, in pages again. Kept on this Device.
+  ///
+  /// In en, this message translates to:
+  /// **'Read in pages'**
+  String get readInPages;
+
+  /// A Spotlight (obf-1043) on Back, the page number and Next under a long Note's text on its detailed card (obf-1240). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'A long Note reads in pages. Whole Note shows it all at once.'**
+  String get spotReadPages;
 }
 
 class _AppLocalizationsDelegate

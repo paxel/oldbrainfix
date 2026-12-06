@@ -8662,4 +8662,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotEditorParts =>
       'A Note\'s parts show below it. Drag one by its handle to move it.';
+
+  @override
+  String get readPageBack => 'Back';
+
+  @override
+  String get readPageNext => 'Next';
+
+  @override
+  String readPageOf(int page, int pages) {
+    return 'Page $page of $pages';
+  }
+
+  @override
+  String get readWholeNote => 'Whole Note';
+
+  @override
+  String get readInPages => 'Read in pages';
+
+  @override
+  String get spotReadPages =>
+      'A long Note reads in pages. Whole Note shows it all at once.';
 }

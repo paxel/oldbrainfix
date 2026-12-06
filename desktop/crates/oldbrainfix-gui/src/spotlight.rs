@@ -253,6 +253,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "note-parts",
                 text: L10n::spot_desk_note_parts,
             },
+            // tip for obf-1240: on Back, the page number and Next under a long Note's text.
+            Tip {
+                id: "note-read-pages",
+                anchor: "note-read-pages",
+                text: L10n::spot_read_pages,
+            },
         ],
     },
     Screen {

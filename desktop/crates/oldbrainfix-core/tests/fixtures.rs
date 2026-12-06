@@ -10287,6 +10287,38 @@ fn tags_are_found_as_the_dart_core_finds_them() -> TestResult {
     Ok(())
 }
 
+/// The generator's `text_pages.json` (obf-1240, ADR 0074): texts split
+/// into pages as the Dart core splits them, each page by its lines and
+/// its text.
+#[test]
+fn texts_are_paged_as_the_dart_core_pages_them() -> TestResult {
+    use oldbrainfix_core::text_pages;
+    let fixture = read_json(&fixtures().join("text_pages.json"))?;
+    assert_eq!(fixture["lines"].as_u64(), Some(text_pages::LINES as u64));
+    assert_eq!(fixture["width"].as_u64(), Some(text_pages::WIDTH as u64));
+    assert_eq!(fixture["slack"].as_u64(), Some(text_pages::SLACK as u64));
+    let cases = fixture["cases"].as_array().ok_or("cases")?;
+    assert!(cases.len() >= 10);
+    for case in cases {
+        let text = case["text"].as_str().ok_or("text")?;
+        let formatted = case["formatted"].as_bool().ok_or("formatted")?;
+        let pages: Vec<Value> = text_pages::of(text, formatted)
+            .into_iter()
+            .map(|page| {
+                let (start, end) = text_pages::span(text, page);
+                json!({
+                    "first": page.first,
+                    "last": page.last,
+                    "text": text.get(start..end),
+                })
+            })
+            .collect();
+        let ours = json!({ "formatted": formatted, "pages": pages, "text": text });
+        assert_eq!(&ours, case, "{text:?}");
+    }
+    Ok(())
+}
+
 /// The generator's `logins.json` (obf-1195, ADR 0064): texts read as
 /// Logins and written back, Logins given field by field written back,
 /// and the characters a password is made of, as the Dart core has them.

@@ -79,6 +79,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('area-search', (t) => t.spotAreaSearch),
     SpotlightItem('area-add', (t) => t.spotAreaAdd),
     SpotlightItem('area-compact', (t) => t.spotCardsView),
+    // tip for obf-1240: a long Note's text reads in pages on its card.
+    SpotlightItem('area-pages', (t) => t.spotReadPages),
   ],
   'unsorted': [
     SpotlightItem('unsorted-card', (t) => t.spotUnsortedCard),

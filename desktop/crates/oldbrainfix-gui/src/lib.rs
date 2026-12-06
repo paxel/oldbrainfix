@@ -91,6 +91,7 @@ pub mod person_view;
 pub mod photo_out;
 pub mod popup;
 pub mod profile_view;
+pub mod read_pages;
 pub mod read_text;
 pub mod relations_view;
 pub mod rich_paste;

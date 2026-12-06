@@ -4643,5 +4643,17 @@
   "partTakeOut": "Take out of this document",
   "@partTakeOut": {"description": "The tooltip of the button beside a part of a Note in the Note editor (obf-1238): it removes the part's Relation \"Part of\", with Undo; the part stays a Note."},
   "spotEditorParts": "A Note's parts show below it. Drag one by its handle to move it.",
-  "@spotEditorParts": {"description": "A Spotlight (obf-1043) on the first part of a Note in the Note editor, shown below it as one document (obf-1238). At most 15 words."}
+  "@spotEditorParts": {"description": "A Spotlight (obf-1043) on the first part of a Note in the Note editor, shown below it as one document (obf-1238). At most 15 words."},
+  "readPageBack": "Back",
+  "@readPageBack": {"description": "Button under a long Note's text read in pages (obf-1240), on the detailed card: shows the page before. Greyed on the first page."},
+  "readPageNext": "Next",
+  "@readPageNext": {"description": "Button under a long Note's text read in pages (obf-1240), on the detailed card: shows the next page. Greyed on the last page."},
+  "readPageOf": "Page {page} of {pages}",
+  "@readPageOf": {"description": "Between Back and Next under a long Note's text read in pages (obf-1240): the page shown and how many there are.", "placeholders": {"page": {"type": "int"}, "pages": {"type": "int"}}},
+  "readWholeNote": "Whole Note",
+  "@readWholeNote": {"description": "Button after Back, the page number and Next under a long Note's text read in pages (obf-1240): shows the whole text at once instead, on every long Note, until Read in pages. Kept on this Device."},
+  "readInPages": "Read in pages",
+  "@readInPages": {"description": "Button under a long Note's whole text once Whole Note was chosen (obf-1240): reads it, and every long Note, in pages again. Kept on this Device."},
+  "spotReadPages": "A long Note reads in pages. Whole Note shows it all at once.",
+  "@spotReadPages": {"description": "A Spotlight (obf-1043) on Back, the page number and Next under a long Note's text on its detailed card (obf-1240). At most 15 words."}
 }

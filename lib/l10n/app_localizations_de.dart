@@ -8761,4 +8761,25 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotEditorParts =>
       'Die Teile einer Notiz stehen darunter. Zieh einen am Griff an eine andere Stelle.';
+
+  @override
+  String get readPageBack => 'Zurück';
+
+  @override
+  String get readPageNext => 'Weiter';
+
+  @override
+  String readPageOf(int page, int pages) {
+    return 'Seite $page von $pages';
+  }
+
+  @override
+  String get readWholeNote => 'Ganze Notiz';
+
+  @override
+  String get readInPages => 'In Seiten lesen';
+
+  @override
+  String get spotReadPages =>
+      'Eine lange Notiz liest sich in Seiten. Ganze Notiz zeigt sie auf einmal.';
 }

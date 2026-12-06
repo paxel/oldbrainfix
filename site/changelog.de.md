@@ -12,6 +12,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - „In eigene Notiz auslagern“ macht den markierten Text einer Notiz oder eines Abschnitts zu einer eigenen Notiz im selben Bereich oder Thema. ([obf-1236](https://github.com/paxel/oldbrainfix/issues/566))
 - „Beziehung zu …“ verbindet eine Notiz mit einer anderen: hängt zusammen, Teil von, über, getroffen oder folgt auf, mit Anmerkung; beide Notizen zeigen sie. ([obf-1237](https://github.com/paxel/oldbrainfix/issues/570))
 - Eine Notiz zeigt die Notizen, die Teil von ihr sind, unter sich als ein Dokument, jede mit ihren eigenen Knöpfen, in einer Reihenfolge zum Ziehen. ([obf-1238](https://github.com/paxel/oldbrainfix/issues/571))
+- Eine lange Notiz liest sich in Seiten von etwa 25 Zeilen mit Zurück und Weiter, oder mit einem Schalter ganz. ([obf-1240](https://github.com/paxel/oldbrainfix/issues/573))
 
 ### Geändert
 

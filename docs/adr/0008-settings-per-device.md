@@ -47,3 +47,7 @@ Amended by #279: on the desktop, which Areas show their Topics folded in the sid
 ## The editor's groups (obf-1239)
 
 Amended by obf-1239: on both apps, which of the Note editor's groups (This Note, Add, Share, Tidy) stand open is a setting of that Device (`editorGroupOpen:<group>`, the group being `this-note`, `add`, `share` or `tidy`, `true` while open); none kept means folded. A tap on a group's fold writes it, and the phone's bar and the desktop's rail read the same keys. The user never sets it by name, so the AI port has no tool for it.
+
+## Long Notes whole or in pages (obf-1240)
+
+Amended by obf-1240: whether a long Note's text shows whole instead of in Reading pages is a setting of each Device on both apps (`readWholeNote`, "true" while whole; nothing kept reads in pages), switched by Whole Note and Read in pages under the text (ADR 0074). It is a view switch on the screen, as a list's compact view, so the AI port has no tool for it.

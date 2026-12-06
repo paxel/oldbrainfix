@@ -187,6 +187,7 @@ use crate::paste;
 use crate::person_view::{self, Comparing, PersonAction, PersonView, SendBack};
 use crate::photo_out;
 use crate::profile_view::{self, CardForm, ProfileAction, ProfileView, Square};
+use crate::read_pages;
 use crate::read_text;
 use crate::relations_view::{self, KindAsk};
 use crate::rich_paste;
@@ -1832,6 +1833,9 @@ enum Action {
     /// Shows the Note window's reading view, or the Note to edit again
     /// (#322), what was typed kept first.
     ReadingView(bool),
+    /// Shows long Notes whole on this Device, or in pages again
+    /// (obf-1240).
+    ReadWhole(bool),
     /// Opens the small editor of a badge of the Note dialog, or closes
     /// it (#160).
     Badge(Option<NoteBadge>),
@@ -10083,6 +10087,7 @@ impl App {
                     alone.reading = on;
                 }
             }
+            Action::ReadWhole(on) => read_pages::set_whole(&self.store, on)?,
             Action::Badge(open) => self.badge = open,
             Action::Add(kind) => self.add(kind)?,
             Action::CreateNamed => self.create_named()?,
@@ -17170,6 +17175,8 @@ impl App {
         if let Some(to) = alone.scroll_to.take() {
             scroll = scroll.vertical_scroll_offset(to);
         }
+        // A page turned comes back to its top (obf-1240).
+        let mut turned = false;
         let output = scroll.show(ui, |ui| {
             // The bar's width as room on the right, so the bar never
             // draws over the card's edge (obf-1120).
@@ -17219,7 +17226,11 @@ impl App {
                         read_part(ui, &t, part, shown, boxes, None, actions);
                     }
                 } else if !note.text.trim().is_empty() {
-                    let shown = ((all, READ_SIZE), wide);
+                    // A long one in pages (obf-1240), the page read kept.
+                    let format = note.text_format.as_str();
+                    let whole = read_pages::whole(ui.ctx(), store);
+                    let page = read_pages::shown(ui.ctx(), &note.id, (&note.text, format), whole);
+                    let shown = ((page.map_or(all, |p| p.range), READ_SIZE), wide);
                     // Its images show its photos (obf-1183).
                     let mut photos = TextPhotos {
                         t,
@@ -17229,6 +17240,14 @@ impl App {
                     };
                     let boxes = (looks(&note.id), ticks);
                     read_part(ui, &t, part, shown, boxes, Some(&mut photos), actions);
+                    let (asked, turn) =
+                        read_pages::row(ui, &t, (&note.id, &note.text, format), page);
+                    if let Some(read_pages::Asked::Whole(on)) = asked {
+                        actions.push(Action::ReadWhole(on));
+                    }
+                    turned |= turn;
+                    // Edited again, its text opens at the page read.
+                    read_pages::ask_reveal(ui.ctx(), &note.id);
                 }
                 if let Some(shown) = checklist {
                     let on = shown.list.on.as_ref();
@@ -17314,6 +17333,9 @@ impl App {
             });
             ui.add_space(24.0);
         });
+        if turned {
+            alone.scroll_to = Some(0.0);
+        }
         alone.scrolled = note_window::Scrolled {
             offset: output.state.clamped_offset().y,
             page: output.inner_rect.height(),
@@ -21460,6 +21482,7 @@ impl App {
                                         }),
                                         adds_photo: false,
                                         splits: !kinded,
+                                        pages: None,
                                     };
                                     let state = (
                                         &mut field.text,
@@ -21645,7 +21668,27 @@ impl App {
                             // text reads as it is formatted (#127); it selects
                             // to be copied (#183).
                             ui.style_mut().interaction.selectable_labels = true;
-                            let all = (0, note.text.len());
+                            // A long one in pages (obf-1240).
+                            let format = note.text_format.as_str();
+                            let whole = read_pages::whole(ui.ctx(), store);
+                            let read = (note.text.as_str(), format);
+                            let page = read_pages::shown(ui.ctx(), &note.id, read, whole);
+                            let all = page.map_or((0, note.text.len()), |p| p.range);
+                            let turns =
+                                |ui: &mut Ui, top: egui::Rect, actions: &mut Vec<Action>| {
+                                    let read = (note.id.as_str(), note.text.as_str(), format);
+                                    let (asked, turned) = read_pages::row(ui, &t, read, page);
+                                    if let Some(read_pages::Asked::Whole(on)) = asked {
+                                        actions.push(Action::ReadWhole(on));
+                                    }
+                                    if turned {
+                                        ui.scroll_to_rect(top, Some(egui::Align::TOP));
+                                    }
+                                };
+                            // Where its top lies, for a page turned to
+                            // come back to.
+                            let top =
+                                egui::Rect::from_min_size(ui.cursor().min, egui::Vec2::splat(1.0));
                             // A Code text moves sideways (#213).
                             if note.text_format == text_format::CODE {
                                 let look = (Some(theme::CONTENT), text);
@@ -21658,6 +21701,7 @@ impl App {
                                         (false, true),
                                     )
                                 });
+                                turns(ui, top, actions);
                                 return;
                             }
                             // Its images show its photos (obf-1183).
@@ -21719,6 +21763,7 @@ impl App {
                                 actions.push(Action::SearchFor(tag));
                             }
                             text_marks_view::link_clicks(ui, of, &spots.links);
+                            turns(ui, top, actions);
                             return;
                         }
                         let code = note.text_format == text_format::CODE;
@@ -21752,6 +21797,8 @@ impl App {
                             adds_photo: true,
                             // A Plain Note's own text (obf-1236).
                             splits: !note.is_merged(),
+                            // Read in pages (obf-1240).
+                            pages: Some(read_pages::whole(ui.ctx(), store)),
                         };
                         let state = (&mut *edited, &mut *editing, &mut *focus, &mut *select);
                         edited_text(ui, (t, tones), field, state, actions);
@@ -30534,6 +30581,10 @@ struct EditedText<'a> {
     /// Whether its right-click menu has Split to own Note (obf-1236): the
     /// text of a Plain Note, or of a Section of one, this Device edits.
     splits: bool,
+    /// Whether it reads in pages while it is not edited, a Plain Note's
+    /// own text (obf-1240), with whether this Device shows long Notes
+    /// whole; none for any other text.
+    pages: Option<bool>,
 }
 
 /// How far a pinned format bar or Save stays from the edge of what
@@ -30997,8 +31048,12 @@ fn edited_text(
     if formatted && !*editing {
         // As it reads; a click on it edits its source. A drag selects its
         // words, as in a text only shown, and a copy takes their formats
-        // along (obf-1175); its tables' cells are picked by no drag.
-        let all = (0, edited.len());
+        // along (obf-1175); its tables' cells are picked by no drag. A
+        // long Note's own text in pages (obf-1240).
+        let page = edit.pages.and_then(|whole| {
+            read_pages::shown(ui.ctx(), of, (edited, text_format::MARKDOWN), whole)
+        });
+        let all = page.map_or((0, edited.len()), |p| p.range);
         let tables = TableRoom {
             edits: true,
             ..TableRoom::default()
@@ -31022,6 +31077,11 @@ fn edited_text(
         if open.on_hover_cursor(egui::CursorIcon::Text).clicked() {
             *editing = true;
             *focus = true;
+            // Edited whole, at the page read (obf-1240).
+            if let Some(page) = page.filter(|p| p.page > 0) {
+                *select = Some((page.range.0, page.range.0));
+                read_pages::ask_reveal(ui.ctx(), of);
+            }
         }
         let spots = shown.inner;
         let marked = Id::unique(("field", of));
@@ -31074,6 +31134,17 @@ fn edited_text(
             actions.push(Action::SearchFor(tag));
         }
         text_marks_view::link_clicks(ui, marked, &spots.links);
+        if edit.pages.is_some() {
+            let read = (of, edited.as_str(), text_format::MARKDOWN);
+            let (asked, turned) = read_pages::row(ui, &t, read, page);
+            if let Some(read_pages::Asked::Whole(on)) = asked {
+                actions.push(Action::ReadWhole(on));
+            }
+            // A page turned comes back to its top.
+            if turned {
+                ui.scroll_to_rect(shown.response.rect, Some(egui::Align::TOP));
+            }
+        }
     } else {
         // Its tags in the accent colour, a formatted text's
         // marks dimmed; a click on a tag places the cursor,
@@ -31329,6 +31400,15 @@ fn edited_text(
                     .inner
             }
         };
+        // Opened from a page read, that page's first line on top
+        // (obf-1240).
+        if let Some(at) = read_pages::reveal(ui.ctx(), of, edited) {
+            let chars = edited.get(..at).map_or(0, |s| s.chars().count());
+            let cursor = egui::text::CCursor::new(chars);
+            let rect = output.galley.pos_from_cursor(cursor);
+            let rect = rect.translate(output.galley_pos.to_vec2());
+            ui.scroll_to_rect(rect, Some(egui::Align::TOP));
+        }
         // A paste from Word, Teams or a web page keeps its formats here
         // (obf-1174): the tip points at the Note's own text.
         if own_text && !as_code {
@@ -31860,6 +31940,7 @@ fn kinded_text(
             pictures: None,
             adds_photo: false,
             splits: false,
+            pages: None,
         };
         edited_text(
             ui,

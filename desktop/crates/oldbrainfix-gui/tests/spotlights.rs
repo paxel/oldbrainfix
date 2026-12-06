@@ -194,7 +194,8 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
             "note-rich-paste",
             "note-split",
             "note-relate",
-            "note-parts"
+            "note-parts",
+            "note-read-pages"
         ]
     );
     assert_eq!(

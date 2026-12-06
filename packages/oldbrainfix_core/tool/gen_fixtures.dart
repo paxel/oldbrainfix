@@ -13238,6 +13238,77 @@ Map<String, Object?> _monthMarks() {
   };
 }
 
+/// Long Notes read in pages (obf-1240, ADR 0074): texts split into
+/// pages, plain and formatted, each page by its lines and its text.
+Map<String, Object?> _textPages() {
+  String lines(int count, String word) =>
+      [for (var i = 1; i <= count; i++) '$word $i'].join('\n');
+  final long = 'Ä𝔸 word ' * 120;
+  final table = [
+    '| a | b |',
+    '| --- | --- |',
+    for (var i = 0; i < 12; i++) '| $i | $i |',
+  ].join('\n');
+  final texts = [
+    ('', false),
+    (lines(30, 'line'), false),
+    (lines(31, 'line'), false),
+    (lines(60, 'line'), false),
+    (
+      '${lines(20, 'line')}\n\n${lines(20, 'more')}\n \t\n${lines(20, 'end')}',
+      false,
+    ),
+    ('${lines(3, 'line')}\n\n${lines(40, 'more')}', false),
+    ([for (var i = 0; i < 6; i++) long].join('\n'), false),
+    ([for (var i = 0; i < 50; i++) 'crlf $i'].join('\r\n'), false),
+    ([for (var i = 0; i < 50; i++) 'cr $i'].join('\r'), false),
+    ('${lines(40, 'trailing')}\n\n\n\n', false),
+    (
+      '${lines(20, 'line')}\n```\n${lines(10, 'code')}\n\n```\n${lines(20, 'after')}',
+      true,
+    ),
+    (
+      '${lines(20, 'line')}\n```\n${lines(10, 'code')}\n\n```\n${lines(20, 'after')}',
+      false,
+    ),
+    ('${lines(10, 'line')}\n```\n${lines(60, 'open')}', true),
+    ('${lines(20, 'line')}\n$table\n${lines(20, 'after')}', true),
+    ('${lines(20, 'line')}\n$table\n${lines(20, 'after')}', false),
+    (
+      '${lines(18, 'line')}\n# Part\n${lines(30, 'more')}\n## Next\n${lines(30, 'end')}',
+      true,
+    ),
+    ('${lines(18, 'line')}\n# Part\n${lines(30, 'more')}', false),
+    (
+      '${[for (var i = 1; i <= 40; i++) '$i. item $i'].join('\n')}\n\n- a\n  - b\n> quote',
+      true,
+    ),
+  ];
+  return {
+    'lines': TextPages.lines,
+    'width': TextPages.width,
+    'slack': TextPages.slack,
+    'cases': [
+      for (final (text, formatted) in texts)
+        {
+          'text': text,
+          'formatted': formatted,
+          'pages': [
+            for (final page in TextPages.of(text, formatted: formatted))
+              {
+                'first': page.first,
+                'last': page.last,
+                'text': () {
+                  final (start, end) = TextPages.span(text, page);
+                  return text.substring(start, end);
+                }(),
+              },
+          ],
+        },
+    ],
+  };
+}
+
 /// Formatted Notes holding covered text (obf-1190, ADR 0062), captured
 /// in a fresh store, each with a Reminder and a Heads-up: their text as
 /// it reads and as it shows, their name, their calendar entry and the
@@ -16773,6 +16844,8 @@ Future<void> main(List<String> args) async {
     'Reminder and a Heads-up, and their text as it reads, as it shows, '
     'their name, their calendar entry and the texts of their alarm and '
     'Heads-up, covered text as dots.\n'
+    '- `text_pages.json`: long Notes read in pages (obf-1240, ADR 0074): '
+    'plain and formatted texts with the lines and the text of each page.\n'
     '- `month_marks.json`: the month calendar: schedules with whether '
     'each is due more than once a week (more than 52 Occurrences in the '
     '52 weeks from its start, COUNT and UNTIL left aside), daily, weekdays, '
@@ -17172,6 +17245,10 @@ Future<void> main(List<String> args) async {
     '${_json.convert(_monthMarks())}\n',
   );
   _write(File('${root.path}/covered.json'), '${_json.convert(_covered())}\n');
+  _write(
+    File('${root.path}/text_pages.json'),
+    '${_json.convert(_textPages())}\n',
+  );
   _sync(root);
   _conflictsFixture(root);
   await _folder(root);

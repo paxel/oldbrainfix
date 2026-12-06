@@ -13,6 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Split to own Note makes the marked text of a Note or Section a Note of its own, in the same Area or Topic ([obf-1236](https://github.com/paxel/oldbrainfix/issues/566)).
 - Relate to… links a Note to another as related, part of, about, met or follows, with a note; both Notes show it ([obf-1237](https://github.com/paxel/oldbrainfix/issues/570)).
 - A Note shows the Notes that are part of it below itself as one document, each with its own buttons, in an order you drag ([obf-1238](https://github.com/paxel/oldbrainfix/issues/571)).
+- A long Note reads in pages of about 25 lines with Back and Next, or whole with one switch ([obf-1240](https://github.com/paxel/oldbrainfix/issues/573)).
 
 ### Changed
 

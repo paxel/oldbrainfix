@@ -543,6 +543,23 @@ There are three kinds, and an action takes the first that fits.
   A Transcript or Photo Text shows whole under its recording or photo,
   dimmed and labelled "Transcript" or "Photo Text", so it never reads as
   typed text.
+- **A long Note reads in Reading pages** (obf-1240, ADR 0074), on the
+  phone and the desktop alike: a Plain Note's own text longer than
+  one page shows a page of about 25 lines on the phone's detailed card,
+  and on the desktop where the Note dialog shows it as it reads (a
+  formatted text not being edited, a text this Device may not change)
+  and in a Note window's reading view; a plain text the dialog edits is
+  a field and stays whole, and so does the desktop's card. Its
+  Sections, parts and Linked from follow on every page. Under the page stand Back and Next, text buttons with a
+  chevron, greyed on the first and the last page, "Page 2 of 5"
+  between them, then Whole Note, wrapping onto a second row where a
+  phone is narrow. A page turned shows from its top. Whole Note shows
+  the whole text of every long Note instead, with Read in pages under
+  it, a setting of the Device (ADR 0008). Editing always shows the
+  whole text and opens at the page read, the keyboard down on the
+  phone; the current place of a search's card and of the find bar
+  turns to its page. A text of one page shows as before, with none of
+  them.
 - **A recording and its Transcript are removed each on its own**
   (obf-1207, Q53, Q54), on the phone and the desktop alike: under a
   recording with a Transcript stand Remove generated text, Remove
@@ -2844,7 +2861,8 @@ There are three kinds, and an action takes the first that fits.
   its name as a heading over its description, a Checklist's or Shopping
   List's Lines under them, the struck ones last), its photos, and each
   Section's text under a tear line with its photos. It has no badge,
-  field, button, capture line or Keep on top; the button stays, pressed,
+  field, button, capture line or Keep on top, but Back, Next and Whole
+  Note under a long Note's text (obf-1240); the button stays, pressed,
   as the way back. Recordings, files, Transcripts, Photo Texts, the Due
   lines and a Tally's or Session's content stay in the Note to edit. Boxes
   and Lines tick as on a card; tags, links, tables and photos open as

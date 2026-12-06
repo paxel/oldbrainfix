@@ -2270,5 +2270,11 @@
   "relationFollowedBy": "Gefolgt von",
   "spotEditorRelate": "Verbinde diese Notiz mit einer anderen, etwa einen Tag mit seiner Reise.",
   "partTakeOut": "Aus diesem Dokument nehmen",
-  "spotEditorParts": "Die Teile einer Notiz stehen darunter. Zieh einen am Griff an eine andere Stelle."
+  "spotEditorParts": "Die Teile einer Notiz stehen darunter. Zieh einen am Griff an eine andere Stelle.",
+  "readPageBack": "Zurück",
+  "readPageNext": "Weiter",
+  "readPageOf": "Seite {page} von {pages}",
+  "readWholeNote": "Ganze Notiz",
+  "readInPages": "In Seiten lesen",
+  "spotReadPages": "Eine lange Notiz liest sich in Seiten. Ganze Notiz zeigt sie auf einmal."
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/rendering.dart' show RenderEditable;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -70,6 +71,7 @@ import 'tally_field_screen.dart';
 import 'table_screen.dart';
 import 'tally_view.dart';
 import 'text_marks_view.dart';
+import 'text_pages_view.dart';
 import 'two_row_text_field.dart';
 import 'voice_platform.dart';
 import 'voice_recorder.dart';
@@ -976,6 +978,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       if (find.at case final at?) _hitAt = NoteHit.indexOf(_hits, at);
       _showHits();
       WidgetsBinding.instance.addPostFrameCallback((_) => _revealHit());
+    } else if (!widget.typeText && !widget.typeLines) {
+      // Opens at the page of its text that was read (obf-1240).
+      if (readLineOf(widget.noteId) case final line?) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _revealLine(line));
+      }
     }
     _texts = _fieldTexts();
     _text
@@ -1568,6 +1575,41 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   /// Scrolls the place shown into sight; a folded description it lies in
   /// unfolds first, without the cursor.
+  /// Scrolls the line [line] of the Note's text to the top of the page,
+  /// as far as the page scrolls: where its page was read (obf-1240). The
+  /// cursor stays where it was and the keyboard down.
+  void _revealLine(int line) {
+    if (!mounted) return;
+    final offset = TextPages.span(_text.text, (first: line, last: line)).$1;
+    RenderEditable? editable;
+    void visit(Element element) {
+      if (editable != null) return;
+      if (element.widget.key == const ValueKey('note-text')) {
+        void inside(RenderObject render) {
+          if (editable != null) return;
+          if (render is RenderEditable) {
+            editable = render;
+          } else {
+            render.visitChildren(inside);
+          }
+        }
+
+        if (element.findRenderObject() case final render?) inside(render);
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    (context as Element).visitChildren(visit);
+    final found = editable;
+    if (found == null || !_scroll.hasClients) return;
+    final caret = found.getLocalRectForCaret(TextPosition(offset: offset));
+    final room = _scroll.position.viewportDimension * 0.9;
+    found.showOnScreen(
+      rect: Rect.fromLTWH(caret.left, caret.top, caret.width, room),
+    );
+  }
+
   void _revealHit([bool down = true]) {
     if (!mounted || _hits.isEmpty) return;
     final hit = _hits[_hitAt];

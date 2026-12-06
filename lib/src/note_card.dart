@@ -32,6 +32,7 @@ import 'tally_view.dart';
 import 'tap_mark.dart';
 import 'text_images.dart';
 import 'text_marks_view.dart';
+import 'text_pages_view.dart';
 import 'voice_platform.dart';
 
 /// What a Note's card spawns from it: "Routine, Reminder, Frog or
@@ -2095,6 +2096,7 @@ class _FullNoteState extends State<_FullNote> {
           onTable: widget.onTable,
           named: _kind != NoteKind.plain,
           untitled: untitledList(context.t, _kind),
+          paged: _kind == NoteKind.plain,
         ),
         const SizedBox(height: 8),
         CaptureLine(
@@ -2192,6 +2194,10 @@ class _Whole extends StatelessWidget {
   /// The language a Code text is coloured by (obf-1036).
   final String? language;
 
+  /// Whether the text reads in pages (obf-1240): a Plain Note's own
+  /// text, no Section's.
+  final bool paged;
+
   const _Whole({
     required this.id,
     required this.noteId,
@@ -2210,6 +2216,7 @@ class _Whole extends StatelessWidget {
     this.named = false,
     this.untitled,
     this.language,
+    this.paged = false,
   });
 
   @override
@@ -2219,6 +2226,22 @@ class _Whole extends StatelessWidget {
     // The places a search found in it, a table holding one unfolded
     // (obf-1047).
     final found = FindScope.of(context, id, FindingPart.text, '');
+    Widget marked({int? start, int? end}) => MarkedText(
+      text,
+      format: format,
+      start: start,
+      end: end,
+      style: style,
+      boxes: boxes,
+      source: source,
+      ticking: ticking,
+      tableEdit: onTable,
+      language: language,
+      rows: MarkedText.cardRows,
+      found: found,
+      unfoldAt: found?.unfoldAt,
+      photos: photos,
+    );
     // A photo Note may have no words; a list without a name shows its
     // kind.
     final Widget? words = text.isEmpty && untitled == null
@@ -2235,20 +2258,17 @@ class _Whole extends StatelessWidget {
             untitled: untitled,
             photos: photos,
           )
-        : MarkedText(
-            text,
-            format: format,
-            style: style,
-            boxes: boxes,
+        : paged
+        // A long Note's text reads in pages (obf-1240).
+        ? PagedText(
+            noteId: id,
+            shown: text,
             source: source,
-            ticking: ticking,
-            tableEdit: onTable,
-            language: language,
-            rows: MarkedText.cardRows,
+            format: format,
             found: found,
-            unfoldAt: found?.unfoldAt,
-            photos: photos,
-          );
+            build: (start, end) => marked(start: start, end: end),
+          )
+        : marked();
     // A photo placed in the text shows there (obf-1183), not again
     // beside it.
     final beside = photosBesideText(format, source, photos);
