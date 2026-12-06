@@ -4,6 +4,8 @@ import 'checklists.dart';
 import 'note_kinds.dart';
 import 'notes.dart';
 import 'places.dart';
+import 'routines.dart';
+import 'schedule.dart';
 import 'sessions.dart';
 import 'shared_areas.dart';
 import 'store.dart';
@@ -396,12 +398,91 @@ class PersonNotes {
     _set(noteId, field, oneLine(value));
   }
 
-  /// Sets the birthday of the Person [noteId]; null for none.
+  /// Sets the birthday of the Person [noteId]; null for none. Its
+  /// Routine follows it in the same batch (obf-1243, ADR 0076): a new
+  /// birthday moves the Person's birthday Routines not in the trash, or
+  /// makes one when there is none; none trashes them. The same birthday
+  /// again writes nothing, so a birthday Routine the user deleted stays
+  /// deleted until the birthday changes. Only where this Device may
+  /// change the Routines of the Note's Area (ADR 0013), and only here,
+  /// where the birthday is written: a Device that hears of it by sync
+  /// makes none.
   void setBirthday(String noteId, Birthday? birthday) {
     if (birthday != null && !birthday.isValid) {
       throw ArgumentError.value(birthday.value, 'birthday', 'no such day');
     }
-    _set(noteId, PersonKeys.birthday, birthday?.value);
+    _requireChangeable(noteId);
+    final value = birthday?.value;
+    if (store.current(noteId, PersonKeys.birthday) == value) return;
+    store.batch(() {
+      store.append(noteId, PersonKeys.birthday, value);
+      _followBirthday(noteId, birthday);
+    });
+  }
+
+  /// The birthday Routines of the Note [noteId] that are not in the
+  /// trash (obf-1243): those of it holding [RoutineKeys.birthday], by id.
+  List<Routine> birthdayRoutines(String noteId) {
+    final routines = Routines(store);
+    final all = store.currentFieldsOfType(RoutineKeys.typeRoutine);
+    return [
+      for (final id in all.keys.toList()..sort())
+        if (all[id] case final fields?
+            when fields[RoutineKeys.note] == noteId &&
+                fields[RoutineKeys.birthday] != null &&
+                fields[RoutineKeys.trashed] == null)
+          ?routines.byId(id),
+    ];
+  }
+
+  /// The schedule of the Routine of [birthday] (obf-1243): every year
+  /// from its day in [year], all day unless [times] are given; 29
+  /// February on 28 February, so it rings every year, a day early in a
+  /// leap year.
+  static Schedule birthdaySchedule(
+    Birthday birthday,
+    int year, {
+    List<ClockTime> times = const [],
+  }) {
+    final leapDay = birthday.month == 2 && birthday.day == 29;
+    return Schedule(
+      start: Day(year, birthday.month, leapDay ? 28 : birthday.day),
+      times: times,
+      rule: Recurrence(frequency: Frequency.yearly),
+    );
+  }
+
+  /// Makes, moves or trashes the birthday Routine of the Person [noteId]
+  /// for its new [birthday] ([setBirthday]): moved, a Routine keeps its
+  /// times of day.
+  void _followBirthday(String noteId, Birthday? birthday) {
+    if (!store.mayManage(store.areaOf(noteId))) return;
+    final routines = Routines(store);
+    final live = birthdayRoutines(noteId);
+    if (birthday == null) {
+      for (final routine in live) {
+        routines.trash(routine.id);
+      }
+      return;
+    }
+    final year = store.clock().toUtc().year;
+    if (live.isEmpty) {
+      routines.spawn(
+        noteId,
+        birthdaySchedule(birthday, year),
+        within: (id) => store.append(id, RoutineKeys.birthday, birthday.value),
+      );
+      return;
+    }
+    for (final routine in live) {
+      routines.reschedule(
+        routine.id,
+        birthdaySchedule(birthday, year, times: routine.schedule.times),
+      );
+      if (store.current(routine.id, RoutineKeys.birthday) != birthday.value) {
+        store.append(routine.id, RoutineKeys.birthday, birthday.value);
+      }
+    }
   }
 
   /// Sets the phone numbers of the Person [noteId] in their order: each

@@ -265,6 +265,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "note-person",
                 text: L10n::spot_desk_note_person,
             },
+            // tip for obf-1243: on a Person's birthday, that it reminds every year by a Routine of its own.
+            Tip {
+                id: "note-person-birthday",
+                anchor: "note-person-birthday",
+                text: L10n::spot_desk_note_person_birthday,
+            },
         ],
     },
     Screen {

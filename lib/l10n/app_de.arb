@@ -2314,6 +2314,7 @@
   "partTakeOut": "Aus diesem Dokument nehmen",
   "spotEditorParts": "Die Teile einer Notiz stehen darunter. Zieh einen am Griff an eine andere Stelle.",
   "spotEditorPerson": "Eine Person hält Namen, Geburtstag, Telefonnummern und Adressen; die Suche findet sie daran.",
+  "spotEditorPersonBirthday": "Ein Geburtstag erinnert jedes Jahr, ganztägig; seine Routine kannst du löschen.",
   "readPageBack": "Zurück",
   "readPageNext": "Weiter",
   "readPageOf": "Seite {page} von {pages}",

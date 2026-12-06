@@ -57,6 +57,11 @@ pub mod keys {
     pub const TRASHED: &str = "trashed";
     /// The Note the Routine went to the trash with.
     pub const TRASHED_WITH: &str = "trashedWith";
+    /// On a Routine made for a Person's birthday (obf-1243, ADR 0076):
+    /// the birthday it follows, as `person:birthday` holds it. A new
+    /// birthday moves the Routines of its Note that hold one and are not
+    /// in the trash; absent on every other Routine.
+    pub const BIRTHDAY: &str = "birthday";
     /// The fields that make up the schedule.
     pub const SCHEDULE_FIELDS: [&str; 4] = [START, TIMES, RULE, SCHEDULE_VERSION];
 

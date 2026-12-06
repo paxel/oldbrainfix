@@ -479,6 +479,8 @@ fn a_person_the_task_makes_shows_each_field_by_its_name() -> TestResult {
     assert!(shows(&harness, &t.ai_after("3 May 1980")));
     assert!(shows(&harness, t.desk_person_phones()));
     assert!(shows(&harness, &t.ai_after("mobile: 0170 1234")));
+    // Its birthday Routine (obf-1243) waits among the Routines.
+    assert!(shows(&harness, t.ai_kind_routine()));
     Ok(())
 }
 

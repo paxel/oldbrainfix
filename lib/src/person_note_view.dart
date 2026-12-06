@@ -800,16 +800,20 @@ class _PersonSectionState extends State<PersonSection> with ReloadsOnLogChange {
           ),
         ),
         heading(t.personNoteBirthday),
-        group(
-          PersonKeys.birthday,
-          Row(
-            children: [
-              number('person-birthday-day', _day, t.personNoteDay),
-              const SizedBox(width: 8),
-              number('person-birthday-month', _month, t.personNoteMonth),
-              const SizedBox(width: 8),
-              number('person-birthday-year', _year, t.personNoteYear),
-            ],
+        // Its tip says a birthday reminds every year (obf-1243).
+        Spotlight(
+          id: 'editor-person-birthday',
+          child: group(
+            PersonKeys.birthday,
+            Row(
+              children: [
+                number('person-birthday-day', _day, t.personNoteDay),
+                const SizedBox(width: 8),
+                number('person-birthday-month', _month, t.personNoteMonth),
+                const SizedBox(width: 8),
+                number('person-birthday-year', _year, t.personNoteYear),
+              ],
+            ),
           ),
         ),
         if (_noSuchDay)

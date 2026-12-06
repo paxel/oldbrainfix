@@ -8,6 +8,7 @@
 //! Note's Description. Every write appends the same entries, in the same
 //! order and read from the clock as often, as the Dart core's.
 
+use chrono::Datelike;
 use serde_json::{Map, Value, json};
 
 use crate::checklists::{keys as checklist_keys, parse_list_kind, split_lines};
@@ -15,11 +16,24 @@ use crate::entry::dart_iso;
 use crate::note_kinds::NoteKind;
 use crate::notes::{Notes, keys as note_keys};
 use crate::places::{Area, Places};
+use crate::routines::{Routine, Routines, keys as routine_keys};
+use crate::schedule::{ClockTime, Day, Frequency, Recurrence, Schedule};
 use crate::sessions::Sessions;
 use crate::store::{Fields, Store};
 use crate::tallies::Tallies;
 use crate::text_format;
 use crate::{Error, Result};
+
+/// The schedule of the Routine of `birthday` (obf-1243): every year
+/// from its day in `year`, all day unless `times` are given; 29 February
+/// on 28 February, so it rings every year, a day early in a leap year.
+pub fn birthday_schedule(birthday: Birthday, year: i32, times: &[ClockTime]) -> Result<Schedule> {
+    let leap_day = birthday.month == 2 && birthday.day == 29;
+    let day = if leap_day { 28 } else { birthday.day };
+    let start = Day::new(i64::from(year), i64::from(birthday.month), i64::from(day));
+    Schedule::new(start, times, Some(Recurrence::every(Frequency::Yearly, 1)))
+        .ok_or_else(|| Error::Invalid(format!("no schedule for the birthday {}", birthday.value())))
+}
 
 /// Field keys of a Person, on the entity of its Note.
 pub mod keys {
@@ -523,14 +537,99 @@ impl<'a> PersonNotes<'a> {
         self.set(note_id, field, one_line(value)?)
     }
 
-    /// Sets the birthday of the Person `note_id`; `None` for none.
+    /// Sets the birthday of the Person `note_id`; `None` for none. Its
+    /// Routine follows it in the same batch (obf-1243, ADR 0076): a new
+    /// birthday moves the Person's birthday Routines not in the trash, or
+    /// makes one when there is none; none trashes them. The same birthday
+    /// again writes nothing, so a birthday Routine the user deleted stays
+    /// deleted until the birthday changes. Only where this Device may
+    /// change the Routines of the Note's Area (ADR 0013), and only here,
+    /// where the birthday is written: a Device that hears of it by sync
+    /// makes none.
     pub fn set_birthday(&self, note_id: &str, birthday: Option<Birthday>) -> Result<()> {
         if let Some(b) = birthday
             && !b.is_valid()
         {
             return Err(Error::Invalid(format!("no such day: {}", b.value())));
         }
-        self.set(note_id, keys::BIRTHDAY, birthday.map(|b| b.value()))
+        self.require_changeable(note_id)?;
+        let value = birthday.map(|b| b.value());
+        if self.store.current(note_id, keys::BIRTHDAY)?.as_deref() == value.as_deref() {
+            return Ok(());
+        }
+        self.store.batch(|| {
+            self.store
+                .append(note_id, keys::BIRTHDAY, value.as_deref(), None)?;
+            self.follow_birthday(note_id, birthday)
+        })
+    }
+
+    /// The birthday Routines of the Note `note_id` that are not in the
+    /// trash (obf-1243): those of it holding
+    /// [`routine_keys::BIRTHDAY`], by id.
+    pub fn birthday_routines(&self, note_id: &str) -> Result<Vec<Routine>> {
+        let routines = Routines::new(self.store);
+        let all = self
+            .store
+            .current_fields_of_type(routine_keys::TYPE_ROUTINE)?;
+        let mut ids: Vec<&String> = all
+            .iter()
+            .filter(|(_, fields)| {
+                fields.get(routine_keys::NOTE) == Some(note_id)
+                    && fields.get(routine_keys::BIRTHDAY).is_some()
+                    && fields.get(routine_keys::TRASHED).is_none()
+            })
+            .map(|(id, _)| id)
+            .collect();
+        ids.sort();
+        let mut out = Vec::new();
+        for id in ids {
+            if let Some(routine) = routines.by_id(id)? {
+                out.push(routine);
+            }
+        }
+        Ok(out)
+    }
+
+    /// Makes, moves or trashes the birthday Routine of the Person
+    /// `note_id` for its new `birthday` ([`PersonNotes::set_birthday`]):
+    /// moved, a Routine keeps its times of day.
+    fn follow_birthday(&self, note_id: &str, birthday: Option<Birthday>) -> Result<()> {
+        let store = self.store;
+        if !store.may_manage(store.area_of(note_id)?.as_deref())? {
+            return Ok(());
+        }
+        let routines = Routines::new(store);
+        let live = self.birthday_routines(note_id)?;
+        let Some(birthday) = birthday else {
+            for routine in &live {
+                routines.trash(&routine.id)?;
+            }
+            return Ok(());
+        };
+        let year = store.now().year();
+        let value = birthday.value();
+        if live.is_empty() {
+            let schedule = birthday_schedule(birthday, year, &[])?;
+            routines.spawn_with(note_id, &schedule, |id| {
+                store
+                    .append(id, routine_keys::BIRTHDAY, Some(&value), None)
+                    .map(drop)
+            })?;
+            return Ok(());
+        }
+        for routine in &live {
+            let schedule = birthday_schedule(birthday, year, &routine.schedule.times)?;
+            routines.reschedule(&routine.id, &schedule)?;
+            if store
+                .current(&routine.id, routine_keys::BIRTHDAY)?
+                .as_deref()
+                != Some(&value)
+            {
+                store.append(&routine.id, routine_keys::BIRTHDAY, Some(&value), None)?;
+            }
+        }
+        Ok(())
     }
 
     /// Sets the phone numbers of the Person `note_id` in their order: each

@@ -209,6 +209,42 @@ fn member_with(prepare: impl FnOnce(&Store, &str) -> Made<Vec<String>>) -> Made<
 }
 
 #[test]
+fn a_members_birthday_of_their_own_person_makes_no_routine() -> TestResult {
+    use crate::person_notes::{Birthday, PersonNotes};
+    // A Member may change a Person they wrote, but not its Routines
+    // (obf-1243, ADR 0013): its birthday is written without one, here
+    // and in an AI Task.
+    let shared = member_with(|_, _| Ok(Vec::new()))?;
+    let ben = &shared.ben;
+    let cleo = Notes::new(ben)
+        .capture("Cleo", Some(&shared.area), None)?
+        .id;
+    let persons = PersonNotes::new(ben);
+    persons.make(&cleo)?;
+    let birthday = Birthday {
+        year: None,
+        month: 4,
+        day: 1,
+    };
+    persons.set_birthday(&cleo, Some(birthday))?;
+    assert_eq!(
+        persons.by_note(&cleo)?.ok_or("a Person")?.birthday,
+        Some(birthday)
+    );
+    assert!(persons.birthday_routines(&cleo)?.is_empty());
+    let task = ben.open_ai_task()?;
+    let out = ben.ai_tool(
+        &task,
+        "set_person",
+        &serde_json::json!({"id": cleo, "birthday": "1990-04-02"}),
+        &|t: DateTime<Utc>| t.naive_utc(),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    assert!(persons.birthday_routines(&cleo)?.is_empty());
+    Ok(())
+}
+
+#[test]
 fn an_ai_task_does_only_what_the_role_in_a_shared_area_allows() -> TestResult {
     let (_ann, ben, area, milk, reminder) = member()?;
     let task = ben.open_ai_task()?;

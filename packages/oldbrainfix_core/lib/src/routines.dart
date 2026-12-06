@@ -71,6 +71,12 @@ abstract final class RoutineKeys {
   /// absent when it was trashed on its own.
   static const trashedWith = 'trashedWith';
 
+  /// On a Routine made for a Person's birthday (obf-1243, ADR 0076):
+  /// the birthday it follows, as `person:birthday` holds it. A new
+  /// birthday moves the Routines of its Note that hold one and are not in
+  /// the trash; absent on every other Routine.
+  static const birthday = 'birthday';
+
   /// The fields that make up the schedule.
   static const scheduleFields = [start, times, rule, scheduleVersion];
 }

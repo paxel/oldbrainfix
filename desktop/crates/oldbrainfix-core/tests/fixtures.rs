@@ -3167,8 +3167,9 @@ fn write_persons(store: &Store) -> Built {
 fn persons_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
     use oldbrainfix_core::note_kinds::NoteKind;
     use oldbrainfix_core::person_notes::{
-        Birthday, PersonAddress, PersonEmail, PersonNotes, PersonPhone, keys,
+        Birthday, PersonAddress, PersonEmail, PersonNotes, PersonPhone, birthday_schedule, keys,
     };
+    use oldbrainfix_core::routines::keys as routine_keys;
     let notes = Notes::new(store);
     let persons = PersonNotes::new(store);
     let anna = notes
@@ -3213,7 +3214,40 @@ fn persons_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
                 }),
             );
         }
-        steps.push(json!({"step": name, "notes": read}));
+        // The birthday Routines (obf-1243), trashed or not, by id.
+        let mut routines = serde_json::Map::new();
+        for (id, f) in store.current_fields_of_type(routine_keys::TYPE_ROUTINE)? {
+            let note = f.get(routine_keys::NOTE);
+            if note != Some(anna.as_str()) && note != Some(ben.as_str()) {
+                continue;
+            }
+            routines.insert(
+                id,
+                json!({
+                    "note": note,
+                    "start": f.get(routine_keys::START),
+                    "times": f.get(routine_keys::TIMES),
+                    "rule": f.get(routine_keys::RULE),
+                    "birthday": f.get(routine_keys::BIRTHDAY),
+                    "trashed": f.get(routine_keys::TRASHED).is_some(),
+                }),
+            );
+        }
+        let mut birthday_routines = serde_json::Map::new();
+        for id in [&anna, &ben] {
+            let ids: Vec<String> = persons
+                .birthday_routines(id)?
+                .into_iter()
+                .map(|r| r.id)
+                .collect();
+            birthday_routines.insert(id.clone(), json!(ids));
+        }
+        steps.push(json!({
+            "step": name,
+            "notes": read,
+            "routines": routines,
+            "birthdayRoutines": birthday_routines,
+        }));
         Ok(())
     };
     let mut refused: Vec<&str> = Vec::new();
@@ -3341,6 +3375,47 @@ fn persons_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
     step("ben plain")?;
     persons.make(&ben)?;
     step("ben made again")?;
+    // The birthday Routine (obf-1243): deleted, it stays deleted until the
+    // birthday changes; moved, it keeps the times the user gave it.
+    let routines = Routines::new(store);
+    let annas = persons
+        .birthday_routines(&anna)?
+        .pop()
+        .ok_or("anna's birthday routine")?
+        .id;
+    routines.trash(&annas)?;
+    step("anna routine trashed")?;
+    let born = |year: Option<i32>, month: u32, day: u32| Birthday { year, month, day };
+    persons.set_birthday(&anna, Some(born(Some(1980), 5, 3)))?;
+    step("anna same birthday")?;
+    persons.set_birthday(&anna, Some(born(Some(1980), 6, 14)))?;
+    step("anna birthday changed")?;
+    let moved = persons
+        .birthday_routines(&anna)?
+        .pop()
+        .ok_or("anna's new birthday routine")?;
+    routines.reschedule(
+        &moved.id,
+        &birthday_schedule(
+            born(None, 6, 14),
+            i32::try_from(moved.schedule.start.year)?,
+            &[at(9, 0)?],
+        )?,
+    )?;
+    step("anna routine timed")?;
+    persons.set_birthday(&anna, Some(born(None, 7, 1)))?;
+    step("anna birthday without year")?;
+    persons.set_birthday(&anna, None)?;
+    step("anna birthday taken off")?;
+    let bens = persons
+        .birthday_routines(&ben)?
+        .pop()
+        .ok_or("ben's birthday routine")?;
+    let ben_occurrences: Vec<String> = bens
+        .between(Day::new(2027, 1, 1), Day::new(2028, 12, 31))
+        .iter()
+        .map(|o| o.key())
+        .collect();
     let may_merge = json!({
         "anna into ben": notes.may_merge_into(&anna, &ben)?,
         "ben into anna": notes.may_merge_into(&ben, &anna)?,
@@ -3371,6 +3446,7 @@ fn persons_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
         "area": areas,
         "mayMerge": may_merge,
         "search": found,
+        "benOccurrences": ben_occurrences,
     }))
 }
 
@@ -3379,7 +3455,7 @@ fn persons_read_and_write_as_the_dart_core_has_them() -> TestResult {
     let expected = read_json(&fixtures().join("persons").join("persons.json"))?;
     let store = writer_store()?;
     let ours = persons_reads(&store)?;
-    for key in ["refused", "area", "mayMerge", "search"] {
+    for key in ["refused", "area", "mayMerge", "search", "benOccurrences"] {
         assert_eq!(ours[key], expected[key], "{key}");
     }
     let steps = ours["steps"].as_array().ok_or("steps")?;

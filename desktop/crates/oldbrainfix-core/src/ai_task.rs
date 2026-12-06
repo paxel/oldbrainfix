@@ -107,7 +107,7 @@ const SECTION_FIELDS: [&str; 4] = [
     note_keys::TEXT,
 ];
 /// A Routine: never a Session's setup, which lies on its Note (ADR 0039).
-const ROUTINE_FIELDS: [&str; 9] = [
+const ROUTINE_FIELDS: [&str; 10] = [
     routine_keys::TYPE,
     routine_keys::NOTE,
     routine_keys::START,
@@ -117,6 +117,8 @@ const ROUTINE_FIELDS: [&str; 9] = [
     routine_keys::ESCALATION,
     routine_keys::TRASHED,
     routine_keys::TRASHED_WITH,
+    // The birthday a Person's Routine follows (obf-1243).
+    routine_keys::BIRTHDAY,
 ];
 /// A Line of a Checklist or Shopping List: never whether it is checked.
 const LINE_FIELDS: [&str; 8] = [

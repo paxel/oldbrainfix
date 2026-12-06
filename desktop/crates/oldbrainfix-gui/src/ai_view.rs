@@ -575,6 +575,8 @@ fn change_line(
         (_, routine_keys::NOTE) => t.note_title(),
         (routine_keys::TYPE_ROUTINE, routine_keys::RENAG) => t.renag_heading(),
         (routine_keys::TYPE_ROUTINE, routine_keys::ESCALATION) => t.escalation_heading(),
+        // The birthday a Person's Routine follows (obf-1243).
+        (routine_keys::TYPE_ROUTINE, routine_keys::BIRTHDAY) => t.desk_person_birthday(),
         // The user's own Heads-ups of a Routine (obf-1046), on the entity
         // `headsups:<routine id>`, as stored: minutes joined by commas.
         (_, heads_up_keys::HEADS_UPS) => t.ai_field_heads_ups(),
@@ -644,6 +646,9 @@ fn value_text(
         }
         (note_keys::TYPE_NOTE, note_keys::MERGED) | (_, routine_keys::NOTE) => {
             note_title(store, t, value)?
+        }
+        (routine_keys::TYPE_ROUTINE, routine_keys::BIRTHDAY) => {
+            crate::person_note_view::field_text(t, person_keys::BIRTHDAY, Some(value))
         }
         (routine_keys::TYPE_ROUTINE, routine_keys::RENAG) => match value.parse::<i64>() {
             Ok(minutes) => t.renag_minutes(minutes),

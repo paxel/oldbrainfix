@@ -13934,6 +13934,12 @@ abstract class AppLocalizations {
   /// **'A Person keeps names, birthday, phone numbers and addresses; Search finds it by them.'**
   String get spotEditorPerson;
 
+  /// A Spotlight (obf-1043) on a Person's birthday in the Note editor (obf-1243): a birthday makes a yearly all-day Routine on the Person, which can be deleted. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'A birthday reminds you every year, all day; you can delete its Routine.'**
+  String get spotEditorPersonBirthday;
+
   /// Button under a long Note's text read in pages (obf-1240), on the detailed card: shows the page before. Greyed on the first page.
   ///
   /// In en, this message translates to:

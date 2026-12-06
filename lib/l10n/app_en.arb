@@ -4730,6 +4730,8 @@
   "@spotEditorParts": {"description": "A Spotlight (obf-1043) on the first part of a Note in the Note editor, shown below it as one document (obf-1238). At most 15 words."},
   "spotEditorPerson": "A Person keeps names, birthday, phone numbers and addresses; Search finds it by them.",
   "@spotEditorPerson": {"description": "A Spotlight (obf-1043) on a Person's fields in the Note editor (obf-1241): one sentence of what it keeps. At most 15 words."},
+  "spotEditorPersonBirthday": "A birthday reminds you every year, all day; you can delete its Routine.",
+  "@spotEditorPersonBirthday": {"description": "A Spotlight (obf-1043) on a Person's birthday in the Note editor (obf-1243): a birthday makes a yearly all-day Routine on the Person, which can be deleted. At most 15 words."},
   "readPageBack": "Back",
   "@readPageBack": {"description": "Button under a long Note's text read in pages (obf-1240), on the detailed card: shows the page before. Greyed on the first page."},
   "readPageNext": "Next",

@@ -8897,6 +8897,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Eine Person hält Namen, Geburtstag, Telefonnummern und Adressen; die Suche findet sie daran.';
 
   @override
+  String get spotEditorPersonBirthday =>
+      'Ein Geburtstag erinnert jedes Jahr, ganztägig; seine Routine kannst du löschen.';
+
+  @override
   String get readPageBack => 'Zurück';
 
   @override

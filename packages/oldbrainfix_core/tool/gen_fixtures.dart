@@ -182,14 +182,19 @@ final _scenarios = <Scenario>[
         'a birthday with its year, phones, emails and postal addresses set '
         'with blanks, lines without their value and the same twice; "Ben" '
         'made one with a birthday on 29 February without a year, then no '
-        'more offered the Area; the Area People made with Anna filed into '
+        'more offered the Area; each birthday made a yearly all-day Routine '
+        'on its Person (obf-1243); the Area People made with Anna filed into '
         'it; refused: a field of no line, a number of two lines, a day '
         'there is not and a photo the Note does not hold; values as no app '
         'writes them: phones that are no JSON, emails that are no list, '
         'addresses with an item that is no object and a part that is a '
         'number, birthdays of no day; Ben back to a Plain Note and made '
-        'again, his fields with him. `persons.json` holds what was read '
-        'after each step, which Notes may merge and what search finds.',
+        'again, his fields with him; Anna\'s birthday Routine deleted and '
+        'not made again for the same birthday, made anew for a new one, '
+        'given a time that a further birthday keeps, and trashed with the '
+        'birthday taken off; Ben\'s Occurrences in 2027 and 2028. '
+        '`persons.json` holds what was read after each step, which Notes '
+        'may merge and what search finds.',
     build: _persons,
   ),
   (
@@ -6794,6 +6799,24 @@ void _persons(Store store) {
           },
         },
     },
+    // The birthday Routines (obf-1243), trashed or not, by id.
+    'routines': {
+      for (final MapEntry(key: id, value: f)
+          in store.currentFieldsOfType(RoutineKeys.typeRoutine).entries)
+        if (f[RoutineKeys.note] == anna || f[RoutineKeys.note] == ben)
+          id: {
+            'note': f[RoutineKeys.note],
+            'start': f[RoutineKeys.start],
+            'times': f[RoutineKeys.times],
+            'rule': f[RoutineKeys.rule],
+            'birthday': f[RoutineKeys.birthday],
+            'trashed': f[RoutineKeys.trashed] != null,
+          },
+    },
+    'birthdayRoutines': {
+      for (final id in [anna, ben])
+        id: [for (final r in persons.birthdayRoutines(id)) r.id],
+    },
   });
   final refused = <String>[];
   _personsReads['refused'] = refused;
@@ -6880,6 +6903,34 @@ void _persons(Store store) {
   step('ben plain');
   persons.make(ben);
   step('ben made again');
+  // The birthday Routine (obf-1243): deleted, it stays deleted until the
+  // birthday changes; moved, it keeps the times the user gave it.
+  final routines = Routines(store);
+  final annas = persons.birthdayRoutines(anna).single.id;
+  routines.trash(annas);
+  step('anna routine trashed');
+  persons.setBirthday(anna, const Birthday(year: 1980, month: 5, day: 3));
+  step('anna same birthday');
+  persons.setBirthday(anna, const Birthday(year: 1980, month: 6, day: 14));
+  step('anna birthday changed');
+  final moved = persons.birthdayRoutines(anna).single;
+  routines.reschedule(
+    moved.id,
+    PersonNotes.birthdaySchedule(
+      const Birthday(month: 6, day: 14),
+      moved.schedule.start.year,
+      times: [ClockTime(9, 0)],
+    ),
+  );
+  step('anna routine timed');
+  persons.setBirthday(anna, const Birthday(month: 7, day: 1));
+  step('anna birthday without year');
+  persons.setBirthday(anna, null);
+  step('anna birthday taken off');
+  final bens = persons.birthdayRoutines(ben).single;
+  _personsReads['benOccurrences'] = [
+    for (final o in bens.between(Day(2027, 1, 1), Day(2028, 12, 31))) o.key,
+  ];
   _personsReads['mayMerge'] = {
     'anna into ben': notes.mayMergeInto(anna, ben),
     'ben into anna': notes.mayMergeInto(ben, anna),

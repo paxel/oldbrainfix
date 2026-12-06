@@ -2600,6 +2600,53 @@ fn a_note_is_made_a_person_and_its_values_set_as_pending_changes() -> TestResult
     let read = call(&store, &task, "read_note", &json!({"id": note}))?;
     assert_eq!(json_of(&read)?["person"]["role"], "Nurse");
     assert_eq!(json_of(&read)?["kind"], "person");
+    // A birthday drafts its yearly Routine (obf-1243), moved with it;
+    // accepted, it is that same Routine.
+    let birthday_routines = |s: &Store| -> Made<Vec<crate::Routine>> {
+        Ok(PersonNotes::new(s).birthday_routines(&note)?)
+    };
+    let set_birthday = |birthday: Value| -> Made<ToolOutput> {
+        Ok(call(
+            &store,
+            &task,
+            "set_person",
+            &json!({"id": note, "birthday": birthday}),
+        )?)
+    };
+    let out = set_birthday(json!("--02-29"))?;
+    assert!(!out.is_error, "{out:?}");
+    let made = birthday_routines(&store)?;
+    assert_eq!(made.len(), 1);
+    assert_eq!(
+        (made[0].schedule.start.month, made[0].schedule.start.day),
+        (2, 28)
+    );
+    assert!(
+        store
+            .ai_review(&task)?
+            .groups
+            .iter()
+            .any(|(kind, _)| *kind == crate::ai_task::AiChangeKind::Routine),
+        "grouped as a Routine"
+    );
+    let out = set_birthday(json!("1990-07-01"))?;
+    assert!(!out.is_error, "{out:?}");
+    let moved = birthday_routines(&store)?;
+    assert_eq!(moved.len(), 1);
+    assert_eq!(moved[0].id, made[0].id, "moved, not made again");
+    assert_eq!(
+        (moved[0].schedule.start.month, moved[0].schedule.start.day),
+        (7, 1)
+    );
+    assert!(
+        store.log_only(|| birthday_routines(&store))?.is_empty(),
+        "drafted only"
+    );
+    store.accept_pending(&task)?;
+    let kept = birthday_routines(&store)?;
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].id, made[0].id);
+    assert_eq!(kept[0].schedule, moved[0].schedule);
     Ok(())
 }
 

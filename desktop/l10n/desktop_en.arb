@@ -1670,5 +1670,7 @@
   "deskPersonWebsite": "Website",
   "@deskPersonWebsite": {"description": "Label of a Person's field on the desktop (obf-1241): its web address, a link the browser opens."},
   "spotDeskNotePerson": "A Person keeps names, birthday, phone numbers and addresses; Search finds it by them.",
-  "@spotDeskNotePerson": {"description": "A Spotlight's sentence (obf-1043) on the desktop, on a Person's fields in the Note dialog (obf-1241). At most 15 words."}
+  "@spotDeskNotePerson": {"description": "A Spotlight's sentence (obf-1043) on the desktop, on a Person's fields in the Note dialog (obf-1241). At most 15 words."},
+  "spotDeskNotePersonBirthday": "A birthday reminds you every year, all day; you can delete its Routine.",
+  "@spotDeskNotePersonBirthday": {"description": "A Spotlight's sentence (obf-1043) on the desktop, on a Person's birthday in the Note dialog (obf-1243): a birthday makes a yearly all-day Routine on the Person, which can be deleted. At most 15 words."}
 }

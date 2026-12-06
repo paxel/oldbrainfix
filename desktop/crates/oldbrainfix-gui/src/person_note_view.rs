@@ -576,7 +576,7 @@ fn birthday(
         }
         return;
     }
-    ui.vertical(|ui| {
+    let drawn = ui.vertical(|ui| {
         ui.horizontal(|ui| {
             let parts = [
                 (t.desk_person_day(), 48.0),
@@ -602,6 +602,8 @@ fn birthday(
             ui.label(RichText::new(t.desk_person_no_such_day()).color(error));
         }
     });
+    // Its tip says a birthday reminds every year (obf-1243).
+    crate::spotlight::anchor(ui, "note-person-birthday", drawn.response.rect);
 }
 
 /// The field of what a row is for, before its value.

@@ -66,6 +66,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('editor-parts', (t) => t.spotEditorParts),
     // tip for obf-1241: a Person keeps names, birthday, phone numbers and addresses.
     SpotlightItem('editor-person', (t) => t.spotEditorPerson),
+    // tip for obf-1243: a birthday reminds every year by a Routine of its own.
+    SpotlightItem('editor-person-birthday', (t) => t.spotEditorPersonBirthday),
     // Last, as the UI laws say (obf-1072).
     SpotlightItem('editor-add-part', (t) => t.spotEditorAddPart),
   ],

@@ -866,5 +866,6 @@
   "deskPersonCompany": "Firma",
   "deskPersonRole": "Position",
   "deskPersonWebsite": "Webseite",
-  "spotDeskNotePerson": "Eine Person hält Namen, Geburtstag, Telefonnummern und Adressen; die Suche findet sie daran."
+  "spotDeskNotePerson": "Eine Person hält Namen, Geburtstag, Telefonnummern und Adressen; die Suche findet sie daran.",
+  "spotDeskNotePersonBirthday": "Ein Geburtstag erinnert jedes Jahr, ganztägig; seine Routine kannst du löschen."
 }
