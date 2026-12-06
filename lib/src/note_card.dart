@@ -390,6 +390,11 @@ class NoteCard extends StatelessWidget {
   /// Note…" (#308); no button when null.
   final VoidCallback? onMerge;
 
+  /// Reads, as the card is built, whether the Note's Kind ever merges
+  /// ([Notes.kindMerges], obf-1236): a Tally's or Session's card has no
+  /// [onMerge]. Taken as yes when null.
+  final bool Function()? merges;
+
   /// Spawns a Routine, Reminder, Frog or Session from the Note, picked
   /// from a menu that opens at the button; no button when null.
   final ValueChanged<Spawn>? onSchedule;
@@ -510,6 +515,7 @@ class NoteCard extends StatelessWidget {
     this.showPlace = false,
     this.onFile,
     this.onMerge,
+    this.merges,
     this.onSchedule,
     this.actions,
     this.full = false,
@@ -596,6 +602,9 @@ class NoteCard extends StatelessWidget {
     final important = note.importance == Importance.important;
     final footer = this.footer;
     final actions = this.actions;
+    final onMerge = this.onMerge == null || !(merges?.call() ?? true)
+        ? null
+        : this.onMerge;
     final checklist = this.checklist;
     final shopping = this.shopping;
     final tally = full ? this.tally : null;

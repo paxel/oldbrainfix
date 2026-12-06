@@ -312,7 +312,8 @@ fn removed_ones_are_listed_apart_a_merged_notes_included() -> TestResult {
     )?;
     let elsewhere = tallies.add(&other, &values(&[(&pages[0], 12.0)]), "", None)?;
     let into = notes.capture("Sport", None, None)?;
-    notes.merge(&note, &into.id)?;
+    // As a version before obf-1236 merged any Kinds.
+    ann.append(&note, crate::notes::keys::MERGED, Some(&into.id), None)?;
     let newer = tallies.add(
         &into.id,
         &values(&[(&reps[0], 5.0)]),

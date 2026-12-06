@@ -1,0 +1,1629 @@
+{
+  "mayMerge": {
+    "plain": {
+      "code": true,
+      "packing": false,
+      "more": false,
+      "groceries": false,
+      "market": false,
+      "bank": false,
+      "same": false,
+      "stranger": false,
+      "reps": false,
+      "sport": false
+    },
+    "code": {
+      "plain": true,
+      "packing": false,
+      "more": false,
+      "groceries": false,
+      "market": false,
+      "bank": false,
+      "same": false,
+      "stranger": false,
+      "reps": false,
+      "sport": false
+    },
+    "packing": {
+      "plain": false,
+      "code": false,
+      "more": true,
+      "groceries": false,
+      "market": false,
+      "bank": false,
+      "same": false,
+      "stranger": false,
+      "reps": false,
+      "sport": false
+    },
+    "more": {
+      "plain": false,
+      "code": false,
+      "packing": true,
+      "groceries": false,
+      "market": false,
+      "bank": false,
+      "same": false,
+      "stranger": false,
+      "reps": false,
+      "sport": false
+    },
+    "groceries": {
+      "plain": false,
+      "code": false,
+      "packing": false,
+      "more": false,
+      "market": true,
+      "bank": false,
+      "same": false,
+      "stranger": false,
+      "reps": false,
+      "sport": false
+    },
+    "market": {
+      "plain": false,
+      "code": false,
+      "packing": false,
+      "more": false,
+      "groceries": true,
+      "bank": false,
+      "same": false,
+      "stranger": false,
+      "reps": false,
+      "sport": false
+    },
+    "bank": {
+      "plain": false,
+      "code": false,
+      "packing": false,
+      "more": false,
+      "groceries": false,
+      "market": false,
+      "same": true,
+      "stranger": false,
+      "reps": false,
+      "sport": false
+    },
+    "same": {
+      "plain": false,
+      "code": false,
+      "packing": false,
+      "more": false,
+      "groceries": false,
+      "market": false,
+      "bank": true,
+      "stranger": false,
+      "reps": false,
+      "sport": false
+    },
+    "stranger": {
+      "plain": false,
+      "code": false,
+      "packing": false,
+      "more": false,
+      "groceries": false,
+      "market": false,
+      "bank": false,
+      "same": false,
+      "reps": false,
+      "sport": false
+    },
+    "reps": {
+      "plain": false,
+      "code": false,
+      "packing": false,
+      "more": false,
+      "groceries": false,
+      "market": false,
+      "bank": false,
+      "same": false,
+      "stranger": false,
+      "sport": false
+    },
+    "sport": {
+      "plain": false,
+      "code": false,
+      "packing": false,
+      "more": false,
+      "groceries": false,
+      "market": false,
+      "bank": false,
+      "same": false,
+      "stranger": false,
+      "reps": false
+    }
+  },
+  "kindMerges": {
+    "plain": true,
+    "code": true,
+    "packing": true,
+    "more": true,
+    "groceries": true,
+    "market": true,
+    "bank": true,
+    "same": true,
+    "stranger": true,
+    "reps": false,
+    "sport": false
+  },
+  "steps": [
+    {
+      "step": "made",
+      "lists": {
+        "note:00000000000000000000000000000004": [
+          "Socks",
+          "Shirts",
+          "  Blue"
+        ],
+        "note:00000000000000000000000000000009": [
+          "Tent",
+          "  Pegs",
+          "Lamp ✓"
+        ]
+      },
+      "lines": {
+        "line:00000000000000000000000000000006": {
+          "text": "Socks",
+          "note": "note:00000000000000000000000000000004",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000007": {
+          "text": "Shirts",
+          "note": "note:00000000000000000000000000000004",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000008": {
+          "text": "Blue",
+          "note": "note:00000000000000000000000000000004",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000b": {
+          "text": "Tent",
+          "note": "note:00000000000000000000000000000009",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:0000000000000000000000000000000c": {
+          "text": "Pegs",
+          "note": "note:00000000000000000000000000000009",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000d": {
+          "text": "Lamp",
+          "note": "note:00000000000000000000000000000009",
+          "order": "X",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000010": {
+          "text": "Milk",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000011": {
+          "text": "Bread",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000012": {
+          "text": "Cheese",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000015": {
+          "text": "milk",
+          "note": "note:00000000000000000000000000000013",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000016": {
+          "text": "Eggs",
+          "note": "note:00000000000000000000000000000013",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000017": {
+          "text": "BREAD",
+          "note": "note:00000000000000000000000000000013",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000018": {
+          "text": "cheese",
+          "note": "note:00000000000000000000000000000013",
+          "order": "Y",
+          "from": null,
+          "checked": false,
+          "indent": false
+        }
+      }
+    },
+    {
+      "step": "checklist merged",
+      "lists": {
+        "note:00000000000000000000000000000004": [
+          "Socks",
+          "Shirts",
+          "  Blue",
+          "Tent",
+          "  Pegs",
+          "Lamp ✓"
+        ],
+        "note:00000000000000000000000000000009": []
+      },
+      "lines": {
+        "line:00000000000000000000000000000006": {
+          "text": "Socks",
+          "note": "note:00000000000000000000000000000004",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000007": {
+          "text": "Shirts",
+          "note": "note:00000000000000000000000000000004",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000008": {
+          "text": "Blue",
+          "note": "note:00000000000000000000000000000004",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000b": {
+          "text": "Tent",
+          "note": "note:00000000000000000000000000000004",
+          "order": "Y",
+          "from": "note:00000000000000000000000000000009",
+          "checked": false,
+          "indent": false
+        },
+        "line:0000000000000000000000000000000c": {
+          "text": "Pegs",
+          "note": "note:00000000000000000000000000000004",
+          "order": "Z",
+          "from": "note:00000000000000000000000000000009",
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000d": {
+          "text": "Lamp",
+          "note": "note:00000000000000000000000000000004",
+          "order": "a",
+          "from": "note:00000000000000000000000000000009",
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000010": {
+          "text": "Milk",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "V",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000011": {
+          "text": "Bread",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000012": {
+          "text": "Cheese",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "X",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000015": {
+          "text": "milk",
+          "note": "note:00000000000000000000000000000013",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000016": {
+          "text": "Eggs",
+          "note": "note:00000000000000000000000000000013",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000017": {
+          "text": "BREAD",
+          "note": "note:00000000000000000000000000000013",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000018": {
+          "text": "cheese",
+          "note": "note:00000000000000000000000000000013",
+          "order": "Y",
+          "from": null,
+          "checked": true,
+          "indent": false
+        }
+      }
+    },
+    {
+      "step": "shopping list merged",
+      "lists": {
+        "note:00000000000000000000000000000004": [
+          "Socks",
+          "Shirts",
+          "  Blue",
+          "Tent",
+          "  Pegs",
+          "Lamp ✓"
+        ],
+        "note:00000000000000000000000000000009": []
+      },
+      "lines": {
+        "line:00000000000000000000000000000006": {
+          "text": "Socks",
+          "note": "note:00000000000000000000000000000004",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000007": {
+          "text": "Shirts",
+          "note": "note:00000000000000000000000000000004",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000008": {
+          "text": "Blue",
+          "note": "note:00000000000000000000000000000004",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000b": {
+          "text": "Tent",
+          "note": "note:00000000000000000000000000000004",
+          "order": "Y",
+          "from": "note:00000000000000000000000000000009",
+          "checked": false,
+          "indent": false
+        },
+        "line:0000000000000000000000000000000c": {
+          "text": "Pegs",
+          "note": "note:00000000000000000000000000000004",
+          "order": "Z",
+          "from": "note:00000000000000000000000000000009",
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000d": {
+          "text": "Lamp",
+          "note": "note:00000000000000000000000000000004",
+          "order": "a",
+          "from": "note:00000000000000000000000000000009",
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000010": {
+          "text": "Milk",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000011": {
+          "text": "Bread",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000012": {
+          "text": "Cheese",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "X",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000015": {
+          "text": "milk",
+          "note": "note:00000000000000000000000000000013",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000016": {
+          "text": "Eggs",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "Y",
+          "from": "note:00000000000000000000000000000013",
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000017": {
+          "text": "BREAD",
+          "note": "note:00000000000000000000000000000013",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000018": {
+          "text": "cheese",
+          "note": "note:00000000000000000000000000000013",
+          "order": "Y",
+          "from": null,
+          "checked": true,
+          "indent": false
+        }
+      }
+    },
+    {
+      "step": "checklist undone",
+      "lists": {
+        "note:00000000000000000000000000000004": [
+          "Socks",
+          "Shirts",
+          "  Blue"
+        ],
+        "note:00000000000000000000000000000009": [
+          "Added later",
+          "Tent",
+          "  Pegs",
+          "Lamp ✓"
+        ]
+      },
+      "lines": {
+        "line:00000000000000000000000000000006": {
+          "text": "Socks",
+          "note": "note:00000000000000000000000000000004",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000007": {
+          "text": "Shirts",
+          "note": "note:00000000000000000000000000000004",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000008": {
+          "text": "Blue",
+          "note": "note:00000000000000000000000000000004",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000b": {
+          "text": "Tent",
+          "note": "note:00000000000000000000000000000009",
+          "order": "Y",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:0000000000000000000000000000000c": {
+          "text": "Pegs",
+          "note": "note:00000000000000000000000000000009",
+          "order": "Z",
+          "from": null,
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000d": {
+          "text": "Lamp",
+          "note": "note:00000000000000000000000000000009",
+          "order": "a",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000010": {
+          "text": "Milk",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000011": {
+          "text": "Bread",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000012": {
+          "text": "Cheese",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "X",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000015": {
+          "text": "milk",
+          "note": "note:00000000000000000000000000000013",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000016": {
+          "text": "Eggs",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "Y",
+          "from": "note:00000000000000000000000000000013",
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000017": {
+          "text": "BREAD",
+          "note": "note:00000000000000000000000000000013",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000018": {
+          "text": "cheese",
+          "note": "note:00000000000000000000000000000013",
+          "order": "Y",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000022": {
+          "text": "Added later",
+          "note": "note:00000000000000000000000000000009",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        }
+      }
+    },
+    {
+      "step": "shopping list undone",
+      "lists": {
+        "note:00000000000000000000000000000004": [
+          "Socks",
+          "Shirts",
+          "  Blue"
+        ],
+        "note:00000000000000000000000000000009": [
+          "Added later",
+          "Tent",
+          "  Pegs",
+          "Lamp ✓"
+        ]
+      },
+      "lines": {
+        "line:00000000000000000000000000000006": {
+          "text": "Socks",
+          "note": "note:00000000000000000000000000000004",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000007": {
+          "text": "Shirts",
+          "note": "note:00000000000000000000000000000004",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000008": {
+          "text": "Blue",
+          "note": "note:00000000000000000000000000000004",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000b": {
+          "text": "Tent",
+          "note": "note:00000000000000000000000000000009",
+          "order": "Y",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:0000000000000000000000000000000c": {
+          "text": "Pegs",
+          "note": "note:00000000000000000000000000000009",
+          "order": "Z",
+          "from": null,
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000d": {
+          "text": "Lamp",
+          "note": "note:00000000000000000000000000000009",
+          "order": "a",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000010": {
+          "text": "Milk",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000011": {
+          "text": "Bread",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000012": {
+          "text": "Cheese",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "X",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000015": {
+          "text": "milk",
+          "note": "note:00000000000000000000000000000013",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000016": {
+          "text": "Eggs",
+          "note": "note:00000000000000000000000000000013",
+          "order": "Y",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000017": {
+          "text": "BREAD",
+          "note": "note:00000000000000000000000000000013",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000018": {
+          "text": "cheese",
+          "note": "note:00000000000000000000000000000013",
+          "order": "Y",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000022": {
+          "text": "Added later",
+          "note": "note:00000000000000000000000000000009",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        }
+      }
+    },
+    {
+      "step": "chained",
+      "lists": {
+        "note:00000000000000000000000000000004": [
+          "Socks",
+          "Shirts",
+          "  Blue"
+        ],
+        "note:00000000000000000000000000000009": [
+          "Added later",
+          "Tent",
+          "  Pegs",
+          "Lamp ✓"
+        ]
+      },
+      "lines": {
+        "line:00000000000000000000000000000006": {
+          "text": "Socks",
+          "note": "note:00000000000000000000000000000004",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000007": {
+          "text": "Shirts",
+          "note": "note:00000000000000000000000000000004",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000008": {
+          "text": "Blue",
+          "note": "note:00000000000000000000000000000004",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000b": {
+          "text": "Tent",
+          "note": "note:00000000000000000000000000000009",
+          "order": "Y",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:0000000000000000000000000000000c": {
+          "text": "Pegs",
+          "note": "note:00000000000000000000000000000009",
+          "order": "Z",
+          "from": null,
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000d": {
+          "text": "Lamp",
+          "note": "note:00000000000000000000000000000009",
+          "order": "a",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000010": {
+          "text": "Milk",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000011": {
+          "text": "Bread",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000012": {
+          "text": "Cheese",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "X",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000015": {
+          "text": "milk",
+          "note": "note:00000000000000000000000000000013",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000016": {
+          "text": "Eggs",
+          "note": "note:00000000000000000000000000000013",
+          "order": "Y",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000017": {
+          "text": "BREAD",
+          "note": "note:00000000000000000000000000000013",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000018": {
+          "text": "cheese",
+          "note": "note:00000000000000000000000000000013",
+          "order": "Y",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000022": {
+          "text": "Added later",
+          "note": "note:00000000000000000000000000000009",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000025": {
+          "text": "Sea",
+          "note": "note:00000000000000000000000000000023",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000028": {
+          "text": "Bee",
+          "note": "note:00000000000000000000000000000023",
+          "order": "W",
+          "from": "note:00000000000000000000000000000026",
+          "checked": false,
+          "indent": false
+        },
+        "line:0000000000000000000000000000002b": {
+          "text": "Ay",
+          "note": "note:00000000000000000000000000000023",
+          "order": "X",
+          "from": "note:00000000000000000000000000000026",
+          "checked": false,
+          "indent": false
+        }
+      }
+    },
+    {
+      "step": "middle undone",
+      "lists": {
+        "note:00000000000000000000000000000004": [
+          "Socks",
+          "Shirts",
+          "  Blue"
+        ],
+        "note:00000000000000000000000000000009": [
+          "Added later",
+          "Tent",
+          "  Pegs",
+          "Lamp ✓"
+        ]
+      },
+      "lines": {
+        "line:00000000000000000000000000000006": {
+          "text": "Socks",
+          "note": "note:00000000000000000000000000000004",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000007": {
+          "text": "Shirts",
+          "note": "note:00000000000000000000000000000004",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000008": {
+          "text": "Blue",
+          "note": "note:00000000000000000000000000000004",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000b": {
+          "text": "Tent",
+          "note": "note:00000000000000000000000000000009",
+          "order": "Y",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:0000000000000000000000000000000c": {
+          "text": "Pegs",
+          "note": "note:00000000000000000000000000000009",
+          "order": "Z",
+          "from": null,
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000d": {
+          "text": "Lamp",
+          "note": "note:00000000000000000000000000000009",
+          "order": "a",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000010": {
+          "text": "Milk",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000011": {
+          "text": "Bread",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000012": {
+          "text": "Cheese",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "X",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000015": {
+          "text": "milk",
+          "note": "note:00000000000000000000000000000013",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000016": {
+          "text": "Eggs",
+          "note": "note:00000000000000000000000000000013",
+          "order": "Y",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000017": {
+          "text": "BREAD",
+          "note": "note:00000000000000000000000000000013",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000018": {
+          "text": "cheese",
+          "note": "note:00000000000000000000000000000013",
+          "order": "Y",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000022": {
+          "text": "Added later",
+          "note": "note:00000000000000000000000000000009",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000025": {
+          "text": "Sea",
+          "note": "note:00000000000000000000000000000023",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000028": {
+          "text": "Bee",
+          "note": "note:00000000000000000000000000000026",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:0000000000000000000000000000002b": {
+          "text": "Ay",
+          "note": "note:00000000000000000000000000000026",
+          "order": "X",
+          "from": "note:00000000000000000000000000000029",
+          "checked": false,
+          "indent": false
+        }
+      }
+    },
+    {
+      "step": "first undone",
+      "lists": {
+        "note:00000000000000000000000000000004": [
+          "Socks",
+          "Shirts",
+          "  Blue"
+        ],
+        "note:00000000000000000000000000000009": [
+          "Added later",
+          "Tent",
+          "  Pegs",
+          "Lamp ✓"
+        ]
+      },
+      "lines": {
+        "line:00000000000000000000000000000006": {
+          "text": "Socks",
+          "note": "note:00000000000000000000000000000004",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000007": {
+          "text": "Shirts",
+          "note": "note:00000000000000000000000000000004",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000008": {
+          "text": "Blue",
+          "note": "note:00000000000000000000000000000004",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000b": {
+          "text": "Tent",
+          "note": "note:00000000000000000000000000000009",
+          "order": "Y",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:0000000000000000000000000000000c": {
+          "text": "Pegs",
+          "note": "note:00000000000000000000000000000009",
+          "order": "Z",
+          "from": null,
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000d": {
+          "text": "Lamp",
+          "note": "note:00000000000000000000000000000009",
+          "order": "a",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000010": {
+          "text": "Milk",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000011": {
+          "text": "Bread",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000012": {
+          "text": "Cheese",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "X",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000015": {
+          "text": "milk",
+          "note": "note:00000000000000000000000000000013",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000016": {
+          "text": "Eggs",
+          "note": "note:00000000000000000000000000000013",
+          "order": "Y",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000017": {
+          "text": "BREAD",
+          "note": "note:00000000000000000000000000000013",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000018": {
+          "text": "cheese",
+          "note": "note:00000000000000000000000000000013",
+          "order": "Y",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000022": {
+          "text": "Added later",
+          "note": "note:00000000000000000000000000000009",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000025": {
+          "text": "Sea",
+          "note": "note:00000000000000000000000000000023",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000028": {
+          "text": "Bee",
+          "note": "note:00000000000000000000000000000026",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:0000000000000000000000000000002b": {
+          "text": "Ay",
+          "note": "note:00000000000000000000000000000029",
+          "order": "X",
+          "from": "note:00000000000000000000000000000026",
+          "checked": false,
+          "indent": false
+        }
+      }
+    },
+    {
+      "step": "merged at once",
+      "lists": {
+        "note:00000000000000000000000000000004": [
+          "Socks",
+          "Shirts",
+          "  Blue"
+        ],
+        "note:00000000000000000000000000000009": [
+          "Added later",
+          "Tent",
+          "  Pegs",
+          "Lamp ✓"
+        ]
+      },
+      "lines": {
+        "line:00000000000000000000000000000006": {
+          "text": "Socks",
+          "note": "note:00000000000000000000000000000004",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000007": {
+          "text": "Shirts",
+          "note": "note:00000000000000000000000000000004",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000008": {
+          "text": "Blue",
+          "note": "note:00000000000000000000000000000004",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000b": {
+          "text": "Tent",
+          "note": "note:00000000000000000000000000000009",
+          "order": "Y",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:0000000000000000000000000000000c": {
+          "text": "Pegs",
+          "note": "note:00000000000000000000000000000009",
+          "order": "Z",
+          "from": null,
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000d": {
+          "text": "Lamp",
+          "note": "note:00000000000000000000000000000009",
+          "order": "a",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000010": {
+          "text": "Milk",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000011": {
+          "text": "Bread",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000012": {
+          "text": "Cheese",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "X",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000015": {
+          "text": "milk",
+          "note": "note:00000000000000000000000000000013",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000016": {
+          "text": "Eggs",
+          "note": "note:00000000000000000000000000000013",
+          "order": "Y",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000017": {
+          "text": "BREAD",
+          "note": "note:00000000000000000000000000000013",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000018": {
+          "text": "cheese",
+          "note": "note:00000000000000000000000000000013",
+          "order": "Y",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000022": {
+          "text": "Added later",
+          "note": "note:00000000000000000000000000000009",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000025": {
+          "text": "Sea",
+          "note": "note:00000000000000000000000000000023",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000028": {
+          "text": "Bee",
+          "note": "note:00000000000000000000000000000023",
+          "order": "X",
+          "from": "note:00000000000000000000000000000026",
+          "checked": false,
+          "indent": false
+        },
+        "line:0000000000000000000000000000002b": {
+          "text": "Ay",
+          "note": "note:00000000000000000000000000000023",
+          "order": "W",
+          "from": "note:00000000000000000000000000000029",
+          "checked": false,
+          "indent": false
+        }
+      }
+    },
+    {
+      "step": "undone at once",
+      "lists": {
+        "note:00000000000000000000000000000004": [
+          "Socks",
+          "Shirts",
+          "  Blue"
+        ],
+        "note:00000000000000000000000000000009": [
+          "Added later",
+          "Tent",
+          "  Pegs",
+          "Lamp ✓"
+        ]
+      },
+      "lines": {
+        "line:00000000000000000000000000000006": {
+          "text": "Socks",
+          "note": "note:00000000000000000000000000000004",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000007": {
+          "text": "Shirts",
+          "note": "note:00000000000000000000000000000004",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000008": {
+          "text": "Blue",
+          "note": "note:00000000000000000000000000000004",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000b": {
+          "text": "Tent",
+          "note": "note:00000000000000000000000000000009",
+          "order": "Y",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:0000000000000000000000000000000c": {
+          "text": "Pegs",
+          "note": "note:00000000000000000000000000000009",
+          "order": "Z",
+          "from": null,
+          "checked": false,
+          "indent": true
+        },
+        "line:0000000000000000000000000000000d": {
+          "text": "Lamp",
+          "note": "note:00000000000000000000000000000009",
+          "order": "a",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000010": {
+          "text": "Milk",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000011": {
+          "text": "Bread",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "W",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000012": {
+          "text": "Cheese",
+          "note": "note:0000000000000000000000000000000e",
+          "order": "X",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000015": {
+          "text": "milk",
+          "note": "note:00000000000000000000000000000013",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000016": {
+          "text": "Eggs",
+          "note": "note:00000000000000000000000000000013",
+          "order": "Y",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000017": {
+          "text": "BREAD",
+          "note": "note:00000000000000000000000000000013",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000018": {
+          "text": "cheese",
+          "note": "note:00000000000000000000000000000013",
+          "order": "Y",
+          "from": null,
+          "checked": true,
+          "indent": false
+        },
+        "line:00000000000000000000000000000022": {
+          "text": "Added later",
+          "note": "note:00000000000000000000000000000009",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000025": {
+          "text": "Sea",
+          "note": "note:00000000000000000000000000000023",
+          "order": "V",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:00000000000000000000000000000028": {
+          "text": "Bee",
+          "note": "note:00000000000000000000000000000026",
+          "order": "X",
+          "from": null,
+          "checked": false,
+          "indent": false
+        },
+        "line:0000000000000000000000000000002b": {
+          "text": "Ay",
+          "note": "note:00000000000000000000000000000029",
+          "order": "W",
+          "from": "note:00000000000000000000000000000026",
+          "checked": false,
+          "indent": false
+        }
+      }
+    }
+  ],
+  "sections": [
+    {
+      "id": "section:0000000000000000000000000000002d",
+      "text": "let x = 1;",
+      "textFormat": "code",
+      "codeLanguage": "source.rust"
+    },
+    {
+      "id": "section:0000000000000000000000000000002e",
+      "text": "Some **words**",
+      "textFormat": "markdown",
+      "codeLanguage": null
+    },
+    {
+      "id": "note:0000000000000000000000000000002f",
+      "text": "print(1)",
+      "textFormat": "code",
+      "codeLanguage": "source.python"
+    }
+  ],
+  "splits": [
+    {
+      "from": "note:00000000000000000000000000000030",
+      "made": {
+        "id": "note:00000000000000000000000000000031",
+        "text": "Call Mum",
+        "shown": "Call Mum",
+        "textFormat": "plain",
+        "codeLanguage": null,
+        "place": "area:00000000000000000000000000000001",
+        "hidden": false
+      },
+      "left": "Shopping\nMilk\nEggs\n\nBread"
+    },
+    {
+      "from": "note:00000000000000000000000000000032",
+      "made": {
+        "id": "note:00000000000000000000000000000036",
+        "text": "- ☐󠀰󠀴󠁩󠀴󠁿 Paint\n- ✅󠁣󠁩󠁲󠁧󠁿 Fix door",
+        "shown": "- ☐ Paint\n- ✅ Fix door",
+        "textFormat": "markdown",
+        "codeLanguage": null,
+        "place": null,
+        "hidden": false
+      },
+      "left": "Tâsks 🧠 ☐󠁱󠁰󠀳󠀹󠁿 first\n\nDone"
+    },
+    {
+      "from": "section:0000000000000000000000000000003a",
+      "made": {
+        "id": "note:0000000000000000000000000000003b",
+        "text": "fn b() {}",
+        "shown": "fn b() {}",
+        "textFormat": "code",
+        "codeLanguage": "source.rust",
+        "place": "area:00000000000000000000000000000001",
+        "hidden": false
+      },
+      "left": "fn a() {}"
+    },
+    {
+      "from": "note:0000000000000000000000000000003c",
+      "made": {
+        "id": "note:0000000000000000000000000000003d",
+        "text": "Merged in",
+        "shown": "Merged in",
+        "textFormat": "plain",
+        "codeLanguage": null,
+        "place": "area:00000000000000000000000000000001",
+        "hidden": false
+      },
+      "left": "Tail"
+    },
+    {
+      "from": "note:0000000000000000000000000000003e",
+      "made": {
+        "id": "note:0000000000000000000000000000003f",
+        "text": "Pin 1234",
+        "shown": "Pin 1234",
+        "textFormat": "plain",
+        "codeLanguage": null,
+        "place": null,
+        "hidden": true
+      },
+      "left": "Secret"
+    }
+  ]
+}

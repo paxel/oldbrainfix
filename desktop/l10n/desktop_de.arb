@@ -542,6 +542,7 @@
   "spotDeskNoteReplace": "„Suchen und ersetzen“ tauscht die gefundene Stelle oder alle Stellen gegen andere Wörter.",
   "spotDeskNoteShowFormatted": "Zeigt den aus einem Dokument gelesenen Text mit Überschriften, Fett und Listen.",
   "spotDeskNoteRichPaste": "Aus Word, Teams oder einer Webseite eingefügter Text behält seine Formate; Strg+Umschalt+V fügt nur Wörter ein.",
+  "spotDeskNoteSplit": "Markiere Text, dann macht „In eigene Notiz auslagern“ daraus eine eigene Notiz.",
   "spotDeskSelectionBar": "Jede Schaltfläche hier wirkt auf alle ausgewählten Karten; „Alle auswählen“ nimmt die ganze Liste.",
   "deskAddDescription": "Beschreibung hinzufügen",
   "deskAddLine": "Zeile hinzufügen",

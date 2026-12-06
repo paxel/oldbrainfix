@@ -13,6 +13,7 @@ import 'hidden_from_ai.dart';
 import 'logins.dart';
 import 'markdown.dart';
 import 'named_places.dart';
+import 'note_kinds.dart';
 import 'nudges.dart';
 import 'places.dart';
 import 'profiles.dart';
@@ -147,6 +148,10 @@ abstract final class SectionKeys {
   /// [NoteKeys.calendar] and [NoteKeys.bluetooth].
   static const calendar = NoteKeys.calendar;
   static const bluetooth = NoteKeys.bluetooth;
+
+  /// The language of its Code text, as for [NoteKeys.language]
+  /// (obf-1236): each Section has its own.
+  static const language = NoteKeys.language;
 }
 
 /// How much a Note matters (CONTEXT.md).
@@ -747,6 +752,11 @@ class Section {
   /// The boxes of [text] as they show now, as for [Note.boxes].
   final List<ShownBox> boxes;
 
+  /// The language its Code text is coloured by, as for
+  /// [Note.codeLanguage]: its own (obf-1236), a merged Note's that of the
+  /// Note.
+  final String? codeLanguage;
+
   /// When [text] was last edited (#183): the date of the text that shows,
   /// once more than the text it was captured with is kept; null while it
   /// was never edited. Whatever date it shows, [created] stays.
@@ -781,6 +791,7 @@ class Section {
     this.removedAttachments = const [],
     this.removedAttachmentTexts = const [],
     this.boxes = const [],
+    this.codeLanguage,
   });
 
   /// When the Section was captured, by Amend or as the merged Note; an
@@ -1433,22 +1444,34 @@ class Notes {
   /// becomes plain, and nothing is written when the format is the same.
   /// Into code the text goes as it shows, each box in the glyph of its
   /// state and without its id; out of it, its glyphs become boxes.
+  ///
+  /// [noteId] may name a Section too, an Amend or a Note merged into
+  /// another, whose text is put in [format] on its own, by the same rules
+  /// (obf-1236); refused unless [mayEditSection].
   void setFormat(String noteId, String format) {
     _requireFormat(format);
     final note = byId(noteId);
-    if (note == null) {
-      throw ArgumentError.value(noteId, 'noteId', 'not a Note');
+    final ({String text, String shown, String format}) now;
+    if (note != null && !note.isMerged) {
+      if (!note.textEditable) {
+        throw StateError('the text of $noteId is in a format not known here');
+      }
+      now = (text: note.text, shown: note.shownText, format: note.textFormat);
+    } else {
+      final section = _requireSection(noteId);
+      now = (
+        text: section.text,
+        shown: section.shownText,
+        format: section.textFormat,
+      );
     }
-    if (!note.textEditable) {
-      throw StateError('the text of $noteId is in a format not known here');
-    }
-    if (note.textFormat == format ||
-        (note.textFormat == TextFormats.markdown &&
-            format == TextFormats.plain) ||
-        note.text.trim().isEmpty) {
+    if (now.format == format ||
+        (now.format == TextFormats.markdown && format == TextFormats.plain) ||
+        now.text.trim().isEmpty) {
       return;
     }
-    final text = format == TextFormats.code ? note.shownText : note.text;
+    final text = format == TextFormats.code ? now.shown : now.text;
+    // A Section keeps its text under the same key as a Note.
     store.append(
       noteId,
       NoteKeys.text,
@@ -1461,14 +1484,34 @@ class Notes {
   /// empty for none. Nothing is written when it is the same. It stays
   /// with the Note when its text is made plain or formatted, and counts
   /// again once it is code again.
+  ///
+  /// [noteId] may name a Section too, as for [setFormat]: each Section
+  /// has its own language (obf-1236); refused unless [mayEditSection].
   void setCodeLanguage(String noteId, String? language) {
-    final note = byId(noteId);
-    if (note == null) {
-      throw ArgumentError.value(noteId, 'noteId', 'not a Note');
-    }
     final value = language == null || language.isEmpty ? null : language;
-    if (note.codeLanguage == value) return;
+    final note = byId(noteId);
+    final String? now;
+    if (note != null && !note.isMerged) {
+      now = note.codeLanguage;
+    } else {
+      now = _requireSection(noteId).codeLanguage;
+    }
+    if (now == value) return;
+    // A Section keeps its language under the same key as a Note.
     store.append(noteId, NoteKeys.language, value);
+  }
+
+  /// The Section [id], an Amend or a Note merged into another, whose
+  /// text this Device may change ([mayEditSection]).
+  Section _requireSection(String id) {
+    final section = this.section(id);
+    if (section == null) {
+      throw ArgumentError.value(id, 'noteId', 'not a Note or Section');
+    }
+    if (!mayEditSection(id)) {
+      throw StateError('the text of $id may not be changed here');
+    }
+    return section;
   }
 
   /// When the text of the Note [noteId] was last set, by capture or edit;
@@ -1545,6 +1588,220 @@ class Notes {
     store.append(id, SectionKeys.text, value);
   }
 
+  /// Splits the part from [start] to [end] of the text of the Note or
+  /// Section [id] out into a Note of its own (obf-1236), in one batch, and
+  /// gives that Note. [id] is a Plain Note in the lists, or a Section, an
+  /// Amend or a merged Note, of one, whose text is in a format known here
+  /// and which this Device may change ([SharedAreas.mayChange],
+  /// [mayEditSection]). [start] and [end] are offsets into its stored
+  /// [Note.text], in UTF-16 code units; one inside a box, between its
+  /// glyph and the end of its id, takes in the whole box.
+  ///
+  /// The part, as it shows ([Note.shownText]: each box in the glyph of
+  /// its state, without its id), without blank lines at its ends, becomes
+  /// a Note captured now, in the text format of the text and, for a Code
+  /// text, its language, filed where the Note lies (the Note a Section
+  /// belongs to), Unsorted when that is; a formatted text's glyphs become
+  /// boxes of their own. It carries the Hidden from AI mark when the Note,
+  /// the Section's Note or the merged Note carries one of its own. The
+  /// text keeps the rest, its boxes with their ids, the blank lines the
+  /// cut leaves taken down to one, and a whole line cut out leaves none.
+  /// An image placed in a formatted text (ADR 0060) stays in it: its
+  /// photo is the Note's. A doodle (ADR 0061) lies in the text and goes
+  /// with its words; an arrow with one end on each side hangs nothing.
+  ///
+  /// Refused for a range that is empty, outside the text or splitting a
+  /// character, holds nothing but blanks, or holds all the words of the
+  /// text, so nothing would stay; for a Note of another Kind, in the
+  /// trash or merged into one, and for a text this Device may not change.
+  Note splitToOwnNote(String id, int start, int end) {
+    final note = byId(id);
+    final kinds = NoteKinds(store);
+    final ({
+      String text,
+      String format,
+      List<ShownBox> boxes,
+      String? language,
+      String? place,
+      List<String> marked,
+    })
+    from;
+    if (note != null && !note.isMerged) {
+      if (note.isTrashed || kinds.of(id) != NoteKind.plain) {
+        throw ArgumentError.value(id, 'id', 'not a Plain Note in the lists');
+      }
+      if (!note.textEditable) {
+        throw StateError('the text of $id is in a format not known here');
+      }
+      if (!store.mayChange(id)) {
+        throw StateError('the text of $id may not be changed here');
+      }
+      from = (
+        text: note.text,
+        format: note.textFormat,
+        boxes: note.boxes,
+        language: note.codeLanguage,
+        place: note.place,
+        marked: [id],
+      );
+    } else {
+      final section = this.section(id);
+      final held = section == null ? null : byId(section.noteId);
+      final owner = switch (held?.mergedInto) {
+        final into? => byId(into),
+        null => held,
+      };
+      if (section == null ||
+          held == null ||
+          owner == null ||
+          owner.isTrashed ||
+          kinds.of(owner.id) != NoteKind.plain ||
+          (note != null && kinds.of(id) != NoteKind.plain)) {
+        throw ArgumentError.value(id, 'id', 'not a Section of a Plain Note');
+      }
+      if (!mayEditSection(id)) {
+        throw StateError('the text of $id may not be changed here');
+      }
+      from = (
+        text: section.text,
+        format: section.textFormat,
+        boxes: section.boxes,
+        language: section.codeLanguage,
+        place: owner.place,
+        marked: {id, held.id, owner.id}.toList(),
+      );
+    }
+    final text = from.text;
+    if (start < 0 ||
+        end > text.length ||
+        start >= end ||
+        _splitsPair(text, start) ||
+        _splitsPair(text, end)) {
+      throw RangeError('$start to $end is no part of the text of $id');
+    }
+    for (final b in from.boxes) {
+      if (b.sourceStart < start && start < b.sourceEnd) start = b.sourceStart;
+      if (b.sourceStart < end && end < b.sourceEnd) end = b.sourceEnd;
+    }
+    // The images in the part stay, each with its line break, and the
+    // blank lines are taken down where something was cut.
+    final moved = StringBuffer();
+    var rest = text.substring(0, start);
+    var at = start;
+    void keep(int from, int to) {
+      moved.write(text.substring(at, from));
+      final kept = text.substring(from, to);
+      rest = from > at ? _cut(rest, kept) : '$rest$kept';
+      at = to;
+    }
+
+    if (from.format == TextFormats.markdown) {
+      for (final image in MarkdownImages.all(text)) {
+        var to = image.end;
+        if (text.startsWith('\r\n', to)) {
+          to += 2;
+        } else if (text.startsWith('\n', to)) {
+          to += 1;
+        }
+        final kept = (image.start < at ? at : image.start, to > end ? end : to);
+        if (kept.$1 < kept.$2) keep(kept.$1, kept.$2);
+      }
+    }
+    keep(end, text.length);
+    final part = _blankLinesOff(_shownText(moved.toString(), true, from.boxes));
+    if (!_hasWords(part)) {
+      throw ArgumentError.value(id, 'id', 'nothing but blanks marked');
+    }
+    if (!_hasWords(rest)) {
+      throw ArgumentError.value(id, 'id', 'all of its text marked');
+    }
+    final hidden = from.marked.any(store.isMarkedHiddenFromAi);
+    final made = store.batch(() {
+      final made = capture(part, format: from.format, place: from.place);
+      if (from.format == TextFormats.code && from.language != null) {
+        store.append(made.id, NoteKeys.language, from.language);
+      }
+      if (hidden) {
+        store.append(
+          HiddenFromAiKeys.of(made.id),
+          HiddenFromAiKeys.hidden,
+          HiddenFromAiKeys.on,
+        );
+      }
+      // A Section keeps its text under the same key as a Note.
+      store.append(
+        id,
+        NoteKeys.text,
+        StoredText.of(from.format, _boxed(_text(rest), from.format)).encode(),
+      );
+      return made.id;
+    });
+    return byId(made) ??
+        (throw StateError('$made does not read back after it was written'));
+  }
+
+  /// Whether [at] lies between the two halves of a character of [text]
+  /// written as a surrogate pair.
+  static bool _splitsPair(String text, int at) =>
+      at > 0 &&
+      at < text.length &&
+      (text.codeUnitAt(at - 1) & 0xFC00) == 0xD800 &&
+      (text.codeUnitAt(at) & 0xFC00) == 0xDC00;
+
+  /// Whether [c] is a space, a tab or a line break: all [_hasWords],
+  /// [_blankLinesOff] and [_cut] take as blank, the same in both cores.
+  static bool _blank(int c) => c == 0x20 || c == 0x09 || c == 0x0A || c == 0x0D;
+
+  /// Whether [text] holds anything but blanks ([_blank]).
+  static bool _hasWords(String text) => text.codeUnits.any((c) => !_blank(c));
+
+  /// [text] without the blank lines it starts with and the blanks it
+  /// ends with; its first line keeps its indent.
+  static String _blankLinesOff(String text) {
+    var from = 0;
+    var i = 0;
+    while (i < text.length && _blank(text.codeUnitAt(i))) {
+      if (text.codeUnitAt(i) == 0x0A) from = i + 1;
+      i++;
+    }
+    if (i == text.length) return '';
+    var to = text.length;
+    while (to > from && _blank(text.codeUnitAt(to - 1))) {
+      to--;
+    }
+    return text.substring(from, to);
+  }
+
+  /// The text left of [before] and [after] once a part between them was
+  /// cut out: as they are when the cut was inside a line; else the blank
+  /// lines around the cut taken down to one, the line breaks of a whole
+  /// line cut out to one, the indent of the first line after kept.
+  static String _cut(String before, String after) {
+    var to = before.length;
+    var breaks = 0;
+    while (to > 0 && _blank(before.codeUnitAt(to - 1))) {
+      if (before.codeUnitAt(to - 1) == 0x0A) breaks++;
+      to--;
+    }
+    var from = 0;
+    for (var i = 0; i < after.length && _blank(after.codeUnitAt(i)); i++) {
+      if (after.codeUnitAt(i) == 0x0A) {
+        breaks++;
+        from = i + 1;
+      }
+    }
+    if (breaks == 0) return '$before$after';
+    final left = before.substring(0, to);
+    final right = after.substring(from);
+    if (left.isEmpty) return right;
+    if (!_hasWords(right)) return left;
+    final whole =
+        before.endsWith('\n') &&
+        (after.startsWith('\n') || after.startsWith('\r\n'));
+    if (whole) breaks--;
+    return '$left${'\n' * (breaks > 2 ? 2 : breaks)}$right';
+  }
+
   /// Merges the Note [noteId] into the Note [intoId]: it becomes a dated
   /// Section of it, with its own Capture Context, and leaves every list
   /// and Unsorted. Hidden and shared do not meet (#267): a Note Hidden
@@ -1555,7 +1812,37 @@ class Notes {
   /// at its target, which shows it as a Section. Whatever belongs to it,
   /// its Sections and whatever reaches it from other Devices after the
   /// Merge included, travels along.
+  ///
+  /// Only Notes whose Kinds fit merge ([mayMergeInto], obf-1236); the
+  /// others are refused with an [ArgumentError]. A Checklist or Shopping
+  /// List merged into one of its kind gives it its Lines, in the same
+  /// batch ([moveMergedLines]).
   void merge(String noteId, String intoId) {
+    _requireMergeable(noteId, intoId);
+    if (!_kindsMerge(noteId, intoId)) {
+      throw ArgumentError.value(noteId, 'noteId', 'may not merge by its kind');
+    }
+    _refuseHiddenMerge([noteId], intoId);
+    store.batch(() {
+      store.append(noteId, NoteKeys.merged, intoId);
+      moveMergedLines(store, [noteId], intoId);
+    });
+  }
+
+  /// Merges the Note [noteId] into the Note [intoId] as [merge] does,
+  /// whatever their Kinds, and moves no Line: for a voice capture that
+  /// stays on a Shopping List as a Section (#311). Refused as [merge]
+  /// refuses but for the Kinds.
+  @internal
+  void mergeAsSection(String noteId, String intoId) {
+    _requireMergeable(noteId, intoId);
+    _refuseHiddenMerge([noteId], intoId);
+    store.append(noteId, NoteKeys.merged, intoId);
+  }
+
+  /// Refuses to merge [noteId] into [intoId] unless both are Notes in the
+  /// lists and two of them.
+  void _requireMergeable(String noteId, String intoId) {
     for (final (id, name) in [(noteId, 'noteId'), (intoId, 'intoId')]) {
       final note = byId(id);
       if (note == null || note.isTrashed || note.isMerged) {
@@ -1565,8 +1852,72 @@ class Notes {
     if (noteId == intoId) {
       throw ArgumentError.value(intoId, 'intoId', 'the Note itself');
     }
-    _refuseHiddenMerge([noteId], intoId);
-    store.append(noteId, NoteKeys.merged, intoId);
+  }
+
+  /// Whether the Note [noteId] ever merges by its Kind (obf-1236): a
+  /// Plain Note, a Checklist, a Shopping List and a Login do; a Tally and
+  /// a Session never. The apps show no Merge into… for one that never
+  /// does. False for no Note.
+  bool kindMerges(String noteId) =>
+      byId(noteId) != null &&
+      switch (NoteKinds(store).of(noteId)) {
+        NoteKind.plain ||
+        NoteKind.checklist ||
+        NoteKind.shoppingList ||
+        NoteKind.login => true,
+        NoteKind.tally || NoteKind.session => false,
+      };
+
+  /// Whether this Device may merge the Note [noteId] into the Note
+  /// [intoId] (obf-1236): both in the lists, two of them, [noteId] this
+  /// Device's to change ([SharedAreas.mayChange]), Hidden from AI and a
+  /// Shared Area not meeting ([merge]), and their Kinds fitting: a Plain
+  /// Note into a Plain Note, of any text format; a Checklist into a
+  /// Checklist and a Shopping List into a Shopping List, whose Lines
+  /// move, where this Device may add Lines to the target and both lie in
+  /// one Area or neither in a Shared Area, as a Line is judged by the
+  /// Area of the Note it was made in; a Login into a Login of the same
+  /// account ([Logins.sameAccount]). A Tally and a Session never merge,
+  /// nor any other pair. What the apps offer under Merge into….
+  bool mayMergeInto(String noteId, String intoId) {
+    if (noteId == intoId) return false;
+    for (final id in [noteId, intoId]) {
+      final note = byId(id);
+      if (note == null || note.isTrashed || note.isMerged) return false;
+    }
+    if (!store.mayChange(noteId) || !_kindsMerge(noteId, intoId)) {
+      return false;
+    }
+    try {
+      _refuseHiddenMerge([noteId], intoId);
+    } on HiddenFromAiRefused {
+      return false;
+    }
+    return true;
+  }
+
+  /// Whether the Kinds of [noteId] and [intoId] let the one merge into
+  /// the other ([mayMergeInto]).
+  bool _kindsMerge(String noteId, String intoId) {
+    final kinds = NoteKinds(store);
+    final kind = kinds.of(noteId);
+    if (kinds.of(intoId) != kind) return false;
+    switch (kind) {
+      case NoteKind.plain:
+        return true;
+      case NoteKind.checklist || NoteKind.shoppingList:
+        if (!store.mayWriteIn(intoId)) return false;
+        final (from, into) = (store.areaOf(noteId), store.areaOf(intoId));
+        return from == into ||
+            !((from != null && store.isShared(from)) ||
+                (into != null && store.isShared(into)));
+      case NoteKind.login:
+        final logins = Logins(store);
+        final (a, b) = (logins.byNote(noteId), logins.byNote(intoId));
+        return a != null && b != null && Logins.sameAccount(a, b);
+      case NoteKind.tally || NoteKind.session:
+        return false;
+    }
   }
 
   /// Throws [HiddenFromAiRefused] when merging [noteIds] into [intoId]
@@ -1603,7 +1954,8 @@ class Notes {
   /// the lists and where it was filed, with its Sections, Routines,
   /// Reminders and Frogs, all of which never left it. One entry clears
   /// the pointer [merge] wrote; latest wins, so the user's other Devices
-  /// follow. Refused unless [mayUndoMerge].
+  /// follow. A list takes back the Lines its Merge moved, in the same
+  /// batch ([returnMergedLines], obf-1236). Refused unless [mayUndoMerge].
   void undoMerge(String noteId) {
     if (byId(noteId)?.isMerged != true) {
       throw ArgumentError.value(noteId, 'noteId', 'not a merged Note');
@@ -1611,16 +1963,29 @@ class Notes {
     if (!store.mayChange(noteId)) {
       throw StateError('the Merge of $noteId may not be undone here');
     }
+    store.batch(() => _unmerge(noteId));
+  }
+
+  /// Clears the pointer of the merged Note [noteId] and takes back the
+  /// Lines its Merge moved into the Note it pointed at.
+  void _unmerge(String noteId) {
+    final into = store.current(noteId, NoteKeys.merged);
     store.append(noteId, NoteKeys.merged, null);
+    if (into != null &&
+        parseListKind(store.current(noteId, ChecklistKeys.kind)) != null) {
+      returnMergedLines(store, noteId, into);
+    }
   }
 
   /// Merges every Note of [noteIds] into the Note [intoId] in one batch
   /// (#273), each as [merge] does: all of them or, when one is refused,
   /// none. A Note named twice merges once. Refused for the target among
   /// [noteIds], a Note or target not in the lists, a Note this Device may
-  /// not change ([SharedAreas.mayChange]), and what is Hidden from AI
-  /// meeting a Shared Area as for [merge]. Gives the Notes merged, in the
-  /// order named, for [undoMergeAll].
+  /// not change ([SharedAreas.mayChange]), a Note whose Kind does not fit
+  /// the target's ([mayMergeInto], obf-1236), and what is Hidden from AI
+  /// meeting a Shared Area as for [merge]. The Lines of the lists move
+  /// after every pointer is written ([moveMergedLines]). Gives the Notes
+  /// merged, in the order named, for [undoMergeAll].
   List<String> mergeAll(Iterable<String> noteIds, String intoId) {
     final ids = noteIds.toSet().toList();
     for (final (id, name) in [
@@ -1640,11 +2005,17 @@ class Notes {
         throw StateError('$id may not be merged here');
       }
     }
+    for (final id in ids) {
+      if (!_kindsMerge(id, intoId)) {
+        throw ArgumentError.value(id, 'noteIds', 'may not merge by its kind');
+      }
+    }
     _refuseHiddenMerge(ids, intoId);
     store.batch(() {
       for (final id in ids) {
         store.append(id, NoteKeys.merged, intoId);
       }
+      moveMergedLines(store, ids, intoId);
     });
     return ids;
   }
@@ -1658,7 +2029,7 @@ class Notes {
     store.batch(() {
       for (final id in noteIds.toSet()) {
         if (!mayUndoMerge(id)) continue;
-        store.append(id, NoteKeys.merged, null);
+        _unmerge(id);
         undone.add(id);
       }
     });
@@ -1780,6 +2151,7 @@ class Notes {
       removedAttachments: note.removedAttachments,
       removedAttachmentTexts: note.removedAttachmentTexts,
       boxes: note.boxes,
+      codeLanguage: note.codeLanguage,
       modified: edit?.at,
       editedBy: edit?.by,
     );
@@ -2350,6 +2722,10 @@ class Notes {
       textEditable: text.editable,
       context: _context(captured, fields, pass),
       boxes: _boxes(id, text, fields),
+      codeLanguage: switch (fields[SectionKeys.language]) {
+        final l? when l.isNotEmpty => l,
+        _ => null,
+      },
       modified: edit?.at,
       editedBy: edit?.by,
     );

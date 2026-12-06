@@ -2155,6 +2155,56 @@ fn a_login_never_merges_through_the_port() -> TestResult {
 }
 
 #[test]
+fn only_notes_of_a_kind_that_fits_merge_through_the_port() -> TestResult {
+    let store = store();
+    let notes = Notes::new(&store);
+    let plain = notes.capture("Plain", None, None)?.id;
+    let other = notes.capture("Other", None, None)?.id;
+    let list = notes.capture("Packing\nSocks", None, None)?.id;
+    crate::checklists::Checklists::new(&store).make(&list)?;
+    let reps = notes.capture("Push-ups", None, None)?.id;
+    Tallies::new(&store).add_field(&reps, "Reps", "", None, None)?;
+    let task = store.open_ai_task()?;
+    for (id, into, kinds) in [
+        (
+            &list,
+            &plain,
+            "a checklist Note does not merge into a plain Note",
+        ),
+        (
+            &reps,
+            &plain,
+            "a tally Note does not merge into a plain Note",
+        ),
+        (
+            &plain,
+            &reps,
+            "a plain Note does not merge into a tally Note",
+        ),
+    ] {
+        let out = call(
+            &store,
+            &task,
+            "merge_notes",
+            &json!({"id": id, "into": into}),
+        )?;
+        assert!(out.is_error, "{id} into {into}");
+        let [ToolContent::Text(text)] = &out.content[..] else {
+            return Err("one text".into());
+        };
+        assert!(text.contains(kinds), "{text}");
+    }
+    let out = call(
+        &store,
+        &task,
+        "merge_notes",
+        &json!({"id": other, "into": plain}),
+    )?;
+    assert!(!out.is_error, "{out:?}");
+    Ok(())
+}
+
+#[test]
 fn places_of_one_name_merge_as_a_pending_change_and_not_across_different_sharing() -> TestResult {
     let store = store();
     let places = Places::new(&store);

@@ -13519,6 +13519,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{kind, select, area{Rename the first} other{Rename the first}}'**
   String groomingSameRenameFirst(String kind);
+
+  /// The entry of the toolbar above marked text in the Note editor (obf-1236): the marked part of a Plain Note's or Section's text becomes a Plain Note of its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Split to own Note'**
+  String get splitToOwnNote;
+
+  /// The offer at the top after Split to own Note (obf-1236), followed by 'splitOpen' and 'Undo'.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to its own Note'**
+  String get splitDone;
+
+  /// The word in the offer 'splitDone' at the top whose tap opens the Note just split off (obf-1236).
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get splitOpen;
+
+  /// The tooltip of the button beside a Section's meta line in the Note editor (obf-1236) that opens the Text format dialog for that Section's text alone.
+  ///
+  /// In en, this message translates to:
+  /// **'Text format of this Section'**
+  String get sectionTextFormat;
+
+  /// A Spotlight (obf-1043) on the Note's text in the Note editor (obf-1236): marked text can be split off into a Note of its own. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark text, then Split to own Note makes it a Note of its own.'**
+  String get spotEditorSplit;
 }
 
 class _AppLocalizationsDelegate

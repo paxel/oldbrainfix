@@ -6,7 +6,8 @@
 //! Only Notes this Device may add to are offered (ADR 0013), none in the
 //! trash and not a single Note being added; of several cards selected
 //! each is offered, the one picked taking the others in, as Merge into…
-//! does (#273). The pick is kept as added to last, added or not, as File
+//! does (#273). Notes added go only where they may merge by Kind, and an
+//! Ask answer, a Plain Note, only into a Plain Note (obf-1236). The pick is kept as added to last, added or not, as File
 //! into… keeps its pick.
 //!
 //! Enter in the filter takes the first row shown: the Note added to
@@ -15,7 +16,7 @@
 use egui::{Id, Key, RichText, Ui};
 use oldbrainfix_core::{DeviceSettings, Search, Store};
 
-use crate::app::{merge_row, name_field, row_title};
+use crate::app::{merge_row, merges_into, name_field, row_title};
 use crate::design;
 use crate::l10n::L10n;
 use crate::text_menu;
@@ -41,8 +42,9 @@ pub enum NoteAsk {
 /// Add to Note… while it shows.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NotePicker {
-    /// The Note being added alone, not offered; several are (#273).
-    alone: Option<String>,
+    /// The Notes being added, none for an Ask answer: a single one is not
+    /// offered, several are (#273).
+    adding: Vec<String>,
     /// The Notes added to last that are offered, the latest first.
     recent: Vec<Listed>,
     /// The Notes found for what is typed.
@@ -61,18 +63,14 @@ impl NotePicker {
         t: &L10n,
         adding: &[String],
     ) -> oldbrainfix_core::Result<NotePicker> {
-        let alone = match adding {
-            [one] => Some(one.clone()),
-            _ => None,
-        };
-        let found = offered(store, t, "", alone.as_deref())?;
+        let found = offered(store, t, "", adding)?;
         let recent = DeviceSettings::new(store)
             .recently_added_to()?
             .iter()
             .filter_map(|id| found.iter().find(|(note, _)| note == id).cloned())
             .collect();
         Ok(NotePicker {
-            alone,
+            adding: adding.to_vec(),
             recent,
             found,
             query: String::new(),
@@ -101,7 +99,7 @@ impl NotePicker {
 
     /// Finds the Notes again for what is typed.
     pub fn find(&mut self, store: &Store, t: &L10n) -> oldbrainfix_core::Result<()> {
-        self.found = offered(store, t, &self.query, self.alone.as_deref())?;
+        self.found = offered(store, t, &self.query, &self.adding)?;
         Ok(())
     }
 
@@ -110,9 +108,9 @@ impl NotePicker {
         &self.query
     }
 
-    /// The Note being added alone, if one is.
-    pub fn alone(&self) -> Option<&str> {
-        self.alone.as_deref()
+    /// The Notes being added, none for an Ask answer.
+    pub fn adding(&self) -> &[String] {
+        &self.adding
     }
 
     /// Shows the Notes `found` for what is typed, found elsewhere
@@ -199,17 +197,26 @@ pub fn picked(store: &Store, id: &str) -> oldbrainfix_core::Result<()> {
 
 /// The Notes the core's search finds for `query` that can be added to,
 /// by id and the title they show under: those this Device may write in
-/// (ADR 0013), but not the Note `alone` being added. The search leaves
-/// out the trash and the Notes merged into others.
+/// (ADR 0013), but not a single Note being added, that the Notes
+/// `adding` may merge into, or for an Ask answer, `adding` empty, the
+/// Plain ones ([`merges_into`], obf-1236). The search leaves out the
+/// trash and the Notes merged into others.
 pub fn offered(
     store: &Store,
     t: &L10n,
     query: &str,
-    alone: Option<&str>,
+    adding: &[String],
 ) -> oldbrainfix_core::Result<Vec<Listed>> {
+    let alone = match adding {
+        [one] => Some(one.as_str()),
+        _ => None,
+    };
     let mut offered = Vec::new();
     for note in Search::new(store).notes(query, None)? {
-        if alone == Some(note.id.as_str()) || !store.may_write_in(&note.id)? {
+        if alone == Some(note.id.as_str())
+            || !store.may_write_in(&note.id)?
+            || !merges_into(store, adding, &note.id)?
+        {
             continue;
         }
         offered.push((note.id.clone(), row_title(t, Some(&note))));

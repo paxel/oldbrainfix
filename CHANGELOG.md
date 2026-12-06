@@ -10,11 +10,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - The phone's Calendar page and the desktop's Export explain themselves with a tip, and What's new links each new feature to its guide section ([obf-1248](https://github.com/paxel/oldbrainfix/issues/560)).
 - Text read out of Word, OpenDocument and PDF files keeps its headings, bold, italic and lists, Word and OpenDocument tables and links too ([obf-1235](https://github.com/paxel/oldbrainfix/issues/569)).
 - Text pasted from Word, Teams or a web page keeps its headings, bold, italic, lists, tables, links and code ([obf-1174](https://github.com/paxel/oldbrainfix/issues/497)).
+- Split to own Note makes the marked text of a Note or Section a Note of its own, in the same Area or Topic ([obf-1236](https://github.com/paxel/oldbrainfix/issues/566)).
 
 ### Fixed
 
 - Text read out of a PDF, photo or recording goes straight into the Note, also an empty one, and removing the file keeps it ([obf-1234](https://github.com/paxel/oldbrainfix/issues/567)).
 - The desktop's AI port makes Logins with username, password, addresses and one-time code, changes them and stars Favourites, each waiting for review ([obf-1260](https://github.com/paxel/oldbrainfix/issues/580)).
+- Each Section has its own format button; Merge into… joins only Plain Notes, lists of one kind, or Logins of the same username and address ([obf-1236](https://github.com/paxel/oldbrainfix/issues/566)).
 
 ---
 

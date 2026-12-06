@@ -251,6 +251,15 @@ struct MadeHidden {
     shown_since: Option<f64>,
 }
 
+/// "Moved to its own Note" at the top after Split to own Note
+/// (obf-1236): the Note made, and since when the top says so, once it
+/// does. It shows while the window's undo is still that split.
+#[derive(Debug, Clone)]
+struct SplitOffer {
+    made: String,
+    shown_since: Option<f64>,
+}
+
 /// What the middle pane shows.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Selection {
@@ -1559,6 +1568,9 @@ enum NoteBadge {
     Kind,
     /// A Plain Note's text format: plain, formatted or code (#213).
     Format,
+    /// The text format of the Note's Section at this place in its list,
+    /// opened from the button beside its meta line (obf-1236).
+    SectionFormat(usize),
     OnAgenda,
     /// A Shopping List's "Show on the Agenda", its three ways (#186).
     ShoppingOnAgenda,
@@ -2032,6 +2044,26 @@ enum Action {
     /// Colours the Note's Code text by the grammar of this scope, or by
     /// none (obf-1036).
     SetCodeLanguage(Option<String>),
+    /// Split to own Note (obf-1236) in the right-click menu of the text
+    /// of the Note open, or of its Section `section`: the field held
+    /// `typed`, whose bytes `start..end` were selected.
+    Split {
+        section: Option<String>,
+        typed: String,
+        start: usize,
+        end: usize,
+    },
+    /// Open of "Moved to its own Note": the Note split off (obf-1236).
+    SplitOpen,
+    /// Undo of "Moved to its own Note" (obf-1236), the split while the
+    /// window's undo still is it.
+    SplitUndo,
+    /// Puts the text of the Section of this id, as typed, into this
+    /// format (obf-1236), as [`Action::SetTextFormat`] the Note's.
+    SetSectionFormat(String, &'static str),
+    /// Colours the Code text of the Section of this id by the grammar of
+    /// this scope, or by none (obf-1236).
+    SetSectionLanguage(String, Option<String>),
     /// A paste that looks like code into the Note's text: "Keep as code"
     /// under it (#213), with the language guessed for what was pasted
     /// (obf-1036), or, without, that offer closed.
@@ -2919,6 +2951,9 @@ pub struct App {
     /// A Note just made that the person filter of the list hides
     /// (obf-1070): said at the top once back in the list, with "Show".
     made_hidden: Option<MadeHidden>,
+    /// The offer after Split to own Note (obf-1236), "Moved to its own
+    /// Note" with Open and Undo, at the top for [`MADE_HIDDEN_LASTS`].
+    split_offer: Option<SplitOffer>,
     /// The section of the Settings an app link opened them at (#261),
     /// scrolled to for the frames it is kept, while the dialog finds its
     /// size.
@@ -3637,6 +3672,7 @@ impl App {
             notice: None,
             notice_dialog: None,
             made_hidden: None,
+            split_offer: None,
             settings_section: None,
             settings_query: String::new(),
             settings_find: false,
@@ -7576,12 +7612,12 @@ impl App {
         // Merge into… offers what the Notes merged may go into, Add to
         // Note… what the Note added alone may be added to.
         let (query, merging, alone) = match &self.dialog {
-            Some(Dialog::Merge { notes, query, .. }) => (query.clone(), Some(notes.clone()), None),
-            Some(Dialog::AddToNote { picker, .. }) => (
-                picker.query().to_string(),
-                None,
-                picker.alone().map(str::to_string),
-            ),
+            Some(Dialog::Merge { notes, query, .. }) => {
+                (query.clone(), Some(notes.clone()), Vec::new())
+            }
+            Some(Dialog::AddToNote { picker, .. }) => {
+                (picker.query().to_string(), None, picker.adding().to_vec())
+            }
             // Another dialog, or none: the next starts on its own.
             _ => {
                 self.dialog_searching = Searching::default();
@@ -7595,7 +7631,7 @@ impl App {
         let arrived = if enter && query != self.dialog_searching.searched() {
             let found = match &merging {
                 Some(merging) => merge_candidates(&self.store, &t, &query, merging),
-                None => add_to_note::offered(&self.store, &t, &query, alone.as_deref()),
+                None => add_to_note::offered(&self.store, &t, &query, &alone),
             };
             Some((query, found))
         } else {
@@ -7606,9 +7642,7 @@ impl App {
                     Some(merging) => {
                         Box::new(move || merge_candidates(&open(), &t, &query, &merging))
                     }
-                    None => Box::new(move || {
-                        add_to_note::offered(&open(), &t, &query, alone.as_deref())
-                    }),
+                    None => Box::new(move || add_to_note::offered(&open(), &t, &query, &alone)),
                 })
             };
             self.dialog_searching.frame(ctx, &query, start)
@@ -10029,6 +10063,10 @@ impl App {
                     {
                         self.notice = None;
                     }
+                    if matches!(undo, Undo::Split { .. }) {
+                        self.undo_split(undo)?;
+                        return Ok(());
+                    }
                     self.save_text()?;
                     undo.apply(&self.store)?;
                     self.back_to_sorted()?;
@@ -10487,6 +10525,29 @@ impl App {
             Action::FormatText(Some(section)) => self.save_section_formatted(&section)?,
             Action::SetTextFormat(format) => self.set_text_format(format)?,
             Action::SetCodeLanguage(language) => self.set_code_language(language.as_deref())?,
+            Action::SetSectionFormat(id, format) => self.set_section_format(&id, format)?,
+            Action::Split {
+                section,
+                typed,
+                start,
+                end,
+            } => self.split_to_own_note(section, &typed, (start, end))?,
+            Action::SplitOpen => {
+                if let Some(offer) = self.split_offer.take() {
+                    self.act(Action::FollowLink(AppLink::Note(offer.made)))?;
+                }
+            }
+            Action::SplitUndo => {
+                self.split_offer = None;
+                if matches!(self.undo, Some(Undo::Split { .. }))
+                    && let Some(undo) = self.undo.take()
+                {
+                    self.undo_split(undo)?;
+                }
+            }
+            Action::SetSectionLanguage(id, language) => {
+                Notes::new(&self.store).set_code_language(&id, language.as_deref())?;
+            }
             Action::OfferCode(offer, guess) => {
                 self.code_offer = offer.then(|| self.text_of.clone()).flatten();
                 self.code_guess = guess.filter(|_| offer);
@@ -14069,6 +14130,19 @@ impl App {
                 .as_ref()
                 .map(|shown| (shown.tally.bar, shown.tally.sets)),
             session: view.session_setup.clone(),
+            sections: view
+                .detail
+                .as_ref()
+                .map_or(&[][..], |(_, s)| s)
+                .iter()
+                .filter(|s| self.section_texts.contains_key(&s.id))
+                .map(|s| {
+                    (
+                        s.id.clone(),
+                        (s.text_format.clone(), s.code_language.clone()),
+                    )
+                })
+                .collect(),
         };
         Some(State { typed, kept })
     }
@@ -14218,6 +14292,21 @@ impl App {
         }
         if now.kept.language != to.kept.language {
             self.set_code_language(to.kept.language.as_deref())?;
+        }
+        // Each Section's format and language, its own (obf-1236).
+        for (section, (format, language)) in &to.kept.sections {
+            let Some((was_format, was_language)) = now.kept.sections.get(section) else {
+                continue;
+            };
+            if was_format != format {
+                let known = [text_format::PLAIN, text_format::MARKDOWN, text_format::CODE];
+                if let Some(format) = known.into_iter().find(|f| f == format) {
+                    self.set_section_format(section, format)?;
+                }
+            }
+            if was_language != language {
+                Notes::new(&self.store).set_code_language(section, language.as_deref())?;
+            }
         }
         // The texts as a save keeps them.
         if !note_steps::same_text(&self.typed_text(), &to.typed.text) {
@@ -14782,6 +14871,107 @@ impl App {
         if let Some(now) = notes.by_id(&id)? {
             self.put_typed(now.text);
         }
+        Ok(())
+    }
+
+    /// Puts the text of the Section `id` into `format` on its own
+    /// (obf-1236), what is typed in it kept first, as
+    /// [`App::set_text_format`] does the Note's; its field then holds the
+    /// text as it is stored.
+    fn set_section_format(&mut self, id: &str, format: &str) -> oldbrainfix_core::Result<()> {
+        self.save_text()?;
+        let notes = Notes::new(&self.store);
+        notes.set_format(id, format)?;
+        if let Some(now) = notes.section_by_id(id)?
+            && let Some(field) = self.section_texts.get_mut(id)
+        {
+            field.text = now.text;
+        }
+        Ok(())
+    }
+
+    /// Split to own Note (obf-1236): what is typed is kept first, then
+    /// the part `start..end` of `typed`, the text of the Note open or of
+    /// its Section `section` as its field held it, found in the text as it
+    /// is stored, goes into a Note of its own. The field holds what is
+    /// left; the window's undo takes it back, and "Moved to its own Note"
+    /// at the top offers Open and Undo. The Note's own steps start again
+    /// from here, as for a Tally made (obf-1051): their Undo would put the
+    /// text back without the Note going.
+    fn split_to_own_note(
+        &mut self,
+        section: Option<String>,
+        typed: &str,
+        (start, end): (usize, usize),
+    ) -> oldbrainfix_core::Result<()> {
+        let Some(note) = self.text_of.clone() else {
+            return Ok(());
+        };
+        self.save_text()?;
+        let id = section.unwrap_or(note);
+        let notes = Notes::new(&self.store);
+        let stored = match notes.by_id(&id)? {
+            Some(note) if !note.is_merged() => note.text,
+            _ => match notes.section_by_id(&id)? {
+                Some(section) => section.text,
+                None => return Ok(()),
+            },
+        };
+        let range = stored_range(typed, &stored, (start, end));
+        if !text_menu::splittable(&stored, range) {
+            return Ok(());
+        }
+        let made = match notes.split_to_own_note(&id, range.0, range.1) {
+            Ok(made) => made,
+            // Changed meanwhile, by a sync: nothing split.
+            Err(oldbrainfix_core::Error::Invalid(_)) => return Ok(()),
+            Err(e) => return Err(e),
+        };
+        self.put_stored(&id)?;
+        self.undo = Some(Undo::Split {
+            from: id,
+            text: stored,
+            made: made.id.clone(),
+        });
+        self.split_offer = Some(SplitOffer {
+            made: made.id,
+            shown_since: None,
+        });
+        self.steps = None;
+        Ok(())
+    }
+
+    /// Takes back the Split to own Note `undo` holds (obf-1236): what is
+    /// typed kept first, then the text back and the Note made in the
+    /// trash; the field holds the text again, and the Note's steps start
+    /// from here.
+    fn undo_split(&mut self, undo: Undo) -> oldbrainfix_core::Result<()> {
+        let Undo::Split { from, .. } = &undo else {
+            return Ok(());
+        };
+        let from = from.clone();
+        self.split_offer = None;
+        self.save_text()?;
+        undo.apply(&self.store)?;
+        self.put_stored(&from)?;
+        self.steps = None;
+        Ok(())
+    }
+
+    /// Puts the text of the Note open, or of its Section `id`, as it is
+    /// stored into its field, which forgets its own typing.
+    fn put_stored(&mut self, id: &str) -> oldbrainfix_core::Result<()> {
+        let notes = Notes::new(&self.store);
+        if self.text_of.as_deref() == Some(id) {
+            if let Some(now) = notes.by_id(id)? {
+                self.put_typed(now.text);
+            }
+        } else if let Some(field) = self.section_texts.get_mut(id)
+            && let Some(now) = notes.section_by_id(id)?
+        {
+            field.text = now.text;
+        }
+        self.fields_forget = true;
         Ok(())
     }
 
@@ -17267,7 +17457,27 @@ impl App {
     /// (#145).
     fn announcements(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
         self.playing_bar(ui, tones, actions);
-        if self.made_hidden_shows(ui) {
+        if self.split_offer_shows(ui) {
+            // Split to own Note done (obf-1236), before what waits: Open
+            // opens the Note made, a click on the words undoes, as Undo.
+            let t = self.t;
+            egui::Panel::top("announcement")
+                .frame(Frame::NONE.inner_margin(Margin::same(12)).fill(tones.card))
+                .show(ui, |ui| {
+                    let colour = ui.visuals().text_color();
+                    ui.horizontal(|ui| {
+                        let text = RichText::new(t.split_done()).color(colour);
+                        let said = ui.add(egui::Label::new(text).sense(egui::Sense::click()));
+                        let open = ui.button(RichText::new(t.split_open()).strong().color(colour));
+                        let undo = ui.button(RichText::new(t.undo()).strong().color(colour));
+                        if open.clicked() {
+                            actions.push(Action::SplitOpen);
+                        } else if said.clicked() || undo.clicked() {
+                            actions.push(Action::SplitUndo);
+                        }
+                    });
+                });
+        } else if self.made_hidden_shows(ui) {
             // A Note made that the filter hides, back in its list
             // (obf-1070), before what waits; the click shows it.
             let t = self.t;
@@ -17488,6 +17698,29 @@ impl App {
         }
     }
 
+    /// Whether "Moved to its own Note" shows at the top (obf-1236): while
+    /// the window's undo is still that split, for [`MADE_HIDDEN_LASTS`]
+    /// from when it first showed, after which it goes by itself.
+    fn split_offer_shows(&mut self, ui: &Ui) -> bool {
+        let Some(offer) = &mut self.split_offer else {
+            return false;
+        };
+        let current = matches!(&self.undo, Some(Undo::Split { made, .. }) if *made == offer.made);
+        if !current {
+            self.split_offer = None;
+            return false;
+        }
+        let now = ui.input(|i| i.time);
+        let since = *offer.shown_since.get_or_insert(now);
+        let left = MADE_HIDDEN_LASTS - (now - since);
+        if left <= 0.0 {
+            self.split_offer = None;
+            return false;
+        }
+        ui.ctx().request_repaint_after_secs(left as f32);
+        true
+    }
+
     /// Whether "Made, hidden by the filter" shows at the top (obf-1070):
     /// once the main window's list it was made in is back in front, for
     /// [`MADE_HIDDEN_LASTS`] from then, after which it goes by itself.
@@ -17610,11 +17843,22 @@ impl App {
     /// outside the trash; none where nothing is.
     fn merge_action(&self) -> Option<Action> {
         if self.note_menu().is_some_and(|n| n.changes) {
-            return Some(Action::StartMerge);
+            return self.kind_merges().then_some(Action::StartMerge);
         }
         let chosen = self.menu_cards();
-        (!chosen.is_empty() && self.selection != Selection::Trash)
+        // None while one of them is of a Kind that never merges
+        // (obf-1236).
+        let never = chosen
+            .iter()
+            .any(|id| self.view.tallies.contains(id) || self.view.sessions.contains(id));
+        (!chosen.is_empty() && !never && self.selection != Selection::Trash)
             .then_some(Action::AskMergeNotes(chosen))
+    }
+
+    /// Whether the Note open is of a Kind that ever merges (obf-1236):
+    /// not a Tally or a Session, which have no Merge into….
+    fn kind_merges(&self) -> bool {
+        !matches!(self.view.kind, Some(NoteKind::Tally | NoteKind::Session))
     }
 
     /// The keys over the cards of a Note list (#274), as the pointer
@@ -19004,52 +19248,21 @@ impl App {
             // The formats the text may take, a formatted one never plain
             // again (ADR 0033); a pick sets it at once and closes (#213).
             NoteBadge::Format => {
-                let known = [text_format::PLAIN, text_format::MARKDOWN, text_format::CODE];
-                let current = known
-                    .into_iter()
-                    .find(|f| *f == note.text_format)
-                    .unwrap_or(text_format::PLAIN);
-                let setting = t.badge_text_format();
-                badge_dialog(ctx, shown, (icons::TEXT_FORMAT, None), setting, |ui| {
-                    let mut picked = current;
-                    let options = known
-                        .into_iter()
-                        .filter(|f| *f != text_format::PLAIN || current != text_format::MARKDOWN)
-                        .map(|f| (f, text_format_look(&t, f).1.to_string()));
-                    if chip_row(ui, &mut picked, options) {
-                        if picked != current {
-                            actions.push(Action::SetTextFormat(picked));
-                        }
-                        actions.push(Action::Badge(None));
-                    }
-                    // A Code text's language beside it (obf-1036): none or
-                    // a grammar's, the current one picked; a pick colours
-                    // it at once and closes. One not known here shows as
-                    // none until another is picked.
-                    if current == text_format::CODE {
-                        let stored = note.code_language.as_deref().filter(|l| !l.is_empty());
-                        let grammars = text_marks_view::grammars(ui.ctx());
-                        let shows = grammars.by_scope(stored).map(|g| g.scope.as_str());
-                        ui.label(RichText::new(t.code_language()).strong());
-                        let mut language = shows;
-                        let options = std::iter::once((None, t.code_language_none().to_string()))
-                            .chain(
-                                grammars
-                                    .all
-                                    .iter()
-                                    .map(|g| (Some(g.scope.as_str()), g.name.clone())),
-                            );
-                        // Too many for chips: one per line (#226).
-                        if radio_column(ui, &mut language, options) {
-                            if language != stored {
-                                let language = language.map(str::to_string);
-                                actions.push(Action::SetCodeLanguage(language));
-                            }
-                            actions.push(Action::Badge(None));
-                        }
-                    }
-                })
+                let now = (note.text_format.as_str(), note.code_language.as_deref());
+                format_dialog(ctx, shown, now, None, actions)
             }
+            // A Section's own, for its text alone (obf-1236).
+            NoteBadge::SectionFormat(at) => match sections.get(at) {
+                Some(section) => {
+                    let now = (
+                        section.text_format.as_str(),
+                        section.code_language.as_deref(),
+                    );
+                    format_dialog(ctx, shown, now, Some(&section.id), actions)
+                }
+                // Gone meanwhile.
+                None => true,
+            },
             // A Checklist's (#219) or a Shopping List's (#186) three ways.
             NoteBadge::OnAgenda | NoteBadge::ShoppingOnAgenda => {
                 let checklist = open == NoteBadge::OnAgenda;
@@ -19681,6 +19894,7 @@ impl App {
             let along = (chosen.len() >= 2).then(|| Along {
                 changed: count(&self.view.card_may) as i64,
                 all: chosen.len() as i64,
+                merges: count(&self.view.tallies) + count(&self.view.sessions) == 0,
             });
             // Ctrl (Cmd on macOS) and Shift as the card is clicked (#148).
             let modifiers = ui.input(|i| i.modifiers);
@@ -20112,6 +20326,9 @@ impl App {
             .iter()
             .filter(|p| chosen.contains(&p.note.id))
             .all(|p| p.note.is_unsorted());
+        let merges = !chosen
+            .iter()
+            .any(|id| self.view.tallies.contains(id) || self.view.sessions.contains(id));
         ui.add_enabled_ui(self.top_dialog().is_none(), |ui| {
             let bar = ui.horizontal_wrapped(|ui| {
                 let text = ui.visuals().text_color();
@@ -20135,7 +20352,10 @@ impl App {
                 if files && button(ui, t.file_into()) {
                     actions.push(Action::AskFileInto(chosen.clone()));
                 }
-                if changes && button(ui, t.merge_into()) {
+                // Greyed while one of them is of a Kind that never merges
+                // (obf-1236).
+                let merge = egui::Button::new(RichText::new(t.merge_into()).color(text));
+                if changes && ui.add_enabled(merges, merge).clicked() {
                     actions.push(if unsorted {
                         Action::AskAddToNote(chosen.clone())
                     } else {
@@ -20649,6 +20869,7 @@ impl App {
         // name and its description, its content under them in the same
         // card (#188, obf-1071).
         let kinded = self.view.kind.is_some_and(|k| k != NoteKind::Plain);
+        let kind_merges = self.kind_merges();
         let linked = &self.view.routines;
         let newer_routines = self.view.newer_routines;
         let tally = self.view.tally.as_ref();
@@ -20799,8 +21020,10 @@ impl App {
                                         section: true,
                                         stored: &section.text,
                                         formatted: section.text_format == text_format::MARKDOWN,
-                                        code: false,
-                                        language: None,
+                                        // A Code text coloured by its own
+                                        // language (obf-1236).
+                                        code: section.text_format == text_format::CODE,
+                                        language: section.code_language.as_deref(),
                                         offers_code: false,
                                         bar: self.view.advanced,
                                         boxes: look,
@@ -20818,6 +21041,7 @@ impl App {
                                             photos: &section.photos,
                                         }),
                                         adds_photo: false,
+                                        splits: !kinded,
                                     };
                                     let state = (
                                         &mut field.text,
@@ -20826,6 +21050,24 @@ impl App {
                                         &mut field.select,
                                     );
                                     edited_text(ui, (t, tones), shown, state, actions);
+                                } else if section.text_format == text_format::CODE
+                                    && !section.text.is_empty()
+                                {
+                                    // Only read, a Code text moves sideways in
+                                    // its own language's colours (obf-1236).
+                                    ui.style_mut().interaction.selectable_labels = true;
+                                    let all = (0, section.text.len());
+                                    let look = (Some(theme::CONTENT), text);
+                                    read_text::shown(ui, |ui| {
+                                        text_marks_view::code_text_label(
+                                            ui,
+                                            (&section.text, section.code_language.as_deref()),
+                                            all,
+                                            look,
+                                            (false, true),
+                                        )
+                                    });
+                                    ui.style_mut().interaction.selectable_labels = false;
                                 } else if !section.text.is_empty() {
                                     // Its boxes tick; only read, its text selects
                                     // to be copied (#183). A formatted one reads
@@ -20926,9 +21168,30 @@ impl App {
                                     Some(before),
                                 );
                                 let edited = section_edited(&t, section);
-                                if capture_meta(ui, &t, &line, edited.as_deref(), true) {
+                                // A Section of a Plain Note this Device may
+                                // edit has its own Text format button at the
+                                // right of its meta line (obf-1236).
+                                let formats = !kinded && section_texts.contains_key(&section.id);
+                                let (captured, format) =
+                                    egui::containers::Sides::new().shrink_left().show(
+                                        ui,
+                                        |ui| capture_meta(ui, &t, &line, edited.as_deref(), true),
+                                        |ui| {
+                                            formats.then(|| {
+                                                let icon =
+                                                    text_format_look(&t, &section.text_format).0;
+                                                let weak = ui.visuals().weak_text_color();
+                                                icon_button(ui, icon, t.section_text_format(), weak)
+                                                    .clicked()
+                                            })
+                                        },
+                                    );
+                                if captured {
                                     actions
                                         .push(Action::Badge(Some(NoteBadge::SectionCaptured(at))));
+                                }
+                                if format == Some(true) {
+                                    actions.push(Action::Badge(Some(NoteBadge::SectionFormat(at))));
                                 }
                             });
                         }
@@ -21069,6 +21332,8 @@ impl App {
                                 photos: &note.photos,
                             }),
                             adds_photo: true,
+                            // A Plain Note's own text (obf-1236).
+                            splits: !note.is_merged(),
                         };
                         let state = (&mut *edited, &mut *editing, &mut *focus, &mut *select);
                         edited_text(ui, (t, tones), field, state, actions);
@@ -21502,8 +21767,10 @@ impl App {
                 }
                 if may.changes {
                     let lists = &lists;
+                    // None for a Tally or a Session (obf-1236).
+                    let merges = kind_merges;
                     let draw = move |ui: &mut Ui, actions: &mut Vec<Action>| {
-                        if group_button(ui, None, t.merge_into()).clicked() {
+                        if merges && group_button(ui, None, t.merge_into()).clicked() {
                             actions.push(Action::StartMerge);
                         }
                         // Its lines into a Shopping List there is (#352), the
@@ -25136,7 +25403,8 @@ fn compact_setting(key: &str) -> String {
 /// The Notes the Notes `merging` can be merged into that the core's
 /// search finds for `query`, by id and the title they show under: a
 /// single one is not offered itself, several are, as one of them picked
-/// takes the others in (#273).
+/// takes the others in (#273); only those each may merge into by Kind
+/// ([`merges_into`], obf-1236).
 fn merge_candidates(
     store: &Store,
     t: &L10n,
@@ -25147,12 +25415,60 @@ fn merge_candidates(
         [one] => Some(one.as_str()),
         _ => None,
     };
-    Ok(Search::new(store)
-        .notes(query, None)?
-        .into_iter()
-        .filter(|n| Some(n.id.as_str()) != alone)
-        .map(|n| (n.id.clone(), row_title(t, Some(&n))))
-        .collect())
+    let mut offered = Vec::new();
+    for n in Search::new(store).notes(query, None)? {
+        if Some(n.id.as_str()) == alone || !merges_into(store, merging, &n.id)? {
+            continue;
+        }
+        offered.push((n.id.clone(), row_title(t, Some(&n))));
+    }
+    Ok(offered)
+}
+
+/// Whether the Notes `merging` may all go into the Note `into` by their
+/// Kinds (obf-1236), as Merge into… and Add to Note… offer it: each but
+/// `into` itself as [`Notes::may_merge_into`] says, or Plain into Plain,
+/// whose Kinds always fit, where Hidden from AI meeting a Shared Area is
+/// asked after the pick (#267). With none, as for an Ask answer, a
+/// Plain Note: whether `into` is Plain.
+pub(crate) fn merges_into(
+    store: &Store,
+    merging: &[String],
+    into: &str,
+) -> oldbrainfix_core::Result<bool> {
+    let plain =
+        |id: &str| Ok::<_, oldbrainfix_core::Error>(NoteKind::of(store, id)? == NoteKind::Plain);
+    if merging.is_empty() {
+        return plain(into);
+    }
+    let notes = Notes::new(store);
+    for id in merging.iter().filter(|id| *id != into) {
+        if !notes.may_merge_into(id, into)? && !(plain(id)? && plain(into)?) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// The bytes `start..end` of `typed`, a field's text, in `stored`, the
+/// text a save made of it (obf-1236): trimmed, and its new boxes given
+/// ids (ADR 0035), followed as the field's cursor follows a save.
+fn stored_range(typed: &str, stored: &str, (start, end): (usize, usize)) -> (usize, usize) {
+    let lead = typed.len() - typed.trim_start().len();
+    let old = typed.trim();
+    let chars = |at: usize| {
+        let at = at.saturating_sub(lead).min(old.len());
+        old.get(..at)
+            .map_or_else(|| old.chars().count(), |s| s.chars().count())
+    };
+    let byte = |at: usize| {
+        let at = text_marks_view::followed(old, stored, chars(at));
+        stored
+            .char_indices()
+            .nth(at)
+            .map_or(stored.len(), |(b, _)| b)
+    };
+    (byte(start), byte(end))
 }
 
 /// Whether the cards of the list kept under `key` show compact, and
@@ -28590,6 +28906,71 @@ fn text_format_look(t: &L10n, format: &str) -> (char, &'static str) {
     }
 }
 
+/// The Text format dialog of the Note's badge (#213), or of the
+/// Section `section`'s own button (obf-1236), whose text is `now` in its
+/// format and Code language: the formats it may take, a formatted one
+/// never plain again (ADR 0033), a pick setting it at once and closing;
+/// a Code text's language beside it (obf-1036). Whether it closed.
+fn format_dialog(
+    ctx: &egui::Context,
+    shown: (&L10n, Tones),
+    (format, language): (&str, Option<&str>),
+    section: Option<&String>,
+    actions: &mut Vec<Action>,
+) -> bool {
+    let t = shown.0;
+    let known = [text_format::PLAIN, text_format::MARKDOWN, text_format::CODE];
+    let current = known
+        .into_iter()
+        .find(|f| *f == format)
+        .unwrap_or(text_format::PLAIN);
+    let setting = t.badge_text_format();
+    badge_dialog(ctx, shown, (icons::TEXT_FORMAT, None), setting, |ui| {
+        let mut picked = current;
+        let options = known
+            .into_iter()
+            .filter(|f| *f != text_format::PLAIN || current != text_format::MARKDOWN)
+            .map(|f| (f, text_format_look(t, f).1.to_string()));
+        if chip_row(ui, &mut picked, options) {
+            if picked != current {
+                actions.push(match section {
+                    Some(id) => Action::SetSectionFormat(id.clone(), picked),
+                    None => Action::SetTextFormat(picked),
+                });
+            }
+            actions.push(Action::Badge(None));
+        }
+        // A Code text's language beside it (obf-1036): none or a
+        // grammar's, the current one picked; a pick colours it at once
+        // and closes. One not known here shows as none until another is
+        // picked.
+        if current == text_format::CODE {
+            let stored = language.filter(|l| !l.is_empty());
+            let grammars = text_marks_view::grammars(ui.ctx());
+            let shows = grammars.by_scope(stored).map(|g| g.scope.as_str());
+            ui.label(RichText::new(t.code_language()).strong());
+            let mut language = shows;
+            let options = std::iter::once((None, t.code_language_none().to_string())).chain(
+                grammars
+                    .all
+                    .iter()
+                    .map(|g| (Some(g.scope.as_str()), g.name.clone())),
+            );
+            // Too many for chips: one per line (#226).
+            if radio_column(ui, &mut language, options) {
+                if language != stored {
+                    let language = language.map(str::to_string);
+                    actions.push(match section {
+                        Some(id) => Action::SetSectionLanguage(id.clone(), language),
+                        None => Action::SetCodeLanguage(language),
+                    });
+                }
+                actions.push(Action::Badge(None));
+            }
+        }
+    })
+}
+
 fn kind_look(t: &L10n, kind: NoteKind) -> (char, &'static str) {
     match kind {
         NoteKind::Plain => (icons::ALL_NOTES, t.kind_plain()),
@@ -29195,6 +29576,9 @@ struct CardLook<'a> {
 struct Along {
     changed: i64,
     all: i64,
+    /// Whether none of them is of a Kind that never merges, a Tally or a
+    /// Session: Merge into… is greyed otherwise (obf-1236).
+    merges: bool,
 }
 
 /// What a card's menu offers of the Note's Routines (#281): Remind me…
@@ -29734,6 +30118,9 @@ struct EditedText<'a> {
     /// Whether Image's "Add a photo…" adds one to the Note: in its own
     /// text, not a Section's.
     adds_photo: bool,
+    /// Whether its right-click menu has Split to own Note (obf-1236): the
+    /// text of a Plain Note, or of a Section of one, this Device edits.
+    splits: bool,
 }
 
 /// How far a pinned format bar or Save stays from the edge of what
@@ -30534,6 +30921,11 @@ fn edited_text(
         if own_text && !as_code {
             spotlight::anchor(ui, "note-rich-paste", output.response.response.rect);
         }
+        // Marked, a Plain Note's text splits off into a Note of its own
+        // (obf-1236): the tip points at the Note's own text.
+        if own_text && edit.splits {
+            spotlight::anchor(ui, "note-split", output.response.response.rect);
+        }
         // Its right-click menu, with the bar's formats for a selection
         // in a formatted text (#253).
         let offered: &[Format] = if formatted && edit.bar && !as_code {
@@ -30541,8 +30933,16 @@ fn edited_text(
         } else {
             &[]
         };
-        match text_menu::menu(ui, &t, &output.response.response, edited, offered) {
+        let entries = (offered, edit.splits);
+        match text_menu::note_menu(ui, &t, &output.response.response, edited, entries) {
             Some(MenuPick::Format(format)) => picked = Some(format),
+            // Split to own Note (obf-1236), the field's text saved first.
+            Some(MenuPick::Split(start, end)) => actions.push(Action::Split {
+                section: section(),
+                typed: edited.clone(),
+                start,
+                end,
+            }),
             // Remove ring or Remove arrow (obf-1184), an edit of the text
             // as a format is.
             Some(MenuPick::Doodle(which)) => {
@@ -31046,6 +31446,7 @@ fn kinded_text(
             ground: tones.card,
             pictures: None,
             adds_photo: false,
+            splits: false,
         };
         edited_text(
             ui,
@@ -32544,13 +32945,18 @@ fn note_card(
             ui.menu_button(RichText::new(t.editor_group_tidy()).color(text), |ui| {
                 // On an Unsorted Note's card the Merge is picked as a
                 // capture picks its Note (#308).
-                if look.may {
+                // None on a Tally or a Session, whose Kind never merges,
+                // greyed for a selection holding one (obf-1236).
+                let never = look.tally || look.session;
+                if look.may && (along.is_some() || !never) {
                     let merge = if note.is_unsorted() {
                         Action::AskAddToNote(one())
                     } else {
                         Action::AskMergeNotes(one())
                     };
-                    if entry(ui, &merge_into) {
+                    let merges = along.is_none_or(|a| a.merges);
+                    let button = egui::Button::new(RichText::new(&merge_into).color(text));
+                    if ui.add_enabled(merges, button).clicked() {
                         picked = Some(merge);
                     }
                 }

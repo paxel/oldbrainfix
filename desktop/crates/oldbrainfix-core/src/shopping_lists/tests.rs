@@ -1656,7 +1656,8 @@ fn only_shopping_lists_take_an_agenda_choice() -> TestResult {
     notes.trash(&trashed)?;
     let merged = shopping(&ann, "Merged\nOne", None)?;
     let into = notes.capture("Into", None, None)?.id;
-    notes.merge(&merged, &into)?;
+    // As a version before obf-1236 merged any Kinds.
+    ann.append(&merged, crate::notes::keys::MERGED, Some(&into), None)?;
     let errands = shopping(&ann, "Errands\nStamps", None)?;
     Routines::new(&ann).spawn(
         &errands,

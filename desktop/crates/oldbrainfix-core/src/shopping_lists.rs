@@ -1249,8 +1249,9 @@ impl<'a> ShoppingLists<'a> {
     /// as a Section, to be listened to. A recording not transcribed yet
     /// owes the list its items said, added when it is
     /// ([`ShoppingLists::add_owed_lines`]). Refused as
-    /// [`ShoppingLists::add`] and [`Notes::merge`] refuse. Returns the ids
-    /// of the Lines added, brought back or found now.
+    /// [`ShoppingLists::add`] and [`Notes::merge`] refuse, but a voice
+    /// capture, a Plain Note, merges into the list whatever its Kind.
+    /// Returns the ids of the Lines added, brought back or found now.
     pub fn add_voice_capture(
         &self,
         list_id: &str,
@@ -1286,7 +1287,7 @@ impl<'a> ShoppingLists<'a> {
                     Some(place) => notes.file(note_id, place)?,
                 }
             }
-            notes.merge(note_id, list_id)?;
+            notes.merge_as_section(note_id, list_id)?;
             self.store
                 .append(note_id, keys::OWES_LINES, Some(list_id), None)?;
             added.extend(self.add_owed_lines(note_id, "", wall)?);

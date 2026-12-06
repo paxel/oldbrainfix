@@ -1741,6 +1741,7 @@ class _AgendaScreenState extends State<AgendaScreen> with TicksAtOnce {
                     showPlace: true,
                     onFile: () => _file(captured.note),
                     onMerge: () => _merge(captured.note),
+                    merges: () => widget.notes.kindMerges(captured.note.id),
                     // Only a Manager spawns in a Shared Area (ADR 0013).
                     onSchedule: captured.schedules
                         ? (spawn) => _schedule(captured.note, spawn)

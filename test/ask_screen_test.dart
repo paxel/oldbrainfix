@@ -829,12 +829,16 @@ void main() {
       final health = places.addArea('Health');
       final notes = Notes(store);
       final visits = notes.capture('Dentist visits', place: health.id);
+      // An answer is a Plain Note: no list is offered (obf-1236).
+      Checklists(store)
+          .make(notes.capture('Dentist checklist', place: health.id).id);
       await pumpAsk(tester, dentist());
       await ask(tester, 'When is the dentist?');
       final before = notes.all().length;
       await tester.tap(key('ask-add-to-note-0'));
       await tester.pumpAndSettle();
       expect(find.text('Add to Note…'), findsWidgets);
+      expect(find.textContaining('Dentist checklist'), findsNothing);
       await tester.tap(find.text('Dentist visits').last);
       await tester.pumpAndSettle();
       final sections = notes.sections(visits.id);

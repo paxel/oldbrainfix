@@ -8578,4 +8578,20 @@ class AppLocalizationsEn extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get splitToOwnNote => 'Split to own Note';
+
+  @override
+  String get splitDone => 'Moved to its own Note';
+
+  @override
+  String get splitOpen => 'Open';
+
+  @override
+  String get sectionTextFormat => 'Text format of this Section';
+
+  @override
+  String get spotEditorSplit =>
+      'Mark text, then Split to own Note makes it a Note of its own.';
 }

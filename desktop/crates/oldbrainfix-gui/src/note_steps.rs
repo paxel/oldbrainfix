@@ -104,7 +104,7 @@ impl LinesKept {
 
 /// What a step holds of the Note that is written at once: its kind, the
 /// format and language of its text, its badges' values and its Lines.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct Kept {
     pub kind: NoteKind,
     pub format: String,
@@ -121,6 +121,31 @@ pub struct Kept {
     /// A Tally's bar and its number of sets (obf-1159).
     pub tally: Option<(TallyPeriod, usize)>,
     pub session: Option<SessionSetup>,
+    /// The format and Code language of each Section's text with a field,
+    /// by id, each its own (obf-1236).
+    pub sections: BTreeMap<String, (String, Option<String>)>,
+}
+
+impl PartialEq for Kept {
+    /// The same, its Sections' formats compared in the Sections both
+    /// hold: one added by Amend, or gone, is no change of a format.
+    fn eq(&self, other: &Kept) -> bool {
+        self.kind == other.kind
+            && self.format == other.format
+            && self.language == other.language
+            && self.importance == other.importance
+            && self.place == other.place
+            && self.lines == other.lines
+            && self.on_agenda == other.on_agenda
+            && self.hidden == other.hidden
+            && self.ticks == other.ticks
+            && self.tally == other.tally
+            && self.session == other.session
+            && self
+                .sections
+                .iter()
+                .all(|(id, look)| other.sections.get(id).is_none_or(|o| o == look))
+    }
 }
 
 /// What is typed into the Note's fields: its text, a Note of a kind its

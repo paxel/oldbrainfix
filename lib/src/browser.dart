@@ -1208,6 +1208,8 @@ List<Widget> diaryCards(
               // What a Member may not do to it is not offered (ADR 0013).
               onFile: changes ? () => onFile(note) : null,
               onMerge: changes ? () => onMerge(note) : null,
+              // A Tally or Session never merges (obf-1236).
+              merges: () => reads.merges[note.id] ??= notes.kindMerges(note.id),
               onSchedule: onSchedule == null || !schedules
                   ? null
                   : (spawn) => onSchedule(note, spawn),
@@ -1348,6 +1350,9 @@ class _ListReads {
   bool? advanced;
   final linked = <String, List<Note>>{};
   final kinds = <String, NoteKind>{};
+
+  /// Whether each Note's Kind ever merges (obf-1236).
+  final merges = <String, bool>{};
   final glances = <String, List<String>>{};
   Map<String, ({String id, String name})>? packFrom;
 

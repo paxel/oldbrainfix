@@ -109,12 +109,14 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
   /// The bar while the list selects: Stop selecting, Select all on the
   /// cards of [shown] (obf-1206), then what the selection offers, each
   /// greyed while nothing is ticked; Move to trash last, or in the Trash
-  /// Restore alone.
+  /// Restore alone. Merge into… is greyed too while not [merges]: a
+  /// ticked Note's Kind never merges (obf-1236).
   List<Widget> selectionActions(
     BuildContext context,
     Iterable<PlacedNote> shown, {
     VoidCallback? onFile,
     VoidCallback? onMerge,
+    bool merges = true,
     ValueChanged<Importance>? onImportance,
     VoidCallback? onExportAxt,
     VoidCallback? onTrash,
@@ -158,7 +160,7 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
           key: const ValueKey('selection-merge'),
           icon: Icons.call_merge,
           label: t.mergeInto,
-          onPressed: any ? onMerge : null,
+          onPressed: any && merges ? onMerge : null,
         ),
       if (onImportance != null)
         _ImportanceButton(onPicked: any ? onImportance : null),
@@ -206,6 +208,8 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
       shown,
       onFile: () => then(fileSelected(notes, places, shown)),
       onMerge: () => then(mergeSelected(notes, places, shown)),
+      // A Tally or Session ticked never merges (obf-1236).
+      merges: selected.every(notes.kindMerges),
       onImportance: (importance) {
         setSelectedImportance(notes, shown, importance);
         reload();
@@ -283,8 +287,10 @@ mixin SelectsNotes<T extends StatefulWidget> on State<T> {
         builder: (_) => MergeIntoScreen(
           notes: notes,
           places: places,
-          // A single Note is not offered to itself.
+          // A single Note is not offered to itself; several are offered
+          // what each other ticked one may merge into (obf-1236).
           noteId: chosen.length == 1 ? chosen.single.id : null,
+          ticked: [for (final note in chosen) note.id],
         ),
       ),
     );

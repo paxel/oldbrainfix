@@ -2244,5 +2244,10 @@
   "groomingSameTopicHolds": "{notes, plural, =0{keine Notiz} =1{1 Notiz} other{{notes} Notizen}}",
   "groomingSameTurn": "Umdrehen",
   "groomingSameRename": "{kind, select, area{Den zweiten umbenennen} other{Das zweite umbenennen}}",
-  "groomingSameRenameFirst": "{kind, select, area{Den ersten umbenennen} other{Das erste umbenennen}}"
+  "groomingSameRenameFirst": "{kind, select, area{Den ersten umbenennen} other{Das erste umbenennen}}",
+  "splitToOwnNote": "In eigene Notiz auslagern",
+  "splitDone": "In eine eigene Notiz verschoben",
+  "splitOpen": "Öffnen",
+  "sectionTextFormat": "Textformat dieses Abschnitts",
+  "spotEditorSplit": "Markiere Text, dann macht „In eigene Notiz auslagern“ daraus eine eigene Notiz."
 }

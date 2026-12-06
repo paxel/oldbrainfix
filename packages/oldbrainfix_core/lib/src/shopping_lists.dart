@@ -947,8 +947,9 @@ class ShoppingLists {
   /// recordings stay on the list as a Section, to be listened to. A
   /// recording not transcribed yet owes the list its items said, added
   /// when it is ([addOwedLines]). Refused as [add] and [Notes.merge]
-  /// refuse. Returns the ids of the Lines added, brought back or found
-  /// now.
+  /// refuse, but a voice capture, a Plain Note, merges into the list
+  /// whatever its Kind ([Notes.mergeAsSection]). Returns the ids of the
+  /// Lines added, brought back or found now.
   List<String> addVoiceCapture(
     String listId,
     String noteId,
@@ -978,7 +979,7 @@ class ShoppingLists {
           notes.file(noteId, place);
         }
       }
-      notes.merge(noteId, listId);
+      notes.mergeAsSection(noteId, listId);
       store.append(noteId, ShoppingKeys.owesLines, listId);
       return [...added, ...addOwedLines(noteId, '', wallClock)];
     });

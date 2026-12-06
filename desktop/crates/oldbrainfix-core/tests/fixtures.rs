@@ -52,7 +52,7 @@ use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 41] = [
+const SCENARIOS: [&str; 42] = [
     "added-grammars",
     "area-order",
     "area-order-shown",
@@ -79,6 +79,7 @@ const SCENARIOS: [&str; 41] = [
     "markdown",
     "markers",
     "media",
+    "merge-kinds",
     "not-today",
     "notes",
     "passwords",
@@ -2581,6 +2582,252 @@ fn grooming_finds_and_does_what_the_dart_core_does() -> TestResult {
     Ok(())
 }
 
+/// The generator's `merge-kinds` scenario (obf-1236).
+fn write_merge_kinds(store: &Store) -> Built {
+    merge_kinds_reads(store)?;
+    Ok(())
+}
+
+/// Writes the generator's `merge-kinds` scenario into `store` and reads
+/// what its `_mergeKinds` reads, at the same points, as `merge_kinds.json`
+/// holds it.
+fn merge_kinds_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::checklists::keys as line_keys;
+    use oldbrainfix_core::logins::Logins;
+    use oldbrainfix_core::text_format::{CODE, MARKDOWN};
+    use oldbrainfix_core::{BoxState, Boxes, StoredText};
+    let notes = Notes::new(store);
+    let checklists = Checklists::new(store);
+    let shopping = ShoppingLists::new(store);
+    let logins = Logins::new(store);
+    let home = Places::new(store).add_area("Home")?.id;
+    let list = |text: &str, shop: bool| -> Result<String, Box<dyn std::error::Error>> {
+        let id = notes.capture(text, Some(&home), None)?.id;
+        if shop {
+            shopping.make(&id)?;
+        } else {
+            checklists.make(&id)?;
+        }
+        Ok(id)
+    };
+    let login = |text: &str| -> Result<String, Box<dyn std::error::Error>> {
+        let id = notes.capture(text, None, None)?.id;
+        logins.make(&id)?;
+        Ok(id)
+    };
+    let plain = notes.capture("Plain", None, None)?.id;
+    let code = notes.capture_as("fn main() {}", CODE, None, None)?.id;
+    let packing = list("Packing\nSocks\nShirts\n  Blue", false)?;
+    let more = list("More\nTent\n  Pegs\n✓ Lamp", false)?;
+    let groceries = list("Groceries\nMilk\nBread\nCheese", true)?;
+    let market = list("Market\nmilk \nEggs\nBREAD\ncheese", true)?;
+    let bank = login("Bank\nuser: Ann\nhttps://www.bank.example/login")?;
+    let same = login("Bank again\nuser:  ann \nhttps://bank.EXAMPLE/")?;
+    let stranger = login("Bank\nuser: ben\nhttps://bank.example")?;
+    let reps = notes.capture("Push-ups", None, None)?.id;
+    Tallies::new(store).add_field(&reps, "Reps", "", None, None)?;
+    let sport = notes.capture("Sport", None, None)?.id;
+    Sessions::new(store).make(&sport, std::slice::from_ref(&reps), 1, SessionRule::Rolling)?;
+    let named = [
+        ("plain", &plain),
+        ("code", &code),
+        ("packing", &packing),
+        ("more", &more),
+        ("groceries", &groceries),
+        ("market", &market),
+        ("bank", &bank),
+        ("same", &same),
+        ("stranger", &stranger),
+        ("reps", &reps),
+        ("sport", &sport),
+    ];
+    let mut may_merge = serde_json::Map::new();
+    for (a, a_id) in named {
+        let mut into = serde_json::Map::new();
+        for (b, b_id) in named {
+            if a != b {
+                into.insert(b.into(), json!(notes.may_merge_into(a_id, b_id)?));
+            }
+        }
+        may_merge.insert(a.into(), Value::Object(into));
+    }
+    let mut kind_merges = serde_json::Map::new();
+    for (name, id) in named {
+        kind_merges.insert(name.into(), json!(notes.kind_merges(id)?));
+    }
+    let mut steps = Vec::new();
+    let mut step = |name: &str| -> Built {
+        let mut lists = serde_json::Map::new();
+        for id in [&packing, &more] {
+            let lines = checklists.by_note(id)?.map(|c| c.lines).unwrap_or_default();
+            let shown: Vec<String> = lines
+                .iter()
+                .map(|l| {
+                    format!(
+                        "{}{}{}",
+                        if l.in_group() { "  " } else { "" },
+                        l.text,
+                        if l.checked { " ✓" } else { "" }
+                    )
+                })
+                .collect();
+            lists.insert(id.clone(), json!(shown));
+        }
+        let mut lines = serde_json::Map::new();
+        for id in store.entities_of_type(line_keys::TYPE_LINE)? {
+            let f = store.current_fields(&id)?;
+            lines.insert(
+                id,
+                json!({
+                    "text": StoredText::read(f.get(line_keys::TEXT)).text,
+                    "note": f.get(line_keys::NOTE),
+                    "order": f.get(line_keys::ORDER),
+                    "from": f.get(line_keys::FROM),
+                    "checked": f.get(line_keys::CHECKED).is_some(),
+                    "indent": f.get(line_keys::INDENT) == Some("true"),
+                }),
+            );
+        }
+        steps.push(json!({"step": name, "lists": lists, "lines": lines}));
+        Ok(())
+    };
+
+    step("made")?;
+    let bought = shopping
+        .by_note(&groceries, &berlin)?
+        .ok_or("groceries")?
+        .lines;
+    shopping.check(&bought[0].id, &berlin)?;
+    shopping.check(&bought[2].id, &berlin)?;
+    let marked = shopping.by_note(&market, &berlin)?.ok_or("market")?.lines;
+    shopping.check(&marked[3].id, &berlin)?;
+    notes.merge(&more, &packing)?;
+    step("checklist merged")?;
+    notes.merge(&market, &groceries)?;
+    step("shopping list merged")?;
+    checklists.add(&more, "Added later", None, false)?;
+    notes.undo_merge(&more)?;
+    step("checklist undone")?;
+    notes.undo_merge(&market)?;
+    step("shopping list undone")?;
+    let c = list("C\nSea", false)?;
+    let b = list("B\nBee", false)?;
+    let a = list("A\nAy", false)?;
+    notes.merge(&a, &b)?;
+    notes.merge(&b, &c)?;
+    step("chained")?;
+    notes.undo_merge(&b)?;
+    step("middle undone")?;
+    notes.undo_merge(&a)?;
+    step("first undone")?;
+    notes.merge_all([&a, &b], &c)?;
+    step("merged at once")?;
+    notes.undo_merge_all([&a, &b])?;
+    step("undone at once")?;
+
+    let note = notes.capture("Notes", None, None)?.id;
+    let rust = notes.amend(&note, "let x = 1;")?.id;
+    let words = notes.amend(&note, "Some **words**")?.id;
+    let python = notes.capture("print(1)", None, None)?.id;
+    notes.merge(&python, &note)?;
+    notes.set_format(&rust, CODE)?;
+    notes.set_code_language(&rust, Some("source.rust"))?;
+    notes.set_format(&python, CODE)?;
+    notes.set_code_language(&python, Some("source.python"))?;
+    notes.set_format(&words, MARKDOWN)?;
+    let sections: Vec<Value> = notes
+        .sections(&note)?
+        .into_iter()
+        .map(|s| {
+            json!({
+                "id": s.id,
+                "text": s.text,
+                "textFormat": s.text_format,
+                "codeLanguage": s.code_language,
+            })
+        })
+        .collect();
+
+    let mut splits = Vec::new();
+    let mut split = |id: &str, start: usize, end: usize| -> Built {
+        let made = notes.split_to_own_note(id, start, end)?;
+        let left = match notes.section_by_id(id)? {
+            Some(section) => Some(section.text),
+            None => notes.by_id(id)?.map(|n| n.text),
+        };
+        splits.push(json!({
+            "from": id,
+            "made": {
+                "id": made.id,
+                "text": made.text,
+                "shown": made.shown_text(),
+                "textFormat": made.text_format,
+                "codeLanguage": made.code_language,
+                "place": made.place,
+                "hidden": store.is_marked_hidden_from_ai(&made.id)?,
+            },
+            "left": left,
+        }));
+        Ok(())
+    };
+    let calls = notes.capture(
+        "Shopping\nMilk\nEggs\n\nCall Mum\n\nBread",
+        Some(&home),
+        None,
+    )?;
+    let call = calls.text.find("Call").ok_or("Call")?;
+    split(&calls.id, call, call + 8)?;
+    let tasks = notes.capture_as(
+        "Tâsks 🧠 ☐ first\n\n- ☐ Paint\n- ☐ Fix door\n\nDone",
+        MARKDOWN,
+        None,
+        None,
+    )?;
+    let last = &tasks.boxes.last().ok_or("a Box")?.id;
+    Boxes::new(store).tick(&tasks.id, last, BoxState::Done)?;
+    split(
+        &tasks.id,
+        tasks.text.find("- ").ok_or("- ")?,
+        tasks.text.find("\n\nDone").ok_or("Done")?,
+    )?;
+    let project = notes.capture("Project", Some(&home), None)?.id;
+    let fns = notes.amend(&project, "fn a() {}\n\nfn b() {}")?.id;
+    notes.set_format(&fns, CODE)?;
+    notes.set_code_language(&fns, Some("source.rust"))?;
+    let code2 = notes.section_by_id(&fns)?.ok_or("the Amend")?.text;
+    split(&fns, code2.find("fn b").ok_or("fn b")?, code2.len())?;
+    let tail = notes.capture("Merged in\nTail", None, None)?.id;
+    notes.merge(&tail, &project)?;
+    split(&tail, 0, 9)?;
+    let secret = notes.capture("Secret\nPin 1234", None, None)?;
+    store.set_hidden_from_ai(&secret.id, true)?;
+    split(&secret.id, 7, secret.text.len())?;
+    Ok(json!({
+        "mayMerge": may_merge,
+        "kindMerges": kind_merges,
+        "steps": steps,
+        "sections": sections,
+        "splits": splits,
+    }))
+}
+
+#[test]
+fn notes_merge_by_kind_and_split_as_the_dart_core_has_it() -> TestResult {
+    let expected = read_json(&fixtures().join("merge-kinds").join("merge_kinds.json"))?;
+    let store = writer_store()?;
+    let ours = merge_kinds_reads(&store)?;
+    for key in ["mayMerge", "kindMerges", "sections", "splits"] {
+        assert_eq!(ours[key], expected[key], "{key}");
+    }
+    let steps = ours["steps"].as_array().ok_or("steps")?;
+    let theirs = expected["steps"].as_array().ok_or("steps")?;
+    assert_eq!(steps.len(), theirs.len());
+    for (ours, theirs) in steps.iter().zip(theirs) {
+        assert_eq!(ours, theirs, "{}", theirs["step"]);
+    }
+    Ok(())
+}
+
 /// The generator's `place-merge` scenario (obf-1221).
 fn write_place_merge(store: &Store) -> Built {
     use oldbrainfix_core::{Grooming, GroomingGroup};
@@ -3793,7 +4040,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 41] = [
+    let writers: [(&str, Writer); 42] = [
         ("added-grammars", write_added_grammars),
         ("area-order", write_area_order),
         ("area-order-shown", write_area_order_shown),
@@ -3820,6 +4067,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("markdown", write_markdown),
         ("markers", write_markers),
         ("media", write_media),
+        ("merge-kinds", write_merge_kinds),
         ("not-today", write_not_today),
         ("notes", write_notes),
         ("passwords", write_passwords),
@@ -5508,7 +5756,8 @@ fn write_checklist_agenda(store: &Store) -> Built {
     notes.trash(&old)?;
     let merged = make("Merged\nCord")?;
     let kept = notes.capture("Kept", None, None)?.id;
-    notes.merge(&merged, &kept)?;
+    // As a version before obf-1236 merged any Kinds.
+    store.append(&merged, note_keys::MERGED, Some(&kept), None)?;
     let packing = make("Packing\nSocks\nShirts")?;
     lists.set_on_agenda(&packing, ListOnAgenda::Count)?;
     let spare = make("Spare\n✓ Cord")?;
@@ -6440,7 +6689,8 @@ fn write_tallies(store: &Store) -> Built {
         Some(utc(2025, 11, 30, 21)?),
     )?;
     let evenings = notes.capture("Evenings", None, None)?.id;
-    notes.merge(&reading, &evenings)?;
+    // As a version before obf-1236 merged any Kinds.
+    store.append(&reading, note_keys::MERGED, Some(&evenings), None)?;
     tallies.add(&evenings, &by_field(&[(&pages, 8.0)]), "Novel", None)?;
     let multiplies = oldbrainfix_core::tallies::keys::MULTIPLIES;
     let field_key = oldbrainfix_core::tallies::keys::field;

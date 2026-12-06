@@ -277,6 +277,13 @@
   the top; it has the same name as on a filed Note's card and in the Note editor.
 </p>
 <p>
+  <strong>Merge into…</strong> offers only the Notes a Note may go into: a Plain Note into a Plain
+  Note, a Checklist into a Checklist and a Shopping List into a Shopping List, whose Lines then go to
+  the end of the other's when both are in one Area or neither in a Shared Area, a name the Shopping List has already not twice, and a Login only into a
+  Login with the same username and an address in common. A Tally and a Session have no Merge into….
+  Undo brings the merged Note back, a list's Lines with it.
+</p>
+<p>
   A Note opened from Unsorted, or on the phone from "Waiting to be sorted", moves on once it is
   sorted: filed, merged, added to a Note, made a Checklist, Shopping List or Tally, or given a
   Routine, Reminder, Frog or Session. The Note editor, on the desktop the Note dialog, then shows
@@ -471,7 +478,7 @@
 </box-more>
 </guide-box>
 
-<guide-box name="edit">
+<guide-box name="edit" data-tickets="obf-1236">
 <h2 id="the-note-editor">Change a Note</h2>
 <p>Change a Note's text and its settings.</p>
 <box-tab device="phone" alt="The Note editor with the text and two dated Sections under it in one box, then under This Note the badges Plain Note, Important, Household, the capture time, the text format and Hidden from AI">
@@ -560,6 +567,12 @@
   Ann". The text before every edit stays in the log.
 </p>
 <p>
+  Beside each Section you may edit, at the right of its capture line, stands its own
+  <strong>Text format</strong> button: <strong>Plain text</strong>, <strong>Formatted text</strong>
+  or <strong>Code</strong>, with the language of a Code text, for that Section's text alone. The
+  Note's Text format badge changes only the Note's own text.
+</p>
+<p>
   On the phone, <strong>Add a part</strong> under <strong>Add</strong> at the end of the page adds a
   Section: it opens <strong>Add a part</strong> with "What's new?", and <strong>Add</strong> puts
   what was typed under the Note with its own time and place. The editor shows no field for it until
@@ -594,6 +607,22 @@
   top. Esc, its cross or a click beside it close it and keep the text. <strong>Copy text</strong>,
   in the dialog and under Share in the card's ⋮, copies the Note's text, a list's Lines as Markdown tasks; text that is only read can
   be selected and copied.
+</p>
+<p>
+  To move part of a Plain Note's text into a Note of its own, mark it, then tap
+  <strong>Split to own Note</strong> in the toolbar above it on the phone, or right-click it and
+  click <strong>Split to own Note</strong> on the desktop.
+</p>
+<p>
+  Split to own Note is there for a Plain Note, in its own text and in the text of each Section you
+  may edit, while part of the text is marked, not all of it. The marked text leaves the Note and
+  becomes a Plain Note of its own, in the same Area or Topic, or Unsorted like the Note, in the same
+  text format; a Note Hidden from AI makes it hidden too. A photo placed in the marked text stays
+  in the Note.
+</p>
+<p>
+  "Moved to its own Note" then offers <strong>Open</strong>, which opens the new Note, and
+  <strong>Undo</strong>, which puts the text back and the new Note in the trash.
 </p>
 </box-more>
 </guide-box>

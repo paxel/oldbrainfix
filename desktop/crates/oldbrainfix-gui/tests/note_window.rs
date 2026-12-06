@@ -327,3 +327,78 @@ fn a_note_window_shows_the_dialogs_four_groups() -> TestResult {
     assert_eq!(harness.query_all_by_label("Add a part").count(), 1);
     Ok(())
 }
+
+#[test]
+fn a_note_window_has_a_sections_format_button_and_split_to_own_note() -> TestResult {
+    // obf-1236: as in the Note dialog.
+    let (store, milk, _) = store()?;
+    let notes = Notes::new(&store);
+    let section = notes.amend(&milk, "echo hi")?;
+    let mut harness = window(&store, true);
+    right_pick(&mut harness, "Milk", OPEN);
+    assert_eq!(harness.state().note_windows(), [milk.as_str()]);
+    harness
+        .query_all_by_label("Text format of this Section")
+        .next()
+        .ok_or("the Section's format button")?
+        .click_accesskit();
+    harness.run();
+    harness
+        .query_all_by_role_and_label(Role::RadioButton, "Code")
+        .next()
+        .ok_or("Code in the dialog")?
+        .click_accesskit();
+    harness.run();
+    let now = notes.section_by_id(&section.id)?.ok_or("the Section")?;
+    assert_eq!(now.text_format, "code");
+    assert_eq!(notes.by_id(&milk)?.ok_or("Milk")?.text_format, "plain");
+    // "hi" of the Section marked and split off; the window's top
+    // offers Undo, which puts it back. Its field takes the keyboard in
+    // the window first.
+    harness
+        .query_all_by(|n| {
+            n.role() == Role::MultilineTextInput && n.value().as_deref() == Some("echo hi")
+        })
+        .next()
+        .ok_or("the Section's field")?
+        .click();
+    harness.run();
+    let id = egui::Id::unique(("section text", &section.id));
+    let mut state =
+        egui::widgets::text_edit::TextEditState::load(&harness.ctx, id).unwrap_or_default();
+    let range =
+        egui::text::CCursorRange::two(egui::text::CCursor::new(5), egui::text::CCursor::new(7));
+    state.cursor.set_char_range(Some(range));
+    state.store(&harness.ctx, id);
+    harness.run();
+    harness
+        .query_all_by(|n| {
+            n.role() == Role::MultilineTextInput && n.value().as_deref() == Some("echo hi")
+        })
+        .next()
+        .ok_or("the Section's field")?
+        .click_secondary();
+    harness.run();
+    harness
+        .query_all_by_role_and_label(Role::Button, "Split to own Note")
+        .next_back()
+        .ok_or("Split to own Note")?
+        .click();
+    harness.run();
+    assert_eq!(
+        notes.section_by_id(&section.id)?.ok_or("the Section")?.text,
+        "echo"
+    );
+    assert!(harness.query_by_label("Moved to its own Note").is_some());
+    harness
+        .query_all_by_role_and_label(Role::Button, "Undo")
+        .find(|n| !n.accesskit_node().is_disabled())
+        .ok_or("Undo at the top")?
+        .click();
+    harness.run();
+    assert_eq!(
+        notes.section_by_id(&section.id)?.ok_or("the Section")?.text,
+        "echo hi"
+    );
+    Ok(())
+}

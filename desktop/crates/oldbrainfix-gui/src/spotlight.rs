@@ -235,6 +235,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "note-rich-paste",
                 text: L10n::spot_desk_note_rich_paste,
             },
+            // tip for obf-1236: marked text goes into a Note of its own.
+            Tip {
+                id: "note-split",
+                anchor: "note-split",
+                text: L10n::spot_desk_note_split,
+            },
         ],
     },
     Screen {

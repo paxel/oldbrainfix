@@ -30,6 +30,13 @@ class Announcements extends ChangeNotifier {
   /// does; null for none, an offer to undo reading "Undo".
   String? get visibleOffer => _waiting.firstOrNull?.offer;
 
+  /// The word of the visible offer's second action, before its last
+  /// word, such as "Open"; null for none.
+  String? get visibleAlso => _waiting.firstOrNull?.also?.$1;
+
+  /// What a tap on [visibleAlso] runs, if anything.
+  VoidCallback? get visibleAlsoAction => _waiting.firstOrNull?.also?.$2;
+
   /// Queues [text], already in the reader's language. Tapping it
   /// dismisses it and then runs [onTap], when there is one.
   void announce(String text, {VoidCallback? onTap}) {
@@ -40,8 +47,14 @@ class Announcements extends ChangeNotifier {
   /// Says at once that [text] was just done, such as "Moved to the
   /// Trash", and offers to undo it (#268): a tap runs [undo]; left alone
   /// it goes by itself after [undoLasts]. Only the latest offer stays,
-  /// and it shows before what waits.
-  void offerUndo(String text, VoidCallback undo) {
+  /// and it shows before what waits. With [also], a word and its action,
+  /// such as Open for a Note just made (obf-1236), that word shows
+  /// before "Undo" and only its own tap runs it.
+  void offerUndo(
+    String text,
+    VoidCallback undo, {
+    (String, VoidCallback)? also,
+  }) {
     void undoing() {
       undo();
       undone.value++;
@@ -49,7 +62,7 @@ class Announcements extends ChangeNotifier {
 
     _waiting
       ..removeWhere((said) => said.timed)
-      ..insert(0, _Said(text, undoing, undoes: true));
+      ..insert(0, _Said(text, undoing, undoes: true, also: also));
     notifyListeners();
   }
 
@@ -97,7 +110,10 @@ class _Said {
   /// an announcement that waits for its tap.
   final String? offer;
 
-  _Said(this.text, this.onTap, {this.undoes = false, this.offer});
+  /// The word and action of a second tap on an offer to undo.
+  final (String, VoidCallback)? also;
+
+  _Said(this.text, this.onTap, {this.undoes = false, this.offer, this.also});
 
   /// Whether it goes by itself: an offer to undo and any other offer.
   bool get timed => undoes || offer != null;
@@ -205,8 +221,14 @@ class _AnnouncementStripState extends State<AnnouncementStrip> {
                     text: text,
                     undoes: announcements.visibleUndoes,
                     offer: announcements.visibleOffer,
+                    also: announcements.visibleAlso,
                     onTap: () {
                       final action = announcements.visibleAction;
+                      announcements.dismiss();
+                      action?.call();
+                    },
+                    onAlso: () {
+                      final action = announcements.visibleAlsoAction;
                       announcements.dismiss();
                       action?.call();
                     },
@@ -239,11 +261,18 @@ class _Line extends StatelessWidget {
   final String? offer;
   final VoidCallback onTap;
 
+  /// The word of a second action before the last one, its own tap
+  /// running [onAlso].
+  final String? also;
+  final VoidCallback onAlso;
+
   const _Line({
     required this.text,
     required this.undoes,
     required this.offer,
     required this.onTap,
+    required this.also,
+    required this.onAlso,
   });
 
   @override
@@ -269,6 +298,27 @@ class _Line extends StatelessWidget {
                     ? Row(
                         children: [
                           Expanded(child: Text(text, style: style)),
+                          if (also case final also?) ...[
+                            const SizedBox(width: 8),
+                            InkWell(
+                              key: const ValueKey('announcement-also'),
+                              onTap: onAlso,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: 40,
+                                  minWidth: 48,
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    also,
+                                    style: style.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                           const SizedBox(width: 16),
                           Text(
                             action,

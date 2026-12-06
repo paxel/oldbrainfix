@@ -577,7 +577,25 @@ There are three kinds, and an action takes the first that fits.
   kind keeps them below as its diary part (#188), each under its tear
   line on the page. Everything a Section does stays: its text edited
   in place, its line's dialog, who edited it and when, its photos,
-  recordings, files, Transcripts and Photo Texts.
+  recordings, files, Transcripts and Photo Texts. **A Section's own
+  buttons stand beside it** (obf-1236, Q21): in the Note editor, the
+  Note dialog and a Note's own window each Section this Device may edit
+  has, at the right of its meta line, its own Text format button, the
+  format badge's icon and dialog for its text alone, a Code text's
+  language included; the Note's badge changes only the Note's own text.
+- **Split to own Note** (obf-1236): while part of the text of a Plain
+  Note or of one of its Sections this Device may edit is marked, not
+  all of it, the phone's selection toolbar and the desktop's right-click
+  menu of the text offer Split to own Note. It makes the marked text a
+  Plain Note in the Note's Area or Topic, and "Moved to its own Note"
+  offers Open and Undo, one step that puts the text back and the new
+  Note in the trash.
+- **Merge into… offers only what may merge** (obf-1236): its picker
+  lists only the Notes the Note, or every ticked Note, may merge into by
+  Kind (a Plain Note into a Plain Note, a list into a list of its kind,
+  a Login into a Login of the same username and address); a Note whose
+  Kind never merges, a Tally or a Session, has no Merge into…, and a
+  selection holding one greys it.
 - **A Note shows the Notes that link to it** (obf-1035, Q22): at its
   end, after its Sections, "Linked from" in the weak text colour, then
   one row per Note whose text or Sections hold an App link to it, the

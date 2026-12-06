@@ -1,6 +1,6 @@
 //! What Ctrl+Z and Edit ▸ Undo take back on the desktop (#268, Q646
 //! (c)): the last delete of what can be restored, check-off, Skip or
-//! Tomorrow (#269), filing or Merge, in place of asking before it. Deleting what comes back asks
+//! Tomorrow (#269), filing or Merge, or Split to own Note (obf-1236), in place of asking before it. Deleting what comes back asks
 //! nothing; deleting for good still asks once. The cards selected and
 //! moved to the trash or merged together come back with one (#273).
 //!
@@ -58,6 +58,14 @@ pub enum Undo {
     /// Notes filed, each with the Area or Topic it was in before, or
     /// none when it was filed nowhere.
     Filed(Vec<(String, Option<String>)>),
+    /// Split to own Note (obf-1236): the Note or Section `from` whose
+    /// text, stored as `text` before, gave the Note `made`. Its undo puts
+    /// the text back and `made` in the trash, in one batch.
+    Split {
+        from: String,
+        text: String,
+        made: String,
+    },
 }
 
 impl Undo {
@@ -148,6 +156,30 @@ impl Undo {
                 if frogs.by_id(&id)?.is_some_and(|f| f.is_done()) && store.may_check_off(&id)? {
                     frogs.unmark_done(&id)?;
                 }
+            }
+            Undo::Split { from, text, made } => {
+                let notes = Notes::new(store);
+                store.batch(|| {
+                    let listed = notes.by_id(&made)?.is_some_and(|n| !n.is_trashed());
+                    if listed && store.may_change(&made)? {
+                        Routines::new(store).trash_note(&made)?;
+                    }
+                    match notes.by_id(&from)? {
+                        Some(note) if !note.is_merged() => {
+                            if !note.is_trashed() && store.may_change(&from)? {
+                                notes.edit(&from, &text)?;
+                            }
+                        }
+                        _ => {
+                            if notes.section_by_id(&from)?.is_some()
+                                && notes.may_edit_section(&from)?
+                            {
+                                notes.edit_section(&from, &text)?;
+                            }
+                        }
+                    }
+                    Ok(())
+                })?;
             }
             Undo::Filed(moves) => {
                 let notes = Notes::new(store);

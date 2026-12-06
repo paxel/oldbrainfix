@@ -15,7 +15,9 @@ use crate::boxes::{self, Boxes};
 use crate::entry::{Entry, dart_iso, parse_time};
 use crate::extracted_text;
 use crate::file_text::{self, FileKind};
+use crate::logins::Logins;
 use crate::named_places::{Coordinates, NamedPlace, NamedPlaces, named_place_at};
+use crate::note_kinds::NoteKind;
 use crate::nudges::NudgeAnchor;
 use crate::places::Places;
 use crate::profile::Profile;
@@ -559,6 +561,11 @@ pub struct Section {
     pub removed_attachment_texts: Vec<String>,
     /// The boxes of `text` as they show now, as for [`Note::boxes`].
     pub boxes: Vec<ShownBox>,
+    /// The language its Code text is coloured by, as for
+    /// [`Note::code_language`]: its own (obf-1236), under
+    /// [`keys::LANGUAGE`] as a Note keeps it; a merged Note's that of the
+    /// Note.
+    pub code_language: Option<String>,
     /// When `text` was last edited, as the Dart core's `modified` (#183):
     /// the date of the text that shows, once more than the text it was
     /// captured with is kept; `None` while it was never edited. Whatever
@@ -569,6 +576,94 @@ pub struct Section {
     /// of their Devices; `None` while it was never edited (`modified` is
     /// `None`) and for a writer not known.
     pub edited_by: Option<Profile>,
+}
+
+/// What a text is split from ([`Notes::split_to_own_note`]): the text,
+/// its format, boxes and language, the place the new Note goes, and the
+/// Notes whose own Hidden from AI mark it takes on.
+struct SplitFrom {
+    text: String,
+    format: String,
+    boxes: Vec<ShownBox>,
+    language: Option<String>,
+    place: Option<String>,
+    marked: Vec<String>,
+}
+
+/// Whether `c` is a space, a tab or a line break: all [`has_words`],
+/// [`blank_lines_off`] and [`cut`] take as blank, as the Dart core's.
+fn blank(c: u8) -> bool {
+    matches!(c, b' ' | b'\t' | b'\n' | b'\r')
+}
+
+/// Whether `text` holds anything but blanks ([`blank`]).
+fn has_words(text: &str) -> bool {
+    text.bytes().any(|c| !blank(c))
+}
+
+/// `text` without the blank lines it starts with and the blanks it ends
+/// with; its first line keeps its indent.
+fn blank_lines_off(text: &str) -> &str {
+    let bytes = text.as_bytes();
+    let mut from = 0;
+    let mut i = 0;
+    while let Some(&c) = bytes.get(i)
+        && blank(c)
+    {
+        if c == b'\n' {
+            from = i + 1;
+        }
+        i += 1;
+    }
+    if i == bytes.len() {
+        return "";
+    }
+    let mut to = bytes.len();
+    while to > from && bytes.get(to - 1).is_some_and(|&c| blank(c)) {
+        to -= 1;
+    }
+    text.get(from..to).unwrap_or("")
+}
+
+/// The text left of `before` and `after` once a part between them was
+/// cut out: as they are when the cut was inside a line; else the blank
+/// lines around the cut taken down to one, the line breaks of a whole
+/// line cut out to one, the indent of the first line after kept.
+fn cut(before: &str, after: &str) -> String {
+    let (b, a) = (before.as_bytes(), after.as_bytes());
+    let mut to = b.len();
+    let mut breaks = 0;
+    while to > 0 && b.get(to - 1).is_some_and(|&c| blank(c)) {
+        if b.get(to - 1) == Some(&b'\n') {
+            breaks += 1;
+        }
+        to -= 1;
+    }
+    let mut from = 0;
+    for (i, &c) in a.iter().enumerate() {
+        if !blank(c) {
+            break;
+        }
+        if c == b'\n' {
+            breaks += 1;
+            from = i + 1;
+        }
+    }
+    if breaks == 0 {
+        return format!("{before}{after}");
+    }
+    let left = before.get(..to).unwrap_or("");
+    let right = after.get(from..).unwrap_or("");
+    if left.is_empty() {
+        return right.to_string();
+    }
+    if !has_words(right) {
+        return left.to_string();
+    }
+    if before.ends_with('\n') && (after.starts_with('\n') || after.starts_with("\r\n")) {
+        breaks -= 1;
+    }
+    format!("{left}{}{right}", "\n".repeat(breaks.min(2)))
 }
 
 /// An error unless `file` is small enough to attach.
@@ -1585,32 +1680,59 @@ impl<'a> Notes<'a> {
     /// never becomes plain, and nothing is written when the format is the
     /// same. Into code the text goes as it shows, each box in the glyph of
     /// its state and without its id; out of it, its glyphs become boxes.
+    ///
+    /// `note_id` may name a Section too, an Amend or a Note merged into
+    /// another, whose text is put in `format` on its own, by the same
+    /// rules (obf-1236); refused unless [`Notes::may_edit_section`].
     pub fn set_format(&self, note_id: &str, format: &str) -> Result<()> {
         require_format(format)?;
-        let Some(note) = self.by_id(note_id)? else {
-            return Err(Error::Invalid(format!("not a Note: {note_id}")));
+        let (text, shown, now) = match self.by_id(note_id)? {
+            Some(note) if !note.is_merged() => {
+                if !note.text_editable {
+                    return Err(Error::Invalid(format!(
+                        "the text of {note_id} is in a format not known here"
+                    )));
+                }
+                let shown = note.shown_text();
+                (note.text, shown, note.text_format)
+            }
+            _ => {
+                let section = self.require_section(note_id)?;
+                let shown = section.shown_text();
+                (section.text, shown, section.text_format)
+            }
         };
-        if !note.text_editable {
-            return Err(Error::Invalid(format!(
-                "the text of {note_id} is in a format not known here"
-            )));
-        }
-        if note.text_format == format
-            || (note.text_format == text_format::MARKDOWN && format == text_format::PLAIN)
-            || note.text.trim().is_empty()
+        if now == format
+            || (now == text_format::MARKDOWN && format == text_format::PLAIN)
+            || text.trim().is_empty()
         {
             return Ok(());
         }
         let text = if format == text_format::CODE {
-            note.shown_text()
+            shown
         } else {
-            note.text.clone()
+            text
         };
         let boxed = Self::boxed(self.store, &text, format)?;
         let text = StoredText::of(format, &boxed, text_format::VERSION).encode();
+        // A Section keeps its text under the same key as a Note.
         self.store
             .append(note_id, keys::TEXT, Some(&text), None)
             .map(drop)
+    }
+
+    /// The Section `id`, an Amend or a Note merged into another, whose
+    /// text this Device may change ([`Notes::may_edit_section`]).
+    fn require_section(&self, id: &str) -> Result<Section> {
+        let Some(section) = self.section_by_id(id)? else {
+            return Err(Error::Invalid(format!("not a Note or Section: {id}")));
+        };
+        if !self.may_edit_section(id)? {
+            return Err(Error::Invalid(format!(
+                "the text of {id} may not be changed here"
+            )));
+        }
+        Ok(section)
     }
 
     /// Amends the Note `note_id` with a new Section holding `text`,
@@ -1709,13 +1831,237 @@ impl<'a> Notes<'a> {
             .map(drop)
     }
 
+    /// Splits the part `start..end` of the text of the Note or Section
+    /// `id` out into a Note of its own (obf-1236), in one batch, and gives
+    /// that Note, as the Dart core's `splitToOwnNote`. `id` is a Plain
+    /// Note in the lists, or a Section, an Amend or a merged Note, of one,
+    /// whose text is in a format known here and which this Device may
+    /// change ([`Store::may_change`], [`Notes::may_edit_section`]).
+    /// `start` and `end` are byte offsets into its stored text, on
+    /// character boundaries; one inside a box, between its glyph and the
+    /// end of its id, takes in the whole box.
+    ///
+    /// The part, as it shows ([`Note::shown_text`]: each box in the glyph
+    /// of its state, without its id), without blank lines at its ends,
+    /// becomes a Note captured now, in the text format of the text and,
+    /// for a Code text, its language, filed where the Note lies (the Note
+    /// a Section belongs to), Unsorted when that is; a formatted text's
+    /// glyphs become boxes of their own. It carries the Hidden from AI
+    /// mark when the Note, the Section's Note or the merged Note carries
+    /// one of its own. The text keeps the rest, its boxes with their ids,
+    /// the blank lines the cut leaves taken down to one, and a whole line
+    /// cut out leaves none. An image placed in a formatted text (ADR 0060)
+    /// stays in it: its photo is the Note's. A doodle (ADR 0061) lies in
+    /// the text and goes with its words; an arrow with one end on each
+    /// side hangs nothing.
+    ///
+    /// Refused for a range that is empty, outside the text or off a
+    /// character boundary, holds nothing but blanks, or holds all the
+    /// words of the text, so nothing would stay; for a Note of another
+    /// Kind, in the trash or merged into one, and for a text this Device
+    /// may not change.
+    pub fn split_to_own_note(&self, id: &str, start: usize, end: usize) -> Result<Note> {
+        let plain =
+            |id: &str| -> Result<bool> { Ok(NoteKind::of(self.store, id)? == NoteKind::Plain) };
+        let note = self.by_id(id)?;
+        let from = match note {
+            Some(note) if !note.is_merged() => {
+                if note.is_trashed() || !plain(id)? {
+                    return Err(Error::Invalid(format!(
+                        "not a Plain Note in the lists: {id}"
+                    )));
+                }
+                if !note.text_editable {
+                    return Err(Error::Invalid(format!(
+                        "the text of {id} is in a format not known here"
+                    )));
+                }
+                if !self.store.may_change(id)? {
+                    return Err(Error::Invalid(format!(
+                        "the text of {id} may not be changed here"
+                    )));
+                }
+                SplitFrom {
+                    text: note.text,
+                    format: note.text_format,
+                    boxes: note.boxes,
+                    language: note.code_language,
+                    place: note.place,
+                    marked: vec![id.to_string()],
+                }
+            }
+            note => {
+                let section = self.section_by_id(id)?;
+                let held = match &section {
+                    Some(section) => self.by_id(&section.note_id)?,
+                    None => None,
+                };
+                let owner = match held.as_ref().and_then(|h| h.merged_into.clone()) {
+                    Some(into) => self.by_id(&into)?,
+                    None => held.clone(),
+                };
+                let refused = || Error::Invalid(format!("not a Section of a Plain Note: {id}"));
+                let (Some(section), Some(held), Some(owner)) = (section, held, owner) else {
+                    return Err(refused());
+                };
+                if owner.is_trashed() || !plain(&owner.id)? || (note.is_some() && !plain(id)?) {
+                    return Err(refused());
+                }
+                if !self.may_edit_section(id)? {
+                    return Err(Error::Invalid(format!(
+                        "the text of {id} may not be changed here"
+                    )));
+                }
+                let mut marked = vec![id.to_string()];
+                for other in [held.id, owner.id] {
+                    if !marked.contains(&other) {
+                        marked.push(other);
+                    }
+                }
+                SplitFrom {
+                    text: section.text,
+                    format: section.text_format,
+                    boxes: section.boxes,
+                    language: section.code_language,
+                    place: owner.place,
+                    marked,
+                }
+            }
+        };
+        let text = from.text.as_str();
+        if start >= end
+            || end > text.len()
+            || !text.is_char_boundary(start)
+            || !text.is_char_boundary(end)
+        {
+            return Err(Error::Invalid(format!(
+                "{start} to {end} is no part of the text of {id}"
+            )));
+        }
+        let (mut start, mut end) = (start, end);
+        for b in &from.boxes {
+            if b.source_start < start && start < b.source_end {
+                start = b.source_start;
+            }
+            if b.source_start < end && end < b.source_end {
+                end = b.source_end;
+            }
+        }
+        // The images in the part stay, each with its line break, and the
+        // blank lines are taken down where something was cut.
+        let mut kept: Vec<(usize, usize)> = Vec::new();
+        if from.format == text_format::MARKDOWN {
+            let mut at = start;
+            for image in crate::markdown::image::all(text) {
+                let rest = text.get(image.end..).unwrap_or("");
+                let to = image.end
+                    + if rest.starts_with("\r\n") {
+                        2
+                    } else if rest.starts_with('\n') {
+                        1
+                    } else {
+                        0
+                    };
+                let range = (image.start.max(at), to.min(end));
+                if range.0 < range.1 {
+                    kept.push(range);
+                    at = range.1;
+                }
+            }
+        }
+        kept.push((end, text.len()));
+        let slice = |a: usize, b: usize| text.get(a..b).unwrap_or("");
+        let mut moved = String::new();
+        let mut rest = slice(0, start).to_string();
+        let mut at = start;
+        for (a, b) in kept {
+            moved.push_str(slice(at, a));
+            let piece = slice(a, b);
+            rest = if a > at {
+                cut(&rest, piece)
+            } else {
+                format!("{rest}{piece}")
+            };
+            at = b;
+        }
+        let part = blank_lines_off(&shown_text(&moved, true, &from.boxes)).to_string();
+        if !has_words(&part) {
+            return Err(Error::Invalid(format!("nothing but blanks marked in {id}")));
+        }
+        if !has_words(&rest) {
+            return Err(Error::Invalid(format!("all of the text of {id} marked")));
+        }
+        let mut hidden = false;
+        for marked in &from.marked {
+            hidden = hidden || self.store.is_marked_hidden_from_ai(marked)?;
+        }
+        let made = self.store.batch(|| {
+            let s = self.store;
+            let made = self.capture_as(&part, &from.format, from.place.as_deref(), None)?;
+            if from.format == text_format::CODE
+                && let Some(language) = &from.language
+            {
+                s.append(&made.id, keys::LANGUAGE, Some(language), None)?;
+            }
+            if hidden {
+                s.append(
+                    &crate::hidden::keys::of(&made.id),
+                    crate::hidden::keys::HIDDEN,
+                    Some(crate::hidden::keys::ON),
+                    None,
+                )?;
+            }
+            let boxed = Self::boxed(s, Self::text(&rest)?, &from.format)?;
+            let value = StoredText::of(&from.format, &boxed, text_format::VERSION).encode();
+            // A Section keeps its text under the same key as a Note.
+            s.append(id, keys::TEXT, Some(&value), None)?;
+            Ok(made.id)
+        })?;
+        self.by_id(&made)?
+            .ok_or_else(|| Error::Invalid("the split Note is gone".into()))
+    }
+
     /// Merges the Note `note_id` into the Note `into_id`: it becomes a
     /// dated Section of it and leaves every list and Unsorted. Nothing is
     /// copied; the merged Note only points at its target. Hidden and
     /// shared do not meet (#267): a Note Hidden from AI does not merge
     /// into a Note of a Shared Area, nor a Note of a Shared Area into a
     /// hidden one ([`Error::HiddenFromAi`]).
+    ///
+    /// Only Notes whose Kinds fit merge ([`Notes::may_merge_into`],
+    /// obf-1236); the others are refused with [`Error::Invalid`]. A
+    /// Checklist or Shopping List merged into one of its kind gives it
+    /// its Lines, in the same batch.
     pub fn merge(&self, note_id: &str, into_id: &str) -> Result<()> {
+        self.require_mergeable(note_id, into_id)?;
+        if !self.kinds_merge(note_id, into_id)? {
+            return Err(Error::Invalid(format!(
+                "{note_id} may not merge by its kind into {into_id}"
+            )));
+        }
+        self.refuse_hidden_merge(&[note_id.to_string()], into_id)?;
+        self.store.batch(|| {
+            self.store
+                .append(note_id, keys::MERGED, Some(into_id), None)?;
+            crate::checklists::move_merged_lines(self.store, &[note_id.to_string()], into_id)
+        })
+    }
+
+    /// Merges the Note `note_id` into the Note `into_id` as
+    /// [`Notes::merge`] does, whatever their Kinds, and moves no Line: for
+    /// a voice capture that stays on a Shopping List as a Section (#311).
+    /// Refused as [`Notes::merge`] refuses but for the Kinds.
+    pub(crate) fn merge_as_section(&self, note_id: &str, into_id: &str) -> Result<()> {
+        self.require_mergeable(note_id, into_id)?;
+        self.refuse_hidden_merge(&[note_id.to_string()], into_id)?;
+        self.store
+            .append(note_id, keys::MERGED, Some(into_id), None)
+            .map(drop)
+    }
+
+    /// Refuses to merge `note_id` into `into_id` unless both are Notes in
+    /// the lists and two of them.
+    fn require_mergeable(&self, note_id: &str, into_id: &str) -> Result<()> {
         for id in [note_id, into_id] {
             let listed = self
                 .by_id(id)?
@@ -1727,10 +2073,94 @@ impl<'a> Notes<'a> {
         if note_id == into_id {
             return Err(Error::Invalid("a Note cannot merge into itself".into()));
         }
-        self.refuse_hidden_merge(&[note_id.to_string()], into_id)?;
-        self.store
-            .append(note_id, keys::MERGED, Some(into_id), None)
-            .map(drop)
+        Ok(())
+    }
+
+    /// Whether the Note `note_id` ever merges by its Kind (obf-1236): a
+    /// Plain Note, a Checklist, a Shopping List and a Login do; a Tally
+    /// and a Session never. The apps show no Merge into… for one that
+    /// never does. False for no Note.
+    pub fn kind_merges(&self, note_id: &str) -> Result<bool> {
+        if self.by_id(note_id)?.is_none() {
+            return Ok(false);
+        }
+        Ok(match NoteKind::of(self.store, note_id)? {
+            NoteKind::Plain | NoteKind::Checklist | NoteKind::ShoppingList | NoteKind::Login => {
+                true
+            }
+            NoteKind::Tally | NoteKind::Session => false,
+        })
+    }
+
+    /// Whether this Device may merge the Note `note_id` into the Note
+    /// `into_id` (obf-1236): both in the lists, two of them, `note_id`
+    /// this Device's to change ([`Store::may_change`]), Hidden from AI and
+    /// a Shared Area not meeting ([`Notes::merge`]), and their Kinds
+    /// fitting: a Plain Note into a Plain Note, of any text format; a
+    /// Checklist into a Checklist and a Shopping List into a Shopping
+    /// List, whose Lines move, where this Device may add Lines to the
+    /// target and both lie in one Area or neither in a Shared Area, as a
+    /// Line is judged by the Area of the Note it was made in; a Login into
+    /// a Login of the same account ([`Logins::same_account`]). A Tally and
+    /// a Session never merge, nor any other pair. What the apps offer
+    /// under Merge into….
+    pub fn may_merge_into(&self, note_id: &str, into_id: &str) -> Result<bool> {
+        if note_id == into_id {
+            return Ok(false);
+        }
+        for id in [note_id, into_id] {
+            let listed = self
+                .by_id(id)?
+                .is_some_and(|n| !n.is_trashed() && !n.is_merged());
+            if !listed {
+                return Ok(false);
+            }
+        }
+        if !self.store.may_change(note_id)? || !self.kinds_merge(note_id, into_id)? {
+            return Ok(false);
+        }
+        match self.refuse_hidden_merge(&[note_id.to_string()], into_id) {
+            Ok(()) => Ok(true),
+            Err(Error::HiddenFromAi(_)) => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Whether the Kinds of `note_id` and `into_id` let the one merge
+    /// into the other ([`Notes::may_merge_into`]).
+    fn kinds_merge(&self, note_id: &str, into_id: &str) -> Result<bool> {
+        let kind = NoteKind::of(self.store, note_id)?;
+        if NoteKind::of(self.store, into_id)? != kind {
+            return Ok(false);
+        }
+        match kind {
+            NoteKind::Plain => Ok(true),
+            NoteKind::Checklist | NoteKind::ShoppingList => {
+                if !self.store.may_write_in(into_id)? {
+                    return Ok(false);
+                }
+                let from = self.store.area_of(note_id)?;
+                let into = self.store.area_of(into_id)?;
+                if from == into {
+                    return Ok(true);
+                }
+                let shared = |area: &Option<String>| -> Result<bool> {
+                    match area {
+                        Some(area) => self.store.is_shared(area),
+                        None => Ok(false),
+                    }
+                };
+                Ok(!(shared(&from)? || shared(&into)?))
+            }
+            NoteKind::Login => {
+                let logins = Logins::new(self.store);
+                Ok(match (logins.by_note(note_id)?, logins.by_note(into_id)?) {
+                    (Some(a), Some(b)) => Logins::same_account(&a, &b),
+                    _ => false,
+                })
+            }
+            NoteKind::Tally | NoteKind::Session => Ok(false),
+        }
     }
 
     /// [`Error::HiddenFromAi`] when merging `note_ids` into `into_id`
@@ -1780,7 +2210,9 @@ impl<'a> Notes<'a> {
     /// the lists and where it was filed, with its Sections, Routines,
     /// Reminders and Frogs, all of which never left it. One entry clears
     /// the pointer [`Notes::merge`] wrote; latest wins, so the user's
-    /// other Devices follow. Refused unless [`Notes::may_undo_merge`].
+    /// other Devices follow. A list takes back the Lines its Merge moved,
+    /// in the same batch (obf-1236). Refused unless
+    /// [`Notes::may_undo_merge`].
     pub fn undo_merge(&self, note_id: &str) -> Result<()> {
         if !self.by_id(note_id)?.is_some_and(|n| n.is_merged()) {
             return Err(Error::Invalid(format!("not a merged Note: {note_id}")));
@@ -1790,18 +2222,32 @@ impl<'a> Notes<'a> {
                 "the Merge of {note_id} may not be undone here"
             )));
         }
-        self.store
-            .append(note_id, keys::MERGED, None, None)
-            .map(drop)
+        self.store.batch(|| self.unmerge(note_id))
+    }
+
+    /// Clears the pointer of the merged Note `note_id` and takes back the
+    /// Lines its Merge moved into the Note it pointed at.
+    fn unmerge(&self, note_id: &str) -> Result<()> {
+        let into = self.store.current(note_id, keys::MERGED)?;
+        self.store.append(note_id, keys::MERGED, None, None)?;
+        let kind = self.store.current(note_id, crate::checklists::keys::KIND)?;
+        match into {
+            Some(into) if crate::checklists::parse_list_kind(kind.as_deref()).is_some() => {
+                crate::checklists::return_merged_lines(self.store, note_id, &into)
+            }
+            _ => Ok(()),
+        }
     }
 
     /// Merges every Note of `note_ids` into the Note `into_id` in one
     /// batch (#273), each as [`Notes::merge`] does: all of them or, when
     /// one is refused, none. A Note named twice merges once. Refused for
     /// the target among `note_ids`, a Note or target not in the lists, a
-    /// Note this Device may not change ([`Store::may_change`]), and what
-    /// is Hidden from AI meeting a Shared Area as for [`Notes::merge`].
-    /// Gives the Notes merged, in the order named, for
+    /// Note this Device may not change ([`Store::may_change`]), a Note
+    /// whose Kind does not fit the target's ([`Notes::may_merge_into`],
+    /// obf-1236), and what is Hidden from AI meeting a Shared Area as for
+    /// [`Notes::merge`]. The Lines of the lists move after every pointer
+    /// is written. Gives the Notes merged, in the order named, for
     /// [`Notes::undo_merge_all`].
     pub fn merge_all<I, S>(&self, note_ids: I, into_id: &str) -> Result<Vec<String>>
     where
@@ -1833,12 +2279,19 @@ impl<'a> Notes<'a> {
                 return Err(Error::Invalid(format!("{id} may not be merged here")));
             }
         }
+        for id in &ids {
+            if !self.kinds_merge(id, into_id)? {
+                return Err(Error::Invalid(format!(
+                    "{id} may not merge by its kind into {into_id}"
+                )));
+            }
+        }
         self.refuse_hidden_merge(&ids, into_id)?;
         self.store.batch(|| {
             for id in &ids {
                 self.store.append(id, keys::MERGED, Some(into_id), None)?;
             }
-            Ok(())
+            crate::checklists::move_merged_lines(self.store, &ids, into_id)
         })?;
         Ok(ids)
     }
@@ -1861,31 +2314,37 @@ impl<'a> Notes<'a> {
                 if undone.iter().any(|known| known == id) || !self.may_undo_merge(id)? {
                     continue;
                 }
-                self.store.append(id, keys::MERGED, None, None)?;
+                self.unmerge(id)?;
                 undone.push(id.to_string());
             }
             Ok(undone)
         })
     }
 
-    /// Sets the Importance of the Note `note_id`.
     /// Sets the language the Code text of the Note `note_id` is coloured
     /// by (obf-1036): the scope of a grammar, `source.rust`, or `None` or
     /// empty for none. Nothing is written when it is the same; it stays
     /// with the Note while its text is plain or formatted.
+    ///
+    /// `note_id` may name a Section too, as for [`Notes::set_format`]:
+    /// each Section has its own language (obf-1236); refused unless
+    /// [`Notes::may_edit_section`].
     pub fn set_code_language(&self, note_id: &str, language: Option<&str>) -> Result<()> {
-        let Some(note) = self.by_id(note_id)? else {
-            return Err(Error::Invalid(format!("not a Note: {note_id}")));
-        };
         let value = language.filter(|l| !l.is_empty());
-        if note.code_language.as_deref() == value {
+        let now = match self.by_id(note_id)? {
+            Some(note) if !note.is_merged() => note.code_language,
+            _ => self.require_section(note_id)?.code_language,
+        };
+        if now.as_deref() == value {
             return Ok(());
         }
+        // A Section keeps its language under the same key as a Note.
         self.store
             .append(note_id, keys::LANGUAGE, value, None)
             .map(drop)
     }
 
+    /// Sets the Importance of the Note `note_id`.
     pub fn set_importance(&self, note_id: &str, importance: Importance) -> Result<()> {
         self.require_note(note_id)?;
         self.store
@@ -2463,6 +2922,7 @@ impl<'a> Notes<'a> {
             removed_attachments: note.removed_attachments,
             removed_attachment_texts: note.removed_attachment_texts,
             boxes: note.boxes,
+            code_language: note.code_language,
             modified,
             edited_by,
         })
@@ -2559,6 +3019,10 @@ impl<'a> Notes<'a> {
             removed_attachments: Vec::new(),
             removed_attachment_texts: Vec::new(),
             boxes,
+            code_language: fields
+                .get(keys::LANGUAGE)
+                .filter(|l| !l.is_empty())
+                .map(str::to_string),
             modified,
             edited_by,
         }))
@@ -2854,5 +3318,7 @@ fn login_texts(fields: &Fields) -> Vec<String> {
         .collect()
 }
 
+#[cfg(test)]
+mod merge_kinds_tests;
 #[cfg(test)]
 mod tests;

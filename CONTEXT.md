@@ -66,7 +66,7 @@ The text read out of an Attachment where its format allows: a PDF's own text and
 _Avoid_: OCR, extracted text, preview
 
 **Section**:
-A dated part of a Note, added by Amend or Merge, carrying its own Capture Context. Its text is fixed in place as the Note's is, by the same people; it keeps its date and its place, and shows when it was last modified and who edited it.
+A dated part of a Note, added by Amend or Merge, carrying its own Capture Context. Its text is fixed in place as the Note's is, by the same people; it keeps its date and its place, and shows when it was last modified and who edited it. Its text has its own text format and Code text language, set by its own format button beside it, which acts on its text alone, never on the Note's or another Section's (obf-1236).
 _Avoid_: comment, update, revision
 
 **Amend**:
@@ -74,8 +74,12 @@ Adding a new Section to a Note. Fixing a Note's text in place is an edit, not an
 _Avoid_: append, reply
 
 **Merge**:
-Folding one Note into another: the merged Note becomes a Section of the other and leaves every list.
+Folding one Note into another where their Kinds fit (obf-1236): the merged Note becomes a Section of the other and leaves every list. A Plain Note merges into a Plain Note. A Checklist merges into a Checklist and a Shopping List into a Shopping List, its Lines going to the other's end, when both lie in one Area or neither in a Shared Area; a Line whose name the Shopping List already has is not added twice, an open one opening the other's. A Login merges into a Login only with the same username and a web address of the same host, its password, one-time code and passkeys kept with it unseen. A Tally and a Session never merge, nor do two different Kinds. Merge into… offers only the Notes a Note may merge into, and a Note whose Kind never merges has none. Undo brings the merged Note back, a list's Lines with it. Notes merged before keep showing as they were.
 _Avoid_: combine, join, link
+
+**Split to own Note**:
+Making the marked part of the text of a Plain Note or of one of its Sections a Plain Note of its own (obf-1236): in the same Area or Topic as the Note, or Unsorted with it, in the same text format, and Hidden from AI when the Note is. The marked part leaves the text it came from; a photo placed in it stays where it was. One Undo puts the text back and the new Note in the trash. German: In eigene Notiz auslagern.
+_Avoid_: extract, cut out, unmerge (that is Undo of a Merge)
 
 **Importance**:
 How much a Note matters: unimportant, normal (default) or important.

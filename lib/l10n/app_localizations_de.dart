@@ -8676,4 +8676,20 @@ class AppLocalizationsDe extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String get splitToOwnNote => 'In eigene Notiz auslagern';
+
+  @override
+  String get splitDone => 'In eine eigene Notiz verschoben';
+
+  @override
+  String get splitOpen => 'Öffnen';
+
+  @override
+  String get sectionTextFormat => 'Textformat dieses Abschnitts';
+
+  @override
+  String get spotEditorSplit =>
+      'Markiere Text, dann macht „In eigene Notiz auslagern“ daraus eine eigene Notiz.';
 }

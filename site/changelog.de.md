@@ -9,11 +9,13 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Die Kalenderseite auf dem Handy und Exportieren auf dem Desktop erklären sich mit einem Tipp, und „Neu in …“ verlinkt Neues mit der Anleitung. ([obf-1248](https://github.com/paxel/oldbrainfix/issues/560))
 - Aus Word-, OpenDocument- und PDF-Dateien gelesener Text behält Überschriften, Fett, Kursiv und Listen, aus Word und OpenDocument auch Tabellen und Links. ([obf-1235](https://github.com/paxel/oldbrainfix/issues/569))
 - Aus Word, Teams oder einer Webseite eingefügter Text behält Überschriften, Fett, Kursiv, Listen, Tabellen, Links und Code. ([obf-1174](https://github.com/paxel/oldbrainfix/issues/497))
+- „In eigene Notiz auslagern“ macht den markierten Text einer Notiz oder eines Abschnitts zu einer eigenen Notiz im selben Bereich oder Thema. ([obf-1236](https://github.com/paxel/oldbrainfix/issues/566))
 
 ### Behoben
 
 - Aus einem PDF, Foto oder einer Aufnahme gelesener Text kommt sofort in die Notiz, auch in eine leere, und bleibt beim Entfernen der Datei. ([obf-1234](https://github.com/paxel/oldbrainfix/issues/567))
 - Der KI-Port des Desktops legt Zugänge mit Benutzername, Passwort, Adressen und Einmalcode an, ändert sie und markiert Favoriten, jeweils zur Prüfung. ([obf-1260](https://github.com/paxel/oldbrainfix/issues/580))
+- Jeder Abschnitt hat seinen eigenen Knopf für das Textformat; Zusammenführen verbindet nur einfache Notizen, Listen einer Art oder Zugänge mit gleichem Benutzernamen und gleicher Adresse. ([obf-1236](https://github.com/paxel/oldbrainfix/issues/566))
 
 ## [1.0.1] - 2026-12-06
 

@@ -796,6 +796,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   NoteKind _kind = NoteKind.plain;
   Set<NoteKind> _kinds = const {};
 
+  /// Whether the Note's Kind ever merges ([Notes.kindMerges], obf-1236):
+  /// else Tidy has no Merge into….
+  bool _merges = true;
+
+  /// The texts, by the id of the Note or a Section, whose toolbar above
+  /// marked text offers Split to own Note (obf-1236).
+  Set<String> _splits = const {};
+
   /// Whether a paste that looks like code waits for "Keep as code"
   /// under the text (#213), until it is taken or closed.
   bool _offersCode = false;
@@ -1410,6 +1418,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         (note?.boxes.isNotEmpty ?? false) ||
         _sections.any((section) => section.boxes.isNotEmpty);
     _loadSectionTexts(editable: note != null && !note.isTrashed);
+    _merges = notes.kindMerges(widget.noteId);
+    // A Plain Note's own text and each of its Sections' with a field, a
+    // Plain Note merged into it too (obf-1236).
+    final kinds = NoteKinds(store);
+    _splits = _kind != NoteKind.plain || note == null || note.isTrashed
+        ? const {}
+        : {
+            if (changes && note.textEditable) note.id,
+            for (final id in _sectionTexts.keys)
+              if (notes.byId(id) == null || kinds.of(id) == NoteKind.plain) id,
+          };
     // What the find bar found, in the Note as read now.
     if (_finding) _findAll();
     _formattingChanged();
@@ -1634,6 +1653,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       _sectionTaken.putIfAbsent(section.id, () => section.text);
       field.boxes = _sectionTicking[section.id];
       field.photos = section.photos;
+      // Its own format and language (obf-1236).
+      field.code = section.textFormat == TextFormats.code;
+      field.codeLanguage = section.codeLanguage;
     }
   }
 
@@ -2194,11 +2216,24 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   /// take, a formatted text never plain again (ADR 0033); a Code text's
   /// language under them (obf-1036), No language and each one the app
   /// knows, the person's own too (obf-1037), as radio buttons, a tap
-  /// writing it and closing.
-  Future<void> _editFormat() async {
-    final note = _placed?.note;
-    if (note == null) return;
-    final current = note.textFormat;
+  /// writing it and closing. With [section], the same for that Section's
+  /// text alone, from the button beside its meta line (obf-1236).
+  Future<void> _editFormat({String? section}) async {
+    final ({String textFormat, String? codeLanguage})? now;
+    if (section == null) {
+      final note = _placed?.note;
+      now = note == null
+          ? null
+          : (textFormat: note.textFormat, codeLanguage: note.codeLanguage);
+    } else {
+      final read = widget.notes.section(section);
+      now = read == null
+          ? null
+          : (textFormat: read.textFormat, codeLanguage: read.codeLanguage);
+    }
+    if (now == null) return;
+    final current = now.textFormat;
+    final language = now.codeLanguage;
     final t = context.t;
     final grammars = widget.notes.store.grammars;
     Widget formats(BuildContext context) => ChoiceChips<String>(
@@ -2235,7 +2270,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   // A language this Device does not know is kept: none
                   // is marked until another is picked.
                   RadioColumn<String>(
-                    value: note.codeLanguage ?? '',
+                    value: language ?? '',
                     options: [
                       RadioOption(
                         key: const ValueKey('code-language-none'),
@@ -2250,7 +2285,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                         ),
                     ],
                     onChanged: (scope) {
-                      _setCodeLanguage(scope);
+                      _setCodeLanguage(scope, section: section);
                       Navigator.of(context).pop();
                     },
                   ),
@@ -2259,22 +2294,28 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       ),
     );
     if (!mounted || picked == null || picked == current) return;
-    _setFormat(picked);
+    _setFormat(picked, section: section);
   }
 
   /// Writes the language the Code text is coloured by, [scope] or none
-  /// for an empty one (obf-1036), and shows it so.
-  void _setCodeLanguage(String scope) {
-    final before = _placed?.note.codeLanguage ?? '';
-    widget.notes.setCodeLanguage(widget.noteId, scope);
+  /// for an empty one (obf-1036), and shows it so; with [section] that
+  /// Section's own (obf-1236).
+  void _setCodeLanguage(String scope, {String? section}) {
+    final notes = widget.notes;
+    String? language() => section == null
+        ? _placed?.note.codeLanguage
+        : notes.section(section)?.codeLanguage;
+    if (section != null && !notes.mayEditSection(section)) return;
+    final before = language() ?? '';
+    notes.setCodeLanguage(section ?? widget.noteId, scope);
     if (before != scope) {
       _history.record(
-        undo: () => _setCodeLanguage(before),
-        redo: () => _setCodeLanguage(scope),
+        undo: () => _setCodeLanguage(before, section: section),
+        redo: () => _setCodeLanguage(scope, section: section),
       );
     }
     setState(_load);
-    _text.codeLanguage = _placed?.note.codeLanguage;
+    if (section == null) _text.codeLanguage = language();
   }
 
   /// "Keep as code" after a paste that looks like code: the whole text
@@ -2290,20 +2331,32 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   /// Puts the Note's text, as typed, into [format] (#213) and shows it
-  /// so.
-  void _setFormat(String format) {
+  /// so; with [section] that Section's text alone (obf-1236), the Note's
+  /// own as it was.
+  void _setFormat(String format, {String? section}) {
     _saveText();
-    final before = _placed?.note.textFormat;
-    widget.notes.setFormat(widget.noteId, format);
+    final notes = widget.notes;
+    String? stored() => section == null
+        ? _placed?.note.textFormat
+        : notes.section(section)?.textFormat;
+    if (section != null && !notes.mayEditSection(section)) return;
+    final before = stored();
+    notes.setFormat(section ?? widget.noteId, format);
     // A formatted text never becomes plain again (ADR 0033): that step
     // has no way back.
     if (before != null &&
         before != format &&
         !(before == TextFormats.plain && format == TextFormats.markdown)) {
       _history.record(
-        undo: () => _setFormat(before),
-        redo: () => _setFormat(format),
+        undo: () => _setFormat(before, section: section),
+        redo: () => _setFormat(format, section: section),
       );
+    }
+    if (section != null) {
+      setState(_load);
+      _sectionTexts[section]?.markdown = stored() == TextFormats.markdown;
+      _takeSections();
+      return;
     }
     _offersCode = false;
     setState(_load);
@@ -2954,12 +3007,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       ]),
       ?_group(const ValueKey('editor-group-tidy'), t.editorGroupTidy, [
         if (changes) ...[
-          _groupButton(
-            key: const ValueKey('editor-merge'),
-            label: t.mergeInto,
-            onPressed: _merge,
-            icon: Icons.call_merge,
-          ),
+          // A Tally or Session never merges (obf-1236).
+          if (_merges)
+            _groupButton(
+              key: const ValueKey('editor-merge'),
+              label: t.mergeInto,
+              onPressed: _merge,
+              icon: Icons.call_merge,
+            ),
           ?_shoppingAction(t, note, changes),
           _groupButton(
             key: const ValueKey('editor-trash'),
@@ -3742,6 +3797,127 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
   }
 
+  /// The toolbar's Split to own Note for the text [id], the Note's or a
+  /// Section's, as its field holds [value] (obf-1236): while a part with
+  /// words is marked, not all of it, in a text that may split.
+  List<ContextMenuButtonItem> _splitItems(String id, TextEditingValue value) {
+    final selection = value.selection;
+    if (!_splits.contains(id) || !selection.isValid || selection.isCollapsed) {
+      return const [];
+    }
+    final text = value.text;
+    final marked = withoutIds(selection.textInside(text));
+    final rest = withoutIds(
+      selection.textBefore(text) + selection.textAfter(text),
+    );
+    if (marked.trim().isEmpty || rest.trim().isEmpty) return const [];
+    return [
+      ContextMenuButtonItem(
+        label: context.t.splitToOwnNote,
+        onPressed: () => _split(id),
+      ),
+    ];
+  }
+
+  /// Split to own Note (obf-1236): what is typed is saved, then the part
+  /// marked in the field of the text [id] becomes a Note of its own, and
+  /// the top says so with Open, which opens it, and Undo, which puts the
+  /// text back and the new Note in the trash, one step as the editor's
+  /// Undo also takes it.
+  void _split(String id) {
+    final field = id == widget.noteId ? _text : _sectionTexts[id];
+    if (field == null) return;
+    _saveText();
+    final notes = widget.notes;
+    String? stored() =>
+        id == widget.noteId ? notes.byId(id)?.text : notes.section(id)?.text;
+    final before = stored();
+    // The field holds the stored text with the blanks typed around it;
+    // saving kept the marked part marked.
+    final value = field.value;
+    final selection = value.selection;
+    final typed = value.text;
+    if (before == null ||
+        !selection.isValid ||
+        selection.isCollapsed ||
+        typed.trim() != before) {
+      return;
+    }
+    final lead = typed.length - typed.trimLeft().length;
+    final start = (selection.start - lead).clamp(0, before.length);
+    final end = (selection.end - lead).clamp(0, before.length);
+    final Note made;
+    try {
+      made = notes.splitToOwnNote(id, start, end);
+    } on ArgumentError {
+      return;
+    } on StateError {
+      return;
+    }
+    final after = stored() ?? before;
+    _showStored();
+    final store = notes.store;
+    final own = id == widget.noteId;
+    final places = widget.places;
+    // Writes [text] back and moves the new Note to the trash, or out of
+    // it, in one batch; also once the editor is closed.
+    void put(String text, {required bool trashed}) {
+      if (mounted) _saveText();
+      store.batch(() {
+        if (own) {
+          final note = notes.byId(id);
+          if (note != null &&
+              note.textEditable &&
+              note.text != text &&
+              store.mayChange(id)) {
+            notes.edit(id, text);
+          }
+        } else if (notes.mayEditSection(id) &&
+            notes.section(id)?.text != text) {
+          notes.editSection(id, text);
+        }
+        final split = notes.byId(made.id);
+        if (split == null || !store.mayChange(made.id)) return;
+        if (trashed && !split.isTrashed) notes.trash(made.id);
+        if (!trashed && split.isTrashed) notes.restore(made.id);
+      });
+      if (mounted) _showStored();
+    }
+
+    _history.record(
+      undo: () => put(before, trashed: true),
+      redo: () => put(after, trashed: false),
+    );
+    final t = context.t;
+    final navigator = Navigator.of(context);
+    AnnouncementsScope.of(context)?.offerUndo(
+      t.splitDone,
+      () => put(before, trashed: true),
+      also: (
+        t.splitOpen,
+        () {
+          final split = notes.byId(made.id);
+          if (split == null || split.isTrashed || split.isMerged) return;
+          final at = mounted ? context : navigator.context;
+          if (!at.mounted) return;
+          unawaited(openNote(at, notes, places, split));
+        },
+      ),
+    );
+  }
+
+  /// Shows the Note and its Sections as stored, the Note's text and each
+  /// Section's with a field taken into the fields as [_takeStored] does.
+  void _showStored() {
+    setState(_load);
+    final note = _placed?.note;
+    if (note != null && !_named) {
+      _takeStored(_text, note.text);
+      _noteTaken = note.text;
+    }
+    _takeSections();
+  }
+
   /// The Section [section], the [i]th of the Note [note], as the Note's
   /// text reads on (#307): a tear line, its text, edited in place where
   /// this Device may (#183), its photos, recordings and files, and its
@@ -3774,6 +3950,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           // A paste from Word, Teams or a web page keeps its formats
           // (obf-1174).
           richPaste: true,
+          selectionItems: (value) => _splitItems(section.id, value),
           style: Theme.of(context).textTheme.bodyLarge,
           // It sits where its text was read before.
           decoration: const InputDecoration(
@@ -3805,6 +3982,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             style: Theme.of(context).textTheme.bodyLarge,
             boxes: section.boxes,
             source: section.text,
+            // Coloured by its own language (obf-1236).
+            language: section.codeLanguage,
             ticking: _sectionTicking[section.id],
             // What the find bar found in it (obf-1047).
             found: _findMarks[(section.id, FindingPart.text, '')],
@@ -3855,13 +4034,27 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       ),
       const SizedBox(height: 4),
       // Its details, each removable on its own, in the same dialog as the
-      // Note's Captured badge (#170).
-      CaptureLine.ofSection(
-        section,
-        key: ValueKey('captured-line:${section.id}'),
-        when: when,
-        after: i == 0 ? note.captured : _sections[i - 1].context.captured,
-        onTap: () => _showCaptured(when, section: section.id),
+      // Note's Captured badge (#170); a Plain Note's Section this Device
+      // may edit has its own Text format button at its right (obf-1236).
+      Row(
+        children: [
+          Expanded(
+            child: CaptureLine.ofSection(
+              section,
+              key: ValueKey('captured-line:${section.id}'),
+              when: when,
+              after: i == 0 ? note.captured : _sections[i - 1].context.captured,
+              onTap: () => _showCaptured(when, section: section.id),
+            ),
+          ),
+          if (_kind == NoteKind.plain && _sectionTexts.containsKey(section.id))
+            IconButton(
+              key: ValueKey('section-format:${section.id}'),
+              tooltip: context.t.sectionTextFormat,
+              icon: const Icon(textFormatBadgeIcon),
+              onPressed: () => _editFormat(section: section.id),
+            ),
+        ],
       ),
     ];
   }
@@ -4291,44 +4484,51 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   // points at the text it formats (obf-1214), as the
                   // tip of a rich paste does (obf-1174).
                   Spotlight(
-                    id: 'editor-rich-paste',
-                    on: editable && note.textFormat != TextFormats.code,
+                    id: 'editor-split',
+                    on: _splits.contains(widget.noteId),
                     child: Spotlight(
-                      id: 'editor-format-bar',
-                      on: editable && widget.notes.store.advanced,
-                      child: TwoRowTextField(
-                        key: const ValueKey('note-text'),
-                        controller: _text,
-                        twoRows: _twoRows,
-                        readOnly: !editable,
-                        autofocus: widget.typeText && editable,
-                        // ☐ goes in at the cursor; a tap on a box ticks it,
-                        // also where the text is only read (ADR 0035).
-                        boxes: true,
-                        bar: widget.notes.store.advanced,
-                        onBox: _tapBox,
-                        // The first format is written at once (ADR 0033).
-                        formats: true,
-                        onFormatted: () => setState(_saveText),
-                        // Image places one of its photos in it (obf-1183).
-                        onImage: _imagesToPlace,
-                        // A paste from Word, Teams or a web page keeps its
-                        // formats (obf-1174).
-                        richPaste: true,
-                        // A paste that looks like code offers it (#213).
-                        onCodePasted:
-                            editable &&
-                                _kind == NoteKind.plain &&
-                                note.textFormat != TextFormats.code
-                            ? (pasted) => setState(() {
-                                _offersCode = true;
-                                _pastedCode = pasted;
-                              })
-                            : null,
-                        style: Theme.of(context).textTheme.bodyLarge,
-                        decoration: const InputDecoration(
-                          filled: false,
-                          border: InputBorder.none,
+                      id: 'editor-rich-paste',
+                      on: editable && note.textFormat != TextFormats.code,
+                      child: Spotlight(
+                        id: 'editor-format-bar',
+                        on: editable && widget.notes.store.advanced,
+                        child: TwoRowTextField(
+                          key: const ValueKey('note-text'),
+                          // Split to own Note on marked text (obf-1236).
+                          selectionItems: (value) =>
+                              _splitItems(widget.noteId, value),
+                          controller: _text,
+                          twoRows: _twoRows,
+                          readOnly: !editable,
+                          autofocus: widget.typeText && editable,
+                          // ☐ goes in at the cursor; a tap on a box ticks it,
+                          // also where the text is only read (ADR 0035).
+                          boxes: true,
+                          bar: widget.notes.store.advanced,
+                          onBox: _tapBox,
+                          // The first format is written at once (ADR 0033).
+                          formats: true,
+                          onFormatted: () => setState(_saveText),
+                          // Image places one of its photos in it (obf-1183).
+                          onImage: _imagesToPlace,
+                          // A paste from Word, Teams or a web page keeps its
+                          // formats (obf-1174).
+                          richPaste: true,
+                          // A paste that looks like code offers it (#213).
+                          onCodePasted:
+                              editable &&
+                                  _kind == NoteKind.plain &&
+                                  note.textFormat != TextFormats.code
+                              ? (pasted) => setState(() {
+                                  _offersCode = true;
+                                  _pastedCode = pasted;
+                                })
+                              : null,
+                          style: Theme.of(context).textTheme.bodyLarge,
+                          decoration: const InputDecoration(
+                            filled: false,
+                            border: InputBorder.none,
+                          ),
                         ),
                       ),
                     ),

@@ -258,7 +258,8 @@ void main() {
       final (note, [reps]) = tally(ann, 'Push-ups', ['times']);
       tallies.add(note, values: {reps: 20});
       final into = notes.capture('Sport');
-      notes.merge(note, into.id);
+      // As a version before obf-1236 merged any Kinds.
+      ann.append(note, NoteKeys.merged, into.id);
       final merged = tallies.byNote(into.id)!;
       expect(merged.fields.single.noteId, note);
       expect(tallies.entries(into.id).single.values, {reps: 20});
@@ -289,7 +290,8 @@ void main() {
       );
       final elsewhere = tallies.add(other, values: {pages: 12});
       final into = notes.capture('Sport');
-      notes.merge(note, into.id);
+      // As a version before obf-1236 merged any Kinds.
+      ann.append(note, NoteKeys.merged, into.id);
       final newer = tallies.add(
         into.id,
         values: {reps: 5},

@@ -8,6 +8,8 @@
 //! entries, in the same order and read from the clock as often, as the
 //! Dart core's. The password generator draws from the same characters.
 
+use std::collections::HashSet;
+
 use serde_json::{Value, json};
 
 use crate::checklists::{keys as checklist_keys, parse_list_kind, split_lines};
@@ -493,6 +495,14 @@ pub(crate) fn host_of(addresses: &[String]) -> String {
     String::new()
 }
 
+/// The host of the address `address` as autofill compares it to a site:
+/// in lower case, without `www.` and dots at its end; empty for an app's
+/// or none.
+fn site_host(address: &str) -> String {
+    let host = host_of(&[address.to_string()]).to_ascii_lowercase();
+    host.trim_end_matches('.').to_string()
+}
+
 /// Whether `text` starts with `prefix`, the case of ASCII letters aside.
 fn starts_ascii(text: &str, prefix: &str) -> bool {
     text.get(..prefix.len())
@@ -576,6 +586,28 @@ impl<'a> Logins<'a> {
             return Ok(None);
         }
         Ok(Some(read(note_id, &self.store.current_fields(note_id)?)))
+    }
+
+    /// Whether the Logins `a` and `b` are of the same account, so one may
+    /// merge into the other (obf-1236), as the Dart core's
+    /// `Logins.sameAccount`: the same username, without spaces at its ends
+    /// and in any case ([`crate::findings::lowered`]), not empty, and at
+    /// least one web address of the same host, as autofill compares a
+    /// site (in lower case, without `www.` and dots at its end).
+    pub fn same_account(a: &Login, b: &Login) -> bool {
+        let user = |l: &Login| crate::findings::lowered(l.username.as_deref().unwrap_or("").trim());
+        let name = user(a);
+        if name.is_empty() || name != user(b) {
+            return false;
+        }
+        let hosts = |l: &Login| -> HashSet<String> {
+            l.addresses
+                .iter()
+                .map(|address| site_host(address))
+                .filter(|host| !host.is_empty())
+                .collect()
+        };
+        !hosts(a).is_disjoint(&hosts(b))
     }
 
     /// Whether this Device may make the Note `note_id` a Login: a Note in

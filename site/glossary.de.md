@@ -64,7 +64,7 @@ Der aus einem Anhang gelesene Text, wo sein Format es erlaubt, neben dem Anhang 
 _Avoid_: OCR, extrahierter Text, Vorschau
 
 **Abschnitt** [Section]:
-Ein datierter Teil einer Notiz, angelegt durch Ergänzen oder Zusammenführen, mit seinem eigenen Erfassungskontext. Sein Text wird an Ort und Stelle verbessert wie der Text der Notiz, von denselben Personen; er behält sein Datum und seinen Platz und zeigt, wann er zuletzt geändert wurde und wer ihn bearbeitet hat.
+Ein datierter Teil einer Notiz, angelegt durch Ergänzen oder Zusammenführen, mit seinem eigenen Erfassungskontext. Sein Text wird an Ort und Stelle verbessert wie der Text der Notiz, von denselben Personen; er behält sein Datum und seinen Platz und zeigt, wann er zuletzt geändert wurde und wer ihn bearbeitet hat. Sein Text hat sein eigenes Textformat und seine eigene Code-Sprache, gesetzt mit seinem eigenen Formatknopf daneben, der nur auf seinen Text wirkt (obf-1236).
 _Avoid_: Kommentar, Aktualisierung, Revision
 
 **Ergänzen** [Amend]:
@@ -72,8 +72,12 @@ Einer Notiz einen neuen Abschnitt hinzufügen. Den Text einer Notiz an Ort und S
 _Avoid_: Anhängen, Antworten
 
 **Zusammenführen** [Merge]:
-Eine Notiz in eine andere falten: die zusammengeführte Notiz wird ein Abschnitt der anderen und verschwindet aus jeder Liste.
+Eine Notiz in eine andere falten, wo ihre Arten passen (obf-1236): die zusammengeführte Notiz wird ein Abschnitt der anderen und verschwindet aus jeder Liste. Eine einfache Notiz geht in eine einfache Notiz. Eine Checkliste geht in eine Checkliste und eine Einkaufsliste in eine Einkaufsliste, ihre Zeilen ans Ende der anderen, wenn beide im selben Bereich liegen oder keine in einem geteilten Bereich; eine Zeile, deren Namen die Einkaufsliste schon hat, kommt nicht doppelt, eine offene öffnet die andere. Ein Zugang geht nur in einen Zugang mit gleichem Benutzernamen und einer Webadresse desselben Hosts, sein Passwort, Einmalcode und seine Passkeys bleiben ungesehen bei ihm. Eine Strichliste und eine Einheit werden nie zusammengeführt, zwei verschiedene Arten auch nicht. „Zusammenführen mit …“ bietet nur die Notizen an, in die eine Notiz darf, und fehlt bei einer Art, die nie zusammengeführt wird. Rückgängig holt die Notiz zurück, die Zeilen einer Liste mit ihr. Früher Zusammengeführtes bleibt, wie es war.
 _Avoid_: Kombinieren, Verbinden, Verknüpfen
+
+**In eigene Notiz auslagern** [Split to own Note]:
+Den markierten Teil des Textes einer einfachen Notiz oder eines ihrer Abschnitte zu einer eigenen einfachen Notiz machen (obf-1236): im selben Bereich oder Thema wie die Notiz, oder mit ihr unsortiert, im selben Textformat, und vor KI verborgen, wenn die Notiz es ist. Der markierte Teil verlässt den Text, aus dem er kam; ein darin platziertes Foto bleibt, wo es war. Ein Rückgängig setzt den Text zurück und legt die neue Notiz in den Papierkorb.
+_Avoid_: Extrahieren, Ausschneiden, Trennen
 
 **Wichtigkeit** [Importance]:
 Wie viel eine Notiz zählt: unwichtig, normal (Standard) oder wichtig.

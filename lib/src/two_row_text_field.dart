@@ -503,6 +503,12 @@ class TwoRowTextField extends StatefulWidget {
   /// hashes; none when nothing is picked.
   final Future<List<String>> Function(Offset at)? onImage;
 
+  /// The entries the toolbar above a selection offers right after Copy,
+  /// for the text and selection it is on, such as Split to own Note
+  /// (obf-1236); the toolbar goes before one runs.
+  final List<ContextMenuButtonItem> Function(TextEditingValue value)?
+  selectionItems;
+
   const TwoRowTextField({
     super.key,
     required this.controller,
@@ -524,6 +530,7 @@ class TwoRowTextField extends StatefulWidget {
     this.onNext,
     this.barHost,
     this.onImage,
+    this.selectionItems,
   });
 
   /// The height of what rides on the keyboard above a field that types
@@ -2014,8 +2021,8 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
   }
 
   /// The toolbar above a selection in place of the system's menu
-  /// (obf-1055): Copy, Paste and Search, then Delete for a selection that
-  /// may change.
+  /// (obf-1055): Copy, [TwoRowTextField.selectionItems], Paste and
+  /// Search, then Delete for a selection that may change.
   Widget _menu(BuildContext context, EditableTextState editable) {
     final value = editable.textEditingValue;
     final selection = value.selection;
@@ -2086,6 +2093,18 @@ class _TwoRowTextFieldState extends State<TwoRowTextField>
                 SelectionChangedCause.toolbar,
               );
               editable.hideToolbar();
+            },
+          ),
+      ],
+      // Right after Copy, so a narrow phone shows it, not its ⋮.
+      lead: [
+        for (final item
+            in widget.selectionItems?.call(value) ??
+                const <ContextMenuButtonItem>[])
+          item.copyWith(
+            onPressed: () {
+              editable.hideToolbar();
+              item.onPressed?.call();
             },
           ),
       ],

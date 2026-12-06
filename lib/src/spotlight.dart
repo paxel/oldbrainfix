@@ -58,6 +58,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('editor-show-formatted', (t) => t.spotEditorShowFormatted),
     // tip for obf-1174: a paste from Word, Teams or a web page keeps its formats.
     SpotlightItem('editor-rich-paste', (t) => t.spotEditorRichPaste),
+    // tip for obf-1236: marked text split off into a Note of its own.
+    SpotlightItem('editor-split', (t) => t.spotEditorSplit),
     // Last, as the UI laws say (obf-1072).
     SpotlightItem('editor-add-part', (t) => t.spotEditorAddPart),
   ],

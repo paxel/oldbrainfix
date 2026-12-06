@@ -705,7 +705,8 @@ void main() {
         handle: [4],
         id: List.filled(16, 4),
       );
-      Notes(store).merge(merged.noteId, a.noteId);
+      // As a version before obf-1236 merged any Kinds.
+      store.append(merged.noteId, NoteKeys.merged, a.noteId);
       final plain = make(
         'example.com',
         'eve',
@@ -802,7 +803,8 @@ void main() {
       expect(sign('example.com'), isNull);
       Notes(store).restore(made.noteId);
       final other = login(store, 'Other\nuser: x\nhttps://other.org');
-      Notes(store).merge(made.noteId, other);
+      // As a version before obf-1236 merged any Kinds.
+      store.append(made.noteId, NoteKeys.merged, other);
       expect(sign('example.com'), isNull);
     });
 

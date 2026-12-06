@@ -41,10 +41,12 @@ Future<bool> mergeNote(
   return merged ?? false;
 }
 
-/// Picks the Note to merge the Note [noteId] into: every other Note as a
-/// card, newest first, with a search field over them. Pops with the
-/// picked Note's id. Without [noteId], for several Notes (#273), every
-/// Note is offered.
+/// Picks the Note to merge the Note [noteId] into: every other Note it
+/// may merge into by Kind ([Notes.mayMergeInto], obf-1236) as a card,
+/// newest first, with a search field over them. Pops with the picked
+/// Note's id. For several Notes (#273), [ticked], a Note is offered that
+/// each other ticked Note may merge into; without either, for an answer
+/// of Ask, a Plain Note, only Plain Notes.
 ///
 /// With [adding], for a capture, an answer of Ask or an Unsorted Note
 /// (#308), "Added to recently" with the Notes this Device added to
@@ -57,6 +59,7 @@ class MergeIntoScreen extends StatefulWidget {
   final Notes notes;
   final Places places;
   final String? noteId;
+  final List<String> ticked;
   final bool adding;
   final bool hidden;
 
@@ -65,6 +68,7 @@ class MergeIntoScreen extends StatefulWidget {
     required this.notes,
     required this.places,
     this.noteId,
+    this.ticked = const [],
     this.adding = false,
     this.hidden = false,
   });
@@ -97,12 +101,14 @@ class _MergeIntoScreenState extends State<MergeIntoScreen>
   }
 
   /// The Notes to merge into: not this one, nor those of closed locked
-  /// Areas; adding, only those this Device may add to, and for a capture
-  /// hidden from AI none of a Shared Area.
+  /// Areas, only those whose Kind takes what merges ([_takes]); adding,
+  /// only those this Device may add to, and for a capture hidden from AI
+  /// none of a Shared Area.
   List<PlacedNote> _load() {
     final lock = LockScope.of(context);
     final store = widget.notes.store;
     bool offered(PlacedNote placed) {
+      if (!_takes(placed.note.id)) return false;
       if (!widget.adding) return true;
       if (!placed.amends) return false;
       if (!widget.hidden) return true;
@@ -119,6 +125,28 @@ class _MergeIntoScreenState extends State<MergeIntoScreen>
       ], lock))
         if (offered(placed)) placed,
     ];
+  }
+
+  /// Whether what merges may merge into the Note [intoId] (obf-1236): the
+  /// Note, or each other ticked Note, by [_fits]; an answer of Ask is a
+  /// Plain Note.
+  bool _takes(String intoId) {
+    final notes = widget.notes;
+    if (widget.noteId case final id?) return _fits(id, intoId);
+    if (widget.ticked.isEmpty) {
+      return NoteKinds(notes.store).of(intoId) == NoteKind.plain;
+    }
+    return widget.ticked.every((id) => id == intoId || _fits(id, intoId));
+  }
+
+  /// Whether the Note [id] may merge into the Note [intoId]: as
+  /// [Notes.mayMergeInto] says, or Plain into Plain, whose Kinds always
+  /// fit, where Hidden from AI meeting a Shared Area is asked after the
+  /// pick, as when filing (#267).
+  bool _fits(String id, String intoId) {
+    if (widget.notes.mayMergeInto(id, intoId)) return true;
+    final kinds = NoteKinds(widget.notes.store);
+    return kinds.of(id) == NoteKind.plain && kinds.of(intoId) == NoteKind.plain;
   }
 
   /// Pops with [id]; adding, it is kept as added to last.

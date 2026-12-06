@@ -341,7 +341,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "merge_notes",
-            "Merges one Note into another: it becomes a Section of the other and leaves every list. A Login never merges, neither way.",
+            "Merges one Note into another of its kind: it becomes a Section of the other and leaves every list. A plain Note merges into a plain Note, of any text format; a checklist into a checklist and a shoppingList into a shoppingList, which takes its Lines, a name the shoppingList has already not twice. A tally and a session never merge, nor two Notes of different kinds, and a login never merges here, neither way.",
             false,
             json!({"id": id("Note to merge"), "into": id("Note it goes into")}),
             &["id", "into"],
@@ -1148,6 +1148,7 @@ fn list_of(store: &Store, note: &str) -> Result<Option<&'static str>> {
     )
 }
 
+const PLAIN: &str = "plain";
 const CHECKLIST: &str = "checklist";
 const SHOPPING_LIST: &str = "shoppingList";
 const SESSION: &str = "session";
@@ -2419,6 +2420,25 @@ impl Store {
                     if Logins::new(self).is_login(note)? {
                         return Err(Error::Invalid(format!("a Login does not merge: {note}")));
                     }
+                }
+                // Only Notes of a kind that fits merge (obf-1236), as in
+                // the app: said by their kinds here, the rest as
+                // `merge` refuses it.
+                let kinds = self.kinds()?;
+                let mut named = Vec::new();
+                for note in [id()?, into] {
+                    if let Some(note) = notes.by_id(note)? {
+                        named.push(self.kind_of(&kinds, &note)?.kind);
+                    }
+                }
+                if let [from, to] = named[..]
+                    && (from != to || ![PLAIN, CHECKLIST, SHOPPING_LIST].contains(&from))
+                {
+                    return Err(Error::Invalid(format!(
+                        "a {from} Note does not merge into a {to} Note: a plain Note merges \
+                         into a plain Note, a checklist into a checklist and a shoppingList \
+                         into a shoppingList; a tally and a session never merge"
+                    )));
                 }
                 notes.merge(id()?, into)?;
                 id()?.to_string()

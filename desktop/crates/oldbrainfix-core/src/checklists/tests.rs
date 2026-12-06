@@ -1405,7 +1405,8 @@ fn other_notes_never_show_on_the_agenda_and_the_oldest_comes_first() -> TestResu
     notes.trash(&trashed)?;
     let merged = checklist(&ann, "Merged\nOne", None)?;
     let into = notes.capture("Into", None, None)?.id;
-    notes.merge(&merged, &into)?;
+    // As a version before obf-1236 merged any Kinds.
+    ann.append(&merged, crate::notes::keys::MERGED, Some(&into), None)?;
     let second = checklist(&ann, "Second\nOne\nTwo", None)?;
     assert_eq!(agenda_rows(&ann)?, ["First: 1 of 1", "Second: 2 of 2"]);
     for id in [&shop, &trashed, &merged, &into] {
@@ -1545,7 +1546,8 @@ fn the_routines_and_their_lines_read_together_are_as_read_one_by_one() -> TestRe
     let old = checklist(&ann, "Old\nKeys", None)?;
     let keys_of = spawn(&ann, &old, &daily(&[])?)?;
     lists.check_for(&id_of(&ann, &old, "Keys")?, &on(&keys_of, 0, None))?;
-    notes.merge(&old, &plain)?;
+    // As a version before obf-1236 merged any Kinds.
+    ann.append(&old, crate::notes::keys::MERGED, Some(&plain), None)?;
 
     let all = routines.all()?;
     assert_eq!(all.len(), 6);

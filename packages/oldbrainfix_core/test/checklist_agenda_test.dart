@@ -166,7 +166,8 @@ void main() {
       notes.trash(trashed);
       final merged = checklist(ann, 'Merged\nOne');
       final into = notes.capture('Into').id;
-      notes.merge(merged, into);
+      // As a version before obf-1236 merged any Kinds.
+      ann.append(merged, NoteKeys.merged, into);
       final second = checklist(ann, 'Second\nOne\nTwo');
       expect(rows(ann), ['First: 1 of 1', 'Second: 2 of 2']);
       for (final id in [shop, trashed, merged, into]) {

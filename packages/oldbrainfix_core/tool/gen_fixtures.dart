@@ -157,6 +157,24 @@ final _scenarios = <Scenario>[
     },
   ),
   (
+    name: 'merge-kinds',
+    about:
+        'Merge by Kind (obf-1236): which Notes may merge into which, Plain '
+        'Notes of two formats, Checklists and Shopping Lists in an Area, '
+        'Logins of one account and of two, a Tally and a Session; a '
+        'Checklist merged into another, its Lines moved with their group '
+        'and check, a Line added to it after and the Merge undone; a '
+        'Shopping List merged into another that has some of its names, '
+        'open and struck, and undone; three lists merged in a chain and '
+        'undone from the middle, two merged at once and undone; Sections '
+        'put in a text format and Code language of their own; parts split '
+        'into Notes of their own from a plain Note in an Area, a formatted '
+        'one with a box ticked and text of more than one byte before it, '
+        'an Amend in code, a merged Note and a Note Hidden from AI. '
+        '`merge_kinds.json` holds what was read after each step.',
+    build: _mergeKinds,
+  ),
+  (
     name: 'formats',
     about:
         'Texts written with their format, plain; texts written before '
@@ -2006,7 +2024,8 @@ final _scenarios = <Scenario>[
         at: DateTime.utc(2025, 11, 30, 21),
       );
       final evenings = notes.capture('Evenings').id;
-      notes.merge(reading, evenings);
+      // As a version before obf-1236 merged any Kinds.
+      store.append(reading, NoteKeys.merged, evenings);
       tallies.add(evenings, values: {pages: 8}, line: 'Novel');
       // As #200 wrote a multiplier.
       final sets = tallies.addField(gym, name: 'Sets');
@@ -2363,7 +2382,8 @@ final _scenarios = <Scenario>[
       final old = make('Old list\nBox');
       notes.trash(old);
       final merged = make('Merged\nCord');
-      notes.merge(merged, notes.capture('Kept').id);
+      // As a version before obf-1236 merged any Kinds.
+      store.append(merged, NoteKeys.merged, notes.capture('Kept').id);
       final packing = make('Packing\nSocks\nShirts');
       lists.setOnAgenda(packing, ListOnAgenda.count);
       final spare = make('Spare\n✓ Cord');
@@ -6669,6 +6689,190 @@ final _favouriteIds = <String, String>{};
 
 /// The ids of the `favourites` scenario each read asks about.
 final _favouriteWatched = <String>[];
+
+/// What the `merge-kinds` scenario read after each of its steps
+/// (obf-1236).
+final _mergeKindsReads = <String, Object?>{};
+
+/// The `merge-kinds` scenario (obf-1236).
+void _mergeKinds(Store store) {
+  final notes = Notes(store);
+  final checklists = Checklists(store);
+  final shopping = ShoppingLists(store);
+  final logins = Logins(store);
+  final home = Places(store).addArea('Home').id;
+  String list(String text, {bool shop = false}) {
+    final id = notes.capture(text, place: home).id;
+    if (shop) {
+      shopping.make(id);
+    } else {
+      checklists.make(id);
+    }
+    return id;
+  }
+
+  String login(String text) {
+    final id = notes.capture(text).id;
+    logins.make(id);
+    return id;
+  }
+
+  final plain = notes.capture('Plain').id;
+  final code = notes.capture('fn main() {}', format: TextFormats.code).id;
+  final packing = list('Packing\nSocks\nShirts\n  Blue');
+  final more = list('More\nTent\n  Pegs\n✓ Lamp');
+  final groceries = list('Groceries\nMilk\nBread\nCheese', shop: true);
+  final market = list('Market\nmilk \nEggs\nBREAD\ncheese', shop: true);
+  final bank = login('Bank\nuser: Ann\nhttps://www.bank.example/login');
+  final same = login('Bank again\nuser:  ann \nhttps://bank.EXAMPLE/');
+  final stranger = login('Bank\nuser: ben\nhttps://bank.example');
+  final reps = notes.capture('Push-ups').id;
+  Tallies(store).addField(reps, name: 'Reps');
+  final sport = notes.capture('Sport').id;
+  Sessions(store)
+      .make(sport, pool: [reps], count: 1, rule: SessionRule.rolling);
+  final named = {
+    'plain': plain,
+    'code': code,
+    'packing': packing,
+    'more': more,
+    'groceries': groceries,
+    'market': market,
+    'bank': bank,
+    'same': same,
+    'stranger': stranger,
+    'reps': reps,
+    'sport': sport,
+  };
+  _mergeKindsReads['mayMerge'] = {
+    for (final a in named.entries)
+      a.key: {
+        for (final b in named.entries)
+          if (a.key != b.key) b.key: notes.mayMergeInto(a.value, b.value),
+      },
+  };
+  _mergeKindsReads['kindMerges'] = {
+    for (final e in named.entries) e.key: notes.kindMerges(e.value),
+  };
+  final steps = <Map<String, Object?>>[];
+  _mergeKindsReads['steps'] = steps;
+  void step(String name) => steps.add({
+    'step': name,
+    'lists': {
+      for (final id in [packing, more])
+        id: [
+          for (final l in checklists.byNote(id)?.lines ?? const <Line>[])
+            '${l.inGroup ? '  ' : ''}${l.text}${l.checked ? ' ✓' : ''}',
+        ],
+    },
+    'lines': {
+      for (final id in store.entitiesOfType(ChecklistKeys.typeLine))
+        id: switch (store.currentFields(id)) {
+          final f => {
+            'text': StoredText.read(f[ChecklistKeys.text]).text,
+            'note': f[ChecklistKeys.note],
+            'order': f[ChecklistKeys.order],
+            'from': f[ChecklistKeys.from],
+            'checked': f[ChecklistKeys.checked] != null,
+            'indent': f[ChecklistKeys.indent] == 'true',
+          },
+        },
+    },
+  });
+
+  step('made');
+  final bought = shopping.byNote(groceries, _europe)!.lines;
+  shopping.check(bought[0].id, _europe);
+  shopping.check(bought[2].id, _europe);
+  shopping.check(shopping.byNote(market, _europe)!.lines[3].id, _europe);
+  notes.merge(more, packing);
+  step('checklist merged');
+  notes.merge(market, groceries);
+  step('shopping list merged');
+  checklists.add(more, 'Added later');
+  notes.undoMerge(more);
+  step('checklist undone');
+  notes.undoMerge(market);
+  step('shopping list undone');
+  final c = list('C\nSea');
+  final b = list('B\nBee');
+  final a = list('A\nAy');
+  notes.merge(a, b);
+  notes.merge(b, c);
+  step('chained');
+  notes.undoMerge(b);
+  step('middle undone');
+  notes.undoMerge(a);
+  step('first undone');
+  notes.mergeAll([a, b], c);
+  step('merged at once');
+  notes.undoMergeAll([a, b]);
+  step('undone at once');
+
+  final note = notes.capture('Notes').id;
+  final rust = notes.amend(note, 'let x = 1;').id;
+  final words = notes.amend(note, 'Some **words**').id;
+  final python = notes.capture('print(1)').id;
+  notes.merge(python, note);
+  notes.setFormat(rust, TextFormats.code);
+  notes.setCodeLanguage(rust, 'source.rust');
+  notes.setFormat(python, TextFormats.code);
+  notes.setCodeLanguage(python, 'source.python');
+  notes.setFormat(words, TextFormats.markdown);
+  _mergeKindsReads['sections'] = [
+    for (final s in notes.sections(note))
+      {
+        'id': s.id,
+        'text': s.text,
+        'textFormat': s.textFormat,
+        'codeLanguage': s.codeLanguage,
+      },
+  ];
+
+  final splits = <Map<String, Object?>>[];
+  _mergeKindsReads['splits'] = splits;
+  void split(String id, int start, int end) {
+    final made = notes.splitToOwnNote(id, start, end);
+    splits.add({
+      'from': id,
+      'made': {
+        'id': made.id,
+        'text': made.text,
+        'shown': made.shownText,
+        'textFormat': made.textFormat,
+        'codeLanguage': made.codeLanguage,
+        'place': made.place,
+        'hidden': store.isMarkedHiddenFromAi(made.id),
+      },
+      'left': notes.section(id)?.text ?? notes.byId(id)?.text,
+    });
+  }
+
+  final calls = notes.capture(
+    'Shopping\nMilk\nEggs\n\nCall Mum\n\nBread',
+    place: home,
+  );
+  final call = calls.text.indexOf('Call');
+  split(calls.id, call, call + 8);
+  final tasks = notes.capture(
+    'Tâsks 🧠 ☐ first\n\n- ☐ Paint\n- ☐ Fix door\n\nDone',
+    format: TextFormats.markdown,
+  );
+  Boxes(store).tick(tasks.id, tasks.boxes.last.id, BoxState.done);
+  split(tasks.id, tasks.text.indexOf('- '), tasks.text.indexOf('\n\nDone'));
+  final project = notes.capture('Project', place: home).id;
+  final fns = notes.amend(project, 'fn a() {}\n\nfn b() {}').id;
+  notes.setFormat(fns, TextFormats.code);
+  notes.setCodeLanguage(fns, 'source.rust');
+  final code2 = notes.section(fns)!.text;
+  split(fns, code2.indexOf('fn b'), code2.length);
+  final tail = notes.capture('Merged in\nTail').id;
+  notes.merge(tail, project);
+  split(tail, 0, 9);
+  final secret = notes.capture('Secret\nPin 1234');
+  store.setHiddenFromAi(secret.id, true);
+  split(secret.id, 7, secret.text.length);
+}
 
 /// What the `place-merge` scenario read after each of its steps.
 final _placeMergeReads = <Map<String, Object>>[];
@@ -16819,6 +17023,12 @@ Future<void> main(List<String> args) async {
             'reads': _groomingReads,
             'done': _groomingDone,
           })}\n',
+        );
+      }
+      if (scenario.name == 'merge-kinds') {
+        _write(
+          File('${out.path}/merge_kinds.json'),
+          '${_json.convert(_mergeKindsReads)}\n',
         );
       }
       if (scenario.name == 'place-merge') {
