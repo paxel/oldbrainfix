@@ -28,6 +28,7 @@ On a page of boxes, every section (`<h2>`) starts with one box (#171). The build
 - **More details**: `<box-more>`, folded by default, holds reasons, exceptions, limits and what the screen says.
 - **Frames**: each tab shows its frame beside the steps, from `site/assets/frames/<device>/<lang>/<theme>/<page>/<name>.png`, in English and German, light and dark. Add the scene with `boxFrame('<page>', '<name>', …)` in `test/screenshots/screenshots_test.dart` and `box_frame("<page>", "<name>")` in `desktop/crates/oldbrainfix-gui/tests/screenshots.rs`, then write the frames with `tool/guide-frames.sh` (see its header).
 - The `name` is the same in both languages; the German page has the same boxes in the same order.
+- **Tickets**: a box that explains a changelog's Added entry carries its ticket, `<guide-box name="…" data-tickets="obf-NNNN">`, several separated by spaces, in both languages. `tool/feature_help_check.py` fails while an Added entry of the current version has no box with its ticket, and What's new links the entry to that box (obf-1248, ADR 0070).
 
 ## Updating with a feature
 

@@ -2779,6 +2779,12 @@ fn help_texts(german: bool) -> oldbrainfix_core::HelpTexts<'static> {
                 format!("What's new in {v}")
             }
         }),
+        whats_new_guide: if german {
+            "In der Anleitung"
+        } else {
+            "In the guide"
+        }
+        .into(),
     }
 }
 
@@ -2796,6 +2802,20 @@ fn help_bundle() -> oldbrainfix_core::WhatsNew {
             ("de".to_string(), de.to_string()),
         ];
         bundle.insert(v.into(), by_lang.into());
+    }
+    // 0.5.0's links to the guide (obf-1248), as the generator's.
+    if let Some(notes) = bundle.get_mut("0.5.0") {
+        notes.insert(
+            "guide:en".into(),
+            "calendar-apps#see-your-family-calendar-on-the-agenda See your family calendar on the Agenda\n\
+             routines-and-agenda#use-your-calendar Use [your] calendar"
+                .into(),
+        );
+        notes.insert(
+            "guide:de".into(),
+            "calendar-apps#deinen-familienkalender-in-der-agenda-sehen Deinen Familienkalender in der Agenda sehen"
+                .into(),
+        );
     }
     bundle
 }

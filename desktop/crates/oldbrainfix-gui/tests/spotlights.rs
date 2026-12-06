@@ -209,6 +209,11 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
         ["list-place-more", "list-selection"]
     );
     assert_eq!(due(&store, spotlight::UNSORTED)?, ["unsorted-selection"]);
+    // 1.1.0's tip of the calendar file (obf-1248).
+    assert_eq!(
+        due(&store, spotlight::ALL_ROUTINES)?,
+        ["all-routines-export"]
+    );
     // Once only.
     spotlight::show_again(&store)?;
     assert!(!spotlight::seed(&store, false)?);
@@ -754,6 +759,25 @@ fn on_a_quiet_day_the_tip_of_quiet_today_stays_due() -> TestResult {
     assert_ne!(harness.state().spotlight_showing(), Some("agenda-quiet"));
     click(&mut harness, "Got it")?;
     assert_eq!(due(&store, spotlight::AGENDA)?, ["agenda-quiet"]);
+    Ok(())
+}
+
+#[test]
+fn all_routines_explains_export_into_a_calendar() -> TestResult {
+    let store = store()?;
+    let mut harness = window(&store, Selection::AllRoutines)?;
+    harness.run_steps(4);
+    assert_eq!(
+        harness.state().spotlight_showing(),
+        Some("all-routines-export")
+    );
+    assert!(says(
+        &harness,
+        "Saves all Routines and Reminders as one calendar file for your calendar app."
+    ));
+    click(&mut harness, "Got it")?;
+    assert_eq!(harness.state().spotlight_showing(), None);
+    assert!(due(&store, spotlight::ALL_ROUTINES)?.is_empty());
     Ok(())
 }
 

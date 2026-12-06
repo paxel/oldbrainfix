@@ -65,6 +65,7 @@ fn english() -> HelpTexts<'static> {
     HelpTexts {
         area_name: "Old Brain Fix".into(),
         whats_new_title: Box::new(|v| format!("What's new in {v}")),
+        whats_new_guide: "In the guide".into(),
     }
 }
 
@@ -658,4 +659,119 @@ fn versions_compare_by_their_numbers() {
     assert_eq!(compare_versions("0.10.0", "0.9.9"), Ordering::Greater);
     assert_eq!(compare_versions("0.4", "0.4.0"), Ordering::Equal);
     assert_eq!(compare_versions("1.0.0", "1.0.1"), Ordering::Less);
+}
+
+/// A What's new whose 0.4.0 links to the guide (obf-1248), as the Dart
+/// core's test has it.
+fn linked() -> WhatsNew {
+    let mut all = WhatsNew::new();
+    all.insert(
+        "0.4.0".into(),
+        [
+            ("en", "Added\n• Help Notes.\n1. Not a list."),
+            ("de", "Neu\n• Hilfe-Notizen."),
+            (
+                "guide:en",
+                "calendar-apps#see-your-calendar See your [calendar]\n\
+                 routines-and-agenda#use-it Use it",
+            ),
+            ("guide:de", "calendar-apps#kalender-sehen Kalender sehen"),
+        ]
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .into(),
+    );
+    all.insert(
+        "0.4.1".into(),
+        [
+            ("en", "Fixed\n• A thing."),
+            (
+                "guide:en",
+                "calendar-apps#see-your-calendar See your calendar",
+            ),
+        ]
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .into(),
+    );
+    all
+}
+
+fn german() -> HelpTexts<'static> {
+    HelpTexts {
+        area_name: "Old Brain Fix".into(),
+        whats_new_title: Box::new(|v| format!("Neu in {v}")),
+        whats_new_guide: "In der Anleitung".into(),
+    }
+}
+
+#[test]
+fn a_version_with_links_makes_a_formatted_whats_new_with_its_links_under_the_heading() -> TestResult
+{
+    let ann = device(1, "Ann")?;
+    let p = person(&ann)?;
+    HelpNotes::new(&ann).make_due("0.4.0", false, "en", &english(), &linked())?;
+    let note = Notes::new(&ann)
+        .by_id(&whats_new_id(&p, "0.4.0"))?
+        .ok_or("a Note")?;
+    assert_eq!(note.text_format, text_format::MARKDOWN);
+    assert_eq!(
+        note.text,
+        "What's new in 0.4.0\n\nAdded\n• Help Notes.\n1\\. Not a list.\n\n\
+         In the guide\n\
+         • [See your \\[calendar\\]](oldbrainfix://guide/calendar-apps#see-your-calendar)\n\
+         • [Use it](oldbrainfix://guide/routines-and-agenda#use-it)"
+    );
+    // Each link opens its box of the guide.
+    let links: Vec<Option<crate::app_link::AppLink>> = markdown::parse(&note.text)
+        .iter()
+        .flat_map(|block| block.spans.iter())
+        .filter(|span| span.kind == markdown::SpanKind::Link)
+        .map(|span| crate::app_link::parse(&span.url))
+        .collect();
+    assert_eq!(
+        links,
+        [
+            Some(AppLink::Guide(
+                Some("calendar-apps".into()),
+                Some("see-your-calendar".into())
+            )),
+            Some(AppLink::Guide(
+                Some("routines-and-agenda".into()),
+                Some("use-it".into())
+            )),
+        ]
+    );
+    Ok(())
+}
+
+#[test]
+fn the_links_are_those_of_the_language_the_notes_are_taken_in() -> TestResult {
+    let ann = device(1, "Ann")?;
+    let p = person(&ann)?;
+    HelpNotes::new(&ann).make_due("0.4.1", false, "de", &german(), &linked())?;
+    let text = |v: &str| -> Made<String> {
+        Ok(Notes::new(&ann)
+            .by_id(&whats_new_id(&p, v))?
+            .ok_or("a Note")?
+            .text)
+    };
+    assert_eq!(
+        text("0.4.0")?,
+        "Neu in 0.4.0\n\nNeu\n• Hilfe-Notizen.\n\nIn der Anleitung\n\
+         • [Kalender sehen](oldbrainfix://guide/calendar-apps#kalender-sehen)"
+    );
+    // 0.4.1 has no German notes: English ones, with English links.
+    assert_eq!(
+        text("0.4.1")?,
+        "Neu in 0.4.1\n\nFixed\n• A thing.\n\nIn der Anleitung\n\
+         • [See your calendar](oldbrainfix://guide/calendar-apps#see-your-calendar)"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_line_that_is_no_link_is_left_out_and_none_leaves_it_plain() {
+    assert_eq!(
+        whats_new_text("T", "Added", Some("no-link\n#x y\npage# y"), "H"),
+        ("T\n\nAdded".to_string(), text_format::PLAIN)
+    );
 }

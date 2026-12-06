@@ -10334,6 +10334,12 @@ abstract class AppLocalizations {
   /// **'What\'s new in {version}'**
   String helpWhatsNewTitle(String version);
 
+  /// The heading in a What's new help Note over its links to the guide's sections of the release's new features (obf-1248).
+  ///
+  /// In en, this message translates to:
+  /// **'In the guide'**
+  String get helpWhatsNewGuide;
+
   /// The entry in the menu of an Area, a Topic and a Note that opens the Pack's tree (#164).
   ///
   /// In en, this message translates to:
@@ -12271,6 +12277,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Here your Logins fill passwords in other apps, and sites save passkeys in them.'**
   String get spotSettingsPasswords;
+
+  /// A Spotlight (obf-1043) on the Calendar page's switch Show my calendar's appointments on the Agenda (obf-1248): one sentence of what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows your calendar\'s appointments among your Routines on the Agenda.'**
+  String get spotCalendarAgenda;
 
   /// In the Note editor's top bar (obf-1051): takes back the last change made since it opened.
   ///

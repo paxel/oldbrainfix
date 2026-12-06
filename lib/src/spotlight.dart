@@ -29,7 +29,9 @@ class SpotlightItem {
 
 /// The tips of every screen, in the order its tour shows them. A ticket
 /// that adds something to a screen adds that thing's tip to its screen
-/// here, and never adds it to [before070].
+/// here, and never adds it to [before070]. The tip of a changelog's
+/// Added entry has `// tip for obf-NNNN` above it, the entry's ticket,
+/// which `tool/feature_help_check.py` looks for (obf-1248, ADR 0070).
 final Map<String, List<SpotlightItem>> spotlightManifest = {
   'agenda': [
     SpotlightItem('agenda-plus', (t) => t.spotAgendaPlus),
@@ -85,6 +87,11 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('settings-grammar', (t) => t.spotSettingsGrammar),
     SpotlightItem('settings-tips-switch', (t) => t.spotSettingsTipsSwitch),
     SpotlightItem('settings-passwords', (t) => t.spotSettingsPasswords),
+  ],
+  // The Calendar page.
+  'calendar': [
+    // tip for obf-1248: what connects the calendar to the Agenda.
+    SpotlightItem('calendar-agenda', (t) => t.spotCalendarAgenda),
   ],
 };
 

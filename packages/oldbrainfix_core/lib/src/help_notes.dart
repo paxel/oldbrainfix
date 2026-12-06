@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
+import 'app_link.dart';
 import 'checklists.dart';
+import 'markdown.dart';
 import 'notes.dart';
 import 'places.dart';
 import 'profiles.dart';
@@ -19,7 +21,15 @@ class HelpTexts {
   /// The title of a What's new Note for a version, "What's new in 0.4.0".
   final String Function(String version) whatsNewTitle;
 
-  const HelpTexts({required this.areaName, required this.whatsNewTitle});
+  /// The heading over a What's new's links to the guide, "In the guide"
+  /// (obf-1248).
+  final String whatsNewGuide;
+
+  const HelpTexts({
+    required this.areaName,
+    required this.whatsNewTitle,
+    required this.whatsNewGuide,
+  });
 }
 
 /// The app's own Notes that explain it (#180, ADR 0042): one "What's new
@@ -56,6 +66,57 @@ class HelpNotes {
 
   static String whatsNewId(String person, String version) =>
       'note:help-$person-whats-new-$version';
+
+  /// The key of a version's links to the guide in [language] beside its
+  /// notes in the bundled What's new (obf-1248, ADR 0070): one link a
+  /// line, the page and the box's anchor, `calendar-apps#use-it`, a
+  /// space, then the box's heading. An app that knows no such key reads
+  /// only the notes.
+  static String guideKey(String language) => 'guide:$language';
+
+  /// The text and format of a What's new titled [title] with [notes]:
+  /// plain, the title, a blank line and the notes, as from #180. With
+  /// links to the guide in [guide] ([guideKey]) it is formatted (obf-1248):
+  /// the same escaped, so it reads as before, a blank line, [heading]
+  /// and a line "• " and a link per box.
+  static ({String text, String format}) whatsNewText(
+    String title,
+    String notes,
+    String? guide,
+    String heading,
+  ) {
+    final links = [
+      for (final line in (guide ?? '').split('\n')) ?_guideLink(line),
+    ];
+    final text = '$title\n\n$notes';
+    if (links.isEmpty) return (text: text, format: TextFormats.plain);
+    return (
+      text: [
+        Markdown.escape(text),
+        '',
+        Markdown.escape(heading),
+        ...links,
+      ].join('\n'),
+      format: TextFormats.markdown,
+    );
+  }
+
+  /// "• " and the link of one line of [guideKey]'s, or null when it is
+  /// none.
+  static String? _guideLink(String line) {
+    final space = line.indexOf(' ');
+    if (space <= 0) return null;
+    final target = line.substring(0, space);
+    final label = line.substring(space + 1);
+    final hash = target.indexOf('#');
+    if (hash <= 0 || hash == target.length - 1 || label.isEmpty) return null;
+    final link = AppLink(
+      AppLinkKind.guide,
+      target.substring(0, hash),
+      target.substring(hash + 1),
+    );
+    return '• ${Markdown.link('', 0, 0, link.url, label: label).text}';
+  }
 
   /// The [index]th Line of the Quick start, from 0.
   static String quickStartLineId(String person, int index) =>
@@ -102,13 +163,22 @@ class HelpNotes {
         if (_made(persons, (p) => whatsNewId(p, v))) continue;
         final notes = whatsNew[v];
         if (notes == null) continue;
-        final text = notes[language] ?? notes['en'];
+        // The links in the language the notes are taken in.
+        final lang = notes.containsKey(language) ? language : 'en';
+        final text = notes[lang];
         if (text == null) continue;
+        final note = whatsNewText(
+          texts.whatsNewTitle(v),
+          text,
+          notes[guideKey(lang)],
+          texts.whatsNewGuide,
+        );
         _note(
           whatsNewId(person, v),
           areaFor(),
-          '${texts.whatsNewTitle(v)}\n\n$text',
+          note.text,
           const [],
+          format: note.format,
         );
         made.add(whatsNewId(person, v));
       }
@@ -340,8 +410,14 @@ class HelpNotes {
   }
 
   /// Writes the Note [id] with [text] and [photos], filed into [area],
-  /// with no Nudge, plain.
-  void _note(String id, String area, String text, List<Uint8List> photos) {
+  /// with no Nudge, plain unless [format] says otherwise.
+  void _note(
+    String id,
+    String area,
+    String text,
+    List<Uint8List> photos, {
+    String format = TextFormats.plain,
+  }) {
     final now = store.clock().toUtc();
     final hashes = [for (final bytes in photos) store.putPhoto(bytes)];
     store.append(id, NoteKeys.type, NoteKeys.typeNote, date: now);
@@ -349,7 +425,7 @@ class HelpNotes {
     store.append(
       id,
       NoteKeys.text,
-      StoredText.of(TextFormats.plain, text).encode(),
+      StoredText.of(format, text).encode(),
       date: now,
     );
     store.append(id, NoteKeys.place, area, date: now);

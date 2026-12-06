@@ -88,8 +88,8 @@
           "entity": "note:help-00000000000000000000000000000001-whats-new-0.5.0",
           "kind": "captured",
           "before": null,
-          "after": "What's new in 0.5.0\n\nAdded\n• More.",
-          "format": "plain",
+          "after": "What's new in 0.5.0\n\nAdded\n• More.\n\nIn the guide\n• [See your family calendar on the Agenda](oldbrainfix://guide/calendar-apps#see-your-family-calendar-on-the-agenda)\n• [Use \\[your\\] calendar](oldbrainfix://guide/routines-and-agenda#use-your-calendar)",
+          "format": "markdown",
           "by": "Ada",
           "mayUse": false
         }

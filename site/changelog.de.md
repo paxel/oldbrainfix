@@ -4,6 +4,10 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 ## [1.1.0]
 
+### Neu
+
+- Die Kalenderseite auf dem Handy und Exportieren auf dem Desktop erklären sich mit einem Tipp, und „Neu in …“ verlinkt Neues mit der Anleitung. ([obf-1248](https://github.com/paxel/oldbrainfix/issues/560))
+
 ## [1.0.1] - 2026-12-06
 
 ### Neu

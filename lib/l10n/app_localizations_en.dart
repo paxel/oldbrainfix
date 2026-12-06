@@ -6437,6 +6437,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get helpWhatsNewGuide => 'In the guide';
+
+  @override
   String get exportAsPack => 'Export as Pack…';
 
   @override
@@ -7650,6 +7653,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotSettingsPasswords =>
       'Here your Logins fill passwords in other apps, and sites save passkeys in them.';
+
+  @override
+  String get spotCalendarAgenda =>
+      'Shows your calendar\'s appointments among your Routines on the Agenda.';
 
   @override
   String get editorUndo => 'Undo';

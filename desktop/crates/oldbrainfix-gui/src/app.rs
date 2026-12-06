@@ -4648,6 +4648,7 @@ impl App {
                 Selection::Agenda if self.agenda_waiting() => return None,
                 Selection::Agenda => spotlight::AGENDA,
                 Selection::Unsorted => spotlight::UNSORTED,
+                Selection::AllRoutines => spotlight::ALL_ROUTINES,
                 Selection::Place(id) => return Some((spotlight::LIST, id.clone())),
                 _ => return None,
             },

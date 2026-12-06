@@ -298,6 +298,11 @@ jobs:
           done
           [ "$analysed" -gt 0 ] || { echo "no CodeQL analysis on any branch that holds $sha" >&2; exit 1; }
           [ "$blocking" -eq 0 ] || { echo "$blocking open high or critical code-scanning alerts" >&2; exit 1; }
+      # Every Added entry of the changelog's current version has its tip
+      # on the phone and the desktop and its box in the guide, which the
+      # apps' What's new links (obf-1248, ADR 0070).
+      - name: Every new feature has its tips and its guide box
+        run: python3 tool/feature_help_check.py
       # Play and F-Droid take What's new from the store kit's record; a
       # tag without it would ship with none.
       # A dry run before the store kit has written the notes checks
@@ -394,10 +399,10 @@ jobs:
       - name: Site — unit tests
         if: env.TESTED_BEFORE_MERGE != 'true'
         run: node --test "tool/site/*.test.js"
-      - name: What's-new, alarm sound, OSV gate, coverage floor, whisper pin, App Store listing, iPhone icon, tested tree, Sonar gate, glibc ceiling and changelog check tools — unit tests
+      - name: What's-new, alarm sound, OSV gate, coverage floor, whisper pin, App Store listing, iPhone icon, tested tree, Sonar gate, glibc ceiling, changelog check and feature help check tools — unit tests
         if: env.TESTED_BEFORE_MERGE != 'true'
         working-directory: tool
-        run: python3 -m unittest test_whats_new test_alarm_sound test_osv_gate test_coverage_floor test_whisper_pin test_appstore_listing test_ios_icon test_tested_tree test_sonar_gate test_glibc_ceiling test_changelog_check
+        run: python3 -m unittest test_whats_new test_alarm_sound test_osv_gate test_coverage_floor test_whisper_pin test_appstore_listing test_ios_icon test_tested_tree test_sonar_gate test_glibc_ceiling test_changelog_check test_feature_help_check
       # Coverage floors (#232): the Dart core and the Flutter app below
       # their floor in tool/coverage-floors.txt stop the release. A floor
       # that rose is raised there on the runner only; raise it with a

@@ -14,6 +14,7 @@ import 'l10n.dart';
 import 'look.dart';
 import 'page_bar.dart';
 import 'settings_screen.dart';
+import 'spotlight.dart';
 import 'system_bars.dart';
 import 'tap_mark.dart';
 
@@ -60,7 +61,10 @@ class CalendarScreen extends StatelessWidget {
               child: ContextSwitch(store: store, kind: ContextKind.calendar),
             ),
           if (AppointmentScope.of(context).available)
-            AgendaCalendarSwitch(store: store),
+            Spotlight(
+              id: 'calendar-agenda',
+              child: AgendaCalendarSwitch(store: store),
+            ),
           if (mirror != null && mirror.platform.available) ...[
             SettingsHeading(t.calendarWriteHeading),
             MirrorSwitch(mirror: mirror),

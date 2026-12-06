@@ -194,6 +194,7 @@ pub fn make_due(store: &Store, t: &L10n, version: &str, fresh: bool) -> Result<V
     let texts = HelpTexts {
         area_name: t.help_area_name().to_string(),
         whats_new_title: Box::new(|v| t.help_whats_new_title(v)),
+        whats_new_guide: t.help_whats_new_guide().to_string(),
     };
     HelpNotes::new(store).make_due(
         version,

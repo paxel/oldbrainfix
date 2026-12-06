@@ -15,11 +15,20 @@ writes `assets/help/whats_new.json`, every release after 0.3.1 with its
 English and German notes, which both apps bundle. With `--require` it
 fails when that version has no notes, as the tag pipeline runs it, so no
 release ships without its What's new.
+
+Beside a version's notes the bundle holds, under `guide:<lang>`, its
+links to the guide (obf-1248, ADR 0070): one line per box whose
+`data-tickets` hold the ticket of an Added entry of that version, as
+tool/feature_help_check.py requires them, `<page>#<anchor> <heading>`.
+Both cores make that version's What's new a formatted Note with the
+links under "In the guide"; the stores' text stays the notes alone.
 """
 import json
 import os
 import re
 import sys
+
+from feature_help_check import added_entries, guide_boxes, tickets_of
 
 LIMIT = 500
 
@@ -70,9 +79,44 @@ BUNDLE = os.path.join(ROOT, "assets", "help", "whats_new.json")
 NOTES_FILE = re.compile(r"^release-notes-(\d+)\.(\d+)\.(\d+)\.md$")
 
 
-def bundle(docs):
+# Where a version's Added entries are: the current one, the released.
+CHANGELOGS = ("CHANGELOG.md", "OLDER_CHANGES.md")
+
+
+def guide_key(lang):
+    """The key of a version's links to the guide in `lang`, as both
+    cores' `guideKey` reads it."""
+    return f"guide:{lang}"
+
+
+def guide_links(root, version, lang):
+    """A line "<page>#<anchor> <heading>" for each box of the guide in
+    `lang` that carries a ticket of an Added entry of `version`, in the
+    entries' order, each box once."""
+    lines = []
+    for name in CHANGELOGS:
+        path = os.path.join(root, name)
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                lines += list(section(version, f.readlines()))
+    tickets = [t for entry in added_entries(lines) for t in tickets_of(entry)]
+    if not tickets:
+        return []
+    boxes = guide_boxes(root, lang)
+    links = []
+    for ticket in tickets:
+        for held, page, anchor, heading in boxes:
+            link = f"{page}#{anchor} {heading}"
+            if held == ticket and link not in links:
+                links.append(link)
+    return links
+
+
+def bundle(docs, root=None):
     """Every release after SINCE in the folder `docs`, by version, with
-    its notes by language; ValueError when one lacks a language."""
+    its notes by language; ValueError when one lacks a language. With
+    `root`, the repository, each version also holds its links to the
+    guide's boxes of its Added entries, by language ([guide_key])."""
     found = {}
     for name in os.listdir(docs):
         m = NOTES_FILE.match(name)
@@ -85,6 +129,11 @@ def bundle(docs):
             found[version] = {lang: whats_new(lang, lines) for lang in LANGS}
         except ValueError as e:
             raise ValueError(f"{name}: {e}") from e
+        if root is not None:
+            for lang in LANGS:
+                links = guide_links(root, version, lang)
+                if links:
+                    found[version][guide_key(lang)] = "\n".join(links)
     return found
 
 
@@ -93,9 +142,9 @@ def bundle_text(found):
     return json.dumps(found, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
 
 
-def write_bundle(require=None, docs=None, out=BUNDLE):
-    docs = docs or os.path.join(ROOT, "docs")
-    found = bundle(docs)
+def write_bundle(require=None, docs=None, out=BUNDLE, root=ROOT):
+    docs = docs or os.path.join(root, "docs")
+    found = bundle(docs, root)
     if require is not None and require not in found:
         raise ValueError(
             f"no What's new for {require}: docs/release-notes-{require}.md "

@@ -1208,8 +1208,9 @@ final _scenarios = <Scenario>[
         'Area "Old Brain Fix"; that What\'s new deleted, with no version '
         'recorded, an update makes the What\'s new of 0.4.0 in English and '
         'nothing deleted again; the Area deleted, an update to 0.5.0 makes '
-        'it again with its What\'s new. `help.json` holds the ids each step '
-        'made.',
+        'it again with its What\'s new, formatted, its notes escaped and its '
+        'links to the guide under "In the guide" (obf-1248). `help.json` '
+        'holds the ids each step made.',
     build: (store) {
       store.applyProfileDefaults(name: 'Ada');
       final help = HelpNotes(store);
@@ -6523,13 +6524,26 @@ Map<String, Object?> _helpAliasProfile() {
 final _helpEnglish = HelpTexts(
   areaName: 'Old Brain Fix',
   whatsNewTitle: (v) => "What's new in $v",
+  whatsNewGuide: 'In the guide',
 );
 final _helpGerman = HelpTexts(
   areaName: 'Old Brain Fix',
   whatsNewTitle: (v) => 'Neu in $v',
+  whatsNewGuide: 'In der Anleitung',
 );
 const _helpBundle = {
-  '0.5.0': {'en': 'Added\n• More.', 'de': 'Neu\n• Mehr.'},
+  '0.5.0': {
+    'en': 'Added\n• More.',
+    'de': 'Neu\n• Mehr.',
+    // Its links to the guide (obf-1248): 0.5.0's What's new is formatted.
+    'guide:en':
+        'calendar-apps#see-your-family-calendar-on-the-agenda See your '
+        'family calendar on the Agenda\n'
+        'routines-and-agenda#use-your-calendar Use [your] calendar',
+    'guide:de':
+        'calendar-apps#deinen-familienkalender-in-der-agenda-sehen Deinen '
+        'Familienkalender in der Agenda sehen',
+  },
   '0.4.0': {'en': 'Added\n• Help Notes.', 'de': 'Neu\n• Hilfe-Notizen.'},
   '0.4.1': {'en': 'Fixed\n• A thing.', 'de': 'Behoben\n• Eine Sache.'},
 };

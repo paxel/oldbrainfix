@@ -71,12 +71,16 @@ pub const UNSORTED: &str = "unsorted";
 pub const ROUTINE_EDITOR: &str = "routineEditor";
 /// The Settings.
 pub const SETTINGS: &str = "settings";
+/// All Routines and Reminders, in the window with nothing over it.
+pub const ALL_ROUTINES: &str = "allRoutines";
 
 /// Every screen's tips, in the order each tour shows them. A ticket that
 /// adds something to a screen adds its tip to that screen's list here
 /// (and its sentence to `desktop/l10n/desktop_*.arb`), and never adds it
 /// to [`BEFORE_070`]: a Device that had the screen before then shows it
-/// the new tip alone.
+/// the new tip alone. The tip of a changelog's Added entry has
+/// `// tip for obf-NNNN` above it, the entry's ticket, which
+/// `tool/feature_help_check.py` looks for (obf-1248, ADR 0070).
 pub const MANIFEST: &[Screen] = &[
     Screen {
         id: AGENDA,
@@ -346,6 +350,17 @@ pub const MANIFEST: &[Screen] = &[
                 id: "settings-tips-switch",
                 anchor: "settings-tips-switch",
                 text: L10n::spot_settings_tips_switch,
+            },
+        ],
+    },
+    Screen {
+        id: ALL_ROUTINES,
+        tips: &[
+            // tip for obf-1248: Export, the desktop's way into a calendar.
+            Tip {
+                id: "all-routines-export",
+                anchor: "export-calendar",
+                text: L10n::spot_desk_all_routines_export,
             },
         ],
     },

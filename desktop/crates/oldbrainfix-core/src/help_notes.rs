@@ -13,8 +13,10 @@ use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use crate::Result;
+use crate::app_link::AppLink;
 use crate::checklists;
 use crate::entry::dart_iso;
+use crate::markdown;
 use crate::notes::{Notes, keys as note_keys};
 use crate::places::{Places, keys as place_keys};
 use crate::profile::OwnProfile;
@@ -45,6 +47,9 @@ pub struct HelpTexts<'a> {
     pub area_name: String,
     /// The title of a What's new Note for a version.
     pub whats_new_title: Box<dyn Fn(&str) -> String + 'a>,
+    /// The heading over a What's new's links to the guide, "In the
+    /// guide" (obf-1248).
+    pub whats_new_guide: String,
 }
 
 /// The Area every help Note of the person `person` is filed into.
@@ -62,6 +67,60 @@ pub fn icons_id(person: &str) -> String {
 
 pub fn whats_new_id(person: &str, version: &str) -> String {
     format!("note:help-{person}-whats-new-{version}")
+}
+
+/// The key of a version's links to the guide in `language` beside its
+/// notes in the bundled What's new (obf-1248, ADR 0070), as the Dart
+/// core's `HelpNotes.guideKey`: one link a line, the page and the box's
+/// anchor, `calendar-apps#use-it`, a space, then the box's heading. An
+/// app that knows no such key reads only the notes.
+pub fn guide_key(language: &str) -> String {
+    format!("guide:{language}")
+}
+
+/// The text and format of a What's new titled `title` with `notes`, as
+/// the Dart core's `HelpNotes.whatsNewText`: plain, the title, a blank
+/// line and the notes, as from #180. With links to the guide in `guide`
+/// ([`guide_key`]) it is formatted (obf-1248): the same escaped, so it
+/// reads as before, a blank line, `heading` and a line "• " and a link
+/// per box.
+pub fn whats_new_text(
+    title: &str,
+    notes: &str,
+    guide: Option<&str>,
+    heading: &str,
+) -> (String, &'static str) {
+    let links: Vec<String> = guide
+        .unwrap_or_default()
+        .split('\n')
+        .filter_map(guide_link)
+        .collect();
+    let text = format!("{title}\n\n{notes}");
+    if links.is_empty() {
+        return (text, text_format::PLAIN);
+    }
+    let mut lines = vec![
+        markdown::escape(&text),
+        String::new(),
+        markdown::escape(heading),
+    ];
+    lines.extend(links);
+    (lines.join("\n"), text_format::MARKDOWN)
+}
+
+/// "• " and the link of one line of [`guide_key`]'s, or `None` when it
+/// is none.
+fn guide_link(line: &str) -> Option<String> {
+    let (target, label) = line.split_once(' ')?;
+    let (page, anchor) = target.split_once('#')?;
+    if page.is_empty() || anchor.is_empty() || label.is_empty() {
+        return None;
+    }
+    let url = AppLink::Guide(Some(page.to_string()), Some(anchor.to_string())).url();
+    Some(format!(
+        "• {}",
+        markdown::link_labelled("", 0, 0, &url, Some(label)).text
+    ))
 }
 
 /// The `index`th Line of the Quick start, from 0.
@@ -201,12 +260,23 @@ impl<'a> HelpNotes<'a> {
                 let Some(notes) = whats_new.get(v) else {
                     continue;
                 };
-                let Some(text) = notes.get(language).or_else(|| notes.get("en")) else {
+                // The links in the language the notes are taken in.
+                let lang = if notes.contains_key(language) {
+                    language
+                } else {
+                    "en"
+                };
+                let Some(text) = notes.get(lang) else {
                     continue;
                 };
                 let into = self.area_once(&mut area, &person, &persons, &texts.area_name)?;
-                let text = format!("{}\n\n{text}", (texts.whats_new_title)(v));
-                self.note(&whats_new_id(&person, v), &into, &text, &[])?;
+                let (text, format) = whats_new_text(
+                    &(texts.whats_new_title)(v),
+                    text,
+                    notes.get(&guide_key(lang)).map(String::as_str),
+                    &texts.whats_new_guide,
+                );
+                self.note(&whats_new_id(&person, v), &into, &text, format, &[])?;
                 made.push(whats_new_id(&person, v));
             }
             s.set_local_setting(VERSION_SETTING, &stamp(version, last.as_deref(), whats_new))?;
@@ -498,8 +568,8 @@ impl<'a> HelpNotes<'a> {
     }
 
     /// Writes the Note `id` with `text` and `photos`, filed into `area`,
-    /// with no Nudge, plain.
-    fn note(&self, id: &str, area: &str, text: &str, photos: &[&[u8]]) -> Result<()> {
+    /// with no Nudge, in `format`.
+    fn note(&self, id: &str, area: &str, text: &str, format: &str, photos: &[&[u8]]) -> Result<()> {
         let s = self.store;
         let now = s.now();
         let at = Some(now);
@@ -509,7 +579,7 @@ impl<'a> HelpNotes<'a> {
             .collect::<Result<Vec<_>>>()?;
         s.append(id, note_keys::TYPE, Some(note_keys::TYPE_NOTE), at)?;
         s.append(id, note_keys::CAPTURED, Some(&dart_iso(now)), at)?;
-        let text = StoredText::of(text_format::PLAIN, text, text_format::VERSION).encode();
+        let text = StoredText::of(format, text, text_format::VERSION).encode();
         s.append(id, note_keys::TEXT, Some(&text), at)?;
         s.append(id, note_keys::PLACE, Some(area), at)?;
         for hash in &hashes {

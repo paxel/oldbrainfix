@@ -6,12 +6,14 @@ import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/agenda_reader.dart';
 import 'package:oldbrainfix/src/app.dart';
+import 'package:oldbrainfix/src/appointments.dart';
 import 'package:oldbrainfix/src/routine_editor_screen.dart'
     show deviceWallClock;
 import 'package:oldbrainfix/src/spotlight.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_alarms.dart';
+import 'fake_appointments.dart';
 import 'fake_profile.dart';
 import 'open_settings.dart';
 
@@ -31,6 +33,11 @@ const _new100 = {
   'areas': ['areas-favourites', 'areas-grooming'],
   'selection': ['selection-all'],
   'settings': ['settings-passwords'],
+};
+
+/// The tips of 1.1.0's new things: never in [before070] either.
+const _new110 = {
+  'calendar': ['calendar-agenda'],
 };
 
 Set<String> _seen(Store store, String screen) => {
@@ -113,6 +120,7 @@ void main() {
       for (final MapEntry(key: screen, value: ids) in {
         ..._new070,
         ..._new100,
+        ..._new110,
       }.entries) {
         for (final id in ids) {
           expect(spotlightScreenOf(id), screen, reason: id);
@@ -676,6 +684,7 @@ void main() {
       WidgetTester tester, {
       bool spotlights = true,
       AgendaReader? reader,
+      AppointmentSource appointments = const NoAppointments(),
     }) async {
       tester.platformDispatcher.localesTestValue = [const Locale('en')];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
@@ -686,6 +695,7 @@ void main() {
           profile: FakeProfilePlatform(name: 'Pixel'),
           spotlights: spotlights,
           agendaReader: reader ?? const InlineAgendaReader(),
+          appointments: appointments,
         ),
       );
       await tester.pumpAndSettle();
@@ -709,6 +719,25 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('spotNext')));
       await tester.pumpAndSettle();
       expect(find.byType(SpotlightTip), findsNothing);
+    });
+
+    testWidgets('the Calendar page explains its switch for the Agenda\'s '
+        'appointments (obf-1248)', (tester) async {
+      store.starterSetOffered = true;
+      seedSpotlights(store, firstStartDue: false);
+      markAllSpotlightsSeen(store);
+      store.removeLocalSetting(spotlightKey('calendar'));
+      await start(tester, appointments: FakeAppointments());
+      await tester.tap(find.byKey(const ValueKey('monthCalendar')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('calendarPage')));
+      await tester.pumpAndSettle();
+      expect(find.text(en.spotCalendarAgenda), findsOneWidget);
+      expect(find.text(en.spotDone), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('spotNext')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SpotlightTip), findsNothing);
+      expect(_seen(store, 'calendar'), {'calendar-agenda'});
     });
 
     testWidgets('an updated Device sees Favourites and Grooming explained '
