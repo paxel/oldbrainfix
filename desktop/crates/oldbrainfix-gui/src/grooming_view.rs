@@ -10,9 +10,12 @@
 //! (obf-1210) show as duplicates do, Do it merging them into one. Two
 //! Areas, or two Topics of one Area, of one name (obf-1221) show what
 //! each holds instead of Notes; Do it merges the second into the first,
-//! Turn round swaps the two, and Rename names one anew. A kind of group
-//! the core adds gets its words in the window ([`GroupShown`]); this
-//! page draws every kind alike.
+//! Turn round swaps the two, and Rename names one anew. The empty Areas
+//! and Topics (obf-1250) show a row each with a box, all ticked at first;
+//! a click on a row's name shows the place, and Do it deletes the ticked
+//! ones once asked, greyed while none is. A kind of group the core adds gets its
+//! words in the window ([`GroupShown`]); this page draws every kind
+//! alike.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -29,6 +32,7 @@ use crate::folder_import::ImportStore;
 use crate::icons;
 use crate::l10n::L10n;
 use crate::schedule_text::month_short;
+use crate::spotlight;
 use crate::theme::{self, Tones};
 
 /// What a search ended with: its groups, `None` once it was stopped, or
@@ -84,6 +88,9 @@ pub struct GroomingPlace {
     /// The keys of the groups of places of one name turned round: the
     /// one kept is merged into the other.
     turned: HashSet<String>,
+    /// The empty places (obf-1250) whose box was unticked: Do it keeps
+    /// them.
+    unticked: HashSet<String>,
 }
 
 impl GroomingPlace {
@@ -191,6 +198,11 @@ impl GroomingPlace {
         Some(groups.remove(at))
     }
 
+    /// The group `key` names among those shown; `None` where none is.
+    pub fn group(&self, key: &str) -> Option<&GroomingGroup> {
+        self.groups().iter().find(|g| group_key(g) == key)
+    }
+
     /// Later: hides the group `key` names until the place shows again.
     pub fn put_off(&mut self, key: &str) {
         if self.take(key).is_some() {
@@ -210,12 +222,14 @@ impl GroomingPlace {
         self.put_off = false;
         self.holds.clear();
         self.turned.clear();
+        self.unticked.clear();
     }
 
     /// The groups of places of one name in `store` that no longer clash,
     /// as one was merged, renamed or deleted, go; what the others hold
-    /// is read anew. As the phone's `_settle`. Read wrong, what shows
-    /// stays as it was.
+    /// is read anew. An empty place gone meanwhile (obf-1250), as one
+    /// merged, leaves its row, and the group goes with its last. As the
+    /// phone's `_settle`. Read wrong, what shows stays as it was.
     pub fn settle(&mut self, store: &Store) -> oldbrainfix_core::Result<()> {
         let State::Found(groups) = &self.state else {
             return Ok(());
@@ -227,6 +241,17 @@ impl GroomingPlace {
                 && !clashes(&places, s)?
             {
                 gone.push(at);
+            }
+        }
+        let mut vanished = HashSet::new();
+        for group in groups {
+            let GroomingGroup::EmptyPlaces { places: ids } = group else {
+                continue;
+            };
+            for id in ids {
+                if places.area_by_id(id)?.is_none() && places.topic_by_id(id)?.is_none() {
+                    vanished.insert(id.clone());
+                }
             }
         }
         let notes = Notes::new(store);
@@ -262,6 +287,14 @@ impl GroomingPlace {
                 at += 1;
                 !gone.contains(&(at - 1))
             });
+            for group in groups.iter_mut() {
+                if let GroomingGroup::EmptyPlaces { places: ids } = group {
+                    ids.retain(|id| !vanished.contains(id));
+                }
+            }
+            groups.retain(
+                |g| !matches!(g, GroomingGroup::EmptyPlaces { places } if places.is_empty()),
+            );
         }
         self.holds = holds;
         Ok(())
@@ -277,6 +310,19 @@ impl GroomingPlace {
         if !self.turned.remove(key) {
             self.turned.insert(key.to_string());
         }
+    }
+
+    /// Ticks the box of the empty place `id`, or unticks it.
+    pub fn tick(&mut self, id: &str) {
+        if !self.unticked.remove(id) {
+            self.unticked.insert(id.to_string());
+        }
+    }
+
+    /// Whether the box of the empty place `id` is ticked: each is at
+    /// first.
+    pub fn ticked(&self, id: &str) -> bool {
+        !self.unticked.contains(id)
     }
 
     /// The two places of one name of `same` as shown: the one merged
@@ -326,7 +372,8 @@ fn search(store: &Store, wall: &WallClock, stop: &dyn Fn() -> bool) -> Found {
 
 /// What names the group `group` among those shown: the Note a group of
 /// duplicates, of older versions or of one subject keeps, the kind of
-/// junk, the import Area.
+/// junk, the import Area; the empty places, one group at most, by their
+/// kind alone.
 pub fn group_key(group: &GroomingGroup) -> String {
     match group {
         GroomingGroup::Duplicates(d) => format!("duplicates:{}", d.keep),
@@ -335,6 +382,7 @@ pub fn group_key(group: &GroomingGroup) -> String {
         GroomingGroup::OlderVersions(v) => format!("olderVersions:{}", v.keep),
         GroomingGroup::OneSubject(o) => format!("oneSubject:{}", o.keep),
         GroomingGroup::SameName(s) => same_key(s),
+        GroomingGroup::EmptyPlaces { .. } => "emptyPlaces".to_string(),
     }
 }
 
@@ -368,17 +416,35 @@ pub struct NoteShown {
     pub icon: Option<(char, Color32)>,
 }
 
+/// An empty place (obf-1250) as its row shows it: an Area by its mark
+/// and name, with `under` saying when its Topics go with it; a Topic
+/// named with its Area, as Favourites names it; and whether its box is
+/// ticked.
+pub struct PlaceShown {
+    pub id: String,
+    pub name: String,
+    pub under: Option<String>,
+    pub icon: Option<(char, Color32)>,
+    pub ticked: bool,
+}
+
 /// A group as it shows: what names it, what Do it does, and its Notes.
 pub struct GroupShown {
     pub key: String,
     pub proposal: String,
+    /// The tip its first line carries, by its anchor's name.
+    pub spot: Option<&'static str>,
     /// Under the proposal: for places of one name (obf-1221), what Do it
     /// does or that they cannot be merged, then what each holds.
     pub lines: Vec<String>,
     pub notes: Vec<NoteShown>,
+    /// The empty places' rows (obf-1250), each with its box.
+    pub places: Vec<PlaceShown>,
     /// Whether it has Do it: not for places of one name that may not be
     /// merged.
     pub do_it: bool,
+    /// Whether Do it may be clicked now: greyed while no box is ticked.
+    pub may_do: bool,
     /// Whether it has Turn round.
     pub turn: bool,
     /// Rename's words and the place it renames, where it has Rename.
@@ -391,9 +457,12 @@ impl GroupShown {
         GroupShown {
             key: String::new(),
             proposal: String::new(),
+            spot: None,
             lines: Vec::new(),
             notes: Vec::new(),
+            places: Vec::new(),
             do_it: true,
+            may_do: true,
             turn: false,
             rename: None,
         }
@@ -421,6 +490,13 @@ pub enum GroomingAsked {
     Turn(String),
     /// Renames the Area or Topic with this id.
     Rename(String),
+    /// Ticks or unticks the box of the empty place with this id.
+    Tick(String),
+    /// Shows the Area or Topic with this id.
+    OpenPlace(String),
+    /// Deletes the ticked empty places of the group with this key, once
+    /// the question asked by its Do it is answered Delete (obf-1250).
+    Delete(String),
 }
 
 /// The place Grooming: its heading, then "Searching…", the groups, or
@@ -473,16 +549,19 @@ pub fn page(
     });
 }
 
-/// One group on its card: what Do it does, its lines, its Notes, then
-/// Later, Rename, Turn round and Do it, those it has.
+/// One group on its card: what Do it does, its lines, its Notes or
+/// places, then Later, Rename, Turn round and Do it, those it has.
 fn group_card(ui: &mut Ui, t: &L10n, group: &GroupShown, asked: &mut Vec<GroomingAsked>) {
     let text = ui.visuals().text_color();
     ui.add_space(4.0);
-    ui.label(
+    let first = ui.label(
         RichText::new(&group.proposal)
             .size(theme::content(ui, 16.0))
             .color(text),
     );
+    if let Some(spot) = group.spot {
+        spotlight::anchor(ui, spot, first.rect);
+    }
     for line in &group.lines {
         ui.add_space(2.0);
         ui.label(
@@ -494,6 +573,10 @@ fn group_card(ui: &mut Ui, t: &L10n, group: &GroupShown, asked: &mut Vec<Groomin
     for note in &group.notes {
         ui.add_space(4.0);
         note_row(ui, note, asked);
+    }
+    for place in &group.places {
+        ui.add_space(4.0);
+        place_row(ui, place, asked);
     }
     ui.add_space(6.0);
     // As the phone's: Later, Rename and Turn round text buttons, Do it
@@ -521,8 +604,8 @@ fn group_card(ui: &mut Ui, t: &L10n, group: &GroupShown, asked: &mut Vec<Groomin
         }
         if group.do_it {
             ui.add_space(8.0);
-            let doit = RichText::new(t.desk_grooming_do_it()).color(text);
-            if ui.button(doit).clicked() {
+            let doit = egui::Button::new(RichText::new(t.desk_grooming_do_it()).color(text));
+            if ui.add_enabled(group.may_do, doit).clicked() {
                 asked.push(GroomingAsked::DoIt(group.key.clone()));
             }
         }
@@ -561,4 +644,50 @@ fn note_row(ui: &mut Ui, note: &NoteShown, asked: &mut Vec<GroomingAsked>) {
     if open.clicked() {
         asked.push(GroomingAsked::Open(note.id.clone()));
     }
+}
+
+/// An empty place of a group (obf-1250): its box, which alone ticks it,
+/// then its mark and name with what goes with it under it; a click on
+/// the name shows the place.
+fn place_row(ui: &mut Ui, place: &PlaceShown, asked: &mut Vec<GroomingAsked>) {
+    let text = ui.visuals().text_color();
+    let weak = ui.visuals().weak_text_color();
+    ui.horizontal(|ui| {
+        let mut ticked = place.ticked;
+        let tick = ui.add(egui::Checkbox::without_text(&mut ticked));
+        // Named for a screen reader, as the box has no words of its own.
+        tick.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, ticked, &place.name));
+        if tick.clicked() {
+            asked.push(GroomingAsked::Tick(place.id.clone()));
+        }
+        // Only the name opens it, never the box beside it.
+        let line = ui.horizontal(|ui| {
+            match place.icon {
+                Some((icon, colour)) => icons::show(ui, icon, 18.0, colour),
+                None => {
+                    ui.add_space(18.0);
+                }
+            }
+            ui.vertical(|ui| {
+                let name = RichText::new(&place.name)
+                    .size(theme::content(ui, 15.0))
+                    .color(text);
+                ui.add(egui::Label::new(name).truncate());
+                if let Some(under) = &place.under {
+                    ui.label(RichText::new(under).small().color(weak));
+                }
+            });
+        });
+        let open = ui
+            .interact(
+                line.response.rect,
+                Id::unique(("grooming place", &place.id)),
+                Sense::click(),
+            )
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
+        open.widget_info(|| WidgetInfo::labeled(Role::Button, true, &place.name));
+        if open.clicked() {
+            asked.push(GroomingAsked::OpenPlace(place.id.clone()));
+        }
+    });
 }

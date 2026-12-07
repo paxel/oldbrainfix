@@ -135,6 +135,12 @@ pub const AREA_ICONS: [&str; 60] = [
 /// The start of the id of a help Area ([`crate::HelpNotes`]).
 const HELP_AREA: &str = "area:help-";
 
+/// Whether `id` is a help Area's (obf-1250): one person's or one of its
+/// aliases ([`crate::HelpNotes`]), as the Dart core's `Places.isHelpArea`.
+pub fn is_help_area(id: &str) -> bool {
+    id.starts_with(HELP_AREA)
+}
+
 /// The id every Device plants the starter place `slug` of `ty` under.
 pub fn starter_id(ty: &str, slug: &str) -> String {
     format!("{ty}:starter-{slug}")

@@ -161,6 +161,9 @@ struct Texts {
     pack_stretch: &'static str,
     /// The desktop app (#178): a text kept from the command line.
     typed: &'static str,
+    /// An empty Topic of the Household, as Grooming offers it
+    /// (obf-1250).
+    garden: &'static str,
 }
 
 const EN: Texts = Texts {
@@ -230,6 +233,7 @@ const EN: Texts = Texts {
     pack_list: "Race day\nShoes\nStart number\nWater",
     pack_stretch: "Stretch after running",
     typed: "buy milk",
+    garden: "Garden",
 };
 
 const DE: Texts = Texts {
@@ -305,6 +309,7 @@ const DE: Texts = Texts {
     pack_list: "Lauftag\nSchuhe\nStartnummer\nWasser",
     pack_stretch: "Nach dem Laufen dehnen",
     typed: "Milch kaufen",
+    garden: "Garten",
 };
 
 /// A store with a few days of a household's and a job's Notes and
@@ -1098,6 +1103,27 @@ fn all_guide_frames() -> TestResult {
             problems.extend(match_frame(
                 &mut harness,
                 &box_frame("capture-and-sort", "grooming"),
+            )?);
+            // Empty Areas and Topics (obf-1250): Health planted with its
+            // Doctor and never used, and the Household's Garden, each a
+            // ticked row.
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                let places = Places::new(store);
+                places.plant_starter_set(&["health", "doctor"])?;
+                let household = places
+                    .areas()?
+                    .into_iter()
+                    .find(|a| a.name == texts.household);
+                if let Some(household) = household {
+                    places.add_topic(&household.id, texts.garden)?;
+                }
+                Ok(())
+            })?;
+            harness.state_mut().select(Selection::Grooming);
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("capture-and-sort", "empty-places"),
             )?);
             // An AI Task that fixed a typo and filed two Unsorted Notes
             // into the Household waits for its review: since before the

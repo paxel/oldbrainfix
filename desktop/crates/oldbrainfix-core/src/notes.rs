@@ -2723,6 +2723,20 @@ impl<'a> Notes<'a> {
             .collect())
     }
 
+    /// The places some Note not in the trash names as its place, merged
+    /// ones too, of any writer (obf-1250): those Grooming never offers as
+    /// empty. Told from the fields of one pass, without making a Note, as
+    /// the Dart core's `placesHeld`.
+    pub fn places_held(&self) -> Result<HashSet<String>> {
+        let pass = Pass::read(self.store)?;
+        Ok(pass
+            .notes
+            .values()
+            .filter(|f| f.get(keys::CAPTURED).is_some() && f.get(keys::TRASHED).is_none())
+            .filter_map(|f| f.get(keys::PLACE).map(str::to_string))
+            .collect())
+    }
+
     /// How many Notes [`Notes::inside`] lists for `place_id`: worked out
     /// from the fields alone, without making a Note (obf-1093), as
     /// [`Notes::unsorted_count`] and the Dart core's `countInside`.

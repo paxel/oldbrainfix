@@ -1981,7 +1981,8 @@ Future<bool> fileNote(
 
 /// One Area or Topic as the browser lists it, for the place Favourites
 /// (obf-1208): an embossed row with [leading], [title] and [subtitle],
-/// a padlock while [locked].
+/// a padlock while [locked], and [trailing] where its menu would be, as
+/// the box of an empty place in Grooming (obf-1250).
 Widget placeRow({
   Key? key,
   required String title,
@@ -1989,6 +1990,7 @@ Widget placeRow({
   Widget? leading,
   required VoidCallback onTap,
   bool locked = false,
+  Widget? trailing,
 }) => _PlaceRow(
   key: key,
   title: title,
@@ -1996,7 +1998,7 @@ Widget placeRow({
   leading: leading,
   onTap: onTap,
   locked: locked,
-  menu: null,
+  menu: trailing,
 );
 
 /// [area]'s icon in its colour, as on its row in the Areas list.

@@ -327,13 +327,34 @@ const guideJson = r'''
       "1. Click Grooming above the Trash in the sidebar.",
       "2. Click Do it or Later on each group.",
       "More details:",
-      "Grooming finds six kinds of groups. Exact duplicates are Notes of the same Kind and text, with the same photos, recordings and files, the same Lines and, for a Login, every field the same, its password too, and without an Amend. The same text in one place on different days is a diary and no duplicate. Junk is an empty Note, one without text, recording, photo, file, Routine, Reminder, Frog, Line or Amend, and a Checklist with every Line checked; a Shopping List whose Lines are all struck is no junk, as its Lines come back. Each Area an Import made that still holds Notes is a group too, such as \"From Notes: 120 Notes since 3 Nov\". Notes of a Shared Area take no part.",
+      "Grooming finds seven kinds of groups; the empty Areas and Topics have a box of their own below. Exact duplicates are Notes of the same Kind and text, with the same photos, recordings and files, the same Lines and, for a Login, every field the same, its password too, and without an Amend. The same text in one place on different days is a diary and no duplicate. Junk is an empty Note, one without text, recording, photo, file, Routine, Reminder, Frog, Line or Amend, and a Checklist with every Line checked; a Shopping List whose Lines are all struck is no junk, as its Lines come back. Each Area an Import made that still holds Notes is a group too, such as \"From Notes: 120 Notes since 3 Nov\". Notes of a Shared Area take no part.",
       "Older versions are Notes of which one is named as a copy of another, such as \"Plan (conflicted copy)\", \"sync-conflict\", \"(1)\" or \"Copy\", or holds at least 80 % of the lines of another. Notes about the same subject have the same title or the same tags, only a few of them and no diary, or many rare words in common. Logins, Checklists, Shopping Lists, Tallies and Sessions take part in neither, and the app's own Conflicts are no older versions. Each group says why it was found.",
       "Two Areas, or two Topics of one Area, have one name when they differ only in case or in spaces at the ends; such a pair arrives by sync, a Shared Area, a Pack or an Import, as a name taken is refused where you give it. The first is the app's own Area \"Old Brain Fix\", else the one written first. Do it merges the second into the first: its Notes and Topics move there, a Topic of a name the first has merges into that one, and the second is gone; the first keeps its name, colour and icon. This cannot be undone. Two Areas are merged only when they are shared with the same Devices and roles, or with nobody, neither has an Area Lock and this Device manages both; otherwise the group only names the clash, and a new name for one tells them apart.",
       "Each group shows its Notes with their places and what Do it does. For duplicates Do it keeps one, a Note in a locked Area first, then the oldest, and moves the others to the Trash; their Routines and Reminders go to the one kept, and every App link to them then points at it. For junk Do it moves the Notes to the Trash. For older versions and one subject Do it merges the Notes into one, a Note in a locked Area first, then the newest, as Merge does: each becomes a Section of it, its Routines and Reminders show there, and every App link to them points at it. For an import Area Do it opens the Area, where you file its Notes; nothing is moved by itself. Notes moved to the Trash come back from it as any Note does. Later hides the group until you open Grooming again; a group shows again each time while it exists.",
       "Grooming searches only while it is open, saying \"Searching…\", and stops when you leave it; nothing runs for it in the background, and no count stands beside it. With nothing found it says \"Nothing to tidy up.\"",
       "On the phone, Grooming first asks for the fingerprint or PIN while a locked Area is closed, to search the locked Areas too; refused, it searches the open Areas only. A tap on a Note opens it, and what Do it moved to the trash is offered back at the top; after a merge the top says how many Notes were merged and offers to undo it. For two places of one name the group says what each holds; Turn round swaps the first and the second, except where the first is the app's own Area, and Rename the second asks for a new name for the second.",
       "On the desktop, which has no Area Locks, it asks nothing first. A click on a Note opens it in the Note dialog. After Do it the top of the window says how many Notes went, such as \"2 Notes moved to the Trash.\" or \"2 Notes merged into “Garden plan”.\"; Ctrl+Z or Edit ▸ Undo brings them back or undoes the Merge. For two places of one name the group says what each holds; Turn round swaps the first and the second, except where the first is the app's own Area, and Rename the second asks for a new name for the second. Merged or renamed apart, the group goes, with nothing said at the top and nothing to undo."
+     ]
+    },
+    {
+     "box": "delete-empty-areas-and-topics",
+     "lines": [
+      "## Delete empty Areas and Topics (oldbrainfix://guide/capture-and-sort#delete-empty-areas-and-topics)",
+      "Let Grooming delete the Areas and Topics that hold no Notes.",
+      "Phone:",
+      "1. Tap Search and browse on the Agenda.",
+      "2. Tap Grooming under Favourites.",
+      "3. Untick each Area or Topic you want to keep.",
+      "4. Tap Do it under the empty Areas and Topics.",
+      "5. Tap Delete.",
+      "Desktop:",
+      "1. Click Grooming above the Trash in the sidebar.",
+      "2. Untick each Area or Topic you want to keep.",
+      "3. Click Do it under the empty Areas and Topics.",
+      "4. Click Delete.",
+      "More details:",
+      "An Area or Topic is empty when no Note outside the trash is filed in it, and for an Area in none of its Topics either; a Note merged into another still counts. An empty Area is one row, and its Topics are deleted with it. A tap or click on a row's name opens the place. Grooming looks again before it deletes, so a place that got a Note meanwhile stays. A Note in the trash stays there and comes back Unsorted when you restore it.",
+      "The app's own Area \"Old Brain Fix\", the Area for people, a locked Area and a Shared Area you do not manage are never offered. Do it asks once, as deleting a place cannot be undone."
      ]
     },
     {
@@ -2950,13 +2971,34 @@ const guideJson = r'''
       "1. Klicke Aufräumen über dem Papierkorb in der Seitenleiste.",
       "2. Klicke Erledigen oder Später bei jeder Gruppe.",
       "Mehr Details:",
-      "Aufräumen findet sechs Arten von Gruppen. Genaue Doppel sind Notizen derselben Art und desselben Textes, mit denselben Fotos, Aufnahmen und Dateien, denselben Zeilen und bei einem Zugang jedem Feld gleich, auch dem Passwort, und ohne Ergänzung. Derselbe Text an einem Ort an verschiedenen Tagen ist ein Tagebuch und kein Doppel. Kram ist eine leere Notiz, eine ohne Text, Aufnahme, Foto, Datei, Routine, Erinnerung, Frosch, Zeile oder Ergänzung, und eine Checkliste mit jeder Zeile abgehakt; eine Einkaufsliste mit allen Zeilen durchgestrichen ist kein Kram, denn ihre Zeilen kommen wieder. Jeder Bereich, den ein Import gemacht hat und in dem noch Notizen liegen, ist ebenfalls eine Gruppe, etwa „Aus Notes: 120 Notizen seit 3. Nov.“. Notizen eines geteilten Bereichs nehmen nicht teil.",
+      "Aufräumen findet sieben Arten von Gruppen; die leeren Bereiche und Themen haben unten einen eigenen Kasten. Genaue Doppel sind Notizen derselben Art und desselben Textes, mit denselben Fotos, Aufnahmen und Dateien, denselben Zeilen und bei einem Zugang jedem Feld gleich, auch dem Passwort, und ohne Ergänzung. Derselbe Text an einem Ort an verschiedenen Tagen ist ein Tagebuch und kein Doppel. Kram ist eine leere Notiz, eine ohne Text, Aufnahme, Foto, Datei, Routine, Erinnerung, Frosch, Zeile oder Ergänzung, und eine Checkliste mit jeder Zeile abgehakt; eine Einkaufsliste mit allen Zeilen durchgestrichen ist kein Kram, denn ihre Zeilen kommen wieder. Jeder Bereich, den ein Import gemacht hat und in dem noch Notizen liegen, ist ebenfalls eine Gruppe, etwa „Aus Notes: 120 Notizen seit 3. Nov.“. Notizen eines geteilten Bereichs nehmen nicht teil.",
       "Ältere Fassungen sind Notizen, von denen eine wie die Kopie einer anderen heißt, etwa „Plan (conflicted copy)“, „sync-conflict“, „(1)“ oder „Kopie“, oder mindestens 80 % der Zeilen einer anderen enthält. Notizen über dieselbe Sache haben denselben Titel oder dieselben #Wörter, nur wenige und kein Tagebuch, oder viele seltene Wörter gemeinsam. Zugänge, Checklisten, Einkaufslisten, Strichlisten und Einheiten nehmen an keinem teil, und die eigenen Konflikte der App sind keine älteren Fassungen. Jede Gruppe sagt, warum sie gefunden wurde.",
       "Zwei Bereiche oder zwei Themen eines Bereichs haben denselben Namen, wenn sie sich nur in Groß- und Kleinschreibung oder in Leerzeichen an den Enden unterscheiden; so ein Paar kommt durch die Synchronisierung, einen geteilten Bereich, ein Paket oder einen Import, denn wo du einen Namen gibst, wird ein vergebener abgelehnt. Der erste ist der eigene Bereich „Old Brain Fix“ der App, sonst der zuerst geschriebene. Erledigen führt den zweiten mit dem ersten zusammen: Seine Notizen und Themen kommen in den ersten, ein Thema mit dem Namen eines Themas dort wird mit diesem zusammengeführt, und der zweite ist weg; der erste behält Namen, Farbe und Symbol. Das lässt sich nicht rückgängig machen. Zwei Bereiche werden nur zusammengeführt, wenn sie mit denselben Geräten und Rollen geteilt sind oder mit niemandem, keiner eine Bereichssperre hat und dieses Gerät beide verwaltet; sonst nennt die Gruppe nur den doppelten Namen, und ein neuer Name für einen hält sie auseinander.",
       "Jede Gruppe zeigt ihre Notizen mit ihren Orten und was Erledigen tut. Bei Doppeln behält Erledigen eine, zuerst eine Notiz in einem gesperrten Bereich, sonst die älteste, und legt die anderen in den Papierkorb; ihre Routinen und Erinnerungen gehen an die behaltene, und jeder App-Link auf sie zeigt danach auf sie. Bei Kram legt Erledigen die Notizen in den Papierkorb. Bei älteren Fassungen und Notizen über dieselbe Sache führt Erledigen sie zu einer zusammen, zuerst einer Notiz in einem gesperrten Bereich, sonst der neuesten, wie Zusammenführen es tut: Jede wird ein Abschnitt von ihr, ihre Routinen und Erinnerungen erscheinen dort, und jeder App-Link auf sie zeigt auf diese. Bei einem Import-Bereich öffnet Erledigen den Bereich, wo du seine Notizen ablegst; von selbst wird nichts verschoben. Notizen im Papierkorb kommen wie jede Notiz aus ihm zurück. Später blendet die Gruppe aus, bis du Aufräumen wieder öffnest; eine Gruppe erscheint jedes Mal wieder, solange es sie gibt.",
       "Aufräumen sucht nur, solange es offen ist, und sagt dabei „Suche läuft…“; es hört auf, wenn du es verlässt. Im Hintergrund läuft dafür nichts, und keine Zahl steht daneben. Findet es nichts, sagt es „Nichts aufzuräumen.“",
       "Auf dem Handy fragt Aufräumen zuerst nach Fingerabdruck oder PIN, solange ein gesperrter Bereich zu ist, um auch die gesperrten Bereiche zu durchsuchen; lehnst du ab, durchsucht es nur die offenen. Ein Tippen auf eine Notiz öffnet sie, und was Erledigen in den Papierkorb gelegt hat, bietet es oben zum Zurückholen an; nach einem Zusammenführen sagt es oben, wie viele Notizen zusammengeführt wurden, und bietet an, es rückgängig zu machen. Bei zwei Orten desselben Namens sagt die Gruppe, was jeder enthält; Umdrehen tauscht den ersten und den zweiten, außer wenn der erste der eigene Bereich der App ist, und Den zweiten umbenennen fragt nach einem neuen Namen für den zweiten.",
       "Am Computer, der keine Bereichssperren hat, fragt es vorher nichts. Ein Klick auf eine Notiz öffnet sie im Notiz-Dialog. Nach Erledigen sagt das Fenster oben, wie viele Notizen gingen, etwa „2 Notizen in den Papierkorb gelegt.“ oder „2 Notizen mit ‚Gartenplan‘ zusammengeführt.“; Strg+Z oder Bearbeiten ▸ Rückgängig holt sie zurück oder macht das Zusammenführen rückgängig. Bei zwei Orten desselben Namens sagt die Gruppe, was jeder enthält; Umdrehen tauscht den ersten und den zweiten, außer wenn der erste der eigene Bereich der App ist, und Den zweiten umbenennen fragt nach einem neuen Namen für den zweiten. Zusammengeführt oder umbenannt geht die Gruppe, ohne dass oben etwas steht und ohne etwas zum Rückgängigmachen."
+     ]
+    },
+    {
+     "box": "leere-bereiche-und-themen-loeschen",
+     "lines": [
+      "## Leere Bereiche und Themen löschen (oldbrainfix://guide/capture-and-sort#leere-bereiche-und-themen-loeschen)",
+      "Lass das Aufräumen die Bereiche und Themen löschen, in denen keine Notizen liegen.",
+      "Handy:",
+      "1. Tippe Suchen und stöbern auf der Agenda.",
+      "2. Tippe Aufräumen unter Favoriten.",
+      "3. Nimm den Haken bei jedem Bereich oder Thema weg, das bleiben soll.",
+      "4. Tippe Erledigen unter den leeren Bereichen und Themen.",
+      "5. Tippe Löschen.",
+      "Desktop:",
+      "1. Klicke Aufräumen über dem Papierkorb in der Seitenleiste.",
+      "2. Nimm den Haken bei jedem Bereich oder Thema weg, das bleiben soll.",
+      "3. Klicke Erledigen unter den leeren Bereichen und Themen.",
+      "4. Klicke Löschen.",
+      "Mehr Details:",
+      "Ein Bereich oder Thema ist leer, wenn darin keine Notiz außerhalb des Papierkorbs liegt, bei einem Bereich auch in keinem seiner Themen; eine Notiz, die in eine andere zusammengeführt ist, zählt mit. Ein leerer Bereich ist eine Zeile, und seine Themen werden mit ihm gelöscht. Ein Tippen oder Klicken auf den Namen einer Zeile öffnet den Ort. Das Aufräumen schaut vor dem Löschen noch einmal nach, sodass ein Ort, der inzwischen eine Notiz bekam, bleibt. Eine Notiz im Papierkorb bleibt dort und kommt unsortiert zurück, wenn du sie wiederherstellst.",
+      "Der eigene Bereich „Old Brain Fix“ der App, der Bereich für Personen, ein gesperrter Bereich und ein geteilter Bereich, den du nicht verwaltest, werden nie angeboten. Erledigen fragt einmal nach, denn ein gelöschter Ort lässt sich nicht wiederherstellen."
      ]
     },
     {

@@ -39,6 +39,7 @@ const _new100 = {
 const _new110 = {
   'ask': ['ask-model', 'ask-new-chat'],
   'calendar': ['calendar-agenda'],
+  'grooming': ['grooming-empty-places'],
   'settings': ['settings-categories'],
   'editor': [
     'editor-show-formatted',

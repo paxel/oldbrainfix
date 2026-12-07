@@ -1,7 +1,15 @@
 {
-  "now": "2026-01-03T10:05:17.000Z",
+  "now": "2026-01-03T10:05:58.000Z",
   "device": "65b60673d6ed884bf01c2c222d82ada0",
   "areas": [
+    {
+      "id": "area:00000000000000000000000000000045",
+      "name": "Bikes",
+      "starter": null,
+      "colour": null,
+      "icon": null,
+      "topics": []
+    },
     {
       "id": "area:00000000000000000000000000000003",
       "name": "Diary",
@@ -27,12 +35,35 @@
       "topics": []
     },
     {
+      "id": "area:help-ada",
+      "name": "Old Brain Fix",
+      "starter": null,
+      "colour": null,
+      "icon": null,
+      "topics": []
+    },
+    {
+      "id": "area:00000000000000000000000000000048",
+      "name": "People",
+      "starter": null,
+      "colour": null,
+      "icon": "meetings",
+      "topics": []
+    },
+    {
       "id": "area:00000000000000000000000000000002",
       "name": "Secrets",
       "starter": null,
       "colour": null,
       "icon": null,
-      "topics": []
+      "topics": [
+        {
+          "id": "topic:00000000000000000000000000000042",
+          "areaId": "area:00000000000000000000000000000002",
+          "name": "Codes",
+          "starter": null
+        }
+      ]
     }
   ],
   "notes": [
@@ -83,7 +114,7 @@
       },
       "place": "area:00000000000000000000000000000001",
       "importance": "normal",
-      "trashed": "2026-01-02T10:04:58.000Z",
+      "trashed": "2026-01-02T10:05:35.000Z",
       "mergedInto": null,
       "spawned": true,
       "photos": [],
@@ -143,7 +174,7 @@
       },
       "place": null,
       "importance": "normal",
-      "trashed": "2026-01-02T10:05:00.000Z",
+      "trashed": "2026-01-02T10:05:37.000Z",
       "mergedInto": null,
       "spawned": false,
       "photos": [],
@@ -233,7 +264,7 @@
       },
       "place": null,
       "importance": "normal",
-      "trashed": "2026-01-02T10:05:02.000Z",
+      "trashed": "2026-01-02T10:05:39.000Z",
       "mergedInto": null,
       "spawned": true,
       "photos": [],
@@ -323,7 +354,7 @@
       },
       "place": null,
       "importance": "normal",
-      "trashed": "2026-01-02T10:05:04.000Z",
+      "trashed": "2026-01-02T10:05:41.000Z",
       "mergedInto": null,
       "spawned": true,
       "photos": [],
@@ -533,7 +564,7 @@
       },
       "place": null,
       "importance": "normal",
-      "trashed": "2026-01-02T10:05:06.000Z",
+      "trashed": "2026-01-02T10:05:43.000Z",
       "mergedInto": null,
       "spawned": false,
       "photos": [],
@@ -563,7 +594,7 @@
       },
       "place": null,
       "importance": "normal",
-      "trashed": "2026-01-02T10:05:08.000Z",
+      "trashed": "2026-01-02T10:05:45.000Z",
       "mergedInto": null,
       "spawned": true,
       "photos": [],
@@ -593,7 +624,7 @@
       },
       "place": null,
       "importance": "normal",
-      "trashed": "2026-01-02T10:05:10.000Z",
+      "trashed": "2026-01-02T10:05:47.000Z",
       "mergedInto": null,
       "spawned": true,
       "photos": [],
@@ -1025,9 +1056,100 @@
       "removedTranscripts": [],
       "removedPhotoTexts": [],
       "wordless": "photo"
+    },
+    {
+      "id": "note:00000000000000000000000000000044",
+      "text": "Receipt 2019",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-02T10:05:04.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": "2026-01-02T10:05:09.000Z",
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:00000000000000000000000000000046",
+      "text": "Tyre pressure",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-02T10:05:13.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": "area:00000000000000000000000000000045",
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": "note:00000000000000000000000000000047",
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
+    },
+    {
+      "id": "note:00000000000000000000000000000047",
+      "text": "Bicycle repair",
+      "textFormat": "plain",
+      "textVersion": 1,
+      "textEditable": true,
+      "captured": "2026-01-02T10:05:18.000Z",
+      "context": {
+        "location": null,
+        "namedPlace": null,
+        "sourceApp": null,
+        "calendarEvents": [],
+        "bluetoothDevices": [],
+        "hasMore": false
+      },
+      "place": null,
+      "importance": "normal",
+      "trashed": null,
+      "mergedInto": null,
+      "spawned": false,
+      "photos": [],
+      "recordings": [],
+      "transcripts": {},
+      "photoTexts": {},
+      "removedPhotos": [],
+      "removedRecordings": [],
+      "removedTranscripts": [],
+      "removedPhotoTexts": [],
+      "wordless": "photo"
     }
   ],
   "all": [
+    "note:00000000000000000000000000000047",
     "note:0000000000000000000000000000003e",
     "note:0000000000000000000000000000003b",
     "note:00000000000000000000000000000039",
@@ -1057,7 +1179,8 @@
     "note:00000000000000000000000000000030",
     "note:00000000000000000000000000000034",
     "note:00000000000000000000000000000036",
-    "note:0000000000000000000000000000003e"
+    "note:0000000000000000000000000000003e",
+    "note:00000000000000000000000000000047"
   ],
   "trashed": [
     "note:00000000000000000000000000000027",
@@ -1066,9 +1189,11 @@
     "note:0000000000000000000000000000001a",
     "note:00000000000000000000000000000010",
     "note:00000000000000000000000000000008",
-    "note:00000000000000000000000000000006"
+    "note:00000000000000000000000000000006",
+    "note:00000000000000000000000000000044"
   ],
   "inside": {
+    "area:00000000000000000000000000000045": [],
     "area:00000000000000000000000000000003": [
       "note:00000000000000000000000000000023",
       "note:00000000000000000000000000000022"
@@ -1080,12 +1205,44 @@
     "area:00000000000000000000000000000001": [
       "note:00000000000000000000000000000005"
     ],
+    "area:help-ada": [],
+    "area:00000000000000000000000000000048": [],
     "area:00000000000000000000000000000002": [
       "note:00000000000000000000000000000031",
       "note:00000000000000000000000000000007"
-    ]
+    ],
+    "topic:00000000000000000000000000000042": []
   },
   "sections": {
+    "note:00000000000000000000000000000047": [
+      {
+        "id": "note:00000000000000000000000000000046",
+        "noteId": "note:00000000000000000000000000000047",
+        "text": "Tyre pressure",
+        "textFormat": "plain",
+        "textVersion": 1,
+        "textEditable": true,
+        "captured": "2026-01-02T10:05:13.000Z",
+        "context": {
+          "location": null,
+          "namedPlace": null,
+          "sourceApp": null,
+          "calendarEvents": [],
+          "bluetoothDevices": [],
+          "hasMore": false
+        },
+        "photos": [],
+        "recordings": [],
+        "transcripts": {},
+        "photoTexts": {},
+        "removedPhotos": [],
+        "removedRecordings": [],
+        "removedTranscripts": [],
+        "removedPhotoTexts": [],
+        "modified": null,
+        "editedBy": null
+      }
+    ],
     "note:0000000000000000000000000000003e": [],
     "note:0000000000000000000000000000003b": [],
     "note:00000000000000000000000000000039": [],
@@ -1242,7 +1399,7 @@
         "removedRecordings": [],
         "removedTranscripts": [],
         "removedPhotoTexts": [],
-        "modified": "2026-01-02T10:04:57.000Z",
+        "modified": "2026-01-02T10:05:34.000Z",
         "editedBy": null
       }
     ],
@@ -1254,12 +1411,19 @@
     "note:0000000000000000000000000000001a": [],
     "note:00000000000000000000000000000010": [],
     "note:00000000000000000000000000000008": [],
-    "note:00000000000000000000000000000006": []
+    "note:00000000000000000000000000000006": [],
+    "note:00000000000000000000000000000044": []
   },
   "untranscribed": [],
   "unreadPhotos": [],
   "removable": {},
   "shares": {
+    "note:00000000000000000000000000000047": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Bicycle repair\n\n2026-01-02T10:05:13.000Z\nTyre pressure"
+    },
     "note:0000000000000000000000000000003e": {
       "html": null,
       "photos": [],
@@ -1433,10 +1597,17 @@
       "photos": [],
       "recordings": [],
       "text": "License ABC-123"
+    },
+    "note:00000000000000000000000000000044": {
+      "html": null,
+      "photos": [],
+      "recordings": [],
+      "text": "Receipt 2019"
     }
   },
   "search": {
     "": [
+      "note:00000000000000000000000000000047",
       "note:0000000000000000000000000000003e",
       "note:0000000000000000000000000000003b",
       "note:00000000000000000000000000000039",
@@ -1475,6 +1646,7 @@
     "called": [],
     "loop": [],
     " e ": [
+      "note:00000000000000000000000000000047",
       "note:0000000000000000000000000000003e",
       "note:00000000000000000000000000000039",
       "note:00000000000000000000000000000037",
@@ -1499,16 +1671,20 @@
     "4711": []
   },
   "searchWithin": {
+    "area:00000000000000000000000000000045": [],
     "area:00000000000000000000000000000003": [
       "note:00000000000000000000000000000023",
       "note:00000000000000000000000000000022"
     ],
     "area:00000000000000000000000000000004": [],
     "area:00000000000000000000000000000001": [],
+    "area:help-ada": [],
+    "area:00000000000000000000000000000048": [],
     "area:00000000000000000000000000000002": [
       "note:00000000000000000000000000000031",
       "note:00000000000000000000000000000007"
-    ]
+    ],
+    "topic:00000000000000000000000000000042": []
   },
   "findings": {
     "MULLER": {},

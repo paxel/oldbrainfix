@@ -9353,4 +9353,38 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotAskNewChat =>
       '„Neue Unterhaltung“ legt diese Unterhaltung unter „Unterhaltungen“ ab, wo du sie später wieder öffnest.';
+
+  @override
+  String groomingEmptyPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count leere Bereiche und Themen',
+      one: '1 leerer Bereich oder leeres Thema',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groomingEmptyPlacesProposal =>
+      'Erledigen löscht die angehakten. Eine Notiz im Papierkorb bleibt dort.';
+
+  @override
+  String get spotGroomingEmptyPlaces =>
+      'Bereiche und Themen ohne Notiz stehen hier; „Erledigen“ löscht die angehakten.';
+
+  @override
+  String groomingEmptyDeleteQuestion(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count leere Bereiche und Themen löschen?',
+      one: '1 leeren Bereich oder leeres Thema löschen?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groomingEmptyDeleteBody =>
+      'Das lässt sich nicht rückgängig machen.';
 }

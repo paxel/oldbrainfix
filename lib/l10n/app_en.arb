@@ -4965,5 +4965,15 @@
   "phoneAskChats": "Chats",
   "@phoneAskChats": {"description": "Bar action of the Ask page (obf-1232), and the title of its page listing the earlier chats kept on this phone, the one left last first, to open one again."},
   "spotAskNewChat": "New chat keeps this chat under Chats, where you open it again later.",
-  "@spotAskNewChat": {"description": "A Spotlight (obf-1043) on New chat in the Ask page's bar (obf-1232). At most 15 words."}
+  "@spotAskNewChat": {"description": "A Spotlight (obf-1043) on New chat in the Ask page's bar (obf-1232). At most 15 words."},
+  "groomingEmptyPlaces": "{count, plural, =1{1 empty Area or Topic} other{{count} empty Areas and Topics}}",
+  "@groomingEmptyPlaces": {"description": "The title of the group of empty Areas and Topics on the page Grooming (obf-1250): those in which no Note outside the trash is filed; each is a row with a tick box.", "placeholders": {"count": {"type": "int", "example": "3"}}},
+  "groomingEmptyPlacesProposal": "Do it deletes the ticked ones. A Note in the trash stays there.",
+  "@groomingEmptyPlacesProposal": {"description": "Under 'groomingEmptyPlaces' on the page Grooming (obf-1250): what Do it does; every row starts ticked, an unticked place is kept."},
+  "spotGroomingEmptyPlaces": "Areas and Topics that hold no Note show here; Do it deletes the ticked ones.",
+  "@spotGroomingEmptyPlaces": {"description": "A Spotlight (obf-1043) on the group of empty Areas and Topics on the page Grooming (obf-1250): one sentence of what it does. At most 15 words."},
+  "groomingEmptyDeleteQuestion": "{count, plural, =1{Delete 1 empty Area or Topic?} other{Delete {count} empty Areas and Topics?}}",
+  "@groomingEmptyDeleteQuestion": {"description": "The title of the dialog that asks once before Do it deletes the ticked empty Areas and Topics on the page Grooming (obf-1250); its buttons are Cancel and Delete.", "placeholders": {"count": {"type": "int", "example": "2"}}},
+  "groomingEmptyDeleteBody": "This cannot be undone.",
+  "@groomingEmptyDeleteBody": {"description": "The body of the dialog 'groomingEmptyDeleteQuestion' on the page Grooming (obf-1250)."}
 }

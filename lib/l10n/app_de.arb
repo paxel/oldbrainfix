@@ -2431,5 +2431,10 @@
   "spotAskModel": "Wähle das Modell aus der Liste des Anbieters oder tippe seinen Namen; es bleibt gewählt.",
   "phoneAskNewChat": "Neue Unterhaltung",
   "phoneAskChats": "Unterhaltungen",
-  "spotAskNewChat": "„Neue Unterhaltung“ legt diese Unterhaltung unter „Unterhaltungen“ ab, wo du sie später wieder öffnest."
+  "spotAskNewChat": "„Neue Unterhaltung“ legt diese Unterhaltung unter „Unterhaltungen“ ab, wo du sie später wieder öffnest.",
+  "groomingEmptyPlaces": "{count, plural, =1{1 leerer Bereich oder leeres Thema} other{{count} leere Bereiche und Themen}}",
+  "groomingEmptyPlacesProposal": "Erledigen löscht die angehakten. Eine Notiz im Papierkorb bleibt dort.",
+  "spotGroomingEmptyPlaces": "Bereiche und Themen ohne Notiz stehen hier; „Erledigen“ löscht die angehakten.",
+  "groomingEmptyDeleteQuestion": "{count, plural, =1{1 leeren Bereich oder leeres Thema löschen?} other{{count} leere Bereiche und Themen löschen?}}",
+  "groomingEmptyDeleteBody": "Das lässt sich nicht rückgängig machen."
 }

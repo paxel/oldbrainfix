@@ -14641,6 +14641,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New chat keeps this chat under Chats, where you open it again later.'**
   String get spotAskNewChat;
+
+  /// The title of the group of empty Areas and Topics on the page Grooming (obf-1250): those in which no Note outside the trash is filed; each is a row with a tick box.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 empty Area or Topic} other{{count} empty Areas and Topics}}'**
+  String groomingEmptyPlaces(int count);
+
+  /// Under 'groomingEmptyPlaces' on the page Grooming (obf-1250): what Do it does; every row starts ticked, an unticked place is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Do it deletes the ticked ones. A Note in the trash stays there.'**
+  String get groomingEmptyPlacesProposal;
+
+  /// A Spotlight (obf-1043) on the group of empty Areas and Topics on the page Grooming (obf-1250): one sentence of what it does. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Areas and Topics that hold no Note show here; Do it deletes the ticked ones.'**
+  String get spotGroomingEmptyPlaces;
+
+  /// The title of the dialog that asks once before Do it deletes the ticked empty Areas and Topics on the page Grooming (obf-1250); its buttons are Cancel and Delete.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Delete 1 empty Area or Topic?} other{Delete {count} empty Areas and Topics?}}'**
+  String groomingEmptyDeleteQuestion(int count);
+
+  /// The body of the dialog 'groomingEmptyDeleteQuestion' on the page Grooming (obf-1250).
+  ///
+  /// In en, this message translates to:
+  /// **'This cannot be undone.'**
+  String get groomingEmptyDeleteBody;
 }
 
 class _AppLocalizationsDelegate

@@ -76,6 +76,9 @@ pub const ALL_ROUTINES: &str = "allRoutines";
 /// The Ask panel, in the window with nothing over it, as the phone's Ask
 /// page.
 pub const ASK: &str = "ask";
+/// The place Grooming (obf-1209), in the window with nothing over it, as
+/// the phone's page.
+pub const GROOMING: &str = "grooming";
 
 /// Every screen's tips, in the order each tour shows them. A ticket that
 /// adds something to a screen adds its tip to that screen's list here
@@ -453,6 +456,17 @@ pub const MANIFEST: &[Screen] = &[
                 id: "ask-new-chat",
                 anchor: "ask-new-chat",
                 text: L10n::spot_ask_new_chat,
+            },
+        ],
+    },
+    Screen {
+        id: GROOMING,
+        tips: &[
+            // tip for obf-1250: on the empty Areas and Topics' group, ticked, deleted by Do it; waits while none is empty.
+            Tip {
+                id: "grooming-empty-places",
+                anchor: "grooming-empty-places",
+                text: L10n::spot_grooming_empty_places,
             },
         ],
     },

@@ -1229,12 +1229,17 @@ final _scenarios = <Scenario>[
         'to the first; "Recipes" in Secrets and its "(conflicted copy '
         '2026-08-18)"; "Packing list" and its "18-08-2026 (conflict 2)"; two '
         'Notes about a lighthouse with many rare words in common; two Logins '
-        'of "ada" for bank.example; a Checklist and a Plain Note "Holiday". '
-        '`grooming.json` holds the Area taken as locked, the groups Grooming '
-        'finds before and after Do it on each group of duplicates, junk, '
-        'older versions and one subject, with the length of the log each '
-        'read was made at, and the Notes each Do it moved to the Trash or '
-        'merged.',
+        'of "ada" for bank.example; a Checklist and a Plain Note "Holiday"; '
+        'then (obf-1250) an Area Hobbies with an empty Topic Knitting, an '
+        'empty Topic Dreams in Diary and Codes in Secrets, an Area Old '
+        'receipts holding only a Note in the trash, an Area Bikes holding '
+        'only a Note merged into one filed nowhere, an empty help Area and '
+        'an empty Area for people. `grooming.json` holds the Area taken as '
+        'locked, the groups Grooming finds before and after Do it on each '
+        'group of duplicates, junk, older versions, one subject and empty '
+        'places, with the length of the log each read was made at, and the '
+        'Notes each Do it moved to the Trash or merged and the places it '
+        'deleted.',
     build: (store) {
       final places = Places(store);
       final notes = Notes(store);
@@ -1337,6 +1342,20 @@ final _scenarios = <Scenario>[
       }
       checklists.make(notes.capture('Holiday\nPack').id);
       notes.capture('Holiday\nFlights booked');
+      places.addTopic(places.addArea('Hobbies').id, 'Knitting');
+      places.addTopic(diary, 'Dreams');
+      places.addTopic(secrets, 'Codes');
+      final receipts = places.addArea('Old receipts').id;
+      notes.trash(notes.capture('Receipt 2019', place: receipts).id);
+      final bikes = places.addArea('Bikes').id;
+      notes.merge(
+        notes.capture('Tyre pressure', place: bikes).id,
+        notes.capture('Bicycle repair').id,
+      );
+      final help = HelpNotes.areaId('ada');
+      store.append(help, PlaceKeys.type, PlaceKeys.typeArea);
+      store.append(help, PlaceKeys.name, 'Old Brain Fix');
+      PersonNotes(store).makePeopleArea('People');
       void read() => _groomingReads.add({
         'entries': store.allEntries().length,
         'groups': _groomingOf(store),
@@ -1357,6 +1376,10 @@ final _scenarios = <Scenario>[
             break;
           case MergeGroup():
             _groomingDone.add(grooming.mergeGroup(group));
+          case EmptyPlaces():
+            _groomingDone.add(
+              grooming.deleteEmpty(group, group.places, locked: {secrets}),
+            );
         }
       }
       read();
@@ -8544,7 +8567,8 @@ List<Object> _sameNamesOf(Store store) => [
 /// What the `grooming` scenario read after each of its steps.
 final _groomingReads = <Map<String, Object>>[];
 
-/// The Notes each Do it of the `grooming` scenario moved to the Trash.
+/// The Notes each Do it of the `grooming` scenario moved to the Trash or
+/// merged, and the places it deleted.
 final _groomingDone = <List<String>>[];
 
 /// The Area the `grooming` scenario takes as locked.
@@ -8592,6 +8616,7 @@ List<Object> _groomingOf(Store store) => [
         'keep': keep,
         'other': other,
       },
+      EmptyPlaces(:final places) => {'kind': 'emptyPlaces', 'places': places},
     },
 ];
 

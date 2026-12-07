@@ -11,7 +11,10 @@
 //! (obf-1216). Two Areas of one name (obf-1221) show what each holds;
 //! Do it merges the second into the first, Turn round the other way,
 //! never away from a help Area, and two that may not be merged offer
-//! only Rename. Driven headless by egui_kittest.
+//! only Rename. The empty Areas and Topics (obf-1250) show a row each
+//! with its box, all ticked; Do it deletes the ticked ones, keeps an
+//! unticked one and is greyed with none ticked. Driven headless by
+//! egui_kittest.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -29,7 +32,7 @@ use std::time::Duration;
 use chrono::{DateTime, Utc};
 use egui::accesskit::Role;
 use egui::{Key, Modifiers};
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, Node};
 use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::places::keys;
@@ -470,17 +473,17 @@ fn arrived_area(store: &Store, name: &str) -> Result<String, Box<dyn std::error:
     })?)
 }
 
-/// "Garden" with one Note and, written later, "garden" with two and a
-/// Topic: the ids of the two.
+/// "Garden" with one Note and, written later, "garden" with two, one of
+/// them in its Topic, so that neither is empty: the ids of the two.
 fn two_gardens(store: &Store) -> Result<(String, String), Box<dyn std::error::Error>> {
     let places = Places::new(store);
     let notes = Notes::new(store);
     let garden = places.add_area("Garden")?.id;
     notes.capture("Sow the beans", Some(&garden), None)?;
     let arrived = arrived_area(store, "garden")?;
+    let beds = places.add_topic(&arrived, "Beds")?;
     notes.capture("Cut the hedge", Some(&arrived), None)?;
-    notes.capture("Mend the fence", Some(&arrived), None)?;
-    places.add_topic(&arrived, "Beds")?;
+    notes.capture("Mend the fence", Some(&beds.id), None)?;
     Ok((garden, arrived))
 }
 
@@ -548,6 +551,10 @@ fn two_areas_that_may_not_be_merged_offer_only_rename() -> TestResult {
     let store = store()?;
     let club = Places::new(&store).add_area("Club")?.id;
     let arrived = arrived_area(&store, "CLUB")?;
+    // Neither empty, so only the two show.
+    let notes = Notes::new(&store);
+    notes.capture("Pay the fee", Some(&club), None)?;
+    notes.capture("Bring the shirts", Some(&arrived), None)?;
     // Shared and not shared: not alike.
     store.share(&club)?;
     let mut harness = shown(store);
@@ -583,7 +590,9 @@ fn two_areas_that_may_not_be_merged_offer_only_rename() -> TestResult {
 #[test]
 fn a_help_area_kept_is_never_turned_round() -> TestResult {
     let store = store()?;
-    Places::new(&store).add_area("Old Brain Fix")?;
+    let own = Places::new(&store).add_area("Old Brain Fix")?.id;
+    // Not empty, so the Do it is the two's.
+    Notes::new(&store).capture("Read the guide", Some(&own), None)?;
     let help = "area:help-someone";
     store.append(help, keys::TYPE, Some(keys::TYPE_AREA), None)?;
     store.append(help, keys::NAME, Some("Old Brain Fix"), None)?;
@@ -591,5 +600,236 @@ fn a_help_area_kept_is_never_turned_round() -> TestResult {
     assert!(shows(&harness, "Two Areas named Old Brain Fix"));
     assert!(shows(&harness, "Do it"));
     assert!(!shows(&harness, "Turn round"));
+    Ok(())
+}
+
+const EMPTY_THREE: &str = "3 empty Areas and Topics";
+const EMPTY_PROPOSAL: &str = "Do it deletes the ticked ones. A Note in the trash stays there.";
+
+/// Health, empty, with its empty Doctor; the Household with a Note and
+/// its empty Garden: the ids of Health, Doctor and Garden.
+fn empty_places(store: &Store) -> Result<[String; 3], Box<dyn std::error::Error>> {
+    let places = Places::new(store);
+    let health = places.add_area("Health")?.id;
+    let doctor = places.add_topic(&health, "Doctor")?.id;
+    let household = places.add_area("Household")?.id;
+    let garden = places.add_topic(&household, "Garden")?.id;
+    Notes::new(store).capture("Fix the tap", Some(&household), None)?;
+    Ok([health, doctor, garden])
+}
+
+/// The box of the empty place `name`.
+fn tick_box<'a>(harness: &'a Harness<'_, App>, name: &'a str) -> Node<'a> {
+    match harness
+        .query_all_by_role_and_label(Role::CheckBox, name)
+        .next()
+    {
+        Some(node) => node,
+        None => panic!("no box {name}"),
+    }
+}
+
+const DELETE_TWO: &str = "Delete 2 empty Areas and Topics?";
+const CANNOT_UNDO: &str = "This cannot be undone.";
+
+/// Answers the question Do it asks with `answer`, a screen reader's
+/// click, as the question lies over the window.
+fn answer(harness: &mut Harness<'_, App>, answer: &str) {
+    match harness
+        .query_all_by_role_and_label(Role::Button, answer)
+        .next_back()
+    {
+        Some(node) => node.click_accesskit(),
+        None => panic!("no {answer}"),
+    }
+    harness.run();
+}
+
+fn place_is(harness: &Harness<'_, App>, id: &str) -> bool {
+    let places = Places::new(harness.state().store());
+    places.area_by_id(id).unwrap().is_some() || places.topic_by_id(id).unwrap().is_some()
+}
+
+#[test]
+fn empty_areas_and_topics_show_ticked_and_do_it_deletes_them() -> TestResult {
+    let store = store()?;
+    let [health, doctor, garden] = empty_places(&store)?;
+    let mut harness = shown(store);
+    // Health with Doctor as one row, Doctor going with it; Garden named
+    // with its Area.
+    assert!(shows(&harness, "2 empty Areas and Topics"));
+    assert!(shows(&harness, EMPTY_PROPOSAL));
+    assert!(shows(&harness, "Its Topics are deleted with it."));
+    for name in ["Health", "Household / Garden"] {
+        let node = tick_box(&harness, name);
+        assert_eq!(
+            node.accesskit_node().toggled(),
+            Some(egui::accesskit::Toggled::True)
+        );
+    }
+    assert!(
+        harness
+            .query_all_by_role_and_label(Role::CheckBox, "Health / Doctor")
+            .next()
+            .is_none()
+    );
+    button(&harness, "Do it").click();
+    harness.run();
+    // Asked once first, as it cannot be undone.
+    assert!(shows(&harness, DELETE_TWO));
+    assert!(shows(&harness, CANNOT_UNDO));
+    assert!(place_is(&harness, &health));
+    answer(&mut harness, "Delete");
+    assert!(!shows(&harness, DELETE_TWO));
+    assert!(!place_is(&harness, &health));
+    assert!(!place_is(&harness, &doctor));
+    assert!(!place_is(&harness, &garden));
+    // The group goes; nothing at the top, and no Undo.
+    assert!(!shows(&harness, "2 empty Areas and Topics"));
+    assert_eq!(harness.state().notice(), None);
+    assert!(shows(&harness, NOTHING));
+    Ok(())
+}
+
+#[test]
+fn an_unticked_empty_place_survives_do_it() -> TestResult {
+    let store = store()?;
+    let [health, doctor, garden] = empty_places(&store)?;
+    let mut harness = shown(store);
+    tick_box(&harness, "Health").click();
+    harness.run();
+    assert_eq!(
+        tick_box(&harness, "Health").accesskit_node().toggled(),
+        Some(egui::accesskit::Toggled::False)
+    );
+    // The box only ticks: Grooming still shows.
+    assert_eq!(harness.state().selection(), &Selection::Grooming);
+    button(&harness, "Do it").click();
+    harness.run();
+    assert!(shows(&harness, "Delete 1 empty Area or Topic?"));
+    answer(&mut harness, "Delete");
+    assert!(place_is(&harness, &health));
+    assert!(place_is(&harness, &doctor));
+    assert!(!place_is(&harness, &garden));
+    assert!(shows(&harness, NOTHING));
+    Ok(())
+}
+
+#[test]
+fn do_it_is_greyed_with_nothing_ticked() -> TestResult {
+    let store = store()?;
+    let [health, _, garden] = empty_places(&store)?;
+    let mut harness = shown(store);
+    for name in ["Health", "Household / Garden"] {
+        tick_box(&harness, name).click();
+        harness.run();
+    }
+    assert!(button(&harness, "Do it").accesskit_node().is_disabled());
+    button(&harness, "Do it").click();
+    harness.run();
+    assert!(!shows_part(&harness, "empty Area or Topic?"));
+    assert!(place_is(&harness, &health));
+    assert!(place_is(&harness, &garden));
+    assert!(shows(&harness, "2 empty Areas and Topics"));
+    // Ticked again, it may be done.
+    tick_box(&harness, "Health").click();
+    harness.run();
+    assert!(!button(&harness, "Do it").accesskit_node().is_disabled());
+    Ok(())
+}
+
+#[test]
+fn later_hides_the_empty_places_and_deletes_nothing() -> TestResult {
+    let store = store()?;
+    let [health, doctor, garden] = empty_places(&store)?;
+    let mut harness = shown(store);
+    button(&harness, "Later").click();
+    harness.run();
+    assert!(!shows(&harness, "2 empty Areas and Topics"));
+    assert!(shows(&harness, PUT_OFF));
+    for id in [&health, &doctor, &garden] {
+        assert!(place_is(&harness, id));
+    }
+    Ok(())
+}
+
+#[test]
+fn a_click_on_an_empty_places_name_shows_it() -> TestResult {
+    let store = store()?;
+    let [_, _, garden] = empty_places(&store)?;
+    let mut harness = shown(store);
+    button(&harness, "Household / Garden").click();
+    harness.run();
+    assert_eq!(harness.state().selection(), &Selection::Place(garden));
+    Ok(())
+}
+
+#[test]
+fn an_empty_area_merged_away_leaves_the_empty_places() -> TestResult {
+    let store = store()?;
+    let [health, ..] = empty_places(&store)?;
+    let arrived = arrived_area(&store, "health")?;
+    let mut harness = shown(store);
+    assert!(shows(&harness, EMPTY_THREE));
+    // The two Healths merged, the second's row goes with it.
+    button(&harness, "Do it").click();
+    harness.run();
+    assert!(place_is(&harness, &health));
+    assert!(!place_is(&harness, &arrived));
+    assert!(shows(&harness, "2 empty Areas and Topics"));
+    Ok(())
+}
+
+#[test]
+fn an_empty_area_deleted_takes_its_group_of_one_name_with_it() -> TestResult {
+    let store = store()?;
+    let [health, ..] = empty_places(&store)?;
+    let arrived = arrived_area(&store, "health")?;
+    let mut harness = shown(store);
+    assert!(shows(&harness, "Two Areas named Health"));
+    // The empty places' Do it, the last.
+    match harness
+        .query_all_by_role_and_label(Role::Button, "Do it")
+        .next_back()
+    {
+        Some(doit) => doit.click(),
+        None => panic!("no Do it"),
+    }
+    harness.run();
+    answer(&mut harness, "Delete");
+    assert!(!place_is(&harness, &health));
+    assert!(!place_is(&harness, &arrived));
+    assert!(!shows(&harness, "Two Areas named Health"));
+    assert!(shows(&harness, NOTHING));
+    Ok(())
+}
+
+#[test]
+fn cancel_keeps_the_empty_places_and_their_ticks() -> TestResult {
+    let store = store()?;
+    let [health, doctor, garden] = empty_places(&store)?;
+    let mut harness = shown(store);
+    tick_box(&harness, "Household / Garden").click();
+    harness.run();
+    button(&harness, "Do it").click();
+    harness.run();
+    assert!(shows(&harness, "Delete 1 empty Area or Topic?"));
+    answer(&mut harness, "Cancel");
+    assert!(!shows(&harness, "Delete 1 empty Area or Topic?"));
+    for id in [&health, &doctor, &garden] {
+        assert!(place_is(&harness, id));
+    }
+    // The group stays as it was, Garden still unticked.
+    assert!(shows(&harness, "2 empty Areas and Topics"));
+    assert_eq!(
+        tick_box(&harness, "Household / Garden")
+            .accesskit_node()
+            .toggled(),
+        Some(egui::accesskit::Toggled::False)
+    );
+    assert_eq!(
+        tick_box(&harness, "Health").accesskit_node().toggled(),
+        Some(egui::accesskit::Toggled::True)
+    );
     Ok(())
 }

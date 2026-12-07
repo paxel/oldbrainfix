@@ -160,7 +160,7 @@ use crate::folder_sync;
 use crate::format_bar::{self, Format};
 use crate::frogs_view::{self, FrogAction, FrogShown, NoteFrog};
 use crate::grooming_view::{
-    self, GroomingAsked, GroomingPlace, GroomingShown, GroupShown, NoteShown,
+    self, GroomingAsked, GroomingPlace, GroomingShown, GroupShown, NoteShown, PlaceShown,
 };
 use crate::hang_watch;
 use crate::help_notes;
@@ -949,9 +949,12 @@ impl Reads {
             Action::FindReplace | Action::GoToHeading(_) => Reads::Nothing,
             // Only a question, with the counts read beside (obf-1095).
             Action::AskEmptyTrash => Reads::Nothing,
-            // Only hides a group of Grooming's (obf-1209), or swaps its
-            // two places of one name (obf-1221).
-            Action::Grooming(GroomingAsked::Later(_) | GroomingAsked::Turn(_)) => Reads::Nothing,
+            // Only hides a group of Grooming's (obf-1209), swaps its two
+            // places of one name (obf-1221) or ticks an empty place's box
+            // (obf-1250).
+            Action::Grooming(
+                GroomingAsked::Later(_) | GroomingAsked::Turn(_) | GroomingAsked::Tick(_),
+            ) => Reads::Nothing,
             _ => Reads::All,
         }
     }
@@ -1652,6 +1655,13 @@ enum Dialog {
     EmptyTrash {
         notes: usize,
         routines: usize,
+    },
+    /// "Delete 3 empty Areas and Topics?" (obf-1250): asked once before
+    /// Grooming's Do it deletes the ticked empty places of the group
+    /// `key` names, `count` of them.
+    DeleteEmpty {
+        key: String,
+        count: usize,
     },
     /// "Discard changes?" on leaving an edit dialog whose change can't be
     /// saved (#275).
@@ -4870,6 +4880,7 @@ impl App {
                 Selection::Unsorted => spotlight::UNSORTED,
                 Selection::AllRoutines => spotlight::ALL_ROUTINES,
                 Selection::Ask => spotlight::ASK,
+                Selection::Grooming => spotlight::GROOMING,
                 Selection::Place(id) => return Some((spotlight::LIST, id.clone())),
                 _ => return None,
             },
@@ -12633,10 +12644,20 @@ impl App {
     /// back; the group goes either way, as Do it reads it again and does
     /// less where it changed since. Places merged are said by their group
     /// going, and nothing undoes it (ADR 0067). Turn round swaps the two
-    /// places of one name; Rename asks for a new name as Rename does.
+    /// places of one name; Rename asks for a new name as Rename does. Of
+    /// the empty Areas and Topics (obf-1250) Do it asks once, then
+    /// Delete deletes the ticked ones, each read again first, with no
+    /// undo as Delete has none, and Cancel keeps them and the ticks; a
+    /// group of places of one name whose place went goes with it. A click
+    /// on an empty place's name shows it.
     fn grooming_asked(&mut self, asked: GroomingAsked) -> oldbrainfix_core::Result<()> {
         let key = match asked {
             GroomingAsked::Open(id) => return self.act(Action::SelectNote(id)),
+            GroomingAsked::OpenPlace(id) => return self.act(Action::Select(Selection::Place(id))),
+            GroomingAsked::Tick(id) => {
+                self.grooming.tick(&id);
+                return Ok(());
+            }
             GroomingAsked::Later(key) => {
                 self.grooming.put_off(&key);
                 return Ok(());
@@ -12646,7 +12667,28 @@ impl App {
                 return Ok(());
             }
             GroomingAsked::Rename(id) => return self.act(Action::Rename(id)),
+            // The empty places are deleted for good: asked once first
+            // (UI laws, #268), the ticks kept on Cancel.
+            GroomingAsked::DoIt(key)
+                if matches!(
+                    self.grooming.group(&key),
+                    Some(oldbrainfix_core::GroomingGroup::EmptyPlaces { .. })
+                ) =>
+            {
+                let count = self.grooming_empty_ticked(&key).len();
+                if count > 0 && self.dialog.is_none() {
+                    self.dialog = Some(Dialog::DeleteEmpty { key, count });
+                }
+                return Ok(());
+            }
             GroomingAsked::DoIt(key) => key,
+            GroomingAsked::Delete(key) => {
+                if !matches!(self.dialog, Some(Dialog::DeleteEmpty { .. })) {
+                    return Ok(());
+                }
+                self.dialog = None;
+                key
+            }
         };
         let Some(group) = self.grooming.take(&key) else {
             return Ok(());
@@ -12663,6 +12705,14 @@ impl App {
         if let oldbrainfix_core::GroomingGroup::ImportArea(area) = &group {
             let to = Selection::Place(area.area_id.clone());
             return self.act(Action::Select(to));
+        }
+        if let oldbrainfix_core::GroomingGroup::EmptyPlaces { places } = &group {
+            let ticked = self.grooming_empty_picked(places);
+            // As the search: the desktop has no Area Locks.
+            let none = HashSet::new();
+            oldbrainfix_core::Grooming::new(&self.store)
+                .delete_empty(&group, &ticked, &none, &none)?;
+            return self.grooming.settle(&self.store);
         }
         let kept = match &group {
             oldbrainfix_core::GroomingGroup::OlderVersions(v) => Some((&v.keep, &v.notes)),
@@ -12695,7 +12745,8 @@ impl App {
                 oldbrainfix_core::GroomingGroup::ImportArea(_)
                 | oldbrainfix_core::GroomingGroup::OlderVersions(_)
                 | oldbrainfix_core::GroomingGroup::OneSubject(_)
-                | oldbrainfix_core::GroomingGroup::SameName(_) => Vec::new(),
+                | oldbrainfix_core::GroomingGroup::SameName(_)
+                | oldbrainfix_core::GroomingGroup::EmptyPlaces { .. } => Vec::new(),
             }
         };
         let t = self.t;
@@ -23954,6 +24005,19 @@ impl App {
                             }
                         });
                     }
+                    // Asked once, as it cannot be undone (UI laws, #268).
+                    Dialog::DeleteEmpty { key, count } => {
+                        title(ui, &t.grooming_empty_delete_question(*count as i64));
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.grooming_empty_delete_body()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            cancel(ui, &t, actions);
+                            if destructive(ui, t.delete()) {
+                                let asked = GroomingAsked::Delete(key.clone());
+                                actions.push(Action::Grooming(asked));
+                            }
+                        });
+                    }
                     Dialog::WhichProfile => {
                         if let Some(other) = &view.profile_question {
                             let mut asked = Vec::new();
@@ -25011,9 +25075,45 @@ impl App {
                         }
                     }
                     GroomingGroup::SameName(s) => self.grooming_same(key, s),
+                    GroomingGroup::EmptyPlaces { places } => {
+                        self.grooming_empty(key, places, (dark, weak))
+                    }
                 }
             })
+            // Empty places none of which the sidebar knows show nothing.
+            .filter(|shown| shown.spot.is_none() || !shown.places.is_empty())
             .collect()
+    }
+
+    /// The empty places of the group `key` names (obf-1250) that Do it
+    /// deletes: those ticked that have their row.
+    fn grooming_empty_ticked(&self, key: &str) -> Vec<String> {
+        match self.grooming.group(key) {
+            Some(oldbrainfix_core::GroomingGroup::EmptyPlaces { places }) => {
+                self.grooming_empty_picked(places)
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// Of the empty places `places`, those ticked that have their row: a
+    /// place without one is kept.
+    fn grooming_empty_picked(&self, places: &[String]) -> Vec<String> {
+        places
+            .iter()
+            .filter(|id| self.grooming.ticked(id) && self.grooming_empty_shown(id))
+            .cloned()
+            .collect()
+    }
+
+    /// Whether the empty place `id` (obf-1250) has its row: an Area the
+    /// sidebar shows, or a Topic of one.
+    fn grooming_empty_shown(&self, id: &str) -> bool {
+        self.view.area(id).is_some()
+            || self
+                .view
+                .topic(id)
+                .is_some_and(|topic| self.view.area(&topic.area_id).is_some())
     }
 
     /// A group of two Areas, or two Topics of one Area, of one name as it
@@ -25061,10 +25161,58 @@ impl App {
                 t.grooming_same_first(kind, &holds(into)),
                 t.grooming_same_second(kind, &holds(from)),
             ],
-            notes: Vec::new(),
             do_it: s.mergeable,
             turn: grooming_view::may_turn(s),
             rename,
+            ..GroupShown::doable()
+        }
+    }
+
+    /// The empty Areas and Topics as they show (obf-1250), as the
+    /// phone's: how many, what Do it does, and a row for each with its
+    /// box. An Area by its mark and name, saying when its Topics go with
+    /// it; a Topic with its Area, as Favourites names it, its mark in the
+    /// Area's colour. One no longer in the sidebar shows no row.
+    fn grooming_empty(
+        &self,
+        key: String,
+        ids: &[String],
+        (dark, weak): (bool, Color32),
+    ) -> GroupShown {
+        let t = self.t;
+        let places: Vec<PlaceShown> = ids
+            .iter()
+            .filter_map(|id| {
+                let (name, under, area, icon) = if let Some(area) = self.view.area(id) {
+                    let topics = self.view.areas.iter().find(|(a, _)| a.id == *id);
+                    let under = topics
+                        .is_some_and(|(_, topics)| !topics.is_empty())
+                        .then(|| t.topics_go_too().to_string());
+                    (area_name(&t, area), under, area, area.icon.as_deref())
+                } else {
+                    let topic = self.view.topic(id)?;
+                    let area = self.view.area(&topic.area_id)?;
+                    let name = format!("{} / {}", area_name(&t, area), topic_name(&t, topic));
+                    (name, None, area, topic.icon.as_deref())
+                };
+                let colour = area_colour(area.colour.as_deref(), dark).unwrap_or(weak);
+                Some(PlaceShown {
+                    id: id.clone(),
+                    name,
+                    under,
+                    icon: icons::area_icon(icon).map(|i| (i, colour)),
+                    ticked: self.grooming.ticked(id),
+                })
+            })
+            .collect();
+        GroupShown {
+            key,
+            proposal: t.grooming_empty_places(places.len() as i64),
+            spot: Some("grooming-empty-places"),
+            lines: vec![t.grooming_empty_places_proposal().to_string()],
+            may_do: places.iter().any(|p| p.ticked),
+            places,
+            ..GroupShown::doable()
         }
     }
 

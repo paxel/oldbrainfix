@@ -2692,6 +2692,15 @@ class Notes {
     return count;
   }
 
+  /// The places some Note not in the trash names as its place, merged
+  /// ones too, of any writer (obf-1250): those Grooming never offers as
+  /// empty. Told from the fields of one pass, without making a Note.
+  Set<String> placesHeld() => {
+    for (final fields in _Pass(store).notes.values)
+      if (fields[NoteKeys.captured] != null && fields[NoteKeys.trashed] == null)
+        ?fields[NoteKeys.place],
+  };
+
   /// The Note [id] ends up in at the end of its Merge chain, or null when
   /// it stands alone. A chain stops before a Note this Device does not
   /// hold. A loop, from Devices merging both ways before they synced,

@@ -9248,4 +9248,37 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotAskNewChat =>
       'New chat keeps this chat under Chats, where you open it again later.';
+
+  @override
+  String groomingEmptyPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count empty Areas and Topics',
+      one: '1 empty Area or Topic',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groomingEmptyPlacesProposal =>
+      'Do it deletes the ticked ones. A Note in the trash stays there.';
+
+  @override
+  String get spotGroomingEmptyPlaces =>
+      'Areas and Topics that hold no Note show here; Do it deletes the ticked ones.';
+
+  @override
+  String groomingEmptyDeleteQuestion(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Delete $count empty Areas and Topics?',
+      one: 'Delete 1 empty Area or Topic?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groomingEmptyDeleteBody => 'This cannot be undone.';
 }

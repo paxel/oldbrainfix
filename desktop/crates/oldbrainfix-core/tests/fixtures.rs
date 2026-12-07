@@ -2672,7 +2672,9 @@ fn parts_read_as_the_dart_core_reads_them() -> TestResult {
 /// The generator's `grooming` scenario (obf-1209).
 fn write_grooming(store: &Store) -> Built {
     use oldbrainfix_core::app_link::AppLink;
+    use oldbrainfix_core::help_notes;
     use oldbrainfix_core::logins::Logins;
+    use oldbrainfix_core::person_notes::PersonNotes;
     use oldbrainfix_core::text_format::MARKDOWN;
     use oldbrainfix_core::{Grooming, GroomingGroup};
     use std::collections::HashSet;
@@ -2783,6 +2785,18 @@ fn write_grooming(store: &Store) -> Built {
     }
     checklists.make(&notes.capture("Holiday\nPack", None, None)?.id)?;
     notes.capture("Holiday\nFlights booked", None, None)?;
+    places.add_topic(&places.add_area("Hobbies")?.id, "Knitting")?;
+    places.add_topic(&diary, "Dreams")?;
+    places.add_topic(&secrets, "Codes")?;
+    let receipts = places.add_area("Old receipts")?.id;
+    notes.trash(&notes.capture("Receipt 2019", Some(&receipts), None)?.id)?;
+    let bikes = places.add_area("Bikes")?.id;
+    let tyre = notes.capture("Tyre pressure", Some(&bikes), None)?.id;
+    notes.merge(&tyre, &notes.capture("Bicycle repair", None, None)?.id)?;
+    let help = help_notes::area_id("ada");
+    store.append(&help, place_keys::TYPE, Some(place_keys::TYPE_AREA), None)?;
+    store.append(&help, place_keys::NAME, Some("Old Brain Fix"), None)?;
+    PersonNotes::new(store).make_people_area("People", None)?;
     let none = HashSet::new();
     let locked = HashSet::from([secrets]);
     let search = || -> Result<Vec<GroomingGroup>, Box<dyn std::error::Error>> {
@@ -2803,6 +2817,9 @@ fn write_grooming(store: &Store) -> Built {
             GroomingGroup::ImportArea(_) | GroomingGroup::SameName(_) => {}
             GroomingGroup::OlderVersions(_) | GroomingGroup::OneSubject(_) => {
                 grooming.merge_group(&group)?;
+            }
+            GroomingGroup::EmptyPlaces { places } => {
+                grooming.delete_empty(&group, places, &none, &locked)?;
             }
         }
     }
@@ -2851,6 +2868,10 @@ fn grooming_json(groups: &[oldbrainfix_core::GroomingGroup]) -> Value {
                     "kind": "sameName",
                     "keep": same.keep,
                     "other": same.other,
+                }),
+                GroomingGroup::EmptyPlaces { places } => json!({
+                    "kind": "emptyPlaces",
+                    "places": places,
                 }),
             })
             .collect(),
@@ -2906,6 +2927,9 @@ fn grooming_finds_and_does_what_the_dart_core_does() -> TestResult {
                 GroomingGroup::ImportArea(_) | GroomingGroup::SameName(_) => {}
                 GroomingGroup::OlderVersions(_) | GroomingGroup::OneSubject(_) => {
                     done.push(grooming.merge_group(group)?);
+                }
+                GroomingGroup::EmptyPlaces { places } => {
+                    done.push(grooming.delete_empty(group, places, &none, &locked)?);
                 }
             }
         }

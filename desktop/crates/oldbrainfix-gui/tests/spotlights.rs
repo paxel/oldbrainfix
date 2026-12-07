@@ -230,6 +230,8 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
     // 1.1.0's tips of the Ask panel's model box (obf-1249) and New chat
     // (obf-1232).
     assert_eq!(due(&store, spotlight::ASK)?, ["ask-model", "ask-new-chat"]);
+    // 1.1.0's tip of Grooming's empty Areas and Topics (obf-1250).
+    assert_eq!(due(&store, spotlight::GROOMING)?, ["grooming-empty-places"]);
     // Once only.
     spotlight::show_again(&store)?;
     assert!(!spotlight::seed(&store, false)?);
@@ -876,6 +878,30 @@ fn the_selection_bars_tip_shows_once_two_cards_are_selected() -> TestResult {
     assert!(says(
         &harness,
         "Each button here acts on all selected cards; Select all selects the whole list."
+    ));
+    Ok(())
+}
+
+/// Grooming's tip (obf-1250) points at the empty Areas and Topics, and
+/// waits while there are none.
+#[test]
+fn groomings_tip_points_at_the_empty_places_and_waits_without_them() -> TestResult {
+    let store = store()?;
+    let mut harness = window(&store, Selection::Grooming)?;
+    harness.run_steps(4);
+    assert_eq!(harness.state().spotlight_showing(), None);
+    assert_eq!(due(&store, spotlight::GROOMING)?, ["grooming-empty-places"]);
+    drop(harness);
+    Places::new(&store).add_area("Health")?;
+    let mut harness = window(&store, Selection::Grooming)?;
+    harness.run_steps(4);
+    assert_eq!(
+        harness.state().spotlight_showing(),
+        Some("grooming-empty-places")
+    );
+    assert!(says(
+        &harness,
+        "Areas and Topics that hold no Note show here; Do it deletes the ticked ones."
     ));
     Ok(())
 }

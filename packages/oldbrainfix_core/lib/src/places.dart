@@ -567,6 +567,10 @@ class Places {
   /// The start of the id of a help Area (`HelpNotes.areaId`).
   static const _helpArea = 'area:help-';
 
+  /// Whether [id] is a help Area's (obf-1250): one person's or one of its
+  /// aliases (`HelpNotes.areaId`).
+  static bool isHelpArea(String id) => id.startsWith(_helpArea);
+
   /// Merges the Topic [from] into the Topic [into], inside a batch: its
   /// Notes are filed into [into], then it is deleted.
   void _mergeTopic(String from, String into) {

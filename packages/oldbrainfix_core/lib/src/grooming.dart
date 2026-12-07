@@ -20,6 +20,7 @@ import 'store.dart';
 import 'tag_tree.dart';
 import 'tallies.dart';
 import 'text_format.dart';
+import 'vcards.dart';
 
 /// Why a Note is offered to the Trash as junk (obf-1209, ADR 0067).
 enum JunkKind {
@@ -181,14 +182,26 @@ final class SameName extends GroomingGroup {
   });
 }
 
+/// The Areas and Topics that hold no Note (obf-1250, ADR 0083): Do it
+/// deletes those the person leaves ticked ([Grooming.deleteEmpty]).
+final class EmptyPlaces extends GroomingGroup {
+  /// The ids of the places, Areas by name: an empty Area, its Topics
+  /// going with it, or the empty Topics of an Area that holds Notes, by
+  /// name.
+  final List<String> places;
+
+  const EmptyPlaces({required this.places});
+}
+
 /// Two Notes found alike by their indexes in a list and why, as the
 /// index of a [VersionWhy] or [SubjectWhy].
 typedef _Edge = (int, int, int);
 
 /// Grooming (obf-1209, ADR 0067): finds exact duplicates, junk and the
 /// Notes left in an import Area, and since obf-1210 older versions and
-/// Notes of one subject, and since obf-1221 Areas and Topics of one
-/// name, only when asked, and does what a group proposes. It reads the
+/// Notes of one subject, since obf-1221 Areas and Topics of one name
+/// and since obf-1250 empty Areas and Topics, only when asked, and does
+/// what a group proposes. It reads the
 /// user's own Notes: those filed nowhere and those of an Area neither
 /// shared nor closed; a Shared Area is everyone's in it and is left
 /// alone, but for its name. The same in both cores (`grooming.rs`).
@@ -201,11 +214,12 @@ class Grooming {
   /// the Note kept, oldest first; the junk, empty Notes before Checklists
   /// with every Line checked; the import Areas by when they were made;
   /// the older versions, then the Notes of one subject, each by the
-  /// capture of the Note kept, oldest first; last the places of one name
-  /// ([SameName]). The Notes of an Area of [closed], the locked Areas not
-  /// open now, are left out, and so are its Topics; a Note in an Area of
+  /// capture of the Note kept, oldest first; the places of one name
+  /// ([SameName]); last the empty places ([EmptyPlaces]), one group or
+  /// none. The Notes of an Area of [closed], the locked Areas not open
+  /// now, are left out, and so are its Topics; a Note in an Area of
   /// [locked], the Areas with a lock, is the one a group keeps first, and
-  /// such an Area is merged with none. Days are the days of [wallClock].
+  /// such an Area is merged with none and never offered as empty. Days are the days of [wallClock].
   /// [stop] is asked between the Notes; once it says so, the search ends
   /// with null. Nothing is written.
   List<GroomingGroup>? search({
@@ -293,7 +307,109 @@ class Grooming {
       ...merging.versions,
       ...merging.subjects,
       ..._sameNames(closed, locked),
+      ?_emptyPlaces(closed, locked),
     ];
+  }
+
+  /// The empty places (obf-1250, ADR 0083), none when there are none: of
+  /// the Areas Grooming may empty ([_mayEmpty]), by name, each Area that
+  /// is empty with its Topics as one, else its empty Topics by name. A
+  /// place is empty when no Note outside the trash names it as its place
+  /// ([Notes.placesHeld]), a Note merged too, and for an Area none of its
+  /// Topics either.
+  EmptyPlaces? _emptyPlaces(Set<String> closed, Set<String> locked) {
+    if (store.isLegacySpace) return null;
+    final places = Places(store);
+    final held = Notes(store).placesHeld();
+    final people = PersonCards(store).peopleArea()?.id;
+    final found = <String>[];
+    for (final area in places.areas()) {
+      if (!_mayEmpty(area.id, closed, locked, people)) continue;
+      final topics = places.topics(area.id);
+      if (_isEmpty(area.id, topics, held)) {
+        found.add(area.id);
+        continue;
+      }
+      for (final topic in topics) {
+        if (!held.contains(topic.id)) found.add(topic.id);
+      }
+    }
+    return found.isEmpty ? null : EmptyPlaces(places: found);
+  }
+
+  /// Whether Grooming may offer the Area [areaId] or its Topics as empty
+  /// (obf-1250): it is neither in [closed], whose Notes are not read, nor
+  /// in [locked], nor a help Area, whose Notes go to it by its id, nor
+  /// the Area for people ([people]); and this Device manages it, so a
+  /// Shared Area of someone else's is left alone.
+  bool _mayEmpty(
+    String areaId,
+    Set<String> closed,
+    Set<String> locked,
+    String? people,
+  ) =>
+      !closed.contains(areaId) &&
+      !locked.contains(areaId) &&
+      !Places.isHelpArea(areaId) &&
+      areaId != people &&
+      store.mayManage(areaId);
+
+  /// Whether the Area [areaId] with its [topics] is empty: neither it nor
+  /// any of them is in [held].
+  static bool _isEmpty(String areaId, List<Topic> topics, Set<String> held) =>
+      !held.contains(areaId) && !topics.any((t) => held.contains(t.id));
+
+  /// Does what the group [group] proposes (obf-1250): deletes the places
+  /// of [ids] among its places, in its order, in one batch; an id it
+  /// does not list is none of them. Each is read again first, with
+  /// [closed] and [locked] as for [search]: one no longer there, holding
+  /// a Note now, in an Area Grooming may not empty or in a Legacy space
+  /// stays as it is. An Area is deleted with its Topics as Delete does,
+  /// its Topics first; a Topic whose Area goes too goes with it, not on
+  /// its own. A Note in the trash stays filed where it was. The ids of
+  /// the places deleted, in the group's order.
+  List<String> deleteEmpty(
+    EmptyPlaces group,
+    Iterable<String> ids, {
+    Set<String> closed = const {},
+    Set<String> locked = const {},
+  }) {
+    if (store.isLegacySpace) return const [];
+    final asked = ids.toSet();
+    final places = Places(store);
+    final held = Notes(store).placesHeld();
+    final people = PersonCards(store).peopleArea()?.id;
+    final going = <String>[];
+    final writes = <String>[];
+    final areas = <String>{};
+    for (final id in group.places) {
+      if (!asked.contains(id)) continue;
+      if (places.areaById(id) != null) {
+        final topics = places.topics(id);
+        if (!_mayEmpty(id, closed, locked, people) ||
+            !_isEmpty(id, topics, held)) {
+          continue;
+        }
+        areas.add(id);
+        going.add(id);
+        writes.addAll([for (final topic in topics) topic.id, id]);
+      } else if (places.topicById(id) case final topic?) {
+        if (areas.contains(topic.areaId) ||
+            !_mayEmpty(topic.areaId, closed, locked, people) ||
+            held.contains(id)) {
+          continue;
+        }
+        going.add(id);
+        writes.add(id);
+      }
+    }
+    if (going.isEmpty) return const [];
+    store.batch(() {
+      for (final id in writes) {
+        store.append(id, PlaceKeys.type, null);
+      }
+    });
+    return going;
   }
 
   /// The places of one name (obf-1221): of the Areas, and of the Topics

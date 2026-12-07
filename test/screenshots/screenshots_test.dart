@@ -1742,6 +1742,32 @@ void main() {
             expect(find.text(t.groomingDuplicates(2)), findsWidgets);
           });
 
+          // Empty Areas and Topics (obf-1250): Health planted and never
+          // used, and the Household's Garden, each a ticked row.
+          boxFrame('capture-and-sort', 'empty-places', (tester) async {
+            final seeded = seed();
+            Places(seeded.store)
+                .plantStarterSet({'household', 'garden', 'health', 'doctor'});
+            final t = await start(tester, seeded);
+            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await _tap(tester, find.byKey(const ValueKey('grooming-row')));
+            expect(find.byType(GroomingScreen), findsOneWidget);
+            final group = find.byKey(const ValueKey('grooming-empty-places'));
+            await tester.scrollUntilVisible(
+              group,
+              300,
+              scrollable: find
+                  .descendant(
+                    of: find.byType(GroomingScreen),
+                    matching: find.byType(Scrollable),
+                  )
+                  .first,
+            );
+            Scrollable.ensureVisible(tester.element(group));
+            await tester.pumpAndSettle();
+            expect(find.text(t.groomingEmptyPlaces(2)), findsOneWidget);
+          });
+
           /// The boiler's Note, with its two Amends, in the Note editor.
           Future<void> boilerEditor(WidgetTester tester) async {
             final t = await start(tester, seed());

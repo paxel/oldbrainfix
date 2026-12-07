@@ -113,6 +113,11 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('settings-tips-switch', (t) => t.spotSettingsTipsSwitch),
     SpotlightItem('settings-passwords', (t) => t.spotSettingsPasswords),
   ],
+  // The page Grooming (obf-1209), its tip waiting while nothing is empty.
+  'grooming': [
+    // tip for obf-1250: empty Areas and Topics, ticked, deleted by Do it.
+    SpotlightItem('grooming-empty-places', (t) => t.spotGroomingEmptyPlaces),
+  ],
   // The Calendar page.
   // The Imports page (obf-1096).
   'imports': [
