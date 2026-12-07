@@ -1010,7 +1010,7 @@ fn occurrence_key(day: i64) -> String {
 }
 
 #[test]
-fn an_ai_task_never_changes_a_transaction_already_there() -> TestResult {
+fn an_ai_task_never_writes_a_transaction() -> TestResult {
     use crate::account_notes::{AccountNotes, keys as account_keys, transaction_keys};
     use crate::schedule::Day;
     let store = store();
@@ -1026,7 +1026,13 @@ fn an_ai_task_never_changes_a_transaction_already_there() -> TestResult {
         None,
     )?;
     let task = store.open_ai_task()?;
-    // What no tool does, as a tool that tried would: refused at the draft.
+    // What no tool does, as a tool that tried would: refused at the draft
+    // (ADR 0078 keeps Transactions read-only for the AI, as ADR 0026 a
+    // Tally's entries).
+    let add = store.drafting(&task, || {
+        accounts.add(&note, Day::new(2026, 1, 2), -1, None, None, None)
+    });
+    assert!(add.is_err());
     let edit = store.drafting(&task, || {
         accounts.edit_transaction(&own.id, own.date, -1, None, None, None)
     });

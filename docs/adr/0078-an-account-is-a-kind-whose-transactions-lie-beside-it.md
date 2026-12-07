@@ -53,7 +53,7 @@ The kind badge makes a Plain Note an Account where a Person could be made (`Acco
 
 - `read_note` names the kind `account` and hands out `account`: its `currency` (null for none), its `balance` as a decimal text with `.` (`formatAmount`) and how many `transactions` it holds; null for every other Note. `list_notes` names the kind `account`.
 - `read_transactions` (Ask on the phone and on the desktop, and the AI port) reads an Account's Transactions as `read_tally_entries` reads a Tally's: newest first, everyone's, the latest 200 at most (`found` counts them all), only those of a range of days when one is given, each with its `id`, `date`, `amount` as a decimal text, `payee`, `category` (null for none and for "Transfer"), `transfer` (true for "Transfer") and `text`; beside them the Account's `currency` and `balance`, and the `months` of that range with their `income`, `spending` and `categories`, each with its `category` (null for none and for "Transfer"), `transfer` and `sum`, reckoned by the core, so the model does no sums of its own. Ask on the phone and on the desktop give the same bytes (the fixture `ask-tools`).
-- The AI port gains `make_account`, which makes a Plain Note an Account in a currency given, and `add_transaction`, which adds a Transaction to an Account: a date `YYYY-MM-DD`, an amount as a decimal text in its currency read as `parseAmount` reads it, a payee, a category or `transfer: true`, and a text; each a Pending Change, reviewed under "Accounts changed". The trust rules change: an AI Task may write a Note's `account:currency` when it makes the Account, and Transactions it adds itself, never one already there: it cannot change or remove what the person wrote. This is the one kind of the person's own data the AI may add to (ADR 0026 kept a Tally's entries from it): adding is reviewed like any Pending Change, and the imports of obf-1247 will want the same path.
+- The AI port gains `make_account`, which makes a Plain Note an Account in a currency given, a Pending Change reviewed under "Accounts changed". The trust rules change: an AI Task may write a Note's `account:currency` when it makes the Account, never later. The AI port makes Accounts only: Transactions are the person's own data and stay read-only for the AI, as ADR 0026 keeps a Tally's entries; an AI Task writes, changes and removes none.
 
 ## Considered Options
 
@@ -72,7 +72,7 @@ The kind badge makes a Plain Note an Account where a Person could be made (`Acco
 
 - An Account read by a version before it shows as a Plain Note of its Name and Description; its currency and Transactions wait in the log.
 - `read_note` gains `account`, null for every other Note, in Ask and the AI port; Ask gains `read_transactions`.
-- An AI Task can add Transactions, each reviewed; it changes and removes none.
+- An AI Task can make an Account, reviewed; it adds, changes and removes no Transaction.
 - An Account goes out of the app as a Plain Note of its Name and Description.
 
 ## Changes to earlier decisions
@@ -80,4 +80,4 @@ The kind badge makes a Plain Note an Account where a Person could be made (`Acco
 - ADR 0038: the Account is a kind, read after the Tally and the Session from the Note's `kind`; the kind badge offers it from a Plain Note, and an Account stays an Account.
 - ADR 0013: a Transaction is judged like a Tally entry.
 - ADR 0071: an Account never merges.
-- ADR 0063 and 0026: `read_note` hands out an Account's currency and balance, `read_transactions` its Transactions and sums; the AI port makes Accounts and adds Transactions with `make_account` and `add_transaction`.
+- ADR 0063 and 0026: `read_note` hands out an Account's currency and balance, `read_transactions` its Transactions and sums; the AI port makes Accounts with `make_account` only, and Transactions stay read-only for the AI as ADR 0026 keeps a Tally's entries.

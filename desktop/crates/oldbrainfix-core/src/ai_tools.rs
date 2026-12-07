@@ -839,37 +839,20 @@ fn person_tools() -> Vec<Value> {
     ]
 }
 
-/// The tools that make a Note an Account and add Transactions to it
-/// (obf-1245, ADR 0078): never one that changes or removes a Transaction
-/// already there.
+/// The tool that makes a Note an Account (obf-1245, ADR 0078): its
+/// Transactions stay read-only for the AI, as ADR 0026 keeps a Tally's
+/// entries.
 fn account_tools() -> Vec<Value> {
-    vec![
-        tool(
-            "make_account",
-            "Makes a Note an Account (a household book) in a currency: its first line stays its name. The currency is fixed once made.",
-            false,
-            json!({
-                "currency": string("The currency, an ISO 4217 code such as EUR"),
-                "id": string("The id of the Note"),
-            }),
-            &["id", "currency"],
-        ),
-        tool(
-            "add_transaction",
-            "Adds a transaction to an Account: its day, its amount in the Account's currency, negative for money out, and a payee, a category or transfer: true for money moved between the user's own Accounts, and a text. It never changes or removes a transaction already there.",
-            false,
-            json!({
-                "amount": string("The amount as a decimal such as -12.50, negative for money out"),
-                "category": {"description": "The category; left out for none", "type": ["string", "null"]},
-                "date": string("The day it counts for, YYYY-MM-DD"),
-                "id": string("The id of the Account's Note"),
-                "payee": {"description": "Who was paid or paid; left out for none", "type": ["string", "null"]},
-                "text": {"description": "A text of one line; left out for none", "type": ["string", "null"]},
-                "transfer": {"description": "True for money moved between the user's own Accounts", "type": "boolean"},
-            }),
-            &["id", "date", "amount"],
-        ),
-    ]
+    vec![tool(
+        "make_account",
+        "Makes a Note an Account (a household book) in a currency: its first line stays its name. The currency is fixed once made.",
+        false,
+        json!({
+            "currency": string("The currency, an ISO 4217 code such as EUR"),
+            "id": string("The id of the Note"),
+        }),
+        &["id", "currency"],
+    )]
 }
 
 /// The values of a Login `set_login` sets.
@@ -3358,46 +3341,6 @@ impl Store {
                     })?;
                 accounts.make(note, &currency)?;
                 done(note)
-            }
-            "add_transaction" => {
-                let note = id()?;
-                let accounts = AccountNotes::new(self);
-                let Some(account) = accounts.by_note(note)? else {
-                    return Err(Error::Invalid(format!(
-                        "not an Account: {note}; make_account makes one"
-                    )));
-                };
-                let typed = text_arg(args, "date")?;
-                let date = Day::parse(typed.trim())
-                    .ok_or_else(|| Error::Invalid(format!("no day: {typed}; YYYY-MM-DD")))?;
-                let currency = account.currency.as_deref();
-                // A number the model sends reads as it is written.
-                let typed = match args.get("amount") {
-                    Some(Value::String(typed)) => typed.clone(),
-                    Some(Value::Number(n)) => n.to_string(),
-                    _ => return Err(Error::Invalid("amount is missing".into())),
-                };
-                let amount = account_notes::parse_amount(&typed, currency).ok_or_else(|| {
-                    Error::Invalid(format!(
-                        "no amount: {typed}; a decimal with at most {} decimals",
-                        account_notes::account_currencies::decimals(currency)
-                    ))
-                })?;
-                let text = |key: &str| -> Result<Option<&str>> {
-                    match args.get(key) {
-                        None | Some(Value::Null) => Ok(None),
-                        Some(Value::String(value)) => Ok(Some(value.as_str())),
-                        Some(_) => Err(Error::Invalid(format!("{key} is no text"))),
-                    }
-                };
-                let transfer = args.get("transfer").and_then(Value::as_bool) == Some(true);
-                let category = match transfer {
-                    true => Some(account_keys::TRANSFER_CATEGORY),
-                    false => text("category")?,
-                };
-                let added =
-                    accounts.add(note, date, amount, text("payee")?, category, text("text")?)?;
-                json!({"id": note, "pending": PENDING, "transaction": added.id})
             }
             "set_favourite" => {
                 let starred = id()?;

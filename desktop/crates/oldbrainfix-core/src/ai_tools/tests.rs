@@ -1309,7 +1309,6 @@ fn no_tool_writes_the_users_own_data() {
         "make_person",
         "set_person",
         "make_account",
-        "add_transaction",
     ];
     assert_eq!(
         names(false),
@@ -3045,10 +3044,9 @@ fn parts_are_read_in_their_order_and_ordered_as_pending_changes() -> TestResult 
 }
 
 #[test]
-fn a_note_is_made_an_account_and_transactions_added_as_pending_changes() -> TestResult {
-    use crate::account_notes::{AccountNotes, keys as account_keys};
+fn a_note_is_made_an_account_as_a_pending_change() -> TestResult {
+    use crate::account_notes::AccountNotes;
     use crate::ai_task::AiChangeKind;
-    use crate::schedule::Day;
     lands_as_pending(
         "make_account",
         |s| {
@@ -3060,36 +3058,12 @@ fn a_note_is_made_an_account_and_transactions_added_as_pending_changes() -> Test
             Ok(account.is_some_and(|a| a.currency.as_deref() == Some("EUR")))
         },
     )?;
-    lands_as_pending(
-        "add_transaction",
-        |s| {
-            let note = Notes::new(s).capture("Giro", None, None)?.id;
-            AccountNotes::new(s).make(&note, "EUR")?;
-            Ok(
-                json!({"id": note, "date": "2026-03-02", "amount": "-12,50", "payee": "Bakery", "category": "Food", "transfer": true}),
-            )
-        },
-        |s, a| {
-            let note = arg(a, "id")?;
-            let all = AccountNotes::new(s).transactions(&note)?;
-            Ok(all.first().is_some_and(|t| {
-                t.amount == -1250
-                    && t.date == Day::new(2026, 3, 2)
-                    && t.payee.as_deref() == Some("Bakery")
-                    && t.category.as_deref() == Some(account_keys::TRANSFER_CATEGORY)
-            }))
-        },
-    )?;
     let store = store();
     let note = Notes::new(&store).capture("Cash", None, None)?.id;
     let task = store.open_ai_task()?;
     let refused =
         |name: &str, args: Value| -> Made<bool> { Ok(call(&store, &task, name, &args)?.is_error) };
-    // Not an Account yet, then no currency of three letters.
-    assert!(refused(
-        "add_transaction",
-        json!({"id": note, "date": "2026-01-01", "amount": "1"})
-    )?);
+    // No currency of three letters.
     assert!(refused(
         "make_account",
         json!({"id": note, "currency": "Euro"})
@@ -3105,45 +3079,23 @@ fn a_note_is_made_an_account_and_transactions_added_as_pending_changes() -> Test
         refused("make_account", json!({"id": note, "currency": "EUR"}))?,
         "made once"
     );
-    for (date, amount) in [
-        ("2026-02-30", json!("1")),
-        ("2026-01-01", json!("1.5")),
-        ("2026-01-01", json!("x")),
-    ] {
-        assert!(
-            refused(
-                "add_transaction",
-                json!({"id": note, "date": date, "amount": amount})
-            )?,
-            "{date} {amount}"
-        );
-    }
-    let out = call(
-        &store,
-        &task,
-        "add_transaction",
-        &json!({"id": note, "date": "2026-01-01", "amount": 1500, "payee": "Shop"}),
-    )?;
-    assert!(!out.is_error, "{out:?}");
+    // Its Transactions stay read-only for the AI (ADR 0078, as ADR 0026
+    // keeps a Tally's entries): no tool adds one.
+    let args = json!({"id": note, "date": "2026-01-01", "amount": "1"});
+    assert!(call(&store, &task, "add_transaction", &args).is_err());
     let review = store.ai_review(&task)?;
     let (_, items) = review
         .groups
         .iter()
         .find(|(kind, _)| *kind == AiChangeKind::Account)
         .ok_or("grouped as an Account")?;
-    let entities: Vec<&str> = items.iter().map(|i| i.entity.as_str()).collect();
-    assert!(entities.contains(&note.as_str()), "{entities:?}");
-    assert!(
-        entities.iter().any(|e| e.starts_with("transaction:")),
-        "{entities:?}"
-    );
     assert!(
         items
             .iter()
-            .all(|i| i.note.as_deref() == Some(note.as_str()))
+            .all(|i| i.entity == note && i.note.as_deref() == Some(note.as_str()))
     );
     let read = call(&store, &task, "read_transactions", &json!({"note": note}))?;
-    assert_eq!(json_of(&read)?["balance"], "1500");
-    assert_eq!(json_of(&read)?["transactions"][0]["payee"], "Shop");
+    assert_eq!(json_of(&read)?["balance"], "0");
+    assert_eq!(json_of(&read)?["transactions"], json!([]));
     Ok(())
 }
