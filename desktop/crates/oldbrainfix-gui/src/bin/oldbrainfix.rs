@@ -69,7 +69,7 @@ use oldbrainfix_gui::sync_view::{device_name, import_bundle_text};
 use oldbrainfix_gui::system_theme::SystemTheme;
 use oldbrainfix_gui::text_menu;
 use oldbrainfix_gui::theme;
-use oldbrainfix_gui::tray::{self, Command, OnClose, Tray};
+use oldbrainfix_gui::tray::{self, Closing, Command, OnClose, Tray};
 use oldbrainfix_gui::window_sizes::{self, WindowPlace};
 use oldbrainfix_gui::{App, hang_watch, instance, local_wall};
 
@@ -128,6 +128,9 @@ struct Native {
     /// while it showed last, as it was kept until then.
     store: Arc<Store>,
     place: WindowPlace,
+    /// Closing into the tray, held back while other windows of the app
+    /// go first (obf-1251).
+    closing: Closing,
 }
 
 impl Native {
@@ -180,6 +183,8 @@ impl eframe::App for Native {
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
             self.app.set_shown(false);
         }
+        // A Note window or the capture popup open beside it.
+        let others = ctx.input(|i| i.raw.viewports.len() > 1);
         if ctx.input(|i| i.viewport().close_requested()) {
             self.keep_place();
             let quitting = self.quit.load(Ordering::SeqCst);
@@ -191,11 +196,26 @@ impl eframe::App for Native {
                     // Kept as closing the window keeps it.
                     self.app.flush();
                 }
-                OnClose::Close => {}
+                // The others go first, or the window may stay on the
+                // screen unanswered (obf-1251).
+                OnClose::Close => {
+                    if !self.closing.close(others) {
+                        ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                        ctx.request_repaint();
+                    }
+                }
                 OnClose::Quit => self.quit.store(true, Ordering::SeqCst),
             }
         }
-        if let Some(popup) = &mut self.popup {
+        if self.closing.frame(others) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+        if self.closing.holding() {
+            ctx.request_repaint();
+        }
+        if let Some(popup) = &mut self.popup
+            && !self.closing.holding()
+        {
             hang_watch::step("capture popup");
             let builder = popup.viewport();
             let outcome = ctx.show_viewport_immediate(popup_id(), builder, |ui, _| popup.show(ui));
@@ -216,6 +236,11 @@ impl eframe::App for Native {
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let _watched = hang_watch::frame("frame (ui)");
+        // Held back from closing, its Note windows are not drawn, so they
+        // go first (obf-1251).
+        if self.closing.holding() {
+            return;
+        }
         self.app.show(ui);
         // Drawn only while it shows, not while in the tray.
         self.note_place(ui.ctx());
@@ -540,6 +565,7 @@ impl Shell {
             system_theme: self.system_theme.clone(),
             store: self.store.clone(),
             place: kept,
+            closing: Closing::default(),
         };
         let ran = self.run(viewport, placed, Box::new(native));
         // A click from now on comes while it waits in the tray.

@@ -484,6 +484,12 @@ jobs:
         if: env.TESTED_BEFORE_MERGE != 'true'
         working-directory: desktop
         run: cargo test -p oldbrainfix-gui --test budget --release --locked -- --ignored --nocapture --test-threads=1
+      # Over a thousand Pending Changes reviewed and accepted, sync writing
+      # beside it, without a deadlock (obf-1251); minutes in a debug build.
+      - name: Over a thousand Pending Changes are accepted without a deadlock
+        if: env.TESTED_BEFORE_MERGE != 'true'
+        working-directory: desktop
+        run: cargo test -p oldbrainfix-gui --test many_pending_changes --release --locked -- --ignored --test-threads=1
       - name: The guide's desktop frames match their screens
         if: env.TESTED_BEFORE_MERGE != 'true'
         working-directory: desktop

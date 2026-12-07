@@ -34,6 +34,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Text read out of a PDF, photo or recording goes straight into the Note, also an empty one, and removing the file keeps it ([obf-1234](https://github.com/paxel/oldbrainfix/issues/567)).
 - The desktop's AI port makes Logins with username, password, addresses and one-time code, changes them and stars Favourites, each waiting for review ([obf-1260](https://github.com/paxel/oldbrainfix/issues/580)).
 - Each Section has its own format button; Merge into… joins only Plain Notes, lists of one kind, or Logins of the same username and address ([obf-1236](https://github.com/paxel/oldbrainfix/issues/566)).
+- On Linux, closing the desktop window while a Note window or the capture popup is open no longer leaves it frozen as "Not Responding" ([obf-1251](https://github.com/paxel/oldbrainfix/issues/481)).
 
 ---
 

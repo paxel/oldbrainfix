@@ -38,6 +38,73 @@ pub fn on_close(tray: bool, in_event_loop: bool, quitting: bool) -> OnClose {
     }
 }
 
+/// Frames in a row the window must be the app's only one before it
+/// closes into the tray ([`Closing`]).
+pub const ALONE_FRAMES: u8 = 2;
+
+/// Frames the window is held back at most, should another window not go:
+/// a window minimised runs a frame only every 100 to 250 ms.
+pub const MOST_HELD_FRAMES: u8 = 10;
+
+/// Closing the window into the tray while another window of the app is
+/// open, a Note window or the capture popup (obf-1251). winit on Wayland
+/// takes a dropped window off the screen only at the next turn of the
+/// event loop; when the window closes in the turn another one goes, the
+/// loop ends at that one before the turn that would take the window off,
+/// and the window stays on the screen unanswered, "Not Responding",
+/// while the app waits in the tray. So the close is held back, the
+/// others go first, and the window closes once it was alone for
+/// [`ALONE_FRAMES`] frames, at most after [`MOST_HELD_FRAMES`]; the
+/// others stay undrawn until it is gone.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct Closing {
+    held: bool,
+    /// Let through after it was held back: closing now.
+    released: bool,
+    alone: u8,
+    waited: u8,
+}
+
+impl Closing {
+    /// The window is asked to close into the tray with `others` of the
+    /// app's windows open: whether it closes now. With others it is held
+    /// back, and [`Closing::frame`] asks again.
+    pub fn close(&mut self, others: bool) -> bool {
+        if self.held {
+            self.held = false;
+            self.released = true;
+        } else if others && !self.released {
+            *self = Closing {
+                held: true,
+                ..Closing::default()
+            };
+            return false;
+        }
+        true
+    }
+
+    /// Whether the window was held back, closing: the others are not
+    /// drawn, so none comes back as it closes.
+    pub fn holding(&self) -> bool {
+        self.held || self.released
+    }
+
+    /// At each frame, `others` of the app's windows open: whether the
+    /// window held back is to be asked to close again.
+    pub fn frame(&mut self, others: bool) -> bool {
+        if !self.held {
+            return false;
+        }
+        self.waited = self.waited.saturating_add(1);
+        self.alone = if others {
+            0
+        } else {
+            self.alone.saturating_add(1)
+        };
+        self.alone >= ALONE_FRAMES || self.waited >= MOST_HELD_FRAMES
+    }
+}
+
 /// What the tray, a second start or a notification asks of the app.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Command {

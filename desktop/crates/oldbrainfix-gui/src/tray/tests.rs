@@ -22,6 +22,47 @@ fn closing_the_window_hides_it_into_a_tray_in_its_event_loop() {
 }
 
 #[test]
+fn alone_the_window_closes_into_the_tray_at_once() {
+    let mut closing = Closing::default();
+    assert!(closing.close(false));
+    assert!(!closing.holding());
+    assert!(!closing.frame(false));
+}
+
+#[test]
+fn with_another_window_open_the_close_waits_until_it_was_alone_for_two_frames() {
+    // A Note window open (obf-1251): held back, the window asks again
+    // only once two frames in a row saw no other window.
+    let mut closing = Closing::default();
+    assert!(!closing.close(true));
+    assert!(closing.holding());
+    assert!(!closing.frame(true));
+    assert!(!closing.frame(false));
+    assert!(!closing.frame(true));
+    assert!(!closing.frame(false));
+    assert!(closing.frame(false));
+    // Asked again, alone, it closes, the others still undrawn.
+    assert!(closing.close(false));
+    assert!(closing.holding());
+    assert!(!closing.frame(false));
+    assert!(!closing.frame(false));
+    assert!(closing.close(true));
+}
+
+#[test]
+fn a_window_that_does_not_go_holds_the_close_back_only_so_long() {
+    let mut closing = Closing::default();
+    assert!(!closing.close(true));
+    for _ in 1..MOST_HELD_FRAMES {
+        assert!(!closing.frame(true));
+    }
+    assert!(closing.frame(true));
+    // Asked again, it closes even with the other still open.
+    assert!(closing.close(true));
+    assert!(closing.holding());
+}
+
+#[test]
 fn the_tray_menu_entries_ask_for_open_capture_and_quit() {
     assert_eq!(command_of("open"), Some(Command::Open));
     assert_eq!(command_of("capture"), Some(Command::Capture));

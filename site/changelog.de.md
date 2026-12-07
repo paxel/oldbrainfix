@@ -33,6 +33,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Aus einem PDF, Foto oder einer Aufnahme gelesener Text kommt sofort in die Notiz, auch in eine leere, und bleibt beim Entfernen der Datei. ([obf-1234](https://github.com/paxel/oldbrainfix/issues/567))
 - Der KI-Port des Desktops legt Zugänge mit Benutzername, Passwort, Adressen und Einmalcode an, ändert sie und markiert Favoriten, jeweils zur Prüfung. ([obf-1260](https://github.com/paxel/oldbrainfix/issues/580))
 - Jeder Abschnitt hat seinen eigenen Knopf für das Textformat; Zusammenführen verbindet nur einfache Notizen, Listen einer Art oder Zugänge mit gleichem Benutzernamen und gleicher Adresse. ([obf-1236](https://github.com/paxel/oldbrainfix/issues/566))
+- Unter Linux bleibt das Desktop-Fenster nicht mehr eingefroren stehen, wenn es geschlossen wird, während ein Notiz-Fenster oder das Erfassungsfenster offen ist. ([obf-1251](https://github.com/paxel/oldbrainfix/issues/481))
 
 ## [1.0.1] - 2026-12-06
 
