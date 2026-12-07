@@ -16,6 +16,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Eine Notiz kann eine Person sein, mit Namen, Geburtstag, Telefonnummern, E-Mails und Adressen; die Suche findet sie, die erste bietet einen Bereich Personen an. ([obf-1241](https://github.com/paxel/oldbrainfix/issues/561))
 - Der Geburtstag einer Person erinnert jedes Jahr mit einer ganztägigen Routine an der Person, die mit dem Geburtstag mitzieht und sich löschen lässt. ([obf-1243](https://github.com/paxel/oldbrainfix/issues/575))
 - Personen kommen aus den Kontakten des Telefons, einem geteilten Kontakt oder einer vCard-Datei und gehen als vCard oder in die Kontakte hinaus. ([obf-1242](https://github.com/paxel/oldbrainfix/issues/574))
+- Eine Notiz kann ein Konto in einer Währung sein, das Buchungen hält und Kontostand und Summen je Kategorie und Monat zeigt. ([obf-1245](https://github.com/paxel/oldbrainfix/issues/562))
 
 ### Geändert
 

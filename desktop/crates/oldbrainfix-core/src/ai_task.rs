@@ -24,6 +24,7 @@ use std::thread::ThreadId;
 
 use chrono::{DateTime, Utc};
 
+use crate::account_notes::{keys as account_keys, transaction_keys};
 use crate::checklists::{Checklists, keys as line_keys, parse_list_kind};
 use crate::entry::Entry;
 use crate::favourites::keys as star_keys;
@@ -50,13 +51,15 @@ pub const AI_TASK_KIND: &str = "ai-task";
 /// the set-up of Tallies, Sessions, Checklists, Shopping Lists and Frogs
 /// (#168), a Login's username, password, addresses and one-time code
 /// (obf-1260), never its passkeys, a Person's fields but its picture
-/// (obf-1241), the user's own stars, a Note's
-/// Relations (`relation:<id>`, obf-1237) and the order of its parts
-/// (`parts:order`, obf-1238). Not a role,
+/// (obf-1241), an Account's currency when it makes the Account and the
+/// Transactions it adds itself (obf-1245, ADR 0078), the user's own
+/// stars, a Note's Relations (`relation:<id>`, obf-1237) and the order
+/// of its parts (`parts:order`, obf-1238). Not a role,
 /// a block, an Override, a Sent Item's link, a Profile, nor a photo or
-/// recording; and none of the user's own data: no check-off, Tally
-/// entry, tick of a Line or Box, Session pick nor eaten Frog.
-const NOTE_FIELDS: [&str; 33] = [
+/// recording; and none of the user's own data but those Transactions: no
+/// check-off, Tally entry, tick of a Line or Box, Session pick, eaten
+/// Frog, nor a change of a Transaction already there.
+const NOTE_FIELDS: [&str; 34] = [
     note_keys::TYPE,
     note_keys::CAPTURED,
     note_keys::TEXT,
@@ -90,6 +93,7 @@ const NOTE_FIELDS: [&str; 33] = [
     person_keys::COMPANY,
     person_keys::ROLE,
     person_keys::WEBSITE,
+    account_keys::CURRENCY,
 ];
 /// The keys of a Tally's field on its Note, `tally:<field id>:<key>`.
 const TALLY_FIELD_KEYS: [&str; 6] = [
@@ -130,6 +134,17 @@ const LINE_FIELDS: [&str; 8] = [
     line_keys::INDENT,
     line_keys::TRASHED,
     shopping_keys::REAPPEAR,
+];
+/// A Transaction the task adds (obf-1245): never one already there, nor
+/// its removal.
+const TRANSACTION_FIELDS: [&str; 7] = [
+    transaction_keys::TYPE,
+    transaction_keys::NOTE,
+    transaction_keys::DATE,
+    transaction_keys::AMOUNT,
+    transaction_keys::PAYEE,
+    transaction_keys::CATEGORY,
+    transaction_keys::TEXT,
 ];
 /// A Frog: never when it was eaten.
 const FROG_FIELDS: [&str; 3] = [frog_keys::TYPE, frog_keys::NOTE, frog_keys::TRASHED];
@@ -231,7 +246,8 @@ impl Drop for ScopeEnd<'_> {
 /// merged, moved to the trash or back, whose text or Importance changed,
 /// the Tallies set up, the Checklists and Shopping Lists with their
 /// Lines, the Logins made and their values set (obf-1260), the Persons
-/// made and their values set (obf-1241), the Frogs, the Routines and
+/// made and their values set (obf-1241), the Accounts made and the
+/// Transactions added (obf-1245), the Frogs, the Routines and
 /// Reminders changed, the Sessions,
 /// the Areas and Topics changed, and anything else. In the order the
 /// review shows them.
@@ -248,6 +264,7 @@ pub enum AiChangeKind {
     List,
     Login,
     Person,
+    Account,
     Frog,
     Routine,
     Session,
@@ -316,6 +333,13 @@ fn kind_of(ty: &str, made: bool, session: bool, field: &str, after: Option<&str>
         {
             AiChangeKind::Person
         }
+        "note" if field == account_keys::CURRENCY => AiChangeKind::Account,
+        "note"
+            if field == line_keys::KIND
+                && parse_list_kind(after).map(|(kind, _)| kind) == Some(account_keys::ACCOUNT) =>
+        {
+            AiChangeKind::Account
+        }
         "note" if field == line_keys::KIND => AiChangeKind::List,
         "note" if made => AiChangeKind::NoteAdded,
         "note" => match field {
@@ -331,6 +355,7 @@ fn kind_of(ty: &str, made: bool, session: bool, field: &str, after: Option<&str>
         "routine" if session => AiChangeKind::Session,
         "routine" => AiChangeKind::Routine,
         line_keys::TYPE_LINE | AGENDA_TYPE => AiChangeKind::List,
+        transaction_keys::TYPE_TRANSACTION => AiChangeKind::Account,
         HEADS_UPS_TYPE => AiChangeKind::Routine,
         frog_keys::TYPE_FROG => AiChangeKind::Frog,
         "area" | "topic" => AiChangeKind::Place,
@@ -473,6 +498,7 @@ impl Store {
             "topic" => &TOPIC_FIELDS,
             line_keys::TYPE_LINE => &LINE_FIELDS,
             frog_keys::TYPE_FROG => &FROG_FIELDS,
+            transaction_keys::TYPE_TRANSACTION => &TRANSACTION_FIELDS,
             AGENDA_TYPE => &AGENDA_FIELDS,
             HEADS_UPS_TYPE => &HEADS_UPS_FIELDS,
             STAR_TYPE => &STAR_FIELDS,
@@ -504,6 +530,17 @@ impl Store {
         }
         if field == note_keys::TYPE && value != Some(ty) && !deletes {
             return refuse("another type");
+        }
+        // Only a Transaction it adds itself (obf-1245, ADR 0078): what the
+        // person wrote it never changes nor removes.
+        if ty == transaction_keys::TYPE_TRANSACTION && !made {
+            return refuse("a Transaction already there, which it never changes");
+        }
+        // An Account's currency is written once, when it is made
+        // (obf-1245, ADR 0078).
+        if ty == "note" && field == account_keys::CURRENCY && self.logged(entity, field)?.is_some()
+        {
+            return refuse("written when the Account was made");
         }
         let allowed = match ty {
             "note" => {
@@ -540,6 +577,10 @@ impl Store {
                     Checklists::new(self).may_edit(entity)?
                 }
             }
+            transaction_keys::TYPE_TRANSACTION => match (field, value) {
+                (transaction_keys::NOTE, Some(note)) => self.may_write_in(note)?,
+                _ => true,
+            },
             frog_keys::TYPE_FROG => {
                 (made || self.may_change_routine(entity)?)
                     && match (field, value) {
@@ -631,9 +672,11 @@ impl Store {
             let made = self.logged_history(entity)?.is_empty();
             let note = match ty {
                 "note" => Some(entity.clone()),
-                "section" | "routine" | line_keys::TYPE_LINE | frog_keys::TYPE_FROG => {
-                    self.current(entity, note_keys::NOTE)?
-                }
+                "section"
+                | "routine"
+                | line_keys::TYPE_LINE
+                | frog_keys::TYPE_FROG
+                | transaction_keys::TYPE_TRANSACTION => self.current(entity, note_keys::NOTE)?,
                 AGENDA_TYPE => entity.split_once(':').map(|(_, note)| note.to_string()),
                 // A star on a Note opens it (obf-1260).
                 STAR_TYPE => entity

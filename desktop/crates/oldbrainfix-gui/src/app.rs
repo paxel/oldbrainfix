@@ -72,6 +72,7 @@ use egui::{
     Color32, FontId, Frame, Id, Key, Margin, Modifiers, PointerButton, PopupCloseBehavior,
     RichText, Role, Sense, TextEdit, Ui, WidgetInfo,
 };
+use oldbrainfix_core::account_notes::{AccountNotes, account_currencies};
 use oldbrainfix_core::ai_port::{AiPort, Reach, Wake, docker_bridge};
 use oldbrainfix_core::ai_tools::ToolOutput;
 use oldbrainfix_core::app_link::AppLink;
@@ -114,6 +115,7 @@ use oldbrainfix_core::{
 };
 
 use crate::about_view;
+use crate::account_view::{self, AccountAction, AccountShown, TransactionForm};
 use crate::add_to_note::{self, NoteAsk, NotePicker};
 use crate::ai_view::{self, AiAction, Client, ReviewShown};
 use crate::alerts::{AgendaWanted, CATCH_UP_KEY, CHANGES_KEY, Event, NUDGE_KEY, OccurrenceWanted};
@@ -820,6 +822,7 @@ struct CardsRead {
     card_sessions: HashMap<String, SessionCardShown>,
     card_logins: HashMap<String, LoginCard>,
     card_persons: HashMap<String, PersonNote>,
+    card_accounts: HashMap<String, AccountShown>,
 }
 
 impl CardsRead {
@@ -849,6 +852,7 @@ impl CardsRead {
             card_sessions: view.card_sessions.clone(),
             card_logins: view.card_logins.clone(),
             card_persons: view.card_persons.clone(),
+            card_accounts: view.card_accounts.clone(),
         }
     }
 }
@@ -1046,6 +1050,9 @@ struct View {
     /// The Notes listed that are a Person, with what their cards show
     /// under their name (obf-1241).
     card_persons: HashMap<String, PersonNote>,
+    /// The Notes listed that are an Account, with their balance,
+    /// Transactions and months (obf-1245).
+    card_accounts: HashMap<String, AccountShown>,
     /// The Notes listed whose text this Device may change from their
     /// cards, a table full screen (#128): its to change, not in the
     /// trash, in a format known here.
@@ -1151,6 +1158,11 @@ struct View {
     /// Device may make the selected Note one (obf-1241).
     person_note: Option<PersonShown>,
     makes_person: bool,
+    /// The Account of the selected Note while it is one, with "All
+    /// accounts", and whether this Device may make the selected Note one
+    /// (obf-1245).
+    account: Option<AccountShown>,
+    makes_account: bool,
     /// The Frog view's open and Done Frogs, while it shows, and whether
     /// its "Done" section is open.
     frogs_open: Vec<FrogShown>,
@@ -1311,6 +1323,13 @@ enum Dialog {
     /// The offer after the first Person, the Note with this id, was made
     /// (obf-1241): an Area of their own for people.
     PeopleArea(String),
+    /// The currency of the plain Note `note`, to be made an Account
+    /// (obf-1245), as typed; `wrong` once Create found no code in it.
+    AccountCurrency {
+        note: String,
+        code: String,
+        wrong: bool,
+    },
     /// The offer after an Import of passwords made the Area with this id
     /// (obf-1199): that Area Hidden from AI, as the Area for passwords is.
     PasswordsImport(String),
@@ -2289,6 +2308,15 @@ enum Action {
     /// Makes the Area for people and files the Person with this id into
     /// it, as the offer after the first Person asks (obf-1241).
     MakePeopleArea(String),
+    /// Asks the currency of the plain Note with this id, to make it an
+    /// Account (obf-1245).
+    AskAccount(String),
+    /// Makes the Note of the currency dialog an Account in the currency
+    /// typed (obf-1245).
+    MakeAccount,
+    /// What was asked of an Account on its card or in the Note dialog
+    /// (obf-1245).
+    Account(AccountAction),
     /// Makes the Area for passwords, Hidden from AI, and files the Login
     /// with this id into it, as the offer after the first Login asks
     /// (obf-1195).
@@ -9431,6 +9459,7 @@ impl App {
             card_sessions,
             card_logins,
             card_persons,
+            card_accounts,
         } = cards;
         // A card in the trash shows none, also kept from the Note shown
         // last.
@@ -9634,6 +9663,20 @@ impl App {
         };
         let makes_person = match &detail {
             Some((p, _)) if !p.note.is_trashed() => PersonNotes::new(store).may_make(&p.note.id)?,
+            _ => false,
+        };
+        // Its balance, Transactions and months only while it is an
+        // Account, in the trash too, to read (obf-1245).
+        let account = match &detail {
+            Some((p, _)) if kind == Some(NoteKind::Account) => {
+                account_view::read(store, &p.note.id, true)?
+            }
+            _ => None,
+        };
+        let makes_account = match &detail {
+            Some((p, _)) if !p.note.is_trashed() => {
+                AccountNotes::new(store).may_make(&p.note.id)?
+            }
             _ => false,
         };
         let mut removable = HashSet::new();
@@ -9864,6 +9907,7 @@ impl App {
             card_sessions,
             card_logins,
             card_persons,
+            card_accounts,
             card_changes,
             card_may,
             hidden_notes,
@@ -9908,6 +9952,8 @@ impl App {
             makes_login,
             person_note,
             makes_person,
+            account,
+            makes_account,
             frogs_open,
             all_routines,
             all_newer,
@@ -10286,6 +10332,7 @@ impl App {
                     Leave::Editor => self.editor.as_ref().map(RoutineEditor::leaving),
                     Leave::TallyForm => self.tally_form.as_ref().map(|form| match form {
                         TallyForm::Entry(form) => form.leaving(),
+                        TallyForm::Transaction(form) => form.leaving(),
                         TallyForm::Field(_) => Leaving::Close,
                     }),
                     Leave::TallyPage => self.tally_page.as_ref().map(TallyPage::leaving),
@@ -10309,11 +10356,15 @@ impl App {
                             editor.show_what_to_fix();
                         }
                     }
-                    Leave::TallyForm => {
-                        if let Some(TallyForm::Entry(form)) = &mut self.tally_form {
+                    Leave::TallyForm => match &mut self.tally_form {
+                        Some(TallyForm::Entry(form)) => {
                             form.show_what_to_fix();
                         }
-                    }
+                        Some(TallyForm::Transaction(form)) => {
+                            form.show_what_to_fix();
+                        }
+                        _ => {}
+                    },
                     Leave::TallyPage => {
                         if let Some(page) = &mut self.tally_page {
                             page.show_what_to_fix();
@@ -11482,6 +11533,46 @@ impl App {
                 }
             }
             Action::PersonNote(asked) => self.person_note_action(asked)?,
+            Action::AskAccount(id) => {
+                // A sync meanwhile may have changed it.
+                if AccountNotes::new(&self.store).may_make(&id)? {
+                    // The currency of this Device's region first.
+                    let code = self
+                        .region
+                        .as_deref()
+                        .and_then(account_currencies::for_region)
+                        .unwrap_or_default();
+                    self.dialog = Some(Dialog::AccountCurrency {
+                        note: id,
+                        code: code.to_string(),
+                        wrong: false,
+                    });
+                    self.focus = true;
+                }
+            }
+            Action::MakeAccount => {
+                if let Some(Dialog::AccountCurrency { note, code, wrong }) = &mut self.dialog {
+                    match account_currencies::code_of(code) {
+                        // Said under the field; the dialog stays.
+                        None => {
+                            *wrong = true;
+                            self.focus = true;
+                        }
+                        Some(code) => {
+                            let note = note.clone();
+                            self.dialog = None;
+                            // A sync while the dialog was open may have
+                            // changed it.
+                            if AccountNotes::new(&self.store).may_make(&note)? {
+                                self.save_text()?;
+                                AccountNotes::new(&self.store).make(&note, &code)?;
+                                self.show_kind_written(&note)?;
+                            }
+                        }
+                    }
+                }
+            }
+            Action::Account(asked) => self.account_action(asked)?,
             Action::MakePeopleArea(id) => {
                 self.dialog = None;
                 let name = self.t.desk_people_area_name();
@@ -13368,6 +13459,7 @@ impl App {
                     },
                     TallyForm::Field(form) => form.save(&self.store)?,
                     TallyForm::Entry(form) => form.save(&self.store, &*self.wall)?,
+                    TallyForm::Transaction(form) => form.save(&self.store)?,
                 };
                 if saved {
                     self.tally_form = None;
@@ -13380,14 +13472,21 @@ impl App {
                 }
                 self.tally_form = None;
             }
-            FormIntent::Delete => {
-                if let TallyForm::Entry(form) = form
-                    && let Some(entry) = &form.entry
-                {
-                    let id = entry.id.clone();
-                    self.delete_entry(&id)?;
+            FormIntent::Delete => match form {
+                TallyForm::Entry(form) => {
+                    if let Some(entry) = &form.entry {
+                        let id = entry.id.clone();
+                        self.delete_entry(&id)?;
+                    }
                 }
-            }
+                TallyForm::Transaction(form) => {
+                    if let Some(transaction) = &form.transaction {
+                        let id = transaction.id.clone();
+                        self.delete_transaction(&id)?;
+                    }
+                }
+                TallyForm::Field(_) => {}
+            },
         }
         Ok(())
     }
@@ -13631,6 +13730,62 @@ impl App {
                 let note = self.selected_note.clone().unwrap_or_default();
                 Undo::Line { note, id, shopping }.apply(&self.store)?;
             }
+        }
+        Ok(())
+    }
+
+    /// Does what was asked of an Account on its card or in the Note
+    /// dialog (obf-1245).
+    fn account_action(&mut self, asked: AccountAction) -> oldbrainfix_core::Result<()> {
+        let keep = |store: &Store, setting: String, shown: bool| match shown {
+            true => store.set_local_setting(&setting, "true"),
+            false => store.remove_local_setting(&setting),
+        };
+        match asked {
+            AccountAction::Add(note) => self.open_transaction(&note, None)?,
+            AccountAction::Edit { note, id } => self.open_transaction(&note, Some(&id))?,
+            AccountAction::Delete(id) => self.delete_transaction(&id)?,
+            AccountAction::AllShown(note, shown) => {
+                let setting = account_view::transactions_shown_setting(&note);
+                keep(&self.store, setting, shown)?;
+            }
+            AccountAction::MonthsShown(note, shown) => {
+                keep(
+                    &self.store,
+                    account_view::months_shown_setting(&note),
+                    shown,
+                )?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Opens the form of the Transaction `id` of the Account of `note`,
+    /// or of a new one, in its dialog over the window (obf-1245).
+    fn open_transaction(&mut self, note: &str, id: Option<&str>) -> oldbrainfix_core::Result<()> {
+        let today = Day::today(self.store.now(), &*self.wall);
+        let Some(form) = TransactionForm::new(&self.store, &self.t, (note, id), today)? else {
+            return Ok(());
+        };
+        self.save_text()?;
+        self.editor = None;
+        self.tally_form = Some(TallyForm::Transaction(form));
+        Ok(())
+    }
+
+    /// Removes the Transaction `id` without asking, and closes its form
+    /// if it shows; Ctrl+Z brings it back (#268), with no announcement
+    /// (obf-1245).
+    fn delete_transaction(&mut self, id: &str) -> oldbrainfix_core::Result<()> {
+        let accounts = AccountNotes::new(&self.store);
+        if accounts.may_change_transaction(id)? {
+            accounts.trash_transaction(id)?;
+            self.undo = Some(Undo::Transaction(id.to_string()));
+        }
+        if let Some(TallyForm::Transaction(form)) = &self.tally_form
+            && form.transaction.as_ref().is_some_and(|t| t.id == id)
+        {
+            self.tally_form = None;
         }
         Ok(())
     }
@@ -18356,18 +18511,19 @@ impl App {
             self.view.tallies.contains(id)
                 || self.view.sessions.contains(id)
                 || self.view.card_persons.contains_key(id)
+                || self.view.card_accounts.contains_key(id)
         });
         (!chosen.is_empty() && !never && self.selection != Selection::Trash)
             .then_some(Action::AskMergeNotes(chosen))
     }
 
     /// Whether the Note open is of a Kind that ever merges (obf-1236):
-    /// not a Tally, a Session or a Person (obf-1241), which have no Merge
-    /// into….
+    /// not a Tally, a Session, a Person (obf-1241) or an Account
+    /// (obf-1245), which have no Merge into….
     fn kind_merges(&self) -> bool {
         !matches!(
             self.view.kind,
-            Some(NoteKind::Tally | NoteKind::Session | NoteKind::Person)
+            Some(NoteKind::Tally | NoteKind::Session | NoteKind::Person | NoteKind::Account)
         )
     }
 
@@ -20405,9 +20561,10 @@ impl App {
                 changed: count(&self.view.card_may) as i64,
                 all: chosen.len() as i64,
                 merges: count(&self.view.tallies) + count(&self.view.sessions) == 0
-                    && !chosen
-                        .iter()
-                        .any(|id| self.view.card_persons.contains_key(id)),
+                    && !chosen.iter().any(|id| {
+                        self.view.card_persons.contains_key(id)
+                            || self.view.card_accounts.contains_key(id)
+                    }),
             });
             // Ctrl (Cmd on macOS) and Shift as the card is clicked (#148).
             let modifiers = ui.input(|i| i.modifiers);
@@ -20523,6 +20680,7 @@ impl App {
                     session_shown: self.view.card_sessions.get(id),
                     login: self.view.card_logins.get(id),
                     person: self.view.card_persons.get(id),
+                    account: self.view.card_accounts.get(id),
                     menu: self.card_menu.as_ref(),
                     spawns: self.card_spawns.as_ref(),
                     changes: self.view.card_changes.contains(id),
@@ -20597,6 +20755,7 @@ impl App {
                         .map(|asked| Action::CardTally(id.clone(), asked)),
                 );
                 actions.extend(clicks.session.into_iter().map(Action::Session));
+                actions.extend(clicks.account.into_iter().map(Action::Account));
                 if let Some(picked) = clicks.picked {
                     // The right-click's File into…, Merge into…,
                     // Importance, Move to trash and Restore act on the
@@ -20844,6 +21003,7 @@ impl App {
             self.view.tallies.contains(id)
                 || self.view.sessions.contains(id)
                 || self.view.card_persons.contains_key(id)
+                || self.view.card_accounts.contains_key(id)
         });
         ui.add_enabled_ui(self.top_dialog().is_none(), |ui| {
             let bar = ui.horizontal_wrapped(|ui| {
@@ -21402,6 +21562,7 @@ impl App {
         let login_typed = &mut self.login_typed;
         let person = self.view.person_note.as_ref();
         let person_typed = &mut self.person_typed;
+        let account = self.view.account.as_ref();
         let note_frog = self.view.note_frog.as_ref();
         let may = self.view.may;
         let t = self.t;
@@ -22143,6 +22304,14 @@ impl App {
                         let photos = (&mut *cache, &**store);
                         person_note_view::page(ui, &t, photos, shown, person_typed, &mut asked);
                         actions.extend(asked.into_iter().map(Action::PersonNote));
+                    }
+                    // Its balance, "All accounts", its Transactions and
+                    // months, nothing while the Note is no Account
+                    // (obf-1245).
+                    if let Some(shown) = account {
+                        let mut asked = Vec::new();
+                        account_view::card(ui, &t, shown, true, &mut asked);
+                        actions.extend(asked.into_iter().map(Action::Account));
                     }
                 });
                 // A Session's pool and count, each change written at once;
@@ -23177,6 +23346,11 @@ impl App {
                     }
                     // Asked once, after the first Person (obf-1241); Not
                     // now, Esc and a click beside it leave it as it is.
+                    // The currency of a new Account (obf-1245): Cancel,
+                    // Esc and a click beside it leave the Note plain.
+                    Dialog::AccountCurrency { code, wrong, .. } => {
+                        currency_form(ui, &t, (code, focus), wrong, actions);
+                    }
                     Dialog::PeopleArea(note) => {
                         title(ui, t.desk_people_area_question());
                         let text = ui.visuals().text_color();
@@ -26464,6 +26638,17 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
             card_persons.insert(id.clone(), card);
         }
     }
+    // An Account's balance, Transactions and months (obf-1245).
+    let mut card_accounts = HashMap::new();
+    for id in listed
+        .iter()
+        .filter(|id| !tallies.contains(*id) && !sessions.contains(*id))
+        .filter(|id| !card_logins.contains_key(*id) && !card_persons.contains_key(*id))
+    {
+        if let Some(card) = account_view::read(store, id, false)? {
+            card_accounts.insert(id.clone(), card);
+        }
+    }
     Ok(CardsRead {
         notes: placed,
         sections,
@@ -26482,6 +26667,7 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         card_sessions,
         card_logins,
         card_persons,
+        card_accounts,
     })
 }
 
@@ -26619,6 +26805,43 @@ fn name_form(
         cancel(ui, t, actions);
         if theme::main_action(ui, ready, verb) {
             actions.push(done);
+        }
+    });
+}
+
+/// Asks for the currency of a new Account (obf-1245): its field holds
+/// the code typed, at first that of this Device's region, and takes only
+/// a code of three letters, said under it once Create found none. Enter
+/// takes it.
+fn currency_form(
+    ui: &mut Ui,
+    t: &L10n,
+    (code, focus): (&mut String, bool),
+    wrong: &mut bool,
+    actions: &mut Vec<Action>,
+) {
+    let heading = design::dialog_title(ui, t.account_currency());
+    let field = focused_field(
+        ui,
+        t,
+        (&mut *code, focus),
+        "account currency",
+        t.account_currency_hint(),
+    )
+    .labelled_by(heading.id);
+    if field.changed() {
+        *wrong = false;
+    }
+    if *wrong {
+        ui.label(RichText::new(t.account_currency_invalid()).color(ui.visuals().error_fg_color));
+    }
+    if field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+        actions.push(Action::MakeAccount);
+    }
+    ui.horizontal(|ui| {
+        cancel(ui, t, actions);
+        if theme::main_action(ui, true, t.create()) {
+            actions.push(Action::MakeAccount);
         }
     });
 }
@@ -29590,6 +29813,7 @@ impl KindShown {
                         .extend((view.makes_session && view.advanced).then_some(NoteKind::Session));
                     choices.extend(view.makes_login.then_some(NoteKind::Login));
                     choices.extend(view.makes_person.then_some(NoteKind::Person));
+                    choices.extend(view.makes_account.then_some(NoteKind::Account));
                 }
                 NoteKind::Checklist => {
                     choices.extend(plain(view.checklist.as_ref().is_some_and(|l| l.plain)));
@@ -29615,6 +29839,9 @@ impl KindShown {
                     let changes = view.person_note.as_ref().is_some_and(|p| p.changes);
                     choices.extend(changes.then_some(NoteKind::Plain));
                 }
+                // An Account stays an Account, so its Transactions never
+                // hide behind a plain Note (obf-1245).
+                NoteKind::Account => {}
             }
         }
         KindShown { kind, choices }
@@ -29648,6 +29875,8 @@ fn kind_action(id: &str, from: NoteKind, to: NoteKind) -> Action {
         NoteKind::Session => Action::MakeSession(id),
         NoteKind::Login => Action::MakeLogin(id),
         NoteKind::Person => Action::MakePerson(id),
+        // Its currency asked first (obf-1245).
+        NoteKind::Account => Action::AskAccount(id),
     }
 }
 
@@ -29789,6 +30018,7 @@ fn kind_look(t: &L10n, kind: NoteKind) -> (char, &'static str) {
         NoteKind::Session => (icons::SESSION, t.session()),
         NoteKind::Login => (icons::LOGIN, t.kind_login()),
         NoteKind::Person => (icons::PERSON, t.kind_person()),
+        NoteKind::Account => (icons::ACCOUNT, t.kind_account()),
     }
 }
 
@@ -30351,6 +30581,9 @@ struct CardLook<'a> {
     /// What a Person shows under its name and description (obf-1241);
     /// `None` for a Note that is no Person.
     person: Option<&'a PersonNote>,
+    /// What an Account shows under its name and description (obf-1245);
+    /// `None` for a Note that is no Account.
+    account: Option<&'a AccountShown>,
     menu: Option<&'a CardMenu>,
     /// What that menu offers of Routines, read as it opens (#281).
     spawns: Option<&'a CardSpawns>,
@@ -30476,6 +30709,8 @@ struct CardClicks {
     tally: Vec<TallyAction>,
     /// What was asked of the picks on a Session Note's full card (#191).
     session: Vec<SessionAction>,
+    /// What was asked of an Account on its full card (obf-1245).
+    account: Vec<AccountAction>,
     /// The Note opened at a place a search found in it (obf-1114).
     found: Option<Action>,
 }
@@ -33256,6 +33491,7 @@ fn note_card(
     let mut tally_rect = None;
     let mut tally_asked = Vec::new();
     let mut session_asked = Vec::new();
+    let mut account_asked = Vec::new();
     // Where the boxes of today's Occurrences lie (#215).
     let mut today_rects = Vec::new();
     // The places a search found in it, inside it (obf-1114).
@@ -33364,6 +33600,7 @@ fn note_card(
                                 || look.session
                                 || look.login.is_some()
                                 || look.person.is_some()
+                                || look.account.is_some()
                             {
                                 // Its name as its title, its description folded
                                 // under it (#188), its Lines right under them.
@@ -33422,6 +33659,14 @@ fn note_card(
                                 }
                                 if let Some(person) = look.person {
                                     person_note_view::card_rows(ui, t, person, true);
+                                }
+                                // Its buttons and rows take their own
+                                // clicks (obf-1245).
+                                if let Some(shown) = look.account {
+                                    let drawn = ui.scope(|ui| {
+                                        account_view::card(ui, t, shown, false, &mut account_asked)
+                                    });
+                                    tally_rect = Some(drawn.response.rect);
                                 }
                                 shown.extend(media_view::whole_media(
                                     ui,
@@ -33488,6 +33733,7 @@ fn note_card(
                         || look.session
                         || look.login.is_some()
                         || look.person.is_some()
+                        || look.account.is_some()
                     {
                         // Its name, then how many Lines are open, or the Tally's
                         // totals today, or the Session's next run and week (#191).
@@ -33517,6 +33763,8 @@ fn note_card(
                             login_view::card_rows(ui, login);
                         } else if let Some(person) = look.person {
                             person_note_view::card_rows(ui, t, person, false);
+                        } else if let Some(account) = look.account {
+                            account_view::card_rows(ui, t, account);
                         }
                         card_glance_lines(ui, look.glance);
                         return;
@@ -33978,7 +34226,8 @@ fn note_card(
                 // None on a Tally, a Session or a Person, whose Kind never
                 // merges, greyed for a selection holding one (obf-1236,
                 // obf-1241).
-                let never = look.tally || look.session || look.person.is_some();
+                let never =
+                    look.tally || look.session || look.person.is_some() || look.account.is_some();
                 if look.may && (along.is_some() || !never) {
                     let merge = if note.is_unsorted() {
                         Action::AskAddToNote(one())
@@ -34153,6 +34402,7 @@ fn note_card(
         picked,
         tally: tally_asked,
         session: session_asked,
+        account: account_asked,
         found,
     }
 }

@@ -6105,6 +6105,97 @@ class AppLocalizationsDe extends AppLocalizations {
   String get kindPerson => 'Person';
 
   @override
+  String get kindAccount => 'Konto';
+
+  @override
+  String get accountCurrency => 'Währung';
+
+  @override
+  String get accountCurrencyHint => 'z. B. EUR';
+
+  @override
+  String get accountCurrencyInvalid =>
+      'Eine Währung hat drei Buchstaben; gib eine wie EUR ein.';
+
+  @override
+  String accountBalance(String amount) {
+    return 'Kontostand $amount';
+  }
+
+  @override
+  String get accountAllAccounts => 'Alle Konten';
+
+  @override
+  String get accountAddTransaction => 'Buchung hinzufügen';
+
+  @override
+  String get accountTransactions => 'Buchungen';
+
+  @override
+  String get accountNoTransactions => 'Noch keine Buchungen.';
+
+  @override
+  String accountOlderTransactions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ältere Buchungen',
+      one: '1 ältere Buchung',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountOlderMonths => 'Ältere Monate';
+
+  @override
+  String get accountIncome => 'Einnahmen';
+
+  @override
+  String get accountSpending => 'Ausgaben';
+
+  @override
+  String get accountNoCategory => 'Ohne Kategorie';
+
+  @override
+  String get accountTransfer => 'Umbuchung';
+
+  @override
+  String get accountNewTransaction => 'Neue Buchung';
+
+  @override
+  String get accountTransaction => 'Buchung';
+
+  @override
+  String get accountDate => 'Datum';
+
+  @override
+  String get accountSpent => 'Ausgegeben';
+
+  @override
+  String get accountReceived => 'Erhalten';
+
+  @override
+  String get accountAmount => 'Betrag';
+
+  @override
+  String accountAmountInvalid(String example) {
+    return 'Kein Betrag; gib einen wie $example ein.';
+  }
+
+  @override
+  String get accountPayee => 'Zahlungspartner';
+
+  @override
+  String get accountCategory => 'Kategorie';
+
+  @override
+  String get accountText => 'Text';
+
+  @override
+  String get undoTransactionDeleted => 'Buchung gelöscht';
+
+  @override
   String get personNotePicture => 'Bild';
 
   @override
@@ -8905,6 +8996,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotEditorPersonBirthday =>
       'Ein Geburtstag erinnert jedes Jahr, ganztägig; seine Routine kannst du löschen.';
+
+  @override
+  String get spotEditorAccount =>
+      'Kontostand und Monatssummen der Buchungen in einer Währung; eine Umbuchung in beiden Konten eintragen.';
 
   @override
   String get readPageBack => 'Zurück';

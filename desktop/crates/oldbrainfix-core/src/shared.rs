@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde_json::{Value, json};
 
+use crate::account_notes::transaction_keys;
 use crate::boxes;
 use crate::checklists::{Checklists, keys as checklist_keys};
 use crate::entry::Entry;
@@ -520,8 +521,11 @@ pub fn judge_log(entries: &[Entry]) -> JudgedLog {
     }
 
     for (id, list) in &by_entity {
-        // A Tally's entry is its author's, as a Section is.
-        let section = id.starts_with("section:") || id.starts_with(tally_keys::ENTRY_PREFIX);
+        // A Tally's entry is its author's, as a Section is, and so is an
+        // Account's Transaction (ADR 0078).
+        let section = id.starts_with("section:")
+            || id.starts_with(tally_keys::ENTRY_PREFIX)
+            || id.starts_with(transaction_keys::PREFIX);
         let frog = id.starts_with(frog_keys::PREFIX);
         let line = id.starts_with(checklist_keys::LINE_PREFIX);
         let ticked = id.starts_with("section:");
@@ -704,7 +708,9 @@ impl Store {
     /// of `ty` (`$type`), as the Dart core's `mayResolve`.
     pub fn may_resolve(&self, entity: &str, ty: &str) -> Result<bool> {
         match ty {
-            "note" | "section" | tally_keys::TYPE_ENTRY => self.may_change(entity),
+            "note" | "section" | tally_keys::TYPE_ENTRY | transaction_keys::TYPE_TRANSACTION => {
+                self.may_change(entity)
+            }
             checklist_keys::TYPE_LINE => Checklists::new(self).may_edit(entity),
             "routine" | "frog" => self.may_change_routine(entity),
             "area" => self.may_manage(Some(entity)),
@@ -1081,8 +1087,8 @@ impl Store {
 
     /// `delta` with the whole history of every Note a filing in it put
     /// into an Area `wanted` says yes to, with its Sections, Routines,
-    /// Frogs, Tally entries and Checklist Lines, as the Dart core's
-    /// `withFiled`; by (device, dseq), each entry once.
+    /// Frogs, Tally entries, Checklist Lines and Transactions, as the Dart
+    /// core's `withFiled`; by (device, dseq), each entry once.
     pub fn with_filed(
         &self,
         delta: Vec<Entry>,
@@ -1108,6 +1114,7 @@ impl Store {
             frog_keys::TYPE_FROG,
             tally_keys::TYPE_ENTRY,
             checklist_keys::TYPE_LINE,
+            transaction_keys::TYPE_TRANSACTION,
         ] {
             for id in self.entities_of_type(ty)? {
                 if let Some(note) = self.current(&id, note_keys::NOTE)?

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
+import 'account_note_view.dart';
 import 'app_links.dart' show LinkedFrom;
 import 'app_lock.dart';
 import 'area_look.dart';
@@ -451,6 +452,11 @@ class NoteCard extends StatelessWidget {
   /// nothing when null.
   final Notes? person;
 
+  /// The Notes the Note's Account is read from, if it is one: on a
+  /// [full] card its balance, Transactions and months (obf-1245);
+  /// nothing when null.
+  final Notes? account;
+
   /// Reads the Note's kind (#188), never while building: a Note of a
   /// kind shows its name as the title, on a [full] card its description
   /// folded under it; a plain Note when null.
@@ -536,6 +542,7 @@ class NoteCard extends StatelessWidget {
     this.tally,
     this.session,
     this.person,
+    this.account,
     this.kind,
     this.glance,
     this.boxes,
@@ -618,6 +625,7 @@ class NoteCard extends StatelessWidget {
     final tally = full ? this.tally : null;
     final session = full ? this.session : null;
     final person = full ? this.person : null;
+    final account = full ? this.account : null;
     // A Note is at most one of them; the others draw nothing. A Tally's
     // and a Session's compact view is its glance.
     Widget? lists(bool full) =>
@@ -625,7 +633,8 @@ class NoteCard extends StatelessWidget {
             shopping == null &&
             tally == null &&
             session == null &&
-            person == null
+            person == null &&
+            account == null
         ? null
         : Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -647,6 +656,8 @@ class NoteCard extends StatelessWidget {
                 CardSession(notes: session, noteId: note.id, kind: kind),
               if (person != null)
                 CardPerson(notes: person, noteId: note.id, kind: kind),
+              if (account != null)
+                CardAccount(notes: account, noteId: note.id, kind: kind),
             ],
           );
     final acts =

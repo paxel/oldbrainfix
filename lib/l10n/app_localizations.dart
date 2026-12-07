@@ -9608,6 +9608,162 @@ abstract class AppLocalizations {
   /// **'Person'**
   String get kindPerson;
 
+  /// The kind of a Note that is the household book of one account (obf-1245): a currency and its Transactions; the value of the kind badge, and the name of an Account that has none.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get kindAccount;
+
+  /// Title of the dialog that asks for an Account's currency when a Plain Note is made one (obf-1245), and the label of its field.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get accountCurrency;
+
+  /// Under the currency field of a new Account (obf-1245): an example of an ISO 4217 code.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. EUR'**
+  String get accountCurrencyHint;
+
+  /// Under the currency field when what is typed is no currency code (obf-1245): the cause and the fix.
+  ///
+  /// In en, this message translates to:
+  /// **'A currency is three letters; type one such as EUR.'**
+  String get accountCurrencyInvalid;
+
+  /// An Account's balance on its card and page (obf-1245), the amount with its currency code, as '1234.50 EUR'.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance {amount}'**
+  String accountBalance(String amount);
+
+  /// On an Account's page while more than one Account shows (obf-1245): the label of the balances of all of them added per currency.
+  ///
+  /// In en, this message translates to:
+  /// **'All accounts'**
+  String get accountAllAccounts;
+
+  /// Button on an Account's card and page (obf-1245): opens the form of a new Transaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add transaction'**
+  String get accountAddTransaction;
+
+  /// Heading of an Account's Transactions on its card and page (obf-1245).
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions'**
+  String get accountTransactions;
+
+  /// Said under the heading Transactions of an Account that has none (obf-1245).
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions yet.'**
+  String get accountNoTransactions;
+
+  /// An Account's older Transactions folded under the latest five, how many (obf-1245); a tap shows or hides them.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 older transaction} other{{count} older transactions}}'**
+  String accountOlderTransactions(int count);
+
+  /// An Account's months before the latest, folded under it (obf-1245); a tap shows or hides them.
+  ///
+  /// In en, this message translates to:
+  /// **'Older months'**
+  String get accountOlderMonths;
+
+  /// A month of an Account (obf-1245): the sum of the money received, transfers left out.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get accountIncome;
+
+  /// A month of an Account (obf-1245): the sum of the money spent, transfers left out.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending'**
+  String get accountSpending;
+
+  /// A month of an Account (obf-1245): the sum of its Transactions without a category.
+  ///
+  /// In en, this message translates to:
+  /// **'No category'**
+  String get accountNoCategory;
+
+  /// The built-in category of a Transaction that moves money between two of the person's own Accounts (obf-1245); the chip on the Transaction form and its name in the sums.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get accountTransfer;
+
+  /// Title of the form of a new Transaction (obf-1245).
+  ///
+  /// In en, this message translates to:
+  /// **'New transaction'**
+  String get accountNewTransaction;
+
+  /// Title of the form of a Transaction that exists (obf-1245).
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction'**
+  String get accountTransaction;
+
+  /// The day a Transaction counts for, on its form (obf-1245).
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get accountDate;
+
+  /// A choice on the Transaction form (obf-1245): money went out of the Account.
+  ///
+  /// In en, this message translates to:
+  /// **'Spent'**
+  String get accountSpent;
+
+  /// A choice on the Transaction form (obf-1245): money came into the Account.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get accountReceived;
+
+  /// The amount of a Transaction on its form (obf-1245), without a sign.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get accountAmount;
+
+  /// Under the amount of a Transaction when it is empty or no amount in the Account's currency (obf-1245): the cause and the fix, with an example in the currency.
+  ///
+  /// In en, this message translates to:
+  /// **'Not an amount; type one such as {example}.'**
+  String accountAmountInvalid(String example);
+
+  /// Who got or gave the money of a Transaction, on its form (obf-1245).
+  ///
+  /// In en, this message translates to:
+  /// **'Payee'**
+  String get accountPayee;
+
+  /// The category of a Transaction, on its form (obf-1245).
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get accountCategory;
+
+  /// One line of text of a Transaction, on its form (obf-1245).
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get accountText;
+
+  /// Announced after a Transaction was deleted without asking (obf-1245); its tap restores it.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction deleted'**
+  String get undoTransactionDeleted;
+
   /// Heading of the row of a Person's picture in the Note editor, one of the Note's photos (obf-1241).
   ///
   /// In en, this message translates to:
@@ -13951,6 +14107,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A birthday reminds you every year, all day; you can delete its Routine.'**
   String get spotEditorPersonBirthday;
+
+  /// A Spotlight (obf-1043) on an Account's balance in the Note editor (obf-1245): it keeps Transactions in one currency with balance and monthly sums; a transfer between own Accounts is two Transactions in Transfer. At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance and monthly sums of transactions in one currency; record a transfer in both accounts.'**
+  String get spotEditorAccount;
 
   /// Button under a long Note's text read in pages (obf-1240), on the detailed card: shows the page before. Greyed on the first page.
   ///

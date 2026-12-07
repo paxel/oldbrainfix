@@ -200,6 +200,9 @@ pub const SESSION_RULE: char = '\u{e5a1}';
 pub const SESSION: char = '\u{f04fb}';
 /// A Login (obf-1195), `vpn_key`, as the Area icon `key`.
 pub const LOGIN: char = '\u{e6c7}';
+/// An Account (obf-1245), `account_balance_wallet`, as the phone marks
+/// it.
+pub const ACCOUNT: char = '\u{e041}';
 /// A Login's password shown and covered again (obf-1195),
 /// `visibility_outlined` and `visibility_off_outlined`.
 pub const SHOW_SECRET: char = '\u{f4a1}';

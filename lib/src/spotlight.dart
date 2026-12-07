@@ -68,6 +68,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('editor-person', (t) => t.spotEditorPerson),
     // tip for obf-1243: a birthday reminds every year by a Routine of its own.
     SpotlightItem('editor-person-birthday', (t) => t.spotEditorPersonBirthday),
+    // tip for obf-1245: an Account keeps transactions in one currency with balance and monthly sums; a transfer is two transactions in "Transfer".
+    SpotlightItem('editor-account', (t) => t.spotEditorAccount),
     // Last, as the UI laws say (obf-1072).
     SpotlightItem('editor-add-part', (t) => t.spotEditorAddPart),
   ],

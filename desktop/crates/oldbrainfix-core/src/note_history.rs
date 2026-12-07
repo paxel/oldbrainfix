@@ -452,16 +452,16 @@ fn shown(text: &StoredText) -> String {
     }
 }
 
-/// The list, the Login or the Person a value of the Note's `kind` names;
-/// none for
-/// none.
+/// The list, the Login, the Person or the Account a value of the Note's
+/// `kind` names; none for none.
 fn list(value: Option<&str>) -> Option<String> {
     match parse_list_kind(value) {
         Some((list, _))
             if list == line_keys::CHECKLIST
                 || list == shopping_keys::SHOPPING
                 || list == login_keys::LOGIN
-                || list == crate::person_notes::keys::PERSON =>
+                || list == crate::person_notes::keys::PERSON
+                || list == crate::account_notes::keys::ACCOUNT =>
         {
             Some(list.to_string())
         }

@@ -52,7 +52,8 @@ use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 46] = [
+const SCENARIOS: [&str; 47] = [
+    "accounts",
     "added-grammars",
     "area-order",
     "area-order-shown",
@@ -3157,6 +3158,447 @@ fn notes_merge_by_kind_and_split_as_the_dart_core_has_it() -> TestResult {
     Ok(())
 }
 
+/// The generator's `accounts` scenario (obf-1245).
+fn write_accounts(store: &Store) -> Built {
+    accounts_reads(store)?;
+    Ok(())
+}
+
+/// Writes the generator's `accounts` scenario into `store` and reads what
+/// its `_accounts` reads, at the same points, as `accounts.json` holds it.
+fn accounts_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::account_notes::{
+        self, AccountMonth, AccountNotes, AccountTransaction, MAX_AMOUNT, account_currencies, keys,
+        transaction_keys,
+    };
+    use oldbrainfix_core::note_kinds::NoteKind;
+    let notes = Notes::new(store);
+    let accounts = AccountNotes::new(store);
+    let giro = notes
+        .capture("Giro\nThe current account at the bank", None, None)?
+        .id;
+    let yen = notes.capture("Tokyo trip", None, None)?.id;
+    let dinar = notes.capture("Kuwait", None, None)?.id;
+    let old = notes.capture("Old book", None, None)?.id;
+    let plain = notes.capture("Buy bread", None, None)?.id;
+    let packing = notes.capture("Packing", None, None)?.id;
+    Checklists::new(store).make(&packing)?;
+    let all = [&giro, &yen, &dinar, &old, &plain, &packing];
+    let transaction = |t: &AccountTransaction| {
+        json!({
+            "id": t.id,
+            "note": t.note_id,
+            "date": t.date.to_string(),
+            "amount": t.amount,
+            "payee": t.payee,
+            "category": t.category,
+            "text": t.text,
+            "written": dart_iso(t.written),
+            "trashed": t.is_trashed,
+            "transfer": t.is_transfer(),
+        })
+    };
+    let month = |m: &AccountMonth| {
+        json!({
+            "month": m.month,
+            "income": m.income,
+            "spending": m.spending,
+            "categories": m
+                .categories
+                .iter()
+                .map(|(category, sum)| json!({"category": category, "sum": sum}))
+                .collect::<Vec<_>>(),
+        })
+    };
+    let totals = |ids: &[&str]| -> Result<Value, Box<dyn std::error::Error>> {
+        Ok(json!(
+            accounts
+                .totals(ids.iter().copied())?
+                .iter()
+                .map(|t| json!({"currency": t.currency, "balance": t.balance}))
+                .collect::<Vec<_>>()
+        ))
+    };
+    let mut steps: Vec<Value> = Vec::new();
+    let mut step = |name: &str| -> Result<(), Box<dyn std::error::Error>> {
+        let mut read = serde_json::Map::new();
+        for id in all {
+            let account = accounts
+                .by_note(id)?
+                .map(|a| json!({"currency": a.currency, "decimals": a.decimals()}));
+            read.insert(
+                id.clone(),
+                json!({
+                    "kind": kind_name(NoteKind::of(store, id)?),
+                    "mayMake": accounts.may_make(id)?,
+                    "mayAddTo": accounts.may_add_to(id)?,
+                    "account": account,
+                    "transactions": accounts.transactions(id)?.iter().map(transaction).collect::<Vec<_>>(),
+                    "balance": accounts.balance(id)?,
+                    "months": accounts.months(id, None, None)?.iter().map(month).collect::<Vec<_>>(),
+                }),
+            );
+        }
+        let ids = accounts.accounts()?;
+        let refs: Vec<&str> = ids.iter().map(String::as_str).collect();
+        steps.push(json!({
+            "step": name,
+            "notes": read,
+            "accounts": ids,
+            "totals": totals(&refs)?,
+        }));
+        Ok(())
+    };
+    step("notes")?;
+    accounts.make(&giro, "EUR")?;
+    accounts.make(&yen, "JPY")?;
+    accounts.make(&dinar, "KWD")?;
+    accounts.make(&old, "EUR")?;
+    step("made")?;
+    let mut refused: Vec<&str> = Vec::new();
+    let mut refuse = |what: &'static str, result: oldbrainfix_core::Result<()>| {
+        if result.is_err() {
+            refused.push(what);
+        }
+    };
+    let day = Day::new;
+    refuse("lower case", accounts.make(&plain, "eur"));
+    refuse("four letters", accounts.make(&plain, "EURO"));
+    refuse("no currency", accounts.make(&plain, ""));
+    refuse("made twice", accounts.make(&giro, "EUR"));
+    refuse("a Checklist", accounts.make(&packing, "EUR"));
+    refuse(
+        "a Plain Note",
+        accounts
+            .add(&plain, day(2026, 1, 5), 100, None, None, None)
+            .map(drop),
+    );
+    refuse(
+        "beyond 10^15",
+        accounts
+            .add(&giro, day(2026, 1, 5), MAX_AMOUNT + 1, None, None, None)
+            .map(drop),
+    );
+    refuse(
+        "two lines",
+        accounts
+            .add(
+                &giro,
+                day(2026, 1, 5),
+                100,
+                Some("Bakery\nSecond"),
+                None,
+                None,
+            )
+            .map(drop),
+    );
+    let salary = accounts.add(
+        &giro,
+        day(2026, 1, 31),
+        250000,
+        Some("Employer"),
+        Some("Salary"),
+        None,
+    )?;
+    let bread = accounts.add(
+        &giro,
+        day(2026, 2, 2),
+        -350,
+        Some(" Bakery "),
+        Some("Food"),
+        Some("Rye bread"),
+    )?;
+    let apples = accounts.add(
+        &giro,
+        day(2026, 2, 2),
+        -120,
+        Some("Market"),
+        Some("🍎"),
+        None,
+    )?;
+    let moved = accounts.add(
+        &giro,
+        day(2026, 2, 10),
+        -50000,
+        None,
+        Some(keys::TRANSFER_CATEGORY),
+        Some("To savings"),
+    )?;
+    let wide = accounts.add(&giro, day(2026, 2, 12), -999, None, Some("\u{FF21}"), None)?;
+    let late = accounts.add(
+        &giro,
+        day(2026, 1, 3),
+        MAX_AMOUNT,
+        Some("Lottery"),
+        Some(""),
+        None,
+    )?;
+    accounts.add(&yen, day(2026, 3, 1), -1500, Some("Ramen"), None, None)?;
+    accounts.add(&dinar, day(2026, 3, 1), 12345, None, None, None)?;
+    accounts.add(&old, day(2025, 12, 31), -MAX_AMOUNT, None, None, None)?;
+    step("added")?;
+    accounts.edit_transaction(
+        &bread.id,
+        day(2026, 2, 3),
+        -380,
+        Some("Bakery"),
+        Some("Food"),
+        None,
+    )?;
+    accounts.trash_transaction(&apples.id)?;
+    step("changed")?;
+    accounts.restore_transaction(&apples.id)?;
+    accounts.trash_transaction(&late.id)?;
+    refuse(
+        "a removed one changed",
+        accounts.edit_transaction(&late.id, day(2026, 1, 3), 1, None, None, None),
+    );
+    refuse(
+        "one not removed restored",
+        accounts.restore_transaction(&bread.id),
+    );
+    refuse("no Transaction", accounts.trash_transaction(&giro));
+    step("restored")?;
+    // Values as no app writes them.
+    let raw = |id: &str, fields: &[(&str, &str)]| {
+        store.batch(|| {
+            for (key, value) in fields {
+                store.append(id, key, Some(value), None)?;
+            }
+            Ok(())
+        })
+    };
+    let of = |note: &str, date: &str, amount: &str| -> Vec<(&str, String)> {
+        vec![
+            (
+                transaction_keys::TYPE,
+                transaction_keys::TYPE_TRANSACTION.into(),
+            ),
+            (transaction_keys::NOTE, note.into()),
+            (transaction_keys::DATE, date.into()),
+            (transaction_keys::AMOUNT, amount.into()),
+        ]
+    };
+    let raw_of = |id: &str, note: &str, date: &str, amount: &str| {
+        let fields = of(note, date, amount);
+        let fields: Vec<(&str, &str)> = fields.iter().map(|(k, v)| (*k, v.as_str())).collect();
+        raw(id, &fields)
+    };
+    raw_of("transaction:dot", &giro, "2026-02-20", "1.5")?;
+    raw_of("transaction:zeros", &giro, "2026-02-20", "007")?;
+    raw_of("transaction:minus-zero", &giro, "2026-02-20", "-0")?;
+    raw_of(
+        "transaction:beyond",
+        &giro,
+        "2026-02-20",
+        "1000000000000001",
+    )?;
+    raw_of("transaction:no-day", &giro, "2026-02-30", "100")?;
+    raw(
+        "transaction:empty",
+        &[
+            (transaction_keys::TYPE, transaction_keys::TYPE_TRANSACTION),
+            (transaction_keys::NOTE, &giro),
+        ],
+    )?;
+    raw_of("transaction:plain", &plain, "2026-02-20", "100")?;
+    raw_of("transaction:zero", &dinar, "2026-02-20", "0")?;
+    raw(&old, &[(keys::CURRENCY, "euro")])?;
+    step("raw")?;
+    let wide = accounts.transaction_by_id(&wide.id)?.ok_or("wide")?;
+    let mut ranges = serde_json::Map::new();
+    for (name, from, until) in [
+        ("february", Some(day(2026, 2, 1)), Some(day(2026, 2, 28))),
+        ("from", Some(day(2026, 2, 3)), None),
+        ("until", None, Some(day(2026, 1, 31))),
+        ("none", Some(day(2027, 1, 1)), None),
+    ] {
+        let months: Vec<Value> = accounts
+            .months(&giro, from, until)?
+            .iter()
+            .map(month)
+            .collect();
+        ranges.insert(name.into(), json!(months));
+    }
+    let currencies = [Some("EUR"), Some("JPY"), Some("KWD"), Some("XYZ"), None];
+    let shown = [
+        0,
+        1,
+        -1,
+        5,
+        -5,
+        99,
+        100,
+        -100,
+        123456,
+        -123456,
+        MAX_AMOUNT,
+        -MAX_AMOUNT,
+        i64::MAX,
+        i64::MIN,
+    ];
+    let mut formatted = Vec::new();
+    for currency in currencies {
+        for amount in shown {
+            formatted.push(json!({
+                "currency": currency,
+                "amount": amount,
+                "point": account_notes::format_amount(amount, currency, "."),
+                "comma": account_notes::format_amount(amount, currency, ","),
+            }));
+        }
+    }
+    let typed = [
+        "0",
+        "1",
+        "-1",
+        "+5",
+        "01",
+        "007",
+        "-0",
+        "1.",
+        ".5",
+        "1.5",
+        "1,5",
+        "-1.25",
+        "1.234",
+        "1.234,56",
+        "1 000",
+        " 12 ",
+        "12a",
+        "",
+        "-",
+        "+",
+        "١٢",
+        "1000000000000000",
+        "1000000000000001",
+        "-1000000000000000",
+        "-1000000000000001",
+        "10000000000000.00",
+        "10000000000000.01",
+        "1000000000000000000000000000000000000000",
+    ];
+    let mut parsed = Vec::new();
+    for currency in currencies {
+        for text in typed {
+            parsed.push(json!({
+                "currency": currency,
+                "typed": text,
+                "amount": account_notes::parse_amount(text, currency),
+            }));
+        }
+    }
+    let mut stored = serde_json::Map::new();
+    for value in [
+        "0",
+        "-0",
+        "12",
+        "-12",
+        "012",
+        "+12",
+        "1.5",
+        " 1",
+        "",
+        "1000000000000000",
+        "1000000000000001",
+        "-1000000000000000",
+        "-1000000000000001",
+        "99999999999999999999",
+    ] {
+        stored.insert(value.into(), json!(account_notes::amount_of(Some(value))));
+    }
+    let limit = i64::MAX;
+    let held = json!({
+        "over": account_notes::sum_held([limit, 1]),
+        "under": account_notes::sum_held([-limit - 1, -1]),
+        "sum": account_notes::sum_held([limit, limit, -1]),
+        "down": account_notes::sum_held([-limit, -limit, 1]),
+        "back": account_notes::sum_held([limit, 1, -10]),
+    });
+    let decimals_table: serde_json::Map<String, Value> = account_currencies::DECIMALS
+        .iter()
+        .map(|(code, d)| ((*code).to_string(), json!(d)))
+        .collect();
+    let regions: serde_json::Map<String, Value> = account_currencies::REGIONS
+        .iter()
+        .map(|(region, code)| ((*region).to_string(), json!(code)))
+        .collect();
+    let mut for_region = serde_json::Map::new();
+    for region in ["DE", "de", "dE", "JP", "KW", "XX", "", "DEU", "ü"] {
+        for_region.insert(region.into(), json!(account_currencies::for_region(region)));
+    }
+    let mut decimals = serde_json::Map::new();
+    for code in ["EUR", "JPY", "KWD", "CLF", "XYZ", "eur", ""] {
+        decimals.insert(code.into(), json!(account_currencies::decimals(Some(code))));
+    }
+    let mut code_of = serde_json::Map::new();
+    for typed in [" eur ", "Eur", "EURO", "E1R", "", "ÄBC", "ｅｕｒ"] {
+        code_of.insert(typed.into(), json!(account_currencies::code_of(typed)));
+    }
+    Ok(json!({
+        "steps": steps,
+        "refused": refused,
+        "wide": transaction(&wide),
+        "ids": [salary.id, moved.id],
+        "ranges": ranges,
+        "totals": {
+            "giro and dinar": totals(&[&giro, &dinar])?,
+            "twice": totals(&[&giro, &giro, &plain])?,
+            "none": totals(&[])?,
+        },
+        "formatted": formatted,
+        "parsed": parsed,
+        "stored": stored,
+        "held": held,
+        "decimalsTable": decimals_table,
+        "regions": regions,
+        "forRegion": for_region,
+        "decimals": decimals,
+        "codeOf": code_of,
+    }))
+}
+
+#[test]
+fn accounts_read_and_write_as_the_dart_core_has_them() -> TestResult {
+    let expected = read_json(&fixtures().join("accounts").join("accounts.json"))?;
+    let store = writer_store()?;
+    let ours = accounts_reads(&store)?;
+    let steps = ours["steps"].as_array().ok_or("steps")?;
+    let theirs = expected["steps"].as_array().ok_or("steps")?;
+    assert_eq!(steps.len(), theirs.len());
+    for (ours, theirs) in steps.iter().zip(theirs) {
+        assert_eq!(ours, theirs, "{}", theirs["step"]);
+    }
+    for key in [
+        "refused",
+        "wide",
+        "ids",
+        "ranges",
+        "totals",
+        "formatted",
+        "parsed",
+        "stored",
+        "held",
+        "decimalsTable",
+        "regions",
+        "forRegion",
+        "decimals",
+        "codeOf",
+    ] {
+        assert_eq!(ours[key], expected[key], "{key}");
+    }
+    let keys = |v: &Value| -> Vec<String> {
+        v.as_object()
+            .map(|o| o.keys().cloned().collect())
+            .unwrap_or_default()
+    };
+    let (mut ours, mut theirs) = (keys(&ours), keys(&expected));
+    ours.sort();
+    theirs.sort();
+    assert_eq!(ours, theirs);
+    Ok(())
+}
+
 /// The generator's `persons` scenario (obf-1241).
 fn write_persons(store: &Store) -> Built {
     persons_reads(store)?;
@@ -4845,7 +5287,8 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 46] = [
+    let writers: [(&str, Writer); 47] = [
+        ("accounts", write_accounts),
         ("added-grammars", write_added_grammars),
         ("area-order", write_area_order),
         ("area-order-shown", write_area_order_shown),
@@ -6975,6 +7418,7 @@ fn kind_name(kind: oldbrainfix_core::note_kinds::NoteKind) -> &'static str {
         NoteKind::Session => "session",
         NoteKind::Login => "login",
         NoteKind::Person => "person",
+        NoteKind::Account => "account",
     }
 }
 
@@ -8306,6 +8750,12 @@ fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
         if name == "read_tally_entries" {
             assert!(!said.join("\n").contains("81.5"), "{}", call["args"]);
         }
+        // Nor anything of an Account Hidden from AI (obf-1245).
+        assert!(
+            !said.join("\n").contains("Yen savings"),
+            "{name} {}",
+            call["args"]
+        );
         // Ask's list_notes hands out titles, never a text, nor what is
         // Hidden from AI (obf-1224).
         if name == "list_notes" {

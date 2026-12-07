@@ -5,6 +5,7 @@
 //! is shown only, nothing is written.
 
 use crate::Result;
+use crate::account_notes::keys as account_keys;
 use crate::checklists::{keys as checklist_keys, parse_list_kind};
 use crate::logins::keys as login_keys;
 use crate::notes::keys as note_keys;
@@ -31,14 +32,17 @@ pub enum NoteKind {
     /// A Note that keeps a person's names, birthday, phone numbers, email
     /// and postal addresses (obf-1241, ADR 0075).
     Person,
+    /// A Note that keeps a household book: a currency and the
+    /// Transactions beside it (obf-1245, ADR 0078).
+    Account,
 }
 
 impl NoteKind {
     /// The kind of the Note `note_id`: a Tally while it has a field, which
     /// wins over the rest (ADR 0030), else a Session while it has a pool,
     /// on the Note or as an older version left it on a Routine (ADR 0039),
-    /// else the list, the Login (ADR 0064) or the Person (ADR 0075) its
-    /// `kind` names, else a plain Note.
+    /// else the list, the Login (ADR 0064), the Person (ADR 0075) or the
+    /// Account (ADR 0078) its `kind` names, else a plain Note.
     pub fn of(store: &Store, note_id: &str) -> Result<NoteKind> {
         if Tallies::new(store).is_tally(note_id)? {
             return Ok(NoteKind::Tally);
@@ -56,6 +60,7 @@ impl NoteKind {
             Some((shopping_keys::SHOPPING, _)) => NoteKind::ShoppingList,
             Some((login_keys::LOGIN, _)) => NoteKind::Login,
             Some((person_keys::PERSON, _)) => NoteKind::Person,
+            Some((account_keys::ACCOUNT, _)) => NoteKind::Account,
             _ => NoteKind::Plain,
         })
     }

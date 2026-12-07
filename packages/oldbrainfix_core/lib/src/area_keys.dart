@@ -7,6 +7,7 @@ import 'package:cryptography/cryptography.dart'
     show Mac, SecretBox, SecretBoxAuthenticationError, SecretKeyData;
 import 'package:cryptography/dart.dart' show DartXchacha20;
 
+import 'account_notes.dart';
 import 'checklists.dart';
 import 'frogs.dart';
 import 'notes.dart';
@@ -282,6 +283,7 @@ extension AreaKeys on Store {
     if (entity.startsWith(FrogKeys.prefix)) return FrogKeys.note;
     if (entity.startsWith(TallyKeys.entryPrefix)) return TallyKeys.note;
     if (entity.startsWith(ChecklistKeys.linePrefix)) return ChecklistKeys.note;
+    if (entity.startsWith(TransactionKeys.prefix)) return TransactionKeys.note;
     return null;
   }
 
@@ -299,7 +301,8 @@ extension AreaKeys on Store {
       'routine' ||
       'frog' ||
       TallyKeys.typeEntry ||
-      ChecklistKeys.typeLine => 3,
+      ChecklistKeys.typeLine ||
+      TransactionKeys.typeTransaction => 3,
       _ => 9,
     };
     return rank(next) < rank(entity);

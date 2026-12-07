@@ -2085,8 +2085,9 @@ impl<'a> Notes<'a> {
 
     /// Whether the Note `note_id` ever merges by its Kind (obf-1236): a
     /// Plain Note, a Checklist, a Shopping List and a Login do; a Tally, a
-    /// Session and a Person (ADR 0075) never. The apps show no Merge into… for one that
-    /// never does. False for no Note.
+    /// Session, a Person (ADR 0075) and an Account (ADR 0078) never. The
+    /// apps show no Merge into… for one that never does. False for no
+    /// Note.
     pub fn kind_merges(&self, note_id: &str) -> Result<bool> {
         if self.by_id(note_id)?.is_none() {
             return Ok(false);
@@ -2095,7 +2096,7 @@ impl<'a> Notes<'a> {
             NoteKind::Plain | NoteKind::Checklist | NoteKind::ShoppingList | NoteKind::Login => {
                 true
             }
-            NoteKind::Tally | NoteKind::Session | NoteKind::Person => false,
+            NoteKind::Tally | NoteKind::Session | NoteKind::Person | NoteKind::Account => false,
         })
     }
 
@@ -2166,7 +2167,7 @@ impl<'a> Notes<'a> {
                     _ => false,
                 })
             }
-            NoteKind::Tally | NoteKind::Session | NoteKind::Person => Ok(false),
+            NoteKind::Tally | NoteKind::Session | NoteKind::Person | NoteKind::Account => Ok(false),
         }
     }
 

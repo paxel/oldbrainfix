@@ -94,6 +94,8 @@ void main() {
         Logins(store).make(id);
       case NoteKind.person:
         PersonNotes(store).make(id);
+      case NoteKind.account:
+        AccountNotes(store).make(id, 'EUR');
       case NoteKind.plain:
     }
     notes.edit(id, 'Trip\n$description');
@@ -107,6 +109,7 @@ void main() {
     (NoteKind.shoppingList, 'shopping'),
     (NoteKind.tally, 'tally-fields'),
     (NoteKind.session, 'session-pool'),
+    (NoteKind.account, 'account-card'),
   ]) {
     testWidgets('a ${kind.name} shows its name on top, its description '
         'folded under it, then its content and its Sections, the badges on '

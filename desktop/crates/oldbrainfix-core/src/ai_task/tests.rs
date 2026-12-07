@@ -1008,3 +1008,51 @@ fn alarms_fire_as_the_log_has_them_until_the_task_is_accepted() -> TestResult {
 fn occurrence_key(day: i64) -> String {
     crate::schedule::Occurrence::new(Day::new(2026, 1, day), ClockTime::new(10, 0)).key()
 }
+
+#[test]
+fn an_ai_task_never_changes_a_transaction_already_there() -> TestResult {
+    use crate::account_notes::{AccountNotes, keys as account_keys, transaction_keys};
+    use crate::schedule::Day;
+    let store = store();
+    let note = Notes::new(&store).capture("Giro", None, None)?.id;
+    let accounts = AccountNotes::new(&store);
+    accounts.make(&note, "EUR")?;
+    let own = accounts.add(
+        &note,
+        Day::new(2026, 1, 1),
+        -100,
+        Some("Bakery"),
+        None,
+        None,
+    )?;
+    let task = store.open_ai_task()?;
+    // What no tool does, as a tool that tried would: refused at the draft.
+    let edit = store.drafting(&task, || {
+        accounts.edit_transaction(&own.id, own.date, -1, None, None, None)
+    });
+    assert!(edit.is_err());
+    assert!(
+        store
+            .drafting(&task, || accounts.trash_transaction(&own.id))
+            .is_err()
+    );
+    let raw = store.drafting(&task, || {
+        store
+            .append(&own.id, transaction_keys::PAYEE, Some("x"), None)
+            .map(drop)
+    });
+    assert!(raw.is_err());
+    // Nor the currency of an Account made already.
+    let currency = store.drafting(&task, || {
+        store
+            .append(&note, account_keys::CURRENCY, Some("JPY"), None)
+            .map(drop)
+    });
+    assert!(currency.is_err());
+    assert!(store.ai_review(&task)?.is_empty());
+    assert_eq!(
+        accounts.transaction_by_id(&own.id)?.map(|t| t.amount),
+        Some(-100)
+    );
+    Ok(())
+}

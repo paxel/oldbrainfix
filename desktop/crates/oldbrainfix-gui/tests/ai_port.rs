@@ -485,6 +485,39 @@ fn a_person_the_task_makes_shows_each_field_by_its_name() -> TestResult {
 }
 
 #[test]
+fn an_account_the_task_makes_and_its_transaction_show_under_accounts_changed() -> TestResult {
+    let store = device()?;
+    let t = L10n::new("en");
+    let wallet = Notes::new(&store).capture("Wallet", None, None)?.id;
+    let task = store.open_ai_task()?;
+    let wall = |at: DateTime<Utc>| at.naive_utc();
+    let args = json!({"id": wallet, "currency": "EUR"});
+    let out = store.ai_tool(&task, "make_account", &args, &wall)?;
+    assert!(!out.is_error, "{out:?}");
+    let args = json!({
+        "id": wallet,
+        "date": "2026-03-02",
+        "amount": "-12.50",
+        "payee": "Bakery",
+        "transfer": true,
+    });
+    let out = store.ai_tool(&task, "add_transaction", &args, &wall)?;
+    assert!(!out.is_error, "{out:?}");
+
+    let harness = window(App::new(store.clone(), "en"));
+    assert_eq!(harness.state().selection(), &Selection::AiReview);
+    assert!(shows(&harness, t.ai_kind_account()));
+    assert!(shows(&harness, &t.ai_after(t.kind_account())));
+    assert!(shows(&harness, t.account_currency()));
+    assert!(shows(&harness, &t.ai_after("EUR")));
+    assert!(shows(&harness, t.account_amount()));
+    assert!(shows(&harness, &t.ai_after("-12.50 EUR")));
+    assert!(shows(&harness, &t.ai_after("Bakery")));
+    assert!(shows(&harness, &t.ai_after(t.account_transfer())));
+    Ok(())
+}
+
+#[test]
 fn how_a_shopping_list_shows_on_the_agenda_reads_in_the_words_of_the_choice() -> TestResult {
     let store = device()?;
     let t = L10n::new("en");

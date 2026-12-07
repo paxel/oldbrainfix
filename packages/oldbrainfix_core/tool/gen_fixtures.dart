@@ -200,6 +200,26 @@ final _scenarios = <Scenario>[
     build: _persons,
   ),
   (
+    name: 'accounts',
+    about:
+        'The Account kind (obf-1245): "Giro" made an Account in EUR, '
+        '"Tokyo trip" in JPY, "Kuwait" in KWD and "Old book" in EUR with a '
+        'currency that is no code written over it; Transactions added with '
+        'payee, category and text, one a transfer, two on one day, one with '
+        'an older day added later, one with an emoji category and one with '
+        'a fullwidth letter; one changed, one removed and brought back, one '
+        'removed for good; refused: currencies that are no code, a Note made '
+        'twice, a Checklist, a Transaction on a Plain Note, an amount beyond '
+        '10^15 and a payee of two lines; values as no app writes them: '
+        'amounts with a dot, leading zeros, minus zero and beyond 10^15, a '
+        'day there is not, none at all and a Transaction of a Plain Note. '
+        '`accounts.json` holds what was read after each step, the months of '
+        'a range, the totals, amounts shown and read for each currency, the '
+        'sums held at the 64-bit limits, the decimals of every currency and '
+        'the currency of every region.',
+    build: _accounts,
+  ),
+  (
     name: 'person-cards',
     about:
         'People from vCard files (obf-1242): the cards of a vCard 2.1 file '
@@ -6913,6 +6933,340 @@ void _personCards(Store store) {
   });
 }
 
+/// What the `accounts` scenario read after each of its steps (obf-1245).
+final _accountsReads = <String, Object?>{};
+
+/// The `accounts` scenario (obf-1245).
+void _accounts(Store store) {
+  final notes = Notes(store);
+  final accounts = AccountNotes(store);
+  final giro = notes.capture('Giro\nThe current account at the bank').id;
+  final yen = notes.capture('Tokyo trip').id;
+  final dinar = notes.capture('Kuwait').id;
+  final old = notes.capture('Old book').id;
+  final plain = notes.capture('Buy bread').id;
+  final packing = notes.capture('Packing').id;
+  Checklists(store).make(packing);
+  final all = [giro, yen, dinar, old, plain, packing];
+  final steps = <Map<String, Object?>>[];
+  _accountsReads['steps'] = steps;
+  Map<String, Object?> transaction(AccountTransaction t) => {
+    'id': t.id,
+    'note': t.noteId,
+    'date': '${t.date}',
+    'amount': t.amount,
+    'payee': t.payee,
+    'category': t.category,
+    'text': t.text,
+    'written': t.written.toUtc().toIso8601String(),
+    'trashed': t.isTrashed,
+    'transfer': t.isTransfer,
+  };
+  Map<String, Object?> month(AccountMonth m) => {
+    'month': m.month,
+    'income': m.income,
+    'spending': m.spending,
+    'categories': [
+      for (final MapEntry(:key, :value) in m.categories.entries)
+        {'category': key, 'sum': value},
+    ],
+  };
+  List<Object?> totals(List<String> ids) => [
+    for (final t in accounts.totals(ids))
+      {'currency': t.currency, 'balance': t.balance},
+  ];
+  void step(String name) => steps.add({
+    'step': name,
+    'notes': {
+      for (final id in all)
+        id: {
+          'kind': NoteKinds(store).of(id).name,
+          'mayMake': accounts.mayMake(id),
+          'mayAddTo': accounts.mayAddTo(id),
+          'account': switch (accounts.byNote(id)) {
+            null => null,
+            final a => {'currency': a.currency, 'decimals': a.decimals},
+          },
+          'transactions': [
+            for (final t in accounts.transactions(id)) transaction(t),
+          ],
+          'balance': accounts.balance(id),
+          'months': [for (final m in accounts.months(id)) month(m)],
+        },
+    },
+    'accounts': accounts.accounts(),
+    'totals': totals(accounts.accounts()),
+  });
+  step('notes');
+  accounts.make(giro, 'EUR');
+  accounts.make(yen, 'JPY');
+  accounts.make(dinar, 'KWD');
+  accounts.make(old, 'EUR');
+  step('made');
+  final refused = <String>[];
+  _accountsReads['refused'] = refused;
+  void refuse(String what, void Function() body) {
+    try {
+      body();
+    } on ArgumentError {
+      refused.add(what);
+    } on StateError {
+      refused.add(what);
+    }
+  }
+
+  refuse('lower case', () => accounts.make(plain, 'eur'));
+  refuse('four letters', () => accounts.make(plain, 'EURO'));
+  refuse('no currency', () => accounts.make(plain, ''));
+  refuse('made twice', () => accounts.make(giro, 'EUR'));
+  refuse('a Checklist', () => accounts.make(packing, 'EUR'));
+  refuse(
+    'a Plain Note',
+    () => accounts.add(plain, date: Day(2026, 1, 5), amount: 100),
+  );
+  refuse(
+    'beyond 10^15',
+    () => accounts.add(
+      giro,
+      date: Day(2026, 1, 5),
+      amount: AccountNotes.maxAmount + 1,
+    ),
+  );
+  refuse(
+    'two lines',
+    () => accounts.add(
+      giro,
+      date: Day(2026, 1, 5),
+      amount: 100,
+      payee: 'Bakery\nSecond',
+    ),
+  );
+  final salary = accounts.add(
+    giro,
+    date: Day(2026, 1, 31),
+    amount: 250000,
+    payee: 'Employer',
+    category: 'Salary',
+  );
+  final bread = accounts.add(
+    giro,
+    date: Day(2026, 2, 2),
+    amount: -350,
+    payee: ' Bakery ',
+    category: 'Food',
+    text: 'Rye bread',
+  );
+  final apples = accounts.add(
+    giro,
+    date: Day(2026, 2, 2),
+    amount: -120,
+    payee: 'Market',
+    category: '🍎',
+  );
+  final moved = accounts.add(
+    giro,
+    date: Day(2026, 2, 10),
+    amount: -50000,
+    category: AccountKeys.transferCategory,
+    text: 'To savings',
+  );
+  final wide = accounts.add(
+    giro,
+    date: Day(2026, 2, 12),
+    amount: -999,
+    category: 'Ａ',
+  );
+  final late = accounts.add(
+    giro,
+    date: Day(2026, 1, 3),
+    amount: AccountNotes.maxAmount,
+    payee: 'Lottery',
+    category: '',
+  );
+  accounts.add(yen, date: Day(2026, 3, 1), amount: -1500, payee: 'Ramen');
+  accounts.add(dinar, date: Day(2026, 3, 1), amount: 12345);
+  accounts.add(old, date: Day(2025, 12, 31), amount: -AccountNotes.maxAmount);
+  step('added');
+  accounts.editTransaction(
+    bread.id,
+    date: Day(2026, 2, 3),
+    amount: -380,
+    payee: 'Bakery',
+    category: 'Food',
+  );
+  accounts.trashTransaction(apples.id);
+  step('changed');
+  accounts.restoreTransaction(apples.id);
+  accounts.trashTransaction(late.id);
+  refuse(
+    'a removed one changed',
+    () => accounts.editTransaction(late.id, date: Day(2026, 1, 3), amount: 1),
+  );
+  refuse(
+    'one not removed restored',
+    () => accounts.restoreTransaction(bread.id),
+  );
+  refuse('no Transaction', () => accounts.trashTransaction(giro));
+  step('restored');
+  // Values as no app writes them.
+  void raw(String id, Map<String, String?> fields) => store.batch(() {
+    for (final MapEntry(:key, :value) in fields.entries) {
+      store.append(id, key, value);
+    }
+  });
+  Map<String, String?> of(String note, String date, String amount) => {
+    TransactionKeys.type: TransactionKeys.typeTransaction,
+    TransactionKeys.note: note,
+    TransactionKeys.date: date,
+    TransactionKeys.amount: amount,
+  };
+  raw('transaction:dot', of(giro, '2026-02-20', '1.5'));
+  raw('transaction:zeros', of(giro, '2026-02-20', '007'));
+  raw('transaction:minus-zero', of(giro, '2026-02-20', '-0'));
+  raw('transaction:beyond', of(giro, '2026-02-20', '1000000000000001'));
+  raw('transaction:no-day', of(giro, '2026-02-30', '100'));
+  raw('transaction:empty', {
+    TransactionKeys.type: TransactionKeys.typeTransaction,
+    TransactionKeys.note: giro,
+  });
+  raw('transaction:plain', of(plain, '2026-02-20', '100'));
+  raw('transaction:zero', of(dinar, '2026-02-20', '0'));
+  raw(old, {AccountKeys.currency: 'euro'});
+  step('raw');
+  _accountsReads['wide'] = transaction(
+    accounts.transactionById(wide.id) ?? (throw StateError('wide')),
+  );
+  _accountsReads['ids'] = [salary.id, moved.id];
+  _accountsReads['ranges'] = {
+    for (final (name, from, until) in [
+      ('february', Day(2026, 2, 1), Day(2026, 2, 28)),
+      ('from', Day(2026, 2, 3), null),
+      ('until', null, Day(2026, 1, 31)),
+      ('none', Day(2027, 1, 1), null),
+    ])
+      name: [
+        for (final m in accounts.months(giro, from: from, until: until))
+          month(m),
+      ],
+  };
+  _accountsReads['totals'] = {
+    'giro and dinar': totals([giro, dinar]),
+    'twice': totals([giro, giro, plain]),
+    'none': totals([]),
+  };
+  const currencies = ['EUR', 'JPY', 'KWD', 'XYZ', null];
+  const shown = [
+    0,
+    1,
+    -1,
+    5,
+    -5,
+    99,
+    100,
+    -100,
+    123456,
+    -123456,
+    AccountNotes.maxAmount,
+    -AccountNotes.maxAmount,
+    0x7fffffffffffffff,
+    -0x8000000000000000,
+  ];
+  _accountsReads['formatted'] = [
+    for (final currency in currencies)
+      for (final amount in shown)
+        {
+          'currency': currency,
+          'amount': amount,
+          'point': AccountNotes.formatAmount(amount, currency),
+          'comma': AccountNotes.formatAmount(
+            amount,
+            currency,
+            decimalSign: ',',
+          ),
+        },
+  ];
+  const typed = [
+    '0',
+    '1',
+    '-1',
+    '+5',
+    '01',
+    '007',
+    '-0',
+    '1.',
+    '.5',
+    '1.5',
+    '1,5',
+    '-1.25',
+    '1.234',
+    '1.234,56',
+    '1 000',
+    ' 12 ',
+    '12a',
+    '',
+    '-',
+    '+',
+    '١٢',
+    '1000000000000000',
+    '1000000000000001',
+    '-1000000000000000',
+    '-1000000000000001',
+    '10000000000000.00',
+    '10000000000000.01',
+    '1000000000000000000000000000000000000000',
+  ];
+  _accountsReads['parsed'] = [
+    for (final currency in currencies)
+      for (final text in typed)
+        {
+          'currency': currency,
+          'typed': text,
+          'amount': AccountNotes.parseAmount(text, currency),
+        },
+  ];
+  _accountsReads['stored'] = {
+    for (final value in [
+      '0',
+      '-0',
+      '12',
+      '-12',
+      '012',
+      '+12',
+      '1.5',
+      ' 1',
+      '',
+      '1000000000000000',
+      '1000000000000001',
+      '-1000000000000000',
+      '-1000000000000001',
+      '99999999999999999999',
+    ])
+      value: AccountNotes.amountOf(value),
+  };
+  const limit = 0x7fffffffffffffff;
+  _accountsReads['held'] = {
+    'over': AccountNotes.addHeld(limit, 1),
+    'under': AccountNotes.addHeld(-limit - 1, -1),
+    'sum': AccountNotes.sumHeld([limit, limit, -1]),
+    'down': AccountNotes.sumHeld([-limit, -limit, 1]),
+    'back': AccountNotes.sumHeld([limit, 1, -10]),
+  };
+  _accountsReads['decimalsTable'] = AccountCurrencies.decimalsTable;
+  _accountsReads['regions'] = AccountCurrencies.regions;
+  _accountsReads['forRegion'] = {
+    for (final region in ['DE', 'de', 'dE', 'JP', 'KW', 'XX', '', 'DEU', 'ü'])
+      region: AccountCurrencies.forRegion(region),
+  };
+  _accountsReads['decimals'] = {
+    for (final code in ['EUR', 'JPY', 'KWD', 'CLF', 'XYZ', 'eur', ''])
+      code: AccountCurrencies.decimals(code),
+  };
+  _accountsReads['codeOf'] = {
+    for (final typed in [' eur ', 'Eur', 'EURO', 'E1R', '', 'ÄBC', 'ｅｕｒ'])
+      typed: AccountCurrencies.codeOf(typed),
+  };
+}
+
 /// What the `persons` scenario read after each of its steps (obf-1241).
 final _personsReads = <String, Object?>{};
 
@@ -10928,6 +11282,36 @@ void _askToolsFixture(Directory root) {
       values: {kilos: 81.5},
       at: DateTime.utc(2026, 1, 1, 7),
     );
+    // An Account (obf-1245): Ask reads its Transactions and their sums,
+    // never those of an Account Hidden from AI.
+    final accounts = AccountNotes(store);
+    final giro = notes.capture('Giro\nThe current account', place: home.id);
+    accounts.make(giro.id, 'EUR');
+    accounts.add(
+      giro.id,
+      date: Day(2026, 1, 1),
+      amount: 250000,
+      payee: 'Employer',
+      category: 'Salary',
+    );
+    accounts.add(
+      giro.id,
+      date: Day(2026, 1, 2),
+      amount: -350,
+      payee: 'Bakery',
+      category: 'Food',
+      text: 'Rye bread',
+    );
+    accounts.add(
+      giro.id,
+      date: Day(2025, 12, 30),
+      amount: -50000,
+      category: AccountKeys.transferCategory,
+    );
+    final yen = notes.capture('Yen savings');
+    accounts.make(yen.id, 'JPY');
+    accounts.add(yen.id, date: Day(2026, 1, 1), amount: 1500);
+    store.setHiddenFromAi(yen.id, true);
     final since = _iso(physio.captured);
     final calls = <(String, Object?)>[
       for (final id in [
@@ -10950,6 +11334,8 @@ void _askToolsFixture(Directory root) {
         gone.id,
         bankLogin.id,
         anna.id,
+        giro.id,
+        yen.id,
         'note:gone',
       ])
         ('read_note', {'id': id}),
@@ -11057,6 +11443,13 @@ void _askToolsFixture(Directory root) {
       ('read_tally_entries', {'note': passport.id}),
       ('read_tally_entries', {'note': run.id, 'from': 'May'}),
       ('read_tally_entries', <String, Object?>{}),
+      ('read_transactions', {'note': giro.id}),
+      ('read_transactions', {'note': giro.id, 'from': '2026-01-01'}),
+      ('read_transactions', {'note': giro.id, 'until': '2025-12-31'}),
+      ('read_transactions', {'note': yen.id}),
+      ('read_transactions', {'note': passport.id}),
+      ('read_transactions', {'note': giro.id, 'from': 'May'}),
+      ('read_transactions', <String, Object?>{}),
       ('file_note', {'id': passport.id, 'place': health.id}),
     ];
     final log = StringBuffer();
@@ -17171,8 +17564,9 @@ Future<void> main(List<String> args) async {
     'checked Once, Tallies, a Session, a Frog, Routines with check-offs '
     'and Heads-ups, a Reminder in the trash, Notes an Import, an AXT file '
     'and a Pack brought, a Login with a password, a one-time code and a '
-    'passkey no tool hands out (obf-1195), and a Note, a Tally and an Area '
-    'Hidden from AI; '
+    'passkey no tool hands out (obf-1195), an Account with Transactions '
+    '(obf-1245), and a Note, a Tally, an Account and an Area Hidden from '
+    'AI; '
     'at a held clock on the European wall clock each tool called with '
     'sample arguments, its output as text and whether it is an error, '
     'with the system prompt, the tools\' schemas, the words the model is '
@@ -17911,6 +18305,12 @@ Future<void> main(List<String> args) async {
             'reads': _groomingReads,
             'done': _groomingDone,
           })}\n',
+        );
+      }
+      if (scenario.name == 'accounts') {
+        _write(
+          File('${out.path}/accounts.json'),
+          '${_json.convert(_accountsReads)}\n',
         );
       }
       if (scenario.name == 'persons') {

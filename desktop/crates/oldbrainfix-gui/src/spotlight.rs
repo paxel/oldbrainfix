@@ -277,6 +277,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "note-person",
                 text: L10n::spot_desk_note_person_vcards,
             },
+            // tip for obf-1245: on an Account's balance, that it keeps transactions in one currency with balance and monthly sums and that a transfer goes into both accounts.
+            Tip {
+                id: "note-account",
+                anchor: "note-account",
+                text: L10n::spot_editor_account,
+            },
         ],
     },
     Screen {

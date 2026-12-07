@@ -10,6 +10,7 @@
 //! writes the fixtures under `desktop/fixtures`; this crate must read them
 //! the same and write the same entries.
 
+pub mod account_notes;
 pub mod ai_port;
 pub mod ai_task;
 pub mod ai_tools;

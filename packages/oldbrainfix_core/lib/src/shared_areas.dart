@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:meta/meta.dart';
 
+import 'account_notes.dart';
 import 'area_keys.dart';
 import 'boxes.dart';
 import 'checklists.dart';
@@ -354,9 +355,12 @@ JudgedLog judgeLog(Iterable<Entry> entries) {
   }
 
   for (final id in ids) {
-    // A Tally's entry is its author's, as a Section is.
+    // A Tally's entry is its author's, as a Section is, and so is an
+    // Account's Transaction (ADR 0078).
     final section =
-        id.startsWith('section:') || id.startsWith(TallyKeys.entryPrefix);
+        id.startsWith('section:') ||
+        id.startsWith(TallyKeys.entryPrefix) ||
+        id.startsWith(TransactionKeys.prefix);
     final frog = id.startsWith(FrogKeys.prefix);
     final line = id.startsWith(ChecklistKeys.linePrefix);
     final box = id.startsWith('section:');
@@ -507,7 +511,8 @@ extension SharedAreas on Store {
   bool mayResolve(String entity, String type) => switch (type) {
     NoteKeys.typeNote ||
     SectionKeys.typeSection ||
-    TallyKeys.typeEntry => mayChange(entity),
+    TallyKeys.typeEntry ||
+    TransactionKeys.typeTransaction => mayChange(entity),
     ChecklistKeys.typeLine => Checklists(this).mayEdit(entity),
     RoutineKeys.typeRoutine || FrogKeys.typeFrog => mayChangeRoutine(entity),
     PlaceKeys.typeArea => mayManage(entity),
@@ -792,7 +797,7 @@ extension SharedAreas on Store {
 
   /// [delta] with the whole history of every Note a filing in it put
   /// into an Area [wanted] says yes to, with its Sections, Routines,
-  /// Frogs, Tally entries and Checklist Lines:
+  /// Frogs, Tally entries, Checklist Lines and Transactions:
   /// a Note captured Unsorted and filed later began below the vector. In
   /// (device, dseq) order, each entry once.
   List<Entry> withFiled(List<Entry> delta, bool Function(String area) wanted) {
@@ -809,6 +814,7 @@ extension SharedAreas on Store {
       FrogKeys.typeFrog,
       TallyKeys.typeEntry,
       ChecklistKeys.typeLine,
+      TransactionKeys.typeTransaction,
     ]) {
       for (final id in entitiesOfType(type)) {
         if (notes.contains(current(id, SectionKeys.note))) entities.add(id);

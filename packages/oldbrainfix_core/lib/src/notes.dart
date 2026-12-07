@@ -1872,8 +1872,8 @@ class Notes {
 
   /// Whether the Note [noteId] ever merges by its Kind (obf-1236): a
   /// Plain Note, a Checklist, a Shopping List and a Login do; a Tally, a
-  /// Session and a Person never (ADR 0075). The apps show no Merge into… for one that never
-  /// does. False for no Note.
+  /// Session, a Person (ADR 0075) and an Account (ADR 0078) never. The
+  /// apps show no Merge into… for one that never does. False for no Note.
   bool kindMerges(String noteId) =>
       byId(noteId) != null &&
       switch (NoteKinds(store).of(noteId)) {
@@ -1881,7 +1881,10 @@ class Notes {
         NoteKind.checklist ||
         NoteKind.shoppingList ||
         NoteKind.login => true,
-        NoteKind.tally || NoteKind.session || NoteKind.person => false,
+        NoteKind.tally ||
+        NoteKind.session ||
+        NoteKind.person ||
+        NoteKind.account => false,
       };
 
   /// Whether this Device may merge the Note [noteId] into the Note
@@ -1893,8 +1896,9 @@ class Notes {
   /// move, where this Device may add Lines to the target and both lie in
   /// one Area or neither in a Shared Area, as a Line is judged by the
   /// Area of the Note it was made in; a Login into a Login of the same
-  /// account ([Logins.sameAccount]). A Tally, a Session and a Person
-  /// (ADR 0075) never merge, nor any other pair. What the apps offer under Merge into….
+  /// account ([Logins.sameAccount]). A Tally, a Session, a Person (ADR
+  /// 0075) and an Account (ADR 0078) never merge, nor any other pair.
+  /// What the apps offer under Merge into….
   bool mayMergeInto(String noteId, String intoId) {
     if (noteId == intoId) return false;
     for (final id in [noteId, intoId]) {
@@ -1931,7 +1935,10 @@ class Notes {
         final logins = Logins(store);
         final (a, b) = (logins.byNote(noteId), logins.byNote(intoId));
         return a != null && b != null && Logins.sameAccount(a, b);
-      case NoteKind.tally || NoteKind.session || NoteKind.person:
+      case NoteKind.tally ||
+          NoteKind.session ||
+          NoteKind.person ||
+          NoteKind.account:
         return false;
     }
   }

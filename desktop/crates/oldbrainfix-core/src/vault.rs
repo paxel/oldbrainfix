@@ -1080,8 +1080,9 @@ fn kind_properties(
     let id = &note.id;
     match NoteKind::of(store, id)? {
         // A Person goes as its text alone until its export comes
-        // (obf-1241, ADR 0075).
-        NoteKind::Plain | NoteKind::Person => Ok(None),
+        // (obf-1241, ADR 0075), and so does an Account, without its
+        // currency and Transactions (obf-1245, ADR 0078).
+        NoteKind::Plain | NoteKind::Person | NoteKind::Account => Ok(None),
         NoteKind::Login => {
             let Some(login) = Logins::new(store).by_note(id)? else {
                 return Ok(None);

@@ -9,7 +9,7 @@ Alles, was du erfasst hast: Text, eine Sprachaufnahme, ein Foto oder etwas, das 
 _Avoid_: Eintrag, Memo, Element, Karte (eine Karte ist nur, wie eine Notiz gezeichnet wird)
 
 **Art** [Kind]:
-Was eine Notiz ist, und mit ihr ihre Seite: eine einfache Notiz, eine Checkliste, eine Einkaufsliste, eine Strichliste, eine Einheit, ein Zugang oder eine Person. Eine einfache Notiz ist ihr Text; jede andere Art zeigt zuerst ihren Inhalt, ihren Text nur als ihren Namen und ihre Beschreibung darüber. Das Erfassen macht eine einfache Notiz (#352). Die Art wechselt am Abzeichen „Art“ im Notiz-Editor, dem ersten Abzeichen, das sie nennt: Eine einfache Notiz wird eine Checkliste, eine Einkaufsliste, eine Strichliste, eine Einheit, ein Zugang oder eine Person, eine Liste wird die andere Liste und behält ihre Zeilen, oder wieder eine einfache Notiz, so wie eine Einheit, ein Zugang und eine Person; eine Strichliste bleibt eine Strichliste. Was zur alten Art gehörte, bleibt im Protokoll und wird nicht mehr gezeigt. Ein Frosch ist keine Art, sondern ein Zeichen, das jede Notiz tragen kann.
+Was eine Notiz ist, und mit ihr ihre Seite: eine einfache Notiz, eine Checkliste, eine Einkaufsliste, eine Strichliste, eine Einheit, ein Zugang, eine Person oder ein Konto. Eine einfache Notiz ist ihr Text; jede andere Art zeigt zuerst ihren Inhalt, ihren Text nur als ihren Namen und ihre Beschreibung darüber. Das Erfassen macht eine einfache Notiz (#352). Die Art wechselt am Abzeichen „Art“ im Notiz-Editor, dem ersten Abzeichen, das sie nennt: Eine einfache Notiz wird eine Checkliste, eine Einkaufsliste, eine Strichliste, eine Einheit, ein Zugang, eine Person oder ein Konto, eine Liste wird die andere Liste und behält ihre Zeilen, oder wieder eine einfache Notiz, so wie eine Einheit, ein Zugang und eine Person; eine Strichliste bleibt eine Strichliste und ein Konto ein Konto. Was zur alten Art gehörte, bleibt im Protokoll und wird nicht mehr gezeigt. Ein Frosch ist keine Art, sondern ein Zeichen, das jede Notiz tragen kann.
 _Avoid_: Typ, Vorlage, Modus
 
 **Einfache Notiz** [Plain Note]:
@@ -295,6 +295,24 @@ _Avoid_: Checkbox, Statuskästchen (ein Statuskästchen ist ein ☐ in einem Tex
 Eine Notiz, die für jede Fälligkeit ihrer Routinen einige Strichlisten aus ihrem Vorrat auswählt, so viele, wie ihre Anzahl für den Wochentag sagt, nach ihrer Regel: Zufällig, Reihum (in der Reihenfolge des Vorrats, weiter, wo sie stehen blieb) oder Am seltensten (die mit den wenigsten Einträgen zuerst). Die Notiz hält den Vorrat, die Anzahl und die Regel; jede ihrer Routinen, etwa Montag und Mittwoch um 7:00 und Samstag um 10:00, sagt nur, wann sie läuft, und Reihum macht von einem Lauf zum nächsten weiter, auch über die Routinen hinweg. Die Auswahl ist auf allen deinen Geräten und für alle in einem geteilten Bereich dieselbe, und „Noch eine“ tauscht eine davon aus. Eine Fälligkeit davon ist erledigt, sobald jede ausgewählte Strichliste einen Eintrag daraus hat, von wem auch immer, oder wenn du sie abhakst. Ihre Karte und ihre Seite listen ihre bisherigen Läufe, der neueste zuerst, jede Auswahl erledigt oder nicht erledigt.
 _Avoid_: Workout, Training, Playlist, Satz (der gehört zu einem Eintrag)
 
+## Konten
+
+**Konto** [Account]:
+Eine Notiz, die das Haushaltsbuch eines Kontos ist, etwa des Girokontos oder des Bargelds im Geldbeutel (obf-1245): ihr Text ist ihr Name und ihre Beschreibung, und ihr Inhalt ihre Währung und ihre Buchungen, neueste zuerst, die letzten fünf und die älteren darunter eingeklappt, ihr Kontostand und je Monat ihre Einnahmen, ihre Ausgaben und die Summe jeder Kategorie. Ihre Währung, ein ISO-4217-Code wie EUR, wird beim Anlegen gewählt, von der Region des Geräts vorgeschlagen, und ändert sich nie. Eine einfache Notiz wird eines am Abzeichen „Art“; ein Konto bleibt ein Konto. Mit mehr als einem gezeigten Konto zeigt seine Seite unter dem Kontostand „Alle Konten“: die Kontostände der Konten in den Listen, außer denen eines geschlossenen gesperrten Bereichs, je Währung addiert, nebeneinander, nie umgerechnet. In einem geteilten Bereich zählen die Buchungen aller. Es wird nie zusammengeführt, und das Aufräumen lässt es in Ruhe; ein Paket, eine gesendete Notiz und die anderen Exporte tragen nur seinen Namen und seine Beschreibung. Fragen und die KI lesen seine Buchungen und Summen; ein KI-Auftrag darf eines anlegen und Buchungen hinzufügen, jede geprüft, und ändert keine.
+_Avoid_: Hauptbuch, Budget, Geldbörse, Zugang (ein Zugang hält ein Passwort)
+
+**Buchung** [Transaction]:
+Ein Datensatz eines Kontos: ihr Tag, ihr Betrag in der Währung des Kontos, Geld herein oder hinaus (Erhalten oder Ausgegeben), ihr Zahlungspartner, ihre Kategorie und eine Zeile Text. Der Betrag wird in ganzen kleinsten Einheiten gehalten, Cent bei EUR, keine bei JPY. Ihr Autor oder ein Verwalter ändert oder entfernt sie, wie einen Eintrag einer Strichliste.
+_Avoid_: Eintrag (der gehört zu einer Strichliste), Zahlung, Transaktion
+
+**Umbuchung** [Transfer]:
+Die eingebaute Kategorie einer Buchung, die Geld zwischen zwei eigenen Konten verschiebt: zwei gewöhnliche Buchungen, Geld aus dem einen und in das andere, jede in „Umbuchung“, die die Summen der Einnahmen und Ausgaben auslassen; der Kontostand zählt sie. Dieselbe Kategorie in jeder Sprache.
+_Avoid_: Überweisung (die geht an andere), Transfer
+
+**Zahlungspartner** [Payee]:
+Wer das Geld einer Buchung bekommt oder gibt, etwa ein Laden oder der Arbeitgeber.
+_Avoid_: Empfänger (bei Einnahmen ist er der Zahler), Gegenkonto
+
 ## Checklisten und Einkaufslisten
 
 **Checkliste** [Checklist]:
@@ -400,7 +418,7 @@ _Avoid_: privat, geheim, ausgeschlossen, gesperrt (eine Bereichssperre ist etwas
 
 **Zugang** [Login]:
 Eine Notiz, die ein Passwort aufbewahrt (obf-1195): Ihr Text ist ihr Name und ihre Beschreibung, und ihr Inhalt ihre Adressen (Webadressen, Domains und Apps), ihr Benutzername, ihr Passwort, ihr Einmalcode und ihre Passkeys, Ende-zu-Ende synchronisiert wie jede Notiz. Eine einfache Notiz wird am Abzeichen „Art“ zu einem: Ihre Zeilen, die mit „user:“, „pass:“, „otp:“ oder „url:“ beginnen (oder „Benutzername:“, „Passwort:“, „Kennwort:“, „login:“, „email:“, „pw:“ und ähnlich, mehrere in einer Zeile nach einem Komma), und ihre Zeilen, die eine Webadresse sind, füllen diese, der Rest bleibt ihr Name und ihre Beschreibung; zurück zur einfachen Notiz sind sie wieder Zeilen ihres Textes, das Passwort in einem formatierten Text verdeckt. Das Passwort, der Einmalcode und die Passkeys liegen nie in ihrem Text: Die Suche und die KI finden einen Zugang über seinen Namen, seine Beschreibung, seinen Benutzernamen und seine Adressen, nie über ein Geheimnis, und die KI erfährt nur, ob er eines hat. Der Verlauf zeigt jede Änderung des Passworts verdeckt, bis man darauf tippt. Ein Export (Text kopieren, Mit einer App teilen, An eine Person senden, Als Paket exportieren…, Als AXT-Datei exportieren…, Als Markdown speichern …, der Markdown-Ordner) fragt einmal, ob die Passwörter und Einmalcodes seiner Zugänge mitgehen, Nein vorgewählt: ohne sie geht ein Zugang mit Name, Beschreibung, Benutzername und Adressen (obf-1200); eine Sicherung enthält alles. Wenn der erste Zugang entsteht, bietet die App einen Bereich für Passwörter an, mit Bereichssperre und vor KI verborgen. Ein Import des CSV-Exports eines Passwortmanagers macht aus jeder seiner Zeilen einen Zugang.
-_Avoid_: Passworteintrag, Konto, Anmeldedaten, Eintrag (der gehört zu einer Strichliste)
+_Avoid_: Passworteintrag, Konto (ein Konto hält Buchungen), Anmeldedaten, Eintrag (der gehört zu einer Strichliste)
 
 **Einmalcode** [One-time code]:
 Der zweite Faktor, den ein Zugang aufbewahrt (obf-1196): ein Code aus 6 oder 8 Ziffern, der alle 30 Sekunden wechselt oder so oft, wie seine Website es sagt, berechnet aus einem Geheimnis, das die Website als QR-Code oder als „otpauth://“-Link gibt (TOTP, mit SHA1, SHA256 oder SHA512). Das Handy nimmt ihn, indem es den QR-Code scannt, oder aus einem eingefügten Link, der Computer aus einem eingefügten Link oder dem getippten Geheimnis; der Zugang zeigt den aktuellen Code mit den Sekunden, die er noch gilt. Ein Code nach Zähler (HOTP) wird nicht genommen. Das Geheimnis geht nie an die KI oder in die Suche, und ein Export nimmt es nur mit, wenn man es so sagt.

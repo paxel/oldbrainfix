@@ -13,6 +13,7 @@ use std::cmp::Ordering;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
+use crate::account_notes::transaction_keys;
 use crate::checklists::keys as line_keys;
 use crate::entry::Entry;
 use crate::favourites::keys as star_keys;
@@ -317,6 +318,7 @@ impl Store {
             (frog_keys::PREFIX, frog_keys::NOTE),
             (tally_keys::ENTRY_PREFIX, tally_keys::NOTE),
             (line_keys::LINE_PREFIX, line_keys::NOTE),
+            (transaction_keys::PREFIX, transaction_keys::NOTE),
         ] {
             if id.starts_with(prefix) {
                 return held(field, &NOTE);

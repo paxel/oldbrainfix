@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'account_notes.dart';
 import 'area_keys.dart';
 import 'box_keys.dart';
 import 'changes_nudges.dart';
@@ -664,7 +665,9 @@ List<Entry> _inArea(Store store, String area, List<Entry> entries) {
               e.entity.startsWith(TallyKeys.entryPrefix) &&
                   e.field == TallyKeys.note ||
               e.entity.startsWith(ChecklistKeys.linePrefix) &&
-                  e.field == ChecklistKeys.note) &&
+                  e.field == ChecklistKeys.note ||
+              e.entity.startsWith(TransactionKeys.prefix) &&
+                  e.field == TransactionKeys.note) &&
           notes.contains(e.value))
         e.entity,
   };

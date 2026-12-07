@@ -9,6 +9,7 @@
 //! keeps.
 
 use egui::{Id, RichText, Ui};
+use oldbrainfix_core::account_notes::{self, AccountNotes, keys as account_keys, transaction_keys};
 use oldbrainfix_core::ai_port::{Reach, bridged_client_config, claude_code_command, client_config};
 use oldbrainfix_core::ai_task::{AiChangeKind, AiFieldChange, AiReviewItem};
 use oldbrainfix_core::checklists::{keys as line_keys, parse_list_kind};
@@ -26,14 +27,14 @@ use oldbrainfix_core::shopping_lists::{Reappear, keys as shopping_keys};
 use oldbrainfix_core::tallies::keys as tally_keys;
 use oldbrainfix_core::tally_units::{self, UnitSystem};
 use oldbrainfix_core::{
-    Checklists, DeviceSettings, Importance, ListOnAgenda, Notes, PersonSettings, Places, Routines,
-    SessionRule, ShoppingOnAgenda, Store, StoredText, parse_time,
+    Checklists, Day, DeviceSettings, Importance, ListOnAgenda, Notes, PersonSettings, Places,
+    Routines, SessionRule, ShoppingOnAgenda, Store, StoredText, parse_time,
 };
 
 use crate::app::{embossed, list_scroll, row_title, when};
 use crate::l10n::L10n;
 use crate::names::{area_name, topic_name};
-use crate::schedule_text::{schedule_text, weekday_long};
+use crate::schedule_text::{day_text, schedule_text, weekday_long};
 use crate::shopping_view::on_agenda_label;
 use crate::theme::{self, Tones};
 
@@ -133,6 +134,7 @@ pub fn kind_label(t: &L10n, kind: AiChangeKind) -> &'static str {
         AiChangeKind::List => t.ai_kind_list(),
         AiChangeKind::Login => t.ai_kind_login(),
         AiChangeKind::Person => t.ai_kind_person(),
+        AiChangeKind::Account => t.ai_kind_account(),
         AiChangeKind::Frog => t.ai_kind_frog(),
         AiChangeKind::Routine => t.ai_kind_routine(),
         AiChangeKind::Session => t.ai_kind_session(),
@@ -385,6 +387,58 @@ fn change_line(
             let label = crate::person_note_view::field_label(t, field);
             return Ok(words(label.to_string(), &|v| {
                 crate::person_note_view::field_text(t, field, v)
+            }));
+        }
+        // An Account's currency (obf-1245), written as it is made.
+        (note_keys::TYPE_NOTE, account_keys::CURRENCY) => {
+            return Ok(words(t.account_currency().to_string(), &|v| {
+                v.unwrap_or(t.conflict_empty()).to_string()
+            }));
+        }
+        // A Transaction (obf-1245), titled with its Note: its values,
+        // the amount in its Account's currency.
+        (transaction_keys::TYPE_TRANSACTION, transaction_keys::NOTE) => return Ok(None),
+        (transaction_keys::TYPE_TRANSACTION, transaction_keys::DATE) => {
+            return Ok(words(
+                t.account_date().to_string(),
+                &|v| match v.and_then(Day::parse) {
+                    Some(day) => day_text(t, day),
+                    None => v.unwrap_or(t.conflict_empty()).to_string(),
+                },
+            ));
+        }
+        (transaction_keys::TYPE_TRANSACTION, transaction_keys::AMOUNT) => {
+            let note = store.current(entity, transaction_keys::NOTE)?;
+            let currency = match note {
+                Some(note) => AccountNotes::new(store)
+                    .by_note(&note)?
+                    .and_then(|a| a.currency),
+                None => None,
+            };
+            return Ok(words(
+                t.account_amount().to_string(),
+                &|v| match account_notes::amount_of(v) {
+                    Some(minor) => crate::account_view::signed_text(
+                        minor,
+                        currency.as_deref(),
+                        crate::tally_view::decimal_sign(t),
+                    ),
+                    None => v.unwrap_or(t.conflict_empty()).to_string(),
+                },
+            ));
+        }
+        (transaction_keys::TYPE_TRANSACTION, transaction_keys::PAYEE | transaction_keys::TEXT) => {
+            let label = match field {
+                transaction_keys::PAYEE => t.account_payee(),
+                _ => t.account_text(),
+            };
+            return Ok(words(label.to_string(), &|v| {
+                v.unwrap_or(t.conflict_empty()).to_string()
+            }));
+        }
+        (transaction_keys::TYPE_TRANSACTION, transaction_keys::CATEGORY) => {
+            return Ok(words(t.account_category().to_string(), &|v| {
+                crate::account_view::category_name(t, v)
             }));
         }
         // The user's own star (obf-1260), on the entity `star:<id>`.
@@ -674,13 +728,14 @@ fn language_text(t: &L10n, grammars: &Grammars, scope: Option<&str>) -> String {
 }
 
 /// What a Note is by its `kind`: a Checklist, a Shopping List, a Login,
-/// a Person (obf-1241) or a plain Note.
+/// a Person (obf-1241), an Account (obf-1245) or a plain Note.
 fn list_text(t: &L10n, kind: Option<&str>) -> &'static str {
     match parse_list_kind(kind).map(|(list, _)| list) {
         Some(line_keys::CHECKLIST) => t.checklist_heading(),
         Some(shopping_keys::SHOPPING) => t.shopping_heading(),
         Some(login_keys::LOGIN) => t.kind_login(),
         Some(person_keys::PERSON) => t.kind_person(),
+        Some(account_keys::ACCOUNT) => t.kind_account(),
         _ => t.ai_plain_note(),
     }
 }

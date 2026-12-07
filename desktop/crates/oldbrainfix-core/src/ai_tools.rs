@@ -26,6 +26,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use chrono::{DateTime, Duration, Utc};
 use serde_json::{Value, json};
 
+use crate::account_notes::{self, AccountNotes, keys as account_keys};
 use crate::boxes::Boxes;
 use crate::checklists::{
     Checklists, LineChecks, keys as checklist_keys, list_of_text, parse_list_kind,
@@ -517,6 +518,7 @@ pub fn tools() -> Vec<Value> {
     all.extend(set_up_tools());
     all.extend(login_tools());
     all.extend(person_tools());
+    all.extend(account_tools());
     all.extend(data_tools());
     all
 }
@@ -837,6 +839,39 @@ fn person_tools() -> Vec<Value> {
     ]
 }
 
+/// The tools that make a Note an Account and add Transactions to it
+/// (obf-1245, ADR 0078): never one that changes or removes a Transaction
+/// already there.
+fn account_tools() -> Vec<Value> {
+    vec![
+        tool(
+            "make_account",
+            "Makes a Note an Account (a household book) in a currency: its first line stays its name. The currency is fixed once made.",
+            false,
+            json!({
+                "currency": string("The currency, an ISO 4217 code such as EUR"),
+                "id": string("The id of the Note"),
+            }),
+            &["id", "currency"],
+        ),
+        tool(
+            "add_transaction",
+            "Adds a transaction to an Account: its day, its amount in the Account's currency, negative for money out, and a payee, a category or transfer: true for money moved between the user's own Accounts, and a text. It never changes or removes a transaction already there.",
+            false,
+            json!({
+                "amount": string("The amount as a decimal such as -12.50, negative for money out"),
+                "category": {"description": "The category; left out for none", "type": ["string", "null"]},
+                "date": string("The day it counts for, YYYY-MM-DD"),
+                "id": string("The id of the Account's Note"),
+                "payee": {"description": "Who was paid or paid; left out for none", "type": ["string", "null"]},
+                "text": {"description": "A text of one line; left out for none", "type": ["string", "null"]},
+                "transfer": {"description": "True for money moved between the user's own Accounts", "type": "boolean"},
+            }),
+            &["id", "date", "amount"],
+        ),
+    ]
+}
+
 /// The values of a Login `set_login` sets.
 const LOGIN_VALUES: [&str; 4] = ["username", "password", "addresses", "oneTimeCode"];
 
@@ -917,8 +952,16 @@ fn login_tools() -> Vec<Value> {
     ]
 }
 
+/// What `read_transactions` does, the same in Ask and the AI port, as
+/// the Dart core's `_transactionsDescription` (obf-1245, ADR 0078).
+const READ_TRANSACTIONS: &str = "Reads the transactions of an Account (a household book), newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: each with its day, amount in the Account's currency (money out negative), payee, category (transfer: true for money moved between the user's own Accounts) and text. Beside them the Account's currency and balance, and for each month of the range its income, spending and the sum of each category, reckoned for you. The range goes by the transaction's day.";
+
+/// How many Transactions `read_transactions` gives at most, the latest
+/// (obf-1245).
+const TRANSACTIONS_MAX: usize = 200;
+
 /// The tools that read the user's own data, each with its date: a
-/// Tally's entries, the ticks of Lines and Boxes, the check-offs, the
+/// Tally's entries, an Account's Transactions (obf-1245), the ticks of Lines and Boxes, the check-offs, the
 /// eaten Frogs and a Session's picks.
 fn data_tools() -> Vec<Value> {
     let id = |what: &str| string(&format!("The id of the {what}"));
@@ -928,6 +971,13 @@ fn data_tools() -> Vec<Value> {
             "Reads the entries of a Tally, newest first, everyone's: when each counts for, what it counts for each field in the field's unit (a number field its rule over the entry's sets, a Check field 1 when ticked), its sets, each a row across the number fields, and its line of text.",
             true,
             range_properties(json!({"note": id("Note of the Tally")})),
+            &["note"],
+        ),
+        tool(
+            "read_transactions",
+            READ_TRANSACTIONS,
+            true,
+            range_properties(json!({"note": id("Note of the Account")})),
             &["note"],
         ),
         tool(
@@ -987,7 +1037,7 @@ fn data_tools() -> Vec<Value> {
 /// which hands out every Note's text at once; a Tally's entries, the
 /// latest 200 (obf-1225); the user guide (obf-1223); no `read_photo`:
 /// only what the model finds and reads is sent.
-pub const ASK_TOOLS: [&str; 15] = [
+pub const ASK_TOOLS: [&str; 16] = [
     "find_notes",
     "list_new",
     "list_notes",
@@ -998,6 +1048,7 @@ pub const ASK_TOOLS: [&str; 15] = [
     "list_routines",
     "read_check_offs",
     "read_tally_entries",
+    "read_transactions",
     "read_guide",
     "file_note",
     "add_area",
@@ -1249,8 +1300,9 @@ struct Kinds {
     sessions: BTreeMap<String, Vec<String>>,
 }
 
-/// The list, the Login or the Person the Note `note` is by its kind:
-/// `checklist`, `shoppingList`, `login`, `person`, or `None` for none.
+/// The list, the Login, the Person or the Account the Note `note` is by
+/// its kind: `checklist`, `shoppingList`, `login`, `person`, `account`,
+/// or `None` for none.
 fn list_of(store: &Store, note: &str) -> Result<Option<&'static str>> {
     let kind = store.current(note, checklist_keys::KIND)?;
     Ok(
@@ -1259,6 +1311,7 @@ fn list_of(store: &Store, note: &str) -> Result<Option<&'static str>> {
             Some(shopping_keys::SHOPPING) => Some(SHOPPING_LIST),
             Some(login_keys::LOGIN) => Some(LOGIN),
             Some(person_keys::PERSON) => Some(PERSON),
+            Some(account_keys::ACCOUNT) => Some(ACCOUNT),
             _ => None,
         },
     )
@@ -1270,6 +1323,7 @@ const SHOPPING_LIST: &str = "shoppingList";
 const SESSION: &str = "session";
 const LOGIN: &str = "login";
 const PERSON: &str = "person";
+const ACCOUNT: &str = "account";
 const PENDING: &str = "kept once the user accepts the AI Task";
 
 /// The days an answer is narrowed to, both included.
@@ -1752,6 +1806,7 @@ impl Store {
                 }
                 ToolOutput::json(&Value::Array(out))
             }
+            "read_transactions" => ToolOutput::json(&self.transactions_json(args)?),
             "read_note" => {
                 let id = text_arg(args, "id")?;
                 let note = notes
@@ -1929,6 +1984,30 @@ impl Store {
                         "person".into(),
                         person.as_ref().map_or(Value::Null, person_json),
                     );
+                    // An Account's currency, balance and how many
+                    // Transactions it holds (obf-1245, ADR 0078);
+                    // read_transactions reads them.
+                    let accounts = AccountNotes::new(self);
+                    let account = match kind.kind {
+                        ACCOUNT => accounts.by_note(id)?,
+                        _ => None,
+                    };
+                    let account = match account {
+                        Some(account) => {
+                            let currency = account.currency.as_deref();
+                            json!({
+                                "balance": account_notes::format_amount(
+                                    accounts.balance(id)?,
+                                    currency,
+                                    ".",
+                                ),
+                                "currency": currency,
+                                "transactions": accounts.transactions(id)?.len(),
+                            })
+                        }
+                        None => Value::Null,
+                    };
+                    all.insert("account".into(), account);
                     // Its Relations both ways (obf-1237), as the AI sees
                     // the Notes: one to a Note Hidden from AI is none.
                     let relations: Vec<Value> = Relations::new(self)
@@ -2243,6 +2322,74 @@ impl Store {
             }
             other => ToolOutput::json(&self.ai_read_data(other, args, wall)?),
         })
+    }
+
+    /// The Transactions of the Account asked for (obf-1245, ADR 0078), as
+    /// Ask and the AI port read them alike, as the Dart core's
+    /// `_transactions`: everyone's, narrowed to the days of `from` and
+    /// `until`, newest first, the latest [`TRANSACTIONS_MAX`] of them,
+    /// with how many there are, the Account's currency and balance, and
+    /// the months of the range reckoned here.
+    fn transactions_json(&self, args: &Value) -> Result<Value> {
+        let range = Range::of(args)?;
+        let note = text_arg(args, "note")?;
+        let accounts = AccountNotes::new(self);
+        let account = accounts
+            .by_note(note)?
+            .ok_or_else(|| Error::Invalid(format!("not an Account: {note}")))?;
+        let currency = account.currency.as_deref();
+        let amount = |minor: i64| account_notes::format_amount(minor, currency, ".");
+        let found: Vec<_> = accounts
+            .transactions(note)?
+            .into_iter()
+            .filter(|t| range.holds(t.date))
+            .collect();
+        let transfer = account_keys::TRANSFER_CATEGORY;
+        let months: Vec<Value> = account_notes::months_of(&found)
+            .into_iter()
+            .map(|m| {
+                let categories: Vec<Value> = m
+                    .categories
+                    .iter()
+                    .map(|(category, sum)| {
+                        let named = !category.is_empty() && category != transfer;
+                        json!({
+                            "category": named.then_some(category),
+                            "sum": amount(*sum),
+                            "transfer": category == transfer,
+                        })
+                    })
+                    .collect();
+                json!({
+                    "categories": categories,
+                    "income": amount(m.income),
+                    "month": m.month,
+                    "spending": amount(m.spending),
+                })
+            })
+            .collect();
+        let transactions: Vec<Value> = found
+            .iter()
+            .take(TRANSACTIONS_MAX)
+            .map(|t| {
+                json!({
+                    "amount": amount(t.amount),
+                    "category": if t.is_transfer() { None } else { t.category.as_deref() },
+                    "date": t.date.to_string(),
+                    "id": t.id,
+                    "payee": t.payee,
+                    "text": t.text,
+                    "transfer": t.is_transfer(),
+                })
+            })
+            .collect();
+        Ok(json!({
+            "balance": amount(accounts.balance(note)?),
+            "currency": currency,
+            "found": found.len(),
+            "months": months,
+            "transactions": transactions,
+        }))
     }
 
     /// The user's own data, each with its date, narrowed to the days of
@@ -3193,6 +3340,64 @@ impl Store {
                 }
                 self.ai_set_person(note, args)?;
                 done(note)
+            }
+            "make_account" => {
+                let note = id()?;
+                let accounts = AccountNotes::new(self);
+                if accounts.is_account(note)? {
+                    return Err(Error::Invalid(format!(
+                        "{note} is an Account already; its currency is fixed"
+                    )));
+                }
+                let typed = text_arg(args, "currency")?;
+                let currency =
+                    account_notes::account_currencies::code_of(typed).ok_or_else(|| {
+                        Error::Invalid(format!(
+                            "no currency: {typed}; an ISO 4217 code such as EUR"
+                        ))
+                    })?;
+                accounts.make(note, &currency)?;
+                done(note)
+            }
+            "add_transaction" => {
+                let note = id()?;
+                let accounts = AccountNotes::new(self);
+                let Some(account) = accounts.by_note(note)? else {
+                    return Err(Error::Invalid(format!(
+                        "not an Account: {note}; make_account makes one"
+                    )));
+                };
+                let typed = text_arg(args, "date")?;
+                let date = Day::parse(typed.trim())
+                    .ok_or_else(|| Error::Invalid(format!("no day: {typed}; YYYY-MM-DD")))?;
+                let currency = account.currency.as_deref();
+                // A number the model sends reads as it is written.
+                let typed = match args.get("amount") {
+                    Some(Value::String(typed)) => typed.clone(),
+                    Some(Value::Number(n)) => n.to_string(),
+                    _ => return Err(Error::Invalid("amount is missing".into())),
+                };
+                let amount = account_notes::parse_amount(&typed, currency).ok_or_else(|| {
+                    Error::Invalid(format!(
+                        "no amount: {typed}; a decimal with at most {} decimals",
+                        account_notes::account_currencies::decimals(currency)
+                    ))
+                })?;
+                let text = |key: &str| -> Result<Option<&str>> {
+                    match args.get(key) {
+                        None | Some(Value::Null) => Ok(None),
+                        Some(Value::String(value)) => Ok(Some(value.as_str())),
+                        Some(_) => Err(Error::Invalid(format!("{key} is no text"))),
+                    }
+                };
+                let transfer = args.get("transfer").and_then(Value::as_bool) == Some(true);
+                let category = match transfer {
+                    true => Some(account_keys::TRANSFER_CATEGORY),
+                    false => text("category")?,
+                };
+                let added =
+                    accounts.add(note, date, amount, text("payee")?, category, text("text")?)?;
+                json!({"id": note, "pending": PENDING, "transaction": added.id})
             }
             "set_favourite" => {
                 let starred = id()?;

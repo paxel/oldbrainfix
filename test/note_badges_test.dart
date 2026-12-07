@@ -434,6 +434,7 @@ void main() {
         'shoppingList',
         'login',
         'person',
+        'account',
       ]);
       await tester.tapAt(Offset.zero);
       await tester.pumpAndSettle();
@@ -462,6 +463,7 @@ void main() {
         'session',
         'login',
         'person',
+        'account',
       ]);
       expect(
         tester.widget<ChoiceChips<NoteKind>>(inDialog(kinds)).value,

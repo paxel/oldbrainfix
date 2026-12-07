@@ -9,6 +9,7 @@
 //! it does. Where a sync, the Trash or another step got there first and
 //! nothing is left to bring back, it does nothing.
 
+use oldbrainfix_core::account_notes::AccountNotes;
 use oldbrainfix_core::relations::{Relations, keys as relation_keys, kinds as relation_kinds};
 use oldbrainfix_core::{
     Checklists, Frogs, Notes, Occurrence, Places, Routines, ShoppingLists, Store, Tallies,
@@ -28,6 +29,8 @@ pub enum Undo {
     Frog(String),
     /// A Tally entry removed.
     Entry(String),
+    /// A Transaction of an Account removed (obf-1245).
+    Transaction(String),
     /// The Line `id` of the Checklist, or with `shopping` the Shopping
     /// List, of the Note `note`, deleted.
     Line {
@@ -109,6 +112,16 @@ impl Undo {
                     && store.may_change(&id)?
                 {
                     tallies.restore_entry(&id)?;
+                }
+            }
+            Undo::Transaction(id) => {
+                let accounts = AccountNotes::new(store);
+                if accounts
+                    .transaction_by_id(&id)?
+                    .is_some_and(|t| t.is_trashed)
+                    && store.may_change(&id)?
+                {
+                    accounts.restore_transaction(&id)?;
                 }
             }
             Undo::Line { note, id, shopping } => restore_line(store, &note, &id, shopping)?,

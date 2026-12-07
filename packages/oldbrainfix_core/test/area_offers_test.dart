@@ -99,6 +99,25 @@ void main() {
       expect(ben.moments().first.cause, MomentCause.bundle);
     });
 
+    test('an Account goes with its Transactions (obf-1245)', () async {
+      final house = Places(ann).addArea('Household');
+      final giro = Notes(ann).capture('Giro', place: house.id).id;
+      final accounts = AccountNotes(ann)..make(giro, 'EUR');
+      final paid = accounts.add(giro, date: Day(2026, 3, 2), amount: -350);
+      final area = shareAreaWith(
+        ann,
+        house.id,
+        idOf(ben),
+        role: AreaRole.member,
+        transport: Transport.bundle,
+      );
+      final file = path();
+      await writeAreaOffer(ann, file, area, idOf(ben));
+      acceptAreaOffer(ben, (await importBundle(ben, file)).offer!.id);
+      expect(AccountNotes(ben).transactions(giro).map((t) => t.id), [paid.id]);
+      expect(AccountNotes(ben).balance(giro), -350);
+    });
+
     test('changes travel by bundles both ways, and the roles hold', () async {
       final o = await offered();
       final held = (await importBundle(ben, o.file)).offer!;

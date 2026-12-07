@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
+import 'account_note_view.dart';
 import 'announcements.dart';
 import 'app_links.dart' show LinkedFrom;
 import 'app_lock.dart';
@@ -445,12 +446,13 @@ NoteActions noteActions(
 
       return (
         // A Login becomes no Tally either (obf-1195), nor a Person
-        // (obf-1241).
+        // (obf-1241) or an Account (obf-1245).
         isList:
             list != null ||
             shops ||
             Logins(notes.store).isLogin(id) ||
-            PersonNotes(notes.store).isPerson(id),
+            PersonNotes(notes.store).isPerson(id) ||
+            AccountNotes(notes.store).isAccount(id),
         make: lists.mayMake(id) ? () => run(makeChecklist) : null,
         makeShopping: shopping.mayMake(id) ? () => run(makeShoppingList) : null,
         toPlain:
@@ -1394,6 +1396,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         if (listed && advanced) NoteKind.session,
         if (logins.mayMake(widget.noteId)) NoteKind.login,
         if (persons.mayMake(widget.noteId)) NoteKind.person,
+        if (AccountNotes(widget.notes.store).mayMake(widget.noteId))
+          NoteKind.account,
       },
       NoteKind.checklist => {
         if (plainable) NoteKind.plain,
@@ -1410,6 +1414,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       NoteKind.login => {if (logins.mayChange(widget.noteId)) NoteKind.plain},
       // Back to a Plain Note, its fields kept unseen (obf-1241).
       NoteKind.person => {if (persons.mayChange(widget.noteId)) NoteKind.plain},
+      // An Account stays an Account, so its Transactions never hide
+      // (obf-1245).
+      NoteKind.account => const {},
     };
     _sections = widget.notes.sections(widget.noteId);
     _sectionBeside = {
@@ -2606,6 +2613,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       (NoteKind.plain, NoteKind.tally) => await makeTally(context, notes, id),
       (NoteKind.plain, NoteKind.session) => await _makeSession(),
       (_, NoteKind.checklist || NoteKind.shoppingList) => _switchList(),
+      // Asks for its currency first, so after every arm that reads the
+      // context (obf-1245).
+      (NoteKind.plain, NoteKind.account) => await _makeAccount(),
       _ => false,
     };
     // Between a Plain Note and the two lists there is a way back
@@ -2663,6 +2673,23 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     final persons = PersonNotes(widget.notes.store);
     if (!persons.mayMake(widget.noteId)) return false;
     persons.make(widget.noteId);
+    return true;
+  }
+
+  /// Makes the Plain Note an Account (obf-1245) in the currency asked
+  /// for, its field holding the one of this Device's region; its text
+  /// stays, its first line the name. Whether it did.
+  Future<bool> _makeAccount() async {
+    final accounts = AccountNotes(widget.notes.store);
+    if (!accounts.mayMake(widget.noteId)) return false;
+    final code = await askAccountCurrency(
+      context,
+      WidgetsBinding.instance.platformDispatcher.locale.countryCode,
+    );
+    if (code == null || !mounted || !accounts.mayMake(widget.noteId)) {
+      return false;
+    }
+    accounts.make(widget.noteId, code);
     return true;
   }
 
@@ -5000,6 +5027,13 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   notes: widget.notes,
                   noteId: widget.noteId,
                 ),
+                // An Account's balance, Transactions and months
+                // (obf-1245).
+                EditorAccount(
+                  key: const ValueKey('account-editor-card'),
+                  notes: widget.notes,
+                  noteId: widget.noteId,
+                ),
                 // A Note of a kind keeps them below, as its diary part
                 // (#188).
                 if (!_named) ...[
@@ -5182,6 +5216,7 @@ IconData kindIcon(NoteKind kind) => switch (kind) {
   NoteKind.session => Icons.event_repeat,
   NoteKind.login => Icons.vpn_key,
   NoteKind.person => Icons.person,
+  NoteKind.account => Icons.account_balance_wallet,
 };
 
 /// The kind [kind] in words.
@@ -5193,6 +5228,7 @@ String kindName(AppLocalizations t, NoteKind kind) => switch (kind) {
   NoteKind.session => t.session,
   NoteKind.login => t.kindLogin,
   NoteKind.person => t.kindPerson,
+  NoteKind.account => t.kindAccount,
 };
 
 /// Says that a text is in a format this version does not know and shows

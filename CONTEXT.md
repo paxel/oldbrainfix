@@ -11,7 +11,7 @@ Anything the user captured: text, a voice recording, a photo, or something share
 _Avoid_: entry (that is a Tally's), memo, item, card (a card is only how a Note is drawn; a Profile card is a person's)
 
 **Kind**:
-What a Note is, and with it its page: a Plain Note, a Checklist, a Shopping List, a Tally, a Session, a Login or a Person. A Plain Note is its text; every other kind shows its content first, its text only as its Name and Description above it. Capture makes a Plain Note (#352). The kind changes on the kind badge of the Note editor, the first badge, which names it: a Plain Note becomes a Checklist, a Shopping List, a Tally, a Session, a Login or a Person, a list becomes the other list, keeping its Lines, or a Plain Note again, as a Session, a Login and a Person do; a Tally stays a Tally. What belonged to the old kind stays in the log and shows no more. A Frog is no kind but a mark any Note can carry. German: Art.
+What a Note is, and with it its page: a Plain Note, a Checklist, a Shopping List, a Tally, a Session, a Login, a Person or an Account. A Plain Note is its text; every other kind shows its content first, its text only as its Name and Description above it. Capture makes a Plain Note (#352). The kind changes on the kind badge of the Note editor, the first badge, which names it: a Plain Note becomes a Checklist, a Shopping List, a Tally, a Session, a Login, a Person or an Account, a list becomes the other list, keeping its Lines, or a Plain Note again, as a Session, a Login and a Person do; a Tally stays a Tally and an Account an Account. What belonged to the old kind stays in the log and shows no more. A Frog is no kind but a mark any Note can carry. German: Art.
 _Avoid_: type, template, mode
 
 **Plain Note**:
@@ -297,6 +297,24 @@ _Avoid_: checkbox, Box (a Box is a ☐ in a text), Line
 A Note that picks a few Tallies from its pool for each Occurrence of its Routines, as many as its count says for that weekday, by its rule: Random, Rolling (through the pool in its order, continuing where it stopped) or Least selected (the fewest entries first). The Note holds the pool, the count and the rule; each of its Routines, such as Monday and Wednesday at 7:00 and Saturday at 10:00, only says when it runs, and Rolling goes on from one Routine's run to the next. The picks are the same on all of the user's own Devices and for everyone in a Shared Area, and "Another one" swaps one of them. An Occurrence of it is Done once every pick has an entry from it, by anyone, or when checked off. Its card and its page list its past runs, newest first, each pick done or not done. German: Einheit.
 _Avoid_: workout, training, playlist, Set (that is an Entry's)
 
+### Accounts
+
+**Account**:
+A Note that is the household book of one account, such as a current account or the cash in a wallet (obf-1245, ADR 0078): its text is its Name and Description, and its content its currency and its Transactions, newest first, the latest five with the older folded under them, its balance, and per month its income, its spending and the sum of each category. Its currency, an ISO 4217 code such as EUR, is chosen when it is made, the Device's region suggesting it, and never changes. A Plain Note becomes one on the kind badge; an Account stays an Account. With more than one Account shown, its page shows "All accounts" under its balance: the balances of the Accounts in the lists, but those of a closed locked Area, added per currency side by side, never converted. In a Shared Area everyone's Transactions count. It never merges and Grooming leaves it alone; a Pack, a Sent Item and the other exports carry only its Name and Description. Ask and the AI read its Transactions and sums; an AI Task may make one and add Transactions, each reviewed, and changes none. German: Konto.
+_Avoid_: ledger, budget, wallet, Login (a Login keeps a password)
+
+**Transaction**:
+One record of an Account: its day, its amount in the Account's currency, money in or out (Received or Spent), its payee, its category and one line of text. The amount is kept in whole minor units, cents for EUR, none for JPY. Its author or a Manager changes or removes it, as a Tally's Entry. German: Buchung.
+_Avoid_: Entry (that is a Tally's), booking, payment, record
+
+**Transfer**:
+The built-in category of a Transaction that moves money between two of the person's own Accounts: two ordinary Transactions, money out of one and into the other, each in "Transfer", which the sums of income and spending leave out; the balance counts them. The same category in every language. German: Umbuchung.
+_Avoid_: transfer as one Transaction, rebooking
+
+**Payee**:
+Who gets or gives the money of a Transaction, such as a shop or the employer. German: Zahlungspartner.
+_Avoid_: recipient (for money in it is the payer), counterparty
+
 ### Checklists and Shopping Lists
 
 **Checklist**:
@@ -402,7 +420,7 @@ _Avoid_: private, secret, excluded, locked (an Area Lock is another thing)
 
 **Login**:
 A Note that keeps a password (obf-1195): its text is its Name and Description, and its content its addresses (web addresses, domains and apps), its username, its password, its one-time code and its passkeys, synced end to end as every Note. A Plain Note becomes one on the kind badge: its lines starting with "user:", "pass:", "otp:" or "url:" (or "username:", "password:", "login:", "email:", "pw:", "Passwort:" and the like, several on one line after a comma) and its lines that are a web address fill those, the rest stays its Name and Description; back to a Plain Note they are lines of its text again, the password covered in a formatted text. The password, the one-time code and the passkeys never lie in its text: Search and the AI find a Login by its Name, Description, username and addresses, never by a secret, and Ask only learns whether it holds one; an AI Task may read and set its password and one-time code, each change reviewed (obf-1260). The History shows each change of the password covered until tapped. An export (Copy text, Share to an app, Send to a person, Export as Pack…, Export as AXT file…, Save as Markdown…, the vault) asks once whether the passwords and one-time codes of its Logins go along, No picked at the start: without them a Login goes with its Name, Description, username and addresses (obf-1200); a Backup holds everything. When the first Login is made, the app offers an Area for passwords with an Area Lock and Hidden from AI. An Import of a password manager's CSV export makes a Login of each of its rows. On Android the phone can be the Autofill service (obf-1197): a field of another app or a web page offers one row that holds no Login; it asks for the fingerprint, face or screen lock every time, then offers the Logins whose addresses name that app's package, or the page's domain when a known browser shows it, locked Areas included, and fills the username, password and current one-time code; nothing is saved from other apps. From Android 14 on the phone is also a passkey provider for the browser (obf-1198, ADR 0068): a site's passkey is made into the Login of that site and username, or a new one in Unsorted, and syncs with it; every sign-in and every passkey made asks for the fingerprint, face or screen lock, and only a browser on Google's list of privileged browsers is served. The desktop only shows that a Login has a passkey. German: Zugang.
-_Avoid_: password entry, account, credential, item
+_Avoid_: password entry, account (an Account keeps Transactions), credential, item
 
 **One-time code**:
 The second factor a Login keeps (obf-1196): a code of 6 or 8 digits that changes every 30 seconds, or as often as its site says, computed from a secret the site gives as a QR code or an "otpauth://" link (TOTP, with SHA1, SHA256 or SHA512). The phone takes it by scanning the QR code or from a pasted link, the desktop from a pasted link or the secret typed; the Login shows the current code with the seconds it still holds. A counter-based code (HOTP) is not taken. The secret never goes to the AI or Search, and an export takes it only when the person says so. German: Einmalcode.

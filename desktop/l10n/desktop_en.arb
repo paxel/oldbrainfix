@@ -1589,6 +1589,8 @@
   "@spotDeskNoteParts": {"description": "A Spotlight's sentence (obf-1043) on the desktop, on the first part of a Note shown below it as one document in the Note dialog (obf-1238), where its parts have their drag handles. At most 15 words."},
   "aiKindPerson": "Persons changed",
   "@aiKindPerson": {"description": "Section of the review page: Notes made a Person, and a Person's names, birthday, phone numbers, email or postal addresses, company, job title or website set (obf-1241)."},
+  "aiKindAccount": "Accounts changed",
+  "@aiKindAccount": {"description": "Section of the review page: Notes made an Account and Transactions added to an Account (obf-1245)."},
   "deskMakePerson": "Make it a Person",
   "@deskMakePerson": {"description": "Entry of a card's This Note ▸ Kind ▸ menu on the desktop (obf-1241): makes a plain Note a Person, its first line its name and the rest its notes."},
   "deskPeopleAreaQuestion": "An Area for your people?",

@@ -158,6 +158,38 @@ fn the_offer_is_held_until_accepted_and_nothing_of_the_area_is_kept_before() -> 
 }
 
 #[test]
+fn an_account_goes_with_its_transactions() -> TestResult {
+    use crate::account_notes::AccountNotes;
+    let ann = device(1, "Ann")?;
+    let ben = device(2, "Ben")?;
+    met(&ann, &ben)?;
+    let house = Places::new(&ann).add_area("Household")?;
+    let giro = Notes::new(&ann).capture("Giro", Some(&house.id), None)?.id;
+    let accounts = AccountNotes::new(&ann);
+    accounts.make(&giro, "EUR")?;
+    let paid = accounts.add(&giro, Day::new(2026, 3, 2), -350, None, None, None)?;
+    let area = ann.share_area_with(
+        &house.id,
+        &id_of(&ben)?,
+        AreaRole::Member,
+        Transport::Bundle,
+    )?;
+    let dir = tempfile::tempdir()?;
+    let file = dir.path().join("offer.obfsync");
+    write_area_offer_now(&ann, &file, &area, &id_of(&ben)?)?;
+    ben.accept_area_offer(&held(&ben, &file)?.id, false)?;
+    let theirs = AccountNotes::new(&ben);
+    let ids: Vec<String> = theirs
+        .transactions(&giro)?
+        .into_iter()
+        .map(|t| t.id)
+        .collect();
+    assert_eq!(ids, [paid.id]);
+    assert_eq!(theirs.balance(&giro)?, -350);
+    Ok(())
+}
+
+#[test]
 fn changes_travel_by_bundles_both_ways_and_the_roles_hold() -> TestResult {
     let o = offered(AreaRole::Member, Transport::Bundle)?;
     let offer = held(&o.ben, &o.file)?;

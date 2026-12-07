@@ -868,11 +868,14 @@ pub enum FormIntent {
     Delete,
 }
 
-/// The field page or the entry page in its dialog over the window.
+/// The field page, the entry page or a Transaction's form (obf-1245) in
+/// its dialog over the window.
 #[derive(Debug, Clone)]
 pub enum TallyForm {
     Field(FieldForm),
     Entry(EntryForm),
+    /// A Transaction of an Account (obf-1245), in the same dialog.
+    Transaction(crate::account_view::TransactionForm),
 }
 
 impl TallyForm {
@@ -881,6 +884,7 @@ impl TallyForm {
         match self {
             TallyForm::Field(form) => &form.note_id,
             TallyForm::Entry(form) => &form.note_id,
+            TallyForm::Transaction(form) => &form.note_id,
         }
     }
 
@@ -893,13 +897,14 @@ impl TallyForm {
         match self {
             TallyForm::Field(form) => form.show(ui, t, tones),
             TallyForm::Entry(form) => form.show(ui, t, tones),
+            TallyForm::Transaction(form) => form.show(ui, t, tones),
         }
     }
 }
 
 /// The heading of a page and its bar: Save, Cancel and, with `delete`,
 /// Delete, last.
-fn page_bar(ui: &mut Ui, t: &L10n, heading: &str, delete: bool) -> Option<FormIntent> {
+pub(crate) fn page_bar(ui: &mut Ui, t: &L10n, heading: &str, delete: bool) -> Option<FormIntent> {
     let mut intent = None;
     crate::design::dialog_title(ui, heading);
     ui.horizontal_wrapped(|ui| {
@@ -917,7 +922,7 @@ fn page_bar(ui: &mut Ui, t: &L10n, heading: &str, delete: bool) -> Option<FormIn
 }
 
 /// An error under its field, in red.
-fn field_error(ui: &mut Ui, error: &str) {
+pub(crate) fn field_error(ui: &mut Ui, error: &str) {
     ui.label(RichText::new(error).color(ui.visuals().error_fg_color));
 }
 

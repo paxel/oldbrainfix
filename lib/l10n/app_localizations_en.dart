@@ -6034,6 +6034,97 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kindPerson => 'Person';
 
   @override
+  String get kindAccount => 'Account';
+
+  @override
+  String get accountCurrency => 'Currency';
+
+  @override
+  String get accountCurrencyHint => 'e.g. EUR';
+
+  @override
+  String get accountCurrencyInvalid =>
+      'A currency is three letters; type one such as EUR.';
+
+  @override
+  String accountBalance(String amount) {
+    return 'Balance $amount';
+  }
+
+  @override
+  String get accountAllAccounts => 'All accounts';
+
+  @override
+  String get accountAddTransaction => 'Add transaction';
+
+  @override
+  String get accountTransactions => 'Transactions';
+
+  @override
+  String get accountNoTransactions => 'No transactions yet.';
+
+  @override
+  String accountOlderTransactions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count older transactions',
+      one: '1 older transaction',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountOlderMonths => 'Older months';
+
+  @override
+  String get accountIncome => 'Income';
+
+  @override
+  String get accountSpending => 'Spending';
+
+  @override
+  String get accountNoCategory => 'No category';
+
+  @override
+  String get accountTransfer => 'Transfer';
+
+  @override
+  String get accountNewTransaction => 'New transaction';
+
+  @override
+  String get accountTransaction => 'Transaction';
+
+  @override
+  String get accountDate => 'Date';
+
+  @override
+  String get accountSpent => 'Spent';
+
+  @override
+  String get accountReceived => 'Received';
+
+  @override
+  String get accountAmount => 'Amount';
+
+  @override
+  String accountAmountInvalid(String example) {
+    return 'Not an amount; type one such as $example.';
+  }
+
+  @override
+  String get accountPayee => 'Payee';
+
+  @override
+  String get accountCategory => 'Category';
+
+  @override
+  String get accountText => 'Text';
+
+  @override
+  String get undoTransactionDeleted => 'Transaction deleted';
+
+  @override
   String get personNotePicture => 'Picture';
 
   @override
@@ -8806,6 +8897,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotEditorPersonBirthday =>
       'A birthday reminds you every year, all day; you can delete its Routine.';
+
+  @override
+  String get spotEditorAccount =>
+      'Balance and monthly sums of transactions in one currency; record a transfer in both accounts.';
 
   @override
   String get readPageBack => 'Back';

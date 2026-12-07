@@ -46,6 +46,7 @@ const _new110 = {
     'editor-parts',
     'editor-person',
     'editor-person-birthday',
+    'editor-account',
   ],
 };
 
