@@ -9238,4 +9238,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotAskModel =>
       'Pick the model from the provider\'s list or type its name; it stays picked.';
+
+  @override
+  String get phoneAskNewChat => 'New chat';
+
+  @override
+  String get phoneAskChats => 'Chats';
+
+  @override
+  String get spotAskNewChat =>
+      'New chat keeps this chat under Chats, where you open it again later.';
 }

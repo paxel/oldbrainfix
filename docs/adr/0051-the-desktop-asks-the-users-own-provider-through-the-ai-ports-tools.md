@@ -204,5 +204,5 @@ Amended by obf-1228 (1.0.1, #555), reversing Q632: an answer often links the Not
 ### Considered Options
 
 - The thread in the app's own storage beside the store, such as SharedPreferences on the phone (rejected: the thread holds what the Notes say, and belongs under the store's protection).
-- Several saved threads with a list and New chat (left for 1.1.0).
+- Several saved threads with a list and New chat (left for 1.1.0; done by obf-1232, ADR 0082, where Start over drops the open chat only).
 - Dropping a Note from the thread at once when it is marked Hidden from AI (left out: a mark may arrive by sync while Ask is not open; reading the thread checks every mark, whoever set it).

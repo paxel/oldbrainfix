@@ -8394,6 +8394,33 @@ impl App {
                 self.ask.failed = None;
                 self.ask.focus = true;
                 ask_thread::drop_thread(&self.store)?;
+                self.ask.chats = self.ask_chats()?;
+            }
+            // The thread goes first among the earlier chats; what is
+            // typed stays in the field (obf-1232).
+            AskAsked::NewChat => {
+                if self.ask_run.is_some() {
+                    return Ok(());
+                }
+                self.keep_ask_thread()?;
+                ask_thread::new_chat(&self.store)?;
+                self.ask.exchanges.clear();
+                self.ask.failed = None;
+                self.ask.focus = true;
+                self.ask.chats = self.ask_chats()?;
+            }
+            // The chat picked is the thread, the one shown before going
+            // first among the earlier chats (obf-1232).
+            AskAsked::OpenChat(at) => {
+                if self.ask_run.is_some() {
+                    return Ok(());
+                }
+                self.keep_ask_thread()?;
+                let thread = ask_thread::open_chat(&self.store, at)?;
+                self.ask.exchanges = self.ask_shown(thread)?;
+                self.ask.failed = None;
+                self.ask.scroll = true;
+                self.ask.chats = self.ask_chats()?;
             }
             AskAsked::Keep(at) => {
                 let Some(asked) = self.ask.exchanges.get(at) else {
@@ -8715,15 +8742,30 @@ impl App {
     /// The list shows the Ask panel: its thread comes back as this Device
     /// kept it (obf-1228), the Notes now Hidden from AI or gone left out
     /// by the core and the titles read again, scrolled to the newest,
-    /// with the questions asked for Up and Down (obf-1231). A Legacy
-    /// space asks nothing and keeps no thread (obf-1202).
+    /// with the questions asked for Up and Down (obf-1231) and the
+    /// earlier chats for Chats (obf-1232). A Legacy space asks nothing
+    /// and keeps no thread (obf-1202).
     fn ask_restore(&mut self) -> oldbrainfix_core::Result<()> {
         if self.legacy_space.is_some() {
             return Ok(());
         }
+        let thread = ask_thread::thread(&self.store)?;
+        self.ask.exchanges = self.ask_shown(thread)?;
+        self.ask.history = ask_thread::history(&self.store)?;
+        self.ask.chats = self.ask_chats()?;
+        self.ask.scroll = true;
+        Ok(())
+    }
+
+    /// `thread` as the Ask panel shows it, the titles read again
+    /// (obf-1228).
+    fn ask_shown(
+        &self,
+        thread: Vec<ask_thread::ThreadEntry>,
+    ) -> oldbrainfix_core::Result<Vec<ask_view::Asked>> {
         let notes = Notes::new(&self.store);
         let mut exchanges = Vec::new();
-        for entry in ask_thread::thread(&self.store)? {
+        for entry in thread {
             let added = match &entry.added {
                 Some(id) => {
                     let title = row_title(&self.t, notes.by_id(id)?.as_ref());
@@ -8743,10 +8785,24 @@ impl App {
                 model: entry.model,
             });
         }
-        self.ask.exchanges = exchanges;
-        self.ask.history = ask_thread::history(&self.store)?;
-        self.ask.scroll = true;
-        Ok(())
+        Ok(exchanges)
+    }
+
+    /// The earlier chats as Chats lists them, by the first line of each
+    /// one's first question (obf-1232).
+    fn ask_chats(&self) -> oldbrainfix_core::Result<Vec<String>> {
+        Ok(ask_thread::chats(&self.store)?
+            .iter()
+            .filter_map(|chat| chat.first())
+            .map(|entry| {
+                entry
+                    .question
+                    .lines()
+                    .next()
+                    .unwrap_or_default()
+                    .to_string()
+            })
+            .collect())
     }
 
     /// The LAN session the Sync dialogs host.

@@ -9343,4 +9343,14 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotAskModel =>
       'Wähle das Modell aus der Liste des Anbieters oder tippe seinen Namen; es bleibt gewählt.';
+
+  @override
+  String get phoneAskNewChat => 'Neue Unterhaltung';
+
+  @override
+  String get phoneAskChats => 'Unterhaltungen';
+
+  @override
+  String get spotAskNewChat =>
+      '„Neue Unterhaltung“ legt diese Unterhaltung unter „Unterhaltungen“ ab, wo du sie später wieder öffnest.';
 }

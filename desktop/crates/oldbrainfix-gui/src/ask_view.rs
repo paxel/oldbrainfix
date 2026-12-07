@@ -24,7 +24,10 @@
 //! Beside the question field a box names the model asked: typed into, or
 //! picked from the models the provider lists, each with an x that takes
 //! it off the list on this computer, it is the provider's model from then
-//! on, which the AI settings show too (obf-1249, ADR 0081).
+//! on, which the AI settings show too (obf-1249, ADR 0081). New chat
+//! keeps the thread among the earlier chats and leaves an empty one, and
+//! Chats lists them, the one left last first, by their first questions,
+//! to open one again (obf-1232, ADR 0082).
 //!
 //! The AI settings' card where the provider is entered is here too: the
 //! protocol, the base URL of an OpenAI-compatible provider, the model and
@@ -91,6 +94,11 @@ pub struct AskPanel {
     pub listed_for: Option<ListedFor>,
     /// The models taken off the list on this computer.
     pub removed: Vec<String>,
+    /// The earlier chats kept on this Device, the one left last first,
+    /// each by the first line of its first question, which Chats lists
+    /// (obf-1232); read when the thread comes back and after New chat,
+    /// a chat opened and Start over.
+    pub chats: Vec<String>,
 }
 
 /// The provider a list of models belongs to (obf-1249): its protocol,
@@ -232,6 +240,11 @@ pub enum AskAsked {
     Stop,
     /// Drops the questions asked, for a new one.
     StartOver,
+    /// Keeps the thread among the earlier chats and leaves an empty one
+    /// (obf-1232).
+    NewChat,
+    /// Opens the earlier chat at this place of Chats (obf-1232).
+    OpenChat(usize),
     /// Keeps the question and answer at this place as a Note.
     Keep(usize),
     /// Puts the answer at this place on the clipboard (#316).
@@ -378,7 +391,8 @@ const MODEL_WIDTH: f32 = 180.0;
 /// such as OpenRouter lists hundreds (obf-1249).
 const MODELS_HEIGHT: f32 = 320.0;
 
-/// The question field with the model box, Ask, Stop or Start over, and
+/// The question field with the model box, Ask or Stop, New chat, Chats
+/// and Start over (obf-1232), and
 /// under it what the provider lacks while it cannot be asked (#317). Up
 /// in the empty field fetches the last question (#315).
 fn field_rows(
@@ -429,7 +443,10 @@ fn field_rows(
         }
     }
     ui.horizontal(|ui| {
-        let room = 220.0 + MODEL_WIDTH + 24.0 + 2.0 * ui.spacing().item_spacing.x;
+        let room = buttons_width(ui, t, panel).max(220.0)
+            + MODEL_WIDTH
+            + 24.0
+            + 2.0 * ui.spacing().item_spacing.x;
         let width = (ui.available_width() - room).max(160.0);
         // What is typed and its hint at the answers' size, content's
         // (obf-1229).
@@ -475,6 +492,19 @@ fn field_rows(
             take_model(panel, asked);
             asked.push(AskAsked::Ask);
         }
+        // New chat and Start over as Start over always was; Chats while
+        // there are earlier chats; none while a question runs, so an
+        // answer never lands in another chat (obf-1232).
+        if !asking && !panel.exchanges.is_empty() {
+            let new_chat = ui.button(RichText::new(t.ask_new_chat()).color(text));
+            crate::spotlight::anchor(ui, "ask-new-chat", new_chat.rect);
+            if new_chat.clicked() {
+                asked.push(AskAsked::NewChat);
+            }
+        }
+        if !asking && !panel.chats.is_empty() {
+            chats_menu(ui, t, panel, asked);
+        }
         if !asking
             && !panel.exchanges.is_empty()
             && ui
@@ -483,6 +513,65 @@ fn field_rows(
         {
             asked.push(AskAsked::StartOver);
         }
+    });
+}
+
+/// How wide Chats' list grows before a first question is cut
+/// (obf-1232).
+const CHATS_WIDTH: f32 = 360.0;
+
+/// How tall Chats' list grows before it scrolls: it holds up to 50.
+const CHATS_HEIGHT: f32 = 400.0;
+
+/// How wide the buttons after the question field and the model box are
+/// together: Ask or Stop, and New chat, Chats and Start over where they
+/// show (obf-1232), so the field leaves them their room; the field
+/// leaves 220 points at least, as it did for Ask and Start over.
+fn buttons_width(ui: &Ui, t: &L10n, panel: &AskPanel) -> f32 {
+    let asking = panel.asking.is_some();
+    let thread = !asking && !panel.exchanges.is_empty();
+    let mut words = vec![if asking { t.ask_stop() } else { t.ask_button() }];
+    if thread {
+        words.push(t.ask_new_chat());
+    }
+    if !asking && !panel.chats.is_empty() {
+        words.push(t.ask_chats());
+    }
+    if thread {
+        words.push(t.ask_start_over());
+    }
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let padding = ui.spacing().button_padding.x;
+    let gap = ui.spacing().item_spacing.x;
+    words
+        .into_iter()
+        .map(|w| {
+            let galley =
+                ui.painter()
+                    .layout_no_wrap(w.to_string(), font.clone(), egui::Color32::GRAY);
+            galley.size().x + 2.0 * padding + gap
+        })
+        .sum()
+}
+
+/// Chats (obf-1232): a menu of the earlier chats, the one left last
+/// first, each by its first question on one line; the one clicked is
+/// opened.
+fn chats_menu(ui: &mut Ui, t: &L10n, panel: &AskPanel, asked: &mut Vec<AskAsked>) {
+    let text = ui.visuals().text_color();
+    ui.menu_button(RichText::new(t.ask_chats()).color(text), |ui| {
+        ui.set_max_width(CHATS_WIDTH);
+        egui::ScrollArea::vertical()
+            .max_height(CHATS_HEIGHT)
+            .show(ui, |ui| {
+                for (at, question) in panel.chats.iter().enumerate() {
+                    let row = egui::Button::new(RichText::new(question).color(text)).truncate();
+                    if ui.add(row).clicked() {
+                        asked.push(AskAsked::OpenChat(at));
+                        ui.close();
+                    }
+                }
+            });
     });
 }
 

@@ -1696,7 +1696,14 @@ There are three kinds, and an action takes the first that fits.
   the last one not answered, ends the thread, which scrolls to it once
   it is asked and once it comes back. Start over in the bar drops
   them; leaving the page and a restart keep them, on this phone only
-  (obf-1228). **The questions asked are a history, as fish's**
+  (obf-1228). **New chat** in the bar before Start over, shown as Start
+  over is, keeps the thread among the earlier chats and leaves an empty
+  one; **Chats** between them, shown while there are earlier chats and
+  no question runs, opens a page of the earlier chats, the one left
+  last first, each named by its first question, and the one tapped
+  becomes the thread, the one before going first among the earlier
+  chats; at most 50 are kept, on this phone only, as the thread is
+  (`askChats`, obf-1232, ADR 0082). **The questions asked are a history, as fish's**
   (obf-1231): the last 100 asked on this phone, kept as a local setting
   (`askHistory`, never synced, never in the log, in no Backup), an
   immediate repeat once, and Start over leaves them. Up of a hardware
@@ -3284,7 +3291,13 @@ There are three kinds, and an action takes the first that fits.
   as a local setting (`askThread`, never synced, never in the log, in
   no Backup), a Note Hidden from AI since left out, until Start over
   drops them (obf-1228); a question still asked or not answered is not
-  kept. While an AI Task waits, a line says that its
+  kept. Before Start over, New chat, shown as Start over is, keeps the
+  thread among the earlier chats and leaves an empty one, and Chats
+  after it, shown while there are earlier chats and no question runs,
+  is a menu of the earlier chats, the one left last first, each
+  named by its first question; the one clicked becomes the thread, the
+  one before going first among them; at most 50 are kept, on this
+  computer only, as the thread is (`askChats`, obf-1232, ADR 0082). While an AI Task waits, a line says that its
   changes wait for review and stay on this computer until decided,
   beside Review. The provider's
   card in the AI settings sits before the AI port's: the protocol as

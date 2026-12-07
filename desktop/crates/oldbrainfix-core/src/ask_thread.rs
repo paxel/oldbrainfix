@@ -1,8 +1,10 @@
 //! Ask's thread on this Device (obf-1228, ADR 0051): kept until Start
 //! over, through leaving the panel and a restart, as a local setting, so
 //! never synced, never in the log and in no Backup; and the questions
-//! asked on it, kept the same way (obf-1231). The twin of the Dart core's
-//! `ask_thread.dart`, under the same keys and in the same shapes.
+//! asked on it, kept the same way (obf-1231); and the earlier chats, which
+//! New chat leaves and the list opens again (obf-1232), kept the same way.
+//! The twin of the Dart core's `ask_thread.dart`, under the same keys and
+//! in the same shapes.
 
 use std::collections::BTreeSet;
 
@@ -130,8 +132,23 @@ pub fn thread(store: &Store) -> Result<Vec<ThreadEntry>> {
         return Ok(Vec::new());
     };
     let kept: Vec<ThreadEntry> = items.iter().filter_map(ThreadEntry::from_json).collect();
+    let gone = gone(store, &kept)?;
+    if gone.is_empty() {
+        return Ok(kept);
+    }
+    let out: Vec<ThreadEntry> = kept.iter().map(|entry| entry.without(&gone)).collect();
+    keep_thread(store, &out)?;
+    Ok(out)
+}
+
+/// The Notes named in `entries` that are now Hidden from AI or no longer
+/// on this Device, by id, which [`thread`] and [`chats`] leave out.
+fn gone<'a>(
+    store: &Store,
+    entries: impl IntoIterator<Item = &'a ThreadEntry>,
+) -> Result<BTreeSet<String>> {
     let mut named = BTreeSet::new();
-    for entry in &kept {
+    for entry in entries {
         named.extend(entry.answer.notes.iter().cloned());
         named.extend(entry.answer.read.iter().cloned());
         named.extend(entry.kept.iter().cloned());
@@ -144,12 +161,7 @@ pub fn thread(store: &Store) -> Result<Vec<ThreadEntry>> {
             gone.insert(id.clone());
         }
     }
-    if gone.is_empty() {
-        return Ok(kept);
-    }
-    let out: Vec<ThreadEntry> = kept.iter().map(|entry| entry.without(&gone)).collect();
-    keep_thread(store, &out)?;
-    Ok(out)
+    Ok(gone)
 }
 
 /// Keeps `thread`, the oldest first; an empty one is none.
@@ -161,9 +173,106 @@ pub fn keep_thread(store: &Store, thread: &[ThreadEntry]) -> Result<()> {
     store.set_local_setting(THREAD_KEY, &list.to_string())
 }
 
-/// Start over: the thread is gone.
+/// Start over: the thread is gone; the earlier chats stay (obf-1232).
 pub fn drop_thread(store: &Store) -> Result<()> {
     store.remove_local_setting(THREAD_KEY)
+}
+
+/// The local setting that holds the earlier chats (obf-1232), as a JSON
+/// list of chats, the most recently left first, each a JSON list of
+/// [`ThreadEntry::to_json`], the oldest first, with the keys of every
+/// entry sorted, so both cores write the same bytes.
+pub const CHATS_KEY: &str = "askChats";
+
+/// How many earlier chats [`chats`] keeps.
+pub const CHATS_KEPT: usize = 50;
+
+/// The earlier chats, the most recently left first, each the oldest
+/// first, with the Notes now Hidden from AI or no longer on this Device
+/// left out of every one as [`thread`] leaves them out. What is left out
+/// is kept so. A broken setting holds none; a chat with nothing left in
+/// it is none. As the Dart core's `askChats`.
+pub fn chats(store: &Store) -> Result<Vec<Vec<ThreadEntry>>> {
+    let Some(raw) = store.local_setting(CHATS_KEY)? else {
+        return Ok(Vec::new());
+    };
+    let Ok(Value::Array(items)) = serde_json::from_str::<Value>(&raw) else {
+        return Ok(Vec::new());
+    };
+    let kept: Vec<Vec<ThreadEntry>> = items
+        .iter()
+        .filter_map(Value::as_array)
+        .map(|chat| {
+            chat.iter()
+                .filter_map(ThreadEntry::from_json)
+                .collect::<Vec<_>>()
+        })
+        .filter(|chat| !chat.is_empty())
+        .collect();
+    let gone = gone(store, kept.iter().flatten())?;
+    if gone.is_empty() {
+        return Ok(kept);
+    }
+    let out: Vec<Vec<ThreadEntry>> = kept
+        .iter()
+        .map(|chat| chat.iter().map(|entry| entry.without(&gone)).collect())
+        .collect();
+    keep_chats(store, &out)?;
+    Ok(out)
+}
+
+/// New chat: the open thread, if anything is in it, goes to the front of
+/// [`chats`], and the open one is empty. As the Dart core's
+/// `newAskChat`.
+pub fn new_chat(store: &Store) -> Result<()> {
+    store.batch(|| {
+        let open = thread(store)?;
+        if !open.is_empty() {
+            let mut list = chats(store)?;
+            list.insert(0, open);
+            keep_chats(store, &list)?;
+        }
+        drop_thread(store)
+    })
+}
+
+/// Opens the chat at `index` of [`chats`]: it is the thread now and out
+/// of the list, and the thread open before, if anything is in it, goes to
+/// the front of the list. Returns the thread open now; an `index` beyond
+/// the list changes nothing and returns the one open as it is. As the
+/// Dart core's `openAskChat`.
+pub fn open_chat(store: &Store, index: usize) -> Result<Vec<ThreadEntry>> {
+    store.batch(|| {
+        let open = thread(store)?;
+        let mut list = chats(store)?;
+        if index >= list.len() {
+            return Ok(open);
+        }
+        let picked = list.remove(index);
+        if !open.is_empty() {
+            list.insert(0, open);
+        }
+        keep_chats(store, &list)?;
+        keep_thread(store, &picked)?;
+        Ok(picked)
+    })
+}
+
+/// Keeps `chats`, the most recently left first, the oldest going beyond
+/// [`CHATS_KEPT`]; none is no setting.
+fn keep_chats(store: &Store, chats: &[Vec<ThreadEntry>]) -> Result<()> {
+    if chats.is_empty() {
+        return store.remove_local_setting(CHATS_KEY);
+    }
+    let mut list = Value::Array(
+        chats
+            .iter()
+            .take(CHATS_KEPT)
+            .map(|chat| Value::Array(chat.iter().map(ThreadEntry::to_json).collect()))
+            .collect(),
+    );
+    list.sort_all_objects();
+    store.set_local_setting(CHATS_KEY, &list.to_string())
 }
 
 /// The local setting that holds the questions asked on this Device

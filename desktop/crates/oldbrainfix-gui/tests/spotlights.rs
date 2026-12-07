@@ -227,8 +227,9 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
         due(&store, spotlight::ALL_ROUTINES)?,
         ["all-routines-export"]
     );
-    // 1.1.0's tip of the Ask panel's model box (obf-1249).
-    assert_eq!(due(&store, spotlight::ASK)?, ["ask-model"]);
+    // 1.1.0's tips of the Ask panel's model box (obf-1249) and New chat
+    // (obf-1232).
+    assert_eq!(due(&store, spotlight::ASK)?, ["ask-model", "ask-new-chat"]);
     // Once only.
     spotlight::show_again(&store)?;
     assert!(!spotlight::seed(&store, false)?);
@@ -410,6 +411,39 @@ fn the_ask_panels_tip_points_at_its_model_box() -> TestResult {
         .rect();
     let lit = harness.state().spotlight_lit().ok_or("nothing lit")?;
     assert!(lit.contains_rect(model), "{lit:?} {model:?}");
+    Ok(())
+}
+
+/// Once a thread is open, the Ask panel's next tip lights New chat
+/// (obf-1232).
+#[test]
+fn the_ask_panels_next_tip_points_at_new_chat_once_a_thread_is_open() -> TestResult {
+    let store = store()?;
+    store.set_ai_on(true)?;
+    let thread = [oldbrainfix_core::ask_thread::ThreadEntry {
+        question: "Where is my passport?".into(),
+        answer: oldbrainfix_core::ask::Answer {
+            text: "In the blue folder.".into(),
+            notes: Vec::new(),
+            read: Vec::new(),
+            cut: false,
+            unchecked: false,
+        },
+        provider: "Anthropic".into(),
+        model: "claude".into(),
+        kept: None,
+        added: None,
+    }];
+    oldbrainfix_core::ask_thread::keep_thread(&store, &thread)?;
+    let mut harness = window(&store, Selection::Ask)?;
+    assert_eq!(harness.state().spotlight_showing(), Some("ask-model"));
+    click(&mut harness, "Next")?;
+    assert_eq!(harness.state().spotlight_showing(), Some("ask-new-chat"));
+    let new_chat = harness
+        .get_by_role_and_label(Role::Button, "New chat")
+        .rect();
+    let lit = harness.state().spotlight_lit().ok_or("nothing lit")?;
+    assert!(lit.contains_rect(new_chat), "{lit:?} {new_chat:?}");
     Ok(())
 }
 

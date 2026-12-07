@@ -187,6 +187,7 @@ typedef _Texts = ({
   String packStretch,
   String askQuestion,
   String askAnswer,
+  List<(String, String)> askChats,
 });
 
 const _en = (
@@ -278,6 +279,10 @@ const _en = (
   packStretch: 'Stretch after running',
   askQuestion: 'Where is the spare key?',
   askAnswer: 'The spare key is with the [Müllers on the 2nd floor](%s).',
+  askChats: [
+    ('Where is my passport?', 'In the blue folder in the desk.'),
+    ('What is the wifi password?', 'It is on the back of the router.'),
+  ],
 );
 
 const _de = (
@@ -369,6 +374,13 @@ const _de = (
   packStretch: 'Nach dem Laufen dehnen',
   askQuestion: 'Wo ist der Ersatzschlüssel?',
   askAnswer: 'Der Ersatzschlüssel liegt bei [Müllers im 2. Stock](%s).',
+  askChats: [
+    ('Wo ist mein Reisepass?', 'In der blauen Mappe im Schreibtisch.'),
+    (
+      'Wie lautet das WLAN-Passwort?',
+      'Es steht auf der Rückseite des Routers.',
+    ),
+  ],
 );
 
 /// A store seeded with a believable household, work and car life in
@@ -3350,6 +3362,47 @@ void main() {
             );
             expect(
               find.byKey(const ValueKey('ask-model-row-llama3.2:3b')),
+              findsOne,
+            );
+          });
+
+          // The earlier chats (obf-1232): the Chats page with two chats
+          // left with New chat, the one left last first.
+          boxFrame(desktop178, 'ask-chats', (tester) async {
+            final seeded = seed();
+            final store = seeded.store..allowAsking(fakeClaude);
+            // Left the oldest first, so the first of askChats is left last.
+            for (final (question, answer) in texts.askChats.reversed) {
+              store
+                ..keepAskThread([
+                  AskThreadEntry(
+                    question: question,
+                    answer: AskAnswer(text: answer, notes: const []),
+                    provider: fakeClaude.name,
+                    model: fakeClaude.model,
+                  ),
+                ])
+                ..newAskChat();
+            }
+            await start(tester, seeded);
+            unawaited(
+              Navigator.of(tester.element(find.byType(AgendaScreen))).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AskScreen(
+                    store: store,
+                    bot: fakeBots(),
+                    transport: FakeProvider(),
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            await _tap(tester, find.byKey(const ValueKey('ask-chats')));
+            expect(
+              find.descendant(
+                of: find.byKey(const ValueKey('ask-chat-0')),
+                matching: find.text(texts.askChats.first.$1),
+              ),
               findsOne,
             );
           });

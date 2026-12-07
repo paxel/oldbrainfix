@@ -2523,6 +2523,25 @@ const guideJson = r'''
      ]
     },
     {
+     "box": "keep-several-chats-with-ask",
+     "lines": [
+      "## Keep several chats with Ask (oldbrainfix://guide/desktop-app#keep-several-chats-with-ask)",
+      "Start a new chat and open an earlier one again.",
+      "Phone:",
+      "1. Tap Ask in the Agenda's bar.",
+      "2. Tap New chat in the bar.",
+      "3. Tap Chats in the bar.",
+      "4. Tap a chat to open it.",
+      "Desktop:",
+      "1. Press Ctrl+J, or click AI ▸ Ask….",
+      "2. Click New chat beside Ask.",
+      "3. Click Chats and click a chat to open it.",
+      "More details:",
+      "New chat keeps the questions and answers on screen as a chat and leaves you an empty one. Chats lists the earlier chats, the one you left last first, each by its first question. The chat you open takes the place of the one on screen, which goes first in the list, so nothing is lost. The buttons show while no question is being asked; Chats only once there is an earlier chat.",
+      "Start over deletes the chat on screen only; to delete an earlier chat, open it and press Start over. Up to 50 earlier chats are kept, the oldest going after that. Like the chat on screen, they stay on this Device: they are not synced and are in no Backup, and a Note Hidden from AI since is left out of them."
+     ]
+    },
+    {
      "box": "sync-from-away-from-home",
      "lines": [
       "## Sync from away from home (oldbrainfix://guide/desktop-app#sync-from-away-from-home)",
@@ -5124,6 +5143,25 @@ const guideJson = r'''
       "Mehr Details:",
       "Die Liste hält die Modelle, die dein Anbieter anbietet, so wie er sie nennt: die Modelle, die Ollama auf diesem Computer hat, oder die deines Kontos bei Anthropic oder einem anderen Anbieter. Das Modell, das du wählst oder eintippst, wird für diese Frage und jede spätere auf diesem Gerät gefragt, bis du ein anderes wählst, und die Einstellungen des Anbieters zeigen es als ihr Modell. Die Liste abzufragen sendet deinen API-Schlüssel an den Anbieter, nie eine Notiz; sie wird nicht abgefragt, solange die KI aus ist oder Adresse oder Schlüssel nicht gehen, und auf dem Handy erst, wenn du diesen Anbieter erlaubt hast. Gibt der Anbieter keine Liste, tipp den Namen des Modells ein.",
       "Das x nimmt ein Modell nur auf diesem Gerät aus der Liste, für Modelle, die du nie nimmst; wählst oder tippst du es wieder, ist es zurück. Wie der Schlüssel bleiben das Modell und die herausgenommenen Modelle auf diesem Gerät: Sie werden nicht abgeglichen und sind in keiner Sicherung. Auf dem Handy wird ein Modell, das noch nicht gefragt wurde, vor seiner ersten Frage noch einmal mit dem genannt, was gesendet wird, und nichts wird gesendet, bevor du auf Erlauben tippst."
+     ]
+    },
+    {
+     "box": "mehrere-unterhaltungen-mit-fragen-fuehren",
+     "lines": [
+      "## Mehrere Unterhaltungen mit Fragen führen (oldbrainfix://guide/desktop-app#mehrere-unterhaltungen-mit-fragen-fuehren)",
+      "Beginne eine neue Unterhaltung und öffne eine frühere wieder.",
+      "Handy:",
+      "1. Tippe in der Leiste der Agenda auf Fragen.",
+      "2. Tippe in der Leiste auf Neue Unterhaltung.",
+      "3. Tippe in der Leiste auf Unterhaltungen.",
+      "4. Tippe auf eine Unterhaltung, um sie zu öffnen.",
+      "Desktop:",
+      "1. Drück Strg+J oder klicke KI ▸ Fragen ….",
+      "2. Klicke neben Fragen auf Neue Unterhaltung.",
+      "3. Klicke Unterhaltungen und dann eine Unterhaltung.",
+      "Mehr Details:",
+      "Neue Unterhaltung behält die Fragen und Antworten auf dem Bildschirm als Unterhaltung und gibt dir eine leere. Unterhaltungen listet die früheren, die zuletzt verlassene zuerst, jede mit ihrer ersten Frage. Die geöffnete tritt an die Stelle der Unterhaltung auf dem Bildschirm, die zuerst in die Liste geht, so geht nichts verloren. Die Knöpfe zeigen sich, solange keine Frage gestellt wird; Unterhaltungen erst, wenn es eine frühere gibt.",
+      "Neu beginnen löscht nur die Unterhaltung auf dem Bildschirm; um eine frühere zu löschen, öffne sie und klicke Neu beginnen. Bis zu 50 frühere Unterhaltungen bleiben, danach geht die älteste. Wie die Unterhaltung auf dem Bildschirm bleiben sie auf diesem Gerät: Sie werden nicht abgeglichen und sind in keiner Sicherung, und eine seitdem vor KI verborgene Notiz wird aus ihnen herausgenommen."
      ]
     },
     {

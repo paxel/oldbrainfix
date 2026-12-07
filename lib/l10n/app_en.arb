@@ -4959,5 +4959,11 @@
   "phoneAskModelRemove": "Remove {model} from the list",
   "@phoneAskModelRemove": {"description": "Tooltip and screen-reader label of the x beside a model in the Ask page's model box (obf-1249); it takes the model off the list on this phone only.", "placeholders": {"model": {"type": "String", "example": "qwen3:4b"}}},
   "spotAskModel": "Pick the model from the provider's list or type its name; it stays picked.",
-  "@spotAskModel": {"description": "A Spotlight (obf-1043) on the model box above the Ask page's question field (obf-1249). At most 15 words."}
+  "@spotAskModel": {"description": "A Spotlight (obf-1043) on the model box above the Ask page's question field (obf-1249). At most 15 words."},
+  "phoneAskNewChat": "New chat",
+  "@phoneAskNewChat": {"description": "Bar action of the Ask page (obf-1232) that keeps the thread among the earlier chats and leaves an empty one."},
+  "phoneAskChats": "Chats",
+  "@phoneAskChats": {"description": "Bar action of the Ask page (obf-1232), and the title of its page listing the earlier chats kept on this phone, the one left last first, to open one again."},
+  "spotAskNewChat": "New chat keeps this chat under Chats, where you open it again later.",
+  "@spotAskNewChat": {"description": "A Spotlight (obf-1043) on New chat in the Ask page's bar (obf-1232). At most 15 words."}
 }

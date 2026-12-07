@@ -2428,5 +2428,8 @@
   "spotEditorImportStatement": "Den CAMT- oder CSV-Kontoauszug deiner Bank importieren; schon vorhandene Buchungen werden übersprungen.",
   "phoneAskModelsNone": "Keine Liste vom Anbieter. Gib den Namen des Modells ein.",
   "phoneAskModelRemove": "{model} aus der Liste entfernen",
-  "spotAskModel": "Wähle das Modell aus der Liste des Anbieters oder tippe seinen Namen; es bleibt gewählt."
+  "spotAskModel": "Wähle das Modell aus der Liste des Anbieters oder tippe seinen Namen; es bleibt gewählt.",
+  "phoneAskNewChat": "Neue Unterhaltung",
+  "phoneAskChats": "Unterhaltungen",
+  "spotAskNewChat": "„Neue Unterhaltung“ legt diese Unterhaltung unter „Unterhaltungen“ ab, wo du sie später wieder öffnest."
 }

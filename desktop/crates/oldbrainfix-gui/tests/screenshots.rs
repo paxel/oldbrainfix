@@ -103,6 +103,9 @@ struct Texts {
     /// tyres' Note, `{id}` its id.
     ask_question: &'static str,
     ask_answer: &'static str,
+    /// Two earlier chats of the Ask panel (obf-1232), each a question and
+    /// its answer, the one left last first.
+    ask_chats: [(&'static str, &'static str); 2],
     /// The ⋮ of the Note dialog (obf-1051), which holds its History.
     note_more: &'static str,
     /// The first start's "New to Old Brain Fix".
@@ -185,6 +188,10 @@ const EN: Texts = Texts {
     fixed: "Pick up the parcel for Dana at the post office tomorrow",
     ask_question: "Where are the winter tyres?",
     ask_answer: "In the cellar, on the left shelf, with the wheel bolts ([Winter tyres](oldbrainfix://note/{id})).",
+    ask_chats: [
+        ("Where is my passport?", "In the blue folder in the desk."),
+        ("What is the wifi password?", "On the back of the router."),
+    ],
     note_more: "More for this Note",
     new_here: "New to Old Brain Fix",
     file_menu: "File",
@@ -250,6 +257,16 @@ const DE: Texts = Texts {
     fixed: "Paket für Dana morgen bei der Post abholen",
     ask_question: "Wo sind die Winterreifen?",
     ask_answer: "Im Keller, im linken Regal, mit den Radschrauben ([Winterreifen](oldbrainfix://note/{id})).",
+    ask_chats: [
+        (
+            "Wo ist mein Reisepass?",
+            "In der blauen Mappe im Schreibtisch.",
+        ),
+        (
+            "Wie lautet das WLAN-Passwort?",
+            "Auf der Rückseite des Routers.",
+        ),
+    ],
     note_more: "Mehr zu dieser Notiz",
     new_here: "Neu bei Old Brain Fix",
     file_menu: "Datei",
@@ -2578,6 +2595,12 @@ fn desktop_frames(
         theme,
         &box_frame("ask-model"),
     )?);
+    problems.extend(ask_chats_frame(
+        texts,
+        language,
+        theme,
+        &box_frame("ask-chats"),
+    )?);
     Ok(problems)
 }
 
@@ -2650,9 +2673,59 @@ fn ask_frame(
     theme: egui::Theme,
     path: &str,
 ) -> Result<Option<String>, Box<dyn std::error::Error>> {
+    let mut harness = asked(texts, language, theme, |_| Ok(()))?;
+    match_frame(&mut harness, path)
+}
+
+/// The Ask panel with Chats open (obf-1232): the question of [`ask_frame`]
+/// answered, and two earlier chats listed, the one left last first, as
+/// the frame `path`.
+fn ask_chats_frame(
+    texts: &Texts,
+    language: &str,
+    theme: egui::Theme,
+    path: &str,
+) -> Result<Option<String>, Box<dyn std::error::Error>> {
+    let mut harness = asked(texts, language, theme, |store| {
+        for (question, answer) in texts.ask_chats.iter().rev() {
+            let entry = oldbrainfix_core::ask_thread::ThreadEntry {
+                question: (*question).into(),
+                answer: oldbrainfix_core::ask::Answer {
+                    text: (*answer).into(),
+                    notes: Vec::new(),
+                    read: Vec::new(),
+                    cut: false,
+                    unchecked: false,
+                },
+                provider: "Anthropic".into(),
+                model: store.ask_provider()?.model,
+                kept: None,
+                added: None,
+            };
+            oldbrainfix_core::ask_thread::keep_thread(store, &[entry])?;
+            oldbrainfix_core::ask_thread::new_chat(store)?;
+        }
+        Ok(())
+    })?;
+    harness
+        .get_by_role_and_label(Role::Button, L10n::new(language).ask_chats())
+        .click();
+    harness.run();
+    match_frame(&mut harness, path)
+}
+
+/// The window with the Ask panel, `prepare`d, where the question of the
+/// frames was answered from the tyres' Note (#267).
+fn asked(
+    texts: &Texts,
+    language: &str,
+    theme: egui::Theme,
+    prepare: impl FnOnce(&Store) -> oldbrainfix_core::Result<()>,
+) -> Result<Box<Harness<'static, App>>, Box<dyn std::error::Error>> {
     let mut harness = Box::new(window_with(texts, language, theme, |store, _| {
         store.set_ai_on(true)?;
-        store.set_ask_key("sk-ant-frames")
+        store.set_ask_key("sk-ant-frames")?;
+        prepare(store)
     })?);
     let tyres = Notes::new(harness.state().store())
         .all()?
@@ -2685,7 +2758,7 @@ fn ask_frame(
     harness.run();
     harness.key_press(egui::Key::Enter);
     harness.run();
-    match_frame(&mut harness, path)
+    Ok(harness)
 }
 
 /// A file dropped in by its path, as eframe hands one over (egui 0.37).

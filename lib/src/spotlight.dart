@@ -127,6 +127,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
   'ask': [
     // tip for obf-1249: the model picked from the provider's list or typed, kept for later questions.
     SpotlightItem('ask-model', (t) => t.spotAskModel),
+    // tip for obf-1232: New chat keeps the chat under Chats to open again.
+    SpotlightItem('ask-new-chat', (t) => t.spotAskNewChat),
   ],
 };
 

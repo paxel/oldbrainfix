@@ -14623,6 +14623,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick the model from the provider\'s list or type its name; it stays picked.'**
   String get spotAskModel;
+
+  /// Bar action of the Ask page (obf-1232) that keeps the thread among the earlier chats and leaves an empty one.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get phoneAskNewChat;
+
+  /// Bar action of the Ask page (obf-1232), and the title of its page listing the earlier chats kept on this phone, the one left last first, to open one again.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get phoneAskChats;
+
+  /// A Spotlight (obf-1043) on New chat in the Ask page's bar (obf-1232). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat keeps this chat under Chats, where you open it again later.'**
+  String get spotAskNewChat;
 }
 
 class _AppLocalizationsDelegate

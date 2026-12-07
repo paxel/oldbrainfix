@@ -448,6 +448,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "ask-model",
                 text: L10n::spot_ask_model,
             },
+            // tip for obf-1232: New chat keeps the chat under Chats to open again.
+            Tip {
+                id: "ask-new-chat",
+                anchor: "ask-new-chat",
+                text: L10n::spot_ask_new_chat,
+            },
         ],
     },
 ];

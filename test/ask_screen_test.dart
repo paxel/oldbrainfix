@@ -742,6 +742,172 @@ void main() {
     });
   });
 
+  group('the chats (obf-1232)', () {
+    FakeProvider echo() => FakeProvider(answer: (q) => 'Answer to $q');
+
+    /// An earlier chat of one [question], kept as New chat keeps it.
+    void earlier(String question) => store
+      ..keepAskThread([
+        AskThreadEntry(
+          question: question,
+          answer: AskAnswer(text: 'Answer to $question', notes: const []),
+          provider: fakeClaude.name,
+          model: fakeClaude.model,
+        ),
+      ])
+      ..newAskChat();
+
+    List<String> firstQuestions() => [
+      for (final chat in store.askChats()) chat.first.question,
+    ];
+
+    Future<void> tapAndSettle(WidgetTester tester, String value) async {
+      await tester.tap(key(value));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('New chat waits for a thread, Chats for an earlier chat, '
+        'and neither shows while a question runs', (tester) async {
+      store.allowAsking(fakeClaude);
+      final fake = echo();
+      await pumpAsk(tester, fake);
+      expect(key('ask-new-chat'), findsNothing, reason: 'no thread');
+      expect(key('ask-chats'), findsNothing, reason: 'no earlier chat');
+
+      await ask(tester, 'Where is my passport?');
+      expect(key('ask-new-chat'), findsOneWidget);
+      expect(key('ask-chats'), findsNothing);
+      await tapAndSettle(tester, 'ask-new-chat');
+      expect(key('ask-chats'), findsOneWidget);
+
+      final hold = Completer<void>();
+      fake.holds[fake.sent.length] = hold;
+      await tester.enterText(key('ask-question'), 'Where is my key?');
+      await tester.tap(key('ask-button'));
+      await tester.pump();
+      expect(key('ask-new-chat'), findsNothing, reason: 'asking');
+      expect(key('ask-chats'), findsNothing, reason: 'asking');
+      expect(key('ask-start-over'), findsNothing, reason: 'asking');
+      hold.complete();
+      await tester.pumpAndSettle();
+      expect(key('ask-new-chat'), findsOneWidget);
+      expect(key('ask-chats'), findsOneWidget);
+      expect(key('ask-start-over'), findsOneWidget);
+    });
+
+    testWidgets('New chat keeps the thread under Chats and empties the page; '
+        'what is typed stays in the field', (tester) async {
+      store.allowAsking(fakeClaude);
+      final fake = echo();
+      await pumpAsk(tester, fake);
+      await ask(tester, 'Where is my passport?');
+      await tester.enterText(key('ask-question'), 'And my key?');
+      await tester.pump();
+      await tapAndSettle(tester, 'ask-new-chat');
+      expect(key('ask-question-0'), findsNothing);
+      expect(key('ask-new-chat'), findsNothing);
+      expect(key('ask-start-over'), findsNothing);
+      expect(field(tester), 'And my key?');
+      expect(store.askThread(), isEmpty);
+      expect(firstQuestions(), ['Where is my passport?']);
+
+      await tester.tap(key('ask-button'));
+      await tester.pumpAndSettle();
+      expect(
+        fake.turns.last,
+        isNot(contains('Where is my passport?')),
+        reason: 'a new chat carries nothing of the one before',
+      );
+    });
+
+    testWidgets('Chats lists the earlier chats by their first question, the '
+        'one left last first; the one tapped is the thread, the one shown '
+        'before goes first', (tester) async {
+      store.allowAsking(fakeClaude);
+      final fake = echo();
+      await pumpAsk(tester, fake);
+      await ask(tester, 'First?');
+      await ask(tester, 'First, again?');
+      await tapAndSettle(tester, 'ask-new-chat');
+      await ask(tester, 'Second?');
+      await tapAndSettle(tester, 'ask-new-chat');
+      await ask(tester, 'Third?');
+
+      await tapAndSettle(tester, 'ask-chats');
+      expect(find.text('Chats'), findsWidgets);
+      expect(
+        find.descendant(of: key('ask-chat-0'), matching: find.text('Second?')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: key('ask-chat-1'), matching: find.text('First?')),
+        findsOneWidget,
+      );
+      expect(key('ask-chat-2'), findsNothing);
+
+      await tapAndSettle(tester, 'ask-chat-1');
+      expect(key('ask-chats-list'), findsNothing);
+      expect(tester.widget<Text>(key('ask-question-0')).data, 'First?');
+      expect(tester.widget<Text>(key('ask-question-1')).data, 'First, again?');
+      expect(key('ask-question-2'), findsNothing);
+      expect(firstQuestions(), ['Third?', 'Second?']);
+
+      await ask(tester, 'And then?');
+      expect(fake.turns.last, contains('Q: First?'));
+      expect(
+        fake.turns.last,
+        isNot(contains('Third?')),
+        reason: 'a follow-up carries the chat opened',
+      );
+    });
+
+    testWidgets('a chat opened from an empty page leaves none behind', (
+      tester,
+    ) async {
+      store.allowAsking(fakeClaude);
+      earlier('Where is my passport?');
+      await pumpAsk(tester, echo());
+      expect(key('ask-chats'), findsOneWidget);
+      await tapAndSettle(tester, 'ask-chats');
+      await tapAndSettle(tester, 'ask-chat-0');
+      expect(
+        tester.widget<Text>(key('ask-question-0')).data,
+        'Where is my passport?',
+      );
+      expect(key('ask-chats'), findsNothing);
+      expect(key('ask-new-chat'), findsOneWidget);
+      expect(store.askChats(), isEmpty);
+    });
+
+    testWidgets('Chats left without a pick changes nothing', (tester) async {
+      store.allowAsking(fakeClaude);
+      earlier('Where is my passport?');
+      await pumpAsk(tester, echo());
+      await ask(tester, 'Where is my key?');
+      await tapAndSettle(tester, 'ask-chats');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(key('ask-question-0')).data,
+        'Where is my '
+        'key?',
+      );
+      expect(firstQuestions(), ['Where is my passport?']);
+    });
+
+    testWidgets('Start over drops the open chat only', (tester) async {
+      store.allowAsking(fakeClaude);
+      earlier('Where is my passport?');
+      await pumpAsk(tester, echo());
+      await ask(tester, 'Where is my key?');
+      await tapAndSettle(tester, 'ask-start-over');
+      expect(key('ask-question-0'), findsNothing);
+      expect(store.askThread(), isEmpty);
+      expect(key('ask-chats'), findsOneWidget);
+      expect(firstQuestions(), ['Where is my passport?']);
+    });
+  });
+
   group('an answer (#316)', () {
     const answer = '**Tuesday** at 9, see [Dentist](https://example.org/d).';
     FakeProvider dentist() => FakeProvider(answer: (_) => answer);

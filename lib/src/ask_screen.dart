@@ -294,6 +294,10 @@ class _AskScreenState extends State<AskScreen> {
   /// Whether the thread kept on this phone was read (obf-1228).
   var _restored = false;
 
+  /// The earlier chats kept on this phone, the one left last first
+  /// (obf-1232).
+  var _chats = const <List<AskThreadEntry>>[];
+
   /// The model box (obf-1249): the model asked, or what is typed into it
   /// until it is committed.
   late final _model = TextEditingController()..addListener(_modelTyped);
@@ -357,8 +361,15 @@ class _AskScreenState extends State<AskScreen> {
   void _restore() {
     _restored = true;
     _history = widget.store.askHistory();
+    _chats = widget.store.askChats();
+    _showThread(widget.store.askThread());
+  }
+
+  /// Shows [thread] as the thread, in place of the one shown.
+  void _showThread(List<AskThreadEntry> thread) {
+    _asked.clear();
     final notes = Notes(widget.store);
-    for (final entry in widget.store.askThread()) {
+    for (final entry in thread) {
       final answer = entry.answer;
       final asked = _Asked(
         entry.question,
@@ -921,6 +932,41 @@ class _AskScreenState extends State<AskScreen> {
     _focus.requestFocus();
   }
 
+  /// New chat (obf-1232): the thread goes first among the earlier chats
+  /// and an empty one is open; what is typed stays in the field.
+  void _newChat() {
+    final store = widget.store;
+    _keepThread();
+    store.newAskChat();
+    setState(() {
+      _asked.clear();
+      _failed = null;
+      _chats = store.askChats();
+    });
+    _focus.requestFocus();
+  }
+
+  /// Chats (obf-1232): the earlier chats on a page of their own; the one
+  /// picked is the thread, the one shown before going first among them.
+  Future<void> _openChats() async {
+    final store = widget.store;
+    _keepThread();
+    final chats = store.askChats();
+    setState(() => _chats = chats);
+    // None left meanwhile: no empty page.
+    if (chats.isEmpty) return;
+    final picked = await Navigator.of(context)
+        .push(MaterialPageRoute<int>(builder: (_) => _Chats(chats: chats)));
+    if (picked == null || !mounted || _asking != null) return;
+    final thread = store.openAskChat(picked);
+    setState(() {
+      _showThread(thread);
+      _failed = null;
+      _chats = store.askChats();
+    });
+    _toNewest();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = context.t;
@@ -929,6 +975,21 @@ class _AskScreenState extends State<AskScreen> {
         context,
         title: t.phoneAskTitle,
         actions: [
+          if (_asked.isNotEmpty && _asking == null)
+            BarAction(
+              key: const ValueKey('ask-new-chat'),
+              icon: Icons.add_comment_outlined,
+              label: t.phoneAskNewChat,
+              spotlight: 'ask-new-chat',
+              onPressed: _newChat,
+            ),
+          if (_chats.isNotEmpty && _asking == null)
+            BarAction(
+              key: const ValueKey('ask-chats'),
+              icon: Icons.forum_outlined,
+              label: t.phoneAskChats,
+              onPressed: () => unawaited(_openChats()),
+            ),
           if (_asked.isNotEmpty && _asking == null)
             BarAction(
               key: const ValueKey('ask-start-over'),
@@ -1457,6 +1518,41 @@ class _EarlierQuestions extends StatelessWidget {
             ),
           ),
           onTap: () => Navigator.of(context).pop(newestFirst[i]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Chats (obf-1232): the earlier chats kept on this phone, the one left
+/// last first, each named by its first question; the one tapped is
+/// popped by its place in [chats].
+class _Chats extends StatelessWidget {
+  final List<List<AskThreadEntry>> chats;
+
+  const _Chats({required this.chats});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: pageBar(context, title: context.t.phoneAskChats),
+      body: ListView.builder(
+        key: const ValueKey('ask-chats-list'),
+        padding: clearOfSystemBars(
+          context,
+          const EdgeInsets.symmetric(vertical: 8),
+        ),
+        itemCount: chats.length,
+        itemBuilder: (context, i) => ListTile(
+          key: ValueKey('ask-chat-$i'),
+          title: ContentText(
+            child: Text(
+              chats[i].first.question,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          onTap: () => Navigator.of(context).pop(i),
         ),
       ),
     );

@@ -14,6 +14,9 @@
 //! (obf-1228). The model box beside the question field offers the
 //! models the provider lists, each with an x, and the model picked or
 //! typed is asked from then on and shown in the AI settings (obf-1249).
+//! New chat keeps the thread among the earlier chats, Chats lists them,
+//! the one left last first, and opens the one clicked, Start over leaves
+//! them, and neither shows while a question is asked (obf-1232).
 //! All of it only
 //! while "AI (experimental)" is switched on (#334), off by default.
 //! Driven headless by egui_kittest, never over the network.
@@ -2343,5 +2346,254 @@ fn a_long_list_of_models_scrolls_inside_the_window() -> TestResult {
         .ok_or("no list")?;
     assert!(window.contains_rect(list), "{list:?}");
     assert!(list.height() < 400.0, "{list:?}");
+    Ok(())
+}
+
+// ------------------------------------------------------------ the chats
+
+/// A question answered `text` as the thread keeps it (obf-1232).
+fn chat_entry(question: &str, text: &str) -> oldbrainfix_core::ask_thread::ThreadEntry {
+    oldbrainfix_core::ask_thread::ThreadEntry {
+        question: question.into(),
+        answer: oldbrainfix_core::ask::Answer {
+            text: text.into(),
+            notes: Vec::new(),
+            read: Vec::new(),
+            cut: false,
+            unchecked: false,
+        },
+        provider: "Anthropic".into(),
+        model: "claude".into(),
+        kept: None,
+        added: None,
+    }
+}
+
+/// Keeps a chat on `question` in `store` and leaves it with New chat.
+fn left_chat(store: &Store, question: &str) -> TestResult {
+    oldbrainfix_core::ask_thread::keep_thread(store, &[chat_entry(question, "Answered.")])?;
+    oldbrainfix_core::ask_thread::new_chat(store)?;
+    Ok(())
+}
+
+/// The first questions of the earlier chats this Device keeps, the one
+/// left last first.
+fn kept_chats(harness: &Harness<'_, App>) -> Vec<String> {
+    oldbrainfix_core::ask_thread::chats(harness.state().store())
+        .unwrap()
+        .iter()
+        .map(|chat| chat[0].question.clone())
+        .collect()
+}
+
+/// Whether a button is labelled `label`.
+fn button(harness: &Harness<'_, App>, label: &str) -> bool {
+    harness
+        .query_all_by_role_and_label(Role::Button, label)
+        .next()
+        .is_some()
+}
+
+#[test]
+fn new_chat_and_chats_show_only_with_a_thread_and_earlier_chats() -> TestResult {
+    let (store, passport) = store()?;
+    let t = L10n::new("en");
+    let fake = Fake::new(read_then(&passport, "In the blue folder.").to_vec());
+    let mut harness = harness(store, &fake);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert!(!button(&harness, t.ask_new_chat()));
+    assert!(!button(&harness, t.ask_chats()));
+    ask(&mut harness, "Where is my passport?");
+    // As Start over is; no earlier chat yet.
+    assert!(button(&harness, t.ask_new_chat()));
+    assert!(button(&harness, t.ask_start_over()));
+    assert!(!button(&harness, t.ask_chats()));
+    Ok(())
+}
+
+#[test]
+fn new_chat_keeps_the_thread_under_chats_and_empties_the_panel_keeping_what_is_typed() -> TestResult
+{
+    let (store, passport) = store()?;
+    let t = L10n::new("en");
+    let fake = Fake::new(read_then(&passport, "In the blue folder.").to_vec());
+    let mut harness = harness(store, &fake);
+    ask(&mut harness, "Where is my passport?");
+    field(&harness, t.ask_hint()).type_text("And the ID card?");
+    harness.run();
+    press(&mut harness, t.ask_new_chat());
+    let panel = harness.state().ask_panel();
+    assert!(panel.exchanges.is_empty());
+    assert_eq!(panel.question, "And the ID card?");
+    assert_eq!(panel.chats, ["Where is my passport?"]);
+    assert!(kept_thread(&harness).is_empty());
+    assert_eq!(kept_chats(&harness), ["Where is my passport?"]);
+    assert!(!shows(&harness, "In the blue folder."));
+    assert!(!button(&harness, t.ask_new_chat()));
+    assert!(!button(&harness, t.ask_start_over()));
+    assert!(button(&harness, t.ask_chats()));
+    // The field keeps the keyboard.
+    assert!(field(&harness, t.ask_hint()).is_focused());
+    Ok(())
+}
+
+#[test]
+fn chats_lists_the_earlier_chats_the_one_left_last_first_and_opens_the_one_clicked() -> TestResult {
+    let (store, _) = store()?;
+    let t = L10n::new("en");
+    left_chat(&store, "What is the wifi password?")?;
+    left_chat(&store, "Where is my passport?")?;
+    oldbrainfix_core::ask_thread::keep_thread(
+        &store,
+        &[chat_entry("Where are the winter tyres?", "In the cellar.")],
+    )?;
+    let mut harness = harness(store, &Fake::default());
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert!(shows(&harness, "In the cellar."));
+    press(&mut harness, t.ask_chats());
+    let top = |label: &str| {
+        harness
+            .get_by_role_and_label(Role::Button, label)
+            .rect()
+            .min
+            .y
+    };
+    assert!(top("Where is my passport?") < top("What is the wifi password?"));
+    press(&mut harness, "What is the wifi password?");
+    let panel = harness.state().ask_panel();
+    let questions: Vec<&str> = panel
+        .exchanges
+        .iter()
+        .map(|a| a.question.as_str())
+        .collect();
+    assert_eq!(questions, ["What is the wifi password?"]);
+    // The chat shown before goes first among them.
+    assert_eq!(
+        panel.chats,
+        ["Where are the winter tyres?", "Where is my passport?"]
+    );
+    assert_eq!(kept_thread(&harness), ["What is the wifi password?"]);
+    assert_eq!(
+        kept_chats(&harness),
+        ["Where are the winter tyres?", "Where is my passport?"]
+    );
+    assert!(!shows(&harness, "In the cellar."));
+    // The menu closed.
+    assert!(!button(&harness, "Where is my passport?"));
+    Ok(())
+}
+
+#[test]
+fn start_over_drops_the_open_chat_and_leaves_the_earlier_ones() -> TestResult {
+    let (store, _) = store()?;
+    let t = L10n::new("en");
+    left_chat(&store, "What is the wifi password?")?;
+    oldbrainfix_core::ask_thread::keep_thread(
+        &store,
+        &[chat_entry("Where are the winter tyres?", "In the cellar.")],
+    )?;
+    let mut harness = harness(store, &Fake::default());
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    press(&mut harness, t.ask_start_over());
+    assert!(kept_thread(&harness).is_empty());
+    assert_eq!(kept_chats(&harness), ["What is the wifi password?"]);
+    assert_eq!(
+        harness.state().ask_panel().chats,
+        ["What is the wifi password?"]
+    );
+    assert!(button(&harness, t.ask_chats()));
+    Ok(())
+}
+
+#[test]
+fn while_a_question_is_asked_new_chat_and_chats_wait() -> TestResult {
+    let (store, passport) = store()?;
+    let t = L10n::new("en");
+    left_chat(&store, "What is the wifi password?")?;
+    oldbrainfix_core::ask_thread::keep_thread(
+        &store,
+        &[chat_entry("Where are the winter tyres?", "In the cellar.")],
+    )?;
+    let fake = Fake::new(read_then(&passport, "In the blue folder.").to_vec());
+    let mut app = App::new(store, "en");
+    app.set_ask_transport(Arc::new(Slow(fake)));
+    app.set_redraw(Arc::new(|| {}));
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1280.0, 900.0))
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        );
+    harness.run();
+    ask_off_thread(&mut harness, "Where is my passport?");
+    assert!(harness.state().ask_panel().asking.is_some());
+    assert!(!button(&harness, t.ask_new_chat()));
+    assert!(!button(&harness, t.ask_chats()));
+    until(&mut harness, |app| app.ask_panel().exchanges.len() == 2);
+    assert!(button(&harness, t.ask_new_chat()));
+    assert!(button(&harness, t.ask_chats()));
+    Ok(())
+}
+
+#[test]
+fn in_german_the_rows_buttons_stay_inside_the_window() -> TestResult {
+    let (store, _) = store()?;
+    let t = L10n::new("de");
+    left_chat(&store, "Wie lautet das WLAN-Passwort?")?;
+    oldbrainfix_core::ask_thread::keep_thread(
+        &store,
+        &[chat_entry("Wo sind die Winterreifen?", "Im Keller.")],
+    )?;
+    let mut harness = harness_in(store, &Fake::default(), "de");
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    let window = 1280.0;
+    for label in [t.ask_new_chat(), t.ask_chats(), t.ask_start_over()] {
+        let rect = harness.get_by_role_and_label(Role::Button, label).rect();
+        assert!(rect.max.x <= window, "{label} {rect:?}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_long_list_of_chats_scrolls_and_a_long_question_is_cut_inside_the_window() -> TestResult {
+    let (store, _) = store()?;
+    let t = L10n::new("en");
+    let long = format!("Where {}?", "is the long thing ".repeat(20));
+    left_chat(&store, &long)?;
+    for i in 0..49 {
+        left_chat(&store, &format!("Question {i}"))?;
+    }
+    oldbrainfix_core::ask_thread::keep_thread(
+        &store,
+        &[chat_entry("Where are the winter tyres?", "In the cellar.")],
+    )?;
+    let mut harness = harness(store, &Fake::default());
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert_eq!(harness.state().ask_panel().chats.len(), 50);
+    press(&mut harness, t.ask_chats());
+    let window = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0));
+    let first = harness.get_by_label("Question 48").rect();
+    assert!(window.contains_rect(first), "{first:?}");
+    let list = harness
+        .ctx
+        .memory(|m| {
+            m.layer_ids()
+                .filter(|l| l.order == egui::Order::Foreground && m.areas().is_visible(l))
+                .filter_map(|l| m.area_rect(l.id))
+                .find(|r| r.contains_rect(first))
+        })
+        .ok_or("no list")?;
+    assert!(window.contains_rect(list), "{list:?}");
+    assert!(list.height() < 460.0, "{list:?}");
+    assert!(list.width() < 420.0, "{list:?}");
     Ok(())
 }

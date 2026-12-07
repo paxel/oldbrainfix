@@ -409,6 +409,8 @@
   "askButton": "Fragen",
   "askStop": "Anhalten",
   "askStartOver": "Neu beginnen",
+  "askNewChat": "Neue Unterhaltung",
+  "askChats": "Unterhaltungen",
   "askAsking": "{provider} wird gefragt …",
   "askAskingReading": "{provider} wird gefragt … {count, plural, =1{1 Notiz} other{{count} Notizen}} gelesen",
   "askFailureDetails": "Details …",

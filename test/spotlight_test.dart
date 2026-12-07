@@ -37,7 +37,7 @@ const _new100 = {
 
 /// The tips of 1.1.0's new things: never in [before070] either.
 const _new110 = {
-  'ask': ['ask-model'],
+  'ask': ['ask-model', 'ask-new-chat'],
   'calendar': ['calendar-agenda'],
   'settings': ['settings-categories'],
   'editor': [
