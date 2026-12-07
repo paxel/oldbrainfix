@@ -4,8 +4,10 @@
 //! the Nudge in and out of Quiet Hours, Done, Snooze and Not today from
 //! a notification (#269), alerts off, the one Catch-up Notification after the app
 //! was not running, and the Changes Nudge for a person synced by bundles
-//! (#109).
+//! (#109). A Routine's sound of its own rings its bytes, the own chime
+//! where they are missing or broken (obf-1258).
 
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -354,6 +356,52 @@ fn an_occurrence_rings_the_alarm_sound_itself_with_a_silent_notification() -> Te
         !ringer.take().is_empty(),
         shown(&escalated).iter().any(|n| n.silent)
     );
+    Ok(())
+}
+
+#[test]
+fn a_sound_of_ones_own_rings_its_bytes_and_the_chime_where_they_fail() -> TestResult {
+    // obf-1258: the Routine rings the m4a the store holds for it.
+    let (store, clock) = store()?;
+    let record = RecordingNotifier::default();
+    let ringer = RecordingRinger::default();
+    let mut alerts = alerts(&record);
+    alerts.set_ringer(Box::new(ringer.clone()));
+    let pills = pills(&store)?;
+    let tone: Vec<f32> = (0..22_050)
+        .map(|i| 0.5 * (i as f32 * 440.0 * std::f32::consts::TAU / 44_100.0).sin())
+        .collect();
+    let m4a = oldbrainfix_gui::aac::encode(&tone);
+    let routines = Routines::new(&store);
+    // The pills alone ring, so each tick rings theirs.
+    clock.set("2026-10-26T07:00:05.000Z")?;
+    let others: BTreeSet<String> = oldbrainfix_core::Alarms::new(&store)
+        .plan(&berlin)?
+        .into_iter()
+        .map(|a| a.routine_id)
+        .filter(|id| *id != pills)
+        .collect();
+    for other in &others {
+        routines.trash(other)?;
+    }
+    routines.set_own_sound(&pills, &m4a, Some("Pills.m4a"), 500)?;
+    let sound = routines.by_id(&pills)?.ok_or("the pills")?.sound;
+    let hash = oldbrainfix_core::alarms::own_sound_of(sound.as_deref())
+        .ok_or("an own sound")?
+        .to_string();
+    alerts.tick(&store, &berlin)?;
+    assert_eq!(ringer.take(), [m4a]);
+    // Its bytes gone from this Device: the own chime at the Re-nag.
+    store.drop_blob("sound", &hash)?;
+    clock.set("2026-10-26T07:05:01.000Z")?;
+    alerts.tick(&store, &berlin)?;
+    assert_eq!(ringer.take(), [OWN_SOUND.to_vec()]);
+    // Bytes that do not play ring the own chime too, never nothing.
+    let broken = [b"\0\0\0\x10ftypM4A not a sound".as_slice(), &[0; 64]].concat();
+    routines.set_own_sound(&pills, &broken, None, 500)?;
+    clock.set("2026-10-26T07:10:01.000Z")?;
+    alerts.tick(&store, &berlin)?;
+    assert_eq!(ringer.take(), [OWN_SOUND.to_vec()]);
     Ok(())
 }
 

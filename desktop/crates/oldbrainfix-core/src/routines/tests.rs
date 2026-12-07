@@ -648,6 +648,7 @@ fn named_order(names: &[(&str, &str)]) -> Vec<String> {
         renag: None,
         escalation: None,
         sound: None,
+        own_sound: None,
         ring_newer: false,
         scheduled_at: None,
         trashed: None,
@@ -913,5 +914,216 @@ fn an_occurrence_tomorrow_added_lies_on_its_new_day_in_the_month() -> Result<()>
         .get(&Day::new(2026, 11, 10))
         .map(|rows| rows.iter().all(|r| r.skipped().is_some()));
     assert_eq!(skipped, Some(true));
+    Ok(())
+}
+
+/// An `.m4a` as a sound of one's own holds it: `ftyp` at byte 4, then
+/// `n` to tell them apart (obf-1258).
+fn m4a(n: u8) -> Vec<u8> {
+    let mut bytes = b"\0\0\0\x18ftypM4A \0\0\0\0".to_vec();
+    bytes.push(n);
+    bytes
+}
+
+fn own_hash(bytes: &[u8]) -> String {
+    hex::encode(Sha256::digest(bytes))
+}
+
+#[test]
+fn a_routine_rings_with_a_sound_of_ones_own_and_lets_the_one_before_go() -> Result<()> {
+    let store = crate::store::tests::store();
+    let routines = Routines::new(&store);
+    let id = routines.create("pills", &daily_at_eight())?.id;
+    let read = |id: &str| {
+        routines
+            .by_id(id)?
+            .ok_or_else(|| Error::Invalid("the Routine".into()))
+    };
+    let (one, two) = (m4a(1), m4a(2));
+    let (h1, h2) = (own_hash(&one), own_hash(&two));
+    routines.set_own_sound(&id, &one, Some("C:\\x\\Pills\u{202e}.m4a"), 4000)?;
+    let routine = read(&id)?;
+    assert_eq!(routine.sound, Some(format!("own:{h1}")));
+    assert!(!routine.ring_newer);
+    assert_eq!(
+        routine.own_sound,
+        Some(OwnSound {
+            hash: h1.clone(),
+            name: Some("Pills.m4a".into()),
+            ms: Some(4000),
+        })
+    );
+    assert_eq!(
+        store.current(&id, &keys::sound_file(&h1))?.as_deref(),
+        Some(r#"{"ms":4000,"name":"Pills.m4a"}"#)
+    );
+    assert_eq!(store.sound(&h1), Some(one.clone()));
+    assert_eq!(store.blob(OWN_SOUND_KIND, &h1), Some(one.clone()));
+    // The same sound again writes nothing, under any name.
+    let entries = store.all_entries()?.len();
+    routines.set_own_sound(&id, &one, None, 10)?;
+    assert_eq!(store.all_entries()?.len(), entries);
+    // A recording in its place: no name, and the first one goes.
+    routines.set_own_sound(&id, &two, None, 29_999)?;
+    let routine = read(&id)?;
+    assert_eq!(routine.sound, Some(format!("own:{h2}")));
+    assert_eq!(routine.own_sound.and_then(|o| o.name), None);
+    assert_eq!(
+        store.current(&id, &keys::sound_file(&h2))?.as_deref(),
+        Some(r#"{"ms":29999}"#)
+    );
+    assert_eq!(store.current(&id, &keys::sound_file(&h1))?, None);
+    assert_eq!(store.sound(&h1), None);
+    assert_eq!(store.all_entries()?.len(), entries + 3);
+    // A shipped one lets the own sound go, and so does none.
+    routines.set_sound(&id, Some("bell"))?;
+    let routine = read(&id)?;
+    assert_eq!(
+        (routine.sound.as_deref(), routine.own_sound),
+        (Some("bell"), None)
+    );
+    assert_eq!(store.current(&id, &keys::sound_file(&h2))?, None);
+    assert_eq!(store.sound(&h2), None);
+    assert!(store.missing_blobs()?.is_empty());
+    routines.set_own_sound(&id, &one, Some("Pills.m4a"), 4000)?;
+    routines.set_sound(&id, None)?;
+    assert_eq!(read(&id)?.sound, None);
+    assert_eq!(store.sound(&h1), None);
+    Ok(())
+}
+
+#[test]
+fn a_sound_of_ones_own_is_refused_past_its_limits_and_on_a_later_ring() -> Result<()> {
+    let store = crate::store::tests::store();
+    let routines = Routines::new(&store);
+    let id = routines.create("pills", &daily_at_eight())?.id;
+    let entries = store.all_entries()?.len();
+    let mut big = m4a(0);
+    big.resize(OWN_SOUND_MAX_BYTES + 1, 0);
+    for (bytes, ms) in [
+        (m4a(1), OWN_SOUND_MAX_MS),
+        (m4a(1), -1),
+        (big, 1000),
+        (b"RIFF\0\0\0\0WAVE".to_vec(), 1000),
+        (b"\0\0\0\x18fty".to_vec(), 1000),
+    ] {
+        assert!(routines.set_own_sound(&id, &bytes, None, ms).is_err());
+    }
+    assert_eq!(store.all_entries()?.len(), entries);
+    let mut at_most = m4a(0);
+    at_most.resize(OWN_SOUND_MAX_BYTES, 0);
+    routines.set_own_sound(&id, &at_most, None, OWN_SOUND_MAX_MS - 1)?;
+    store.append(&id, keys::RING_VERSION, Some("2"), None)?;
+    let before = store.history(&id)?.len();
+    assert!(routines.set_own_sound(&id, &m4a(2), None, 1000).is_err());
+    assert_eq!(store.history(&id)?.len(), before);
+    Ok(())
+}
+
+#[test]
+fn a_sound_of_ones_own_reads_as_data() {
+    let hash = "a".repeat(64);
+    let read = |value: Option<&str>| OwnSound::read(&hash, value);
+    let sound = |name: Option<&str>, ms: Option<i64>| OwnSound {
+        hash: hash.clone(),
+        name: name.map(str::to_string),
+        ms,
+    };
+    assert_eq!(read(None), sound(None, None));
+    assert_eq!(read(Some("not json")), sound(None, None));
+    assert_eq!(read(Some("[1]")), sound(None, None));
+    assert_eq!(read(Some(r#"{"ms":4000}"#)), sound(None, Some(4000)));
+    for ms in ["-1", "3.5", "4e3", "\"4000\"", "9007199254740993", "true"] {
+        let value = format!(r#"{{"ms":{ms},"name":"a.m4a"}}"#);
+        assert_eq!(read(Some(&value)), sound(Some("a.m4a"), None), "{ms}");
+    }
+    assert_eq!(
+        read(Some(
+            r#"{"ms":9007199254740992,"name":"/x/../y\u0007z.m4a "}"#
+        )),
+        sound(Some("yz.m4a"), Some(9_007_199_254_740_992))
+    );
+    for name in ["\"\"", "\"..\"", "\" \"", "7", "null"] {
+        let value = format!(r#"{{"name":{name}}}"#);
+        assert_eq!(read(Some(&value)), sound(None, None), "{name}");
+    }
+    assert_eq!(
+        sound(Some("a.m4a"), Some(5)).value(),
+        r#"{"ms":5,"name":"a.m4a"}"#
+    );
+    assert_eq!(sound(None, None).value(), "{}");
+}
+
+#[test]
+fn a_ring_with_a_sound_of_ones_own_is_newer_only_when_malformed() {
+    let hash = "0123456789abcdef".repeat(4);
+    let ring = |sound: &str| fields(&[(keys::SOUND, sound)]);
+    assert!(!Routines::ring_is_newer(&ring(&format!("own:{hash}"))));
+    assert_eq!(
+        own_sound_of(Some(&format!("own:{hash}"))),
+        Some(hash.as_str())
+    );
+    for later in [
+        "own:".to_string(),
+        format!("own:{}", hash.to_uppercase()),
+        format!("own:{}", &hash[1..]),
+        format!("own:{hash}0"),
+        format!("own:{}g", &hash[1..]),
+        format!("Own:{hash}"),
+        format!(" own:{hash}"),
+        format!("shipped:{hash}"),
+    ] {
+        assert!(Routines::ring_is_newer(&ring(&later)), "{later}");
+        assert_eq!(own_sound_of(Some(&later)), None, "{later}");
+    }
+    assert_eq!(own_sound_of(None), None);
+    assert_eq!(own_sound_of(Some("bell")), None);
+}
+
+#[test]
+fn a_sound_of_ones_own_left_by_a_concurrent_edit_goes_at_the_next_change() -> Result<()> {
+    let store = crate::store::tests::store();
+    let routines = Routines::new(&store);
+    let id = routines.create("pills", &daily_at_eight())?.id;
+    let (one, two) = (m4a(1), m4a(2));
+    routines.set_own_sound(&id, &one, None, 1000)?;
+    // Another Device chose a shipped sound meanwhile and won.
+    store.append(&id, keys::SOUND, Some("bell"), None)?;
+    let h1 = own_hash(&one);
+    assert!(store.current(&id, &keys::sound_file(&h1))?.is_some());
+    assert_eq!(store.missing_blobs()?, Vec::<String>::new());
+    // Asking for the same shipped sound writes nothing.
+    let entries = store.all_entries()?.len();
+    routines.set_sound(&id, Some("bell"))?;
+    assert_eq!(store.all_entries()?.len(), entries);
+    routines.set_own_sound(&id, &two, None, 1000)?;
+    assert_eq!(store.current(&id, &keys::sound_file(&h1))?, None);
+    assert_eq!(store.sound(&h1), None);
+    assert!(store.sound(&own_hash(&two)).is_some());
+    Ok(())
+}
+
+#[test]
+fn a_purged_routine_lets_its_sound_of_ones_own_go() -> Result<()> {
+    let store = crate::store::tests::store();
+    let routines = Routines::new(&store);
+    let gone = routines.create("pills", &daily_at_eight())?.id;
+    let kept = routines.create("drops", &daily_at_eight())?.id;
+    let (one, two) = (m4a(1), m4a(2));
+    routines.set_own_sound(&gone, &one, None, 1000)?;
+    routines.set_own_sound(&gone, &two, None, 1000)?;
+    routines.set_own_sound(&kept, &two, None, 1000)?;
+    routines.set_own_sound(&gone, &one, None, 1000)?;
+    routines.trash(&gone)?;
+    let emptied = crate::trash::Trash::new(&store).empty()?;
+    assert_eq!(emptied.routines, vec![gone.clone()]);
+    let (h1, h2) = (own_hash(&one), own_hash(&two));
+    assert_eq!(emptied.blobs, vec![format!("sound/{h1}")]);
+    assert_eq!(store.sound(&h1), None);
+    // The other Routine still rings the second one.
+    assert!(store.sound(&h2).is_some());
+    assert!(store.missing_blobs()?.is_empty());
+    assert!(!store.knows_blob(&format!("sound/{h1}"))?);
+    assert!(store.knows_blob(&format!("sound/{h2}"))?);
     Ok(())
 }

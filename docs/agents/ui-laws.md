@@ -1036,7 +1036,16 @@ There are three kinds, and an action takes the first that fits.
   saved by a newer version says so in place of the sound's choice, shows
   Re-nag and Escalation without their choices and cannot be changed; a
   Member who may not change the Routine sees it, not edited. Saved with
-  the editor's Save.
+  the editor's Save. A sound of one's own (obf-1258) is one more choice
+  after the shipped ones, shown by its file's name or "Recording" and its
+  length ("Pills.m4a · 0:04"); under the choice a row "Own sound" with
+  "Pick a file…" and "Record", "Stop" and the running time up to 0:30
+  while recording. A file of 30 seconds or longer, or one without a
+  sound, is refused with the reason under the row. In a Shared Area a
+  chosen sound of one's own says that everyone there hears it and that it
+  syncs to their Devices. The iPhone offers neither button and says that
+  it rings with its own notification sound; a Member who may not change
+  the Routine gets neither either.
 - **A new Reminder offers its chips** (#271): on the phone and the
   desktop, a new Reminder, or a new Routine set to Once in Simple, shows
   a wrapping row of chips under the When line: In 1 h, Tonight (until

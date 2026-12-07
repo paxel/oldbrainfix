@@ -120,8 +120,12 @@ Future<bool> _push(BuildContext context, Widget screen) async =>
 /// its times of day. The next Occurrences show while
 /// it is edited. A folded Ring section (obf-1256) sets the sound every
 /// Device rings it with, this Device's own or one shipped with the app,
-/// and Listen plays it where the platform can. In Advanced (obf-1257) it
-/// also sets how often it rings again when ignored, its own Re-nag
+/// and Listen plays it where the platform can. A sound of one's own
+/// (obf-1258), a file picked or a recording made under 30 seconds, is one
+/// more choice where the platform makes one; one refused says why, and in
+/// a Shared Area one says that everyone there hears it. In Advanced
+/// (obf-1257) it also sets how often it rings again when ignored, its
+/// own Re-nag
 /// interval or this Device's default from Settings, and its Escalation,
 /// the full-screen alarm after a number of ignored Re-nags (3 when first
 /// turned on); in Simple both stay as they are and still ring. A Ring a
@@ -251,6 +255,44 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
   /// written.
   bool _ringNewer = false;
 
+  /// The sound of one's own the Ring offers (obf-1258): the one the
+  /// Routine rings with, or one picked or recorded here that Save
+  /// stores; null for none.
+  _OwnShown? _own;
+
+  /// Whether [_own] is the sound chosen, in place of [_sound].
+  bool _ownChosen = false;
+
+  /// How many sounds of one's own were made here, to tell two apart.
+  int _ownMade = 0;
+
+  /// Why the last sound picked or recorded was not taken; null when it
+  /// was, or none was.
+  String Function(AppLocalizations t)? _ownRefused;
+
+  /// Whether a sound picked or recorded is being converted, or the
+  /// microphone asked for.
+  bool _ownWorking = false;
+
+  /// The seconds the recording of a sound of one's own runs, while it
+  /// does; null while none does.
+  int? _recordedSeconds;
+
+  /// Counts the recording's seconds, and stops it at [_recordLimit].
+  Timer? _recordTick;
+  Timer? _recordStop;
+
+  /// The platform recording, to drop the recording should the page go.
+  AlarmPlatform? _recordingOn;
+
+  /// A recording stops by itself here, under the 30 seconds a sound of
+  /// one's own must stay under (obf-1258).
+  static const _recordLimit = Duration(milliseconds: 29500);
+
+  /// Whether the Routine lies in a Shared Area, whose people all hear a
+  /// sound of one's own (obf-1258).
+  bool _shared = false;
+
   /// This person's own Heads-ups (obf-1046), minutes before the start, as
   /// set here; an all-day schedule keeps only the whole days of them
   /// ([_keptHeadsUps]), the others stay should times come back.
@@ -291,6 +333,13 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
       _escalation = routine.escalation;
       _sound = routine.sound;
       _ringNewer = routine.ringNewer;
+      // A sound of one's own is chosen apart from the shipped ones, and
+      // kept as it is unless another is chosen (obf-1258).
+      if (routine.ownSound case final own?) {
+        _own = _OwnShown(hash: own.hash, name: own.name, ms: own.ms);
+        _ownChosen = true;
+        _sound = null;
+      }
       _headsUps = _routines.headsUps(routine.id);
       _load(routine.schedule);
     } else {
@@ -308,6 +357,15 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
         _renag = initial.renag;
         _escalation = initial.escalation;
         _sound = initial.sound;
+        if (initial.ownSound case final own?) {
+          _own = _OwnShown(
+            bytes: own.bytes,
+            name: own.name,
+            ms: own.ms,
+            serial: ++_ownMade,
+          );
+          _ownChosen = true;
+        }
         _headsUps = initial.headsUps;
         _load(initial.schedule);
       } else if (widget.reminder) {
@@ -319,6 +377,10 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
       }
       // Else a new Routine or Session: every day, All day.
     }
+    final store = widget.notes.store;
+    final entity = routine?.id ?? _note?.id ?? widget.capture?.place;
+    final area = entity == null ? null : store.areaOf(entity);
+    _shared = area != null && store.isShared(area);
     _text.addListener(_typed);
     _update();
     _scheduleAsOpened = _scheduleKey();
@@ -327,6 +389,12 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
 
   @override
   void dispose() {
+    _recordTick?.cancel();
+    _recordStop?.cancel();
+    // A recording still running when the page goes is not kept.
+    if (_recordingOn case final platform? when _recordedSeconds != null) {
+      unawaited(platform.dropOwnSound());
+    }
     _text.dispose();
     _rule.dispose();
     _draft?.dispose();
@@ -559,11 +627,33 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
     _scheduleKey(),
     _renag?.inMinutes ?? '',
     _escalation ?? '',
-    _sound ?? '',
+    _ringKey(),
     _text.text.trim(),
     _draft?.signature ?? '',
     _keptHeadsUps.join(','),
   ].join('\n');
+
+  /// The sound Save writes, as text: a sound of one's own by its hash or
+  /// as the one made here, else the shipped one's name (obf-1258).
+  String _ringKey() => switch (_own) {
+    _ when _ownBusy => 'busy',
+    final own? when _ownChosen => switch (own.bytes) {
+      null => 'own:${own.hash}',
+      _ => 'made:${own.serial}',
+    },
+    _ => _sound ?? '',
+  };
+
+  /// Whether a sound of one's own is being recorded or converted: Save
+  /// waits for it (obf-1258).
+  bool get _ownBusy => _ownWorking || _recordedSeconds != null;
+
+  /// The sound of one's own made here and chosen, for Save to store.
+  OwnSoundChoice? get _pendingOwn => switch (_own) {
+    _OwnShown(:final bytes?, :final name, :final ms) when _ownChosen =>
+      OwnSoundChoice(bytes, ms: ms ?? 0, name: name),
+    _ => null,
+  };
 
   /// Locked, only the Heads-ups can change.
   bool _changed() => _editKey() != _asOpened;
@@ -594,7 +684,7 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
   /// A Routine saves whatever became of its Note; a new one needs a Note
   /// in the lists to spawn from, or a text for one.
   bool get _canSave {
-    if (_schedule == null) return false;
+    if (_schedule == null || _ownBusy) return false;
     if (_routine != null || widget.capture != null) return true;
     final note = _note;
     return note == null ? _text.text.trim().isNotEmpty : !note.isTrashed;
@@ -624,7 +714,8 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
           escalation: _escalation,
           session: draft?.choice,
           headsUps: _keptHeadsUps,
-          sound: _sound,
+          sound: _ownChosen ? null : _sound,
+          ownSound: _pendingOwn,
         ),
       );
       return;
@@ -652,7 +743,16 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
     if (_routines.byId(id)?.ringNewer == false) {
       _routines.setRenag(id, _renag);
       _routines.setEscalation(id, _escalation);
-      _routines.setSound(id, _sound);
+      // A sound of one's own made here is stored; the one it rang with
+      // still chosen is kept as it is (obf-1258).
+      switch ((_pendingOwn, _ownChosen && _own != null)) {
+        case (final own?, _):
+          own.set(_routines, id);
+        case (null, true):
+          break;
+        case (null, false):
+          _routines.setSound(id, _sound);
+      }
     }
     _routines.setHeadsUps(id, _keptHeadsUps);
     Navigator.of(context).pop(true);
@@ -1036,25 +1136,35 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
   }
 
   /// The folded Ring section (obf-1256): the sound every Device rings
-  /// this one with, this Device's own or one of the shipped ones, and
-  /// Listen where [alarms] plays a sound; when [advanced], its Re-nag and
-  /// Escalation below (obf-1257). A Ring a newer version saved says so in
-  /// place of the choices; locked, they take no touch.
+  /// this one with, this Device's own, one of the shipped ones or a sound
+  /// of one's own (obf-1258), and Listen where [alarms] plays a sound;
+  /// where [alarms] makes sounds of one's own, Pick a file… and Record;
+  /// when [advanced], its Re-nag and Escalation below (obf-1257). A Ring
+  /// a newer version saved says so in place of the choices; locked, they
+  /// take no touch and nothing is picked or recorded.
   Widget _ringPanel(
     AppLocalizations t,
     AlarmPlatform? alarms, {
     required bool advanced,
   }) {
     final sound = _sound;
+    final own = _own;
+    final ownChosen = own != null && _ownChosen;
+    final ownLabel = own == null ? null : ownSoundLabel(t, own.name, own.ms);
+    final refused = _ownRefused;
+    // An alarm layer that rings no sound of one's own, the iPhone's.
+    final ringsNone = alarms != null && alarms.available && !alarms.ownSounds;
     return Embossed(
       child: ExpansionTile(
         key: const ValueKey('ring'),
         shape: const Border(),
         collapsedShape: const Border(),
         title: Text(t.ringHeading),
-        subtitle: Text(
-          sound == null ? t.ringDeviceSound : shippedSoundName(t, sound),
-        ),
+        subtitle: Text(switch ((ownChosen, ownLabel, sound)) {
+          (true, final label?, _) => label,
+          (_, _, null) => t.ringDeviceSound,
+          (_, _, final name?) => shippedSoundName(t, name),
+        }),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1065,16 +1175,19 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
             title: Text(t.ringSound),
             control: _ringNewer
                 ? Text(t.newerVersionNeeded, key: const ValueKey('ringNewer'))
-                // '' stands for this Device's sound: no shipped one is
-                // named so.
+                // '' stands for this Device's sound and [_ownValue] for
+                // the sound of one's own: no shipped one is named so.
                 : ChoiceChips<String>(
                     key: const ValueKey('ringSound'),
-                    value: sound ?? '',
+                    value: ownChosen ? _ownValue : sound ?? '',
                     onChanged: _locked
                         ? null
-                        : (name) => setState(
-                            () => _sound = name.isEmpty ? null : name,
-                          ),
+                        : (name) => setState(() {
+                            _ownChosen = name == _ownValue;
+                            if (!_ownChosen) {
+                              _sound = name.isEmpty ? null : name;
+                            }
+                          }),
                     options: [
                       RadioOption(
                         key: const ValueKey('ringSound-device'),
@@ -1087,14 +1200,45 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
                           value: name,
                           title: Text(shippedSoundName(t, name)),
                         ),
+                      if (ownLabel != null)
+                        RadioOption(
+                          key: const ValueKey('ringSound-own'),
+                          value: _ownValue,
+                          title: Text(ownLabel),
+                        ),
                     ],
                   ),
           ),
+          if (alarms != null &&
+              alarms.ownSounds &&
+              !_locked &&
+              !_ringNewer) ...[
+            const SizedBox(height: 8),
+            Spotlight(id: 'routine-own-sound', child: _ownRow(t, alarms)),
+          ],
+          if (refused != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              refused(t),
+              key: const ValueKey('ringOwnRefused'),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ],
+          if (ownChosen && _shared && !ringsNone) ...[
+            const SizedBox(height: 8),
+            Text(t.ringOwnShared, key: const ValueKey('ringOwnShared')),
+          ],
+          // The iPhone's alarm layer rings no sound of one's own: set
+          // elsewhere, it shows, and says what rings here instead.
+          if (ownChosen && ringsNone) ...[
+            const SizedBox(height: 8),
+            Text(t.ringOwnIphone, key: const ValueKey('ringOwnIphone')),
+          ],
           if (alarms != null && alarms.previewsSound) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
               key: const ValueKey('ringListen'),
-              onPressed: () => unawaited(alarms.preview(sound)),
+              onPressed: () => unawaited(_listen(alarms)),
               icon: const Icon(Icons.play_arrow),
               label: Text(t.ringListen),
             ),
@@ -1108,6 +1252,154 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
         ],
       ),
     );
+  }
+
+  /// The value of the sound of one's own among the Ring's choices.
+  static const _ownValue = 'own:';
+
+  /// "Own sound" with Pick a file… and Record, or Stop with the time
+  /// running up to 0:30 while it records (obf-1258).
+  Widget _ownRow(AppLocalizations t, AlarmPlatform alarms) {
+    final seconds = _recordedSeconds;
+    final idle = !_ownWorking;
+    return Wrap(
+      key: const ValueKey('ringOwn'),
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(t.ringOwnSound),
+        if (seconds != null) ...[
+          OutlinedButton.icon(
+            key: const ValueKey('ringOwnStop'),
+            onPressed: () => unawaited(_stopRecording(alarms)),
+            icon: const Icon(Icons.stop),
+            label: Text(t.ringOwnStop),
+          ),
+          Text(
+            '${ownSoundLength(seconds * 1000)} / '
+            '${ownSoundLength(ownSoundMaxMs)}',
+            key: const ValueKey('ringOwnTime'),
+          ),
+        ] else ...[
+          OutlinedButton.icon(
+            key: const ValueKey('ringOwnPick'),
+            onPressed: idle ? () => unawaited(_pickOwn(alarms)) : null,
+            icon: const Icon(Icons.audio_file_outlined),
+            label: Text(t.ringOwnPick),
+          ),
+          OutlinedButton.icon(
+            key: const ValueKey('ringOwnRecord'),
+            onPressed: idle ? () => unawaited(_record(alarms)) : null,
+            icon: const Icon(Icons.mic_none),
+            label: Text(t.ringOwnRecord),
+          ),
+          if (!idle)
+            const Icon(Icons.hourglass_empty, key: ValueKey('ringOwnBusy')),
+        ],
+      ],
+    );
+  }
+
+  /// Listen: the sound chosen, a sound of one's own by its bytes, or the
+  /// chime where they are not here, as it rings then (obf-1258).
+  Future<void> _listen(AlarmPlatform alarms) async {
+    final own = _ownChosen ? _own : null;
+    if (own == null) return alarms.preview(_sound);
+    final bytes = switch (own) {
+      _OwnShown(:final bytes?) => bytes,
+      _OwnShown(:final hash?) => widget.notes.store.sound(hash),
+      _ => null,
+    };
+    if (bytes == null) return alarms.preview('chime');
+    return alarms.previewOwnSound(bytes);
+  }
+
+  /// Pick a file…: the system's file picker, its sound converted and
+  /// chosen, or refused with the reason.
+  Future<void> _pickOwn(AlarmPlatform alarms) async {
+    setState(() {
+      _ownWorking = true;
+      _ownRefused = null;
+    });
+    final answer = await alarms.pickOwnSound();
+    if (!mounted) return;
+    setState(() {
+      _ownWorking = false;
+      _took(answer);
+    });
+  }
+
+  /// Record: the microphone, asked for first, until Stop or
+  /// [_recordLimit]; refused where it does not record.
+  Future<void> _record(AlarmPlatform alarms) async {
+    setState(() {
+      _ownWorking = true;
+      _ownRefused = null;
+    });
+    final started = await alarms.recordOwnSound();
+    if (!mounted) {
+      if (started) unawaited(alarms.dropOwnSound());
+      return;
+    }
+    setState(() {
+      _ownWorking = false;
+      if (!started) {
+        _ownRefused = (t) => t.ringOwnNoMicrophone;
+        return;
+      }
+      _recordingOn = alarms;
+      _recordedSeconds = 0;
+      _recordTick = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (_recordedSeconds case final seconds?) {
+          setState(() => _recordedSeconds = seconds + 1);
+        }
+      });
+      _recordStop = Timer(
+        _recordLimit,
+        () => unawaited(_stopRecording(alarms)),
+      );
+    });
+  }
+
+  /// Stop, or the limit reached: the recording converted and chosen, or
+  /// refused with the reason.
+  Future<void> _stopRecording(AlarmPlatform alarms) async {
+    if (_recordedSeconds == null) return;
+    _recordTick?.cancel();
+    _recordStop?.cancel();
+    setState(() {
+      _recordedSeconds = null;
+      _ownWorking = true;
+    });
+    final answer = await alarms.stopOwnSound();
+    if (!mounted) return;
+    setState(() {
+      _ownWorking = false;
+      _took(answer);
+    });
+  }
+
+  /// Takes what picking or recording came to: a sound of one's own made,
+  /// chosen; else why not. Nothing for none.
+  void _took(OwnSoundAnswer? answer) {
+    switch (answer) {
+      case OwnSoundMade(:final bytes, :final ms, :final name)
+          when ms < ownSoundMaxMs &&
+              bytes.length <= ownSoundMaxBytes &&
+              isIsoMedia(bytes):
+        _own = _OwnShown(bytes: bytes, name: name, ms: ms, serial: ++_ownMade);
+        _ownChosen = true;
+        _ownRefused = null;
+      case OwnSoundTooLong(:final ms):
+        _ownRefused = (t) => t.ringOwnTooLong(ownSoundLength(ms));
+      case OwnSoundMade(:final ms) when ms >= ownSoundMaxMs:
+        _ownRefused = (t) => t.ringOwnTooLong(ownSoundLength(ms));
+      case OwnSoundMade() || OwnSoundNoSound():
+        _ownRefused = (t) => t.ringOwnNoSound;
+      case null:
+        break;
+    }
   }
 
   /// A part of the Ring: its [heading], [summary] and [explain], and
@@ -1588,4 +1880,21 @@ class _CustomHeadsUpDialogState extends State<_CustomHeadsUpDialog> {
       ],
     );
   }
+}
+
+/// A sound of one's own the Ring offers (obf-1258): the one the Routine
+/// rings with, by its [hash], or one picked or recorded here, by its
+/// [bytes], numbered [serial].
+class _OwnShown {
+  final String? hash;
+  final Uint8List? bytes;
+
+  /// The name of the file picked; null for a recording.
+  final String? name;
+
+  /// How long it lasts, where that is known.
+  final int? ms;
+  final int serial;
+
+  const _OwnShown({this.hash, this.bytes, this.name, this.ms, this.serial = 0});
 }

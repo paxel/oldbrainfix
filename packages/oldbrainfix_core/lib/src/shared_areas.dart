@@ -899,17 +899,13 @@ extension SharedAreas on Store {
     ];
   }
 
-  /// Whether the blob [ref] (`photo/<hash>`) lies on a Note or Section
-  /// of one of [areas].
+  /// Whether the blob [ref] (`photo/<hash>`) lies on a Note, Section or
+  /// Routine of one of [areas].
   bool blobIn(String ref, Set<String> areas) {
     final slash = ref.indexOf('/');
     if (slash < 0) return false;
-    final prefix = switch (ref.substring(0, slash)) {
-      'photo' => NoteKeys.photoPrefix,
-      'audio' => NoteKeys.audioPrefix,
-      'file' => NoteKeys.filePrefix,
-      _ => null,
-    };
+    final kind = ref.substring(0, slash);
+    final prefix = Sync.blobKinds.where((k) => k.$1 == kind).firstOrNull?.$2;
     if (prefix == null) return false;
     final field = '$prefix${ref.substring(slash + 1)}';
     for (final (entity, f) in fieldsWithPrefix(field)) {

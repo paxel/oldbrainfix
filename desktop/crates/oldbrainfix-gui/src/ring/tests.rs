@@ -98,3 +98,35 @@ fn tone_wav() -> Vec<u8> {
         .collect();
     wav(&samples)
 }
+
+#[test]
+fn a_sound_of_ones_own_rings_its_bytes_or_the_chime() {
+    // obf-1258: the bytes the store holds for the hash, when they play.
+    let hash = "a".repeat(64);
+    let planned = format!("own:{hash}");
+    let samples: Vec<f32> = (0..22_050)
+        .map(|i| 0.5 * (i as f32 * 440.0 * std::f32::consts::TAU / 44_100.0).sin())
+        .collect();
+    let tone = crate::aac::encode(&samples);
+    let held = tone.clone();
+    let sounds = move |h: &str| (h == "a".repeat(64)).then(|| held.clone());
+    assert_eq!(
+        planned_sound(Some(&planned), &sounds),
+        (Cow::Owned(tone), Rung::OwnSound)
+    );
+    // Missing, broken or malformed: the own chime, never nothing.
+    let none = |_: &str| None;
+    assert_eq!(
+        planned_sound(Some(&planned), &none),
+        (Cow::Borrowed(OWN_SOUND), Rung::Own)
+    );
+    let broken = |_: &str| Some(b"not a sound at all".to_vec());
+    assert_eq!(planned_sound(Some(&planned), &broken).1, Rung::Own);
+    assert_eq!(planned_sound(Some("own:xyz"), &sounds).1, Rung::Own);
+    // A WAV, which no Device keeps as a sound of one's own, rings the chime.
+    let wav = |_: &str| Some(tone_wav());
+    assert_eq!(planned_sound(Some(&planned), &wav).1, Rung::Own);
+    // Everything else as before.
+    assert_eq!(planned_sound(Some("shipped:bell"), &none).1, Rung::Shipped);
+    assert_eq!(planned_sound(None, &none).1, Rung::Own);
+}

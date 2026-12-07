@@ -83,6 +83,41 @@ class SoundChannelTest {
         )
     }
 
+    private val hash = "0123456789abcdef".repeat(4)
+
+    @Test
+    fun aSoundOfOnesOwnRingsFromItsFileOnAChannelNamedForIt() {
+        // obf-1258.
+        val file = "content://$pkg.photos/ring_sounds/$hash.m4a"
+        val rung = SoundChannel.rung("own:$hash", bell, pkg) { if (it == hash) file else null }
+        assertEquals(SoundChannel.Rung(file, "ownSound"), rung)
+        assertEquals("Routines and Reminders: Own sound", SoundChannel.channelName("Routines and Reminders", "Own sound"))
+        // Without the words handed over, the channel keeps its label alone.
+        assertNull(SoundChannel.wordsWithout("ownSound"))
+        assertEquals("bell", SoundChannel.wordsWithout("sound:bell"))
+        // Each sound of one's own on a channel of its own.
+        assertNotEquals(SoundChannel.otherId(file), SoundChannel.otherId(own))
+    }
+
+    @Test
+    fun aSoundOfOnesOwnWithoutItsFileRingsTheChime() {
+        // Missing, never handed over or not playable: the app's chime.
+        assertEquals(SoundChannel.Rung(own, "sound:chime"), SoundChannel.rung("own:$hash", bell, pkg) { null })
+        assertEquals(own, SoundChannel.ringing("own:$hash", bell, pkg))
+        // A malformed one too, and its file is never asked for.
+        for (named in listOf("own:", "own:xyz", "own:${hash.uppercase()}", "own:$hash/../x")) {
+            val rung = SoundChannel.rung(named, bell, pkg) { error("asked for $it") }
+            assertEquals(named, SoundChannel.Rung(own, "sound:chime"), rung)
+        }
+    }
+
+    @Test
+    fun aShippedSoundIsNamedByItsWordsKey() {
+        assertEquals(SoundChannel.Rung("android.resource://$pkg/raw/ring_bell", "sound:bell"),
+            SoundChannel.rung("shipped:bell", own, pkg) { null })
+        assertEquals(SoundChannel.Rung(bell, null), SoundChannel.rung(null, bell, pkg) { null })
+    }
+
     @Test
     fun anotherSoundAlwaysComesOnTheSameChannelOfItsOwn() {
         assertEquals(SoundChannel.otherId(bell), SoundChannel.otherId(bell))

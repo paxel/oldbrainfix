@@ -24,6 +24,7 @@ fn routine(id: &str, start: Day, times: &[ClockTime], rule: Option<&str>) -> Rou
         renag: None,
         escalation: None,
         sound: None,
+        own_sound: None,
         ring_newer: false,
         scheduled_at: None,
         trashed: None,

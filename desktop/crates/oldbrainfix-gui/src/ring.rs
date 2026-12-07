@@ -5,12 +5,16 @@
 //! escalated alarm keeps the system's alarm sound instead. A Routine with
 //! a Ring of its own names one of the sounds that ship with the app
 //! (obf-1256, ADR 0086), built into the binary here: it rings that one.
+//! One with a sound of its own (obf-1258) rings its bytes from the store,
+//! or the own chime where they are missing or do not play, never nothing.
 
 use std::borrow::Cow;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 
-use oldbrainfix_core::alarms::SHIPPED_SOUND_PREFIX;
+use oldbrainfix_core::alarms::{SHIPPED_SOUND_PREFIX, own_sound_of};
+use oldbrainfix_core::routines::keys::OWN_SOUND_PREFIX;
+use oldbrainfix_core::routines::{OWN_SOUND_MAX_BYTES, is_iso_media};
 
 /// Old Brain Fix's own chime, as the phone rings it.
 pub static OWN_SOUND: &[u8] =
@@ -48,6 +52,40 @@ pub enum Rung {
     Chosen,
     /// A sound that ships with the app, named by a Routine's Ring.
     Shipped,
+    /// A sound of one's own a Routine's Ring names (obf-1258).
+    OwnSound,
+}
+
+/// The sound to ring for the `planned` one, as [`alarm_sound`], but a
+/// sound of one's own, `own:<hash>`, is the bytes `sounds` holds of that
+/// hash when they play, else the own chime (obf-1258); a malformed
+/// `own:` rings the own chime too.
+pub fn planned_sound(
+    planned: Option<&str>,
+    sounds: &dyn Fn(&str) -> Option<Vec<u8>>,
+) -> (Cow<'static, [u8]>, Rung) {
+    if let Some(hash) = own_sound_of(planned) {
+        return own_sound(sounds(hash));
+    }
+    if planned.is_some_and(|p| p.starts_with(OWN_SOUND_PREFIX)) {
+        return (Cow::Borrowed(OWN_SOUND), Rung::Own);
+    }
+    alarm_sound(planned)
+}
+
+/// `bytes`, a sound of one's own, when there are, are what a Device keeps
+/// as one (an ISO media file of at most [`OWN_SOUND_MAX_BYTES`], as
+/// `set_own_sound` takes it) and play, else the own chime (obf-1258): a
+/// file another Device wrote rings no longer than one made here.
+pub fn own_sound(bytes: Option<Vec<u8>>) -> (Cow<'static, [u8]>, Rung) {
+    match bytes {
+        Some(bytes)
+            if bytes.len() <= OWN_SOUND_MAX_BYTES && is_iso_media(&bytes) && plays(&bytes) =>
+        {
+            (Cow::Owned(bytes), Rung::OwnSound)
+        }
+        _ => (Cow::Borrowed(OWN_SOUND), Rung::Own),
+    }
 }
 
 /// The sound to ring for `chosen`, and which it is: for a planned

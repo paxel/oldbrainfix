@@ -8,6 +8,7 @@ import 'entry.dart';
 import 'notes.dart';
 import 'profiles.dart'
     show BlockKeys, Blocks, OverrideKeys, Overrides, keptFromBlocked;
+import 'routines.dart' show RoutineKeys, ownSoundKind;
 import 'shared_areas.dart';
 import 'signing.dart';
 import 'store.dart';
@@ -220,8 +221,9 @@ extension Sync on Store {
   );
 
   /// The blobs the log refers to whose bytes are not here, as
-  /// `photo/<hash>`, `audio/<hash>` and `file/<hash>`, sorted. A Note
-  /// purged ([_refersTo]) wants none of its files back.
+  /// `photo/<hash>`, `audio/<hash>`, `file/<hash>` and `sound/<hash>`,
+  /// sorted. A Note or Routine purged ([_refersTo]) wants none of its
+  /// files back.
   List<String> missingBlobs() {
     final missing = <String>{};
     for (final (kind, prefix) in blobKinds) {
@@ -235,9 +237,9 @@ extension Sync on Store {
   }
 
   /// Whether the blob [field] of [entity] is one the log refers to now:
-  /// it is set, and the Note holding it was not purged (its `$type` is
-  /// null), by the 30-day purge, "Empty the trash now" (obf-1095) or a
-  /// discard. Read from the entity's fields once.
+  /// it is set, and the Note or Routine holding it was not purged (its
+  /// `$type` is null), by the 30-day purge, "Empty the trash now"
+  /// (obf-1095) or a discard. Read from the entity's fields once.
   bool _refersTo(String entity, String field) =>
       _refers(currentFields(entity), field);
 
@@ -328,11 +330,14 @@ extension Sync on Store {
         ref,
   ];
 
-  /// The blob kinds and the field prefixes naming them.
+  /// The blob kinds and the field prefixes naming them: a Note's photos,
+  /// recordings and attached files, and a Routine's sounds of one's own
+  /// (obf-1258).
   static const blobKinds = [
     ('photo', NoteKeys.photoPrefix),
     ('audio', NoteKeys.audioPrefix),
     ('file', NoteKeys.filePrefix),
+    (ownSoundKind, RoutineKeys.soundFilePrefix),
   ];
 }
 

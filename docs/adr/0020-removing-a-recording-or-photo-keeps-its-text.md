@@ -68,3 +68,7 @@ Considered: setting every blob field of the purged Notes to null (rejected: a re
 ## Removing touches only the file (obf-1234)
 
 Amended by obf-1234 (ADR 0025): a Transcript, Photo Text or Attachment Text no longer stays beside its file; it goes into the Note's text as soon as it is read out. Removing a photo, recording or file therefore touches only the file: `removePhoto`, `removeRecording` and `removeAttachment` (`remove_photo` … in Rust) write `photo:<hash>`, `audio:<hash>` or `file:<hash>` set to null and nothing else, and the obf-1084 rule that moved a photo's text into the Note is gone. `mayRemovePhoto`, `mayRemoveRecording` and `mayRemoveAttachment` ask only that the file is there and that the Note is this Device's to change (`mayChange`); they no longer ask for a text, nor for a text format known here. Texts versions before kept beside removed files are moved into the Note's text once, as ADR 0025 says. The bytes go as before.
+
+## A Routine's sound of one's own (obf-1258)
+
+Amended by obf-1258 (ADR 0086): a Routine's carrier `sound:<hash>` is let go as a photo is: set to null by a change of the Routine's sound, which nulls every carrier but the one it rings, its bytes go once the log no longer refers to them, and a purged Routine's go with the purge.

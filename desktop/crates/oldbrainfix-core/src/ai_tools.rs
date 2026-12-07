@@ -497,7 +497,7 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "set_sound",
-            "Sets the sound a Routine or Reminder rings with on every Device, one of the sounds that ship with the app, gentle to urgent: chime, bell, marimba, pulse, rising, urgent; null rings each Device's own sound. Escalation keeps the system's alarm sound.",
+            "Sets the sound a Routine or Reminder rings with on every Device, one of the sounds that ship with the app, gentle to urgent: chime, bell, marimba, pulse, rising, urgent; null rings each Device's own sound. Escalation keeps the system's alarm sound. It cannot set or replace a sound of the user's own (sound: own).",
             false,
             json!({
                 "id": id("Routine"),
@@ -1611,8 +1611,10 @@ fn routine_json(routine: &Routine) -> Value {
         "reminder": routine.is_reminder(),
         "renagMinutes": routine.renag.map(|r| r.num_minutes()),
         "rule": schedule.rule.as_ref().map(Recurrence::format),
-        // Its Ring's shipped sound, null for the Device's own (obf-1256).
-        "sound": routine.sound,
+        // Its Ring's shipped sound, null for the Device's own (obf-1256),
+        // and `own` for a sound of one's own, never its hash, name or
+        // bytes (obf-1258).
+        "sound": if routine.own_sound.is_some() { Some("own") } else { routine.sound.as_deref() },
         "start": schedule.start.to_string(),
         "times": schedule.times.iter().map(ToString::to_string).collect::<Vec<_>>(),
         "trashed": routine.is_trashed(),
@@ -3016,6 +3018,16 @@ impl Store {
                     Some(_) => return Err(Error::Invalid("sound is no name".into())),
                     None => return Err(Error::Invalid("sound is missing".into())),
                 };
+                // A sound of one's own is the person's (obf-1258).
+                if routines
+                    .by_id(id()?)?
+                    .is_some_and(|r| r.own_sound.is_some())
+                {
+                    return Err(Error::Invalid(format!(
+                        "{} rings with the user's own sound, which the AI port does not change",
+                        id()?
+                    )));
+                }
                 routines.set_sound(id()?, sound)?;
                 id()?.to_string()
             }

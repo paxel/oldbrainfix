@@ -36,7 +36,10 @@ use crate::notes::{self, Attachment, Note, Notes, Section, keys as note_keys};
 use crate::people::PersonFilter;
 use crate::places::{Area, Places, Topic, keys as place_keys};
 use crate::profile::OwnProfile;
-use crate::routines::{Routines, keys as routine_keys};
+use crate::routines::{
+    OWN_SOUND_KIND, OWN_SOUND_MAX_BYTES, OwnSound, Routines, is_iso_media, keys as routine_keys,
+    own_sound_of,
+};
 use crate::schedule::WallClock;
 use crate::search::lower_case;
 use crate::sessions::{Sessions, keys as session_keys};
@@ -61,6 +64,11 @@ const MARK: &str = "oldbrainfix";
 /// The folder beside a Note's file holding its photos, recordings and
 /// attached files; no Area or Topic is written under this name.
 pub const ATTACHMENTS: &str = "attachments";
+
+/// The property of a Routine or Reminder naming its sound of one's own
+/// (obf-1258): its hash, name and length as its field holds them and the
+/// path of its file beside the Note's attachments.
+const OWN_SOUND: &str = "ownSound";
 
 /// The line before what the app draws for the other tool only.
 const SHOWN: &str = "<!-- oldbrainfix:shown -->";
@@ -712,6 +720,28 @@ fn write_plan(
             Some((name, relative(&p.dir, &t.dir, &t.file)))
         };
         let (mut props, kind_drawn) = properties(store, p, own.as_deref(), &pool_link, secrets)?;
+        // The sounds of one's own of its Routines and Reminders go beside
+        // its attachments, each file once (obf-1258).
+        for (key, value) in props.iter_mut() {
+            if !matches!(*key, "routines" | "reminders") {
+                continue;
+            }
+            for r in value.as_array_mut().into_iter().flatten() {
+                let Some(sound) = r.get_mut(OWN_SOUND).and_then(Value::as_object_mut) else {
+                    continue;
+                };
+                let Some(hash) = sound
+                    .get("hash")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+                else {
+                    continue;
+                };
+                let w = write(OWN_SOUND_KIND, &hash, None, None, false)?;
+                let path = w.property.get("path").cloned().unwrap_or(Value::Null);
+                sound.insert("path".into(), path);
+            }
+        }
         if !attachments.is_empty() {
             props.push(("attachments", Value::Array(attachments)));
         }
@@ -843,6 +873,10 @@ fn write_blob(
                         &format!("recording-{}", short(hash)),
                         &format!(".{}", recording_extension(&bytes)),
                     ),
+                    // A Routine's sound of one's own (obf-1258).
+                    (OWN_SOUND_KIND, _) => {
+                        held.taken.take(&format!("sound-{}", short(hash)), ".m4a")
+                    }
                     (_, Some(a)) => {
                         let clean = safe_name(&a.name, "file");
                         match clean.rsplit_once('.') {
@@ -1013,6 +1047,19 @@ fn properties(
             if let Some(value) = fields.get(key) {
                 out.insert(key.into(), json!(value));
             }
+        }
+        // Its sound of one's own (obf-1258): `write_plan` writes its file
+        // beside the Note's attachments and adds the path.
+        if let Some(own) = &r.own_sound {
+            let mut sound = Map::new();
+            sound.insert("hash".into(), json!(own.hash));
+            if let Some(ms) = own.ms {
+                sound.insert("ms".into(), json!(ms));
+            }
+            if let Some(name) = &own.name {
+                sound.insert("name".into(), json!(name));
+            }
+            out.insert(OWN_SOUND.into(), Value::Object(sound));
         }
         if let Some(at) = r.scheduled_at {
             out.insert("scheduled".into(), json!(dart_iso(at)));
@@ -1421,7 +1468,22 @@ pub fn rebuild(
     // The files are kept before the log names them, one at a time.
     let mut held: Vec<Vec<Vec<Held>>> = Vec::new();
     let (mut files, mut missing) = (0, 0);
+    let mut sounds: HashMap<String, String> = HashMap::new();
     for o in &ours {
+        for r in list(o.props.get("routines")).chain(list(o.props.get("reminders"))) {
+            match own_sound_held(store, &root, &o.dir, r)? {
+                Some((old, hash)) => {
+                    files += 1;
+                    sounds.insert(old, hash);
+                }
+                None if own_sound_of(r.get(routine_keys::SOUND).and_then(Value::as_str))
+                    .is_some() =>
+                {
+                    missing += 1;
+                }
+                None => {}
+            }
+        }
         let mut lists = vec![held_of(store, &root, &o.dir, o.props.get("attachments"))?];
         for (s, _) in &o.sections {
             lists.push(held_of(store, &root, &o.dir, s.get("attachments"))?);
@@ -1452,7 +1514,15 @@ pub fn rebuild(
                 dir: &o.dir,
             };
             let lists = held.get(k).map(Vec::as_slice).unwrap_or_default();
-            write_ours(store, o, &note, place.as_deref(), &relink, lists, now)?;
+            write_ours(
+                store,
+                o,
+                &note,
+                place.as_deref(),
+                &relink,
+                (lists, &sounds),
+                now,
+            )?;
         }
         for (e, id) in elsewhere.iter().zip(&foreign_ids) {
             let area = e.dir.first().map_or(root_area, String::as_str);
@@ -2017,6 +2087,43 @@ fn held_of(
     Ok(out)
 }
 
+/// Keeps the sound of one's own the Routine or Reminder `r` of a Note's
+/// file in the folder `dir` of the vault `root` names (obf-1258), when
+/// its file lies inside the vault, weighs at most
+/// [`OWN_SOUND_MAX_BYTES`] and is an ISO media file: its id as the file
+/// says and the hash it is kept under; `None` for a Routine without one,
+/// or whose file is not found or refused.
+fn own_sound_held(
+    store: &Store,
+    root: &Path,
+    dir: &[String],
+    r: &Value,
+) -> Result<Option<(String, String)>> {
+    let (Some(old), Some(_)) = (
+        r.get("id").and_then(Value::as_str),
+        own_sound_of(r.get(routine_keys::SOUND).and_then(Value::as_str)),
+    ) else {
+        return Ok(None);
+    };
+    let Some(file) = r
+        .get(OWN_SOUND)
+        .and_then(|s| s.get("path"))
+        .and_then(Value::as_str)
+        .and_then(|path| inside(root, dir, path))
+        .filter(|file| {
+            std::fs::metadata(file)
+                .is_ok_and(|m| m.is_file() && m.len() <= OWN_SOUND_MAX_BYTES as u64)
+        })
+    else {
+        return Ok(None);
+    };
+    let bytes = std::fs::read(&file)?;
+    if !is_iso_media(&bytes) {
+        return Ok(None);
+    }
+    Ok(Some((old.to_string(), store.put_sound(&bytes)?)))
+}
+
 /// The file `path` names from a Note's file in the folder `dir` of the
 /// vault `root`, when it lies inside the vault, links followed; `None`
 /// for a path out of it, absolute, with `..`, `\`, `:` or a control
@@ -2118,7 +2225,7 @@ fn write_ours(
     note: &str,
     place: Option<&str>,
     relink: &Relink,
-    held: &[Vec<Held>],
+    (held, sounds): (&[Vec<Held>], &HashMap<String, String>),
     now: DateTime<Utc>,
 ) -> Result<()> {
     let p = &o.props;
@@ -2193,7 +2300,7 @@ fn write_ours(
     }
     write_kind(store, o, note, relink, at, now)?;
     for r in routines {
-        write_routine(store, r, note, relink, at, now)?;
+        write_routine(store, r, note, relink, sounds, (at, now))?;
     }
     for f in list(p.get("frogs")) {
         let id = format!("{}{}", frog_keys::PREFIX, store.new_id()?);
@@ -2437,21 +2544,19 @@ fn write_kind(
 
 /// Writes the Routine or Reminder `r` of the Note `note`: its schedule,
 /// dated when it was last scheduled, its own Re-nag, escalation and Ring
-/// (obf-1256), and its check-offs, skips, Line checks and a Session's picks and entries,
+/// (obf-1256) with its sound of one's own when its file came back
+/// (`sounds`, obf-1258), and its check-offs, skips, Line checks and a Session's picks and entries,
 /// each by the new ids of what it names.
 fn write_routine(
     store: &Store,
     r: &Value,
     note: &str,
     relink: &Relink,
-    at: DateTime<Utc>,
-    now: DateTime<Utc>,
+    sounds: &HashMap<String, String>,
+    (at, now): (DateTime<Utc>, DateTime<Utc>),
 ) -> Result<()> {
-    let Some(id) = r
-        .get("id")
-        .and_then(Value::as_str)
-        .and_then(|old| relink.id(old))
-    else {
+    let old = r.get("id").and_then(Value::as_str);
+    let Some(id) = old.and_then(|old| relink.id(old)) else {
         return Ok(());
     };
     let text = |k: &str| r.get(k).and_then(Value::as_str);
@@ -2482,9 +2587,23 @@ fn write_routine(
         routine_keys::SOUND,
         routine_keys::RING_VERSION,
     ] {
-        if let Some(value) = text(key) {
-            store.append(&id, key, Some(value), date)?;
+        let Some(value) = text(key) else {
+            continue;
+        };
+        // A sound of one's own only with its file, kept before, under the
+        // hash of what the file holds now (obf-1258).
+        if key == routine_keys::SOUND && own_sound_of(Some(value)).is_some() {
+            let Some(hash) = old.and_then(|old| sounds.get(old)) else {
+                continue;
+            };
+            let read = OwnSound::read(hash, r.get(OWN_SOUND).map(Value::to_string).as_deref());
+            let field = routine_keys::sound_file(hash);
+            store.append(&id, &field, Some(&read.value()), date)?;
+            let sound = format!("{}{hash}", routine_keys::OWN_SOUND_PREFIX);
+            store.append(&id, key, Some(&sound), date)?;
+            continue;
         }
+        store.append(&id, key, Some(value), date)?;
     }
     let marks = |name: &str| {
         r.get(name)

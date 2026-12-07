@@ -153,3 +153,175 @@ fn a_capture_carries_its_ring_to_the_routine_made() -> oldbrainfix_core::Result<
     assert_eq!(made.sound.as_deref(), Some("urgent"));
     Ok(())
 }
+
+/// Half a second of 440 Hz, as the m4a a sound of one's own is kept as.
+fn own_m4a() -> Vec<u8> {
+    let tone: Vec<f32> = (0..22_050)
+        .map(|i| 0.5 * (i as f32 * 440.0 * std::f32::consts::TAU / 44_100.0).sin())
+        .collect();
+    crate::aac::encode(&tone)
+}
+
+/// A store whose Routine "Pills" rings every day at 10:00 with the own
+/// sound `Pills.m4a`: the store and the Routine.
+fn pills_with_own_sound() -> oldbrainfix_core::Result<(Store, Routine)> {
+    let store = Store::in_memory(Box::new(now), || {
+        Ok(oldbrainfix_core::SigningKey::from_seed([1; 32]))
+    })?;
+    let schedule = Schedule {
+        start: Day::new(2026, 10, 24),
+        times: ClockTime::new(10, 0).into_iter().collect(),
+        rule: Recurrence::parse("FREQ=DAILY").ok(),
+    };
+    let routines = Routines::new(&store);
+    let id = routines.create("Pills", &schedule)?.id;
+    routines.set_own_sound(&id, &own_m4a(), Some("Pills.m4a"), 500)?;
+    let routine = routines
+        .by_id(&id)?
+        .ok_or(oldbrainfix_core::Error::Invalid("no Routine".into()))?;
+    Ok((store, routine))
+}
+
+/// Waits for the conversion running to be taken in.
+fn converted(editor: &mut RoutineEditor) {
+    let started = std::time::Instant::now();
+    while editor.own_busy() {
+        assert!(started.elapsed() < std::time::Duration::from_secs(60));
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        editor.own.take_converted();
+    }
+}
+
+#[test]
+fn a_routines_own_sound_shows_chosen_and_save_keeps_it() -> oldbrainfix_core::Result<()> {
+    // obf-1258: `own:<hash>` is no shipped name, yet Save never lets it go.
+    let (store, routine) = pills_with_own_sound()?;
+    let stored = routine.sound.clone();
+    assert!(stored.as_deref().is_some_and(|s| s.starts_with("own:")));
+    let mut editor = RoutineEditor::edit(
+        &routine,
+        None,
+        Day::new(2026, 10, 24),
+        Duration::minutes(10),
+    );
+    let (own, chosen) = editor
+        .own_sound()
+        .ok_or(oldbrainfix_core::Error::Invalid("no own sound".into()))?;
+    assert!(chosen);
+    assert_eq!(own.name.as_deref(), Some("Pills.m4a"));
+    assert_eq!(own.label(&L10n::new("en")), "Pills.m4a · 0:01");
+    assert_eq!(editor.own_bytes(&store), Some(own_m4a()));
+    assert!(!editor.changed());
+    editor.save(&store)?;
+    let saved = Routines::new(&store)
+        .by_id(&routine.id)?
+        .ok_or(oldbrainfix_core::Error::Invalid("no Routine".into()))?;
+    assert_eq!(saved.sound, stored);
+    assert_eq!(saved.own_sound, routine.own_sound);
+    // A shipped sound chosen lets it go.
+    editor.own.chosen = false;
+    editor.sound = Some("bell");
+    assert!(editor.changed());
+    editor.save(&store)?;
+    let saved = Routines::new(&store)
+        .by_id(&routine.id)?
+        .ok_or(oldbrainfix_core::Error::Invalid("no Routine".into()))?;
+    assert_eq!(saved.sound.as_deref(), Some("bell"));
+    assert_eq!(saved.own_sound, None);
+    Ok(())
+}
+
+#[test]
+fn a_file_picked_is_chosen_and_saved_a_long_one_refused() -> oldbrainfix_core::Result<()> {
+    let (store, routine) = pills_with_own_sound()?;
+    let dir = tempfile::tempdir()?;
+    let tone = |seconds: f64| -> Vec<u8> {
+        let rate = f64::from(crate::media::SAMPLE_RATE);
+        let samples: Vec<f32> = (0..(seconds * rate) as usize)
+            .map(|i| 0.5 * (std::f64::consts::TAU * 440.0 * i as f64 / rate).sin() as f32)
+            .collect();
+        crate::media::wav(&samples)
+    };
+    let long = dir.path().join("Song.wav");
+    std::fs::write(&long, tone(31.0))?;
+    let mut editor = RoutineEditor::edit(
+        &routine,
+        None,
+        Day::new(2026, 10, 24),
+        Duration::minutes(10),
+    );
+    editor.convert_file(long);
+    assert!(editor.own_busy() && !editor.can_save());
+    // While it converts, leaving asks rather than losing it.
+    assert!(editor.changed());
+    converted(&mut editor);
+    let t = L10n::new("en");
+    assert_eq!(
+        editor.own.refused.map(|r| r.text(&t)).as_deref(),
+        Some("This sound lasts 0:31. A sound of your own must be under 30 seconds.")
+    );
+    // The Routine's own one stays the one chosen.
+    assert!(!editor.changed());
+    let short = dir.path().join("Ding.wav");
+    std::fs::write(&short, tone(2.0))?;
+    editor.convert_file(short);
+    converted(&mut editor);
+    assert_eq!(editor.own.refused, None);
+    let (own, chosen) = editor
+        .own_sound()
+        .ok_or(oldbrainfix_core::Error::Invalid("no own sound".into()))?;
+    assert!(chosen && own.hash.is_none());
+    assert_eq!(own.label(&t), "Ding.wav · 0:02");
+    assert!(editor.changed() && editor.can_save());
+    editor.save(&store)?;
+    let saved = Routines::new(&store)
+        .by_id(&routine.id)?
+        .ok_or(oldbrainfix_core::Error::Invalid("no Routine".into()))?;
+    let own = saved
+        .own_sound
+        .ok_or(oldbrainfix_core::Error::Invalid("no own sound".into()))?;
+    assert_ne!(saved.sound, routine.sound);
+    assert_eq!(own.name.as_deref(), Some("Ding.wav"));
+    assert!(own.ms.is_some_and(|ms| (2000..2100).contains(&ms)));
+    assert!(store.has_blob(OWN_SOUND_KIND, &own.hash));
+    Ok(())
+}
+
+#[test]
+fn a_capture_carries_a_sound_recorded_to_the_routine_made() -> oldbrainfix_core::Result<()> {
+    let store = Store::in_memory(Box::new(now), || {
+        Ok(oldbrainfix_core::SigningKey::from_seed([1; 32]))
+    })?;
+    let mut editor = RoutineEditor::choose("Pills", true, now(), &utc_wall, Duration::minutes(10));
+    let tone: Vec<f32> = (0..16_000)
+        .map(|i| 0.5 * (i as f32 * 440.0 * std::f32::consts::TAU / 16_000.0).sin())
+        .collect();
+    editor.convert_recorded(Some(crate::media::wav(&tone)));
+    converted(&mut editor);
+    let choice = editor
+        .choice()
+        .ok_or(oldbrainfix_core::Error::Invalid("no choice".into()))?;
+    assert!(choice.own_sound.as_ref().is_some_and(|o| o.name.is_none()));
+    let note = Notes::new(&store).capture("Pills", None, None)?;
+    let id = choice.spawn_from(&store, &note.id)?;
+    let made = Routines::new(&store)
+        .by_id(&id)?
+        .ok_or(oldbrainfix_core::Error::Invalid("no Routine".into()))?;
+    let own = made
+        .own_sound
+        .ok_or(oldbrainfix_core::Error::Invalid("no own sound".into()))?;
+    assert_eq!(own.name, None);
+    assert_eq!(
+        editor.own_sound().map(|(o, _)| o.label(&L10n::new("en"))),
+        Some("Recording · 0:01".to_string())
+    );
+    // Nothing heard: refused, nothing chosen.
+    let mut silent = RoutineEditor::choose("Pills", true, now(), &utc_wall, Duration::minutes(10));
+    silent.convert_recorded(None);
+    assert_eq!(
+        silent.own.refused,
+        Some(OwnRefusal::Sound(Refusal::NoSound))
+    );
+    assert!(silent.own_sound().is_none());
+    Ok(())
+}

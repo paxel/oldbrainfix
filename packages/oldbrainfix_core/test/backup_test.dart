@@ -806,6 +806,42 @@ void main() {
       }
     });
 
+    test('a Routine\'s sound of one\'s own comes back, and its Notes are '
+        'taken back as ever (obf-1258)', () async {
+      final old = fullDevice(dir);
+      addTearDown(old.close);
+      final pills = Notes(old).all().single;
+      final routines = Routines(old);
+      final routine = routines
+          .spawn(pills.id, Schedule(start: Day(2026, 3, 1), times: const []))
+          .id;
+      final bytes = Uint8List.fromList([
+        0,
+        0,
+        0,
+        0x18,
+        ...utf8.encode('ftypM4A pills'),
+      ]);
+      routines.setOwnSound(routine, bytes, ms: 1500);
+      final hash = sha256.convert(bytes).toString();
+      expect(heldBlobs(old), contains('$ownSoundKind/$hash'));
+      final code = await setUpBackups(old, passphrase, kdf: cheap);
+      final path = '${dir.path}/s.$backupExtension';
+      await writeBackup(old, path);
+      final key = decodeRecoveryCode(code)!;
+      final restored = fresh('s');
+      addTearDown(restored.close);
+      await restoreBackup(restored, path, key);
+      expect(restored.sound(hash), bytes);
+      final read = Routines(restored).byId(routine)!.ownSound!;
+      expect((read.hash, read.ms), (hash, 1500));
+      expect(restored.missingBlobs(), isEmpty);
+      final other = fresh('t');
+      addTearDown(other.close);
+      final opened = await openBackupNotes(other, path, key);
+      expect(opened.pack.notes, isNotEmpty);
+    });
+
     test('an attached file comes back whole and into a copy', () async {
       final old = fullDevice(dir);
       addTearDown(old.close);

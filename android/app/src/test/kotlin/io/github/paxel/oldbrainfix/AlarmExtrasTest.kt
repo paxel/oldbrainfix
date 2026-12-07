@@ -24,6 +24,15 @@ class AlarmExtrasTest {
     }
 
     @Test
+    fun aSoundOfOnesOwnComesBackByItsHash() {
+        // obf-1258: a repost from a tap rings it still.
+        val own = pills.copy(sound = "own:" + "a".repeat(64))
+        val extras = AlarmReceiver.extras(own)
+        assertEquals(own.sound, extras[AlarmReceiver.EXTRA_SOUND])
+        assertEquals(own, AlarmReceiver.alarmOf { extras[it] })
+    }
+
+    @Test
     fun theDevicesOwnSoundTravelsAsNone() {
         val own = pills.copy(sound = null)
         val extras = AlarmReceiver.extras(own)

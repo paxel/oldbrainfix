@@ -374,8 +374,9 @@
             android:name=".AgendaWidgetService"
             android:exported="false"
             android:permission="android.permission.BIND_REMOTEVIEWS" />
-        <!-- Lets the camera app write the photo being taken, and the app
-             the user picks read a file shared with it, and nothing else. -->
+        <!-- Lets the camera app write the photo being taken, the app the
+             user picks read a file shared with it, and the system UI read
+             a sound of one's own it rings (obf-1258), and nothing else. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.photos"

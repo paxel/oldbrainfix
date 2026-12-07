@@ -6,6 +6,11 @@ fn utc_wall(utc: DateTime<Utc>) -> chrono::NaiveDateTime {
     utc.naive_utc()
 }
 
+/// No sound of one's own here.
+fn no_sounds(_: &str) -> Option<Vec<u8>> {
+    None
+}
+
 fn alarm(at: &str, ends: &str, escalation: Option<i64>) -> oldbrainfix_core::Result<PlannedAlarm> {
     let day = Day::new(2026, 1, 1);
     let moment = WallMoment {
@@ -211,7 +216,8 @@ fn the_sound_the_plan_names_rings_not_the_devices_setting() -> oldbrainfix_core:
         std::slice::from_ref(&named),
         t("2026-01-01T08:59:00.000Z")?,
         now,
-        &utc_wall
+        &utc_wall,
+        &no_sounds
     ));
     assert_eq!(ringer.take(), [tone]);
     // Naming none, it rings the app's own.
@@ -219,7 +225,13 @@ fn the_sound_the_plan_names_rings_not_the_devices_setting() -> oldbrainfix_core:
         sound: None,
         ..named
     };
-    assert!(alerts.show_due(&[own], t("2026-01-01T08:59:00.000Z")?, now, &utc_wall));
+    assert!(alerts.show_due(
+        &[own],
+        t("2026-01-01T08:59:00.000Z")?,
+        now,
+        &utc_wall,
+        &no_sounds
+    ));
     assert_eq!(ringer.take(), [crate::ring::OWN_SOUND.to_vec()]);
     Ok(())
 }
@@ -244,13 +256,25 @@ fn a_shipped_sound_the_plan_names_rings_but_not_when_escalated() -> oldbrainfix_
     let t = |s: &str| parse_time(s);
     let before = t("2026-01-01T08:59:00.000Z")?;
     let now = t("2026-01-01T09:00:30.000Z")?;
-    assert!(alerts.show_due(std::slice::from_ref(&bell), before, now, &utc_wall));
+    assert!(alerts.show_due(
+        std::slice::from_ref(&bell),
+        before,
+        now,
+        &utc_wall,
+        &no_sounds
+    ));
     let bytes = crate::ring::shipped_sound("bell")
         .ok_or(oldbrainfix_core::Error::Invalid("no bell".into()))?;
     assert_eq!(ringer.take(), [bytes.to_vec()]);
     // Escalated, the system's alarm sound rings, not the Ring's.
     let later = t("2026-01-01T09:30:30.000Z")?;
-    assert!(alerts.show_due(&[bell], t("2026-01-01T09:29:00.000Z")?, later, &utc_wall));
+    assert!(alerts.show_due(
+        &[bell],
+        t("2026-01-01T09:29:00.000Z")?,
+        later,
+        &utc_wall,
+        &no_sounds
+    ));
     assert!(ringer.take().is_empty());
     Ok(())
 }

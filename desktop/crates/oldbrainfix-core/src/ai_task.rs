@@ -38,7 +38,9 @@ use crate::person_notes::keys as person_keys;
 use crate::person_settings::keys as setting_keys;
 use crate::places::keys as place_keys;
 use crate::relations::keys as relation_keys;
-use crate::routines::{Routines, heads_up_keys, keys as routine_keys};
+use crate::routines::{
+    Routines, SHIPPED_SOUNDS, heads_up_keys, keys as routine_keys, own_sound_of,
+};
 use crate::sessions::{Sessions, keys as session_keys};
 use crate::shopping_lists::{ShoppingLists, keys as shopping_keys};
 use crate::store::Store;
@@ -562,6 +564,17 @@ impl Store {
             let kept = AccountCategories::new(self).kept_values()?;
             if !kept.iter().all(|v| after.contains(v)) {
                 return refuse("a category of the person's it never takes out");
+            }
+        }
+        // A sound of one's own is the person's (obf-1258, ADR 0086): never
+        // set nor replaced by an AI Task, and its field is none of
+        // ROUTINE_FIELDS.
+        if ty == "routine" && field == routine_keys::SOUND {
+            if value.is_some_and(|v| !SHIPPED_SOUNDS.contains(&v)) {
+                return refuse("a sound that is none of the shipped ones");
+            }
+            if own_sound_of(self.current(entity, field)?.as_deref()).is_some() {
+                return refuse("the user's own sound, which it never replaces");
             }
         }
         let made = self.logged_history(entity)?.is_empty();

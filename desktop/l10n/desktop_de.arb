@@ -894,5 +894,15 @@
   "nearbyNoCode": "Der eingefügte Text ist kein Code einer App in der Nähe.",
   "nearbyNoCodeFix": "Kopiere den Code, den die andere App unter „Von einer App in der Nähe übernehmen“ zeigt, und füge ihn hier ein.",
   "nearbyOwnCodeFix": "Füge stattdessen den Code der anderen App ein.",
-  "nearbyNotConnectedFix": "Beide im selben Netzwerk? Lass ihre Seite offen und sende noch einmal."
+  "nearbyNotConnectedFix": "Beide im selben Netzwerk? Lass ihre Seite offen und sende noch einmal.",
+  "deskRingOwnSound": "Eigener Ton",
+  "deskRingOwnRecording": "Aufnahme",
+  "deskRingOwnPick": "Datei wählen …",
+  "deskRingOwnRecord": "Aufnehmen",
+  "deskRingOwnStop": "Stopp",
+  "deskRingOwnNoSound": "Diese Datei enthält keinen Ton, den Old Brain Fix abspielen kann.",
+  "deskRingOwnNoMicrophone": "Kein Mikrofon zum Aufnehmen.",
+  "deskRingOwnShared": "Alle in diesem geteilten Bereich hören diesen Ton, und er wird auf ihre Geräte synchronisiert.",
+  "spotDeskRoutineOwnSound": "Eine Tondatei oder Aufnahme unter 30 Sekunden, mit der diese Routine klingelt.",
+  "deskRingOwnTooLong": "Dieser Ton dauert {length}. Ein eigener Ton muss kürzer als 30 Sekunden sein."
 }

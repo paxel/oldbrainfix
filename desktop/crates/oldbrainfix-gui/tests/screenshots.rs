@@ -1281,6 +1281,29 @@ fn all_guide_frames() -> TestResult {
                 &mut harness,
                 &box_frame("routines-and-agenda", "ring"),
             )?);
+            // The Ring with a sound of one's own picked as a file
+            // (obf-1258): four seconds of a tone, as the file converts.
+            let mut harness = window(texts, language, theme)?;
+            let tone: Vec<f32> = (0..4 * 44_100)
+                .map(|i| 0.4 * (i as f32 * 660.0 * std::f32::consts::TAU / 44_100.0).sin())
+                .collect();
+            let ms = i64::try_from(oldbrainfix_gui::aac::duration_ms(tone.len()))?;
+            Routines::new(harness.state().store()).set_own_sound(
+                &snack,
+                &oldbrainfix_gui::aac::encode(&tone),
+                Some("Snack.m4a"),
+                ms,
+            )?;
+            harness.state_mut().open_routine(&snack);
+            harness.run();
+            harness
+                .get_by_role_and_label(Role::Button, texts.listen)
+                .scroll_to_me();
+            harness.run();
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame("routines-and-agenda", "own-sound"),
+            )?);
             // The parking's Note with a Reminder due at 08:00, set up the
             // evening before.
             let mut parking = String::new();

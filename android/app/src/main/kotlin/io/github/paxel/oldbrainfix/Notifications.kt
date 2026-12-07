@@ -318,13 +318,14 @@ object Notifications {
 
     /**
      * An Occurrence's notification, ringing with the sound its alarm
-     * [named] (obf-1255), a shipped one by its name (obf-1256), else with
-     * the chosen one (#102).
+     * [named] (obf-1255), a shipped one by its name (obf-1256) or a sound
+     * of one's own from its file (obf-1258), else with the chosen one
+     * (#102).
      */
     private fun builder(context: Context, named: String? = null): Notification.Builder {
-        val sound = SoundChannel.ringing(named, SoundChannel.sound(context), context.packageName)
+        val (sound, words) = SoundChannel.rung(context, named)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(context, SoundChannel.id(context, sound, SoundChannel.shippedName(named)))
+            Notification.Builder(context, SoundChannel.id(context, sound, words))
         } else {
             SoundChannel.grant(context, sound)
             @Suppress("DEPRECATION")

@@ -992,6 +992,47 @@ fn add_takes_the_ticked_notes_in_as_copies_and_nothing_of_the_backups_identity()
 }
 
 #[test]
+fn a_backup_carries_a_routines_sound_of_ones_own_back() -> Result<()> {
+    use crate::routines::{OWN_SOUND_KIND, Routines};
+    use crate::schedule::{Day, Schedule};
+    let dir = tempfile::tempdir()?;
+    let old = full(dir.path())?;
+    let pills = Notes::new(&old)
+        .all()?
+        .into_iter()
+        .next()
+        .ok_or(damaged_err())?;
+    let once = Schedule::new(Day::new(2026, 3, 1), &[], None).ok_or(damaged_err())?;
+    let routines = Routines::new(&old);
+    let routine = routines.spawn(&pills.id, &once)?.id;
+    let bytes = b"\0\0\0\x18ftypM4A \0\0\0\0pills";
+    routines.set_own_sound(&routine, bytes, None, 1500)?;
+    let hash = hex::encode(Sha256::digest(bytes));
+    assert!(held_blobs(&old)?.contains(&format!("{OWN_SOUND_KIND}/{hash}")));
+    let code = set_up(&old, PASSPHRASE, CHEAP, &mut system_random)?;
+    let path = dir.path().join(format!("s.{EXTENSION}"));
+    write_backup(&old, &path, &mut system_random)?;
+    let key = recovery::decode_code(&code).ok_or(damaged_err())?;
+    let restored = device(dir.path(), "new", &held(20), 2)?;
+    restore(&restored, &path, &key)?;
+    assert_eq!(restored.sound(&hash).as_deref(), Some(&bytes[..]));
+    let read = Routines::new(&restored)
+        .by_id(&routine)?
+        .ok_or(damaged_err())?;
+    assert_eq!(
+        read.own_sound.map(|o| (o.hash, o.ms)),
+        Some((hash, Some(1500)))
+    );
+    assert!(restored.missing_blobs()?.is_empty());
+    // Its Notes are taken back from it as ever: the sound reads as a blob
+    // of the Backup, not as damage.
+    let other = device(dir.path(), "other", &held(20), 3)?;
+    let opened = open_notes(&other, &path, &key, &HashSet::new(), by_name)?;
+    assert!(!opened.pack.notes.is_empty());
+    Ok(())
+}
+
+#[test]
 fn a_backup_carries_attached_files_back_whole_and_into_copies() -> Result<()> {
     use crate::notes::NewFile;
     use crate::packs::item_keys;

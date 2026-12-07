@@ -10,7 +10,11 @@
 //! Ring (obf-1256): the sound as a choice of this Device's and the six
 //! shipped ones, in Simple and Advanced, Listen playing the one chosen,
 //! a Ring a newer version saved said so and kept, a Member's shown as it
-//! is; its Re-nag and Escalation in Advanced only (obf-1257).
+//! is; its Re-nag and Escalation in Advanced only (obf-1257). A sound of
+//! one's own (obf-1258): the Routine's shown, kept on Save and played by
+//! Listen; a file picked or a recording made chosen and saved, one too
+//! long or without sound refused with the reason; the Shared Area's line;
+//! a Member without "Pick a file…" and "Record".
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -302,6 +306,13 @@ fn a_new_reminder_saves_its_heads_ups_once_made() -> TestResult {
 /// Ann's Household with her Routine "Water the plants" every day at
 /// 10:00, shared with Ben as a Member: Ben's store and the Routine's id.
 fn shared() -> Result<(Store, String), Box<dyn std::error::Error>> {
+    let (_, ben, id) = shared_with(None)?;
+    Ok((ben, id))
+}
+
+/// As [`shared`], the Routine ringing with the sound of one's own `own`
+/// when given (obf-1258): Ann's store, Ben's and the Routine's id.
+fn shared_with(own: Option<&[u8]>) -> Result<(Store, Store, String), Box<dyn std::error::Error>> {
     let ann = device(1, "Ann")?;
     let ben = device(2, "Ben")?;
     let house = Places::new(&ann).add_area("Household")?;
@@ -309,6 +320,9 @@ fn shared() -> Result<(Store, String), Box<dyn std::error::Error>> {
     let id = Routines::new(&ann).spawn(&note.id, &daily(&[ten()?])?)?.id;
     Routines::new(&ann).set_renag(&id, Some(Duration::minutes(15)))?;
     Routines::new(&ann).set_sound(&id, Some("bell"))?;
+    if let Some(own) = own {
+        Routines::new(&ann).set_own_sound(&id, own, Some("Pills.m4a"), 500)?;
+    }
     let area = ann.share(&house.id)?;
     let request = sync_request_as(
         &ben,
@@ -334,7 +348,7 @@ fn shared() -> Result<(Store, String), Box<dyn std::error::Error>> {
         last_sync: ben.now(),
         shared: true,
     })?;
-    Ok((ben, id))
+    Ok((ann, ben, id))
 }
 
 #[test]
@@ -785,6 +799,9 @@ fn the_ring_speaks_german() -> TestResult {
         "Steigende Töne",
         "Dringend",
         "Anhören",
+        "Eigener Ton",
+        "Datei wählen …",
+        "Aufnehmen",
     ] {
         assert!(harness.query_by_label(label).is_some(), "{label}");
     }
@@ -795,5 +812,351 @@ fn the_ring_speaks_german() -> TestResult {
     click(&mut harness, "Speichern")?;
     let saved = Routines::new(&store).by_id(&id)?.ok_or("the Routine")?;
     assert_eq!(saved.sound.as_deref(), Some("bell"));
+    Ok(())
+}
+
+/// Half a second of 440 Hz, as the m4a a sound of one's own is kept as.
+fn own_m4a() -> Vec<u8> {
+    let tone: Vec<f32> = (0..22_050)
+        .map(|i| 0.5 * (i as f32 * 440.0 * std::f32::consts::TAU / 44_100.0).sin())
+        .collect();
+    oldbrainfix_gui::aac::encode(&tone)
+}
+
+/// `seconds` of 440 Hz as a WAV file at the microphone's rate.
+fn tone_wav(seconds: f64) -> Vec<u8> {
+    let rate = f64::from(oldbrainfix_gui::media::SAMPLE_RATE);
+    let samples: Vec<f32> = (0..(seconds * rate) as usize)
+        .map(|i| 0.5 * (std::f64::consts::TAU * 440.0 * i as f64 / rate).sin() as f32)
+        .collect();
+    oldbrainfix_gui::media::wav(&samples)
+}
+
+/// The system's dialog for a sound file answering `path`.
+fn picks(harness: &mut Harness<'_, App>, path: &std::path::Path) {
+    let path = path.to_path_buf();
+    harness
+        .state_mut()
+        .set_sound_picker(Box::new(move |_| Some(path.clone())));
+}
+
+/// Steps the window until the editor took in what it converted.
+fn converted(harness: &mut Harness<'_, App>) -> TestResult {
+    let started = std::time::Instant::now();
+    while harness
+        .state()
+        .routine_editor()
+        .is_some_and(|e| e.own_busy())
+    {
+        if started.elapsed() > std::time::Duration::from_secs(60) {
+            return Err("still converting".into());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        harness.step();
+    }
+    harness.run();
+    Ok(())
+}
+
+/// The radio chip `label`, whether picked and whether it can be clicked.
+fn chip<S>(harness: &Harness<'_, S>, label: &str) -> Option<(bool, bool)> {
+    harness
+        .query_all_by_role(Role::RadioButton)
+        .find(|n| n.accesskit_node().label().as_deref() == Some(label))
+        .map(|n| {
+            let node = n.accesskit_node();
+            (node.toggled() == Some(Toggled::True), !node.is_disabled())
+        })
+}
+
+#[test]
+fn a_routines_own_sound_shows_plays_and_is_kept_on_save() -> TestResult {
+    let store = Arc::new(device(1, "Ann")?);
+    let id = routine(&store, "Pills", &daily(&[ten()?])?)?;
+    let m4a = own_m4a();
+    Routines::new(&store).set_own_sound(&id, &m4a, Some("Pills.m4a"), 500)?;
+    let before = Routines::new(&store).by_id(&id)?.ok_or("the Routine")?;
+    let mut harness = window(&store);
+    let ringer = oldbrainfix_gui::ring::RecordingRinger::default();
+    harness.state_mut().set_ringer(Box::new(ringer.clone()));
+    harness.state_mut().open_routine(&id);
+    harness.run();
+    // Its chip after the shipped ones, picked; no shipped one is.
+    assert_eq!(chip(&harness, "Pills.m4a · 0:01"), Some((true, true)));
+    assert!(sounds(&harness, true).is_empty());
+    assert!(harness.query_by_label("Own sound").is_some());
+    assert!(
+        harness
+            .query_by_role_and_label(Role::Button, "Pick a file…")
+            .is_some()
+    );
+    // Not in a Shared Area: no line about one.
+    assert!(
+        harness
+            .query_by_label(
+                "Everyone in this Shared Area hears this sound, and it syncs to their Devices."
+            )
+            .is_none()
+    );
+    click(&mut harness, "Listen")?;
+    assert_eq!(ringer.take(), [m4a]);
+    click(&mut harness, "Save")?;
+    assert!(harness.state().routine_editor().is_none());
+    let saved = Routines::new(&store).by_id(&id)?.ok_or("the Routine")?;
+    assert_eq!(saved.sound, before.sound);
+    assert_eq!(saved.own_sound, before.own_sound);
+    // Bell picked lets it go; its chip leaves with it.
+    harness.state_mut().open_routine(&id);
+    harness.run();
+    pick_sound(&mut harness, "Bell");
+    assert_eq!(chip(&harness, "Pills.m4a · 0:01"), Some((false, true)));
+    click(&mut harness, "Save")?;
+    let saved = Routines::new(&store).by_id(&id)?.ok_or("the Routine")?;
+    assert_eq!(saved.sound.as_deref(), Some("bell"));
+    assert_eq!(saved.own_sound, None);
+    harness.state_mut().open_routine(&id);
+    harness.run();
+    assert_eq!(chip(&harness, "Pills.m4a · 0:01"), None);
+    Ok(())
+}
+
+#[test]
+fn a_file_picked_is_chosen_played_and_saved() -> TestResult {
+    let store = Arc::new(device(1, "Ann")?);
+    let id = routine(&store, "Pills", &daily(&[ten()?])?)?;
+    let dir = tempfile::tempdir()?;
+    let file = dir.path().join("Ding.wav");
+    std::fs::write(&file, tone_wav(2.0))?;
+    let mut harness = window(&store);
+    let ringer = oldbrainfix_gui::ring::RecordingRinger::default();
+    harness.state_mut().set_ringer(Box::new(ringer.clone()));
+    picks(&mut harness, &file);
+    harness.state_mut().open_routine(&id);
+    harness.run();
+    click(&mut harness, "Pick a file…")?;
+    converted(&mut harness)?;
+    assert_eq!(chip(&harness, "Ding.wav · 0:02"), Some((true, true)));
+    // Nothing written before Save; Listen plays what was made.
+    assert_eq!(
+        Routines::new(&store)
+            .by_id(&id)?
+            .ok_or("the Routine")?
+            .sound,
+        None
+    );
+    click(&mut harness, "Listen")?;
+    let rang = ringer.take();
+    assert_eq!(rang.len(), 1);
+    assert!(oldbrainfix_core::routines::is_iso_media(&rang[0]));
+    click(&mut harness, "Save")?;
+    let saved = Routines::new(&store).by_id(&id)?.ok_or("the Routine")?;
+    let own = saved.own_sound.ok_or("an own sound")?;
+    assert_eq!(saved.sound, Some(format!("own:{}", own.hash)));
+    assert_eq!(own.name.as_deref(), Some("Ding.wav"));
+    assert_eq!(store.sound(&own.hash), Some(rang[0].clone()));
+    Ok(())
+}
+
+#[test]
+fn a_sound_too_long_without_sound_or_microphone_is_refused_with_why() -> TestResult {
+    let store = Arc::new(device(1, "Ann")?);
+    let id = routine(&store, "Pills", &daily(&[ten()?])?)?;
+    let dir = tempfile::tempdir()?;
+    let long = dir.path().join("Song.wav");
+    std::fs::write(&long, tone_wav(31.0))?;
+    let mut harness = window(&store);
+    picks(&mut harness, &long);
+    harness.state_mut().open_routine(&id);
+    harness.run();
+    click(&mut harness, "Pick a file…")?;
+    converted(&mut harness)?;
+    assert!(
+        harness
+            .query_by_label("This sound lasts 0:31. A sound of your own must be under 30 seconds.")
+            .is_some()
+    );
+    // Nothing chosen in its place.
+    assert_eq!(
+        sounds(&harness, true),
+        [("This Device's sound".to_string(), true)]
+    );
+    let garbage = dir.path().join("Notes.mp3");
+    std::fs::write(&garbage, b"not a sound at all")?;
+    picks(&mut harness, &garbage);
+    click(&mut harness, "Pick a file…")?;
+    converted(&mut harness)?;
+    assert!(
+        harness
+            .query_by_label("This file holds no sound Old Brain Fix can play.")
+            .is_some()
+    );
+    // This window has no microphone.
+    click(&mut harness, "Record")?;
+    assert!(
+        harness
+            .query_by_label("No microphone to record with.")
+            .is_some()
+    );
+    click(&mut harness, "Save")?;
+    let saved = Routines::new(&store).by_id(&id)?.ok_or("the Routine")?;
+    assert_eq!(saved.sound, None);
+    Ok(())
+}
+
+/// A microphone that hears a second of 440 Hz, as long as the test says
+/// it ran.
+#[derive(Clone, Default)]
+struct Mic {
+    on: std::rc::Rc<std::cell::Cell<bool>>,
+    ms: std::rc::Rc<std::cell::Cell<u64>>,
+}
+
+impl oldbrainfix_gui::media::Recorder for Mic {
+    fn start(&mut self) -> bool {
+        self.on.set(true);
+        self.ms.set(0);
+        true
+    }
+
+    fn stop(&mut self) -> Option<Vec<u8>> {
+        self.on.replace(false).then(|| tone_wav(1.0))
+    }
+
+    fn recording(&self) -> bool {
+        self.on.get()
+    }
+
+    fn elapsed(&self) -> std::time::Duration {
+        std::time::Duration::from_millis(self.ms.get())
+    }
+}
+
+#[test]
+fn a_recording_runs_to_its_stop_or_the_limit_and_is_saved() -> TestResult {
+    let store = Arc::new(device(1, "Ann")?);
+    let id = routine(&store, "Pills", &daily(&[ten()?])?)?;
+    let mut harness = window(&store);
+    let mic = Mic::default();
+    harness.state_mut().set_recorder(Box::new(mic.clone()));
+    harness.state_mut().open_routine(&id);
+    harness.run();
+    // While it records the time runs up to 0:30, and Save waits.
+    harness
+        .get_by_role_and_label(Role::Button, "Record")
+        .click();
+    harness.run_steps(3);
+    assert!(mic.on.get());
+    assert!(harness.query_by_label("0:00 / 0:30").is_some());
+    // No voice Note records.
+    assert!(!harness.state().recording());
+    mic.ms.set(12_400);
+    harness.run_steps(3);
+    assert!(harness.query_by_label("0:12 / 0:30").is_some());
+    assert!(
+        harness
+            .get_by_role_and_label(Role::Button, "Save")
+            .accesskit_node()
+            .is_disabled()
+    );
+    harness.get_by_role_and_label(Role::Button, "Stop").click();
+    harness.run_steps(2);
+    assert!(!mic.on.get());
+    converted(&mut harness)?;
+    assert_eq!(chip(&harness, "Recording · 0:01"), Some((true, true)));
+    // Again, it stops by itself at 29.5 seconds.
+    harness
+        .get_by_role_and_label(Role::Button, "Record")
+        .click();
+    harness.run_steps(2);
+    mic.ms.set(29_500);
+    harness.run_steps(2);
+    assert!(!mic.on.get());
+    converted(&mut harness)?;
+    assert_eq!(chip(&harness, "Recording · 0:01"), Some((true, true)));
+    click(&mut harness, "Save")?;
+    let saved = Routines::new(&store).by_id(&id)?.ok_or("the Routine")?;
+    let own = saved.own_sound.ok_or("an own sound")?;
+    assert_eq!(own.name, None);
+    assert!(own.ms.is_some_and(|ms| (1000..1100).contains(&ms)));
+    // The editor closed while it records: the microphone stops, and the
+    // sound saved stays.
+    harness.state_mut().open_routine(&id);
+    harness.run();
+    harness
+        .get_by_role_and_label(Role::Button, "Record")
+        .click();
+    harness.run_steps(2);
+    assert!(mic.on.get());
+    harness
+        .get_all_by_role_and_label(Role::Button, "Cancel")
+        .last()
+        .ok_or("Cancel")?
+        .click();
+    harness.run_steps(3);
+    assert!(!mic.on.get());
+    assert!(harness.state().routine_editor().is_none());
+    let after = Routines::new(&store).by_id(&id)?.ok_or("the Routine")?;
+    assert_eq!(after.own_sound.map(|o| o.hash), Some(own.hash));
+    Ok(())
+}
+
+#[test]
+fn in_a_shared_area_its_own_sound_says_everyone_hears_it_and_a_member_cannot_change_it()
+-> TestResult {
+    const SHARED: &str =
+        "Everyone in this Shared Area hears this sound, and it syncs to their Devices.";
+    let m4a = own_m4a();
+    let (ann, ben, id) = shared_with(Some(&m4a))?;
+    // Ann, its Owner, may pick and record; the line is under her sound.
+    let ann = Arc::new(ann);
+    let mut harness = window(&ann);
+    harness.state_mut().open_routine(&id);
+    harness.run();
+    assert_eq!(chip(&harness, "Pills.m4a · 0:01"), Some((true, true)));
+    assert!(harness.query_by_label(SHARED).is_some());
+    assert!(
+        harness
+            .query_by_role_and_label(Role::Button, "Pick a file…")
+            .is_some()
+    );
+    // Bell picked, the line goes.
+    pick_sound(&mut harness, "Bell");
+    assert!(harness.query_by_label(SHARED).is_none());
+    // Ben, a Member, sees it and the line, without changing it.
+    let ben = Arc::new(ben);
+    let mut harness = window(&ben);
+    let ringer = oldbrainfix_gui::ring::RecordingRinger::default();
+    harness.state_mut().set_ringer(Box::new(ringer.clone()));
+    harness.state_mut().open_routine(&id);
+    harness.run();
+    assert!(harness.state().routine_editor().is_some_and(|e| e.locked()));
+    assert_eq!(chip(&harness, "Pills.m4a · 0:01"), Some((true, false)));
+    assert!(harness.query_by_label(SHARED).is_some());
+    assert!(
+        harness
+            .query_by_role_and_label(Role::Button, "Pick a file…")
+            .is_none()
+    );
+    assert!(
+        harness
+            .query_by_role_and_label(Role::Button, "Record")
+            .is_none()
+    );
+    // Listen plays the own chime while its bytes have not come, then
+    // the sound.
+    let hash = Routines::new(&ben)
+        .by_id(&id)?
+        .and_then(|r| r.own_sound)
+        .ok_or("an own sound")?
+        .hash;
+    assert!(!ben.has_blob("sound", &hash));
+    click(&mut harness, "Listen")?;
+    assert_eq!(ringer.take(), [oldbrainfix_gui::ring::OWN_SOUND.to_vec()]);
+    ben.put_sound(&m4a)?;
+    click(&mut harness, "Listen")?;
+    assert_eq!(ringer.take(), [m4a]);
+    click(&mut harness, "Save")?;
+    let saved = Routines::new(&ben).by_id(&id)?.ok_or("the Routine")?;
+    assert_eq!(saved.sound, Some(format!("own:{hash}")));
     Ok(())
 }

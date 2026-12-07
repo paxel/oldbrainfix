@@ -1333,6 +1333,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ringSoundUrgent => 'Urgent';
 
   @override
+  String get ringOwnSound => 'Own sound';
+
+  @override
+  String get ringOwnRecording => 'Recording';
+
+  @override
+  String get ringOwnPick => 'Pick a file…';
+
+  @override
+  String get ringOwnRecord => 'Record';
+
+  @override
+  String get ringOwnStop => 'Stop';
+
+  @override
+  String ringOwnTooLong(String length) {
+    return 'This sound lasts $length. A sound of your own must be under 30 seconds.';
+  }
+
+  @override
+  String get ringOwnNoSound =>
+      'This file holds no sound Old Brain Fix can play.';
+
+  @override
+  String get ringOwnNoMicrophone => 'No microphone to record with.';
+
+  @override
+  String get ringOwnShared =>
+      'Everyone in this Shared Area hears this sound, and it syncs to their Devices.';
+
+  @override
+  String get ringOwnIphone =>
+      'This iPhone still rings with its own notification sound.';
+
+  @override
   String get nudgeHeading => 'Remind me to sort it in';
 
   @override
@@ -7834,6 +7869,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotRoutineRing =>
       'The sound it rings with on Android and the desktop; iPhones keep theirs for now.';
+
+  @override
+  String get spotRoutineOwnSound =>
+      'A sound file or recording under 30 seconds for this Routine to ring with.';
 
   @override
   String get spotRoutineSave =>

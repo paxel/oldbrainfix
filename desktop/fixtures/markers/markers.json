@@ -4,6 +4,8 @@
     "routine:ring-empty",
     "routine:ring-later",
     "routine:ring-one",
+    "routine:ring-own",
+    "routine:ring-own-bad",
     "routine:ring-unknown",
     "routine:version-one"
   ],
@@ -38,6 +40,8 @@
     "routine:ring-empty": false,
     "routine:ring-later": false,
     "routine:ring-one": false,
+    "routine:ring-own": false,
+    "routine:ring-own-bad": false,
     "routine:ring-unknown": false,
     "routine:version-one": false
   },
@@ -69,6 +73,20 @@
       "escalation": null,
       "ringNewer": false,
       "isNewer": false
+    },
+    "routine:ring-own": {
+      "sound": "own:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "renagMinutes": null,
+      "escalation": null,
+      "ringNewer": false,
+      "isNewer": false
+    },
+    "routine:ring-own-bad": {
+      "sound": null,
+      "renagMinutes": null,
+      "escalation": null,
+      "ringNewer": true,
+      "isNewer": true
     },
     "routine:ring-unknown": {
       "sound": null,

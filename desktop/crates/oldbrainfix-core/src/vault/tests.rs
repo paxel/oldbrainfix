@@ -565,6 +565,91 @@ fn a_routines_ring_is_a_property_and_comes_back() -> TestResult {
     Ok(())
 }
 
+#[test]
+fn a_routines_sound_of_ones_own_goes_beside_the_attachments_and_comes_back() -> TestResult {
+    let time = clock(at(1, 8));
+    let old = device(&time, 1)?;
+    let routines = Routines::new(&old);
+    let pills = Notes::new(&old).capture("Pills", None, None)?;
+    let morning = routines.spawn(&pills.id, &daily(1, Some((8, 0)), Some("FREQ=DAILY"))?)?;
+    let evening = routines.spawn(&pills.id, &daily(1, Some((20, 0)), Some("FREQ=DAILY"))?)?;
+    let sound = b"\0\0\0\x18ftypM4A \0\0\0\0pills".to_vec();
+    routines.set_own_sound(&morning.id, &sound, Some("Pills.m4a"), 4000)?;
+    routines.set_own_sound(&evening.id, &sound, None, 4000)?;
+    let hash = hex::encode(<sha2::Sha256 as sha2::Digest>::digest(&sound));
+    let dir = tempfile::tempdir()?;
+    let exported = export_of(&old, dir.path())?;
+    let files = walk(&exported.folder);
+    let m4a: Vec<_> = files
+        .iter()
+        .filter(|p| p.extension().is_some_and(|e| e == "m4a"))
+        .collect();
+    let [m4a] = m4a.as_slice() else {
+        return Err(format!("one sound file: {files:?}").into());
+    };
+    assert_eq!(std::fs::read(m4a)?, sound);
+    let name = m4a.file_name().and_then(|n| n.to_str()).ok_or("a name")?;
+    assert_eq!(name, format!("sound-{}.m4a", &hash[..12]));
+    assert_eq!(
+        m4a.parent().and_then(|p| p.file_name()),
+        Some(std::ffi::OsStr::new(ATTACHMENTS))
+    );
+    let file = files
+        .iter()
+        .find(|p| p.extension().is_some_and(|e| e == "md"))
+        .ok_or("the Note's file")?;
+    let written = std::fs::read_to_string(file)?;
+    assert!(
+        written.contains(&format!("\"sound\": \"own:{hash}\"")),
+        "{written}"
+    );
+    assert!(
+        written.contains(&format!("attachments/{name}")),
+        "{written}"
+    );
+    let new = rebuilt(&exported.folder, 2)?;
+    let mut back = Routines::new(&new).all()?;
+    back.sort_by_key(|r| r.schedule.times.first().map(|t| t.hour));
+    let own: Vec<_> = back.into_iter().map(|r| r.own_sound).collect();
+    let read = |name: Option<&str>| {
+        Some(crate::routines::OwnSound {
+            hash: hash.clone(),
+            name: name.map(str::to_string),
+            ms: Some(4000),
+        })
+    };
+    assert_eq!(own, [read(Some("Pills.m4a")), read(None)]);
+    assert_eq!(new.sound(&hash), Some(sound.clone()));
+    assert!(new.missing_blobs()?.is_empty());
+    // A file changed in the vault comes back as it is now.
+    let other = b"\0\0\0\x18ftypM4A \0\0\0\0drops".to_vec();
+    std::fs::write(m4a, &other)?;
+    let changed = rebuilt(&exported.folder, 3)?;
+    let now = hex::encode(<sha2::Sha256 as sha2::Digest>::digest(&other));
+    for r in Routines::new(&changed).all()? {
+        assert_eq!(r.sound, Some(format!("own:{now}")));
+    }
+    assert_eq!(changed.sound(&now), Some(other));
+    // One not found, or no sound file, comes back as no sound at all.
+    for (bytes, seed) in [(None, 4), (Some(b"RIFF\0\0\0\0WAVE".to_vec()), 5)] {
+        match bytes {
+            Some(bytes) => std::fs::write(m4a, bytes)?,
+            None => std::fs::remove_file(m4a)?,
+        }
+        let lost = device(&clock(at(9, 12)), seed)?;
+        let made = rebuild(&lost, &exported.folder, "From the vault", &|_, _| {})?;
+        assert_eq!(made.missing, 2);
+        for r in Routines::new(&lost).all()? {
+            assert_eq!((r.sound, r.own_sound, r.ring_newer), (None, None, false));
+        }
+        assert!(
+            lost.fields_with_prefix(routine_keys::SOUND_FILE_PREFIX)?
+                .is_empty()
+        );
+    }
+    Ok(())
+}
+
 /// Every file under `dir`.
 fn walk(dir: &Path) -> Vec<std::path::PathBuf> {
     let mut out = Vec::new();

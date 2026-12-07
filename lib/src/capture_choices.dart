@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 /// The Note being captured as an editor opened from a capture screen
@@ -46,6 +48,10 @@ class ScheduleChoice {
   /// own.
   final String? sound;
 
+  /// A sound of one's own picked or recorded for it (obf-1258), rung in
+  /// place of [sound].
+  final OwnSoundChoice? ownSound;
+
   const ScheduleChoice(
     this.schedule, {
     this.renag,
@@ -53,6 +59,7 @@ class ScheduleChoice {
     this.session,
     this.headsUps = const [],
     this.sound,
+    this.ownSound,
   });
 
   /// Spawns it from the Note [noteId] in [store]; the Routine's id.
@@ -67,10 +74,30 @@ class ScheduleChoice {
         : spawnSession(store, noteId, schedule, session);
     routines.setRenag(id, renag);
     routines.setEscalation(id, escalation);
-    routines.setSound(id, sound);
+    switch (ownSound) {
+      case final own?:
+        own.set(routines, id);
+      case null:
+        routines.setSound(id, sound);
+    }
     if (headsUps.isNotEmpty) routines.setHeadsUps(id, headsUps);
     return id;
   }
+}
+
+/// A sound of one's own made in the Routine editor (obf-1258), not
+/// stored yet: the `.m4a`, how long it lasts and the name of the file
+/// picked (null for a recording).
+class OwnSoundChoice {
+  final Uint8List bytes;
+  final int ms;
+  final String? name;
+
+  const OwnSoundChoice(this.bytes, {required this.ms, this.name});
+
+  /// Gives the Routine [id] this sound to ring with.
+  void set(Routines routines, String id) =>
+      routines.setOwnSound(id, bytes, name: name, ms: ms);
 }
 
 /// Spawns the Session [choice] from the Note [noteId] on [schedule]; its

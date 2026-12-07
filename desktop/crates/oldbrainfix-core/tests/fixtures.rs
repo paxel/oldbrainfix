@@ -52,7 +52,7 @@ use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 50] = [
+const SCENARIOS: [&str; 51] = [
     "account-categories",
     "account-statements",
     "accounts",
@@ -85,6 +85,7 @@ const SCENARIOS: [&str; 50] = [
     "merge-kinds",
     "not-today",
     "notes",
+    "own-sounds",
     "parts",
     "passwords",
     "person-cards",
@@ -1667,6 +1668,17 @@ fn write_markers(store: &Store) -> Built {
             (routine_keys::RING_VERSION, "1"),
         ]),
     )?;
+    // A sound of one's own named by a hash of upper-case hex is of a later
+    // Ring; a well-formed one is not, bytes or none (obf-1258).
+    for (id, hex) in [
+        ("routine:ring-own-bad", "0123456789ABCDEF"),
+        ("routine:ring-own", "0123456789abcdef"),
+    ] {
+        let sound = format!("own:{}", hex.repeat(4));
+        let mut fields: Vec<(&str, &str)> = ring(&[]);
+        fields.push((routine_keys::SOUND, &sound));
+        later(id, &pills.id, &fields)?;
+    }
     Ok(())
 }
 
@@ -5949,7 +5961,7 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 50] = [
+    let writers: [(&str, Writer); 51] = [
         ("account-categories", write_account_categories),
         ("account-statements", write_account_statements),
         ("accounts", write_accounts),
@@ -5982,6 +5994,7 @@ fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResu
         ("merge-kinds", write_merge_kinds),
         ("not-today", write_not_today),
         ("notes", write_notes),
+        ("own-sounds", write_own_sounds),
         ("parts", write_parts),
         ("passwords", write_passwords),
         ("person-cards", write_person_cards),
@@ -7543,6 +7556,225 @@ fn rings_come_to_what_the_dart_core_says() -> TestResult {
         assert_eq!(json!(alarms), check["alarms"], "{now}");
     }
     Ok(())
+}
+
+/// The bytes of an `.m4a` as a sound of one's own holds them, as the
+/// generator's `_ownSound` (obf-1258).
+fn own_sound(tail: &str) -> Vec<u8> {
+    let mut bytes = vec![0, 0, 0, 0x18];
+    bytes.extend_from_slice(b"ftypM4A ");
+    bytes.extend_from_slice(&[0, 0, 0, 0]);
+    bytes.extend_from_slice(tail.as_bytes());
+    bytes
+}
+
+/// The generator's `own-sounds` scenario (obf-1258).
+fn write_own_sounds(store: &Store) -> Built {
+    use oldbrainfix_core::AreaRole;
+    use oldbrainfix_core::routines::keys as routine_keys;
+    use oldbrainfix_core::signing::device_id_from_key;
+    let routines = Routines::new(store);
+    let at_hour = |hour: u32| schedule(Day::new(2026, 1, 1), &[at(hour, 0)?], Some("FREQ=DAILY"));
+    let pills = routines.create("Take the pills", &at_hour(8)?)?.id;
+    routines.set_own_sound(
+        &pills,
+        &own_sound("pills"),
+        Some("C:\\x\\Pills\u{202E}.m4a"),
+        4000,
+    )?;
+    routines.set_own_sound(&pills, &own_sound("pills"), None, 1)?;
+    let door = routines.create("Lock the door", &at_hour(21)?)?.id;
+    routines.set_own_sound(&door, &own_sound("door"), None, 2500)?;
+    routines.set_own_sound(&door, &own_sound("door, picked"), Some("Door.m4a"), 29999)?;
+    let walk = routines.create("Walk", &at_hour(10)?)?.id;
+    routines.set_own_sound(&walk, &own_sound("walk"), None, 1000)?;
+    routines.set_sound(&walk, Some("bell"))?;
+    let water = routines.create("Water the plants", &at_hour(18)?)?.id;
+    routines.set_own_sound(&water, &own_sound("pills"), None, 4000)?;
+    routines.set_sound(&water, None)?;
+    // As a later version writes it, its bytes never here.
+    let odd = routines.create("Stretch", &at_hour(9)?)?.id;
+    let hash = "e".repeat(64);
+    store.append(
+        &odd,
+        &routine_keys::sound_file(&hash),
+        Some(r#"{"ms":3.5,"name":"/x/../y\u0007z.m4a "}"#),
+        None,
+    )?;
+    store.append(
+        &odd,
+        routine_keys::SOUND,
+        Some(&format!("{}{hash}", routine_keys::OWN_SOUND_PREFIX)),
+        None,
+    )?;
+    let family = store.share(&Places::new(store).add_area("Family")?.id)?;
+    let ben = device_id_from_key(&restored_key().public_key());
+    store.invite(&family, &ben, AreaRole::Member, &ben)?;
+    let note = Notes::new(store)
+        .capture("Feed the cat", Some(&family), None)?
+        .id;
+    let cat = routines.spawn(&note, &at_hour(7)?)?.id;
+    routines.set_own_sound(&cat, &own_sound("cat"), Some("Cat.m4a"), 2000)?;
+    Ok(())
+}
+
+/// Each Routine of `store` read as the generator's `_ownSounds` reads it.
+fn own_sounds_read(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
+    let mut ids = store.entities_of_type("routine")?;
+    ids.sort();
+    let mut read = Vec::new();
+    for id in &ids {
+        if let Some(r) = Routines::new(store).by_id(id)? {
+            read.push(json!({
+                "id": r.id,
+                "sound": r.sound,
+                "ownSound": r.own_sound.map(|o| json!({
+                    "hash": o.hash,
+                    "name": o.name,
+                    "ms": o.ms,
+                })),
+                "ringNewer": r.ring_newer,
+            }));
+        }
+    }
+    Ok(json!(read))
+}
+
+/// The sounds each Routine of `store` names over the whole plan, as first
+/// named.
+fn own_sounds_planned(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
+    let plan = Alarms::new(store).plan(&berlin)?;
+    let mut ids = store.entities_of_type("routine")?;
+    ids.sort();
+    let mut sounds = serde_json::Map::new();
+    for id in &ids {
+        let mut named: Vec<Option<String>> = Vec::new();
+        for a in plan.iter().filter(|a| &a.routine_id == id) {
+            if !named.contains(&a.sound) {
+                named.push(a.sound.clone());
+            }
+        }
+        sounds.insert(id.clone(), json!(named));
+    }
+    Ok(Value::Object(sounds))
+}
+
+fn own_sounds_blobs(store: &Store, expected: &Value, side: &str) -> TestResult {
+    assert_eq!(json!(store.missing_blobs()?), expected["missing"], "{side}");
+    assert_eq!(json!(store.removed_blobs()?), expected["removed"], "{side}");
+    Ok(())
+}
+
+#[test]
+fn sounds_of_ones_own_come_to_what_the_dart_core_says() -> TestResult {
+    use oldbrainfix_core::PairedDevice;
+    use oldbrainfix_core::routines::{OwnSound, own_sound_of};
+    let dir = fixtures().join("own-sounds");
+    let expected = read_json(&dir.join("own_sounds.json"))?;
+    let read_at = read_json(&dir.join("expected.json"))?;
+    let now = read_at["now"].as_str().ok_or("now")?;
+    // With the bytes the generator kept, as its store held them.
+    let with = load("own-sounds", now)?;
+    let mut kept = Vec::new();
+    for file in std::fs::read_dir(dir.join("sounds"))? {
+        let path = file?.path();
+        let hash = with.put_sound(&std::fs::read(&path)?)?;
+        assert_eq!(path.file_name().and_then(|n| n.to_str()), Some(&*hash));
+        kept.push(hash);
+    }
+    assert_eq!(kept.len(), 3);
+    assert_eq!(own_sounds_read(&with)?, expected["routines"]);
+    assert_eq!(own_sounds_planned(&with)?, expected["with"]["planned"]);
+    own_sounds_blobs(&with, &expected["with"], "with the bytes")?;
+    // The store written here keeps the same bytes, and only those.
+    let writer = writer_store()?;
+    write_own_sounds(&writer)?;
+    for hash in &kept {
+        assert_eq!(writer.sound(hash), with.sound(hash), "{hash}");
+    }
+    assert_eq!(json!(writer.missing_blobs()?), expected["with"]["missing"]);
+    for removed in expected["with"]["removed"].as_array().ok_or("removed")? {
+        let hash = removed
+            .as_str()
+            .ok_or("a ref")?
+            .trim_start_matches("sound/");
+        assert_eq!(writer.sound(hash), None, "{hash}");
+    }
+    // Without them, as on a Device they have not reached: the chime.
+    let without = load("own-sounds", now)?;
+    assert_eq!(
+        own_sounds_planned(&without)?,
+        expected["without"]["planned"]
+    );
+    own_sounds_blobs(&without, &expected["without"], "without the bytes")?;
+    let pairs = expected["ownSoundOf"].as_array().ok_or("ownSoundOf")?;
+    assert!(pairs.len() > 8);
+    for pair in pairs {
+        let named = pair[0].as_str();
+        assert_eq!(json!(own_sound_of(named)), pair[1], "{named:?}");
+    }
+    let carriers = expected["carriers"].as_array().ok_or("carriers")?;
+    assert!(carriers.len() > 20);
+    for pair in carriers {
+        let value = pair[0].as_str();
+        let read = OwnSound::read(&"a".repeat(64), value);
+        assert_eq!(
+            json!({"name": read.name, "ms": read.ms, "value": read.value()}),
+            pair[1],
+            "{value:?}"
+        );
+    }
+
+    // With the entries from elsewhere: the chime the writer's second
+    // Device chose for the door meanwhile, and Ben's sound of his own on
+    // the shared Routine, which counts for nothing.
+    let at = parse_time("2026-01-03T00:00:00.000Z")?;
+    let reader = Store::in_memory(Box::new(move || at), || Ok(writer_key()))?;
+    reader.set_local_setting("author", "Ada")?;
+    for entry in log("own-sounds")? {
+        reader.insert(&entry)?;
+    }
+    insert_lines(&reader, &dir.join("desk.jsonl"))?;
+    insert_lines(&reader, &dir.join("ben.jsonl"))?;
+    reader.remember_device(&PairedDevice {
+        id: expected["desk"].as_str().ok_or("desk")?.to_string(),
+        name: "Desk".to_string(),
+        fingerprint: String::new(),
+        host: None,
+        port: None,
+        last_sync: parse_time("2026-01-02T12:00:00.000Z")?,
+        shared: false,
+    })?;
+    let ben = expected["ben"].as_str().ok_or("ben")?;
+    assert!(reader.all_entries()?.iter().any(|e| e.device == ben));
+    let before = &expected["before"];
+    assert_eq!(own_sounds_read(&reader)?, before["routines"]);
+    own_sounds_blobs(&reader, before, "before the next change")?;
+    let theirs = std::fs::read_to_string(dir.join("ben.jsonl"))?
+        .lines()
+        .filter_map(|l| serde_json::from_str::<Value>(l).ok())
+        .filter_map(|e| {
+            e["field"]
+                .as_str()?
+                .strip_prefix("sound:")
+                .map(str::to_string)
+        })
+        .next()
+        .ok_or("Ben's sound")?;
+    assert_eq!(
+        json!(reader.knows_blob(&format!("sound/{theirs}"))?),
+        before["knowsTheirs"]
+    );
+    // This Device's next change lets the sound left behind go.
+    let mark = reader.current_seq()?;
+    let door = expected["ids"]["door"].as_str().ok_or("door")?;
+    Routines::new(&reader).set_sound(door, Some("bell"))?;
+    assert_eq!(
+        lines_after(&reader, mark)?,
+        lines_of(&dir.join("next.jsonl"))?
+    );
+    assert_eq!(own_sounds_read(&reader)?, expected["after"]["routines"]);
+    own_sounds_blobs(&reader, &expected["after"], "after the next change")
 }
 
 #[test]
@@ -9355,6 +9587,7 @@ fn bare_routine(id: &str, schedule: Schedule) -> Routine {
         renag: None,
         escalation: None,
         sound: None,
+        own_sound: None,
         ring_newer: false,
         scheduled_at: None,
         trashed: None,

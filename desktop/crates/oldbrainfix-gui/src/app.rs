@@ -193,6 +193,7 @@ use crate::note_history_view;
 use crate::note_steps::{self, LinesKept, See, State, Steps};
 use crate::note_window::{self, Alone, Shown};
 use crate::occurrence_answers::{self, Answer, Answers};
+use crate::own_sound;
 use crate::pack_view::{self, PackAsk};
 use crate::parts_view::{self, PartAsk, Parts};
 use crate::paste;
@@ -205,7 +206,7 @@ use crate::read_text;
 use crate::relations_view::{self, KindAsk};
 use crate::rich_paste;
 use crate::ring::{self, Rung};
-use crate::routine_editor::{Intent, RENAG_CHOICES, RoutineEditor};
+use crate::routine_editor::{Intent, OwnAsk, RENAG_CHOICES, RoutineEditor};
 use crate::running::{self, Abort, Ended, Job, JobId};
 use crate::schedule_text::{agenda_day_text, day_text, occurrence_time, schedule_text};
 use crate::search_aside::{Searching, Work};
@@ -2970,6 +2971,9 @@ pub struct App {
     hotkey_recording: HotkeyRecording,
     /// The microphone, the speakers and the clipboard, where there are.
     recorder: Option<Box<dyn Recorder>>,
+    /// Whether the microphone records a sound of one's own for the
+    /// Routine editor's Ring (obf-1258), not a voice Note.
+    own_recording: bool,
     player: Option<Box<dyn Player>>,
     /// The recording playing, by its hash.
     playing: Option<String>,
@@ -3803,6 +3807,7 @@ impl App {
             hotkey_text: String::new(),
             hotkey_recording: HotkeyRecording::default(),
             recorder: None,
+            own_recording: false,
             player: None,
             playing: None,
             playing_note: None,
@@ -9251,9 +9256,10 @@ impl App {
         self.kick();
     }
 
-    /// Whether a voice recording runs.
+    /// Whether a voice recording runs; not one of a sound of one's own
+    /// for the Routine editor (obf-1258).
     pub fn recording(&self) -> bool {
-        self.recorder.as_ref().is_some_and(|r| r.recording())
+        !self.own_recording && self.recorder.as_ref().is_some_and(|r| r.recording())
     }
 
     /// The text the Notes shown are searched for.
@@ -11119,6 +11125,8 @@ impl App {
             }
             Action::AddToNotePicked(asked) => self.add_to_note_picked(asked)?,
             Action::StopRecording => self.end_recording()?,
+            // Not while it records a sound of one's own (obf-1258).
+            Action::Record if self.own_recording => {}
             Action::Record => {
                 // Onto the Note open in the window's Note dialog (#352),
                 // where this Device may change it.
@@ -12310,6 +12318,17 @@ impl App {
                         ringer.ring(ring::alarm_sound(planned.as_deref()).0);
                     }
                 }
+                // The sound of one's own offered, as an Occurrence rings
+                // it: the own chime where it is missing (obf-1258).
+                Intent::ListenOwn => {
+                    let bytes = self.editor.as_ref().and_then(|e| e.own_bytes(&self.store));
+                    if let Some(ringer) = &self.ringer
+                        && let Ok(mut ringer) = ringer.lock()
+                    {
+                        ringer.ring(ring::own_sound(bytes).0);
+                    }
+                }
+                Intent::OwnSound(asked) => self.own_sound_asked(asked),
                 // The History shows in the list, the editor left.
                 Intent::History(id) => {
                     self.editor = None;
@@ -14238,6 +14257,10 @@ impl App {
     /// is held on the capture field instead, so it is never lost, and the
     /// failure is told.
     fn end_recording(&mut self) -> oldbrainfix_core::Result<()> {
+        // A sound of one's own is the Routine editor's (obf-1258).
+        if self.own_recording {
+            return Ok(());
+        }
         let into = self.recording_into.take();
         self.pause_watch = None;
         let Some(bytes) = self
@@ -14280,6 +14303,80 @@ impl App {
             return;
         }
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(PauseWatch::EVERY));
+    }
+
+    /// What the Routine editor's Ring asks of a sound of one's own
+    /// (obf-1258): the system's dialog for a file, converted beside the
+    /// window; the microphone started, refused where there is none or it
+    /// records a voice Note; or stopped, its recording converted.
+    fn own_sound_asked(&mut self, asked: OwnAsk) {
+        match asked {
+            OwnAsk::Pick => {
+                let picked = (self.sound_picker)(self.t.desk_ring_own_pick());
+                if let (Some(path), Some(editor)) = (picked, &mut self.editor) {
+                    editor.convert_file(path);
+                }
+            }
+            OwnAsk::Record => {
+                let busy =
+                    self.own_recording || self.recorder.as_ref().is_some_and(|r| r.recording());
+                let started = !busy && self.recorder.as_mut().is_some_and(|r| r.start());
+                let Some(editor) = &mut self.editor else {
+                    if started && let Some(recorder) = &mut self.recorder {
+                        drop(recorder.stop());
+                    }
+                    return;
+                };
+                if started {
+                    self.own_recording = true;
+                    editor.set_recording(Some(std::time::Duration::ZERO));
+                } else {
+                    editor.refuse_microphone();
+                }
+            }
+            OwnAsk::Stop => self.stop_own_recording(),
+        }
+    }
+
+    /// Ends the recording of a sound of one's own and hands it to the
+    /// Routine editor to convert, or lets it go with the editor gone.
+    fn stop_own_recording(&mut self) {
+        if !std::mem::take(&mut self.own_recording) {
+            return;
+        }
+        let recorded = self.recorder.as_mut().and_then(|r| r.stop());
+        if let Some(editor) = &mut self.editor {
+            editor.convert_recorded(recorded);
+        }
+    }
+
+    /// Before each frame while a sound of one's own records (obf-1258):
+    /// the editor told how long it runs, and the recording stopped at
+    /// [`own_sound::RECORD_LIMIT`], when the microphone ended it, or
+    /// with the editor gone, so the microphone never stays on.
+    fn watch_own_recording(&mut self, ctx: &egui::Context) {
+        if !self.own_recording {
+            return;
+        }
+        let elapsed = self
+            .recorder
+            .as_ref()
+            .filter(|r| r.recording())
+            .map(|r| r.elapsed());
+        match (elapsed, &mut self.editor) {
+            (Some(elapsed), Some(editor)) if elapsed < own_sound::RECORD_LIMIT => {
+                editor.set_recording(Some(elapsed));
+                // The time on every half second, the limit not missed by
+                // more than a quarter.
+                let left = own_sound::RECORD_LIMIT - elapsed;
+                let wait = left.clamp(
+                    std::time::Duration::from_millis(250),
+                    std::time::Duration::from_millis(500),
+                );
+                ctx.request_repaint_after(wait);
+            }
+            _ => self.stop_own_recording(),
+        }
     }
 
     /// Ends a recording into a Note no longer open in the Note dialog
@@ -20968,6 +21065,16 @@ impl App {
     /// page save a change that can be saved and ask about one that can't;
     /// the field page, and Cancel on any, close without saving.
     fn editor_dialog(&mut self, ctx: &egui::Context, tones: Tones, actions: &mut Vec<Action>) {
+        self.watch_own_recording(ctx);
+        if let Some(editor) = &mut self.editor
+            && editor.shared().is_none()
+        {
+            let area = editor
+                .area_entity()
+                .and_then(|entity| self.store.area_of(entity).ok().flatten());
+            let shared = area.is_some_and(|area| self.store.is_shared(&area).unwrap_or(false));
+            editor.set_shared(shared);
+        }
         if self.editor.is_none() && self.tally_form.is_none() {
             return;
         }
@@ -22472,10 +22579,12 @@ impl App {
         // dialog, as a Note's own window only borrows the microphone
         // while it draws (#287).
         let alone = self.alone.is_some();
+        // A sound of one's own recording is the Routine editor's
+        // (obf-1258), no voice Note's.
         let recording = self
             .recorder
             .as_ref()
-            .filter(|r| r.recording())
+            .filter(|r| r.recording() && !self.own_recording)
             .map(|r| r.elapsed());
         let has_recorder = self.recorder.is_some() && !alone;
         let has_clipboard = self.clipboard.is_some();

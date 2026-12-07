@@ -302,6 +302,9 @@ pub struct Store {
     audio: Box<dyn Blobs>,
     /// The files attached to Notes (ADR 0047), kept as they are.
     files: Box<dyn Blobs>,
+    /// The sounds of one's own of Routines (obf-1258, ADR 0086), kept as
+    /// they are.
+    sounds: Box<dyn Blobs>,
     /// What the roles of the Shared Areas allow, worked out after every
     /// change ([`Store::judged`]).
     judged: Mutex<Option<Judgement>>,
@@ -361,8 +364,9 @@ impl Store {
         let photos = Box::new(FileBlobs::new(dir.join("photos"))?);
         let audio = Box::new(FileBlobs::new(dir.join("audio"))?);
         let files = Box::new(FileBlobs::new(dir.join("files"))?);
+        let sounds = Box::new(FileBlobs::new(dir.join("sounds"))?);
         let pending = Box::new(FilePendingFiles::new(dir.join("pending")));
-        Self::init(db, clock, new_key, [photos, audio, files], pending)
+        Self::init(db, clock, new_key, [photos, audio, files, sounds], pending)
     }
 
     /// Opens a throwaway in-memory store (tests).
@@ -370,12 +374,13 @@ impl Store {
         let photos = Box::<MemoryBlobs>::default();
         let audio = Box::<MemoryBlobs>::default();
         let files = Box::<MemoryBlobs>::default();
+        let sounds = Box::<MemoryBlobs>::default();
         let pending = Box::<MemoryPendingFiles>::default();
         Self::init(
             Connection::open_in_memory()?,
             clock,
             new_key,
-            [photos, audio, files],
+            [photos, audio, files, sounds],
             pending,
         )
     }
@@ -384,7 +389,7 @@ impl Store {
         db: Connection,
         clock: Clock,
         new_key: impl FnOnce() -> Result<SigningKey>,
-        [photos, audio, files]: [Box<dyn Blobs>; 3],
+        [photos, audio, files, sounds]: [Box<dyn Blobs>; 4],
         pending_files: Box<dyn PendingFiles>,
     ) -> Result<Store> {
         // Read before anything is written: a database of a newer version
@@ -408,6 +413,7 @@ impl Store {
             photos,
             audio,
             files,
+            sounds,
             judged: Mutex::new(None),
             generation: std::sync::atomic::AtomicU64::new(0),
             worked_out: Mutex::new(WorkedOut::default()),
@@ -875,23 +881,43 @@ impl Store {
         self.files.get(hash)
     }
 
-    /// The blobs of `kind`: `photo`, `audio` or `file`.
+    // ------------------------------------------------------------ sounds
+
+    /// Keeps the bytes of a Routine's sound of one's own as they are and
+    /// returns the hash they are kept under (obf-1258, ADR 0086). The
+    /// same sound twice is kept once.
+    pub fn put_sound(&self, bytes: &[u8]) -> Result<String> {
+        self.refuse_while_drafting()?;
+        let hash = hex::encode(Sha256::digest(bytes));
+        self.sounds.put(&hash, bytes)?;
+        Ok(hash)
+    }
+
+    /// The bytes of the sound of one's own `hash`, or `None` when they
+    /// are not here.
+    pub fn sound(&self, hash: &str) -> Option<Vec<u8>> {
+        self.sounds.get(hash)
+    }
+
+    /// The blobs of `kind`: `photo`, `audio`, `file` or `sound`.
     fn blobs_of(&self, kind: &str) -> Option<&dyn Blobs> {
         match kind {
             "photo" => Some(self.photos.as_ref()),
             "audio" => Some(self.audio.as_ref()),
             "file" => Some(self.files.as_ref()),
+            "sound" => Some(self.sounds.as_ref()),
             _ => None,
         }
     }
 
-    /// Whether the bytes of the `kind` (`photo`, `audio` or `file`) blob
-    /// `hash` are here, without reading them.
+    /// Whether the bytes of the `kind` (`photo`, `audio`, `file` or
+    /// `sound`) blob `hash` are here, without reading them.
     pub fn has_blob(&self, kind: &str, hash: &str) -> bool {
         self.blobs_of(kind).is_some_and(|b| b.has(hash))
     }
 
-    /// The bytes of the `kind` (`photo`, `audio` or `file`) blob `hash`.
+    /// The bytes of the `kind` (`photo`, `audio`, `file` or `sound`) blob
+    /// `hash`.
     pub fn blob(&self, kind: &str, hash: &str) -> Option<Vec<u8>> {
         self.blobs_of(kind)?.get(hash)
     }

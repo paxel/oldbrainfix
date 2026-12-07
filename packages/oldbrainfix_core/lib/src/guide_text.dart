@@ -536,6 +536,28 @@ const guideJson = r'''
      ]
     },
     {
+     "box": "ring-with-your-own-sound",
+     "lines": [
+      "## Ring with your own sound (oldbrainfix://guide/routines-and-agenda#ring-with-your-own-sound)",
+      "Let a Routine ring with a sound file or a recording of yours.",
+      "Phone:",
+      "1. Tap ⋮ on the Routine on the Agenda ▸ Edit schedule.",
+      "2. Tap Ring.",
+      "3. Tap Pick a file… or Record.",
+      "4. Tap Listen to hear it.",
+      "5. Tap Save.",
+      "Desktop:",
+      "1. Click ⋮ on the Routine on the Agenda ▸ Edit schedule.",
+      "2. Under Ring, click Pick a file… or Record.",
+      "3. Click Listen to hear it.",
+      "4. Click Save.",
+      "More details:",
+      "The sound must be under 30 seconds. A longer file is refused with its length, and a recording stops by itself just before 30 seconds; Stop ends it earlier. The sound shows among the others by its file's name or as Recording, with its length.",
+      "The Device that picks or records it keeps it as AAC in an .m4a file, without the file's tags. It syncs with the Routine as a Note's photo does, to your own Devices and, in a Shared Area, to everyone there, who then hear it too; it is in your Backups. The AI sees only that the Routine has a sound of its own and cannot change it. Until the sound has arrived on a Device, or where it cannot play, that Device rings the Chime.",
+      "On the iPhone you cannot pick or record one yet, and it rings with the iPhone's notification sound."
+     ]
+    },
+    {
      "box": "check-it-off-when-it-rings",
      "lines": [
       "## Check it off when it rings (oldbrainfix://guide/routines-and-agenda#check-it-off-when-it-rings)",
@@ -3240,6 +3262,28 @@ const guideJson = r'''
       "Die Töne kommen mit Old Brain Fix, von sanft bis dringend: Gong, Glocke, Marimba, Puls, Steigende Töne und Dringend. Ton dieses Geräts, die Wahl am Anfang, klingelt mit dem Ton, den jedes Gerät in den Einstellungen unter „Alarme“ hat.",
       "Der Ton gehört zur Routine und wird mit ihr synchronisiert, also klingelt jedes deiner Geräte und jedes in ihrem geteilten Bereich sie mit diesem Ton statt mit seinem eigenen. Ein Gerät mit ausgeschalteten Benachrichtigungen bleibt still, in seiner Ruhezeit zeigt es sie ohne Ton, und eine eskalierte Fälligkeit klingelt mit dem Alarmton des Systems. Den Ton gibt es in Einfach und in Erweitert; in Erweitert hält der Abschnitt auch Erneut erinnern und Eskalation der Routine. Auf dem Desktop ist der Abschnitt im Editor offen, nicht eingeklappt.",
       "Auf dem iPhone gibt es Anhören noch nicht, und seine Fälligkeiten klingeln noch mit dem Benachrichtigungston des iPhones."
+     ]
+    },
+    {
+     "box": "mit-einem-eigenen-ton-klingeln",
+     "lines": [
+      "## Mit einem eigenen Ton klingeln (oldbrainfix://guide/routines-and-agenda#mit-einem-eigenen-ton-klingeln)",
+      "Lass eine Routine mit einer Tondatei oder einer Aufnahme von dir klingeln.",
+      "Handy:",
+      "1. Tippe ⋮ an der Routine auf der Agenda ▸ Plan bearbeiten.",
+      "2. Tippe Klingeln.",
+      "3. Tippe Datei wählen … oder Aufnehmen.",
+      "4. Tippe Anhören, um ihn zu hören.",
+      "5. Tippe Speichern.",
+      "Desktop:",
+      "1. Klicke ⋮ an der Routine auf der Agenda ▸ Plan bearbeiten.",
+      "2. Klicke unter Klingeln Datei wählen … oder Aufnehmen.",
+      "3. Klicke Anhören, um ihn zu hören.",
+      "4. Klicke Speichern.",
+      "Mehr Details:",
+      "Der Ton muss kürzer als 30 Sekunden sein. Eine längere Datei wird mit ihrer Länge abgelehnt, und eine Aufnahme hört kurz vor 30 Sekunden von selbst auf; Stopp beendet sie früher. Der Ton steht bei den anderen unter dem Namen seiner Datei oder als Aufnahme, mit seiner Länge.",
+      "Das Gerät, das ihn wählt oder aufnimmt, speichert ihn als AAC in einer .m4a-Datei, ohne die Angaben der Datei. Er wird mit der Routine synchronisiert wie das Foto einer Notiz, auf deine eigenen Geräte und in einem geteilten Bereich zu allen dort, die ihn dann auch hören; er ist in deinen Sicherungen. Die KI sieht nur, dass die Routine einen eigenen Ton hat, und kann ihn nicht ändern. Bis der Ton auf einem Gerät angekommen ist, oder wo er nicht abgespielt werden kann, klingelt dieses Gerät mit dem Gong.",
+      "Auf dem iPhone kannst du noch keinen wählen oder aufnehmen, und es klingelt mit dem Benachrichtigungston des iPhones."
      ]
     },
     {

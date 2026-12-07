@@ -90,3 +90,7 @@ A vault is a person's own act with the system's folder picker, not something to 
 ## Logins (ADR 0064)
 
 Amended by ADR 0064 (obf-1195): a Login is written as its text alone, its name and description, with no `kind` property, as a Plain Note: no username, address, password, one-time code or passkey goes into a vault, and a rebuild makes a Plain Note of it, until obf-1200 asks whether its secrets go along.
+
+## A sound of one's own (obf-1258)
+
+Amended by obf-1258 (ADR 0086): a Routine's sound of one's own is written as `sound-<first 12 hex digits of its hash>.m4a` beside the Note's attachments, once per file, and the Routine's property `ownSound` holds its hash, name, length and that path; `sound` stays as the log keeps it (`own:<hash>`). A rebuild takes the file back when it lies inside the vault, weighs at most 4 MiB and is an ISO media file, under the hash of what it holds now; a file missing or refused leaves the Routine without a sound of its own.

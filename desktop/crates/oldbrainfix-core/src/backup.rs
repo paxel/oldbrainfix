@@ -897,10 +897,11 @@ fn opened(path: &Path, backup_key: &[u8; KEY_BYTES]) -> Result<(Header, [u8; KEY
     Ok((header, content_key))
 }
 
-/// Whether `bytes` are the `kind` blob `hash`: a photo, a recording or
-/// an attached file whose SHA-256 is `hash`.
+/// Whether `bytes` are the `kind` blob `hash`: a photo, a recording, an
+/// attached file or a sound of one's own (obf-1258) whose SHA-256 is
+/// `hash`.
 fn is_blob(kind: &str, hash: &str, bytes: &[u8]) -> bool {
-    matches!(kind, "photo" | "audio" | "file") && hex::encode(Sha256::digest(bytes)) == hash
+    BLOB_KINDS.iter().any(|(k, _)| *k == kind) && hex::encode(Sha256::digest(bytes)) == hash
 }
 
 /// What a blob read from a Backup is handed to: its kind, its hash and

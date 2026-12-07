@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
 import 'package:meta/meta.dart';
 
 import 'checklists.dart';
@@ -9,6 +13,7 @@ import 'schedule.dart';
 import 'sessions.dart';
 import 'shared_areas.dart';
 import 'store.dart';
+import 'sync.dart';
 
 /// Field keys of a Routine.
 abstract final class RoutineKeys {
@@ -64,15 +69,29 @@ abstract final class RoutineKeys {
   /// Escalation is off.
   static const escalation = 'escalation';
 
-  /// The shipped sound the Routine rings with on every Device, by its
-  /// name, one of [shippedSounds] (obf-1256, ADR 0086); absent or null
-  /// when each Device rings its own.
+  /// What the Routine rings with on every Device: a shipped sound by its
+  /// name, one of [shippedSounds] (obf-1256, ADR 0086), or a sound of
+  /// one's own, [ownSoundPrefix] and the hash of its bytes (obf-1258);
+  /// absent or null when each Device rings its own.
   static const sound = 'sound';
+
+  /// What [sound] starts with when it names a sound of one's own, 64
+  /// lowercase hex digits after it: the SHA-256 of its bytes (obf-1258).
+  static const ownSoundPrefix = 'own:';
+
+  /// The field holding a sound of one's own, its hash after the prefix
+  /// (obf-1258, ADR 0086): what the Device that made it wrote down, as
+  /// [OwnSound.value]. Its bytes are the blob [ownSoundKind] of that
+  /// hash; null lets them go (ADR 0020).
+  static String soundFile(String hash) => '$soundFilePrefix$hash';
+
+  static const soundFilePrefix = 'sound:';
 
   /// The version of the Ring's structure: which Ring fields the Routine
   /// holds and what they mean (ADR 0034). Version 1 holds [sound],
-  /// [renag] and [escalation] (obf-1257); it is the default and never
-  /// written, so it is absent.
+  /// [renag] and [escalation] (obf-1257), and the sounds of one's own of
+  /// [soundFile] (obf-1258); it is the default and never written, so it
+  /// is absent.
   static const ringVersion = 'ringVersion';
 
   /// When the Routine was moved to the trash; absent while it is not
@@ -98,6 +117,116 @@ abstract final class RoutineKeys {
 /// is the app's own alarm sound, the others are synthesized beside it by
 /// `tool/alarm_sound.py`.
 const shippedSounds = ['chime', 'bell', 'marimba', 'pulse', 'rising', 'urgent'];
+
+/// The kind of blob a sound of one's own is kept as, `sound/<hash>`
+/// (obf-1258, ADR 0086): AAC in `.m4a`, synced, backed up and let go as a
+/// Note's photo is.
+const ownSoundKind = 'sound';
+
+/// How long a sound of one's own lasts at most, in milliseconds: it must
+/// be under it (obf-1258).
+const ownSoundMaxMs = 30000;
+
+/// The most bytes a sound of one's own may weigh (obf-1258): 4 MiB, far
+/// more than 30 seconds of AAC take.
+const ownSoundMaxBytes = 4 << 20;
+
+/// The hash a sound of one's own [sound] names, as a Routine's
+/// [RoutineKeys.sound] or a [PlannedAlarm.sound] holds it:
+/// [RoutineKeys.ownSoundPrefix] and 64 lowercase hex digits (obf-1258).
+/// Null for anything else, a shipped sound and a malformed one included.
+String? ownSoundOf(String? sound) {
+  const prefix = RoutineKeys.ownSoundPrefix;
+  if (sound == null ||
+      sound.length != prefix.length + 64 ||
+      !sound.startsWith(prefix)) {
+    return null;
+  }
+  final hash = sound.substring(prefix.length);
+  final hex = hash.codeUnits.every(
+    (c) => (c >= 0x30 && c <= 0x39) || (c >= 0x61 && c <= 0x66),
+  );
+  return hex ? hash : null;
+}
+
+/// Whether [bytes] are an ISO media file, as an `.m4a` is: `ftyp` at
+/// byte 4 (obf-1258).
+bool isIsoMedia(Uint8List bytes) =>
+    bytes.length >= 8 &&
+    bytes[4] == 0x66 &&
+    bytes[5] == 0x74 &&
+    bytes[6] == 0x79 &&
+    bytes[7] == 0x70;
+
+/// A sound of one's own a Routine rings with (CONTEXT.md, Ring; obf-1258,
+/// ADR 0086): a file picked or a recording made, under 30 seconds, its
+/// bytes the blob [ownSoundKind] of [hash]. [name] and [ms] are what the
+/// Device that made it wrote in its field ([RoutineKeys.soundFile]).
+/// Another person's Device may have written that, so it is read as data
+/// only, as an [Attachment]'s is: a name without folders or control
+/// characters, a length that is a whole number.
+class OwnSound {
+  /// The SHA-256 of its bytes, 64 lowercase hex digits.
+  final String hash;
+
+  /// The name of the file it was picked as ([cleanName]); null for a
+  /// recording, and when none reads.
+  final String? name;
+
+  /// How long it lasts in whole milliseconds; null when that does not
+  /// read.
+  final int? ms;
+
+  const OwnSound({required this.hash, this.name, this.ms});
+
+  /// The sound of one's own [hash] from the [value] of its field, null
+  /// when there is none: whatever does not read is left null, never an
+  /// error.
+  factory OwnSound.read(String hash, String? value) {
+    Object? json;
+    try {
+      json = value == null ? null : jsonDecode(value);
+    } on FormatException {
+      json = null;
+    }
+    final object = json is Map<String, Object?>
+        ? json
+        : const <String, Object?>{};
+    final name = switch (object['name']) {
+      final String n => cleanName(n),
+      _ => '',
+    };
+    return OwnSound(
+      hash: hash,
+      name: name.isEmpty ? null : name,
+      ms: switch (object['ms']) {
+        final int n when n >= 0 && n <= _maxMs => n,
+        _ => null,
+      },
+    );
+  }
+
+  /// The largest length read: what a double holds exactly, so both cores
+  /// read the same.
+  static const _maxMs = 1 << 53;
+
+  /// The value of its field: JSON, keys sorted, [name] and [ms] only
+  /// when there are.
+  String get value => jsonEncode({'ms': ?ms, 'name': ?name});
+
+  @override
+  bool operator ==(Object other) =>
+      other is OwnSound &&
+      other.hash == hash &&
+      other.name == name &&
+      other.ms == ms;
+
+  @override
+  int get hashCode => Object.hash(hash, name, ms);
+
+  @override
+  String toString() => 'OwnSound($hash, $name, $ms)';
+}
 
 /// Where a person's own Heads-ups of a Routine lie (obf-1046, ADR
 /// 0052): the entity `headsups:<routine id>`, outside every Area like an
@@ -212,16 +341,24 @@ class Routine {
   /// alarm with sound (CONTEXT.md, Escalation); null when it is off.
   final int? escalation;
 
-  /// The shipped sound it rings with on every Device in place of the
-  /// Device's own (CONTEXT.md, Ring; obf-1256), one of [shippedSounds];
+  /// The sound it rings with on every Device in place of the Device's
+  /// own (CONTEXT.md, Ring), as stored: a shipped one by its name, one of
+  /// [shippedSounds] (obf-1256), or a sound of one's own,
+  /// [RoutineKeys.ownSoundPrefix] and its hash ([ownSound], obf-1258);
   /// null for none, and for a Ring of a later version ([ringNewer]).
   final String? sound;
 
+  /// The sound of one's own it rings with when [sound] names one, as its
+  /// field reads (obf-1258); null otherwise. Its name and length are null
+  /// while that field is not here.
+  final OwnSound? ownSound;
+
   /// Whether its Ring is of a structure this version does not know (ADR
   /// 0034): a [RoutineKeys.ringVersion] other than absent or `1`, or a
-  /// [RoutineKeys.sound] that is none of [shippedSounds]. It rings with
-  /// the Device's own sound here, its own Re-nag and Escalation as read,
-  /// and nothing here changes any of the three (obf-1257).
+  /// [RoutineKeys.sound] that is none of [shippedSounds] and no
+  /// well-formed sound of one's own ([ownSoundOf]). It rings with the
+  /// Device's own sound here, its own Re-nag and Escalation as read, and
+  /// nothing here changes any of the three (obf-1257).
   final bool ringNewer;
 
   /// When the schedule was last written or the Routine last left the
@@ -260,6 +397,7 @@ class Routine {
     this.renag,
     this.escalation,
     this.sound,
+    this.ownSound,
     this.ringNewer = false,
     this.scheduledAt,
     this.trashed,
@@ -519,7 +657,8 @@ class Routines {
   /// every Device, one of [shippedSounds], or with null back each
   /// Device's own (obf-1256). The same again writes nothing; any other is
   /// refused while its Ring is of a later version ([Routine.ringNewer]),
-  /// and a name that is no shipped sound is refused.
+  /// and a name that is no shipped sound is refused. A sound of one's own
+  /// it rang with is let go ([setOwnSound], obf-1258).
   void setSound(String id, String? sound) {
     final routine = _require(id);
     if (routine.sound == sound) return;
@@ -527,7 +666,71 @@ class Routines {
     if (sound != null && !shippedSounds.contains(sound)) {
       throw ArgumentError.value(sound, 'sound', 'not a shipped sound');
     }
-    store.append(id, RoutineKeys.sound, sound);
+    final letGo = store.batch(() {
+      store.append(id, RoutineKeys.sound, sound);
+      return _letGoOwnSounds(id);
+    });
+    if (letGo) store.dropRemovedBlobs();
+  }
+
+  /// Gives the Routine [id] a sound of one's own to ring with on every
+  /// Device (obf-1258, ADR 0086): [bytes], AAC in `.m4a`, kept as the blob
+  /// [ownSoundKind] of their hash, [ms] long, picked as the file [name]
+  /// or recorded without one. Refused when it lasts [ownSoundMaxMs] or
+  /// longer, weighs more than [ownSoundMaxBytes] or is no ISO media file
+  /// ([isIsoMedia]), and while the Ring is of a later version
+  /// ([Routine.ringNewer]). The sound it rings with already writes
+  /// nothing; every other sound of one's own the Routine held is let go.
+  void setOwnSound(
+    String id,
+    Uint8List bytes, {
+    String? name,
+    required int ms,
+  }) {
+    final routine = _require(id);
+    if (ms < 0 || ms >= ownSoundMaxMs) {
+      throw ArgumentError.value(ms, 'ms', 'not under 30 seconds');
+    }
+    if (bytes.length > ownSoundMaxBytes) {
+      throw ArgumentError.value(bytes.length, 'bytes', 'more than 4 MiB');
+    }
+    if (!isIsoMedia(bytes)) {
+      throw ArgumentError.value(bytes.length, 'bytes', 'no ISO media file');
+    }
+    final hash = sha256.convert(bytes).toString();
+    final sound = '${RoutineKeys.ownSoundPrefix}$hash';
+    if (routine.sound == sound) return;
+    _refuseNewerRing(routine);
+    final kept = name == null ? '' : cleanName(name);
+    store.putSound(bytes);
+    final letGo = store.batch(() {
+      store.append(
+        id,
+        RoutineKeys.soundFile(hash),
+        OwnSound(hash: hash, name: kept.isEmpty ? null : kept, ms: ms).value,
+      );
+      store.append(id, RoutineKeys.sound, sound);
+      return _letGoOwnSounds(id, keep: hash);
+    });
+    if (letGo) store.dropRemovedBlobs();
+  }
+
+  /// Writes null to every field of a sound of one's own the Routine [id]
+  /// holds but the one of [keep], in the order of their names, so its
+  /// bytes go (ADR 0020), also one a concurrent edit on another Device
+  /// left behind; returns whether it wrote any.
+  bool _letGoOwnSounds(String id, {String? keep}) {
+    final held = [
+      for (final MapEntry(:key, :value) in store.currentFields(id).entries)
+        if (key.startsWith(RoutineKeys.soundFilePrefix) &&
+            value != null &&
+            (keep == null || key != RoutineKeys.soundFile(keep)))
+          key,
+    ]..sort();
+    for (final field in held) {
+      store.append(id, field, null);
+    }
+    return held.isNotEmpty;
   }
 
   /// Refuses a change to the Ring of [routine] while it is of a later
@@ -849,6 +1052,8 @@ class Routines {
     final renag = int.tryParse(fields[RoutineKeys.renag] ?? '');
     final escalation = int.tryParse(fields[RoutineKeys.escalation] ?? '');
     final ringNewer = ringIsNewer(fields);
+    final sound = ringNewer ? null : fields[RoutineKeys.sound];
+    final ownHash = ownSoundOf(sound);
     final trashed = fields[RoutineKeys.trashed];
     final skipped = <String, DateTime>{};
     final tomorrow = <String>{};
@@ -880,7 +1085,10 @@ class Routines {
       schedule: schedule,
       renag: renag == null || renag < 1 ? null : Duration(minutes: renag),
       escalation: escalation == null || escalation < 1 ? null : escalation,
-      sound: ringNewer ? null : fields[RoutineKeys.sound],
+      sound: sound,
+      ownSound: ownHash == null
+          ? null
+          : OwnSound.read(ownHash, fields[RoutineKeys.soundFile(ownHash)]),
       ringNewer: ringNewer,
       scheduledAt: scheduledAt,
       trashed: trashed == null ? null : DateTime.parse(trashed),
@@ -949,12 +1157,15 @@ class Routines {
   /// version does not know (ADR 0034, obf-1256): its
   /// [RoutineKeys.ringVersion] anything but absent or `1`, or its
   /// [RoutineKeys.sound] there and none of [shippedSounds], an empty one
-  /// included.
+  /// included, nor a well-formed sound of one's own ([ownSoundOf],
+  /// obf-1258).
   static bool ringIsNewer(Map<String, String?> fields) {
     final version = fields[RoutineKeys.ringVersion];
     if (version != null && version != '1') return true;
     final sound = fields[RoutineKeys.sound];
-    return sound != null && !shippedSounds.contains(sound);
+    return sound != null &&
+        !shippedSounds.contains(sound) &&
+        ownSoundOf(sound) == null;
   }
 
   static bool _knownScheduleVersion(Map<String, String?> fields) =>

@@ -12,6 +12,7 @@ use crate::Result;
 use crate::blocks::wire_kept_from_blocked;
 use crate::entry::{Entry, WireEntry};
 use crate::notes::keys as note_keys;
+use crate::routines::{OWN_SOUND_KIND, keys as routine_keys};
 use crate::signing::{
     ImportReport, KeyRecord, KeyTrust, PinnedKey, entry_bytes_with, verify_signature,
 };
@@ -19,11 +20,14 @@ use crate::store::{Fields, Store};
 
 const KEY_PREFIX: &str = "key:";
 
-/// The blob kinds and the field prefixes naming them.
-pub const BLOB_KINDS: [(&str, &str); 3] = [
+/// The blob kinds and the field prefixes naming them: a Note's photos,
+/// recordings and attached files, and a Routine's sounds of one's own
+/// (obf-1258).
+pub const BLOB_KINDS: [(&str, &str); 4] = [
     ("photo", note_keys::PHOTO_PREFIX),
     ("audio", note_keys::AUDIO_PREFIX),
     ("file", note_keys::FILE_PREFIX),
+    (OWN_SOUND_KIND, routine_keys::SOUND_FILE_PREFIX),
 ];
 
 /// The kind and hash of a blob reference `photo/<hash>`.
@@ -263,8 +267,9 @@ impl Store {
     }
 
     /// The blobs the log refers to whose bytes are not here, as
-    /// `photo/<hash>`, `audio/<hash>` and `file/<hash>`, sorted. A Note
-    /// purged (`refers_to`) wants none of its files back.
+    /// `photo/<hash>`, `audio/<hash>`, `file/<hash>` and `sound/<hash>`,
+    /// sorted. A Note or Routine purged (`refers_to`) wants none of its
+    /// files back.
     pub fn missing_blobs(&self) -> Result<Vec<String>> {
         let mut missing = BTreeSet::new();
         for (kind, prefix) in BLOB_KINDS {
@@ -282,8 +287,8 @@ impl Store {
     }
 
     /// Whether the blob `field` of `entity` is one the log refers to
-    /// now: it is set, and the Note holding it was not purged (its
-    /// `$type` is null), by the 30-day purge, "Empty the trash now"
+    /// now: it is set, and the Note or Routine holding it was not purged
+    /// (its `$type` is null), by the 30-day purge, "Empty the trash now"
     /// (obf-1095) or a discard. Read from the entity's fields once.
     fn refers_to(&self, entity: &str, field: &str) -> Result<bool> {
         Ok(Self::refers(&self.current_fields(entity)?, field))

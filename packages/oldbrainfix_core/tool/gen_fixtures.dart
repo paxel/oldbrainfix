@@ -3103,7 +3103,9 @@ final _scenarios = <Scenario>[
         '1 and of a later one; Rings of a later version, by their version, '
         'by a sound not known and by an empty one, the first with its own '
         'Re-nag and Escalation (obf-1257), and one of version 1 written '
-        'out (obf-1256).',
+        'out (obf-1256); a sound of one\'s own named by a hash of capital '
+        'letters, of a later version, and one by a hash as written, which '
+        'is not (obf-1258).',
     build: (store) {
       final notes = Notes(store);
       final pills = notes.capture('Take the pills');
@@ -3208,6 +3210,16 @@ final _scenarios = <Scenario>[
         ...ring,
         RoutineKeys.sound: 'marimba',
         RoutineKeys.ringVersion: '1',
+      });
+      // A sound of one's own named by a hash of upper-case hex is of a
+      // later Ring; a well-formed one is not, bytes or none (obf-1258).
+      later('routine:ring-own-bad', pills.id, {
+        ...ring,
+        RoutineKeys.sound: 'own:${'0123456789ABCDEF' * 4}',
+      });
+      later('routine:ring-own', pills.id, {
+        ...ring,
+        RoutineKeys.sound: 'own:${'0123456789abcdef' * 4}',
       });
     },
   ),
@@ -3503,7 +3515,95 @@ final _scenarios = <Scenario>[
       store.append(stretch.id, RoutineKeys.ringVersion, '2');
     },
   ),
+  (
+    name: 'own-sounds',
+    about:
+        'Sounds of one\'s own (obf-1258): a Routine ringing with a picked '
+        'file, set twice to the same; one with a recording, then a picked '
+        'file in its place; one with a sound of its own, then a shipped '
+        'one; one ringing the first one\'s sound and then none, which keeps '
+        'its bytes; one whose sound a later version wrote with a name to '
+        'clean, no whole milliseconds and no bytes; and one in a Shared '
+        'Area with Ben as its Member. `sounds/` holds the bytes kept. Read '
+        'again with entries from elsewhere: the writer\'s second Device '
+        'chose the chime for the door meanwhile (`desk.jsonl`) and this '
+        'Device\'s next change lets the sound left behind go '
+        '(`next.jsonl`); Ben, as a modified app would, rings a sound of his '
+        'own on the shared Routine (`ben.jsonl`), which counts for nothing '
+        '(`own_sounds.json`).',
+    build: (store) {
+      final routines = Routines(store);
+      final daily = Recurrence.parse('FREQ=DAILY');
+      Schedule at(int hour) =>
+          Schedule(start: Day(2026, 1, 1), times: [_at(hour)], rule: daily);
+      final pills = routines.create('Take the pills', at(8)).id;
+      routines
+        ..setOwnSound(
+          pills,
+          _ownSound('pills'),
+          name: 'C:\\x\\Pills\u202E.m4a',
+          ms: 4000,
+        )
+        ..setOwnSound(pills, _ownSound('pills'), ms: 1);
+      final door = routines.create('Lock the door', at(21)).id;
+      routines
+        ..setOwnSound(door, _ownSound('door'), ms: 2500)
+        ..setOwnSound(
+          door,
+          _ownSound('door, picked'),
+          name: 'Door.m4a',
+          ms: 29999,
+        );
+      final walk = routines.create('Walk', at(10)).id;
+      routines
+        ..setOwnSound(walk, _ownSound('walk'), ms: 1000)
+        ..setSound(walk, 'bell');
+      final water = routines.create('Water the plants', at(18)).id;
+      routines
+        ..setOwnSound(water, _ownSound('pills'), ms: 4000)
+        ..setSound(water, null);
+      // As a later version writes it, its bytes never here.
+      final odd = routines.create('Stretch', at(9)).id;
+      final hash = 'e' * 64;
+      store
+        ..append(
+          odd,
+          RoutineKeys.soundFile(hash),
+          r'{"ms":3.5,"name":"/x/../y\u0007z.m4a "}',
+        )
+        ..append(odd, RoutineKeys.sound, '${RoutineKeys.ownSoundPrefix}$hash');
+      final family = store.share(Places(store).addArea('Family').id);
+      final ben = deviceIdFromKey(SigningKey.fromSeed(_restoredSeed).publicKey);
+      store.invite(family, ben, role: AreaRole.member, profile: ben);
+      final cat = routines
+          .spawn(Notes(store).capture('Feed the cat', place: family).id, at(7))
+          .id;
+      routines.setOwnSound(cat, _ownSound('cat'), name: 'Cat.m4a', ms: 2000);
+      _ownSoundIds
+        ..clear()
+        ..addAll({'door': door, 'cat': cat});
+    },
+  ),
 ];
+
+/// The bytes of an `.m4a` as a sound of one's own holds them (obf-1258):
+/// `ftyp` at byte 4, then [tail] to tell them apart.
+Uint8List _ownSound(String tail) => Uint8List.fromList([
+  0,
+  0,
+  0,
+  0x18,
+  ...utf8.encode('ftypM4A '),
+  0,
+  0,
+  0,
+  0,
+  ...utf8.encode(tail),
+]);
+
+/// The Routines of the `own-sounds` scenario the entries from elsewhere
+/// write on.
+final _ownSoundIds = <String, String>{};
 
 /// [text] as bytes.
 Uint8List _bytesOf(String text) => Uint8List.fromList(utf8.encode(text));
@@ -4301,6 +4401,187 @@ Map<String, Object?> _rings(Store store) {
   };
   _held = held;
   return result;
+}
+
+/// Sounds a plan or a Routine may name, and the hash [ownSoundOf] reads
+/// in each (obf-1258).
+final _ownSoundsNamed = <String?>[
+  null,
+  'own:${'0123456789abcdef' * 4}',
+  'own:${'0123456789ABCDEF' * 4}',
+  'own:${'0' * 63}',
+  'own:${'0' * 65}',
+  'own:${'0' * 63}g',
+  'own:',
+  'Own:${'0' * 64}',
+  ' own:${'0' * 64}',
+  'shipped:chime',
+  'bell',
+];
+
+/// Carriers of a sound of one's own as another Device may have written
+/// them, read as data (obf-1258).
+const _ownSoundCarriers = <String?>[
+  null,
+  '',
+  'not json',
+  '[1]',
+  '{}',
+  '{"ms":4000}',
+  '{"ms":0,"name":"a.m4a"}',
+  '{"ms":-1,"name":"a.m4a"}',
+  '{"ms":3.5}',
+  '{"ms":3.0}',
+  '{"ms":4e3}',
+  '{"ms":"4000"}',
+  '{"ms":true}',
+  '{"ms":9007199254740992}',
+  '{"ms":9007199254740993}',
+  r'{"name":"C:\\x\\Pills\u202E.m4a"}',
+  r'{"name":"/x/../y\u0007z.m4a "}',
+  '{"name":""}',
+  '{"name":".."}',
+  '{"name":" "}',
+  '{"name":7}',
+  '{"name":null,"ms":5}',
+];
+
+/// What the `own-sounds` scenario comes to (obf-1258): each Routine read,
+/// the sounds the plan names with the bytes here (the writer's store) and
+/// without (its log alone), the blobs missing and let go, [ownSoundOf]
+/// and carriers read as data; then read again with the entries from
+/// elsewhere, written to `desk.jsonl` and `ben.jsonl`, before and after
+/// this Device's next change (`next.jsonl`).
+Map<String, Object?> _ownSounds(Store writer, Directory out) {
+  List<Object?> read(Store store) {
+    final routines = Routines(store);
+    return [
+      for (final id in store.entitiesOfType(RoutineKeys.typeRoutine)..sort())
+        if (routines.byId(id) case final r?)
+          {
+            'id': r.id,
+            'sound': r.sound,
+            'ownSound': switch (r.ownSound) {
+              null => null,
+              final o => {'hash': o.hash, 'name': o.name, 'ms': o.ms},
+            },
+            'ringNewer': r.ringNewer,
+          },
+    ];
+  }
+
+  Map<String, Object?> blobs(Store store) => {
+    'missing': store.missingBlobs(),
+    'removed': store.removedBlobs(),
+  };
+  // Each Routine's sounds over the whole plan, as first named.
+  Map<String, Object?> planned(Store store) {
+    final plan = Alarms(store).plan(_europe);
+    return {
+      for (final id in store.entitiesOfType(RoutineKeys.typeRoutine)..sort())
+        id: [
+          ...{
+            for (final a in plan)
+              if (a.routineId == id) a.sound,
+          },
+        ],
+    };
+  }
+
+  String id(String name) =>
+      _ownSoundIds[name] ?? (throw StateError('no $name'));
+  final bare = Store.inMemory(
+    clock: _clock,
+    newKey: () => SigningKey.fromSeed(_seed),
+  );
+  final desk = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 2, 9),
+    newKey: () => SigningKey.fromSeed(_joinerSeed),
+  )..setLocalSetting('author', 'Ada');
+  final ben = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 2, 10),
+    newKey: () => SigningKey.fromSeed(_restoredSeed),
+  )..setLocalSetting('author', 'Ben');
+  final reader = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 3),
+    newKey: () => SigningKey.fromSeed(_seed),
+  )..setLocalSetting('author', 'Ada');
+  try {
+    for (final e in writer.allEntries()) {
+      bare.insert(e);
+    }
+    final result = <String, Object?>{
+      'ids': {'door': id('door'), 'cat': id('cat')},
+      'routines': read(writer),
+      'with': {'planned': planned(writer), ...blobs(writer)},
+      'without': {'planned': planned(bare), ...blobs(bare)},
+      'ownSoundOf': [
+        for (final named in _ownSoundsNamed) [named, ownSoundOf(named)],
+      ],
+      'carriers': [
+        for (final value in _ownSoundCarriers)
+          () {
+            final o = OwnSound.read('a' * 64, value);
+            return [
+              value,
+              {'name': o.name, 'ms': o.ms, 'value': o.value},
+            ];
+          }(),
+      ],
+    };
+    // The writer's second Device chose the chime for the door meanwhile.
+    desk.append(id('door'), RoutineKeys.sound, 'chime');
+    // Ben rings a sound of his own on the shared Routine, the Owner's let
+    // go, as a modified app would.
+    final cat = id('cat');
+    final theirs = ben.putSound(_ownSound('ben'));
+    final ours = writer.current(cat, RoutineKeys.sound);
+    ben
+      ..append(cat, RoutineKeys.soundFile(theirs), '{"ms":1}')
+      ..append(cat, RoutineKeys.sound, '${RoutineKeys.ownSoundPrefix}$theirs');
+    if (ownSoundOf(ours) case final hash?) {
+      ben.append(cat, RoutineKeys.soundFile(hash), null);
+    }
+    _write(File('${out.path}/desk.jsonl'), _log(desk));
+    _write(File('${out.path}/ben.jsonl'), _log(ben));
+    for (final e in [
+      ...writer.allEntries(),
+      ...desk.allEntries(),
+      ...ben.allEntries(),
+    ]) {
+      reader.insert(e);
+    }
+    reader.rememberDevice(
+      PairedDevice(
+        id: desk.deviceId,
+        name: 'Desk',
+        fingerprint: '',
+        host: null,
+        port: null,
+        lastSync: DateTime.utc(2026, 1, 2, 12),
+      ),
+    );
+    final before = {
+      'routines': read(reader),
+      ...blobs(reader),
+      'knowsTheirs': reader.knowsBlob('$ownSoundKind/$theirs'),
+    };
+    final mark = reader.currentSeq();
+    Routines(reader).setSound(id('door'), 'bell');
+    _writeAfter(reader, mark, File('${out.path}/next.jsonl'));
+    return {
+      ...result,
+      'desk': desk.deviceId,
+      'ben': ben.deviceId,
+      'before': before,
+      'after': {'routines': read(reader), ...blobs(reader)},
+    };
+  } finally {
+    bare.close();
+    desk.close();
+    ben.close();
+    reader.close();
+  }
 }
 
 /// What the values of a later version in the `markers` log come to.
@@ -5942,8 +6223,9 @@ List<Map<String, Object?>> _conflicts(List<Conflict> conflicts) => [
     },
 ];
 
-/// Writes the photos and voice recordings [store] holds as it keeps
-/// them, one file per blob named by its hash, under [out].
+/// Writes the photos, voice recordings, files and sounds of one's own
+/// [store] holds as it keeps them, one file per blob named by its hash,
+/// under [out].
 void _writeBlobs(Store store, Directory out) {
   for (final id in store.entitiesOfType(NoteKeys.typeNote)) {
     final note = Notes(store).byId(id);
@@ -5961,6 +6243,15 @@ void _writeBlobs(Store store, Directory out) {
         file.writeAsBytesSync(held);
       }
     }
+  }
+  // A Routine's sound of one's own (obf-1258).
+  for (final id in store.entitiesOfType(RoutineKeys.typeRoutine)) {
+    final hash = Routines(store).byId(id)?.ownSound?.hash;
+    final held = hash == null ? null : store.sound(hash);
+    if (hash == null || held == null) continue;
+    final file = File('${out.path}/sounds/$hash');
+    file.parent.createSync(recursive: true);
+    file.writeAsBytesSync(held);
   }
 }
 
@@ -19915,6 +20206,12 @@ Future<void> main(List<String> args) async {
         _write(
           File('${out.path}/rings.json'),
           '${_json.convert(_rings(store))}\n',
+        );
+      }
+      if (scenario.name == 'own-sounds') {
+        _write(
+          File('${out.path}/own_sounds.json'),
+          '${_json.convert(_ownSounds(store, out))}\n',
         );
       }
       if (scenario.name == 'markers') {

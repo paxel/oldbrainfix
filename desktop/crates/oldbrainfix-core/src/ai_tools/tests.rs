@@ -1270,6 +1270,100 @@ fn a_routines_sound_is_read_and_set_from_the_shipped_set_once_accepted() -> Test
 }
 
 #[test]
+fn a_sound_of_ones_own_is_read_as_own_and_never_set_nor_replaced() -> TestResult {
+    use crate::routines::keys as routine_keys;
+    let store = store();
+    let note = Notes::new(&store).capture("Pills", None, None)?.id;
+    let schedule = Schedule::new(Day::new(2026, 3, 1), &[], None).ok_or("a schedule")?;
+    let routines = Routines::new(&store);
+    let routine = routines.spawn(&note, &schedule)?.id;
+    let bytes = b"\0\0\0\x18ftypM4A \0\0\0\0pills";
+    routines.set_own_sound(&routine, bytes, Some("Pills.m4a"), 4000)?;
+    let own = routines.by_id(&routine)?.ok_or("the Routine")?;
+    let hash = own.own_sound.ok_or("its own sound")?.hash;
+    let task = store.open_ai_task()?;
+    let output = call(&store, &task, "list_routines", &json!({}))?;
+    let listed = json_of(&output)?;
+    assert_eq!(listed[0]["sound"], json!("own"));
+    // Neither its hash nor its name.
+    let text = serde_json::to_string(&listed)?;
+    assert!(!text.contains(&hash) && !text.contains("Pills.m4a"));
+    let set = |sound: Value| {
+        call(
+            &store,
+            &task,
+            "set_sound",
+            &json!({"id": routine, "sound": sound}),
+        )
+    };
+    for sound in [json!("bell"), Value::Null] {
+        let out = set(sound)?;
+        assert!(out.is_error);
+        let [ToolContent::Text(why)] = &out.content[..] else {
+            return Err(format!("no text: {out:?}").into());
+        };
+        assert!(why.contains("own sound"), "{why}");
+    }
+    // Nor written by hand inside the Task, its sound or its field.
+    let sound = format!("{}{hash}", routine_keys::OWN_SOUND_PREFIX);
+    for (field, value) in [
+        (routine_keys::SOUND, Some("bell")),
+        (routine_keys::SOUND, None),
+        (routine_keys::SOUND, Some(sound.as_str())),
+        (&routine_keys::sound_file(&hash), None),
+    ] {
+        let drafted = store.drafting(&task, || {
+            store.append(&routine, field, value, None).map(drop)
+        });
+        assert!(drafted.is_err(), "{field} {value:?}");
+    }
+    store.accept_pending(&task)?;
+    let read = routines.by_id(&routine)?.ok_or("the Routine")?;
+    assert_eq!(read.sound, Some(sound));
+    assert!(store.sound(&hash).is_some());
+    // A Routine of a shipped sound: no sound of one's own is set either.
+    let other = routines.spawn(&note, &schedule)?.id;
+    let task = store.open_ai_task()?;
+    let drafted = store.drafting(&task, || {
+        store
+            .append(
+                &other,
+                routine_keys::SOUND,
+                Some(&format!("own:{hash}")),
+                None,
+            )
+            .map(drop)
+    });
+    assert!(drafted.is_err());
+    // One a concurrent edit left behind stays for the person to let go:
+    // the Task sets a shipped sound all the same.
+    store.append(&other, &routine_keys::sound_file(&hash), Some("{}"), None)?;
+    let out = call(
+        &store,
+        &task,
+        "set_sound",
+        &json!({"id": other, "sound": "bell"}),
+    )?;
+    assert!(!out.is_error);
+    store.accept_pending(&task)?;
+    assert_eq!(
+        routines
+            .by_id(&other)?
+            .ok_or("the Routine")?
+            .sound
+            .as_deref(),
+        Some("bell")
+    );
+    assert_eq!(
+        store
+            .current(&other, &routine_keys::sound_file(&hash))?
+            .as_deref(),
+        Some("{}")
+    );
+    Ok(())
+}
+
+#[test]
 fn a_shopping_lists_agenda_choice_is_set_once_accepted() -> TestResult {
     let store = store();
     let shop = shopping_list(&store, "Shop\nMilk")?;

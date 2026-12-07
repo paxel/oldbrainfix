@@ -103,6 +103,8 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     SpotlightItem('routine-heads-ups', (t) => t.spotRoutineHeadsUps),
     // tip for obf-1256: the sound the Routine rings with on Android and the desktop.
     SpotlightItem('routine-ring', (t) => t.spotRoutineRing),
+    // tip for obf-1258: Pick a file… and Record make a sound of one's own.
+    SpotlightItem('routine-own-sound', (t) => t.spotRoutineOwnSound),
     SpotlightItem('routine-save', (t) => t.spotRoutineSave),
   ],
   'settings': [

@@ -15,7 +15,8 @@ use crate::nudges::{
     NudgeSnooze, PlannedChangesNudge, PlannedNudge, QuietHours, changes_nudge_plan, nudge_plan,
 };
 use crate::person_settings::PersonSettings;
-use crate::routines::{Routine, Routines, SHIPPED_SOUNDS};
+pub use crate::routines::own_sound_of;
+use crate::routines::{OWN_SOUND_KIND, Routine, Routines, SHIPPED_SOUNDS};
 use crate::schedule::{ClockTime, Day, Occurrence, WallClock};
 use crate::settings::DeviceSettings;
 use crate::store::{Store, utf16_cmp};
@@ -237,6 +238,11 @@ pub fn shipped_sound_of(planned: Option<&str>) -> Option<&str> {
         .filter(|name| SHIPPED_SOUNDS.contains(name))
 }
 
+/// What a [`PlannedAlarm`] rings in place of a sound of one's own whose
+/// bytes are not here (obf-1258): the app's own chime, as where the file
+/// cannot play.
+pub const OWN_SOUND_MISSING: &str = "shipped:chime";
+
 /// Why an alarm fires.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AlarmKind {
@@ -293,8 +299,10 @@ pub struct PlannedAlarm {
     /// sound picker chose ([`DeviceSettings::alarm_sound`]); `None` for
     /// the app's own sound (obf-1255). For a Routine with a Ring of its
     /// own, the shipped sound it names, [`SHIPPED_SOUND_PREFIX`] and its
-    /// name (obf-1256). An escalated firing keeps the system's alarm
-    /// sound.
+    /// name (obf-1256), or its sound of one's own,
+    /// [`crate::routines::keys::OWN_SOUND_PREFIX`] and its hash
+    /// ([`own_sound_of`], obf-1258). An escalated firing keeps the
+    /// system's alarm sound.
     pub sound: Option<String>,
 }
 
@@ -356,8 +364,9 @@ pub fn snooze_key(routine_id: &str, occurrence: &Occurrence) -> String {
 /// `quiet_days` has no alarm, and one that began before the quiet
 /// stretch `now` lies in Re-nags again from its end, at the first Re-nag
 /// after it (obf-1044). Each rings with its Routine's shipped sound
-/// ([`Routine::sound`], obf-1256), else with `sound`, this Device's,
-/// `None` for the app's own (obf-1255).
+/// ([`Routine::sound`], obf-1256) or sound of one's own as stored
+/// (obf-1258), else with `sound`, this Device's, `None` for the app's
+/// own (obf-1255).
 #[allow(clippy::too_many_arguments)]
 pub fn alarm_plan(
     routines: &[(Routine, Option<Note>)],
@@ -462,6 +471,7 @@ pub fn alarm_plan(
                 wordless: note.as_ref().map(Note::wordless).unwrap_or_default(),
                 wordless_name: note.as_ref().map(Note::wordless_name).unwrap_or_default(),
                 sound: match &routine.sound {
+                    Some(own) if own_sound_of(Some(own)).is_some() => Some(own.clone()),
                     Some(name) => Some(format!("{SHIPPED_SOUND_PREFIX}{name}")),
                     None => sound.map(str::to_string),
                 },
@@ -868,7 +878,9 @@ impl<'a> Alarms<'a> {
     /// The alarm plan at the store's now, on `wall`, from the log alone:
     /// a Routine a pending change touches fires as it is kept until the
     /// change is accepted (ADR 0022). None in a Legacy space (obf-1202):
-    /// its Routines and Reminders do not ring.
+    /// its Routines and Reminders do not ring. A sound of one's own whose
+    /// bytes are not here (yet) rings the app's own chime,
+    /// [`OWN_SOUND_MISSING`] (obf-1258).
     pub fn plan(&self, wall: &WallClock) -> Result<Vec<PlannedAlarm>> {
         if self.store.is_legacy_space()? {
             return Ok(Vec::new());
@@ -882,7 +894,7 @@ impl<'a> Alarms<'a> {
         } else {
             None
         };
-        Ok(alarm_plan(
+        let mut plan = alarm_plan(
             &routines,
             &self.snoozes()?,
             self.store.now(),
@@ -894,7 +906,15 @@ impl<'a> Alarms<'a> {
             // Unreadable, it rings the own sound: an alarm never stays
             // silent over a setting.
             settings.alarm_sound().ok().flatten().as_deref(),
-        ))
+        );
+        for a in &mut plan {
+            let missing = own_sound_of(a.sound.as_deref())
+                .is_some_and(|hash| !self.store.has_blob(OWN_SOUND_KIND, hash));
+            if missing {
+                a.sound = Some(OWN_SOUND_MISSING.to_string());
+            }
+        }
+        Ok(plan)
     }
 
     /// The Heads-ups at the store's now, on `wall` (obf-1046): of each

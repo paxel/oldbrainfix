@@ -13,6 +13,7 @@
 //! licence, and the view in place of the window for a database of a
 //! newer version.
 
+pub mod aac;
 pub mod about_view;
 pub mod account_view;
 pub mod add_to_note;
@@ -87,6 +88,7 @@ pub mod notify;
 pub mod occurrence_answers;
 pub mod older_app;
 pub mod open_with;
+pub mod own_sound;
 pub mod pack_view;
 pub mod parts_view;
 pub mod paste;

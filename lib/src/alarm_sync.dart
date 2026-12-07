@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
@@ -416,6 +417,19 @@ class AlarmSync extends ChangeNotifier {
     await _show(force: force);
     if (!force && signature == _lastArmed) return;
     _lastArmed = signature;
+    // The bytes of the sounds of one's own the plan rings go first, so
+    // its alarms find them there (obf-1258); a platform that fails them
+    // still gets the plan, rings the chime, and is armed again next time.
+    if (platform.ownSounds) {
+      try {
+        await platform.keepOwnSounds({
+          for (final a in armed) ?ownSoundOf(a.alarm.sound),
+        }, store.sound);
+      } on PlatformException {
+        _lastArmed = null;
+      }
+      if (_disposed) return;
+    }
     await platform.arm(
       armed,
       AlarmLabels(
@@ -442,6 +456,7 @@ class AlarmSync extends ChangeNotifier {
         sounds: {
           for (final name in shippedSounds) name: shippedSoundName(t, name),
         },
+        ownSound: t.ringOwnSound,
       ),
       done: done,
       headsUps: headsUps,

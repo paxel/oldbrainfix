@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,13 +8,23 @@ import 'package:oldbrainfix/src/agenda_screen.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/capture_choices.dart';
 import 'package:oldbrainfix/src/look.dart';
+import 'package:oldbrainfix/src/ring_sounds.dart';
 import 'package:oldbrainfix/src/routine_editor_screen.dart';
+import 'package:oldbrainfix/src/session_form_screen.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'fake_alarms.dart';
 
 Map<String, Object?> wire(Map<String, Object?> json) =>
     jsonDecode(jsonEncode(json)) as Map<String, Object?>;
+
+/// An `.m4a` as far as the core looks: `ftyp` at byte 4 (obf-1258); [n]
+/// tells two apart.
+Uint8List m4a([int n = 1]) => Uint8List.fromList([
+  0, 0, 0, 0x18, //
+  ...'ftypM4A '.codeUnits,
+  ...List.filled(16, n),
+]);
 
 /// The Heads-ups in the Routine editor (obf-1046): listed under the
 /// schedule, the earliest warning first, removed by their ✕, added from
@@ -638,6 +649,324 @@ void main() {
     });
   });
 
+  group("a sound of one's own (obf-1258)", () {
+    final ownChip = find.byKey(const ValueKey('ringSound-own'));
+    final pickFile = find.byKey(const ValueKey('ringOwnPick'));
+    final record = find.byKey(const ValueKey('ringOwnRecord'));
+    final stop = find.byKey(const ValueKey('ringOwnStop'));
+    final refused = find.byKey(const ValueKey('ringOwnRefused'));
+
+    bool chosen(WidgetTester tester, String value) =>
+        tester
+            .widget<ChoiceChips<String>>(
+              find.byKey(const ValueKey('ringSound')),
+            )
+            .value ==
+        value;
+
+    bool saves(WidgetTester tester) =>
+        tester
+            .widget<TextButton>(find.widgetWithText(TextButton, 'Save'))
+            .onPressed !=
+        null;
+
+    /// The values the Routine's sound was written with, in order.
+    List<String?> soundWrites(String id) => [
+      for (final e in store.history(id))
+        if (e.field == RoutineKeys.sound) e.value,
+    ];
+
+    testWidgets('shows by its name and length, chosen, and Save keeps it '
+        'as it is', (tester) async {
+      final pills = routines.create('pills', daily([at(20)]));
+      routines.setOwnSound(pills.id, m4a(), name: 'Pills.m4a', ms: 4200);
+      final before = soundWrites(pills.id);
+      await edit(tester, routines.byId(pills.id)!);
+      await openRing(tester);
+      // The subtitle and the choice after the shipped ones.
+      expect(find.text('Pills.m4a · 0:04'), findsNWidgets(2));
+      expect(ownChip, findsOneWidget);
+      expect(chosen(tester, 'own:'), isTrue);
+      expect(
+        tester.getTopLeft(ownChip).dy,
+        greaterThanOrEqualTo(
+          tester.getTopLeft(find.byKey(const ValueKey('ringSound-urgent'))).dy,
+        ),
+      );
+      expect(find.text('Own sound'), findsOneWidget);
+      // Not in a Shared Area: no line about everyone there.
+      expect(find.byKey(const ValueKey('ringOwnShared')), findsNothing);
+      await tap(tester, listen);
+      expect(alarms.previewedOwn, [m4a()]);
+      expect(alarms.previewed, isEmpty);
+      await tap(tester, find.text('Save'));
+      expect(find.byType(RoutineEditorScreen), findsNothing);
+      expect(soundWrites(pills.id), before);
+      expect(routines.byId(pills.id)?.ownSound?.name, 'Pills.m4a');
+    });
+
+    testWidgets('a long name fits a narrow phone, cut, in English and '
+        'German', (tester) async {
+      tester.view
+        ..physicalSize = const Size(648, 1152)
+        ..devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      final pills = routines.create('pills', daily([at(20)]));
+      routines.setOwnSound(
+        pills.id,
+        m4a(),
+        name: 'Morgendliche Erinnerung an die Tabletten Nummer zwei.m4a',
+        ms: 29900,
+      );
+      for (final language in ['en', 'de']) {
+        tester.platformDispatcher.localesTestValue = [Locale(language)];
+        await edit(tester, routines.byId(pills.id)!);
+        await openRing(tester);
+        expect(
+          find.text('Morgendliche Erinnerung an die Tablette… · 0:29'),
+          findsNWidgets(2),
+        );
+        await tester.ensureVisible(find.byKey(const ValueKey('ringOwn')));
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox());
+      }
+      tester.platformDispatcher.clearLocalesTestValue();
+    });
+
+    testWidgets('a recording shows as such, and a shipped sound picked '
+        'over it lets it go', (tester) async {
+      final pills = routines.create('pills', daily([at(20)]));
+      routines.setOwnSound(pills.id, m4a(), ms: 12000);
+      await edit(tester, routines.byId(pills.id)!);
+      await openRing(tester);
+      expect(find.text('Recording · 0:12'), findsNWidgets(2));
+      await pick(tester, 'bell');
+      await tap(tester, find.text('Save'));
+      final after = routines.byId(pills.id);
+      expect(after?.sound, 'bell');
+      expect(after?.ownSound, isNull);
+    });
+
+    testWidgets('a file picked is chosen, plays with Listen and is stored '
+        'by Save', (tester) async {
+      alarms.ownPicked = OwnSoundMade(m4a(2), ms: 2500, name: 'Snack.m4a');
+      final pills = routines.create('pills', daily([at(20)]));
+      routines.setSound(pills.id, 'bell');
+      await edit(tester, routines.byId(pills.id)!);
+      await openRing(tester);
+      expect(ownChip, findsNothing);
+      await tap(tester, pickFile);
+      expect(alarms.ownPicks, 1);
+      expect(find.text('Snack.m4a · 0:02'), findsNWidgets(2));
+      expect(chosen(tester, 'own:'), isTrue);
+      await tap(tester, listen);
+      expect(alarms.previewedOwn, [m4a(2)]);
+      await tap(tester, find.text('Save'));
+      final after = routines.byId(pills.id);
+      final own = after?.ownSound;
+      expect(own?.name, 'Snack.m4a');
+      expect(own?.ms, 2500);
+      expect(after?.sound, '${RoutineKeys.ownSoundPrefix}${own?.hash}');
+      expect(store.sound(own?.hash ?? ''), m4a(2));
+    });
+
+    testWidgets('a file too long or without a sound is refused with the '
+        'reason, and the choice stays', (tester) async {
+      final pills = routines.create('pills', daily([at(20)]));
+      routines.setSound(pills.id, 'marimba');
+      await edit(tester, routines.byId(pills.id)!);
+      await openRing(tester);
+      alarms.ownPicked = const OwnSoundTooLong(42400);
+      await tap(tester, pickFile);
+      expect(
+        find.text(
+          'This sound lasts 0:42. A sound of your own must be under 30 '
+          'seconds.',
+        ),
+        findsOneWidget,
+      );
+      alarms.ownPicked = const OwnSoundNoSound();
+      await tap(tester, pickFile);
+      expect(
+        find.text('This file holds no sound Old Brain Fix can play.'),
+        findsOneWidget,
+      );
+      expect(refused, findsOneWidget);
+      expect(ownChip, findsNothing);
+      expect(chosen(tester, 'marimba'), isTrue);
+      // Picking again clears the reason; the picker left without a file
+      // says nothing.
+      alarms.ownPicked = null;
+      await tap(tester, pickFile);
+      expect(refused, findsNothing);
+      await tap(tester, find.text('Save'));
+      expect(routines.byId(pills.id)?.sound, 'marimba');
+    });
+
+    testWidgets('Record runs up to 0:30 with Stop, Save waits for it, and '
+        'the recording is stored', (tester) async {
+      alarms.ownRecorded = OwnSoundMade(m4a(3), ms: 3100);
+      final pills = routines.create('pills', daily([at(20)]));
+      await edit(tester, pills);
+      await openRing(tester);
+      await tap(tester, record);
+      expect(alarms.recording, isTrue);
+      expect(find.text('0:00 / 0:30'), findsOneWidget);
+      expect(pickFile, findsNothing);
+      expect(saves(tester), isFalse);
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text('0:03 / 0:30'), findsOneWidget);
+      await tap(tester, stop);
+      expect(alarms.recording, isFalse);
+      expect(find.text('Recording · 0:03'), findsNWidgets(2));
+      expect(saves(tester), isTrue);
+      await tap(tester, find.text('Save'));
+      final own = routines.byId(pills.id)?.ownSound;
+      expect(own?.name, isNull);
+      expect(own?.ms, 3100);
+    });
+
+    testWidgets('a recording stops by itself at 29.5 seconds', (tester) async {
+      alarms.ownRecorded = OwnSoundMade(m4a(), ms: 29500);
+      final pills = routines.create('pills', daily([at(20)]));
+      await edit(tester, pills);
+      await openRing(tester);
+      await tap(tester, record);
+      await tester.pump(const Duration(seconds: 29));
+      expect(find.text('0:29 / 0:30'), findsOneWidget);
+      expect(alarms.recording, isTrue);
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+      expect(alarms.recording, isFalse);
+      expect(find.text('Recording · 0:29'), findsNWidgets(2));
+    });
+
+    testWidgets('Record without the microphone says so, and a page left '
+        'while recording keeps nothing', (tester) async {
+      alarms.recordStarts = false;
+      final pills = routines.create('pills', daily([at(20)]));
+      await edit(tester, pills);
+      await openRing(tester);
+      await tap(tester, record);
+      expect(find.text('No microphone to record with.'), findsOneWidget);
+      expect(stop, findsNothing);
+
+      alarms.recordStarts = true;
+      await tap(tester, record);
+      expect(alarms.recording, isTrue);
+      await tester.pumpWidget(const SizedBox());
+      expect(alarms.ownDrops, 1);
+      expect(alarms.recording, isFalse);
+      expect(routines.byId(pills.id)?.sound, isNull);
+    });
+
+    testWidgets("a sound of one's own whose bytes are not here plays the "
+        'chime it rings with then', (tester) async {
+      final pills = routines.create('pills', daily([at(20)]));
+      final hash = 'a' * 64;
+      store.append(pills.id, RoutineKeys.soundFile(hash), '{"ms":5000}');
+      store.append(pills.id, RoutineKeys.sound, 'own:$hash');
+      await edit(tester, routines.byId(pills.id)!);
+      await openRing(tester);
+      expect(find.text('Recording · 0:05'), findsNWidgets(2));
+      await tap(tester, listen);
+      expect(alarms.previewed, ['chime']);
+      expect(alarms.previewedOwn, isEmpty);
+    });
+
+    testWidgets('the iPhone offers neither Pick a file… nor Record, and '
+        'says it rings with its own notification sound', (tester) async {
+      alarms
+        ..ownSounds = false
+        ..previewsSound = false;
+      final pills = routines.create('pills', daily([at(20)]));
+      routines.setOwnSound(pills.id, m4a(), name: 'Pills.m4a', ms: 4000);
+      await edit(tester, routines.byId(pills.id)!);
+      await openRing(tester);
+      expect(find.text('Pills.m4a · 0:04'), findsNWidgets(2));
+      expect(pickFile, findsNothing);
+      expect(record, findsNothing);
+      expect(find.text('Own sound'), findsNothing);
+      expect(
+        find.text('This iPhone still rings with its own notification sound.'),
+        findsOneWidget,
+      );
+      await pick(tester, 'pulse');
+      expect(find.byKey(const ValueKey('ringOwnIphone')), findsNothing);
+    });
+
+    testWidgets("a capture's schedule carries the sound made, and the "
+        'Routine made with the Note rings with it', (tester) async {
+      alarms.ownPicked = OwnSoundMade(m4a(4), ms: 1500, name: 'Tea.m4a');
+      await tester.pumpWidget(OldBrainFixApp(store: store, alarms: alarms));
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byType(AgendaScreen));
+      final picked = Navigator.of(context).push(
+        MaterialPageRoute<ScheduleChoice>(
+          builder: (_) => RoutineEditorScreen(
+            notes: Notes(store),
+            places: Places(store),
+            capture: (text: 'tea', place: null),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await openRing(tester);
+      await tap(tester, pickFile);
+      await tap(tester, find.text('Save'));
+      final choice = await picked;
+      expect(choice?.sound, isNull);
+      expect(choice?.ownSound?.name, 'Tea.m4a');
+
+      // As a Session's form writes it, in one batch.
+      final note = Notes(store).capture('tea');
+      final id = store.batch(() => choice?.spawnFrom(store, note.id));
+      final own = routines.byId(id ?? '')?.ownSound;
+      expect(own?.name, 'Tea.m4a');
+      expect(own?.ms, 1500);
+      expect(store.sound(own?.hash ?? ''), m4a(4));
+    });
+
+    testWidgets("a Session's form keeps the sound made in its schedule", (
+      tester,
+    ) async {
+      alarms.ownPicked = OwnSoundMade(m4a(5), ms: 2000, name: 'Gym.m4a');
+      final pushUps = Notes(store).capture('Push-ups').id;
+      Tallies(store).addField(pushUps, name: 'Done', unit: 'times');
+      await tester.pumpWidget(OldBrainFixApp(store: store, alarms: alarms));
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byType(AgendaScreen));
+      unawaited(
+        Navigator.of(context).push(
+          MaterialPageRoute<String>(
+            builder: (_) =>
+                SessionFormScreen(notes: Notes(store), places: Places(store)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'gym');
+      await tester.pumpAndSettle();
+      await tap(tester, find.byKey(const ValueKey('session-form-schedule')));
+      await openRing(tester);
+      await tap(tester, pickFile);
+      await tap(tester, find.text('Save'));
+      await tester.pumpAndSettle();
+      // The schedule's editor opened again holds it.
+      await tap(tester, find.byKey(const ValueKey('session-form-schedule')));
+      await openRing(tester);
+      expect(find.text('Gym.m4a · 0:02'), findsNWidgets(2));
+      await tap(tester, find.text('Save'));
+      // The Session made rings with it.
+      await tap(tester, find.byKey(ValueKey('session-pool-$pushUps')));
+      await tap(tester, find.byKey(const ValueKey('session-form-save')));
+      final own = Sessions(store).all().single.routine.ownSound;
+      expect(own?.name, 'Gym.m4a');
+      expect(own?.ms, 2000);
+      expect(store.sound(own?.hash ?? ''), m4a(5));
+    });
+  });
+
   group('in a Shared Area', () {
     late Store ben;
     late Routine shared;
@@ -738,6 +1067,57 @@ void main() {
       expect(theirs.byId(shared.id)?.sound, 'bell');
       expect(theirs.byId(shared.id)?.renag, isNull);
       expect(theirs.byId(shared.id)?.escalation, isNull);
+    });
+    testWidgets("under a sound of one's own, everyone there hears it; a "
+        'Member sees it without Pick a file… or Record (obf-1258)', (
+      tester,
+    ) async {
+      routines.setOwnSound(shared.id, m4a(), name: 'Bins.m4a', ms: 6000);
+      final done = answerSync(
+        store,
+        wire(
+          syncRequest(
+            ben,
+            store.versionVector(),
+            name: 'Phone',
+            hostDevice: store.deviceId,
+          ),
+        ),
+        name: 'Desk',
+      )!;
+      applyAnswer(ben, wire(done.answer), shared: true);
+
+      await edit(tester, routines.byId(shared.id)!);
+      await openRing(tester);
+      const line =
+          'Everyone in this Shared Area hears this sound, and it syncs to '
+          'their Devices.';
+      expect(find.text(line), findsOneWidget);
+      expect(find.byKey(const ValueKey('ringOwnPick')), findsOneWidget);
+      // Not under a shipped sound.
+      await tap(tester, find.byKey(const ValueKey('ringSound-bell')));
+      expect(find.text(line), findsNothing);
+
+      final theirs = Routines(ben);
+      expect(theirs.byId(shared.id)?.ownSound?.name, 'Bins.m4a');
+      await tester.pumpWidget(const SizedBox());
+      await edit(tester, theirs.byId(shared.id)!, on: ben);
+      await openRing(tester);
+      expect(find.text('Bins.m4a · 0:06'), findsNWidgets(2));
+      expect(find.text(line), findsOneWidget);
+      expect(find.byKey(const ValueKey('ringOwn')), findsNothing);
+      expect(find.byKey(const ValueKey('ringOwnPick')), findsNothing);
+      expect(find.byKey(const ValueKey('ringOwnRecord')), findsNothing);
+      await tap(tester, find.text('Save'));
+      expect(theirs.byId(shared.id)?.ownSound?.name, 'Bins.m4a');
+
+      // On an iPhone, which rings its own sound, only that is said.
+      alarms.ownSounds = false;
+      await tester.pumpWidget(const SizedBox());
+      await edit(tester, theirs.byId(shared.id)!, on: ben);
+      await openRing(tester);
+      expect(find.text(line), findsNothing);
+      expect(find.byKey(const ValueKey('ringOwnIphone')), findsOneWidget);
     });
   });
 }

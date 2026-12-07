@@ -43,7 +43,7 @@ use oldbrainfix_core::{
 use crate::click_trace::ClickTrace;
 use crate::l10n::{L10n, names_text, wordless};
 use crate::profile_view::display_name;
-use crate::ring::{Ringer, alarm_sound};
+use crate::ring::{Ringer, planned_sound};
 use crate::schedule_text::{heads_up_in, occurrence_time};
 
 /// An alarm that came due this long before a tick still shows; older
@@ -543,7 +543,7 @@ impl Alerts {
         }
         self.heads_ups_fired
             .retain(|_, at| *at > now - Duration::days(1));
-        showed |= self.show_due(&plan, after, now, wall);
+        showed |= self.show_due(&plan, after, now, wall, &|hash| store.sound(hash));
         if let Some(nudge) = &nudge
             && nudge.fires_after(after, wall) <= now
         {
@@ -624,7 +624,8 @@ impl Alerts {
     }
 
     /// Shows the alarms of `plan` due after `after` up to `now` and rings
-    /// the sound the first one that rings names (obf-1255); true when it
+    /// the sound the first one that rings names (obf-1255), a sound of
+    /// one's own from the bytes `sounds` holds (obf-1258); true when it
     /// showed any.
     fn show_due(
         &mut self,
@@ -632,6 +633,7 @@ impl Alerts {
         after: DateTime<Utc>,
         now: DateTime<Utc>,
         wall: &WallClock,
+        sounds: &dyn Fn(&str) -> Option<Vec<u8>>,
     ) -> bool {
         let mut showed = false;
         let mut ring: Option<Option<&str>> = None;
@@ -644,7 +646,7 @@ impl Alerts {
         if let Some(sound) = ring
             && let Some(ringer) = &mut self.ringer
         {
-            ringer.ring(alarm_sound(sound).0);
+            ringer.ring(planned_sound(sound, sounds).0);
         }
         showed
     }

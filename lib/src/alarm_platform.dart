@@ -5,6 +5,7 @@ import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import 'agenda_widget.dart';
 import 'notification_taps.dart';
+import 'ring_sounds.dart';
 
 /// The access alarms need (ADR 0004), each granted by the user.
 enum AlarmPermission {
@@ -123,6 +124,10 @@ class AlarmLabels {
   /// channel of an Occurrence ringing with one is named after it.
   final Map<String, String> sounds;
 
+  /// The words for a sound of one's own (obf-1258): the channel of an
+  /// Occurrence ringing with one is named after them.
+  final String ownSound;
+
   const AlarmLabels({
     required this.channel,
     required this.done,
@@ -144,6 +149,7 @@ class AlarmLabels {
     required this.headsUpChannel,
     required this.nudgeChannel,
     this.sounds = const {},
+    this.ownSound = '',
   });
 
   Map<String, String> toMap() => {
@@ -167,6 +173,7 @@ class AlarmLabels {
     'headsUpChannel': headsUpChannel,
     'nudgeChannel': nudgeChannel,
     for (final MapEntry(:key, :value) in sounds.entries) 'sound:$key': value,
+    if (ownSound.isNotEmpty) 'ownSound': ownSound,
   };
 }
 
@@ -411,6 +418,38 @@ abstract interface class AlarmPlatform {
   /// Plays the shipped sound [sound] once, by its name, or this Device's
   /// own for null (obf-1256), stopping one still playing.
   Future<void> preview(String? sound);
+
+  /// Whether a sound of one's own is picked, recorded and rung here
+  /// (obf-1258): the Routine editor offers Pick a file… and Record only
+  /// where it is, and only then are the bytes of one handed over.
+  bool get ownSounds;
+
+  /// Opens the system's file picker for a sound file and converts the
+  /// one picked (obf-1258); null when it was left without one.
+  Future<OwnSoundAnswer?> pickOwnSound();
+
+  /// Starts recording a sound of one's own, asking for the microphone
+  /// first (obf-1258); whether it records.
+  Future<bool> recordOwnSound();
+
+  /// Ends the recording, cut at 29.5 seconds, and converts it; null when
+  /// none ran.
+  Future<OwnSoundAnswer?> stopOwnSound();
+
+  /// Ends the recording without keeping it.
+  Future<void> dropOwnSound();
+
+  /// Plays the sound of one's own [bytes] once, as Listen, stopping one
+  /// still playing (obf-1258).
+  Future<void> previewOwnSound(Uint8List bytes);
+
+  /// Keeps the sounds of one's own the plan rings, by their [hashes],
+  /// reading the [bytes] of those not there yet, and lets go of the
+  /// others (obf-1258).
+  Future<void> keepOwnSounds(
+    Set<String> hashes,
+    Uint8List? Function(String hash) bytes,
+  );
 }
 
 /// No alarm layer: the default where none is handed in.
@@ -490,11 +529,41 @@ class NoAlarms implements AlarmPlatform {
 
   @override
   Future<void> preview(String? sound) async {}
+
+  @override
+  bool get ownSounds => false;
+
+  @override
+  Future<OwnSoundAnswer?> pickOwnSound() async => null;
+
+  @override
+  Future<bool> recordOwnSound() async => false;
+
+  @override
+  Future<OwnSoundAnswer?> stopOwnSound() async => null;
+
+  @override
+  Future<void> dropOwnSound() async {}
+
+  @override
+  Future<void> previewOwnSound(Uint8List bytes) async {}
+
+  @override
+  Future<void> keepOwnSounds(
+    Set<String> hashes,
+    Uint8List? Function(String hash) bytes,
+  ) async {}
 }
 
 /// Chaos Alert's Kotlin alarm layer behind the app's method channel.
 class AndroidAlarms implements AlarmPlatform {
   static const _channel = MethodChannel('io.github.paxel.oldbrainfix/alarms');
+
+  /// Picking and recording a sound of one's own (obf-1258), which need
+  /// the app's window.
+  static const _ringSounds = MethodChannel(
+    'io.github.paxel.oldbrainfix/ringSounds',
+  );
   final _actions = StreamController<void>.broadcast();
 
   AndroidAlarms() {
@@ -799,6 +868,89 @@ class AndroidAlarms implements AlarmPlatform {
     }
   }
 
+  @override
+  bool get ownSounds => true;
+
+  @override
+  Future<OwnSoundAnswer?> pickOwnSound() async {
+    try {
+      return ownSoundAnswerOf(
+        await _call(() => _ringSounds.invokeMapMethod<String, Object?>('pick')),
+      );
+    } on PlatformException {
+      return const OwnSoundNoSound();
+    }
+  }
+
+  @override
+  Future<bool> recordOwnSound() async {
+    try {
+      final allowed =
+          await _call(() => _ringSounds.invokeMethod<bool>('allow')) ?? false;
+      if (!allowed) return false;
+      return await _call(() => _ringSounds.invokeMethod<bool>('record')) ??
+          false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  @override
+  Future<OwnSoundAnswer?> stopOwnSound() async {
+    try {
+      return ownSoundAnswerOf(
+        await _call(() => _ringSounds.invokeMapMethod<String, Object?>('stop')),
+      );
+    } on PlatformException {
+      return const OwnSoundNoSound();
+    }
+  }
+
+  @override
+  Future<void> dropOwnSound() async {
+    try {
+      await _call(() => _ringSounds.invokeMethod<void>('drop'));
+    } on PlatformException {
+      // Nothing was recording.
+    }
+  }
+
+  @override
+  Future<void> previewOwnSound(Uint8List bytes) async {
+    try {
+      await _call(() => _channel.invokeMethod<void>('previewOwn', bytes));
+    } on PlatformException {
+      // A sound that does not play leaves the editor as it was.
+    }
+  }
+
+  @override
+  Future<void> keepOwnSounds(
+    Set<String> hashes,
+    Uint8List? Function(String hash) bytes,
+  ) async {
+    // The platform lets go of the others and answers those it lacks;
+    // only their bytes cross, each once.
+    final lacking =
+        await _call(
+          () => _channel.invokeListMethod<String>('keepSounds', [
+            ...hashes.toList()..sort(),
+          ]),
+        ) ??
+        const [];
+    for (final hash in lacking) {
+      if (!hashes.contains(hash)) continue;
+      final kept = bytes(hash);
+      if (kept == null) continue;
+      await _call(
+        () => _channel.invokeMethod<void>('putSound', {
+          'hash': hash,
+          'bytes': kept,
+        }),
+      );
+    }
+  }
+
   /// [run] on the alarm channel; null where the platform has no such
   /// channel or method, as the iPhone's Agenda widget until #242, so the
   /// app runs on there without it. A platform error still fails.
@@ -868,6 +1020,26 @@ class AndroidAlarms implements AlarmPlatform {
   }
 }
 
+/// What the platform's [raw] answer to picking or recording a sound of
+/// one's own says (obf-1258): the sound made, or why it was refused; null
+/// for none, also for an answer it cannot read.
+OwnSoundAnswer? ownSoundAnswerOf(Map<String, Object?>? raw) {
+  if (raw == null) return null;
+  return switch ((raw['refused'], raw['bytes'], raw['ms'])) {
+    ('long', _, final int ms) => OwnSoundTooLong(ms),
+    ('sound', _, _) => const OwnSoundNoSound(),
+    (null, final Uint8List bytes, final int ms) => OwnSoundMade(
+      bytes,
+      ms: ms,
+      name: switch (raw['name']) {
+        final String name when name.isNotEmpty => name,
+        _ => null,
+      },
+    ),
+    _ => null,
+  };
+}
+
 /// The tap [raw] tells of (android/…/NotificationTaps.kt): its kind, how
 /// the app was ("running", "background", "cold") and when, in
 /// milliseconds; null for none or one it cannot read.
@@ -896,6 +1068,17 @@ class IosAlarms extends AndroidAlarms {
   /// Not on the iPhone yet: the Swift side plays no shipped sound.
   @override
   bool get previewsSound => false;
+
+  /// Nor a sound of one's own (obf-1258): the iPhone rings with its own
+  /// notification sound, so none is picked, recorded or handed over.
+  @override
+  bool get ownSounds => false;
+
+  @override
+  Future<void> keepOwnSounds(
+    Set<String> hashes,
+    Uint8List? Function(String hash) bytes,
+  ) async {}
 
   @override
   List<AlarmPermission> get steps => const [

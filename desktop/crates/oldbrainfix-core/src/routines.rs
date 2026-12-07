@@ -9,11 +9,12 @@ use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use chrono::{DateTime, Duration, Utc};
+use sha2::{Digest, Sha256};
 
 use crate::checklists::{LineChecks, keys as checklist_keys};
 use crate::entry::{Entry, dart_iso, parse_time};
 use crate::note_kinds::NoteKind;
-use crate::notes::{Note, Notes, keys as note_keys};
+use crate::notes::{Note, Notes, clean_name, keys as note_keys};
 use crate::person_settings::PersonSettings;
 use crate::schedule::{ClockTime, Day, Occurrence, Recurrence, Schedule, WallClock};
 use crate::sessions::{SessionMarks, keys as session_keys};
@@ -55,13 +56,24 @@ pub mod keys {
     /// After how many ignored Re-nags the Routine escalates, part of its
     /// Ring (obf-1257).
     pub const ESCALATION: &str = "escalation";
-    /// The shipped sound the Routine rings with on every Device, by its
-    /// name, one of [`super::SHIPPED_SOUNDS`] (obf-1256, ADR 0086);
-    /// absent or null when each Device rings its own.
+    /// What the Routine rings with on every Device: a shipped sound by its
+    /// name, one of [`super::SHIPPED_SOUNDS`] (obf-1256, ADR 0086), or a
+    /// sound of one's own, [`OWN_SOUND_PREFIX`] and the hash of its bytes
+    /// (obf-1258); absent or null when each Device rings its own.
     pub const SOUND: &str = "sound";
+    /// What [`SOUND`] starts with when it names a sound of one's own, 64
+    /// lowercase hex digits after it: the SHA-256 of its bytes (obf-1258).
+    pub const OWN_SOUND_PREFIX: &str = "own:";
+    /// Prefix of the field holding a sound of one's own, its hash after it
+    /// (obf-1258, ADR 0086): what the Device that made it wrote down, as
+    /// [`super::OwnSound::value`]. Its bytes are the blob
+    /// [`super::OWN_SOUND_KIND`] of that hash; null lets them go (ADR
+    /// 0020).
+    pub const SOUND_FILE_PREFIX: &str = "sound:";
     /// The version of the Ring's structure (ADR 0034): version 1 holds
-    /// [`SOUND`], [`RENAG`] and [`ESCALATION`] (obf-1257); it is the
-    /// default and never written, so it is absent.
+    /// [`SOUND`], [`RENAG`] and [`ESCALATION`] (obf-1257), and the sounds
+    /// of one's own of [`SOUND_FILE_PREFIX`] (obf-1258); it is the default
+    /// and never written, so it is absent.
     pub const RING_VERSION: &str = "ringVersion";
     /// When the Routine was moved to the trash.
     pub const TRASHED: &str = "trashed";
@@ -84,6 +96,11 @@ pub mod keys {
     pub fn skip(occurrence: &crate::schedule::Occurrence) -> String {
         format!("{SKIP_PREFIX}{}", occurrence.key())
     }
+
+    /// The field holding the sound of one's own `hash` (obf-1258).
+    pub fn sound_file(hash: &str) -> String {
+        format!("{SOUND_FILE_PREFIX}{hash}")
+    }
 }
 
 /// Refuses a change to the Ring of `routine` while it is of a later
@@ -103,6 +120,95 @@ fn refuse_newer_ring(routine: &Routine) -> Result<()> {
 /// the app's own alarm sound, the others are synthesized beside it by
 /// `tool/alarm_sound.py`.
 pub const SHIPPED_SOUNDS: [&str; 6] = ["chime", "bell", "marimba", "pulse", "rising", "urgent"];
+
+/// The kind of blob a sound of one's own is kept as, `sound/<hash>`
+/// (obf-1258, ADR 0086): AAC in `.m4a`, synced, backed up and let go as a
+/// Note's photo is.
+pub const OWN_SOUND_KIND: &str = "sound";
+
+/// How long a sound of one's own lasts at most, in milliseconds: it must
+/// be under it (obf-1258).
+pub const OWN_SOUND_MAX_MS: i64 = 30_000;
+
+/// The most bytes a sound of one's own may weigh (obf-1258): 4 MiB, far
+/// more than 30 seconds of AAC take.
+pub const OWN_SOUND_MAX_BYTES: usize = 4 << 20;
+
+/// The largest length a sound of one's own is read as: what a double
+/// holds exactly, so both cores read the same.
+const MAX_MS_READ: u64 = 1 << 53;
+
+/// The hash a sound of one's own `sound` names, as a Routine's
+/// [`keys::SOUND`] or a planned alarm's sound holds it:
+/// [`keys::OWN_SOUND_PREFIX`] and 64 lowercase hex digits (obf-1258).
+/// `None` for anything else, a shipped sound and a malformed one included.
+pub fn own_sound_of(sound: Option<&str>) -> Option<&str> {
+    let hash = sound?.strip_prefix(keys::OWN_SOUND_PREFIX)?;
+    let hex = hash.len() == 64
+        && hash
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+    hex.then_some(hash)
+}
+
+/// Whether `bytes` are an ISO media file, as an `.m4a` is: `ftyp` at
+/// byte 4 (obf-1258).
+pub fn is_iso_media(bytes: &[u8]) -> bool {
+    bytes.get(4..8) == Some(b"ftyp".as_slice())
+}
+
+/// A sound of one's own a Routine rings with (CONTEXT.md, Ring; obf-1258,
+/// ADR 0086), as the Dart core's `OwnSound`: a file picked or a recording
+/// made, under 30 seconds, its bytes the blob [`OWN_SOUND_KIND`] of
+/// `hash`. `name` and `ms` are what the Device that made it wrote in its
+/// field ([`keys::sound_file`]). Another person's Device may have written
+/// that, so it is read as data only, as an attachment's is: a name
+/// without folders or control characters, a length that is a whole
+/// number.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OwnSound {
+    /// The SHA-256 of its bytes, 64 lowercase hex digits.
+    pub hash: String,
+    /// The name of the file it was picked as ([`clean_name`]); `None` for
+    /// a recording, and when none reads.
+    pub name: Option<String>,
+    /// How long it lasts in whole milliseconds; `None` when that does not
+    /// read.
+    pub ms: Option<i64>,
+}
+
+impl OwnSound {
+    /// The sound of one's own `hash` from the `value` of its field,
+    /// `None` when there is none: whatever does not read is left `None`,
+    /// never an error.
+    pub fn read(hash: &str, value: Option<&str>) -> OwnSound {
+        let json = value.and_then(|v| serde_json::from_str::<serde_json::Value>(v).ok());
+        let object = json.as_ref().and_then(serde_json::Value::as_object);
+        let field = |key: &str| object.and_then(|o| o.get(key));
+        let name = clean_name(field("name").and_then(|v| v.as_str()).unwrap_or(""));
+        OwnSound {
+            hash: hash.to_string(),
+            name: (!name.is_empty()).then_some(name),
+            ms: field("ms")
+                .and_then(serde_json::Value::as_u64)
+                .filter(|n| *n <= MAX_MS_READ)
+                .and_then(|n| i64::try_from(n).ok()),
+        }
+    }
+
+    /// The value of its field: JSON, keys sorted, `name` and `ms` only
+    /// when there are.
+    pub fn value(&self) -> String {
+        let mut out = serde_json::Map::new();
+        if let Some(ms) = self.ms {
+            out.insert("ms".into(), ms.into());
+        }
+        if let Some(name) = &self.name {
+            out.insert("name".into(), name.clone().into());
+        }
+        serde_json::Value::Object(out).to_string()
+    }
+}
 
 /// Where a person's own Heads-ups of a Routine lie (obf-1046, ADR 0052):
 /// the entity `headsups:<routine id>`, outside every Area like an
@@ -265,11 +371,16 @@ pub struct Routine {
     pub renag: Option<Duration>,
     /// After how many ignored Re-nags it escalates; `None` when off.
     pub escalation: Option<i64>,
-    /// The shipped sound it rings with on every Device in place of the
-    /// Device's own (CONTEXT.md, Ring; obf-1256), one of
-    /// [`SHIPPED_SOUNDS`]; `None` for none, and for a Ring of a later
-    /// version (`ring_newer`).
+    /// The sound it rings with on every Device in place of the Device's
+    /// own (CONTEXT.md, Ring), as stored: a shipped one by its name, one
+    /// of [`SHIPPED_SOUNDS`] (obf-1256), or a sound of one's own,
+    /// [`keys::OWN_SOUND_PREFIX`] and its hash (`own_sound`, obf-1258);
+    /// `None` for none, and for a Ring of a later version (`ring_newer`).
     pub sound: Option<String>,
+    /// The sound of one's own it rings with when `sound` names one, as its
+    /// field reads (obf-1258); `None` otherwise. Its name and length are
+    /// `None` while that field is not here.
+    pub own_sound: Option<OwnSound>,
     /// Whether its Ring is of a structure this version does not know (ADR
     /// 0034, [`Routines::ring_is_newer`]): it rings with the Device's own
     /// sound here, its own Re-nag and Escalation as read, and nothing here
@@ -625,7 +736,9 @@ impl<'a> Routines<'a> {
     /// Device's own (obf-1256). The same again writes nothing; any other
     /// is refused while its Ring is of a later version
     /// ([`Routine::ring_newer`]), and a name that is no shipped sound is
-    /// refused.
+    /// refused. A sound of one's own it rang with is let go
+    /// ([`Routines::set_own_sound`], obf-1258), but by an AI Task, which
+    /// never writes one.
     pub fn set_sound(&self, id: &str, sound: Option<&str>) -> Result<()> {
         let routine = self.require(id)?;
         if routine.sound.as_deref() == sound {
@@ -637,7 +750,85 @@ impl<'a> Routines<'a> {
         {
             return Err(Error::Invalid(format!("not a shipped sound: {sound}")));
         }
-        self.store.append(id, keys::SOUND, sound, None).map(drop)
+        let let_go = self.store.batch(|| {
+            self.store.append(id, keys::SOUND, sound, None)?;
+            if self.store.drafting_into().is_some() {
+                return Ok(false);
+            }
+            self.let_go_own_sounds(id, None)
+        })?;
+        if let_go {
+            self.store.drop_removed_blobs()?;
+        }
+        Ok(())
+    }
+
+    /// Gives the Routine `id` a sound of one's own to ring with on every
+    /// Device (obf-1258, ADR 0086): `bytes`, AAC in `.m4a`, kept as the
+    /// blob [`OWN_SOUND_KIND`] of their hash, `ms` long, picked as the
+    /// file `name` or recorded without one. Refused when it lasts
+    /// [`OWN_SOUND_MAX_MS`] or longer, weighs more than
+    /// [`OWN_SOUND_MAX_BYTES`] or is no ISO media file ([`is_iso_media`]),
+    /// and while the Ring is of a later version ([`Routine::ring_newer`]).
+    /// The sound it rings with already writes nothing; every other sound
+    /// of one's own the Routine held is let go.
+    pub fn set_own_sound(&self, id: &str, bytes: &[u8], name: Option<&str>, ms: i64) -> Result<()> {
+        let routine = self.require(id)?;
+        if !(0..OWN_SOUND_MAX_MS).contains(&ms) {
+            return Err(Error::Invalid(format!("not under 30 seconds: {ms} ms")));
+        }
+        if bytes.len() > OWN_SOUND_MAX_BYTES {
+            return Err(Error::Invalid("a sound of more than 4 MiB".into()));
+        }
+        if !is_iso_media(bytes) {
+            return Err(Error::Invalid("no ISO media file".into()));
+        }
+        let hash = hex::encode(Sha256::digest(bytes));
+        let sound = format!("{}{hash}", keys::OWN_SOUND_PREFIX);
+        if routine.sound.as_deref() == Some(sound.as_str()) {
+            return Ok(());
+        }
+        refuse_newer_ring(&routine)?;
+        let kept = clean_name(name.unwrap_or_default());
+        self.store.put_sound(bytes)?;
+        let value = OwnSound {
+            hash: hash.clone(),
+            name: (!kept.is_empty()).then_some(kept),
+            ms: Some(ms),
+        }
+        .value();
+        let let_go = self.store.batch(|| {
+            self.store
+                .append(id, &keys::sound_file(&hash), Some(&value), None)?;
+            self.store.append(id, keys::SOUND, Some(&sound), None)?;
+            self.let_go_own_sounds(id, Some(&hash))
+        })?;
+        if let_go {
+            self.store.drop_removed_blobs()?;
+        }
+        Ok(())
+    }
+
+    /// Writes null to every field of a sound of one's own the Routine `id`
+    /// holds but the one of `keep`, in the order of their names, so its
+    /// bytes go (ADR 0020), also one a concurrent edit on another Device
+    /// left behind; returns whether it wrote any.
+    fn let_go_own_sounds(&self, id: &str, keep: Option<&str>) -> Result<bool> {
+        let kept = keep.map(keys::sound_file);
+        let mut held: Vec<String> = self
+            .store
+            .current_fields(id)?
+            .iter()
+            .filter(|(k, v)| {
+                k.starts_with(keys::SOUND_FILE_PREFIX) && v.is_some() && kept.as_deref() != Some(*k)
+            })
+            .map(|(k, _)| k.to_string())
+            .collect();
+        held.sort_by(|a, b| utf16_cmp(a, b));
+        for field in &held {
+            self.store.append(id, field, None, None)?;
+        }
+        Ok(!held.is_empty())
     }
 
     /// The Heads-ups of the Routine `routine_id` for this person
@@ -1016,6 +1207,8 @@ impl<'a> Routines<'a> {
             .get(keys::SOUND)
             .filter(|_| !ring_newer)
             .map(str::to_string);
+        let own_sound = own_sound_of(sound.as_deref())
+            .map(|hash| OwnSound::read(hash, fields.get(&keys::sound_file(hash))));
         let trashed = fields.get(keys::TRASHED).map(parse_time).transpose()?;
         let mut skipped = BTreeMap::new();
         let mut tomorrow = BTreeSet::new();
@@ -1102,6 +1295,7 @@ impl<'a> Routines<'a> {
             renag,
             escalation,
             sound,
+            own_sound,
             ring_newer,
             scheduled_at,
             trashed,
@@ -1115,14 +1309,15 @@ impl<'a> Routines<'a> {
     /// version does not know (ADR 0034, obf-1256): its
     /// [`keys::RING_VERSION`] anything but absent or `1`, or its
     /// [`keys::SOUND`] there and none of [`SHIPPED_SOUNDS`], an empty one
-    /// included.
+    /// included, nor a well-formed sound of one's own ([`own_sound_of`],
+    /// obf-1258).
     pub fn ring_is_newer(fields: &Fields) -> bool {
         if fields.get(keys::RING_VERSION).is_some_and(|v| v != "1") {
             return true;
         }
         fields
             .get(keys::SOUND)
-            .is_some_and(|s| !SHIPPED_SOUNDS.contains(&s))
+            .is_some_and(|s| !SHIPPED_SOUNDS.contains(&s) && own_sound_of(Some(s)).is_none())
     }
 
     /// The schedule the Routine `fields` hold, or `None` when they hold

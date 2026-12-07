@@ -6,7 +6,7 @@ Amends ADR 0004 and 0008. Until now every Occurrence on a Device rang with that 
 
 Six sounds, gentle to urgent, each stored by its name: `chime`, `bell`, `marimba`, `pulse`, `rising`, `urgent` (`shippedSounds`, `SHIPPED_SOUNDS`, in that order). `chime` is the app's own sound, `obf_alarm.wav`, byte for byte as before; the others are `ring_<name>.wav`. All six are synthesized by `tool/alarm_sound.py` with the standard library alone, deterministically, as mono 16-bit PCM at 44100 Hz, each between one and three seconds; `tool/test_alarm_sound.py` proves that every committed file is what the script writes. Nobody else made them, so there is no licence to keep or credit to show. The files lie in `android/app/src/main/res/raw/`, kept from resource shrinking by `keep.xml`, and the desktop builds them into its binary.
 
-A name, not a file, is what travels: a Device of any later version knows the same six, a file never enters the log, and the name of a sound the user brings later (#304) can sit beside them.
+A name, not a file, is what travels: a Device of any later version knows the same six, a file never enters the log, and the name of a sound the user brings later can sit beside them (obf-1258, below: its bytes travel as a blob, as a photo's do, and the log only names them by their hash).
 
 ## On the Routine
 
@@ -41,14 +41,30 @@ Amended by obf-1257 (#303). A Routine's own Re-nag interval (`renag`, whole minu
 - **Where they are set.** The editor's Ring section holds them under the sound, in Advanced only (ADR 0041); Simple shows the sound alone and keeps what is set, which still rings. A Ring of a later version shows them without their choices. The editor writes all three only while the Ring is of this version, also when a later one came by sync while it was open.
 - **Elsewhere, unchanged.** The AI port read them already (`renagMinutes`, `escalation`) and sets them with `set_renag` and `set_escalation`; the vault already writes and rebuilds `renag` and `escalation` beside `sound`.
 
+## A sound of one's own (obf-1258)
+
+Amended by obf-1258 (#304, Q700, Q702, Q707–Q710). A Ring's sound can be one of the person's own: a file picked or a recording made in the Ring section, on the phone and the desktop.
+
+- **Under 30 seconds.** A picked file of 30 seconds or longer is refused when it is picked, with its length; a recording stops by itself at 29.5 seconds, so that the stored file, with the encoder's frame before and after, stays under 30. Apple's alert sounds must be under 30 seconds, so one rule holds on every Device, and no sound is cut.
+- **AAC in `.m4a`, converted once.** The Device that picks or records it converts it once to AAC-LC, mono, 44.1 kHz, about 64 kbit/s, in `.m4a` (some 240 KB for 30 seconds), also a file that is AAC already, so no tag, cover or place it held goes along. Android converts with its own MediaCodec and MediaMuxer; the desktop with `oldbrainfix-gui`'s `aac.rs`, a plain AAC-LC encoder in pure Rust (long blocks, one scalefactor a frame, codebook 11), as no pure-Rust encoder was at hand without a new crate.
+- **Stored as a blob of the Routine.** The bytes are a blob of the new kind `sound`, kept by their SHA-256 as photos are (ADR 0047). The Routine's field `sound:<hash>`, the carrier, holds what the Device that made it wrote, `{"ms":n,"name":…}` with sorted keys, `name` only for a picked file, read as data as an Attachment's field is; null lets the bytes go (ADR 0020). `sound` then reads `own:<hash>` (`ownSoundPrefix`, `OWN_SOUND_PREFIX`). `Routines.setOwnSound` (`set_own_sound`) takes the bytes, their length and the name: it refuses 30 seconds or more, more than 4 MiB and bytes that are no ISO media file, and a Ring of a later version as `setSound` does. Every change of the sound writes null to every other carrier of the Routine, so the bytes of the sound left behind go, also those a change on another Device left at the same time.
+- **Synced as a photo is.** `sound` is a blob kind beside `photo`, `audio` and `file` (`Sync.blobKinds`, `BLOB_KINDS`), so the bytes go over the local network, the shared folder and bundles, into Backups and area offers, to the person's own Devices and to the others in the Shared Area the Routine lies in, and nowhere else, within the limits that hold for every blob. Only the Owner and Managers set it there: a Member's `sound` or carrier on another person's Routine is ignored (ADR 0013). A purged Routine lets its bytes go.
+- **Ringing.** The plan names `own:<hash>` where the bytes are here, and `shipped:chime` (`ownSoundMissing`, `OWN_SOUND_MISSING`) until they are: where the file cannot play, a shipped sound rings instead. Android keeps a copy of each planned sound in its files under `ring_sounds/`, kept out of Android's own backup as the blobs are, and rings it through its FileProvider on a channel of its own; the desktop plays the blob through its ring. Either rings the app's own chime for a file that does not play. The iPhone has only the Dart side: it offers no picking or recording, rings its notification sound as before, and the IMA4 `.caf` copy in `Library/Sounds` that its alerts need is not made yet.
+- **Ring version.** The Ring stays version 1 and nothing new is written as `ringVersion`. A Device of the version before reads `own:<hash>` as a sound it does not know, so as a Ring of a later version: it rings its own sound, keeps the value and passes it on, and refuses to change it. An `own:` value that is not 64 lower-case hex digits reads so here too (fixture `markers`).
+- **AI port and vault.** The AI port reads a sound of one's own as `"sound": "own"`, never its hash, name or bytes; `set_sound` and an AI Task refuse to replace it, and no AI Task writes a carrier (ADR 0026). The vault writes the file as `sound-<12 hex>.m4a` beside the Note's attachments and the Routine's property `ownSound` with its hash, name, length and path; a rebuild takes the file back under the hash of what it holds (ADR 0050).
+- **Proof.** The fixture `own-sounds` holds setting, switching, a concurrent change and its cleaning, a Member's write, the plan with and without the bytes, the carrier read as data, and the missing and removed blobs, replayed byte for byte by both cores.
+
 ## Later
 
-- A sound file of one's own beside the shipped ones (#304).
 - Packs and Sent Items carry the Ring (#305).
+- The iPhone rings a sound of one's own from its `.caf` copy, and picks and records one.
 
 ## Considered Options
 
-- A sound file of one's own per Routine at once (rejected for now: a file has to reach every Device, by sync, Backup and Pack, and be kept and checked; the shipped set needs none of that and comes first, #304).
+- A sound file of one's own per Routine at once (rejected for now: a file has to reach every Device, by sync, Backup and Pack, and be kept and checked; the shipped set needs none of that and comes first; added by obf-1258).
+- A sound of one's own as a new Ring version 2 (rejected, obf-1258: the version before reads an unknown sound as a later Ring already, and a marker to write and clear on each change adds nothing).
+- A sound of one's own kept as it was picked (rejected, obf-1258: the iPhone, Android and the desktop would each have to play every format, and a file's tags and place would reach everyone in a Shared Area).
+- An AAC encoder from a crate (rejected, obf-1258: the pure-Rust ones were new and unproven, and each crate's licence joins the lists the release checks).
 - Sounds from a sound library (rejected: each comes with a licence to keep and show, and some ask for credit in the app).
 - The Ring as a setting of each Device or of the person, as Heads-ups are (rejected: the sound belongs to what the Routine is for, the same everywhere; the person who set up "pills" wants every Device to ring it so).
 - A sound stored by file name, `ring_bell.wav` (rejected: the platforms name their files differently, and a name is what a later version can keep the same).
@@ -65,3 +81,4 @@ Amended by obf-1257 (#303). A Routine's own Re-nag interval (`renag`, whole minu
 - On a Device of the version before this one, a Routine with a sound rings that Device's own sound; its `sound` is kept and passed on.
 - The Android app grows by the five new files, about 780 KB.
 - Each sound picked on Android makes one more notification channel the user sees in the system's settings.
+- A sound of one's own is a blob of the kind `sound` (obf-1258): a Device of the version before neither asks for nor passes on its bytes, and refuses a Backup holding one as damaged, as it refuses any blob kind it does not know (ADR 0047).

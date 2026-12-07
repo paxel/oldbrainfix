@@ -395,6 +395,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "routine-ring",
                 text: L10n::spot_desk_routine_ring,
             },
+            // tip for obf-1258: a sound of one's own, picked as a file or recorded.
+            Tip {
+                id: "routine-own-sound",
+                anchor: "routine-own-sound",
+                text: L10n::spot_desk_routine_own_sound,
+            },
             Tip {
                 id: "routine-renag",
                 anchor: "routine-renag",

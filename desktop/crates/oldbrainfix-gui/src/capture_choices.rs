@@ -95,6 +95,9 @@ pub struct ScheduleChoice {
     /// The shipped sound it rings with (obf-1256); `None` for each
     /// Device's own.
     pub sound: Option<String>,
+    /// A sound of one's own picked or recorded for it (obf-1258), rung
+    /// in place of `sound`.
+    pub own_sound: Option<OwnSoundChoice>,
     /// The Session's part; `None` for a plain Routine or Reminder.
     pub session: Option<SessionChoice>,
     /// The person's own Heads-ups, in minutes before an Occurrence
@@ -112,9 +115,29 @@ impl ScheduleChoice {
         };
         routines.set_renag(&id, self.renag)?;
         routines.set_escalation(&id, self.escalation)?;
-        routines.set_sound(&id, self.sound.as_deref())?;
+        match &self.own_sound {
+            Some(own) => own.set(&routines, &id)?,
+            None => routines.set_sound(&id, self.sound.as_deref())?,
+        }
         routines.set_heads_ups(&id, &self.heads_ups)?;
         Ok(id)
+    }
+}
+
+/// A sound of one's own made in the Routine editor (obf-1258), not
+/// stored yet: the `.m4a`, the name of the file picked (`None` for a
+/// recording) and how long it lasts.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OwnSoundChoice {
+    pub bytes: Arc<Vec<u8>>,
+    pub name: Option<String>,
+    pub ms: i64,
+}
+
+impl OwnSoundChoice {
+    /// Gives the Routine `id` this sound to ring with.
+    pub fn set(&self, routines: &Routines, id: &str) -> oldbrainfix_core::Result<()> {
+        routines.set_own_sound(id, &self.bytes, self.name.as_deref(), self.ms)
     }
 }
 

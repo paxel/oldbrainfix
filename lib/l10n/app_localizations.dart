@@ -2072,6 +2072,66 @@ abstract class AppLocalizations {
   /// **'Urgent'**
   String get ringSoundUrgent;
 
+  /// In the Routine editor's Ring (obf-1258): before Pick a file… and Record; also the name of the notification channel of an Occurrence ringing with a sound of one's own (CONTEXT.md: Ring).
+  ///
+  /// In en, this message translates to:
+  /// **'Own sound'**
+  String get ringOwnSound;
+
+  /// In the Routine editor's Ring (obf-1258): the choice of a sound of one's own that was recorded, before its length.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get ringOwnRecording;
+
+  /// In the Routine editor's Ring (obf-1258): opens the system's file picker for a sound file.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a file…'**
+  String get ringOwnPick;
+
+  /// In the Routine editor's Ring (obf-1258): records a sound of one's own, up to 30 seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Record'**
+  String get ringOwnRecord;
+
+  /// In the Routine editor's Ring (obf-1258): ends the recording of a sound of one's own.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get ringOwnStop;
+
+  /// In the Routine editor's Ring (obf-1258): a file picked lasts 30 seconds or more; its length as m:ss.
+  ///
+  /// In en, this message translates to:
+  /// **'This sound lasts {length}. A sound of your own must be under 30 seconds.'**
+  String ringOwnTooLong(String length);
+
+  /// In the Routine editor's Ring (obf-1258): a file picked or a recording made that holds no sound.
+  ///
+  /// In en, this message translates to:
+  /// **'This file holds no sound Old Brain Fix can play.'**
+  String get ringOwnNoSound;
+
+  /// In the Routine editor's Ring (obf-1258): Record got no microphone: not allowed, or busy.
+  ///
+  /// In en, this message translates to:
+  /// **'No microphone to record with.'**
+  String get ringOwnNoMicrophone;
+
+  /// In the Routine editor's Ring (obf-1258), under a sound of one's own of a Routine in a Shared Area.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone in this Shared Area hears this sound, and it syncs to their Devices.'**
+  String get ringOwnShared;
+
+  /// In the Routine editor's Ring on the iPhone (obf-1258), under a sound of one's own set on another Device: the iPhone does not ring it.
+  ///
+  /// In en, this message translates to:
+  /// **'This iPhone still rings with its own notification sound.'**
+  String get ringOwnIphone;
+
   /// No description provided for @nudgeHeading.
   ///
   /// In en, this message translates to:
@@ -12631,6 +12691,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The sound it rings with on Android and the desktop; iPhones keep theirs for now.'**
   String get spotRoutineRing;
+
+  /// A Spotlight (obf-1043) on the Routine editor's Pick a file… and Record (obf-1258): what they make.
+  ///
+  /// In en, this message translates to:
+  /// **'A sound file or recording under 30 seconds for this Routine to ring with.'**
+  String get spotRoutineOwnSound;
 
   /// A Spotlight (obf-1043) on the Routine editor's Save: one sentence of what it does.
   ///

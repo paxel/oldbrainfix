@@ -393,6 +393,37 @@ fn a_routine_with_a_ring_names_its_shipped_sound_the_others_the_devices() -> Res
 }
 
 #[test]
+fn a_sound_of_ones_own_is_planned_while_its_bytes_are_here_else_the_chime() -> Result<()> {
+    use crate::routines::keys as routine_keys;
+    // 09:00 on Saturday, 24 October 2026, in Europe.
+    let store = store_at("2026-10-24T07:00:00.000Z")?;
+    let routines = Routines::new(&store);
+    let pills = daily(&store, "pills", &[time(8, 0), time(20, 0)])?;
+    let bytes = b"\0\0\0\x18ftypM4A \0\0\0\0pills".to_vec();
+    routines.set_own_sound(&pills, &bytes, Some("Pills.m4a"), 3000)?;
+    let hash = hex::encode(<sha2::Sha256 as sha2::Digest>::digest(&bytes));
+    let own = format!("{}{hash}", routine_keys::OWN_SOUND_PREFIX);
+    DeviceSettings::new(&store).set_alarm_sound(Some("content://media/42"))?;
+    let named = || -> Result<Vec<Option<String>>> {
+        let mut out = Vec::new();
+        for a in Alarms::new(&store).plan(&europe)? {
+            if !out.contains(&a.sound) {
+                out.push(a.sound);
+            }
+        }
+        Ok(out)
+    };
+    assert_eq!(named()?, vec![Some(own.clone())]);
+    assert_eq!(own_sound_of(Some(&own)), Some(hash.as_str()));
+    // Not here (yet), as on a Device the bytes have not reached: the
+    // app's own chime rings instead.
+    assert!(store.drop_blob(OWN_SOUND_KIND, &hash)?);
+    assert_eq!(named()?, vec![Some(OWN_SOUND_MISSING.to_string())]);
+    assert_eq!(shipped_sound_of(Some(OWN_SOUND_MISSING)), Some("chime"));
+    Ok(())
+}
+
+#[test]
 fn a_planned_sound_names_a_shipped_sound_only_by_a_known_name() {
     for name in SHIPPED_SOUNDS {
         let planned = format!("{SHIPPED_SOUND_PREFIX}{name}");

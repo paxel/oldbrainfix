@@ -40,9 +40,9 @@ class StoreNeedsUpdate implements Exception {
 /// The store never reads the wall clock on its own: [clock] is handed in,
 /// so tests and the fixture generator get a reproducible log.
 ///
-/// Photo, voice recording and attached file bytes live outside the log,
-/// content-addressed by SHA-256: `photos`, `audio` and `files`
-/// directories next to the database file,
+/// Photo, voice recording, attached file and own sound bytes live
+/// outside the log, content-addressed by SHA-256: `photos`, `audio`,
+/// `files` and `sounds` directories next to the database file,
 /// or memory for [Store.inMemory].
 ///
 /// Pending Changes (ADR 0022) lie beside it, in a `pending` directory:
@@ -56,6 +56,10 @@ class Store {
 
   /// The files attached to Notes (ADR 0047), kept as they are.
   final Blobs _files;
+
+  /// The sounds of one's own of Routines (obf-1258, ADR 0086), kept as
+  /// they are.
+  final Blobs _sounds;
   final PendingFiles _pendingFiles;
 
   /// Where the store reads "now" for [Entry.recorded] and default dates.
@@ -67,6 +71,7 @@ class Store {
     this._photos,
     this._audio,
     this._files,
+    this._sounds,
     this._pendingFiles,
   );
 
@@ -156,6 +161,7 @@ class Store {
       FileBlobs('$dir/photos'),
       FileBlobs('$dir/audio'),
       FileBlobs('$dir/files'),
+      FileBlobs('$dir/sounds'),
       FilePendingFiles('$dir/pending'),
     );
   }
@@ -168,6 +174,7 @@ class Store {
     sqlite3.openInMemory(),
     clock,
     newKey,
+    MemoryBlobs(),
     MemoryBlobs(),
     MemoryBlobs(),
     MemoryBlobs(),
@@ -193,6 +200,7 @@ class Store {
     Blobs photos,
     Blobs audio,
     Blobs files,
+    Blobs sounds,
     PendingFiles pending,
   ) {
     // The background sync may hold the file a moment while the app opens:
@@ -243,7 +251,7 @@ class Store {
     // Today's tables: a database from before the version was recorded
     // gets it. A later version adds its steps here, one per version.
     if (version == 0) db.execute('PRAGMA user_version = $storeVersion');
-    final store = Store._(db, clock, photos, audio, files, pending);
+    final store = Store._(db, clock, photos, audio, files, sounds, pending);
     if (store.localSetting('device') == null) {
       final key = newKey();
       store.setLocalSetting('device', deviceIdFromKey(key.publicKey));
@@ -406,22 +414,42 @@ class Store {
   /// reading them.
   bool hasFile(String hash) => _files.has(hash);
 
+  // -------------------------------------------------------------- sounds
+
+  /// Keeps the bytes of a Routine's sound of one's own as they are and
+  /// returns the hash they are kept under (obf-1258, ADR 0086). The same
+  /// sound twice is kept once.
+  String putSound(Uint8List bytes) {
+    final hash = sha256.convert(bytes).toString();
+    _sounds.put(hash, bytes);
+    return hash;
+  }
+
+  /// The bytes of the sound of one's own [hash], or null when they are
+  /// not here.
+  Uint8List? sound(String hash) => _sounds.get(hash);
+
   /// The photos, the voice recordings and the attached files kept here,
   /// to read them off this isolate, as a Pack is written ([PackWrite]).
   ({Blobs photos, Blobs audio, Blobs files}) get blobs =>
       (photos: _photos, audio: _audio, files: _files);
 
-  /// The blobs of [kind]: `photo`, `audio` or `file`.
+  /// The blobs of [kind]: `photo`, `audio`, `file` or `sound`.
   Blobs? _blobsOf(String kind) => switch (kind) {
     'photo' => _photos,
     'audio' => _audio,
     'file' => _files,
+    'sound' => _sounds,
     _ => null,
   };
 
-  /// The bytes of the [kind] (`photo`, `audio` or `file`) blob [hash], or
-  /// null.
+  /// The bytes of the [kind] (`photo`, `audio`, `file` or `sound`) blob
+  /// [hash], or null.
   Uint8List? blob(String kind, String hash) => _blobsOf(kind)?.get(hash);
+
+  /// Whether the bytes of the [kind] blob [hash] are here, without
+  /// reading them.
+  bool hasBlob(String kind, String hash) => _blobsOf(kind)?.has(hash) ?? false;
 
   /// Lets go of the bytes of the [kind] blob [hash]; returns whether
   /// they were here. Only the log says when that is right (ADR 0020).

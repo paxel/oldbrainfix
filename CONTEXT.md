@@ -253,7 +253,7 @@ _Avoid_: reminder (that is a Routine that happens once), pre-alarm, Nudge
 An opt-in step where an Occurrence ignored for several Re-nags turns into a full-screen alarm with sound. The full-screen alarm is phone-only; on the desktop Escalation makes the notification urgent, with the system's alarm sound.
 
 **Ring**:
-How a Routine or Reminder rings: the sound its Occurrences ring with on every Device in place of each Device's own, one of six that ship with Old Brain Fix, from gentle to urgent, none leaving each Device its own; its own Re-nag interval in place of the Device's; and its Escalation (obf-1257). A Device with alerts off or in its Quiet Hours still stays silent, and an escalated Occurrence rings with the system's alarm sound. It is part of the Routine, the same on every Device, and set in the Ring section of its editor, Re-nag and Escalation in Advanced only (obf-1256, ADR 0086). German: Klingeln.
+How a Routine or Reminder rings: the sound its Occurrences ring with on every Device in place of each Device's own, one of six that ship with Old Brain Fix, from gentle to urgent, or a sound of one's own, a file picked or a recording made in the editor, under 30 seconds, kept as AAC in `.m4a` and synced with the Routine as a photo is, the app's chime ringing where it cannot play (obf-1258), none leaving each Device its own; its own Re-nag interval in place of the Device's; and its Escalation (obf-1257). A Device with alerts off or in its Quiet Hours still stays silent, and an escalated Occurrence rings with the system's alarm sound. It is part of the Routine, the same on every Device, and set in the Ring section of its editor, Re-nag and Escalation in Advanced only (obf-1256, ADR 0086). German: Klingeln.
 _Avoid_: alarm, ringtone
 
 **Missed**:

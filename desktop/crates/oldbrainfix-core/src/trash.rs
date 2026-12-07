@@ -70,8 +70,9 @@ impl<'a> Trash<'a> {
     /// batch a transaction of its own, resting as long as it took before
     /// the next, as the desktop's Import does beside its window; then lets
     /// go of the bytes of the photos, recordings and files of those Notes,
-    /// their Sections and the Notes merged into them, on this Device,
-    /// unless a Note not purged still shows them. One brought back from
+    /// their Sections and the Notes merged into them, and of the sounds
+    /// of one's own of those Routines (obf-1258), on this Device, unless a
+    /// Note or Routine not purged still shows them. One brought back from
     /// the trash or purged meanwhile is left as it is. The log keeps every
     /// entry, so sync is unchanged; a file only a purged Note holds is no
     /// longer wanted from another Device. It cannot be undone. Frogs stay,
@@ -174,7 +175,7 @@ impl<'a> Trash<'a> {
             if !next() {
                 return Ok(());
             }
-            let gone = self.store.batch(|| {
+            let (gone, held) = self.store.batch(|| {
                 let mut gone = Vec::new();
                 for id in ids {
                     if self.still_purgeable(
@@ -187,9 +188,13 @@ impl<'a> Trash<'a> {
                         gone.push(id.clone());
                     }
                 }
-                Ok(gone)
+                // Its sounds of one's own go as a Note's photos do
+                // (obf-1258).
+                let held = self.refs_of(&gone)?;
+                Ok((gone, held))
             })?;
             emptied.routines.extend(gone);
+            refs.extend(held);
         }
         Ok(())
     }
@@ -212,8 +217,8 @@ impl<'a> Trash<'a> {
             && may_change(id)?)
     }
 
-    /// The photos, recordings and files the `purged` entities name, as
-    /// `<kind>/<hash>`.
+    /// The photos, recordings, files and sounds of one's own the `purged`
+    /// entities name, as `<kind>/<hash>`.
     fn refs_of(&self, purged: &[String]) -> Result<BTreeSet<String>> {
         let mut refs = BTreeSet::new();
         let held = self

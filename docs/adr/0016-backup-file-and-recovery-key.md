@@ -164,3 +164,7 @@ A Device takes a statement only when the old Device is paired with it, its key p
 ## Amended by obf-1201 (#525)
 
 A Device with Legacy Contacts seals each Backup it writes once more into its Legacy copy, for those contacts' Legacy Sheets and Devices (ADR 0066). The Backup file, its key, the passphrase and the Recovery Sheet stay as they are: none of them opens a Legacy copy, and no Legacy Sheet opens a Backup.
+
+## Amended by obf-1258
+
+A Backup carries a Routine's sound of one's own as a blob of the kind `sound`, beside photos, recordings and files, sealed and restored alike (ADR 0086). A version before refuses such a Backup as damaged, as it refused the first Backups holding files (ADR 0047).

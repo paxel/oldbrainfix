@@ -941,10 +941,11 @@ class _Payload {
   return (header, contentKey);
 }
 
-/// Whether [bytes] are the [kind] blob [hash]: a photo, a recording or an
-/// attached file whose SHA-256 is [hash].
+/// Whether [bytes] are the [kind] blob [hash]: a photo, a recording, an
+/// attached file or a sound of one's own (obf-1258) whose SHA-256 is
+/// [hash].
 bool _isBlob(String kind, String hash, Uint8List bytes) =>
-    (kind == 'photo' || kind == 'audio' || kind == 'file') &&
+    Sync.blobKinds.any((k) => k.$1 == kind) &&
     sha256.convert(bytes).toString() == hash;
 
 /// Reads the payload of the Backup at [path], its [header] opened with

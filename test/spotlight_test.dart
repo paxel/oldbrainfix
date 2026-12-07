@@ -40,7 +40,7 @@ const _new110 = {
   'ask': ['ask-model', 'ask-new-chat'],
   'calendar': ['calendar-agenda'],
   'grooming': ['grooming-empty-places'],
-  'routine': ['routine-ring'],
+  'routine': ['routine-ring', 'routine-own-sound'],
   'settings': ['settings-categories'],
   'editor': [
     'editor-show-formatted',

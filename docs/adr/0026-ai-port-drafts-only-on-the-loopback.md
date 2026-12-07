@@ -165,3 +165,7 @@ Amended by obf-1238 (ADR 0073): `read_note` lists a Note's parts in the order it
 ## Persons (obf-1241)
 
 Amended by obf-1241 (ADR 0075): `read_note` hands out a Person's fields under `person` and `find_notes` matches its names, company, emails and phone numbers, in the AI port and in Ask alike. `make_person` makes a Note a Person and sets the values given, `set_person` sets any of them; one left out stays, null or empty takes it off, a list given replaces the whole list, a birthday is `YYYY-MM-DD` or `--MM-DD`. The trust rules change: an AI Task may write a Note's `person:*` fields but its picture, `person:photo`, as its role lets it change the Note. The review groups them under "Persons changed". No tool turns a Person back into a Plain Note.
+
+## A sound of one's own (obf-1258)
+
+Amended by obf-1258 (ADR 0086): a Routine that rings with the person's own sound lists `"sound": "own"`, never its hash, name or bytes. `set_sound` takes the six shipped names or null as before and is refused on a Routine with a sound of one's own, as is an AI Task's draft of `sound` there; no AI Task writes a `sound:` carrier. The person's own sound stays read-only to the AI.

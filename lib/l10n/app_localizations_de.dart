@@ -1343,6 +1343,41 @@ class AppLocalizationsDe extends AppLocalizations {
   String get ringSoundUrgent => 'Dringend';
 
   @override
+  String get ringOwnSound => 'Eigener Ton';
+
+  @override
+  String get ringOwnRecording => 'Aufnahme';
+
+  @override
+  String get ringOwnPick => 'Datei wählen …';
+
+  @override
+  String get ringOwnRecord => 'Aufnehmen';
+
+  @override
+  String get ringOwnStop => 'Stopp';
+
+  @override
+  String ringOwnTooLong(String length) {
+    return 'Dieser Ton dauert $length. Ein eigener Ton muss kürzer als 30 Sekunden sein.';
+  }
+
+  @override
+  String get ringOwnNoSound =>
+      'Diese Datei enthält keinen Ton, den Old Brain Fix abspielen kann.';
+
+  @override
+  String get ringOwnNoMicrophone => 'Kein Mikrofon zum Aufnehmen.';
+
+  @override
+  String get ringOwnShared =>
+      'Alle in diesem geteilten Bereich hören diesen Ton, und er wird auf ihre Geräte synchronisiert.';
+
+  @override
+  String get ringOwnIphone =>
+      'Dieses iPhone klingelt weiterhin mit seinem eigenen Benachrichtigungston.';
+
+  @override
   String get nudgeHeading => 'Erinnere mich ans Einsortieren in';
 
   @override
@@ -7921,6 +7956,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotRoutineRing =>
       'Der Ton dieser Routine auf Android und dem Desktop; ein iPhone nutzt vorerst seinen.';
+
+  @override
+  String get spotRoutineOwnSound =>
+      'Eine Tondatei oder Aufnahme unter 30 Sekunden, mit der diese Routine klingelt.';
 
   @override
   String get spotRoutineSave =>

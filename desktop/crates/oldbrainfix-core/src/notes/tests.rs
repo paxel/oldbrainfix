@@ -1088,6 +1088,64 @@ fn a_members_removal_on_anothers_note_is_refused_and_ignored() -> TestResult {
 }
 
 #[test]
+fn a_members_sound_of_ones_own_on_a_shared_routine_is_ignored_and_its_bytes_stay() -> TestResult {
+    use crate::routines::{OWN_SOUND_KIND, Routines, keys as routine_keys};
+    use crate::schedule::{ClockTime, Day, Frequency, Recurrence, Schedule};
+    let devices = Devices::new();
+    let ann = devices.device(1, "Ann")?;
+    let ben = devices.device(2, "Ben")?;
+    let (area, _) = household(&ann, &ben)?;
+    let pills = Notes::new(&ann).capture("Pills", Some(&area), None)?.id;
+    let eight: Vec<ClockTime> = ClockTime::new(8, 0).into_iter().collect();
+    let daily = Recurrence::every(Frequency::Daily, 1);
+    let schedule = Schedule::new(Day::new(2026, 3, 1), &eight, Some(daily)).ok_or("daily")?;
+    let routine = Routines::new(&ann).spawn(&pills, &schedule)?.id;
+    let ours = b"\0\0\0\x18ftypM4A \0\0\0\0ann".to_vec();
+    Routines::new(&ann).set_own_sound(&routine, &ours, Some("Pills.m4a"), 2000)?;
+    let x = sound_of(&ann, &routine)?;
+    assert!(ann.blob_in(&format!("sound/{x}"), &HashSet::from([area.clone()]))?);
+    exchange(&ben, &ann, None)?;
+    assert_eq!(ben.sound(&x), Some(ours.clone()), "it went to the Member");
+    // As a modified app would write it: Ben's own sound in its place,
+    // Ann's let go.
+    let theirs = b"\0\0\0\x18ftypM4A \0\0\0\0ben".to_vec();
+    let y = ben.put_sound(&theirs)?;
+    ben.append(
+        &routine,
+        &routine_keys::sound_file(&y),
+        Some("{\"ms\":1}"),
+        None,
+    )?;
+    ben.append(
+        &routine,
+        routine_keys::SOUND,
+        Some(&format!("own:{y}")),
+        None,
+    )?;
+    ben.append(&routine, &routine_keys::sound_file(&x), None, None)?;
+    ben.drop_removed_blobs()?;
+    exchange(&ben, &ann, None)?;
+    for store in [&ann, &ben] {
+        assert_eq!(sound_of(store, &routine)?, x);
+        assert_eq!(store.sound(&x), Some(ours.clone()));
+        assert!(store.removed_blobs()?.is_empty());
+        assert!(store.missing_blobs()?.is_empty());
+        assert!(!store.knows_blob(&format!("{OWN_SOUND_KIND}/{y}"))?);
+    }
+    assert_eq!(ann.sound(&y), None, "never taken in");
+    Ok(())
+}
+
+/// The hash of the sound of one's own the Routine `id` rings with.
+fn sound_of(store: &Store, id: &str) -> Result<String> {
+    crate::routines::Routines::new(store)
+        .by_id(id)?
+        .and_then(|r| r.own_sound)
+        .map(|o| o.hash)
+        .ok_or_else(|| Error::Invalid(format!("no own sound on {id}")))
+}
+
+#[test]
 fn another_persons_removal_outside_a_shared_area_keeps_the_bytes() -> TestResult {
     let devices = Devices::new();
     let ann = devices.device(1, "Ann")?;

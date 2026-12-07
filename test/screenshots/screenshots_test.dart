@@ -1898,6 +1898,30 @@ void main() {
             await tester.pumpAndSettle();
           });
 
+          // The snack's Ring open with a sound of one's own picked as
+          // Snack.m4a, and Pick a file… and Record under it (obf-1258).
+          boxFrame('routines-and-agenda', 'own-sound', (tester) async {
+            final seeded = seed();
+            Routines(seeded.store).setOwnSound(
+              seeded.snack.id,
+              Uint8List.fromList([0, 0, 0, 0x18, ...'ftypM4A '.codeUnits]),
+              name: 'Snack.m4a',
+              ms: 4000,
+            );
+            await start(tester, seeded);
+            await tester.longPress(find.text(texts.snack).first);
+            await tester.pumpAndSettle();
+            await _tap(tester, find.byKey(const ValueKey('row-schedule')));
+            final ring = find.byKey(const ValueKey('ring'));
+            await reveal(tester, ring);
+            await _tap(tester, ring);
+            // The choices at the top, Pick a file… and Record below.
+            await reveal(tester, find.byKey(const ValueKey('ringOwn')));
+            final sound = find.byKey(const ValueKey('ringSound'));
+            await Scrollable.ensureVisible(tester.element(sound));
+            await tester.pumpAndSettle();
+          });
+
           // The boiler's notification tapped: the Agenda with its row
           // marked (obf-1039).
           boxFrame('routines-and-agenda', 'check-off', (tester) async {
