@@ -52,8 +52,9 @@ use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 48] = [
+const SCENARIOS: [&str; 49] = [
     "account-categories",
+    "account-statements",
     "accounts",
     "added-grammars",
     "area-order",
@@ -3388,6 +3389,352 @@ fn the_persons_categories_and_payee_rules_read_as_the_dart_core_reads_them() -> 
     Ok(())
 }
 
+/// The inputs of the generator's `account-statements` scenario, in the
+/// order its `_statementInputs` holds them.
+const STATEMENT_INPUTS: [&str; 9] = [
+    "camt053-02.xml",
+    "camt053-08.xml",
+    "sparkasse-utf8.csv",
+    "sparkasse-1252.csv",
+    "usd-comma.csv",
+    "tab-slash.csv",
+    "sparkasse-short.csv",
+    "not-camt.xml",
+    "one-column.csv",
+];
+
+/// The probes of the generator's `_amountProbes`, `_dateProbes`,
+/// `_camtAmountProbes` and `_columnProbes`.
+const STATEMENT_AMOUNTS: [&str; 23] = [
+    "-12,50",
+    "12,50-",
+    "+3",
+    "1.234,56 €",
+    "1,234.56",
+    "1'234.50 EUR",
+    "1 234,5",
+    "1.234",
+    "1.234.567",
+    "12,501",
+    "12,5000",
+    "12,5011",
+    ".5",
+    "1.5",
+    "",
+    "abc",
+    "1.2,3,4",
+    "--1",
+    "+1-",
+    "1-2",
+    "10000000000000",
+    "10000000000000,01",
+    "٣",
+];
+const STATEMENT_DATES: [&str; 18] = [
+    " 2026-01-05 ",
+    "2026-01-05T10:00:00Z",
+    "2026-01-05 10:00",
+    "2026-01-05X",
+    "05.01.2026 10:00",
+    "5.1.2026",
+    "05.01.26",
+    "31.2.2026",
+    "5.1.026",
+    "5/1/2026",
+    "13/1/2026",
+    "5/1/26",
+    "1.2.3.4",
+    "2026-1-5",
+    "2024-02-29",
+    "2025-02-29",
+    "５.1.2026",
+    "",
+];
+const STATEMENT_CAMT_AMOUNTS: [&str; 9] = [
+    "12.50",
+    " 7 ",
+    "4.500",
+    "1.005",
+    ".5",
+    "5.",
+    "-5",
+    "1,5",
+    "1000000000000000.00",
+];
+const STATEMENT_COLUMNS: [&str; 10] = [
+    r#"{"date":" Tag ","amount":"Betrag","payee":""}"#,
+    r#"{"date":"Tag","amount":"Betrag","text":null,"x":1}"#,
+    r#"{"amount":"Betrag","date":"Tag","payee":"Name","text":"Zweck"}"#,
+    "",
+    "[]",
+    r#""x""#,
+    r#"{"date":"Tag"}"#,
+    r#"{"date":"","amount":"Betrag"}"#,
+    r#"{"date":"Tag","amount":1}"#,
+    r#"{"date":"Tag","amount":"Betrag","payee":2}"#,
+];
+
+/// A statement's row as the generator's `_statementRow` writes it.
+fn statement_row(r: &oldbrainfix_core::account_statements::StatementRow) -> Value {
+    json!({
+        "date": r.date.to_string(),
+        "amount": r.amount,
+        "payee": r.payee,
+        "text": r.text,
+        "reference": r.reference,
+    })
+}
+
+/// A statement's rows as the generator's `_statementRows` writes them.
+fn statement_rows(r: &oldbrainfix_core::account_statements::StatementRows) -> Value {
+    use oldbrainfix_core::account_statements::StatementKind;
+    json!({
+        "statement": match r.kind {
+            StatementKind::Camt => "camt",
+            StatementKind::Csv => "csv",
+        },
+        "rows": r.rows.iter().map(statement_row).collect::<Vec<_>>(),
+        "refused": r.refused,
+        "otherCurrency": r.other_currency,
+        "columns": r.columns.as_ref().map(|c| c.encode()),
+    })
+}
+
+/// What reading a file gives, as the generator's `_statementReading`
+/// writes it.
+fn statement_reading(reading: &oldbrainfix_core::account_statements::StatementReading) -> Value {
+    use oldbrainfix_core::account_statements::StatementReading;
+    match reading {
+        StatementReading::Ready(rows) => {
+            let mut out = statement_rows(rows);
+            out["kind"] = json!("ready");
+            out
+        }
+        StatementReading::Table(t) => {
+            let preview = t
+                .suggested
+                .columns()
+                .and_then(|c| t.preview(&c))
+                .map(|row| statement_row(&row));
+            json!({
+                "kind": "table",
+                "separator": t.separator.to_string(),
+                "columns": t.columns,
+                "suggested": {
+                    "date": t.suggested.date,
+                    "amount": t.suggested.amount,
+                    "payee": t.suggested.payee,
+                    "text": t.suggested.text,
+                },
+                "preview": preview,
+            })
+        }
+        StatementReading::NoStatement => json!({"kind": "none"}),
+    }
+}
+
+/// Writes the generator's `account-statements` scenario (obf-1247) into
+/// `store`, its inputs read from the fixture, and reads what its
+/// `_accountStatements` reads, as `account_statements.json` holds it.
+fn account_statements_reads(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::account_categories::{AccountCategories, keys as category_keys};
+    use oldbrainfix_core::account_notes::AccountNotes;
+    use oldbrainfix_core::account_statements::{
+        self as statements, AccountStatements, ImportColumns, StatementReading, StatementRows,
+    };
+    type Steps = Vec<Value>;
+    let dir = fixtures().join("account-statements").join("inputs");
+    let notes = Notes::new(store);
+    let accounts = AccountNotes::new(store);
+    let reader = AccountStatements::new(store);
+    let giro = notes.capture("Giro", None, None)?.id;
+    accounts.make(&giro, "EUR")?;
+    let checking = notes.capture("Checking", None, None)?.id;
+    accounts.make(&checking, "USD")?;
+    let cash = notes.capture("Cash", None, None)?.id;
+    accounts.make(&cash, "EUR")?;
+    AccountCategories::new(store).set_payee_rule("REWE Markt GmbH", Some(category_keys::FOOD))?;
+    let names = [
+        (giro.as_str(), "Giro"),
+        (checking.as_str(), "Checking"),
+        (cash.as_str(), "Cash"),
+    ];
+    let name = |id: &str| names.iter().find(|(i, _)| *i == id).map(|(_, n)| *n);
+    let mut steps: Steps = Vec::new();
+    let read = |steps: &mut Steps,
+                account: &str,
+                file: &str|
+     -> Result<StatementReading, Box<dyn std::error::Error>> {
+        let reading = reader.read(account, &std::fs::read(dir.join(file))?)?;
+        let mut step = statement_reading(&reading);
+        step["read"] = json!(file);
+        step["account"] = json!(name(account));
+        steps.push(step);
+        Ok(reading)
+    };
+    let imported = |steps: &mut Steps,
+                    account: &str,
+                    rows: &StatementRows|
+     -> Result<Vec<String>, Box<dyn std::error::Error>> {
+        let done = reader.import_rows(account, rows)?;
+        steps.push(json!({
+            "imported": name(account),
+            "added": done.added,
+            "skipped": done.skipped,
+            "refused": done.refused,
+            "otherCurrency": done.other_currency,
+            "entries": store.all_entries()?.len(),
+        }));
+        Ok(done.added)
+    };
+    let ready = |reading: StatementReading| -> Result<StatementRows, Box<dyn std::error::Error>> {
+        match reading {
+            StatementReading::Ready(rows) => Ok(rows),
+            _ => Err("not ready".into()),
+        }
+    };
+    let chosen = |reading: StatementReading,
+                  columns: Option<ImportColumns>|
+     -> Result<StatementRows, Box<dyn std::error::Error>> {
+        let StatementReading::Table(t) = reading else {
+            return Err("no table".into());
+        };
+        let c = columns
+            .or_else(|| t.suggested.columns())
+            .ok_or("no columns")?;
+        Ok(t.rows_with(&c))
+    };
+    let january = ready(read(&mut steps, &giro, "camt053-02.xml")?)?;
+    imported(&mut steps, &giro, &january)?;
+    let again = ready(read(&mut steps, &giro, "camt053-02.xml")?)?;
+    imported(&mut steps, &giro, &again)?;
+    let february = ready(read(&mut steps, &giro, "camt053-08.xml")?)?;
+    imported(&mut steps, &giro, &february)?;
+    let csv = chosen(read(&mut steps, &giro, "sparkasse-utf8.csv")?, None)?;
+    imported(&mut steps, &giro, &csv)?;
+    let march = ready(read(&mut steps, &giro, "sparkasse-1252.csv")?)?;
+    let added = imported(&mut steps, &giro, &march)?;
+    reader.undo_import(&added)?;
+    steps.push(json!({"undone": added, "entries": store.all_entries()?.len()}));
+    let march = ready(read(&mut steps, &giro, "sparkasse-1252.csv")?)?;
+    imported(&mut steps, &giro, &march)?;
+    read(&mut steps, &giro, "sparkasse-short.csv")?;
+    let usd = chosen(read(&mut steps, &checking, "usd-comma.csv")?, None)?;
+    imported(&mut steps, &checking, &usd)?;
+    let columns = ImportColumns::of("Datum", "Betrag", Some("Name"), None);
+    let tab = chosen(read(&mut steps, &cash, "tab-slash.csv")?, columns)?;
+    imported(&mut steps, &cash, &tab)?;
+    read(&mut steps, &cash, "tab-slash.csv")?;
+    read(&mut steps, &giro, "not-camt.xml")?;
+    read(&mut steps, &giro, "one-column.csv")?;
+    let mut held = serde_json::Map::new();
+    for (id, name) in names {
+        let transactions: Vec<Value> = accounts
+            .transactions(id)?
+            .iter()
+            .map(|t| {
+                json!({
+                    "id": t.id,
+                    "date": t.date.to_string(),
+                    "amount": t.amount,
+                    "payee": t.payee,
+                    "category": t.category,
+                    "text": t.text,
+                    "reference": t.reference,
+                })
+            })
+            .collect();
+        held.insert(
+            name.to_string(),
+            json!({
+                "balance": accounts.balance(id)?,
+                "columns": reader.import_columns(id)?.map(|c| c.encode()),
+                "transactions": transactions,
+            }),
+        );
+    }
+    let mut decoded = serde_json::Map::new();
+    for file in STATEMENT_INPUTS {
+        decoded.insert(
+            file.to_string(),
+            json!(statements::decode(&std::fs::read(dir.join(file))?)),
+        );
+    }
+    let mut amounts = serde_json::Map::new();
+    for currency in ["EUR", "KWD", "JPY"] {
+        let read: serde_json::Map<String, Value> = STATEMENT_AMOUNTS
+            .iter()
+            .map(|p| {
+                (
+                    p.to_string(),
+                    json!(statements::csv_amount(p, Some(currency))),
+                )
+            })
+            .collect();
+        amounts.insert(currency.to_string(), Value::Object(read));
+    }
+    let mut dates = serde_json::Map::new();
+    for month_first in [false, true] {
+        let read: serde_json::Map<String, Value> = STATEMENT_DATES
+            .iter()
+            .map(|p| {
+                let day = statements::csv_date(p, month_first).map(|d| d.to_string());
+                (p.to_string(), json!(day))
+            })
+            .collect();
+        dates.insert(month_first.to_string(), Value::Object(read));
+    }
+    let camt_amounts: serde_json::Map<String, Value> = STATEMENT_CAMT_AMOUNTS
+        .iter()
+        .map(|p| {
+            (
+                p.to_string(),
+                json!(statements::camt_amount(p, Some("EUR"))),
+            )
+        })
+        .collect();
+    let stored: serde_json::Map<String, Value> = STATEMENT_COLUMNS
+        .iter()
+        .map(|p| {
+            let read = ImportColumns::read(Some(p)).map(|c| c.encode());
+            (p.to_string(), json!(read))
+        })
+        .collect();
+    Ok(json!({
+        "steps": steps,
+        "accounts": held,
+        "decoded": decoded,
+        "amounts": amounts,
+        "dates": dates,
+        "camtAmounts": camt_amounts,
+        "storedColumns": stored,
+    }))
+}
+
+/// The generator's `account-statements` scenario (obf-1247).
+fn write_account_statements(store: &Store) -> Built {
+    account_statements_reads(store)?;
+    Ok(())
+}
+
+#[test]
+fn bank_statements_read_and_import_as_the_dart_core_has_them() -> TestResult {
+    let expected = read_json(
+        &fixtures()
+            .join("account-statements")
+            .join("account_statements.json"),
+    )?;
+    let ours = account_statements_reads(&writer_store()?)?;
+    let steps = ours["steps"].as_array().ok_or("steps")?;
+    let theirs = expected["steps"].as_array().ok_or("steps")?;
+    assert_eq!(steps.len(), theirs.len());
+    for (ours, theirs) in steps.iter().zip(theirs) {
+        assert_eq!(ours, theirs);
+    }
+    assert_eq!(ours, expected);
+    Ok(())
+}
+
 /// The generator's `accounts` scenario (obf-1245).
 fn write_accounts(store: &Store) -> Built {
     accounts_reads(store)?;
@@ -5517,8 +5864,9 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 48] = [
+    let writers: [(&str, Writer); 49] = [
         ("account-categories", write_account_categories),
+        ("account-statements", write_account_statements),
         ("accounts", write_accounts),
         ("added-grammars", write_added_grammars),
         ("area-order", write_area_order),

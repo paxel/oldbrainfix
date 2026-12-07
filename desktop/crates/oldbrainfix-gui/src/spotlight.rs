@@ -283,6 +283,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "note-account",
                 text: L10n::spot_editor_account,
             },
+            // tip for obf-1247: on Import statement, that a bank's CAMT or CSV statement comes in and transactions already there are skipped.
+            Tip {
+                id: "note-import-statement",
+                anchor: "note-import-statement",
+                text: L10n::spot_editor_import_statement,
+            },
         ],
     },
     Screen {

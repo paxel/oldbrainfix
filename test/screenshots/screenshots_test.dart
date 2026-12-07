@@ -19,6 +19,7 @@
 //   flutter test test/screenshots --run-skipped --concurrency=1 \
 //     --plain-name 'guide frames'
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -87,6 +88,7 @@ import '../bundle_test.dart' show FakeBundles;
 import '../editor_actions.dart';
 import '../fake_alarms.dart';
 import '../fake_appointments.dart';
+import '../fake_files.dart';
 import '../fake_ask.dart';
 import '../fake_photos.dart';
 import '../fake_speech.dart';
@@ -1066,6 +1068,7 @@ Future<AppLocalizations> _start(
   AppointmentSource appointments = const NoAppointments(),
   SpeechPlatform speech = const NoSpeech(),
   PrintPlatform printing = const _GuidePrinting(),
+  FilePlatform files = const _GuideFiles(),
   Size screen = _screen,
   FakeViewPadding padding = FakeViewPadding.zero,
   bool bigScreen = false,
@@ -1088,7 +1091,7 @@ Future<AppLocalizations> _start(
         alarms: alarms ?? FakeAlarms(),
         voice: FakeVoice(),
         photos: FakePhotos(),
-        files: const _GuideFiles(),
+        files: files,
         printing: printing,
         bundles: bundles,
         folders: folders,
@@ -3011,6 +3014,90 @@ void main() {
               find
                   .byKey(ValueKey('category-${AccountCategoryKeys.food}'))
                   .hitTestable(),
+              findsOneWidget,
+            );
+          });
+
+          // Import statement on an Account's page (obf-1247): a bank's CSV
+          // file picked, its Import columns asked, each suggested by the
+          // header, and the first row as it would come in.
+          boxFrame('lists-tallies-sessions-frogs', 'import-statement', (
+            tester,
+          ) async {
+            final seeded = seed();
+            final german = language == 'de';
+            final notes = Notes(seeded.store);
+            final household = Places(seeded.store)
+                .areas()
+                .firstWhere((a) => a.starter == 'household')
+                .id;
+            final giro = notes.capture(
+              german
+                  ? 'Girokonto\nDas Konto für Miete, Lohn und Einkäufe'
+                  : 'Current account\nThe account for rent, salary and '
+                        'shopping',
+              place: household,
+            );
+            AccountNotes(seeded.store).make(giro.id, 'EUR');
+            final dir = Directory.systemTemp.createTempSync('obf-frame-');
+            addTearDown(() => dir.deleteSync(recursive: true));
+            final files = FakeFiles(dir)
+              ..nextPicked = [
+                (
+                  name: german ? 'Umsaetze.csv' : 'statement.csv',
+                  bytes: Uint8List.fromList(
+                    utf8.encode(
+                      german
+                          ? 'Kontonummer;DE12 5001 0517 0648 4898 90\n'
+                                '\n'
+                                'Buchungstag;Valuta;Zahlungsempfänger;'
+                                'Verwendungszweck;Betrag;Währung\n'
+                                '02.12.2026;02.12.2026;Stadtwerke Bonn;'
+                                'Abschlag Strom Dezember;-62,00;EUR\n'
+                                '01.12.2026;01.12.2026;Hausverwaltung Kern;'
+                                'Miete Dezember;-820,00;EUR\n'
+                          : 'Account,DE12 5001 0517 0648 4898 90\n'
+                                '\n'
+                                'Booking date,Value date,Payee,Purpose,'
+                                'Amount,Currency\n'
+                                '2026-12-02,2026-12-02,City Power,'
+                                'Electricity December,-62.00,EUR\n'
+                                '2026-12-01,2026-12-01,Kern Lettings,'
+                                'Rent December,-820.00,EUR\n',
+                    ),
+                  ),
+                  type: 'text/csv',
+                ),
+              ];
+            final t = await _start(
+              tester,
+              boundary,
+              language,
+              seeded.store,
+              _guideDpr,
+              files: files,
+            );
+            await _tap(tester, find.byTooltip(t.browseTooltip));
+            await _tap(tester, find.text(t.starterHousehold));
+            final name = find.text(german ? 'Girokonto' : 'Current account');
+            await tester.scrollUntilVisible(
+              name,
+              300,
+              scrollable: notesList.first,
+            );
+            await tester.pumpAndSettle();
+            await tester.longPress(name);
+            await tester.pumpAndSettle();
+            expect(find.byType(NoteEditorScreen), findsOneWidget);
+            final import = find.byKey(
+              const ValueKey('account-import-statement'),
+            );
+            await tester.ensureVisible(import);
+            await tester.pumpAndSettle();
+            await _tap(tester, import);
+            expect(dir.listSync(), isEmpty);
+            expect(
+              find.byKey(const ValueKey('statement-preview')),
               findsOneWidget,
             );
           });

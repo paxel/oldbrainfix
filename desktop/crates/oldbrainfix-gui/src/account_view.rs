@@ -3,7 +3,8 @@
 //! show them: under its name and description, its balance; in the Note
 //! dialog, while more than one Account shows, "All accounts", their
 //! balances added per currency side by side; "Add transaction" for who
-//! may add one; its Transactions, newest first, the latest
+//! may add one, and in the Note dialog "Import statement" beside it
+//! (obf-1247, [`crate::statement_view`]); its Transactions, newest first, the latest
 //! [`SHOWN_TRANSACTIONS`] and the older folded under how many they are,
 //! each opening its form for who may change it; then its months, the
 //! latest with its income, spending and categories, the older folded
@@ -27,6 +28,7 @@ use oldbrainfix_core::account_categories::{self as categories, AccountCategories
 use oldbrainfix_core::account_notes::{
     self, AccountMonth, AccountNote, AccountNotes, AccountTotal, AccountTransaction, keys,
 };
+use oldbrainfix_core::account_statements::AccountStatements;
 use oldbrainfix_core::{Day, Result, Store};
 
 use crate::app::{chip_row, embossed, icon_button};
@@ -108,7 +110,7 @@ pub fn category_name(t: &L10n, names: &HashMap<String, String>, category: Option
 }
 
 /// `day` as a short date without its weekday: `3/2/2026` or `2.3.2026`.
-fn date_text(t: &L10n, day: Day) -> String {
+pub(crate) fn date_text(t: &L10n, day: Day) -> String {
     match t.locale() {
         "de" => format!("{}.{}.{}", day.day, day.month, day.year),
         _ => format!("{}/{}/{}", day.month, day.day, day.year),
@@ -132,6 +134,9 @@ pub struct AccountShown {
     pub months: Vec<AccountMonth>,
     /// Whether this Device may add a Transaction to it.
     pub adds: bool,
+    /// Whether this Device may import a statement into it; read for the
+    /// Note dialog only (obf-1247).
+    pub imports: bool,
     /// The balances of the Accounts in the lists per currency, while more
     /// than one is; read for the Note dialog only.
     pub totals: Vec<AccountTotal>,
@@ -189,6 +194,7 @@ pub fn read(store: &Store, t: &L10n, note_id: &str, page: bool) -> Result<Option
     Ok(Some(AccountShown {
         names,
         adds: accounts.may_add_to(note_id)?,
+        imports: page && AccountStatements::new(store).may_import(note_id)?,
         all_shown: shown(transactions_shown_setting(note_id))?,
         months_shown: shown(months_shown_setting(note_id))?,
         account,
@@ -204,6 +210,9 @@ pub fn read(store: &Store, t: &L10n, note_id: &str, page: bool) -> Result<Option
 pub enum AccountAction {
     /// Opens the form of a new Transaction of the Account of this Note.
     Add(String),
+    /// Picks a bank's statement and imports it into the Account of this
+    /// Note (obf-1247).
+    ImportStatement(String),
     /// Opens the form of the Transaction `id` of the Account `note`.
     Edit { note: String, id: String },
     /// Removes the Transaction with this id without asking (#268).
@@ -292,9 +301,28 @@ pub fn card(
             let said = format!("{}: {sums}", t.account_all_accounts());
             ui.label(RichText::new(said).color(weak));
         }
-        if shown.adds && design::text_button(ui, icons::ADD, t.account_add_transaction()).clicked()
-        {
-            actions.push(AccountAction::Add(note.clone()));
+        let add = |ui: &mut Ui, actions: &mut Vec<AccountAction>| {
+            if shown.adds
+                && design::text_button(ui, icons::ADD, t.account_add_transaction()).clicked()
+            {
+                actions.push(AccountAction::Add(note.clone()));
+            }
+        };
+        if shown.imports {
+            // Beside "Add transaction" (obf-1247).
+            ui.horizontal_wrapped(|ui| {
+                add(ui, actions);
+                let import =
+                    design::text_button(ui, icons::UPLOAD_FILE, t.account_import_statement());
+                // Its tip says what it reads and that nothing comes in
+                // twice.
+                crate::spotlight::anchor(ui, "note-import-statement", import.rect);
+                if import.clicked() {
+                    actions.push(AccountAction::ImportStatement(note.clone()));
+                }
+            });
+        } else {
+            add(ui, actions);
         }
         ui.add_space(4.0);
         ui.label(RichText::new(t.account_transactions()).strong());

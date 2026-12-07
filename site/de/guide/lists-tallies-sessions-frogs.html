@@ -731,3 +731,42 @@
 </p>
 </box-more>
 </guide-box>
+
+<guide-box name="import-statement" data-tickets="obf-1247">
+<h2>Einen Kontoauszug importieren</h2>
+<p>Hol die Buchungen deiner Bank in ein Konto, statt sie abzutippen.</p>
+<box-tab device="phone" alt="Importspalten auf dem Handy: Datum, Betrag, Zahlungspartner und Text aus der Kopfzeile der Datei gewählt, die erste Zeile, wie sie importiert wird, und Importieren">
+<li>Speichere den Kontoauszug deiner Bank als CAMT oder CSV.</li>
+<li>Öffne das Konto und tippe <strong>Kontoauszug importieren</strong>.</li>
+<li>Wähle die Datei.</li>
+<li>Wähle bei einer CSV-Datei die Spalten und tippe <strong>Importieren</strong>.</li>
+</box-tab>
+<box-tab device="desktop" alt="Importspalten auf dem Desktop: Datum, Betrag, Zahlungspartner und Text aus der Kopfzeile der Datei gewählt, die erste Zeile, wie sie importiert wird, und Importieren">
+<li>Speichere den Kontoauszug deiner Bank als CAMT oder CSV.</li>
+<li>Öffne das Konto und klicke <strong>Kontoauszug importieren</strong>.</li>
+<li>Wähle die Datei.</li>
+<li>Wähle bei einer CSV-Datei die Spalten und klicke <strong>Importieren</strong>.</li>
+</box-tab>
+<box-more>
+<p>
+  Eine CAMT-Datei (camt.053, der XML-Kontoauszug der meisten europäischen Banken) wird gelesen, wie
+  sie ist. Eine CSV-Datei fragt beim ersten Mal nach ihren Spalten: Datum und Betrag sind nötig,
+  Zahlungspartner und Text dürfen leer bleiben. Die Spalten werden für dieses Konto gemerkt, der
+  nächste Import einer Datei dieser Bank fragt also nichts. Passt die Datei nicht mehr zu ihnen,
+  wirst du erneut gefragt.
+</p>
+<p>
+  Eine Buchung, die mit gleichem Tag, Betrag, Zahlungspartner und Bankreferenz schon da ist, wird
+  übersprungen; ein Kontoauszug, der sich mit dem letzten überschneidet, fügt also nur Neues hinzu.
+  Ein Zahlungspartner mit Zahlungspartnerregel bekommt seine Kategorie. Nach dem Import sagt die
+  App, wie viele Buchungen dazukamen, wie viele schon da waren und wie viele Zeilen nicht lesbar
+  waren. <strong>Rückgängig</strong> entfernt die hinzugefügten: auf dem Handy in der Meldung, auf
+  dem Desktop unter <strong>Bearbeiten ▸ Rückgängig</strong>.
+</p>
+<p>
+  Ein Kontoauszug in einer anderen Währung als der des Kontos wird nicht importiert. Die KI
+  importiert nie Kontoauszüge; sie kann nur die Importspalten eines Kontos lesen und setzen, was du
+  prüfst.
+</p>
+</box-more>
+</guide-box>

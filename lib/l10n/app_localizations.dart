@@ -14503,6 +14503,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rename, add or remove the categories of your transactions; payee rules fill them in.'**
   String get spotSettingsCategories;
+
+  /// The button beside Add transaction on an Account's page (obf-1247): imports a bank's CAMT or CSV statement.
+  ///
+  /// In en, this message translates to:
+  /// **'Import statement'**
+  String get accountImportStatement;
+
+  /// The title of the page that asks which columns of a CSV statement hold the date, amount, payee and text (obf-1247).
+  ///
+  /// In en, this message translates to:
+  /// **'Import columns'**
+  String get statementColumnsTitle;
+
+  /// The line on top of the Import columns page (obf-1247). At most two sentences.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the columns of the file. They are remembered for this account.'**
+  String get statementColumnsHint;
+
+  /// In the Date or Amount field of the Import columns page while no column is chosen (obf-1247).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a column'**
+  String get statementColumnChoose;
+
+  /// The choice of no column for the payee or the text on the Import columns page (obf-1247).
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get statementColumnNone;
+
+  /// The heading over the first row of the file as it would be imported, on the Import columns page (obf-1247).
+  ///
+  /// In en, this message translates to:
+  /// **'First row'**
+  String get statementFirstRow;
+
+  /// Under First row on the Import columns page when no row reads with the columns chosen (obf-1247).
+  ///
+  /// In en, this message translates to:
+  /// **'No row can be read with these columns.'**
+  String get statementNoRow;
+
+  /// The filled button of the Import columns page (obf-1247): imports the statement with the columns chosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get statementImport;
+
+  /// The first part of what is announced at the top after a statement was imported, with Undo (obf-1247); joined by commas with the counts of statementThere and statementNotRead.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 transaction imported} other{{count} transactions imported}}'**
+  String statementImported(int count);
+
+  /// A part of what is announced after a statement import (obf-1247): rows skipped because the account holds them already.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} already there'**
+  String statementThere(int count);
+
+  /// A part of what is announced after a statement import (obf-1247): rows whose date or amount could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} not read'**
+  String statementNotRead(int count);
+
+  /// Announced at the top when a statement import added nothing (obf-1247); details are the counts of statementThere and statementNotRead joined by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing imported: {details}.'**
+  String statementNothing(String details);
+
+  /// Announced at the top when no row of a statement read (obf-1247).
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing imported: no row of the statement could be read.'**
+  String get statementNoneRead;
+
+  /// Announced at the top when nothing was imported because the statement is in another currency (obf-1247); both are currency codes such as USD.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing imported: the statement is in {statement}, the account keeps {account}.'**
+  String statementOtherCurrency(String statement, String account);
+
+  /// Announced at the top when the picked file is no statement, or larger than 10 MiB (obf-1247).
+  ///
+  /// In en, this message translates to:
+  /// **'This file is no bank statement (CAMT or CSV).'**
+  String get statementNone;
+
+  /// Announced at the top when the picked statement file could not be read on this Device (obf-1247).
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be read.'**
+  String get statementUnreadable;
+
+  /// A Spotlight (obf-1043) on Import statement on an Account's page (obf-1247). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Import your bank\'s CAMT or CSV statement; transactions already there are skipped.'**
+  String get spotEditorImportStatement;
 }
 
 class _AppLocalizationsDelegate

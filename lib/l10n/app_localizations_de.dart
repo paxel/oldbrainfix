@@ -9259,4 +9259,75 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotSettingsCategories =>
       'Kategorien deiner Buchungen umbenennen, hinzufügen oder entfernen; Zahlungspartnerregeln füllen sie aus.';
+
+  @override
+  String get accountImportStatement => 'Kontoauszug importieren';
+
+  @override
+  String get statementColumnsTitle => 'Importspalten';
+
+  @override
+  String get statementColumnsHint =>
+      'Wähle die Spalten der Datei. Sie werden für dieses Konto gemerkt.';
+
+  @override
+  String get statementColumnChoose => 'Spalte wählen';
+
+  @override
+  String get statementColumnNone => 'Keine';
+
+  @override
+  String get statementFirstRow => 'Erste Zeile';
+
+  @override
+  String get statementNoRow => 'Mit diesen Spalten ist keine Zeile lesbar.';
+
+  @override
+  String get statementImport => 'Importieren';
+
+  @override
+  String statementImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Buchungen importiert',
+      one: '1 Buchung importiert',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statementThere(int count) {
+    return '$count schon vorhanden';
+  }
+
+  @override
+  String statementNotRead(int count) {
+    return '$count nicht lesbar';
+  }
+
+  @override
+  String statementNothing(String details) {
+    return 'Nichts importiert: $details.';
+  }
+
+  @override
+  String get statementNoneRead =>
+      'Nichts importiert: Keine Zeile des Kontoauszugs war lesbar.';
+
+  @override
+  String statementOtherCurrency(String statement, String account) {
+    return 'Nichts importiert: Der Kontoauszug ist in $statement, das Konto führt $account.';
+  }
+
+  @override
+  String get statementNone =>
+      'Diese Datei ist kein Kontoauszug (CAMT oder CSV).';
+
+  @override
+  String get statementUnreadable => 'Die Datei ließ sich nicht lesen.';
+
+  @override
+  String get spotEditorImportStatement =>
+      'Den CAMT- oder CSV-Kontoauszug deiner Bank importieren; schon vorhandene Buchungen werden übersprungen.';
 }

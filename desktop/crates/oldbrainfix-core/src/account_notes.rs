@@ -59,6 +59,11 @@ pub mod transaction_keys {
     pub const PAYEE: &str = "payee";
     pub const CATEGORY: &str = "category";
     pub const TEXT: &str = "text";
+    /// The bank's reference of the booking, one line, trimmed; absent
+    /// when none (obf-1247, ADR 0080). Only an import of a statement
+    /// writes it; the form neither shows nor changes it, and an edit
+    /// keeps it.
+    pub const REFERENCE: &str = "reference";
     /// When it was removed; absent while it is not.
     pub const TRASHED: &str = "trashed";
 }
@@ -410,6 +415,9 @@ pub struct AccountTransaction {
     /// As stored; [`keys::TRANSFER_CATEGORY`] for a transfer.
     pub category: Option<String>,
     pub text: Option<String>,
+    /// The bank's reference, as an import of a statement wrote it; none
+    /// for none (obf-1247).
+    pub reference: Option<String>,
     /// When its `$type` was written.
     pub written: DateTime<Utc>,
     pub is_trashed: bool,
@@ -730,7 +738,8 @@ impl<'a> AccountNotes<'a> {
     }
 
     /// Sets the values of the Transaction `id`, as [`AccountNotes::add`]
-    /// takes them; only those that differ are written.
+    /// takes them; only those that differ are written. Its reference
+    /// stays as it is.
     pub fn edit_transaction(
         &self,
         id: &str,
@@ -953,6 +962,7 @@ fn read(id: &str, history: &[Entry]) -> Option<AccountTransaction> {
         payee: text(transaction_keys::PAYEE),
         category: text(transaction_keys::CATEGORY),
         text: text(transaction_keys::TEXT),
+        reference: text(transaction_keys::REFERENCE),
         written: ty.date_at,
         is_trashed: fields.get(transaction_keys::TRASHED).is_some(),
     })

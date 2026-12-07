@@ -2408,5 +2408,22 @@
   "payeeRulesHint": "Speicherst du eine Buchung mit Zahlungspartner und Kategorie, bekommt jede spätere Buchung dieses Zahlungspartners diese Kategorie.",
   "payeeRulesNone": "Noch keine Zahlungspartnerregeln.",
   "payeeRuleRemoved": "Zahlungspartnerregel entfernt",
-  "spotSettingsCategories": "Kategorien deiner Buchungen umbenennen, hinzufügen oder entfernen; Zahlungspartnerregeln füllen sie aus."
+  "spotSettingsCategories": "Kategorien deiner Buchungen umbenennen, hinzufügen oder entfernen; Zahlungspartnerregeln füllen sie aus.",
+  "accountImportStatement": "Kontoauszug importieren",
+  "statementColumnsTitle": "Importspalten",
+  "statementColumnsHint": "Wähle die Spalten der Datei. Sie werden für dieses Konto gemerkt.",
+  "statementColumnChoose": "Spalte wählen",
+  "statementColumnNone": "Keine",
+  "statementFirstRow": "Erste Zeile",
+  "statementNoRow": "Mit diesen Spalten ist keine Zeile lesbar.",
+  "statementImport": "Importieren",
+  "statementImported": "{count, plural, =1{1 Buchung importiert} other{{count} Buchungen importiert}}",
+  "statementThere": "{count} schon vorhanden",
+  "statementNotRead": "{count} nicht lesbar",
+  "statementNothing": "Nichts importiert: {details}.",
+  "statementNoneRead": "Nichts importiert: Keine Zeile des Kontoauszugs war lesbar.",
+  "statementOtherCurrency": "Nichts importiert: Der Kontoauszug ist in {statement}, das Konto führt {account}.",
+  "statementNone": "Diese Datei ist kein Kontoauszug (CAMT oder CSV).",
+  "statementUnreadable": "Die Datei ließ sich nicht lesen.",
+  "spotEditorImportStatement": "Den CAMT- oder CSV-Kontoauszug deiner Bank importieren; schon vorhandene Buchungen werden übersprungen."
 }

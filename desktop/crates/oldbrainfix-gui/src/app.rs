@@ -74,6 +74,9 @@ use egui::{
 };
 use oldbrainfix_core::account_categories::AccountCategories;
 use oldbrainfix_core::account_notes::{AccountNotes, account_currencies};
+use oldbrainfix_core::account_statements::{
+    AccountStatements, StatementImport, StatementReading, StatementRows, keys as statement_keys,
+};
 use oldbrainfix_core::ai_port::{AiPort, Reach, Wake, docker_bridge};
 use oldbrainfix_core::ai_tools::ToolOutput;
 use oldbrainfix_core::app_link::AppLink;
@@ -214,6 +217,7 @@ use crate::shopping_view::{self, ShopStep, ShoppingAction, ShoppingShown};
 use crate::speech::{self, SpeechModel, Status as SpeechStatus};
 use crate::spotlight::{self, Spotlights};
 use crate::starter_set_view;
+use crate::statement_view::{self, ColumnsForm};
 use crate::sync_line;
 use crate::sync_view::{
     JoinFailure, Joiner, SyncAction, SyncHost, bundle_import_why, bundle_result_text, device_name,
@@ -1341,6 +1345,9 @@ enum Dialog {
     /// "Remove the one-time code?" of the Login with this id (obf-1196),
     /// which no step undoes.
     RemoveOneTimeCode(String),
+    /// The Import columns of a CSV statement picked for an Account
+    /// (obf-1247), as picked so far.
+    ImportColumns(Box<ColumnsForm>),
     /// The name of a new category, or the new name of the category
     /// `value` of the person's list, as typed (obf-1246).
     CategoryName {
@@ -2334,6 +2341,9 @@ enum Action {
     /// What was asked of an Account on its card or in the Note dialog
     /// (obf-1245).
     Account(AccountAction),
+    /// Imports the statement of the Import columns dialog with the
+    /// columns picked, and closes it (obf-1247).
+    ImportStatementRows,
     /// Makes the Area for passwords, Hidden from AI, and files the Login
     /// with this id into it, as the offer after the first Login asks
     /// (obf-1195).
@@ -3083,6 +3093,9 @@ pub struct App {
     /// save the one of every Person (obf-1242).
     vcard_picker: FolderPicker,
     vcard_saver: FileSaver,
+    /// Asks the system's dialog for a bank statement to import into an
+    /// Account (obf-1247).
+    statement_picker: FolderPicker,
     /// Asks where to save the text of Send feedback (#214).
     feedback_saver: FileSaver,
     /// What Send feedback says of this computer, and its page's state
@@ -3815,6 +3828,10 @@ impl App {
             pack_saver: Box::new(|title, name| pack_dialog(title).set_file_name(name).saved_file()),
             axt_saver: Box::new(|title, name| axt_dialog(title).set_file_name(name).saved_file()),
             vcard_picker: Box::new(|title| vcard_dialog(title).picked_file()),
+            // Any file: a CAMT statement and a CSV file go by many names.
+            statement_picker: Box::new(|title| {
+                rfd::FileDialog::new().set_title(title).picked_file()
+            }),
             vcard_saver: Box::new(|title, name| {
                 vcard_dialog(title).set_file_name(name).saved_file()
             }),
@@ -4897,6 +4914,12 @@ impl App {
     pub fn set_vcard_files(&mut self, picker: FolderPicker, saver: FileSaver) {
         self.vcard_picker = picker;
         self.vcard_saver = saver;
+    }
+
+    /// Hands in the dialog asking for a bank statement to import into an
+    /// Account (obf-1247); tests hand in paths.
+    pub fn set_statement_picker(&mut self, picker: FolderPicker) {
+        self.statement_picker = picker;
     }
 
     /// Hands in the dialog asking which Pack to open (#165).
@@ -11603,6 +11626,15 @@ impl App {
                 }
             }
             Action::Account(asked) => self.account_action(asked)?,
+            Action::ImportStatementRows => {
+                if let Some(Dialog::ImportColumns(form)) = &self.dialog
+                    && let Some(rows) = form.rows()
+                {
+                    let note = form.note_id.clone();
+                    self.dialog = None;
+                    self.import_statement_rows(&note, &rows)?;
+                }
+            }
             Action::MakePeopleArea(id) => {
                 self.dialog = None;
                 let name = self.t.desk_people_area_name();
@@ -13840,6 +13872,12 @@ impl App {
         };
         match asked {
             AccountAction::Add(note) => self.open_transaction(&note, None)?,
+            AccountAction::ImportStatement(note) => {
+                let picked = (self.statement_picker)(self.t.account_import_statement());
+                if let Some(file) = picked {
+                    self.import_statement(&note, &file)?;
+                }
+            }
             AccountAction::Edit { note, id } => self.open_transaction(&note, Some(&id))?,
             AccountAction::Delete(id) => self.delete_transaction(&id)?,
             AccountAction::AllShown(note, shown) => {
@@ -13853,6 +13891,90 @@ impl App {
                     shown,
                 )?;
             }
+        }
+        Ok(())
+    }
+
+    /// Imports the bank statement `file` into the Account of `note`
+    /// (obf-1247, ADR 0080): a CAMT statement, and a CSV file the
+    /// Account's remembered Import columns read, at once; any other CSV
+    /// file once its Import columns are picked in their dialog. A file
+    /// too big, or none, says so at the top, as one that can't be read.
+    fn import_statement(
+        &mut self,
+        note: &str,
+        file: &std::path::Path,
+    ) -> oldbrainfix_core::Result<()> {
+        let t = self.t;
+        let read = std::fs::metadata(file).and_then(|m| {
+            // Too big is no statement either.
+            if m.len() > statement_keys::MAX_BYTES as u64 {
+                Ok(None)
+            } else {
+                std::fs::read(file).map(Some)
+            }
+        });
+        let bytes = match read {
+            Ok(Some(bytes)) => bytes,
+            Ok(None) => {
+                self.notice = Some(t.statement_none().to_string());
+                return Ok(());
+            }
+            Err(_) => {
+                self.notice = Some(t.statement_unreadable().to_string());
+                return Ok(());
+            }
+        };
+        let statements = AccountStatements::new(&self.store);
+        // Since the pick, a sync may have taken what this Device may.
+        if !statements.may_import(note)? {
+            return Ok(());
+        }
+        match statements.read(note, &bytes)? {
+            StatementReading::NoStatement => {
+                self.notice = Some(t.statement_none().to_string());
+            }
+            StatementReading::Ready(rows) => self.import_statement_rows(note, &rows)?,
+            StatementReading::Table(table) => {
+                let currency = AccountNotes::new(&self.store)
+                    .by_note(note)?
+                    .and_then(|account| account.currency);
+                let form = ColumnsForm::new(note, currency, table);
+                self.dialog = Some(Dialog::ImportColumns(Box::new(form)));
+            }
+        }
+        Ok(())
+    }
+
+    /// Imports `rows` into the Account of `note` and says at the top what
+    /// came in, was already there or did not read (obf-1247); Ctrl+Z and
+    /// Edit ▸ Undo take back what came in. Rows of which none read add
+    /// nothing and say so.
+    fn import_statement_rows(
+        &mut self,
+        note: &str,
+        rows: &StatementRows,
+    ) -> oldbrainfix_core::Result<()> {
+        let statements = AccountStatements::new(&self.store);
+        // A sync while the dialog was open may have taken what it may.
+        if !statements.may_import(note)? {
+            return Ok(());
+        }
+        let done = match rows.rows.is_empty() {
+            true => StatementImport {
+                added: Vec::new(),
+                skipped: 0,
+                refused: rows.refused,
+                other_currency: rows.other_currency.clone(),
+            },
+            false => statements.import_rows(note, rows)?,
+        };
+        let currency = AccountNotes::new(&self.store)
+            .by_note(note)?
+            .and_then(|account| account.currency);
+        self.notice = Some(statement_view::said(&self.t, &done, currency.as_deref()));
+        if !done.added.is_empty() {
+            self.undo = Some(Undo::Statement(done.added));
         }
         Ok(())
     }
@@ -23528,6 +23650,16 @@ impl App {
                                 }
                             });
                         }
+                    }
+                    // Cancel imports nothing (obf-1247).
+                    Dialog::ImportColumns(form) => {
+                        form.show(ui, &t);
+                        ui.horizontal(|ui| {
+                            cancel(ui, &t, actions);
+                            if theme::main_action(ui, form.ready(), t.statement_import()) {
+                                actions.push(Action::ImportStatementRows);
+                            }
+                        });
                     }
                     Dialog::CategoryName { value, name } => {
                         category_name_form(

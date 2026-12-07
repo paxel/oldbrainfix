@@ -25,7 +25,8 @@ use std::thread::ThreadId;
 use chrono::{DateTime, Utc};
 
 use crate::account_categories::{self, AccountCategories, keys as category_keys};
-use crate::account_notes::keys as account_keys;
+use crate::account_notes::{AccountNotes, keys as account_keys};
+use crate::account_statements::keys as statement_keys;
 use crate::checklists::{Checklists, keys as line_keys, parse_list_kind};
 use crate::entry::Entry;
 use crate::favourites::keys as star_keys;
@@ -57,7 +58,8 @@ pub const AI_TASK_KIND: &str = "ai-task";
 /// (obf-1245, ADR 0078), the user's own stars, a Note's Relations
 /// (`relation:<id>`, obf-1237), the order of its parts
 /// (`parts:order`, obf-1238), and of the person's settings their
-/// categories, none taken out, and payee rules (obf-1246, ADR 0079).
+/// categories, none taken out, payee rules (obf-1246, ADR 0079) and the
+/// import columns of an Account it sees (obf-1247, ADR 0080).
 /// Not a role,
 /// a block, an Override, a Sent Item's link, a Profile, nor a photo or
 /// recording; and none of the user's own data: no check-off, Tally
@@ -206,6 +208,14 @@ fn is_category_setting(entity: &str, field: &str) -> bool {
     entity == setting_keys::ENTITY
         && (field == category_keys::CATEGORIES
             || field.starts_with(category_keys::PAYEE_RULE_PREFIX))
+}
+
+/// The Account whose import columns `field` of `entity` is, when it is
+/// such a field of the person's settings (obf-1247, ADR 0080).
+pub(crate) fn import_columns_of<'f>(entity: &str, field: &'f str) -> Option<&'f str> {
+    field
+        .strip_prefix(statement_keys::IMPORT_COLUMNS_PREFIX)
+        .filter(|_| entity == setting_keys::ENTITY)
 }
 
 /// Whether `field` is the count of a Session for one weekday, on its
@@ -367,6 +377,9 @@ fn kind_of(ty: &str, made: bool, session: bool, field: &str, after: Option<&str>
         {
             AiChangeKind::Categories
         }
+        "settings" if field.starts_with(statement_keys::IMPORT_COLUMNS_PREFIX) => {
+            AiChangeKind::Account
+        }
         _ => AiChangeKind::Other,
     }
 }
@@ -526,7 +539,13 @@ impl Store {
             }
             _ => false,
         };
-        let setting = is_category_setting(entity, field);
+        // The import columns of an Account it sees (obf-1247, ADR 0080);
+        // one Hidden from AI was refused above.
+        let columns = match import_columns_of(entity, field) {
+            Some(note) => AccountNotes::new(self).by_note(note)?.is_some(),
+            None => false,
+        };
+        let setting = is_category_setting(entity, field) || columns;
         if !context && !set_up && !setting && !fields.contains(&field) {
             return refuse("a field it never writes");
         }

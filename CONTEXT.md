@@ -300,11 +300,11 @@ _Avoid_: workout, training, playlist, Set (that is an Entry's)
 ### Accounts
 
 **Account**:
-A Note that is the household book of one account, such as a current account or the cash in a wallet (obf-1245, ADR 0078): its text is its Name and Description, and its content its currency and its Transactions, newest first, the latest five with the older folded under them, its balance, and per month its income, its spending and the sum of each category. Its currency, an ISO 4217 code such as EUR, is chosen when it is made, the Device's region suggesting it, and never changes. A Plain Note becomes one on the kind badge; an Account stays an Account. With more than one Account shown, its page shows "All accounts" under its balance: the balances of the Accounts in the lists, but those of a closed locked Area, added per currency side by side, never converted. In a Shared Area everyone's Transactions count. It never merges and Grooming leaves it alone; a Pack, a Sent Item and the other exports carry only its Name and Description. Ask and the AI read its Transactions and sums; an AI Task may make one, reviewed, and writes no Transaction. German: Konto.
+A Note that is the household book of one account, such as a current account or the cash in a wallet (obf-1245, ADR 0078): its text is its Name and Description, and its content its currency and its Transactions, newest first, the latest five with the older folded under them, its balance, and per month its income, its spending and the sum of each category. Its currency, an ISO 4217 code such as EUR, is chosen when it is made, the Device's region suggesting it, and never changes. A Plain Note becomes one on the kind badge; an Account stays an Account. With more than one Account shown, its page shows "All accounts" under its balance: the balances of the Accounts in the lists, but those of a closed locked Area, added per currency side by side, never converted. In a Shared Area everyone's Transactions count. Its page offers "Import statement" beside "Add transaction" to anyone who may add one (obf-1247, ADR 0080). It never merges and Grooming leaves it alone; a Pack, a Sent Item and the other exports carry only its Name and Description. Ask and the AI read its Transactions and sums; an AI Task may make one and set its Import columns, reviewed, and writes and imports no Transaction. German: Konto.
 _Avoid_: ledger, budget, wallet, Login (a Login keeps a password)
 
 **Transaction**:
-One record of an Account: its day, its amount in the Account's currency, money in or out (Received or Spent), its payee, its category and one line of text. The amount is kept in whole minor units, cents for EUR, none for JPY. Its author or a Manager changes or removes it, as a Tally's Entry. German: Buchung.
+One record of an Account: its day, its amount in the Account's currency, money in or out (Received or Spent), its payee, its category and one line of text, and, when a Statement brought it, the bank's reference of the booking, which no form shows or changes (obf-1247, ADR 0080). The amount is kept in whole minor units, cents for EUR, none for JPY. Its author or a Manager changes or removes it, as a Tally's Entry. German: Buchung.
 _Avoid_: Entry (that is a Tally's), booking, payment, record
 
 **Transfer**:
@@ -322,6 +322,14 @@ _Avoid_: tag (a Tag is in a Note's text), label, budget
 **Payee rule**:
 A payee's category, remembered when the person saves a Transaction with that payee and a category (obf-1246, ADR 0079): every later Transaction of that payee, typed or imported, gets it while its category is still empty, and the person may change it. A payee is matched trimmed and in any case. A setting of the person, listed under Settings ▸ Categories with Remove; removing a category removes its rules. Rules change no Transaction already written, and the AI never reads them. German: Zahlungspartnerregel.
 _Avoid_: auto-category, filter, mapping
+
+**Statement**:
+A bank's export of an account's bookings, a CAMT.053 file or a CSV file, that "Import statement" adds to an Account as Transactions in one go (obf-1247, ADR 0080). Each booked entry or data row is one Transaction, its category filled by its payee's Payee rule; a row the Account already holds as a Transaction not removed, with the same day, amount, payee and reference, is skipped, so an overlapping statement adds only the new rows. The import tells how many were added, skipped and refused, and offers Undo, which removes those it added. German: Kontoauszug.
+_Avoid_: bank sync, upload, CSV import (a Statement may be CAMT), Backup
+
+**Import columns**:
+Which columns of an Account's CSV Statements hold the date, the amount and, if chosen, the payee and the text, by their header names (obf-1247, ADR 0080). The app asks for them, suggesting names, on an Account's first CSV import, and asks again only when a file does not read with them. A setting of the person for that Account, on all of their own Devices, since each person exports from their own bank. The AI may read and set them, reviewed. German: Importspalten.
+_Avoid_: mapping, column order, format
 
 ### Checklists and Shopping Lists
 

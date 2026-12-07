@@ -946,6 +946,27 @@ const guideJson = r'''
       "A renamed category shows its new name on every transaction, also older ones and those of others in a Shared Area. Removing a category keeps it on its transactions and removes its payee rules.",
       "Saving a transaction with a payee and a category makes a payee rule: the next transaction of that payee gets that category while its category is still empty, and you can change it. A payee matches in any case and without spaces around it. Rules change no transaction already written. They are listed under Payee rules, each with Remove. The AI can read your categories but never your payee rules."
      ]
+    },
+    {
+     "box": "import-a-bank-statement",
+     "lines": [
+      "## Import a bank statement (oldbrainfix://guide/lists-tallies-sessions-frogs#import-a-bank-statement)",
+      "Bring your bank's transactions into an Account instead of typing them.",
+      "Phone:",
+      "1. Save your bank's statement as CAMT or CSV.",
+      "2. Open the Account and tap Import statement.",
+      "3. Pick the file.",
+      "4. For a CSV file, pick its columns and tap Import.",
+      "Desktop:",
+      "1. Save your bank's statement as CAMT or CSV.",
+      "2. Open the Account and click Import statement.",
+      "3. Pick the file.",
+      "4. For a CSV file, pick its columns and click Import.",
+      "More details:",
+      "A CAMT file (camt.053, the XML statement of most European banks) is read as it is. A CSV file asks for its columns the first time: Date and Amount are needed, Payee and Text may stay empty. The columns are remembered for this Account, so the next import of that bank's file asks nothing. If the file no longer fits them, you are asked again.",
+      "A transaction already there with the same day, amount, payee and bank reference is skipped, so a statement that overlaps the last one only adds what is new. A payee with a payee rule gets its category. When the import is done, the app says how many transactions came in, how many were already there and how many rows could not be read. Undo removes those it added: on the phone in the message, on the desktop under Edit ▸ Undo.",
+      "A statement in another currency than the Account's is not imported. The AI never imports statements; it can only read and set an Account's import columns, which you review."
+     ]
     }
    ],
    "intro": [
@@ -3508,6 +3529,27 @@ const guideJson = r'''
       "Eine Liste von Kategorien dient all deinen Konten und ist auf all deinen eigenen Geräten gleich. Sie beginnt mit Einkommen, Miete, Lebensmittel, Verkehr, Gesundheit, Versicherungen, Freizeit und Einkäufe. Ein Name, den du an einer Buchung tippst und den die Liste nicht hat, kommt dazu. Umbuchung ist eingebaut, für Geld zwischen deinen eigenen Konten, und lässt sich weder umbenennen noch entfernen.",
       "Eine umbenannte Kategorie zeigt ihren neuen Namen an jeder Buchung, auch an älteren und an denen anderer in einem geteilten Bereich. Eine Kategorie zu entfernen lässt sie an ihren Buchungen und entfernt ihre Zahlungspartnerregeln.",
       "Eine Buchung mit Zahlungspartner und Kategorie zu speichern macht eine Zahlungspartnerregel: Die nächste Buchung dieses Zahlungspartners bekommt diese Kategorie, solange ihre Kategorie noch leer ist, und du kannst sie ändern. Ein Zahlungspartner passt in jeder Schreibung und ohne Leerzeichen am Rand. Regeln ändern keine schon geschriebene Buchung. Sie stehen unter Zahlungspartnerregeln, jede mit Entfernen. Die KI kann deine Kategorien lesen, aber nie deine Zahlungspartnerregeln."
+     ]
+    },
+    {
+     "box": "einen-kontoauszug-importieren",
+     "lines": [
+      "## Einen Kontoauszug importieren (oldbrainfix://guide/lists-tallies-sessions-frogs#einen-kontoauszug-importieren)",
+      "Hol die Buchungen deiner Bank in ein Konto, statt sie abzutippen.",
+      "Handy:",
+      "1. Speichere den Kontoauszug deiner Bank als CAMT oder CSV.",
+      "2. Öffne das Konto und tippe Kontoauszug importieren.",
+      "3. Wähle die Datei.",
+      "4. Wähle bei einer CSV-Datei die Spalten und tippe Importieren.",
+      "Desktop:",
+      "1. Speichere den Kontoauszug deiner Bank als CAMT oder CSV.",
+      "2. Öffne das Konto und klicke Kontoauszug importieren.",
+      "3. Wähle die Datei.",
+      "4. Wähle bei einer CSV-Datei die Spalten und klicke Importieren.",
+      "Mehr Details:",
+      "Eine CAMT-Datei (camt.053, der XML-Kontoauszug der meisten europäischen Banken) wird gelesen, wie sie ist. Eine CSV-Datei fragt beim ersten Mal nach ihren Spalten: Datum und Betrag sind nötig, Zahlungspartner und Text dürfen leer bleiben. Die Spalten werden für dieses Konto gemerkt, der nächste Import einer Datei dieser Bank fragt also nichts. Passt die Datei nicht mehr zu ihnen, wirst du erneut gefragt.",
+      "Eine Buchung, die mit gleichem Tag, Betrag, Zahlungspartner und Bankreferenz schon da ist, wird übersprungen; ein Kontoauszug, der sich mit dem letzten überschneidet, fügt also nur Neues hinzu. Ein Zahlungspartner mit Zahlungspartnerregel bekommt seine Kategorie. Nach dem Import sagt die App, wie viele Buchungen dazukamen, wie viele schon da waren und wie viele Zeilen nicht lesbar waren. Rückgängig entfernt die hinzugefügten: auf dem Handy in der Meldung, auf dem Desktop unter Bearbeiten ▸ Rückgängig.",
+      "Ein Kontoauszug in einer anderen Währung als der des Kontos wird nicht importiert. Die KI importiert nie Kontoauszüge; sie kann nur die Importspalten eines Kontos lesen und setzen, was du prüfst."
      ]
     }
    ],

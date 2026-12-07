@@ -189,7 +189,16 @@ const ANDROID_SCHEME: &str = "android://";
 /// not start a field is a quote. A last line without a line break is a
 /// row too; a quote never closed runs to the end.
 pub fn records(text: &str) -> Vec<Vec<String>> {
+    records_with(text, b',')
+}
+
+/// The rows of the CSV `text` as [`records`] reads them, its fields apart
+/// by `separator`: one ASCII character other than a quote and LF, as a
+/// bank statement's `;` and tab (obf-1247), the Dart core's `records`
+/// with its `separator`.
+pub fn records_with(text: &str, separator: u8) -> Vec<Vec<String>> {
     let bytes = text.as_bytes();
+    let apart = char::from(separator);
     let mut records = Vec::new();
     let mut record: Vec<String> = Vec::new();
     let mut field = String::new();
@@ -218,7 +227,7 @@ pub fn records(text: &str) -> Vec<Vec<String>> {
                 }
                 start = false;
             }
-            b',' => {
+            c if c == separator => {
                 record.push(std::mem::take(&mut field));
                 start = true;
                 i += 1;
@@ -231,7 +240,7 @@ pub fn records(text: &str) -> Vec<Vec<String>> {
             }
             _ => {
                 let rest = text.get(i..).unwrap_or_default();
-                let end = rest.find([',', '\n']).map_or(bytes.len(), |e| i + e);
+                let end = rest.find([apart, '\n']).map_or(bytes.len(), |e| i + e);
                 field.push_str(text.get(i..end).unwrap_or_default());
                 start = false;
                 i = end;

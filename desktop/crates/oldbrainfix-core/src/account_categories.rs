@@ -257,8 +257,9 @@ impl<'a> AccountCategories<'a> {
         Ok(kept)
     }
 
-    /// The newest value of `field` the user's own Devices wrote.
-    fn own_latest(&self, field: &str) -> Result<Option<String>> {
+    /// The newest value of `field` the user's own Devices wrote, as an
+    /// Account's import columns are read too (obf-1247).
+    pub(crate) fn own_latest(&self, field: &str) -> Result<Option<String>> {
         let entries = self.own_entries()?;
         self.store
             .latest_by_own(&entries, field, &mut HashMap::new())

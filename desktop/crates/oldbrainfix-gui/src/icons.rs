@@ -25,6 +25,8 @@ pub const OPEN_TRASH: char = '\u{e535}';
 pub const IMPORTANT: char = '\u{e361}';
 pub const NO_AREA_ICON: char = '\u{f091}';
 pub const ADD: char = '\u{e047}';
+/// `upload_file`: Import statement on an Account's page (obf-1247).
+pub const UPLOAD_FILE: char = '\u{e696}';
 /// `tune`, `share_outlined` and `cleaning_services_outlined`: the groups
 /// This Note, Share and Tidy on the Note's rail (obf-1239), as the phone
 /// marks them.

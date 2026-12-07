@@ -1146,3 +1146,42 @@ fn of_the_persons_settings_an_ai_task_writes_only_categories_kept_and_payee_rule
     assert!(AiChangeKind::Categories < AiChangeKind::Frog);
     Ok(())
 }
+
+#[test]
+fn an_ai_task_writes_the_import_columns_of_an_account_it_sees_alone() -> TestResult {
+    use crate::account_notes::AccountNotes;
+    use crate::account_statements::keys::import_columns;
+    use crate::person_settings::keys as settings;
+    let store = store();
+    let notes = Notes::new(&store);
+    let accounts = AccountNotes::new(&store);
+    let giro = notes.capture("Giro", None, None)?.id;
+    accounts.make(&giro, "EUR")?;
+    let secret = notes.capture("Secret account", None, None)?.id;
+    accounts.make(&secret, "EUR")?;
+    store.set_hidden_from_ai(&secret, true)?;
+    let plain = notes.capture("Plain", None, None)?.id;
+    let task = store.open_ai_task()?;
+    let draft = |entity: &str, note: &str, value: Option<&str>| {
+        store.drafting(&task, || {
+            store
+                .append(entity, &import_columns(note), value, None)
+                .map(drop)
+        })
+    };
+    let columns = r#"{"amount":"Betrag","date":"Buchungstag"}"#;
+    // Not of a Plain Note, of none, of an Account Hidden from AI, set or
+    // forgotten, nor on another entity of settings.
+    assert!(draft(settings::ENTITY, &plain, Some(columns)).is_err());
+    assert!(draft(settings::ENTITY, "note:none", Some(columns)).is_err());
+    assert!(draft(settings::ENTITY, &secret, Some(columns)).is_err());
+    assert!(draft(settings::ENTITY, &secret, None).is_err());
+    assert!(draft("settings:other", &giro, Some(columns)).is_err());
+    assert!(store.ai_review(&task)?.is_empty());
+    assert!(draft(settings::ENTITY, &giro, Some(columns)).is_ok());
+    let review = store.ai_review(&task)?;
+    let kinds: Vec<AiChangeKind> = review.groups.iter().map(|(kind, _)| *kind).collect();
+    // Reviewed with the Accounts.
+    assert_eq!(kinds, [AiChangeKind::Account]);
+    Ok(())
+}

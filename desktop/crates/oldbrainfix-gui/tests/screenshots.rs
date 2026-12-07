@@ -39,6 +39,7 @@ use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::account_categories::{AccountCategories, keys as category_keys};
+use oldbrainfix_core::account_notes::AccountNotes;
 use oldbrainfix_core::backup;
 use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::offers::Transport;
@@ -1421,6 +1422,45 @@ fn all_guide_frames() -> TestResult {
                 .scroll_to_me();
             harness.run();
             problems.extend(match_frame(&mut harness, &box_frame(LISTS, "categories"))?);
+            // Import statement on an Account's page (obf-1247): the bank's
+            // CSV file of the phone's frame picked, its Import columns
+            // asked, each suggested by the header, and the first row as
+            // it would come in.
+            let mut giro = String::new();
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                let text = if german {
+                    "Girokonto\nDas Konto für Miete, Lohn und Einkäufe"
+                } else {
+                    "Current account\nThe account for rent, salary and shopping"
+                };
+                giro = Notes::new(store).capture(text, None, None)?.id;
+                AccountNotes::new(store).make(&giro, "EUR")
+            })?;
+            let statement = if german {
+                "Kontonummer;DE12 5001 0517 0648 4898 90\n\nBuchungstag;Valuta;Zahlungsempfänger;Verwendungszweck;Betrag;Währung\n02.12.2026;02.12.2026;Stadtwerke Bonn;Abschlag Strom Dezember;-62,00;EUR\n01.12.2026;01.12.2026;Hausverwaltung Kern;Miete Dezember;-820,00;EUR\n"
+            } else {
+                "Account,DE12 5001 0517 0648 4898 90\n\nBooking date,Value date,Payee,Purpose,Amount,Currency\n2026-12-02,2026-12-02,City Power,Electricity December,-62.00,EUR\n2026-12-01,2026-12-01,Kern Lettings,Rent December,-820.00,EUR\n"
+            };
+            let dir = tempfile::tempdir()?;
+            let file = dir.path().join("statement.csv");
+            std::fs::write(&file, statement)?;
+            harness
+                .state_mut()
+                .set_statement_picker(Box::new(move |_| Some(file.clone())));
+            harness.state_mut().select_note(&giro);
+            harness.run();
+            let import = harness.state().t().account_import_statement().to_string();
+            harness
+                .query_all_by_label(&import)
+                .last()
+                .ok_or("Import statement")?
+                .click_accesskit();
+            // The dialog settles over a few frames as its chips wrap.
+            harness.run_steps(8);
+            problems.extend(match_frame(
+                &mut harness,
+                &box_frame(LISTS, "import-statement"),
+            )?);
             // Formatted text, Transcripts and Photo Texts (#175).
             problems.extend(texts_frames(texts, language, theme, |name| {
                 box_frame("formatted-text-transcripts-photo-texts", name)

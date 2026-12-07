@@ -9155,4 +9155,74 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotSettingsCategories =>
       'Rename, add or remove the categories of your transactions; payee rules fill them in.';
+
+  @override
+  String get accountImportStatement => 'Import statement';
+
+  @override
+  String get statementColumnsTitle => 'Import columns';
+
+  @override
+  String get statementColumnsHint =>
+      'Pick the columns of the file. They are remembered for this account.';
+
+  @override
+  String get statementColumnChoose => 'Choose a column';
+
+  @override
+  String get statementColumnNone => 'None';
+
+  @override
+  String get statementFirstRow => 'First row';
+
+  @override
+  String get statementNoRow => 'No row can be read with these columns.';
+
+  @override
+  String get statementImport => 'Import';
+
+  @override
+  String statementImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count transactions imported',
+      one: '1 transaction imported',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statementThere(int count) {
+    return '$count already there';
+  }
+
+  @override
+  String statementNotRead(int count) {
+    return '$count not read';
+  }
+
+  @override
+  String statementNothing(String details) {
+    return 'Nothing imported: $details.';
+  }
+
+  @override
+  String get statementNoneRead =>
+      'Nothing imported: no row of the statement could be read.';
+
+  @override
+  String statementOtherCurrency(String statement, String account) {
+    return 'Nothing imported: the statement is in $statement, the account keeps $account.';
+  }
+
+  @override
+  String get statementNone => 'This file is no bank statement (CAMT or CSV).';
+
+  @override
+  String get statementUnreadable => 'The file could not be read.';
+
+  @override
+  String get spotEditorImportStatement =>
+      'Import your bank\'s CAMT or CSV statement; transactions already there are skipped.';
 }

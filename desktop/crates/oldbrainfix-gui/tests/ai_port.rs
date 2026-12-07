@@ -23,7 +23,8 @@
 //! The set-ups of Tallies, Checklists and Shopping Lists, Frogs and
 //! Sessions (#168) show in groups of their own, before and after; how a
 //! Shopping List (#186) or a Checklist (#219) shows on the Agenda in the
-//! words of its choice.
+//! words of its choice. An Account's Import columns (obf-1247) show
+//! under the Account's name, each column in words.
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -40,6 +41,8 @@ use std::time::{Duration as StdDuration, Instant};
 use chrono::{DateTime, Duration, Utc};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
+use oldbrainfix_core::account_notes::AccountNotes;
+use oldbrainfix_core::account_statements::{AccountStatements, ImportColumns};
 use oldbrainfix_core::ai_port::{Reach, docker_bridge};
 use oldbrainfix_core::schedule::{ClockTime, Day, Schedule};
 use oldbrainfix_core::tallies::Tallies;
@@ -501,6 +504,63 @@ fn an_account_the_task_makes_shows_under_accounts_changed() -> TestResult {
     assert!(shows(&harness, &t.ai_after(t.kind_account())));
     assert!(shows(&harness, t.account_currency()));
     assert!(shows(&harness, &t.ai_after("EUR")));
+    Ok(())
+}
+
+#[test]
+fn import_columns_show_under_the_accounts_name_in_words() -> TestResult {
+    let t = L10n::new("en");
+    let columns = ImportColumns::of(
+        "Buchungstag",
+        "Betrag",
+        Some("Name"),
+        Some("Verwendungszweck"),
+    )
+    .ok_or("columns")?;
+    let said = "Date Buchungstag, Amount Betrag, Payee Name, Text Verwendungszweck";
+    // One Account: the item is titled with it, the line "Import columns".
+    let store = device()?;
+    let giro = Notes::new(&store).capture("Giro", None, None)?.id;
+    AccountNotes::new(&store).make(&giro, "EUR")?;
+    let task = store.open_ai_task()?;
+    let statements = AccountStatements::new(&store);
+    store.drafting(&task, || {
+        statements.set_import_columns(&giro, Some(&columns))
+    })?;
+    let harness = window(App::new(store.clone(), "en"));
+    assert_eq!(harness.state().selection(), &Selection::AiReview);
+    assert!(shows(&harness, t.ai_kind_account()));
+    assert!(harness.query_all_by_label("Giro").next().is_some());
+    assert!(
+        harness
+            .query_all_by_label(t.statement_columns_title())
+            .next()
+            .is_some()
+    );
+    assert!(shows(&harness, &t.ai_before(t.conflict_empty())));
+    assert!(shows(&harness, &t.ai_after(said)));
+    assert!(!shows(&harness, "importColumns@"));
+    assert!(!shows(&harness, "\"amount\""));
+
+    // Two Accounts in one task: each line names its own.
+    let store = device()?;
+    let notes = Notes::new(&store);
+    let accounts = AccountNotes::new(&store);
+    let giro = notes.capture("Giro", None, None)?.id;
+    let wallet = notes.capture("Wallet", None, None)?.id;
+    accounts.make(&giro, "EUR")?;
+    accounts.make(&wallet, "EUR")?;
+    let task = store.open_ai_task()?;
+    let statements = AccountStatements::new(&store);
+    store.drafting(&task, || {
+        statements.set_import_columns(&giro, Some(&columns))?;
+        statements.set_import_columns(&wallet, Some(&columns))
+    })?;
+    let harness = window(App::new(store.clone(), "en"));
+    assert!(harness.query_all_by_label("Giro, Wallet").next().is_some());
+    for line in ["Import columns · Giro", "Import columns · Wallet"] {
+        assert!(harness.query_all_by_label(line).next().is_some(), "{line}");
+    }
     Ok(())
 }
 

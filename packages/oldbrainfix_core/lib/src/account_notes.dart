@@ -62,6 +62,11 @@ abstract final class TransactionKeys {
   /// A text of one line; absent when none.
   static const text = 'text';
 
+  /// The bank's reference of the booking, one line, trimmed; absent when
+  /// none (obf-1247, ADR 0080). Only an import of a statement writes it;
+  /// the form neither shows nor changes it, and an edit keeps it.
+  static const reference = 'reference';
+
   /// When it was removed; absent while it is not.
   static const trashed = 'trashed';
 }
@@ -418,6 +423,10 @@ class AccountTransaction {
   final String? category;
   final String? text;
 
+  /// The bank's reference, as an import of a statement wrote it; null for
+  /// none (obf-1247).
+  final String? reference;
+
   /// When its `$type` was written.
   final DateTime written;
 
@@ -433,6 +442,7 @@ class AccountTransaction {
     this.payee,
     this.category,
     this.text,
+    this.reference,
     this.isTrashed = false,
   });
 
@@ -611,7 +621,7 @@ class AccountNotes {
   }
 
   /// Sets the values of the Transaction [id], as [add] takes them; only
-  /// those that differ are written.
+  /// those that differ are written. Its reference stays as it is.
   void editTransaction(
     String id, {
     required Day date,
@@ -904,6 +914,7 @@ class AccountNotes {
       payee: fields[TransactionKeys.payee],
       category: fields[TransactionKeys.category],
       text: fields[TransactionKeys.text],
+      reference: fields[TransactionKeys.reference],
       isTrashed: fields[TransactionKeys.trashed] != null,
     );
   }

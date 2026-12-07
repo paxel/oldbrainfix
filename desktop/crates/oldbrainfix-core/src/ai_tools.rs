@@ -28,6 +28,7 @@ use serde_json::{Value, json};
 
 use crate::account_categories::{self, AccountCategories, ShownWords};
 use crate::account_notes::{self, AccountNotes, keys as account_keys};
+use crate::account_statements::{AccountStatements, ImportColumns};
 use crate::boxes::Boxes;
 use crate::checklists::{
     Checklists, LineChecks, keys as checklist_keys, list_of_text, parse_list_kind,
@@ -843,18 +844,54 @@ fn person_tools() -> Vec<Value> {
 
 /// The tool that makes a Note an Account (obf-1245, ADR 0078): its
 /// Transactions stay read-only for the AI, as ADR 0026 keeps a Tally's
-/// entries.
+/// entries; and the tools that read and set up the columns a CSV
+/// statement of an Account is imported by (obf-1247, ADR 0080). None
+/// imports.
 fn account_tools() -> Vec<Value> {
-    vec![tool(
-        "make_account",
-        "Makes a Note an Account (a household book) in a currency: its first line stays its name. The currency is fixed once made.",
-        false,
-        json!({
-            "currency": string("The currency, an ISO 4217 code such as EUR"),
-            "id": string("The id of the Note"),
-        }),
-        &["id", "currency"],
-    )]
+    let column = |what: &str| string(&format!("The header name of the column of {what}"));
+    vec![
+        tool(
+            "make_account",
+            "Makes a Note an Account (a household book) in a currency: its first line stays its name. The currency is fixed once made.",
+            false,
+            json!({
+                "currency": string("The currency, an ISO 4217 code such as EUR"),
+                "id": string("The id of the Note"),
+            }),
+            &["id", "currency"],
+        ),
+        tool(
+            "read_import_columns",
+            "Reads the columns the user's CSV bank statements of an Account are imported by, each by its header name: date, amount, payee and text, null where none; null when none are remembered yet. A change drafted here shows only once accepted.",
+            true,
+            json!({"note": string("The id of the Account's Note")}),
+            &["note"],
+        ),
+        tool(
+            "set_import_columns",
+            "Sets the columns the user's CSV bank statements of an Account are imported by, each by its header name as the bank writes it: the date and the amount needed, the payee and the text empty or left out for none. The next CSV import of that Account reads the file by them.",
+            false,
+            json!({
+                "amount": column("the amount, money out negative"),
+                "date": column("the day it counts for"),
+                "note": string("The id of the Account's Note"),
+                "payee": column("who was paid or paid; empty for none"),
+                "text": column("the purpose or text; empty for none"),
+            }),
+            &["note", "date", "amount"],
+        ),
+    ]
+}
+
+/// The columns `columns` as `read_import_columns` and
+/// `set_import_columns` answer them.
+fn columns_json(columns: &ImportColumns) -> Value {
+    json!({
+        "amount": columns.amount,
+        "date": columns.date,
+        "payee": columns.payee,
+        "text": columns.text,
+    })
 }
 
 /// The tools that read the person's categories and set them up with
@@ -2159,6 +2196,17 @@ impl Store {
                     })
                     .collect();
                 ToolOutput::json(&Value::Array(out))
+            }
+            // An Account's import columns (obf-1247, ADR 0080), from the
+            // log alone, as the categories are; an Account Hidden from AI
+            // is none.
+            "read_import_columns" => {
+                let note = text_arg(args, "note")?;
+                if AccountNotes::new(self).by_note(note)?.is_none() {
+                    return Err(Error::Invalid(format!("not an Account: {note}")));
+                }
+                let columns = AccountStatements::new(self).import_columns(note)?;
+                ToolOutput::json(&columns.as_ref().map_or(Value::Null, columns_json))
             }
             "list_favourites" => {
                 // As the place Favourites lists them; what is Hidden from
@@ -3467,6 +3515,25 @@ impl Store {
                     "payee": account_categories::payee_key(payee),
                     "pending": PENDING,
                 })
+            }
+            // The columns an Account's CSV statements are imported by
+            // (obf-1247, ADR 0080), a setting of the person's.
+            "set_import_columns" => {
+                let note = text_arg(args, "note")?;
+                if AccountNotes::new(self).by_note(note)?.is_none() {
+                    return Err(Error::Invalid(format!("not an Account: {note}")));
+                }
+                let columns = ImportColumns::of(
+                    text_arg(args, "date")?,
+                    text_arg(args, "amount")?,
+                    optional_text(args, "payee"),
+                    optional_text(args, "text"),
+                )
+                .ok_or_else(|| {
+                    Error::Invalid("a date and an amount column, by their header names".into())
+                })?;
+                AccountStatements::new(self).set_import_columns(note, Some(&columns))?;
+                json!({"columns": columns_json(&columns), "note": note, "pending": PENDING})
             }
             "set_favourite" => {
                 let starred = id()?;

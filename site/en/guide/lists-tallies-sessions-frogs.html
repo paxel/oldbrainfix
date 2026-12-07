@@ -671,3 +671,39 @@
 </p>
 </box-more>
 </guide-box>
+
+<guide-box name="import-statement" data-tickets="obf-1247">
+<h2>Import a bank statement</h2>
+<p>Bring your bank's transactions into an Account instead of typing them.</p>
+<box-tab device="phone" alt="Import columns on the phone: Date, Amount, Payee and Text picked from the file's header, the first row as it will be imported, and Import">
+<li>Save your bank's statement as CAMT or CSV.</li>
+<li>Open the Account and tap <strong>Import statement</strong>.</li>
+<li>Pick the file.</li>
+<li>For a CSV file, pick its columns and tap <strong>Import</strong>.</li>
+</box-tab>
+<box-tab device="desktop" alt="Import columns in the desktop app: Date, Amount, Payee and Text picked from the file's header, the first row as it will be imported, and Import">
+<li>Save your bank's statement as CAMT or CSV.</li>
+<li>Open the Account and click <strong>Import statement</strong>.</li>
+<li>Pick the file.</li>
+<li>For a CSV file, pick its columns and click <strong>Import</strong>.</li>
+</box-tab>
+<box-more>
+<p>
+  A CAMT file (camt.053, the XML statement of most European banks) is read as it is. A CSV file
+  asks for its columns the first time: Date and Amount are needed, Payee and Text may stay empty.
+  The columns are remembered for this Account, so the next import of that bank's file asks nothing.
+  If the file no longer fits them, you are asked again.
+</p>
+<p>
+  A transaction already there with the same day, amount, payee and bank reference is skipped, so a
+  statement that overlaps the last one only adds what is new. A payee with a payee rule gets its
+  category. When the import is done, the app says how many transactions came in, how many were
+  already there and how many rows could not be read. <strong>Undo</strong> removes those it added:
+  on the phone in the message, on the desktop under <strong>Edit ▸ Undo</strong>.
+</p>
+<p>
+  A statement in another currency than the Account's is not imported. The AI never imports
+  statements; it can only read and set an Account's import columns, which you review.
+</p>
+</box-more>
+</guide-box>

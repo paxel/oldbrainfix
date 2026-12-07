@@ -1,8 +1,8 @@
 //! What Ctrl+Z and Edit ▸ Undo take back on the desktop (#268, Q646
 //! (c)): the last delete of what can be restored, check-off, Skip or
 //! Tomorrow (#269), filing or Merge, Split to own Note (obf-1236), or the
-//! removal of a Relation (obf-1237) or of a payee rule (obf-1246), in
-//! place of asking before it. Deleting what comes back asks
+//! removal of a Relation (obf-1237) or of a payee rule (obf-1246), or a
+//! bank statement imported (obf-1247), in place of asking before it. Deleting what comes back asks
 //! nothing; deleting for good still asks once. The cards selected and
 //! moved to the trash or merged together come back with one (#273).
 //!
@@ -12,6 +12,7 @@
 
 use oldbrainfix_core::account_categories::AccountCategories;
 use oldbrainfix_core::account_notes::AccountNotes;
+use oldbrainfix_core::account_statements::AccountStatements;
 use oldbrainfix_core::relations::{Relations, keys as relation_keys, kinds as relation_kinds};
 use oldbrainfix_core::{
     Checklists, Frogs, Notes, Occurrence, Places, Routines, ShoppingLists, Store, Tallies,
@@ -33,6 +34,9 @@ pub enum Undo {
     Entry(String),
     /// A Transaction of an Account removed (obf-1245).
     Transaction(String),
+    /// The Transactions a bank statement's import added (obf-1247): its
+    /// undo removes those still there.
+    Statement(Vec<String>),
     /// The Line `id` of the Checklist, or with `shopping` the Shopping
     /// List, of the Note `note`, deleted.
     Line {
@@ -129,6 +133,7 @@ impl Undo {
                     accounts.restore_transaction(&id)?;
                 }
             }
+            Undo::Statement(added) => AccountStatements::new(store).undo_import(&added)?,
             Undo::Line { note, id, shopping } => restore_line(store, &note, &id, shopping)?,
             Undo::PackFrom(note) => {
                 if store.pack_from(&note)?.is_none() && store.may_change(&note)? {

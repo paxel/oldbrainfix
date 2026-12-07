@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doc:Document xmlns:doc="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <doc:BkToCstmrStmt>
+    <doc:GrpHdr><doc:MsgId>STMT-2026-02</doc:MsgId></doc:GrpHdr>
+    <doc:Stmt>
+      <doc:Id>2026-02</doc:Id>
+      <doc:Acct><doc:Id><doc:IBAN>DE02120300000000202051</doc:IBAN></doc:Id><doc:Ccy>EUR</doc:Ccy></doc:Acct>
+      <doc:Ntry>
+        <doc:Amt Ccy="EUR">23.45</doc:Amt>
+        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>
+        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>
+        <doc:BookgDt><doc:Dt>2026-01-03</doc:Dt></doc:BookgDt>
+        <doc:AcctSvcrRef>2026010312345</doc:AcctSvcrRef>
+        <doc:NtryDtls><doc:TxDtls><doc:RltdPties><doc:Cdtr><doc:Pty><doc:Nm>REWE Markt GmbH</doc:Nm></doc:Pty></doc:Cdtr></doc:RltdPties></doc:TxDtls></doc:NtryDtls>
+      </doc:Ntry>
+      <doc:Ntry>
+        <doc:Amt Ccy="EUR">3.20</doc:Amt>
+        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>
+        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>
+        <doc:BookgDt><doc:Dt>2026-01-05</doc:Dt></doc:BookgDt>
+        <doc:NtryDtls><doc:TxDtls><doc:RltdPties><doc:Cdtr><doc:Pty><doc:Nm>Café Kranz</doc:Nm></doc:Pty></doc:Cdtr></doc:RltdPties></doc:TxDtls></doc:NtryDtls>
+      </doc:Ntry>
+      <doc:Ntry>
+        <doc:Amt Ccy="EUR">850.00</doc:Amt>
+        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>
+        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>
+        <doc:BookgDt><doc:DtTm>2026-02-01T09:30:00+01:00</doc:DtTm></doc:BookgDt>
+        <doc:AcctSvcrRef>2026020100042</doc:AcctSvcrRef>
+        <doc:NtryDtls>
+          <doc:TxDtls>
+            <doc:Refs><doc:AcctSvcrRef>TX-77</doc:AcctSvcrRef></doc:Refs>
+            <doc:RltdPties><doc:Cdtr><doc:Pty><doc:Nm>Hausverwaltung Schmidt</doc:Nm></doc:Pty></doc:Cdtr></doc:RltdPties>
+            <doc:RmtInf><doc:Ustrd><![CDATA[Miete <Februar> & Nebenkosten]]></doc:Ustrd></doc:RmtInf>
+          </doc:TxDtls>
+        </doc:NtryDtls>
+      </doc:Ntry>
+      <doc:Ntry>
+        <doc:Amt Ccy="EUR">19.99</doc:Amt>
+        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>
+        <doc:Sts><doc:Cd>PDNG</doc:Cd></doc:Sts>
+        <doc:BookgDt><doc:Dt>2026-02-03</doc:Dt></doc:BookgDt>
+      </doc:Ntry>
+      <doc:Ntry>
+        <doc:Amt Ccy="EUR">4.500</doc:Amt>
+        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>
+        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>
+        <doc:BookgDt><doc:Dt>2026-02-04</doc:Dt></doc:BookgDt>
+        <doc:NtryRef>N-4</doc:NtryRef>
+        <doc:AddtlNtryInf>Parkhaus</doc:AddtlNtryInf>
+      </doc:Ntry>
+      <doc:Ntry>
+        <doc:Amt Ccy="EUR">1.005</doc:Amt>
+        <doc:CdtDbtInd>CRDT</doc:CdtDbtInd>
+        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>
+        <doc:BookgDt><doc:Dt>2026-02-05</doc:Dt></doc:BookgDt>
+      </doc:Ntry>
+    </doc:Stmt>
+  </doc:BkToCstmrStmt>
+</doc:Document>

@@ -4,6 +4,7 @@ library;
 
 export 'src/account_categories.dart';
 export 'src/account_notes.dart';
+export 'src/account_statements.dart';
 export 'src/alarms.dart';
 export 'src/app_link.dart';
 export 'src/area_keys.dart';
@@ -30,7 +31,8 @@ export 'src/device_settings.dart';
 export 'src/entry.dart';
 export 'src/favourites.dart';
 export 'src/extracted_text.dart';
-export 'src/file_text.dart';
+export 'src/file_text.dart'
+    hide XmlEnd, XmlEvent, XmlReader, XmlStart, XmlTag, XmlText;
 export 'src/findings.dart';
 export 'src/folder_sync.dart' hide entriesSealedWith;
 export 'src/frogs.dart';

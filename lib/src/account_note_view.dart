@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oldbrainfix_core/oldbrainfix_core.dart';
 
 import '../l10n/app_localizations.dart';
+import 'account_statements_view.dart';
 import 'announcements.dart';
 import 'app_lock.dart';
 import 'browser.dart';
@@ -184,7 +185,8 @@ bool deleteTransaction(
 /// editor (obf-1245, ADR 0078), nothing while the Note is no Account: its
 /// balance; on the page, while more than one Account shows, "All
 /// accounts", their balances added per currency; "Add transaction" for
-/// who may add one; the Transactions, newest first, the latest
+/// who may add one, and on the page "Import statement" beside it
+/// (obf-1247); the Transactions, newest first, the latest
 /// [shownTransactions] and the older folded under how many they are,
 /// each opening its form for who may change it; then the months, the
 /// latest with its income, spending and categories, the older folded
@@ -222,6 +224,9 @@ class _CardAccountState extends State<CardAccount> {
   late final _categories = AccountCategories(widget.notes.store);
   AccountNote? _account;
   var _mayAdd = false;
+
+  /// Whether "Import statement" shows: on the page, for who may add.
+  var _mayImport = false;
   var _balance = 0;
   List<AccountTransaction> _transactions = const [];
 
@@ -277,6 +282,8 @@ class _CardAccountState extends State<CardAccount> {
         : null;
     if (account == null) return;
     _mayAdd = _accounts.mayAddTo(widget.noteId);
+    _mayImport =
+        widget.page && AccountStatements(_store).mayImport(widget.noteId);
     _transactions = _accounts.transactions(widget.noteId);
     _balance = AccountNotes.sumHeld([for (final t in _transactions) t.amount]);
     _months = AccountNotes.monthsOf(_transactions);
@@ -331,6 +338,12 @@ class _CardAccountState extends State<CardAccount> {
 
   Future<void> _add() async {
     await addTransaction(context, widget.notes, widget.noteId);
+    if (!mounted) return;
+    setState(_load);
+  }
+
+  Future<void> _import() async {
+    await importStatement(context, _store, widget.noteId);
     if (!mounted) return;
     setState(_load);
   }
@@ -518,11 +531,29 @@ class _CardAccountState extends State<CardAccount> {
               padding: const EdgeInsets.only(top: 8),
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  key: const ValueKey('account-add-transaction'),
-                  onPressed: _add,
-                  icon: const Icon(Icons.add),
-                  label: Text(t.accountAddTransaction),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const ValueKey('account-add-transaction'),
+                      onPressed: _add,
+                      icon: const Icon(Icons.add),
+                      label: Text(t.accountAddTransaction),
+                    ),
+                    if (_mayImport)
+                      // Its tip says what it reads and that nothing
+                      // comes in twice (obf-1247).
+                      Spotlight(
+                        id: 'editor-import-statement',
+                        child: OutlinedButton.icon(
+                          key: const ValueKey('account-import-statement'),
+                          onPressed: _import,
+                          icon: const Icon(Icons.upload_file),
+                          label: Text(t.accountImportStatement),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),

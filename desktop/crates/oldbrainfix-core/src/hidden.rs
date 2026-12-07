@@ -446,6 +446,13 @@ impl Store {
             if !self.hidden_by(entity, &marks)?.is_empty() {
                 return Ok(true);
             }
+            // The Account whose import columns it sets lies in the
+            // field's name (obf-1247), set or forgotten.
+            if let Some(note) = crate::ai_task::import_columns_of(entity, field)
+                && !self.hidden_by(note, &marks)?.is_empty()
+            {
+                return Ok(true);
+            }
             let Some(value) = value else {
                 return Ok(false);
             };

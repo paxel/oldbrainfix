@@ -10,6 +10,7 @@
 
 use egui::{Id, RichText, Ui};
 use oldbrainfix_core::account_notes::keys as account_keys;
+use oldbrainfix_core::account_statements::{ImportColumns, keys as statement_keys};
 use oldbrainfix_core::ai_port::{Reach, bridged_client_config, claude_code_command, client_config};
 use oldbrainfix_core::ai_task::{AiChangeKind, AiFieldChange, AiReviewItem};
 use oldbrainfix_core::checklists::{keys as line_keys, parse_list_kind};
@@ -19,6 +20,7 @@ use oldbrainfix_core::highlight::Grammars;
 use oldbrainfix_core::logins::keys as login_keys;
 use oldbrainfix_core::notes::keys as note_keys;
 use oldbrainfix_core::person_notes::keys as person_keys;
+use oldbrainfix_core::person_settings::keys as person_setting_keys;
 use oldbrainfix_core::places::keys as place_keys;
 use oldbrainfix_core::relations::{Relation, keys as relation_keys, read_parts_order};
 use oldbrainfix_core::routines::{heads_up_keys, keys as routine_keys};
@@ -192,11 +194,21 @@ fn review_item(
             secret: false,
         });
     }
+    // The Import columns of more than one Account (obf-1247) each name
+    // theirs.
+    let mut accounts = item
+        .changes
+        .iter()
+        .filter_map(|c| import_columns_of(&item.entity, &c.field))
+        .collect::<Vec<_>>();
+    accounts.sort_unstable();
+    accounts.dedup();
+    let several_accounts = accounts.len() > 1;
     for change in &item.changes {
         if ty == routine_keys::TYPE_ROUTINE && schedule(&change) {
             continue;
         }
-        if let Some(line) = change_line(store, t, ty, &item.entity, change)? {
+        if let Some(line) = change_line(store, t, (ty, several_accounts), &item.entity, change)? {
             changes.push(line);
         }
     }
@@ -214,12 +226,52 @@ fn item_title(store: &Store, t: &L10n, item: &AiReviewItem) -> oldbrainfix_core:
     if let Some(note) = &item.note {
         return note_title(store, t, note);
     }
+    // The Import columns of Accounts (obf-1247) by the Accounts' names.
+    let mut accounts = Vec::new();
+    for change in &item.changes {
+        if let Some(note) = import_columns_of(&item.entity, &change.field) {
+            let name = note_title(store, t, note)?;
+            if !accounts.contains(&name) {
+                accounts.push(name);
+            }
+        }
+    }
+    if !accounts.is_empty() {
+        return Ok(accounts.join(", "));
+    }
     // A star on an Area or Topic by its name (obf-1260).
     let place = item
         .entity
         .strip_prefix(star_keys::PREFIX)
         .unwrap_or(&item.entity);
     Ok(place_name(store, t, place)?.unwrap_or_else(|| t.conflict_other().to_string()))
+}
+
+/// The Account whose Import columns `field` of `entity` holds, when it
+/// is such a field of the person's settings (obf-1247).
+fn import_columns_of<'f>(entity: &str, field: &'f str) -> Option<&'f str> {
+    field
+        .strip_prefix(statement_keys::IMPORT_COLUMNS_PREFIX)
+        .filter(|_| entity == person_setting_keys::ENTITY)
+}
+
+/// The stored Import columns `value` in words: "Date Buchungstag,
+/// Amount Betrag, Payee Name, Text Verwendungszweck", each column
+/// picked by its name in the file; "Empty" for none.
+fn import_columns_text(t: &L10n, value: Option<&str>) -> String {
+    let Some(columns) = ImportColumns::read(value) else {
+        return t.conflict_empty().to_string();
+    };
+    [
+        (t.account_date(), Some(&columns.date)),
+        (t.account_amount(), Some(&columns.amount)),
+        (t.account_payee(), columns.payee.as_ref()),
+        (t.account_text(), columns.text.as_ref()),
+    ]
+    .into_iter()
+    .filter_map(|(label, name)| name.map(|name| format!("{label} {name}")))
+    .collect::<Vec<_>>()
+    .join(", ")
 }
 
 /// The Note `id` titled as the log holds it, or as the task made it.
@@ -248,13 +300,14 @@ fn place_name(store: &Store, t: &L10n, id: &str) -> oldbrainfix_core::Result<Opt
     }
 }
 
-/// One changed field of `entity` in words; `None` for one that says
-/// nothing the group or the item's title does not, as the type of a thing
-/// the task made.
+/// One changed field of `entity` of the type `ty` in words; `None` for
+/// one that says nothing the group or the item's title does not, as the
+/// type of a thing the task made. With `several_accounts`, the item holds
+/// the Import columns of more than one Account.
 fn change_line(
     store: &Store,
     t: &L10n,
-    ty: &str,
+    (ty, several_accounts): (&str, bool),
     entity: &str,
     change: &AiFieldChange,
 ) -> oldbrainfix_core::Result<Option<ReviewChange>> {
@@ -339,6 +392,20 @@ fn change_line(
             diff: false,
             secret: false,
         }));
+    }
+    // An Account's Import columns (obf-1247), in words; the item is
+    // titled with the Account, the line too where the task set those of
+    // more than one.
+    if let Some(note) = import_columns_of(entity, field) {
+        let label = match several_accounts {
+            true => format!(
+                "{} · {}",
+                t.statement_columns_title(),
+                note_title(store, t, note)?
+            ),
+            false => t.statement_columns_title().to_string(),
+        };
+        return Ok(words(label, &|v| import_columns_text(t, v)));
     }
     match (ty, field) {
         // A Code text's language (obf-1036) by its grammar's name; one not

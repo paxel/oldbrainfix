@@ -112,6 +112,7 @@ pub mod shopping_view;
 pub mod speech;
 pub mod spotlight;
 pub mod starter_set_view;
+pub mod statement_view;
 pub mod store_needs_update;
 pub mod sync_line;
 pub mod sync_view;

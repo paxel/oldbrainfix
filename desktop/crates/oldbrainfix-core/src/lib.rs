@@ -12,6 +12,7 @@
 
 pub mod account_categories;
 pub mod account_notes;
+pub mod account_statements;
 pub mod ai_port;
 pub mod ai_task;
 pub mod ai_tools;

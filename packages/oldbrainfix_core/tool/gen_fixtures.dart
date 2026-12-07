@@ -241,6 +241,27 @@ final _scenarios = <Scenario>[
     build: _accountCategories,
   ),
   (
+    name: 'account-statements',
+    about:
+        'Importing bank statements (obf-1247, ADR 0080): Accounts "Giro" in '
+        'EUR, "Checking" in USD and "Cash" in EUR, and a payee rule for '
+        'REWE. Giro imports a camt.053.001.02 statement (a card payment, two '
+        'equal coffees on one day, a salary with NOTPROVIDED, a direct debit '
+        'known by its EndToEndId, a pending entry, a batch booking, one in '
+        'dollars and a credit with only a value date and time), the same '
+        'again, which adds nothing, and an overlapping camt.053.001.08 one '
+        'with namespace prefixes; a CSV in UTF-8 with a byte order mark, '
+        'its columns suggested and remembered; a CSV in Windows-1252 with a '
+        'preamble, read by them, undone and imported again; a short CSV that '
+        'asks again. Checking imports a CSV of commas, quoted thousands and '
+        'slash dates month first; Cash a tab-separated one of slash dates '
+        'day first, its columns chosen. XML that is no CAMT and a CSV of one '
+        'column are no statement. `account_statements.json` holds each '
+        'reading and import, the Accounts after, every input decoded '
+        '(`inputs/`), and amounts, days and stored columns as read.',
+    build: _accountStatements,
+  ),
+  (
     name: 'person-cards',
     about:
         'People from vCard files (obf-1242): the cards of a vCard 2.1 file '
@@ -7207,6 +7228,528 @@ Map<String, Object?> _categoriesForeign(Store writer, Directory out) {
     ben.close();
     reader.close();
   }
+}
+
+/// A camt.053.001.02 statement of January as a German bank writes it
+/// (obf-1247): a card payment with two lines of purpose, two equal
+/// coffees on one day without a reference, a salary whose only reference
+/// is NOTPROVIDED, a direct debit known by its EndToEndId, a pending
+/// entry, a batch booking of two, a card payment in dollars and a credit
+/// with only a value date and time.
+const _camt02 = r'''<?xml version="1.0" encoding="UTF-8"?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.02" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <BkToCstmrStmt>
+    <GrpHdr>
+      <MsgId>STMT-2026-01</MsgId>
+      <CreDtTm>2026-02-01T06:00:00</CreDtTm>
+    </GrpHdr>
+    <Stmt>
+      <Id>2026-01</Id>
+      <ElctrncSeqNb>1</ElctrncSeqNb>
+      <CreDtTm>2026-02-01T06:00:00</CreDtTm>
+      <Acct>
+        <Id><IBAN>DE02120300000000202051</IBAN></Id>
+        <Ccy>EUR</Ccy>
+        <Ownr><Nm>Ada Example</Nm></Ownr>
+      </Acct>
+      <Bal>
+        <Tp><CdOrPrtry><Cd>PRCD</Cd></CdOrPrtry></Tp>
+        <Amt Ccy="EUR">1000.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Dt><Dt>2025-12-31</Dt></Dt>
+      </Bal>
+      <!-- A card payment at the supermarket. -->
+      <Ntry>
+        <Amt Ccy="EUR">23.45</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-01-03</Dt></BookgDt>
+        <ValDt><Dt>2026-01-03</Dt></ValDt>
+        <AcctSvcrRef>2026010312345</AcctSvcrRef>
+        <BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>CCRD</Cd><SubFmlyCd>POSD</SubFmlyCd></Fmly></Domn></BkTxCd>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <AmtDtls><TxAmt><Amt Ccy="EUR">23.45</Amt></TxAmt></AmtDtls>
+            <RltdPties>
+              <Dbtr><Nm>Ada Example</Nm></Dbtr>
+              <Cdtr><Nm>REWE Markt GmbH</Nm></Cdtr>
+            </RltdPties>
+            <RmtInf>
+              <Ustrd>Kartenzahlung REWE Sagt Danke</Ustrd>
+              <Ustrd>2026-01-03 18:02</Ustrd>
+            </RmtInf>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>KARTENZAHLUNG</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">3.20</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-01-05</Dt></BookgDt>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Café Kranz</Nm></Cdtr></RltdPties></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">3.20</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-01-05</Dt></BookgDt>
+        <NtryDtls><TxDtls><RltdPties><Cdtr><Nm>Café Kranz</Nm></Cdtr></RltdPties></TxDtls></NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">2500.00</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-01-28</Dt></BookgDt>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><EndToEndId>NOTPROVIDED</EndToEndId></Refs>
+            <RltdPties><Dbtr><Nm>Example &amp; Sons GmbH</Nm></Dbtr></RltdPties>
+            <RmtInf><Ustrd>Gehalt Januar</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">54.99</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-01-15</Dt></BookgDt>
+        <NtryDtls>
+          <TxDtls>
+            <Refs><MndtId>M-123</MndtId><EndToEndId>E2E-STROM-01</EndToEndId></Refs>
+            <RltdPties><Cdtr><Nm>Stadtwerke</Nm></Cdtr></RltdPties>
+            <RmtInf><Ustrd>Abschlag Strom
+              Januar</Ustrd></RmtInf>
+          </TxDtls>
+        </NtryDtls>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="EUR">7.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>PDNG</Sts>
+        <BookgDt><Dt>2026-01-31</Dt></BookgDt>
+      </Ntry>
+      <Ntry>
+        <NtryRef>BATCH-0117</NtryRef>
+        <Amt Ccy="EUR">80.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-01-17</Dt></BookgDt>
+        <NtryDtls>
+          <Btch><NbOfTxs>2</NbOfTxs><TtlAmt Ccy="EUR">80.00</TtlAmt></Btch>
+          <TxDtls>
+            <Refs><EndToEndId>A-1</EndToEndId></Refs>
+            <RltdPties><Cdtr><Nm>Sportverein</Nm></Cdtr></RltdPties>
+          </TxDtls>
+          <TxDtls>
+            <Refs><EndToEndId>A-2</EndToEndId></Refs>
+            <RltdPties><Cdtr><Nm>Musikschule</Nm></Cdtr></RltdPties>
+          </TxDtls>
+        </NtryDtls>
+        <AddtlNtryInf>SAMMEL-LASTSCHRIFT</AddtlNtryInf>
+      </Ntry>
+      <Ntry>
+        <Amt Ccy="USD">12.00</Amt>
+        <CdtDbtInd>DBIT</CdtDbtInd>
+        <Sts>BOOK</Sts>
+        <BookgDt><Dt>2026-01-20</Dt></BookgDt>
+      </Ntry>
+      <Ntry>
+        <Amt>15</Amt>
+        <CdtDbtInd>CRDT</CdtDbtInd>
+        <ValDt><DtTm>2026-01-30T23:59:59</DtTm></ValDt>
+        <NtryDtls><TxDtls><RltdPties><Dbtr><Nm>  Bea
+          Example </Nm></Dbtr></RltdPties></TxDtls></NtryDtls>
+      </Ntry>
+    </Stmt>
+  </BkToCstmrStmt>
+</Document>
+''';
+
+/// A camt.053.001.08 statement with namespace prefixes, overlapping the
+/// one before: the supermarket and one coffee again, then rent with its
+/// day as a date and time and its creditor under `Pty`, a pending entry
+/// by its `Cd`, a purpose in CDATA, an amount with zeros past the cents
+/// and one with more decimals than euros have.
+const _camt08 = r'''<?xml version="1.0" encoding="UTF-8"?>
+<doc:Document xmlns:doc="urn:iso:std:iso:20022:tech:xsd:camt.053.001.08">
+  <doc:BkToCstmrStmt>
+    <doc:GrpHdr><doc:MsgId>STMT-2026-02</doc:MsgId></doc:GrpHdr>
+    <doc:Stmt>
+      <doc:Id>2026-02</doc:Id>
+      <doc:Acct><doc:Id><doc:IBAN>DE02120300000000202051</doc:IBAN></doc:Id><doc:Ccy>EUR</doc:Ccy></doc:Acct>
+      <doc:Ntry>
+        <doc:Amt Ccy="EUR">23.45</doc:Amt>
+        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>
+        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>
+        <doc:BookgDt><doc:Dt>2026-01-03</doc:Dt></doc:BookgDt>
+        <doc:AcctSvcrRef>2026010312345</doc:AcctSvcrRef>
+        <doc:NtryDtls><doc:TxDtls><doc:RltdPties><doc:Cdtr><doc:Pty><doc:Nm>REWE Markt GmbH</doc:Nm></doc:Pty></doc:Cdtr></doc:RltdPties></doc:TxDtls></doc:NtryDtls>
+      </doc:Ntry>
+      <doc:Ntry>
+        <doc:Amt Ccy="EUR">3.20</doc:Amt>
+        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>
+        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>
+        <doc:BookgDt><doc:Dt>2026-01-05</doc:Dt></doc:BookgDt>
+        <doc:NtryDtls><doc:TxDtls><doc:RltdPties><doc:Cdtr><doc:Pty><doc:Nm>Café Kranz</doc:Nm></doc:Pty></doc:Cdtr></doc:RltdPties></doc:TxDtls></doc:NtryDtls>
+      </doc:Ntry>
+      <doc:Ntry>
+        <doc:Amt Ccy="EUR">850.00</doc:Amt>
+        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>
+        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>
+        <doc:BookgDt><doc:DtTm>2026-02-01T09:30:00+01:00</doc:DtTm></doc:BookgDt>
+        <doc:AcctSvcrRef>2026020100042</doc:AcctSvcrRef>
+        <doc:NtryDtls>
+          <doc:TxDtls>
+            <doc:Refs><doc:AcctSvcrRef>TX-77</doc:AcctSvcrRef></doc:Refs>
+            <doc:RltdPties><doc:Cdtr><doc:Pty><doc:Nm>Hausverwaltung Schmidt</doc:Nm></doc:Pty></doc:Cdtr></doc:RltdPties>
+            <doc:RmtInf><doc:Ustrd><![CDATA[Miete <Februar> & Nebenkosten]]></doc:Ustrd></doc:RmtInf>
+          </doc:TxDtls>
+        </doc:NtryDtls>
+      </doc:Ntry>
+      <doc:Ntry>
+        <doc:Amt Ccy="EUR">19.99</doc:Amt>
+        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>
+        <doc:Sts><doc:Cd>PDNG</doc:Cd></doc:Sts>
+        <doc:BookgDt><doc:Dt>2026-02-03</doc:Dt></doc:BookgDt>
+      </doc:Ntry>
+      <doc:Ntry>
+        <doc:Amt Ccy="EUR">4.500</doc:Amt>
+        <doc:CdtDbtInd>DBIT</doc:CdtDbtInd>
+        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>
+        <doc:BookgDt><doc:Dt>2026-02-04</doc:Dt></doc:BookgDt>
+        <doc:NtryRef>N-4</doc:NtryRef>
+        <doc:AddtlNtryInf>Parkhaus</doc:AddtlNtryInf>
+      </doc:Ntry>
+      <doc:Ntry>
+        <doc:Amt Ccy="EUR">1.005</doc:Amt>
+        <doc:CdtDbtInd>CRDT</doc:CdtDbtInd>
+        <doc:Sts><doc:Cd>BOOK</doc:Cd></doc:Sts>
+        <doc:BookgDt><doc:Dt>2026-02-05</doc:Dt></doc:BookgDt>
+      </doc:Ntry>
+    </doc:Stmt>
+  </doc:BkToCstmrStmt>
+</doc:Document>
+''';
+
+/// A Sparkasse CSV of February in UTF-8 with a byte order mark: `;`,
+/// every field quoted, two-digit years, decimal commas, a purpose over
+/// two lines, an empty row and a row that does not read.
+const _sparkasseUtf8 =
+    '﻿"Auftragskonto";"Buchungstag";"Valutadatum";"Buchungstext";'
+    '"Verwendungszweck";"Beguenstigter/Zahlungspflichtiger";'
+    '"Kontonummer/IBAN";"Betrag";"Waehrung";"Info"\r\n'
+    '"DE02120300000000202051";"02.02.26";"02.02.26";"KARTENZAHLUNG";'
+    '"REWE SAGT DANKE";"REWE Markt GmbH";"";"-41,20";"EUR";'
+    '"Umsatz gebucht"\r\n'
+    '"DE02120300000000202051";"16.02.26";"16.02.26";"LASTSCHRIFT";'
+    '"Abschlag Strom\r\nFebruar";"Stadtwerke";"DE00";"-54,99";"EUR";'
+    '"Umsatz gebucht"\r\n'
+    '"";"";"";"";"";"";"";"";"";""\r\n'
+    '"DE02120300000000202051";"27.02.26";"27.02.26";"GUTSCHRIFT";'
+    '"Gehalt Februar";"Example & Sons GmbH";"DE11";"2.500,00";"EUR";'
+    '"Umsatz gebucht"\r\n'
+    '"DE02120300000000202051";"28.02.26";"28.02.26";"ABSCHLUSS";'
+    '"Abschluss";"";"";"siehe Anlage";"EUR";"Umsatz vorgemerkt"\r\n';
+
+/// The same bank's export of the next weeks in Windows-1252, with umlauts
+/// and a euro sign, a preamble before its header and fewer columns, read
+/// by the names remembered; its first row is there already.
+const _sparkasse1252 =
+    'Umsätze Girokonto;Zeitraum: 01.02.2026 - 15.03.2026\r\n'
+    'Kontostand vom 15.03.2026:;2.345,67 €\r\n'
+    '\r\n'
+    'Buchungstag;Valutadatum;Verwendungszweck;'
+    'Beguenstigter/Zahlungspflichtiger;Betrag;Waehrung\r\n'
+    '02.02.2026;02.02.2026;REWE SAGT DANKE;REWE Markt GmbH;-41,20;EUR\r\n'
+    '04.03.2026;04.03.2026;Brötchen;Bäckerei Müller;-3,80 €;EUR\r\n'
+    '10.03.2026;10.03.2026;Rückzahlung;Bea Example;1.234,5;EUR\r\n';
+
+/// A US bank's CSV: `,`, quoted thousands, slash dates month first, no
+/// payee column.
+const _usdComma =
+    'Date,Description,Amount,Running Bal.\n'
+    '01/13/2026,"Grocery Outlet, Inc",-45.10,"1,954.90"\n'
+    '01/02/2026,Payroll,"2,000.00","2,000.00"\n'
+    '1/20/2026,Rent,"-1,234.56",720.34\n'
+    '1/21/2026,Refund,12.5,732.84\n';
+
+/// A tab-separated CSV with slash dates day first, an empty row and a day
+/// there is not.
+const _tabSlash =
+    'Datum\tBetrag\tName\tMemo\n'
+    '13/01/2026\t-5,00\tKiosk\tZeitung\n'
+    '02/01/2026\t-12,00\tMarkt\t\n'
+    '\t\t\t\n'
+    '31/02/2026\t-1,00\tNobody\tno such day\n';
+
+/// A short CSV whose header holds some of the names remembered.
+const _sparkasseShort =
+    'Buchungstag;Betrag;Name\n'
+    '05.03.2026;-1,00;Kiosk\n';
+
+/// [text] in Windows-1252: its characters below 256 as they are, the
+/// euro sign as 0x80.
+Uint8List _windows1252(String text) => Uint8List.fromList([
+  for (final c in text.codeUnits)
+    if (c == 0x20ac)
+      0x80
+    else if (c < 0x100)
+      c
+    else
+      throw ArgumentError.value(text, 'text', 'not Windows-1252'),
+]);
+
+/// The inputs of the `account-statements` scenario, by name.
+final _statementInputs = <String, Uint8List>{
+  'camt053-02.xml': _bytesOf(_camt02),
+  'camt053-08.xml': _bytesOf(_camt08),
+  'sparkasse-utf8.csv': _bytesOf(_sparkasseUtf8),
+  'sparkasse-1252.csv': _windows1252(_sparkasse1252),
+  'usd-comma.csv': _bytesOf(_usdComma),
+  'tab-slash.csv': _bytesOf(_tabSlash),
+  'sparkasse-short.csv': _bytesOf(_sparkasseShort),
+  'not-camt.xml': _bytesOf(
+    '<?xml version="1.0"?>\n<rss><channel><title>News</title></channel></rss>\n',
+  ),
+  'one-column.csv': _bytesOf('Milk\nBread\nEggs\n'),
+};
+
+/// What the `account-statements` scenario read and did (obf-1247).
+final _statementReads = <String, Object?>{};
+
+Map<String, Object?> _statementRow(StatementRow r) => {
+  'date': '${r.date}',
+  'amount': r.amount,
+  'payee': r.payee,
+  'text': r.text,
+  'reference': r.reference,
+};
+
+Map<String, Object?> _statementRows(StatementRows r) => {
+  'statement': r.kind.name,
+  'rows': [for (final row in r.rows) _statementRow(row)],
+  'refused': r.refused,
+  'otherCurrency': r.otherCurrency,
+  'columns': r.columns?.encode(),
+};
+
+Map<String, Object?> _statementReading(StatementReading reading) =>
+    switch (reading) {
+      StatementReady(:final rows) => {'kind': 'ready', ..._statementRows(rows)},
+      final StatementTable t => {
+        'kind': 'table',
+        'separator': t.separator,
+        'columns': t.columns,
+        'suggested': {
+          'date': t.suggested.date,
+          'amount': t.suggested.amount,
+          'payee': t.suggested.payee,
+          'text': t.suggested.text,
+        },
+        'preview': switch (t.suggested.columns) {
+          final c? => switch (t.preview(c)) {
+            final row? => _statementRow(row),
+            null => null,
+          },
+          null => null,
+        },
+      },
+      NoStatement() => {'kind': 'none'},
+    };
+
+/// The amounts, days and stored columns the scenario reads as written.
+const _amountProbes = [
+  '-12,50',
+  '12,50-',
+  '+3',
+  '1.234,56 €',
+  '1,234.56',
+  "1'234.50 EUR",
+  '1 234,5',
+  '1.234',
+  '1.234.567',
+  '12,501',
+  '12,5000',
+  '12,5011',
+  '.5',
+  '1.5',
+  '',
+  'abc',
+  '1.2,3,4',
+  '--1',
+  '+1-',
+  '1-2',
+  '10000000000000',
+  '10000000000000,01',
+  '٣',
+];
+
+const _dateProbes = [
+  ' 2026-01-05 ',
+  '2026-01-05T10:00:00Z',
+  '2026-01-05 10:00',
+  '2026-01-05X',
+  '05.01.2026 10:00',
+  '5.1.2026',
+  '05.01.26',
+  '31.2.2026',
+  '5.1.026',
+  '5/1/2026',
+  '13/1/2026',
+  '5/1/26',
+  '1.2.3.4',
+  '2026-1-5',
+  '2024-02-29',
+  '2025-02-29',
+  '５.1.2026',
+  '',
+];
+
+const _camtAmountProbes = [
+  '12.50',
+  ' 7 ',
+  '4.500',
+  '1.005',
+  '.5',
+  '5.',
+  '-5',
+  '1,5',
+  '1000000000000000.00',
+];
+
+const _columnProbes = [
+  '{"date":" Tag ","amount":"Betrag","payee":""}',
+  '{"date":"Tag","amount":"Betrag","text":null,"x":1}',
+  '{"amount":"Betrag","date":"Tag","payee":"Name","text":"Zweck"}',
+  '',
+  '[]',
+  '"x"',
+  '{"date":"Tag"}',
+  '{"date":"","amount":"Betrag"}',
+  '{"date":"Tag","amount":1}',
+  '{"date":"Tag","amount":"Betrag","payee":2}',
+];
+
+/// The `account-statements` scenario (obf-1247): three Accounts import
+/// the statements of `inputs/`, in order.
+void _accountStatements(Store store) {
+  final notes = Notes(store);
+  final accounts = AccountNotes(store);
+  final statements = AccountStatements(store);
+  final giro = notes.capture('Giro').id;
+  accounts.make(giro, 'EUR');
+  final checking = notes.capture('Checking').id;
+  accounts.make(checking, 'USD');
+  final cash = notes.capture('Cash').id;
+  accounts.make(cash, 'EUR');
+  AccountCategories(store)
+      .setPayeeRule('REWE Markt GmbH', AccountCategoryKeys.food);
+  final names = {giro: 'Giro', checking: 'Checking', cash: 'Cash'};
+  final steps = <Map<String, Object?>>[];
+  StatementReading read(String account, String file) {
+    final input = _statementInputs[file];
+    if (input == null) throw StateError('no input $file');
+    final reading = statements.read(account, input);
+    steps.add({
+      'read': file,
+      'account': names[account],
+      ..._statementReading(reading),
+    });
+    return reading;
+  }
+
+  StatementImport imported(String account, StatementRows rows) {
+    final done = statements.importRows(account, rows);
+    steps.add({
+      'imported': names[account],
+      'added': done.added,
+      'skipped': done.skipped,
+      'refused': done.refused,
+      'otherCurrency': done.otherCurrency,
+      'entries': store.allEntries().length,
+    });
+    return done;
+  }
+
+  StatementRows ready(StatementReading reading) => switch (reading) {
+    StatementReady(:final rows) => rows,
+    _ => throw StateError('not ready'),
+  };
+  StatementRows chosen(StatementReading reading, [ImportColumns? columns]) {
+    if (reading is! StatementTable) throw StateError('no table');
+    final c = columns ?? reading.suggested.columns;
+    if (c == null) throw StateError('no columns');
+    return reading.rowsWith(c);
+  }
+
+  final january = ready(read(giro, 'camt053-02.xml'));
+  imported(giro, january);
+  imported(giro, ready(read(giro, 'camt053-02.xml')));
+  imported(giro, ready(read(giro, 'camt053-08.xml')));
+  imported(giro, chosen(read(giro, 'sparkasse-utf8.csv')));
+  final march = imported(giro, ready(read(giro, 'sparkasse-1252.csv')));
+  statements.undoImport(march.added);
+  steps.add({'undone': march.added, 'entries': store.allEntries().length});
+  imported(giro, ready(read(giro, 'sparkasse-1252.csv')));
+  read(giro, 'sparkasse-short.csv');
+  imported(checking, chosen(read(checking, 'usd-comma.csv')));
+  imported(
+    cash,
+    chosen(
+      read(cash, 'tab-slash.csv'),
+      const ImportColumns(date: 'Datum', amount: 'Betrag', payee: 'Name'),
+    ),
+  );
+  read(cash, 'tab-slash.csv');
+  read(giro, 'not-camt.xml');
+  read(giro, 'one-column.csv');
+  _statementReads['steps'] = steps;
+  _statementReads['accounts'] = {
+    for (final MapEntry(key: id, value: name) in names.entries)
+      name: {
+        'balance': accounts.balance(id),
+        'columns': statements.importColumns(id)?.encode(),
+        'transactions': [
+          for (final t in accounts.transactions(id))
+            {
+              'id': t.id,
+              'date': '${t.date}',
+              'amount': t.amount,
+              'payee': t.payee,
+              'category': t.category,
+              'text': t.text,
+              'reference': t.reference,
+            },
+        ],
+      },
+  };
+  _statementReads['decoded'] = {
+    for (final MapEntry(:key, :value) in _statementInputs.entries)
+      key: AccountStatements.decode(value),
+  };
+  _statementReads['amounts'] = {
+    for (final currency in ['EUR', 'KWD', 'JPY'])
+      currency: {
+        for (final p in _amountProbes)
+          p: AccountStatements.csvAmount(p, currency),
+      },
+  };
+  _statementReads['dates'] = {
+    for (final monthFirst in [false, true])
+      '$monthFirst': {
+        for (final p in _dateProbes)
+          p: AccountStatements.csvDate(p, monthFirst: monthFirst)?.toString(),
+      },
+  };
+  _statementReads['camtAmounts'] = {
+    for (final p in _camtAmountProbes)
+      p: AccountStatements.camtAmount(p, 'EUR'),
+  };
+  _statementReads['storedColumns'] = {
+    for (final p in _columnProbes) p: ImportColumns.read(p)?.encode(),
+  };
 }
 
 /// What the `accounts` scenario read after each of its steps (obf-1245).
@@ -18613,6 +19156,17 @@ Future<void> main(List<String> args) async {
         _write(
           File('${out.path}/account_categories.json'),
           '${_json.convert(_categoriesForeign(store, out))}\n',
+        );
+      }
+      if (scenario.name == 'account-statements') {
+        for (final MapEntry(:key, :value) in _statementInputs.entries) {
+          File('${out.path}/inputs/$key')
+            ..parent.createSync(recursive: true)
+            ..writeAsBytesSync(value);
+        }
+        _write(
+          File('${out.path}/account_statements.json'),
+          '${_json.convert(_statementReads)}\n',
         );
       }
       if (scenario.name == 'persons') {

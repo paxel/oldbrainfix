@@ -791,6 +791,16 @@ class _Xml {
   }
 }
 
+/// The small XML reader and what it gives, for the other readers of this
+/// package (obf-1247: a bank statement's CAMT); the package does not
+/// export them.
+typedef XmlReader = _Xml;
+typedef XmlEvent = _Event;
+typedef XmlStart = _Start;
+typedef XmlEnd = _End;
+typedef XmlText = _Text;
+typedef XmlTag = _Tag;
+
 /// [text] with its character and entity references resolved; one that is
 /// not known, or names no character, stays as written.
 String _unescape(String text) {

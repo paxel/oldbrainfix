@@ -584,23 +584,23 @@ fn whole(text: &str) -> Option<usize> {
 }
 
 /// The name of an element or attribute without its namespace prefix.
-fn local(name: &str) -> &str {
+pub(crate) fn local(name: &str) -> &str {
     name.rsplit_once(':').map_or(name, |(_, local)| local)
 }
 
 /// A start tag of an XML element.
-struct Tag<'x> {
-    name: &'x str,
+pub(crate) struct Tag<'x> {
+    pub(crate) name: &'x str,
     /// The raw attributes, between the name and the end of the tag.
     attributes: &'x str,
     /// Whether it closes itself (`<a/>`); no end follows.
-    empty: bool,
+    pub(crate) empty: bool,
 }
 
 impl Tag<'_> {
     /// The value of the attribute `wanted`, by its name without its
     /// prefix, its references resolved.
-    fn attribute(&self, wanted: &str) -> Option<String> {
+    pub(crate) fn attribute(&self, wanted: &str) -> Option<String> {
         let mut rest = self.attributes;
         loop {
             rest = rest.trim_start_matches(is_xml_space);
@@ -619,7 +619,7 @@ impl Tag<'_> {
 }
 
 /// What an XML text gives, in its order.
-enum Event<'x> {
+pub(crate) enum Event<'x> {
     Start(Tag<'x>),
     End(&'x str),
     Text(String),
@@ -632,13 +632,14 @@ fn is_xml_space(c: char) -> bool {
 /// A small reader of XML, the same in both cores: start tags, end tags
 /// and text with its references resolved; comments, processing
 /// instructions and declarations skipped, CDATA as text. It stops at
-/// the first tag that does not end.
-struct Xml<'x> {
+/// the first tag that does not end. The bank statements read CAMT with
+/// it too (obf-1247).
+pub(crate) struct Xml<'x> {
     rest: &'x str,
 }
 
 impl<'x> Xml<'x> {
-    fn new(xml: &'x str) -> Xml<'x> {
+    pub(crate) fn new(xml: &'x str) -> Xml<'x> {
         Xml { rest: xml }
     }
 }

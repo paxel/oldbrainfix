@@ -10,7 +10,13 @@
 //! from the payee's rule and remembers it on Save; Settings ▸ Categories
 //! adds, renames, refuses a name taken, removes a category after asking
 //! once and a payee rule at once, Ctrl+Z bringing the rule back; the
-//! months show a category by its new name.
+//! months show a category by its new name. Import statement (obf-1247):
+//! on an Account's page only, while this Device may add to it; a CSV
+//! file asks its Import columns, suggested by its header, with its first
+//! row, and imports, the next one asking nothing and skipping what is
+//! there; Ctrl+Z takes an import back; a CAMT statement imports at once;
+//! a file of no statement, one that can't be read and a statement in
+//! another currency say so.
 
 use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
@@ -18,13 +24,14 @@ use std::sync::atomic::{AtomicI64, Ordering};
 
 use chrono::{DateTime, Duration, Utc};
 use egui::Modifiers;
-use egui::accesskit::Role;
+use egui::accesskit::{Role, Toggled};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use oldbrainfix_core::account_categories::{self, AccountCategories, ShownWords};
 use oldbrainfix_core::account_notes::{AccountNotes, keys};
+use oldbrainfix_core::account_statements::{AccountStatements, ImportColumns};
 use oldbrainfix_core::{Day, Notes, OwnProfile, Places, SigningKey, Store};
-use oldbrainfix_gui::account_view::category_words;
+use oldbrainfix_gui::account_view::{self, category_words};
 use oldbrainfix_gui::l10n::L10n;
 use oldbrainfix_gui::{App, Page, Selection};
 
@@ -732,5 +739,226 @@ fn the_guide_scene_shows_the_list_and_the_rule_in_german() -> TestResult {
         assert!(shows(&harness, said), "{said}");
     }
     assert!(!shows(&harness, "Gesundheit"));
+    Ok(())
+}
+
+/// The bank's CSV file of the phone's guide frame, in English: a
+/// preamble, then the header and two rows.
+const STATEMENT: &str = "Account,DE12 5001 0517 0648 4898 90\n\nBooking date,Value date,Payee,Purpose,Amount,Currency\n2026-12-02,2026-12-02,City Power,Electricity December,-62.00,EUR\n2026-12-01,2026-12-01,Kern Lettings,Rent December,-820.00,EUR\n";
+
+/// Writes `text` into the file `name` of `dir`, and has the statement
+/// picker of the window answer it.
+fn statement_file(
+    harness: &mut Harness<'_, App>,
+    dir: &tempfile::TempDir,
+    (name, text): (&str, &str),
+) -> Result<std::path::PathBuf, Box<dyn std::error::Error>> {
+    let path = dir.path().join(name);
+    std::fs::write(&path, text)?;
+    let picked = path.clone();
+    harness
+        .state_mut()
+        .set_statement_picker(Box::new(move |_| Some(picked.clone())));
+    Ok(path)
+}
+
+/// Whether the chip `label` is picked.
+fn picked(harness: &Harness<'_, App>, label: &str) -> Result<bool, Box<dyn std::error::Error>> {
+    Ok(harness
+        .query_all_by_role_and_label(Role::RadioButton, label)
+        .last()
+        .ok_or(format!("{label:?}"))?
+        .accesskit_node()
+        .toggled()
+        == Some(Toggled::True))
+}
+
+/// Clicks "Import statement" in `language`; the dialog of the Import
+/// columns, when it opens, settles over a few more frames as its chips
+/// wrap.
+fn import(harness: &mut Harness<'_, App>, language: &str) -> TestResult {
+    let label = L10n::new(language).account_import_statement().to_string();
+    harness
+        .query_all_by_label(&label)
+        .last()
+        .ok_or("Import statement")?
+        .click_accesskit();
+    harness.run_steps(8);
+    Ok(())
+}
+
+#[test]
+fn import_statement_shows_on_the_page_only_and_while_allowed() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = account(&store, "Current account", "EUR")?;
+    let harness = dialog(&store, &elsewhere, &id);
+    assert!(shows(&harness, "Add transaction"));
+    assert!(shows(&harness, "Import statement"));
+    // Its card does not offer it.
+    let harness = window_in(&store, "en", Selection::All);
+    assert!(shows(&harness, "Add transaction"));
+    assert!(!shows(&harness, "Import statement"));
+    // In the trash, nothing may be added.
+    let t = L10n::new("en");
+    let page = account_view::read(&store, &t, &id, true)?.ok_or("an Account")?;
+    assert!(page.imports);
+    Notes::new(&store).trash(&id)?;
+    let page = account_view::read(&store, &t, &id, true)?.ok_or("an Account")?;
+    assert!(!page.imports);
+    Ok(())
+}
+
+#[test]
+fn a_csv_asks_its_columns_and_the_next_import_asks_nothing() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = account(&store, "Current account", "EUR")?;
+    let accounts = AccountNotes::new(&store);
+    let dir = tempfile::tempdir()?;
+    let mut harness = dialog(&store, &elsewhere, &id);
+    statement_file(&mut harness, &dir, ("statement.csv", STATEMENT))?;
+    import(&mut harness, "en")?;
+    // The header's names suggested, the first row as it comes in.
+    assert!(shows(&harness, "Import columns"));
+    assert!(shows(
+        &harness,
+        "Pick the columns of the file. They are remembered for this account."
+    ));
+    for chip in [
+        "Date: Booking date",
+        "Amount: Amount",
+        "Payee: Payee",
+        "Text: Purpose",
+    ] {
+        assert!(picked(&harness, chip)?, "{chip}");
+    }
+    assert!(shows(&harness, "12/2/2026 · -62.00 EUR · City Power"));
+    assert!(shows(&harness, "Electricity December"));
+    assert!(enabled(&harness, "Import")?);
+    // Text none: the row without it.
+    pick(&mut harness, "Text: None");
+    assert!(!shows(&harness, "Electricity December"));
+    // An amount no row reads: none, and Import waits.
+    pick(&mut harness, "Amount: Payee");
+    assert!(shows(&harness, "No row can be read with these columns."));
+    assert!(!enabled(&harness, "Import")?);
+    pick(&mut harness, "Amount: Amount");
+    pick(&mut harness, "Text: Purpose");
+    click(&mut harness, "Import")?;
+    assert!(!shows(&harness, "Import columns"));
+    let added = accounts.transactions(&id)?;
+    assert_eq!(added.len(), 2);
+    assert_eq!(added[0].payee.as_deref(), Some("City Power"));
+    assert_eq!(added[0].text.as_deref(), Some("Electricity December"));
+    assert_eq!(added[0].amount, -6200);
+    assert!(shows(&harness, "2 transactions imported"));
+    assert!(shows(&harness, "Balance -882.00 EUR"));
+    // Remembered for this Account.
+    assert_eq!(
+        AccountStatements::new(&store).import_columns(&id)?,
+        ImportColumns::of("Booking date", "Amount", Some("Payee"), Some("Purpose"))
+    );
+
+    // The same file again asks nothing and adds nothing.
+    import(&mut harness, "en")?;
+    assert!(!shows(&harness, "Import columns"));
+    assert_eq!(accounts.transactions(&id)?.len(), 2);
+    assert!(shows(&harness, "Nothing imported: 2 already there."));
+
+    // A month later, overlapping: only the new row; Ctrl+Z takes it
+    // back.
+    let later =
+        format!("{STATEMENT}2026-12-03,2026-12-03,Bakery,Rolls,-4.50,EUR\n,,,,,\nsoon,,,,x,\n");
+    statement_file(&mut harness, &dir, ("later.csv", &later))?;
+    import(&mut harness, "en")?;
+    assert_eq!(accounts.transactions(&id)?.len(), 3);
+    assert!(shows(
+        &harness,
+        "1 transaction imported, 2 already there, 1 not read"
+    ));
+    harness.key_press_modifiers(Modifiers::COMMAND, egui::Key::Z);
+    harness.run();
+    let kept = accounts.transactions(&id)?;
+    assert_eq!(kept.len(), 2);
+    assert!(kept.iter().all(|t| t.payee.as_deref() != Some("Bakery")));
+    assert!(shows(&harness, "Balance -882.00 EUR"));
+    Ok(())
+}
+
+#[test]
+fn needed_columns_without_a_suggestion_wait_and_cancel_imports_nothing() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = account(&store, "Wallet", "EUR")?;
+    let dir = tempfile::tempdir()?;
+    let mut harness = dialog_in(&store, "de", &elsewhere, &id);
+    statement_file(
+        &mut harness,
+        &dir,
+        ("x.csv", "Wann;Summe;Wer\n2.3.2026;-5,00;Bäcker\n"),
+    )?;
+    import(&mut harness, "de")?;
+    assert!(shows(&harness, "Importspalten"));
+    assert_eq!(harness.query_all_by_label("Spalte wählen").count(), 2);
+    assert!(shows(
+        &harness,
+        "Mit diesen Spalten ist keine Zeile lesbar."
+    ));
+    assert!(!enabled(&harness, "Importieren")?);
+    pick(&mut harness, "Datum: Wann");
+    pick(&mut harness, "Betrag: Summe");
+    assert!(shows(&harness, "2.3.2026 · -5,00 EUR"));
+    assert!(enabled(&harness, "Importieren")?);
+    pick(&mut harness, "Zahlungspartner: Wer");
+    assert!(shows(&harness, "2.3.2026 · -5,00 EUR · Bäcker"));
+    click(&mut harness, "Abbrechen")?;
+    assert!(!shows(&harness, "Importspalten"));
+    assert!(AccountNotes::new(&store).transactions(&id)?.is_empty());
+    assert_eq!(AccountStatements::new(&store).import_columns(&id)?, None);
+    Ok(())
+}
+
+/// A CAMT.053 statement of one booked entry in `currency`.
+fn camt(currency: &str) -> String {
+    format!(
+        "<?xml version=\"1.0\"?><Document xmlns=\"urn:iso:std:iso:20022:tech:xsd:camt.053.001.02\"><BkToCstmrStmt><Stmt><Acct><Ccy>{currency}</Ccy></Acct><Ntry><NtryRef>R1</NtryRef><Amt Ccy=\"{currency}\">10.00</Amt><CdtDbtInd>CRDT</CdtDbtInd><Sts>BOOK</Sts><BookgDt><Dt>2026-03-01</Dt></BookgDt><AddtlNtryInf>Refund</AddtlNtryInf></Ntry></Stmt></BkToCstmrStmt></Document>"
+    )
+}
+
+#[test]
+fn a_camt_statement_imports_at_once_and_what_is_none_says_so() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = account(&store, "Current account", "EUR")?;
+    let accounts = AccountNotes::new(&store);
+    let dir = tempfile::tempdir()?;
+    let mut harness = dialog(&store, &elsewhere, &id);
+    statement_file(&mut harness, &dir, ("camt.xml", &camt("EUR")))?;
+    import(&mut harness, "en")?;
+    assert!(!shows(&harness, "Import columns"));
+    let added = accounts.transactions(&id)?;
+    assert_eq!(added.len(), 1);
+    assert_eq!(added[0].amount, 1000);
+    assert_eq!(added[0].reference.as_deref(), Some("R1"));
+    assert!(shows(&harness, "1 transaction imported"));
+
+    statement_file(&mut harness, &dir, ("usd.xml", &camt("USD")))?;
+    import(&mut harness, "en")?;
+    assert!(shows(
+        &harness,
+        "Nothing imported: the statement is in USD, the account keeps EUR."
+    ));
+    statement_file(&mut harness, &dir, ("notes.txt", "Just a line of text"))?;
+    import(&mut harness, "en")?;
+    assert!(shows(
+        &harness,
+        "This file is no bank statement (CAMT or CSV)."
+    ));
+    harness.state_mut().set_statement_picker(Box::new(move |_| {
+        Some(std::path::PathBuf::from("/nowhere/statement.csv"))
+    }));
+    import(&mut harness, "en")?;
+    assert!(shows(&harness, "The file could not be read."));
+    // Picked nothing: nothing imported.
+    harness.state_mut().set_statement_picker(Box::new(|_| None));
+    import(&mut harness, "en")?;
+    assert_eq!(accounts.transactions(&id)?.len(), 1);
     Ok(())
 }

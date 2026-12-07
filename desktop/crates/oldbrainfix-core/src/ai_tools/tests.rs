@@ -1309,6 +1309,7 @@ fn no_tool_writes_the_users_own_data() {
         "make_person",
         "set_person",
         "make_account",
+        "set_import_columns",
         "add_category",
         "rename_category",
         "set_payee_rule",
@@ -1323,6 +1324,7 @@ fn no_tool_writes_the_users_own_data() {
         "read_tally_entries",
         "read_transactions",
         "read_categories",
+        "read_import_columns",
         "read_ticks",
         "read_check_offs",
         "read_skips",
@@ -3320,5 +3322,94 @@ fn read_transactions_names_each_category_as_shown_with_english_words() -> TestRe
             Value::Null
         ]
     );
+    Ok(())
+}
+
+#[test]
+fn import_columns_are_read_and_set_up_as_pending_changes() -> TestResult {
+    use crate::account_statements::{AccountStatements, ImportColumns};
+    use crate::ai_task::AiChangeKind;
+    use crate::person_settings::keys::ENTITY;
+    let store = store();
+    let notes = Notes::new(&store);
+    let accounts = AccountNotes::new(&store);
+    let giro = notes.capture("Giro", None, None)?.id;
+    accounts.make(&giro, "EUR")?;
+    let secret = notes.capture("Secret account", None, None)?.id;
+    accounts.make(&secret, "EUR")?;
+    store.set_hidden_from_ai(&secret, true)?;
+    let plain = notes.capture("Plain", None, None)?.id;
+    let task = store.open_ai_task()?;
+    let ok = |name: &str, args: Value| -> Made<Value> {
+        let out = call(&store, &task, name, &args)?;
+        assert!(!out.is_error, "{name} {args}: {out:?}");
+        json_of(&out)
+    };
+    assert_eq!(
+        ok("read_import_columns", json!({"note": giro}))?,
+        Value::Null
+    );
+    let logged = store.all_entries()?.len();
+    let set = ok(
+        "set_import_columns",
+        json!({
+            "note": giro,
+            "date": " Buchungstag ",
+            "amount": "Betrag (€)",
+            "payee": "",
+            "text": "Verwendungszweck",
+        }),
+    )?;
+    let columns = json!({
+        "amount": "Betrag (€)",
+        "date": "Buchungstag",
+        "payee": null,
+        "text": "Verwendungszweck",
+    });
+    assert_eq!(
+        set,
+        json!({"columns": columns, "note": giro, "pending": PENDING})
+    );
+    for (name, args) in [
+        (
+            "set_import_columns",
+            json!({"note": plain, "date": "D", "amount": "A"}),
+        ),
+        (
+            "set_import_columns",
+            json!({"note": secret, "date": "D", "amount": "A"}),
+        ),
+        (
+            "set_import_columns",
+            json!({"note": giro, "date": " ", "amount": "A"}),
+        ),
+        ("set_import_columns", json!({"note": giro, "date": "D"})),
+        ("read_import_columns", json!({"note": secret})),
+        ("read_import_columns", json!({"note": plain})),
+    ] {
+        let out = call(&store, &task, name, &args);
+        assert!(out.is_err() || out?.is_error, "{name} {args}");
+    }
+    // Nothing reached the log; the read reads it alone.
+    assert_eq!(store.all_entries()?.len(), logged);
+    assert_eq!(
+        ok("read_import_columns", json!({"note": giro}))?,
+        Value::Null
+    );
+    let review = store.ai_review(&task)?;
+    let (_, items) = review
+        .groups
+        .iter()
+        .find(|(kind, _)| *kind == AiChangeKind::Account)
+        .ok_or("grouped with the Accounts")?;
+    assert!(items.iter().all(|i| i.entity == ENTITY));
+    store.accept_pending(&task)?;
+    assert_eq!(
+        AccountStatements::new(&store).import_columns(&giro)?,
+        ImportColumns::of("Buchungstag", "Betrag (€)", None, Some("Verwendungszweck"))
+    );
+    let task = store.open_ai_task()?;
+    let read = call(&store, &task, "read_import_columns", &json!({"note": giro}))?;
+    assert_eq!(json_of(&read)?, columns);
     Ok(())
 }
