@@ -281,25 +281,33 @@ void main() {
 
       await tester.longPressAt(caretAt(tester, 2));
       await tester.pumpAndSettle();
-      expect(toolbar(tester).take(2), ['Copy', 'Find in Note']);
-      // Delete, past the toolbar's width, waits under its own ⋮.
+      // Split to own Note comes right after Copy (obf-1236); what does not
+      // fit, Find in Note and Delete, waits under the toolbar's own ⋮.
       final overflow = find.descendant(
         of: find.byType(TextSelectionToolbar),
         matching: find.byType(IconButton),
       );
-      final delete = find.descendant(
-        of: find.byType(TextSelectionToolbar),
-        matching: find.text('Delete'),
-      );
-      if (!toolbar(tester).contains('Delete')) {
+      final shown = toolbar(tester);
+      expect(shown.first, 'Copy');
+      final behind = <String>[];
+      if (overflow.evaluate().isNotEmpty) {
         await tester.tap(overflow);
         await tester.pumpAndSettle();
-        expect(delete, findsOneWidget);
+        behind.addAll(toolbar(tester));
+      }
+      expect(
+        [...shown, ...behind],
+        ['Copy', 'Split to own Note', 'Find in Note', 'Delete'],
+      );
+      if (behind.isNotEmpty) {
         // Its back arrow shows the first ones again.
         await tester.tap(overflow);
         await tester.pumpAndSettle();
-      } else {
-        expect(delete, findsOneWidget);
+        expect(toolbar(tester), shown);
+        if (!shown.contains('Find in Note')) {
+          await tester.tap(overflow);
+          await tester.pumpAndSettle();
+        }
       }
       await tester.tap(find.text('Find in Note'));
       await tester.pumpAndSettle();
