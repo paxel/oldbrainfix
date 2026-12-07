@@ -852,6 +852,63 @@ void main() {
       expect(ben.allEntries(), hasLength(count));
     });
   });
+  group('Rings (obf-1259)', () {
+    /// An `.m4a` of [length] bytes, [tail] its last byte.
+    Uint8List sound(int length, int tail) => Uint8List(length)
+      ..setAll(0, [0, 0, 0, 0x18, ...utf8.encode('ftypM4A ')])
+      ..[length - 1] = tail;
+
+    test('sounds of one\'s own go together up to 4 MiB, the rest without', () {
+      final clock = ticking();
+      final ann = device(clock, 'Ann');
+      final note = Notes(ann).capture('Pills');
+      final routines = Routines(ann);
+      final daily = Recurrence.parse('FREQ=DAILY');
+      for (final (hour, tail) in [(8, 1), (20, 2)]) {
+        final id = routines
+            .spawn(
+              note.id,
+              Schedule(
+                start: Day(2026, 3, 2),
+                times: [ClockTime(hour, 0)],
+                rule: daily,
+              ),
+            )
+            .id;
+        routines
+          ..setOwnSound(id, sound(3 << 20, tail), ms: 1000)
+          ..setEscalation(id, 2);
+      }
+      final file = sendNote(ann, note.id);
+      expect(file.length, lessThanOrEqualTo(maxSentItemBytes));
+      final ben = device(clock, 'Ben');
+      final item = openSentItem(ben, file).item;
+      // In the order of their ids: the first fits, the second would go
+      // beyond 4 MiB and goes without its sound.
+      final rings = [for (final r in item.routines) r.ring];
+      expect([for (final r in rings) r?.size], [3 << 20, 0]);
+      expect([for (final r in rings) r?.sound == null], [false, true]);
+      expect([for (final r in rings) r?.escalation], [2, 2]);
+      final got = acceptSentItem(ben, item)!;
+      final taken = Routines(ben).ofNote(got);
+      final own = taken.where((r) => r.ownSound != null).toList();
+      expect(own, hasLength(1));
+      expect(ben.sound(own.single.ownSound!.hash), hasLength(3 << 20));
+      expect([for (final r in taken) r.escalation], [2, 2]);
+    });
+
+    test('a Routine without a Ring goes as before, without `ring`', () {
+      final clock = ticking();
+      final ann = device(clock, 'Ann');
+      final note = Notes(ann).capture('Bins');
+      Routines(ann).spawn(
+        note.id,
+        Schedule(start: Day(2026, 3, 2), times: [ClockTime(7, 0)]),
+      );
+      expect(sentItemOf(ann, note.id).encode(), isNot(contains('"ring"')));
+    });
+  });
+
   group("the sender's Profile", () {
     test('the preview shows it and keeps nothing; accepting keeps it', () {
       final clock = ticking();

@@ -2906,6 +2906,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String sentItemRerung(String schedule) {
+    return 'New Ring: $schedule';
+  }
+
+  @override
   String sentItemRoutineAdded(String schedule) {
     return 'New: $schedule';
   }

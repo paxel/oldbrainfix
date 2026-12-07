@@ -1392,6 +1392,11 @@ pub fn add_notes(
                 needed.insert(format!("{kind}/{}", f.hash));
             }
         }
+        for r in &n.routines {
+            if let Some(own) = r.ring.as_ref().and_then(|ring| ring.own.as_ref()) {
+                needed.insert(format!("{}/{}", crate::routines::OWN_SOUND_KIND, own.hash));
+            }
+        }
     }
     if !needed.is_empty() {
         let header = match read_header(&opened.path) {

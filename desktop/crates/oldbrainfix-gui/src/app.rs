@@ -28665,6 +28665,9 @@ fn sent_item_form(
                         &schedule_text(t, &r.after),
                     ));
                 }
+                for r in &changes.rerung {
+                    line(t.sent_item_rerung(&schedule_text(t, &r.schedule)));
+                }
                 for r in &changes.routines_added {
                     line(t.sent_item_routine_added(&schedule_text(t, &r.schedule)));
                 }

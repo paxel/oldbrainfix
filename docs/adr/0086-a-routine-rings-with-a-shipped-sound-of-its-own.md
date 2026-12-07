@@ -30,7 +30,7 @@ The Device's settings stay the Device's (ADR 0008): a Device with alerts off rin
 
 ## Elsewhere
 
-The AI port (ADR 0026) reads the sound in every Routine it lists (`"sound"`, the name or null) and sets it with `set_sound`; `sound` is among the Routine fields an AI Task may write. The vault (ADR 0050) writes `sound` and `ringVersion` as properties of the Routine and a rebuild takes them back. Packs and Sent Items carry no Ring yet.
+The AI port (ADR 0026) reads the sound in every Routine it lists (`"sound"`, the name or null) and sets it with `set_sound`; `sound` is among the Routine fields an AI Task may write. The vault (ADR 0050) writes `sound` and `ringVersion` as properties of the Routine and a rebuild takes them back. Packs and Sent Items carry the Ring since obf-1259 (below).
 
 ## Re-nag and Escalation in the Ring (obf-1257)
 
@@ -54,9 +54,12 @@ Amended by obf-1258 (#304, Q700, Q702, Q707–Q710). A Ring's sound can be one o
 - **AI port and vault.** The AI port reads a sound of one's own as `"sound": "own"`, never its hash, name or bytes; `set_sound` and an AI Task refuse to replace it, and no AI Task writes a carrier (ADR 0026). The vault writes the file as `sound-<12 hex>.m4a` beside the Note's attachments and the Routine's property `ownSound` with its hash, name, length and path; a rebuild takes the file back under the hash of what it holds (ADR 0050).
 - **Proof.** The fixture `own-sounds` holds setting, switching, a concurrent change and its cleaning, a Member's write, the plan with and without the bytes, the carrier read as data, and the missing and removed blobs, replayed byte for byte by both cores.
 
+## Packs and Sent Items (obf-1259)
+
+Amended by obf-1259 (#305, Q699, Q701): a Pack and a Sent Item carry each Routine's Ring beside its schedule, as `ring` with its own version `v`, a sound of one's own with its bytes; the receiver's Routine gets it, and a Sent Item's update changes only the parts the receiver left as sent. ADR 0043 and ADR 0015 say how. The AI port gains nothing: no new field or kind is stored, and a Pack and a Sent Item have no tools (ADR 0043).
+
 ## Later
 
-- Packs and Sent Items carry the Ring (#305).
 - The iPhone rings a sound of one's own from its `.caf` copy, and picks and records one.
 
 ## Considered Options

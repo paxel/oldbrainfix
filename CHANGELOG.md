@@ -35,6 +35,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Met with someone… picks a Person or makes one and links its Tally to it; the Person shows when you last met and how often ([obf-1244](https://github.com/paxel/oldbrainfix/issues/576)).
 - AXT files from all your Devices carry one key, so other apps see you as one sender, whichever Device wrote them ([obf-1254](https://github.com/paxel/oldbrainfix/issues/370)).
 - In Advanced, a Routine's Ring also holds its Re-nag and Escalation; Simple shows only its sound and keeps both ringing as set ([obf-1257](https://github.com/paxel/oldbrainfix/issues/303)).
+- Packs and sent Notes carry each Routine's Ring, a sound of your own with its file; an update keeps the Ring parts you changed ([obf-1259](https://github.com/paxel/oldbrainfix/issues/305)).
 
 ### Fixed
 

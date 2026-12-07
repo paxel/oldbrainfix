@@ -34,10 +34,11 @@ import 'text_format.dart';
 /// kept.
 ///
 /// What travels is the Note's text, the texts of its Sections, the
-/// schedules of its Routines and Reminders and the Lines of its
-/// Checklist or Shopping List; a Login's username and addresses, and its
-/// password and one-time code when the person said they go along
-/// (obf-1200); never its Capture Context, photos or voice recordings.
+/// schedules of its Routines and Reminders with their Rings, a sound of
+/// one's own with its bytes (obf-1259), and the Lines of its Checklist
+/// or Shopping List; a Login's username and addresses, and its password
+/// and one-time code when the person said they go along (obf-1200);
+/// never its Capture Context, photos or voice recordings.
 const sentItemExtension = 'oldbrain';
 
 /// The type a Sent Item is shared as.
@@ -81,8 +82,14 @@ bool _laterFormat(Object? json) =>
 bool _listed(Object? json) =>
     json is Map && json['format'] == sentItemListFormat;
 
-/// A file larger than this is no Sent Item: it holds only texts.
-const maxSentItemBytes = 1 << 20;
+/// A file larger than this is no Sent Item: 16 MiB, room for its texts
+/// and the sounds of one's own of its Rings ([maxSentSoundBytes]), twice
+/// in base64 when it is encrypted (obf-1259).
+const maxSentItemBytes = 1 << 24;
+
+/// The most bytes of sounds of one's own a Sent Item carries, together
+/// (obf-1259): a Ring whose sound would go beyond goes without it.
+const maxSentSoundBytes = ownSoundMaxBytes;
 
 /// The name a Sent Item written on [day] goes by. It says nothing of
 /// what is in it.
@@ -179,13 +186,16 @@ class SentSection {
   });
 }
 
-/// A Routine or Reminder of a Sent Item: the sender's id for it and its
-/// schedule.
+/// A Routine or Reminder of a Sent Item: the sender's id for it, its
+/// schedule and its Ring (obf-1259).
 class SentRoutine {
   final String id;
   final Schedule schedule;
 
-  const SentRoutine(this.id, this.schedule);
+  /// Its Ring; null for none, as from a version before.
+  final RingCopy? ring;
+
+  const SentRoutine(this.id, this.schedule, {this.ring});
 }
 
 /// A Line of a Sent Item's Checklist or Shopping List: the sender's id
@@ -305,6 +315,7 @@ class SentItem {
       for (final r in routines)
         {
           'id': r.id,
+          if (r.ring case final ring? when !ring.later) 'ring': ring.toJson(),
           if (r.schedule.rule case final rule?) 'rule': rule.format(),
           'start': r.schedule.start.toString(),
           'times': r.schedule.times.join(','),
@@ -382,7 +393,14 @@ class SentItem {
               RoutineKeys.rule: rule is String ? rule : null,
             });
             if (schedule == null) return null;
-            scheduled.add(SentRoutine(rid, schedule));
+            final RingCopy? ring;
+            if (r['ring'] case final json?) {
+              ring = RingCopy.fromJson(json);
+              if (ring == null) return null;
+            } else {
+              ring = null;
+            }
+            scheduled.add(SentRoutine(rid, schedule, ring: ring));
           } else {
             return null;
           }
@@ -591,6 +609,20 @@ SentItem sentItemOf(
   }
   final routines = Routines(store).ofNote(noteId)
     ..sort((a, b) => a.id.compareTo(b.id));
+  // Their sounds of one's own in this order, while they fit.
+  final sent = <SentRoutine>[];
+  var room = maxSentSoundBytes;
+  for (final r in routines) {
+    Uint8List? bytes;
+    if (r.ownSound case final own?) {
+      final held = store.sound(own.hash);
+      if (held != null && held.length <= room) {
+        bytes = held;
+        room -= held.length;
+      }
+    }
+    sent.add(SentRoutine(r.id, r.schedule, ring: RingCopy.of(r, bytes: bytes)));
+  }
   final list = Checklists(store).byNote(noteId);
   final shopping = ShoppingLists(store).byNote(noteId, _sentWall);
   return SentItem(
@@ -612,7 +644,7 @@ SentItem sentItemOf(
             version: s.textVersion,
           ),
     ],
-    routines: [for (final r in routines) SentRoutine(r.id, r.schedule)],
+    routines: sent,
     lines: switch ((list, shopping)) {
       (final list?, _) => [
         for (final l in list.lines)
@@ -799,9 +831,35 @@ class SentReschedule {
   const SentReschedule(this.routine, this.before, this.after);
 }
 
+/// A Routine or Reminder an update gives another Ring (obf-1259): the
+/// one here, its schedule, the sender's id for it, and the parts it
+/// changes, only those the receiver left as the sender sent them last.
+class SentRering {
+  final String routine;
+  final Schedule schedule;
+  final String from;
+
+  /// The parts it changes by their fields, [RoutineKeys.sound],
+  /// [RoutineKeys.renag] or [RoutineKeys.escalation], to the values the
+  /// log gets, null for none.
+  final Map<String, String?> parts;
+
+  /// The Ring they come from, with the bytes of a sound of one's own.
+  final RingCopy ring;
+
+  const SentRering(
+    this.routine,
+    this.schedule,
+    this.from,
+    this.parts,
+    this.ring,
+  );
+}
+
 /// What applying an update changes on the Note accepted before. What the
 /// receiver added stays: their Sections, Routines and Reminders, Done
-/// marks, Importance and where the Note is filed.
+/// marks, Importance and where the Note is filed, and every part of a
+/// Ring they changed (obf-1259).
 class SentItemChanges {
   /// The Note's text here, when the update replaces it: only when the
   /// sender changed theirs since.
@@ -814,6 +872,9 @@ class SentItemChanges {
   /// Sections the sender added since; none is ever taken away.
   final List<SentSection> sectionsAdded;
   final List<SentReschedule> rescheduled;
+
+  /// The sender's Routines and Reminders here whose Ring changes.
+  final List<SentRering> rerung;
   final List<SentRoutine> routinesAdded;
 
   /// The sender's Routines and Reminders here that they took away: they
@@ -849,6 +910,7 @@ class SentItemChanges {
     this.textEdited = false,
     this.sectionsAdded = const [],
     this.rescheduled = const [],
+    this.rerung = const [],
     this.routinesAdded = const [],
     this.routinesRemoved = const [],
     this.restores = false,
@@ -865,6 +927,7 @@ class SentItemChanges {
       textBefore == null &&
       sectionsAdded.isEmpty &&
       rescheduled.isEmpty &&
+      rerung.isEmpty &&
       routinesAdded.isEmpty &&
       routinesRemoved.isEmpty &&
       !restores &&
@@ -1263,6 +1326,12 @@ String? _accept(
     });
   }
   if (pending != null) store.forgetPendingSet(pending);
+  // The bytes of a sound of one's own a changed Ring let go.
+  if (writes &&
+      (changes?.rerung.any((r) => r.parts.containsKey(RoutineKeys.sound)) ??
+          false)) {
+    store.dropRemovedBlobs();
+  }
   if (writes && note != null) _keepSender(store, item, verified: verified);
   return note;
 }
@@ -1448,6 +1517,25 @@ SentItemChanges _changes(
       rescheduled.add(SentReschedule(held.id, held.schedule, r.schedule));
     }
   }
+  // A Ring's parts the receiver left as the sender sent them last take
+  // the sender's; those they changed stay (obf-1259). A Ring of a later
+  // version, here or in the file, is left alone.
+  final rerung = <SentRering>[];
+  for (final r in item.routines) {
+    final held = theirs[r.id];
+    final ring = r.ring ?? const RingCopy();
+    if (held == null || !live(held) || held.ringNewer || ring.later) continue;
+    final current = store.currentFields(held.id);
+    final sent = _lastSentParts(store, held.id);
+    final parts = <String, String?>{
+      for (final MapEntry(key: field, value: incoming) in ring.parts.entries)
+        if (incoming != current[field] && current[field] == sent[field])
+          field: incoming,
+    };
+    if (parts.isNotEmpty) {
+      rerung.add(SentRering(held.id, held.schedule, r.id, parts, ring));
+    }
+  }
   final kept = {for (final r in item.routines) r.id};
   final lists = _listChanges(store, noteId, item);
   return SentItemChanges(
@@ -1458,6 +1546,7 @@ SentItemChanges _changes(
         if (!here.contains(s.captured.toUtc().microsecondsSinceEpoch)) s,
     ],
     rescheduled: rescheduled,
+    rerung: rerung,
     routinesAdded: added,
     routinesRemoved: [
       for (final MapEntry(key: from, value: r) in theirs.entries)
@@ -1581,7 +1670,27 @@ _listChanges(Store store, String noteId, SentItem item) {
 /// both at once; null when there is none. Only what one's own Devices
 /// wrote counts.
 StoredText? _lastSentText(Store store, String noteId) {
-  final history = store.history(noteId);
+  final last = _lastSent(store, noteId, const [NoteKeys.text])[NoteKeys.text];
+  return last == null ? null : StoredText.read(last.value);
+}
+
+/// The parts of the Ring the sender last sent for the Routine [id], as
+/// [_lastSentText] finds a text: each the newest value written with its
+/// link, null when none was (obf-1259).
+Map<String, String?> _lastSentParts(Store store, String id) => {
+  for (final MapEntry(:key, :value) in _lastSent(
+    store,
+    id,
+    const RingCopy().parts.keys,
+  ).entries)
+    key: value.value,
+};
+
+/// The newest entry of each of [fields] of [id] written with its link,
+/// at the moment of a [SentKeys.received] entry, by one of the user's own
+/// Devices; absent for a field none was written of.
+Map<String, Entry> _lastSent(Store store, String id, Iterable<String> fields) {
+  final history = store.history(id);
   final own = <String, bool>{};
   bool byOwn(Entry e) =>
       own.putIfAbsent(e.device, () => store.writtenByOwn(e.device));
@@ -1590,16 +1699,18 @@ StoredText? _lastSentText(Store store, String noteId) {
       if (e.field == SentKeys.received && byOwn(e))
         e.date.microsecondsSinceEpoch,
   };
-  Entry? last;
+  final wanted = fields.toSet();
+  final last = <String, Entry>{};
   for (final e in history) {
-    if (e.field != NoteKeys.text ||
+    if (!wanted.contains(e.field) ||
         !linked.contains(e.date.microsecondsSinceEpoch) ||
         !byOwn(e)) {
       continue;
     }
-    if (last == null || !e.date.isBefore(last.date)) last = e;
+    final before = last[e.field];
+    if (before == null || !e.date.isBefore(before.date)) last[e.field] = e;
   }
-  return last == null ? null : StoredText.read(last.value);
+  return last;
 }
 
 bool _sameSchedule(Schedule a, Schedule b) =>
@@ -1628,7 +1739,7 @@ String _acceptNew(Store store, SentItem item) {
   }
   // Written as they are, not spawned: the Note stays in Unsorted.
   for (final r in item.routines) {
-    _writeRoutine(store, id, r);
+    _writeRoutine(store, id, r, now);
   }
   if (item.lines case final lines?) {
     if (item.shopping) {
@@ -1758,8 +1869,11 @@ void _apply(
   for (final r in changes.rescheduled) {
     _writeSchedule(store, r.routine, r.after);
   }
+  for (final r in changes.rerung) {
+    _writeRering(store, r, now);
+  }
   for (final r in changes.routinesAdded) {
-    _writeRoutine(store, noteId, r);
+    _writeRoutine(store, noteId, r, now);
   }
   for (final r in changes.routinesRemoved) {
     store.append(r.id, RoutineKeys.trashed, at);
@@ -1845,9 +1959,16 @@ void _writeSection(Store store, String noteId, SentSection section) {
 String _stored(SentItem item) =>
     StoredText.of(item.textFormat, item.text, item.textVersion).encode();
 
-/// A Routine or Reminder of the Note [noteId] as [routine] is, knowing
-/// the sender's id for it; written, not spawned.
-void _writeRoutine(Store store, String noteId, SentRoutine routine) {
+/// A Routine or Reminder of the Note [noteId] as [routine] is, with its
+/// Ring, knowing the sender's id for it; written, not spawned. Its Ring
+/// and the link are written at [now], so an update knows what was sent
+/// (obf-1259).
+void _writeRoutine(
+  Store store,
+  String noteId,
+  SentRoutine routine,
+  DateTime now,
+) {
   final id = 'routine:${Store.newId()}';
   final schedule = routine.schedule;
   store.append(id, RoutineKeys.type, RoutineKeys.typeRoutine);
@@ -1857,7 +1978,33 @@ void _writeRoutine(Store store, String noteId, SentRoutine routine) {
   if (schedule.rule case final rule?) {
     store.append(id, RoutineKeys.rule, rule.format());
   }
-  store.append(id, SentKeys.received, routine.id);
+  if (routine.ring case final ring?) {
+    writeRingCopy(store, id, ring, date: now);
+  }
+  store.append(id, SentKeys.received, routine.id, date: now);
+}
+
+/// Gives the Routine of [rering] the parts of the Ring it changes, at
+/// [now], with its link again, so they count as sent (obf-1259): a sound
+/// of one's own with its bytes and field, and every other sound of one's
+/// own it held let go, as [Routines.setOwnSound] does.
+void _writeRering(Store store, SentRering rering, DateTime now) {
+  final id = rering.routine;
+  for (final MapEntry(key: field, :value) in rering.parts.entries) {
+    if (field != RoutineKeys.sound) {
+      store.append(id, field, value, date: now);
+      continue;
+    }
+    final own = rering.ring.own;
+    final hash = ownSoundOf(value);
+    if (own != null && hash == own.hash) {
+      if (rering.ring.bytes case final bytes?) store.putSound(bytes);
+      store.append(id, RoutineKeys.soundFile(own.hash), own.value, date: now);
+    }
+    store.append(id, field, value, date: now);
+    letGoOwnSounds(store, id, keep: hash, date: now);
+  }
+  store.append(id, SentKeys.received, rering.from, date: now);
 }
 
 /// Gives the Routine [id] [schedule], writing only what changes, so what

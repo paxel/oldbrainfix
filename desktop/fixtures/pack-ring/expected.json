@@ -1,0 +1,164 @@
+{
+  "items": [
+    {
+      "key": "a0",
+      "kind": "area",
+      "note": null,
+      "index": null,
+      "size": 0,
+      "children": [
+        {
+          "key": "n0",
+          "kind": "note",
+          "note": 0,
+          "index": null,
+          "size": 42,
+          "children": [
+            {
+              "key": "n0.r0",
+              "kind": "routine",
+              "note": 0,
+              "index": 0,
+              "size": 108,
+              "children": []
+            },
+            {
+              "key": "n0.r1",
+              "kind": "routine",
+              "note": 0,
+              "index": 1,
+              "size": 226,
+              "children": []
+            },
+            {
+              "key": "n0.r2",
+              "kind": "reminder",
+              "note": 0,
+              "index": 2,
+              "size": 58,
+              "children": []
+            },
+            {
+              "key": "n0.r3",
+              "kind": "routine",
+              "note": 0,
+              "index": 3,
+              "size": 82,
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "allSize": 516,
+  "startSize": 458,
+  "rings": [
+    {
+      "escalation": 3,
+      "renag": 10,
+      "sound": "bell"
+    },
+    {
+      "escalation": 2,
+      "own": {
+        "ms": 2500,
+        "name": "Pills.m4a"
+      },
+      "sound": "own:9fefd2c624ca1733aeceb70ed9a3aea2bac777bd0a28028f76a710401848ef6f"
+    },
+    {
+      "renag": 20
+    },
+    {
+      "escalation": 1
+    }
+  ],
+  "read": [
+    {
+      "id": "routine:00000000000000000000000000001103",
+      "start": "2026-01-11",
+      "sound": "bell",
+      "renag": 10,
+      "escalation": 3,
+      "ringNewer": false,
+      "own": null
+    },
+    {
+      "id": "routine:00000000000000000000000000001104",
+      "start": "2026-01-11",
+      "sound": "own:9fefd2c624ca1733aeceb70ed9a3aea2bac777bd0a28028f76a710401848ef6f",
+      "renag": null,
+      "escalation": 2,
+      "ringNewer": false,
+      "own": {
+        "hash": "9fefd2c624ca1733aeceb70ed9a3aea2bac777bd0a28028f76a710401848ef6f",
+        "name": "Pills.m4a",
+        "ms": 2500,
+        "here": true
+      }
+    },
+    {
+      "id": "routine:00000000000000000000000000001105",
+      "start": "2026-01-20",
+      "sound": null,
+      "renag": 20,
+      "escalation": null,
+      "ringNewer": false,
+      "own": null
+    },
+    {
+      "id": "routine:00000000000000000000000000001106",
+      "start": "2026-01-11",
+      "sound": null,
+      "renag": null,
+      "escalation": 1,
+      "ringNewer": false,
+      "own": null
+    }
+  ],
+  "later": [
+    {
+      "id": "routine:00000000000000000000000000001203",
+      "start": "2026-01-11",
+      "sound": null,
+      "renag": null,
+      "escalation": null,
+      "ringNewer": false,
+      "own": null
+    },
+    {
+      "id": "routine:00000000000000000000000000001204",
+      "start": "2026-01-11",
+      "sound": "own:9fefd2c624ca1733aeceb70ed9a3aea2bac777bd0a28028f76a710401848ef6f",
+      "renag": null,
+      "escalation": 2,
+      "ringNewer": false,
+      "own": {
+        "hash": "9fefd2c624ca1733aeceb70ed9a3aea2bac777bd0a28028f76a710401848ef6f",
+        "name": "Pills.m4a",
+        "ms": 2500,
+        "here": true
+      }
+    },
+    {
+      "id": "routine:00000000000000000000000000001205",
+      "start": "2026-01-20",
+      "sound": null,
+      "renag": 20,
+      "escalation": null,
+      "ringNewer": false,
+      "own": null
+    },
+    {
+      "id": "routine:00000000000000000000000000001206",
+      "start": "2026-01-11",
+      "sound": null,
+      "renag": null,
+      "escalation": 1,
+      "ringNewer": false,
+      "own": null
+    }
+  ],
+  "damaged": "notAPack"
+}

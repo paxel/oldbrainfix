@@ -11426,6 +11426,397 @@ void _sentShoppingFixture(Directory root) {
   }
 }
 
+/// What a Routine's Ring reads as in the `sent-ring` and `pack-ring`
+/// fixtures (obf-1259): its parts, whether it is of a later version, its
+/// sound of one's own and whether its bytes are here.
+Map<String, Object?> _ringRead(Store store, Routine r) => {
+  'id': r.id,
+  'start': '${r.schedule.start}',
+  'sound': r.sound,
+  'renag': r.renag?.inMinutes,
+  'escalation': r.escalation,
+  'ringNewer': r.ringNewer,
+  'own': switch (r.ownSound) {
+    final own? => {
+      'hash': own.hash,
+      'name': own.name,
+      'ms': own.ms,
+      'here': store.sound(own.hash) != null,
+    },
+    null => null,
+  },
+};
+
+/// The Rings of the Routines of the Note [note] on [store], by id.
+List<Object?> _ringsOf(Store store, String note) => [
+  for (final r in Routines(
+    store,
+  ).ofNote(note)..sort((a, b) => a.id.compareTo(b.id)))
+    _ringRead(store, r),
+];
+
+/// [payload] signed by [key] as a Sent Item, signed only: as
+/// [encodeSentItem] writes it, for a payload changed by hand.
+Uint8List _signedSentItem(String payload, SigningKey key) => utf8.encode(
+  jsonEncode({
+    'item': payload,
+    'sig': key.sign(utf8.encode('${SentAs.signed}$payload')),
+  }),
+);
+
+/// Ada sends a Note whose Routines and Reminder carry Rings to Ben, a
+/// sound of one's own among them (obf-1259, ADR 0015); he accepts it and
+/// changes a sound and a Re-nag; she changes hers and sends the update,
+/// which changes only the parts he left as she sent them. A Ring of a
+/// later version is not taken, and three damaged Rings make no Sent Item.
+/// Everything after her log is at held clocks.
+void _sentRingFixture(Directory root) {
+  final out = Directory('${root.path}/sent-ring')..createSync(recursive: true);
+  final ada = _store();
+  final ben = Store.inMemory(
+    clock: _clock,
+    newKey: () => SigningKey.fromSeed(_joinerSeed),
+  )..setLocalSetting('author', 'Ben');
+  try {
+    final routines = Routines(ada);
+    final note = Notes(ada).capture('Pills').id;
+    final daily = Recurrence.parse('FREQ=DAILY');
+    final morning = routines
+        .spawn(
+          note,
+          Schedule(
+            start: Day(2026, 1, 1),
+            times: [ClockTime(8, 0)],
+            rule: daily,
+          ),
+        )
+        .id;
+    routines
+      ..setSound(morning, 'bell')
+      ..setRenag(morning, const Duration(minutes: 10))
+      ..setEscalation(morning, 3);
+    final evening = routines
+        .spawn(
+          note,
+          Schedule(
+            start: Day(2026, 1, 1),
+            times: [ClockTime(20, 0)],
+            rule: daily,
+          ),
+        )
+        .id;
+    routines
+      ..setOwnSound(evening, _ownSound('pills'), name: 'Pills.m4a', ms: 2500)
+      ..setEscalation(evening, 2);
+    final refill = routines
+        .spawn(
+          note,
+          Schedule(start: Day(2026, 1, 20), times: [ClockTime(9, 0)]),
+        )
+        .id;
+    _write(File('${out.path}/sender.jsonl'), _log(ada));
+    ada.applyProfileDefaults(name: 'Ada');
+    _write(
+      File('${out.path}/settings.json'),
+      '${_json.convert([
+        for (final (key, value) in ada.localSettingsWithPrefix('profile')) [key, value],
+      ])}\n',
+    );
+
+    var ids = 0xa00;
+    Store.idMaker = () => (++ids).toRadixString(16).padLeft(32, '0');
+    _held = DateTime.utc(2026, 1, 3, 12);
+    var mark = ada.currentSeq();
+    final item = sentItemOf(ada, note);
+    _writeAfter(ada, mark, File('${out.path}/sent.jsonl'));
+    final file = encodeSentItem(item, ada.signingKey);
+    File('${out.path}/ring.$sentItemExtension').writeAsBytesSync(file);
+
+    ids = 0xb00;
+    _held = DateTime.utc(2026, 1, 4, 18);
+    mark = ben.currentSeq();
+    final opened = openSentItem(ben, file);
+    final got =
+        acceptSentItem(ben, opened.item) ??
+        (throw StateError('Ben did not accept it'));
+    _writeAfter(ben, mark, File('${out.path}/accepted.jsonl'));
+    final first = _ringsOf(ben, got);
+
+    // Ben makes the morning ring with the marimba and the evening re-nag
+    // every 5 minutes.
+    String his(Day start, int hour) => Routines(ben)
+        .ofNote(got)
+        .firstWhere(
+          (r) =>
+              r.schedule.start == start && r.schedule.times.first.hour == hour,
+        )
+        .id;
+    ids = 0xc00;
+    _held = DateTime.utc(2026, 1, 5, 9);
+    mark = ben.currentSeq();
+    Routines(ben)
+      ..setSound(his(Day(2026, 1, 1), 8), 'marimba')
+      ..setRenag(his(Day(2026, 1, 1), 20), const Duration(minutes: 5));
+    _writeAfter(ben, mark, File('${out.path}/receiver.jsonl'));
+
+    // Ada: the morning urgent every 15 minutes, the evening a recording
+    // and no Escalation, the Reminder the chime.
+    ids = 0xd00;
+    _held = DateTime.utc(2026, 1, 6, 10);
+    mark = ada.currentSeq();
+    routines
+      ..setSound(morning, 'urgent')
+      ..setRenag(morning, const Duration(minutes: 15))
+      ..setOwnSound(evening, _ownSound('pills, louder'), ms: 3000)
+      ..setEscalation(evening, null)
+      ..setSound(refill, 'chime');
+    _writeAfter(ada, mark, File('${out.path}/changed.jsonl'));
+    _held = DateTime.utc(2026, 1, 6, 11);
+    mark = ada.currentSeq();
+    final update = encodeSentItem(sentItemOf(ada, note), ada.signingKey);
+    _writeAfter(ada, mark, File('${out.path}/update.jsonl'));
+    File('${out.path}/update.$sentItemExtension').writeAsBytesSync(update);
+
+    ids = 0xe00;
+    _held = DateTime.utc(2026, 1, 7, 8);
+    final toUpdate = openSentItem(ben, update);
+    final changes = toUpdate.changes ?? (throw StateError('no update'));
+    mark = ben.currentSeq();
+    acceptSentItem(ben, toUpdate.item);
+    _writeAfter(ben, mark, File('${out.path}/updated.jsonl'));
+    final second = _ringsOf(ben, got);
+    final pillsHash = _ringRead(ada, Routines(ada).byId(evening)!)['own'];
+
+    // Changed by hand and signed again: a Ring of a later version, and a
+    // sound none of the shipped, are not taken; a sound of one's own of
+    // 30 seconds, a Re-nag of 0 and bytes not of the hash named make no
+    // Sent Item.
+    final payload =
+        (jsonDecode(utf8.decode(update)) as Map<String, Object?>)['item']!
+            as String;
+    String changedOnce(String from, String to) {
+      if (!payload.contains(from)) throw StateError('no $from to change');
+      return payload.replaceFirst(from, to);
+    }
+
+    const ring = '"ring":{"escalation":3,"renag":15,"sound":"urgent"}';
+    final ownHash = ownSoundOf(Routines(ada).byId(evening)!.sound)!;
+    final variants = {
+      'later': changedOnce(
+        ring,
+        '"ring":{"escalation":3,"renag":15,"sound":"urgent","v":2}',
+      ),
+      'gong': changedOnce(ring, '"ring":{"renag":15,"sound":"gong"}'),
+      'long': changedOnce('"ms":3000', '"ms":30000'),
+      'zero': changedOnce('"renag":15', '"renag":0'),
+      'mismatch': changedOnce(ownHash, 'e' * 64),
+    };
+    final refused = <String, String>{};
+    for (final MapEntry(key: name, value: changed) in variants.entries) {
+      final bytes = _signedSentItem(
+        changed.replaceFirst(
+          '"id":"${toUpdate.item.id}"',
+          '"id":"${'f' * 31}${name.length}"',
+        ),
+        ada.signingKey,
+      );
+      File('${out.path}/$name.$sentItemExtension').writeAsBytesSync(bytes);
+      try {
+        openSentItem(ben, bytes);
+        refused[name] = 'opened';
+      } on NotASentItem {
+        refused[name] = 'notASentItem';
+      }
+    }
+    // Ben takes the later one: its Routines, the morning without a Ring.
+    ids = 0xf00;
+    _held = DateTime.utc(2026, 1, 8, 7);
+    mark = ben.currentSeq();
+    final laterBytes = File('${out.path}/later.$sentItemExtension')
+        .readAsBytesSync();
+    final laterNote =
+        acceptSentItem(ben, openSentItem(ben, laterBytes).item) ??
+        (throw StateError('Ben did not take the later one'));
+    _writeAfter(ben, mark, File('${out.path}/later.jsonl'));
+
+    _write(
+      File('${out.path}/expected.json'),
+      '${_json.convert({
+        'routines': [
+          for (final r in opened.item.routines) {'id': r.id, 'ring': r.ring?.toJson(withBytes: false), 'size': r.ring?.size},
+        ],
+        'accepted': got,
+        'first': first,
+        'rerung': [
+          for (final r in changes.rerung) {
+              'routine': r.routine,
+              'from': r.from,
+              'parts': [
+                for (final MapEntry(:key, :value) in r.parts.entries) [key, value],
+              ],
+            },
+        ],
+        'empty': changes.isEmpty,
+        'second': second,
+        'adaEvening': pillsHash,
+        'oldSoundHere': ben.sound(ownSoundOf(opened.item.routines[1].ring?.sound)!) != null,
+        'refused': refused,
+        'later': _ringsOf(ben, laterNote),
+      })}\n',
+    );
+  } finally {
+    ada.close();
+    ben.close();
+  }
+}
+
+/// Ada exports her Health as a Pack whose Routines and Reminder carry
+/// Rings, a sound of one's own among them and one whose bytes are not on
+/// her Device (obf-1259, ADR 0043); Ben adds it. A Ring of a later
+/// version is not taken, and a damaged one makes no Pack.
+void _packRingFixture(Directory root) {
+  final out = Directory('${root.path}/pack-ring')..createSync(recursive: true);
+  final ada = _store();
+  final ben = Store.inMemory(
+    clock: _clock,
+    newKey: () => SigningKey.fromSeed(_joinerSeed),
+  )..setLocalSetting('author', 'Ben');
+  DateTime wall(DateTime utc) => utc;
+  try {
+    final routines = Routines(ada);
+    final health = Places(ada).addArea('Health');
+    final note = Notes(ada).capture('Pills', place: health.id).id;
+    final daily = Recurrence.parse('FREQ=DAILY');
+    Schedule at(int hour) => Schedule(
+      start: Day(2026, 1, 1),
+      times: [ClockTime(hour, 0)],
+      rule: daily,
+    );
+    final morning = routines.spawn(note, at(8)).id;
+    routines
+      ..setSound(morning, 'bell')
+      ..setRenag(morning, const Duration(minutes: 10))
+      ..setEscalation(morning, 3);
+    final evening = routines.spawn(note, at(20)).id;
+    routines
+      ..setOwnSound(evening, _ownSound('pills'), name: 'Pills.m4a', ms: 2500)
+      ..setEscalation(evening, 2);
+    final refill = routines
+        .spawn(
+          note,
+          Schedule(start: Day(2026, 1, 20), times: [ClockTime(9, 0)]),
+        )
+        .id;
+    routines.setRenag(refill, const Duration(minutes: 20));
+    // A sound of one's own whose bytes never came here: the Ring goes
+    // without its sound.
+    final walk = routines.spawn(note, at(10)).id;
+    final missing = 'e' * 64;
+    ada
+      ..append(walk, RoutineKeys.soundFile(missing), '{"ms":1000}')
+      ..append(
+        walk,
+        RoutineKeys.sound,
+        '${RoutineKeys.ownSoundPrefix}$missing',
+      );
+    routines.setEscalation(walk, 1);
+    _write(File('${out.path}/sender.jsonl'), _log(ada));
+
+    _held = DateTime.utc(2026, 1, 10, 12);
+    final pack = ada.packOf(health.id);
+    Object? item(PackItem i) => {
+      'key': i.key,
+      'kind': i.kind.name,
+      'note': i.note,
+      'index': i.index,
+      'size': i.size,
+      'children': [for (final c in i.children) item(c)],
+    };
+    final file = ada.writePack(pack, pack.allKeys());
+    File('${out.path}/pack.$packExtension').writeAsBytesSync(file);
+
+    _held = DateTime.utc(2026, 1, 11, 18);
+    var ids = 0x1100;
+    Store.idMaker = () => (++ids).toRadixString(16).padLeft(32, '0');
+    final opened = ben.openPack(file);
+    var mark = ben.currentSeq();
+    ben.addPack(
+      opened,
+      opened.pack.allKeys(),
+      claim: true,
+      wallClock: wall,
+      suffix: 'Pack',
+      noArea: 'From a Pack',
+    );
+    _writeAfter(ben, mark, File('${out.path}/added.jsonl'));
+    String added(Store store) =>
+        Notes(store)
+            .all()
+            .where((n) => n.text == 'Pills')
+            .map((n) => n.id)
+            .reduce((a, b) => a.compareTo(b) > 0 ? a : b);
+    final read = _ringsOf(ben, added(ben));
+
+    // Changed by hand: a Ring of a later version is not taken, a Re-nag
+    // below 1 makes no Pack.
+    final payload =
+        (jsonDecode(utf8.decode(file)) as Map<String, Object?>)['pack']!
+            as String;
+    String changedOnce(String from, String to) {
+      if (!payload.contains(from)) throw StateError('no $from to change');
+      return payload.replaceFirst(from, to);
+    }
+
+    Uint8List packed(String payload) =>
+        utf8.encode(jsonEncode({'pack': payload, 'type': 'oldbrainfix-pack'}));
+    const ring = '"ring":{"escalation":3,"renag":10,"sound":"bell"}';
+    final later = packed(
+      changedOnce(
+        ring,
+        '"ring":{"escalation":3,"renag":10,"sound":"bell","v":2}',
+      ),
+    );
+    final damaged = packed(changedOnce('"renag":10', '"renag":-1'));
+    File('${out.path}/later.$packExtension').writeAsBytesSync(later);
+    File('${out.path}/damaged.$packExtension').writeAsBytesSync(damaged);
+    ids = 0x1200;
+    mark = ben.currentSeq();
+    final openedLater = ben.openPack(later);
+    ben.addPack(
+      openedLater,
+      openedLater.pack.allKeys(),
+      claim: true,
+      wallClock: wall,
+      suffix: 'Pack',
+      noArea: 'From a Pack',
+    );
+    _writeAfter(ben, mark, File('${out.path}/later.jsonl'));
+    final laterRead = _ringsOf(ben, added(ben));
+    var refused = 'opened';
+    try {
+      ben.openPack(damaged);
+    } on NotAPack {
+      refused = 'notAPack';
+    }
+
+    _write(
+      File('${out.path}/expected.json'),
+      '${_json.convert({
+        'items': [for (final i in pack.tree()) item(i)],
+        'allSize': pack.size(pack.allKeys()),
+        'startSize': pack.size(pack.exportTicks()),
+        'rings': [for (final r in opened.pack.notes.single.routines) r.ring?.toJson(withBytes: false)],
+        'read': read,
+        'later': laterRead,
+        'damaged': refused,
+      })}\n',
+    );
+  } finally {
+    ada.close();
+    ben.close();
+  }
+}
+
 /// The Profiles of other people [store] keeps, as its `person:`
 /// settings.
 List<List<String>> _personSettings(Store store) => [
@@ -19326,6 +19717,26 @@ Future<void> main(List<String> args) async {
     'adds one; Ada renames, deletes and adds Lines and sends the update; '
     'she turns it back into a plain Note and sends that. Read on a UTC '
     'wall clock.\n'
+    '- `sent-ring/`: Rings in a Sent Item (obf-1259, ADR 0015): Ada\'s log '
+    '(`sender.jsonl`) and Profile settings (`settings.json`) with her Note '
+    'Pills: a Routine ringing the bell every 10 minutes and escalating '
+    'after 3, one ringing her own sound (`_ownSound(\'pills\')`, put '
+    'beside the log) and escalating after 2, and a Reminder without a '
+    'Ring. Sending (`sent.jsonl`, ids from 0xa01, `ring.oldbrain`), Ben '
+    'accepting (`accepted.jsonl`, from 0xb01) and his Rings; he makes the '
+    'morning ring the marimba and the evening re-nag every 5 minutes '
+    '(`receiver.jsonl`, from 0xc01); Ada makes the morning urgent every '
+    '15 minutes, the evening a recording (`_ownSound(\'pills, louder\')`) '
+    'without Escalation and the Reminder the chime (`changed.jsonl`, '
+    'from 0xd01) and sends the update (`update.jsonl`, '
+    '`update.oldbrain`); what it changes (`rerung`), only the parts Ben '
+    'left as sent, and Ben applying it (`updated.jsonl`, from 0xe01), the '
+    'old sound let go. Her update changed by hand and signed again as a '
+    'new Sent Item: a Ring of a later version (`later.oldbrain`, taken '
+    'without it, `later.jsonl` from 0xf01), a sound none of the shipped '
+    '(`gong.oldbrain`), and no Sent Item: a sound of 30 seconds '
+    '(`long.oldbrain`), a Re-nag of 0 (`zero.oldbrain`), bytes not of the '
+    'hash named (`mismatch.oldbrain`).\n'
     '- `sessions/sessions.json`, `session-swap/sessions.json`, '
     '`session-legacy/sessions.json`: the kind of each Note, each Note '
     'that is a Session with its setup, the Routine an older version left '
@@ -19756,6 +20167,19 @@ Future<void> main(List<String> args) async {
     'then refused: the signed one changed '
     '(`changed.obfpack`), a format to come (`later.obfpack`), and the '
     'signed one after he blocked her (`expected.json`).\n'
+    '- `pack-ring/`: Rings in a Pack (obf-1259, ADR 0043): Ada\'s log '
+    '(`sender.jsonl`) with her Health\'s Note Pills: a Routine ringing the '
+    'bell every 10 minutes and escalating after 3, one ringing her own '
+    'sound (the bytes of the generator\'s `_ownSound(\'pills\')`, put '
+    'beside the log) and escalating after 2, a Reminder re-nagging every '
+    '20 minutes and one whose own sound\'s bytes never came, which goes '
+    'without its sound. At a held clock the tree with its sizes, the '
+    'Rings as the Pack holds them without their bytes, the Pack of '
+    'everything (`pack.obfpack`) and Ben adding it (`added.jsonl`, ids '
+    'from 0x1101) with each Ring he reads; the same Pack with the first '
+    'Ring of a later version (`later.obfpack`), added without that Ring '
+    '(`later.jsonl`, from 0x1201), and with a Re-nag of -1, no Pack '
+    '(`damaged.obfpack`).\n'
     '- `login-exports/`: Logins going out (obf-1200, ADR 0064): Ada\'s '
     'log (`sender.jsonl`) and her Profile settings (`settings.json`): her '
     'Area Passwords with a plain Login holding a password and a one-time '
@@ -19937,6 +20361,7 @@ Future<void> main(List<String> args) async {
   _sentFixture(root);
   _sentChecklistFixture(root);
   _sentShoppingFixture(root);
+  _sentRingFixture(root);
   await _backupFixture(root);
   _successorFixture(root);
   await _legacyFixture(root);
@@ -19959,6 +20384,7 @@ Future<void> main(List<String> args) async {
   _pendingFixture(root);
   await _offerFixture(root);
   _packFixture(root);
+  _packRingFixture(root);
   _loginExportsFixture(root);
   await _backupNotesFixture(root);
   await _axtFixture(root);

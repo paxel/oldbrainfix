@@ -274,7 +274,7 @@ fn everything_is_ticked_but_reminders_and_files_and_the_size_follows_the_ticks()
     let m = index_of(&pack, "Route")?;
     let schedules = &pack.notes[p].routines;
     let daily = schedules.iter().position(|r| !r.once()).ok_or("daily")?;
-    let once = schedules.iter().position(Schedule::once).ok_or("once")?;
+    let once = schedules.iter().position(|r| r.once()).ok_or("once")?;
     assert!(ticks.contains(&item_keys::routine(p, daily)));
     assert!(!ticks.contains(&item_keys::routine(p, once)));
     assert!(!ticks.contains(&item_keys::photo(m, 0)));

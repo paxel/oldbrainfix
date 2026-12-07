@@ -21,6 +21,7 @@ import 'pairing.dart';
 import 'places.dart';
 import 'profiles.dart';
 import 'recovery_sheet.dart';
+import 'routines.dart' show ownSoundKind;
 import 'schedule.dart';
 import 'shared_areas.dart';
 import 'signing.dart';
@@ -1455,6 +1456,8 @@ Future<PackAdded> addBackupNotes(
         if (a.hasFile) 'audio/${a.hash}',
       for (final d in n.attachments)
         if (d.hasFile) 'file/${d.hash}',
+      for (final r in n.routines)
+        if (r.ring?.own case final own?) '$ownSoundKind/${own.hash}',
     ],
   };
   if (needed.isNotEmpty) {

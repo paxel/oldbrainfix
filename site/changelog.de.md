@@ -34,6 +34,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - „Treffen mit jemandem …“ verbindet die Strichliste mit einer gewählten oder neuen Person; die Person zeigt, wann und wie oft ihr euch trefft. ([obf-1244](https://github.com/paxel/oldbrainfix/issues/576))
 - AXT-Dateien all deiner Geräte tragen einen Schlüssel, sodass andere Apps dich als einen Absender sehen, gleich welches Gerät sie schrieb. ([obf-1254](https://github.com/paxel/oldbrainfix/issues/370))
 - In Erweitert hält das Klingeln einer Routine auch Erneut erinnern und Eskalation; Einfach zeigt nur den Ton und lässt beide wie eingestellt klingeln. ([obf-1257](https://github.com/paxel/oldbrainfix/issues/303))
+- Pakete und gesendete Notizen nehmen das Klingeln jeder Routine mit, einen eigenen Ton mit seiner Datei; eine Aktualisierung lässt geänderte Teile stehen. ([obf-1259](https://github.com/paxel/oldbrainfix/issues/305))
 
 ### Behoben
 

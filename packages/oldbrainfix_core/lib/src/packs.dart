@@ -221,6 +221,20 @@ class PackFile {
   });
 }
 
+/// A Routine or Reminder of a Pack's Note: its schedule and its Ring
+/// (obf-1259), a sound of one's own with its bytes.
+class PackRoutine {
+  final Schedule schedule;
+
+  /// Its Ring; null for none, as in a Pack of a version before.
+  final RingCopy? ring;
+
+  const PackRoutine(this.schedule, {this.ring});
+
+  /// Whether it is a Reminder: its schedule happens once.
+  bool get once => schedule.once;
+}
+
 /// A Note of a Pack.
 class PackNote {
   /// The index of its Area among the Pack's, null for none; and of its
@@ -254,8 +268,8 @@ class PackNote {
   final int? setCount;
   final PackSession? session;
 
-  /// Its Routines and Reminders, as their schedules.
-  final List<Schedule> routines;
+  /// Its Routines and Reminders, as their schedules with their Rings.
+  final List<PackRoutine> routines;
 
   /// Whether it carries an open Frog.
   final bool frog;
@@ -461,7 +475,9 @@ extension PackTree on Pack {
             kind: r.once ? PackItemKind.reminder : PackItemKind.routine,
             note: i,
             index: j,
-            size: _utf8Length(jsonEncode(_routineJson(r))),
+            size:
+                _utf8Length(jsonEncode(_routineJson(r, withBytes: false))) +
+                (r.ring?.own == null ? 0 : _base64Length(r.ring?.size ?? 0)),
           ),
         if (note.frog)
           PackItem(
@@ -756,10 +772,23 @@ extension PackTree on Pack {
 
 const _frogJson = 'true';
 
-Map<String, Object?> _routineJson(Schedule s) => {
-  if (s.rule case final rule?) 'rule': rule.format(),
-  'start': s.start.toString(),
-  'times': s.times.join(','),
+/// A Routine or Reminder as the payload holds it, keys sorted: its Ring,
+/// with the bytes of a sound of one's own read by [bytesOf] when the
+/// Pack holds none yet, or without them with [withBytes] off, to count
+/// its size (obf-1259); then its schedule.
+Map<String, Object?> _routineJson(
+  PackRoutine r, {
+  bool withBytes = true,
+  Uint8List? Function(String kind, String hash)? bytesOf,
+}) => {
+  if (r.ring case final ring? when !ring.later)
+    'ring': ring.toJson(
+      withBytes: withBytes,
+      bytesOf: (hash) => bytesOf?.call(ownSoundKind, hash),
+    ),
+  if (r.schedule.rule case final rule?) 'rule': rule.format(),
+  'start': r.schedule.start.toString(),
+  'times': r.schedule.times.join(','),
 };
 
 /// A Note as the payload holds it, keys sorted; with [files] its photos
@@ -823,7 +852,9 @@ Map<String, Object?> _noteJson(
     if (files && n.recordings.isNotEmpty)
       'recordings': filesJson(n.recordings, 'audio'),
     if (files && n.routines.isNotEmpty)
-      'routines': [for (final r in n.routines) _routineJson(r)],
+      'routines': [
+        for (final r in n.routines) _routineJson(r, bytesOf: bytesOf),
+      ],
     if (n.sections.isNotEmpty)
       'sections': [
         for (final s in n.sections)
@@ -1154,14 +1185,22 @@ PackSession _session(Object? json) {
   throw const NotAPack();
 }
 
-Schedule _routine(Object? json) {
+PackRoutine _routine(Object? json) {
   if (json case {'start': final String start, 'times': final String times}) {
-    return Routines.scheduleOf({
+    final schedule =
+        Routines.scheduleOf({
           RoutineKeys.start: start,
           RoutineKeys.times: times,
           RoutineKeys.rule: _optional<String>(json, 'rule'),
         }) ??
         (throw const NotAPack());
+    return PackRoutine(
+      schedule,
+      ring: switch (json['ring']) {
+        null => null,
+        final ring => RingCopy.fromJson(ring) ?? (throw const NotAPack()),
+      },
+    );
   }
   throw const NotAPack();
 }
@@ -1576,7 +1615,22 @@ extension PackExport on Store {
               counts: setup.counts,
               rule: setup.rule,
             ),
-      routines: [for (final r in routines) r.schedule],
+      routines: [
+        for (final r in routines)
+          PackRoutine(
+            r.schedule,
+            ring: RingCopy.of(
+              r,
+              size: switch (r.ownSound) {
+                final own? => switch (file(ownSoundKind, own.hash, null)) {
+                  final f when f.hasFile => f.size,
+                  _ => null,
+                },
+                null => null,
+              },
+            ),
+          ),
+      ],
       frog: Frogs(this).ofNote(id).any((f) => !f.isDone),
       photos: [
         for (final hash in [...note.photos, ...note.removedPhotos])
@@ -1623,12 +1677,13 @@ extension PackExport on Store {
 }
 
 /// A Pack to write, with what it needs of a Store: its key and the
-/// photos, recordings and attached files its files are read from. It can
-/// be sent to another isolate, which writes it there.
+/// photos, recordings, attached files and sounds of one's own its files
+/// are read from. It can be sent to another isolate, which writes it
+/// there.
 class PackWrite {
   final Pack _pack;
   final SigningKey? _key;
-  final ({Blobs photos, Blobs audio, Blobs files}) _blobs;
+  final ({Blobs photos, Blobs audio, Blobs files, Blobs sounds}) _blobs;
 
   const PackWrite._(this._pack, this._key, this._blobs);
 
@@ -1636,10 +1691,12 @@ class PackWrite {
   Uint8List encode() => encodePack(
     _pack,
     key: _key,
-    // A Pack's files are photos, recordings and attached files.
+    // A Pack's files are photos, recordings and attached files, and the
+    // sounds of one's own of its Rings (obf-1259).
     bytesOf: (kind, hash) => switch (kind) {
       'photo' => _blobs.photos,
       'audio' => _blobs.audio,
+      ownSoundKind => _blobs.sounds,
       _ => _blobs.files,
     }.get(hash),
   );
@@ -1881,9 +1938,10 @@ extension PackImport on Store {
           _ => unfiled(),
         };
         _writeNote(id, n, place, now, badge, hashes[i]);
-        for (final s in n.routines) {
+        for (final r in n.routines) {
+          final s = r.schedule;
           if (s.once && _past(s, today, wall)) continue;
-          _writeRoutine(id, s.once ? s : _from(s, today));
+          _writeRoutine(id, s.once ? s : _from(s, today), r.ring);
         }
         if (n.frog) {
           final frog = '${FrogKeys.prefix}${Store.newId()}';
@@ -2039,8 +2097,9 @@ extension PackImport on Store {
     }
   }
 
-  /// Writes a Routine or Reminder of the Note [noteId] on [schedule].
-  void _writeRoutine(String noteId, Schedule schedule) {
+  /// Writes a Routine or Reminder of the Note [noteId] on [schedule],
+  /// with [ring] when it has one (obf-1259).
+  void _writeRoutine(String noteId, Schedule schedule, RingCopy? ring) {
     final id = 'routine:${Store.newId()}';
     append(id, RoutineKeys.type, RoutineKeys.typeRoutine);
     append(id, RoutineKeys.note, noteId);
@@ -2049,6 +2108,7 @@ extension PackImport on Store {
     if (schedule.rule case final rule?) {
       append(id, RoutineKeys.rule, rule.format());
     }
+    if (ring != null) writeRingCopy(this, id, ring);
   }
 
   /// The "From …" badge of the Note [noteId] (Q463): the sender's

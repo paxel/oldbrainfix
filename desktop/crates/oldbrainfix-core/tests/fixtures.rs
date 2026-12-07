@@ -11091,7 +11091,7 @@ fn a_sent_item_goes_as_the_dart_core_sends_and_takes_it() -> TestResult {
         })
         .collect();
     assert_eq!(json!(routines), want["routines"]);
-    assert_eq!(got.encode(), item.encode());
+    assert_eq!(got.encode()?, item.encode()?);
 
     // Ben does not know Ada yet: her item is held unseen until "Show",
     // once for both files, the same pending file byte for byte, and
@@ -11118,7 +11118,7 @@ fn a_sent_item_goes_as_the_dart_core_sends_and_takes_it() -> TestResult {
         .show_held_sent_item(&held.id)?
         .ok_or("held")?
         .map_err(|_| "shown")?;
-    assert_eq!(shown.item.encode(), plain.item.encode());
+    assert_eq!(shown.item.encode()?, plain.item.encode()?);
 
     at("2026-01-04T18:00:00.000Z")?;
     counted_ids(&mut ben, 0x400);
@@ -14111,6 +14111,317 @@ fn a_sent_checklist_goes_as_the_dart_core_sends_and_takes_it() -> TestResult {
         lines_of(&dir.join("plained.jsonl"))?
     );
     assert_eq!(read_of(&ben, &got)?, expected["third"]);
+    Ok(())
+}
+
+// ------------------------------------------------------ Rings that travel
+
+/// A Routine's Ring as the generator's `_ringRead` reads it (obf-1259).
+fn ring_read(store: &Store, r: &oldbrainfix_core::Routine) -> Value {
+    json!({
+        "id": r.id,
+        "start": r.schedule.start.to_string(),
+        "sound": r.sound,
+        "renag": r.renag.map(|d| d.num_minutes()),
+        "escalation": r.escalation,
+        "ringNewer": r.ring_newer,
+        "own": r.own_sound.as_ref().map(|own| json!({
+            "hash": own.hash,
+            "name": own.name,
+            "ms": own.ms,
+            "here": store.sound(&own.hash).is_some(),
+        })),
+    })
+}
+
+/// The Rings of the Routines of the Note `note` on `store`, by id, as the
+/// generator's `_ringsOf`.
+fn rings_of(store: &Store, note: &str) -> Result<Value, Box<dyn std::error::Error>> {
+    let mut routines = Routines::new(store).of_note(note)?;
+    routines.sort_by(|a, b| a.id.cmp(&b.id));
+    Ok(json!(
+        routines
+            .iter()
+            .map(|r| ring_read(store, r))
+            .collect::<Vec<_>>()
+    ))
+}
+
+/// A Ring as the file holds it without its bytes.
+fn ring_json(
+    ring: Option<&oldbrainfix_core::routines::RingCopy>,
+) -> Result<Value, Box<dyn std::error::Error>> {
+    Ok(match ring {
+        Some(ring) => ring.to_json(false, &|_| None)?,
+        None => Value::Null,
+    })
+}
+
+#[test]
+fn rings_go_in_sent_items_as_the_dart_core_sends_and_takes_them() -> TestResult {
+    use oldbrainfix_core::sent;
+    use oldbrainfix_core::sent::OpenError;
+    let dir = fixtures().join("sent-ring");
+    let expected = read_json(&dir.join("expected.json"))?;
+    let clock = held_clock("2026-01-03T12:00:00.000Z")?;
+    let set = |time: &str| -> TestResult {
+        *clock.lock() = parse_time(time)?;
+        Ok(())
+    };
+    let held = clock.clone();
+    let mut ada = Store::in_memory(Box::new(move || *held.lock()), || Ok(writer_key()))?;
+    ada.set_local_setting("author", "Ada")?;
+    insert_lines(&ada, &dir.join("sender.jsonl"))?;
+    ada.put_sound(&own_sound("pills"))?;
+    let settings = read_json(&dir.join("settings.json"))?;
+    for pair in settings.as_array().ok_or("settings")? {
+        ada.set_local_setting(
+            pair[0].as_str().ok_or("a key")?,
+            pair[1].as_str().ok_or("a value")?,
+        )?;
+    }
+    let key = writer_key();
+    let note = ada
+        .entities_of_type("note")?
+        .into_iter()
+        .next()
+        .ok_or("note")?;
+    let find = |store: &Store,
+                note: &str,
+                start: Day,
+                hour: u32|
+     -> Result<String, Box<dyn std::error::Error>> {
+        Ok(Routines::new(store)
+            .of_note(note)?
+            .into_iter()
+            .find(|r| {
+                r.schedule.start == start && r.schedule.times.first().map(|t| t.hour) == Some(hour)
+            })
+            .ok_or("a Routine")?
+            .id)
+    };
+
+    // Sending writes the same entry and the same file, the Rings in it.
+    counted_ids(&mut ada, 0xa00);
+    let mark = ada.current_seq()?;
+    let item = ada.sent_item_of(&note, false)?;
+    assert_eq!(lines_after(&ada, mark)?, lines_of(&dir.join("sent.jsonl"))?);
+    let file = std::fs::read(dir.join("ring.oldbrain"))?;
+    assert!(sent::encode(&item, &key, &[], &mut counted_after(0))? == file);
+
+    // Ben takes it as the Dart core does, the sound's bytes with it.
+    set("2026-01-04T18:00:00.000Z")?;
+    let held = clock.clone();
+    let mut ben = Store::in_memory(Box::new(move || *held.lock()), || Ok(joiner_key()))?;
+    ben.set_local_setting("author", "Ben")?;
+    counted_ids(&mut ben, 0xb00);
+    let mark = ben.current_seq()?;
+    let opened = ben.open_sent_item(&file)?.map_err(|_| "opened")?;
+    let routines: Vec<Value> = opened
+        .item
+        .routines
+        .iter()
+        .map(|r| -> Result<Value, Box<dyn std::error::Error>> {
+            Ok(json!({
+                "id": r.id,
+                "ring": ring_json(r.ring.as_ref())?,
+                "size": r.ring.as_ref().map(|ring| ring.size),
+            }))
+        })
+        .collect::<Result<_, _>>()?;
+    assert_eq!(json!(routines), expected["routines"]);
+    let got = ben
+        .accept_sent_item(&opened.item, false)?
+        .ok_or("accepted")?;
+    assert_eq!(got, expected["accepted"].as_str().ok_or("accepted")?);
+    assert_eq!(
+        lines_after(&ben, mark)?,
+        lines_of(&dir.join("accepted.jsonl"))?
+    );
+    assert_eq!(rings_of(&ben, &got)?, expected["first"]);
+
+    // Ben's marimba and Re-nag, Ada's changes and her update.
+    set("2026-01-05T09:00:00.000Z")?;
+    counted_ids(&mut ben, 0xc00);
+    let mark = ben.current_seq()?;
+    let first_day = Day::new(2026, 1, 1);
+    Routines::new(&ben).set_sound(&find(&ben, &got, first_day, 8)?, Some("marimba"))?;
+    Routines::new(&ben).set_renag(
+        &find(&ben, &got, first_day, 20)?,
+        Some(Duration::minutes(5)),
+    )?;
+    assert_eq!(
+        lines_after(&ben, mark)?,
+        lines_of(&dir.join("receiver.jsonl"))?
+    );
+    set("2026-01-06T10:00:00.000Z")?;
+    counted_ids(&mut ada, 0xd00);
+    let mark = ada.current_seq()?;
+    let routines = Routines::new(&ada);
+    let morning = find(&ada, &note, first_day, 8)?;
+    let evening = find(&ada, &note, first_day, 20)?;
+    let refill = find(&ada, &note, Day::new(2026, 1, 20), 9)?;
+    routines.set_sound(&morning, Some("urgent"))?;
+    routines.set_renag(&morning, Some(Duration::minutes(15)))?;
+    routines.set_own_sound(&evening, &own_sound("pills, louder"), None, 3000)?;
+    routines.set_escalation(&evening, None)?;
+    routines.set_sound(&refill, Some("chime"))?;
+    assert_eq!(
+        lines_after(&ada, mark)?,
+        lines_of(&dir.join("changed.jsonl"))?
+    );
+    set("2026-01-06T11:00:00.000Z")?;
+    let mark = ada.current_seq()?;
+    let item = ada.sent_item_of(&note, false)?;
+    assert_eq!(
+        lines_after(&ada, mark)?,
+        lines_of(&dir.join("update.jsonl"))?
+    );
+    let update = std::fs::read(dir.join("update.oldbrain"))?;
+    assert!(sent::encode(&item, &key, &[], &mut counted_after(0))? == update);
+
+    // Ben applies it: only the parts he left as sent change.
+    set("2026-01-07T08:00:00.000Z")?;
+    counted_ids(&mut ben, 0xe00);
+    let opened_update = ben.open_sent_item(&update)?.map_err(|_| "update")?;
+    let changes = opened_update.changes.as_ref().ok_or("changes")?;
+    let rerung: Vec<Value> = changes
+        .rerung
+        .iter()
+        .map(|r| {
+            json!({
+                "routine": r.routine,
+                "from": r.from,
+                "parts": r.parts.iter().map(|(f, v)| json!([f, v])).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    assert_eq!(json!(rerung), expected["rerung"]);
+    assert_eq!(json!(changes.is_empty()), expected["empty"]);
+    let mark = ben.current_seq()?;
+    ben.accept_sent_item(&opened_update.item, false)?;
+    assert_eq!(
+        lines_after(&ben, mark)?,
+        lines_of(&dir.join("updated.jsonl"))?
+    );
+    assert_eq!(rings_of(&ben, &got)?, expected["second"]);
+    let old = opened.item.routines[1]
+        .ring
+        .as_ref()
+        .and_then(|ring| ring.own.as_ref())
+        .ok_or("the old sound")?;
+    assert_eq!(
+        json!(ben.sound(&old.hash).is_some()),
+        expected["oldSoundHere"]
+    );
+
+    // Changed by hand: what opens and what is no Sent Item.
+    let refused = &expected["refused"];
+    for name in ["later", "gong", "long", "zero", "mismatch"] {
+        let bytes = std::fs::read(dir.join(format!("{name}.oldbrain")))?;
+        let got = match ben.open_sent_item(&bytes)? {
+            Ok(_) => "opened",
+            Err(OpenError::NotASentItem) => "notASentItem",
+            Err(_) => "other",
+        };
+        assert_eq!(json!(got), refused[name], "{name}");
+    }
+    set("2026-01-08T07:00:00.000Z")?;
+    counted_ids(&mut ben, 0xf00);
+    let mark = ben.current_seq()?;
+    let later = std::fs::read(dir.join("later.oldbrain"))?;
+    let opened_later = ben.open_sent_item(&later)?.map_err(|_| "later")?;
+    let later_note = ben
+        .accept_sent_item(&opened_later.item, false)?
+        .ok_or("the later one")?;
+    assert_eq!(
+        lines_after(&ben, mark)?,
+        lines_of(&dir.join("later.jsonl"))?
+    );
+    assert_eq!(rings_of(&ben, &later_note)?, expected["later"]);
+    Ok(())
+}
+
+#[test]
+fn rings_go_in_packs_as_the_dart_core_makes_and_opens_them() -> TestResult {
+    use oldbrainfix_core::PackError;
+    use oldbrainfix_core::packs::EXTENSION;
+    let dir = fixtures().join("pack-ring");
+    let expected = read_json(&dir.join("expected.json"))?;
+    let clock = held_clock("2026-01-10T12:00:00.000Z")?;
+    let held = clock.clone();
+    let ada = Store::in_memory(Box::new(move || *held.lock()), || Ok(writer_key()))?;
+    ada.set_local_setting("author", "Ada")?;
+    insert_lines(&ada, &dir.join("sender.jsonl"))?;
+    ada.put_sound(&own_sound("pills"))?;
+    let held = clock.clone();
+    let mut ben = Store::in_memory(Box::new(move || *held.lock()), || Ok(joiner_key()))?;
+    ben.set_local_setting("author", "Ben")?;
+
+    let health = Places::new(&ada)
+        .areas()?
+        .into_iter()
+        .find(|a| a.name == "Health")
+        .ok_or("Health")?;
+    let pack = ada.pack_of(&health.id, &std::collections::HashSet::new())?;
+    let items: Vec<Value> = pack.tree().iter().map(pack_item_json).collect();
+    assert_eq!(json!(items), expected["items"]);
+    assert_eq!(json!(pack.size(&pack.all_keys())), expected["allSize"]);
+    assert_eq!(
+        json!(pack.size(&pack.export_ticks())),
+        expected["startSize"]
+    );
+    let file = ada.write_pack(&pack, &pack.all_keys(), false)?;
+    assert!(file == std::fs::read(dir.join(format!("pack.{EXTENSION}")))?);
+
+    // Ben adds it as the Dart core does, the sound's bytes with it.
+    *clock.lock() = parse_time("2026-01-11T18:00:00.000Z")?;
+    let wall = |at: DateTime<Utc>| at.naive_utc();
+    let added = |ben: &Store| -> Result<String, Box<dyn std::error::Error>> {
+        Ok(Notes::new(ben)
+            .all()?
+            .into_iter()
+            .filter(|n| n.text == "Pills")
+            .map(|n| n.id)
+            .max()
+            .ok_or("Pills")?)
+    };
+    counted_ids(&mut ben, 0x1100);
+    let opened = ben.open_pack(&file)?.map_err(|e| e.name())?;
+    let rings: Vec<Value> = opened.pack.notes[0]
+        .routines
+        .iter()
+        .map(|r| ring_json(r.ring.as_ref()))
+        .collect::<Result<_, _>>()?;
+    assert_eq!(json!(rings), expected["rings"]);
+    let mark = ben.current_seq()?;
+    let all = opened.pack.all_keys();
+    ben.add_pack(&opened, &all, true, &wall, "Pack", "From a Pack")?;
+    assert_eq!(
+        lines_after(&ben, mark)?,
+        lines_of(&dir.join("added.jsonl"))?
+    );
+    assert_eq!(rings_of(&ben, &added(&ben)?)?, expected["read"]);
+
+    // A Ring of a later version is not taken; a Re-nag below 1 is no Pack.
+    counted_ids(&mut ben, 0x1200);
+    let later = std::fs::read(dir.join(format!("later.{EXTENSION}")))?;
+    let mark = ben.current_seq()?;
+    let opened = ben.open_pack(&later)?.map_err(|e| e.name())?;
+    let all = opened.pack.all_keys();
+    ben.add_pack(&opened, &all, true, &wall, "Pack", "From a Pack")?;
+    assert_eq!(
+        lines_after(&ben, mark)?,
+        lines_of(&dir.join("later.jsonl"))?
+    );
+    assert_eq!(rings_of(&ben, &added(&ben)?)?, expected["later"]);
+    let damaged = std::fs::read(dir.join(format!("damaged.{EXTENSION}")))?;
+    let refused = match ben.open_pack(&damaged)? {
+        Ok(_) => "opened",
+        Err(PackError::NotAPack) => "notAPack",
+        Err(e) => e.name(),
+    };
+    assert_eq!(json!(refused), expected["damaged"]);
     Ok(())
 }
 

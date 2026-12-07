@@ -572,6 +572,49 @@ fn an_update_shows_what_changes_and_a_cancellation_trashes_the_note() -> TestRes
 }
 
 #[test]
+fn an_update_of_only_a_ring_shows_new_ring_and_applies_it() -> TestResult {
+    let ann = store(3, "Ann")?;
+    let note = Notes::new(&ann).capture("Dentist", None, None)?;
+    let tuesday = Schedule::new(
+        Day::new(2026, 11, 3),
+        &[ClockTime::new(10, 0).ok_or("time")?],
+        None,
+    )
+    .ok_or("schedule")?;
+    let routine = Routines::new(&ann).spawn(&note.id, &tuesday)?;
+    let desk = store(1, "Ada")?;
+    let first = desk
+        .open_sent_item(&ann.send_note(&note.id, None, false)?)?
+        .map_err(|_| "first")?;
+    let got = desk
+        .accept_sent_item(&first.item, false)?
+        .ok_or("accepted")?;
+
+    Routines::new(&ann).set_renag(&routine.id, Some(chrono::Duration::minutes(7)))?;
+    let dir = tempfile::tempdir()?;
+    let update = dir.path().join("update.oldbrain");
+    std::fs::write(&update, ann.send_note(&note.id, None, false)?)?;
+
+    let mut app = App::new(desk, "en");
+    app.select(Selection::Agenda);
+    let mut harness = window(app);
+    drop_file(&mut harness, &update);
+    assert!(harness.state().previewing());
+    let t = oldbrainfix_gui::l10n::L10n::new("en");
+    let line = format!("New Ring: {}", schedule_text(&t, &tuesday));
+    assert!(shows(&harness, &line), "{line}");
+    assert!(wears(&harness, "Apply update", ButtonKind::Primary));
+    harness.get_by_label("Apply update").click_accesskit();
+    harness.run();
+    let held = harness.state().store();
+    assert_eq!(
+        Routines::new(held).of_note(&got)?[0].renag,
+        Some(chrono::Duration::minutes(7))
+    );
+    Ok(())
+}
+
+#[test]
 fn comparing_the_short_code_marks_the_senders_profile_verified_on_accept() -> TestResult {
     let ann = store(3, "Ann")?;
     let picture = profile::square_picture(&halves(60, 40)?).ok_or("picture")?;

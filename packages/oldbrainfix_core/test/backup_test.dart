@@ -813,7 +813,15 @@ void main() {
       final pills = Notes(old).all().single;
       final routines = Routines(old);
       final routine = routines
-          .spawn(pills.id, Schedule(start: Day(2026, 3, 1), times: const []))
+          .spawn(
+            pills.id,
+            // Daily, so a Pack's Add never leaves it out as past.
+            Schedule(
+              start: Day(2026, 3, 1),
+              times: const [],
+              rule: Recurrence.parse('FREQ=DAILY'),
+            ),
+          )
           .id;
       final bytes = Uint8List.fromList([
         0,
@@ -840,6 +848,29 @@ void main() {
       addTearDown(other.close);
       final opened = await openBackupNotes(other, path, key);
       expect(opened.pack.notes, isNotEmpty);
+      // Its Ring comes with a Note taken back, the sound's bytes read
+      // from the Backup (obf-1259).
+      final i = opened.pack.notes.indexWhere(
+        (n) => n.routines.any((r) => r.ring?.own != null),
+      );
+      final ring = opened.pack.notes[i].routines
+          .firstWhere((r) => r.ring?.own != null)
+          .ring!;
+      expect((ring.own?.hash, ring.size), (hash, bytes.length));
+      await addBackupNotes(
+        other,
+        opened,
+        opened.pack.tick(opened.pack.backupTicks(), PackItemKeys.note(i), true),
+        wallClock: wall,
+        suffix: 'Backup',
+        noArea: 'From a Backup',
+      );
+      final copies = [
+        for (final id in other.entitiesOfType(RoutineKeys.typeRoutine))
+          ?Routines(other).byId(id)?.ownSound?.hash,
+      ];
+      expect(copies, [hash]);
+      expect(other.sound(hash), bytes);
     });
 
     test('an attached file comes back whole and into a copy', () async {

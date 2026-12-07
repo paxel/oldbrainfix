@@ -429,10 +429,11 @@ class Store {
   /// not here.
   Uint8List? sound(String hash) => _sounds.get(hash);
 
-  /// The photos, the voice recordings and the attached files kept here,
-  /// to read them off this isolate, as a Pack is written ([PackWrite]).
-  ({Blobs photos, Blobs audio, Blobs files}) get blobs =>
-      (photos: _photos, audio: _audio, files: _files);
+  /// The photos, the voice recordings, the attached files and the sounds
+  /// of one's own kept here, to read them off this isolate, as a Pack is
+  /// written ([PackWrite]).
+  ({Blobs photos, Blobs audio, Blobs files, Blobs sounds}) get blobs =>
+      (photos: _photos, audio: _audio, files: _files, sounds: _sounds);
 
   /// The blobs of [kind]: `photo`, `audio`, `file` or `sound`.
   Blobs? _blobsOf(String kind) => switch (kind) {

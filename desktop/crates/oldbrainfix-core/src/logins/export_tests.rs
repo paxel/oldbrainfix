@@ -243,13 +243,13 @@ fn a_sent_item_carries_the_secrets_only_when_asked() -> TestResult {
     let fields = left.login.clone().ok_or("the Login's fields")?;
     assert_eq!(fields.username.as_deref(), Some("emil"));
     assert_eq!(fields.password, None);
-    assert!(!left.encode().contains("geheim"));
+    assert!(!left.encode()?.contains("geheim"));
     let whole = ann.sent_item_with(&login, false, true)?;
     assert_eq!(
         whole.login.as_ref().and_then(|l| l.password.as_deref()),
         Some("geheim")
     );
-    let again = SentItem::parse(&whole.encode()).ok_or("parsed")?;
+    let again = SentItem::parse(&whole.encode()?).ok_or("parsed")?;
     assert_eq!(again.login, whole.login);
     assert_eq!(ann.sent_item_of(&plain, false)?.login, None);
     Ok(())
@@ -304,7 +304,7 @@ fn a_sent_item_lands_as_a_login_with_what_it_holds_an_update_leaving_it() -> Tes
 fn a_sent_item_whose_login_holds_a_line_break_or_is_a_list_too_is_none() -> TestResult {
     let ann = device(1, "Ann")?;
     let (login, _) = bank(&ann)?;
-    let text = ann.sent_item_with(&login, false, true)?.encode();
+    let text = ann.sent_item_with(&login, false, true)?.encode()?;
     assert!(SentItem::parse(&text).is_some());
     for changed in [
         text.replacen(r#""emil""#, r#""em\nil""#, 1),

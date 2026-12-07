@@ -210,6 +210,257 @@ impl OwnSound {
     }
 }
 
+/// A Routine's Ring as a Pack or a Sent Item carries it to another
+/// person (obf-1259, ADR 0043, 0015), as the Dart core's `RingCopy`: its
+/// sound, its Re-nag interval and its Escalation, a sound of one's own
+/// with its bytes. In the file it is the Routine's `ring`, keys sorted:
+/// `escalation` and `renag` whole numbers from 1, `sound` a shipped name
+/// or [`keys::OWN_SOUND_PREFIX`] and its hash, and with that `own`,
+/// `{"bytes":…,"ms":…,"name":…}`. A part the Ring does not have is not
+/// written, and a Routine without any carries no `ring`, so its file is
+/// as before. The Ring's version is `v`, 1 when absent and never written
+/// (ADR 0034); a later one is read as `later` and nothing of it is taken.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RingCopy {
+    /// The sound by the name the Routine stores ([`keys::SOUND`]).
+    pub sound: Option<String>,
+    /// The Re-nag interval in minutes.
+    pub renag: Option<i64>,
+    /// After how many ignored Re-nags it escalates.
+    pub escalation: Option<i64>,
+    /// The sound of one's own `sound` names, with the name and length its
+    /// field holds; `None` for any other sound.
+    pub own: Option<OwnSound>,
+    /// The bytes of `own` when they are at hand: read from the file, or
+    /// for a Sent Item from this Device; a Pack's are read when it is
+    /// written.
+    pub bytes: Option<Vec<u8>>,
+    /// How many bytes `own` has; 0 without it.
+    pub size: usize,
+    /// Whether it is of a later version this one does not know: nothing
+    /// of it is taken, and nothing here changes for it.
+    pub later: bool,
+}
+
+impl RingCopy {
+    /// The Ring of `routine` as it travels, `None` when it has no part. A
+    /// sound of one's own goes only with its bytes, `bytes` or `size` of
+    /// them read later; without them the Ring goes without its sound. A
+    /// Ring of a later version goes as it rings here
+    /// ([`Routine::ring_newer`]): its Re-nag and Escalation, no sound.
+    pub fn of(routine: &Routine, bytes: Option<Vec<u8>>, size: Option<usize>) -> Option<RingCopy> {
+        let own = routine.own_sound.clone();
+        let held = own
+            .as_ref()
+            .and_then(|_| bytes.as_ref().map(Vec::len).or(size));
+        let sound = if own.is_some() && held.is_none() {
+            None
+        } else {
+            routine.sound.clone()
+        };
+        let with = sound.is_some();
+        let ring = RingCopy {
+            sound,
+            renag: routine.renag.map(|r| r.num_minutes()),
+            escalation: routine.escalation,
+            own: own.filter(|_| with),
+            bytes: bytes.filter(|_| with),
+            size: if with { held.unwrap_or(0) } else { 0 },
+            later: false,
+        };
+        (ring.sound.is_some() || ring.renag.is_some() || ring.escalation.is_some()).then_some(ring)
+    }
+
+    /// The parts a Routine holds in its log, by their fields, as the log
+    /// holds them: `None` for a part it does not have.
+    pub fn parts(&self) -> [(&'static str, Option<String>); 3] {
+        [
+            (keys::SOUND, self.sound.clone()),
+            (keys::RENAG, self.renag.map(|n| n.to_string())),
+            (keys::ESCALATION, self.escalation.map(|n| n.to_string())),
+        ]
+    }
+
+    /// As the file holds it, keys sorted; with `with_bytes` the bytes of
+    /// a sound of one's own, `bytes` or read by `bytes_of`, else without
+    /// them (to count a Pack's size). A Ring of a later version holds
+    /// nothing this version can write: an empty object.
+    pub fn to_json(
+        &self,
+        with_bytes: bool,
+        bytes_of: &dyn Fn(&str) -> Option<Vec<u8>>,
+    ) -> Result<serde_json::Value> {
+        use base64::Engine;
+        use base64::engine::general_purpose::STANDARD as BASE64;
+        let mut out = serde_json::Map::new();
+        if let Some(escalation) = self.escalation {
+            out.insert("escalation".into(), escalation.into());
+        }
+        if let Some(own) = &self.own {
+            let mut o = serde_json::Map::new();
+            if with_bytes {
+                let bytes = match &self.bytes {
+                    Some(bytes) => bytes.clone(),
+                    None => bytes_of(&own.hash)
+                        .ok_or_else(|| Error::Invalid(format!("no bytes of sound {}", own.hash)))?,
+                };
+                o.insert("bytes".into(), BASE64.encode(bytes).into());
+            }
+            if let Some(ms) = own.ms {
+                o.insert("ms".into(), ms.into());
+            }
+            if let Some(name) = &own.name {
+                o.insert("name".into(), name.clone().into());
+            }
+            out.insert("own".into(), serde_json::Value::Object(o));
+        }
+        if let Some(renag) = self.renag {
+            out.insert("renag".into(), renag.into());
+        }
+        if let Some(sound) = &self.sound {
+            out.insert("sound".into(), sound.clone().into());
+        }
+        Ok(serde_json::Value::Object(out))
+    }
+
+    /// The Ring `json` holds; `None` when it is damaged, as the Dart
+    /// core's `RingCopy.fromJson`: no object, a Re-nag or Escalation that
+    /// is no whole number from 1, a sound that is no string, a sound of
+    /// one's own without bytes, or with bytes that are more than
+    /// [`OWN_SOUND_MAX_BYTES`], no ISO media file or not the hash it
+    /// names, or as long as [`OWN_SOUND_MAX_MS`] or longer, or `own`
+    /// beside any other sound. A `v` other than the whole number 1 is a
+    /// later version, and so is a sound that is none of
+    /// [`SHIPPED_SOUNDS`] and no sound of one's own.
+    pub fn from_json(json: &serde_json::Value) -> Option<RingCopy> {
+        use base64::Engine;
+        use base64::engine::general_purpose::STANDARD as BASE64;
+        use serde_json::Value;
+        let json = json.as_object()?;
+        let later = RingCopy {
+            later: true,
+            ..RingCopy::default()
+        };
+        if json.get("v").is_some_and(|v| v.as_i64() != Some(1)) {
+            return Some(later);
+        }
+        let count = |key: &str| -> Option<Option<i64>> {
+            match json.get(key) {
+                None => Some(None),
+                Some(v) => v.as_i64().filter(|n| *n >= 1).map(Some),
+            }
+        };
+        let renag = count("renag")?;
+        let escalation = count("escalation")?;
+        let sound = match json.get("sound") {
+            None => None,
+            Some(Value::String(s)) => Some(s.clone()),
+            Some(_) => return None,
+        };
+        let hash = own_sound_of(sound.as_deref()).map(str::to_string);
+        let own_json = json.get("own");
+        if hash.is_none() != own_json.is_none() {
+            return None;
+        }
+        if let Some(s) = &sound
+            && hash.is_none()
+            && !SHIPPED_SOUNDS.contains(&s.as_str())
+        {
+            return Some(later);
+        }
+        let mut own = None;
+        let mut bytes = None;
+        if let (Some(hash), Some(o)) = (&hash, own_json) {
+            let b = o.as_object()?.get("bytes")?.as_str()?;
+            let read = BASE64.decode(b).ok()?;
+            if read.len() > OWN_SOUND_MAX_BYTES
+                || !is_iso_media(&read)
+                || hex::encode(Sha256::digest(&read)) != *hash
+            {
+                return None;
+            }
+            let ms = match o.get("ms") {
+                None => None,
+                Some(v) => Some(v.as_i64().filter(|n| (0..OWN_SOUND_MAX_MS).contains(n))?),
+            };
+            let name = match o.get("name") {
+                None => String::new(),
+                Some(Value::String(n)) => clean_name(n),
+                Some(_) => return None,
+            };
+            own = Some(OwnSound {
+                hash: hash.clone(),
+                name: (!name.is_empty()).then_some(name),
+                ms,
+            });
+            bytes = Some(read);
+        }
+        Some(RingCopy {
+            sound,
+            renag,
+            escalation,
+            own,
+            size: bytes.as_ref().map_or(0, Vec::len),
+            bytes,
+            later: false,
+        })
+    }
+}
+
+/// Gives the new Routine `id` the Ring `ring` as it came in a Pack or a
+/// Sent Item (obf-1259), at `date`, as the Dart core's `writeRingCopy`:
+/// the bytes of a sound of one's own kept first when they are at hand,
+/// then its field, its sound, Re-nag and Escalation, each only when it
+/// has it. A Ring of a later version writes nothing.
+pub fn write_ring_copy(
+    store: &Store,
+    id: &str,
+    ring: &RingCopy,
+    date: Option<DateTime<Utc>>,
+) -> Result<()> {
+    if ring.later {
+        return Ok(());
+    }
+    if let Some(own) = &ring.own {
+        if let Some(bytes) = &ring.bytes {
+            store.put_sound(bytes)?;
+        }
+        store.append(id, &keys::sound_file(&own.hash), Some(&own.value()), date)?;
+    }
+    for (field, value) in ring.parts() {
+        if let Some(value) = value {
+            store.append(id, field, Some(&value), date)?;
+        }
+    }
+    Ok(())
+}
+
+/// Writes null to every field of a sound of one's own the Routine `id`
+/// holds but the one of `keep`, in the order of their names, so its
+/// bytes go (ADR 0020), also one a concurrent edit on another Device
+/// left behind; returns whether it wrote any.
+pub fn let_go_own_sounds(
+    store: &Store,
+    id: &str,
+    keep: Option<&str>,
+    date: Option<DateTime<Utc>>,
+) -> Result<bool> {
+    let kept = keep.map(keys::sound_file);
+    let mut held: Vec<String> = store
+        .current_fields(id)?
+        .iter()
+        .filter(|(k, v)| {
+            k.starts_with(keys::SOUND_FILE_PREFIX) && v.is_some() && kept.as_deref() != Some(*k)
+        })
+        .map(|(k, _)| k.to_string())
+        .collect();
+    held.sort_by(|a, b| utf16_cmp(a, b));
+    for field in &held {
+        store.append(id, field, None, date)?;
+    }
+    Ok(!held.is_empty())
+}
+
 /// Where a person's own Heads-ups of a Routine lie (obf-1046, ADR 0052):
 /// the entity `headsups:<routine id>`, outside every Area like an
 /// Override, so it is sealed under the personal key, goes only to the
@@ -814,21 +1065,7 @@ impl<'a> Routines<'a> {
     /// bytes go (ADR 0020), also one a concurrent edit on another Device
     /// left behind; returns whether it wrote any.
     fn let_go_own_sounds(&self, id: &str, keep: Option<&str>) -> Result<bool> {
-        let kept = keep.map(keys::sound_file);
-        let mut held: Vec<String> = self
-            .store
-            .current_fields(id)?
-            .iter()
-            .filter(|(k, v)| {
-                k.starts_with(keys::SOUND_FILE_PREFIX) && v.is_some() && kept.as_deref() != Some(*k)
-            })
-            .map(|(k, _)| k.to_string())
-            .collect();
-        held.sort_by(|a, b| utf16_cmp(a, b));
-        for field in &held {
-            self.store.append(id, field, None, None)?;
-        }
-        Ok(!held.is_empty())
+        let_go_own_sounds(self.store, id, keep, None)
     }
 
     /// The Heads-ups of the Routine `routine_id` for this person

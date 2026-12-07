@@ -424,14 +424,14 @@ fn label(t: &L10n, pack: &Pack, item: &PackItem) -> String {
             &note
                 .routines
                 .get(at)
-                .map(|r| schedule_text(t, r))
+                .map(|r| schedule_text(t, &r.schedule))
                 .unwrap_or_default(),
         ),
         PackItemKind::Reminder => t.pack_reminder(
             &note
                 .routines
                 .get(at)
-                .map(|r| schedule_text(t, r))
+                .map(|r| schedule_text(t, &r.schedule))
                 .unwrap_or_default(),
         ),
         PackItemKind::Frog => t.pack_frog().to_string(),

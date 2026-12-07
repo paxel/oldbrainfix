@@ -253,7 +253,7 @@ _Avoid_: reminder (that is a Routine that happens once), pre-alarm, Nudge
 An opt-in step where an Occurrence ignored for several Re-nags turns into a full-screen alarm with sound. The full-screen alarm is phone-only; on the desktop Escalation makes the notification urgent, with the system's alarm sound.
 
 **Ring**:
-How a Routine or Reminder rings: the sound its Occurrences ring with on every Device in place of each Device's own, one of six that ship with Old Brain Fix, from gentle to urgent, or a sound of one's own, a file picked or a recording made in the editor, under 30 seconds, kept as AAC in `.m4a` and synced with the Routine as a photo is, the app's chime ringing where it cannot play (obf-1258), none leaving each Device its own; its own Re-nag interval in place of the Device's; and its Escalation (obf-1257). A Device with alerts off or in its Quiet Hours still stays silent, and an escalated Occurrence rings with the system's alarm sound. It is part of the Routine, the same on every Device, and set in the Ring section of its editor, Re-nag and Escalation in Advanced only (obf-1256, ADR 0086). German: Klingeln.
+How a Routine or Reminder rings: the sound its Occurrences ring with on every Device in place of each Device's own, one of six that ship with Old Brain Fix, from gentle to urgent, or a sound of one's own, a file picked or a recording made in the editor, under 30 seconds, kept as AAC in `.m4a` and synced with the Routine as a photo is, the app's chime ringing where it cannot play (obf-1258), none leaving each Device its own; its own Re-nag interval in place of the Device's; and its Escalation (obf-1257). A Device with alerts off or in its Quiet Hours still stays silent, and an escalated Occurrence rings with the system's alarm sound. It is part of the Routine, the same on every Device, and set in the Ring section of its editor, Re-nag and Escalation in Advanced only (obf-1256, ADR 0086). It goes with the Routine in a Pack and a Sent Item, a sound of one's own with its file, and a part the receiver changed stays theirs through the sender's updates (obf-1259). German: Klingeln.
 _Avoid_: alarm, ringtone
 
 **Missed**:
@@ -376,7 +376,7 @@ A person in a Shared Area who may add and amend Notes, check off Occurrences and
 _Avoid_: guest, viewer
 
 **Sent Item**:
-A single Note with its Routines or Reminders, sent as a file to another Old Brain Fix user outside any Shared Area. It is sent with "Send to a person". The receiver previews and accepts it; the sender may later send an update or a cancellation for it.
+A single Note with its Routines or Reminders and their Rings, sent as a file to another Old Brain Fix user outside any Shared Area. It is sent with "Send to a person". The receiver previews and accepts it; the sender may later send an update or a cancellation for it.
 _Avoid_: invite, share (Share to an app hands a Note to another app), Pack (a Pack hands copies with nothing linking back), bundle (a bundle is a sync transport)
 
 **Share to an app**:
@@ -384,7 +384,7 @@ Handing a copy of a Note to another app, such as a messenger or mail: its text a
 _Avoid_: Sent Item and "Send to a person" (they send a Note to another Old Brain Fix user), Pack (a Pack hands copies to another Old Brain Fix user), Shared Area, export
 
 **Pack**:
-A file of copies of Notes picked from an Area, a Topic or a Note with "Export as Pack…", handed over through any messenger, which the receiver opens with the app and keeps as their own (#164, ADR 0043). Both see the same tree of what it holds and tick what goes: each Note with what it is (its text, Sections, kind, Routines and Reminders, an open Frog), never its Tally entries, ticks, check-offs, Capture Context or history; its photos, recordings, Photo Texts and Transcripts each on its own; and under a Session the Tallies it picks from elsewhere. "Add my Profile" signs it with the sender's Profile; "Claim as mine" unticked leaves each Note a badge saying who it came from, such as "From Ann", until removed. The copies land in new Areas and Topics, never in one there already; nothing links them back, updates or cancels them. German: Paket.
+A file of copies of Notes picked from an Area, a Topic or a Note with "Export as Pack…", handed over through any messenger, which the receiver opens with the app and keeps as their own (#164, ADR 0043). Both see the same tree of what it holds and tick what goes: each Note with what it is (its text, Sections, kind, Routines and Reminders with their Rings, an open Frog), never its Tally entries, ticks, check-offs, Capture Context or history; its photos, recordings, Photo Texts and Transcripts each on its own; and under a Session the Tallies it picks from elsewhere. "Add my Profile" signs it with the sender's Profile; "Claim as mine" unticked leaves each Note a badge saying who it came from, such as "From Ann", until removed. The copies land in new Areas and Topics, never in one there already; nothing links them back, updates or cancels them. German: Paket.
 _Avoid_: Sent Item (one Note, encrypted, owned by the sender), Share to an app, Import, bundle (a bundle is a sync transport), export (in the UI the action is "Export as Pack…")
 
 **Profile**:

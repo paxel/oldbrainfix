@@ -4592,6 +4592,12 @@ abstract class AppLocalizations {
   /// **'{before} → {after}'**
   String sentItemRescheduled(String before, String after);
 
+  /// An update gives a Routine another Ring (obf-1259): its sound, Re-nag or Escalation; only the parts the receiver did not change.
+  ///
+  /// In en, this message translates to:
+  /// **'New Ring: {schedule}'**
+  String sentItemRerung(String schedule);
+
   /// No description provided for @sentItemRoutineAdded.
   ///
   /// In en, this message translates to:

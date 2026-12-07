@@ -2931,6 +2931,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String sentItemRerung(String schedule) {
+    return 'Neues Klingeln: $schedule';
+  }
+
+  @override
   String sentItemRoutineAdded(String schedule) {
     return 'Neu: $schedule';
   }

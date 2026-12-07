@@ -156,7 +156,8 @@ pub use nudges::{PlannedChangesNudge, PlannedNudge, QuietHours};
 pub use oldbrainfix_pdf as pdf;
 pub use overrides::PersonOverride;
 pub use packs::{
-    OpenedPack, Pack, PackAdded, PackError, PackFrom, PackItem, PackItemKind, PackNote, PackTicks,
+    OpenedPack, Pack, PackAdded, PackError, PackFrom, PackItem, PackItemKind, PackNote,
+    PackRoutine, PackTicks,
 };
 pub use pairing::PairedDevice;
 pub use pending::{

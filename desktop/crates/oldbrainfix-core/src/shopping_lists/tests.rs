@@ -1398,7 +1398,7 @@ fn a_file_naming_another_list_is_no_sent_item() -> TestResult {
     let ann = clock.device(1, "Ann")?;
     let note = shopping(&ann, "Shop\nMilk", None)?;
     let item = ann.sent_item_of(&note, false)?;
-    let payload = item.encode();
+    let payload = item.encode()?;
     assert!(crate::sent::SentItem::parse(&payload).is_some_and(|i| i.shopping));
     let other = payload.replacen("\"list\":\"shopping\"", "\"list\":\"pantry\"", 1);
     assert_ne!(other, payload);

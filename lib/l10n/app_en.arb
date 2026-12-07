@@ -1811,6 +1811,8 @@
   "@sentItemSectionAdded": {"placeholders": {"text": {"type": "String"}}},
   "sentItemRescheduled": "{before} → {after}",
   "@sentItemRescheduled": {"placeholders": {"before": {"type": "String"}, "after": {"type": "String"}}},
+  "sentItemRerung": "New Ring: {schedule}",
+  "@sentItemRerung": {"description": "An update gives a Routine another Ring (obf-1259): its sound, Re-nag or Escalation; only the parts the receiver did not change.", "placeholders": {"schedule": {"type": "String"}}},
   "sentItemRoutineAdded": "New: {schedule}",
   "@sentItemRoutineAdded": {"placeholders": {"schedule": {"type": "String"}}},
   "sentItemRoutineRemoved": "Removed: {schedule}",

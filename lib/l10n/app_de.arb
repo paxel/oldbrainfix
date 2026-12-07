@@ -758,6 +758,7 @@
   "sentItemTextYours": "Du hast diesen Text selbst geändert; die Aktualisierung ersetzt deine Fassung.",
   "sentItemSectionAdded": "Hinzugefügt: {text}",
   "sentItemRescheduled": "{before} → {after}",
+  "sentItemRerung": "Neues Klingeln: {schedule}",
   "sentItemRoutineAdded": "Neu: {schedule}",
   "sentItemRoutineRemoved": "Entfernt: {schedule}",
   "sentItemMakesChecklist": "Sie wird zur Checkliste.",
