@@ -14,10 +14,16 @@
 //! is ([`crate::tally_view::TallyForm`]): its date, today for a new one,
 //! with a day back and on; Spent or Received, Spent first; the amount
 //! in the Account's currency, typed without a sign; the payee; the
-//! category, typed or "Transfer"; and one line of text. One that exists
-//! has Delete, which removes it without asking; Ctrl+Z brings it back.
+//! category, typed or picked from the person's list and "Transfer",
+//! filled from the payee's rule while it is empty (obf-1246); and one
+//! line of text. Save remembers the category for the payee. One that
+//! exists has Delete, which removes it without asking; Ctrl+Z brings it
+//! back.
 
-use egui::{Align, Id, Layout, RichText, Role, Sense, Ui, WidgetInfo};
+use std::collections::HashMap;
+
+use egui::{Align, Id, Layout, Response, RichText, Role, Sense, Ui, WidgetInfo};
+use oldbrainfix_core::account_categories::{self as categories, AccountCategories, ShownWords};
 use oldbrainfix_core::account_notes::{
     self, AccountMonth, AccountNote, AccountNotes, AccountTotal, AccountTransaction, keys,
 };
@@ -66,14 +72,38 @@ pub fn signed_text(minor: i64, currency: Option<&str>, decimal: &str) -> String 
     format!("{plus}{}", amount_text(minor, currency, decimal))
 }
 
-/// The stored `category` of a Transaction in words: "Transfer" for the
-/// built-in one in the app's language, "No category" for none, else as
-/// typed; never the stored key.
-pub fn category_name(t: &L10n, category: Option<&str>) -> String {
+/// The app's word for each built-in category value, "Transfer" and the
+/// starter set (obf-1246, ADR 0079): the `shown` the core's categories
+/// take, as the phone's `categoryWords`.
+pub fn category_words(t: &L10n) -> ShownWords {
+    use categories::keys as k;
+    [
+        (keys::TRANSFER_CATEGORY, t.account_transfer()),
+        (k::INCOME, t.category_income()),
+        (k::RENT, t.category_rent()),
+        (k::FOOD, t.category_food()),
+        (k::TRANSPORT, t.category_transport()),
+        (k::HEALTH, t.category_health()),
+        (k::INSURANCE, t.category_insurance()),
+        (k::LEISURE, t.category_leisure()),
+        (k::SHOPPING, t.category_shopping()),
+    ]
+    .into_iter()
+    .map(|(value, word)| (value.to_string(), word.to_string()))
+    .collect()
+}
+
+/// The stored `category` of a Transaction in words: "No category" for
+/// none, else its name shown by the person's list as read into `names`
+/// (obf-1246), the value itself where it was not read; never the stored
+/// key of a built-in one.
+pub fn category_name(t: &L10n, names: &HashMap<String, String>, category: Option<&str>) -> String {
     match category {
         None | Some("") => t.account_no_category().to_string(),
-        Some(keys::TRANSFER_CATEGORY) => t.account_transfer().to_string(),
-        Some(typed) => typed.to_string(),
+        Some(value) => names
+            .get(value)
+            .cloned()
+            .unwrap_or_else(|| value.to_string()),
     }
 }
 
@@ -108,13 +138,17 @@ pub struct AccountShown {
     /// Whether the older Transactions and the older months show.
     pub all_shown: bool,
     pub months_shown: bool,
+    /// The name shown for the category of each of its Transactions, by
+    /// value (obf-1246).
+    pub names: HashMap<String, String>,
 }
 
 /// The Account the Note `note_id` is, as its card shows it and, with
 /// `page`, the Note dialog with "All accounts"; `None` while it is none.
 /// The desktop has no Area Locks (UI laws, "What the desktop does not
-/// have"), so every Account in the lists counts there.
-pub fn read(store: &Store, note_id: &str, page: bool) -> Result<Option<AccountShown>> {
+/// have"), so every Account in the lists counts there. Its categories
+/// show by their names in `t`'s language.
+pub fn read(store: &Store, t: &L10n, note_id: &str, page: bool) -> Result<Option<AccountShown>> {
     let accounts = AccountNotes::new(store);
     let Some(account) = accounts.by_note(note_id)? else {
         return Ok(None);
@@ -142,7 +176,18 @@ pub fn read(store: &Store, note_id: &str, page: bool) -> Result<Option<AccountSh
     let shown = |setting: String| -> Result<bool> {
         Ok(store.local_setting(&setting)?.as_deref() == Some("true"))
     };
+    let (list, words) = (AccountCategories::new(store), category_words(t));
+    let mut names = HashMap::new();
+    for value in transactions
+        .iter()
+        .filter_map(|shown| shown.transaction.category.as_deref())
+    {
+        if !names.contains_key(value) {
+            names.insert(value.to_string(), list.name_of(value, &words)?);
+        }
+    }
     Ok(Some(AccountShown {
+        names,
         adds: accounts.may_add_to(note_id)?,
         all_shown: shown(transactions_shown_setting(note_id))?,
         months_shown: shown(months_shown_setting(note_id))?,
@@ -263,7 +308,8 @@ pub fn card(
             SHOWN_TRANSACTIONS
         };
         for transaction in shown.transactions.iter().take(count) {
-            transaction_row(ui, t, (note, currency), transaction, actions);
+            let row = (note, currency, &shown.names);
+            transaction_row(ui, t, row, transaction, actions);
         }
         // The older ones folded under the latest, as a Tally's entries
         // (#190).
@@ -279,7 +325,7 @@ pub fn card(
         let Some((latest, rest)) = shown.months.split_first() else {
             return;
         };
-        month_rows(ui, t, latest, currency);
+        month_rows(ui, t, latest, (currency, &shown.names));
         if rest.is_empty() {
             return;
         }
@@ -291,7 +337,7 @@ pub fn card(
         }
         if shown.months_shown {
             for month in rest {
-                month_rows(ui, t, month, currency);
+                month_rows(ui, t, month, (currency, &shown.names));
             }
         }
     });
@@ -303,7 +349,7 @@ pub fn card(
 fn transaction_row(
     ui: &mut Ui,
     t: &L10n,
-    (note, currency): (&String, Option<&str>),
+    (note, currency, names): (&String, Option<&str>, &HashMap<String, String>),
     shown: &TransactionShown,
     actions: &mut Vec<AccountAction>,
 ) {
@@ -314,7 +360,7 @@ fn transaction_row(
         transaction
             .category
             .as_deref()
-            .map(|c| category_name(t, Some(c)))
+            .map(|c| category_name(t, names, Some(c)))
     });
     let day = date_text(t, transaction.date);
     // The day under who was paid, or in its place without one.
@@ -378,7 +424,12 @@ fn transaction_row(
 
 /// A month: its name, its income and spending, then the sum of each
 /// category.
-fn month_rows(ui: &mut Ui, t: &L10n, month: &AccountMonth, currency: Option<&str>) {
+fn month_rows(
+    ui: &mut Ui,
+    t: &L10n,
+    month: &AccountMonth,
+    (currency, names): (Option<&str>, &HashMap<String, String>),
+) {
     let decimal = decimal_sign(t);
     let amount = |minor: i64| amount_text(minor, currency, decimal);
     let name = match Day::parse(&format!("{}-01", month.month)) {
@@ -390,7 +441,8 @@ fn month_rows(ui: &mut Ui, t: &L10n, month: &AccountMonth, currency: Option<&str
     sum_row(ui, t.account_income(), &amount(month.income), 0.0);
     sum_row(ui, t.account_spending(), &amount(month.spending), 0.0);
     for (category, sum) in &month.categories {
-        sum_row(ui, &category_name(t, Some(category)), &amount(*sum), 16.0);
+        let name = category_name(t, names, Some(category));
+        sum_row(ui, &name, &amount(*sum), 16.0);
     }
 }
 
@@ -415,8 +467,17 @@ pub struct TransactionForm {
     pub amount: String,
     amount_as_opened: String,
     pub payee: String,
+    /// The category as typed or picked, by the name shown for its value.
     pub category: String,
     category_as_opened: String,
+    /// The person's categories offered to pick, by value with the name
+    /// shown, read as the form opened (obf-1246).
+    offered: Vec<(String, String)>,
+    /// Whether the category shown was filled in by the payee's rule and
+    /// left so: a payee typed on changes it again.
+    by_rule: bool,
+    /// The app's words for the built-in categories.
+    words: ShownWords,
     pub transfer: bool,
     transfer_as_opened: bool,
     pub text: String,
@@ -465,8 +526,16 @@ impl TransactionForm {
         let transfer = transaction
             .as_ref()
             .is_some_and(AccountTransaction::is_transfer);
-        let category = match &transaction {
-            Some(found) if !transfer => found.category.clone().unwrap_or_default(),
+        let list = AccountCategories::new(store);
+        let words = category_words(t);
+        let mut offered = Vec::new();
+        for category in list.categories()? {
+            let name = list.name_of(&category.value, &words)?;
+            offered.push((category.value, name));
+        }
+        // By the name shown for its value.
+        let category = match transaction.as_ref().and_then(|f| f.category.as_deref()) {
+            Some(value) if !transfer => list.name_of(value, &words)?,
             _ => String::new(),
         };
         Ok(Some(TransactionForm {
@@ -491,6 +560,9 @@ impl TransactionForm {
             amount,
             category_as_opened: category.clone(),
             category,
+            offered,
+            by_rule: false,
+            words,
             transfer,
             transfer_as_opened: transfer,
             wrong: false,
@@ -564,40 +636,91 @@ impl TransactionForm {
         let Some(amount) = self.parsed() else {
             return Ok(false);
         };
-        let category = match self.transfer {
-            true => keys::TRANSFER_CATEGORY.to_string(),
-            false => line(&self.category),
+        let list = AccountCategories::new(store);
+        // The category as typed, and the value the Transaction keeps: one
+        // left as it opened keeps its value, as a removed category's name
+        // would read as a new one.
+        let (typed, category) = if self.transfer {
+            let transfer = keys::TRANSFER_CATEGORY.to_string();
+            (transfer.clone(), Some(transfer))
+        } else if !self.transfer_as_opened && line(&self.category) == self.category_as_opened {
+            let kept = self.transaction.as_ref().and_then(|f| f.category.clone());
+            (kept.clone().unwrap_or_default(), kept)
+        } else {
+            let typed = line(&self.category);
+            let value = list.category_value(&typed, &self.words)?;
+            (typed, value)
         };
         let (payee, text) = (line(&self.payee), line(&self.text));
         let accounts = AccountNotes::new(store);
+        // Save remembers the category for the payee, with the Transaction.
+        let remember = || list.remember_category(Some(&payee), Some(&typed), &self.words);
         // A sync while the form was open may have changed what it may.
         match &self.transaction {
-            None if accounts.may_add_to(&self.note_id)? => {
+            None if accounts.may_add_to(&self.note_id)? => store.batch(|| {
                 accounts.add(
                     &self.note_id,
                     self.day,
                     amount,
                     Some(&payee),
-                    Some(&category),
+                    category.as_deref(),
                     Some(&text),
                 )?;
-            }
-            Some(found) if accounts.may_change_transaction(&found.id)? => {
+                remember()
+            })?,
+            Some(found) if accounts.may_change_transaction(&found.id)? => store.batch(|| {
                 accounts.edit_transaction(
                     &found.id,
                     self.day,
                     amount,
                     Some(&payee),
-                    Some(&category),
+                    category.as_deref(),
                     Some(&text),
                 )?;
-            }
+                remember()
+            })?,
             _ => {}
         }
         Ok(true)
     }
 
-    pub fn show(&mut self, ui: &mut Ui, t: &L10n, tones: Tones) -> Option<FormIntent> {
+    /// A payee typed while the category is empty, or still what a rule
+    /// filled in, fills in the payee's rule (obf-1246); one without a
+    /// rule takes a rule's category back out. A rule that can't be read
+    /// fills in nothing.
+    fn payee_typed(&mut self, store: &Store) {
+        if !self.by_rule && (self.transfer || !line(&self.category).is_empty()) {
+            return;
+        }
+        let list = AccountCategories::new(store);
+        let value = list.category_for_payee(&line(&self.payee)).ok().flatten();
+        if value.is_none() && !self.by_rule {
+            return;
+        }
+        self.by_rule = value.is_some();
+        self.transfer = value.as_deref() == Some(keys::TRANSFER_CATEGORY);
+        self.category = match value {
+            Some(value) if !self.transfer => list
+                .name_of(&value, &self.words)
+                .unwrap_or_else(|_| value.clone()),
+            _ => String::new(),
+        };
+    }
+
+    /// Whether the category typed reads as `name`, as the cores compare
+    /// names.
+    fn shows(&self, name: &str) -> bool {
+        !self.transfer && line(&self.category).to_lowercase() == name.trim().to_lowercase()
+    }
+
+    /// The form; `store` answers the payee's rule as one is typed.
+    pub fn show(
+        &mut self,
+        ui: &mut Ui,
+        t: &L10n,
+        tones: Tones,
+        store: &Store,
+    ) -> Option<FormIntent> {
         let text = ui.visuals().text_color();
         // Asked again past the dialog's first, sizing pass, which drops
         // it (#277).
@@ -667,23 +790,44 @@ impl TransactionForm {
                         }
                     });
                     embossed(ui, tones, false, None, |ui| {
-                        line_field(
+                        let payee = line_field(
                             ui,
                             t,
                             (t.account_payee(), "transaction payee"),
                             &mut self.payee,
                         );
+                        if payee.changed() {
+                            self.payee_typed(store);
+                        }
                     });
                     embossed(ui, tones, false, None, |ui| {
                         ui.add_enabled_ui(!self.transfer, |ui| {
                             let words = (t.account_category(), "transaction category");
-                            line_field(ui, t, words, &mut self.category);
+                            if line_field(ui, t, words, &mut self.category).changed() {
+                                self.by_rule = false;
+                            }
                         });
-                        // The built-in category, the same in every
-                        // language.
-                        if design::chip(ui, self.transfer, t.account_transfer()).clicked() {
-                            self.transfer = !self.transfer;
-                        }
+                        // The person's list to pick from, any name still
+                        // typed, and the built-in "Transfer", the same in
+                        // every language.
+                        ui.horizontal_wrapped(|ui| {
+                            let mut picked = None;
+                            for (_, name) in &self.offered {
+                                let on = self.shows(name);
+                                if design::chip(ui, on, name).clicked() {
+                                    picked = Some((name.clone(), !on));
+                                }
+                            }
+                            if let Some((name, on)) = picked {
+                                self.transfer = false;
+                                self.by_rule = false;
+                                self.category = if on { name } else { String::new() };
+                            }
+                            if design::chip(ui, self.transfer, t.account_transfer()).clicked() {
+                                self.transfer = !self.transfer;
+                                self.by_rule = false;
+                            }
+                        });
                     });
                     embossed(ui, tones, false, None, |ui| {
                         line_field(
@@ -746,7 +890,7 @@ fn line(typed: &str) -> String {
 }
 
 /// A field of one line under its `name`, its id `id`.
-fn line_field(ui: &mut Ui, t: &L10n, (name, id): (&str, &str), value: &mut String) {
+fn line_field(ui: &mut Ui, t: &L10n, (name, id): (&str, &str), value: &mut String) -> Response {
     let text = ui.visuals().text_color();
     let label = ui.label(RichText::new(name).strong());
     let field = ui
@@ -758,4 +902,5 @@ fn line_field(ui: &mut Ui, t: &L10n, (name, id): (&str, &str), value: &mut Strin
         )
         .labelled_by(label.id);
     crate::text_menu::show(ui, t, &field, value);
+    field
 }

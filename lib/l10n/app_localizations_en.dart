@@ -9082,4 +9082,77 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contactsWrittenDone => 'Written to the phone\'s contacts.';
+
+  @override
+  String get categoryIncome => 'Income';
+
+  @override
+  String get categoryRent => 'Rent';
+
+  @override
+  String get categoryFood => 'Food';
+
+  @override
+  String get categoryTransport => 'Transport';
+
+  @override
+  String get categoryHealth => 'Health';
+
+  @override
+  String get categoryInsurance => 'Insurance';
+
+  @override
+  String get categoryLeisure => 'Leisure';
+
+  @override
+  String get categoryShopping => 'Shopping';
+
+  @override
+  String get settingsCategories => 'Categories';
+
+  @override
+  String get categoriesHint =>
+      'The categories your transactions are summed by, the same on all your Devices. A new name shows on every transaction of the category.';
+
+  @override
+  String get categoryAdd => 'Add category';
+
+  @override
+  String get categoryRenameTitle => 'Rename category';
+
+  @override
+  String get categoryTransferBuiltIn =>
+      'Built in: money between your own accounts';
+
+  @override
+  String get categoryNameTaken => 'Another category already has this name.';
+
+  @override
+  String get categoryNameReserved => 'A name can\'t start with “oldbrainfix.”.';
+
+  @override
+  String categoryRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get categoryRemoveText =>
+      'Its transactions keep it. Its payee rules are removed.';
+
+  @override
+  String get payeeRulesHeading => 'Payee rules';
+
+  @override
+  String get payeeRulesHint =>
+      'When you save a transaction with a payee and a category, every later transaction of that payee gets that category.';
+
+  @override
+  String get payeeRulesNone => 'No payee rules yet.';
+
+  @override
+  String get payeeRuleRemoved => 'Payee rule removed';
+
+  @override
+  String get spotSettingsCategories =>
+      'Rename, add or remove the categories of your transactions; payee rules fill them in.';
 }

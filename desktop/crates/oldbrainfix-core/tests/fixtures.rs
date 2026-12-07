@@ -52,7 +52,8 @@ use std::collections::BTreeMap;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const SCENARIOS: [&str; 47] = [
+const SCENARIOS: [&str; 48] = [
+    "account-categories",
     "accounts",
     "added-grammars",
     "area-order",
@@ -1364,7 +1365,7 @@ fn note_histories_come_to_what_the_dart_core_says() -> TestResult {
 
 /// The scenarios whose log holds no Note, so the generator writes no
 /// `note_history.json` for them.
-const WITHOUT_NOTES: [&str; 1] = ["added-grammars"];
+const WITHOUT_NOTES: [&str; 2] = ["account-categories", "added-grammars"];
 
 #[test]
 fn boxes_show_and_tick_as_the_dart_core_does() -> TestResult {
@@ -3155,6 +3156,235 @@ fn notes_merge_by_kind_and_split_as_the_dart_core_has_it() -> TestResult {
     for (ours, theirs) in steps.iter().zip(theirs) {
         assert_eq!(ours, theirs, "{}", theirs["step"]);
     }
+    Ok(())
+}
+
+/// The German words of the built-in categories, as the generator's
+/// `_germanCategoryWords`.
+fn german_category_words() -> oldbrainfix_core::account_categories::ShownWords {
+    use oldbrainfix_core::account_categories::keys;
+    use oldbrainfix_core::account_notes::keys::TRANSFER_CATEGORY;
+    [
+        (TRANSFER_CATEGORY, "Umbuchung"),
+        (keys::INCOME, "Einkommen"),
+        (keys::RENT, "Miete"),
+        (keys::FOOD, "Lebensmittel"),
+        (keys::TRANSPORT, "Verkehr"),
+        (keys::HEALTH, "Gesundheit"),
+        (keys::INSURANCE, "Versicherungen"),
+        (keys::LEISURE, "Freizeit"),
+        (keys::SHOPPING, "Einkäufe"),
+    ]
+    .into_iter()
+    .map(|(v, w)| (v.to_string(), w.to_string()))
+    .collect()
+}
+
+/// What `store` reads of the person's categories and payee rules, as the
+/// generator's `_categoriesOf` (obf-1246).
+fn categories_of(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::account_categories::{AccountCategories, ShownWords, keys};
+    use oldbrainfix_core::account_notes::keys::TRANSFER_CATEGORY;
+    let probes = [
+        TRANSFER_CATEGORY,
+        keys::FOOD,
+        keys::INCOME,
+        "Pets",
+        "Bread",
+        "Unknown",
+        "oldbrainfix.unknown",
+    ];
+    let payees = [
+        "REWE ", "Rewe", "Bakery", "Market", "Savings", "Bus", "Shop", "Upper", "lines", "",
+    ];
+    let typed = [
+        "",
+        " transfer ",
+        "oldbrainfix.transfer",
+        "Umbuchung",
+        "FOOD",
+        "lebensmittel",
+        "Groceries",
+        "pets",
+        "Animals",
+        "Bread",
+        "Garden",
+        "oldbrainfix.food",
+        "Two\nlines",
+    ];
+    let categories = AccountCategories::new(store);
+    let list = categories.categories()?;
+    let en = ShownWords::new();
+    let de = german_category_words();
+    let mut names = Vec::new();
+    let mut names_de = Vec::new();
+    for c in &list {
+        names.push(categories.name_of(&c.value, &en)?);
+        names_de.push(categories.name_of(&c.value, &de)?);
+    }
+    let mut name_of = serde_json::Map::new();
+    for v in probes {
+        name_of.insert(v.into(), json!(categories.name_of(v, &en)?));
+    }
+    let mut for_payee = serde_json::Map::new();
+    for p in payees {
+        for_payee.insert(p.into(), json!(categories.category_for_payee(p)?));
+    }
+    let (mut values, mut values_de) = (serde_json::Map::new(), serde_json::Map::new());
+    let (mut may_add, mut may_add_de) = (serde_json::Map::new(), serde_json::Map::new());
+    let mut may_rename = serde_json::Map::new();
+    for t in typed {
+        values.insert(t.into(), json!(categories.category_value(t, &en)?));
+        values_de.insert(t.into(), json!(categories.category_value(t, &de)?));
+        may_add.insert(t.into(), json!(categories.may_add(t, &en)?));
+        may_add_de.insert(t.into(), json!(categories.may_add(t, &de)?));
+        may_rename.insert(t.into(), json!(categories.may_rename(keys::FOOD, t, &en)?));
+    }
+    Ok(json!({
+        "categories": list
+            .iter()
+            .map(|c| json!({"value": c.value, "name": c.name}))
+            .collect::<Vec<_>>(),
+        "names": names,
+        "namesDe": names_de,
+        "nameOf": name_of,
+        "rules": categories
+            .payee_rules()?
+            .iter()
+            .map(|r| json!({"payee": r.payee, "category": r.category}))
+            .collect::<Vec<_>>(),
+        "forPayee": for_payee,
+        "values": values,
+        "valuesDe": values_de,
+        "mayAdd": may_add,
+        "mayAddDe": may_add_de,
+        "mayRename": may_rename,
+    }))
+}
+
+/// The generator's `account-categories` scenario (obf-1246), with the
+/// lengths of the log at its reads.
+fn account_categories_steps(store: &Store) -> Result<Vec<usize>, Box<dyn std::error::Error>> {
+    use oldbrainfix_core::account_categories::{AccountCategories, ShownWords, keys};
+    use oldbrainfix_core::account_notes::keys::TRANSFER_CATEGORY;
+    use oldbrainfix_core::person_settings::keys::ENTITY;
+    let categories = AccountCategories::new(store);
+    let en = ShownWords::new();
+    let de = german_category_words();
+    let mut reads = Vec::new();
+    let mut read = || -> Result<(), Box<dyn std::error::Error>> {
+        reads.push(store.all_entries()?.len());
+        Ok(())
+    };
+    let refused = |done: oldbrainfix_core::Result<()>| -> Built {
+        assert!(done.is_err(), "refused");
+        Ok(())
+    };
+    read()?;
+    categories.add_category("Pets", &en)?;
+    read()?;
+    categories.rename_category(keys::FOOD, " Groceries ", &en)?;
+    read()?;
+    categories.rename_category(keys::FOOD, "Food", &en)?;
+    read()?;
+    categories.rename_category(keys::RENT, "Rent", &en)?;
+    read()?;
+    let before = store.all_entries()?.len();
+    for name in ["", "Two\nlines", "oldbrainfix.x", "PETS", " TRANSFER "] {
+        refused(categories.add_category(name, &en))?;
+    }
+    refused(categories.add_category("umbuchung", &de))?;
+    refused(categories.add_category("Lebensmittel", &de))?;
+    refused(categories.rename_category(keys::FOOD, "rent", &en))?;
+    refused(categories.rename_category(keys::FOOD, "Pets", &en))?;
+    refused(categories.rename_category(TRANSFER_CATEGORY, "Moved", &en))?;
+    assert_eq!(store.all_entries()?.len(), before);
+    read()?;
+    categories.remember_category(Some("REWE "), Some("Food"), &en)?;
+    read()?;
+    categories.remember_category(Some("Rewe"), Some("food"), &en)?;
+    read()?;
+    categories.remember_category(Some("Bakery"), Some(" Bread "), &en)?;
+    read()?;
+    categories.remember_category(Some("Market"), Some("FOOD"), &en)?;
+    categories.remember_category(Some("Savings"), Some("Transfer"), &en)?;
+    read()?;
+    categories.remove_category(keys::FOOD)?;
+    read()?;
+    categories.remove_payee_rule("BAKERY")?;
+    read()?;
+    store.append(
+        ENTITY,
+        keys::CATEGORIES,
+        Some(
+            r#"[1,{"value":"Pets","name":"Animals"},{"value":"Pets"},{"value":"oldbrainfix.transfer"},{"value":" "},{"name":"x"},{"value":"Car","name":""},"x",{"value":"Bread","name":"Loaf"},{"value":"a\nb"}]"#,
+        ),
+        None,
+    )?;
+    store.append(ENTITY, &keys::payee_rule("Upper"), Some("Pets"), None)?;
+    store.append(ENTITY, &keys::payee_rule("lines"), Some("a\nb"), None)?;
+    read()?;
+    categories.add_category("Boat", &en)?;
+    read()?;
+    categories.remove_payee_rule("Upper")?;
+    read()?;
+    Ok(reads)
+}
+
+/// The generator's `account-categories` scenario (obf-1246).
+fn write_account_categories(store: &Store) -> Built {
+    account_categories_steps(store)?;
+    Ok(())
+}
+
+#[test]
+fn the_persons_categories_and_payee_rules_read_as_the_dart_core_reads_them() -> TestResult {
+    let dir = fixtures().join("account-categories");
+    let expected = read_json(&dir.join("account_categories.json"))?;
+    let reads = expected["reads"].as_array().ok_or("reads")?;
+    // The replay reads at the same lengths of the log.
+    let lengths: Vec<usize> = account_categories_steps(&writer_store()?)?;
+    let theirs: Vec<usize> = reads
+        .iter()
+        .filter_map(|r| r["entries"].as_u64())
+        .map(|n| n as usize)
+        .collect();
+    assert_eq!(lengths, theirs);
+    let now = parse_time("2026-01-03T00:00:00.000Z")?;
+    let reader = || Store::in_memory(Box::new(move || now), || Ok(writer_key()));
+    let entries = log("account-categories")?;
+    for read in reads {
+        let length = read["entries"].as_u64().ok_or("entries")? as usize;
+        let store = reader()?;
+        for entry in &entries[..length] {
+            store.insert(entry)?;
+        }
+        let mut want = read.clone();
+        if let Some(want) = want.as_object_mut() {
+            want.remove("entries");
+        }
+        assert_eq!(categories_of(&store)?, want, "after {length} entries");
+    }
+    // With the rule of the writer's second Device, paired as its own,
+    // and Ben's list and rules, which count for nothing.
+    let store = reader()?;
+    for entry in &entries {
+        store.insert(entry)?;
+    }
+    insert_lines(&store, &dir.join("desk.jsonl"))?;
+    insert_lines(&store, &dir.join("ben.jsonl"))?;
+    store.remember_device(&oldbrainfix_core::PairedDevice {
+        id: expected["desk"].as_str().ok_or("desk")?.to_string(),
+        name: "Desk".to_string(),
+        fingerprint: String::new(),
+        host: None,
+        port: None,
+        last_sync: parse_time("2026-01-02T12:00:00.000Z")?,
+        shared: false,
+    })?;
+    let ben = expected["ben"].as_str().ok_or("ben")?;
+    assert!(store.all_entries()?.iter().any(|e| e.device == ben));
+    assert_eq!(categories_of(&store)?, expected["foreign"]);
     Ok(())
 }
 
@@ -5287,7 +5517,8 @@ fn photos_and_recordings_are_kept_as_the_dart_core_keeps_them() -> TestResult {
 
 #[test]
 fn every_scenario_written_here_is_the_dart_cores_log_byte_for_byte() -> TestResult {
-    let writers: [(&str, Writer); 47] = [
+    let writers: [(&str, Writer); 48] = [
+        ("account-categories", write_account_categories),
         ("accounts", write_accounts),
         ("added-grammars", write_added_grammars),
         ("area-order", write_area_order),

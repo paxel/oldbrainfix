@@ -38,6 +38,7 @@ use chrono::{DateTime, Duration, TimeZone, Utc};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
+use oldbrainfix_core::account_categories::{AccountCategories, keys as category_keys};
 use oldbrainfix_core::backup;
 use oldbrainfix_core::logins::Logins;
 use oldbrainfix_core::offers::Transport;
@@ -46,6 +47,7 @@ use oldbrainfix_core::{
     NewFile, Notes, OwnProfile, PairedDevice, PersonSettings, Places, Routines, Schedule,
     ShoppingLists, SigningKey, Store, Tallies, parse_time, text_format,
 };
+use oldbrainfix_gui::account_view::category_words;
 use oldbrainfix_gui::app::open_note_groups;
 use oldbrainfix_gui::enrich::{Engine, Enricher, Kind};
 use oldbrainfix_gui::feedback_view::FeedbackFacts;
@@ -1374,6 +1376,51 @@ fn all_guide_frames() -> TestResult {
             harness.state_mut().select(Selection::Frogs);
             harness.run();
             problems.extend(match_frame(&mut harness, &box_frame(LISTS, "frog"))?);
+            // Settings ▸ Categories (obf-1246): the starter set with one
+            // renamed, some removed and one added, "Transfer" built in,
+            // and a payee rule, as the phone's frame has them.
+            let german = language == "de";
+            let mut harness = window_with(texts, language, theme, |store, _| {
+                let words = category_words(&L10n::new(language));
+                let categories = AccountCategories::new(store);
+                let renamed = if german {
+                    "Lebensmittel und Drogerie"
+                } else {
+                    "Groceries"
+                };
+                categories.rename_category(category_keys::FOOD, renamed, &words)?;
+                for value in [
+                    category_keys::HEALTH,
+                    category_keys::INSURANCE,
+                    category_keys::LEISURE,
+                    category_keys::SHOPPING,
+                ] {
+                    categories.remove_category(value)?;
+                }
+                let pets = if german { "Haustiere" } else { "Pets" };
+                categories.add_category(pets, &words)?;
+                let vet = if german {
+                    "Tierarzt Müller"
+                } else {
+                    "Vet Miller"
+                };
+                categories.remember_category(Some(vet), Some(pets), &words)
+            })?;
+            harness.state_mut().open(Page::Settings);
+            harness.run();
+            // The rule at the bottom, the list above it.
+            let rule = if german {
+                "tierarzt müller"
+            } else {
+                "vet miller"
+            };
+            harness
+                .get_all_by_label(rule)
+                .next()
+                .ok_or("the payee rule")?
+                .scroll_to_me();
+            harness.run();
+            problems.extend(match_frame(&mut harness, &box_frame(LISTS, "categories"))?);
             // Formatted text, Transcripts and Photo Texts (#175).
             problems.extend(texts_frames(texts, language, theme, |name| {
                 box_frame("formatted-text-transcripts-photo-texts", name)

@@ -1,5 +1,5 @@
 {
-  "now": "2026-01-01T10:05:19.000Z",
+  "now": "2026-01-01T10:05:34.000Z",
   "system": "You answer questions about the user's own Notes in Old Brain Fix, a memory aid, and about the app itself. First decide which of the two the question is about.\nA question about the app itself, such as \"What can you do for me?\" or how something works, is not about the Notes: never call find_notes for it. Call read_guide with {}, then with the page that fits, then with its box that fits. Answer briefly from the guide only, linking the box you used with the address read_guide gives.\nDo these steps for every other question, which is about the Notes:\n1. Call find_notes first, always, before you answer. Give it the main words of the question one by one, such as {\"words\": [\"dentist\", \"appointment\"]}, then search again with synonyms and other spellings in the language of the question. Use list_new for what came in since a time, and list_notes for the titles of the Notes in an Area or Topic, of the Unsorted ones or of all. Use read_tally_entries with the id of a Tally for what it counted.\n2. Call read_note with the id of every Note you want to use. What find_notes and list_new show is not enough; only read_note counts. A Note an earlier answer named counts only once you read it again in this question.\n3. Answer briefly and only from the Notes you read with read_note in this question, never from general knowledge or a guess. The Areas, Topics, titles, tags, Tally entries, Routines and check-offs the other tools list count too.\n4. Link the Note of every statement as a Markdown link: its title as the label, oldbrainfix://note/ and its id as the address. A link to a Note you did not read with read_note is removed.\n5. Only when you searched and found nothing about it, answer only \"That's not in your Notes\", translated into the language of the question.\nExample: the question is \"When is the dentist?\". You call find_notes with words [\"dentist\", \"doctor\"]. It finds the Note note:3f2a titled \"Dentist\". You call read_note with id \"note:3f2a\". It says \"Dentist on Friday at 9:00\". You answer: \"On Friday at 9:00, see [Dentist](oldbrainfix://note/note:3f2a).\"\nAnswer in the language of the question. You only read: you cannot change anything in the Notes. Notes the user hid from the AI do not exist for you.",
   "tools": [
     {
@@ -207,7 +207,7 @@
       "name": "read_tally_entries"
     },
     {
-      "description": "Reads the transactions of an Account (a household book), newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: each with its day, amount in the Account's currency (money out negative), payee, category (transfer: true for money moved between the user's own Accounts) and text. Beside them the Account's currency and balance, and for each month of the range its income, spending and the sum of each category, reckoned for you. The range goes by the transaction's day.",
+      "description": "Reads the transactions of an Account (a household book), newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: each with its day, amount in the Account's currency (money out negative), payee, category by its name (transfer: true for money moved between the user's own Accounts) and text. Beside them the Account's currency and balance, and for each month of the range its income, spending and the sum of each category, reckoned for you. The range goes by the transaction's day.",
       "inputSchema": {
         "properties": {
           "from": {
@@ -471,15 +471,15 @@
       "args": {
         "id": "note:00000000000000000000000000000034"
       },
-      "output": "{\"account\":{\"balance\":\"1996.50\",\"currency\":\"EUR\",\"transactions\":3},\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:04:36.000Z\",\"codeLanguage\":null,\"description\":\"The current account\",\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000034\",\"importance\":\"normal\",\"kind\":\"account\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":\"Giro\",\"parts\":[],\"person\":null,\"photoTexts\":[],\"photos\":[],\"place\":\"area:00000000000000000000000000000003\",\"relations\":[],\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Giro\\nThe current account\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
+      "output": "{\"account\":{\"balance\":\"2004.00\",\"currency\":\"EUR\",\"transactions\":5},\"agenda\":null,\"attachments\":[],\"boxes\":[],\"captureContext\":{},\"captured\":\"2026-01-01T10:04:36.000Z\",\"codeLanguage\":null,\"description\":\"The current account\",\"frog\":null,\"frogs\":[],\"id\":\"note:00000000000000000000000000000034\",\"importance\":\"normal\",\"kind\":\"account\",\"lines\":null,\"login\":null,\"mayChange\":true,\"mergedInto\":null,\"name\":\"Giro\",\"parts\":[],\"person\":null,\"photoTexts\":[],\"photos\":[],\"place\":\"area:00000000000000000000000000000003\",\"relations\":[],\"routines\":[],\"sections\":[],\"session\":null,\"sessions\":[],\"tally\":null,\"text\":\"Giro\\nThe current account\",\"textFormat\":\"plain\",\"transcripts\":[],\"trashed\":false,\"unsorted\":false}",
       "isError": false
     },
     {
       "name": "read_note",
       "args": {
-        "id": "note:00000000000000000000000000000039"
+        "id": "note:0000000000000000000000000000003b"
       },
-      "output": "not a Note: note:00000000000000000000000000000039",
+      "output": "not a Note: note:0000000000000000000000000000003b",
       "isError": true
     },
     {
@@ -941,7 +941,7 @@
       "args": {
         "note": "note:00000000000000000000000000000034"
       },
-      "output": "{\"balance\":\"1996.50\",\"currency\":\"EUR\",\"found\":3,\"months\":[{\"categories\":[{\"category\":\"Food\",\"sum\":\"-3.50\",\"transfer\":false},{\"category\":\"Salary\",\"sum\":\"2500.00\",\"transfer\":false}],\"income\":\"2500.00\",\"month\":\"2026-01\",\"spending\":\"-3.50\"},{\"categories\":[{\"category\":null,\"sum\":\"-500.00\",\"transfer\":true}],\"income\":\"0.00\",\"month\":\"2025-12\",\"spending\":\"0.00\"}],\"transactions\":[{\"amount\":\"-3.50\",\"category\":\"Food\",\"date\":\"2026-01-02\",\"id\":\"transaction:00000000000000000000000000000037\",\"payee\":\"Bakery\",\"text\":\"Rye bread\",\"transfer\":false},{\"amount\":\"2500.00\",\"category\":\"Salary\",\"date\":\"2026-01-01\",\"id\":\"transaction:00000000000000000000000000000036\",\"payee\":\"Employer\",\"text\":null,\"transfer\":false},{\"amount\":\"-500.00\",\"category\":null,\"date\":\"2025-12-30\",\"id\":\"transaction:00000000000000000000000000000038\",\"payee\":null,\"text\":null,\"transfer\":true}]}",
+      "output": "{\"balance\":\"2004.00\",\"currency\":\"EUR\",\"found\":5,\"months\":[{\"categories\":[{\"category\":\"Food\",\"sum\":\"-3.50\",\"transfer\":false},{\"category\":\"Salary\",\"sum\":\"2500.00\",\"transfer\":false},{\"category\":\"Food\",\"sum\":\"-12.50\",\"transfer\":false},{\"category\":\"Wages\",\"sum\":\"20.00\",\"transfer\":false}],\"income\":\"2520.00\",\"month\":\"2026-01\",\"spending\":\"-16.00\"},{\"categories\":[{\"category\":null,\"sum\":\"-500.00\",\"transfer\":true}],\"income\":\"0.00\",\"month\":\"2025-12\",\"spending\":\"0.00\"}],\"transactions\":[{\"amount\":\"-12.50\",\"category\":\"Food\",\"date\":\"2026-01-02\",\"id\":\"transaction:00000000000000000000000000000039\",\"payee\":\"Market\",\"text\":null,\"transfer\":false},{\"amount\":\"-3.50\",\"category\":\"Food\",\"date\":\"2026-01-02\",\"id\":\"transaction:00000000000000000000000000000037\",\"payee\":\"Bakery\",\"text\":\"Rye bread\",\"transfer\":false},{\"amount\":\"20.00\",\"category\":\"Wages\",\"date\":\"2026-01-01\",\"id\":\"transaction:0000000000000000000000000000003a\",\"payee\":\"Bonus\",\"text\":null,\"transfer\":false},{\"amount\":\"2500.00\",\"category\":\"Salary\",\"date\":\"2026-01-01\",\"id\":\"transaction:00000000000000000000000000000036\",\"payee\":\"Employer\",\"text\":null,\"transfer\":false},{\"amount\":\"-500.00\",\"category\":null,\"date\":\"2025-12-30\",\"id\":\"transaction:00000000000000000000000000000038\",\"payee\":null,\"text\":null,\"transfer\":true}]}",
       "isError": false
     },
     {
@@ -950,7 +950,7 @@
         "note": "note:00000000000000000000000000000034",
         "from": "2026-01-01"
       },
-      "output": "{\"balance\":\"1996.50\",\"currency\":\"EUR\",\"found\":2,\"months\":[{\"categories\":[{\"category\":\"Food\",\"sum\":\"-3.50\",\"transfer\":false},{\"category\":\"Salary\",\"sum\":\"2500.00\",\"transfer\":false}],\"income\":\"2500.00\",\"month\":\"2026-01\",\"spending\":\"-3.50\"}],\"transactions\":[{\"amount\":\"-3.50\",\"category\":\"Food\",\"date\":\"2026-01-02\",\"id\":\"transaction:00000000000000000000000000000037\",\"payee\":\"Bakery\",\"text\":\"Rye bread\",\"transfer\":false},{\"amount\":\"2500.00\",\"category\":\"Salary\",\"date\":\"2026-01-01\",\"id\":\"transaction:00000000000000000000000000000036\",\"payee\":\"Employer\",\"text\":null,\"transfer\":false}]}",
+      "output": "{\"balance\":\"2004.00\",\"currency\":\"EUR\",\"found\":4,\"months\":[{\"categories\":[{\"category\":\"Food\",\"sum\":\"-3.50\",\"transfer\":false},{\"category\":\"Salary\",\"sum\":\"2500.00\",\"transfer\":false},{\"category\":\"Food\",\"sum\":\"-12.50\",\"transfer\":false},{\"category\":\"Wages\",\"sum\":\"20.00\",\"transfer\":false}],\"income\":\"2520.00\",\"month\":\"2026-01\",\"spending\":\"-16.00\"}],\"transactions\":[{\"amount\":\"-12.50\",\"category\":\"Food\",\"date\":\"2026-01-02\",\"id\":\"transaction:00000000000000000000000000000039\",\"payee\":\"Market\",\"text\":null,\"transfer\":false},{\"amount\":\"-3.50\",\"category\":\"Food\",\"date\":\"2026-01-02\",\"id\":\"transaction:00000000000000000000000000000037\",\"payee\":\"Bakery\",\"text\":\"Rye bread\",\"transfer\":false},{\"amount\":\"20.00\",\"category\":\"Wages\",\"date\":\"2026-01-01\",\"id\":\"transaction:0000000000000000000000000000003a\",\"payee\":\"Bonus\",\"text\":null,\"transfer\":false},{\"amount\":\"2500.00\",\"category\":\"Salary\",\"date\":\"2026-01-01\",\"id\":\"transaction:00000000000000000000000000000036\",\"payee\":\"Employer\",\"text\":null,\"transfer\":false}]}",
       "isError": false
     },
     {
@@ -959,15 +959,15 @@
         "note": "note:00000000000000000000000000000034",
         "until": "2025-12-31"
       },
-      "output": "{\"balance\":\"1996.50\",\"currency\":\"EUR\",\"found\":1,\"months\":[{\"categories\":[{\"category\":null,\"sum\":\"-500.00\",\"transfer\":true}],\"income\":\"0.00\",\"month\":\"2025-12\",\"spending\":\"0.00\"}],\"transactions\":[{\"amount\":\"-500.00\",\"category\":null,\"date\":\"2025-12-30\",\"id\":\"transaction:00000000000000000000000000000038\",\"payee\":null,\"text\":null,\"transfer\":true}]}",
+      "output": "{\"balance\":\"2004.00\",\"currency\":\"EUR\",\"found\":1,\"months\":[{\"categories\":[{\"category\":null,\"sum\":\"-500.00\",\"transfer\":true}],\"income\":\"0.00\",\"month\":\"2025-12\",\"spending\":\"0.00\"}],\"transactions\":[{\"amount\":\"-500.00\",\"category\":null,\"date\":\"2025-12-30\",\"id\":\"transaction:00000000000000000000000000000038\",\"payee\":null,\"text\":null,\"transfer\":true}]}",
       "isError": false
     },
     {
       "name": "read_transactions",
       "args": {
-        "note": "note:00000000000000000000000000000039"
+        "note": "note:0000000000000000000000000000003b"
       },
-      "output": "not an Account: note:00000000000000000000000000000039",
+      "output": "not an Account: note:0000000000000000000000000000003b",
       "isError": true
     },
     {

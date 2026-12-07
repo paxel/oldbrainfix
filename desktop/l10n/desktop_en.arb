@@ -1591,6 +1591,8 @@
   "@aiKindPerson": {"description": "Section of the review page: Notes made a Person, and a Person's names, birthday, phone numbers, email or postal addresses, company, job title or website set (obf-1241)."},
   "aiKindAccount": "Accounts changed",
   "@aiKindAccount": {"description": "Section of the review page: Notes made an Account (obf-1245)."},
+  "aiKindCategories": "Categories changed",
+  "@aiKindCategories": {"description": "Section of the review page: categories of transactions added or renamed and payee rules set or removed (obf-1246)."},
   "deskMakePerson": "Make it a Person",
   "@deskMakePerson": {"description": "Entry of a card's This Note ▸ Kind ▸ menu on the desktop (obf-1241): makes a plain Note a Person, its first line its name and the rest its notes."},
   "deskPeopleAreaQuestion": "An Area for your people?",

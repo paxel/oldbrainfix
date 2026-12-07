@@ -34,6 +34,7 @@ pub mod capture_choices;
 pub mod card_glance;
 pub mod card_occurrences;
 pub mod card_selection;
+pub mod category_view;
 pub mod cell_pick;
 pub mod checklist_view;
 pub mod cli;

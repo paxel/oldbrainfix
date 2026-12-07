@@ -135,6 +135,7 @@ pub fn kind_label(t: &L10n, kind: AiChangeKind) -> &'static str {
         AiChangeKind::Login => t.ai_kind_login(),
         AiChangeKind::Person => t.ai_kind_person(),
         AiChangeKind::Account => t.ai_kind_account(),
+        AiChangeKind::Categories => t.ai_kind_categories(),
         AiChangeKind::Frog => t.ai_kind_frog(),
         AiChangeKind::Routine => t.ai_kind_routine(),
         AiChangeKind::Session => t.ai_kind_session(),

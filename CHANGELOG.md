@@ -18,6 +18,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - A Person's birthday reminds you every year by an all-day Routine on the Person, moved with the birthday and deletable ([obf-1243](https://github.com/paxel/oldbrainfix/issues/575)).
 - People come in from the phone's contacts, a shared contact or a vCard file, and go out as vCard or into the phone's contacts ([obf-1242](https://github.com/paxel/oldbrainfix/issues/574)).
 - A Note can be an Account in one currency that keeps transactions and shows its balance and sums per category and month ([obf-1245](https://github.com/paxel/oldbrainfix/issues/562)).
+- Your own list of categories, starting with Food, Rent and more, can be renamed, and a payee's category fills in its next transactions ([obf-1246](https://github.com/paxel/oldbrainfix/issues/577)).
 
 ### Changed
 

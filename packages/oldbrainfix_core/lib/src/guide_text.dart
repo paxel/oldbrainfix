@@ -925,6 +925,27 @@ const guideJson = r'''
       "The Note editor shows a Note's Frog as a Frog badge with the frog: Open while it is not eaten, then Eaten today or Eaten yesterday, after which the badge goes; it shows in Simple too. A tap offers Eat now, which checks it off, while it is open, and Move to trash, which moves it to the trash as the Frog view does; its Note stays. In a Shared Area anyone with a role may eat it and a Manager may remove it. On the desktop the badge sits in the Note dialog and a click opens the same menu.",
       "On the desktop Frogs on the left, below All Notes, and View ▸ Go to ▸ Frogs open the Frog view as well; a right-click on a Frog there offers Move to trash, as the Frog badge does. The cards have no alarm clock: a Frog is made in the Note dialog with the \"+\" at the end of its badges, which offers Frog while the Note has no open Frog, with or with Frog under Add in a card's ⋮ or right-click."
      ]
+    },
+    {
+     "box": "sort-money-into-categories",
+     "lines": [
+      "## Sort money into categories (oldbrainfix://guide/lists-tallies-sessions-frogs#sort-money-into-categories)",
+      "Keep your own categories and let a payee fill in its category.",
+      "Phone:",
+      "1. Tap your Profile picture, then Settings.",
+      "2. Under Categories, rename or remove a category.",
+      "3. Tap Add category for one of your own.",
+      "4. Save a transaction with a payee and a category.",
+      "Desktop:",
+      "1. Click Edit ▸ Settings….",
+      "2. Under Categories, rename or remove a category.",
+      "3. Click Add category for one of your own.",
+      "4. Save a transaction with a payee and a category.",
+      "More details:",
+      "One list of categories serves all your Accounts and is the same on all of your own Devices. It starts with Income, Rent, Food, Transport, Health, Insurance, Leisure and Shopping. A name you type on a transaction that the list does not have joins it. Transfer is built in, for money between your own Accounts, and cannot be renamed or removed.",
+      "A renamed category shows its new name on every transaction, also older ones and those of others in a Shared Area. Removing a category keeps it on its transactions and removes its payee rules.",
+      "Saving a transaction with a payee and a category makes a payee rule: the next transaction of that payee gets that category while its category is still empty, and you can change it. A payee matches in any case and without spaces around it. Rules change no transaction already written. They are listed under Payee rules, each with Remove. The AI can read your categories but never your payee rules."
+     ]
     }
    ],
    "intro": [
@@ -3466,6 +3487,27 @@ const guideJson = r'''
       "Die Froschansicht listet die offenen Frösche, die ältesten zuerst, jeden mit seinem Kästchen, und darunter den eingeklappten Abschnitt „Erledigt“ mit den abgehakten, die neuesten zuerst, jeder mit seinem Datum („Erledigt am …“); sein Kästchen hebt das Abhaken auf. Langes Drücken bietet In den Papierkorb; der Frosch kommt in den Papierkorb, seine Notiz bleibt. Auf dem Handy fragt es nichts, und die Meldung oben, „Frosch in den Papierkorb verschoben“, holt ihn mit einem Tippen zurück, auf dem Desktop Strg+Z oder Bearbeiten ▸ Rückgängig. In einem geteilten Bereich legt ein Verwalter Frösche an und löscht sie, und jeder mit einer Rolle hakt sie ab; ein Frosch, den einer isst, ist für alle gegessen.",
       "Der Notiz-Editor zeigt den Frosch einer Notiz als Plakette Frosch mit dem Frosch: Offen, solange er nicht gegessen ist, danach Heute gegessen oder Gestern gegessen, dann verschwindet die Plakette; sie steht auch in Einfach da. Ein Tippen bietet Jetzt essen, das ihn abhakt, solange er offen ist, und In den Papierkorb, das ihn wie in der Froschansicht in den Papierkorb legt; seine Notiz bleibt. In einem geteilten Bereich darf jeder mit einer Rolle ihn essen und ein Verwalter ihn entfernen. Auf dem Desktop steht die Plakette im Notiz-Dialog, und ein Klick öffnet dasselbe Menü.",
       "Auf dem Desktop öffnen Frösche links, unter Alle Notizen, und Ansicht ▸ Gehe zu ▸ Frösche ebenfalls die Froschansicht; ein Rechtsklick auf einen Frosch dort bietet In den Papierkorb, wie die Frosch-Plakette. Die Karten haben keinen Wecker: Ein Frosch wird im Notiz-Dialog mit dem „+“ am Ende seiner Plaketten angelegt, das Frosch anbietet, solange die Notiz keinen offenen Frosch hat, oder mit Frosch unter Hinzufügen im ⋮ oder Rechtsklick einer Karte."
+     ]
+    },
+    {
+     "box": "geld-in-kategorien-sortieren",
+     "lines": [
+      "## Geld in Kategorien sortieren (oldbrainfix://guide/lists-tallies-sessions-frogs#geld-in-kategorien-sortieren)",
+      "Halte deine eigenen Kategorien und lass einen Zahlungspartner seine Kategorie ausfüllen.",
+      "Handy:",
+      "1. Tippe auf dein Profilbild, dann Einstellungen.",
+      "2. Benenne unter Kategorien eine Kategorie um oder entferne sie.",
+      "3. Tippe Kategorie hinzufügen für eine eigene.",
+      "4. Speichere eine Buchung mit Zahlungspartner und Kategorie.",
+      "Desktop:",
+      "1. Klicke Bearbeiten ▸ Einstellungen ….",
+      "2. Benenne unter Kategorien eine Kategorie um oder entferne sie.",
+      "3. Klicke Kategorie hinzufügen für eine eigene.",
+      "4. Speichere eine Buchung mit Zahlungspartner und Kategorie.",
+      "Mehr Details:",
+      "Eine Liste von Kategorien dient all deinen Konten und ist auf all deinen eigenen Geräten gleich. Sie beginnt mit Einkommen, Miete, Lebensmittel, Verkehr, Gesundheit, Versicherungen, Freizeit und Einkäufe. Ein Name, den du an einer Buchung tippst und den die Liste nicht hat, kommt dazu. Umbuchung ist eingebaut, für Geld zwischen deinen eigenen Konten, und lässt sich weder umbenennen noch entfernen.",
+      "Eine umbenannte Kategorie zeigt ihren neuen Namen an jeder Buchung, auch an älteren und an denen anderer in einem geteilten Bereich. Eine Kategorie zu entfernen lässt sie an ihren Buchungen und entfernt ihre Zahlungspartnerregeln.",
+      "Eine Buchung mit Zahlungspartner und Kategorie zu speichern macht eine Zahlungspartnerregel: Die nächste Buchung dieses Zahlungspartners bekommt diese Kategorie, solange ihre Kategorie noch leer ist, und du kannst sie ändern. Ein Zahlungspartner passt in jeder Schreibung und ohne Leerzeichen am Rand. Regeln ändern keine schon geschriebene Buchung. Sie stehen unter Zahlungspartnerregeln, jede mit Entfernen. Die KI kann deine Kategorien lesen, aber nie deine Zahlungspartnerregeln."
      ]
     }
    ],

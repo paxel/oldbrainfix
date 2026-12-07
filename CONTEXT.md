@@ -163,11 +163,11 @@ _Avoid_: link (an App link lies in the text), reference, connection, Merge (a Me
 
 **Area**:
 The top level the user files Notes under, e.g. Household, Work, Kids, Doctor. Has an optional colour and icon. Its name is unique among the Areas (obf-1220): a name typed in Add or Rename that another Area has is refused, whatever its case and the spaces at its ends, and an Area the app makes itself, such as an Import's or the one for passwords, takes the first free name, "Passwords (2)". A duplicate that arrives by sync, a Shared Area or an Import from another Device stays as it is. German: Bereich.
-_Avoid_: domain, category, folder
+_Avoid_: domain, category (a Category is a Transaction's), folder
 
 **Topic**:
 The second and last level, inside an Area, e.g. Household/Kitchen, Kids/School. Has an optional icon from the same set as an Area's, shown in its Area's colour; it has no colour of its own (obf-1156). Its name is unique among the Topics of its Area, as an Area's among the Areas (obf-1220); Topics of different Areas, and an Area and a Topic, may share a name. German: Thema.
-_Avoid_: category, subcategory, tag (a Tag is a #word of the text)
+_Avoid_: category (a Category is a Transaction's), subcategory, tag (a Tag is a #word of the text)
 
 **Favourite**:
 An Area, a Topic or a Note the user starred, so they find it at once in the place Favourites (obf-1208): on the phone at the top of the Areas list, on the desktop at the top of the sidebar, in the groups Areas, Topics and Notes. The star is the user's own, kept on their own Devices as an Override is, so in a Shared Area each person stars for themselves and nobody else sees it. Favourites lists only what is starred: the Areas in the person's own order, the Topics by their Areas, the Notes newest capture first. A Note in the trash or merged, an Area or Topic that is gone, and the Topics and Notes of a locked Area while it is closed are left out; a starred Area that is locked stays. German: Favorit.
@@ -314,6 +314,14 @@ _Avoid_: transfer as one Transaction, rebooking
 **Payee**:
 Who gets or gives the money of a Transaction, such as a shop or the employer. German: Zahlungspartner.
 _Avoid_: recipient (for money in it is the payer), counterparty
+
+**Category**:
+What a Transaction's money was for, such as Food or Rent, by which an Account's months are summed (obf-1246, ADR 0079). The person keeps one list of them for all their Accounts, a setting of the person on all of their own Devices, in Settings ▸ Categories: it starts with a starter set (Income, Rent, Food, Transport, Health, Insurance, Leisure, Shopping), each of which can be renamed or removed, and a name typed on a Transaction's form joins it. A Transaction keeps the category's value and the list its name, so a rename shows on every Transaction, everyone's in a Shared Area too; a removed one's Transactions keep it. "Transfer" is built in and not in the list. German: Kategorie.
+_Avoid_: tag (a Tag is in a Note's text), label, budget
+
+**Payee rule**:
+A payee's category, remembered when the person saves a Transaction with that payee and a category (obf-1246, ADR 0079): every later Transaction of that payee, typed or imported, gets it while its category is still empty, and the person may change it. A payee is matched trimmed and in any case. A setting of the person, listed under Settings ▸ Categories with Remove; removing a category removes its rules. Rules change no Transaction already written, and the AI never reads them. German: Zahlungspartnerregel.
+_Avoid_: auto-category, filter, mapping
 
 ### Checklists and Shopping Lists
 

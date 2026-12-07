@@ -29,15 +29,33 @@ String accountAmount(int minor, String? currency, String decimal) {
 String accountSigned(int minor, String? currency, String decimal) =>
     '${minor > 0 ? '+' : ''}${accountAmount(minor, currency, decimal)}';
 
-/// The stored [category] of a Transaction in words: "Transfer" for the
-/// built-in one in the app's language, "No category" for none, else as
-/// typed; never the stored key.
-String accountCategoryName(AppLocalizations t, String? category) =>
-    switch (category) {
-      null || '' => t.accountNoCategory,
-      AccountKeys.transferCategory => t.accountTransfer,
-      final typed => typed,
-    };
+/// The app's word for each built-in category value, "Transfer" and the
+/// starter set (obf-1246, ADR 0079): the `shown` the cores' categories
+/// take.
+Map<String, String> categoryWords(AppLocalizations t) => {
+  AccountKeys.transferCategory: t.accountTransfer,
+  AccountCategoryKeys.income: t.categoryIncome,
+  AccountCategoryKeys.rent: t.categoryRent,
+  AccountCategoryKeys.food: t.categoryFood,
+  AccountCategoryKeys.transport: t.categoryTransport,
+  AccountCategoryKeys.health: t.categoryHealth,
+  AccountCategoryKeys.insurance: t.categoryInsurance,
+  AccountCategoryKeys.leisure: t.categoryLeisure,
+  AccountCategoryKeys.shopping: t.categoryShopping,
+};
+
+/// The stored [category] of a Transaction in words: "No category" for
+/// none, else its name shown by the person's list [categories] (obf-1246):
+/// the name they gave it, the app's word for a built-in one, else the
+/// value as typed; never a stored key.
+String accountCategoryName(
+  AppLocalizations t,
+  AccountCategories categories,
+  String? category,
+) => switch (category) {
+  null || '' => t.accountNoCategory,
+  final value => categories.nameOf(value, shown: categoryWords(t)),
+};
 
 /// What a compact card says of the Account [account] under its name
 /// (obf-1245): its balance with its currency code.
@@ -201,6 +219,7 @@ class CardAccount extends StatefulWidget {
 
 class _CardAccountState extends State<CardAccount> {
   late final _accounts = AccountNotes(widget.notes.store);
+  late final _categories = AccountCategories(widget.notes.store);
   AccountNote? _account;
   var _mayAdd = false;
   var _balance = 0;
@@ -210,6 +229,10 @@ class _CardAccountState extends State<CardAccount> {
   /// them is removed.
   Map<String, bool> _changes = const {};
   List<AccountMonth> _months = const [];
+
+  /// The name shown for each category of the Transactions, by its value
+  /// (obf-1246), read with them.
+  Map<String, String> _names = const {};
 
   /// The balances of the Accounts shown, per currency, while more than
   /// one shows; on the page only.
@@ -229,7 +252,11 @@ class _CardAccountState extends State<CardAccount> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final lock = LockScope.of(context);
-    if (_read && lock == _lock) return;
+    if (_read && lock == _lock) {
+      // The app's words for the built-in categories may have changed.
+      _name();
+      return;
+    }
     _read = true;
     _lock = lock;
     _load();
@@ -255,6 +282,20 @@ class _CardAccountState extends State<CardAccount> {
     _months = AccountNotes.monthsOf(_transactions);
     _changes = {for (final t in _transactions) t.id: _store.mayChange(t.id)};
     _totals = widget.page ? _allAccounts() : const [];
+    _name();
+  }
+
+  /// Reads the name shown for each category of [_transactions].
+  void _name() {
+    final t = context.t;
+    _names = {
+      for (final transaction in _transactions)
+        ?transaction.category: accountCategoryName(
+          t,
+          _categories,
+          transaction.category,
+        ),
+    };
   }
 
   /// The balances per currency of the Accounts in the lists but those of
@@ -365,7 +406,7 @@ class _CardAccountState extends State<CardAccount> {
         transaction.payee ??
         (transaction.category == null
             ? null
-            : accountCategoryName(t, transaction.category));
+            : _names[transaction.category] ?? t.accountNoCategory);
     final day = date.format(transaction.date.wall);
     // The day under who was paid, or in its place without one.
     final lines = [if (what != null) day, ?transaction.text];
@@ -420,7 +461,8 @@ class _CardAccountState extends State<CardAccount> {
           padding: const EdgeInsetsDirectional.only(start: 16),
           child: _sum(
             'account-category-${month.month}-$category',
-            accountCategoryName(t, category),
+            // None is the empty one.
+            _names[category] ?? t.accountNoCategory,
             amount(sum),
           ),
         ),

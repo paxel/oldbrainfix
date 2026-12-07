@@ -38,6 +38,7 @@ const _new100 = {
 /// The tips of 1.1.0's new things: never in [before070] either.
 const _new110 = {
   'calendar': ['calendar-agenda'],
+  'settings': ['settings-categories'],
   'editor': [
     'editor-show-formatted',
     'editor-rich-paste',

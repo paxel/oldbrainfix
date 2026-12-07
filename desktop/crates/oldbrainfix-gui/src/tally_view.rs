@@ -893,11 +893,19 @@ impl TallyForm {
         matches!(self, TallyForm::Field(form) if form.capturing)
     }
 
-    pub fn show(&mut self, ui: &mut Ui, t: &L10n, tones: Tones) -> Option<FormIntent> {
+    /// The page; `store` answers what a Transaction's form looks up as
+    /// it is typed (obf-1246).
+    pub fn show(
+        &mut self,
+        ui: &mut Ui,
+        t: &L10n,
+        tones: Tones,
+        store: &Store,
+    ) -> Option<FormIntent> {
         match self {
             TallyForm::Field(form) => form.show(ui, t, tones),
             TallyForm::Entry(form) => form.show(ui, t, tones),
-            TallyForm::Transaction(form) => form.show(ui, t, tones),
+            TallyForm::Transaction(form) => form.show(ui, t, tones, store),
         }
     }
 }

@@ -14371,6 +14371,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Written to the phone\'s contacts.'**
   String get contactsWrittenDone;
+
+  /// A built-in category of the starter set (obf-1246): money coming in, such as a salary.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get categoryIncome;
+
+  /// A built-in category of the starter set (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Rent'**
+  String get categoryRent;
+
+  /// A built-in category of the starter set (obf-1246): food and groceries.
+  ///
+  /// In en, this message translates to:
+  /// **'Food'**
+  String get categoryFood;
+
+  /// A built-in category of the starter set (obf-1246): travel, fuel, tickets.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get categoryTransport;
+
+  /// A built-in category of the starter set (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get categoryHealth;
+
+  /// A built-in category of the starter set (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Insurance'**
+  String get categoryInsurance;
+
+  /// A built-in category of the starter set (obf-1246): hobbies and going out.
+  ///
+  /// In en, this message translates to:
+  /// **'Leisure'**
+  String get categoryLeisure;
+
+  /// A built-in category of the starter set (obf-1246): things bought other than food.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping'**
+  String get categoryShopping;
+
+  /// Section title in Settings for the person's categories of Transactions and their payee rules (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get settingsCategories;
+
+  /// The line on top of Settings ▸ Categories (obf-1246). At most two sentences.
+  ///
+  /// In en, this message translates to:
+  /// **'The categories your transactions are summed by, the same on all your Devices. A new name shows on every transaction of the category.'**
+  String get categoriesHint;
+
+  /// The row under the categories in Settings ▸ Categories, and the title of the dialog it opens (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Add category'**
+  String get categoryAdd;
+
+  /// The title of the dialog that renames a category in Settings ▸ Categories (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Rename category'**
+  String get categoryRenameTitle;
+
+  /// Under Transfer in Settings ▸ Categories (obf-1246): it is built in and can be neither renamed nor removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Built in: money between your own accounts'**
+  String get categoryTransferBuiltIn;
+
+  /// Under the name field of Add category or Rename category when the name is taken, Transfer included (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Another category already has this name.'**
+  String get categoryNameTaken;
+
+  /// Under the name field of Add category or Rename category when the name starts with the prefix of the built-in values (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'A name can\'t start with “oldbrainfix.”.'**
+  String get categoryNameReserved;
+
+  /// The question before a category is removed in Settings ▸ Categories (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String categoryRemoveTitle(String name);
+
+  /// The body of the question before a category is removed (obf-1246): two short sentences.
+  ///
+  /// In en, this message translates to:
+  /// **'Its transactions keep it. Its payee rules are removed.'**
+  String get categoryRemoveText;
+
+  /// The heading of the payee rules under the categories in Settings ▸ Categories (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Payee rules'**
+  String get payeeRulesHeading;
+
+  /// The line above the payee rules in Settings ▸ Categories (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'When you save a transaction with a payee and a category, every later transaction of that payee gets that category.'**
+  String get payeeRulesHint;
+
+  /// In Settings ▸ Categories while there is no payee rule (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'No payee rules yet.'**
+  String get payeeRulesNone;
+
+  /// Announced at the top after Remove on a payee rule, with Undo (obf-1246).
+  ///
+  /// In en, this message translates to:
+  /// **'Payee rule removed'**
+  String get payeeRuleRemoved;
+
+  /// A Spotlight (obf-1043) on Add category in Settings ▸ Categories (obf-1246). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename, add or remove the categories of your transactions; payee rules fill them in.'**
+  String get spotSettingsCategories;
 }
 
 class _AppLocalizationsDelegate

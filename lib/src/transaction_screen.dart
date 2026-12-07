@@ -37,8 +37,10 @@ Future<bool> _open(BuildContext context, Widget screen) async =>
 /// One Transaction of an Account on a full-screen page, Save in the top
 /// bar (obf-1245, ADR 0078): the day it counts for, today for a new one;
 /// Spent or Received, Spent first; the amount in the Account's currency,
-/// typed without a sign; the payee; the category, typed or "Transfer";
-/// and one line of text. One that exists has Delete in the bar, which
+/// typed without a sign; the payee; the category, typed or picked from
+/// the person's list and "Transfer", filled from the payee's rule while
+/// it is empty (obf-1246, ADR 0079); and one line of text. Save
+/// remembers the category for the payee. One that exists has Delete in the bar, which
 /// removes it without asking; the announcement at the top undoes it.
 /// Leaving by Back saves a change as Save does (#275); one that can't be
 /// saved, an amount that is none, asks once whether to discard it. Left
@@ -63,6 +65,7 @@ class TransactionScreen extends StatefulWidget {
 
 class _TransactionScreenState extends State<TransactionScreen> {
   late final _accounts = AccountNotes(widget.notes.store);
+  late final _categories = AccountCategories(widget.notes.store);
   late final String? _currency = _accounts.byNote(widget.noteId)?.currency;
   late final AccountTransaction? _transaction = switch (widget.transactionId) {
     final id? => _accounts.transactionById(id),
@@ -87,11 +90,18 @@ class _TransactionScreenState extends State<TransactionScreen> {
   final _amountFocus = FocusNode();
   var _amountAsOpened = '';
   late final _payee = TextEditingController(text: _transaction?.payee ?? '');
-  late final _category = TextEditingController(
-    text: (_transaction?.isTransfer ?? false)
-        ? ''
-        : _transaction?.category ?? '',
-  );
+  final _category = TextEditingController();
+
+  /// The category as the page opened, by the name shown for its value.
+  var _categoryAsOpened = '';
+
+  /// The person's categories offered to pick, by value with the name
+  /// shown, read as the page opens.
+  List<(String, String)> _offered = const [];
+
+  /// Whether the category shown was filled in by the payee's rule and
+  /// left so: a payee typed on changes it again.
+  var _byRule = false;
   late final _text = TextEditingController(text: _transaction?.text ?? '');
 
   /// Whether the amount typed is none, said under it after a Save.
@@ -112,8 +122,21 @@ class _TransactionScreenState extends State<TransactionScreen> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
+    final words = categoryWords(context.t);
+    _offered = [
+      for (final category in _categories.categories())
+        (category.value, _categories.nameOf(category.value, shown: words)),
+    ];
     final transaction = _transaction;
     if (transaction == null) return;
+    _categoryAsOpened = switch (transaction.category) {
+      final value? when !transaction.isTransfer => _categories.nameOf(
+        value,
+        shown: words,
+      ),
+      _ => '',
+    };
+    _category.text = _categoryAsOpened;
     // Shown without its sign: Spent or Received holds it.
     _amountAsOpened = AccountNotes.formatAmount(
       transaction.amount.abs(),
@@ -163,11 +186,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
       _transfer != _transferAsOpened ||
       _amount.text.trim() != _amountAsOpened ||
       _line(_payee) != (_transaction?.payee ?? '') ||
-      (!_transfer &&
-          _line(_category) !=
-              ((_transaction?.isTransfer ?? false)
-                  ? ''
-                  : _transaction?.category ?? '')) ||
+      (!_transfer && _line(_category) != _categoryAsOpened) ||
       _line(_text) != (_transaction?.text ?? '');
 
   bool _valid() => _changes && _parsed() != null;
@@ -179,33 +198,88 @@ class _TransactionScreenState extends State<TransactionScreen> {
       showField(_amountFocus);
       return;
     }
-    final category = _transfer
-        ? AccountKeys.transferCategory
-        : _line(_category);
+    final words = categoryWords(context.t);
     final transaction = _transaction;
+    // The category as typed, and the value the Transaction keeps: one
+    // left as it opened keeps its value, as a removed category's name
+    // would read as a new one.
+    final String typed;
+    final String? category;
+    if (_transfer) {
+      typed = category = AccountKeys.transferCategory;
+    } else if (!_transferAsOpened && _line(_category) == _categoryAsOpened) {
+      category = transaction?.category;
+      typed = category ?? '';
+    } else {
+      typed = _line(_category);
+      category = _categories.categoryValue(typed, shown: words);
+    }
+    final payee = _line(_payee);
+    // Save remembers the category for the payee, with the Transaction.
+    void remember() => _categories.rememberCategory(
+      payee: payee,
+      category: typed,
+      shown: words,
+    );
+    final store = widget.notes.store;
     if (transaction == null) {
       if (_accounts.mayAddTo(widget.noteId)) {
-        _accounts.add(
-          widget.noteId,
+        store.batch(() {
+          _accounts.add(
+            widget.noteId,
+            date: _day,
+            amount: amount,
+            payee: payee,
+            category: category,
+            text: _line(_text),
+          );
+          remember();
+        });
+      }
+    } else if (_accounts.mayChangeTransaction(transaction.id)) {
+      store.batch(() {
+        _accounts.editTransaction(
+          transaction.id,
           date: _day,
           amount: amount,
-          payee: _line(_payee),
+          payee: payee,
           category: category,
           text: _line(_text),
         );
-      }
-    } else if (_accounts.mayChangeTransaction(transaction.id)) {
-      _accounts.editTransaction(
-        transaction.id,
-        date: _day,
-        amount: amount,
-        payee: _line(_payee),
-        category: category,
-        text: _line(_text),
-      );
+        remember();
+      });
     }
     Navigator.of(context).pop(true);
   }
+
+  /// A payee typed while the category is empty, or still what a rule
+  /// filled in, fills in the payee's rule (obf-1246); one without a rule
+  /// takes a rule's category back out.
+  void _payeeTyped(String _) {
+    if (!_byRule && (_transfer || _line(_category).isNotEmpty)) return;
+    final value = _categories.categoryForPayee(_line(_payee));
+    if (value == null && !_byRule) return;
+    final words = categoryWords(context.t);
+    setState(() {
+      _byRule = value != null;
+      _transfer = value == AccountKeys.transferCategory;
+      _category.text = value == null || _transfer
+          ? ''
+          : _categories.nameOf(value, shown: words);
+    });
+  }
+
+  /// A category picked from the list, or taken back by a second tap.
+  void _pick(String name, bool on) => setState(() {
+    _transfer = false;
+    _byRule = false;
+    _category.text = on ? name : '';
+  });
+
+  /// Whether the category typed reads as [name], as the cores compare
+  /// names.
+  bool _shows(String name) =>
+      !_transfer && _line(_category).toLowerCase() == name.toLowerCase();
 
   /// Removes the Transaction without asking and closes; the announcement
   /// at the top undoes it (#268).
@@ -317,6 +391,7 @@ class _TransactionScreenState extends State<TransactionScreen> {
                   key: const ValueKey('transaction-payee'),
                   controller: _payee,
                   readOnly: !_changes,
+                  onChanged: _payeeTyped,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(labelText: t.accountPayee),
                 ),
@@ -330,18 +405,39 @@ class _TransactionScreenState extends State<TransactionScreen> {
                       controller: _category,
                       readOnly: !_changes,
                       enabled: !_transfer,
+                      onChanged: (_) => setState(() => _byRule = false),
                       textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(labelText: t.accountCategory),
                     ),
                     const SizedBox(height: 8),
-                    // The built-in category, the same in every language.
-                    ChoiceChip(
-                      key: const ValueKey('transaction-transfer'),
-                      label: Text(t.accountTransfer),
-                      selected: _transfer,
-                      onSelected: _changes
-                          ? (on) => setState(() => _transfer = on)
-                          : null,
+                    // The person's list to pick from, any name still
+                    // typed, and the built-in "Transfer", the same in
+                    // every language.
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final (value, name) in _offered)
+                          ChoiceChip(
+                            key: ValueKey('transaction-category-$value'),
+                            label: Text(name),
+                            selected: _shows(name),
+                            onSelected: _changes
+                                ? (on) => _pick(name, on)
+                                : null,
+                          ),
+                        ChoiceChip(
+                          key: const ValueKey('transaction-transfer'),
+                          label: Text(t.accountTransfer),
+                          selected: _transfer,
+                          onSelected: _changes
+                              ? (on) => setState(() {
+                                  _transfer = on;
+                                  _byRule = false;
+                                })
+                              : null,
+                        ),
+                      ],
                     ),
                   ],
                 ),

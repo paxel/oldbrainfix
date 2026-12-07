@@ -17,6 +17,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Der Geburtstag einer Person erinnert jedes Jahr mit einer ganztägigen Routine an der Person, die mit dem Geburtstag mitzieht und sich löschen lässt. ([obf-1243](https://github.com/paxel/oldbrainfix/issues/575))
 - Personen kommen aus den Kontakten des Telefons, einem geteilten Kontakt oder einer vCard-Datei und gehen als vCard oder in die Kontakte hinaus. ([obf-1242](https://github.com/paxel/oldbrainfix/issues/574))
 - Eine Notiz kann ein Konto in einer Währung sein, das Buchungen hält und Kontostand und Summen je Kategorie und Monat zeigt. ([obf-1245](https://github.com/paxel/oldbrainfix/issues/562))
+- Deine eigene Liste von Kategorien, beginnend mit Lebensmittel, Miete und mehr, lässt sich umbenennen, und die Kategorie eines Zahlungspartners füllt seine nächsten Buchungen. ([obf-1246](https://github.com/paxel/oldbrainfix/issues/577))
 
 ### Geändert
 

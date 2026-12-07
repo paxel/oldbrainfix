@@ -411,6 +411,12 @@ pub const MANIFEST: &[Screen] = &[
                 anchor: "settings-tips-switch",
                 text: L10n::spot_settings_tips_switch,
             },
+            // tip for obf-1246: on "Add category", that the categories of transactions are renamed, added or removed here and payee rules fill them in.
+            Tip {
+                id: "settings-categories",
+                anchor: "settings-categories",
+                text: L10n::spot_settings_categories,
+            },
         ],
     },
     Screen {

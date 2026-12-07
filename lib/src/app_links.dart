@@ -271,6 +271,7 @@ List<(String, String)> settingsSections(BuildContext context) {
     ('typing', t.settingsTyping),
     ('history', t.settingsHistory),
     ('features', t.features),
+    ('categories', t.settingsCategories),
   ];
 }
 

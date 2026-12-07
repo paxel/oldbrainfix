@@ -5,7 +5,12 @@
 //! its form, Ctrl+Z bringing it back; the balance and the months show
 //! with the decimal sign of the app's language; "All accounts" adds the
 //! balances per currency while more than one Account is listed; a
-//! compact card says the balance; an Account has no Merge into….
+//! compact card says the balance; an Account has no Merge into…. The
+//! person's categories (obf-1246): the form offers them, fills one in
+//! from the payee's rule and remembers it on Save; Settings ▸ Categories
+//! adds, renames, refuses a name taken, removes a category after asking
+//! once and a payee rule at once, Ctrl+Z bringing the rule back; the
+//! months show a category by its new name.
 
 use oldbrainfix_gui::app::open_note_groups;
 use std::sync::Arc;
@@ -15,10 +20,13 @@ use chrono::{DateTime, Duration, Utc};
 use egui::Modifiers;
 use egui::accesskit::Role;
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
+use oldbrainfix_core::account_categories::{self, AccountCategories, ShownWords};
 use oldbrainfix_core::account_notes::{AccountNotes, keys};
 use oldbrainfix_core::{Day, Notes, OwnProfile, Places, SigningKey, Store};
-use oldbrainfix_gui::{App, Selection};
+use oldbrainfix_gui::account_view::category_words;
+use oldbrainfix_gui::l10n::L10n;
+use oldbrainfix_gui::{App, Page, Selection};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -228,7 +236,12 @@ fn a_transaction_is_added_edited_deleted_and_brought_back() -> TestResult {
     assert_eq!(first.amount, -1250);
     assert_eq!(first.date, day("2026-03-02")?);
     assert_eq!(first.payee.as_deref(), Some("Bakery"));
-    assert_eq!(first.category.as_deref(), Some("Food"));
+    // The starter "Food" typed: its value, the same in every language
+    // (obf-1246).
+    assert_eq!(
+        first.category.as_deref(),
+        Some(account_categories::keys::FOOD)
+    );
     assert_eq!(first.text.as_deref(), Some("Rolls"));
     assert!(!shows(&harness, "New transaction"));
     assert!(shows(&harness, "Balance -12.50 EUR"));
@@ -412,5 +425,312 @@ fn an_account_has_no_merge_into_and_its_card_makes_it_no_other_kind() -> TestRes
     ] {
         assert!(!shows(&harness, offer), "{offer}");
     }
+    Ok(())
+}
+
+/// The values of the person's list, in its order.
+fn values(store: &Store) -> Result<Vec<String>, Box<dyn std::error::Error>> {
+    Ok(AccountCategories::new(store)
+        .categories()?
+        .into_iter()
+        .map(|c| c.value)
+        .collect())
+}
+
+/// The English words of the built-in categories.
+fn english() -> ShownWords {
+    category_words(&L10n::new("en"))
+}
+
+#[test]
+fn the_form_fills_the_category_from_the_payee_rule_and_save_remembers_it() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = account(&store, "Wallet", "EUR")?;
+    let accounts = AccountNotes::new(&store);
+    let categories = AccountCategories::new(&store);
+    categories.set_payee_rule("Bakery", Some(account_categories::keys::FOOD))?;
+    let mut harness = dialog(&store, &elsewhere, &id);
+    click(&mut harness, "Add transaction")?;
+    // The list and "Transfer" offered to pick.
+    for name in ["Income", "Rent", "Food", "Shopping", "Transfer"] {
+        assert!(shows(&harness, name), "{name}");
+    }
+    // A payee with a rule fills the empty category, in any case.
+    type_into(&mut harness, "Payee", "BAKERY ")?;
+    assert_eq!(value_of(&harness, "Category").as_deref(), Some("Food"));
+    // A payee typed on without one takes the rule's category back out.
+    type_into(&mut harness, "Payee", "Kiosk")?;
+    assert_eq!(value_of(&harness, "Category").as_deref(), Some(""));
+    type_into(&mut harness, "Payee", "Bakery")?;
+    assert_eq!(value_of(&harness, "Category").as_deref(), Some("Food"));
+    // A category typed stays, whatever payee is typed on.
+    type_into(&mut harness, "Category", "Treats")?;
+    type_into(&mut harness, "Payee", "Kiosk")?;
+    type_into(&mut harness, "Payee", "Bakery")?;
+    assert_eq!(value_of(&harness, "Category").as_deref(), Some("Treats"));
+    type_into(&mut harness, "Amount", "3")?;
+    click(&mut harness, "Save")?;
+    // Saved as typed, added to the list's end and remembered for the
+    // payee, in one batch.
+    let saved = accounts.transactions(&id)?;
+    assert_eq!(saved[0].category.as_deref(), Some("Treats"));
+    assert_eq!(values(&store)?.last().map(String::as_str), Some("Treats"));
+    assert_eq!(
+        categories.category_for_payee("bakery")?.as_deref(),
+        Some("Treats")
+    );
+
+    // A category picked from the list: its value.
+    click(&mut harness, "Add transaction")?;
+    type_into(&mut harness, "Amount", "800")?;
+    type_into(&mut harness, "Payee", "Landlord")?;
+    click(&mut harness, "Rent")?;
+    assert_eq!(value_of(&harness, "Category").as_deref(), Some("Rent"));
+    click(&mut harness, "Save")?;
+    let rent = accounts.transactions(&id)?;
+    let rent = rent
+        .iter()
+        .find(|t| t.payee.as_deref() == Some("Landlord"))
+        .ok_or("the rent")?;
+    assert_eq!(
+        rent.category.as_deref(),
+        Some(account_categories::keys::RENT)
+    );
+    assert_eq!(
+        categories.category_for_payee("landlord")?.as_deref(),
+        Some(account_categories::keys::RENT)
+    );
+    Ok(())
+}
+
+#[test]
+fn an_untouched_category_keeps_its_value_on_save() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = account(&store, "Wallet", "EUR")?;
+    let accounts = AccountNotes::new(&store);
+    let day = day("2026-03-02")?;
+    let health = account_categories::keys::HEALTH;
+    accounts.add(&id, day, -2_000, Some("Pharmacy"), Some(health), None)?;
+    // Removed from the list, it still shows by the app's word.
+    AccountCategories::new(&store).remove_category(health)?;
+    let mut harness = dialog(&store, &elsewhere, &id);
+    click_holding(&mut harness, "Pharmacy")?;
+    assert_eq!(value_of(&harness, "Category").as_deref(), Some("Health"));
+    type_into(&mut harness, "Amount", "25")?;
+    click(&mut harness, "Save")?;
+    let saved = accounts.transactions(&id)?;
+    assert_eq!(saved[0].amount, -2_500);
+    assert_eq!(saved[0].category.as_deref(), Some(health));
+    Ok(())
+}
+
+/// The Settings over the Agenda, in `language`.
+fn settings_in(store: &Arc<Store>, language: &str) -> Harness<'static, App> {
+    let mut harness = window_in(store, language, Selection::Agenda);
+    harness.state_mut().open(Page::Settings);
+    harness.run();
+    harness
+}
+
+/// Whether the button `label` is enabled.
+fn enabled(harness: &Harness<'_, App>, label: &str) -> Result<bool, Box<dyn std::error::Error>> {
+    Ok(!harness
+        .query_all_by_role_and_label(Role::Button, label)
+        .last()
+        .ok_or(format!("{label:?}"))?
+        .accesskit_node()
+        .is_disabled())
+}
+
+#[test]
+fn settings_add_rename_and_remove_categories() -> TestResult {
+    let (store, _) = store()?;
+    let food = account_categories::keys::FOOD;
+    let mut harness = settings_in(&store, "en");
+    assert!(shows(&harness, "Categories"));
+    assert!(shows(&harness, "Built in: money between your own accounts"));
+    assert!(shows(&harness, "No payee rules yet."));
+
+    // A name taken, in any case, or reserved is refused under the field.
+    click(&mut harness, "Add category")?;
+    type_into(&mut harness, "Add category", "food")?;
+    assert!(shows(&harness, "Another category already has this name."));
+    assert!(!enabled(&harness, "Add")?);
+    type_into(&mut harness, "Add category", "transfer")?;
+    assert!(shows(&harness, "Another category already has this name."));
+    type_into(&mut harness, "Add category", "oldbrainfix.pets")?;
+    assert!(shows(&harness, "A name can't start with “oldbrainfix.”."));
+    type_into(&mut harness, "Add category", "Pets")?;
+    assert!(!shows(&harness, "Another category already has this name."));
+    click(&mut harness, "Add")?;
+    assert_eq!(values(&store)?.last().map(String::as_str), Some("Pets"));
+    assert!(shows(&harness, "Pets"));
+
+    // Rename: the value stays, the name shows.
+    click(&mut harness, "Rename: Food")?;
+    assert_eq!(
+        value_of(&harness, "Rename category").as_deref(),
+        Some("Food")
+    );
+    type_into(&mut harness, "Rename category", "pets")?;
+    assert!(shows(&harness, "Another category already has this name."));
+    type_into(&mut harness, "Rename category", "Groceries")?;
+    click(&mut harness, "Rename")?;
+    let categories = AccountCategories::new(&store);
+    assert_eq!(categories.name_of(food, &english())?, "Groceries");
+    assert!(values(&store)?.contains(&food.to_string()));
+    assert!(shows(&harness, "Groceries"));
+
+    // Remove asks once, Cancel keeping it; it takes its payee rules.
+    categories.set_payee_rule("Landlord", Some(account_categories::keys::RENT))?;
+    click(&mut harness, "Remove: Rent")?;
+    assert!(shows(&harness, "Remove Rent?"));
+    click(&mut harness, "Cancel")?;
+    assert!(values(&store)?.contains(&account_categories::keys::RENT.to_string()));
+    click(&mut harness, "Remove: Rent")?;
+    click(&mut harness, "Remove")?;
+    assert!(!values(&store)?.contains(&account_categories::keys::RENT.to_string()));
+    assert_eq!(categories.category_for_payee("landlord")?, None);
+    assert!(!shows(&harness, "Rent"));
+    Ok(())
+}
+
+#[test]
+fn settings_remove_a_payee_rule_and_ctrl_z_brings_it_back() -> TestResult {
+    let (store, _) = store()?;
+    let categories = AccountCategories::new(&store);
+    categories.add_category("Pets", &english())?;
+    categories.remember_category(Some("Vet Miller"), Some("Pets"), &english())?;
+    let mut harness = settings_in(&store, "en");
+    assert!(shows(&harness, "Payee rules"));
+    assert!(shows(&harness, "vet miller"));
+    click(&mut harness, "Remove: vet miller")?;
+    assert_eq!(categories.category_for_payee("Vet Miller")?, None);
+    assert!(shows(&harness, "No payee rules yet."));
+    // At once, no question; the Settings stay.
+    assert_eq!(harness.state().page(), Some(Page::Settings));
+    harness.key_press_modifiers(Modifiers::COMMAND, egui::Key::Z);
+    harness.run();
+    assert_eq!(
+        categories.category_for_payee("Vet Miller")?.as_deref(),
+        Some("Pets")
+    );
+    assert!(shows(&harness, "vet miller"));
+    assert_eq!(harness.state().page(), Some(Page::Settings));
+
+    // A rule removed, then its category: Ctrl+Z brings no rule back for
+    // a category the person no longer has.
+    click(&mut harness, "Remove: vet miller")?;
+    click(&mut harness, "Remove: Pets")?;
+    click(&mut harness, "Remove")?;
+    harness.key_press_modifiers(Modifiers::COMMAND, egui::Key::Z);
+    harness.run();
+    assert_eq!(categories.category_for_payee("Vet Miller")?, None);
+    Ok(())
+}
+
+#[test]
+fn the_months_show_a_renamed_category_by_its_new_name() -> TestResult {
+    let (store, elsewhere) = store()?;
+    let id = account(&store, "Wallet", "EUR")?;
+    let accounts = AccountNotes::new(&store);
+    let food = account_categories::keys::FOOD;
+    accounts.add(
+        &id,
+        day("2026-03-02")?,
+        -1_250,
+        Some("Bakery"),
+        Some(food),
+        None,
+    )?;
+    let harness = dialog(&store, &elsewhere, &id);
+    assert!(shows(&harness, "Food"));
+    AccountCategories::new(&store).rename_category(food, "Groceries", &english())?;
+    let harness = dialog(&store, &elsewhere, &id);
+    assert!(shows(&harness, "Groceries"));
+    assert!(!shows(&harness, "Food"));
+    // A starter not renamed in the app's language.
+    accounts.add(
+        &id,
+        day("2026-03-02")?,
+        -300,
+        None,
+        Some(account_categories::keys::TRANSPORT),
+        None,
+    )?;
+    let harness = dialog_in(&store, "de", &elsewhere, &id);
+    assert!(shows(&harness, "Verkehr"));
+    assert!(shows(&harness, "Groceries"));
+    Ok(())
+}
+
+/// The guide's scene (obf-1246), as `guide_frames` seeds it: Food
+/// renamed, four starters removed, Pets added and a payee rule for it.
+#[test]
+fn the_guide_scene_shows_the_list_and_the_rule_in_german() -> TestResult {
+    let (store, _) = store()?;
+    let words = category_words(&L10n::new("de"));
+    let categories = AccountCategories::new(&store);
+    categories.rename_category(
+        account_categories::keys::FOOD,
+        "Lebensmittel und Drogerie",
+        &words,
+    )?;
+    for value in [
+        account_categories::keys::HEALTH,
+        account_categories::keys::INSURANCE,
+        account_categories::keys::LEISURE,
+        account_categories::keys::SHOPPING,
+    ] {
+        categories.remove_category(value)?;
+    }
+    categories.add_category("Haustiere", &words)?;
+    categories.remember_category(Some("Tierarzt Müller"), Some("Haustiere"), &words)?;
+    // At the guide frame's size, scrolled as its scene scrolls: the rule
+    // and the renamed category both on the screen.
+    let mut app = App::new(store.clone(), "de");
+    app.select(Selection::Agenda);
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1280.0, 800.0))
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        );
+    harness.run();
+    harness.state_mut().open(Page::Settings);
+    harness.run();
+    harness
+        .get_all_by_label("tierarzt müller")
+        .next()
+        .ok_or("the payee rule")?
+        .scroll_to_me();
+    harness.run();
+    for seen in ["tierarzt müller", "Lebensmittel und Drogerie"] {
+        let at = harness
+            .query_all_by_label(seen)
+            .last()
+            .ok_or(seen.to_string())?
+            .rect();
+        assert!(at.top() >= 0.0 && at.bottom() <= 800.0, "{seen}: {at:?}");
+    }
+    for said in [
+        "Kategorien",
+        "Einkommen",
+        "Miete",
+        "Lebensmittel und Drogerie",
+        "Verkehr",
+        "Haustiere",
+        "Umbuchung",
+        "Kategorie hinzufügen",
+        "Zahlungspartnerregeln",
+        "tierarzt müller",
+    ] {
+        assert!(shows(&harness, said), "{said}");
+    }
+    assert!(!shows(&harness, "Gesundheit"));
     Ok(())
 }

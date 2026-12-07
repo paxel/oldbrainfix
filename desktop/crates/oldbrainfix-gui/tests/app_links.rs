@@ -317,3 +317,29 @@ fn a_settings_section_link_scrolls_its_section_into_view() -> TestResult {
     );
     Ok(())
 }
+
+#[test]
+fn a_categories_link_scrolls_settings_categories_into_view() -> TestResult {
+    let store = Arc::new(device()?);
+    let note = Notes::new(&store).capture_as(
+        "[categories](oldbrainfix://settings/categories)",
+        MARKDOWN,
+        None,
+        None,
+    )?;
+    // Short, so Categories lie below the Settings' first view (obf-1246).
+    let mut harness = window_of(&store, &note.id, 700.0);
+    follow(&mut harness, "categories")?;
+    harness.run();
+    assert_eq!(harness.state().page(), Some(Page::Settings));
+    let heading = harness
+        .query_all_by_label("Categories")
+        .last()
+        .ok_or("the Categories heading")?
+        .rect();
+    assert!(
+        heading.top() >= 0.0 && heading.bottom() <= 700.0,
+        "the Categories heading on the screen: {heading:?}"
+    );
+    Ok(())
+}

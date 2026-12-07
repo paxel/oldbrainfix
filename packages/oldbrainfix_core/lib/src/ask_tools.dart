@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'account_categories.dart';
 import 'account_notes.dart';
 import 'ask_guide.dart';
 import 'axt.dart';
@@ -312,7 +313,7 @@ const _transactionsMax = 200;
 /// What `read_transactions` does, as the desktop core's AI port says it
 /// too (obf-1245, ADR 0078).
 const _transactionsDescription =
-    "Reads the transactions of an Account (a household book), newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: each with its day, amount in the Account's currency (money out negative), payee, category (transfer: true for money moved between the user's own Accounts) and text. Beside them the Account's currency and balance, and for each month of the range its income, spending and the sum of each category, reckoned for you. The range goes by the transaction's day.";
+    "Reads the transactions of an Account (a household book), newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: each with its day, amount in the Account's currency (money out negative), payee, category by its name (transfer: true for money moved between the user's own Accounts) and text. Beside them the Account's currency and balance, and for each month of the range its income, spending and the sum of each category, reckoned for you. The range goes by the transaction's day.";
 
 /// The characters of a title and an excerpt the asking tools give.
 const _titleChars = 100;
@@ -1329,7 +1330,9 @@ extension AskTools on Store {
   /// everyone's, narrowed to the days of `from` and `until`, newest
   /// first: the latest [_transactionsMax] of them, with how many there
   /// are, the Account's currency and balance, and the months of the range
-  /// reckoned here, as the desktop core's AI port reads them.
+  /// reckoned here, as the desktop core's AI port reads them. Each
+  /// category by the name shown, a built-in one by its English word
+  /// (obf-1246, ADR 0079); none for none and for "Transfer".
   Map<String, Object?> _transactions(Object? args) {
     final range = _Range.of(args);
     final note = _textArg(args, 'note');
@@ -1338,6 +1341,13 @@ extension AskTools on Store {
     if (account == null) throw _Invalid('not an Account: $note');
     final currency = account.currency;
     String amount(int minor) => AccountNotes.formatAmount(minor, currency);
+    final categories = AccountCategories(this);
+    String? named(String? category) =>
+        category == null ||
+            category.isEmpty ||
+            category == AccountKeys.transferCategory
+        ? null
+        : categories.nameOf(category);
     final found = [
       for (final t in accounts.transactions(note))
         if (range.holds(t.date)) t,
@@ -1353,11 +1363,7 @@ extension AskTools on Store {
               for (final MapEntry(key: category, value: sum)
                   in m.categories.entries)
                 {
-                  'category':
-                      category.isEmpty ||
-                          category == AccountKeys.transferCategory
-                      ? null
-                      : category,
+                  'category': named(category),
                   'sum': amount(sum),
                   'transfer': category == AccountKeys.transferCategory,
                 },
@@ -1371,7 +1377,7 @@ extension AskTools on Store {
         for (final t in found.take(_transactionsMax))
           {
             'amount': amount(t.amount),
-            'category': t.isTransfer ? null : t.category,
+            'category': named(t.category),
             'date': '${t.date}',
             'id': t.id,
             'payee': t.payee,

@@ -1,7 +1,8 @@
 //! What Ctrl+Z and Edit ▸ Undo take back on the desktop (#268, Q646
 //! (c)): the last delete of what can be restored, check-off, Skip or
 //! Tomorrow (#269), filing or Merge, Split to own Note (obf-1236), or the
-//! removal of a Relation (obf-1237), in place of asking before it. Deleting what comes back asks
+//! removal of a Relation (obf-1237) or of a payee rule (obf-1246), in
+//! place of asking before it. Deleting what comes back asks
 //! nothing; deleting for good still asks once. The cards selected and
 //! moved to the trash or merged together come back with one (#273).
 //!
@@ -9,6 +10,7 @@
 //! it does. Where a sync, the Trash or another step got there first and
 //! nothing is left to bring back, it does nothing.
 
+use oldbrainfix_core::account_categories::AccountCategories;
 use oldbrainfix_core::account_notes::AccountNotes;
 use oldbrainfix_core::relations::{Relations, keys as relation_keys, kinds as relation_kinds};
 use oldbrainfix_core::{
@@ -80,6 +82,9 @@ pub enum Undo {
         kind: String,
         note: String,
     },
+    /// The payee rule of the payee key `payee`, which gave the category
+    /// `category`, removed in Settings ▸ Categories (obf-1246).
+    PayeeRule { payee: String, category: String },
 }
 
 impl Undo {
@@ -224,6 +229,14 @@ impl Undo {
                     && relations.may_relate(&holder, &target)?
                 {
                     relations.relate(&holder, &target, &kind, &note)?;
+                }
+            }
+            Undo::PayeeRule { payee, category } => {
+                // Not where a sync or another Save gave the payee a rule
+                // again.
+                let categories = AccountCategories::new(store);
+                if categories.category_for_payee(&payee)?.is_none() {
+                    categories.set_payee_rule(&payee, Some(&category))?;
                 }
             }
             Undo::Filed(moves) => {

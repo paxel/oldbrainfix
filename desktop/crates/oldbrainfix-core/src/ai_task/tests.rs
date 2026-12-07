@@ -1062,3 +1062,87 @@ fn an_ai_task_never_writes_a_transaction() -> TestResult {
     );
     Ok(())
 }
+
+#[test]
+fn of_the_persons_settings_an_ai_task_writes_only_categories_kept_and_payee_rules() -> TestResult {
+    use crate::account_categories::{AccountCategories, ShownWords};
+    use crate::person_settings::keys as settings;
+    // The starter set with "Pets" after it, and the same with "Boat" and
+    // a name: every value kept.
+    let starters = r#"{"value":"oldbrainfix.income"},{"value":"oldbrainfix.rent"},{"value":"oldbrainfix.food"},{"value":"oldbrainfix.transport"},{"value":"oldbrainfix.health"},{"value":"oldbrainfix.insurance"},{"value":"oldbrainfix.leisure"},{"value":"oldbrainfix.shopping"}"#;
+    let with_pets = format!(r#"[{starters},{{"name":"Animals","value":"Pets"}}]"#);
+    let with_boat = format!(r#"[{starters},{{"value":"Pets"}},{{"value":"Boat"}}]"#);
+    let without_boat = format!(r#"[{starters},{{"value":"Pets"}}]"#);
+
+    // Nothing stored: the starter set is what the list holds.
+    let fresh = store();
+    let task = fresh.open_ai_task()?;
+    let draft = |field: &str, value: Option<&str>| {
+        fresh.drafting(&task, || {
+            fresh.append(settings::ENTITY, field, value, None).map(drop)
+        })
+    };
+    assert!(draft(category_keys::CATEGORIES, Some(r#"[{"value":"Pets"}]"#)).is_err());
+    assert!(draft(category_keys::CATEGORIES, Some(&with_pets)).is_ok());
+
+    let store = store();
+    AccountCategories::new(&store).add_category("Pets", &ShownWords::new())?;
+    let task = store.open_ai_task()?;
+    let draft = |field: &str, value: Option<&str>| {
+        store.drafting(&task, || {
+            store.append(settings::ENTITY, field, value, None).map(drop)
+        })
+    };
+    // No other setting of the person.
+    let day = settings::quiet_day(Day::new(2026, 1, 1));
+    let grammar = settings::grammar("source.x");
+    for (field, value) in [
+        (settings::FEATURES, settings::SIMPLE),
+        (settings::AREA_ORDER, "[]"),
+        (settings::TRASH_DONE_REMINDER, settings::ON),
+        (day.as_str(), settings::ON),
+        (grammar.as_str(), "name: x"),
+        ("payeeRule", "Pets"),
+    ] {
+        assert!(draft(field, Some(value)).is_err(), "{field}");
+    }
+    // Nor the fields of another entity of settings.
+    let other = store.drafting(&task, || {
+        store
+            .append(
+                "settings:other",
+                category_keys::CATEGORIES,
+                Some(&with_boat),
+                None,
+            )
+            .map(drop)
+    });
+    assert!(other.is_err());
+    // A list without a value it held is refused: one of the starter
+    // set, the person's own, and the starter set read for none.
+    for value in [
+        Some(r#"[{"value":"Pets"}]"#),
+        Some(&format!(r#"[{starters}]"#)),
+        Some("not a list"),
+        None,
+    ] {
+        assert!(
+            draft(category_keys::CATEGORIES, value).is_err(),
+            "{value:?}"
+        );
+    }
+    assert!(store.ai_review(&task)?.is_empty());
+    // Every value kept, one added: drafted; then what the task added
+    // itself stays too.
+    assert!(draft(category_keys::CATEGORIES, Some(&with_boat)).is_ok());
+    assert!(draft(category_keys::CATEGORIES, Some(&without_boat)).is_err());
+    assert!(draft(&category_keys::payee_rule("rewe"), Some("Pets")).is_ok());
+    assert!(draft(&category_keys::payee_rule("bus"), None).is_ok());
+    let review = store.ai_review(&task)?;
+    let kinds: Vec<AiChangeKind> = review.groups.iter().map(|(kind, _)| *kind).collect();
+    assert_eq!(kinds, [AiChangeKind::Categories]);
+    // Shown right after the Accounts in the review.
+    assert!(AiChangeKind::Account < AiChangeKind::Categories);
+    assert!(AiChangeKind::Categories < AiChangeKind::Frog);
+    Ok(())
+}

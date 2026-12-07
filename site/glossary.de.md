@@ -161,11 +161,11 @@ _Avoid_: Link, Verweis, Verknüpfung (Verknüpfen meidet das Zusammenführen)
 
 **Bereich** [Area]:
 Die oberste Ebene, unter der du Notizen ablegst, etwa Haushalt, Arbeit, Kinder, Arzt. Mit optionaler Farbe und optionalem Symbol.
-_Avoid_: Domäne, Kategorie, Ordner
+_Avoid_: Domäne, Kategorie (die gehört zu einer Buchung), Ordner
 
 **Thema** [Topic]:
 Die zweite und letzte Ebene, innerhalb eines Bereichs, etwa Haushalt/Küche, Kinder/Schule.
-_Avoid_: Kategorie, Unterkategorie, Schlagwort (ein #Wort ist ein Wort des Textes)
+_Avoid_: Kategorie (die gehört zu einer Buchung), Unterkategorie, Schlagwort (ein #Wort ist ein Wort des Textes)
 
 **Favorit** [Favourite]:
 Ein Bereich, ein Thema oder eine Notiz, die du mit einem Stern markiert hast, damit du sie sofort im Ort „Favoriten“ findest (obf-1208): auf dem Handy oben in der Bereichsliste, am Computer oben in der Seitenleiste, in den Gruppen Bereiche, Themen und Notizen. Der Stern gehört dir allein und liegt auf deinen eigenen Geräten wie eine eigene Anzeige, also markiert in einem geteilten Bereich jeder Mensch für sich, und niemand sonst sieht ihn. Favoriten zeigt nur, was markiert ist: die Bereiche in deiner eigenen Reihenfolge, die Themen nach ihren Bereichen, die Notizen die zuletzt erfasste zuerst. Eine Notiz im Papierkorb oder eine zusammengeführte, ein Bereich oder Thema, den es nicht mehr gibt, und die Themen und Notizen eines gesperrten Bereichs, solange er zu ist, fehlen; ein markierter gesperrter Bereich bleibt.
@@ -312,6 +312,14 @@ _Avoid_: Überweisung (die geht an andere), Transfer
 **Zahlungspartner** [Payee]:
 Wer das Geld einer Buchung bekommt oder gibt, etwa ein Laden oder der Arbeitgeber.
 _Avoid_: Empfänger (bei Einnahmen ist er der Zahler), Gegenkonto
+
+**Kategorie** [Category]:
+Wofür das Geld einer Buchung war, etwa Lebensmittel oder Miete, wonach die Monate eines Kontos summiert werden (obf-1246). Du hältst eine Liste davon für alle deine Konten, eine Einstellung von dir auf allen deinen eigenen Geräten, unter Einstellungen ▸ Kategorien: Sie beginnt mit einem Startpaket (Einkommen, Miete, Lebensmittel, Verkehr, Gesundheit, Versicherungen, Freizeit, Einkäufe), dessen Kategorien du umbenennen oder entfernen kannst, und ein Name, den du im Formular einer Buchung tippst, kommt dazu. Eine Buchung hält den Wert der Kategorie und die Liste ihren Namen, sodass eine Umbenennung an jeder Buchung erscheint, in einem geteilten Bereich auch an denen der anderen; die Buchungen einer entfernten behalten sie. „Umbuchung“ ist eingebaut und nicht in der Liste.
+_Avoid_: Schlagwort (das steht im Text einer Notiz), Etikett, Budget
+
+**Zahlungspartnerregel** [Payee rule]:
+Die Kategorie eines Zahlungspartners, gemerkt, wenn du eine Buchung mit diesem Zahlungspartner und einer Kategorie speicherst (obf-1246): Jede spätere Buchung dieses Zahlungspartners, getippt oder importiert, bekommt sie, solange ihre Kategorie noch leer ist, und du kannst sie ändern. Ein Zahlungspartner passt ohne Leerzeichen am Rand und in jeder Schreibung. Eine Einstellung von dir, unter Einstellungen ▸ Kategorien mit Entfernen aufgeführt; eine Kategorie zu entfernen entfernt ihre Regeln. Regeln ändern keine schon geschriebene Buchung, und die KI liest sie nie.
+_Avoid_: Automatik, Filter, Zuordnung
 
 ## Checklisten und Einkaufslisten
 

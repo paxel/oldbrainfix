@@ -162,7 +162,8 @@ void main() {
     expect(added.amount, -1250);
     expect(added.date, Day(2026, 12, 6));
     expect(added.payee, 'Bakery');
-    expect(added.category, 'Food');
+    // The starter set's name keeps its value (obf-1246).
+    expect(added.category, AccountCategoryKeys.food);
     expect(added.text, 'Bread and rolls');
     expect(textIn('account-card', 'Balance -12.50 EUR'), findsOneWidget);
     final row = 'account-transaction-${added.id}';

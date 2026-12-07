@@ -220,6 +220,27 @@ final _scenarios = <Scenario>[
     build: _accounts,
   ),
   (
+    name: 'account-categories',
+    about:
+        'The person\'s categories and payee rules (obf-1246, ADR 0079): the '
+        'starter set read, nothing written; "Pets" added; Food renamed '
+        '"Groceries", back to "Food", which takes the name off, and Rent '
+        'to "Rent", which writes nothing; refused: names empty, of two '
+        'lines, built in, taken in another case and folding to "Transfer", '
+        'in English and German; Save with "REWE " and Food learning a rule, '
+        'with "Rewe" and food again writing nothing, with Bakery and a new '
+        'category "Bread", with Market and FOOD, with Savings and Transfer; '
+        'Food removed with its two rules; Bakery\'s rule removed; a '
+        '`categories` value and rules as no app writes them; "Boat" added '
+        'over them. `account_categories.json` holds after each step the '
+        'list, the names shown in English and German, the rules, what '
+        'payees, typed names and Add read as; then, read with the second '
+        'Device of the writer paired as its own, its rule (`desk.jsonl`) '
+        'and Ben\'s list and rules, later and counting for nothing '
+        '(`ben.jsonl`), the same once more (`foreign`).',
+    build: _accountCategories,
+  ),
+  (
     name: 'person-cards',
     about:
         'People from vCard files (obf-1242): the cards of a vCard 2.1 file '
@@ -6933,6 +6954,261 @@ void _personCards(Store store) {
   });
 }
 
+/// What the `account-categories` scenario read after each of its steps
+/// (obf-1246).
+final _categoryReads = <Map<String, Object?>>[];
+
+/// The German words of the built-in categories, as the app's ARB has
+/// them.
+const _germanCategoryWords = {
+  AccountKeys.transferCategory: 'Umbuchung',
+  AccountCategoryKeys.income: 'Einkommen',
+  AccountCategoryKeys.rent: 'Miete',
+  AccountCategoryKeys.food: 'Lebensmittel',
+  AccountCategoryKeys.transport: 'Verkehr',
+  AccountCategoryKeys.health: 'Gesundheit',
+  AccountCategoryKeys.insurance: 'Versicherungen',
+  AccountCategoryKeys.leisure: 'Freizeit',
+  AccountCategoryKeys.shopping: 'Einkäufe',
+};
+
+/// The values the `account-categories` scenario asks the name of.
+const _categoryProbes = [
+  AccountKeys.transferCategory,
+  AccountCategoryKeys.food,
+  AccountCategoryKeys.income,
+  'Pets',
+  'Bread',
+  'Unknown',
+  'oldbrainfix.unknown',
+];
+
+/// The payees it asks the rule of.
+const _payeeProbes = [
+  'REWE ',
+  'Rewe',
+  'Bakery',
+  'Market',
+  'Savings',
+  'Bus',
+  'Shop',
+  'Upper',
+  'lines',
+  '',
+];
+
+/// The texts it reads as typed into a Transaction's form and as a name
+/// to add.
+const _typedProbes = [
+  '',
+  ' transfer ',
+  'oldbrainfix.transfer',
+  'Umbuchung',
+  'FOOD',
+  'lebensmittel',
+  'Groceries',
+  'pets',
+  'Animals',
+  'Bread',
+  'Garden',
+  'oldbrainfix.food',
+  'Two\nlines',
+];
+
+/// What [store] reads of the person's categories and payee rules
+/// (obf-1246).
+Map<String, Object?> _categoriesOf(Store store) {
+  final categories = AccountCategories(store);
+  final list = categories.categories();
+  const de = _germanCategoryWords;
+  return {
+    'categories': [
+      for (final c in list) {'value': c.value, 'name': c.name},
+    ],
+    'names': [for (final c in list) categories.nameOf(c.value)],
+    'namesDe': [for (final c in list) categories.nameOf(c.value, shown: de)],
+    'nameOf': {for (final v in _categoryProbes) v: categories.nameOf(v)},
+    'rules': [
+      for (final r in categories.payeeRules())
+        {'payee': r.payee, 'category': r.category},
+    ],
+    'forPayee': {
+      for (final p in _payeeProbes) p: categories.categoryForPayee(p),
+    },
+    'values': {for (final t in _typedProbes) t: categories.categoryValue(t)},
+    'valuesDe': {
+      for (final t in _typedProbes) t: categories.categoryValue(t, shown: de),
+    },
+    'mayAdd': {for (final t in _typedProbes) t: categories.mayAdd(t)},
+    'mayAddDe': {
+      for (final t in _typedProbes) t: categories.mayAdd(t, shown: de),
+    },
+    'mayRename': {
+      for (final t in _typedProbes)
+        t: categories.mayRename(AccountCategoryKeys.food, t),
+    },
+  };
+}
+
+/// The `account-categories` scenario (obf-1246).
+void _accountCategories(Store store) {
+  final categories = AccountCategories(store);
+  void read() => _categoryReads.add({
+    'entries': store.allEntries().length,
+    ..._categoriesOf(store),
+  });
+  void refused(void Function() action) {
+    final before = store.allEntries().length;
+    try {
+      action();
+    } on ArgumentError {
+      if (store.allEntries().length == before) return;
+    }
+    throw StateError('not refused');
+  }
+
+  read();
+  categories.addCategory('Pets');
+  read();
+  categories.renameCategory(AccountCategoryKeys.food, ' Groceries ');
+  read();
+  categories.renameCategory(AccountCategoryKeys.food, 'Food');
+  read();
+  categories.renameCategory(AccountCategoryKeys.rent, 'Rent');
+  read();
+  for (final name in [
+    '',
+    'Two\nlines',
+    'oldbrainfix.x',
+    'PETS',
+    ' TRANSFER ',
+  ]) {
+    refused(() => categories.addCategory(name));
+  }
+  refused(
+    () => categories.addCategory('umbuchung', shown: _germanCategoryWords),
+  );
+  refused(
+    () => categories.addCategory('Lebensmittel', shown: _germanCategoryWords),
+  );
+  refused(() => categories.renameCategory(AccountCategoryKeys.food, 'rent'));
+  refused(() => categories.renameCategory(AccountCategoryKeys.food, 'Pets'));
+  refused(
+    () => categories.renameCategory(AccountKeys.transferCategory, 'Moved'),
+  );
+  read();
+  categories.rememberCategory(payee: 'REWE ', category: 'Food');
+  read();
+  categories.rememberCategory(payee: 'Rewe', category: 'food');
+  read();
+  categories.rememberCategory(payee: 'Bakery', category: ' Bread ');
+  read();
+  categories
+    ..rememberCategory(payee: 'Market', category: 'FOOD')
+    ..rememberCategory(payee: 'Savings', category: 'Transfer');
+  read();
+  categories.removeCategory(AccountCategoryKeys.food);
+  read();
+  categories.removePayeeRule('BAKERY');
+  read();
+  store
+    ..append(
+      PersonSettingKeys.entity,
+      AccountCategoryKeys.categories,
+      '[1,{"value":"Pets","name":"Animals"},{"value":"Pets"},'
+      '{"value":"oldbrainfix.transfer"},{"value":" "},{"name":"x"},'
+      '{"value":"Car","name":""},"x",{"value":"Bread","name":"Loaf"},'
+      '{"value":"a\\nb"}]',
+    )
+    ..append(
+      PersonSettingKeys.entity,
+      AccountCategoryKeys.payeeRule('Upper'),
+      'Pets',
+    )
+    ..append(
+      PersonSettingKeys.entity,
+      AccountCategoryKeys.payeeRule('lines'),
+      'a\nb',
+    );
+  read();
+  categories.addCategory('Boat');
+  read();
+  categories.removePayeeRule('Upper');
+  read();
+}
+
+/// The `account-categories` scenario read again with entries from
+/// elsewhere: the writer's second Device, paired as its own, gives Bus
+/// the rule of Transport (`desk.jsonl`); Ben's Device, as a modified app
+/// would and later, writes a list and the rules of Rewe and Shop
+/// (`ben.jsonl`), which count for nothing.
+Map<String, Object?> _categoriesForeign(Store writer, Directory out) {
+  final desk = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 2, 9),
+    newKey: () => SigningKey.fromSeed(_joinerSeed),
+  )..setLocalSetting('author', 'Ada');
+  final ben = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 2, 10),
+    newKey: () => SigningKey.fromSeed(_restoredSeed),
+  )..setLocalSetting('author', 'Ben');
+  final reader = Store.inMemory(
+    clock: () => DateTime.utc(2026, 1, 3),
+    newKey: () => SigningKey.fromSeed(_seed),
+  );
+  try {
+    desk.append(
+      PersonSettingKeys.entity,
+      AccountCategoryKeys.payeeRule('bus'),
+      AccountCategoryKeys.transport,
+    );
+    ben
+      ..append(
+        PersonSettingKeys.entity,
+        AccountCategoryKeys.categories,
+        '[{"value":"Bens"}]',
+      )
+      ..append(
+        PersonSettingKeys.entity,
+        AccountCategoryKeys.payeeRule('rewe'),
+        'Bens',
+      )
+      ..append(
+        PersonSettingKeys.entity,
+        AccountCategoryKeys.payeeRule('shop'),
+        'Bens',
+      );
+    _write(File('${out.path}/desk.jsonl'), _log(desk));
+    _write(File('${out.path}/ben.jsonl'), _log(ben));
+    for (final e in [
+      ...writer.allEntries(),
+      ...desk.allEntries(),
+      ...ben.allEntries(),
+    ]) {
+      reader.insert(e);
+    }
+    reader.rememberDevice(
+      PairedDevice(
+        id: desk.deviceId,
+        name: 'Desk',
+        fingerprint: '',
+        host: null,
+        port: null,
+        lastSync: DateTime.utc(2026, 1, 2, 12),
+      ),
+    );
+    return {
+      'reads': _categoryReads,
+      'desk': desk.deviceId,
+      'ben': ben.deviceId,
+      'foreign': _categoriesOf(reader),
+    };
+  } finally {
+    desk.close();
+    ben.close();
+    reader.close();
+  }
+}
+
 /// What the `accounts` scenario read after each of its steps (obf-1245).
 final _accountsReads = <String, Object?>{};
 
@@ -11308,6 +11584,24 @@ void _askToolsFixture(Directory root) {
       amount: -50000,
       category: AccountKeys.transferCategory,
     );
+    // Categories by the name shown, a built-in one by its English word
+    // (obf-1246): a starter value beside a typed "Food", and one renamed.
+    accounts.add(
+      giro.id,
+      date: Day(2026, 1, 2),
+      amount: -1250,
+      payee: 'Market',
+      category: AccountCategoryKeys.food,
+    );
+    accounts.add(
+      giro.id,
+      date: Day(2026, 1, 1),
+      amount: 2000,
+      payee: 'Bonus',
+      category: AccountCategoryKeys.income,
+    );
+    AccountCategories(store)
+        .renameCategory(AccountCategoryKeys.income, 'Wages');
     final yen = notes.capture('Yen savings');
     accounts.make(yen.id, 'JPY');
     accounts.add(yen.id, date: Day(2026, 1, 1), amount: 1500);
@@ -17565,7 +17859,9 @@ Future<void> main(List<String> args) async {
     'and Heads-ups, a Reminder in the trash, Notes an Import, an AXT file '
     'and a Pack brought, a Login with a password, a one-time code and a '
     'passkey no tool hands out (obf-1195), an Account with Transactions '
-    '(obf-1245), and a Note, a Tally, an Account and an Area Hidden from '
+    '(obf-1245), one in a category of the starter set and one in a '
+    'category renamed (obf-1246), and a Note, a Tally, an Account and an '
+    'Area Hidden from '
     'AI; '
     'at a held clock on the European wall clock each tool called with '
     'sample arguments, its output as text and whether it is an error, '
@@ -18311,6 +18607,12 @@ Future<void> main(List<String> args) async {
         _write(
           File('${out.path}/accounts.json'),
           '${_json.convert(_accountsReads)}\n',
+        );
+      }
+      if (scenario.name == 'account-categories') {
+        _write(
+          File('${out.path}/account_categories.json'),
+          '${_json.convert(_categoriesForeign(store, out))}\n',
         );
       }
       if (scenario.name == 'persons') {

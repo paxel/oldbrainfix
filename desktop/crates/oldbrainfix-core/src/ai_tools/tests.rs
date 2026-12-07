@@ -1309,6 +1309,9 @@ fn no_tool_writes_the_users_own_data() {
         "make_person",
         "set_person",
         "make_account",
+        "add_category",
+        "rename_category",
+        "set_payee_rule",
     ];
     assert_eq!(
         names(false),
@@ -1319,6 +1322,7 @@ fn no_tool_writes_the_users_own_data() {
     for data in [
         "read_tally_entries",
         "read_transactions",
+        "read_categories",
         "read_ticks",
         "read_check_offs",
         "read_skips",
@@ -3097,5 +3101,224 @@ fn a_note_is_made_an_account_as_a_pending_change() -> TestResult {
     let read = call(&store, &task, "read_transactions", &json!({"note": note}))?;
     assert_eq!(json_of(&read)?["balance"], "0");
     assert_eq!(json_of(&read)?["transactions"], json!([]));
+    Ok(())
+}
+
+#[test]
+fn categories_and_payee_rules_are_set_up_as_pending_changes() -> TestResult {
+    use crate::account_categories::{AccountCategories, ShownWords, keys as category_keys};
+    use crate::account_notes::keys::TRANSFER_CATEGORY;
+    use crate::ai_task::AiChangeKind;
+    use crate::person_settings::keys::ENTITY;
+    let store = store();
+    let categories = AccountCategories::new(&store);
+    let english = ShownWords::new();
+    categories.add_category("Pets", &english)?;
+    let task = store.open_ai_task()?;
+    let ok = |name: &str, args: Value| -> Made<Value> {
+        let out = call(&store, &task, name, &args)?;
+        assert!(!out.is_error, "{name} {args}: {out:?}");
+        json_of(&out)
+    };
+    // By the English words, never the payee rules.
+    let read = ok("read_categories", json!({}))?;
+    assert_eq!(
+        read[2],
+        json!({"name": "Food", "value": category_keys::FOOD})
+    );
+    assert_eq!(read[8], json!({"name": "Pets", "value": "Pets"}));
+    assert_eq!(read.as_array().map(Vec::len), Some(9));
+    let logged = store.all_entries()?.len();
+    // Each change builds on those drafted before it.
+    ok("add_category", json!({"name": " Garden "}))?;
+    ok("add_category", json!({"name": "Boat"}))?;
+    ok(
+        "rename_category",
+        json!({"category": "food", "name": "Groceries"}),
+    )?;
+    ok(
+        "rename_category",
+        json!({"category": "Garden", "name": "Yard"}),
+    )?;
+    let rule = ok(
+        "set_payee_rule",
+        json!({"payee": "REWE ", "category": "groceries"}),
+    )?;
+    assert_eq!(
+        rule,
+        json!({"category": category_keys::FOOD, "payee": "rewe", "pending": PENDING})
+    );
+    ok(
+        "set_payee_rule",
+        json!({"payee": "Savings", "category": "Transfer"}),
+    )?;
+    ok(
+        "set_payee_rule",
+        json!({"payee": "Vet", "category": "yard"}),
+    )?;
+    ok(
+        "set_payee_rule",
+        json!({"payee": "Bus", "category": category_keys::TRANSPORT}),
+    )?;
+    ok("set_payee_rule", json!({"payee": "bus", "category": ""}))?;
+    // A rule removed where there is none answers as any other: it tells
+    // nothing of the rules there are.
+    assert_eq!(
+        ok("set_payee_rule", json!({"payee": "Nobody", "category": ""}))?,
+        json!({"category": null, "payee": "nobody", "pending": PENDING})
+    );
+    for (name, args) in [
+        ("add_category", json!({"name": "yard"})),
+        ("add_category", json!({"name": " TRANSFER"})),
+        ("add_category", json!({"name": "oldbrainfix.cats"})),
+        ("add_category", json!({"name": "Two\nlines"})),
+        (
+            "rename_category",
+            json!({"category": "Transfer", "name": "Moved"}),
+        ),
+        (
+            "rename_category",
+            json!({"category": "Nothing", "name": "Moved"}),
+        ),
+        (
+            "rename_category",
+            json!({"category": "Boat", "name": "pets"}),
+        ),
+        (
+            "set_payee_rule",
+            json!({"payee": "Shop", "category": "Unknown"}),
+        ),
+        ("set_payee_rule", json!({"payee": " ", "category": "Pets"})),
+        ("set_payee_rule", json!({"payee": "Rewe"})),
+        ("set_payee_rule", json!({"payee": "Rewe", "category": null})),
+        ("remove_category", json!({"category": "Pets"})),
+    ] {
+        let out = call(&store, &task, name, &args);
+        assert!(out.is_err() || out?.is_error, "{name} {args}");
+    }
+    // Nothing reached the log; read_categories reads it alone, as
+    // list_favourites does.
+    assert_eq!(store.all_entries()?.len(), logged);
+    assert_eq!(ok("read_categories", json!({}))?, read);
+    assert_eq!(categories.category_for_payee("Rewe")?, None);
+    let review = store.ai_review(&task)?;
+    let (_, items) = review
+        .groups
+        .iter()
+        .find(|(kind, _)| *kind == AiChangeKind::Categories)
+        .ok_or("grouped as categories")?;
+    assert!(items.iter().all(|i| i.entity == ENTITY && i.note.is_none()));
+    store.accept_pending(&task)?;
+    let names: Vec<String> = categories
+        .categories()?
+        .iter()
+        .map(|c| categories.name_of(&c.value, &english))
+        .collect::<Result<_>>()?;
+    assert_eq!(
+        names,
+        [
+            "Income",
+            "Rent",
+            "Groceries",
+            "Transport",
+            "Health",
+            "Insurance",
+            "Leisure",
+            "Shopping",
+            "Pets",
+            "Yard",
+            "Boat"
+        ]
+    );
+    assert_eq!(
+        categories.category_for_payee("rewe")?.as_deref(),
+        Some(category_keys::FOOD)
+    );
+    assert_eq!(
+        categories.category_for_payee("Vet")?.as_deref(),
+        Some("Garden")
+    );
+    assert_eq!(
+        categories.category_for_payee("savings")?.as_deref(),
+        Some(TRANSFER_CATEGORY)
+    );
+    assert_eq!(categories.category_for_payee("bus")?, None);
+
+    // Rejected, nothing stays.
+    let task = store.open_ai_task()?;
+    let out = call(&store, &task, "add_category", &json!({"name": "Kids"}))?;
+    assert!(!out.is_error, "{out:?}");
+    let before = store.all_entries()?.len();
+    store.decline_pending(&task)?;
+    assert_eq!(store.all_entries()?.len(), before);
+    assert!(!categories.categories()?.iter().any(|c| c.value == "Kids"));
+    Ok(())
+}
+
+#[test]
+fn read_transactions_names_each_category_as_shown_with_english_words() -> TestResult {
+    use crate::account_categories::{AccountCategories, ShownWords, keys as category_keys};
+    use crate::account_notes::{AccountNotes, keys as account_keys};
+    let store = store();
+    let note = Notes::new(&store).capture("Giro", None, None)?.id;
+    let accounts = AccountNotes::new(&store);
+    accounts.make(&note, "EUR")?;
+    let day = Day::new(2026, 1, 1);
+    for category in [
+        Some(category_keys::FOOD),
+        Some(category_keys::INCOME),
+        Some("Pets"),
+        Some(account_keys::TRANSFER_CATEGORY),
+        None,
+    ] {
+        accounts.add(&note, day, -100, None, category, None)?;
+    }
+    let categories = AccountCategories::new(&store);
+    // German words in the app change nothing the AI reads.
+    let german: ShownWords = [(category_keys::FOOD.to_string(), "Lebensmittel".to_string())]
+        .into_iter()
+        .collect();
+    categories.rename_category(category_keys::INCOME, "Wages", &german)?;
+    let task = store.open_ai_task()?;
+    let read = json_of(&call(
+        &store,
+        &task,
+        "read_transactions",
+        &json!({"note": note}),
+    )?)?;
+    let shown: Vec<Value> = read["months"][0]["categories"]
+        .as_array()
+        .ok_or("categories")?
+        .iter()
+        .map(|c| c["category"].clone())
+        .collect();
+    // By the stored value, in code-unit order, the empty one first.
+    assert_eq!(
+        shown,
+        [
+            Value::Null,
+            json!("Pets"),
+            json!("Food"),
+            json!("Wages"),
+            Value::Null
+        ]
+    );
+    let mut each: Vec<Value> = read["transactions"]
+        .as_array()
+        .ok_or("transactions")?
+        .iter()
+        .map(|t| t["category"].clone())
+        .collect();
+    each.sort_by_key(Value::to_string);
+    assert_eq!(
+        each,
+        [
+            json!("Food"),
+            json!("Pets"),
+            json!("Wages"),
+            Value::Null,
+            Value::Null
+        ]
+    );
     Ok(())
 }

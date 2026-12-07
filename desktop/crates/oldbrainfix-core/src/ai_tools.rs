@@ -26,6 +26,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use chrono::{DateTime, Duration, Utc};
 use serde_json::{Value, json};
 
+use crate::account_categories::{self, AccountCategories, ShownWords};
 use crate::account_notes::{self, AccountNotes, keys as account_keys};
 use crate::boxes::Boxes;
 use crate::checklists::{
@@ -519,6 +520,7 @@ pub fn tools() -> Vec<Value> {
     all.extend(login_tools());
     all.extend(person_tools());
     all.extend(account_tools());
+    all.extend(category_tools());
     all.extend(data_tools());
     all
 }
@@ -855,6 +857,47 @@ fn account_tools() -> Vec<Value> {
     )]
 }
 
+/// The tools that read the person's categories and set them up with
+/// payee rules (obf-1246, ADR 0079): none removes a category, which
+/// removes payee rules it cannot read, and none hands out the rules,
+/// whose payees may come from Accounts Hidden from AI.
+fn category_tools() -> Vec<Value> {
+    let category = |what: &str| string(&format!("The category, by its value or name{what}"));
+    vec![
+        tool(
+            "read_categories",
+            "Reads the user's categories of transactions in their order, each with its value, which a transaction keeps, and the name shown. Transfer (oldbrainfix.transfer) is built in and not among them. A change drafted here shows only once accepted.",
+            true,
+            json!({}),
+            &[],
+        ),
+        tool(
+            "add_category",
+            "Adds a category to the end of the user's list, its value the name given. Refused for a name the list or Transfer shows already.",
+            false,
+            json!({"name": string("The name, one line")}),
+            &["name"],
+        ),
+        tool(
+            "rename_category",
+            "Gives a category of the user's list a new name; the transactions keep it and show the new name.",
+            false,
+            json!({"category": category(""), "name": string("The new name, one line")}),
+            &["category", "name"],
+        ),
+        tool(
+            "set_payee_rule",
+            "Gives a payee a category: every later transaction of that payee, typed or imported, gets it. An empty category removes the payee's rule.",
+            false,
+            json!({
+                "category": category(", Transfer included; empty to remove the rule"),
+                "payee": string("The payee, such as REWE; case and spaces around it do not count"),
+            }),
+            &["payee", "category"],
+        ),
+    ]
+}
+
 /// The values of a Login `set_login` sets.
 const LOGIN_VALUES: [&str; 4] = ["username", "password", "addresses", "oneTimeCode"];
 
@@ -937,7 +980,7 @@ fn login_tools() -> Vec<Value> {
 
 /// What `read_transactions` does, the same in Ask and the AI port, as
 /// the Dart core's `_transactionsDescription` (obf-1245, ADR 0078).
-const READ_TRANSACTIONS: &str = "Reads the transactions of an Account (a household book), newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: each with its day, amount in the Account's currency (money out negative), payee, category (transfer: true for money moved between the user's own Accounts) and text. Beside them the Account's currency and balance, and for each month of the range its income, spending and the sum of each category, reckoned for you. The range goes by the transaction's day.";
+const READ_TRANSACTIONS: &str = "Reads the transactions of an Account (a household book), newest first, everyone's, the latest 200 at most (found counts them all), only those of a range of days when one is given: each with its day, amount in the Account's currency (money out negative), payee, category by its name (transfer: true for money moved between the user's own Accounts) and text. Beside them the Account's currency and balance, and for each month of the range its income, spending and the sum of each category, reckoned for you. The range goes by the transaction's day.";
 
 /// How many Transactions `read_transactions` gives at most, the latest
 /// (obf-1245).
@@ -2099,6 +2142,24 @@ impl Store {
                 }
                 ToolOutput::json(&Value::Array(out))
             }
+            // The person's list with the English words (obf-1246, ADR
+            // 0079), from the log alone, as the stars are; never the
+            // payee rules.
+            "read_categories" => {
+                let categories = AccountCategories::new(self);
+                let english = ShownWords::new();
+                let list = categories.categories()?;
+                let out: Vec<Value> = list
+                    .iter()
+                    .map(|c| {
+                        json!({
+                            "name": account_categories::name_in(&list, &c.value, &english),
+                            "value": c.value,
+                        })
+                    })
+                    .collect();
+                ToolOutput::json(&Value::Array(out))
+            }
             "list_favourites" => {
                 // As the place Favourites lists them; what is Hidden from
                 // AI does not exist here, and the desktop has no Area
@@ -2312,7 +2373,9 @@ impl Store {
     /// `_transactions`: everyone's, narrowed to the days of `from` and
     /// `until`, newest first, the latest [`TRANSACTIONS_MAX`] of them,
     /// with how many there are, the Account's currency and balance, and
-    /// the months of the range reckoned here.
+    /// the months of the range reckoned here. Each category by the name
+    /// shown, a built-in one by its English word (obf-1246, ADR 0079);
+    /// none for none and for "Transfer".
     fn transactions_json(&self, args: &Value) -> Result<Value> {
         let range = Range::of(args)?;
         let note = text_arg(args, "note")?;
@@ -2328,6 +2391,13 @@ impl Store {
             .filter(|t| range.holds(t.date))
             .collect();
         let transfer = account_keys::TRANSFER_CATEGORY;
+        let list = AccountCategories::new(self).categories()?;
+        let english = ShownWords::new();
+        let named = |category: Option<&str>| match category {
+            None | Some("") => None,
+            Some(c) if c == transfer => None,
+            Some(c) => Some(account_categories::name_in(&list, c, &english)),
+        };
         let months: Vec<Value> = account_notes::months_of(&found)
             .into_iter()
             .map(|m| {
@@ -2335,9 +2405,8 @@ impl Store {
                     .categories
                     .iter()
                     .map(|(category, sum)| {
-                        let named = !category.is_empty() && category != transfer;
                         json!({
-                            "category": named.then_some(category),
+                            "category": named(Some(category)),
                             "sum": amount(*sum),
                             "transfer": category == transfer,
                         })
@@ -2357,7 +2426,7 @@ impl Store {
             .map(|t| {
                 json!({
                     "amount": amount(t.amount),
-                    "category": if t.is_transfer() { None } else { t.category.as_deref() },
+                    "category": named(t.category.as_deref()),
                     "date": t.date.to_string(),
                     "id": t.id,
                     "payee": t.payee,
@@ -3341,6 +3410,63 @@ impl Store {
                     })?;
                 accounts.make(note, &currency)?;
                 done(note)
+            }
+            // The person's categories and payee rules (obf-1246, ADR
+            // 0079), named with the English words; read with this task's
+            // drafts, so a second call builds on the first.
+            "add_category" => {
+                let name = text_arg(args, "name")?;
+                let categories = AccountCategories::new(self);
+                let english = ShownWords::new();
+                if !categories.may_add(name, &english)? {
+                    return Err(Error::Invalid(format!(
+                        "not a new category: {name}; a name of one line, not starting with oldbrainfix., that neither the list nor Transfer shows"
+                    )));
+                }
+                categories.add_category(name, &english)?;
+                json!({"category": name.trim(), "pending": PENDING})
+            }
+            "rename_category" => {
+                let given = text_arg(args, "category")?;
+                let name = text_arg(args, "name")?;
+                let categories = AccountCategories::new(self);
+                let english = ShownWords::new();
+                let value = categories
+                    .value_named(given)?
+                    .filter(|v| v != account_keys::TRANSFER_CATEGORY)
+                    .ok_or_else(|| {
+                        Error::Invalid(format!(
+                            "not a category of the list: {given}; read_categories lists them"
+                        ))
+                    })?;
+                if !categories.may_rename(&value, name, &english)? {
+                    return Err(Error::Invalid(format!(
+                        "not a new name: {name}; a name of one line, not starting with oldbrainfix., that neither another category nor Transfer shows"
+                    )));
+                }
+                categories.rename_category(&value, name, &english)?;
+                json!({"category": value, "name": name.trim(), "pending": PENDING})
+            }
+            "set_payee_rule" => {
+                let payee = text_arg(args, "payee")?;
+                // Only an empty category given removes the rule.
+                let given = text_arg(args, "category")?;
+                let categories = AccountCategories::new(self);
+                let value = if given.trim().is_empty() {
+                    None
+                } else {
+                    Some(categories.value_named(given)?.ok_or_else(|| {
+                        Error::Invalid(format!(
+                            "not a category: {given}; read_categories lists them, add_category adds one"
+                        ))
+                    })?)
+                };
+                categories.set_payee_rule(payee, value.as_deref())?;
+                json!({
+                    "category": value,
+                    "payee": account_categories::payee_key(payee),
+                    "pending": PENDING,
+                })
             }
             "set_favourite" => {
                 let starred = id()?;

@@ -43,7 +43,7 @@ pub struct Picker {
 
 /// The Settings' sections the desktop has, by their link's name, with
 /// their headings.
-pub fn settings_sections(t: &L10n) -> [(&'static str, &'static str); 7] {
+pub fn settings_sections(t: &L10n) -> [(&'static str, &'static str); 8] {
     [
         ("computer", t.settings_computer()),
         ("alarms", t.settings_alarms()),
@@ -51,6 +51,7 @@ pub fn settings_sections(t: &L10n) -> [(&'static str, &'static str); 7] {
         ("units", t.settings_units()),
         ("agenda", t.settings_agenda()),
         ("history", t.settings_history()),
+        ("categories", t.settings_categories()),
         ("features", t.features()),
     ]
 }

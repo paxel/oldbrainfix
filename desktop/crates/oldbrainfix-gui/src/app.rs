@@ -72,6 +72,7 @@ use egui::{
     Color32, FontId, Frame, Id, Key, Margin, Modifiers, PointerButton, PopupCloseBehavior,
     RichText, Role, Sense, TextEdit, Ui, WidgetInfo,
 };
+use oldbrainfix_core::account_categories::AccountCategories;
 use oldbrainfix_core::account_notes::{AccountNotes, account_currencies};
 use oldbrainfix_core::ai_port::{AiPort, Reach, Wake, docker_bridge};
 use oldbrainfix_core::ai_tools::ToolOutput;
@@ -136,6 +137,7 @@ use crate::capture_choices::{self, CaptureChoices, Captured, Held, ListTitle, Qu
 use crate::card_glance;
 use crate::card_occurrences::{self, CardOccurrence, OpenAsked};
 use crate::card_selection::CardSelection;
+use crate::category_view::{self, CategoriesShown, CategoryAsk};
 use crate::cell_pick;
 use crate::checklist_view::{
     self, CardMenu, ChecklistAction, ChecklistShown, LineStep, RemovedAsk, ShownLine,
@@ -1223,6 +1225,9 @@ struct View {
     /// The starred Areas and Topics, while Favourites shows (obf-1208);
     /// its Notes are the list's cards.
     favourite_places: (Vec<Area>, Vec<Topic>),
+    /// The person's categories and payee rules, while the Settings show
+    /// (obf-1246).
+    categories: Option<CategoriesShown>,
 }
 
 impl View {
@@ -1336,6 +1341,18 @@ enum Dialog {
     /// "Remove the one-time code?" of the Login with this id (obf-1196),
     /// which no step undoes.
     RemoveOneTimeCode(String),
+    /// The name of a new category, or the new name of the category
+    /// `value` of the person's list, as typed (obf-1246).
+    CategoryName {
+        value: Option<String>,
+        name: String,
+    },
+    /// "Remove …?" of the category `value`, shown as `name` (obf-1246):
+    /// its payee rules go with it, and no step brings it back.
+    RemoveCategory {
+        value: String,
+        name: String,
+    },
     /// "Name a legacy contact" (obf-1201): the Devices that can be named,
     /// each with who it is, as read when it opened, and the one picked.
     NameLegacy {
@@ -2409,6 +2426,14 @@ enum Action {
     AddGrammar,
     /// Remove beside the person's grammar of this scope (obf-1037).
     RemoveGrammar(String),
+    /// What was asked on Settings ▸ Categories (obf-1246).
+    Category(CategoryAsk),
+    /// Takes the name typed into the dialog that adds or renames a
+    /// category (obf-1246).
+    SaveCategoryName,
+    /// Removes the category of this value and its payee rules, as its
+    /// question asked (obf-1246).
+    RemoveCategory(String),
     /// "Show tips again" (obf-1043): every screen shows its tips again on
     /// this Device.
     ShowTipsAgain,
@@ -9669,7 +9694,7 @@ impl App {
         // Account, in the trash too, to read (obf-1245).
         let account = match &detail {
             Some((p, _)) if kind == Some(NoteKind::Account) => {
-                account_view::read(store, &p.note.id, true)?
+                account_view::read(store, &t, &p.note.id, true)?
             }
             _ => None,
         };
@@ -9998,6 +10023,10 @@ impl App {
             } else {
                 (Vec::new(), Vec::new())
             },
+            categories: match self.pages.contains(&Page::Settings) {
+                true => Some(category_view::read(store, &t)?),
+                false => None,
+            },
         })
     }
 
@@ -10250,6 +10279,7 @@ impl App {
                 | Action::StartRelate(_)
                 | Action::AskMergeNotes(_)
                 | Action::Share(_)
+                | Action::Category(CategoryAsk::Add | CategoryAsk::Rename { .. })
         ) {
             self.focus = true;
         }
@@ -11811,6 +11841,18 @@ impl App {
             }
             Action::RemoveGrammar(scope) => {
                 PersonSettings::new(&self.store).remove_grammar(&scope)?
+            }
+            Action::Category(asked) => self.category_asked(asked)?,
+            Action::SaveCategoryName => self.save_category_name()?,
+            Action::RemoveCategory(value) => {
+                self.dialog = None;
+                AccountCategories::new(&self.store).remove_category(&value)?;
+                // No rule fills a category the person no longer has: one
+                // removed before stays removed.
+                if matches!(&self.undo, Some(Undo::PayeeRule { category, .. }) if *category == value)
+                {
+                    self.undo = None;
+                }
             }
             Action::ShowTipsAgain => {
                 spotlight::show_again(&self.store)?;
@@ -13729,6 +13771,61 @@ impl App {
             RemovedAsk::Restore(id) => {
                 let note = self.selected_note.clone().unwrap_or_default();
                 Undo::Line { note, id, shopping }.apply(&self.store)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Does what was asked on Settings ▸ Categories (obf-1246): Add and
+    /// Rename ask for the name, Remove on a category asks once, Remove
+    /// on a payee rule goes at once and Ctrl+Z brings it back.
+    fn category_asked(&mut self, asked: CategoryAsk) -> oldbrainfix_core::Result<()> {
+        match asked {
+            CategoryAsk::Add => {
+                self.dialog = Some(Dialog::CategoryName {
+                    value: None,
+                    name: String::new(),
+                });
+            }
+            CategoryAsk::Rename { value, name } => {
+                self.dialog = Some(Dialog::CategoryName {
+                    value: Some(value),
+                    name,
+                });
+            }
+            CategoryAsk::Remove { value, name } => {
+                self.dialog = Some(Dialog::RemoveCategory { value, name });
+            }
+            CategoryAsk::RemoveRule(rule) => {
+                AccountCategories::new(&self.store).remove_payee_rule(&rule.payee)?;
+                self.undo = Some(Undo::PayeeRule {
+                    payee: rule.payee,
+                    category: rule.category,
+                });
+            }
+        }
+        Ok(())
+    }
+
+    /// Adds the category named in its dialog, or renames the one it
+    /// renames, and closes it. A name the core refuses, as a sync brought
+    /// it in meanwhile, leaves the dialog open with the text typed, which
+    /// says why under it.
+    fn save_category_name(&mut self) -> oldbrainfix_core::Result<()> {
+        let Some(Dialog::CategoryName { value, name }) = &self.dialog else {
+            return Ok(());
+        };
+        let categories = AccountCategories::new(&self.store);
+        let words = account_view::category_words(&self.t);
+        let saved = match value {
+            Some(value) => categories.rename_category(value, name, &words),
+            None => categories.add_category(name, &words),
+        };
+        match saved {
+            Err(oldbrainfix_core::Error::Invalid(_)) => self.focus = true,
+            saved => {
+                saved?;
+                self.dialog = None;
             }
         }
         Ok(())
@@ -16377,8 +16474,17 @@ impl App {
                 i.pointer.button_pressed(PointerButton::Extra1)
                     || (!typing && i.consume_key(Modifiers::ALT, Key::ArrowLeft))
             });
+            // Over the Settings, Ctrl+Z outside a text field takes back a
+            // payee rule removed there (obf-1246), and nothing else.
+            let rule_back = !typing
+                && self.pages.last() == Some(&Page::Settings)
+                && matches!(self.undo, Some(Undo::PayeeRule { .. }));
             if let Some(top) = self.top_dialog().filter(|_| back) {
                 actions.push(top.back());
+            } else if rule_back
+                && ui.input_mut(|i| !i.modifiers.shift && i.consume_key(Modifiers::COMMAND, Key::Z))
+            {
+                actions.push(Action::Undo);
             }
         } else if self.dialog.is_none() {
             let typing = ui.ctx().text_edit_focused();
@@ -20170,7 +20276,7 @@ impl App {
                         .show(ui, &t, tones, shown_now, &now)
                         .map(Action::Editor);
                 } else if let Some(form) = &mut self.tally_form {
-                    asked = form.show(ui, &t, tones).map(Action::TallyForm);
+                    asked = form.show(ui, &t, tones, &self.store).map(Action::TallyForm);
                 }
             });
         actions.extend(asked);
@@ -22616,6 +22722,8 @@ impl App {
         let focus = self.focus;
         let saving = self.pack_saving();
         let legacy_opening = self.legacy_opening.is_some();
+        // What the category typed is checked against (obf-1246).
+        let store = self.store.clone();
         let Some(dialog) = &mut self.dialog else {
             self.focus = false;
             return;
@@ -23420,6 +23528,28 @@ impl App {
                                 }
                             });
                         }
+                    }
+                    Dialog::CategoryName { value, name } => {
+                        category_name_form(
+                            ui,
+                            &t,
+                            &store,
+                            (value.as_deref(), name, focus),
+                            actions,
+                        );
+                    }
+                    // Asked once (obf-1246): its payee rules go with it,
+                    // and nothing brings it back.
+                    Dialog::RemoveCategory { value, name } => {
+                        title(ui, &t.category_remove_title(name));
+                        let text = ui.visuals().text_color();
+                        ui.label(RichText::new(t.category_remove_text()).color(text));
+                        ui.horizontal_wrapped(|ui| {
+                            cancel(ui, &t, actions);
+                            if destructive(ui, t.remove()) {
+                                actions.push(Action::RemoveCategory(value.clone()));
+                            }
+                        });
                     }
                     // Asked once (obf-1201): a contact named again gets a
                     // new Legacy Sheet.
@@ -24894,6 +25024,7 @@ impl App {
             .unwrap_or(false);
         let grammars = text_marks_view::grammars(ui.ctx());
         let grammar_refused = self.grammar_refused.clone();
+        let categories = self.view.categories.clone().unwrap_or_default();
         let quick = self.view.capture_quick;
         let advanced = self.view.advanced;
         // The section an app link opened the Settings at (#261).
@@ -25411,6 +25542,17 @@ impl App {
                     }
                     if let Some(refused) = &grammar_refused {
                         ui.label(RichText::new(refused).color(ui.visuals().error_fg_color));
+                    }
+                });
+            }
+            // The person's categories and payee rules (obf-1246), on all
+            // of their own Devices.
+            if category_view::shows(&t, &categories, q) {
+                found = true;
+                embossed(ui, tones, false, None, |ui| {
+                    heading(ui, t.settings_categories(), category_view::SECTION);
+                    if let Some(asked) = category_view::section(ui, &t, &categories, q) {
+                        actions.push(Action::Category(asked));
                     }
                 });
             }
@@ -26645,7 +26787,7 @@ fn read_cards(store: &Store, ask: &CardsAsk) -> oldbrainfix_core::Result<CardsRe
         .filter(|id| !tallies.contains(*id) && !sessions.contains(*id))
         .filter(|id| !card_logins.contains_key(*id) && !card_persons.contains_key(*id))
     {
-        if let Some(card) = account_view::read(store, id, false)? {
+        if let Some(card) = account_view::read(store, &ask.t, id, false)? {
             card_accounts.insert(id.clone(), card);
         }
     }
@@ -26805,6 +26947,51 @@ fn name_form(
         cancel(ui, t, actions);
         if theme::main_action(ui, ready, verb) {
             actions.push(done);
+        }
+    });
+}
+
+/// Asks for the name of a new category, or the new name of the category
+/// `value` (obf-1246), as the phone's `_CategoryNameDialog`: why the core
+/// refuses the name typed shows under the field as it is typed, and
+/// greys the button out. Enter takes it.
+fn category_name_form(
+    ui: &mut Ui,
+    t: &L10n,
+    store: &Store,
+    (value, name, focus): (Option<&str>, &mut String, bool),
+    actions: &mut Vec<Action>,
+) {
+    let (heading, verb) = match value {
+        Some(_) => (t.category_rename_title(), t.rename()),
+        None => (t.category_add(), t.add()),
+    };
+    let heading = design::dialog_title(ui, heading);
+    let field = focused_field(ui, t, (&mut *name, focus), "category name", t.name_hint())
+        .labelled_by(heading.id);
+    let categories = AccountCategories::new(store);
+    let words = account_view::category_words(t);
+    // Unread, the core decides on Save.
+    let free = match value {
+        Some(value) => categories.may_rename(value, name, &words),
+        None => categories.may_add(name, &words),
+    }
+    .unwrap_or(true);
+    let refused = (!free).then(|| category_view::refusal(t, name)).flatten();
+    if let Some(refused) = refused {
+        ui.label(RichText::new(refused).color(ui.visuals().error_fg_color));
+    }
+    let ready = free && !name.trim().is_empty();
+    if field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+        match ready {
+            true => actions.push(Action::SaveCategoryName),
+            false => field.request_focus(),
+        }
+    }
+    ui.horizontal(|ui| {
+        cancel(ui, t, actions);
+        if theme::main_action(ui, ready, verb) {
+            actions.push(Action::SaveCategoryName);
         }
     });
 }

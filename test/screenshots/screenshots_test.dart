@@ -29,6 +29,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oldbrainfix/l10n/app_localizations.dart';
+import 'package:oldbrainfix/src/account_note_view.dart' show categoryWords;
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
 import 'package:oldbrainfix/src/ask_screen.dart';
@@ -2966,6 +2967,52 @@ void main() {
             final t = await start(tester, seed());
             await openSettings(tester, t);
             expect(find.text(t.settingsIntro), findsOneWidget);
+          });
+
+          // Settings ▸ Categories (obf-1246): the starter set with one
+          // renamed, some removed and one added, "Transfer" built in, and
+          // a payee rule, all on one screen.
+          boxFrame('lists-tallies-sessions-frogs', 'categories', (
+            tester,
+          ) async {
+            final seeded = seed();
+            final german = language == 'de';
+            final words = categoryWords(
+              lookupAppLocalizations(Locale(language)),
+            );
+            AccountCategories(seeded.store)
+              ..renameCategory(
+                AccountCategoryKeys.food,
+                german ? 'Lebensmittel und Drogerie' : 'Groceries',
+                shown: words,
+              )
+              ..removeCategory(AccountCategoryKeys.health)
+              ..removeCategory(AccountCategoryKeys.insurance)
+              ..removeCategory(AccountCategoryKeys.leisure)
+              ..removeCategory(AccountCategoryKeys.shopping)
+              ..addCategory(german ? 'Haustiere' : 'Pets', shown: words)
+              ..rememberCategory(
+                payee: german ? 'Tierarzt Müller' : 'Vet Miller',
+                category: german ? 'Haustiere' : 'Pets',
+                shown: words,
+              );
+            final t = await start(tester, seeded);
+            await openSettings(tester, t);
+            // The rule at the bottom, the list above it.
+            final rule = find.byKey(
+              ValueKey(
+                german ? 'payee-rule-tierarzt müller' : 'payee-rule-vet miller',
+              ),
+            );
+            await Scrollable.ensureVisible(tester.element(rule), alignment: 1);
+            await tester.pumpAndSettle();
+            expect(rule.hitTestable(), findsOneWidget);
+            expect(
+              find
+                  .byKey(ValueKey('category-${AccountCategoryKeys.food}'))
+                  .hitTestable(),
+              findsOneWidget,
+            );
           });
 
           // Send feedback (#214), with words and the phone's facts held:

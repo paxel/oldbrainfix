@@ -9184,4 +9184,79 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get contactsWrittenDone => 'In die Kontakte des Telefons geschrieben.';
+
+  @override
+  String get categoryIncome => 'Einkommen';
+
+  @override
+  String get categoryRent => 'Miete';
+
+  @override
+  String get categoryFood => 'Lebensmittel';
+
+  @override
+  String get categoryTransport => 'Verkehr';
+
+  @override
+  String get categoryHealth => 'Gesundheit';
+
+  @override
+  String get categoryInsurance => 'Versicherungen';
+
+  @override
+  String get categoryLeisure => 'Freizeit';
+
+  @override
+  String get categoryShopping => 'Einkäufe';
+
+  @override
+  String get settingsCategories => 'Kategorien';
+
+  @override
+  String get categoriesHint =>
+      'Die Kategorien, nach denen deine Buchungen summiert werden, gleich auf all deinen Geräten. Ein neuer Name zeigt sich an jeder Buchung der Kategorie.';
+
+  @override
+  String get categoryAdd => 'Kategorie hinzufügen';
+
+  @override
+  String get categoryRenameTitle => 'Kategorie umbenennen';
+
+  @override
+  String get categoryTransferBuiltIn =>
+      'Eingebaut: Geld zwischen deinen eigenen Konten';
+
+  @override
+  String get categoryNameTaken =>
+      'Diesen Namen hat schon eine andere Kategorie.';
+
+  @override
+  String get categoryNameReserved =>
+      'Ein Name darf nicht mit „oldbrainfix.“ beginnen.';
+
+  @override
+  String categoryRemoveTitle(String name) {
+    return '$name entfernen?';
+  }
+
+  @override
+  String get categoryRemoveText =>
+      'Ihre Buchungen behalten sie. Ihre Zahlungspartnerregeln werden entfernt.';
+
+  @override
+  String get payeeRulesHeading => 'Zahlungspartnerregeln';
+
+  @override
+  String get payeeRulesHint =>
+      'Speicherst du eine Buchung mit Zahlungspartner und Kategorie, bekommt jede spätere Buchung dieses Zahlungspartners diese Kategorie.';
+
+  @override
+  String get payeeRulesNone => 'Noch keine Zahlungspartnerregeln.';
+
+  @override
+  String get payeeRuleRemoved => 'Zahlungspartnerregel entfernt';
+
+  @override
+  String get spotSettingsCategories =>
+      'Kategorien deiner Buchungen umbenennen, hinzufügen oder entfernen; Zahlungspartnerregeln füllen sie aus.';
 }

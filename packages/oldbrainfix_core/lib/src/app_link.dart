@@ -71,6 +71,7 @@ class AppLink {
     'import',
     'features',
     'computer',
+    'categories',
   ];
 
   /// The link of [url], or null when it is none: the scheme in any case

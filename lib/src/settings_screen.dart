@@ -16,6 +16,7 @@ import 'big_screen.dart';
 import 'browser.dart';
 import 'calendar_screen.dart';
 import 'capture_context_screen.dart';
+import 'category_settings.dart';
 import 'context_platform.dart';
 import 'features_choice.dart';
 import 'feedback_screen.dart';
@@ -54,7 +55,8 @@ enum _UnitChoice { region, metric, imperial }
 /// the Area Locks; whether Streaks show; while searching for the Imports,
 /// a line that leads to the Areas list, whose ⋮ holds them (obf-1096); in
 /// Advanced, Ask (#333); Show tips (obf-1060)
-/// and Show tips again (obf-1043); the person's own Code languages (obf-1037); and Send
+/// and Show tips again (obf-1043); the person's own Categories of
+/// Transactions and payee rules (obf-1246) and Code languages (obf-1037); and Send
 /// feedback (#214). About is on the Profile page (#325). Each is a local setting, never synced,
 /// and applies at once; the alarms are armed again after each change.
 class SettingsScreen extends StatefulWidget {
@@ -1068,6 +1070,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ],
                         ),
                       ],
+                    ),
+                    // The person's own too (obf-1246), Simple and
+                    // Advanced alike.
+                    CategorySettings(
+                      store: widget.store,
+                      headingKey: _heading('categories'),
                     ),
                     // The person's own too (obf-1037), Simple and
                     // Advanced alike.

@@ -24,6 +24,7 @@ use std::thread::ThreadId;
 
 use chrono::{DateTime, Utc};
 
+use crate::account_categories::{self, AccountCategories, keys as category_keys};
 use crate::account_notes::keys as account_keys;
 use crate::checklists::{Checklists, keys as line_keys, parse_list_kind};
 use crate::entry::Entry;
@@ -33,6 +34,7 @@ use crate::logins::keys as login_keys;
 use crate::notes::keys as note_keys;
 use crate::pending::{GiveWay, PendingDraft, unit_fields};
 use crate::person_notes::keys as person_keys;
+use crate::person_settings::keys as setting_keys;
 use crate::places::keys as place_keys;
 use crate::relations::keys as relation_keys;
 use crate::routines::{Routines, heads_up_keys, keys as routine_keys};
@@ -53,8 +55,10 @@ pub const AI_TASK_KIND: &str = "ai-task";
 /// (obf-1260), never its passkeys, a Person's fields but its picture
 /// (obf-1241), an Account's currency when it makes the Account
 /// (obf-1245, ADR 0078), the user's own stars, a Note's Relations
-/// (`relation:<id>`, obf-1237) and the order of its parts
-/// (`parts:order`, obf-1238). Not a role,
+/// (`relation:<id>`, obf-1237), the order of its parts
+/// (`parts:order`, obf-1238), and of the person's settings their
+/// categories, none taken out, and payee rules (obf-1246, ADR 0079).
+/// Not a role,
 /// a block, an Override, a Sent Item's link, a Profile, nor a photo or
 /// recording; and none of the user's own data: no check-off, Tally
 /// entry, tick of a Line or Box, Session pick, eaten Frog nor
@@ -195,6 +199,15 @@ fn is_tally_field(field: &str) -> bool {
         .is_some_and(|(id, key)| !id.is_empty() && TALLY_FIELD_KEYS.contains(&key))
 }
 
+/// Whether `field` of `entity` is one of the person's settings an AI
+/// Task may write (obf-1246, ADR 0079): their categories and payee
+/// rules, no other.
+fn is_category_setting(entity: &str, field: &str) -> bool {
+    entity == setting_keys::ENTITY
+        && (field == category_keys::CATEGORIES
+            || field.starts_with(category_keys::PAYEE_RULE_PREFIX))
+}
+
 /// Whether `field` is the count of a Session for one weekday, on its
 /// Note.
 fn is_weekday_count(field: &str) -> bool {
@@ -236,7 +249,8 @@ impl Drop for ScopeEnd<'_> {
 /// the Tallies set up, the Checklists and Shopping Lists with their
 /// Lines, the Logins made and their values set (obf-1260), the Persons
 /// made and their values set (obf-1241), the Accounts made (obf-1245),
-/// the Frogs, the Routines and Reminders changed, the Sessions,
+/// the person's categories and payee rules (obf-1246), the Frogs, the
+/// Routines and Reminders changed, the Sessions,
 /// the Areas and Topics changed, and anything else. In the order the
 /// review shows them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -253,6 +267,7 @@ pub enum AiChangeKind {
     Login,
     Person,
     Account,
+    Categories,
     Frog,
     Routine,
     Session,
@@ -346,6 +361,12 @@ fn kind_of(ty: &str, made: bool, session: bool, field: &str, after: Option<&str>
         HEADS_UPS_TYPE => AiChangeKind::Routine,
         frog_keys::TYPE_FROG => AiChangeKind::Frog,
         "area" | "topic" => AiChangeKind::Place,
+        "settings"
+            if field == category_keys::CATEGORIES
+                || field.starts_with(category_keys::PAYEE_RULE_PREFIX) =>
+        {
+            AiChangeKind::Categories
+        }
         _ => AiChangeKind::Other,
     }
 }
@@ -505,8 +526,22 @@ impl Store {
             }
             _ => false,
         };
-        if !context && !set_up && !fields.contains(&field) {
+        let setting = is_category_setting(entity, field);
+        if !context && !set_up && !setting && !fields.contains(&field) {
             return refuse("a field it never writes");
+        }
+        // Every category of the person's list stays in it (ADR 0079): a
+        // category taken out takes payee rules with it that the AI cannot
+        // read.
+        if setting && field == category_keys::CATEGORIES {
+            let after: Vec<String> = account_categories::list_of(value)
+                .into_iter()
+                .map(|c| c.value)
+                .collect();
+            let kept = AccountCategories::new(self).kept_values()?;
+            if !kept.iter().all(|v| after.contains(v)) {
+                return refuse("a category of the person's it never takes out");
+            }
         }
         let made = self.logged_history(entity)?.is_empty();
         // Deleting an Area or Topic writes its type to null.
@@ -587,6 +622,8 @@ impl Store {
                 let starred = entity.split_once(':').map_or("", |(_, id)| id);
                 value.is_none() || self.may_star(starred)?
             }
+            // The person's own, whatever their role anywhere.
+            "settings" => setting,
             "area" => made || self.may_manage(Some(entity))?,
             "topic" => {
                 (made || self.may_manage(self.area_of(entity)?.as_deref())?)
