@@ -146,6 +146,7 @@ void main() {
       'share-note',
       'pack-note',
       'axt-note',
+      'nearby-note',
     ]);
     expect(members(tester, 'editor-group-tidy'), [
       'editor-merge',

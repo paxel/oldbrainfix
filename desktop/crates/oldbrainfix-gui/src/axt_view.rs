@@ -6,9 +6,12 @@
 //!
 //! An AXT file opened (File ▸ Open ▸ AXT file…, a drop, the command line
 //! and "Open with") shows its records in a dialog, as an opened Pack
-//! shows its tree: who sent it, each record it can take ticked, those it
-//! cannot named and greyed, the place they go to, Unsorted first, and
-//! "Take it" ([`Store::axt_take`]).
+//! shows its tree: who sent it, each record it can take ticked, whatever
+//! its type (ADR 0085), those it cannot named and greyed, the place they
+//! go to, Unsorted first, and "Take it" ([`Store::axt_take_with`]). The
+//! first file of an app asks with "Always take from this sender" ticked,
+//! Accept and Decline (obf-1033); a Remembered sender's file is taken on
+//! opening, without the dialog.
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -148,7 +151,8 @@ pub fn looks_like_axt(path: &std::path::Path) -> bool {
 /// An AXT file opened, as its dialog shows it: the records ticked, by
 /// id, and the place picked, 0 for Unsorted, else one of `places` after
 /// it, each an Area or a Topic with its name; `names` names each Note a
-/// record changes, or may not change (obf-1147), by its id.
+/// record changes, or may not change (obf-1147), by its id; `remember`
+/// whether "Always take from this sender" is ticked (obf-1033).
 #[derive(Debug, Clone, PartialEq)]
 pub struct AxtOpened {
     pub file: AxtFile,
@@ -156,6 +160,7 @@ pub struct AxtOpened {
     pub place: usize,
     pub places: Vec<(String, String)>,
     pub names: HashMap<String, String>,
+    pub remember: bool,
 }
 
 /// Whether `record` can be ticked: a new one, or an update or deletion
@@ -184,7 +189,20 @@ impl AxtOpened {
             place: 0,
             places,
             names,
+            remember: true,
         }
+    }
+
+    /// Whether the dialog asks about the sender (ADR 0085): the first
+    /// file of an app, not one of the user's own, which keeps "Take it".
+    pub fn asks(&self) -> bool {
+        self.file.asks && !self.file.from_own_device
+    }
+
+    /// Whether "Take it" or Accept remembers the sender: it asks, and
+    /// "Always take from this sender" is ticked.
+    pub fn remembers(&self) -> bool {
+        self.asks() && self.remember
     }
 
     /// Whether the records ticked change a Note taken before (obf-1147).
@@ -255,11 +273,29 @@ pub fn places_for(
     Ok(places)
 }
 
-/// What a click in the dialog asks beyond its ticks and its place.
+/// What a click in the dialog asks beyond its ticks and its place: Take
+/// is also Accept, Cancel also Decline, which takes nothing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AxtAsk {
     Take,
     Cancel,
+}
+
+/// The ids of the records of a Remembered sender's `file` that are
+/// taken on opening (obf-1033): each that makes or changes a Note.
+pub fn remembered_picks(file: &AxtFile) -> Vec<String> {
+    file.records
+        .iter()
+        .filter(|r| r.taken() || r.changes())
+        .map(|r| r.id.clone())
+        .collect()
+}
+
+/// How many records of a Remembered sender's `file` taken whole made or
+/// changed a Note, `made` the new Notes' ids: those made, and the
+/// updates and deletions the user's change does not keep.
+pub fn remembered_count(file: &AxtFile, made: &[String]) -> usize {
+    made.len() + file.changes().iter().filter(|r| !r.kept).count()
 }
 
 /// The dialog of an AXT file opened, as the phone's page: who sent it,
@@ -268,7 +304,9 @@ pub enum AxtAsk {
 /// records, each it can take a box with its first line, its type and its
 /// Reminder or Routine under it, those it cannot greyed under "Not
 /// taken", named by their type; where they go, Unsorted first; then Cancel and
-/// "Take it", greyed while nothing is ticked.
+/// "Take it", greyed while nothing is ticked. For an app's first file
+/// (obf-1033) "Always take from this sender", ticked, stands over
+/// Decline and Accept in their place.
 pub fn opened_form(ui: &mut Ui, t: &L10n, opened: &mut AxtOpened, asked: &mut Option<AxtAsk>) {
     design::dialog_title(ui, t.axt_title());
     let text = ui.visuals().text_color();
@@ -376,11 +414,24 @@ pub fn opened_form(ui: &mut Ui, t: &L10n, opened: &mut AxtOpened, asked: &mut Op
             crate::app::radio_column(ui, &mut opened.place, options);
         });
     let picked = !opened.picked().is_empty();
+    let asks = opened.asks();
+    let tickable = opened.file.records.iter().any(tickable);
+    if asks && tickable {
+        let label = RichText::new(t.axt_remember()).color(text);
+        let remember = theme::checkbox(ui, &mut opened.remember, label);
+        // Its tip (obf-1033) stands on the tick.
+        crate::spotlight::anchor(ui, "axt-remember", remember.rect);
+    }
+    let (cancel, take) = if asks {
+        (t.axt_decline(), t.axt_accept())
+    } else {
+        (t.cancel(), t.axt_take())
+    };
     ui.horizontal(|ui| {
-        if design::row_button(ui, t.cancel()).clicked() {
+        if design::row_button(ui, cancel).clicked() {
             *asked = Some(AxtAsk::Cancel);
         }
-        if theme::main_action(ui, picked, t.axt_take()) {
+        if theme::main_action(ui, picked, take) {
             *asked = Some(AxtAsk::Take);
         }
     });
@@ -457,7 +508,10 @@ fn record_detail(t: &L10n, record: &AxtRecord, names: &HashMap<String, String>) 
     let kind = match record.type_name.as_deref() {
         Some(types::TASK) => t.axt_type_task(),
         Some(types::APPOINTMENT) => t.axt_type_appointment(),
-        _ => t.axt_type_note(),
+        Some(types::PERSON) => t.axt_type_person(),
+        Some(types::NOTE) | None => t.axt_type_note(),
+        // Any other type by the last part of its full name (ADR 0085).
+        Some(other) => other.rsplit('.').next().unwrap_or(other),
     };
     match record.draft.as_ref().and_then(|d| d.schedule.as_ref()) {
         Some(schedule) => format!("{kind} · {}", schedule_text(t, schedule)),

@@ -16,6 +16,7 @@ import 'area_look.dart';
 import 'areas_screen.dart';
 import 'attachment_views.dart';
 import 'axt_export.dart';
+import 'axt_nearby_screens.dart';
 import 'big_screen.dart';
 import 'box_ids.dart';
 import 'capture_screen.dart' show insertAtCursor, pourIntoShopping;
@@ -387,6 +388,7 @@ NoteActions noteActions(
         id,
       ], title: axtNoteTitle(notes.store, id)),
     ),
+    onSendNearby: () => unawaited(sendToNearby(context, notes.store, [id])),
     packFrom: from == null ? null : profileDisplayName(context.t, from.name),
     onRemovePackFrom: from == null || !placed.changes
         ? null
@@ -3309,6 +3311,17 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             );
           },
           icon: Icons.upload_file_outlined,
+        ),
+        _groupButton(
+          key: const ValueKey('nearby-note'),
+          label: t.nearbySend,
+          onPressed: () {
+            _saveText();
+            unawaited(
+              sendToNearby(context, widget.notes.store, [widget.noteId]),
+            );
+          },
+          icon: Icons.wifi_tethering,
         ),
       ]),
       ?_group(

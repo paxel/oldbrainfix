@@ -81,3 +81,7 @@ Taking judges each record again by the store as it is then, whatever the file sa
 ## Amended by obf-1254 (#370)
 
 Every file is signed with the Profile's AXT key instead of the Device's key, so all of a person's Devices are one sender, and the library keeps its state in the table `axt_state` of the Device's database while it writes a file; a file is the user's own when its sender is that key, or a Device key of theirs for a file written before. A second file of a Note that did not change since keeps the record's version instead of a higher one, as the library now remembers what it sent. Reading stays as above. See ADR 0084.
+
+## Amended by obf-1033 (#340)
+
+Every record of a file becomes a Note: a `Person` a Person, any other type a Note that shows its fields by their names, in Unsorted, read from the descriptions the library keeps in its store, so nothing is listed as not taken for its type alone. A record's relations to records of the same sender become Relations of its Note. The first file of a sender asks, with "Always take from this sender" ticked; a remembered sender's later files are taken on opening through the library's `apply`. Records also come and go over a live connection with an app nearby by its QR code. The libraries are `axt_protocol` 0.3.1 and `axt-protocol` 0.2.0. See ADR 0085.

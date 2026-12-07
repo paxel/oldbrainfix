@@ -21,14 +21,17 @@ import 'page_bar.dart';
 import 'place_names.dart';
 import 'routine_editor_screen.dart' show deviceWallClock;
 import 'schedule_text.dart';
+import 'spotlight.dart';
 import 'system_bars.dart';
 import 'tap_mark.dart';
 
 /// AXT files opened (obf-1146, ADR 0056): a file another app wrote,
 /// opened with the app, shared to it or picked, shows its records on a
-/// page as an opened Pack does, all ticked, the records of a type not
-/// taken named and greyed, who it is from, and where they go, Unsorted
-/// at first; "Take it" makes the ticked ones Notes there.
+/// page as an opened Pack does, all ticked, whatever their type (ADR
+/// 0085), who it is from, and where they go, Unsorted at first; "Take
+/// it" makes the ticked ones Notes there. The first file of an app asks
+/// with Accept and Decline and "Always take from this sender" ticked
+/// (obf-1033); a Remembered sender's file is taken on opening.
 
 /// Whether [head], a file's first bytes, opens an Avro object container,
 /// as every AXT file does (AXT `spec/envelope.md`, section 9): a file is
@@ -124,11 +127,58 @@ Future<void> openAxtBytes(
   } finally {
     stop.clear();
   }
+  // A Remembered sender's file is taken whole into Unsorted, nothing
+  // asked and no page opened (ADR 0085); one refused shows its page, so
+  // the person sees which records and nothing is lost.
+  if (!file.asks && await _takeRemembered(store, file, t, announcements)) {
+    return;
+  }
   await navigator.push(
     MaterialPageRoute<void>(
       builder: (_) => AxtOpenScreen(store: store, file: file),
     ),
   );
+}
+
+/// Takes every record of the Remembered sender's [file] that makes or
+/// changes a Note, into Unsorted, and says at the top how many came in
+/// and from whom. False when the core refused them, nothing written.
+Future<bool> _takeRemembered(
+  Store store,
+  AxtFile file,
+  AppLocalizations t,
+  Announcements? announcements,
+) async {
+  final ids = [
+    for (final r in file.records)
+      if (r.taken || r.changes) r.id,
+  ];
+  var wrote = false;
+  void heard() => wrote = true;
+  store.addListener(heard);
+  final List<String> made;
+  try {
+    made = await AxtFiles(store).takeWith(file, ids, remember: true);
+  } on Exception {
+    return false;
+  } on Error {
+    // A Note it updates that this Device may not change: the page says
+    // which.
+    return false;
+  } finally {
+    store.removeListener(heard);
+  }
+  final changed = file.records.where((r) => r.changes && !r.kept).length;
+  final count = made.length + changed;
+  final app = file.appName?.trim() ?? '';
+  announcements?.announce(
+    !wrote || count == 0
+        ? t.axtNothingChanged
+        : app.isEmpty
+        ? t.axtTakenFromNoName(count)
+        : t.axtTakenFrom(count, app),
+  );
+  return true;
 }
 
 /// The page of an AXT file opened: who it is from, the records to take,
@@ -138,7 +188,9 @@ Future<void> openAxtBytes(
 /// your change" where the user changed that Note since; "Tick all" and
 /// "Untick all" on the bar, the records not taken greyed under them,
 /// refused and stale ones with the Note they leave alone, where new ones
-/// go, and "Take it", which takes the ticked ones and closes the page.
+/// go, and "Take it", which takes the ticked ones and closes the page;
+/// for an app's first file "Always take from this sender", ticked, then
+/// Accept in its place and Decline, which takes nothing (obf-1033).
 class AxtOpenScreen extends StatefulWidget {
   final Store store;
   final AxtFile file;
@@ -284,10 +336,21 @@ class _AxtOpenScreenState extends State<AxtOpenScreen> {
     });
   }
 
-  void _take() {
+  /// Whether the page asks about the sender (ADR 0085): the first file
+  /// of an app, not one of the user's own, which keeps "Take it".
+  bool get _asks => widget.file.asks && !widget.file.fromOwnDevice;
+
+  /// "Always take from this sender", ticked at first.
+  var _remember = true;
+
+  /// While the ticked records are taken: the buttons wait.
+  var _busy = false;
+
+  Future<void> _take() async {
     final t = context.t;
     final announcements = AnnouncementsScope.of(context);
     final root = Navigator.of(context, rootNavigator: true);
+    final navigator = Navigator.of(context);
     final ticked = _ticked;
     final changes = _records.any((r) => r.changes && ticked.contains(r.id));
     void refused(String details) => announceFailureWith(
@@ -306,8 +369,15 @@ class _AxtOpenScreenState extends State<AxtOpenScreen> {
     void heard() => wrote = true;
     store.addListener(heard);
     final List<String> made;
+    setState(() => _busy = true);
     try {
-      made = AxtFiles(store).take(widget.file, ticked, place: _place);
+      // Ticked, the sender is remembered with the take (ADR 0085).
+      made = await AxtFiles(store).takeWith(
+        widget.file,
+        ticked,
+        place: _place,
+        remember: _asks && _remember,
+      );
     } on Exception catch (e) {
       refused('$e');
       return;
@@ -318,6 +388,7 @@ class _AxtOpenScreenState extends State<AxtOpenScreen> {
       return;
     } finally {
       store.removeListener(heard);
+      if (mounted) setState(() => _busy = false);
     }
     announcements?.announce(
       !wrote
@@ -326,7 +397,7 @@ class _AxtOpenScreenState extends State<AxtOpenScreen> {
           ? t.axtRecordsTaken(ticked.length)
           : t.axtTaken(made.length),
     );
-    Navigator.of(context).pop();
+    if (mounted) navigator.pop();
   }
 
   String _typeName(String? type) {
@@ -335,7 +406,9 @@ class _AxtOpenScreenState extends State<AxtOpenScreen> {
       AxtTypes.note => t.axtTypeNote,
       AxtTypes.task => t.axtTypeTask,
       AxtTypes.appointment => t.axtTypeAppointment,
-      final other? => other,
+      AxtTypes.person => t.axtTypePerson,
+      // Any other type by the last part of its full name (ADR 0085).
+      final other? => other.split('.').last,
       null => t.axtNoType,
     };
   }
@@ -435,13 +508,40 @@ class _AxtOpenScreenState extends State<AxtOpenScreen> {
             ),
             const SizedBox(height: 16),
           ],
+          if (_asks && _tickable.isNotEmpty) ...[
+            // Its tip (obf-1033) stands on the tick.
+            Spotlight(
+              id: 'axt-remember',
+              child: CheckboxListTile(
+                key: const ValueKey('axt-remember'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _remember,
+                onChanged: markedChange(
+                  context,
+                  (on) => setState(() => _remember = on ?? false),
+                ),
+                title: Text(t.axtRemember),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           if (_tickable.isNotEmpty) ...[
             FilledButton(
               key: const ValueKey('axt-take'),
-              onPressed: any ? _take : null,
-              child: Text(t.axtTake),
+              onPressed: any && !_busy ? () => unawaited(_take()) : null,
+              child: Text(_asks ? t.axtAccept : t.axtTake),
             ),
             if (!any) ...[const SizedBox(height: 8), Text(t.packNothingTicked)],
+          ],
+          if (_asks) ...[
+            const SizedBox(height: 8),
+            // Decline takes nothing and leaves the library as it was.
+            OutlinedButton(
+              key: const ValueKey('axt-decline'),
+              onPressed: _busy ? null : () => Navigator.of(context).pop(),
+              child: Text(t.axtDecline),
+            ),
           ],
         ],
       ),

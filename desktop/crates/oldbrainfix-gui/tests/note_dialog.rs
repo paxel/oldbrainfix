@@ -1479,6 +1479,7 @@ fn assert_grouped(harness: &Harness<'_, App>) {
         ("Save as Markdown…", "Share"),
         ("Export as Pack…", "Share"),
         ("Export as AXT file…", "Share"),
+        ("Send to an app nearby…", "Share"),
         ("Merge into…", "Tidy"),
         ("Move to trash", "Tidy"),
     ] {

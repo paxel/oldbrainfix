@@ -35,3 +35,7 @@ Writing a file opens the library on the rows of the table read into memory and w
 - Two Devices still keep their own state: each gives a record versions from its own clock, and a receiver keeps the version of the file written last.
 - The fixtures draw the AXT key from the generator's counter, carry `axtKey` where the backup key goes, and pin the key's bytes, its taking and the files signed with it in both cores. The files under `tests/axt/` are written again with `UPDATE_AXT=1`.
 - No new dependency.
+
+## Amended by obf-1033 (#340)
+
+Taking a file of a sender the user accepted for good, and every record of a live connection with an app nearby, goes through the library's `apply` on this state, in the same transaction as the Notes, so the state now also holds the senders accepted, a copy of each record taken from them and the descriptions of their types. Reading a file still keeps nothing. See ADR 0085.

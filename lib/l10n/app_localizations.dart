@@ -14671,6 +14671,234 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This cannot be undone.'**
   String get groomingEmptyDeleteBody;
+
+  /// The type of an AXT record of a Person (obf-1033), shown under the record on the page of an AXT file.
+  ///
+  /// In en, this message translates to:
+  /// **'Person'**
+  String get axtTypePerson;
+
+  /// The tick on the page of an app's first AXT file (obf-1033, ADR 0085), ticked at first: ticked, Accept remembers the sender and its later files come in without asking.
+  ///
+  /// In en, this message translates to:
+  /// **'Always take from this sender'**
+  String get axtRemember;
+
+  /// The button that takes the ticked records of an app's first AXT file (obf-1033), and on the popup of an app nearby lets it send.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get axtAccept;
+
+  /// The button that takes nothing of an app's first AXT file and closes its page (obf-1033); on the popup of an app nearby it closes the connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get axtDecline;
+
+  /// Announced when a file of a Remembered sender was taken on opening, without a page (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 record taken from {app}} other{{count} records taken from {app}}}'**
+  String axtTakenFrom(int count, String app);
+
+  /// As 'axtTakenFrom', for a sender whose file names no app (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 record taken from an app without a name} other{{count} records taken from an app without a name}}'**
+  String axtTakenFromNoName(int count);
+
+  /// The heading of the section on the Imports page that holds 'Take from an app nearby' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Apps nearby'**
+  String get nearbyHeading;
+
+  /// The row on the Imports page and the title of its page (obf-1033): another app on the same local network sends its records after scanning a QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'Take from an app nearby'**
+  String get nearbyTake;
+
+  /// The line under 'nearbyTake' on the Imports page (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Another app on the same Wi-Fi scans a code and sends its records here.'**
+  String get nearbyTakeDetail;
+
+  /// The one line above the QR code on the page 'Take from an app nearby' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this code in the other app; its records come into Unsorted.'**
+  String get nearbyTakeHint;
+
+  /// How many records came in while the page 'Take from an app nearby' is open (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No records taken yet} =1{1 record taken} other{{count} records taken}}'**
+  String nearbyTakenCount(int count);
+
+  /// The title of the popup when an app nearby that this phone does not know connects (obf-1033); its buttons are Decline and Accept.
+  ///
+  /// In en, this message translates to:
+  /// **'Take records from {app}?'**
+  String nearbyAskTitle(String app);
+
+  /// As 'nearbyAskTitle', for an app that gives no name (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Take records from an app without a name?'**
+  String get nearbyAskTitleNoName;
+
+  /// The body of the popup 'nearbyAskTitle' (obf-1033): the app's short key to compare with the one the other app shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Its key is {fingerprint}. Accepted, its records come in without asking from now on.'**
+  String nearbyAskText(String fingerprint);
+
+  /// Announced on the page 'Take from an app nearby' when a Device of the user's own connected; it is closed (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'That was your own Device: nothing was taken.'**
+  String get nearbyOwnDevice;
+
+  /// Announced when the page 'Take from an app nearby' could not start listening (obf-1033); a tap shows why.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps nearby cannot send here now.'**
+  String get nearbyNotListening;
+
+  /// The title of the dialog behind 'nearbyNotListening' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Not listening'**
+  String get nearbyNotListeningTitle;
+
+  /// Why apps nearby cannot send (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'This phone could not listen on its local network.'**
+  String get nearbyNotListeningCause;
+
+  /// What to do about 'nearbyNotListeningCause' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to a Wi-Fi network and open the page again.'**
+  String get nearbyNotListeningFix;
+
+  /// The entry beside 'Export as AXT file…' on a Note, a selection, a Topic and an Area (obf-1033): scans the other app's QR code and sends the Notes over the local network.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to an app nearby…'**
+  String get nearbySend;
+
+  /// The title of the page that scans an app's code and sends the Notes to it (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Send to an app nearby'**
+  String get nearbySendTitle;
+
+  /// The one line on the page 'Send to an app nearby' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Open “Take from an app nearby” in the other app and scan its code.'**
+  String get nearbySendHint;
+
+  /// The button that scans the other app's QR code with the camera (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Scan its code'**
+  String get nearbyScan;
+
+  /// The progress line while Notes go to an app nearby (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Sending…} =1{Sending… 1 record sent} other{Sending… {count} records sent}}'**
+  String nearbySending(int count);
+
+  /// Announced when Notes went to an app nearby (obf-1033): how many went and how many the other app answered.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 record sent, {answered} answered} other{{count} records sent, {answered} answered}}'**
+  String nearbySent(int count, int answered);
+
+  /// Announced when sending to an app nearby did not happen (obf-1033); a tap shows why.
+  ///
+  /// In en, this message translates to:
+  /// **'The Notes were not sent.'**
+  String get nearbyNotSent;
+
+  /// The title of the dialog behind 'nearbyNotSent' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Notes not sent'**
+  String get nearbyNotSentTitle;
+
+  /// Why the Notes were not sent: no AXT code was read (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'The picture holds no code of an app nearby.'**
+  String get nearbyNoCode;
+
+  /// What to do about 'nearbyNoCode' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the code the other app shows under “Take from an app nearby”.'**
+  String get nearbyNoCodeFix;
+
+  /// Why the Notes were not sent: the code or key is the user's own (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'That code is one of your own Devices; the Notes are there already.'**
+  String get nearbyOwnCode;
+
+  /// What to do about 'nearbyOwnCode' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the code of the other app instead.'**
+  String get nearbyOwnCodeFix;
+
+  /// Why the Notes were not sent: the other app declined (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'The other app took none of them.'**
+  String get nearbyDeclined;
+
+  /// What to do about 'nearbyDeclined' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Check what the other app takes, or send an AXT file instead.'**
+  String get nearbyDeclinedFix;
+
+  /// Why the Notes were not sent: no address of the code answered (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'The other app could not be reached.'**
+  String get nearbyNotConnected;
+
+  /// What to do about 'nearbyNotConnected' (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Both on the same Wi-Fi? Keep its page open and scan again.'**
+  String get nearbyNotConnectedFix;
+
+  /// Why the Notes were not sent: the connection failed (obf-1033).
+  ///
+  /// In en, this message translates to:
+  /// **'Sending broke off.'**
+  String get nearbyBrokeOff;
+
+  /// A Spotlight (obf-1043) on 'Take from an app nearby' on the Imports page (obf-1033). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Another app on the same Wi-Fi sends its records here by a code.'**
+  String get spotImportsNearby;
+
+  /// A Spotlight (obf-1043) on 'Always take from this sender' on the page of an AXT file (obf-1033). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticked, this app\'s later files come in without asking.'**
+  String get spotAxtRemember;
 }
 
 class _AppLocalizationsDelegate

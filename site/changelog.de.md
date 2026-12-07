@@ -22,6 +22,9 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Fragen wählt das Modell für jede Frage aus den Modellen deines Anbieters, und das gewählte Modell bleibt, bis du ein anderes wählst. ([obf-1249](https://github.com/paxel/oldbrainfix/issues/563))
 - Fragen behält mehrere Unterhaltungen: „Neue Unterhaltung“ beginnt eine leere, und „Unterhaltungen“ öffnet eine frühere wieder, nur auf diesem Gerät. ([obf-1232](https://github.com/paxel/oldbrainfix/issues/559))
 - Das Aufräumen bietet an, leere Bereiche und Themen zu löschen, nie den Bereich „Old Brain Fix“ oder einen geteilten Bereich, den du nicht verwaltest. ([obf-1250](https://github.com/paxel/oldbrainfix/issues/565))
+- Jeder Eintrag einer AXT-Datei wird zur Notiz: eine Person zur Person, jeder andere Typ zu einer Notiz seiner Felder, Verknüpfungen zu Beziehungen. ([obf-1033](https://github.com/paxel/oldbrainfix/issues/340))
+- Eine App, die du mit „Von diesem Absender immer übernehmen“ annimmst, bekommt ihre späteren AXT-Dateien beim Öffnen übernommen, ohne erneute Frage. ([obf-1033](https://github.com/paxel/oldbrainfix/issues/340))
+- „Von einer App in der Nähe übernehmen“ und „An eine App in der Nähe senden…“ tauschen Einträge per QR-Code im lokalen Netz aus. ([obf-1033](https://github.com/paxel/oldbrainfix/issues/340))
 
 ### Geändert
 

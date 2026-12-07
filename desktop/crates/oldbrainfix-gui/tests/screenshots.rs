@@ -2124,6 +2124,10 @@ fn sync_to(harness: &mut Harness<'static, App>, label: &str) -> TestResult {
 /// Export as Pack and the Pack Lena made opened, the Sync menu, the Sync
 /// dialog's shared folder and bundles, Lena's Profile with "Send changes
 /// to Lena", and the announcement of a Conflict.
+/// The code the frame of "Take from an app nearby" shows (obf-1033), as
+/// an app listening on 192.168.1.24 would show one.
+const NEARBY_CODE: &str = "AXT:AEBHA3DSMFXGIZLSEBXWMIDUNBSSAY3PMRSSA2LOEBQSAZTSMFWWKIDUNBQXIIDOMV3GK4RAMNUGC3THMVZQAAQKQCAAAQJYAWBE";
+
 fn sharing_frames(
     texts: &Texts,
     language: &str,
@@ -2139,7 +2143,7 @@ fn sharing_frames(
         devices: true,
         ..plain
     };
-    let scenes: [(&str, PeopleSeed, PeopleScene); 16] = [
+    let scenes: [(&str, PeopleSeed, PeopleScene); 18] = [
         ("send-profile", plain, |harness, _, _| {
             harness.state_mut().open(Page::Profile);
             harness.run();
@@ -2211,6 +2215,23 @@ fn sharing_frames(
             let (_, path) = people.pack.as_ref().ok_or("Lena's Pack")?;
             harness.input_mut().dropped_files =
                 vec![std::sync::Arc::new(Dropped(path.clone())) as egui::DroppedFileHandle];
+            harness.run();
+            Ok(())
+        }),
+        // Records of other apps (obf-1033): cat-a-log's first file asking
+        // with "Always take from this sender", and the code another app on
+        // the same network scans, a fixed one here.
+        ("axt-accept", plain, |harness, _, _| {
+            let catalog = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../oldbrainfix-core/tests/axt/catalog.axt");
+            harness.input_mut().dropped_files =
+                vec![std::sync::Arc::new(Dropped(catalog)) as egui::DroppedFileHandle];
+            // The dialog's list settles in a few more frames than run() waits.
+            harness.run_steps(8);
+            Ok(())
+        }),
+        ("app-nearby", plain, |harness, _, _| {
+            harness.state_mut().show_nearby_code(NEARBY_CODE);
             harness.run();
             Ok(())
         }),

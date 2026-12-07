@@ -228,6 +228,9 @@ class NoteActions {
   /// Writes the Note as an AXT file and shares it (obf-1145).
   final VoidCallback? onExportAxt;
 
+  /// Sends the Note to an app nearby (obf-1033).
+  final VoidCallback? onSendNearby;
+
   /// Removes the Note's "From …" badge (#164), naming [packFrom].
   final VoidCallback? onRemovePackFrom;
   final String? packFrom;
@@ -299,6 +302,7 @@ class NoteActions {
     this.onShare,
     this.onExportPack,
     this.onExportAxt,
+    this.onSendNearby,
     this.onRemovePackFrom,
     this.packFrom,
     this.onCopy,
@@ -1333,6 +1337,8 @@ class _MoreButton extends StatelessWidget {
             item('note-pack', Icons.inventory_2_outlined, t.exportAsPack, pack),
           if (actions.onExportAxt case final axt?)
             item('note-axt', Icons.upload_file_outlined, t.exportAsAxt, axt),
+          if (actions.onSendNearby case final nearby?)
+            item('note-nearby', Icons.wifi_tethering, t.nearbySend, nearby),
           if (calendar != null && calendar.add.isNotEmpty)
             item(
               'note-calendar',

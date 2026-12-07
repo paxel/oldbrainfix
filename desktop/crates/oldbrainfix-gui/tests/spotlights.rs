@@ -232,6 +232,9 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
     assert_eq!(due(&store, spotlight::ASK)?, ["ask-model", "ask-new-chat"]);
     // 1.1.0's tip of Grooming's empty Areas and Topics (obf-1250).
     assert_eq!(due(&store, spotlight::GROOMING)?, ["grooming-empty-places"]);
+    // 1.1.0's tips of apps nearby and an app's first AXT file (obf-1033).
+    assert_eq!(due(&store, spotlight::IMPORTS)?, ["imports-nearby"]);
+    assert_eq!(due(&store, spotlight::AXT)?, ["axt-remember"]);
     // Once only.
     spotlight::show_again(&store)?;
     assert!(!spotlight::seed(&store, false)?);
@@ -396,6 +399,75 @@ fn esc_ends_the_tour_and_leaves_the_dialog_beneath_open() -> TestResult {
     assert_eq!(harness.state().spotlight_showing(), None);
     assert!(harness.state().quick_note_open());
     Ok(())
+}
+
+/// File ▸ Import…'s tip lights "Take from an app nearby" (obf-1033), a
+/// dialog's tip as a page's; Esc ends the tour and leaves the dialog
+/// open.
+#[test]
+fn the_imports_tip_points_at_apps_nearby() -> TestResult {
+    let store = store()?;
+    let mut harness = window(&store, Selection::Agenda)?;
+    click(&mut harness, "Skip")?;
+    harness.get_by_label("File").click();
+    harness.step();
+    harness.step();
+    harness.get_by_label("Import…").click();
+    harness.run();
+    assert_eq!(harness.state().spotlight_showing(), Some("imports-nearby"));
+    let button = harness
+        .get_all_by_role_and_label(Role::Button, "Take from an app nearby")
+        .last()
+        .ok_or("no Take from an app nearby")?
+        .rect();
+    let lit = harness.state().spotlight_lit().ok_or("nothing lit")?;
+    assert!(lit.contains_rect(button), "{lit:?} {button:?}");
+    harness.key_press(Key::Escape);
+    harness.run();
+    assert_eq!(harness.state().spotlight_showing(), None);
+    assert!(says(&harness, "Apps nearby"));
+    Ok(())
+}
+
+/// An app's first AXT file lights "Always take from this sender"
+/// (obf-1033); a click beside the card ends the tour and leaves the
+/// dialog open.
+#[test]
+fn the_axt_tip_points_at_always_take_from_this_sender() -> TestResult {
+    let store = store()?;
+    let mut harness = window(&store, Selection::Agenda)?;
+    click(&mut harness, "Skip")?;
+    let catalog = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../oldbrainfix-core/tests/axt/catalog.axt");
+    harness.input_mut().dropped_files = vec![Arc::new(Dropped(catalog)) as egui::DroppedFileHandle];
+    harness.run();
+    assert_eq!(harness.state().spotlight_showing(), Some("axt-remember"));
+    let tick = harness
+        .get_all_by_role_and_label(Role::CheckBox, "Always take from this sender")
+        .last()
+        .ok_or("no tick")?
+        .rect();
+    let lit = harness.state().spotlight_lit().ok_or("nothing lit")?;
+    assert!(lit.contains_rect(tick), "{lit:?} {tick:?}");
+    click_at(&mut harness, Pos2::new(1270.0, 790.0));
+    assert_eq!(harness.state().spotlight_showing(), None);
+    assert!(due(&store, spotlight::AXT)?.is_empty());
+    assert!(harness.query_all_by_label("Accept").next().is_some());
+    Ok(())
+}
+
+/// A file dropped in by its path, as eframe hands one over (egui 0.37).
+#[derive(Debug)]
+struct Dropped(std::path::PathBuf);
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
 }
 
 /// The Ask panel's tip lights its model box (obf-1249); Anthropic

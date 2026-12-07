@@ -882,5 +882,16 @@
   "spotDeskNotePersonVcards": "Personen kommen aus vCard-Dateien und gehen als eine hinaus: Importieren … im Menü Datei.",
   "deskAskModels": "Modelle des Anbieters",
   "deskAskModelsNone": "Keine Liste vom Anbieter. Gib den Namen des Modells ein.",
-  "deskAskModelRemove": "{model} aus der Liste entfernen"
+  "deskAskModelRemove": "{model} aus der Liste entfernen",
+  "deskNearbyCode": "Der Code der anderen App",
+  "deskNearbySend": "Senden",
+  "deskSendNotesNearby": "{count, plural, =1{1 Notiz an eine App in der Nähe senden…} other{{count} Notizen an eine App in der Nähe senden…}}",
+  "nearbyTakeHint": "Scanne diesen Code in der anderen App oder kopiere ihn dorthin; ihre Einträge kommen nach Unsortiert.",
+  "nearbyNotListeningCause": "Dieser Computer konnte in seinem lokalen Netz nicht empfangen.",
+  "nearbyNotListeningFix": "Verbinde dich mit einem Netzwerk und öffne „Von einer App in der Nähe übernehmen“ noch einmal.",
+  "nearbySendHint": "Öffne „Von einer App in der Nähe übernehmen“ in der anderen App, kopiere ihren Code und füge ihn hier ein.",
+  "nearbyNoCode": "Der eingefügte Text ist kein Code einer App in der Nähe.",
+  "nearbyNoCodeFix": "Kopiere den Code, den die andere App unter „Von einer App in der Nähe übernehmen“ zeigt, und füge ihn hier ein.",
+  "nearbyOwnCodeFix": "Füge stattdessen den Code der anderen App ein.",
+  "nearbyNotConnectedFix": "Beide im selben Netzwerk? Lass ihre Seite offen und sende noch einmal."
 }

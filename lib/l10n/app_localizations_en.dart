@@ -9281,4 +9281,175 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get groomingEmptyDeleteBody => 'This cannot be undone.';
+
+  @override
+  String get axtTypePerson => 'Person';
+
+  @override
+  String get axtRemember => 'Always take from this sender';
+
+  @override
+  String get axtAccept => 'Accept';
+
+  @override
+  String get axtDecline => 'Decline';
+
+  @override
+  String axtTakenFrom(int count, String app) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count records taken from $app',
+      one: '1 record taken from $app',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String axtTakenFromNoName(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count records taken from an app without a name',
+      one: '1 record taken from an app without a name',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearbyHeading => 'Apps nearby';
+
+  @override
+  String get nearbyTake => 'Take from an app nearby';
+
+  @override
+  String get nearbyTakeDetail =>
+      'Another app on the same Wi-Fi scans a code and sends its records here.';
+
+  @override
+  String get nearbyTakeHint =>
+      'Scan this code in the other app; its records come into Unsorted.';
+
+  @override
+  String nearbyTakenCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count records taken',
+      one: '1 record taken',
+      zero: 'No records taken yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearbyAskTitle(String app) {
+    return 'Take records from $app?';
+  }
+
+  @override
+  String get nearbyAskTitleNoName => 'Take records from an app without a name?';
+
+  @override
+  String nearbyAskText(String fingerprint) {
+    return 'Its key is $fingerprint. Accepted, its records come in without asking from now on.';
+  }
+
+  @override
+  String get nearbyOwnDevice => 'That was your own Device: nothing was taken.';
+
+  @override
+  String get nearbyNotListening => 'Apps nearby cannot send here now.';
+
+  @override
+  String get nearbyNotListeningTitle => 'Not listening';
+
+  @override
+  String get nearbyNotListeningCause =>
+      'This phone could not listen on its local network.';
+
+  @override
+  String get nearbyNotListeningFix =>
+      'Connect to a Wi-Fi network and open the page again.';
+
+  @override
+  String get nearbySend => 'Send to an app nearby…';
+
+  @override
+  String get nearbySendTitle => 'Send to an app nearby';
+
+  @override
+  String get nearbySendHint =>
+      'Open “Take from an app nearby” in the other app and scan its code.';
+
+  @override
+  String get nearbyScan => 'Scan its code';
+
+  @override
+  String nearbySending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sending… $count records sent',
+      one: 'Sending… 1 record sent',
+      zero: 'Sending…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearbySent(int count, int answered) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count records sent, $answered answered',
+      one: '1 record sent, $answered answered',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearbyNotSent => 'The Notes were not sent.';
+
+  @override
+  String get nearbyNotSentTitle => 'Notes not sent';
+
+  @override
+  String get nearbyNoCode => 'The picture holds no code of an app nearby.';
+
+  @override
+  String get nearbyNoCodeFix =>
+      'Scan the code the other app shows under “Take from an app nearby”.';
+
+  @override
+  String get nearbyOwnCode =>
+      'That code is one of your own Devices; the Notes are there already.';
+
+  @override
+  String get nearbyOwnCodeFix => 'Scan the code of the other app instead.';
+
+  @override
+  String get nearbyDeclined => 'The other app took none of them.';
+
+  @override
+  String get nearbyDeclinedFix =>
+      'Check what the other app takes, or send an AXT file instead.';
+
+  @override
+  String get nearbyNotConnected => 'The other app could not be reached.';
+
+  @override
+  String get nearbyNotConnectedFix =>
+      'Both on the same Wi-Fi? Keep its page open and scan again.';
+
+  @override
+  String get nearbyBrokeOff => 'Sending broke off.';
+
+  @override
+  String get spotImportsNearby =>
+      'Another app on the same Wi-Fi sends its records here by a code.';
+
+  @override
+  String get spotAxtRemember =>
+      'Ticked, this app\'s later files come in without asking.';
 }

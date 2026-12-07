@@ -385,6 +385,18 @@ _Avoid_: Gesendete Notiz (eine Notiz, verschlüsselt, gehört der Person, die si
 Ein Mensch, wie die App ihn zeigt: ein Name und ein Bild, unter einer eigenen Kennung. Jeder Mensch hat ein Profil für alle seine Geräte.
 _Avoid_: Konto, Benutzer, Avatar (das Bild ist nur ein Teil davon)
 
+**AXT-Schlüssel** [AXT key]:
+Der Schlüssel, der jede AXT-Datei signiert, die deine Geräte schreiben, einer pro Profil (obf-1254), sodass andere Apps dich als einen Absender sehen, gleich welches Gerät die Datei schrieb. Er entsteht mit der ersten AXT-Datei, geht nur auf deine eigenen Geräte und in ihre Sicherungen und nie zu jemand anderem.
+_Avoid_: Geräteschlüssel (jedes Gerät signiert seine Einträge mit einem eigenen Schlüssel), Sicherungsschlüssel
+
+**Bekannter Absender** [Remembered sender]:
+Eine App, deren AXT-Einträge du mit angehaktem „Von diesem Absender immer übernehmen“ angenommen hast, als ihre erste Datei aufging oder ihre erste Verbindung aus der Nähe kam (obf-1033). Ihre späteren Dateien werden beim Öffnen übernommen, nach Unsortiert, ohne Nachfrage; nur der Schlüssel, der einen Eintrag gesendet hat, darf die daraus übernommene Notiz ändern oder löschen. Gemerkt nur auf diesem Gerät. Jeder Eintrag wird zur Notiz: ein Termin zu einer Notiz mit Erinnerung, eine Aufgabe zu einer mit Erinnerung oder Routine, eine Person zu einer Person, jeder andere Typ zu einer Notiz, die seine Felder mit ihren Namen zeigt, in Unsortiert; Verknüpfungen zwischen Einträgen werden zu Beziehungen.
+_Avoid_: vertraute App, Kontakt (eine Person ist eine Notiz), gekoppeltes Gerät (Koppeln verbindet deine eigenen Geräte)
+
+**App in der Nähe** [App nearby]:
+Eine andere App im selben lokalen Netz, die mit Old Brain Fix AXT-Einträge über eine direkte Verbindung austauscht, nachdem eine den QR-Code der anderen gescannt hat (obf-1033): „Von einer App in der Nähe übernehmen“ zeigt den Code und übernimmt, was hereinkommt, wie die Datei eines bekannten Absenders; „An eine App in der Nähe senden…“ scannt den Code der anderen App, auf dem Desktop eingefügt als Text, und sendet die gewählten Notizen wie eine AXT-Datei. Nichts geht über das Internet; der Code ist nur zu sehen, solange die Seite offen ist.
+_Avoid_: Abgleich im lokalen Netz (der Abgleich ist zwischen deinen eigenen Geräten), Relay, Koppeln
+
 **Eigene Anzeige** [Override]:
 Ein Name oder Bild, das du dem Profil eines anderen Menschen nur für dich gibst, etwa "Mama". Es bleibt auf deinen eigenen Geräten.
 _Avoid_: Spitzname, Kontaktname

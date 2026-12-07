@@ -9387,4 +9387,179 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get groomingEmptyDeleteBody =>
       'Das lässt sich nicht rückgängig machen.';
+
+  @override
+  String get axtTypePerson => 'Person';
+
+  @override
+  String get axtRemember => 'Von diesem Absender immer übernehmen';
+
+  @override
+  String get axtAccept => 'Annehmen';
+
+  @override
+  String get axtDecline => 'Ablehnen';
+
+  @override
+  String axtTakenFrom(int count, String app) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Einträge von $app übernommen',
+      one: '1 Eintrag von $app übernommen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String axtTakenFromNoName(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Einträge von einer App ohne Namen übernommen',
+      one: '1 Eintrag von einer App ohne Namen übernommen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearbyHeading => 'Apps in der Nähe';
+
+  @override
+  String get nearbyTake => 'Von einer App in der Nähe übernehmen';
+
+  @override
+  String get nearbyTakeDetail =>
+      'Eine andere App im selben WLAN scannt einen Code und sendet ihre Einträge hierher.';
+
+  @override
+  String get nearbyTakeHint =>
+      'Scanne diesen Code in der anderen App; ihre Einträge kommen nach Unsortiert.';
+
+  @override
+  String nearbyTakenCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Einträge übernommen',
+      one: '1 Eintrag übernommen',
+      zero: 'Noch keine Einträge übernommen',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearbyAskTitle(String app) {
+    return 'Einträge von $app übernehmen?';
+  }
+
+  @override
+  String get nearbyAskTitleNoName =>
+      'Einträge von einer App ohne Namen übernehmen?';
+
+  @override
+  String nearbyAskText(String fingerprint) {
+    return 'Ihr Schlüssel ist $fingerprint. Nimmst du an, kommen ihre Einträge von nun an ohne Nachfrage.';
+  }
+
+  @override
+  String get nearbyOwnDevice =>
+      'Das war dein eigenes Gerät: Nichts wurde übernommen.';
+
+  @override
+  String get nearbyNotListening =>
+      'Apps in der Nähe können gerade nichts hierher senden.';
+
+  @override
+  String get nearbyNotListeningTitle => 'Kein Empfang';
+
+  @override
+  String get nearbyNotListeningCause =>
+      'Dieses Telefon konnte in seinem lokalen Netz nicht empfangen.';
+
+  @override
+  String get nearbyNotListeningFix =>
+      'Verbinde dich mit einem WLAN und öffne die Seite noch einmal.';
+
+  @override
+  String get nearbySend => 'An eine App in der Nähe senden…';
+
+  @override
+  String get nearbySendTitle => 'An eine App in der Nähe senden';
+
+  @override
+  String get nearbySendHint =>
+      'Öffne „Von einer App in der Nähe übernehmen“ in der anderen App und scanne ihren Code.';
+
+  @override
+  String get nearbyScan => 'Ihren Code scannen';
+
+  @override
+  String nearbySending(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Wird gesendet… $count Einträge gesendet',
+      one: 'Wird gesendet… 1 Eintrag gesendet',
+      zero: 'Wird gesendet…',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nearbySent(int count, int answered) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Einträge gesendet, $answered beantwortet',
+      one: '1 Eintrag gesendet, $answered beantwortet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearbyNotSent => 'Die Notizen wurden nicht gesendet.';
+
+  @override
+  String get nearbyNotSentTitle => 'Notizen nicht gesendet';
+
+  @override
+  String get nearbyNoCode =>
+      'Das Bild enthält keinen Code einer App in der Nähe.';
+
+  @override
+  String get nearbyNoCodeFix =>
+      'Scanne den Code, den die andere App unter „Von einer App in der Nähe übernehmen“ zeigt.';
+
+  @override
+  String get nearbyOwnCode =>
+      'Dieser Code gehört zu einem deiner eigenen Geräte; die Notizen sind dort schon.';
+
+  @override
+  String get nearbyOwnCodeFix => 'Scanne stattdessen den Code der anderen App.';
+
+  @override
+  String get nearbyDeclined => 'Die andere App hat keine davon angenommen.';
+
+  @override
+  String get nearbyDeclinedFix =>
+      'Sieh nach, was die andere App annimmt, oder sende stattdessen eine AXT-Datei.';
+
+  @override
+  String get nearbyNotConnected => 'Die andere App war nicht erreichbar.';
+
+  @override
+  String get nearbyNotConnectedFix =>
+      'Beide im selben WLAN? Lass ihre Seite offen und scanne noch einmal.';
+
+  @override
+  String get nearbyBrokeOff => 'Das Senden brach ab.';
+
+  @override
+  String get spotImportsNearby =>
+      'Eine andere App im selben WLAN sendet ihre Einträge per Code hierher.';
+
+  @override
+  String get spotAxtRemember =>
+      'Angehakt kommen die späteren Dateien dieser App ohne Nachfrage.';
 }

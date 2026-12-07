@@ -9652,6 +9652,7 @@ fn strict_get(port: u16, cert: Vec<u8>, pin: &str) -> Result<String, String> {
     roots
         .add(rustls::pki_types::CertificateDer::from(cert))
         .map_err(|e| fail(&e))?;
+    #[expect(deprecated, reason = "the provider the LAN's server uses, as before")]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let config = rustls::ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
@@ -13992,6 +13993,7 @@ fn axt_file_json(file: &oldbrainfix_core::axt::AxtFile) -> Value {
         "shortFingerprint": file.short_fingerprint,
         "appName": file.app_name,
         "fromOwnDevice": file.from_own_device,
+        "asks": file.asks,
         "records": file.records.iter().map(|r| json!({
             "id": r.id,
             "version": r.version,
@@ -14011,6 +14013,24 @@ fn axt_file_json(file: &oldbrainfix_core::axt::AxtFile) -> Value {
                 "done": d.done,
                 "doneAt": d.done_at.map(dart_iso),
                 "headsUps": d.heads_ups,
+                "person": d.person.as_ref().map(|p| json!({
+                    "prefix": p.prefix,
+                    "givenName": p.given_name,
+                    "middleName": p.middle_name,
+                    "familyName": p.family_name,
+                    "suffix": p.suffix,
+                    "birthday": p.birthday.map(|b| b.value()),
+                    "phones": p.phones.iter().map(|x| x.to_json()).collect::<Vec<_>>(),
+                    "emails": p.emails.iter().map(|x| x.to_json()).collect::<Vec<_>>(),
+                    "addresses": p.addresses.iter().map(|x| x.to_json()).collect::<Vec<_>>(),
+                })),
+                "relations": d.relations.iter().map(|x| json!({
+                    "id": x.id,
+                    "kind": x.kind,
+                    "target": x.target,
+                    "sender": x.sender,
+                    "note": x.note,
+                })).collect::<Vec<_>>(),
             })),
         })).collect::<Vec<_>>(),
     })
@@ -14228,6 +14248,34 @@ fn axt_files_go_as_the_dart_core_writes_reads_and_takes_them() -> TestResult {
         );
     }
     assert_eq!(Value::Object(from), expected["fromAfterLater"]);
+
+    // The catalog's file of other types (obf-1033, ADR 0085): Ben reads
+    // it as the Dart core does and takes every record into Vet, the
+    // Visits into Unsorted, into the same entries and Relations.
+    let types = &expected["types"];
+    *clock.lock() = parse_time(types["at"].as_str().ok_or("types at")?)?;
+    let file = read("types")?;
+    assert_eq!(axt_file_json(&file), types["read"]);
+    let mark = ben.current_seq()?;
+    let taken_types = ben.axt_take(&file, &ids_of(&file), Some(&vet.id))?;
+    assert_eq!(
+        lines_after(&ben, mark)?,
+        lines_of(&dir.join("types.jsonl"))?
+    );
+    assert_eq!(json!(taken_types), types["taken"]);
+    let mut relations = serde_json::Map::new();
+    for id in &taken_types {
+        let held = oldbrainfix_core::relations::Relations::new(&ben).held_by(id)?;
+        relations.insert(
+            id.clone(),
+            json!(
+                held.iter()
+                    .map(|r| json!([r.id, r.kind, r.target, r.note]))
+                    .collect::<Vec<_>>()
+            ),
+        );
+    }
+    assert_eq!(Value::Object(relations), types["relations"]);
     Ok(())
 }
 

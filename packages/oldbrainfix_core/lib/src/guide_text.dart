@@ -1512,11 +1512,10 @@ const guideJson = r'''
       "2. Click Share ▸ Copy text or Save as Markdown….",
       "3. Paste the text, or open the file, in the other program.",
       "More details:",
-      "Share in a Note's ⋮ on its card, and Share on the Note editor's bar, hold two ways to hand a Note on, beside Copy text, Export as Pack… and Export as AXT file…. Share to an app hands the Note to another app, such as a messenger or mail: its text and its Sections, each under its date, and the photos and recordings this Device holds, as files. Nothing of it is encrypted, and the other side needs no Old Brain Fix. Send to a person sends it to another person with Old Brain Fix (see Send a Note to a person).",
+      "Share in a Note's ⋮ on its card, and Share on the Note editor's bar, hold two ways to hand a Note on, beside Copy text, Export as Pack…, Export as AXT file… and Send to an app nearby…. Share to an app hands the Note to another app, such as a messenger or mail: its text and its Sections, each under its date, and the photos and recordings this Device holds, as files. Nothing of it is encrypted, and the other side needs no Old Brain Fix. Send to a person sends it to another person with Old Brain Fix (see Send a Note to a person).",
       "Export as AXT file…, after Export as Pack… under Share, in the menu of a Topic or an Area and, on the phone, in the bar while you select Notes, hands the Notes to another app as an AXT file, an open format other small apps read. It goes at once, nothing asked, named after the Note, Topic or Area, such as \"Health.axt\"; several selected Notes go under the day's date. Each Note goes with its text, and with its first Reminder or Routine as a task; its Sections, the Lines of a list, a Tally's entries, its photos, recordings, files and other Reminders stay behind. Nothing of it is encrypted. All your Devices sign their AXT files with one key, so the other app sees you as one sender, whichever Device wrote the file.",
       "On the desktop it asks where to save the file first. An Area holds it under More…, beside Export as Pack…, and on a selected card it writes all the cards selected into one file.",
-      "An AXT file another app wrote comes in the other way: on the phone, tap it in the messenger or the file manager, or share it to Old Brain Fix. Its page says who it is from, \"From your own Device\" for a file of yours, else the app's name as the file gives it, with the key's short code to compare with the sender. Every note, task and appointment in it is ticked, a task or appointment with its Reminder or Routine; what Old Brain Fix does not take is listed greyed under Not taken. Take them into is Unsorted at first; tap it to pick an Area or Topic. Take it makes the ticked ones Notes there.",
-      "A later file from the same sender changes what you took from it: \"Updates “Dentist”\" rewrites that Note, \"Moves “Dentist” to the trash\" puts it in the Trash. Where you changed the Note since, your change stays: the line is greyed and says \"Kept your change\". A file from anyone else cannot change or delete it, and taking the same file twice changes nothing the second time.",
+      "An AXT file another app wrote comes in the other way, and an app on the same Wi-Fi can send its records without a file: see Take records from another app and Exchange records with an app nearby.",
       "On the desktop, click File ▸ Open ▸ AXT file…, drop the file onto the window, or open it with Old Brain Fix from the file manager. The same list shows in a dialog, and the places to take them into stand under it to click.",
       "A single photo goes out on its own: a tap on it, in a card's detailed view or in the Note editor, shows it full screen, and its ⋮ holds Save photo, which puts it into the phone's Pictures in the album \"Old Brain Fix\", Copy photo, which puts the picture on the clipboard, and Share to an app, which hands it to the app you pick. Save photo needs Android 10 or later. Saved and copied say nothing; when one of them fails, an announcement at the top says so, and its tap tells why and what to do. A photo whose file is not on this phone yet has no ⋮.",
       "On the desktop, Copy text and Save as Markdown… under Share in the Note dialog and in a card's ⋮ ▸ Share hand a Note to other programs. The Markdown file keeps plain text as written, escaped where Markdown would read it otherwise, and its photos and recordings go into a folder of their own beside it, named as the file, so the files of two Notes never mix.",
@@ -1601,6 +1600,47 @@ const guideJson = r'''
       "More details:",
       "A Pack opened with Old Brain Fix shows the same tree, everything ticked. Add puts the copies into new Areas and Topics, never into one you have: where an Area of that name exists, the new one is called \"Health (Pack)\". Routines start on the day you add them, and a Reminder already past is left out. Opening the same Pack twice adds the copies twice.",
       "A Pack with its sender's Profile says who it is from, with Add Lena to People while she isn't among them. Claim as mine, ticked at first, makes the Notes simply yours; unticked, each Note shows \"From Lena\" on its card until you remove it with ⋮ or its badge in the Note editor, on the desktop the Note dialog; on the phone the announcement at the top, \"“From” label removed\", brings it back with a tap, on the desktop Ctrl+Z or Edit ▸ Undo. A Pack changed after it was signed, and one from a person you blocked, do not open."
+     ]
+    },
+    {
+     "box": "take-records-from-another-app",
+     "lines": [
+      "## Take records from another app (oldbrainfix://guide/sharing-and-sync#take-records-from-another-app)",
+      "Make Notes of the records another app wrote into an AXT file.",
+      "Phone:",
+      "1. Tap the AXT file in the messenger or file manager.",
+      "2. Untick what you don't want.",
+      "3. Tap Accept.",
+      "Desktop:",
+      "1. Click File ▸ Open ▸ AXT file…, or drop the file onto the window.",
+      "2. Untick what you don't want.",
+      "3. Click Accept.",
+      "More details:",
+      "The first file of an app shows its name, as the file gives it, and its key's short code to compare with the sender. Every record becomes a Note: an appointment a Note with a Reminder at its start, a task one with its Reminder or Routine, a note a Note, a person a Person with names, birthday, phone numbers, email and postal addresses. A record of any other type becomes a Note that shows its fields with their names, such as \"Licence plate: B-AB 123\", and lands in Unsorted; Search finds it. Links between the records become Relations between their Notes. Take them into is Unsorted at first; tap it, on the desktop click a place, to pick an Area or Topic.",
+      "Always take from this sender is ticked at first: the app's later files are then taken on opening, into Unsorted, without this page, and the announcement at the top says how many records came in. Unticked, the next file asks again. Decline takes nothing. This is remembered on this Device only; a file of your own always asks.",
+      "A later file from the same sender changes what you took from it: \"Updates “Dentist”\" rewrites that Note, \"Moves “Dentist” to the trash\" puts it in the Trash. Where you changed the Note since, your change stays: the line is greyed and says \"Kept your change\". A file from anyone else cannot change or delete it, and taking the same file twice changes nothing the second time."
+     ]
+    },
+    {
+     "box": "exchange-records-with-an-app-nearby",
+     "lines": [
+      "## Exchange records with an app nearby (oldbrainfix://guide/sharing-and-sync#exchange-records-with-an-app-nearby)",
+      "Take records from, or send Notes to, an app on the same Wi-Fi by its code.",
+      "Phone:",
+      "1. Tap Search and browse on the Agenda.",
+      "2. Tap ⋮ ▸ Import… in the top bar.",
+      "3. Tap Take from an app nearby.",
+      "4. Scan the code with the other app.",
+      "5. Tap Accept when it asks about the app.",
+      "Desktop:",
+      "1. Click File ▸ Import….",
+      "2. Click Take from an app nearby.",
+      "3. Scan the code with the other app.",
+      "4. Click Accept when it asks about the app.",
+      "More details:",
+      "The page shows a QR code while it is open. The other app scans it and sends its records straight over your local network, encrypted, without the internet; they come into Unsorted as from an AXT file, and the page counts them. An app you accepted once sends without asking from then on. Closing the page ends the exchange.",
+      "The other way, Send to an app nearby… stands after Export as AXT file… on a Note, a selection, a Topic and an Area. It asks the passwords question as the export does, then scans the other app's code with the camera, or from a picture; on the desktop paste the code's text the other app shows. The Notes go as in an AXT file, and the announcement says how many were sent.",
+      "Both apps must be on the same network, and the other app must speak AXT. A code of one of your own Devices is refused: sync carries your Notes there already."
      ]
     },
     {
@@ -4156,11 +4196,10 @@ const guideJson = r'''
       "2. Klicke Teilen ▸ Text kopieren oder Als Markdown speichern ….",
       "3. Füge den Text im anderen Programm ein, oder öffne dort die Datei.",
       "Mehr Details:",
-      "Teilen im ⋮ auf der Karte einer Notiz und Teilen auf der Leiste des Notiz-Editors bieten neben Text kopieren, Als Paket exportieren… und Als AXT-Datei exportieren… zwei Wege, eine Notiz weiterzugeben. Mit einer App teilen gibt die Notiz an eine andere App, etwa einen Messenger oder die Mail: ihren Text und ihre Abschnitte, jeden unter seinem Datum, und die Fotos und Aufnahmen, die dieses Gerät hat, als Dateien. Nichts davon ist verschlüsselt, und die andere Seite braucht kein Old Brain Fix. An eine Person senden schickt sie an einen anderen Menschen mit Old Brain Fix (siehe Eine Notiz an eine Person senden).",
+      "Teilen im ⋮ auf der Karte einer Notiz und Teilen auf der Leiste des Notiz-Editors bieten neben Text kopieren, Als Paket exportieren…, Als AXT-Datei exportieren… und An eine App in der Nähe senden… zwei Wege, eine Notiz weiterzugeben. Mit einer App teilen gibt die Notiz an eine andere App, etwa einen Messenger oder die Mail: ihren Text und ihre Abschnitte, jeden unter seinem Datum, und die Fotos und Aufnahmen, die dieses Gerät hat, als Dateien. Nichts davon ist verschlüsselt, und die andere Seite braucht kein Old Brain Fix. An eine Person senden schickt sie an einen anderen Menschen mit Old Brain Fix (siehe Eine Notiz an eine Person senden).",
       "Als AXT-Datei exportieren…, nach Als Paket exportieren… unter Teilen, im Menü eines Themas oder Bereichs und auf dem Handy in der Leiste, während du Notizen auswählst, gibt die Notizen als AXT-Datei an eine andere App, ein offenes Format, das andere kleine Apps lesen. Sie geht sofort, ohne Frage, benannt nach der Notiz, dem Thema oder dem Bereich, etwa „Gesundheit.axt“; mehrere ausgewählte Notizen gehen unter dem Datum des Tages. Jede Notiz geht mit ihrem Text, mit ihrer ersten Erinnerung oder Routine als Aufgabe; ihre Abschnitte, die Zeilen einer Liste, die Einträge einer Strichliste, ihre Fotos, Aufnahmen, Dateien und übrigen Erinnerungen bleiben hier. Nichts davon ist verschlüsselt. Alle deine Geräte unterschreiben ihre AXT-Dateien mit einem Schlüssel, so sieht die andere App dich als einen Absender, gleich welches Gerät die Datei schrieb.",
       "Auf dem Desktop fragt sie zuerst, wo die Datei gespeichert wird. Ein Bereich hat sie unter Mehr …, neben Als Paket exportieren…, und auf einer ausgewählten Karte schreibt sie alle ausgewählten Karten in eine Datei.",
-      "Eine AXT-Datei, die eine andere App geschrieben hat, kommt den umgekehrten Weg herein: Tippe sie auf dem Handy im Messenger oder in der Dateiverwaltung an, oder teile sie mit Old Brain Fix. Ihre Seite sagt, von wem sie ist, „Von deinem eigenen Gerät“ für eine Datei von dir, sonst den Namen der App, wie die Datei ihn angibt, mit dem kurzen Code des Schlüssels zum Vergleichen mit dem Absender. Jede Notiz, Aufgabe und jeder Termin darin ist angehakt, eine Aufgabe oder ein Termin mit seiner Erinnerung oder Routine; was Old Brain Fix nicht übernimmt, steht ausgegraut unter Nicht übernommen. Übernehmen nach ist zuerst Unsortiert; tippe darauf, um einen Bereich oder ein Thema zu wählen. Übernehmen macht die angehakten zu Notizen dort.",
-      "Eine spätere Datei desselben Absenders ändert, was du von ihm übernommen hast: „Ändert ‚Zahnarzt‘“ schreibt diese Notiz neu, „Verschiebt ‚Zahnarzt‘ in den Papierkorb“ legt sie in den Papierkorb. Wo du die Notiz seitdem geändert hast, bleibt deine Änderung: Die Zeile ist ausgegraut und sagt „Deine Änderung bleibt“. Eine Datei von jemand anderem kann sie weder ändern noch löschen, und dieselbe Datei zweimal übernommen ändert beim zweiten Mal nichts.",
+      "Eine AXT-Datei, die eine andere App geschrieben hat, kommt den umgekehrten Weg herein, und eine App im selben WLAN kann ihre Einträge ohne Datei senden: siehe Einträge aus einer anderen App übernehmen und Einträge mit einer App in der Nähe austauschen.",
       "Auf dem Desktop klickst du Datei ▸ Öffnen ▸ AXT-Datei …, ziehst die Datei auf das Fenster oder öffnest sie aus der Dateiverwaltung mit Old Brain Fix. Dieselbe Liste steht in einem Dialog, und die Orte zum Übernehmen stehen darunter zum Anklicken.",
       "Ein einzelnes Foto geht auch für sich allein hinaus: Ein Tippen darauf, in der Detailansicht einer Karte oder im Notiz-Editor, zeigt es im Vollbild, und sein ⋮ bietet Foto speichern, das es in die Bilder des Telefons im Album „Old Brain Fix“ legt, Foto kopieren, das das Bild in die Zwischenablage legt, und Mit einer App teilen, das es an die App gibt, die du wählst. Foto speichern braucht Android 10 oder neuer. Gelingt Speichern oder Kopieren, erscheint keine Meldung; schlägt eines davon fehl, sagt es eine Meldung oben, und ein Tippen darauf sagt, warum und was zu tun ist. Ein Foto, dessen Datei noch nicht auf diesem Telefon ist, hat kein ⋮.",
       "Auf dem Desktop geben Text kopieren und Als Markdown speichern … unter Teilen im Notiz-Dialog und im ⋮ einer Karte ▸ Teilen eine Notiz an andere Programme. Die Markdown-Datei behält einfachen Text so, wie er geschrieben ist, maskiert, wo Markdown ihn sonst anders lesen würde, und ihre Fotos und Aufnahmen kommen in einen eigenen Ordner daneben, der wie die Datei heißt, sodass sich die Dateien zweier Notizen nie mischen.",
@@ -4245,6 +4284,47 @@ const guideJson = r'''
       "Mehr Details:",
       "Ein Paket, mit Old Brain Fix geöffnet, zeigt denselben Baum, alles ausgewählt. Hinzufügen legt die Kopien in neue Bereiche und Themen, nie in einen, den du hast: Wo es einen Bereich dieses Namens gibt, heißt der neue „Gesundheit (Paket)“. Routinen beginnen an dem Tag, an dem du sie hinzufügst, und eine schon vergangene Erinnerung bleibt weg. Dasselbe Paket zweimal geöffnet fügt die Kopien zweimal hinzu.",
       "Ein Paket mit dem Profil der Person, die es schickt, sagt, von wem es ist, mit Lena zu Menschen hinzufügen, solange sie nicht dazugehört. Als meine übernehmen, zuerst mit Haken, macht die Notizen einfach zu deinen; ohne Haken zeigt jede Notiz „Von Lena“ auf ihrer Karte, bis du es mit ⋮ oder ihrer Plakette im Notiz-Editor entfernst, auf dem Desktop im Notiz-Dialog; auf dem Handy holt ein Tippen auf die Meldung oben es zurück, auf dem Desktop Strg+Z oder Bearbeiten ▸ Rückgängig. Ein Paket, das nach dem Signieren verändert wurde, und eines von einer Person, die du blockiert hast, öffnen sich nicht."
+     ]
+    },
+    {
+     "box": "eintraege-aus-einer-anderen-app-uebernehmen",
+     "lines": [
+      "## Einträge aus einer anderen App übernehmen (oldbrainfix://guide/sharing-and-sync#eintraege-aus-einer-anderen-app-uebernehmen)",
+      "Mach Notizen aus den Einträgen, die eine andere App in eine AXT-Datei geschrieben hat.",
+      "Handy:",
+      "1. Tippe die AXT-Datei im Messenger oder in der Dateiverwaltung an.",
+      "2. Hake ab, was du nicht willst.",
+      "3. Tippe Annehmen.",
+      "Desktop:",
+      "1. Klicke Datei ▸ Öffnen ▸ AXT-Datei … oder zieh die Datei auf das Fenster.",
+      "2. Hake ab, was du nicht willst.",
+      "3. Klicke Annehmen.",
+      "Mehr Details:",
+      "Die erste Datei einer App zeigt ihren Namen, wie die Datei ihn angibt, und den kurzen Code ihres Schlüssels zum Vergleichen mit dem Absender. Jeder Eintrag wird zur Notiz: ein Termin zu einer Notiz mit einer Erinnerung zu seinem Beginn, eine Aufgabe zu einer mit ihrer Erinnerung oder Routine, eine Notiz zu einer Notiz, eine Person zu einer Person mit Namen, Geburtstag, Telefonnummern, E-Mail-Adressen und Anschriften. Ein Eintrag jedes anderen Typs wird zu einer Notiz, die seine Felder mit ihren Namen zeigt, etwa „Licence plate: B-AB 123“, und landet in Unsortiert; die Suche findet sie. Verknüpfungen zwischen den Einträgen werden zu Beziehungen zwischen ihren Notizen. Übernehmen nach ist zuerst Unsortiert; tippe darauf, auf dem Desktop klicke einen Ort, um einen Bereich oder ein Thema zu wählen.",
+      "Von diesem Absender immer übernehmen ist zuerst angehakt: Die späteren Dateien der App werden dann beim Öffnen übernommen, nach Unsortiert, ohne diese Seite, und die Ansage oben sagt, wie viele Einträge hereinkamen. Ohne Haken fragt die nächste Datei wieder. Ablehnen übernimmt nichts. Das gilt nur auf diesem Gerät; eine Datei von dir selbst fragt immer.",
+      "Eine spätere Datei desselben Absenders ändert, was du von ihm übernommen hast: „Ändert ‚Zahnarzt‘“ schreibt diese Notiz neu, „Verschiebt ‚Zahnarzt‘ in den Papierkorb“ legt sie in den Papierkorb. Wo du die Notiz seitdem geändert hast, bleibt deine Änderung: Die Zeile ist ausgegraut und sagt „Deine Änderung bleibt“. Eine Datei von jemand anderem kann sie weder ändern noch löschen, und dieselbe Datei zweimal übernommen ändert beim zweiten Mal nichts."
+     ]
+    },
+    {
+     "box": "eintraege-mit-einer-app-in-der-naehe-austauschen",
+     "lines": [
+      "## Einträge mit einer App in der Nähe austauschen (oldbrainfix://guide/sharing-and-sync#eintraege-mit-einer-app-in-der-naehe-austauschen)",
+      "Übernimm Einträge von einer App im selben WLAN oder sende ihr Notizen, über ihren Code.",
+      "Handy:",
+      "1. Tippe auf der Agenda Suchen und stöbern.",
+      "2. Tippe ⋮ ▸ Importieren … in der oberen Leiste.",
+      "3. Tippe Von einer App in der Nähe übernehmen.",
+      "4. Scanne den Code mit der anderen App.",
+      "5. Tippe Annehmen, wenn nach der App gefragt wird.",
+      "Desktop:",
+      "1. Klicke Datei ▸ Importieren ….",
+      "2. Klicke Von einer App in der Nähe übernehmen.",
+      "3. Scanne den Code mit der anderen App.",
+      "4. Klicke Annehmen, wenn nach der App gefragt wird.",
+      "Mehr Details:",
+      "Die Seite zeigt einen QR-Code, solange sie offen ist. Die andere App scannt ihn und sendet ihre Einträge direkt über dein lokales Netz, verschlüsselt, ohne Internet; sie kommen nach Unsortiert wie aus einer AXT-Datei, und die Seite zählt sie. Eine App, die du einmal angenommen hast, sendet von da an ohne Nachfrage. Schließt du die Seite, endet der Austausch.",
+      "Umgekehrt steht An eine App in der Nähe senden… nach Als AXT-Datei exportieren… an einer Notiz, einer Auswahl, einem Thema und einem Bereich. Es stellt die Frage nach den Passwörtern wie der Export, dann scannt es den Code der anderen App mit der Kamera oder aus einem Bild; auf dem Desktop fügst du den Text des Codes ein, den die andere App zeigt. Die Notizen gehen wie in einer AXT-Datei, und die Ansage sagt, wie viele gesendet wurden.",
+      "Beide Apps müssen im selben Netz sein, und die andere App muss AXT sprechen. Der Code eines deiner eigenen Geräte wird abgelehnt: Der Abgleich bringt deine Notizen schon dorthin."
      ]
     },
     {

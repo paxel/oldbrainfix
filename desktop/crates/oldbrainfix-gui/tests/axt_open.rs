@@ -1,9 +1,11 @@
 //! An AXT file opened in the window (obf-1146, ADR 0056): dropped onto
 //! it, picked with File ▸ Open ▸ AXT file… or handed over from outside,
-//! it shows its records in a dialog, every one it can take ticked, those
-//! it cannot named and greyed, who sent it, and where they go, Unsorted
-//! first; "Take it" makes them Notes there, Cancel takes nothing, and a
-//! file that is no AXT file is announced.
+//! it shows its records in a dialog, every one ticked, whatever its type
+//! (ADR 0085), who sent it, and where they go, Unsorted first; "Take it"
+//! makes them Notes there, Cancel takes nothing, and a file that is no
+//! AXT file is announced. The first file of an app asks with "Always
+//! take from this sender" ticked, Accept and Decline; a Remembered
+//! sender's next file comes in without the dialog (obf-1033).
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -48,21 +50,31 @@ fn desk() -> Result<(Arc<Store>, String), Box<dyn std::error::Error>> {
 /// Reminder.
 fn bens_file(dir: &Path) -> Result<PathBuf, Box<dyn std::error::Error>> {
     let ben = store(5, "Ben")?;
-    let notes = Notes::new(&ben);
+    bens_file_of(&ben, dir)
+}
+
+/// The file of `bens_file`, of Ben's store `ben`.
+fn bens_file_of(ben: &Store, dir: &Path) -> Result<PathBuf, Box<dyn std::error::Error>> {
+    let notes = Notes::new(ben);
     let milk = notes.capture("Buy milk", None, None)?;
     let plumber = notes.capture("Call the plumber", None, None)?;
     let at: Vec<ClockTime> = ClockTime::new(8, 0).into_iter().collect();
     let once = Schedule::new(Day::new(2099, 6, 1), &at, None).ok_or("once")?;
-    Routines::new(&ben).spawn(&plumber.id, &once)?;
+    Routines::new(ben).spawn(&plumber.id, &once)?;
     let path = dir.join("from-ben.axt");
     std::fs::write(&path, ben.axt_write(&[milk.id, plumber.id])?)?;
     Ok(path)
 }
 
 /// The core's file of another app, cat-a-log: an Appointment, a Task and
-/// a record of a type Old Brain Fix does not take, `org.example.Memo`.
+/// a record of a type no example names, `org.example.Memo`.
 fn catalog() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../oldbrainfix-core/tests/axt/catalog.axt")
+}
+
+/// cat-a-log's file of a Person and a `org.example.v1.Visit` (ADR 0085).
+fn types_file() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../oldbrainfix-core/tests/axt/types.axt")
 }
 
 fn window(app: App) -> Harness<'static, App> {
@@ -148,6 +160,10 @@ fn a_file_dropped_shows_its_records_ticked_and_takes_them_into_unsorted() -> Tes
     assert!(shows(&harness, "Note"));
     assert!(shows(&harness, "Task · "));
     assert!(!shows(&harness, "Not taken"));
+    // An app's first file asks (obf-1033).
+    assert!(ticked(&harness, "Always take from this sender"));
+    assert!(shows(&harness, "Decline"));
+    assert!(!shows(&harness, "Take it"));
     // Unsorted first and picked; then the Areas and Topics.
     let unsorted = harness.get_by_role_and_label(Role::RadioButton, "Unsorted");
     assert_eq!(unsorted.accesskit_node().toggled(), Some(Toggled::True));
@@ -157,8 +173,8 @@ fn a_file_dropped_shows_its_records_ticked_and_takes_them_into_unsorted() -> Tes
             .is_some()
     );
 
-    click(&mut harness, "Take it");
-    assert!(!shows(&harness, "Take it"), "the dialog closed");
+    click(&mut harness, "Accept");
+    assert!(!shows(&harness, "Accept"), "the dialog closed");
     assert_eq!(harness.state().notice(), Some("2 Notes taken"));
     assert_eq!(texts_in(&desk, None)?, ["Buy milk", "Call the plumber"]);
     Ok(())
@@ -191,7 +207,7 @@ fn file_open_takes_the_ticked_records_into_the_place_picked() -> TestResult {
         .get_by_role_and_label(Role::RadioButton, "Health")
         .click();
     harness.run();
-    click(&mut harness, "Take it");
+    click(&mut harness, "Accept");
     assert_eq!(harness.state().notice(), Some("1 Note taken"));
     assert_eq!(texts_in(&desk, Some(&health))?, ["Buy milk"]);
     assert!(texts_in(&desk, None)?.is_empty());
@@ -199,27 +215,111 @@ fn file_open_takes_the_ticked_records_into_the_place_picked() -> TestResult {
 }
 
 #[test]
-fn another_apps_file_names_and_greys_what_it_does_not_take() -> TestResult {
+fn another_apps_file_takes_every_type() -> TestResult {
     let (desk, _) = desk()?;
     let mut harness = window(App::new(desk.clone(), "en"));
     drop_file(&mut harness, &catalog());
     assert!(shows(&harness, "From cat-a-log"));
     assert!(ticked(&harness, "Vet: Mia"));
     assert!(ticked(&harness, "Order food"));
-    assert!(shows(&harness, "Not taken"));
-    assert!(!ticked(&harness, "org.example.Memo"));
-    assert!(greyed(&harness, "org.example.Memo"));
-    // Untick all leaves the Memo as it is and greys Take it.
+    // A type no example names is taken too (ADR 0085), by the last part
+    // of its full name, nothing greyed.
+    assert!(!shows(&harness, "Not taken"));
+    assert!(ticked(&harness, "Memo"));
+    assert!(!greyed(&harness, "Memo"));
+    assert!(!shows(&harness, "org.example.Memo"));
+    // Untick all greys Accept.
     click(&mut harness, "Untick all");
-    assert!(greyed(&harness, "Take it"));
+    assert!(greyed(&harness, "Accept"));
     assert!(shows(&harness, "Tick at least one Note."));
     click(&mut harness, "Tick all");
-    assert!(!greyed(&harness, "Take it"));
-    click(&mut harness, "Take it");
-    assert_eq!(harness.state().notice(), Some("2 Notes taken"));
+    assert!(!greyed(&harness, "Accept"));
+    click(&mut harness, "Accept");
+    assert_eq!(harness.state().notice(), Some("3 Notes taken"));
     let texts = texts_in(&desk, None)?;
-    assert_eq!(texts.len(), 2, "{texts:?}");
+    assert_eq!(texts.len(), 3, "{texts:?}");
     assert!(texts.iter().all(|t| !t.is_empty()));
+    assert!(texts.contains(&"Memo\ntext: Not for Old Brain Fix".to_string()));
+    Ok(())
+}
+
+#[test]
+fn a_person_and_any_other_type_are_named_by_their_type() -> TestResult {
+    let (desk, _) = desk()?;
+    let mut harness = window(App::new(desk.clone(), "en"));
+    drop_file(&mut harness, &types_file());
+    assert!(ticked(&harness, "Vet visit"));
+    assert!(ticked(&harness, "Dr. Ada Lovelace Byron"));
+    assert!(harness.query_all_by_value("Person").next().is_some());
+    assert!(harness.query_all_by_value("Visit").next().is_some());
+    assert!(!shows(&harness, "Not taken"));
+    Ok(())
+}
+
+#[test]
+fn ticked_the_next_file_of_the_app_comes_in_without_asking() -> TestResult {
+    let (desk, health) = desk()?;
+    let ben = store(5, "Ben")?;
+    let dir = tempfile::tempdir()?;
+    let first = bens_file_of(&ben, dir.path())?;
+    let mut harness = window(App::new(desk.clone(), "en"));
+    drop_file(&mut harness, &first);
+    harness
+        .get_by_role_and_label(Role::RadioButton, "Health")
+        .click();
+    harness.run();
+    click(&mut harness, "Accept");
+    assert_eq!(texts_in(&desk, Some(&health))?.len(), 2);
+
+    // Ben's next file: taken on opening into Unsorted, no dialog.
+    let notes = Notes::new(&ben);
+    let tap = notes.capture("Fix the tap", None, None)?;
+    let next = dir.path().join("next.axt");
+    std::fs::write(&next, ben.axt_write(&[tap.id])?)?;
+    drop_file(&mut harness, &next);
+    assert!(!shows(&harness, "Accept"));
+    assert!(!shows(&harness, "Take it"));
+    assert_eq!(
+        harness.state().notice(),
+        Some("1 record taken from Old Brain Fix")
+    );
+    assert_eq!(texts_in(&desk, None)?, ["Fix the tap"]);
+    // The same file again changes nothing.
+    drop_file(&mut harness, &next);
+    assert_eq!(
+        harness.state().notice(),
+        Some("Nothing changed: these records were taken before.")
+    );
+    assert_eq!(texts_in(&desk, None)?, ["Fix the tap"]);
+    Ok(())
+}
+
+#[test]
+fn unticked_or_declined_the_next_file_asks_again() -> TestResult {
+    let (desk, _) = desk()?;
+    let ben = store(5, "Ben")?;
+    let dir = tempfile::tempdir()?;
+    let first = bens_file_of(&ben, dir.path())?;
+    let mut harness = window(App::new(desk.clone(), "en"));
+    // Decline takes nothing.
+    drop_file(&mut harness, &first);
+    click(&mut harness, "Decline");
+    assert!(!shows(&harness, "Accept"));
+    assert!(texts_in(&desk, None)?.is_empty());
+    assert!(harness.state().notice().is_none());
+    // It asks again; unticked, Accept takes them and remembers nothing.
+    drop_file(&mut harness, &first);
+    record(&harness, "Always take from this sender").click();
+    harness.run();
+    assert!(!ticked(&harness, "Always take from this sender"));
+    click(&mut harness, "Accept");
+    assert_eq!(harness.state().notice(), Some("2 Notes taken"));
+    let tap = Notes::new(&ben).capture("Fix the tap", None, None)?;
+    let next = dir.path().join("next.axt");
+    std::fs::write(&next, ben.axt_write(&[tap.id])?)?;
+    drop_file(&mut harness, &next);
+    assert!(ticked(&harness, "Always take from this sender"));
+    assert!(shows(&harness, "Accept"));
     Ok(())
 }
 

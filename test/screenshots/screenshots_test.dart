@@ -39,6 +39,8 @@ import 'package:oldbrainfix/src/appointments.dart';
 import 'package:oldbrainfix/src/alarm_platform.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/areas_screen.dart';
+import 'package:oldbrainfix/src/axt_nearby_screens.dart';
+import 'package:oldbrainfix/src/axt_open_screen.dart';
 import 'package:oldbrainfix/src/big_screen.dart';
 import 'package:oldbrainfix/src/browser.dart';
 import 'package:oldbrainfix/src/bundle_platform.dart';
@@ -414,6 +416,30 @@ class _GuideFiles implements FilePlatform {
 
 /// The print service of an Android phone, turned on (#293), as Settings
 /// shows its row in every frame.
+/// Listening for apps nearby in a guide frame: a fixed code, nothing
+/// coming (obf-1033).
+final class _GuideNearby implements NearbyTaking {
+  @override
+  String get code =>
+      'axt:1?k=4f1c2a9be07d3356a8c1d2e4f5a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e'
+      '&a=192.168.1.24:41733';
+
+  @override
+  int get taken => 0;
+
+  @override
+  Stream<AxtNearbyEvent> get events => const Stream.empty();
+
+  @override
+  Future<void> accept(int connection) async {}
+
+  @override
+  Future<void> decline(int connection) async {}
+
+  @override
+  Future<void> close() async {}
+}
+
 class _GuidePrinting implements PrintPlatform {
   const _GuidePrinting();
 
@@ -2684,6 +2710,40 @@ void main() {
               waitingName: 'lena.obfpack',
             );
             expect(find.byType(PackImportScreen), findsOneWidget);
+          });
+
+          // Records of other apps (obf-1033): cat-a-log's first file
+          // asking with "Always take from this sender", and the code
+          // another app on the same Wi-Fi scans, a fixed one here.
+          boxFrame(sharing176, 'axt-accept', (tester) async {
+            await sharingApp(
+              tester,
+              _Seeded(texts),
+              waiting: File(
+                'desktop/crates/oldbrainfix-core/tests/axt/catalog.axt',
+              ).readAsBytesSync(),
+              waitingName: 'cat-a-log.axt',
+            );
+            expect(find.byType(AxtOpenScreen), findsOneWidget);
+            expect(find.byKey(const ValueKey('axt-remember')), findsOneWidget);
+          });
+
+          boxFrame(sharing176, 'app-nearby', (tester) async {
+            final seeded = _Seeded(texts);
+            await sharingApp(tester, seeded);
+            final context = tester.element(find.byType(Navigator).first);
+            unawaited(
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => NearbyTakeScreen(
+                    store: seeded.store,
+                    open: (_) async => _GuideNearby(),
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(find.byKey(const ValueKey('nearby-qr')), findsOneWidget);
           });
 
           boxFrame(sharing176, 'pairing', (tester) async {

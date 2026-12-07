@@ -17749,7 +17749,7 @@ const _axtFiles = '../../desktop/crates/oldbrainfix-core/tests/axt';
 /// A file of another app, signed by a key of its own: an Appointment at
 /// 10:00 in Berlin's winter time with reminders a day and 20 minutes
 /// before it and one after, a Task done on its due day repeating
-/// monthly, and a Memo, a type Old Brain Fix does not take.
+/// monthly, and a Memo, a type no example of AXT names.
 Future<Uint8List> _catalogAxt() async {
   final memo = TypeDescription.fromJson({
     'name': 'memo',
@@ -17996,6 +17996,249 @@ Future<Uint8List> _catalogLaterAxt(String shopping) {
   );
 }
 
+/// The catalog's file of other types (obf-1033, ADR 0085), two days
+/// after its first: a Visit, a type no example of AXT names, with a field
+/// of each kind its text shows and relations, to the Person later in the
+/// file twice under one kind, to a record of another sender, to the
+/// catalog's Appointment taken before, to itself and to a thing outside
+/// AXT; a Person with a relation back; and a Visit without a title.
+Future<Uint8List> _typesAxt() async {
+  Map<String, Object?> field(String name, String label, Object kind) => {
+    'name': name,
+    'doc': 'A field.',
+    'texts': label.isEmpty ? <String, Object?>{} : {'label': label},
+    'kind': kind,
+  };
+  const none = <String, Object?>{};
+  final visit = TypeDescription.fromJson({
+    'name': 'visit',
+    'doc': 'A visit.',
+    'texts': {'label': 'Visit'},
+    'kind': {
+      'axt.ObjectField': {
+        'name': 'org.example.v1.Visit',
+        'version': 1,
+        'title': 'title',
+        'fields': [
+          field('title', 'Title', {'axt.StringField': none}),
+          field('day', 'Day', {'axt.DateField': none}),
+          field('since', 'Since', {'axt.DateField': none}),
+          field('starts', 'Starts', {
+            'axt.DateTimeField': {'anchor': 'LOCAL'},
+          }),
+          field('at', 'At', {'axt.TimeField': none}),
+          field('kind', 'Kind', {
+            'axt.EnumField': {
+              'name': 'VisitKind',
+              'symbols': [
+                {
+                  'symbol': 'CHECK',
+                  'texts': {'label': 'Check-up'},
+                },
+                {'symbol': 'SHOT', 'texts': none},
+              ],
+              'fallback': 'CHECK',
+            },
+          }),
+          field('paid', 'Paid', {'axt.BooleanField': none}),
+          field('weight', 'Weight', {'axt.DoubleField': none}),
+          field('took', 'Took', {'axt.DurationField': none}),
+          field('items', 'Items', {
+            'axt.ListField': {
+              'items': {
+                'name': 'items',
+                'doc': 'One item.',
+                'texts': none,
+                'kind': {
+                  'axt.ObjectField': {
+                    'name': 'VisitItem',
+                    'fields': [
+                      field('name', '', {'axt.StringField': none}),
+                      field('count', '', {'axt.IntField': none}),
+                    ],
+                  },
+                },
+              },
+            },
+          }),
+          field('tags', 'Tags', {
+            'axt.MapField': {
+              'values': {
+                'name': 'tags',
+                'doc': 'A tag.',
+                'texts': none,
+                'kind': {'axt.StringField': none},
+              },
+            },
+          }),
+          field('code', '', {'axt.LongField': none}),
+          field('notes', 'Notes', {
+            'axt.StringField': {'multiline': true},
+          }),
+          field('scan', 'Scan', {'axt.BytesField': none}),
+          field('links', 'Links', {'axt.RelationField': none}),
+        ],
+      },
+    },
+  });
+  final person = TypeDescription.fromJson(jsonDecode(axtPersonDescription));
+  const visitId = '7c8d9e0f-1a2b-4c3d-8e4f-5a6b7c8d9e0f';
+  const adaId = '8d9e0f1a-2b3c-4d4e-9f5a-6b7c8d9e0f1a';
+  const bareId = '9e0f1a2b-3c4d-4e5f-8a6b-7c8d9e0f1a2b';
+  Map<String, Object?> relation(
+    String id,
+    String kind,
+    Map<String, Object?> target, [
+    String note = '',
+  ]) => {
+    'id': id,
+    'kind': kind,
+    'target': target,
+    'note': note,
+    'start': null,
+    'end': null,
+    'attributes': <String, Object?>{},
+  };
+  Map<String, Object?> record(String id, [Uint8List? sender]) => {
+    'id': id,
+    'sender': sender,
+    'type': '',
+    'text': '',
+  };
+  final node = await AxtNode.open(
+    store: _AxtMemory(),
+    signingSeed: Uint8List.fromList(List.generate(32, (i) => 200 - i)),
+    manifest: {
+      'app_name': 'cat-a-log',
+      'app_url': null,
+      'formats': [1],
+      'takes': <Object?>[],
+      'any_type': null,
+      'sends': null,
+      'encryption_key': null,
+      'relay': null,
+    },
+    clock: () => DateTime.utc(2026, 11, 22),
+  );
+  return node.writeFile([
+    OutgoingRecord(visitId, visit, {
+      'title': 'Vet visit',
+      'day': {'year': 2026, 'month': 12, 'day': 24},
+      'since': {'year': null, 'month': 3, 'day': 15},
+      'starts': {
+        'year': 2026,
+        'month': 12,
+        'day': 3,
+        'hour': 10,
+        'minute': 30,
+        'second': 0,
+        'millisecond': 0,
+        'zone': 'Europe/Berlin',
+        'offset_seconds': 3600,
+        'instant_ms': DateTime.utc(2026, 12, 3, 9, 30).millisecondsSinceEpoch,
+      },
+      'at': {'hour': 9, 'minute': 45, 'second': 0, 'millisecond': 0},
+      'kind': 'CHECK',
+      'paid': true,
+      'weight': 4.25,
+      'took': {'months': 1, 'days': 2, 'millis': 10800000},
+      'items': [
+        {'name': 'Food', 'count': 2},
+        {'name': 'Toy', 'count': null},
+      ],
+      'tags': {'size': 'small', 'colour': 'brown'},
+      'code': 1234567890123,
+      'notes': 'First line\r\nSecond line  ',
+      'scan': Uint8List.fromList([1, 2, 3]),
+      'links': [
+        relation(
+          'c1c1c1c1-0000-4000-8000-000000000001',
+          'org.example.v1.patient',
+          record(adaId),
+        ),
+        relation(
+          'c1c1c1c1-0000-4000-8000-000000000002',
+          'org.example.v1.patient',
+          record(adaId),
+        ),
+        relation(
+          'c1c1c1c1-0000-4000-8000-000000000003',
+          'axt.related',
+          record(adaId, Uint8List.fromList(List.filled(32, 7))),
+        ),
+        relation(
+          'C1C1C1C1-0000-4000-8000-000000000004',
+          'axt.related',
+          record('0b9a8f1e-3c2d-4e5f-8a7b-6c5d4e3f2a10'),
+          'Booked then',
+        ),
+        relation(
+          'c1c1c1c1-0000-4000-8000-000000000005',
+          'axt.related',
+          record(visitId),
+        ),
+        relation('c1c1c1c1-0000-4000-8000-000000000006', 'axt.related', {
+          'uri': 'https://example.org/visit',
+          'text': '',
+        }),
+      ],
+    }, withLinks: true),
+    OutgoingRecord(adaId, person, {
+      'display_name': '',
+      'prefix': 'Dr.',
+      'given_name': ' Ada ',
+      'middle_name': '',
+      'family_name': 'Lovelace\nByron',
+      'suffix': '',
+      'birthday': {'year': 1815, 'month': 12, 'day': 10},
+      'phones': [
+        {'label': 'mobile', 'number': ' 0171 555 '},
+        {'label': 'work', 'number': ''},
+      ],
+      'emails': [
+        {'label': '', 'address': 'ada@example.org'},
+      ],
+      'addresses': [
+        {
+          'label': 'home',
+          'street': "12 St James's Square\n\n  Flat 2 ",
+          'postal_code': 'SW1',
+          'locality': 'London',
+          'region': '',
+          'country': 'GB',
+        },
+      ],
+      'notes': 'Met at the museum\n',
+      'relations': [
+        relation(
+          'd2d2d2d2-0000-4000-8000-000000000001',
+          'axt.related',
+          record(visitId),
+          'Yearly',
+        ),
+      ],
+      'extensions': <Object?>[],
+    }, withLinks: true),
+    OutgoingRecord(bareId, visit, {
+      'title': '',
+      'day': null,
+      'since': null,
+      'starts': null,
+      'at': null,
+      'kind': 'SHOT',
+      'paid': false,
+      'weight': 72.0,
+      'took': {'months': 0, 'days': 0, 'millis': -900000},
+      'items': <Object?>[],
+      'tags': <String, Object?>{},
+      'code': null,
+      'notes': null,
+      'scan': null,
+      'links': <Object?>[],
+    }),
+  ]);
+}
+
 /// The library's state for one file, in memory.
 final class _AxtMemory implements AxtStore {
   final _values = <String, Uint8List>{};
@@ -18024,6 +18267,7 @@ Map<String, Object?> _axtFileJson(AxtFile file) => {
   'shortFingerprint': file.shortFingerprint,
   'appName': file.appName,
   'fromOwnDevice': file.fromOwnDevice,
+  'asks': file.asks,
   'records': [
     for (final r in file.records)
       {
@@ -18050,6 +18294,30 @@ Map<String, Object?> _axtFileJson(AxtFile file) => {
             'done': d.done,
             'doneAt': d.doneAt?.toUtc().toIso8601String(),
             'headsUps': d.headsUps,
+            'person': switch (d.person) {
+              null => null,
+              final p => {
+                'prefix': p.prefix,
+                'givenName': p.givenName,
+                'middleName': p.middleName,
+                'familyName': p.familyName,
+                'suffix': p.suffix,
+                'birthday': p.birthday?.value,
+                'phones': [for (final x in p.phones) x.toJson()],
+                'emails': [for (final x in p.emails) x.toJson()],
+                'addresses': [for (final x in p.addresses) x.toJson()],
+              },
+            },
+            'relations': [
+              for (final x in d.relations)
+                {
+                  'id': x.id,
+                  'kind': x.kind,
+                  'target': x.target,
+                  'sender': x.sender,
+                  'note': x.note,
+                },
+            ],
           },
         },
       },
@@ -18339,6 +18607,20 @@ Future<void> _axtFixture(Directory root) async {
             takenCatalog: takenCatalog,
             takenRust: takenRust,
           );
+    // The catalog's file of other types (obf-1033, ADR 0085), written
+    // when it is missing or with `UPDATE_AXT=1`: Ben reads it and takes
+    // every record into Vet, the Visits going into Unsorted.
+    final typesFile = File('${dir.path}/types.axt');
+    if (update || !typesFile.existsSync()) {
+      _writeBytes(typesFile, await _typesAxt());
+    }
+    _held = DateTime.utc(2026, 11, 25, 16);
+    final types = await AxtFiles(ben)
+        .read(typesFile.readAsBytesSync(), wallClock: (utc) => utc);
+    final typesMark = ben.currentSeq();
+    final takenTypes = AxtFiles(ben)
+        .take(types, [for (final r in types.records) r.id], place: vet.id);
+    _writeAfter(ben, typesMark, File('${out.path}/types.jsonl'));
     _write(
       File('${out.path}/expected.json'),
       '${_json.convert({
@@ -18364,6 +18646,16 @@ Future<void> _axtFixture(Directory root) async {
         'plain': plain,
         'fromAfterForeign': fromAfterForeign,
         ...later,
+        'types': {
+          'at': '2026-11-25T16:00:00.000Z',
+          'read': _axtFileJson(types),
+          'taken': takenTypes,
+          'relations': {
+            for (final id in takenTypes) id: [
+                for (final r in Relations(ben).heldBy(id)) [r.id, r.kind, r.target, r.note],
+              ],
+          },
+        },
       })}\n',
     );
   } finally {
@@ -18976,7 +19268,7 @@ Future<void> main(List<String> args) async {
     'one, a Reminder Done, Routines at two times of day that BYHOUR and '
     'BYMINUTE say and two they do not, an all-day weekly one with an '
     'UNTIL, a Note with a Reminder and a Routine, and one in the trash; '
-    'the fingerprints of the three types, the manifest, each Note\'s '
+    'the fingerprints of the four types, the manifest, each Note\'s '
     'record id as each of them and the record it goes as '
     '(`expected.json`). The files '
     'beside the desktop core\'s fixture test (`tests/axt/`: '
@@ -18997,7 +19289,17 @@ Future<void> main(List<String> args) async {
     'Garden and Pills kept as he changed them), takes every record of '
     'them an hour later (`later.jsonl`, `takenLater`, '
     '`takenCatalogLater`), and reads Ada\'s again (`laterAgain`, '
-    '`fromAfterLater`).\n'
+    '`fromAfterLater`). Then the catalog\'s file of other types '
+    '(obf-1033, ADR 0085, `tests/axt/types.axt`): a Visit of a type no '
+    'example names, with a date, a date and time, a time, an enum, a '
+    'yes, a double, a duration, a list of objects, a map, a long and '
+    'relations, a Person with a relation back and a Visit without a '
+    'title; Ben reads it (`types.read`, the Visits\' text by their '
+    'fields\' names) and takes every record into Vet (`types.jsonl`, the '
+    'Visits in Unsorted, the Person a Person in Vet, the Relations to the '
+    'Person and back and to the catalog\'s Appointment taken before, '
+    'those to another sender, to itself, of a kind and target held and '
+    'to a thing outside AXT left out).\n'
     '- `block/`: Ann shares her Household with Carol as a Member and '
     'joins the School Carol manages; Carol writes a Note with a photo and '
     'its Photo Text, Amends Ann\'s Note and checks off Ann\'s Routine, and '

@@ -8,6 +8,7 @@ import '../l10n/app_localizations.dart';
 import 'announcements.dart';
 import 'app_lock.dart';
 import 'areas_screen.dart';
+import 'axt_nearby_screens.dart';
 import 'big_screen.dart';
 import 'browser.dart';
 import 'bundle_platform.dart';
@@ -37,7 +38,8 @@ import 'tap_mark.dart';
 /// one card, beside the app in [ImportJobsScope] (obf-1061), and below
 /// them People in and out (obf-1242): the phone's contacts and vCard
 /// files into the Area for people, every Person into a vCard file or the
-/// phone's contacts. Offered only
+/// phone's contacts, and last "Take from an app nearby" (obf-1033).
+/// Offered only
 /// where a folder can be picked ([offered]).
 class ImportsScreen extends StatefulWidget {
   final Store store;
@@ -777,6 +779,28 @@ class _ImportsScreenState extends State<ImportsScreen> {
               child: SettingsSection(children: rows),
             ),
           ],
+          SettingsHeading(t.nearbyHeading),
+          // Its tip (obf-1033) stands on the row.
+          Spotlight(
+            id: 'imports-nearby',
+            child: SettingsSection(
+              children: [
+                ListTile(
+                  key: const ValueKey('importNearby'),
+                  leading: const Icon(Icons.wifi_tethering),
+                  title: Text(t.nearbyTake),
+                  subtitle: Text(t.nearbyTakeDetail),
+                  onTap: () => unawaited(
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => NearbyTakeScreen(store: widget.store),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

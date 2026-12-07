@@ -36,8 +36,8 @@ The model is ready for them; nothing of them is built here.
 
 - Birthday reminders (obf-1243) read `person:birthday`, with and without its year: built, see ADR 0076.
 - "Met with" (obf-1244) relates a Note to a Person with the Relation `oldbrainfix.met` (ADR 0072): built, see below.
-- An Import of contacts and vCards (obf-1242) writes these fields and files into the Area for people: built, see ADR 0077. AXT import and export of a Person map AXT's `Person` field by field: its `display_name` the Name, its `notes` the Description, its relations the Relations (ADR 0072), company, role, website and photo an extension of the app's own.
-- Until then a Pack, a Sent Item, Share to an app, the vault and an AXT export carry a Person as a Plain Note of its Name and Description, without its fields, as a Relation is not carried yet (ADR 0072). A Backup holds everything. A Note's History does not list the changes of its fields yet; they stay in the log.
+- An Import of contacts and vCards (obf-1242) writes these fields and files into the Area for people: built, see ADR 0077. AXT import and export of a Person map AXT's `Person` field by field: its `display_name` the Name, its `notes` the Description, its relations the Relations (ADR 0072), company, role, website and photo an extension of the app's own. AXT import is built (obf-1033, ADR 0085): a `Person` becomes a Person with its name parts, birthday, phones, emails and addresses, its relations Relations; AXT export of a Person is not yet.
+- A Pack, a Sent Item, Share to an app, the vault and an AXT export still carry a Person as a Plain Note of its Name and Description, without its fields, as a Relation is not carried yet (ADR 0072). A Backup holds everything. A Note's History does not list the changes of its fields yet; they stay in the log.
 
 ## Considered Options
 

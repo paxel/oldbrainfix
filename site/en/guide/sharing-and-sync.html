@@ -251,12 +251,12 @@
 <guide-box name="share-to-app">
 <h2>Hand a Note to another app</h2>
 <p>Pass a Note's text, photos and recordings to a messenger, mail or another program.</p>
-<box-tab device="phone" alt="The boiler's card in the Household with Share open, offering Send to a person, Share to an app, Copy text, Export as Pack… and Export as AXT file…">
+<box-tab device="phone" alt="The boiler's card in the Household with Share open, offering Send to a person, Share to an app, Copy text, Export as Pack…, Export as AXT file… and Send to an app nearby…">
 <li>Tap ⋮ on the Note's card.</li>
 <li>Tap <strong>Share</strong> ▸ <strong>Share to an app</strong>.</li>
 <li>Pick the app.</li>
 </box-tab>
-<box-tab device="desktop" alt="The bike lock's Note open as a dialog, with Send to a person, Copy text, Save as Markdown…, Export as Pack… and Export as AXT file… under Share on the rail at the right">
+<box-tab device="desktop" alt="The bike lock's Note open as a dialog, with Send to a person, Copy text, Save as Markdown…, Export as Pack…, Export as AXT file… and Send to an app nearby… under Share on the rail at the right">
 <li>Double-click the Note's card.</li>
 <li>Click <strong>Share</strong> ▸ <strong>Copy text</strong> or <strong>Save as Markdown…</strong>.</li>
 <li>Paste the text, or open the file, in the other program.</li>
@@ -264,8 +264,8 @@
 <box-more>
 <p>
   <strong>Share</strong> in a Note's ⋮ on its card, and Share on the Note editor's bar, hold two ways
-  to hand a Note on, beside <strong>Copy text</strong>, <strong>Export as Pack…</strong> and
-  <strong>Export as AXT file…</strong>.
+  to hand a Note on, beside <strong>Copy text</strong>, <strong>Export as Pack…</strong>,
+  <strong>Export as AXT file…</strong> and <strong>Send to an app nearby…</strong>.
   <strong>Share to an app</strong> hands the Note to another app, such as a messenger or mail: its
   text and its Sections, each under its date, and the photos and recordings this Device holds, as
   files. Nothing of it is encrypted, and the other side needs no Old Brain Fix.
@@ -288,19 +288,10 @@
   selected into one file.
 </p>
 <p>
-  An AXT file another app wrote comes in the other way: on the phone, tap it in the messenger or
-  the file manager, or share it to Old Brain Fix. Its page says who it is from, "From your own
-  Device" for a file of yours, else the app's name as the file gives it, with the key's short
-  code to compare with the sender. Every note, task and appointment in it is ticked, a task or
-  appointment with its Reminder or Routine; what Old Brain Fix does not take is listed greyed under
-  <strong>Not taken</strong>. <strong>Take them into</strong> is Unsorted at first; tap it to pick an
-  Area or Topic. <strong>Take it</strong> makes the ticked ones Notes there.
-</p>
-<p>
-  A later file from the same sender changes what you took from it: "Updates “Dentist”" rewrites
-  that Note, "Moves “Dentist” to the trash" puts it in the Trash. Where you changed the Note since,
-  your change stays: the line is greyed and says "Kept your change". A file from anyone else cannot
-  change or delete it, and taking the same file twice changes nothing the second time.
+  An AXT file another app wrote comes in the other way, and an app on the same Wi-Fi can send
+  its records without a file: see <a href="#take-records-from-another-app">Take records from
+  another app</a> and <a href="#exchange-records-with-an-app-nearby">Exchange records with an app
+  nearby</a>.
 </p>
 <p>
   On the desktop, click <strong>File ▸ Open ▸ AXT file…</strong>, drop the file onto the window,
@@ -480,6 +471,81 @@
   the Note editor, on the desktop the Note dialog; on the phone the announcement at the top, "“From”
   label removed", brings it back with a tap, on the desktop Ctrl+Z or Edit ▸ Undo. A Pack changed after it was signed, and one from a person you blocked, do not
   open.
+</p>
+</box-more>
+</guide-box>
+
+<guide-box name="axt-accept" data-tickets="obf-1033">
+<h2>Take records from another app</h2>
+<p>Make Notes of the records another app wrote into an AXT file.</p>
+<box-tab device="phone" alt="An AXT file from cat-a-log: its records ticked, Always take from this sender ticked, Accept and Decline">
+<li>Tap the AXT file in the messenger or file manager.</li>
+<li>Untick what you don't want.</li>
+<li>Tap <strong>Accept</strong>.</li>
+</box-tab>
+<box-tab device="desktop" alt="An AXT file from cat-a-log in a dialog: its records ticked, Always take from this sender ticked, Accept and Decline">
+<li>Click <strong>File ▸ Open ▸ AXT file…</strong>, or drop the file onto the window.</li>
+<li>Untick what you don't want.</li>
+<li>Click <strong>Accept</strong>.</li>
+</box-tab>
+<box-more>
+<p>
+  The first file of an app shows its name, as the file gives it, and its key's short code to
+  compare with the sender. Every record becomes a Note: an appointment a Note with a Reminder at
+  its start, a task one with its Reminder or Routine, a note a Note, a person a Person with names,
+  birthday, phone numbers, email and postal addresses. A record of any other type becomes a Note
+  that shows its fields with their names, such as "Licence plate: B-AB 123", and lands in
+  Unsorted; Search finds it. Links between the records become Relations between their Notes.
+  <strong>Take them into</strong> is Unsorted at first; tap it, on the desktop click a place, to
+  pick an Area or Topic.
+</p>
+<p>
+  <strong>Always take from this sender</strong> is ticked at first: the app's later files are then
+  taken on opening, into Unsorted, without this page, and the announcement at the top says how many
+  records came in. Unticked, the next file asks again. <strong>Decline</strong> takes nothing. This
+  is remembered on this Device only; a file of your own always asks.
+</p>
+<p>
+  A later file from the same sender changes what you took from it: "Updates “Dentist”" rewrites
+  that Note, "Moves “Dentist” to the trash" puts it in the Trash. Where you changed the Note since,
+  your change stays: the line is greyed and says "Kept your change". A file from anyone else cannot
+  change or delete it, and taking the same file twice changes nothing the second time.
+</p>
+</box-more>
+</guide-box>
+
+<guide-box name="app-nearby" data-tickets="obf-1033">
+<h2>Exchange records with an app nearby</h2>
+<p>Take records from, or send Notes to, an app on the same Wi-Fi by its code.</p>
+<box-tab device="phone" alt="Take from an app nearby: a QR code for the other app to scan, and the count of records taken">
+<li>Tap <strong>Search and browse</strong> on the Agenda.</li>
+<li>Tap <strong>⋮ ▸ Import…</strong> in the top bar.</li>
+<li>Tap <strong>Take from an app nearby</strong>.</li>
+<li>Scan the code with the other app.</li>
+<li>Tap <strong>Accept</strong> when it asks about the app.</li>
+</box-tab>
+<box-tab device="desktop" alt="Take from an app nearby: a QR code and its text for the other app, and the count of records taken">
+<li>Click <strong>File ▸ Import…</strong>.</li>
+<li>Click <strong>Take from an app nearby</strong>.</li>
+<li>Scan the code with the other app.</li>
+<li>Click <strong>Accept</strong> when it asks about the app.</li>
+</box-tab>
+<box-more>
+<p>
+  The page shows a QR code while it is open. The other app scans it and sends its records straight
+  over your local network, encrypted, without the internet; they come into Unsorted as from an AXT
+  file, and the page counts them. An app you accepted once sends without asking from then on.
+  Closing the page ends the exchange.
+</p>
+<p>
+  The other way, <strong>Send to an app nearby…</strong> stands after Export as AXT file… on a Note,
+  a selection, a Topic and an Area. It asks the passwords question as the export does, then scans
+  the other app's code with the camera, or from a picture; on the desktop paste the code's text the
+  other app shows. The Notes go as in an AXT file, and the announcement says how many were sent.
+</p>
+<p>
+  Both apps must be on the same network, and the other app must speak AXT. A code of one of your
+  own Devices is refused: sync carries your Notes there already.
 </p>
 </box-more>
 </guide-box>

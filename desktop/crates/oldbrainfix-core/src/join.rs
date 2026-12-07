@@ -268,6 +268,10 @@ struct Client {
 
 impl Client {
     fn new(address: SocketAddr, fingerprint: &[u8], pin: &str) -> Result<Client> {
+        #[expect(
+            deprecated,
+            reason = "the cipher suites the phone's TLS speaks, as before"
+        )]
         let provider = Arc::new(rustls::crypto::ring::default_provider());
         let seen = Arc::new(Mutex::new(None));
         let verifier = Pinned {

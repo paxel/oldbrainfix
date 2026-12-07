@@ -123,6 +123,13 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
   'imports': [
     // tip for obf-1242: People from the phone's contacts or a vCard file, and back.
     SpotlightItem('imports-people', (t) => t.spotImportsPeople),
+    // tip for obf-1033: another app on the same Wi-Fi sends its records here by a code.
+    SpotlightItem('imports-nearby', (t) => t.spotImportsNearby),
+  ],
+  // The page of an AXT file opened (obf-1146).
+  'axt': [
+    // tip for obf-1033: ticked, the app's later files come in without asking.
+    SpotlightItem('axt-remember', (t) => t.spotAxtRemember),
   ],
   'calendar': [
     // tip for obf-1248: what connects the calendar to the Agenda.

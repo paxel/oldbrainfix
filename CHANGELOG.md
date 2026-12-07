@@ -23,6 +23,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Ask picks the model for each question from the models your provider offers, and the model picked stays until you pick another ([obf-1249](https://github.com/paxel/oldbrainfix/issues/563)).
 - Ask keeps several chats: New chat starts an empty one, and Chats opens an earlier one again, on this Device only ([obf-1232](https://github.com/paxel/oldbrainfix/issues/559)).
 - Grooming offers to delete empty Areas and Topics, never the Area Old Brain Fix or a Shared Area you do not manage ([obf-1250](https://github.com/paxel/oldbrainfix/issues/565)).
+- Every record of an AXT file becomes a Note: a Person a Person, another type a Note of its fields, links Relations ([obf-1033](https://github.com/paxel/oldbrainfix/issues/340)).
+- An app you accept with Always take from this sender has its later AXT files taken on opening, without asking again ([obf-1033](https://github.com/paxel/oldbrainfix/issues/340)).
+- Take from an app nearby and Send to an app nearby… exchange records with another app on your local network through a QR code ([obf-1033](https://github.com/paxel/oldbrainfix/issues/340)).
 
 ### Changed
 

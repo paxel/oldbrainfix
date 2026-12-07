@@ -391,6 +391,14 @@ _Avoid_: account, user, avatar (the picture is only part of it)
 The key that signs every AXT file the user's Devices write, one per Profile (obf-1254, ADR 0084), so other apps see the person as one sender whichever Device wrote the file. It is made with the first AXT file, goes only to the user's own Devices and into their Backups, and never to anyone else. German: AXT-Schlüssel.
 _Avoid_: Device key (each Device signs its entries with a key of its own), backup key
 
+**Remembered sender**:
+An app whose AXT records the user accepted with "Always take from this sender" ticked, when its first file opened or its first connection nearby came (obf-1033, ADR 0085). Its later files are taken on opening, into Unsorted, without asking; only the key that sent a record may update or delete the Note taken from it. Remembered on that Device only. Every record becomes a Note: an Appointment a Note with a Reminder, a Task one with a Reminder or Routine, a Person a Person, any other type a Note that shows its fields by their names, in Unsorted; links between records become Relations. German: bekannter Absender.
+_Avoid_: trusted app, contact (a Person is a Note), paired Device (Pairing joins the user's own Devices)
+
+**App nearby**:
+Another app on the same local network that exchanges AXT records with Old Brain Fix over a live connection after one scans the other's QR code (obf-1033, ADR 0085): "Take from an app nearby" shows the code and takes what comes in as a Remembered sender's file is taken; "Send to an app nearby…" scans the other app's code, or takes its text pasted on the desktop, and sends the chosen Notes as an AXT file would. Nothing goes over the internet; the code is shown only while the screen is open. German: App in der Nähe.
+_Avoid_: LAN sync (sync is between the user's own Devices), relay, Pairing
+
 **Override**:
 A name or picture the user gives another person's Profile for themselves alone, such as "Mum". It stays on the user's own Devices.
 _Avoid_: nickname, contact name

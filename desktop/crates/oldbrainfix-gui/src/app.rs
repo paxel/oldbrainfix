@@ -82,6 +82,7 @@ use oldbrainfix_core::ai_tools::ToolOutput;
 use oldbrainfix_core::app_link::AppLink;
 use oldbrainfix_core::ask::{self, Conversation, Provider, ToolCall};
 use oldbrainfix_core::ask_thread;
+use oldbrainfix_core::axt::nearby::{NearbyRefused, NearbySend, NearbySent, NearbyTake};
 use oldbrainfix_core::backup;
 use oldbrainfix_core::bundle::BundleResult;
 use oldbrainfix_core::cards::{self, CardOpened};
@@ -130,6 +131,7 @@ use crate::ask_view::{self, AskAsked, AskFields, AskPanel, AskSetting};
 use crate::attachment_view::{self, HeldFile};
 use crate::auto_sync::Syncing;
 use crate::autostart::Autostart;
+use crate::axt_nearby::{self, SendAsk, SendShown, TakeAsk, TakeShown};
 use crate::axt_view::{self, AxtAsk, AxtOf, AxtOpened};
 use crate::background;
 use crate::backup_view::{
@@ -1538,6 +1540,12 @@ enum Dialog {
     /// An AXT file opened (obf-1146): its records, ticked, and where
     /// they go.
     AxtOpened(Box<AxtOpened>),
+    /// Take from an app nearby (obf-1033): the code, how many came in,
+    /// and the apps it asks about.
+    NearbyTake(Box<TakeShown>),
+    /// Send to an app nearby… (obf-1033): the code pasted and how many
+    /// went.
+    NearbySend(Box<SendShown>),
     PackOpened {
         opened: Box<OpenedPack>,
         ticks: PackTicks,
@@ -2488,6 +2496,16 @@ enum Action {
     OpenAxt,
     /// Take it or Cancel in an AXT file's dialog (obf-1146).
     Axt(AxtAsk),
+    /// Take from an app nearby in File ▸ Import… (obf-1033): listens and
+    /// shows its code.
+    NearbyTake,
+    /// Accept, Decline or Close in the take dialog of apps nearby.
+    NearbyTaking(TakeAsk),
+    /// Send to an app nearby… (obf-1033): the Notes, or those of the
+    /// Area or Topic, to the app whose code is pasted.
+    SendNearby(AxtOf),
+    /// Send, Cancel or back from its failure in the send dialog.
+    NearbySending(SendAsk),
     /// Removes the "From …" badge of the Note (#165), without asking
     /// (#268).
     RemovePackFrom(String),
@@ -3115,6 +3133,12 @@ pub struct App {
     pack_opener: FolderPicker,
     /// Asks which AXT file to open (obf-1146).
     axt_opener: FolderPicker,
+    /// Listening for apps nearby while its dialog shows (obf-1033).
+    nearby_take: Option<NearbyTake>,
+    /// Notes going to an app nearby while its dialog shows (obf-1033).
+    nearby_send: Option<NearbySend>,
+    /// Where to listen for apps nearby; the core's choice when `None`.
+    nearby_address: Option<std::net::IpAddr>,
     /// Asks where to save a calendar file, of one Routine or of all.
     calendar_saver: FileSaver,
     /// Asks where to save a Note as Markdown (#129).
@@ -3864,6 +3888,9 @@ impl App {
             feedback: FeedbackForm::default(),
             pack_opener: Box::new(|title| pack_dialog(title).picked_file()),
             axt_opener: Box::new(|title| axt_dialog(title).picked_file()),
+            nearby_take: None,
+            nearby_send: None,
+            nearby_address: None,
             calendar_saver: Box::new(|title, name| {
                 calendar_dialog(title).set_file_name(name).saved_file()
             }),
@@ -4851,12 +4878,18 @@ impl App {
     /// shown, none while a dialog, menu, photo or table lies over it, the
     /// window is hidden or the first start's view shows, and none on the
     /// Agenda until its first read is in (obf-1214): Quiet today shows
-    /// only once it is known whether today is quiet.
+    /// only once it is known whether today is quiet. Of the dialogs only
+    /// File ▸ Import… and an app's first AXT file have tips (obf-1033).
     fn spotlight_screen(&self, ctx: &egui::Context) -> Option<(&'static str, String)> {
+        let over = match &self.dialog {
+            None => None,
+            Some(Dialog::Import) => Some(spotlight::IMPORTS),
+            Some(Dialog::AxtOpened(opened)) if opened.asks() => Some(spotlight::AXT),
+            Some(_) => return None,
+        };
         if !self.spotlights.on()
             || self.welcome.is_some()
             || self.alone.is_some()
-            || self.dialog.is_some()
             || self.badge.is_some()
             || self.viewer.is_some()
             || self.table.is_some()
@@ -4864,6 +4897,9 @@ impl App {
             || !self.drawn(ctx)
         {
             return None;
+        }
+        if let Some(screen) = over {
+            return Some((screen, String::new()));
         }
         let screen = match self.top_dialog() {
             Some(TopDialog::Editor) if self.editor.is_some() => spotlight::ROUTINE_EDITOR,
@@ -4951,6 +4987,19 @@ impl App {
     /// Hands in the dialog asking which AXT file to open (obf-1146).
     pub fn set_axt_opener(&mut self, opener: FolderPicker) {
         self.axt_opener = opener;
+    }
+
+    /// Listens for apps nearby on `address` (obf-1033), as a test on the
+    /// loopback does, rather than where the core chooses.
+    pub fn set_nearby_address(&mut self, address: std::net::IpAddr) {
+        self.nearby_address = Some(address);
+    }
+
+    /// The take dialog of apps nearby showing `code`, listening nowhere
+    /// (obf-1033): the guide's frame, whose code never changes.
+    pub fn show_nearby_code(&mut self, code: &str) {
+        self.nearby_take = None;
+        self.dialog = Some(Dialog::NearbyTake(Box::new(TakeShown::new(code))));
     }
 
     /// Hands in the dialog asking where to save a calendar file.
@@ -6223,6 +6272,9 @@ impl App {
             Ok(AxtOpened::new(file, places, names))
         });
         match shown {
+            // A Remembered sender's file is taken whole, nothing shown
+            // (obf-1033); one refused shows its dialog, nothing lost.
+            Ok(opened) if !opened.file.asks && self.take_remembered(&opened.file) => {}
             Ok(opened) => self.dialog = Some(Dialog::AxtOpened(Box::new(opened))),
             Err(e) => self.announce_failure(
                 t.axt_not_opened(),
@@ -6246,9 +6298,11 @@ impl App {
         let picked = opened.picked();
         let (changes, changed) = (opened.picks_changes(), opened.changes_picked());
         let before = self.store.current_seq().ok();
+        // Ticked, the sender is remembered with the take (obf-1033).
+        let remember = opened.remembers();
         match self
             .store
-            .axt_take(&opened.file, &picked, opened.place_id())
+            .axt_take_with(&opened.file, &picked, opened.place_id(), remember)
         {
             Ok(made) => {
                 self.dialog = None;
@@ -6288,6 +6342,289 @@ impl App {
                 (t.axt_not_written_cause(), t.nothing_lost_fix()),
                 format!("axt: {e}"),
             );
+        }
+    }
+
+    /// Reads again what records taken outside an action changed, and
+    /// wakes the alarms and the sync for them.
+    fn nearby_wrote(&mut self) {
+        self.refresh();
+        if let Some(wake) = &self.wake {
+            drop(wake.send(Event::Wake));
+        }
+    }
+
+    /// A Remembered sender's file (obf-1033): every record that makes or
+    /// changes a Note taken into Unsorted, through the library, nothing
+    /// shown, how many came in and from whom said at the top, or that
+    /// nothing changed; false, nothing written, when the core refused
+    /// them, so that the dialog shows which.
+    fn take_remembered(&mut self, file: &oldbrainfix_core::axt::AxtFile) -> bool {
+        let t = self.t;
+        let picks = axt_view::remembered_picks(file);
+        let before = self.store.current_seq().ok();
+        let Ok(made) = self.store.axt_take_with(file, &picks, None, true) else {
+            return false;
+        };
+        let wrote = before.is_none_or(|b| self.store.current_seq().ok() != Some(b));
+        let count = axt_view::remembered_count(file, &made);
+        let app = file.app_name.as_deref().map(str::trim).unwrap_or("");
+        self.notice = Some(if !wrote || count == 0 {
+            t.axt_nothing_changed().to_string()
+        } else if app.is_empty() {
+            t.axt_taken_from_no_name(count as i64)
+        } else {
+            t.axt_taken_from(count as i64, app)
+        });
+        self.nearby_wrote();
+        true
+    }
+
+    /// Take from an app nearby (obf-1033): listens and shows its dialog
+    /// over the Import's; one that cannot listen is announced, why behind
+    /// the click.
+    fn nearby_listen(&mut self) {
+        let t = self.t;
+        match self.store.axt_nearby_take(self.nearby_address) {
+            Ok(take) => {
+                let shown = TakeShown::new(take.code());
+                self.nearby_take = Some(take);
+                self.dialog = Some(Dialog::NearbyTake(Box::new(shown)));
+            }
+            Err(e) => {
+                self.dialog = None;
+                self.announce_failure(
+                    t.nearby_not_listening(),
+                    t.nearby_not_listening_title(),
+                    (t.nearby_not_listening_cause(), t.nearby_not_listening_fix()),
+                    format!("nearby: {e}"),
+                );
+            }
+        }
+    }
+
+    /// Accept, Decline or Close in the take dialog; an app gone meanwhile
+    /// has nothing to answer.
+    fn nearby_taking(&mut self, asked: TakeAsk) {
+        let connection = match asked {
+            TakeAsk::Close => {
+                // Back to File ▸ Import…, which opened it; listening ends
+                // with the dialog (App::nearby_arrived).
+                self.dialog = Some(Dialog::Import);
+                return;
+            }
+            TakeAsk::Accept(connection) => {
+                if let Some(take) = self.nearby_take.as_mut() {
+                    drop(take.accept(connection));
+                }
+                connection
+            }
+            TakeAsk::Decline(connection) => {
+                if let Some(take) = &self.nearby_take {
+                    drop(take.decline(connection));
+                }
+                connection
+            }
+        };
+        if let Some(Dialog::NearbyTake(shown)) = &mut self.dialog {
+            shown.answered(connection);
+        }
+    }
+
+    /// Send to an app nearby… (obf-1033): the Notes of `of`, the trash and
+    /// merged ones left out, as for an AXT file; with none there the top
+    /// says so and nothing is asked. Logins among them ask first whether
+    /// their secrets go along (obf-1200); then the dialog for the other
+    /// app's code.
+    fn send_nearby(&mut self, of: AxtOf) -> oldbrainfix_core::Result<()> {
+        let t = self.t;
+        let again = Action::SendNearby(of.clone());
+        let ids = match of {
+            AxtOf::Notes(ids) => {
+                let notes = Notes::new(&self.store);
+                let mut going = Vec::new();
+                for id in ids {
+                    if let Some(note) = notes.by_id(&id)?
+                        && !note.is_trashed()
+                        && !note.is_merged()
+                    {
+                        going.push(note.id);
+                    }
+                }
+                going
+            }
+            AxtOf::Place(place) => axt_view::notes_of(&self.store, &place)?,
+        };
+        if ids.is_empty() {
+            self.notice = Some(t.axt_no_notes().to_string());
+            return Ok(());
+        }
+        let logins = Logins::new(&self.store).holds_logins(&ids)?;
+        let Some(secrets) = self.login_secrets(logins, again) else {
+            return Ok(());
+        };
+        self.dialog = Some(Dialog::NearbySend(Box::new(SendShown::new(ids, secrets))));
+        self.focus = true;
+        Ok(())
+    }
+
+    /// Send, Cancel or back from a failure in the send dialog. Send
+    /// connects to the app of the code pasted; a code that is none is said
+    /// under the field, one of the user's own over the dialog with why,
+    /// the code kept.
+    fn nearby_sending(&mut self, asked: SendAsk) -> oldbrainfix_core::Result<()> {
+        let t = self.t;
+        let Some(Dialog::NearbySend(shown)) = &mut self.dialog else {
+            return Ok(());
+        };
+        match asked {
+            SendAsk::Cancel => {
+                // Sending ends with the dialog (App::nearby_arrived).
+                self.dialog = None;
+                return Ok(());
+            }
+            SendAsk::Back => {
+                shown.failed = None;
+                return Ok(());
+            }
+            SendAsk::Send => {}
+        }
+        let code = shown.code.trim().to_string();
+        let failed = |cause: &str, fix: &str, details: &str| axt_nearby::Failed {
+            cause: cause.to_string(),
+            fix: fix.to_string(),
+            details: format!("nearby: {details}"),
+        };
+        match self.store.axt_nearby_send(&code, &shown.ids, shown.secrets) {
+            Ok(Ok(send)) => {
+                shown.sending = Some(0);
+                self.nearby_send = Some(send);
+            }
+            // A form field's answer, under the field (UI laws).
+            Ok(Err(NearbyRefused::NoCode)) => shown.not_a_code = true,
+            Ok(Err(NearbyRefused::OwnDevice)) => {
+                let (cause, fix) = (t.nearby_own_code(), t.nearby_own_code_fix());
+                shown.failed = Some(failed(cause, fix, "own code"));
+            }
+            Err(e) => {
+                let details = e.to_string();
+                let (cause, fix) = (t.nearby_broke_off(), t.nothing_lost_fix());
+                shown.failed = Some(failed(cause, fix, &details));
+            }
+        }
+        Ok(())
+    }
+
+    /// How sending to an app nearby ended: sent, the dialog closes and the
+    /// top says how many went; anything else is said over the dialog with
+    /// why, the code kept for another try.
+    fn nearby_sent(&mut self, end: NearbySent) {
+        let t = self.t;
+        let (cause, fix, details) = match end {
+            NearbySent::Sent { sent, acknowledged } => {
+                self.dialog = None;
+                self.notice = Some(t.nearby_sent(sent as i64, acknowledged as i64));
+                return;
+            }
+            NearbySent::Declined => (t.nearby_declined(), t.nearby_declined_fix(), "declined"),
+            NearbySent::NotConnected => (
+                t.nearby_not_connected(),
+                t.nearby_not_connected_fix(),
+                "no answer",
+            ),
+            NearbySent::OwnDevice => (t.nearby_own_code(), t.nearby_own_code_fix(), "own key"),
+            NearbySent::Failed { message } => {
+                self.nearby_send_failed(t.nearby_broke_off(), t.nothing_lost_fix(), &message);
+                return;
+            }
+        };
+        self.nearby_send_failed(cause, fix, details);
+    }
+
+    /// Says over the send dialog that nothing went, `cause` and `fix`.
+    fn nearby_send_failed(&mut self, cause: &str, fix: &str, details: &str) {
+        if let Some(Dialog::NearbySend(shown)) = &mut self.dialog {
+            shown.sending = None;
+            shown.failed = Some(axt_nearby::Failed {
+                cause: cause.to_string(),
+                fix: fix.to_string(),
+                details: format!("nearby: {details}"),
+            });
+        }
+    }
+
+    /// Apps nearby, each frame (obf-1033): listening polled while its
+    /// dialog shows, the records that came taken into Unsorted, an app it
+    /// does not know asked about there; ended with its dialog, however
+    /// that closed, a question still open declined with it. Sending
+    /// polled the same way, its end said.
+    fn nearby_arrived(&mut self, ctx: &egui::Context) {
+        let pace = std::time::Duration::from_millis(300);
+        let taking = matches!(self.dialog, Some(Dialog::NearbyTake(_)));
+        if !taking && let Some(take) = self.nearby_take.take() {
+            // What came while it closed is taken too.
+            match take.close(&self.store, &*self.wall) {
+                Ok(_) => self.nearby_wrote(),
+                Err(e) => self.error = Some(format!("nearby: {e}")),
+            }
+        }
+        if let Some(take) = self.nearby_take.as_mut() {
+            let before = take.taken();
+            match take.poll(&self.store, &*self.wall) {
+                Ok(events) => {
+                    let taken = take.taken();
+                    let mut own = false;
+                    if let Some(Dialog::NearbyTake(shown)) = &mut self.dialog {
+                        own = shown.heard(&events, taken);
+                    }
+                    if own {
+                        self.notice = Some(self.t.nearby_own_device().to_string());
+                    }
+                    if taken != before {
+                        self.nearby_wrote();
+                    }
+                    ctx.request_repaint_after(pace);
+                }
+                Err(e) => {
+                    let t = self.t;
+                    self.nearby_take = None;
+                    self.dialog = None;
+                    self.announce_failure(
+                        t.nearby_not_listening(),
+                        t.nearby_not_listening_title(),
+                        (t.nearby_not_listening_cause(), t.nearby_not_listening_fix()),
+                        format!("nearby: {e}"),
+                    );
+                }
+            }
+        }
+        let sending = matches!(self.dialog, Some(Dialog::NearbySend(_)));
+        if !sending && let Some(send) = self.nearby_send.take() {
+            send.close();
+        }
+        if let Some(send) = self.nearby_send.as_mut() {
+            match send.poll(&self.store) {
+                Ok(None) => {
+                    let sent = send.sent();
+                    if let Some(Dialog::NearbySend(shown)) = &mut self.dialog {
+                        shown.sending = Some(sent);
+                    }
+                    ctx.request_repaint_after(pace);
+                }
+                Ok(Some(end)) => {
+                    self.nearby_send = None;
+                    self.nearby_sent(end);
+                }
+                Err(e) => {
+                    self.nearby_send = None;
+                    let t = self.t;
+                    self.nearby_send_failed(
+                        t.nearby_broke_off(),
+                        t.nothing_lost_fix(),
+                        &e.to_string(),
+                    );
+                }
+            }
         }
     }
 
@@ -12249,6 +12586,19 @@ impl App {
             }
             Action::Axt(AxtAsk::Cancel) => self.dialog = None,
             Action::Axt(AxtAsk::Take) => self.take_axt()?,
+            // A Legacy space listens for nobody (obf-1202): the main
+            // window takes the records into the user's own Notes.
+            Action::NearbyTake if self.legacy_space.is_some() => {
+                self.dialog = None;
+                self.for_main.push(Action::NearbyTake);
+            }
+            Action::NearbyTake => self.nearby_listen(),
+            Action::NearbyTaking(asked) => self.nearby_taking(asked),
+            Action::SendNearby(of) => {
+                self.save_text()?;
+                self.send_nearby(of)?;
+            }
+            Action::NearbySending(asked) => self.nearby_sending(asked)?,
             Action::OpenPack => {
                 if let Some(path) = (self.pack_opener)(self.t.pack_open_title()) {
                     self.open_file(&path);
@@ -16376,6 +16726,8 @@ impl App {
         self.ask_arrived(ui.ctx());
         // A Legacy copy opened beside the window (obf-1202).
         self.legacy_arrived(ui.ctx());
+        // Apps nearby while their dialogs show (obf-1033).
+        self.nearby_arrived(ui.ctx());
         // However its page went, what a Backup opened held goes with it.
         self.backup_notes_left();
         self.feedback.busy = self.pack_saving();
@@ -18390,6 +18742,11 @@ impl App {
                             if ui.button(axt).clicked() {
                                 picked = Some(Action::ExportAxt(AxtOf::Place(area.id.clone())));
                             }
+                            // To an app nearby (obf-1033).
+                            let nearby = RichText::new(t.nearby_send()).color(text);
+                            if ui.button(nearby).clicked() {
+                                picked = Some(Action::SendNearby(AxtOf::Place(area.id.clone())));
+                            }
                         });
                         // In no Shared Area, or to take the mark off (#267).
                         if let Some(asked) = hidden_entry(ui, &t, &self.view, &area.id) {
@@ -18433,6 +18790,9 @@ impl App {
                             // Its Notes for another app (obf-1145).
                             let axt = Action::ExportAxt(AxtOf::Place(topic.id.clone()));
                             items.push((t.export_as_axt(), axt));
+                            // To an app nearby (obf-1033).
+                            let nearby = Action::SendNearby(AxtOf::Place(topic.id.clone()));
+                            items.push((t.nearby_send(), nearby));
                             // The user's own star (obf-1208).
                             items.push(star_item(&t, &self.view, &topic.id));
                             if manages {
@@ -21212,6 +21572,9 @@ impl App {
                         Action::ExportAxt(AxtOf::Notes(_)) => {
                             Action::ExportAxt(AxtOf::Notes(along()))
                         }
+                        Action::SendNearby(AxtOf::Notes(_)) => {
+                            Action::SendNearby(AxtOf::Notes(along()))
+                        }
                         other => other,
                     });
                 } else if let Some(tag) = clicks.tag {
@@ -21491,6 +21854,10 @@ impl App {
                 if button(ui, t.export_as_axt()) {
                     actions.push(Action::ExportAxt(AxtOf::Notes(chosen.clone())));
                 }
+                // To an app nearby (obf-1033).
+                if button(ui, t.nearby_send()) {
+                    actions.push(Action::SendNearby(AxtOf::Notes(chosen.clone())));
+                }
                 if changes && theme::destructive(ui, true, t.move_to_trash()).clicked() {
                     actions.push(Action::TrashNotes(chosen.clone()));
                 }
@@ -21657,13 +22024,22 @@ impl App {
                 acts,
                 Action::ExportPack(id.clone()),
             )];
-            // Its Notes for another app (obf-1145).
-            let axt = [(
-                t.export_as_axt(),
-                None,
-                acts,
-                Action::ExportAxt(AxtOf::Place(id.clone())),
-            )];
+            // Its Notes for another app (obf-1145), also to one nearby
+            // (obf-1033).
+            let axt = [
+                (
+                    t.export_as_axt(),
+                    None,
+                    acts,
+                    Action::ExportAxt(AxtOf::Place(id.clone())),
+                ),
+                (
+                    t.nearby_send(),
+                    None,
+                    acts,
+                    Action::SendNearby(AxtOf::Place(id.clone())),
+                ),
+            ];
             // The user's own star, whatever their role (obf-1208).
             let (label, starred) = star_item(&t, &self.view, id);
             let star = [(label, None, acts, starred)];
@@ -22247,6 +22623,10 @@ impl App {
                 // For another app (obf-1145).
                 if group_button(ui, None, t.export_as_axt()).clicked() {
                     actions.push(Action::ExportAxt(AxtOf::Notes(vec![note_id.clone()])));
+                }
+                // To an app nearby (obf-1033).
+                if group_button(ui, None, t.nearby_send()).clicked() {
+                    actions.push(Action::SendNearby(AxtOf::Notes(vec![note_id.clone()])));
                 }
             };
             let icon = icons::SHARE;
@@ -23389,6 +23769,27 @@ impl App {
                         axt_view::opened_form(ui, &t, opened, &mut asked);
                         actions.extend(asked.map(Action::Axt));
                     }
+                    Dialog::NearbyTake(shown) => {
+                        let mut asked = None;
+                        axt_nearby::take_form(ui, (&t, tones), shown, &mut asked);
+                        actions.extend(asked.map(Action::NearbyTaking));
+                    }
+                    // Why the last try failed stands over the code, Close
+                    // back to it (UI laws, "Announcements").
+                    Dialog::NearbySend(shown) => match &shown.failed {
+                        Some(failed) => {
+                            let cause = (failed.cause.as_str(), failed.fix.as_str());
+                            let heading = t.nearby_not_sent_title();
+                            if failure_form(ui, &t, heading, cause, &failed.details) {
+                                actions.push(Action::NearbySending(SendAsk::Back));
+                            }
+                        }
+                        None => {
+                            let mut asked = None;
+                            axt_nearby::send_form(ui, &t, (shown, focus), &mut asked);
+                            actions.extend(asked.map(Action::NearbySending));
+                        }
+                    },
                     Dialog::PackOpened {
                         opened,
                         ticks,
@@ -23698,6 +24099,21 @@ impl App {
                             };
                             ui.label(RichText::new(said).small().color(weak));
                         }
+                        // Records of another app on the same network
+                        // (obf-1033), as the phone's last section.
+                        ui.add_space(8.0);
+                        ui.label(RichText::new(t.nearby_heading()).strong());
+                        let nearby = ui.add_sized(
+                            [ui.available_width(), 32.0],
+                            egui::Button::new(RichText::new(t.nearby_take()).color(text)),
+                        );
+                        // Its tip (obf-1033) stands on the button.
+                        spotlight::anchor(ui, "imports-nearby", nearby.rect);
+                        if nearby.clicked() {
+                            actions.push(Action::NearbyTake);
+                        }
+                        let detail = RichText::new(t.nearby_take_detail()).small().color(weak);
+                        ui.label(detail);
                         // It may be left: the Import goes on (obf-1061).
                         if importing.is_some() {
                             ui.label(RichText::new(t.import_goes_on_desktop()).color(text));
@@ -34681,6 +35097,10 @@ fn note_card(
             || plain(t.export_as_axt()),
             |a| t.desk_export_notes_axt(a.all),
         );
+        let send_nearby = along.map_or_else(
+            || plain(t.nearby_send()),
+            |a| t.desk_send_notes_nearby(a.all),
+        );
         let merge_into = along.map_or_else(
             || plain(t.merge_into()),
             |a| t.desk_merge_notes_into(a.changed),
@@ -34843,6 +35263,10 @@ fn note_card(
             // For another app, with the cards selected along (obf-1145).
             if entry(ui, &export_axt) {
                 picked = Some(Action::ExportAxt(AxtOf::Notes(one())));
+            }
+            // To an app nearby, with the cards selected along (obf-1033).
+            if entry(ui, &send_nearby) {
+                picked = Some(Action::SendNearby(AxtOf::Notes(one())));
             }
         });
         let unchecks = menu.is_some_and(|m| m.uncheck_all);

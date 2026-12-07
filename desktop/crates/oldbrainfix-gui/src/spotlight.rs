@@ -79,6 +79,10 @@ pub const ASK: &str = "ask";
 /// The place Grooming (obf-1209), in the window with nothing over it, as
 /// the phone's page.
 pub const GROOMING: &str = "grooming";
+/// File ▸ Import…'s dialog, as the phone's Imports page.
+pub const IMPORTS: &str = "imports";
+/// The dialog of an AXT file opened (obf-1146), as the phone's page.
+pub const AXT: &str = "axt";
 
 /// Every screen's tips, in the order each tour shows them. A ticket that
 /// adds something to a screen adds its tip to that screen's list here
@@ -467,6 +471,28 @@ pub const MANIFEST: &[Screen] = &[
                 id: "grooming-empty-places",
                 anchor: "grooming-empty-places",
                 text: L10n::spot_grooming_empty_places,
+            },
+        ],
+    },
+    Screen {
+        id: IMPORTS,
+        tips: &[
+            // tip for obf-1033: another app on the same Wi-Fi sends its records here by a code.
+            Tip {
+                id: "imports-nearby",
+                anchor: "imports-nearby",
+                text: L10n::spot_imports_nearby,
+            },
+        ],
+    },
+    Screen {
+        id: AXT,
+        tips: &[
+            // tip for obf-1033: ticked, the app's later files come in without asking.
+            Tip {
+                id: "axt-remember",
+                anchor: "axt-remember",
+                text: L10n::spot_axt_remember,
             },
         ],
     },
