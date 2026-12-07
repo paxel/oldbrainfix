@@ -123,7 +123,7 @@ pub fn encode(samples: &[f32]) -> Vec<u8> {
     let mut block = vec![0f32; 2 * FRAME];
     for f in 0..frames {
         for (n, (slot, w)) in block.iter_mut().zip(&window).enumerate() {
-            *slot = at(f * FRAME + n) * w;
+            *slot = at(f.saturating_mul(FRAME).saturating_add(n)) * w;
         }
         blocks.push(frame(&mdct.transform(&block)));
     }
@@ -133,13 +133,16 @@ pub fn encode(samples: &[f32]) -> Vec<u8> {
 /// The frames a sound of `samples` takes: the start, then one for each
 /// [`FRAME`] begun, and one more for the end of the last block.
 pub fn frame_count(samples: usize) -> usize {
-    samples.div_ceil(FRAME) + 1
+    samples.div_ceil(FRAME).saturating_add(1)
 }
 
 /// How long a file of `samples` lasts, start and end included, in
 /// milliseconds: what a player of the file reads as its length.
 pub fn duration_ms(samples: usize) -> u64 {
-    (frame_count(samples) * FRAME) as u64 * 1000 / u64::from(RATE)
+    (frame_count(samples).saturating_mul(FRAME) as u64)
+        .saturating_mul(1000)
+        .checked_div(u64::from(RATE))
+        .unwrap_or_default()
 }
 
 /// The modified discrete cosine transform of a long block, by a complex
@@ -258,7 +261,7 @@ fn quantize(spectrum: &[f64], gain: u8) -> (Vec<i32>, bool) {
                 q = f64::from(MAX_Q);
             }
             let q = q as i32;
-            if *x < 0.0 { -q } else { q }
+            if *x < 0.0 { q.saturating_neg() } else { q }
         })
         .collect();
     (q, held)
@@ -274,10 +277,10 @@ fn spectral_bits(q: &[i32]) -> usize {
         .map(|[y, z]| {
             let (y, z) = (y.unsigned_abs(), z.unsigned_abs());
             usize::from(CB11_LENS.get(index(y, z)).copied().unwrap_or(0))
-                + usize::from(y != 0)
-                + usize::from(z != 0)
-                + escape_bits(y)
-                + escape_bits(z)
+                .saturating_add(usize::from(y != 0))
+                .saturating_add(usize::from(z != 0))
+                .saturating_add(escape_bits(y))
+                .saturating_add(escape_bits(z))
         })
         .sum()
 }
@@ -300,7 +303,7 @@ fn heard(values: &[i32]) -> bool {
 }
 
 fn index(y: u32, z: u32) -> usize {
-    (17 * y.min(16) + z.min(16)) as usize
+    y.min(16).saturating_mul(17).saturating_add(z.min(16)) as usize
 }
 
 /// The bits of the escape of a magnitude `q`: none below 16, else `n - 4`
@@ -309,8 +312,8 @@ fn escape_bits(q: u32) -> usize {
     if q < 16 {
         return 0;
     }
-    let n = (31 - q.leading_zeros()) as usize;
-    2 * n - 3
+    let n = 31_u32.saturating_sub(q.leading_zeros()) as usize;
+    (2 * n).saturating_sub(3)
 }
 
 /// One frame of `spectrum`: the finest scalefactor whose frame fits
@@ -318,18 +321,20 @@ fn escape_bits(q: u32) -> usize {
 fn frame(spectrum: &[f64]) -> Vec<u8> {
     let fits = |gain: u8| {
         let (q, held) = quantize(spectrum, gain);
-        let bits = 56 + section_bits(&q) + spectral_bits(&q);
+        let bits = section_bits(&q)
+            .saturating_add(56)
+            .saturating_add(spectral_bits(&q));
         (!held && bits <= FRAME_BITS, q)
     };
     // The coarser the scalefactor, the fewer the bits: the finest one
     // that fits, between the finest of all and the coarsest.
     let (mut lo, mut hi) = (0u8, 255u8);
     while lo < hi {
-        let mid = lo + (hi - lo) / 2;
+        let mid = lo.saturating_add(hi.saturating_sub(lo) / 2);
         if fits(mid).0 {
             hi = mid;
         } else {
-            lo = mid + 1;
+            lo = mid.saturating_add(1);
         }
     }
     let (_, q) = fits(hi);
@@ -346,7 +351,7 @@ fn sections(q: &[i32]) -> Vec<(bool, usize)> {
     let mut out: Vec<(bool, usize)> = Vec::new();
     for heard in bands(q) {
         match out.last_mut() {
-            Some((silent, len)) if *silent != heard => *len += 1,
+            Some((silent, len)) if *silent != heard => *len = (*len).saturating_add(1),
             _ => out.push((!heard, 1)),
         }
     }
@@ -357,11 +362,16 @@ fn sections(q: &[i32]) -> Vec<(bool, usize)> {
 fn section_bits(q: &[i32]) -> usize {
     let sections: usize = sections(q)
         .iter()
-        .map(|&(_, len)| 4 + 5 * (len / 31 + 1))
+        .map(|&(_, len)| {
+            (len / 31)
+                .saturating_add(1)
+                .saturating_mul(5)
+                .saturating_add(4)
+        })
         .sum();
     let heard = bands(q).iter().filter(|&&h| h).count();
     // Each scalefactor the same as the one before: a one-bit codeword.
-    sections + heard
+    sections.saturating_add(heard)
 }
 
 /// A raw data block of one channel: its single channel element and the
@@ -382,7 +392,7 @@ fn write_frame(q: &[i32], gain: u8) -> Vec<u8> {
         let mut left = len;
         while left >= 31 {
             out.put(31, 5);
-            left -= 31;
+            left = left.saturating_sub(31);
         }
         out.put(left as u32, 5);
     }
@@ -425,12 +435,12 @@ fn put_escape(out: &mut Bits, q: u32) {
     if q < 16 {
         return;
     }
-    let n = 31 - q.leading_zeros();
+    let n = 31_u32.saturating_sub(q.leading_zeros());
     for _ in 4..n {
         out.put(1, 1);
     }
     out.put(0, 1);
-    out.put(q - (1 << n), n);
+    out.put(q.saturating_sub(1 << n), n);
 }
 
 /// Bits written from the highest down.
@@ -445,7 +455,7 @@ impl Bits {
     fn put(&mut self, value: u32, bits: u32) {
         for i in (0..bits).rev() {
             self.held = (self.held << 1) | u64::from((value >> i) & 1);
-            self.count += 1;
+            self.count = self.count.saturating_add(1);
             if self.count == 8 {
                 self.out.push(self.held as u8);
                 self.held = 0;
@@ -456,7 +466,8 @@ impl Bits {
 
     fn bytes(mut self) -> Vec<u8> {
         if self.count > 0 {
-            self.out.push((self.held << (8 - self.count)) as u8);
+            self.out
+                .push((self.held << 8_u32.saturating_sub(self.count)) as u8);
         }
         self.out
     }
@@ -465,7 +476,7 @@ impl Bits {
 /// The frames as an `.m4a` file: one AAC track, its header before its
 /// samples.
 fn mp4(frames: &[Vec<u8>], count: usize) -> Vec<u8> {
-    let samples = (count * FRAME) as u32;
+    let samples = count.saturating_mul(FRAME) as u32;
     let ftyp = boxed(
         b"ftyp",
         &[b"M4A ".as_slice(), &[0; 4], b"M4A mp42isom"].concat(),
@@ -473,9 +484,9 @@ fn mp4(frames: &[Vec<u8>], count: usize) -> Vec<u8> {
     // The header with the samples' place still open, to learn its size.
     let header = |at: u32| [ftyp.clone(), moov(frames, samples, at)].concat();
     let size = header(0).len() as u32;
-    let mut out = header(size + 8);
+    let mut out = header(size.saturating_add(8));
     let data: usize = frames.iter().map(Vec::len).sum();
-    out.extend_from_slice(&((data + 8) as u32).to_be_bytes());
+    out.extend_from_slice(&(data.saturating_add(8) as u32).to_be_bytes());
     out.extend_from_slice(b"mdat");
     for f in frames {
         out.extend_from_slice(f);
@@ -485,7 +496,7 @@ fn mp4(frames: &[Vec<u8>], count: usize) -> Vec<u8> {
 
 /// A box of `kind` around `body`.
 fn boxed(kind: &[u8; 4], body: &[u8]) -> Vec<u8> {
-    let mut out = ((body.len() + 8) as u32).to_be_bytes().to_vec();
+    let mut out = (body.len().saturating_add(8) as u32).to_be_bytes().to_vec();
     out.extend_from_slice(kind);
     out.extend_from_slice(body);
     out

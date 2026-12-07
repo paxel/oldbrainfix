@@ -213,7 +213,7 @@ fn open(bytes: Vec<u8>) -> Result<Opened, Problem> {
         let channels = opus_channels(params.extra_data.as_deref()).ok_or(Problem::Unsupported)?;
         let decoder = OpusDecoder::new(OPUS_RATE, channels).map_err(|_| Problem::Unsupported)?;
         let decoder = Box::new(decoder);
-        let skip = track.delay.unwrap_or(0) as usize * channels;
+        let skip = (track.delay.unwrap_or(0) as usize).saturating_mul(channels);
         let sound = Sound::Opus {
             decoder,
             channels,
@@ -296,9 +296,16 @@ pub fn pcm(bytes: Vec<u8>) -> Option<Pcm> {
             Sound::Opus {
                 decoder, channels, ..
             } => {
-                opus.resize(decoder.max_frame_size_per_channel() * *channels, 0.0);
+                opus.resize(
+                    decoder
+                        .max_frame_size_per_channel()
+                        .saturating_mul(*channels),
+                    0.0,
+                );
                 if let Ok(frames) = decoder.decode_float(&packet.data, &mut opus, false) {
-                    let decoded = opus.get(..frames * *channels).unwrap_or(&opus);
+                    let decoded = opus
+                        .get(..frames.saturating_mul(*channels))
+                        .unwrap_or(&opus);
                     samples.extend_from_slice(decoded);
                 }
             }
@@ -342,16 +349,19 @@ pub fn resample(samples: &[f32], from: u32, to: u32) -> Vec<f32> {
     if from == to || samples.is_empty() || from == 0 {
         return samples.to_vec();
     }
-    let count = (samples.len() as u64 * u64::from(to) / u64::from(from)) as usize;
+    let count = (samples.len() as u64)
+        .saturating_mul(u64::from(to))
+        .checked_div(u64::from(from))
+        .unwrap_or_default() as usize;
     let step = f64::from(from) / f64::from(to);
-    let last = samples.len() - 1;
+    let last = samples.len().saturating_sub(1);
     // `left` and `right` are clamped to `last`, so both are always found
     // and no sample is left out.
     (0..count)
         .filter_map(|i| {
             let at = i as f64 * step;
             let left = (at as usize).min(last);
-            let right = (left + 1).min(last);
+            let right = left.saturating_add(1).min(last);
             let part = (at - left as f64) as f32;
             let (&l, &r) = (samples.get(left)?, samples.get(right)?);
             Some(l + (r - l) * part)

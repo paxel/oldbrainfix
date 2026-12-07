@@ -8,6 +8,10 @@
 //! in a folder of its own beside it, under the phone's names. Copied and saved say nothing; a Note without words
 //! to copy is announced.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::path::PathBuf;

@@ -116,7 +116,7 @@ pub fn read(text: &str) -> VCardsRead {
             if let Some(properties) = open.take() {
                 match card(&properties) {
                     Some(card) => out.cards.push(card),
-                    None => out.skipped += 1,
+                    None => out.skipped = out.skipped.saturating_add(1),
                 }
             }
             continue;
@@ -189,7 +189,7 @@ pub fn write(cards: &[PersonCard]) -> String {
         if let Some(b) = &card.birthday {
             lines.push(format!("BDAY:{}", b.value()));
         }
-        let mut group = 0;
+        let mut group: usize = 0;
         let mut labelled = |lines: &mut Vec<String>,
                             property: &str,
                             label: &str,
@@ -216,7 +216,7 @@ pub fn write(cards: &[PersonCard]) -> String {
                 lines.push(format!("{property}{head}:{value}"));
                 return;
             }
-            group += 1;
+            group = group.saturating_add(1);
             lines.push(format!("item{group}.{property}:{value}"));
             lines.push(format!("item{group}.X-ABLabel:{}", escape(label)));
         };
@@ -274,23 +274,23 @@ fn split_breaks(text: &str) -> Vec<&str> {
     while i < bytes.len() {
         match bytes.get(i) {
             Some(b'\r') => {
-                lines.push(&text[start..i]);
-                i += if bytes.get(i + 1) == Some(&b'\n') {
+                lines.push(text.get(start..i).unwrap_or_default());
+                i = i.saturating_add(if bytes.get(i.saturating_add(1)) == Some(&b'\n') {
                     2
                 } else {
                     1
-                };
+                });
                 start = i;
             }
             Some(b'\n') => {
-                lines.push(&text[start..i]);
-                i += 1;
+                lines.push(text.get(start..i).unwrap_or_default());
+                i = i.saturating_add(1);
                 start = i;
             }
-            _ => i += 1,
+            _ => i = i.saturating_add(1),
         }
     }
-    lines.push(&text[start..]);
+    lines.push(text.get(start..).unwrap_or_default());
     lines
 }
 
@@ -324,7 +324,9 @@ fn soft_break(line: &str) -> bool {
         return false;
     }
     match line.find(':') {
-        Some(colon) if colon > 0 => upper(&line[..colon]).contains("QUOTED-PRINTABLE"),
+        Some(colon) if colon > 0 => {
+            upper(line.get(..colon).unwrap_or_default()).contains("QUOTED-PRINTABLE")
+        }
         _ => false,
     }
 }
@@ -389,7 +391,7 @@ fn card(properties: &[Property]) -> Option<PersonCard> {
             "TEL" => {
                 let mut number = unescape(&p.text);
                 if number.to_ascii_lowercase().starts_with("tel:") {
-                    number = number[4..].to_string();
+                    number = number.get(4..).unwrap_or_default().to_string();
                 }
                 if let Some(n) = one_line_of(&number) {
                     phones.push(PersonPhone {
@@ -489,13 +491,17 @@ fn birthday_of(p: &Property) -> Option<Birthday> {
     if let Some(t) = value.find('T')
         && t > 0
     {
-        value = &value[..t];
+        value = value.get(..t).unwrap_or_default();
     }
     let mut yearless = false;
     let digits: Option<String> = if let Some(rest) = value.strip_prefix("--") {
         yearless = true;
         let rest = if rest.len() == 5 && rest.as_bytes().get(2) == Some(&b'-') {
-            format!("{}{}", &rest[..2], &rest[3..])
+            format!(
+                "{}{}",
+                rest.get(..2).unwrap_or_default(),
+                rest.get(3..).unwrap_or_default()
+            )
         } else {
             rest.to_string()
         };
@@ -504,7 +510,12 @@ fn birthday_of(p: &Property) -> Option<Birthday> {
         && value.as_bytes().get(4) == Some(&b'-')
         && value.as_bytes().get(7) == Some(&b'-')
     {
-        Some(format!("{}{}{}", &value[..4], &value[5..7], &value[8..]))
+        Some(format!(
+            "{}{}{}",
+            value.get(..4).unwrap_or_default(),
+            value.get(5..7).unwrap_or_default(),
+            value.get(8..).unwrap_or_default()
+        ))
     } else if value.len() == 8 {
         Some(value.to_string())
     } else {
@@ -514,7 +525,7 @@ fn birthday_of(p: &Property) -> Option<Birthday> {
     if digits.len() != 8 || !digits.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    let year = &digits[..4];
+    let year = digits.get(..4).unwrap_or_default();
     let omit = p.param("X-APPLE-OMIT-YEAR");
     let birthday = Birthday {
         year: if yearless || omit == Some(year) {
@@ -522,8 +533,8 @@ fn birthday_of(p: &Property) -> Option<Birthday> {
         } else {
             Some(year.parse().ok()?)
         },
-        month: digits[4..6].parse().ok()?,
-        day: digits[6..].parse().ok()?,
+        month: digits.get(4..6).unwrap_or_default().parse().ok()?,
+        day: digits.get(6..).unwrap_or_default().parse().ok()?,
     };
     birthday.is_valid().then_some(birthday)
 }
@@ -537,10 +548,17 @@ fn photo_of(p: &Property) -> Option<Vec<u8>> {
         &p.raw
     } else if p.raw.to_ascii_lowercase().starts_with("data:") {
         let comma = p.raw.find(',')?;
-        if comma == 0 || !p.raw[..comma].to_ascii_lowercase().ends_with(";base64") {
+        if comma == 0
+            || !p
+                .raw
+                .get(..comma)
+                .unwrap_or_default()
+                .to_ascii_lowercase()
+                .ends_with(";base64")
+        {
             return None;
         }
-        &p.raw[comma + 1..]
+        p.raw.get(comma.saturating_add(1)..).unwrap_or_default()
     } else {
         return None;
     };
@@ -555,7 +573,7 @@ fn photo_of(p: &Property) -> Option<Vec<u8>> {
         clean.push('=');
     }
     let body = clean.trim_end_matches('=');
-    if clean.len() - body.len() > 2
+    if clean.len().saturating_sub(body.len()) > 2
         || !body
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'+' || b == b'/')
@@ -672,15 +690,15 @@ fn escape(text: &str) -> String {
 /// sequence is cut.
 fn fold(line: &str, out: &mut String) {
     const MAX: usize = 75;
-    let mut octets = 0;
+    let mut octets: usize = 0;
     for c in line.chars() {
         let size = c.len_utf8();
-        if octets + size > MAX {
+        if octets.saturating_add(size) > MAX {
             out.push_str("\r\n ");
             octets = 1;
         }
         out.push(c);
-        octets += size;
+        octets = octets.saturating_add(size);
     }
     out.push_str("\r\n");
 }
@@ -726,20 +744,20 @@ impl Property {
     /// The property of `line`; `None` for a line without a `:`.
     fn parse(line: &str) -> Option<Property> {
         let colon = *outside_quotes(line, b':').first()?;
-        let head = &line[..colon];
-        let raw = &line[colon + 1..];
+        let head = line.get(..colon).unwrap_or_default();
+        let raw = line.get(colon.saturating_add(1)..).unwrap_or_default();
         let mut parts = Vec::new();
         let mut from = 0;
         for cut in outside_quotes(head, b';') {
-            parts.push(&head[from..cut]);
-            from = cut + 1;
+            parts.push(head.get(from..cut).unwrap_or_default());
+            from = cut.saturating_add(1);
         }
-        parts.push(&head[from..]);
+        parts.push(head.get(from..).unwrap_or_default());
         let mut name = parts.first().copied().unwrap_or("");
         let mut group = None;
         if let Some(dot) = name.find('.') {
-            group = Some(name[..dot].to_ascii_lowercase());
-            name = &name[dot + 1..];
+            group = Some(name.get(..dot).unwrap_or_default().to_ascii_lowercase());
+            name = name.get(dot.saturating_add(1)..).unwrap_or_default();
         }
         let mut params: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for p in parts.iter().skip(1) {
@@ -754,9 +772,9 @@ impl Property {
                     params.entry(key.to_string()).or_default().push(bare);
                 }
                 Some(eq) => {
-                    let key = upper(p[..eq].trim());
+                    let key = upper(p.get(..eq).unwrap_or_default().trim());
                     let values = params.entry(key).or_default();
-                    for v in p[eq + 1..].split(',') {
+                    for v in p.get(eq.saturating_add(1)..).unwrap_or_default().split(',') {
                         values.push(v.replace('"', "").trim().to_string());
                     }
                 }
@@ -808,17 +826,17 @@ fn quoted_printable(text: &str) -> Vec<u8> {
     while let Some(&c) = chars.get(i) {
         if c == '='
             && let (Some(hi), Some(lo)) = (
-                chars.get(i + 1).and_then(|c| c.to_digit(16)),
-                chars.get(i + 2).and_then(|c| c.to_digit(16)),
+                chars.get(i.saturating_add(1)).and_then(|c| c.to_digit(16)),
+                chars.get(i.saturating_add(2)).and_then(|c| c.to_digit(16)),
             )
         {
-            out.push(u8::try_from(hi * 16 + lo).unwrap_or(0));
-            i += 3;
+            out.push(u8::try_from(hi.saturating_mul(16).saturating_add(lo)).unwrap_or(0));
+            i = i.saturating_add(3);
             continue;
         }
         let mut buf = [0u8; 4];
         out.extend_from_slice(c.encode_utf8(&mut buf).as_bytes());
-        i += 1;
+        i = i.saturating_add(1);
     }
     out
 }

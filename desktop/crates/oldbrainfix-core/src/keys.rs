@@ -92,7 +92,10 @@ impl AreaKey {
 
 /// The id of `key`.
 pub fn area_key_id(key: &[u8]) -> String {
-    hex::encode(Sha256::digest(key))[..16].to_string()
+    hex::encode(Sha256::digest(key))
+        .get(..16)
+        .unwrap_or_default()
+        .to_string()
 }
 
 /// Fresh random bytes for a key or a nonce.
@@ -227,13 +230,13 @@ impl Store {
     /// Keeps `keys` another Device handed over; a key already held stays.
     /// Returns how many were new.
     pub fn learn_area_keys(&self, keys: &[AreaKey]) -> Result<usize> {
-        let mut learned = 0;
+        let mut learned: usize = 0;
         for key in keys {
             if self.area_key(&key.id())?.is_some() {
                 continue;
             }
             self.set_local_setting(&format!("{PREFIX}{}", key.id()), &key.to_json().to_string())?;
-            learned += 1;
+            learned = learned.saturating_add(1);
         }
         Ok(learned)
     }

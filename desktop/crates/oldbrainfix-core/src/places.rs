@@ -363,13 +363,13 @@ impl<'a> Places<'a> {
         if !taken.contains(&name_key(name)) {
             return Ok(name.to_string());
         }
-        let mut n = 2;
+        let mut n: usize = 2;
         loop {
             let candidate = format!("{name} ({n})");
             if !taken.contains(&name_key(&candidate)) {
                 return Ok(candidate);
             }
-            n += 1;
+            n = n.saturating_add(1);
         }
     }
 
@@ -810,7 +810,7 @@ impl<'a> Places<'a> {
                 }
                 Ok(())
             })?;
-            progress(i + 1, notes.len());
+            progress(i.saturating_add(1), notes.len());
         }
         Ok(true)
     }

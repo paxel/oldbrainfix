@@ -190,7 +190,7 @@ pub fn join_pages(pages: &[String]) -> String {
 pub fn tidy(text: &str) -> String {
     let unified = text.replace("\r\n", "\n").replace('\r', "\n");
     let mut out = String::new();
-    let mut breaks = 0;
+    let mut breaks: usize = 0;
     for line in unified.split('\n') {
         let line: String = line
             .chars()
@@ -198,7 +198,7 @@ pub fn tidy(text: &str) -> String {
             .collect();
         let line = line.trim_end_matches([' ', '\t']);
         if line.is_empty() {
-            breaks += 1;
+            breaks = breaks.saturating_add(1);
             continue;
         }
         if !out.is_empty() {
@@ -309,8 +309,8 @@ fn shared_strings(xml: &str) -> Vec<String> {
             Event::Start(tag) => match local(tag.name) {
                 "si" if tag.empty => out.push(String::new()),
                 "si" => current = Some(String::new()),
-                "t" if !tag.empty => in_text += 1,
-                "rPh" if !tag.empty => in_guide += 1,
+                "t" if !tag.empty => in_text = in_text.saturating_add(1),
+                "rPh" if !tag.empty => in_guide = in_guide.saturating_add(1),
                 _ => {}
             },
             Event::End(name) => match local(name) {
@@ -364,8 +364,8 @@ fn sheet_rows(xml: &str, shared: &[String]) -> Vec<String> {
                     cell = Some((tag.attribute("t").unwrap_or_default(), String::new()));
                     inline.clear();
                 }
-                "v" if !tag.empty => in_value += 1,
-                "t" if !tag.empty => in_text += 1,
+                "v" if !tag.empty => in_value = in_value.saturating_add(1),
+                "t" if !tag.empty => in_text = in_text.saturating_add(1),
                 _ => {}
             },
             Event::End(name) => match local(name) {
@@ -496,9 +496,9 @@ fn ods(parts: &mut Parts) -> String {
                         {
                             text.push(' ');
                         }
-                        paragraphs += 1;
+                        paragraphs = paragraphs.saturating_add(1);
                         if !tag.empty {
-                            in_paragraph += 1;
+                            in_paragraph = in_paragraph.saturating_add(1);
                         }
                     }
                     _ if in_paragraph > 0 && tag.empty => {
@@ -606,14 +606,16 @@ impl Tag<'_> {
             rest = rest.trim_start_matches(is_xml_space);
             let equals = rest.find('=')?;
             let name = rest.get(..equals)?.trim_end_matches(is_xml_space);
-            rest = rest.get(equals + 1..)?.trim_start_matches(is_xml_space);
+            rest = rest
+                .get(equals.saturating_add(1)..)?
+                .trim_start_matches(is_xml_space);
             let quote = rest.chars().next().filter(|q| *q == '"' || *q == '\'')?;
-            let value_end = rest.get(1..)?.find(quote)? + 1;
+            let value_end = rest.get(1..)?.find(quote)?.saturating_add(1);
             let value = rest.get(1..value_end)?;
             if local(name) == wanted {
                 return Some(unescape(value));
             }
-            rest = rest.get(value_end + 1..)?;
+            rest = rest.get(value_end.saturating_add(1)..)?;
         }
     }
 }
@@ -660,28 +662,28 @@ impl<'x> Iterator for Xml<'x> {
             }
             if let Some(rest) = self.rest.strip_prefix("<!--") {
                 let end = rest.find("-->")?;
-                self.rest = rest.get(end + 3..)?;
+                self.rest = rest.get(end.saturating_add(3)..)?;
                 continue;
             }
             if let Some(rest) = self.rest.strip_prefix("<![CDATA[") {
                 let end = rest.find("]]>")?;
                 let text = rest.get(..end)?;
-                self.rest = rest.get(end + 3..)?;
+                self.rest = rest.get(end.saturating_add(3)..)?;
                 return Some(Event::Text(text.to_string()));
             }
             if let Some(rest) = self.rest.strip_prefix("<?") {
                 let end = rest.find("?>")?;
-                self.rest = rest.get(end + 2..)?;
+                self.rest = rest.get(end.saturating_add(2)..)?;
                 continue;
             }
             if let Some(rest) = self.rest.strip_prefix("<!") {
                 let end = rest.find('>')?;
-                self.rest = rest.get(end + 1..)?;
+                self.rest = rest.get(end.saturating_add(1)..)?;
                 continue;
             }
             let end = tag_end(self.rest)?;
             let inner = self.rest.get(1..end)?;
-            self.rest = self.rest.get(end + 1..)?;
+            self.rest = self.rest.get(end.saturating_add(1)..)?;
             if let Some(name) = inner.strip_prefix('/') {
                 return Some(Event::End(name.trim_matches(is_xml_space)));
             }
@@ -733,7 +735,7 @@ fn unescape(text: &str) -> String {
         match resolved {
             Some((c, end)) => {
                 out.push(c);
-                rest = rest.get(end + 1..).unwrap_or_default();
+                rest = rest.get(end.saturating_add(1)..).unwrap_or_default();
             }
             None => {
                 out.push('&');

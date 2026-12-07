@@ -121,7 +121,7 @@ pub fn waits(ctx: &Context, id: Id) -> bool {
     let answered = ctx.data(|d| d.get_temp::<u64>(answered_id(id)));
     ctx.data(|d| d.get_temp::<Waiting>(waiting_id(id)))
         .is_some()
-        || answered.is_some_and(|pass| ctx.cumulative_pass_nr() <= pass + 2)
+        || answered.is_some_and(|pass| ctx.cumulative_pass_nr() <= pass.saturating_add(2))
 }
 
 /// Whether the question is open over the Note dialog, shown in this
@@ -129,7 +129,7 @@ pub fn waits(ctx: &Context, id: Id) -> bool {
 /// question's.
 pub fn asking(ctx: &Context) -> bool {
     let shown = ctx.data(|d| d.get_temp::<u64>(asking_id()));
-    shown.is_some_and(|pass| ctx.cumulative_pass_nr() <= pass + 2)
+    shown.is_some_and(|pass| ctx.cumulative_pass_nr() <= pass.saturating_add(2))
 }
 
 /// "Make this a formatted text?" over the Note dialog while a rich paste
@@ -192,5 +192,5 @@ pub fn pasted(text: &str, answer: &Answer) -> (String, usize) {
         _ => (text, ""),
     };
     let changed = format!("{head}{}{tail}", answer.pasted);
-    (changed, head.len() + answer.pasted.len())
+    (changed, head.len().saturating_add(answer.pasted.len()))
 }

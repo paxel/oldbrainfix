@@ -84,7 +84,7 @@ impl Worked {
     /// How many Notes `ticks` pick from `pack`, and its size then.
     pub fn of(&mut self, pack: &Pack, ticks: &PackTicks) -> (usize, usize) {
         if self.ticks.as_ref() != Some(ticks) {
-            WORKED_OUT.with(|n| n.set(n.get() + 1));
+            WORKED_OUT.with(|n| n.set(n.get().saturating_add(1)));
             self.picked = pack.picked(ticks).notes.len();
             self.size = pack.size(ticks);
             self.ticks = Some(ticks.clone());
@@ -288,7 +288,7 @@ fn row(
                     ui,
                     t,
                     (pack, ticks, trashed),
-                    (child, depth + 1, true),
+                    (child, depth.saturating_add(1), true),
                     changed,
                 );
             }
@@ -336,7 +336,7 @@ fn row(
                     ui,
                     t,
                     (pack, ticks, trashed),
-                    (child, depth + 1, under),
+                    (child, depth.saturating_add(1), under),
                     changed,
                 );
             }

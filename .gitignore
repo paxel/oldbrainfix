@@ -34,7 +34,10 @@ migrate_working_dir/
 /coverage/
 # tool/coverage.sh (#232)
 /packages/oldbrainfix_core/coverage/
+/packages/oldbrainfix_core/build/
 /desktop/coverage/
+# The inputs fuzz/import_formats.dart found failing (obf-1252).
+/fuzz/artifacts/
 
 # Symbolication related
 app.*.symbols

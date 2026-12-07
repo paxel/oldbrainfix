@@ -12,6 +12,10 @@
 //! gives none says why; Copy one-time code empties the clipboard as Copy
 //! password does; Replace code and Remove code, which asks first.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::rc::Rc;

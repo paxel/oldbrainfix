@@ -111,7 +111,7 @@ impl<'b> Lexer<'b> {
 
     /// Whether one more item may be kept.
     fn keeps(&mut self) -> bool {
-        self.held += 1;
+        self.held = self.held.saturating_add(1);
         self.held <= MAX_ITEMS
     }
 
@@ -120,20 +120,20 @@ impl<'b> Lexer<'b> {
     }
 
     fn peek_at(&self, ahead: usize) -> Option<u8> {
-        self.bytes.get(self.pos + ahead).copied()
+        self.bytes.get(self.pos.saturating_add(ahead)).copied()
     }
 
     /// Skips white space and comments.
     pub fn skip_white(&mut self) {
         while let Some(b) = self.peek() {
             if is_white(b) {
-                self.pos += 1;
+                self.pos = self.pos.saturating_add(1);
             } else if b == b'%' {
                 while let Some(b) = self.peek() {
                     if b == b'\n' || b == b'\r' {
                         break;
                     }
-                    self.pos += 1;
+                    self.pos = self.pos.saturating_add(1);
                 }
             } else {
                 break;
@@ -144,7 +144,7 @@ impl<'b> Lexer<'b> {
     /// Whether `word` follows, as a whole keyword, after white space.
     pub fn at_keyword(&mut self, word: &[u8]) -> bool {
         self.skip_white();
-        let end = self.pos + word.len();
+        let end = self.pos.saturating_add(word.len());
         self.bytes.get(self.pos..end) == Some(word)
             && self
                 .bytes
@@ -166,56 +166,56 @@ impl<'b> Lexer<'b> {
         let b = self.peek()?;
         match b {
             b'/' => {
-                self.pos += 1;
+                self.pos = self.pos.saturating_add(1);
                 Some(Obj::Name(self.name()))
             }
             b'(' => {
-                self.pos += 1;
+                self.pos = self.pos.saturating_add(1);
                 Some(Obj::Str(self.literal()))
             }
             b'<' if self.peek_at(1) == Some(b'<') => {
-                self.pos += 2;
+                self.pos = self.pos.saturating_add(2);
                 let mut dict = Vec::new();
                 loop {
                     self.skip_white();
                     match self.peek()? {
                         b'>' => {
-                            self.pos += 1;
+                            self.pos = self.pos.saturating_add(1);
                             if self.peek() == Some(b'>') {
-                                self.pos += 1;
+                                self.pos = self.pos.saturating_add(1);
                             }
                             break;
                         }
                         b'/' => {
-                            self.pos += 1;
+                            self.pos = self.pos.saturating_add(1);
                             let key = self.name();
-                            let value = self.object_at(depth + 1)?;
+                            let value = self.object_at(depth.saturating_add(1))?;
                             if self.keeps() {
                                 dict.push((key, value));
                             }
                         }
                         _ => {
                             // A value without a key: read past it.
-                            self.object_at(depth + 1)?;
+                            self.object_at(depth.saturating_add(1))?;
                         }
                     }
                 }
                 Some(Obj::Dict(Dict(dict)))
             }
             b'<' => {
-                self.pos += 1;
+                self.pos = self.pos.saturating_add(1);
                 Some(Obj::Str(self.hex()))
             }
             b'[' => {
-                self.pos += 1;
+                self.pos = self.pos.saturating_add(1);
                 let mut items = Vec::new();
                 loop {
                     self.skip_white();
                     if self.peek()? == b']' {
-                        self.pos += 1;
+                        self.pos = self.pos.saturating_add(1);
                         break;
                     }
-                    let item = self.object_at(depth + 1)?;
+                    let item = self.object_at(depth.saturating_add(1))?;
                     if self.keeps() {
                         items.push(item);
                     }
@@ -224,7 +224,7 @@ impl<'b> Lexer<'b> {
             }
             b']' | b'>' | b')' | b'{' | b'}' => {
                 // Stray: taken as a keyword of its own.
-                self.pos += 1;
+                self.pos = self.pos.saturating_add(1);
                 Some(Obj::Keyword(vec![b]))
             }
             b'+' | b'-' | b'.' | b'0'..=b'9' => {
@@ -246,7 +246,7 @@ impl<'b> Lexer<'b> {
                     if is_white(b) || is_delimiter(b) {
                         break;
                     }
-                    self.pos += 1;
+                    self.pos = self.pos.saturating_add(1);
                 }
                 let word = self.bytes.get(start..self.pos)?.to_vec();
                 Some(match word.as_slice() {
@@ -264,7 +264,7 @@ impl<'b> Lexer<'b> {
         self.skip_white();
         let start = self.pos;
         while self.peek().is_some_and(|b| b.is_ascii_digit()) {
-            self.pos += 1;
+            self.pos = self.pos.saturating_add(1);
         }
         if self.pos == start {
             return None;
@@ -283,14 +283,14 @@ impl<'b> Lexer<'b> {
         {
             return None;
         }
-        self.pos += 1;
+        self.pos = self.pos.saturating_add(1);
         Some(Obj::Ref(u32::try_from(n).ok()?, generation))
     }
 
     fn number(&mut self) -> Obj {
         let start = self.pos;
         if matches!(self.peek(), Some(b'+' | b'-')) {
-            self.pos += 1;
+            self.pos = self.pos.saturating_add(1);
         }
         let mut real = false;
         while let Some(b) = self.peek() {
@@ -299,7 +299,7 @@ impl<'b> Lexer<'b> {
                 b'.' if !real => real = true,
                 _ => break,
             }
-            self.pos += 1;
+            self.pos = self.pos.saturating_add(1);
         }
         let text = self
             .bytes
@@ -327,14 +327,14 @@ impl<'b> Lexer<'b> {
             if is_white(b) || is_delimiter(b) {
                 break;
             }
-            self.pos += 1;
+            self.pos = self.pos.saturating_add(1);
             if b == b'#'
                 && let (Some(h), Some(l)) = (
                     self.peek().and_then(hex_digit),
                     self.peek_at(1).and_then(hex_digit),
                 )
             {
-                self.pos += 2;
+                self.pos = self.pos.saturating_add(2);
                 out.push(h << 4 | l);
                 continue;
             }
@@ -348,14 +348,14 @@ impl<'b> Lexer<'b> {
         let mut out = Vec::new();
         let mut depth = 1usize;
         while let Some(b) = self.peek() {
-            self.pos += 1;
+            self.pos = self.pos.saturating_add(1);
             match b {
                 b'(' => {
-                    depth += 1;
+                    depth = depth.saturating_add(1);
                     out.push(b);
                 }
                 b')' => {
-                    depth -= 1;
+                    depth = depth.saturating_sub(1);
                     if depth == 0 {
                         break;
                     }
@@ -363,7 +363,7 @@ impl<'b> Lexer<'b> {
                 }
                 b'\\' => {
                     let Some(e) = self.peek() else { break };
-                    self.pos += 1;
+                    self.pos = self.pos.saturating_add(1);
                     match e {
                         b'n' => out.push(b'\n'),
                         b'r' => out.push(b'\r'),
@@ -371,12 +371,14 @@ impl<'b> Lexer<'b> {
                         b'b' => out.push(8),
                         b'f' => out.push(12),
                         b'0'..=b'7' => {
-                            let mut code = u32::from(e - b'0');
+                            let mut code = u32::from(e.saturating_sub(b'0'));
                             for _ in 0..2 {
                                 match self.peek() {
                                     Some(d @ b'0'..=b'7') => {
-                                        code = code * 8 + u32::from(d - b'0');
-                                        self.pos += 1;
+                                        code = code
+                                            .saturating_mul(8)
+                                            .saturating_add(u32::from(d.saturating_sub(b'0')));
+                                        self.pos = self.pos.saturating_add(1);
                                     }
                                     _ => break,
                                 }
@@ -385,7 +387,7 @@ impl<'b> Lexer<'b> {
                         }
                         b'\r' => {
                             if self.peek() == Some(b'\n') {
-                                self.pos += 1;
+                                self.pos = self.pos.saturating_add(1);
                             }
                         }
                         b'\n' => {}
@@ -403,7 +405,7 @@ impl<'b> Lexer<'b> {
         let mut out = Vec::new();
         let mut high: Option<u8> = None;
         while let Some(b) = self.peek() {
-            self.pos += 1;
+            self.pos = self.pos.saturating_add(1);
             if b == b'>' {
                 break;
             }
@@ -422,9 +424,9 @@ impl<'b> Lexer<'b> {
 
 pub fn hex_digit(b: u8) -> Option<u8> {
     match b {
-        b'0'..=b'9' => Some(b - b'0'),
-        b'a'..=b'f' => Some(b - b'a' + 10),
-        b'A'..=b'F' => Some(b - b'A' + 10),
+        b'0'..=b'9' => Some(b.saturating_sub(b'0')),
+        b'a'..=b'f' => Some(b.saturating_sub(b'a').saturating_add(10)),
+        b'A'..=b'F' => Some(b.saturating_sub(b'A').saturating_add(10)),
         _ => None,
     }
 }
@@ -433,14 +435,14 @@ pub fn hex_digit(b: u8) -> Option<u8> {
 pub fn find(hay: &[u8], needle: &[u8], from: usize) -> Option<usize> {
     let first = *needle.first()?;
     let mut i = from;
-    while i + needle.len() <= hay.len() {
+    while i.saturating_add(needle.len()) <= hay.len() {
         let rest = hay.get(i..)?;
         let at = rest.iter().position(|&b| b == first)?;
-        i += at;
-        if hay.get(i..i + needle.len()) == Some(needle) {
+        i = i.saturating_add(at);
+        if hay.get(i..i.saturating_add(needle.len())) == Some(needle) {
             return Some(i);
         }
-        i += 1;
+        i = i.saturating_add(1);
     }
     None
 }

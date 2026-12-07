@@ -282,10 +282,10 @@ impl GroomingPlace {
             }
         }
         if let State::Found(groups) = &mut self.state {
-            let mut at = 0;
+            let mut at: usize = 0;
             groups.retain(|_| {
-                at += 1;
-                !gone.contains(&(at - 1))
+                at = at.saturating_add(1);
+                !gone.contains(&at.saturating_sub(1))
             });
             for group in groups.iter_mut() {
                 if let GroomingGroup::EmptyPlaces { places: ids } = group {

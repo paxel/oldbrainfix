@@ -250,7 +250,7 @@ impl Drop for ScopeEnd<'_> {
         if self.drafting {
             scopes.drafting.remove(&thread);
         } else if let Some(depth) = scopes.log_only.get_mut(&thread) {
-            *depth -= 1;
+            *depth = (*depth).saturating_sub(1);
             if *depth == 0 {
                 scopes.log_only.remove(&thread);
             }
@@ -460,7 +460,11 @@ impl Store {
     /// pending sets: what is kept, not what waits.
     pub fn log_only<T>(&self, body: impl FnOnce() -> T) -> T {
         let thread = std::thread::current().id();
-        *self.scopes.lock().log_only.entry(thread).or_insert(0) += 1;
+        {
+            let mut scopes = self.scopes.lock();
+            let slot = scopes.log_only.entry(thread).or_insert(0);
+            *slot = slot.saturating_add(1);
+        }
         let _end = ScopeEnd {
             store: self,
             drafting: false,
@@ -494,7 +498,11 @@ impl Store {
         let draft = drafts
             .last()
             .ok_or_else(|| Error::Invalid("the draft is gone".into()))?;
-        Ok(draft.as_entry(&self.device_id()?, &self.author()?, -(drafts.len() as i64)))
+        Ok(draft.as_entry(
+            &self.device_id()?,
+            &self.author()?,
+            (drafts.len() as i64).saturating_neg(),
+        ))
     }
 
     /// Whether an AI Task may write `field` on `entity` as `value`: a

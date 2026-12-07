@@ -6,14 +6,20 @@
 #                    check (#234); then the two gates below run their
 #                    cheap checks only, as that tree passed the rest
 #                    before the merge, else everything
+#   version, release-gate — the release gate of paxel/gates (obf-1252):
+#                    no open code-scanning, secret-scanning or SonarQube
+#                    Cloud finding on summer that code-scanning-ignores.toml
+#                    does not accept, no known vulnerability and no licence
+#                    outside the allowlist in a lockfile, a CHANGELOG
+#                    section for the version; every build needs it
 #   sonar-gate     — SonarQube Cloud's quality gate of the tagged commit,
 #                    waited for while summer's analysis is pending; the
 #                    jobs that publish need it
 #   gate           — every gate CI has, and more (#231): tag = pubspec
 #                    version = desktop Cargo version, a CHANGELOG
-#                    section for the version, no open high or
-#                    critical CodeQL alert, no known vulnerability in a
-#                    lockfile or the whisper.cpp submodule (OSV-Scanner),
+#                    section with entries for the version, no known
+#                    vulnerability in a lockfile or the whisper.cpp
+#                    submodule (OSV-Scanner),
 #                    that submodule at the tag third_party/README.md and
 #                    licenses/common.txt name, whether it is upstream's
 #                    latest release (report-only), What's new present, Dart
@@ -23,11 +29,11 @@
 #                    localizations current, the guide's phone
 #                    frames, the cross-core fixtures current, the site
 #                    tests, the Python tools' tests, the Dart core's
-#                    and the app's coverage floors
+#                    and the app's coverage ratchet (coverage-floors.toml)
 #   gate-desktop   — the Rust half: licence lists current, the OCR
 #                    library's and the desktop's format, clippy with the
 #                    workspace lints and all tests, the guide's desktop
-#                    frames, the Rust core's and GUI's coverage floors
+#                    frames, the Rust core's and GUI's coverage ratchet
 #   geiger         — cargo geiger, report-only: unsafe counts in the log,
 #                    never blocks
 #   build-android  — signed per-ABI + universal APKs and the Play bundle,
@@ -64,7 +70,11 @@
 #                    the artifacts, uploaded as an artifact on every run
 #   fdroid         — the arm64 APK, the store listing and the same What's
 #                    new into paxel/fdroid
-#   release        — GitHub Release, notes = the CHANGELOG section for the tag
+#   provenance     — paxel/gates provenance.yml, when publishing: a source
+#                    SBOM, a provenance attestation for every file built
+#                    above (the artifacts dist-*) and its Sigstore bundle
+#   release        — GitHub Release with those files, notes = the CHANGELOG
+#                    section for the tag
 #   channels       — the rendered files pushed to the tap and the bucket, after
 #                    the Release, when publishing
 #   apt            — after the Release, the Pages workflow run again on
@@ -196,22 +206,46 @@ jobs:
             python3 tool/sonar_gate.py "$GITHUB_SHA" --warn-only
           fi
 
+  version:
+    name: Version of the tag
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        run: echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+
+  # paxel/gates release-gate.yml (obf-1252): no open code-scanning,
+  # secret-scanning or SonarQube Cloud finding on summer that
+  # code-scanning-ignores.toml does not accept, no known vulnerability and
+  # no licence outside the allowlist in a lockfile, a CHANGELOG.md section
+  # for the version.
+  release-gate:
+    needs: version
+    uses: paxel/gates/.github/workflows/release-gate.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    permissions:
+      contents: read
+      security-events: read
+    with:
+      version: ${{ needs.version.outputs.version }}
+    secrets:
+      alerts-token: ${{ secrets.GATES_ALERTS_TOKEN }}
+      sonar-token: ${{ secrets.SQ_TOKEN }}
+
   gate:
     name: Gate (tests)
     needs: tested
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      security-events: read
     # The cheap checks run always; every step from the Flutter setup on
     # runs only when the tagged tree was not tested before the merge (the
-    # job "Tested before the merge"): CI, Pages and Sonar ran each of them
-    # on the pull request's head.
+    # job "Tested before the merge"): CI and Pages ran each of them on the
+    # pull request's head.
     env:
       TESTED_BEFORE_MERGE: ${{ needs.tested.outputs.tested }}
     steps:
-      # The full history, so the code-scanning step finds the branches
-      # that hold the tagged commit.
+      # The full history, so the store check finds the tag before.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
@@ -257,47 +291,6 @@ jobs:
             grab && (/^## \[/ || /^---/) { exit }
             grab && NF { print }
           ' CHANGELOG.md | grep -q . || { echo "no ## [$ver] section with entries in CHANGELOG.md" >&2; exit 1; }
-      # CodeQL (#233) analyses branches, not tags: every open alert on a
-      # branch that holds this commit is listed, and one of severity high
-      # or critical (security severity, or rule severity error) stops the
-      # release. A branch CodeQL never analysed is skipped; none analysed
-      # at all stops it too. After a merge summer is analysed weekly only
-      # (#234), so the merged pull request's head branch is asked too,
-      # while it exists: CodeQL analysed the merged tree there on push.
-      - name: No open high or critical code-scanning alert
-        env:
-          GH_TOKEN: ${{ github.token }}
-          HEAD_REF: ${{ needs.tested.outputs.head_ref }}
-        run: |
-          sha=$(git rev-parse HEAD)
-          branches=$(git branch -r --contains "$sha" --format='%(refname:lstrip=3)' | grep -vx HEAD || true)
-          # GitHub answers an empty list for a branch that is gone, so
-          # the head branch counts only while it exists.
-          if [ -n "$HEAD_REF" ] && git rev-parse --verify -q "refs/remotes/origin/$HEAD_REF" > /dev/null; then
-            branches=$(printf '%s\n%s\n' "$branches" "$HEAD_REF" | grep -v '^$' | sort -u)
-          fi
-          analysed=0
-          blocking=0
-          for b in $branches; do
-            if ! gh api --paginate "repos/$GITHUB_REPOSITORY/code-scanning/alerts?ref=refs/heads/$b&state=open&per_page=100" \
-              --jq '.[] | [(.rule.security_severity_level // "-"), .rule.severity, .rule.id, .most_recent_instance.location.path, .html_url] | @tsv' \
-              > "$RUNNER_TEMP/alerts.tsv" 2> "$RUNNER_TEMP/error.txt"; then
-              if grep -q 'no analysis found' "$RUNNER_TEMP/error.txt"; then
-                echo "$b: not analysed by CodeQL, skipped"
-                continue
-              fi
-              cat "$RUNNER_TEMP/error.txt" >&2
-              exit 1
-            fi
-            analysed=$((analysed + 1))
-            echo "Open code-scanning alerts on $b (security severity, severity, rule, file, link):"
-            cat "$RUNNER_TEMP/alerts.tsv"
-            n=$(awk -F'\t' '$1 == "high" || $1 == "critical" || $2 == "error"' "$RUNNER_TEMP/alerts.tsv" | wc -l)
-            echo "$n of them high or critical"
-            blocking=$((blocking + n))
-          done
-          [ "$analysed" -gt 0 ] || { echo "no CodeQL analysis on any branch that holds $sha" >&2; exit 1; }
-          [ "$blocking" -eq 0 ] || { echo "$blocking open high or critical code-scanning alerts" >&2; exit 1; }
       # Every Added entry of the changelog's current version has its tip
       # on the phone and the desktop and its box in the guide, which the
       # apps' What's new links (obf-1248, ADR 0070).
@@ -340,11 +333,15 @@ jobs:
           python3 tool/store_release.py appstore "$notes" --check
           base=$(git describe --tags --abbrev=0 --match 'v*' "${RELEASE_TAG}^")
           python3 tool/store_release.py frames "$notes" "$base"
+      - name: Flutter version from .fvmrc
+        if: env.TESTED_BEFORE_MERGE != 'true'
+        id: flutter
+        run: echo "version=$(python3 -c 'import json; print(json.load(open(".fvmrc"))["flutter"])')" >> "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         if: env.TESTED_BEFORE_MERGE != 'true'
         with:
           channel: stable
-          flutter-version: 3.50.1
+          flutter-version: ${{ steps.flutter.outputs.version }}
           cache: true
       - name: Core — analyze and test
         if: env.TESTED_BEFORE_MERGE != 'true'
@@ -399,17 +396,23 @@ jobs:
       - name: Site — unit tests
         if: env.TESTED_BEFORE_MERGE != 'true'
         run: node --test "tool/site/*.test.js"
-      - name: What's-new, alarm sound, OSV gate, coverage floor, whisper pin, App Store listing, iPhone icon, tested tree, Sonar gate, glibc ceiling, changelog check and feature help check tools — unit tests
+      - name: What's-new, alarm sound, OSV gate, whisper pin, App Store listing, iPhone icon, tested tree, Sonar gate, glibc ceiling, changelog check and feature help check tools — unit tests
         if: env.TESTED_BEFORE_MERGE != 'true'
         working-directory: tool
-        run: python3 -m unittest test_whats_new test_alarm_sound test_osv_gate test_coverage_floor test_whisper_pin test_appstore_listing test_ios_icon test_tested_tree test_sonar_gate test_glibc_ceiling test_changelog_check test_feature_help_check
-      # Coverage floors (#232): the Dart core and the Flutter app below
-      # their floor in tool/coverage-floors.txt stop the release. A floor
-      # that rose is raised there on the runner only; raise it with a
-      # local run of tool/coverage.sh and commit it.
-      - name: Coverage floors — Dart core and Flutter app
+        run: python3 -m unittest test_whats_new test_alarm_sound test_osv_gate test_whisper_pin test_appstore_listing test_ios_icon test_tested_tree test_sonar_gate test_glibc_ceiling test_changelog_check test_feature_help_check
+      # The coverage ratchet (#232, paxel/gates): the Dart core and the
+      # Flutter app below their floor in coverage-floors.toml stop the
+      # release. Raise a floor with a local run of tool/coverage.sh.
+      - name: Coverage — Dart core and Flutter app
         if: env.TESTED_BEFORE_MERGE != 'true'
         run: tool/coverage.sh dart-core flutter-app
+      - name: Coverage ratchet — Dart core and Flutter app
+        if: env.TESTED_BEFORE_MERGE != 'true'
+        uses: paxel/gates/actions/ratchet@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+        with:
+          parts: |
+            dart-core
+            flutter-app
 
   gate-desktop:
     name: Gate (desktop and OCR, Rust)
@@ -420,7 +423,7 @@ jobs:
     # As in CI: forty test binaries with full debug info fill the
     # runner's disk; line tables keep backtraces readable. Every step
     # runs only when the tagged tree was not tested before the merge, as
-    # in the gate above: CI and Sonar ran each of them on the pull
+    # in the gate above: CI ran each of them on the pull
     # request's head, and the job then passes without a step.
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
@@ -438,19 +441,24 @@ jobs:
       - name: System libraries (ALSA for the microphone, cmake for whisper.cpp, lavapipe for the guide's frames)
         if: env.TESTED_BEFORE_MERGE != 'true'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config cmake g++ mesa-vulkan-drivers libvulkan1
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10-16
+      - name: Toolchains from desktop/ and android/ocr/rust-toolchain.toml
         if: env.TESTED_BEFORE_MERGE != 'true'
-        with:
-          components: rustfmt, clippy, llvm-tools-preview
+        run: |
+          (cd desktop && rustup toolchain install && rustup component add llvm-tools-preview)
+          (cd android/ocr && rustup toolchain install)
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: env.TESTED_BEFORE_MERGE != 'true'
         with:
           workspaces: desktop
+      - name: Flutter version from .fvmrc
+        if: env.TESTED_BEFORE_MERGE != 'true'
+        id: flutter
+        run: echo "version=$(python3 -c 'import json; print(json.load(open(".fvmrc"))["flutter"])')" >> "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         if: env.TESTED_BEFORE_MERGE != 'true'
         with:
           channel: stable
-          flutter-version: 3.50.1
+          flutter-version: ${{ steps.flutter.outputs.version }}
           cache: true
       - name: The third-party licence lists are current
         if: env.TESTED_BEFORE_MERGE != 'true'
@@ -494,13 +502,21 @@ jobs:
         if: env.TESTED_BEFORE_MERGE != 'true'
         working-directory: desktop
         run: cargo test -p oldbrainfix-gui --test screenshots --locked -- --ignored guide_frames
-      # Coverage floors (#232), the Rust half: the core and the GUI below
-      # their floor in tool/coverage-floors.txt stop the release.
-      - name: Coverage floors — Rust core and Rust GUI
+      # The coverage ratchet (#232, paxel/gates), the Rust half: the core
+      # and the GUI below their floor in coverage-floors.toml stop the
+      # release.
+      - name: Coverage — Rust core and Rust GUI
         if: env.TESTED_BEFORE_MERGE != 'true'
         run: |
           cargo install cargo-llvm-cov --locked --version 0.9.1
           tool/coverage.sh rust-core rust-gui
+      - name: Coverage ratchet — Rust core and Rust GUI
+        if: env.TESTED_BEFORE_MERGE != 'true'
+        uses: paxel/gates/actions/ratchet@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+        with:
+          parts: |
+            rust-core
+            rust-gui
 
   # Report-only (#231): the unsafe counts of the desktop and the OCR
   # library and their dependencies, for the log. cargo geiger is known to
@@ -522,20 +538,27 @@ jobs:
           submodules: recursive
       - name: System libraries (ALSA for the microphone, cmake for whisper.cpp)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config cmake g++
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10-16
-      - run: cargo install cargo-geiger --locked --version 0.14.0
+      - name: Toolchain from desktop/rust-toolchain.toml
+        working-directory: desktop
+        run: rustup toolchain install
+      - name: cargo geiger
+        working-directory: desktop
+        run: cargo install cargo-geiger --locked --version 0.14.0
       # geiger wants a package, not the virtual workspace root; the GUI
-      # crate pulls in the other three.
+      # crate pulls in the other three. Each from its folder, so rustup
+      # takes the pinned toolchain.
       - name: Desktop
         continue-on-error: true
+        working-directory: desktop
         run: cargo geiger --manifest-path "$GITHUB_WORKSPACE/desktop/crates/oldbrainfix-gui/Cargo.toml"
       - name: OCR library
         continue-on-error: true
+        working-directory: android/ocr
         run: cargo geiger --manifest-path "$GITHUB_WORKSPACE/android/ocr/Cargo.toml"
 
   build-android:
     name: Android APKs and bundle
-    needs: [gate, gate-desktop, sonar-gate]
+    needs: [release-gate, gate, gate-desktop, sonar-gate]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -547,15 +570,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Flutter version from .fvmrc
+        id: flutter
+        run: echo "version=$(python3 -c 'import json; print(json.load(open(".fvmrc"))["flutter"])')" >> "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.50.1
+          flutter-version: ${{ steps.flutter.outputs.version }}
           cache: true
       # RustO for Photo Texts is Rust, cross-built by the APK build.
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10-16
-        with:
-          targets: aarch64-linux-android, armv7-linux-androideabi
+      - name: Toolchain from android/ocr/rust-toolchain.toml, with the phones' targets
+        working-directory: android/ocr
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-linux-android armv7-linux-androideabi
       - run: cargo install cargo-ndk --locked --version 4.1.2
       # The password never passes through the shell or key.properties:
       # Gradle reads it from the environment as it is.
@@ -618,7 +646,7 @@ jobs:
           mv build/app/outputs/bundle/release/app-release.aab "dist/oldbrainfix-$v-android-playstore.aab"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: android
+          name: dist-android
           path: dist/*
       - name: What's new for Google Play
         if: env.PUBLISH == 'true'
@@ -646,7 +674,7 @@ jobs:
 
   build-linux:
     name: Linux desktop (${{ matrix.arch }})
-    needs: [gate, gate-desktop]
+    needs: [release-gate, gate, gate-desktop]
     strategy:
       matrix:
         include:
@@ -664,7 +692,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10-16
+      - name: Toolchain from desktop/rust-toolchain.toml
+        shell: bash
+        working-directory: desktop
+        run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: desktop
@@ -705,19 +736,22 @@ jobs:
             if ldd /usr/bin/oldbrainfix | grep 'not found'; then exit 1; fi"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: linux-${{ matrix.arch }}
+          name: dist-linux-${{ matrix.arch }}
           path: dist/*
 
   # Attached to the Release.
   screenshots:
     name: Desktop screenshots
-    needs: [gate, gate-desktop]
+    needs: [release-gate, gate, gate-desktop]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10-16
+      - name: Toolchain from desktop/rust-toolchain.toml
+        shell: bash
+        working-directory: desktop
+        run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: desktop
@@ -732,7 +766,7 @@ jobs:
         run: cargo test -p oldbrainfix-gui --test screenshots --locked -- --ignored render_the_screenshots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: screenshots
+          name: dist-screenshots
           path: screenshots/*.png
 
   # The App Store's iPhone frames (#244, docs/agents/store-kit.md), drawn
@@ -747,10 +781,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
+      - name: Flutter version from .fvmrc
+        id: flutter
+        run: echo "version=$(python3 -c 'import json; print(json.load(open(".fvmrc"))["flutter"])')" >> "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.50.1
+          flutter-version: ${{ steps.flutter.outputs.version }}
           cache: true
       - name: Render the iPhone frames from the seeded data
         run: |
@@ -763,13 +800,16 @@ jobs:
 
   build-windows:
     name: Windows desktop
-    needs: [gate, gate-desktop]
+    needs: [release-gate, gate, gate-desktop]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10-16
+      - name: Toolchain from desktop/rust-toolchain.toml
+        shell: bash
+        working-directory: desktop
+        run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: desktop
@@ -783,12 +823,12 @@ jobs:
           desktop\packaging\windows\pack.ps1 -Version $v -Binary desktop\target\release\oldbrainfix.exe -Dist dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: windows
+          name: dist-windows
           path: dist/*
 
   build-macos:
     name: macOS desktop (${{ matrix.arch }})
-    needs: [gate, gate-desktop]
+    needs: [release-gate, gate, gate-desktop]
     strategy:
       matrix:
         include:
@@ -803,7 +843,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10-16
+      - name: Toolchain from desktop/rust-toolchain.toml
+        shell: bash
+        working-directory: desktop
+        run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: desktop
@@ -816,14 +859,14 @@ jobs:
           desktop/packaging/macos/pack.sh "$v" "${{ matrix.arch }}" desktop/target/release/oldbrainfix dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: macos-${{ matrix.arch }}
+          name: dist-macos-${{ matrix.arch }}
           path: dist/*
 
   # The same build and XCTest as on every push (#237), here a gate of
   # the release (#231).
   ios:
     name: iOS
-    needs: [gate, gate-desktop]
+    needs: [release-gate, gate, gate-desktop]
     uses: ./.github/workflows/ios.yml
     permissions:
       contents: read
@@ -868,17 +911,23 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
+      - name: Flutter version from .fvmrc
+        if: steps.secrets.outputs.ready == 'true'
+        id: flutter
+        run: echo "version=$(python3 -c 'import json; print(json.load(open(".fvmrc"))["flutter"])')" >> "$GITHUB_OUTPUT"
       - if: steps.secrets.outputs.ready == 'true'
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.50.1
+          flutter-version: ${{ steps.flutter.outputs.version }}
           cache: true
       # RustO and whisper.cpp for the device, as in ios.yml (#239).
-      - if: steps.secrets.outputs.ready == 'true'
-        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10-16
-        with:
-          targets: aarch64-apple-ios
+      - name: Toolchain from android/ocr/rust-toolchain.toml, with the iPhone's target
+        if: steps.secrets.outputs.ready == 'true'
+        working-directory: android/ocr
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-apple-ios
       - name: Native libraries
         if: steps.secrets.outputs.ready == 'true'
         run: sh tool/ios-native.sh iphoneos
@@ -1069,7 +1118,7 @@ jobs:
           submodules: recursive
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: "{linux-*,windows,macos-*}"
+          pattern: "{dist-linux-*,dist-windows,dist-macos-*}"
           path: dist
           merge-multiple: true
       - name: Render from the templates with the artifacts' checksums
@@ -1094,7 +1143,7 @@ jobs:
       # Pages), not in this repo's history.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: android
+          name: dist-android
           path: apks
       - name: Install fdroidserver
         run: pip install --quiet fdroidserver
@@ -1161,9 +1210,26 @@ jobs:
           git commit -m "oldbrainfix $v"
           git push
 
+  # paxel/gates provenance.yml (obf-1252): a CycloneDX SBOM of the source,
+  # a build provenance attestation for every release file and its Sigstore
+  # bundle, all handed back as the artifact release-files. Only when
+  # publishing: a dry run attests nothing.
+  provenance:
+    needs: [build-android, build-linux, screenshots, build-windows, build-macos]
+    if: github.ref_type == 'tag' || github.event.inputs.publish == 'true'
+    uses: paxel/gates/.github/workflows/provenance.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    with:
+      name: oldbrainfix
+      tag: ${{ github.event.inputs.tag || github.ref_name }}
+      artifacts: dist-*
+
   release:
     name: GitHub Release
-    needs: [build-android, build-linux, screenshots, build-windows, build-macos, ios, testflight]
+    needs: [provenance, ios, testflight]
     if: github.ref_type == 'tag' || github.event.inputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -1172,13 +1238,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
-      # Not the rendered channel files, which render-channels may be
-      # uploading meanwhile.
+      # The built files with their source SBOM and provenance, from the
+      # provenance job; not the rendered channel files.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: "{android,linux-*,screenshots,windows,macos-*}"
+          name: release-files
           path: dist
-          merge-multiple: true
       - name: Release notes from the CHANGELOG section
         run: |
           ver=${RELEASE_TAG#v}

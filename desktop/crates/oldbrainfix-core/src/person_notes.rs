@@ -728,7 +728,7 @@ impl<'a> PersonNotes<'a> {
         if !self.is_person(note_id)? {
             return Ok(false);
         }
-        let mut persons = 0;
+        let mut persons: usize = 0;
         for (id, fields) in self.store.current_fields_of_type(note_keys::TYPE_NOTE)? {
             if fields.get(note_keys::TRASHED).is_some() || fields.get(note_keys::MERGED).is_some() {
                 continue;
@@ -738,7 +738,7 @@ impl<'a> PersonNotes<'a> {
             {
                 continue;
             }
-            persons += 1;
+            persons = persons.saturating_add(1);
             if id != note_id || persons > 1 {
                 return Ok(false);
             }

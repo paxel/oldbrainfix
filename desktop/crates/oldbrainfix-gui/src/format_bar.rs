@@ -265,7 +265,7 @@ impl At {
             false => first,
         };
         if last > first && blocks.get(last).is_some_and(|b| end == b.start) {
-            last -= 1;
+            last = last.saturating_sub(1);
         }
         let last = last.min(blocks.len().saturating_sub(1));
         let touched = blocks.get(first..=last).unwrap_or_default();
@@ -356,8 +356,8 @@ pub fn change(format: Format, text: &str, (start, end): (usize, usize)) -> Optio
             let moved = glyph.len_utf8();
             Some(Change {
                 text: inserted,
-                start: start + moved,
-                end: end + moved,
+                start: start.saturating_add(moved),
+                end: end.saturating_add(moved),
             })
         }
         _ => None,

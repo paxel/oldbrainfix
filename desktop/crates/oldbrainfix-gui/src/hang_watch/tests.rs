@@ -1,3 +1,7 @@
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 
 fn secs(s: u64) -> Duration {
@@ -96,7 +100,7 @@ fn only_the_latest_steps_are_held() {
 #[test]
 fn an_action_is_noted_by_its_kind_alone() {
     #[derive(Debug)]
-    #[allow(dead_code)]
+    #[expect(dead_code, reason = "the action is only ever printed, through Debug")]
     enum Asked {
         Back,
         Save(String),
@@ -200,7 +204,7 @@ fn the_longest_hang_leaves_a_mail_link_room_for_words() {
     let mut watch = Watch::default();
     let _frame = trail.frame_at("frame (capture popup)", start);
     #[derive(Debug)]
-    #[allow(dead_code)]
+    #[expect(dead_code, reason = "the action is only ever printed, through Debug")]
     enum Asked {
         AVeryLongActionNameThatGoesOnAndOnAndOnAndOn(String),
     }

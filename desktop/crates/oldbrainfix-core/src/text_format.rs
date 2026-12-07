@@ -71,21 +71,21 @@ pub fn looks_like_code(text: &str) -> bool {
         return true;
     }
     let blank = |c: &u8| *c == b' ' || *c == b'\t';
-    let (mut lines, mut code) = (0, 0);
+    let (mut lines, mut code) = (0_usize, 0_usize);
     for line in text.split("\r\n").flat_map(|l| l.split(['\r', '\n'])) {
         let bytes = line.as_bytes();
         let Some(&first) = bytes.iter().find(|c| !blank(c)) else {
             continue;
         };
         let last = bytes.iter().rfind(|c| !blank(c)).copied().unwrap_or(first);
-        lines += 1;
+        lines = lines.saturating_add(1);
         let indented = (line.starts_with('\t') || line.starts_with("    "))
             && !matches!(first, b'-' | b'*' | b'+');
         if matches!(last, b';' | b'{' | b'}') || first == b'}' || indented {
-            code += 1;
+            code = code.saturating_add(1);
         }
     }
-    lines >= 3 && 2 * code >= lines
+    lines >= 3 && code.saturating_mul(2) >= lines
 }
 
 /// A user text as stored: its format, its text, the source text for a

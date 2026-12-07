@@ -471,7 +471,7 @@ pub fn format_amount(minor: i64, currency: Option<&str>, decimal_sign: &str) -> 
         return format!("{sign}{digits}");
     }
     let padded = format!("{digits:0>width$}", width = decimals + 1);
-    let (whole, part) = padded.split_at(padded.len() - decimals);
+    let (whole, part) = padded.split_at(padded.len().saturating_sub(decimals));
     format!("{sign}{whole}{decimal_sign}{part}")
 }
 
@@ -500,17 +500,22 @@ pub fn parse_amount(typed: &str, currency: Option<&str>) -> Option<i64> {
         return None;
     }
     let mut value: i64 = 0;
-    for b in whole
-        .bytes()
-        .chain(part.bytes())
-        .chain(std::iter::repeat_n(b'0', decimals - part.len()))
-    {
-        value = value * 10 + i64::from(b - b'0');
+    for b in whole.bytes().chain(part.bytes()).chain(std::iter::repeat_n(
+        b'0',
+        decimals.saturating_sub(part.len()),
+    )) {
+        value = value
+            .saturating_mul(10)
+            .saturating_add(i64::from(b.saturating_sub(b'0')));
         if value > MAX_AMOUNT {
             return None;
         }
     }
-    Some(if negative { -value } else { value })
+    Some(if negative {
+        value.saturating_neg()
+    } else {
+        value
+    })
 }
 
 /// The amount a stored `value` holds: `0`, or a whole number without a
@@ -536,7 +541,11 @@ pub fn amount_of(value: Option<&str>) -> Option<i64> {
     if whole > MAX_AMOUNT {
         return None;
     }
-    Some(if negative { -whole } else { whole })
+    Some(if negative {
+        whole.saturating_neg()
+    } else {
+        whole
+    })
 }
 
 /// The months `transactions` fall in, newest first, as

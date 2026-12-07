@@ -225,7 +225,13 @@ impl Notifier for DesktopNotifier {
 /// What a macOS notification without buttons answered, as a tap: a
 /// click on it is Open, as a click on the notification itself is on the
 /// other systems; one gone unclicked is none.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(
+    all(not(target_os = "macos"), not(test)),
+    expect(
+        dead_code,
+        reason = "only macOS reports which notification was clicked"
+    )
+)]
 fn clicked_tap(
     key: String,
     clicked: bool,

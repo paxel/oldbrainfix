@@ -369,8 +369,9 @@ pub fn insert(text: &str, at: usize) -> Change {
         .map(|t| t.last_line)
         .or(block.code.as_ref().map(|c| c.last_line))
         .unwrap_or(block.line);
-    let next_blank = |line: usize| line + 1 >= blocks.len() || blank(line + 1);
-    let before_blank = |line: usize| line == 0 || blank(line - 1);
+    let next_blank =
+        |line: usize| line.saturating_add(1) >= blocks.len() || blank(line.saturating_add(1));
+    let before_blank = |line: usize| line == 0 || blank(line.saturating_sub(1));
     let (split, before, after) = if !whole && blank(line) {
         let before = if before_blank(line) { "" } else { br };
         let after = if next_blank(line) { "" } else { br };
@@ -392,14 +393,14 @@ pub fn insert(text: &str, at: usize) -> Change {
         ((end, end), format!("{br}{br}"), after.to_string())
     };
     let head = slice(text, 0, split.0);
-    let start = head.len() + before.len();
+    let start = head.len().saturating_add(before.len());
     Change {
         text: format!(
             "{head}{before}{table}{after}{}",
             slice(text, split.1, text.len())
         ),
         start,
-        end: start + table.len(),
+        end: start.saturating_add(table.len()),
     }
 }
 
@@ -426,13 +427,15 @@ fn change(text: &str, at: usize, edit: impl FnOnce(&mut Grid) -> bool) -> Change
     if grid.rows.is_empty() || grid.aligns.is_empty() {
         let (mut start, mut end) = (table.start, table.end);
         if end < text.len() {
-            end += break_at(text, end).len();
+            end = end.saturating_add(break_at(text, end).len());
         } else if start > 0 {
-            start -= if start >= 2 && bytes.get(start - 2..start) == Some(b"\r\n") {
-                2
-            } else {
-                1
-            };
+            start = start.saturating_sub(
+                if start >= 2 && bytes.get(start.saturating_sub(2)..start) == Some(b"\r\n") {
+                    2
+                } else {
+                    1
+                },
+            );
         }
         return Change {
             text: format!("{}{}", slice(text, 0, start), slice(text, end, text.len())),
@@ -449,7 +452,7 @@ fn change(text: &str, at: usize, edit: impl FnOnce(&mut Grid) -> bool) -> Change
             slice(text, table.end, text.len())
         ),
         start: table.start,
-        end: table.start + written.len(),
+        end: table.start.saturating_add(written.len()),
     }
 }
 
@@ -457,7 +460,7 @@ fn change(text: &str, at: usize, edit: impl FnOnce(&mut Grid) -> bool) -> Change
 pub(super) fn break_at(text: &str, at: usize) -> &'static str {
     let bytes = text.as_bytes();
     match bytes.get(at) {
-        Some(b'\r') if bytes.get(at + 1) == Some(&b'\n') => "\r\n",
+        Some(b'\r') if bytes.get(at.saturating_add(1)) == Some(&b'\n') => "\r\n",
         Some(b'\r') => "\r",
         _ => "\n",
     }
@@ -541,21 +544,25 @@ impl Grid {
 /// `|` and cells of `-`, a `:` at either end telling the alignment.
 pub(super) fn table_at(text: &str, lines: &[(usize, usize)], first: usize) -> Option<Table> {
     let flagged = is_heading_column_line(text, *lines.get(first)?);
-    let header = if flagged { first + 1 } else { first };
+    let header = if flagged {
+        first.saturating_add(1)
+    } else {
+        first
+    };
     let &(hs, he) = lines.get(header)?;
     if !is_row(text, hs, he) {
         return None;
     }
     let heads = cells(text, hs, he);
-    let aligns = delimiter(text, *lines.get(header + 1)?)?;
+    let aligns = delimiter(text, *lines.get(header.saturating_add(1))?)?;
     if aligns.len() != heads.len() {
         return None;
     }
-    let mut last = header + 1;
-    while let Some(&(s, e)) = lines.get(last + 1)
+    let mut last = header.saturating_add(1);
+    while let Some(&(s, e)) = lines.get(last.saturating_add(1))
         && is_row(text, s, e)
     {
-        last += 1;
+        last = last.saturating_add(1);
     }
     let row = |line: usize| -> Row {
         let (start, end) = lines.get(line).copied().unwrap_or_default();
@@ -590,13 +597,13 @@ pub(super) fn table_at(text: &str, lines: &[(usize, usize)], first: usize) -> Op
         }
     };
     let rows = std::iter::once(row(header))
-        .chain((header + 2..=last).map(row))
+        .chain((header.saturating_add(2)..=last).map(row))
         .collect();
     Some(Table {
         start: lines.get(first)?.0,
         end: lines.get(last)?.1,
         first_line: first,
-        delimiter_line: header + 1,
+        delimiter_line: header.saturating_add(1),
         last_line: last,
         heading_column: flagged,
         aligns,
@@ -614,7 +621,7 @@ pub(super) fn blocks(table: Table, lines: &[(usize, usize)]) -> Vec<Block> {
             let row = if i == header {
                 Some(0)
             } else if i > table.delimiter_line {
-                Some(i - table.delimiter_line)
+                Some(i.saturating_sub(table.delimiter_line))
             } else {
                 None
             };
@@ -650,10 +657,10 @@ fn is_row(text: &str, start: usize, end: usize) -> bool {
     let bytes = text.as_bytes();
     let byte = |i: usize| bytes.get(i).copied().unwrap_or(0);
     let mut at = start;
-    let mut width = 0;
+    let mut width: usize = 0;
     while at < end && blank(byte(at)) {
-        width += if byte(at) == b'\t' { 4 } else { 1 };
-        at += 1;
+        width = width.saturating_add(if byte(at) == b'\t' { 4 } else { 1 });
+        at = at.saturating_add(1);
     }
     if at == end || width > 3 {
         return false;
@@ -688,22 +695,24 @@ fn cells(text: &str, start: usize, end: usize) -> Vec<(usize, usize)> {
     let mut cells = Vec::new();
     let mut at = skip_blank(bytes, start, end);
     if at < end && byte(at) == b'|' {
-        at = skip_blank(bytes, at + 1, end);
+        at = skip_blank(bytes, at.saturating_add(1), end);
     }
     while at < end {
         let mut stop = at;
-        while stop < end && !(byte(stop) == b'|' && !(stop > start && byte(stop - 1) == b'\\')) {
-            stop += 1;
+        while stop < end
+            && !(byte(stop) == b'|' && !(stop > start && byte(stop.saturating_sub(1)) == b'\\'))
+        {
+            stop = stop.saturating_add(1);
         }
         let mut to = stop;
-        while to > at && blank(byte(to - 1)) {
-            to -= 1;
+        while to > at && blank(byte(to.saturating_sub(1))) {
+            to = to.saturating_sub(1);
         }
         cells.push((at, to));
         if stop >= end {
             break;
         }
-        at = skip_blank(bytes, stop + 1, end);
+        at = skip_blank(bytes, stop.saturating_add(1), end);
     }
     cells
 }

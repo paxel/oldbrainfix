@@ -263,9 +263,13 @@ pub fn parse_shown(text: &str, unit: &str, system: UnitSystem) -> Option<f64> {
             if i > 0 && n > 59 {
                 return None;
             }
-            seconds = seconds * 60 + n;
+            seconds = seconds.saturating_mul(60).saturating_add(n);
         }
-        let base = (if negative { -seconds } else { seconds }) as f64;
+        let base = (if negative {
+            seconds.saturating_neg()
+        } else {
+            seconds
+        }) as f64;
         return (base.abs() <= MAX_VALUE).then_some(base);
     }
     if !is_number(typed) {
@@ -286,7 +290,10 @@ fn digits(text: &str) -> bool {
 fn is_number(text: &str) -> bool {
     let unsigned = text.strip_prefix('-').unwrap_or(text);
     match unsigned.find(['.', ',']) {
-        Some(at) => digits(&unsigned[..at]) && digits(&unsigned[at + 1..]),
+        Some(at) => {
+            digits(unsigned.get(..at).unwrap_or_default())
+                && digits(unsigned.get(at.saturating_add(1)..).unwrap_or_default())
+        }
         None => digits(unsigned),
     }
 }
@@ -317,11 +324,15 @@ pub fn decode_micro(text: Option<&str>) -> Option<i64> {
     }
     let whole: i64 = whole.parse().ok()?;
     let fraction: i64 = format!("{:0<6}", fraction.unwrap_or("")).parse().ok()?;
-    let micro = whole * 1_000_000 + fraction;
+    let micro = whole.saturating_mul(1_000_000).saturating_add(fraction);
     if micro > MAX_MICRO {
         return None;
     }
-    Some(if negative { -micro } else { micro })
+    Some(if negative {
+        micro.saturating_neg()
+    } else {
+        micro
+    })
 }
 
 /// The number `text` holds, as [`encode_number`] wrote it; `None` for
@@ -343,8 +354,12 @@ pub fn micro(value: f64) -> Option<i64> {
 /// trailing zeros.
 fn plain_decimal(scaled: i64, places: usize) -> String {
     let sign = if scaled < 0 { "-" } else { "" };
-    let digits = format!("{:0>width$}", scaled.unsigned_abs(), width = places + 1);
-    let (whole, fraction) = digits.split_at(digits.len() - places);
+    let digits = format!(
+        "{:0>width$}",
+        scaled.unsigned_abs(),
+        width = places.saturating_add(1)
+    );
+    let (whole, fraction) = digits.split_at(digits.len().saturating_sub(places));
     let fraction = fraction.trim_end_matches('0');
     let text = if fraction.is_empty() {
         whole.to_string()

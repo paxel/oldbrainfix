@@ -216,7 +216,7 @@ fn swap_blobs(
         };
         let (kind, hash) = split_blob_ref(&reference);
         if store.put_blob(kind, hash, &got.body)? {
-            counts.0 += 1;
+            counts.0 = counts.0.saturating_add(1);
         }
     }
     let wanted = answer.get("wantBlobs").and_then(Value::as_array);
@@ -229,7 +229,7 @@ fn swap_blobs(
             continue;
         };
         client.call("POST", &format!("/blob/{reference}"), Some(bytes))?;
-        counts.1 += 1;
+        counts.1 = counts.1.saturating_add(1);
     }
     Ok(())
 }
@@ -440,7 +440,9 @@ fn read_answer<R: BufRead>(reader: &mut R, limit: usize) -> std::io::Result<(u16
         body
     } else {
         let mut body = Vec::new();
-        let read = reader.take(limit as u64 + 1).read_to_end(&mut body);
+        let read = reader
+            .take((limit as u64).saturating_add(1))
+            .read_to_end(&mut body);
         // A host that closes without saying goodbye still said it all.
         if let Err(e) = read
             && body.is_empty()

@@ -4,27 +4,28 @@
 
 <h1 align="center">Old Brain Fix</h1>
 
-<p align="center">
-  <a href="https://github.com/paxel/oldbrainfix/actions/workflows/ci.yml"><img src="https://github.com/paxel/oldbrainfix/actions/workflows/ci.yml/badge.svg?branch=summer" alt="CI"/></a>
-  <a href="https://github.com/paxel/oldbrainfix/actions/workflows/security.yml"><img src="https://github.com/paxel/oldbrainfix/actions/workflows/security.yml/badge.svg?branch=summer" alt="Security"/></a>
-  <a href="https://github.com/paxel/oldbrainfix/actions/workflows/codeql.yml"><img src="https://github.com/paxel/oldbrainfix/actions/workflows/codeql.yml/badge.svg?branch=summer" alt="CodeQL"/></a>
-  <a href="https://sonarcloud.io/summary/new_code?id=paxel_oldbrainfix"><img src="https://sonarcloud.io/api/project_badges/measure?project=paxel_oldbrainfix&metric=alert_status" alt="Quality gate"/></a>
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/paxel/oldbrainfix/summer/.github/badges/coverage-rust-core.json" alt="Coverage Rust core"/>
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/paxel/oldbrainfix/summer/.github/badges/coverage-rust-gui.json" alt="Coverage Rust GUI"/>
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/paxel/oldbrainfix/summer/.github/badges/coverage-dart-core.json" alt="Coverage Dart core"/>
-  <img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/paxel/oldbrainfix/summer/.github/badges/coverage-flutter-app.json" alt="Coverage Flutter app"/>
-  <a href="https://github.com/paxel/oldbrainfix/releases/latest"><img src="https://img.shields.io/github/v/release/paxel/oldbrainfix" alt="Release"/></a>
-  <a href="https://paxel.github.io/fdroid/"><img src="https://img.shields.io/badge/F--Droid-paxel.github.io-1976D2?logo=f-droid" alt="F-Droid repository"/></a>
-  <a href="https://paxel.github.io/oldbrainfix/"><img src="https://img.shields.io/badge/docs-paxel.github.io-informational" alt="Documentation"/></a>
-  <img src="https://img.shields.io/badge/platforms-Android%20%7C%20Windows%20%7C%20macOS%20%7C%20Linux-informational" alt="Platforms"/>
-  <img src="https://img.shields.io/github/languages/top/paxel/oldbrainfix" alt="Top language"/>
-  <img src="https://img.shields.io/github/languages/code-size/paxel/oldbrainfix" alt="Code size"/>
-  <img src="https://img.shields.io/github/repo-size/paxel/oldbrainfix" alt="Repository size"/>
-  <a href="https://sonarcloud.io/summary/overall?id=paxel_oldbrainfix"><img src="https://sonarcloud.io/api/project_badges/measure?project=paxel_oldbrainfix&metric=ncloc" alt="Lines of code"/></a>
-  <img src="https://img.shields.io/github/commit-activity/m/paxel/oldbrainfix" alt="Commit activity"/>
-  <img src="https://img.shields.io/github/last-commit/paxel/oldbrainfix/summer" alt="Last commit"/>
-  <a href="LICENSE-MIT"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue" alt="License"/></a>
-</p>
+<div align="center">
+
+[![CI](https://github.com/paxel/oldbrainfix/actions/workflows/ci.yml/badge.svg?branch=summer)](https://github.com/paxel/oldbrainfix/actions/workflows/ci.yml)
+[![Security](https://github.com/paxel/oldbrainfix/actions/workflows/security.yml/badge.svg?branch=summer)](https://github.com/paxel/oldbrainfix/actions/workflows/security.yml)
+[![CodeQL](https://github.com/paxel/oldbrainfix/actions/workflows/codeql.yml/badge.svg?branch=summer)](https://github.com/paxel/oldbrainfix/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/paxel/oldbrainfix/badge)](https://scorecard.dev/viewer/?uri=github.com/paxel/oldbrainfix)
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=paxel_oldbrainfix&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=paxel_oldbrainfix)
+[![Coverage Rust core](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpaxel%2Foldbrainfix%2Fsummer%2F.github%2Fbadges%2Fcoverage-rust-core.json)](coverage-floors.toml)
+[![Coverage Rust GUI](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpaxel%2Foldbrainfix%2Fsummer%2F.github%2Fbadges%2Fcoverage-rust-gui.json)](coverage-floors.toml)
+[![Coverage Dart core](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpaxel%2Foldbrainfix%2Fsummer%2F.github%2Fbadges%2Fcoverage-dart-core.json)](coverage-floors.toml)
+[![Coverage Flutter app](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpaxel%2Foldbrainfix%2Fsummer%2F.github%2Fbadges%2Fcoverage-flutter-app.json)](coverage-floors.toml)
+[![Fuzz](https://github.com/paxel/oldbrainfix/actions/workflows/fuzz.yml/badge.svg?branch=summer)](https://github.com/paxel/oldbrainfix/actions/workflows/fuzz.yml)
+[![Release](https://img.shields.io/github/v/release/paxel/oldbrainfix)](https://github.com/paxel/oldbrainfix/releases)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](LICENSE-MIT)
+[![panic-free](https://img.shields.io/badge/panic--free-linted-success)](desktop/Cargo.toml)
+[![unsafe](https://img.shields.io/badge/unsafe-FFI%20only-success)](desktop/Cargo.toml)
+
+[![F-Droid repository](https://img.shields.io/badge/F--Droid-paxel.github.io-1976D2?logo=f-droid)](https://paxel.github.io/fdroid/)
+[![docs](https://img.shields.io/badge/docs-paxel.github.io-informational)](https://paxel.github.io/oldbrainfix/)
+[![platforms](https://img.shields.io/badge/platforms-Android%20%7C%20Windows%20%7C%20macOS%20%7C%20Linux-informational)](https://paxel.github.io/oldbrainfix/)
+
+</div>
 
 <p align="center">
   Note and reminder app for Android, with a desktop app for Linux, Windows and macOS.<br/>

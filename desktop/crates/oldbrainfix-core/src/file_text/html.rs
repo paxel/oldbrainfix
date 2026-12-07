@@ -156,7 +156,7 @@ impl Reader {
 
     fn start(&mut self, name: &str, attributes: &str, empty: bool) {
         if name == "![if" {
-            self.ifs += 1;
+            self.ifs = self.ifs.saturating_add(1);
             return;
         }
         if self.ifs > 0 {
@@ -207,7 +207,7 @@ impl Reader {
             "ul" => frame.list = Some(false),
             "ol" => frame.list = Some(true),
             "table" => {
-                self.tables += 1;
+                self.tables = self.tables.saturating_add(1);
                 self.out.table();
             }
             "tr" => self.out.row(1),
@@ -306,7 +306,7 @@ impl Reader {
             return;
         }
         if self.open {
-            self.breaks += 1;
+            self.breaks = self.breaks.saturating_add(1);
         } else {
             self.open_paragraph(&f);
             self.close_paragraph();
@@ -390,7 +390,7 @@ impl Reader {
                         let mut numbered = None;
                         for outer in self.frames.iter().take(i) {
                             if let Some(kind) = outer.list {
-                                lists += 1;
+                                lists = lists.saturating_add(1);
                                 numbered = Some(kind);
                             }
                         }
@@ -548,39 +548,39 @@ fn attribute(attributes: &str, wanted: &str) -> Option<String> {
     let mut at = 0;
     while at < n {
         while at < n && (blank(byte(at)) || byte(at) == b'/') {
-            at += 1;
+            at = at.saturating_add(1);
         }
         let name_start = at;
         while at < n && !blank(byte(at)) && byte(at) != b'=' && byte(at) != b'/' {
-            at += 1;
+            at = at.saturating_add(1);
         }
         if at == name_start {
             break;
         }
         let name = attributes.get(name_start..at)?.to_ascii_lowercase();
         while at < n && blank(byte(at)) {
-            at += 1;
+            at = at.saturating_add(1);
         }
         let mut value = "";
         if at < n && byte(at) == b'=' {
-            at += 1;
+            at = at.saturating_add(1);
             while at < n && blank(byte(at)) {
-                at += 1;
+                at = at.saturating_add(1);
             }
             let quote = byte(at);
             if quote == b'"' || quote == b'\'' {
                 let close = bytes
-                    .get(at + 1..)
+                    .get(at.saturating_add(1)..)
                     .unwrap_or_default()
                     .iter()
                     .position(|b| *b == quote)
-                    .map(|i| at + 1 + i);
-                value = attributes.get(at + 1..close.unwrap_or(n))?;
-                at = close.map_or(n, |c| c + 1);
+                    .map(|i| at.saturating_add(1).saturating_add(i));
+                value = attributes.get(at.saturating_add(1)..close.unwrap_or(n))?;
+                at = close.map_or(n, |c| c.saturating_add(1));
             } else {
                 let value_start = at;
                 while at < n && !blank(byte(at)) {
-                    at += 1;
+                    at = at.saturating_add(1);
                 }
                 value = attributes.get(value_start..at)?;
             }
@@ -601,7 +601,8 @@ fn attribute(attributes: &str, wanted: &str) -> Option<String> {
 fn events(html: &str) -> Vec<HtmlEvent> {
     let bytes = html.as_bytes();
     let lower = html.to_ascii_lowercase();
-    let find = |what: &str, from: usize| html.get(from..)?.find(what).map(|i| from + i);
+    let find =
+        |what: &str, from: usize| html.get(from..)?.find(what).map(|i| from.saturating_add(i));
     let name_end = |b: u8| matches!(b, b' ' | b'\t' | b'\n' | b'\r' | 0x0C | b'/' | b'>');
     let mut out = Vec::new();
     let mut at = 0;
@@ -616,51 +617,55 @@ fn events(html: &str) -> Vec<HtmlEvent> {
         }
         let rest = html.get(at..).unwrap_or_default();
         if rest.starts_with("<!--") {
-            let Some(end) = find("-->", at + 4) else {
+            let Some(end) = find("-->", at.saturating_add(4)) else {
                 break;
             };
-            at = end + 3;
+            at = end.saturating_add(3);
             continue;
         }
         if rest.starts_with("<![") {
-            let Some(end) = find(">", at + 3) else {
+            let Some(end) = find(">", at.saturating_add(3)) else {
                 break;
             };
-            let inner = lower.get(at + 3..end).unwrap_or_default();
+            let inner = lower.get(at.saturating_add(3)..end).unwrap_or_default();
             if inner.starts_with("if") {
                 out.push(HtmlEvent::Start("![if".to_string(), String::new(), false));
             } else if inner.starts_with("endif") {
                 out.push(HtmlEvent::End("![if".to_string()));
             }
-            at = end + 1;
+            at = end.saturating_add(1);
             continue;
         }
         if rest.starts_with("<!") || rest.starts_with("<?") {
-            let Some(end) = find(">", at + 2) else {
+            let Some(end) = find(">", at.saturating_add(2)) else {
                 break;
             };
-            at = end + 1;
+            at = end.saturating_add(1);
             continue;
         }
         let closing = rest.starts_with("</");
-        let name_at = if closing { at + 2 } else { at + 1 };
+        let name_at = if closing {
+            at.saturating_add(2)
+        } else {
+            at.saturating_add(1)
+        };
         if !bytes.get(name_at).is_some_and(u8::is_ascii_alphabetic) {
             out.push(HtmlEvent::Text("<".to_string()));
-            at += 1;
+            at = at.saturating_add(1);
             continue;
         }
-        let Some(end) = tag_end(rest).map(|e| at + e) else {
+        let Some(end) = tag_end(rest).map(|e| at.saturating_add(e)) else {
             break;
         };
         let mut name_stop = name_at;
         while name_stop < end && !bytes.get(name_stop).is_some_and(|b| name_end(*b)) {
-            name_stop += 1;
+            name_stop = name_stop.saturating_add(1);
         }
         let name = lower
             .get(name_at..name_stop)
             .unwrap_or_default()
             .to_string();
-        at = end + 1;
+        at = end.saturating_add(1);
         if closing {
             out.push(HtmlEvent::End(name));
             continue;
@@ -675,7 +680,7 @@ fn events(html: &str) -> Vec<HtmlEvent> {
         out.push(HtmlEvent::Start(name, attributes.to_string(), empty));
         if raw {
             match lower.get(at..).and_then(|r| r.find(&close)) {
-                Some(i) => at += i,
+                Some(i) => at = at.saturating_add(i),
                 None => break,
             }
         }
@@ -702,7 +707,7 @@ fn unescape(text: &str) -> String {
         match resolved {
             Some((c, end)) => {
                 out.push(c);
-                rest = rest.get(end + 1..).unwrap_or_default();
+                rest = rest.get(end.saturating_add(1)..).unwrap_or_default();
             }
             None => {
                 out.push('&');

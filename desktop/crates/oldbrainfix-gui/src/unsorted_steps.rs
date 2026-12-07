@@ -30,7 +30,7 @@ pub fn next_after(order: &[String], sorted: &str, shows: &[String]) -> Option<St
     let after = order
         .iter()
         .position(|id| id == sorted)
-        .map_or(0, |at| at + 1);
+        .map_or(0, |at| at.saturating_add(1));
     order
         .iter()
         .skip(after)

@@ -1,6 +1,10 @@
 //! Later files of the same sender (obf-1147), as the Dart core's
 //! `axt_updates_test.dart`.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 use crate::store::tests::ticking;
 use crate::text_format::{self, StoredText};

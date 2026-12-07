@@ -30,8 +30,8 @@ pub fn find(text: &str) -> Vec<FoundTag> {
     let mut found = Vec::new();
     let mut at = 0;
     while let Some(hash) = text.get(at..).and_then(|rest| rest.find('#')) {
-        let hash = at + hash;
-        let from = hash + 1;
+        let hash = at.saturating_add(hash);
+        let from = hash.saturating_add(1);
         at = from;
         if !text
             .get(..hash)
@@ -45,18 +45,20 @@ pub fn find(text: &str) -> Vec<FoundTag> {
         let rest = text.get(from..).unwrap_or_default();
         for (i, c) in rest.char_indices() {
             if c == '/' {
-                let next = rest.get(i + 1..).and_then(|r| r.chars().next());
+                let next = rest
+                    .get(i.saturating_add(1)..)
+                    .and_then(|r| r.chars().next());
                 if i == 0 || !next.is_some_and(|n| n != '-' && in_tag(n)) {
                     break;
                 }
-                at = from + i + 1;
+                at = from.saturating_add(i).saturating_add(1);
                 continue;
             }
             if !in_tag(c) || (i == 0 && c == '-') {
                 break;
             }
             letters |= c.is_alphabetic();
-            at = from + i + c.len_utf8();
+            at = from.saturating_add(i).saturating_add(c.len_utf8());
             if c != '-' {
                 stop = at;
             }

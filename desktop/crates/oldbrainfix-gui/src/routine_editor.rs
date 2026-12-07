@@ -65,6 +65,7 @@ use crate::schedule_text::{
 use crate::session_editor::{SessionDraft, SessionIntent};
 use crate::spotlight;
 use crate::theme::{self, Tones};
+use oldbrainfix_core::saturating::SaturatingAdd;
 
 /// The Re-nag intervals offered, in minutes (the phone's choices).
 pub const RENAG_CHOICES: [i64; 5] = [5, 10, 15, 30, 60];
@@ -277,8 +278,8 @@ impl RoutineEditor {
         let today = Day::of(shown);
         let (kind, start, times) = if reminder {
             // The next full hour, today or just after midnight.
-            let next = Day::of(wall(now + Duration::hours(1)));
-            let hour = (chrono::Timelike::hour(&shown) + 1) % 24;
+            let next = Day::of(wall(now.saturating_add(Duration::hours(1))));
+            let hour = chrono::Timelike::hour(&shown).saturating_add(1) % 24;
             (
                 RepeatKind::Once,
                 next,
@@ -759,7 +760,7 @@ impl RoutineEditor {
     /// Where `day` lies in its month: the 1st to 4th of its weekday, or
     /// -1 for a 5th, which is the last.
     fn ordinal_of(day: Day) -> i64 {
-        let nth = i64::from((day.day - 1) / 7 + 1);
+        let nth = i64::from((day.day.saturating_sub(1) / 7).saturating_add(1));
         if nth > 4 { -1 } else { nth }
     }
 
@@ -768,7 +769,7 @@ impl RoutineEditor {
         self.until.unwrap_or_else(|| {
             Day::new(
                 self.start.year,
-                i64::from(self.start.month) + 1,
+                i64::from(self.start.month).saturating_add(1),
                 i64::from(self.start.day),
             )
         })
@@ -1388,12 +1389,20 @@ impl RoutineEditor {
             let mut at = 0;
             for range in unknown.iter().filter(|r| r.end <= typed.len()) {
                 if range.start > at {
-                    job.append(&typed[at..range.start], 0.0, plain.clone());
+                    job.append(
+                        typed.get(at..range.start).unwrap_or_default(),
+                        0.0,
+                        plain.clone(),
+                    );
                 }
-                job.append(&typed[range.clone()], 0.0, wrong.clone());
+                job.append(
+                    typed.get(range.clone()).unwrap_or_default(),
+                    0.0,
+                    wrong.clone(),
+                );
                 at = range.end;
             }
-            job.append(&typed[at..], 0.0, plain);
+            job.append(typed.get(at..).unwrap_or_default(), 0.0, plain);
             job.wrap.max_width = wrap;
             ui.fonts_mut(|f| f.layout_job(job))
         };
@@ -1459,7 +1468,11 @@ impl RoutineEditor {
             }
             if let Some(suggestion) = picked {
                 let mut typed = self.sentence.clone();
-                let space = if typed[suggestion.range.end..].starts_with(' ') {
+                let space = if typed
+                    .get(suggestion.range.end..)
+                    .unwrap_or_default()
+                    .starts_with(' ')
+                {
                     ""
                 } else {
                     " "
@@ -1468,7 +1481,11 @@ impl RoutineEditor {
                     suggestion.range.clone(),
                     &format!("{}{space}", suggestion.text),
                 );
-                let at = suggestion.range.start + suggestion.text.len() + 1;
+                let at = suggestion
+                    .range
+                    .start
+                    .saturating_add(suggestion.text.len())
+                    .saturating_add(1);
                 self.type_sentence(t, &typed, now);
                 crate::format_bar::select(ui, id, &self.sentence, (at, at));
                 changed = true;
@@ -2140,7 +2157,7 @@ impl OwnRing {
     fn took(&mut self, name: Option<String>, made: Result<Made, Refusal>) {
         match made {
             Ok(made) => {
-                self.serial += 1;
+                self.serial = self.serial.saturating_add(1);
                 self.shown = Some(OwnShown {
                     hash: None,
                     bytes: Some(Arc::new(made.bytes)),
@@ -2205,14 +2222,14 @@ pub(crate) fn stepper(
     let mut changed = false;
     ui.horizontal(|ui| {
         if *value > min && design::framed_icon_button(ui, icons::REMOVE, t.fewer()).clicked() {
-            *value -= 1;
+            *value = (*value).saturating_sub(1);
             changed = true;
         }
         ui.label(RichText::new(value.to_string()).strong());
         if max.is_none_or(|max| *value < max)
             && design::framed_icon_button(ui, icons::ADD, t.more()).clicked()
         {
-            *value += 1;
+            *value = (*value).saturating_add(1);
             changed = true;
         }
         if let Some(unit) = unit {

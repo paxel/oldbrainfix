@@ -45,6 +45,7 @@ use crate::l10n::{L10n, names_text, wordless};
 use crate::profile_view::display_name;
 use crate::ring::{Ringer, planned_sound};
 use crate::schedule_text::{heads_up_in, occurrence_time};
+use oldbrainfix_core::saturating::{SaturatingAdd, SaturatingMul, SaturatingSub};
 
 /// An alarm that came due this long before a tick still shows; older
 /// ones wait for their next Re-nag (the phone's `GRACE_MS`).
@@ -427,7 +428,7 @@ impl Alerts {
         let alarms = Alarms::new(store);
         if tap.key == NUDGE_KEY {
             if let Some(wait) = snooze_of(&tap.action) {
-                alarms.apply_nudge_snooze(tap.at, tap.at + wait)?;
+                alarms.apply_nudge_snooze(tap.at, tap.at.saturating_add(wait))?;
                 self.notifier.close(NUDGE_KEY);
                 self.shown.remove(NUDGE_KEY);
                 self.trace.went(&tap.key, "snoozed");
@@ -469,7 +470,7 @@ impl Alerts {
             }
             action => match snooze_of(action) {
                 Some(wait) => {
-                    alarms.apply_snooze(routine, occurrence, tap.at + wait)?;
+                    alarms.apply_snooze(routine, occurrence, tap.at.saturating_add(wait))?;
                     "snoozed"
                 }
                 None => {
@@ -509,7 +510,7 @@ impl Alerts {
                 self.notifier.close(&key);
             }
             settings.set_last_fired(now)?;
-            return Ok(now + longest_wait());
+            return Ok(now.saturating_add(longest_wait()));
         }
         let alarms = Alarms::new(store);
         let plan = alarms.plan(wall)?;
@@ -517,14 +518,14 @@ impl Alerts {
         let changes = alarms.changes_nudge(wall)?;
         let fired = settings.last_fired()?;
         // After a start, or a sleep of the computer while running.
-        let slept = last.filter(|l| now - *l > longest_wait() * 4);
+        let slept = last.filter(|l| now.saturating_sub(*l) > longest_wait().saturating_mul(4));
         if let Some(since) = slept.or(fired.filter(|_| first)) {
             self.catch_up(store, wall, since, now)?;
         }
         // From the last tick, or a short grace before now after a start.
         let after = match last {
-            Some(last) if last <= now => last.max(now - grace()),
-            _ => now - grace(),
+            Some(last) if last <= now => last.max(now.saturating_sub(grace())),
+            _ => now.saturating_sub(grace()),
         };
         let after = fired.filter(|f| *f <= now).map_or(after, |f| after.max(f));
         let mut showed = false;
@@ -542,7 +543,7 @@ impl Alerts {
             }
         }
         self.heads_ups_fired
-            .retain(|_, at| *at > now - Duration::days(1));
+            .retain(|_, at| *at > now.saturating_sub(Duration::days(1)));
         showed |= self.show_due(&plan, after, now, wall, &|hash| store.sound(hash));
         if let Some(nudge) = &nudge
             && nudge.fires_after(after, wall) <= now
@@ -557,10 +558,10 @@ impl Alerts {
             showed = true;
         }
         self.close_settled(store, wall, nudge.is_none(), changes.is_none())?;
-        if showed || first || fired.is_none_or(|f| now - f >= Duration::minutes(5)) {
+        if showed || first || fired.is_none_or(|f| now.saturating_sub(f) >= Duration::minutes(5)) {
             settings.set_last_fired(now)?;
         }
-        let mut next = next(&plan, now).unwrap_or(now + longest_wait());
+        let mut next = next(&plan, now).unwrap_or(now.saturating_add(longest_wait()));
         if let Some(at) = heads_ups.iter().map(|h| h.at).filter(|at| *at > now).min() {
             next = next.min(at);
         }
@@ -570,7 +571,7 @@ impl Alerts {
         if let Some(changes) = &changes {
             next = next.min(changes.fires_after(now, wall));
         }
-        Ok(next.min(now + longest_wait()))
+        Ok(next.min(now.saturating_add(longest_wait())))
     }
 
     /// One Catch-up Notification for what became Missed between `since`
@@ -794,10 +795,11 @@ pub fn run(
             Ok(next) => next,
             Err(e) => {
                 eprintln!("oldbrainfix: alerts: {e}");
-                store.now() + longest_wait()
+                store.now().saturating_add(longest_wait())
             }
         };
-        let wait = (next - store.now())
+        let wait = next
+            .saturating_sub(store.now())
             .to_std()
             .unwrap_or_default()
             .max(std::time::Duration::from_millis(200));

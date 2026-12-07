@@ -268,7 +268,7 @@ impl FolderImport {
                 .imports(&from, into.as_deref())
                 .keep(&area_name, &files)
                 .map_err(|e| e.to_string())?;
-            summary.not_text += refused;
+            summary.not_text = summary.not_text.saturating_add(refused);
             Ok(Some(summary))
         });
     }
@@ -574,7 +574,7 @@ pub fn read_linked(
         let metadata = std::fs::metadata(path).map_err(failed)?;
         let modified = metadata.modified().ok().map(DateTime::<Utc>::from);
         if metadata.len() > most as u64 {
-            return Ok((modified, vec![0; most + 1]));
+            return Ok((modified, vec![0; most.saturating_add(1)]));
         }
         Ok((modified, std::fs::read(path).map_err(failed)?))
     };

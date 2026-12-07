@@ -1,6 +1,10 @@
 //! Any type, a Person and Relations (obf-1033, ADR 0085), as the Dart
 //! core's `axt_types_test.dart`.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 use crate::store::tests::ticking;
 use crate::{OwnProfile, SigningKey};

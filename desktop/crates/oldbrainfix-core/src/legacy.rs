@@ -333,7 +333,7 @@ pub fn seal_copy(
         let sealed = seal(&data_key, &plain, &aad, &nonce(random)?)?;
         out.write_all(&sealed)?;
         hasher.update(&sealed);
-        index += 1;
+        index = index.saturating_add(1);
         if last {
             break;
         }
@@ -391,9 +391,14 @@ fn unseal_chunks(
     out_path: &Path,
 ) -> Result<()> {
     let hash = header.hash();
-    let whole = header.chunk + SEAL_NONCE_BYTES + SEAL_TAG_BYTES;
+    let whole = header
+        .chunk
+        .saturating_add(SEAL_NONCE_BYTES)
+        .saturating_add(SEAL_TAG_BYTES);
     let mut input = File::open(path)?;
-    input.seek(SeekFrom::Start(header.line.len() as u64 + 1))?;
+    input.seek(SeekFrom::Start(
+        (header.line.len() as u64).saturating_add(1),
+    ))?;
     let mut out = std::io::BufWriter::new(File::create(out_path)?);
     let mut index = 0u64;
     loop {
@@ -402,7 +407,7 @@ fn unseal_chunks(
         let aad = sealed_as::chunk(&hash, index, last);
         let plain = unseal(data, &sealed, &aad).ok_or(problem(Problem::Damaged))?;
         out.write_all(&plain)?;
-        index += 1;
+        index = index.saturating_add(1);
         if last {
             break;
         }
@@ -1128,16 +1133,21 @@ pub fn open(
 fn check_chunks(path: &Path, content_key: &[u8; KEY_BYTES]) -> Result<()> {
     let header = backup::read_header(path)?.ok_or(problem(Problem::Damaged))?;
     let hash = header.hash();
-    let whole = header.chunk + SEAL_NONCE_BYTES + SEAL_TAG_BYTES;
+    let whole = header
+        .chunk
+        .saturating_add(SEAL_NONCE_BYTES)
+        .saturating_add(SEAL_TAG_BYTES);
     let mut input = File::open(path)?;
-    input.seek(SeekFrom::Start(header.line.len() as u64 + 1))?;
+    input.seek(SeekFrom::Start(
+        (header.line.len() as u64).saturating_add(1),
+    ))?;
     let mut index = 0u64;
     loop {
         let sealed = read_up_to(&mut input, whole)?;
         let last = sealed.len() < whole;
         let aad = backup::sealed_as::chunk(&hash, index, last);
         unseal(content_key, &sealed, &aad).ok_or(problem(Problem::Damaged))?;
-        index += 1;
+        index = index.saturating_add(1);
         if last {
             return Ok(());
         }

@@ -212,11 +212,11 @@ fn from_base64_url(text: &str) -> Option<Vec<u8>> {
 fn card_parts(text: &str) -> Option<(String, String)> {
     let ascii: String = text.chars().filter(|c| ('!'..='~').contains(c)).collect();
     let after = match ascii.rfind('#') {
-        Some(at) => &ascii[at + 1..],
+        Some(at) => ascii.get(at.saturating_add(1)..).unwrap_or_default(),
         None => ascii.as_str(),
     };
     let end = after.find(|c| !is_card_char(c)).unwrap_or(after.len());
-    let run = after[..end].trim_end_matches('.');
+    let run = after.get(..end).unwrap_or_default().trim_end_matches('.');
     if run.len() > MAX_CHARS {
         return None;
     }

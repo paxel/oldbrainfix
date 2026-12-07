@@ -195,9 +195,12 @@ fn begins_word(before: &str, after: &str) -> bool {
         .take_while(|(a, b)| a == b)
         .count();
     while !before.is_char_boundary(start) || !after.is_char_boundary(start) {
-        start -= 1;
+        start = start.saturating_sub(1);
     }
-    let (was, is) = (&before[start..], &after[start..]);
+    let (was, is) = (
+        before.get(start..).unwrap_or_default(),
+        after.get(start..).unwrap_or_default(),
+    );
     let mut end = was
         .bytes()
         .rev()
@@ -205,14 +208,18 @@ fn begins_word(before: &str, after: &str) -> bool {
         .take_while(|(a, b)| a == b)
         .count()
         .min(was.len());
-    while !was.is_char_boundary(was.len() - end) || !is.is_char_boundary(is.len() - end) {
-        end -= 1;
+    while !was.is_char_boundary(was.len().saturating_sub(end))
+        || !is.is_char_boundary(is.len().saturating_sub(end))
+    {
+        end = end.saturating_sub(1);
     }
-    let removed = &was[..was.len() - end];
-    let put = &is[..is.len() - end];
+    let removed = was.get(..was.len().saturating_sub(end)).unwrap_or_default();
+    let put = is.get(..is.len().saturating_sub(end)).unwrap_or_default();
     removed.is_empty()
         && put.starts_with(char::is_whitespace)
-        && before[..start]
+        && before
+            .get(..start)
+            .unwrap_or_default()
             .chars()
             .next_back()
             .is_some_and(|c| !c.is_whitespace())

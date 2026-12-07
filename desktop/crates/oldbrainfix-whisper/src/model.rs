@@ -303,7 +303,7 @@ fn stamp(path: &Path) -> Option<Stamp> {
         .modified()
         .map_or(0, |time| match time.duration_since(UNIX_EPOCH) {
             Ok(after) => after.as_millis() as i128,
-            Err(before) => -(before.duration().as_millis() as i128),
+            Err(before) => (before.duration().as_millis() as i128).saturating_neg(),
         });
     Some(Stamp {
         size: meta.len(),
@@ -372,8 +372,8 @@ pub fn copy_hashing(
         })?;
         digest.update(chunk);
         output.write_all(chunk)?;
-        total += read as u64;
-        if total - told >= 1 << 20 {
+        total = total.saturating_add(read as u64);
+        if total.saturating_sub(told) >= 1 << 20 {
             told = total;
             copied(total);
         }

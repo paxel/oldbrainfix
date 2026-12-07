@@ -346,7 +346,10 @@ fn focus(ctx: &egui::Context) {
 #[cfg(target_os = "macos")]
 fn come_forward() {
     if let Some(main) = objc2::MainThreadMarker::new() {
-        #[allow(deprecated)]
+        #[expect(
+            deprecated,
+            reason = "activateIgnoringOtherApps is the call that brings the app forward on every supported macOS"
+        )]
         objc2_app_kit::NSApplication::sharedApplication(main).activateIgnoringOtherApps(true);
     }
 }

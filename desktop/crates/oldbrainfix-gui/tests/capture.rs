@@ -2,6 +2,10 @@
 //! keys pressed (#283), driven headless by egui_kittest over an empty
 //! store with its clock held still.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;

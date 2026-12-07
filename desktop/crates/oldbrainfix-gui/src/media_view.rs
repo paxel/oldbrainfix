@@ -142,7 +142,7 @@ pub fn thumbnails(
             }
         }
         if hashes.len() > max {
-            let more = (hashes.len() - max) as i64;
+            let more = hashes.len().saturating_sub(max) as i64;
             ui.label(RichText::new(t.more_photos(more)).color(weak));
         }
     });

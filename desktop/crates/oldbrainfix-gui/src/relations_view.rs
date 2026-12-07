@@ -242,7 +242,7 @@ pub fn kind_form(
     if note.len() > keys::MAX_NOTE_BYTES {
         let mut end = keys::MAX_NOTE_BYTES;
         while !note.is_char_boundary(end) {
-            end -= 1;
+            end = end.saturating_sub(1);
         }
         note.truncate(end);
     }

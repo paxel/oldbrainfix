@@ -985,7 +985,7 @@ impl Conversation {
         }
         let body: Value =
             serde_json::from_str(&reply.body).map_err(|e| AskError::Unreadable(e.to_string()))?;
-        self.rounds += 1;
+        self.rounds = self.rounds.saturating_add(1);
         let step = match self.provider.protocol {
             Protocol::Anthropic => self.take_anthropic(body)?,
             Protocol::OpenAi => self.take_openai(body)?,

@@ -82,6 +82,7 @@ pub mod question_marks;
 pub mod recovery;
 pub mod relations;
 pub mod routines;
+pub mod saturating;
 pub mod schedule;
 pub mod schedule_sentence;
 pub mod search;
@@ -113,7 +114,10 @@ pub mod vcards;
 pub(crate) fn base32_symbol(alphabet: &[u8; 32], value: u64) -> char {
     // Proof: the mask keeps the index in 0..=31, and the alphabet's type
     // holds exactly 32 symbols, so the index is always in bounds.
-    #[allow(clippy::indexing_slicing)]
+    #[expect(
+        clippy::indexing_slicing,
+        reason = "the mask keeps the index below the alphabet's 32 symbols"
+    )]
     let symbol = alphabet[(value & 31) as usize];
     char::from(symbol)
 }

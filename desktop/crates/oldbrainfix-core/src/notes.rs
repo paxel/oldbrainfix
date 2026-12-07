@@ -21,6 +21,7 @@ use crate::note_kinds::NoteKind;
 use crate::nudges::NudgeAnchor;
 use crate::places::Places;
 use crate::profile::Profile;
+use crate::saturating::SaturatingAdd;
 use crate::schedule::WallClock;
 use crate::shopping_lists::ShoppingLists;
 use crate::store::{Fields, Store};
@@ -437,7 +438,8 @@ impl Note {
     /// When the Nudge for this Note is due: as chosen at Capture, else
     /// [`Notes::default_nudge`] after it.
     pub fn nudge_at(&self) -> DateTime<Utc> {
-        self.nudge.unwrap_or(self.captured + Notes::default_nudge())
+        self.nudge
+            .unwrap_or(self.captured.saturating_add(Notes::default_nudge()))
     }
 
     /// The file a Note made from a file alone shows as its card (ADR
@@ -618,16 +620,16 @@ fn blank_lines_off(text: &str) -> &str {
         && blank(c)
     {
         if c == b'\n' {
-            from = i + 1;
+            from = i.saturating_add(1);
         }
-        i += 1;
+        i = i.saturating_add(1);
     }
     if i == bytes.len() {
         return "";
     }
     let mut to = bytes.len();
-    while to > from && bytes.get(to - 1).is_some_and(|&c| blank(c)) {
-        to -= 1;
+    while to > from && bytes.get(to.saturating_sub(1)).is_some_and(|&c| blank(c)) {
+        to = to.saturating_sub(1);
     }
     text.get(from..to).unwrap_or("")
 }
@@ -639,12 +641,12 @@ fn blank_lines_off(text: &str) -> &str {
 fn cut(before: &str, after: &str) -> String {
     let (b, a) = (before.as_bytes(), after.as_bytes());
     let mut to = b.len();
-    let mut breaks = 0;
-    while to > 0 && b.get(to - 1).is_some_and(|&c| blank(c)) {
-        if b.get(to - 1) == Some(&b'\n') {
-            breaks += 1;
+    let mut breaks: usize = 0;
+    while to > 0 && b.get(to.saturating_sub(1)).is_some_and(|&c| blank(c)) {
+        if b.get(to.saturating_sub(1)) == Some(&b'\n') {
+            breaks = breaks.saturating_add(1);
         }
-        to -= 1;
+        to = to.saturating_sub(1);
     }
     let mut from = 0;
     for (i, &c) in a.iter().enumerate() {
@@ -652,8 +654,8 @@ fn cut(before: &str, after: &str) -> String {
             break;
         }
         if c == b'\n' {
-            breaks += 1;
-            from = i + 1;
+            breaks = breaks.saturating_add(1);
+            from = i.saturating_add(1);
         }
     }
     if breaks == 0 {
@@ -668,7 +670,7 @@ fn cut(before: &str, after: &str) -> String {
         return left.to_string();
     }
     if before.ends_with('\n') && (after.starts_with('\n') || after.starts_with("\r\n")) {
-        breaks -= 1;
+        breaks = breaks.saturating_sub(1);
     }
     format!("{left}{}{right}", "\n".repeat(breaks.min(2)))
 }
@@ -971,7 +973,10 @@ impl<'a> Notes<'a> {
         )
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "its inputs are separate values its callers hold; a struct for them would be built only to be taken apart"
+    )]
     fn capture_full(
         &self,
         text: &str,
@@ -1025,7 +1030,12 @@ impl<'a> Notes<'a> {
                 s.append(&id, keys::PLACE, Some(place), at)?;
             }
             if let Some(nudge_in) = nudge_in {
-                s.append(&id, keys::NUDGE, Some(&dart_iso(now + nudge_in)), at)?;
+                s.append(
+                    &id,
+                    keys::NUDGE,
+                    Some(&dart_iso(now.saturating_add(nudge_in))),
+                    at,
+                )?;
             }
             for hash in &photos {
                 s.append(&id, &keys::photo(hash), Some(keys::ADDED), at)?;
@@ -1252,7 +1262,7 @@ impl<'a> Notes<'a> {
                 ids.insert(id);
             }
         }
-        let mut moved = 0;
+        let mut moved: usize = 0;
         for id in ids {
             let fields = self.store.current_fields(&id)?;
             if fields.get(keys::TYPE) != Some(keys::TYPE_NOTE) {
@@ -1293,7 +1303,7 @@ impl<'a> Notes<'a> {
                 }
                 Ok(())
             })?;
-            moved += 1;
+            moved = moved.saturating_add(1);
         }
         Ok(moved)
     }
@@ -1961,14 +1971,13 @@ impl<'a> Notes<'a> {
             let mut at = start;
             for image in crate::markdown::image::all(text) {
                 let rest = text.get(image.end..).unwrap_or("");
-                let to = image.end
-                    + if rest.starts_with("\r\n") {
-                        2
-                    } else if rest.starts_with('\n') {
-                        1
-                    } else {
-                        0
-                    };
+                let to = image.end.saturating_add(if rest.starts_with("\r\n") {
+                    2
+                } else if rest.starts_with('\n') {
+                    1
+                } else {
+                    0
+                });
                 let range = (image.start.max(at), to.min(end));
                 if range.0 < range.1 {
                     kept.push(range);
@@ -2652,7 +2661,7 @@ impl<'a> Notes<'a> {
             };
             let captured = parse_time(captured)?;
             let nudge = fields.get(keys::NUDGE).and_then(|n| parse_time(n).ok());
-            let due = nudge.unwrap_or(captured + Notes::default_nudge());
+            let due = nudge.unwrap_or(captured.saturating_add(Notes::default_nudge()));
             anchors.push((id.clone(), NudgeAnchor { due, captured }));
         }
         Ok(anchors)
@@ -2749,7 +2758,7 @@ impl<'a> Notes<'a> {
                 .into_iter()
                 .map(|t| t.id),
         );
-        let mut count = 0;
+        let mut count: usize = 0;
         for id in &pass.ever {
             let Some(fields) = pass.notes.get(id) else {
                 continue;
@@ -2759,7 +2768,7 @@ impl<'a> Notes<'a> {
                 None => false,
             };
             if fields.get(keys::CAPTURED).is_some() && filed && self.listed(id, fields, &pass)? {
-                count += 1;
+                count = count.saturating_add(1);
             }
         }
         Ok(count)
@@ -2774,7 +2783,7 @@ impl<'a> Notes<'a> {
             if let Some(note) = self.by_id(&id)?
                 && !note.is_merged()
                 && let Some(at) = note.trashed
-                && now < at + Self::trash_keep()
+                && now < at.saturating_add(Self::trash_keep())
             {
                 notes.push(note);
             }
@@ -2978,12 +2987,12 @@ impl<'a> Notes<'a> {
             }
         };
         let mut latest: Option<&Entry> = None;
-        let mut texts = 0;
+        let mut texts: usize = 0;
         for e in history {
             if e.field != keys::TEXT {
                 continue;
             }
-            texts += 1;
+            texts = texts.saturating_add(1);
             let newer = latest
                 .is_none_or(|held| Store::latest_wins(e, held) == std::cmp::Ordering::Greater);
             if newer {

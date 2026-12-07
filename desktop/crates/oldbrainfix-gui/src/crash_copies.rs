@@ -58,7 +58,7 @@ fn unhex(hex: &str) -> Option<String> {
     }
     let bytes = (0..hex.len())
         .step_by(2)
-        .map(|at| u8::from_str_radix(hex.get(at..at + 2)?, 16).ok())
+        .map(|at| u8::from_str_radix(hex.get(at..at.saturating_add(2))?, 16).ok())
         .collect::<Option<Vec<u8>>>()?;
     String::from_utf8(bytes).ok()
 }

@@ -148,11 +148,11 @@ pub fn stepped(order: &[String], id: &str, step: PartStep) -> Option<Vec<String>
     let at = order.iter().position(|o| o == id)?;
     let to = match step {
         PartStep::Up | PartStep::Start if at == 0 => return None,
-        PartStep::Down | PartStep::End if at + 1 == order.len() => return None,
-        PartStep::Up => at - 1,
-        PartStep::Down => at + 1,
+        PartStep::Down | PartStep::End if at.saturating_add(1) == order.len() => return None,
+        PartStep::Up => at.saturating_sub(1),
+        PartStep::Down => at.saturating_add(1),
         PartStep::Start => 0,
-        PartStep::End => order.len() - 1,
+        PartStep::End => order.len().saturating_sub(1),
     };
     let mut out = order.to_vec();
     let moving = out.remove(at);

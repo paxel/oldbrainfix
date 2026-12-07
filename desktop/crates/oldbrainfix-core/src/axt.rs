@@ -591,7 +591,9 @@ impl MemoryStore {
 
 fn system_time(at: DateTime<Utc>) -> SystemTime {
     match u64::try_from(at.timestamp_millis()) {
-        Ok(ms) => UNIX_EPOCH + StdDuration::from_millis(ms),
+        Ok(ms) => UNIX_EPOCH
+            .checked_add(StdDuration::from_millis(ms))
+            .unwrap_or(UNIX_EPOCH),
         Err(_) => UNIX_EPOCH,
     }
 }
@@ -1331,7 +1333,7 @@ impl Store {
             )?;
             ids.insert(r.id.clone());
             pairs.insert(pair);
-            count += 1;
+            count = count.saturating_add(1);
         }
         Ok(())
     }

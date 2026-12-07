@@ -32,6 +32,7 @@ use crate::packs::{OpenedPack, Pack, PackAdded, PackTicks};
 use crate::places::Area;
 use crate::profile::OwnProfile;
 use crate::recovery;
+use crate::saturating::{SaturatingAdd, SaturatingSub};
 use crate::schedule::WallClock;
 use crate::settings::{DeviceSettings, offered_speed, speed_text};
 use crate::shared::{ROLE_PREFIX, role_field};
@@ -150,7 +151,7 @@ impl Kdf {
     /// Whether a file's cost is one to work through.
     pub fn sane(&self) -> bool {
         (1..=4).contains(&self.parallelism)
-            && self.memory >= 8 * self.parallelism
+            && self.memory >= self.parallelism.saturating_mul(8)
             && self.memory <= 262_144
             && (1..=16).contains(&self.iterations)
     }
@@ -499,7 +500,7 @@ impl Store {
         }
         Ok(self
             .last_backup()?
-            .is_none_or(|last| now - last >= Duration::days(INTERVAL_DAYS)))
+            .is_none_or(|last| now.saturating_sub(last) >= Duration::days(INTERVAL_DAYS)))
     }
 }
 
@@ -515,7 +516,7 @@ pub fn set_up(store: &Store, passphrase: &str, kdf: Kdf, random: Random) -> Resu
         return Err(Error::Invalid("the passphrase is too short".into()));
     }
     let version = if store.backups_set_up()? {
-        store.backup_key_version()? + 1
+        store.backup_key_version()?.saturating_add(1)
     } else {
         1
     };
@@ -553,7 +554,9 @@ struct ChunkWriter<'a, W: Write> {
 impl<W: Write> ChunkWriter<'_, W> {
     fn add(&mut self, mut bytes: &[u8]) -> Result<()> {
         while !bytes.is_empty() {
-            let take = bytes.len().min(self.chunk - self.buffer.len());
+            let take = bytes
+                .len()
+                .min(self.chunk.saturating_sub(self.buffer.len()));
             let (now, later) = bytes
                 .split_at_checked(take)
                 .ok_or_else(|| Error::Invalid("a Backup chunk past its bytes".into()))?;
@@ -576,7 +579,7 @@ impl<W: Write> ChunkWriter<'_, W> {
         let sealed = seal(&self.key, &self.buffer, &aad, &nonce(self.random)?)?;
         self.out.write_all(&sealed)?;
         self.buffer.clear();
-        self.index += 1;
+        self.index = self.index.saturating_add(1);
         Ok(())
     }
 }
@@ -586,7 +589,7 @@ pub fn held_blobs(store: &Store) -> Result<Vec<String>> {
     let mut refs = BTreeSet::new();
     for (kind, prefix) in BLOB_KINDS {
         for (_, field) in store.fields_with_prefix(prefix)? {
-            let hash = &field[prefix.len()..];
+            let hash = field.get(prefix.len()..).unwrap_or_default();
             if store.blob(kind, hash).is_some() {
                 refs.insert(format!("{kind}/{hash}"));
             }
@@ -740,7 +743,10 @@ impl<R: Read> ChunkReader<R> {
         if self.ended {
             return Ok(false);
         }
-        let whole = self.chunk + SEAL_NONCE_BYTES + SEAL_TAG_BYTES;
+        let whole = self
+            .chunk
+            .saturating_add(SEAL_NONCE_BYTES)
+            .saturating_add(SEAL_TAG_BYTES);
         let mut sealed = Vec::with_capacity(whole);
         (&mut self.input)
             .take(whole as u64)
@@ -751,7 +757,7 @@ impl<R: Read> ChunkReader<R> {
         let last = sealed.len() < whole;
         let aad = sealed_as::chunk(&self.header, self.index, last);
         self.plain = unseal(&self.key, &sealed, &aad).ok_or(problem(Problem::Damaged))?;
-        self.index += 1;
+        self.index = self.index.saturating_add(1);
         self.ended = last;
         self.at = 0;
         Ok(true)
@@ -779,7 +785,7 @@ impl<R: Read> ChunkReader<R> {
                     bytes.extend_from_slice(
                         rest.get(..end).ok_or_else(|| problem(Problem::Damaged))?,
                     );
-                    self.at += end + 1;
+                    self.at = self.at.saturating_add(end.saturating_add(1));
                     return String::from_utf8(bytes)
                         .map(Some)
                         .map_err(|_| problem(Problem::Damaged));
@@ -802,13 +808,15 @@ impl<R: Read> ChunkReader<R> {
             if self.at == self.plain.len() && !self.next()? {
                 return Err(problem(Problem::Damaged));
             }
-            let take = (length - out.len()).min(self.plain.len() - self.at);
+            let take = length
+                .saturating_sub(out.len())
+                .min(self.plain.len().saturating_sub(self.at));
             let taken = self
                 .plain
-                .get(self.at..self.at + take)
+                .get(self.at..self.at.saturating_add(take))
                 .ok_or_else(|| problem(Problem::Damaged))?;
             out.extend_from_slice(taken);
-            self.at += take;
+            self.at = self.at.saturating_add(take);
         }
         Ok(out)
     }
@@ -941,7 +949,7 @@ fn read_payload(
     let mut speed: Option<f64> = None;
     let mut settings: Vec<(String, String)> = Vec::new();
     let mut local: Vec<(String, String)> = Vec::new();
-    let mut blobs = 0;
+    let mut blobs: usize = 0;
     while let Some(text) = payload.line()? {
         let json: Value = serde_json::from_str(&text).map_err(|_| damaged())?;
         if !json.is_object() {
@@ -1011,7 +1019,7 @@ fn read_payload(
             let bytes = payload.bytes(size_of(&json)?)?;
             let (kind, hash) = split_blob_ref(reference);
             blob(kind, hash, bytes)?;
-            blobs += 1;
+            blobs = blobs.saturating_add(1);
         } else if json.get("size").is_some() {
             // A record of a later kind: its bytes are passed over.
             payload.bytes(size_of(&json)?)?;
@@ -1210,7 +1218,7 @@ fn hand_roles(store: &Store, old: &SigningKey) -> Result<usize> {
         .copied()
         .unwrap_or_default();
     let author = store.author()?;
-    let mut handed = 0;
+    let mut handed: usize = 0;
     for (area, grants) in &judged.areas {
         // A grant not known here is not this version's to hand on.
         let Some(value) = grants.grant_of(&device).and_then(|g| g.encode()) else {
@@ -1219,12 +1227,12 @@ fn hand_roles(store: &Store, old: &SigningKey) -> Result<usize> {
         if grants.ever_granted(&own) {
             continue;
         }
-        dseq += 1;
+        dseq = dseq.saturating_add(1);
         // After every grant there, whatever this Device's clock says.
         let mut now = store.now();
         for e in store.history(area)? {
             if e.field.starts_with(ROLE_PREFIX) && e.date_at >= now {
-                now = e.date_at + Duration::milliseconds(1);
+                now = e.date_at.saturating_add(Duration::milliseconds(1));
             }
         }
         let iso = dart_iso(now);
@@ -1254,7 +1262,7 @@ fn hand_roles(store: &Store, old: &SigningKey) -> Result<usize> {
             extra: Default::default(),
             raw: None,
         })?;
-        handed += 1;
+        handed = handed.saturating_add(1);
     }
     Ok(handed)
 }

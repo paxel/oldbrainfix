@@ -70,7 +70,7 @@ impl NoteKind {
 /// stored, without a line break.
 pub fn name(text: &str) -> &str {
     match text.find(['\n', '\r']) {
-        Some(at) => &text[..at],
+        Some(at) => text.get(..at).unwrap_or_default(),
         None => text,
     }
 }
@@ -81,8 +81,12 @@ pub fn description(text: &str) -> &str {
     let Some(at) = text.find(['\n', '\r']) else {
         return "";
     };
-    let skip = if text[at..].starts_with("\r\n") { 2 } else { 1 };
-    &text[at + skip..]
+    let skip = if text.get(at..).unwrap_or_default().starts_with("\r\n") {
+        2
+    } else {
+        1
+    };
+    text.get(at.saturating_add(skip)..).unwrap_or_default()
 }
 
 /// The text of a Note of the name `name` and the description

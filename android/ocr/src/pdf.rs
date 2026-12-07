@@ -36,7 +36,7 @@ pub fn encode_page(page: &Page) -> Vec<u8> {
     let len = u32::try_from(text.len()).unwrap_or(u32::MAX);
     let kept = text.get(..len as usize).unwrap_or(text);
     let scan = page.scan.as_deref().unwrap_or(&[]);
-    let mut out = Vec::with_capacity(4 + kept.len() + scan.len());
+    let mut out = Vec::with_capacity(kept.len().saturating_add(scan.len()).saturating_add(4));
     out.extend_from_slice(&len.to_be_bytes());
     out.extend_from_slice(kept);
     out.extend_from_slice(scan);
@@ -63,7 +63,7 @@ pub fn page_at(path: &str, index: usize) -> Option<Vec<u8>> {
 /// A panic never crosses into Java.
 // SAFETY: the one exported symbol of this name, with the signature
 // PdfNative's `external fun pages` declares.
-#[allow(unsafe_code)]
+#[expect(unsafe_code, reason = "a JNI export: an unmangled extern function")]
 #[no_mangle]
 pub extern "system" fn Java_io_github_paxel_oldbrainfix_PdfNative_pages<'local>(
     mut env: EnvUnowned<'local>,
@@ -87,7 +87,7 @@ pub extern "system" fn Java_io_github_paxel_oldbrainfix_PdfNative_pages<'local>(
 /// `PdfNative.page(path, index)`: the page encoded ([encode_page]), or
 /// null when it cannot be read.
 // SAFETY: the export as in `pages`.
-#[allow(unsafe_code)]
+#[expect(unsafe_code, reason = "a JNI export: an unmangled extern function")]
 #[no_mangle]
 pub extern "system" fn Java_io_github_paxel_oldbrainfix_PdfNative_page<'local>(
     mut env: EnvUnowned<'local>,
@@ -118,7 +118,10 @@ pub extern "system" fn Java_io_github_paxel_oldbrainfix_PdfNative_page<'local>(
 /// of the JNI ones above, declared in `ios/Runner/oldbrainfix_native.h`.
 /// Built for the host too in tests, so they run here.
 // SAFETY: FFI; each block says why it holds.
-#[allow(unsafe_code)]
+#[expect(
+    unsafe_code,
+    reason = "the iPhone's C functions take and hand back raw pointers"
+)]
 #[cfg(any(target_os = "ios", test))]
 pub mod ios {
     use std::ffi::{c_char, CStr};
@@ -203,6 +206,10 @@ pub mod ios {
 
 #[cfg(test)]
 mod tests {
+    // Tests may compute and slice freely; rust.yml of paxel/gates lints
+    // them with these lints allowed (obf-1252).
+    #![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
     use super::*;
     use std::ffi::CString;
 
@@ -279,7 +286,10 @@ mod tests {
     }
 
     // SAFETY: the C functions are called with valid strings and lengths.
-    #[allow(unsafe_code)]
+    #[expect(
+        unsafe_code,
+        reason = "calls the C functions with pointers as Swift hands them in"
+    )]
     #[test]
     fn reads_from_a_path_and_says_minus_one_without_a_pdf() {
         let dir = std::env::temp_dir().join(format!("obf-pdf-{}", std::process::id()));

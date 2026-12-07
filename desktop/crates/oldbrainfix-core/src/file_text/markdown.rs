@@ -115,7 +115,7 @@ impl MarkdownOut {
         if lines.chars().all(|c| matches!(c, ' ' | '\t' | '\n')) {
             return;
         }
-        let fence = "`".repeat((longest_ticks(lines) + 1).max(3));
+        let fence = "`".repeat(longest_ticks(lines).saturating_add(1).max(3));
         self.out.push_str(&format!("{fence}\n{lines}\n{fence}\n"));
     }
 
@@ -158,7 +158,7 @@ impl MarkdownOut {
         if self.tables == 0 {
             self.rows = Some(Vec::new());
         }
-        self.tables += 1;
+        self.tables = self.tables.saturating_add(1);
     }
 
     /// Starts a row, written `repeat` times.
@@ -218,7 +218,7 @@ impl MarkdownOut {
         if self.tables == 0 {
             return;
         }
-        self.tables -= 1;
+        self.tables = self.tables.saturating_sub(1);
         if self.tables > 0 {
             return;
         }
@@ -235,8 +235,8 @@ impl MarkdownOut {
         let mut columns = 1;
         for row in &rows {
             for (i, cell) in row.iter().enumerate() {
-                if !cell.is_empty() && i + 1 > columns {
-                    columns = i + 1;
+                if !cell.is_empty() && i.saturating_add(1) > columns {
+                    columns = i.saturating_add(1);
                 }
             }
         }
@@ -258,9 +258,9 @@ impl MarkdownOut {
 /// The longest run of backticks in `text`.
 fn longest_ticks(text: &str) -> usize {
     let mut longest = 0;
-    let mut run = 0;
+    let mut run: usize = 0;
     for c in text.chars() {
-        run = if c == '`' { run + 1 } else { 0 };
+        run = if c == '`' { run.saturating_add(1) } else { 0 };
         longest = longest.max(run);
     }
     longest
@@ -302,7 +302,7 @@ fn inline(runs: &[Run], (one_line, emphasis): (bool, bool), cell: bool) -> Strin
             if let Some(run) = merged.get(k) {
                 label.push_str(&emphasised(run, cell));
             }
-            k += 1;
+            k = k.saturating_add(1);
             match (&link, merged.get(k)) {
                 (Some(link), Some(next)) if next.link.as_ref() == Some(link) => {}
                 _ => break,
@@ -342,14 +342,20 @@ fn emphasised(run: &Run, cell: bool) -> String {
             if core.is_empty() {
                 return line.to_string();
             }
-            let start = line.len() - line.trim_start_matches(white).len();
-            let end = start + core.len();
+            let start = line
+                .len()
+                .saturating_sub(line.trim_start_matches(white).len());
+            let end = start.saturating_add(core.len());
             let inner = if run.code {
                 code_span(core, cell)
             } else {
                 markdown::escape(core)
             };
-            format!("{}{marks}{inner}{closing}{}", &line[..start], &line[end..])
+            format!(
+                "{}{marks}{inner}{closing}{}",
+                line.get(..start).unwrap_or_default(),
+                line.get(end..).unwrap_or_default()
+            )
         })
         .collect();
     lines.join("\n")
@@ -359,7 +365,7 @@ fn emphasised(run: &Run, cell: bool) -> String {
 /// inside both where it starts or ends with one; in a table's `cell`
 /// each `|` as `\|`, which code there shows as `|` (ADR 0033).
 fn code_span(code: &str, cell: bool) -> String {
-    let ticks = "`".repeat(longest_ticks(code) + 1);
+    let ticks = "`".repeat(longest_ticks(code).saturating_add(1));
     let pad = if code.starts_with('`') || code.ends_with('`') {
         " "
     } else {
@@ -401,7 +407,7 @@ fn destination(target: Option<&str>) -> Option<String> {
             return None;
         }
         if b == b'(' {
-            depth += 1;
+            depth = depth.saturating_add(1);
         }
         if b == b')' {
             depth = depth.checked_sub(1)?;
@@ -455,8 +461,8 @@ impl DocxStyles {
                         continue;
                     }
                     match name {
-                        "pPr" if !tag.empty => in_paragraph += 1,
-                        "rPr" if !tag.empty => in_run += 1,
+                        "pPr" if !tag.empty => in_paragraph = in_paragraph.saturating_add(1),
+                        "rPr" if !tag.empty => in_run = in_run.saturating_add(1),
                         _ => {}
                     }
                     let Some(style) = current.as_ref().and_then(|id| styles.get_mut(id)) else {
@@ -514,7 +520,11 @@ impl DocxStyles {
             return named(id);
         }
         self.find(Some(id), |s| match s.outline {
-            Some(outline) => Some(if outline < 9 { outline + 1 } else { 0 }),
+            Some(outline) => Some(if outline < 9 {
+                outline.saturating_add(1)
+            } else {
+                0
+            }),
             None => Some(named(s.name.as_deref().unwrap_or_default())).filter(|n| *n > 0),
         })
         .unwrap_or(0)
@@ -645,7 +655,7 @@ pub(super) fn docx(parts: &mut Parts) -> String {
             let level = match props.outline {
                 Some(outline) => {
                     if outline < 9 {
-                        outline + 1
+                        outline.saturating_add(1)
                     } else {
                         0
                     }
@@ -686,7 +696,7 @@ pub(super) fn docx(parts: &mut Parts) -> String {
                             end_paragraph(&mut out, &mut paras);
                         }
                     }
-                    "pPr" if !tag.empty => in_properties += 1,
+                    "pPr" if !tag.empty => in_properties = in_properties.saturating_add(1),
                     "pStyle" if in_properties > 0 => {
                         if let Some(props) = props {
                             props.style = tag.attribute("val");
@@ -708,14 +718,16 @@ pub(super) fn docx(parts: &mut Parts) -> String {
                         }
                     }
                     "r" if !tag.empty => {
-                        in_run += 1;
+                        in_run = in_run.saturating_add(1);
                         (bold, italic, run_style) = (None, None, None);
                     }
-                    "rPr" if !tag.empty && in_run > 0 => in_run_properties += 1,
+                    "rPr" if !tag.empty && in_run > 0 => {
+                        in_run_properties = in_run_properties.saturating_add(1)
+                    }
                     "b" if in_run_properties > 0 => bold = Some(on_off(&tag)),
                     "i" if in_run_properties > 0 => italic = Some(on_off(&tag)),
                     "rStyle" if in_run_properties > 0 => run_style = tag.attribute("val"),
-                    "t" if !tag.empty => in_text += 1,
+                    "t" if !tag.empty => in_text = in_text.saturating_add(1),
                     "tab" if tag.empty && in_run > 0 => {
                         write(
                             &mut out,
@@ -939,7 +951,7 @@ pub(super) fn odt(parts: &mut Parts) -> String {
                     p.heading = if level > 1 { 2 } else { 1 };
                 } else if *item && let Some(list) = lists.last() {
                     p.numbered = Some(styles.numbered(list.as_deref(), lists.len()));
-                    p.level = (lists.len() - 1).min(2);
+                    p.level = lists.len().saturating_sub(1).min(2);
                 }
             }
             *item = false;
@@ -976,11 +988,11 @@ pub(super) fn odt(parts: &mut Parts) -> String {
                     continue;
                 }
                 match name {
-                    "body" => in_body += 1,
-                    "tracked-changes" => in_deleted += 1,
+                    "body" => in_body = in_body.saturating_add(1),
+                    "tracked-changes" => in_deleted = in_deleted.saturating_add(1),
                     _ if !reading => {}
                     "p" | "h" => {
-                        in_paragraph += 1;
+                        in_paragraph = in_paragraph.saturating_add(1);
                         start_paragraph(&mut out, &tag, &lists, &mut item);
                         formats.push(tag.attribute("style-name"));
                     }

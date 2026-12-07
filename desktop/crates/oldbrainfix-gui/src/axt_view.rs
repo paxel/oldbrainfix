@@ -295,7 +295,8 @@ pub fn remembered_picks(file: &AxtFile) -> Vec<String> {
 /// changed a Note, `made` the new Notes' ids: those made, and the
 /// updates and deletions the user's change does not keep.
 pub fn remembered_count(file: &AxtFile, made: &[String]) -> usize {
-    made.len() + file.changes().iter().filter(|r| !r.kept).count()
+    made.len()
+        .saturating_add(file.changes().iter().filter(|r| !r.kept).count())
 }
 
 /// The dialog of an AXT file opened, as the phone's page: who sent it,
@@ -403,7 +404,7 @@ pub fn opened_form(ui: &mut Ui, t: &L10n, opened: &mut AxtOpened, asked: &mut Op
             .places
             .iter()
             .enumerate()
-            .map(|(i, (_, name))| (i + 1, name.clone())),
+            .map(|(i, (_, name))| (i.saturating_add(1), name.clone())),
     );
     let high = 200.0;
     egui::ScrollArea::vertical()

@@ -4,6 +4,10 @@
 //! box checked; it is still checked off by hand; the card and the editor
 //! check for the Occurrence the Checklist is on now.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 

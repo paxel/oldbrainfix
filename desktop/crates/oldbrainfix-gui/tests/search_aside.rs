@@ -6,6 +6,10 @@
 //! and Add to Note… search alike. Driven headless by egui_kittest over a
 //! store on disk; each frame of the harness is a quarter of a second.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Sender, channel};

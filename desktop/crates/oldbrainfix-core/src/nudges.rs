@@ -9,6 +9,7 @@ use std::fmt;
 use chrono::{DateTime, Duration, Timelike, Utc};
 
 use crate::alarms::instant_of;
+use crate::saturating::SaturatingAdd;
 use crate::schedule::{ClockTime, Day, WallClock};
 use crate::{Error, Result};
 
@@ -69,7 +70,7 @@ impl fmt::Display for QuietHours {
 }
 
 fn minutes(t: ClockTime) -> u32 {
-    t.hour * 60 + t.minute
+    t.hour.saturating_mul(60).saturating_add(t.minute)
 }
 
 /// A snooze of the Nudge, tapped at `at` for the Notes Unsorted then: it
@@ -152,7 +153,9 @@ impl Rule<'_> {
         loop {
             // Never `None`: there is an anchor, and each firing is followed
             // by a repeat.
-            let next = self.next_firing(last, wall).unwrap_or(after + self.repeat);
+            let next = self
+                .next_firing(last, wall)
+                .unwrap_or(after.saturating_add(self.repeat));
             if next > after {
                 return (last, next);
             }
@@ -177,7 +180,7 @@ impl Rule<'_> {
         };
         let mut raw = earliest(
             fired
-                .map(|f| f + self.repeat)
+                .map(|f| f.saturating_add(self.repeat))
                 .into_iter()
                 .chain(own_after(fired)),
         );
@@ -334,7 +337,7 @@ pub fn changes_nudge_plan(
         anchors: firsts
             .iter()
             .map(|(_, first)| NudgeAnchor {
-                due: waited_out(*first + delay, quiet_until),
+                due: waited_out((*first).saturating_add(delay), quiet_until),
                 captured: *first,
             })
             .collect(),

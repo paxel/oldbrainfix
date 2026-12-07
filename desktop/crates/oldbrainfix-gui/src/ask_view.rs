@@ -157,9 +157,14 @@ impl AskPanel {
     /// fish's history does not.
     pub fn step(&mut self, older: bool) {
         // 0 the empty field, 1 what was typed, 1 + n the n-th newest.
-        let at = if self.blank { 0 } else { self.back + 1 };
+        let at = if self.blank {
+            0
+        } else {
+            self.back.saturating_add(1)
+        };
         let to = if older {
-            (at + 1).min(self.history.len() + 1)
+            at.saturating_add(1)
+                .min(self.history.len().saturating_add(1))
         } else {
             at.saturating_sub(1)
         };
@@ -170,7 +175,7 @@ impl AskPanel {
             0 => String::new(),
             1 => self.draft.clone(),
             n => {
-                let newest = self.history.len().saturating_sub(n - 1);
+                let newest = self.history.len().saturating_sub(n.saturating_sub(1));
                 self.history.get(newest).cloned().unwrap_or_default()
             }
         };
@@ -994,15 +999,15 @@ fn cut(text: &str, room: usize) -> String {
         return text.to_string();
     }
     let room = room.saturating_sub(encoded_len("…"));
-    let mut taken = 0;
+    let mut taken: usize = 0;
     let mut out = String::new();
     let mut one = [0u8; 4];
     for c in text.chars() {
         let len = encoded_len(c.encode_utf8(&mut one));
-        if taken + len > room {
+        if taken.saturating_add(len) > room {
             break;
         }
-        taken += len;
+        taken = taken.saturating_add(len);
         out.push(c);
     }
     out.push('…');

@@ -112,7 +112,7 @@ pub fn quick_start_lines(t: &L10n) -> Vec<String> {
 pub fn quick_start_description(t: &L10n) -> String {
     let mut lines = vec![t.help_quick_start_places_title().to_string()];
     for (i, place) in quick_start_places(t).iter().enumerate() {
-        lines.push(format!("{}. {place}", i + 1));
+        lines.push(format!("{}. {place}", i.saturating_add(1)));
     }
     lines.push(String::new());
     lines.extend(

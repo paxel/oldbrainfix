@@ -1,0 +1,25 @@
+# osv-scanner's exceptions for the app's pubspec.lock, read by the OSV gate
+# of paxel/gates (vulns.yml in CI, release-gate.yml before a release and
+# in the weekly Security run). Each lockfile has its own file beside it:
+# desktop/osv-scanner.toml, android/ocr/osv-scanner.toml and
+# packages/oldbrainfix_core/osv-scanner.toml when the core needs one.
+# Each entry says why the app is not exposed and why no update removes
+# it, and carries a date; when the date passes, the gate fails again:
+# that is the review.
+#
+# An advisory:
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# ignoreUntil = 2027-06-07
+# reason = "..."
+#
+# A licence outside the standard's allowlist (one package):
+# [[PackageOverrides]]
+# name = "some_package"
+# ecosystem = "Pub"
+# license.ignore = true
+# effectiveUntil = 2027-06-07
+# reason = "..."
+#
+# Nothing is accepted for pubspec.lock today: every package's licence, as
+# pub.dev names it, is on the allowlist.

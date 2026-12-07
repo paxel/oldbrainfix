@@ -318,7 +318,7 @@ fn live(ctx: &Context) -> Option<Read> {
     let slot = read_id(ctx);
     let read: Read = ctx.data(|d| d.get_temp(slot))?;
     let frame = ctx.cumulative_frame_nr();
-    (read.span.is_some() && read.drawn + 1 >= frame).then_some(read)
+    (read.span.is_some() && read.drawn.saturating_add(1) >= frame).then_some(read)
 }
 
 /// The cells of the table being read under `key`, `size` rows and

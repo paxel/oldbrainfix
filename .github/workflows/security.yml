@@ -1,31 +1,48 @@
-# Fails when a dependency has a known advisory (OSV database, from
-# pubspec.lock, packages/oldbrainfix_core/pubspec.lock, desktop/Cargo.lock,
-# android/ocr/Cargo.lock and the commit of the submodule
-# third_party/whisper.cpp, as in CI). Runs weekly and on demand, because new advisories
-# appear without any change in this repo. CI and the release gate run the
-# same scan on every push and tag (#231), but there a notice that a crate is
-# unmaintained is only listed; here it fails too, so a new one is seen
-# within a week. An advisory the app is not exposed to and no update removes
-# is ignored in the osv-scanner.toml beside its lockfile, with the reason and
-# a date when this run fails again for review.
 name: Security
 
+# Weekly, and by hand: the release gate of paxel/gates without a version, strict. It fails on
+# every open code-scanning or secret-scanning alert and every SonarQube Cloud finding that
+# code-scanning-ignores.toml does not accept, on a known vulnerability, on an unmaintained
+# dependency and on a licence outside the allowlist in any lockfile, and when an accepted
+# finding's date has passed: that is the review. An advisory the app is not exposed to and no
+# update removes is ignored in the osv-scanner.toml beside its lockfile, with the reason and a
+# date when this run fails again.
+#
+# The submodule third_party/whisper.cpp (#247) is not seen by the gate, which checks out
+# without submodules: the job whisper scans the commit it pins, here with every finding
+# failing, unmaintained notices too.
 on:
   schedule:
-    - cron: "17 5 * * 1"
+    - cron: "23 5 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  osv-scanner:
-    name: Vulnerable dependencies (OSV-Scanner)
+  gate:
+    uses: paxel/gates/.github/workflows/release-gate.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    permissions:
+      contents: read
+      security-events: read
+    with:
+      strict: true
+    secrets:
+      alerts-token: ${{ secrets.GATES_ALERTS_TOKEN }}
+      sonar-token: ${{ secrets.SQ_TOKEN }}
+
+  whisper:
+    name: whisper.cpp at its commit (OSV-Scanner)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
+      # --include-git-root reads the submodule's commit from this
+      # repository's index; third_party itself is not walked, so the
+      # lockfiles of whisper.cpp's examples and bindings stay out. The
+      # repository's lockfiles are scanned again on the way.
       - name: osv-scanner
         uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
         with:

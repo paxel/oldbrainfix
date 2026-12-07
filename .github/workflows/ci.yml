@@ -1,68 +1,97 @@
-# Every check of a commit, once per tree and before the merge (#234).
-#
-# On a push to any branch but summer. A pull request's required checks are
-# the checks of its head commit, which the push already ran, so a push with
-# a pull request open runs once. summer gets no run after a merge: its
-# ruleset requires a branch to be up to date before merging, so the merged
-# tree is the head's tree that passed here.
-#
-# On a pull request only for one from a fork, whose commits are never
-# pushed here. A pull request from a branch of this repository skips every
-# job under another name ("… (runs on push)"), so no skipped job stands in
-# for a required check the push run has to pass.
 name: CI
 
+# Every check of a pull request and of every push to summer (#234, obf-1252): the gates of
+# paxel/gates (its standard.toml) for what they cover, and this repository's own jobs for the
+# rest. A branch gets its run through its pull request; a run per push as well would be the
+# same jobs twice, and SonarQube Cloud analyses only the default branch and pull requests.
+#
+#   vulns              paxel/gates vulns.yml: OSV-Scanner on every lockfile, the licence
+#                      allowlist; ignores in the osv-scanner.toml beside each lockfile
+#   rust               paxel/gates rust.yml for the phones' OCR library (android/ocr): the
+#                      lint set, fmt, clippy, tests. The desktop's workspace cannot go
+#                      through it: rust.yml checks out without submodules, and the whisper
+#                      crate's build script compiles the submodule third_party/whisper.cpp
+#                      (#247). Its gate is the desktop jobs below.
+#   dart               paxel/gates dart.yml: format, strict analysis, tests and the coverage
+#                      ratchet of the app and the Dart core
+#   phone              what dart.yml does not check: no `!` null assertion, the time budget,
+#                      translations, the generated localizations, the guide's phone frames
+#   whisper            the submodule's commit in OSV, and the submodule at its named tag
+#   desktop            the desktop's Rust gate: the lint set, fmt, clippy, tests, the time
+#                      budget, the fixtures, the licence lists, the guide's desktop frames
+#   desktop-coverage   the Rust core's and GUI's coverage ratchet, and the clippy report and
+#                      LCOV files for SonarQube Cloud
+#   desktop-platforms  clippy on Windows and macOS, where only the release builds
+#   tools              the Python tools' tests, the changelog, the tips and guide boxes,
+#                      the apt repository builder
+#   apk                the debug APK, the Android libraries' licences, the Kotlin unit tests
+#                      and their JaCoCo report for SonarQube Cloud
+#   sonar              paxel/gates sonar.yml, with the coverage the jobs above measured
 on:
   push:
-    branches-ignore: [summer]
+    branches: [summer]
   pull_request:
 
-# Read-only by default; a job that writes asks for more itself.
+concurrency:
+  group: ci-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
 jobs:
-  test:
-    name: ${{ github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork && 'Analyze & test (runs on push)' || 'Analyze & test' }}
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+  vulns:
+    uses: paxel/gates/.github/workflows/vulns.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+
+  rust:
+    uses: paxel/gates/.github/workflows/rust.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    with:
+      root: android/ocr
+      # Measured on the phones only through the app; no floor of its own yet.
+      coverage: ""
+
+  dart:
+    uses: paxel/gates/.github/workflows/dart.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    with:
+      packages: |
+        flutter-app .
+        dart-core packages/oldbrainfix_core
+
+  phone:
+    name: Phone checks (null assertions, time budget, translations, guide frames)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
+          persist-credentials: false
+      - name: Flutter version from .fvmrc
+        id: flutter
+        run: echo "version=$(python3 -c 'import json; print(json.load(open(".fvmrc"))["flutter"])')" >> "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.50.1
+          flutter-version: ${{ steps.flutter.outputs.version }}
           cache: true
-      - name: Core — analyze and test
-        working-directory: packages/oldbrainfix_core
+      - name: Packages of the core and the app
         run: |
-          dart pub get
-          dart analyze --fatal-infos
-          # No `!` null assertion outside tests, in the core or the app (#230).
-          dart run tool/no_null_assertions.dart lib ../../lib
-          dart test
-      - name: App — analyze and test
-        run: |
+          (cd packages/oldbrainfix_core && dart pub get)
           flutter pub get
-          flutter analyze --fatal-infos
-          flutter test
+      # No `!` null assertion outside tests, in the core or the app (#230).
+      - name: No null assertion outside tests
+        working-directory: packages/oldbrainfix_core
+        run: dart run tool/no_null_assertions.dart lib ../../lib
       # The phone's share of the time budget on 5000 Notes (obf-1069,
       # C12): what its lists read of the core, alone on the runner.
       - name: The phone's lists read a large store within the time budget
         run: flutter test test/budget_test.dart --run-skipped --concurrency=1
-      # The app, the core and the tools, after both pub gets: the
-      # package config sets the language version, and with it the style.
-      - name: Dart format
-        run: dart format --output=none --set-exit-if-changed .
       - name: No untranslated strings
-        run: test "$(tr -d '[:space:]' < build/untranslated.json)" = "{}"
+        run: |
+          flutter gen-l10n
+          test "$(tr -d '[:space:]' < build/untranslated.json)" = "{}"
       # The generated lib/l10n/app_localizations*.dart are committed; the
       # runner regenerates them, so a stale copy would pass unseen.
       - name: The generated localizations are current
         run: |
-          flutter gen-l10n
           git diff --exit-code -- lib/l10n
           test -z "$(git status --porcelain -- lib/l10n)"
       # The user guide's frames are committed (#134): each is drawn again
@@ -79,24 +108,22 @@ jobs:
           path: build/guide-frames
           if-no-files-found: ignore
 
-  # Known vulnerabilities in any lockfile (pubspec.lock, the core's
-  # pubspec.lock, desktop/Cargo.lock, android/ocr/Cargo.lock) or at the
-  # commit the submodule third_party/whisper.cpp pins fail every push
-  # (#231, #247). --include-git-root turns on the scanner's git extractor,
-  # which reads the submodule's commit from this repository's index;
-  # third_party itself is not walked, so the lockfiles of whisper.cpp's
-  # examples and bindings, which the apps never build, stay out. A notice
-  # that a crate is unmaintained is listed but does not fail;
-  # tool/osv_gate.py decides. Ignores live in the osv-scanner.toml beside
-  # each lockfile. The weekly Security run stays stricter.
-  osv-scanner:
-    name: ${{ github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork && 'Vulnerable dependencies (OSV-Scanner) (runs on push)' || 'Vulnerable dependencies (OSV-Scanner)' }}
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+  # The commit the submodule third_party/whisper.cpp pins (#247), which
+  # vulns.yml does not see: it checks out without submodules.
+  # --include-git-root turns on the scanner's git extractor, which reads
+  # the submodule's commit from this repository's index; third_party
+  # itself is not walked, so the lockfiles of whisper.cpp's examples and
+  # bindings, which the apps never build, stay out. The lockfiles are
+  # scanned again on the way; tool/osv_gate.py decides, an unmaintained
+  # notice is listed only.
+  whisper:
+    name: whisper.cpp (OSV at its commit, its named tag)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
       # Exits 1 on any finding, unmaintained notices too; the next step
       # decides from the results, and fails when there are none.
       - name: osv-scanner
@@ -122,8 +149,7 @@ jobs:
         run: python3 tool/whisper_pin.py
 
   desktop:
-    name: ${{ github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork && 'Desktop (Rust) (runs on push)' || 'Desktop (Rust)' }}
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    name: Desktop (Rust)
     runs-on: ubuntu-latest
     # Forty test binaries with full debug info filled the runner's disk, and
     # the linker died with a bus error; line tables keep backtraces readable.
@@ -137,19 +163,34 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
+      # The lint set's check of paxel/gates, from the commit the jobs above pin.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: paxel/gates
+          ref: dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+          path: .gates
+          persist-credentials: false
       - name: System libraries (ALSA for the microphone, cmake for whisper.cpp, lavapipe for the guide's frames)
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev cmake g++ mesa-vulkan-drivers libvulkan1
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10-16
-        with:
-          components: rustfmt, clippy
+      - name: Toolchain from desktop/rust-toolchain.toml
+        working-directory: desktop
+        run: |
+          rustup toolchain install
+          rustc --version
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: desktop
+      - name: Flutter version from .fvmrc
+        id: flutter
+        run: echo "version=$(python3 -c 'import json; print(json.load(open(".fvmrc"))["flutter"])')" >> "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.50.1
+          flutter-version: ${{ steps.flutter.outputs.version }}
           cache: true
+      - name: Every crate carries the lint set
+        run: python3 .gates/scripts/rust_lints.py --root desktop --lints .gates/configs/rust/lints.toml
       - name: The fixture corpus the desktop core is tested against is current
         working-directory: packages/oldbrainfix_core
         run: |
@@ -164,10 +205,13 @@ jobs:
           dart run tool/licenses.dart
           git diff --exit-code -- licenses
           test -z "$(git status --porcelain -- licenses)"
+      # Clippy enforces the lint set (#229, obf-1252) on shipped code and
+      # tests alike; the tests allow what they need in clippy.toml and in
+      # their own files.
       - name: Format, lint and test
         working-directory: desktop
         run: |
-          cargo fmt --check
+          cargo fmt --all -- --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
           cargo test --workspace --locked
       # The time budget on 5000 Notes (obf-1069, C12), timed as the app
@@ -194,12 +238,64 @@ jobs:
           path: build/guide-frames
           if-no-files-found: ignore
 
+  # The Rust half of the coverage ratchet (#232) and what SonarQube Cloud
+  # reads of the desktop: the LCOV files and clippy's JSON report.
+  desktop-coverage:
+    name: Desktop coverage (Rust)
+    runs-on: ubuntu-latest
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+    steps:
+      - name: Room on the runner's disk (its preinstalled SDKs are not used here)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: System libraries (ALSA, cmake for whisper.cpp, lavapipe for the GUI tests)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev pkg-config cmake g++ mesa-vulkan-drivers libvulkan1
+      - name: Toolchain from desktop/rust-toolchain.toml
+        working-directory: desktop
+        run: |
+          rustup toolchain install
+          rustup component add llvm-tools-preview
+          rustc --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: desktop
+      - name: Coverage of the Rust core and GUI
+        run: |
+          cargo install cargo-llvm-cov --locked --version 0.9.1
+          tool/coverage.sh rust-core rust-gui
+      - uses: paxel/gates/actions/ratchet@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+        with:
+          parts: |
+            rust-core
+            rust-gui
+      # cargo llvm-cov names every file with the runner's absolute path;
+      # SonarQube Cloud's job finds only paths relative to the repository.
+      - name: Name the covered files relative to the repository
+        run: sed -i "s|^SF:$GITHUB_WORKSPACE/|SF:|" coverage/rust-core.lcov coverage/rust-gui.lcov
+      - name: Clippy report for SonarQube Cloud
+        working-directory: desktop
+        run: cargo clippy --workspace --all-targets --locked --message-format=json > ../coverage/clippy-report.json
+      - name: Keep the coverage for SonarQube Cloud
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-desktop
+          path: |
+            coverage/rust-core.lcov
+            coverage/rust-gui.lcov
+            coverage/clippy-report.json
+          if-no-files-found: error
+
   # The desktop's Windows and macOS code (the named pipe, the open
   # documents Apple Event, obf-1056) compiles and passes clippy before a
   # tag: the release builds there, nothing else in CI does.
   desktop-platforms:
-    name: ${{ github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork && format('Desktop on {0} (runs on push)', matrix.os) || format('Desktop on {0}', matrix.os) }}
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    name: Desktop on ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -213,9 +309,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10-16
-        with:
-          components: clippy
+          persist-credentials: false
+      - name: Toolchain from desktop/rust-toolchain.toml
+        shell: bash
+        working-directory: desktop
+        run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: desktop
@@ -226,19 +324,18 @@ jobs:
   # The release tools' tests, the changelog's shape and the apt
   # repository builder.
   tools:
-    name: ${{ github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork && 'Tools (unit tests, changelog) (runs on push)' || 'Tools (unit tests, changelog)' }}
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    name: Tools (unit tests, changelog)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - name: What's-new, store release, alarm sound, OSV gate, coverage floor, whisper pin, App Store listing, iPhone icon, tested tree, Sonar gate, glibc ceiling, changelog check and feature help check tools — unit tests
+      - name: What's-new, store release, alarm sound, OSV gate, whisper pin, App Store listing, iPhone icon, tested tree, Sonar gate, glibc ceiling, changelog check and feature help check tools — unit tests
         working-directory: tool
-        run: python3 -m unittest test_whats_new test_store_release test_alarm_sound test_osv_gate test_coverage_floor test_whisper_pin test_appstore_listing test_ios_icon test_tested_tree test_sonar_gate test_glibc_ceiling test_changelog_check test_feature_help_check
+        run: python3 -m unittest test_whats_new test_store_release test_alarm_sound test_osv_gate test_whisper_pin test_appstore_listing test_ios_icon test_tested_tree test_sonar_gate test_glibc_ceiling test_changelog_check test_feature_help_check
       - name: The changelog's current section is one short sentence per entry
         run: python3 tool/changelog_check.py CHANGELOG.md site/changelog.de.md
       - name: Every new feature of the current version has its tips and its guide box (obf-1248)
@@ -250,42 +347,59 @@ jobs:
           tool/test_apt_repo.sh
 
   apk:
-    name: ${{ github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork && 'Debug APK (runs on push)' || 'Debug APK' }}
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    name: Debug APK
     runs-on: ubuntu-latest
-    needs: test
+    needs: dart
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
+      - name: Flutter version from .fvmrc
+        id: flutter
+        run: echo "version=$(python3 -c 'import json; print(json.load(open(".fvmrc"))["flutter"])')" >> "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.50.1
+          flutter-version: ${{ steps.flutter.outputs.version }}
           cache: true
-      # RustO for Photo Texts is Rust, cross-built by the APK build.
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10-16
-        with:
-          targets: aarch64-linux-android, armv7-linux-androideabi
-          components: rustfmt, clippy
-      - run: cargo install cargo-ndk --locked --version 4.1.2
-      # The crate's own lints (#229) with -D warnings, as for the desktop.
-      - name: OCR library — format, lint and unit tests
+      # RustO for Photo Texts is Rust, cross-built by the APK build; its
+      # own gate is the rust job above.
+      - name: Toolchain from android/ocr/rust-toolchain.toml, with the phones' targets
         working-directory: android/ocr
         run: |
-          cargo fmt --check
-          cargo clippy --all-targets --locked -- -D warnings
-          cargo test --locked
+          rustup toolchain install
+          rustup target add aarch64-linux-android armv7-linux-androideabi
+      - run: cargo install cargo-ndk --locked --version 4.1.2
       - run: flutter pub get
       - run: flutter build apk --debug
       - name: Every Android library is in the licences
         run: |
           (cd android && ./gradlew -q :app:dependencies --configuration releaseRuntimeClasspath) > build/runtime-classpath.txt
           dart run tool/licenses.dart --check-maven build/runtime-classpath.txt
-      - name: Kotlin unit tests
+      # The unit tests, and their JaCoCo XML for SonarQube Cloud
+      # (enableUnitTestCoverage). Flutter moves the Gradle build directory
+      # to build/app at the repository root.
+      - name: Kotlin unit tests and their coverage
         working-directory: android
-        run: ./gradlew :app:testDebugUnitTest
+        run: ./gradlew :app:testDebugUnitTest :app:createDebugUnitTestCoverageReport
+      - name: The Kotlin coverage where SonarQube Cloud reads it
+        run: |
+          mkdir -p coverage
+          cp build/app/reports/coverage/test/debug/report.xml coverage/kotlin.jacoco.xml
+      - name: Keep the coverage for SonarQube Cloud
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-kotlin
+          path: coverage/kotlin.jacoco.xml
+          if-no-files-found: error
+
+  sonar:
+    needs: [rust, dart, desktop-coverage, apk]
+    uses: paxel/gates/.github/workflows/sonar.yml@dbf6f6086174ef97fe465d3ffee31bf3985f5b81 # v1.4.1
+    secrets:
+      sonar-token: ${{ secrets.SQ_TOKEN }}

@@ -395,9 +395,9 @@ pub fn over_field(
     }
     // Where each image's line ends, in characters, in one walk.
     let mut ends = Vec::with_capacity(images.len());
-    let (mut byte, mut chars) = (0, 0);
+    let (mut byte, mut chars) = (0_usize, 0_usize);
     for image in &images {
-        chars += text.get(byte..image.end).map_or(0, |s| s.chars().count());
+        chars = chars.saturating_add(text.get(byte..image.end).map_or(0, |s| s.chars().count()));
         byte = image.end.max(byte);
         ends.push(chars);
     }
@@ -477,7 +477,7 @@ pub fn entries(
         .auto_shrink([false, true])
         .show(ui, |ui| {
             for (n, hash) in beside.iter().enumerate() {
-                let name = t.desk_image_photo(n as i64 + 1);
+                let name = t.desk_image_photo((n as i64).saturating_add(1));
                 let words = RichText::new(name).color(text);
                 let entry = match photos.cache.get(ui, photos.store, hash) {
                     Some(texture) => {

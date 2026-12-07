@@ -30,9 +30,13 @@ impl Day {
     /// `DateTime.utc` does: the 32nd of January is the 1st of February,
     /// month 13 is next January.
     pub fn new(year: i64, month: i64, day: i64) -> Day {
-        let year = year + (month - 1).div_euclid(12);
-        let month = (month - 1).rem_euclid(12) + 1;
-        Day::from_days(days_from_civil(year, month, 1) + day - 1)
+        let year = year.saturating_add(month.saturating_sub(1).div_euclid(12));
+        let month = month.saturating_sub(1).rem_euclid(12).saturating_add(1);
+        Day::from_days(
+            days_from_civil(year, month, 1)
+                .saturating_add(day)
+                .saturating_sub(1),
+        )
     }
 
     fn from_days(days: i64) -> Day {
@@ -68,9 +72,9 @@ impl Day {
         let [_, _, _, _, b'-', _, _, b'-', _, _] = text.as_bytes() else {
             return None;
         };
-        let y = digits(&text[0..4])?;
-        let m = digits(&text[5..7])?;
-        let d = digits(&text[8..10])?;
+        let y = digits(text.get(0..4).unwrap_or_default())?;
+        let m = digits(text.get(5..7).unwrap_or_default())?;
+        let d = digits(text.get(8..10).unwrap_or_default())?;
         let day = Day::new(y, m, d);
         (day.year == y && i64::from(day.month) == m && i64::from(day.day) == d).then_some(day)
     }
@@ -78,16 +82,19 @@ impl Day {
     /// 1 for Monday to 7 for Sunday.
     pub fn weekday(self) -> u32 {
         // 1970-01-01 was a Thursday.
-        ((self.days() + 3).rem_euclid(7) + 1) as u32
+        self.days()
+            .saturating_add(3)
+            .rem_euclid(7)
+            .saturating_add(1) as u32
     }
 
     pub fn add_days(self, days: i64) -> Day {
-        Day::from_days(self.days() + days)
+        Day::from_days(self.days().saturating_add(days))
     }
 
     /// How many days lie from this day to `other`; negative when before.
     pub fn days_until(self, other: Day) -> i64 {
-        other.days() - self.days()
+        other.days().saturating_sub(self.days())
     }
 
     /// The `YYYYMMDD` an RRULE writes.
@@ -104,26 +111,54 @@ impl fmt::Display for Day {
 
 /// Days since 1970-01-01 of a proleptic Gregorian date.
 fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
-    let y = if month <= 2 { year - 1 } else { year };
+    let y = if month <= 2 {
+        year.saturating_sub(1)
+    } else {
+        year
+    };
     let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let mp = (month + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + day - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
+    let yoe = y.saturating_sub(era.saturating_mul(400));
+    let mp = month.saturating_add(9) % 12;
+    let doy = (mp.saturating_mul(153).saturating_add(2) / 5)
+        .saturating_add(day)
+        .saturating_sub(1);
+    let doe = yoe
+        .saturating_mul(365)
+        .saturating_add(yoe / 4)
+        .saturating_sub(yoe / 100)
+        .saturating_add(doy);
+    era.saturating_mul(146_097)
+        .saturating_add(doe)
+        .saturating_sub(719_468)
 }
 
 /// The proleptic Gregorian date `days` after 1970-01-01.
 fn civil_from_days(days: i64) -> (i64, i64, i64) {
-    let z = days + 719_468;
+    let z = days.saturating_add(719_468);
     let era = z.div_euclid(146_097);
-    let doe = z - era * 146_097;
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = doy - (153 * mp + 2) / 5 + 1;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = yoe + era * 400 + i64::from(month <= 2);
+    let doe = z.saturating_sub(era.saturating_mul(146_097));
+    let yoe = doe
+        .saturating_sub(doe / 1460)
+        .saturating_add(doe / 36_524)
+        .saturating_sub(doe / 146_096)
+        / 365;
+    let doy = doe.saturating_sub(
+        yoe.saturating_mul(365)
+            .saturating_add(yoe / 4)
+            .saturating_sub(yoe / 100),
+    );
+    let mp = doy.saturating_mul(5).saturating_add(2) / 153;
+    let day = doy
+        .saturating_sub(mp.saturating_mul(153).saturating_add(2) / 5)
+        .saturating_add(1);
+    let month = if mp < 10 {
+        mp.saturating_add(3)
+    } else {
+        mp.saturating_sub(9)
+    };
+    let year = yoe
+        .saturating_add(era.saturating_mul(400))
+        .saturating_add(i64::from(month <= 2));
     (year, month, day)
 }
 
@@ -136,7 +171,7 @@ fn digits(text: &str) -> Option<i64> {
 }
 
 fn month_length(year: i64, month: u32) -> u32 {
-    Day::new(year, i64::from(month) + 1, 0).day
+    Day::new(year, i64::from(month).saturating_add(1), 0).day
 }
 
 /// A time of day on the wall clock, to the minute.
@@ -157,8 +192,8 @@ impl ClockTime {
         let [_, _, b':', _, _] = text.as_bytes() else {
             return None;
         };
-        let hour = digits(&text[0..2])?;
-        let minute = digits(&text[3..5])?;
+        let hour = digits(text.get(0..2).unwrap_or_default())?;
+        let minute = digits(text.get(3..5).unwrap_or_default())?;
         ClockTime::new(u32::try_from(hour).ok()?, u32::try_from(minute).ok()?)
     }
 }
@@ -369,11 +404,16 @@ impl Recurrence {
             if eq == 0 {
                 return Err(RuleError::new("not KEY=VALUE", part));
             }
-            let key = &part[..eq];
+            let key = part.get(..eq).unwrap_or_default();
             if parts.iter().any(|(k, _)| k == key) {
                 return Err(RuleError::new("twice", key));
             }
-            parts.push((key.to_string(), part[eq + 1..].to_string()));
+            parts.push((
+                key.to_string(),
+                part.get(eq.saturating_add(1)..)
+                    .unwrap_or_default()
+                    .to_string(),
+            ));
         }
         for (key, _) in &parts {
             if !SUPPORTED_KEYS.contains(&key.as_str()) {
@@ -525,17 +565,34 @@ impl Recurrence {
         mut visit: impl FnMut(Day) -> bool,
     ) {
         let interval = self.interval;
-        let week_zero = start
-            .add_days(-(i64::from(start.weekday()) - i64::from(self.week_start)).rem_euclid(7));
+        let week_zero = start.add_days(
+            i64::from(start.weekday())
+                .saturating_sub(i64::from(self.week_start))
+                .rem_euclid(7)
+                .saturating_neg(),
+        );
         let mut k = match from {
             Some(from) if self.count.is_none() => match self.frequency {
-                Frequency::Daily => start.days_until(from) / interval,
-                Frequency::Weekly => week_zero.days_until(from) / 7 / interval,
-                Frequency::Monthly => {
-                    ((from.year - start.year) * 12 + i64::from(from.month) - i64::from(start.month))
-                        / interval
-                }
-                Frequency::Yearly => (from.year - start.year) / interval,
+                Frequency::Daily => start
+                    .days_until(from)
+                    .checked_div(interval)
+                    .unwrap_or_default(),
+                Frequency::Weekly => (week_zero.days_until(from) / 7)
+                    .checked_div(interval)
+                    .unwrap_or_default(),
+                Frequency::Monthly => from
+                    .year
+                    .saturating_sub(start.year)
+                    .saturating_mul(12)
+                    .saturating_add(i64::from(from.month))
+                    .saturating_sub(i64::from(start.month))
+                    .checked_div(interval)
+                    .unwrap_or_default(),
+                Frequency::Yearly => from
+                    .year
+                    .saturating_sub(start.year)
+                    .checked_div(interval)
+                    .unwrap_or_default(),
             },
             _ => 0,
         };
@@ -543,7 +600,7 @@ impl Recurrence {
             k = 0;
         }
         loop {
-            let step = k * interval;
+            let step = k.saturating_mul(interval);
             let (period_start, candidates) = match self.frequency {
                 Frequency::Daily => {
                     let day = start.add_days(step);
@@ -555,11 +612,12 @@ impl Recurrence {
                     (day, keep)
                 }
                 Frequency::Weekly => {
-                    let begins = week_zero.add_days(7 * step);
+                    let begins = week_zero.add_days(step.saturating_mul(7));
                     (begins, self.week_days(begins, start))
                 }
                 Frequency::Monthly => {
-                    let begins = Day::new(start.year, i64::from(start.month) + step, 1);
+                    let begins =
+                        Day::new(start.year, i64::from(start.month).saturating_add(step), 1);
                     let days = if self.by_month.is_empty()
                         || self.by_month.contains(&i64::from(begins.month))
                     {
@@ -570,7 +628,7 @@ impl Recurrence {
                     (begins, days)
                 }
                 Frequency::Yearly => {
-                    let begins = Day::new(start.year + step, 1, 1);
+                    let begins = Day::new(start.year.saturating_add(step), 1, 1);
                     (begins, self.year_days(begins.year, start))
                 }
             };
@@ -585,7 +643,7 @@ impl Recurrence {
                     return;
                 }
             }
-            k += 1;
+            k = k.saturating_add(1);
         }
     }
 
@@ -619,7 +677,13 @@ impl Recurrence {
         }
         let mut days: Vec<Day> = weekdays
             .into_iter()
-            .map(|w| begins.add_days((i64::from(w) - i64::from(self.week_start)).rem_euclid(7)))
+            .map(|w| {
+                begins.add_days(
+                    i64::from(w)
+                        .saturating_sub(i64::from(self.week_start))
+                        .rem_euclid(7),
+                )
+            })
             .filter(|d| self.by_month.is_empty() || self.by_month.contains(&i64::from(d.month)))
             .collect();
         days.sort();
@@ -630,7 +694,7 @@ impl Recurrence {
         if self.by_month.is_empty() && self.by_month_day.is_empty() && !self.by_day.is_empty() {
             // BYDAY over the whole year: 1MO is the year's first Monday.
             let first = Day::new(year, 1, 1);
-            let length = first.days_until(Day::new(year + 1, 1, 1));
+            let length = first.days_until(Day::new(year.saturating_add(1), 1, 1));
             let span: Vec<Day> = (0..length).map(|i| first.add_days(i)).collect();
             return self.weekday_picks(&span);
         }
@@ -689,9 +753,9 @@ impl Recurrence {
                 None => picked.extend(matching),
                 Some(ordinal) => {
                     let index = if ordinal > 0 {
-                        ordinal - 1
+                        ordinal.saturating_sub(1)
                     } else {
-                        matching.len() as i64 + ordinal
+                        (matching.len() as i64).saturating_add(ordinal)
                     };
                     if index >= 0
                         && let Some(day) = matching.get(index as usize)
@@ -711,8 +775,8 @@ impl Recurrence {
             .filter_map(|&d| {
                 if d > 0 && d <= length {
                     Some(d as u32)
-                } else if d < 0 && -d <= length {
-                    Some((length + 1 + d) as u32)
+                } else if d < 0 && d.saturating_neg() <= length {
+                    Some(length.saturating_add(1).saturating_add(d) as u32)
                 } else {
                     None
                 }
@@ -759,17 +823,17 @@ fn weekday(code: &str) -> Result<u32, RuleError> {
     WEEKDAY_CODES
         .iter()
         .position(|c| *c == code)
-        .map(|i| i as u32 + 1)
+        .map(|i| (i as u32).saturating_add(1))
         .ok_or_else(|| RuleError::new("not a weekday", code))
 }
 
 fn weekday_rule(item: &str, frequency: Frequency) -> Result<WeekdayRule, RuleError> {
     // ^([+-]?\d{1,2})?([A-Z]{2})$
     let not = || RuleError::new("not a weekday", item);
-    if item.len() < 2 || !item.is_char_boundary(item.len() - 2) {
+    if item.len() < 2 || !item.is_char_boundary(item.len().saturating_sub(2)) {
         return Err(not());
     }
-    let (ordinal_text, code) = item.split_at(item.len() - 2);
+    let (ordinal_text, code) = item.split_at(item.len().saturating_sub(2));
     if !code.bytes().all(|b| b.is_ascii_uppercase()) {
         return Err(not());
     }
@@ -805,10 +869,11 @@ fn until(text: &str) -> Result<Until, RuleError> {
     // ^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})Z?)?$
     let not_date = || RuleError::new("not a date", format!("UNTIL={text}"));
     let all_digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
-    if text.len() < 8 || !text.is_char_boundary(8) || !all_digits(&text[..8]) {
+    if text.len() < 8 || !text.is_char_boundary(8) || !all_digits(text.get(..8).unwrap_or_default())
+    {
         return Err(not_date());
     }
-    let rest = &text[8..];
+    let rest = text.get(8..).unwrap_or_default();
     let time_text = match rest {
         "" => None,
         _ => {
@@ -820,13 +885,22 @@ fn until(text: &str) -> Result<Until, RuleError> {
             Some(body)
         }
     };
-    let day = Day::parse(&format!("{}-{}-{}", &text[0..4], &text[4..6], &text[6..8]))
-        .ok_or_else(not_date)?;
+    let day = Day::parse(&format!(
+        "{}-{}-{}",
+        text.get(0..4).unwrap_or_default(),
+        text.get(4..6).unwrap_or_default(),
+        text.get(6..8).unwrap_or_default()
+    ))
+    .ok_or_else(not_date)?;
     let Some(time_text) = time_text else {
         return Ok(Until { day, time: None });
     };
-    let time = ClockTime::parse(&format!("{}:{}", &time_text[0..2], &time_text[2..4]))
-        .ok_or_else(|| RuleError::new("not a time", format!("UNTIL={text}")))?;
+    let time = ClockTime::parse(&format!(
+        "{}:{}",
+        time_text.get(0..2).unwrap_or_default(),
+        time_text.get(2..4).unwrap_or_default()
+    ))
+    .ok_or_else(|| RuleError::new("not a time", format!("UNTIL={text}")))?;
     Ok(Until {
         day,
         time: Some(time),
@@ -901,7 +975,7 @@ impl Schedule {
             return out;
         }
         let to = Day::new(
-            from.year + Self::LOOK_AHEAD_YEARS,
+            from.year.saturating_add(Self::LOOK_AHEAD_YEARS),
             i64::from(from.month),
             i64::from(from.day),
         );
@@ -939,10 +1013,14 @@ impl Schedule {
                 ..rule.clone()
             }),
         };
-        let last = self.start.add_days(7 * Self::WEEKLY_WEEKS as i64 - 1);
-        let mut counted = 0;
+        let last = self.start.add_days(
+            (Self::WEEKLY_WEEKS as i64)
+                .saturating_mul(7)
+                .saturating_sub(1),
+        );
+        let mut counted: usize = 0;
         open.each(self.start, last, |_| {
-            counted += 1;
+            counted = counted.saturating_add(1);
             counted <= Self::WEEKLY_WEEKS
         });
         counted > Self::WEEKLY_WEEKS
@@ -972,7 +1050,7 @@ impl Schedule {
                 if beyond(&occurrence, rule, counted) {
                     return false;
                 }
-                counted += 1;
+                counted = counted.saturating_add(1);
                 if day >= from && !visit(occurrence) {
                     return false;
                 }

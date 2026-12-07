@@ -13,6 +13,10 @@
 //! offered on the Conflicts view; and a Sent Item's preview shows its
 //! Lines and what an update changes.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use oldbrainfix_gui::app::open_note_groups;
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Arc;

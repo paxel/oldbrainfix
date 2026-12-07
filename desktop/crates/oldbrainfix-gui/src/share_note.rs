@@ -39,7 +39,11 @@ pub fn file_name(title: &str) -> String {
     let words: Vec<&str> = kept.split_whitespace().collect();
     let mut name = String::new();
     for word in words {
-        let length = name.chars().count() + usize::from(!name.is_empty()) + word.chars().count();
+        let length = name
+            .chars()
+            .count()
+            .saturating_add(usize::from(!name.is_empty()))
+            .saturating_add(word.chars().count());
         if length > NAME_LENGTH {
             if name.is_empty() {
                 name = word.chars().take(NAME_LENGTH).collect();
@@ -183,7 +187,7 @@ pub fn photo_file_name(hash: &str, bytes: &[u8]) -> String {
 fn short(hash: &str) -> &str {
     hash.char_indices()
         .nth(12)
-        .map_or(hash, |(at, _)| &hash[..at])
+        .map_or(hash, |(at, _)| hash.get(..at).unwrap_or_default())
 }
 
 #[cfg(test)]

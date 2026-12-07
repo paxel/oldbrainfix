@@ -54,8 +54,10 @@ impl Image {
 /// `to`.
 fn escaped(bytes: &[u8], at: usize, to: usize) -> bool {
     bytes.get(at) == Some(&b'\\')
-        && at + 1 < to
-        && bytes.get(at + 1).is_some_and(u8::is_ascii_punctuation)
+        && at.saturating_add(1) < to
+        && bytes
+            .get(at.saturating_add(1))
+            .is_some_and(u8::is_ascii_punctuation)
 }
 
 /// The image the line `start..end` of `text`, the line `line`, is.
@@ -63,16 +65,16 @@ pub(super) fn image_at(text: &str, (start, end): (usize, usize), line: usize) ->
     let bytes = text.as_bytes();
     let from = skip_blank(bytes, start, end);
     let mut to = end;
-    while to > from && bytes.get(to - 1).is_some_and(|&c| blank(c)) {
-        to -= 1;
+    while to > from && bytes.get(to.saturating_sub(1)).is_some_and(|&c| blank(c)) {
+        to = to.saturating_sub(1);
     }
     if !slice(text, from, to).starts_with("![") {
         return None;
     }
-    let alt_start = from + 2;
+    let alt_start = from.saturating_add(2);
     let mut at = alt_start;
     while at < to && bytes.get(at) != Some(&b']') {
-        at += if escaped(bytes, at, to) { 2 } else { 1 };
+        at = at.saturating_add(if escaped(bytes, at, to) { 2 } else { 1 });
     }
     if at >= to {
         return None;
@@ -107,7 +109,7 @@ pub(super) fn alt_spans(text: &str, from: usize, to: usize) -> Vec<Span> {
     let (mut run, mut at) = (from, from);
     while at < to {
         if !escaped(bytes, at, to) {
-            at += 1;
+            at = at.saturating_add(1);
             continue;
         }
         if run < at {
@@ -116,17 +118,17 @@ pub(super) fn alt_spans(text: &str, from: usize, to: usize) -> Vec<Span> {
         spans.push(Span {
             kind: SpanKind::Text,
             start: at,
-            end: at + 2,
-            content_start: at + 1,
-            content_end: at + 2,
-            text: slice(text, at + 1, at + 2).to_string(),
+            end: at.saturating_add(2),
+            content_start: at.saturating_add(1),
+            content_end: at.saturating_add(2),
+            text: slice(text, at.saturating_add(1), at.saturating_add(2)).to_string(),
             url: String::new(),
             colour: None,
             size: None,
             highlight: None,
             children: Vec::new(),
         });
-        at += 2;
+        at = at.saturating_add(2);
         run = at;
     }
     if run < to {
@@ -206,20 +208,24 @@ pub fn insert(text: &str, at: usize, photo: &str) -> Change {
         if end >= text.len() {
             (end, end, format!("{br}{image}{br}"))
         } else {
-            let next = end + break_at(text, end).len();
+            let next = end.saturating_add(break_at(text, end).len());
             (next, next, format!("{image}{br}"))
         }
     };
     let words = skip_blank(bytes, block.start, block.end);
     let mut words_end = block.end;
-    while words_end > words && bytes.get(words_end - 1).is_some_and(|&c| blank(c)) {
-        words_end -= 1;
+    while words_end > words
+        && bytes
+            .get(words_end.saturating_sub(1))
+            .is_some_and(|&c| blank(c))
+    {
+        words_end = words_end.saturating_sub(1);
     }
     // A code block that runs to the end of the text.
     let open = block.code.as_ref().filter(|c| !c.closed);
     let (from, to, insert, cursor) = if let Some(code) = open {
         let insert = format!("{image}{br}");
-        let cursor = code.start + insert.len();
+        let cursor = code.start.saturating_add(insert.len());
         (code.start, code.start, insert, cursor)
     } else if block.table.is_some() || block.code.is_some() || block.image.is_some() {
         let last = block
@@ -229,29 +235,32 @@ pub fn insert(text: &str, at: usize, photo: &str) -> Change {
             .or(block.code.as_ref().map(|c| c.last_line))
             .unwrap_or(block.line);
         let (from, to, insert) = after(last);
-        let cursor = from + insert.len();
+        let cursor = from.saturating_add(insert.len());
         (from, to, insert, cursor)
     } else if words == block.end {
         // A blank line becomes the image.
         if block.end >= text.len() {
             let insert = format!("{image}{br}");
-            let cursor = block.start + insert.len();
+            let cursor = block.start.saturating_add(insert.len());
             (block.start, block.end, insert, cursor)
         } else {
-            let cursor = block.start + image.len() + break_at(text, block.end).len();
+            let cursor = block
+                .start
+                .saturating_add(image.len())
+                .saturating_add(break_at(text, block.end).len());
             (block.start, block.end, image.clone(), cursor)
         }
     } else if offset <= words {
         let insert = format!("{image}{br}");
-        let cursor = block.start + insert.len();
+        let cursor = block.start.saturating_add(insert.len());
         (block.start, block.start, insert, cursor)
     } else if offset >= words_end {
         let (from, to, insert) = after(block.line);
-        let cursor = from + insert.len();
+        let cursor = from.saturating_add(insert.len());
         (from, to, insert, cursor)
     } else {
         let insert = format!("{br}{image}{br}");
-        let cursor = offset + insert.len();
+        let cursor = offset.saturating_add(insert.len());
         (offset, offset, insert, cursor)
     };
     Change {
@@ -276,13 +285,15 @@ pub fn remove(text: &str, at: usize) -> Change {
     };
     let (mut start, mut end) = (image.start, image.end);
     if end < text.len() {
-        end += break_at(text, end).len();
+        end = end.saturating_add(break_at(text, end).len());
     } else if start > 0 {
-        start -= if start >= 2 && text.as_bytes().get(start - 2..start) == Some(b"\r\n") {
-            2
-        } else {
-            1
-        };
+        start = start.saturating_sub(
+            if start >= 2 && text.as_bytes().get(start.saturating_sub(2)..start) == Some(b"\r\n") {
+                2
+            } else {
+                1
+            },
+        );
     }
     Change {
         text: format!("{}{}", slice(text, 0, start), slice(text, end, text.len())),
@@ -318,7 +329,7 @@ fn moved(text: &str, at: usize, up: bool) -> Change {
     let neighbour = if up {
         image.line.checked_sub(1)
     } else {
-        Some(image.line + 1)
+        Some(image.line.saturating_add(1))
     };
     let Some(other) = neighbour.and_then(|line| blocks.get(line)) else {
         return unchanged(text, offset);
@@ -347,7 +358,7 @@ fn moved(text: &str, at: usize, up: bool) -> Change {
     let start = if up {
         upper.0
     } else {
-        upper.0 + (lower.1 - upper.1)
+        upper.0.saturating_add(lower.1.saturating_sub(upper.1))
     };
     let still = self::at(&moved, start).is_some_and(|i| i.start == start && i.photo == image.photo);
     if !still {

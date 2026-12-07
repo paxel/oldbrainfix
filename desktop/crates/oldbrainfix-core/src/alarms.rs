@@ -17,6 +17,7 @@ use crate::nudges::{
 use crate::person_settings::PersonSettings;
 pub use crate::routines::own_sound_of;
 use crate::routines::{OWN_SOUND_KIND, Routine, Routines, SHIPPED_SOUNDS};
+use crate::saturating::{SaturatingAdd, SaturatingMul, SaturatingSub};
 use crate::schedule::{ClockTime, Day, Occurrence, WallClock};
 use crate::settings::DeviceSettings;
 use crate::store::{Store, utf16_cmp};
@@ -45,14 +46,14 @@ pub fn instant_of(day: Day, time: ClockTime, wall: &WallClock) -> DateTime<Utc> 
         let shown = wall(utc).and_utc();
         from_millis(shown.timestamp_millis())
     };
-    let offset_at = |utc: DateTime<Utc>| wall_of(utc) - utc;
+    let offset_at = |utc: DateTime<Utc>| wall_of(utc).saturating_sub(utc);
     // The offsets a day before and a day after: equal on most days, the
     // two sides of a switch on the day of one.
-    let before = offset_at(target - Duration::days(1));
-    let after = offset_at(target + Duration::days(1));
+    let before = offset_at(target.saturating_sub(Duration::days(1)));
+    let after = offset_at(target.saturating_add(Duration::days(1)));
     let mut hits: Vec<DateTime<Utc>> = Vec::new();
     for offset in [before, after] {
-        let t = target - offset;
+        let t = target.saturating_sub(offset);
         if !hits.contains(&t) && wall_of(t) == target {
             hits.push(t);
         }
@@ -63,13 +64,13 @@ pub fn instant_of(day: Day, time: ClockTime, wall: &WallClock) -> DateTime<Utc> 
     }
     // Skipped: find where the clock jumps, between the instant that still
     // shows an earlier time and the one that already shows a later one.
-    let mut lo = (target - after).timestamp_millis();
-    let mut hi = (target - before).timestamp_millis();
+    let mut lo = target.saturating_sub(after).timestamp_millis();
+    let mut hi = target.saturating_sub(before).timestamp_millis();
     if lo >= hi {
         return from_millis(hi);
     }
-    while hi - lo > 1 {
-        let mid = lo + (hi - lo) / 2;
+    while hi.saturating_sub(lo) > 1 {
+        let mid = lo.saturating_add(hi.saturating_sub(lo) / 2);
         if wall_of(from_millis(mid)) < target {
             lo = mid;
         } else {
@@ -155,7 +156,7 @@ fn timed(
     let after = routine.first_from(to.add_days(1));
     let mut out = Vec::new();
     for (i, occurrence) in occurrences.iter().enumerate() {
-        let next = occurrences.get(i + 1).or(after.as_ref());
+        let next = occurrences.get(i.saturating_add(1)).or(after.as_ref());
         let start = start_of(occurrence, all_day_from);
         let ends = missed_from(occurrence, next);
         let t = Timed {
@@ -323,8 +324,14 @@ impl PlannedAlarm {
             return (self.at < self.ends_at).then_some(self.at);
         }
         let step = self.renag.num_milliseconds().max(1);
-        let passed = (after - self.at).num_milliseconds();
-        let next = self.at + Duration::milliseconds((passed / step + 1) * step);
+        let passed = after.saturating_sub(self.at).num_milliseconds();
+        let next = self.at.saturating_add(Duration::milliseconds(
+            passed
+                .checked_div(step)
+                .unwrap_or_default()
+                .saturating_add(1)
+                .saturating_mul(step),
+        ));
         (next < self.ends_at).then_some(next)
     }
 
@@ -333,7 +340,9 @@ impl PlannedAlarm {
     /// does not escalate or stops before.
     pub fn escalates_at(&self) -> Option<DateTime<Utc>> {
         let after = self.escalation?;
-        let first = self.at + self.renag * (after as i32 + 1);
+        let first = self
+            .at
+            .saturating_add(self.renag.saturating_mul((after as i32).saturating_add(1)));
         (first < self.ends_at).then_some(first)
     }
 
@@ -367,7 +376,10 @@ pub fn snooze_key(routine_id: &str, occurrence: &Occurrence) -> String {
 /// ([`Routine::sound`], obf-1256) or sound of one's own as stored
 /// (obf-1258), else with `sound`, this Device's, `None` for the app's
 /// own (obf-1255).
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "its inputs are separate values its callers hold; a struct for them would be built only to be taken apart"
+)]
 pub fn alarm_plan(
     routines: &[(Routine, Option<Note>)],
     snoozes: &BTreeMap<String, DateTime<Utc>>,
@@ -435,8 +447,15 @@ pub fn alarm_plan(
                 if step <= 0 {
                     continue;
                 }
-                let waited = (stretch.until - at).num_milliseconds();
-                at += Duration::milliseconds((waited + step - 1) / step * step);
+                let waited = stretch.until.saturating_sub(at).num_milliseconds();
+                at = at.saturating_add(Duration::milliseconds(
+                    waited
+                        .saturating_add(step)
+                        .saturating_sub(1)
+                        .checked_div(step)
+                        .unwrap_or_default()
+                        .saturating_mul(step),
+                ));
                 if at >= t.ends_at {
                     continue;
                 }
@@ -476,7 +495,7 @@ pub fn alarm_plan(
                     None => sound.map(str::to_string),
                 },
             });
-            planned += 1;
+            planned = planned.saturating_add(1);
         }
     }
     alarms.sort_by(|a, b| a.at.cmp(&b.at).then_with(|| utf16_cmp(&a.id(), &b.id())));
@@ -550,7 +569,9 @@ type Firing = (DateTime<Utc>, WallMoment);
 /// `minutes` before `day` at `time` on the calendar, daylight saving left
 /// out, so a day before 10:00 is 10:00 the day before, placed on `wall`.
 fn timed_before(day: Day, time: ClockTime, minutes: i64, wall: &WallClock) -> Firing {
-    let shifted = (utc_at(day, time) - Duration::minutes(minutes)).naive_utc();
+    let shifted = utc_at(day, time)
+        .saturating_sub(Duration::minutes(minutes))
+        .naive_utc();
     let moment = WallMoment {
         day: Day::of(shifted),
         time: ClockTime {
@@ -653,7 +674,7 @@ pub fn heads_up_plan(
                 let (at, moment) = match occurrence.time {
                     Some(time) => timed_before(occurrence.day, time, offset, wall),
                     None => all_day_ring(
-                        occurrence.day.add_days(-(offset / 1440)),
+                        occurrence.day.add_days((offset / 1440).saturating_neg()),
                         all_day_from,
                         quiet,
                         wall,
@@ -674,7 +695,7 @@ pub fn heads_up_plan(
                     wordless: note.as_ref().map(Note::wordless).unwrap_or_default(),
                     wordless_name: note.as_ref().map(Note::wordless_name).unwrap_or_default(),
                 });
-                planned += 1;
+                planned = planned.saturating_add(1);
             }
         }
     }
@@ -1179,7 +1200,10 @@ impl<'a> Alarms<'a> {
         let Some(occurrence) = Occurrence::parse(occurrence_key) else {
             return Ok(());
         };
-        let oldest = self.store.now() - Duration::days(ALARM_HORIZON_DAYS + 1);
+        let oldest = self
+            .store
+            .now()
+            .saturating_sub(Duration::days(ALARM_HORIZON_DAYS + 1));
         let mut kept: BTreeMap<String, DateTime<Utc>> = self
             .snoozes()?
             .into_iter()

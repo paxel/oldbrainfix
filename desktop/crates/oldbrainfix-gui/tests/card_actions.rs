@@ -6,6 +6,10 @@
 //! The same menu offers Remind me… (#344), in Advanced Frog and
 //! Session… for the card alone, to who may set them up (#281).
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};

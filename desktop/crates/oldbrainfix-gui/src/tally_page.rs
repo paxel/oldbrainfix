@@ -569,7 +569,7 @@ impl TallyPage {
                     });
                 }
                 if design::text_button(ui, icons::ADD, t.tally_add_field()).clicked() {
-                    self.next += 1;
+                    self.next = self.next.saturating_add(1);
                     let field = FieldDraft::new(self.next);
                     self.focus = Some(field_id(field.key));
                     self.fields.push(field);

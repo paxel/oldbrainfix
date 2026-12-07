@@ -914,7 +914,7 @@ fn line_place(store: &Store, line: &str) -> oldbrainfix_core::Result<Option<usiz
     Ok(Checklists::new(store)
         .by_note(&note)?
         .and_then(|list| list.lines.iter().position(|l| l.id == line))
-        .map(|i| i + 1))
+        .map(|i| i.saturating_add(1)))
 }
 
 /// One changed part `part` of the field `id` of the Tally of `note` in

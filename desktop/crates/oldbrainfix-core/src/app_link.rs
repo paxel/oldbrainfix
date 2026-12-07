@@ -201,7 +201,7 @@ fn decode(s: &str) -> Option<String> {
         }
         let high = char::from(raw.next()?).to_digit(16)?;
         let low = char::from(raw.next()?).to_digit(16)?;
-        bytes.push(u8::try_from(high * 16 + low).ok()?);
+        bytes.push(u8::try_from(high.saturating_mul(16).saturating_add(low)).ok()?);
     }
     String::from_utf8(bytes).ok()
 }

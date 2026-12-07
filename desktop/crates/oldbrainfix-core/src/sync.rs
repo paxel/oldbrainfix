@@ -274,7 +274,7 @@ impl Store {
         let mut missing = BTreeSet::new();
         for (kind, prefix) in BLOB_KINDS {
             for (entity, field) in self.fields_with_prefix(prefix)? {
-                let hash = &field[prefix.len()..];
+                let hash = field.get(prefix.len()..).unwrap_or_default();
                 if !self.refers_to(&entity, &field)? {
                     continue;
                 }
@@ -306,7 +306,7 @@ impl Store {
         let mut named = Vec::new();
         for (kind, prefix) in BLOB_KINDS {
             for (entity, field) in self.fields_with_prefix(prefix)? {
-                let reference = format!("{kind}/{}", &field[prefix.len()..]);
+                let reference = format!("{kind}/{}", field.get(prefix.len()..).unwrap_or_default());
                 named.push((entity, field, reference));
             }
         }
@@ -349,7 +349,7 @@ impl Store {
         let mut removed: BTreeMap<String, bool> = BTreeMap::new();
         for (kind, prefix) in BLOB_KINDS {
             for (entity, field) in self.fields_with_prefix(prefix)? {
-                let reference = format!("{kind}/{}", &field[prefix.len()..]);
+                let reference = format!("{kind}/{}", field.get(prefix.len()..).unwrap_or_default());
                 if removed.get(&reference) == Some(&false) {
                     continue;
                 }
@@ -527,7 +527,12 @@ impl Store {
             let Some(where_) = UpdateNeeded::from_name(&value) else {
                 continue;
             };
-            out.push((key[UPDATE_PREFIX.len()..].to_string(), where_));
+            out.push((
+                key.get(UPDATE_PREFIX.len()..)
+                    .unwrap_or_default()
+                    .to_string(),
+                where_,
+            ));
             self.set_local_setting(&key, &format!("{value}{UPDATE_SEEN}"))?;
         }
         Ok(out)

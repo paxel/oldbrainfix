@@ -60,10 +60,10 @@ pub fn link_root(file: &Path) -> PathBuf {
 /// hidden folder, and no link to a file or a folder.
 pub fn index(root: &Path) -> Vec<String> {
     let mut found = Vec::new();
-    let mut folders = vec![(root.to_path_buf(), String::new(), 0)];
+    let mut folders = vec![(root.to_path_buf(), String::new(), 0_usize)];
     let mut at = 0;
     while let Some((folder, prefix, depth)) = folders.get(at).cloned() {
-        at += 1;
+        at = at.saturating_add(1);
         let Ok(entries) = std::fs::read_dir(&folder) else {
             continue;
         };
@@ -82,8 +82,8 @@ pub fn index(root: &Path) -> Vec<String> {
             }
             let path = format!("{prefix}{name}");
             if kind.is_dir() {
-                if depth + 1 < MAX_DEPTH {
-                    folders.push((entry.path(), format!("{path}/"), depth + 1));
+                if depth.saturating_add(1) < MAX_DEPTH {
+                    folders.push((entry.path(), format!("{path}/"), depth.saturating_add(1)));
                 }
             } else if kind.is_file() {
                 found.push(path);

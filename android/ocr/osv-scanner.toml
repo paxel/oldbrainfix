@@ -1,7 +1,8 @@
 # OSV-Scanner's exceptions for android/ocr/Cargo.lock, read as those of
-# desktop/osv-scanner.toml are: CI and the release gate list an unmaintained
-# notice without failing, the weekly Security run fails on it, and an
-# entry's date passing makes the weekly run fail again for review.
+# desktop/osv-scanner.toml are, by the OSV gate of paxel/gates: CI and the
+# release gate list an unmaintained notice without failing, the weekly
+# Security run fails on it, and an entry's date passing makes the gate
+# fail again for review.
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2024-0436"

@@ -252,7 +252,11 @@ pub fn pair_code_lines(code: &str) -> Vec<String> {
 /// How many base32 characters a code of `address` + port + PIN +
 /// `fingerprint` bytes takes: five bits per character, rounded up.
 fn pair_code_length(address: usize, fingerprint: usize) -> usize {
-    ((address + 5 + fingerprint) * 8).div_ceil(5)
+    address
+        .saturating_add(5)
+        .saturating_add(fingerprint)
+        .saturating_mul(8)
+        .div_ceil(5)
 }
 
 /// (address bytes, fingerprint bytes) of the version 1 code `length`
@@ -315,7 +319,7 @@ pub fn decode_pair_code(input: &str) -> Option<PairInfo> {
     let cleaned = clean_pair_code(input);
     let bytes = from_base32(&cleaned)?;
     let (address_length, fp_length) = version_1_shape(cleaned.len())?;
-    if bytes.len() < address_length + 5 + fp_length {
+    if bytes.len() < address_length.saturating_add(5).saturating_add(fp_length) {
         return None;
     }
     let (address, rest) = bytes.split_at_checked(address_length)?;
@@ -350,23 +354,23 @@ pub fn decode_pair_code(input: &str) -> Option<PairInfo> {
 fn to_base32(bytes: &[u8]) -> String {
     let mut out = String::new();
     let mut buffer: u32 = 0;
-    let mut bits = 0;
+    let mut bits: usize = 0;
     for &byte in bytes {
         buffer = (buffer << 8) | u32::from(byte);
-        bits += 8;
+        bits = bits.saturating_add(8);
         while bits >= 5 {
             out.push(crate::base32_symbol(
                 ALPHABET,
-                u64::from(buffer >> (bits - 5)),
+                u64::from(buffer >> bits.saturating_sub(5)),
             ));
-            bits -= 5;
+            bits = bits.saturating_sub(5);
         }
-        buffer &= (1 << bits) - 1;
+        buffer &= (1_u32 << bits).saturating_sub(1);
     }
     if bits > 0 {
         out.push(crate::base32_symbol(
             ALPHABET,
-            u64::from(buffer << (5 - bits)),
+            u64::from(buffer << 5_usize.saturating_sub(bits)),
         ));
     }
     out
@@ -375,16 +379,16 @@ fn to_base32(bytes: &[u8]) -> String {
 fn from_base32(s: &str) -> Option<Vec<u8>> {
     let mut out = Vec::new();
     let mut buffer: u32 = 0;
-    let mut bits = 0;
+    let mut bits: usize = 0;
     for c in s.bytes() {
         let value = ALPHABET.iter().position(|a| *a == c)? as u32;
         buffer = (buffer << 5) | value;
-        bits += 5;
+        bits = bits.saturating_add(5);
         if bits >= 8 {
-            out.push(((buffer >> (bits - 8)) & 0xff) as u8);
-            bits -= 8;
+            out.push(((buffer >> bits.saturating_sub(8)) & 0xff) as u8);
+            bits = bits.saturating_sub(8);
         }
-        buffer &= (1 << bits) - 1;
+        buffer &= (1_u32 << bits).saturating_sub(1);
     }
     Some(out)
 }
@@ -797,7 +801,7 @@ struct Failures {
 pub fn new_pin() -> String {
     let mut random = [0u8; 4];
     getrandom::fill(&mut random).ok();
-    let n = u32::from_be_bytes(random) % 900_000 + 100_000;
+    let n = (u32::from_be_bytes(random) % 900_000).saturating_add(100_000);
     n.to_string()
 }
 
@@ -977,8 +981,11 @@ impl Gate {
             return Err(Response::text(403, "locked"));
         }
         if pin != Some(own) {
-            *failures.per_address.entry(from).or_insert(0) += 1;
-            failures.total += 1;
+            {
+                let slot = failures.per_address.entry(from).or_insert(0);
+                *slot = slot.saturating_add(1);
+            }
+            failures.total = failures.total.saturating_add(1);
             if failures.total >= PIN_FAILURES_TOTAL {
                 self.locked.store(true, Ordering::Relaxed);
             }
@@ -1285,11 +1292,11 @@ pub(crate) fn read_chunked<R: BufRead>(
             }
             return Ok(Some(body));
         }
-        if body.len() + size > limit {
+        if body.len().saturating_add(size) > limit {
             return Ok(None);
         }
         let start = body.len();
-        body.resize(start + size, 0);
+        body.resize(start.saturating_add(size), 0);
         let chunk = body
             .get_mut(start..)
             .ok_or_else(|| std::io::Error::other("chunk past the body"))?;
@@ -1896,7 +1903,7 @@ impl Store {
                 self.serve_sync_with(&request.body, name, inviting, pin)?
             }
             ("GET", p) if p.starts_with("/blob/") => {
-                let reference = &p["/blob/".len()..];
+                let reference = p.get("/blob/".len()..).unwrap_or_default();
                 let (kind, hash) = split_blob_ref(reference);
                 let mut areas: Option<std::collections::HashSet<String>> = None;
                 if let Some(invite) = inviting {
@@ -1921,7 +1928,7 @@ impl Store {
                 }
             }
             ("POST", p) if p.starts_with("/blob/") => {
-                let reference = &p["/blob/".len()..];
+                let reference = p.get("/blob/".len()..).unwrap_or_default();
                 let (kind, hash) = split_blob_ref(reference);
                 // Only a blob the log mentions: anything else is storage
                 // filled by whoever holds the PIN.

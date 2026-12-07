@@ -7,6 +7,10 @@
 //! message, an Ogg Opus file as messengers send. The system's dialog and
 //! Whisper itself are device-only.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};

@@ -1,20 +1,57 @@
-# Update pull requests for the git submodule third_party/whisper.cpp (#247),
-# weekly. Dependabot moves a submodule to the newest commit of upstream's
-# default branch, not to a release tag: point it at the release instead
-# (docs/adr/0045) and check the Transcripts before merging. In CI and the
-# release gate, tool/whisper_pin.py fails while the submodule is off the
-# tag third_party/README.md names, and names upstream's latest release.
+# Dependency updates, the standard of paxel/gates (obf-1252): one grouped
+# pull request per ecosystem and week. A release is proposed only after it
+# has been out for 14 days (cooldown), so early fixes are in; security
+# updates are not held back.
 #
-# Update pull requests for the actions the workflows use, weekly. Every
-# third-party action is pinned to a full commit SHA with its version in a
-# comment; Dependabot moves the SHA and the comment together.
+# github-actions: every third-party action is pinned to a full commit SHA
+# with its version in a comment; Dependabot moves the SHA and the comment
+# together, the shared workflows of paxel/gates too.
+#
+# cargo: the desktop's workspace and the phones' OCR library (android/ocr).
+# pub: the app and the Dart core. Both cores stay byte-compatible: an
+# update of a crate or a package that reads or writes the log is checked
+# against the cross-core fixtures before merging.
+#
+# gitsubmodule: third_party/whisper.cpp (#247). Dependabot moves a
+# submodule to the newest commit of upstream's default branch, not to a
+# release tag: point it at the release instead (docs/adr/0045) and check
+# the Transcripts before merging. In CI and the release gate,
+# tool/whisper_pin.py fails while the submodule is off the tag
+# third_party/README.md names, and names upstream's latest release.
 version: 2
 updates:
-  - package-ecosystem: gitsubmodule
+  - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
-  - package-ecosystem: github-actions
+    cooldown:
+      default-days: 14
+    groups:
+      githubactions:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directories:
+      - /desktop
+      - /android/ocr
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      cargo:
+        patterns: ["*"]
+  - package-ecosystem: pub
+    directories:
+      - /
+      - /packages/oldbrainfix_core
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      pub:
+        patterns: ["*"]
+  - package-ecosystem: gitsubmodule
     directory: /
     schedule:
       interval: weekly

@@ -56,20 +56,22 @@ fn convert_cut(bytes: Vec<u8>, cut: Option<Duration>) -> Result<Made, Refusal> {
     let channels = usize::from(rodio::Source::channels(&source).get());
     let rate = rodio::Source::sample_rate(&source).get();
     // Frames kept: up to the cut, else a little past the limit.
-    let keep_ms = cut.map_or(OWN_SOUND_MAX_MS as u64 + 1000, |c| c.as_millis() as u64);
-    let keep = (keep_ms * u64::from(rate) / 1000) as usize;
+    let keep_ms = cut.map_or((OWN_SOUND_MAX_MS as u64).saturating_add(1000), |c| {
+        c.as_millis() as u64
+    });
+    let keep = (keep_ms.saturating_mul(u64::from(rate)) / 1000) as usize;
     let mut mono = Vec::with_capacity(keep.min(rate as usize * 31));
     let mut frames = 0usize;
     let mut sum = 0f32;
     let mut in_frame = 0usize;
     for sample in source {
         sum += sample;
-        in_frame += 1;
+        in_frame = in_frame.saturating_add(1);
         if in_frame == channels {
             if frames < keep {
                 mono.push(sum / channels as f32);
             }
-            frames += 1;
+            frames = frames.saturating_add(1);
             sum = 0.0;
             in_frame = 0;
         }
@@ -83,7 +85,10 @@ fn convert_cut(bytes: Vec<u8>, cut: Option<Duration>) -> Result<Made, Refusal> {
     // The file's length, the encoder's frame before and after included,
     // must stay under the limit; the length told and kept is the sound's
     // own, as the phone counts it.
-    let ms = out as u64 * 1000 / u64::from(aac::RATE);
+    let ms = (out as u64)
+        .saturating_mul(1000)
+        .checked_div(u64::from(aac::RATE))
+        .unwrap_or_default();
     if aac::duration_ms(out) >= OWN_SOUND_MAX_MS as u64 {
         return Err(Refusal::TooLong { ms });
     }
@@ -102,7 +107,9 @@ fn resampled_len(frames: usize, rate: u32) -> usize {
     if rate == 0 {
         return 0;
     }
-    ((frames as u64 * u64::from(aac::RATE)).div_ceil(u64::from(rate))) as usize
+    ((frames as u64)
+        .saturating_mul(u64::from(aac::RATE))
+        .div_ceil(u64::from(rate))) as usize
 }
 
 /// `samples` at `rate`, linearly resampled to [`aac::RATE`].
@@ -111,12 +118,12 @@ fn resample(samples: &[f32], rate: u32) -> Vec<f32> {
         return samples.to_vec();
     }
     let step = f64::from(rate) / f64::from(aac::RATE);
-    let last = samples.len() - 1;
+    let last = samples.len().saturating_sub(1);
     (0..resampled_len(samples.len(), rate))
         .map(|i| {
             let at = i as f64 * step;
             let low = (at.floor() as usize).min(last);
-            let high = (low + 1).min(last);
+            let high = low.saturating_add(1).min(last);
             let part = (at - low as f64) as f32;
             let (a, b) = (
                 samples.get(low).copied().unwrap_or(0.0),

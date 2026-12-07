@@ -625,12 +625,12 @@ fn parse_from(
     let mut i = from;
     while let Some(&(start, end)) = lines.get(i) {
         if let Some(code) = code_at(text, lines, i) {
-            i = code.last_line + 1;
+            i = code.last_line.saturating_add(1);
             blocks.extend(code_blocks(text, code, lines));
             continue;
         }
         if let Some(table) = table::table_at(text, lines, i) {
-            i = table.last_line + 1;
+            i = table.last_line.saturating_add(1);
             blocks.extend(table::blocks(table, lines));
             continue;
         }
@@ -649,7 +649,7 @@ fn parse_from(
                 code: None,
                 image: Some(Arc::new(image)),
             });
-            i += 1;
+            i = i.saturating_add(1);
             continue;
         }
         let (kind, width, written, content) = block(text, start, end);
@@ -659,7 +659,7 @@ fn parse_from(
             if blocks.last().is_some_and(|b| !b.kind.listed()) {
                 widths.clear();
             }
-            while widths.last().is_some_and(|&w| width < w + 2) {
+            while widths.last().is_some_and(|&w| width < w.saturating_add(2)) {
                 widths.pop();
             }
             level = widths.len().min(2);
@@ -695,7 +695,7 @@ fn parse_from(
             code: None,
             image: None,
         });
-        i += 1;
+        i = i.saturating_add(1);
     }
     blocks
 }
@@ -736,8 +736,8 @@ fn restart(text: &str, before: &str, read: &[Block]) -> usize {
     // The last line that starts within what is the same, its line break
     // above too, and below a blank line.
     let mut from = read.partition_point(|b| b.start <= same).saturating_sub(1);
-    while from > 0 && !read.get(from - 1).is_some_and(blank) {
-        from -= 1;
+    while from > 0 && !read.get(from.saturating_sub(1)).is_some_and(blank) {
+        from = from.saturating_sub(1);
     }
     from
 }
@@ -957,7 +957,7 @@ pub fn html_part(text: &str, (from, to): (usize, usize)) -> String {
                         html.out.push_str("\">");
                     }
                 }
-                for line in code.first_line + 1..=code.last_line {
+                for line in code.first_line.saturating_add(1)..=code.last_line {
                     if code.is_fence(line) {
                         continue;
                     }
@@ -1023,8 +1023,10 @@ pub fn html_part(text: &str, (from, to): (usize, usize)) -> String {
                 }
                 // One level further in only inside an item.
                 let level = block.level.min(html.lists.len());
-                html.close_lists(level + 1);
-                if html.lists.len() == level + 1 && html.lists.get(level) == Some(&block.kind) {
+                html.close_lists(level.saturating_add(1));
+                if html.lists.len() == level.saturating_add(1)
+                    && html.lists.get(level) == Some(&block.kind)
+                {
                     html.out.push_str("</li><li>");
                 } else {
                     html.close_lists(level);
@@ -1281,7 +1283,7 @@ pub fn escape(text: &str) -> String {
             BlockKind::Numbered => text
                 .get(block.start..)
                 .and_then(|rest| rest.find('.'))
-                .map(|i| block.start + i),
+                .map(|i| block.start.saturating_add(i)),
             _ => Some(skip_blank(bytes, block.start, block.end)),
         };
         let mut from = block.start;
@@ -1407,9 +1409,9 @@ fn addresses(text: &str, (from, to): (usize, usize), found: &mut Vec<(usize, usi
                 .is_some_and(|s| s.eq_ignore_ascii_case(scheme))
         };
         let after = if lower("https://") {
-            Some(i + 8)
+            Some(i.saturating_add(8))
         } else if lower("http://") {
-            Some(i + 7)
+            Some(i.saturating_add(7))
         } else {
             None
         };
@@ -1425,7 +1427,7 @@ fn addresses(text: &str, (from, to): (usize, usize), found: &mut Vec<(usize, usi
                     })
         });
         let Some(after) = starts else {
-            i += rest.chars().next().map_or(1, char::len_utf8);
+            i = i.saturating_add(rest.chars().next().map_or(1, char::len_utf8));
             continue;
         };
         let mut end = text
@@ -1433,13 +1435,13 @@ fn addresses(text: &str, (from, to): (usize, usize), found: &mut Vec<(usize, usi
             .unwrap_or_default()
             .char_indices()
             .find(|&(_, c)| c == '<' || c == '>' || c.is_whitespace())
-            .map_or(to, |(k, _)| after + k);
+            .map_or(to, |(k, _)| after.saturating_add(k));
         loop {
             let link = bytes.get(i..end).unwrap_or_default();
             let count = |c: u8| link.iter().filter(|&&b| b == c).count();
             match link.last() {
-                Some(b'.' | b',' | b':' | b';' | b'!' | b'?') => end -= 1,
-                Some(b')') if count(b')') > count(b'(') => end -= 1,
+                Some(b'.' | b',' | b':' | b';' | b'!' | b'?') => end = end.saturating_sub(1),
+                Some(b')') if count(b')') > count(b'(') => end = end.saturating_sub(1),
                 _ => break,
             }
         }
@@ -1522,9 +1524,13 @@ pub fn word_at(text: &str, offset: usize) -> (usize, usize) {
     let mut end = at;
     loop {
         match after(end) {
-            Some(c) if word(c) => end += c.len_utf8(),
-            Some(c) if joiner(c) && word_before(end) && word_after(end + c.len_utf8()) => {
-                end += c.len_utf8();
+            Some(c) if word(c) => end = end.saturating_add(c.len_utf8()),
+            Some(c)
+                if joiner(c)
+                    && word_before(end)
+                    && word_after(end.saturating_add(c.len_utf8())) =>
+            {
+                end = end.saturating_add(c.len_utf8());
             }
             _ => break,
         }
@@ -1532,9 +1538,13 @@ pub fn word_at(text: &str, offset: usize) -> (usize, usize) {
     let mut start = at;
     loop {
         match before(start) {
-            Some(c) if word(c) => start -= c.len_utf8(),
-            Some(c) if joiner(c) && word_after(start) && word_before(start - c.len_utf8()) => {
-                start -= c.len_utf8();
+            Some(c) if word(c) => start = start.saturating_sub(c.len_utf8()),
+            Some(c)
+                if joiner(c)
+                    && word_after(start)
+                    && word_before(start.saturating_sub(c.len_utf8())) =>
+            {
+                start = start.saturating_sub(c.len_utf8());
             }
             _ => break,
         }
@@ -1543,10 +1553,12 @@ pub fn word_at(text: &str, offset: usize) -> (usize, usize) {
         return (at, at);
     }
     if start > 0
-        && text.as_bytes().get(start - 1) == Some(&b'#')
-        && text_tags::find(text).iter().any(|t| t.start == start - 1)
+        && text.as_bytes().get(start.saturating_sub(1)) == Some(&b'#')
+        && text_tags::find(text)
+            .iter()
+            .any(|t| t.start == start.saturating_sub(1))
     {
-        start -= 1;
+        start = start.saturating_sub(1);
     }
     (start, end)
 }
@@ -1605,8 +1617,8 @@ pub fn toggle(text: &str, start: usize, end: usize, kind: SpanKind) -> Result<Ch
                     slice(text, 0, s),
                     slice(text, s, text.len())
                 ),
-                start: s + open.len(),
-                end: s + open.len(),
+                start: s.saturating_add(open.len()),
+                end: s.saturating_add(open.len()),
             });
         }
         return Ok(apply(text, wrap(text, from, to, kind), s, e));
@@ -1678,7 +1690,7 @@ pub fn link_labelled(
         }
         let edit = Edit {
             at: inside.content_end,
-            remove: inside.end - inside.content_end,
+            remove: inside.end.saturating_sub(inside.content_end),
             insert: format!("]({destination})"),
             after: false,
         };
@@ -1701,8 +1713,8 @@ pub fn link_labelled(
                 slice(text, 0, s),
                 slice(text, s, text.len())
             ),
-            start: s + 1,
-            end: s + 1 + label.len(),
+            start: s.saturating_add(1),
+            end: s.saturating_add(1).saturating_add(label.len()),
         };
     }
     let edits = vec![
@@ -1812,8 +1824,8 @@ pub fn highlight(text: &str, start: usize, end: usize, highlight: Option<Highlig
             let mark = format!("===={}", highlight_mark(on));
             return Change {
                 text: format!("{}{mark}{}", slice(text, 0, s), slice(text, s, text.len())),
-                start: s + 2,
-                end: s + 2,
+                start: s.saturating_add(2),
+                end: s.saturating_add(2),
             };
         }
         return apply(text, highlighted_piece(block, from, to, highlight), s, e);
@@ -1916,8 +1928,8 @@ fn rehighlighted(span: &Span, highlight: Option<Highlight>) -> Vec<Edit> {
     };
     // The closing `==` is two bytes.
     vec![Edit {
-        at: span.content_end + 2,
-        remove: span.end - span.content_end - 2,
+        at: span.content_end.saturating_add(2),
+        remove: span.end.saturating_sub(span.content_end).saturating_sub(2),
         insert: highlight_mark(on),
         after: true,
     }]
@@ -2007,8 +2019,8 @@ fn styled_change(text: &str, start: usize, end: usize, styling: Styling) -> Chan
             let mark = format!("[]{}", attributes(styling.onto(None)));
             return Change {
                 text: format!("{}{mark}{}", slice(text, 0, s), slice(text, s, text.len())),
-                start: s + 1,
-                end: s + 1,
+                start: s.saturating_add(1),
+                end: s.saturating_add(1),
             };
         }
         return apply(text, styled_piece(block, from, to, styling), s, e);
@@ -2095,8 +2107,8 @@ fn restyled(span: &Span, style: Style) -> Vec<Edit> {
     }
     // The `]` is one byte.
     vec![Edit {
-        at: span.content_end + 1,
-        remove: span.end - span.content_end - 1,
+        at: span.content_end.saturating_add(1),
+        remove: span.end.saturating_sub(span.content_end).saturating_sub(1),
         insert: attributes(style),
         after: true,
     }]
@@ -2172,13 +2184,13 @@ pub fn toggle_line(text: &str, start: usize, end: usize, kind: BlockKind) -> Cha
                 let mut n = 1;
                 if let Some(counter) = next.get_mut(level) {
                     n = *counter;
-                    *counter += 1;
+                    *counter = (*counter).saturating_add(1);
                 }
                 format!("{lead}{n}. ")
             }
         };
         // The levels further in count anew under it.
-        for counter in next.iter_mut().skip(level + 1) {
+        for counter in next.iter_mut().skip(level.saturating_add(1)) {
             *counter = 1;
         }
         if target == BlockKind::Paragraph && b.kind == BlockKind::Paragraph {
@@ -2194,7 +2206,7 @@ pub fn toggle_line(text: &str, start: usize, end: usize, kind: BlockKind) -> Cha
         }
         edits.push(Edit {
             at: b.start,
-            remove: mark_end - b.start,
+            remove: mark_end.saturating_sub(b.start),
             insert: prefix,
             after: true,
         });
@@ -2258,7 +2270,7 @@ pub fn indent(text: &str, start: usize, end: usize, out: bool) -> Change {
         }
         edits.push(Edit {
             at: b.start,
-            remove: lead_end - b.start,
+            remove: lead_end.saturating_sub(b.start),
             insert: lead,
             after: true,
         });
@@ -2276,19 +2288,20 @@ pub fn indent(text: &str, start: usize, end: usize, out: bool) -> Change {
             continue;
         }
         let digits = skip_blank(bytes, b.start, b.end);
-        let dot = digits
-            + bytes
+        let dot = digits.saturating_add(
+            bytes
                 .get(digits..b.end)
                 .unwrap_or_default()
                 .iter()
                 .take_while(|c| c.is_ascii_digit())
-                .count();
+                .count(),
+        );
         if slice(&moved.text, digits, dot) == "1" {
             continue;
         }
         numbers.push(Edit {
             at: digits,
-            remove: dot - digits,
+            remove: dot.saturating_sub(digits),
             insert: "1".into(),
             after: true,
         });
@@ -2330,15 +2343,15 @@ fn under(text: &str, item: &Block) -> String {
     let bytes = text.as_bytes();
     let from = skip_blank(bytes, item.start, item.end);
     let mut out = String::new();
-    let mut width = 0;
+    let mut width: usize = 0;
     for &c in bytes.get(from..item.content_start).unwrap_or_default() {
         let tab = c == b'\t';
         out.push(if tab { '\t' } else { ' ' });
-        width += if tab { 4 } else { 1 };
+        width = width.saturating_add(if tab { 4 } else { 1 });
     }
     while width < 2 {
         out.push(' ');
-        width += 1;
+        width = width.saturating_add(1);
     }
     out
 }
@@ -2380,14 +2393,18 @@ pub fn code_block(text: &str, start: usize, end: usize) -> Change {
     };
     let (from, to) = (top.start, bottom.end);
     let br = table::first_break(text);
-    let (mut longest, mut run) = (0, 0);
+    let (mut longest, mut run) = (0_usize, 0_usize);
     for c in slice(text, from, to).bytes() {
-        run = if c == b'`' { run + 1 } else { 0 };
+        run = if c == b'`' { run.saturating_add(1) } else { 0 };
         longest = longest.max(run);
     }
-    let fence = "`".repeat(if longest < 3 { 3 } else { longest + 1 });
+    let fence = "`".repeat(if longest < 3 {
+        3
+    } else {
+        longest.saturating_add(1)
+    });
     if from == to {
-        let cursor = from + fence.len() + br.len();
+        let cursor = from.saturating_add(fence.len()).saturating_add(br.len());
         return Change {
             text: format!(
                 "{}{fence}{br}{br}{fence}{}",
@@ -2424,14 +2441,14 @@ fn unfence(text: &str, blocks: &[Block], code: &CodeBlock, s: usize, e: usize) -
         code.last_line
     };
     let content = blocks
-        .get(code.first_line + 1)
+        .get(code.first_line.saturating_add(1))
         .zip(blocks.get(last))
         .filter(|_| last > code.first_line)
         .map(|(a, b)| (a.start, b.end));
     let Some((content_start, content_end)) = content else {
         let edit = Edit {
             at: code.start,
-            remove: code.end - code.start,
+            remove: code.end.saturating_sub(code.start),
             insert: String::new(),
             after: false,
         };
@@ -2439,14 +2456,14 @@ fn unfence(text: &str, blocks: &[Block], code: &CodeBlock, s: usize, e: usize) -
     };
     let mut edits = vec![Edit {
         at: code.start,
-        remove: content_start - code.start,
+        remove: content_start.saturating_sub(code.start),
         insert: String::new(),
         after: true,
     }];
     if code.end > content_end {
         edits.push(Edit {
             at: content_end,
-            remove: code.end - content_end,
+            remove: code.end.saturating_sub(content_end),
             insert: String::new(),
             after: false,
         });
@@ -2474,14 +2491,17 @@ pub fn shortcut_at(text: &str, cursor: usize) -> bool {
         let mark = code.fence.as_bytes().first().copied();
         let mut end = skip_blank(bytes, block.start, block.end);
         while end < block.end && bytes.get(end).copied() == mark {
-            end += 1;
+            end = end.saturating_add(1);
         }
         return at == end;
     }
     if block.kind != BlockKind::Paragraph
         && at == block.content_start
         && at > block.start
-        && text.as_bytes().get(at - 1).is_some_and(|&c| blank(c))
+        && text
+            .as_bytes()
+            .get(at.saturating_sub(1))
+            .is_some_and(|&c| blank(c))
     {
         return true;
     }
@@ -2529,10 +2549,10 @@ pub fn task_boxes(text: &str, start: usize, end: usize) -> Change {
 /// `None` when it is none.
 fn task_mark(text: &str, block: &Block) -> Option<&'static str> {
     let at = block.content_start;
-    if !block.kind.listed() || at + 4 > block.end {
+    if !block.kind.listed() || at.saturating_add(4) > block.end {
         return None;
     }
-    match text.as_bytes().get(at..at + 4)? {
+    match text.as_bytes().get(at..at.saturating_add(4))? {
         [b'[', b' ', b']', b' '] => Some("☐"),
         [b'[', b'x' | b'X', b']', b' '] => Some("✅"),
         _ => None,
@@ -2563,18 +2583,21 @@ pub fn task_lists(text: &str) -> String {
     };
     for b in parse(text) {
         let at = b.content_start;
-        if !b.kind.listed() || at + 4 > b.end || bytes.get(at + 3) != Some(&b' ') {
+        if !b.kind.listed()
+            || at.saturating_add(4) > b.end
+            || bytes.get(at.saturating_add(3)) != Some(&b' ')
+        {
             continue;
         }
-        match slice(text, at, at + 3) {
+        match slice(text, at, at.saturating_add(3)) {
             "☐" => edits.push(mark(at, "[ ]")),
             "✅" => edits.push(mark(at, "[x]")),
             "❌" => {
                 edits.push(mark(at, "[x]"));
-                let from = skip_blank(bytes, at + 4, b.end);
+                let from = skip_blank(bytes, at.saturating_add(4), b.end);
                 let mut to = b.end;
-                while to > from && bytes.get(to - 1).is_some_and(|&c| blank(c)) {
-                    to -= 1;
+                while to > from && bytes.get(to.saturating_sub(1)).is_some_and(|&c| blank(c)) {
+                    to = to.saturating_sub(1);
                 }
                 let struck = b
                     .spans
@@ -2622,12 +2645,12 @@ pub fn enter(text: &str, start: usize, end: usize) -> Option<Change> {
         .get(..s)?
         .iter()
         .rposition(breaks)
-        .map_or(0, |at| at + 1);
+        .map_or(0, |at| at.saturating_add(1));
     let line_end = bytes
         .get(s..)?
         .iter()
         .position(breaks)
-        .map_or(text.len(), |at| s + at);
+        .map_or(text.len(), |at| s.saturating_add(at));
     if e > line_end {
         return None;
     }
@@ -2671,16 +2694,17 @@ pub fn enter(text: &str, start: usize, end: usize) -> Option<Change> {
     let mut mark = slice(text, line_start, content).to_string();
     if kind == BlockKind::Numbered {
         let shown = if quoted { written } else { line.number };
-        let next = shown + 1;
+        let next = shown.saturating_add(1);
         if next > 999_999_999 {
             return None;
         }
-        let digits = indent
-            + bytes
+        let digits = indent.saturating_add(
+            bytes
                 .get(indent..line_end)?
                 .iter()
                 .take_while(|c| c.is_ascii_digit())
-                .count();
+                .count(),
+        );
         mark = format!(
             "{}{next}{}",
             slice(text, line_start, indent),
@@ -2694,7 +2718,7 @@ pub fn enter(text: &str, start: usize, end: usize) -> Option<Change> {
     let put = format!("{}{mark}", table::first_break(text));
     let rest = skip_blank(bytes, e, line_end);
     let out = format!("{}{put}{}", text.get(..s)?, text.get(rest..)?);
-    let cursor = s + put.len();
+    let cursor = s.saturating_add(put.len());
     Some(Change {
         text: out,
         start: cursor,
@@ -2720,12 +2744,12 @@ pub fn unlist(text: &str, at: usize) -> Option<Change> {
         .get(..a)?
         .iter()
         .rposition(breaks)
-        .map_or(0, |at| at + 1);
+        .map_or(0, |at| at.saturating_add(1));
     let line_end = bytes
         .get(a..)?
         .iter()
         .position(breaks)
-        .map_or(text.len(), |at| a + at);
+        .map_or(text.len(), |at| a.saturating_add(at));
     let mut from = line_start;
     let mut read = block(text, from, line_end);
     let quoted = read.0 == BlockKind::Quote;
@@ -2768,7 +2792,7 @@ fn unchanged(text: &str, s: usize, e: usize) -> Change {
 fn floor(text: &str, offset: usize) -> usize {
     let mut at = offset.min(text.len());
     while !text.is_char_boundary(at) {
-        at -= 1;
+        at = at.saturating_sub(1);
     }
     at
 }
@@ -2785,23 +2809,23 @@ fn ordered(text: &str, start: usize, end: usize) -> (usize, usize) {
 pub fn line_at(text: &str, offset: usize) -> usize {
     let bytes = text.as_bytes();
     let stop = offset.min(bytes.len());
-    let mut line = 0;
+    let mut line: usize = 0;
     let mut i = 0;
     while i < stop {
         let Some(&byte) = bytes.get(i) else {
             break;
         };
         match byte {
-            b'\r' if bytes.get(i + 1) == Some(&b'\n') => {
-                if i + 1 < stop {
-                    line += 1;
+            b'\r' if bytes.get(i.saturating_add(1)) == Some(&b'\n') => {
+                if i.saturating_add(1) < stop {
+                    line = line.saturating_add(1);
                 }
-                i += 1;
+                i = i.saturating_add(1);
             }
-            b'\n' | b'\r' => line += 1,
+            b'\n' | b'\r' => line = line.saturating_add(1),
             _ => {}
         }
-        i += 1;
+        i = i.saturating_add(1);
     }
     line
 }
@@ -2814,12 +2838,12 @@ fn lines(text: &str) -> Vec<(usize, usize)> {
     let (mut start, mut i) = (0, 0);
     while let Some(&c) = bytes.get(i) {
         if c != b'\n' && c != b'\r' {
-            i += 1;
+            i = i.saturating_add(1);
             continue;
         }
         lines.push((start, i));
-        let pair = c == b'\r' && bytes.get(i + 1) == Some(&b'\n');
-        i += if pair { 2 } else { 1 };
+        let pair = c == b'\r' && bytes.get(i.saturating_add(1)) == Some(&b'\n');
+        i = i.saturating_add(if pair { 2 } else { 1 });
         start = i;
     }
     lines.push((start, bytes.len()));
@@ -2832,7 +2856,7 @@ fn blank(c: u8) -> bool {
 
 fn skip_blank(bytes: &[u8], mut at: usize, end: usize) -> usize {
     while at < end && bytes.get(at).is_some_and(|&c| blank(c)) {
-        at += 1;
+        at = at.saturating_add(1);
     }
     at
 }
@@ -2844,10 +2868,10 @@ fn skip_blank(bytes: &[u8], mut at: usize, end: usize) -> usize {
 fn fence_at(text: &str, start: usize, end: usize) -> Option<(&str, usize)> {
     let bytes = text.as_bytes();
     let mut at = start;
-    while at < end && at - start < 4 && bytes.get(at) == Some(&b' ') {
-        at += 1;
+    while at < end && at.saturating_sub(start) < 4 && bytes.get(at) == Some(&b' ') {
+        at = at.saturating_add(1);
     }
-    if at - start > 3 || at >= end {
+    if at.saturating_sub(start) > 3 || at >= end {
         return None;
     }
     let c = *bytes.get(at)?;
@@ -2856,9 +2880,9 @@ fn fence_at(text: &str, start: usize, end: usize) -> Option<(&str, usize)> {
     }
     let mut to = at;
     while to < end && bytes.get(to) == Some(&c) {
-        to += 1;
+        to = to.saturating_add(1);
     }
-    if to - at < 3 || (c == b'`' && slice(text, to, end).contains('`')) {
+    if to.saturating_sub(at) < 3 || (c == b'`' && slice(text, to, end).contains('`')) {
         return None;
     }
     Some((slice(text, at, to), to))
@@ -2878,7 +2902,7 @@ fn code_at(text: &str, lines: &[(usize, usize)], first: usize) -> Option<CodeBlo
                 && skip_blank(bytes, to, e) == e
         })
     };
-    let close = (first + 1..lines.len()).find(|&i| lines.get(i).is_some_and(closes));
+    let close = (first.saturating_add(1)..lines.len()).find(|&i| lines.get(i).is_some_and(closes));
     let last = close.unwrap_or(lines.len().saturating_sub(1));
     Some(CodeBlock {
         start,
@@ -2930,51 +2954,63 @@ fn block(text: &str, start: usize, end: usize) -> (BlockKind, usize, u64, usize)
     let bytes = text.as_bytes();
     let byte = |i: usize| bytes.get(i).copied().unwrap_or(0);
     let mut at = start;
-    let mut width = 0;
+    let mut width: usize = 0;
     while at < end && blank(byte(at)) {
-        width += if byte(at) == b'\t' { 4 } else { 1 };
-        at += 1;
+        width = width.saturating_add(if byte(at) == b'\t' { 4 } else { 1 });
+        at = at.saturating_add(1);
     }
     let ends_mark = |i: usize| i == end || blank(byte(i));
     if at < end && width <= 3 {
         let c = byte(at);
         if c == b'#' {
             let mut hashes = 1;
-            while at + hashes < end && byte(at + hashes) == b'#' {
-                hashes += 1;
+            while at.saturating_add(hashes) < end && byte(at.saturating_add(hashes)) == b'#' {
+                hashes = hashes.saturating_add(1);
             }
-            if hashes <= 2 && ends_mark(at + hashes) {
+            if hashes <= 2 && ends_mark(at.saturating_add(hashes)) {
                 let kind = if hashes == 1 {
                     BlockKind::Heading1
                 } else {
                     BlockKind::Heading2
                 };
-                return (kind, 0, 0, skip_blank(bytes, at + hashes, end));
+                return (
+                    kind,
+                    0,
+                    0,
+                    skip_blank(bytes, at.saturating_add(hashes), end),
+                );
             }
         }
         if c == b'>' {
-            let content = if at + 1 < end && blank(byte(at + 1)) {
-                at + 2
+            let content = if at.saturating_add(1) < end && blank(byte(at.saturating_add(1))) {
+                at.saturating_add(2)
             } else {
-                at + 1
+                at.saturating_add(1)
             };
             return (BlockKind::Quote, 0, 0, content);
         }
     }
-    if at < end && matches!(byte(at), b'-' | b'*' | b'+') && ends_mark(at + 1) {
-        return (BlockKind::Bullet, width, 0, skip_blank(bytes, at + 1, end));
+    if at < end && matches!(byte(at), b'-' | b'*' | b'+') && ends_mark(at.saturating_add(1)) {
+        return (
+            BlockKind::Bullet,
+            width,
+            0,
+            skip_blank(bytes, at.saturating_add(1), end),
+        );
     }
     let mut digits = 0;
-    while at + digits < end && byte(at + digits).is_ascii_digit() {
-        digits += 1;
+    while at.saturating_add(digits) < end && byte(at.saturating_add(digits)).is_ascii_digit() {
+        digits = digits.saturating_add(1);
     }
     if (1..=9).contains(&digits)
-        && at + digits < end
-        && byte(at + digits) == b'.'
-        && ends_mark(at + digits + 1)
+        && at.saturating_add(digits) < end
+        && byte(at.saturating_add(digits)) == b'.'
+        && ends_mark(at.saturating_add(digits).saturating_add(1))
     {
-        let number = slice(text, at, at + digits).parse().unwrap_or(0);
-        let content = skip_blank(bytes, at + digits + 1, end);
+        let number = slice(text, at, at.saturating_add(digits))
+            .parse()
+            .unwrap_or(0);
+        let content = skip_blank(bytes, at.saturating_add(digits).saturating_add(1), end);
         return (BlockKind::Numbered, width, number, content);
     }
     (BlockKind::Paragraph, 0, 0, start)
@@ -2988,7 +3024,7 @@ fn number_after(blocks: &[Block], line: usize, level: usize) -> u64 {
             continue;
         }
         if b.kind == BlockKind::Numbered && b.level == level {
-            return b.number + 1;
+            return b.number.saturating_add(1);
         }
         return 0;
     }
@@ -3012,15 +3048,16 @@ fn needs_escape(text: &str, i: usize, start: usize, end: usize) -> bool {
     let bytes = text.as_bytes();
     let byte = |j: usize| bytes.get(j).copied().unwrap_or(0);
     match byte(i) {
-        b'\\' => i + 1 < end && byte(i + 1).is_ascii_punctuation(),
+        b'\\' => i.saturating_add(1) < end && byte(i.saturating_add(1)).is_ascii_punctuation(),
         b'*' | b'`' | b'[' | b'|' => true,
         c @ (b'~' | b'+' | b'=') => {
-            (i > start && byte(i - 1) == c) || (i + 1 < end && byte(i + 1) == c)
+            (i > start && byte(i.saturating_sub(1)) == c)
+                || (i.saturating_add(1) < end && byte(i.saturating_add(1)) == c)
         }
         b'_' => {
             let plain = |c: Option<char>| c.is_some_and(|c| !white(c) && !punct(c));
             let before = slice(text, start, i).chars().next_back();
-            let after = slice(text, i + 1, end).chars().next();
+            let after = slice(text, i.saturating_add(1), end).chars().next();
             !(plain(before) && plain(after))
         }
         _ => false,
@@ -3039,8 +3076,8 @@ fn joiner(c: char) -> bool {
 fn trimmed(text: &str, start: usize, end: usize) -> (usize, usize) {
     let part = slice(text, start, end);
     let inner = part.trim_start_matches(white);
-    let s = start + (part.len() - inner.len());
-    let e = s + inner.trim_end_matches(white).len();
+    let s = start.saturating_add(part.len().saturating_sub(inner.len()));
+    let e = s.saturating_add(inner.trim_end_matches(white).len());
     (s, e)
 }
 
@@ -3049,7 +3086,7 @@ fn touched(text: &str, blocks: &[Block], s: usize, e: usize) -> (usize, usize) {
     let first = line_at(text, s);
     let mut last = line_at(text, e);
     if last > first && blocks.get(last).is_some_and(|b| e == b.start) {
-        last -= 1;
+        last = last.saturating_sub(1);
     }
     (first, last)
 }
@@ -3099,12 +3136,12 @@ fn span_marks(kind: SpanKind, content: &str) -> (String, String) {
         SpanKind::Underline => ("++".into(), "++".into()),
         SpanKind::Covered => ("||".into(), "||".into()),
         SpanKind::Code => {
-            let (mut longest, mut run) = (0, 0);
+            let (mut longest, mut run) = (0_usize, 0_usize);
             for c in content.bytes() {
-                run = if c == b'`' { run + 1 } else { 0 };
+                run = if c == b'`' { run.saturating_add(1) } else { 0 };
                 longest = longest.max(run);
             }
-            let ticks = "`".repeat(longest + 1);
+            let ticks = "`".repeat(longest.saturating_add(1));
             let pad = if content.starts_with('`') || content.ends_with('`') {
                 " "
             } else {
@@ -3147,13 +3184,13 @@ fn unwrap_span(span: &Span) -> Vec<Edit> {
     vec![
         Edit {
             at: span.start,
-            remove: span.content_start - span.start,
+            remove: span.content_start.saturating_sub(span.start),
             insert: String::new(),
             after: false,
         },
         Edit {
             at: span.content_end,
-            remove: span.end - span.content_end,
+            remove: span.end.saturating_sub(span.content_end),
             insert: String::new(),
             after: false,
         },
@@ -3169,7 +3206,7 @@ fn apply(text: &str, mut edits: Vec<Edit>, s: usize, e: usize) -> Change {
     for edit in &edits {
         out.push_str(slice(text, at, edit.at));
         out.push_str(&edit.insert);
-        at = edit.at + edit.remove;
+        at = edit.at.saturating_add(edit.remove);
     }
     out.push_str(slice(text, at, text.len()));
     let moved = |p: usize| {
@@ -3178,14 +3215,16 @@ fn apply(text: &str, mut edits: Vec<Edit>, s: usize, e: usize) -> Change {
             if p < edit.at {
                 break;
             }
-            if p > edit.at + edit.remove {
-                shift += edit.insert.len() as isize - edit.remove as isize;
+            if p > edit.at.saturating_add(edit.remove) {
+                shift = shift.saturating_add(
+                    (edit.insert.len() as isize).saturating_sub(edit.remove as isize),
+                );
                 continue;
             }
             let inside = if edit.after { edit.insert.len() } else { 0 };
-            return (edit.at as isize + shift) as usize + inside;
+            return ((edit.at as isize).saturating_add(shift) as usize).saturating_add(inside);
         }
-        (p as isize + shift) as usize
+        (p as isize).saturating_add(shift) as usize
     };
     Change {
         start: moved(s),
@@ -3235,7 +3274,7 @@ struct Delim {
 
 impl Delim {
     fn count(&self) -> usize {
-        self.end - self.start
+        self.end.saturating_sub(self.start)
     }
 }
 
@@ -3261,7 +3300,9 @@ impl Inline<'_> {
     }
 
     fn escaped(&self, p: usize) -> bool {
-        self.byte(p) == b'\\' && p + 1 < self.to && self.byte(p + 1).is_ascii_punctuation()
+        self.byte(p) == b'\\'
+            && p.saturating_add(1) < self.to
+            && self.byte(p.saturating_add(1)).is_ascii_punctuation()
     }
 
     fn parse(&self) -> Vec<Span> {
@@ -3284,33 +3325,33 @@ impl Inline<'_> {
                 items.push(Item::Span(Span {
                     kind: SpanKind::Text,
                     start: p,
-                    end: p + 2,
-                    content_start: p + 1,
-                    content_end: p + 2,
-                    text: slice(self.text, p + 1, p + 2).to_string(),
+                    end: p.saturating_add(2),
+                    content_start: p.saturating_add(1),
+                    content_end: p.saturating_add(2),
+                    text: slice(self.text, p.saturating_add(1), p.saturating_add(2)).to_string(),
                     url: String::new(),
                     colour: None,
                     size: None,
                     highlight: None,
                     children: Vec::new(),
                 }));
-                p += 2;
+                p = p.saturating_add(2);
                 continue;
             }
             if c == b'`' {
                 let n = self.run(p);
-                if let Some(close) = self.closing(p + n, n) {
+                if let Some(close) = self.closing(p.saturating_add(n), n) {
                     flush(&mut items, &mut literal, p);
                     items.push(Item::Span(self.code(p, n, close)));
-                    p = close + n;
+                    p = close.saturating_add(n);
                 } else {
                     literal.get_or_insert(p);
-                    p += n;
+                    p = p.saturating_add(n);
                 }
                 continue;
             }
             if c == b'['
-                && bang.is_none_or(|b| b + 1 != p)
+                && bang.is_none_or(|b| b.saturating_add(1) != p)
                 && let Some(span) = self.bracket(p)
             {
                 flush(&mut items, &mut literal, p);
@@ -3324,18 +3365,18 @@ impl Inline<'_> {
                 let n = self.run(p);
                 if !matches!(c, b'~' | b'+' | b'=' | b'|') || n == 2 {
                     flush(&mut items, &mut literal, p);
-                    items.push(Item::Delim(self.delim(c, p, p + n)));
+                    items.push(Item::Delim(self.delim(c, p, p.saturating_add(n))));
                 } else {
                     literal.get_or_insert(p);
                 }
-                p += n;
+                p = p.saturating_add(n);
                 continue;
             }
             if c == b'!' {
                 bang = Some(p);
             }
             literal.get_or_insert(p);
-            p += 1;
+            p = p.saturating_add(1);
         }
         flush(&mut items, &mut literal, self.to);
         emphasis(self.text, &mut items);
@@ -3350,9 +3391,9 @@ impl Inline<'_> {
         let c = self.byte(p);
         let mut q = p;
         while q < self.to && self.byte(q) == c {
-            q += 1;
+            q = q.saturating_add(1);
         }
-        q - p
+        q.saturating_sub(p)
     }
 
     /// Where the next run of exactly `n` backticks from `p` on starts.
@@ -3360,21 +3401,21 @@ impl Inline<'_> {
         let mut q = p;
         while q < self.to {
             if self.byte(q) != b'`' {
-                q += 1;
+                q = q.saturating_add(1);
                 continue;
             }
             let m = self.run(q);
             if m == n {
                 return Some(q);
             }
-            q += m;
+            q = q.saturating_add(m);
         }
         None
     }
 
     fn code(&self, p: usize, n: usize, close: usize) -> Span {
         let unescaped;
-        let mut content = slice(self.text, p + n, close);
+        let mut content = slice(self.text, p.saturating_add(n), close);
         if self.cell {
             unescaped = content.replace("\\|", "|");
             content = &unescaped;
@@ -3384,13 +3425,13 @@ impl Inline<'_> {
             && content.ends_with(' ')
             && content.bytes().any(|c| c != b' ')
         {
-            content = slice(content, 1, content.len() - 1);
+            content = slice(content, 1, content.len().saturating_sub(1));
         }
         Span {
             kind: SpanKind::Code,
             start: p,
-            end: close + n,
-            content_start: p + n,
+            end: close.saturating_add(n),
+            content_start: p.saturating_add(n),
             content_end: close,
             text: content.to_string(),
             url: String::new(),
@@ -3416,29 +3457,31 @@ impl Inline<'_> {
     /// Where the `]` of the `[` at `p` is, past escapes, code and the
     /// brackets in between.
     fn label_end(&self, p: usize) -> Option<usize> {
-        let mut depth = 1;
-        let mut q = p + 1;
+        let mut depth: usize = 1;
+        let mut q = p.saturating_add(1);
         while q < self.to {
             let c = self.byte(q);
             if self.escaped(q) {
-                q += 2;
+                q = q.saturating_add(2);
                 continue;
             }
             if c == b'`' {
                 let n = self.run(q);
-                q = self.closing(q + n, n).map_or(q + n, |close| close + n);
+                q = self
+                    .closing(q.saturating_add(n), n)
+                    .map_or(q.saturating_add(n), |close| close.saturating_add(n));
                 continue;
             }
             if c == b'[' {
-                depth += 1;
+                depth = depth.saturating_add(1);
             }
             if c == b']' {
-                depth -= 1;
+                depth = depth.saturating_sub(1);
                 if depth == 0 {
                     break;
                 }
             }
-            q += 1;
+            q = q.saturating_add(1);
         }
         (q < self.to).then_some(q)
     }
@@ -3446,17 +3489,17 @@ impl Inline<'_> {
     /// The link at the `[` at `p`, its `]` at `label_end`, if there is
     /// one.
     fn link(&self, p: usize, label_end: usize) -> Option<Span> {
-        let mut q = label_end + 1;
+        let mut q = label_end.saturating_add(1);
         if q >= self.to || self.byte(q) != b'(' {
             return None;
         }
-        q = skip_blank(self.text.as_bytes(), q + 1, self.to);
+        q = skip_blank(self.text.as_bytes(), q.saturating_add(1), self.to);
         let mut url = String::new();
-        let mut parens = 0;
+        let mut parens: usize = 0;
         while q < self.to {
             if self.escaped(q) {
-                url.push_str(slice(self.text, q + 1, q + 2));
-                q += 2;
+                url.push_str(slice(self.text, q.saturating_add(1), q.saturating_add(2)));
+                q = q.saturating_add(2);
                 continue;
             }
             let c = slice(self.text, q, self.to).chars().next()?;
@@ -3467,16 +3510,16 @@ impl Inline<'_> {
                 return None;
             }
             if c == '(' {
-                parens += 1;
+                parens = parens.saturating_add(1);
             }
             if c == ')' {
                 if parens == 0 {
                     break;
                 }
-                parens -= 1;
+                parens = parens.saturating_sub(1);
             }
             url.push(c);
-            q += c.len_utf8();
+            q = q.saturating_add(c.len_utf8());
         }
         if parens != 0 {
             return None;
@@ -3487,7 +3530,7 @@ impl Inline<'_> {
         }
         let children = Inline {
             text: self.text,
-            from: p + 1,
+            from: p.saturating_add(1),
             to: label_end,
             links: false,
             cell: self.cell,
@@ -3496,8 +3539,8 @@ impl Inline<'_> {
         Some(Span {
             kind: SpanKind::Link,
             start: p,
-            end: q + 1,
-            content_start: p + 1,
+            end: q.saturating_add(1),
+            content_start: p.saturating_add(1),
             content_end: label_end,
             text: String::new(),
             url,
@@ -3517,11 +3560,11 @@ impl Inline<'_> {
     /// doodles, each once, make a doodle's span instead (ADR 0061,
     /// [`doodle`]); with a colour or a size among them, none.
     fn styled(&self, p: usize, label_end: usize) -> Option<Span> {
-        let mut q = label_end + 1;
+        let mut q = label_end.saturating_add(1);
         if q >= self.to || self.byte(q) != b'{' {
             return None;
         }
-        q += 1;
+        q = q.saturating_add(1);
         let (mut colour, mut size) = (None, None);
         let mut doodles: Vec<&str> = Vec::new();
         loop {
@@ -3534,11 +3577,11 @@ impl Inline<'_> {
                 b'.' => {}
                 _ => return None,
             }
-            let mut name_end = q + 1;
+            let mut name_end = q.saturating_add(1);
             while name_end < self.to && !blank(self.byte(name_end)) && self.byte(name_end) != b'}' {
-                name_end += 1;
+                name_end = name_end.saturating_add(1);
             }
-            let name = slice(self.text, q + 1, name_end);
+            let name = slice(self.text, q.saturating_add(1), name_end);
             if let Some(found) = Colour::ALL.into_iter().find(|c| c.name() == name) {
                 if colour.replace(found).is_some() {
                     return None;
@@ -3562,7 +3605,7 @@ impl Inline<'_> {
         }
         let children = Inline {
             text: self.text,
-            from: p + 1,
+            from: p.saturating_add(1),
             to: label_end,
             links: self.links,
             cell: self.cell,
@@ -3576,8 +3619,8 @@ impl Inline<'_> {
         Some(Span {
             kind,
             start: p,
-            end: q + 1,
-            content_start: p + 1,
+            end: q.saturating_add(1),
+            content_start: p.saturating_add(1),
             content_end: label_end,
             text: String::new(),
             url: String::new(),
@@ -3624,7 +3667,7 @@ impl Inline<'_> {
         }
         Delim {
             char: c,
-            length: end - start,
+            length: end.saturating_sub(start),
             open,
             close,
             attribute,
@@ -3642,8 +3685,8 @@ impl Inline<'_> {
         if p >= self.to || self.byte(p) != b'{' {
             return None;
         }
-        let close = p + slice(self.text, p, self.to).find('}')?;
-        let names: Vec<&str> = slice(self.text, p + 1, close)
+        let close = p.saturating_add(slice(self.text, p, self.to).find('}')?);
+        let names: Vec<&str> = slice(self.text, p.saturating_add(1), close)
             .split([' ', '\t'])
             .filter(|name| !name.is_empty())
             .collect();
@@ -3653,7 +3696,7 @@ impl Inline<'_> {
                 .and_then(|name| Highlight::ALL.into_iter().find(|h| h.name() == name)),
             _ => None,
         };
-        Some((found, close + 1))
+        Some((found, close.saturating_add(1)))
     }
 }
 
@@ -3670,13 +3713,13 @@ fn emphasis(text: &str, items: &mut Vec<Item>) {
                 (d.char, d.count(), d.length, d.open)
             }
             _ => {
-                c += 1;
+                c = c.saturating_add(1);
                 continue;
             }
         };
         // A highlight's `{…}` is the start of the run shown as written
         // after its closing `==`; it goes with the highlight.
-        let attribute = match (items.get(c), items.get(c + 1)) {
+        let attribute = match (items.get(c), items.get(c.saturating_add(1))) {
             (Some(Item::Delim(d)), Some(Item::Span(next))) => d
                 .attribute
                 .filter(|&(_, to)| next.written() && next.start == d.end && next.end >= to),
@@ -3692,7 +3735,7 @@ fn emphasis(text: &str, items: &mut Vec<Item>) {
             Some(Item::Span(_)) | None => false,
         });
         let Some(o) = opener else {
-            c += 1;
+            c = c.saturating_add(1);
             continue;
         };
         let opener_count = match items.get(o) {
@@ -3715,19 +3758,19 @@ fn emphasis(text: &str, items: &mut Vec<Item>) {
             _ => SpanKind::Italic,
         };
         let inner: Vec<Span> = items
-            .drain(o + 1..c)
+            .drain(o.saturating_add(1)..c)
             .map(|item| span_of(text, item))
             .collect();
         let (mut start, mut content_start) = (0, 0);
         if let Some(Item::Delim(d)) = items.get_mut(o) {
             content_start = d.end;
-            d.end -= used;
+            d.end = d.end.saturating_sub(used);
             start = d.end;
         }
         let (mut end, mut content_end) = (0, 0);
-        if let Some(Item::Delim(d)) = items.get_mut(o + 1) {
+        if let Some(Item::Delim(d)) = items.get_mut(o.saturating_add(1)) {
             content_end = d.start;
-            d.start += used;
+            d.start = d.start.saturating_add(used);
             end = d.start;
         }
         let span = Span {
@@ -3744,11 +3787,11 @@ fn emphasis(text: &str, items: &mut Vec<Item>) {
                 .then_some(attribute.map_or(Highlight::Yellow, |(h, _)| h)),
             children: merged(text, inner),
         };
-        items.insert(o + 1, Item::Span(span));
-        c = o + 2;
+        items.insert(o.saturating_add(1), Item::Span(span));
+        c = o.saturating_add(2);
         if matches!(items.get(o), Some(Item::Delim(d)) if d.count() == 0) {
             items.remove(o);
-            c -= 1;
+            c = c.saturating_sub(1);
         }
         if matches!(items.get(c), Some(Item::Delim(d)) if d.count() == 0) {
             items.remove(c);
@@ -3778,7 +3821,7 @@ fn third(char: u8, opener: usize, opener_closes: bool, closer: usize, closer_ope
         return false;
     }
     (opener_closes || closer_opens)
-        && (opener + closer).is_multiple_of(3)
+        && opener.saturating_add(closer).is_multiple_of(3)
         && !(opener.is_multiple_of(3) && closer.is_multiple_of(3))
 }
 

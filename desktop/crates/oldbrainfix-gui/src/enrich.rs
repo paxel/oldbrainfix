@@ -291,7 +291,7 @@ fn run(
                     .into_iter()
                     .filter(|b| !skipped.contains(&b.hash));
                 let next = waiting.next();
-                left += waiting.count();
+                left = left.saturating_add(waiting.count());
                 next
             });
             let Some(blob) = next else {
@@ -300,9 +300,9 @@ fn run(
             {
                 let mut busy = asked.busy.lock();
                 let since = busy.map_or_else(Instant::now, |(since, ..)| since);
-                *busy = Some((since, read, read + 1 + left));
+                *busy = Some((since, read, read.saturating_add(1).saturating_add(left)));
             }
-            read += 1;
+            read = read.saturating_add(1);
             let Some(bytes) = kind.bytes(&notes, &blob.hash) else {
                 skipped.insert(blob.hash.clone());
                 if is_again {
@@ -347,7 +347,7 @@ fn settle(notes: &Notes, asked: &Asked, skipped: &HashSet<String>, changed: &dyn
         while let Some((then, _)) = waiters.get(i) {
             match read_all(notes, then, skipped) {
                 Some(read) => ready.push((waiters.remove(i).1, read)),
-                None => i += 1,
+                None => i = i.saturating_add(1),
             }
         }
     }

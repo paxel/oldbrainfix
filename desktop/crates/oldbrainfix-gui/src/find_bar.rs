@@ -152,7 +152,7 @@ impl FindBar {
     /// bytes long (obf-1180): once found anew, the bar goes on to the
     /// next place after them, which comes into view.
     pub fn replaced(&mut self, index: usize, place: Finding, len: usize) {
-        let start = place.start + len;
+        let start = place.start.saturating_add(len);
         self.landing = Some(Landing {
             index,
             place,
@@ -213,9 +213,16 @@ impl FindBar {
             return;
         }
         self.at = if forward {
-            (self.at + 1) % count
+            self.at
+                .saturating_add(1)
+                .checked_rem(count)
+                .unwrap_or_default()
         } else {
-            (self.at + count - 1) % count
+            self.at
+                .saturating_add(count)
+                .saturating_sub(1)
+                .checked_rem(count)
+                .unwrap_or_default()
         };
         self.reveal = true;
     }
@@ -321,7 +328,7 @@ impl FindBar {
                 } else if count == 0 {
                     nowhere.to_string()
                 } else {
-                    t.desk_find_count(self.at as i64 + 1, count as i64)
+                    t.desk_find_count((self.at as i64).saturating_add(1), count as i64)
                 };
                 ui.label(RichText::new(said).color(weak));
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {

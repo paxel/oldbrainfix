@@ -140,8 +140,8 @@ pub mod order {
             let Some(d) = digit(c) else {
                 break;
             };
-            if let Some(next) = symbol(d + 1) {
-                return format!("{}{next}", &a[..i]);
+            if let Some(next) = symbol(d.saturating_add(1)) {
+                return format!("{}{next}", a.get(..i).unwrap_or_default());
             }
         }
         format!("{a}{}", mid())
@@ -159,12 +159,12 @@ pub mod order {
             .get(n)
             .is_some_and(|c| ab.get(n).copied().unwrap_or(b'0') == *c)
         {
-            n += 1;
+            n = n.saturating_add(1);
         }
         if n >= bb.len() {
             return after(a);
         }
-        let prefix = &b[..n];
+        let prefix = b.get(..n).unwrap_or_default();
         let da = match ab.get(n) {
             Some(c) => digit(*c),
             None => Some(0),
@@ -177,16 +177,20 @@ pub mod order {
         }
         // `da` and `db` are digits, so their middle and `da` are too;
         // were they not, the key after `a` still sorts right.
-        if db - da > 1 {
-            let Some(middle) = symbol((da + db) / 2) else {
+        if db.saturating_sub(da) > 1 {
+            let Some(middle) = symbol(da.saturating_add(db) / 2) else {
                 return after(a);
             };
             return format!("{prefix}{middle}");
         }
-        if bb.len() > n + 1 {
-            return b[..n + 1].to_string();
+        if bb.len() > n.saturating_add(1) {
+            return b.get(..n.saturating_add(1)).unwrap_or_default().to_string();
         }
-        let rest = if n < ab.len() { &a[n + 1..] } else { "" };
+        let rest = if n < ab.len() {
+            a.get(n.saturating_add(1)..).unwrap_or_default()
+        } else {
+            ""
+        };
         let Some(da) = symbol(da) else {
             return after(a);
         };
@@ -294,7 +298,7 @@ impl Checklist {
 
     /// How many Lines do not show checked: "3 of 7 open" on the Agenda.
     pub fn open_count(&self) -> usize {
-        self.count() - self.checked_count()
+        self.count().saturating_sub(self.checked_count())
     }
 
     pub fn all_checked(&self) -> bool {
@@ -438,7 +442,7 @@ pub fn heading_name(row: &str) -> Option<String> {
     let line = dart_trim(row);
     let marks = line.bytes().take_while(|&b| b == b'#').count();
     if (1..=6).contains(&marks) && matches!(line.as_bytes().get(marks), Some(b' ' | b'\t')) {
-        return Some(dart_trim(&line[marks..]).to_string());
+        return Some(dart_trim(line.get(marks..).unwrap_or_default()).to_string());
     }
     line.ends_with(':').then(|| line.to_string())
 }
@@ -1371,7 +1375,7 @@ impl<'a> Checklists<'a> {
         let grouped = block.len() > 1;
         if grouped {
             while rest.get(pos).is_some_and(Line::in_group) {
-                pos += 1;
+                pos = pos.saturating_add(1);
             }
         }
         let indent = !grouped && rest.get(pos).is_some_and(Line::in_group);
@@ -1763,8 +1767,8 @@ fn last_day(schedule: &Schedule, today: Day) -> Option<Day> {
     if start > today {
         return None;
     }
-    for span in [0, 7, 62, 400] {
-        let from = today.add_days(-span).max(start);
+    for span in [0_i64, 7, 62, 400] {
+        let from = today.add_days(span.saturating_neg()).max(start);
         if let Some(last) = schedule.between(from, today).last() {
             return Some(last.day);
         }
@@ -1935,7 +1939,9 @@ pub(crate) fn return_merged_lines(store: &Store, source: &str, target: &str) -> 
             .collect();
         earlier.sort_by(Store::latest_wins);
         let before = match earlier.len() {
-            n if n >= 2 => earlier.get(n - 2).and_then(|e| e.value.clone()),
+            n if n >= 2 => earlier
+                .get(n.saturating_sub(2))
+                .and_then(|e| e.value.clone()),
             _ => None,
         };
         store.append(id, keys::NOTE, Some(source), None)?;

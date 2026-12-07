@@ -69,7 +69,9 @@ impl TranscriptPrompts {
             german = format!("{german} {}.", terms.join(", "));
         }
         // The German prompt is the longer one: what fits there fits in both.
-        let budget = MAX_LENGTH as i64 - length(&german) as i64 - 2;
+        let budget = (MAX_LENGTH as i64)
+            .saturating_sub(length(&german) as i64)
+            .saturating_sub(2);
         let listed = fit(names, budget);
         if listed.is_empty() {
             return TranscriptPrompts {
@@ -152,15 +154,15 @@ impl TranscriptPrompts {
             let mut n = 0;
             while lead_in
                 .get(n)
-                .is_some_and(|word| words.get(i + n) == Some(word))
+                .is_some_and(|word| words.get(i.saturating_add(n)) == Some(word))
             {
-                n += 1;
+                n = n.saturating_add(1);
             }
             if n >= opening.len() {
                 dropped.iter_mut().skip(i).take(n).for_each(|d| *d = true);
-                i += n;
+                i = i.saturating_add(n);
             } else {
-                i += 1;
+                i = i.saturating_add(1);
             }
         }
         let (left, rest): (Vec<usize>, Vec<&str>) = words
@@ -186,11 +188,11 @@ impl TranscriptPrompts {
             let matching = |at: usize| {
                 let mut longest = 0;
                 for item in &vocabulary {
-                    if item.len() <= longest || at + item.len() > rest.len() {
+                    if item.len() <= longest || at.saturating_add(item.len()) > rest.len() {
                         continue;
                     }
                     if rest
-                        .get(at..at + item.len())
+                        .get(at..at.saturating_add(item.len()))
                         .is_some_and(|run| run == item.as_slice())
                     {
                         longest = item.len();
@@ -201,24 +203,24 @@ impl TranscriptPrompts {
             let mut i = 0;
             while i < rest.len() {
                 let mut end = i;
-                let mut count = 0;
+                let mut count: usize = 0;
                 loop {
                     let n = matching(end);
                     if n == 0 {
                         break;
                     }
-                    end += n;
-                    count += 1;
+                    end = end.saturating_add(n);
+                    count = count.saturating_add(1);
                 }
                 if count >= 3 {
                     // Each of `left` is a word's place, so in `dropped`.
-                    for &k in left.iter().skip(i).take(end - i) {
+                    for &k in left.iter().skip(i).take(end.saturating_sub(i)) {
                         if let Some(d) = dropped.get_mut(k) {
                             *d = true;
                         }
                     }
                 }
-                i = if end > i { end } else { i + 1 };
+                i = if end > i { end } else { i.saturating_add(1) };
             }
         }
         if !dropped.contains(&true) {
@@ -279,12 +281,12 @@ where
         if name.is_empty() || !seen.insert(lower(name)) {
             continue;
         }
-        let cost = length(name) as i64 + if fitting.is_empty() { 0 } else { 2 };
-        if used + cost > budget {
+        let cost = (length(name) as i64).saturating_add(if fitting.is_empty() { 0 } else { 2 });
+        if used.saturating_add(cost) > budget {
             continue;
         }
         fitting.push(name.to_string());
-        used += cost;
+        used = used.saturating_add(cost);
     }
     fitting
 }

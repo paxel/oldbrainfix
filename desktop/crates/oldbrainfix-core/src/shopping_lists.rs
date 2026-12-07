@@ -137,7 +137,7 @@ impl Reappear {
         let Some(code) = code.filter(|c| c.is_ascii() && (2..=3).contains(&c.len())) else {
             return Reappear::FALLBACK;
         };
-        let (digits, letter) = code.split_at(code.len() - 1);
+        let (digits, letter) = code.split_at(code.len().saturating_sub(1));
         let unit = ReappearUnit::ALL
             .into_iter()
             .find(|u| letter.starts_with(u.letter()));
@@ -164,9 +164,9 @@ impl Reappear {
         let count = i64::from(count);
         Some(match unit {
             ReappearUnit::Day => checked.add_days(count),
-            ReappearUnit::Week => checked.add_days(7 * count),
+            ReappearUnit::Week => checked.add_days(count.saturating_mul(7)),
             ReappearUnit::Month => months_on(checked, count),
-            ReappearUnit::Year => months_on(checked, 12 * count),
+            ReappearUnit::Year => months_on(checked, count.saturating_mul(12)),
         })
     }
 }
@@ -174,8 +174,8 @@ impl Reappear {
 /// The same day of the month `months` on, the month's last day where it
 /// has no such day.
 fn months_on(day: Day, months: i64) -> Day {
-    let first = Day::new(day.year, i64::from(day.month) + months, 1);
-    let last = Day::new(first.year, i64::from(first.month) + 1, 0).day;
+    let first = Day::new(day.year, i64::from(day.month).saturating_add(months), 1);
+    let last = Day::new(first.year, i64::from(first.month).saturating_add(1), 0).day;
     Day::new(
         first.year,
         i64::from(first.month),
@@ -306,9 +306,9 @@ impl BackIn {
     pub fn days(days: i64) -> BackIn {
         let (count, unit) = match days {
             ..14 => (days, ReappearUnit::Day),
-            14..60 => ((days + 3) / 7, ReappearUnit::Week),
-            60..365 => ((days + 15) / 30, ReappearUnit::Month),
-            _ => ((days + 182) / 365, ReappearUnit::Year),
+            14..60 => (days.saturating_add(3) / 7, ReappearUnit::Week),
+            60..365 => (days.saturating_add(15) / 30, ReappearUnit::Month),
+            _ => (days.saturating_add(182) / 365, ReappearUnit::Year),
         };
         BackIn { count, unit }
     }
@@ -1225,7 +1225,7 @@ impl<'a> ShoppingLists<'a> {
         for (at, &c) in chars.iter().enumerate() {
             let ends = match c {
                 '\n' | '\r' | ';' | '!' | '?' | '\u{2026}' => true,
-                ',' | '.' => !(digit(at.checked_sub(1)) && digit(Some(at + 1))),
+                ',' | '.' => !(digit(at.checked_sub(1)) && digit(Some(at.saturating_add(1)))),
                 _ => false,
             };
             if ends {

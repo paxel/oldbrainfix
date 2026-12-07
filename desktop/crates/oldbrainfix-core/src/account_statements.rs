@@ -256,7 +256,7 @@ pub fn decode(bytes: &[u8]) -> Option<String> {
             .iter()
             .map(|&b| match b {
                 0x80..=0x9f => WINDOWS_1252
-                    .get(usize::from(b - 0x80))
+                    .get(usize::from(b.saturating_sub(0x80)))
                     .copied()
                     .unwrap_or(char::from(b)),
                 _ => char::from(b),
@@ -306,7 +306,7 @@ impl Entry {
         }
         at.push_str(name);
         if at == DETAILS {
-            self.transactions += 1;
+            self.transactions = self.transactions.saturating_add(1);
         }
         if !self.mine(&at) {
             return;
@@ -393,7 +393,7 @@ impl Entry {
         let Some(date) = date else {
             return EntryRow::Refused(None);
         };
-        let sign = match self.trimmed("CdtDbtInd") {
+        let sign: i64 = match self.trimmed("CdtDbtInd") {
             "CRDT" => 1,
             "DBIT" => -1,
             _ => 0,
@@ -423,7 +423,7 @@ impl Entry {
             .or_else(|| end_to_end.filter(|e| e != "NOTPROVIDED"));
         EntryRow::Booked(StatementRow {
             date,
-            amount: sign * amount,
+            amount: sign.saturating_mul(amount),
             payee,
             text,
             reference,
@@ -442,7 +442,7 @@ pub fn camt_rows(text: &str, currency: Option<&str>) -> Option<StatementRows> {
     let mut account_currency = String::new();
     let mut entry: Option<Entry> = None;
     let mut rows = Vec::new();
-    let mut refused = 0;
+    let mut refused: usize = 0;
     let mut other: Option<String> = None;
     let below = |stack: &[String], depth: usize| -> Vec<String> {
         stack
@@ -463,11 +463,11 @@ pub fn camt_rows(text: &str, currency: Option<&str>) -> Option<StatementRows> {
                     && !tag.empty
                     && stack.last().is_some_and(|s| s == "BkToCstmrStmt")
                 {
-                    statement = stack.len() + 1;
+                    statement = stack.len().saturating_add(1);
                     account_currency.clear();
                 } else if name == "Ntry" && !tag.empty && statement > 0 && stack.len() == statement
                 {
-                    entry = Some(Entry::new(stack.len() + 1));
+                    entry = Some(Entry::new(stack.len().saturating_add(1)));
                 }
                 if !tag.empty {
                     stack.push(name.to_string());
@@ -478,7 +478,7 @@ pub fn camt_rows(text: &str, currency: Option<&str>) -> Option<StatementRows> {
                     match done.row(currency, &account_currency) {
                         EntryRow::Booked(row) => rows.push(row),
                         EntryRow::Refused(named) => {
-                            refused += 1;
+                            refused = refused.saturating_add(1);
                             if other.is_none() {
                                 other = named;
                             }
@@ -495,9 +495,11 @@ pub fn camt_rows(text: &str, currency: Option<&str>) -> Option<StatementRows> {
                 if let Some(entry) = entry.as_mut() {
                     entry.text(&below(&stack, entry.depth), &text);
                 } else if statement > 0
-                    && stack.len() == statement + 2
+                    && stack.len() == statement.saturating_add(2)
                     && stack.get(statement).is_some_and(|s| s == "Acct")
-                    && stack.get(statement + 1).is_some_and(|s| s == "Ccy")
+                    && stack
+                        .get(statement.saturating_add(1))
+                        .is_some_and(|s| s == "Ccy")
                 {
                     account_currency.push_str(&text);
                 }
@@ -522,14 +524,14 @@ pub fn csv_records(text: &str) -> Option<(char, Vec<Vec<String>>)> {
     let mut best_count = 0;
     for separator in *b";\t," {
         let records = records_with(text, separator);
-        let (mut most, mut count) = (0, 0);
+        let (mut most, mut count) = (0_usize, 0_usize);
         for r in &records {
             if r.len() > most {
                 most = r.len();
                 count = 0;
             }
             if r.len() == most {
-                count += 1;
+                count = count.saturating_add(1);
             }
         }
         if most < 2 || count <= best_count {
@@ -644,7 +646,7 @@ pub fn csv_amount(field: &str, currency: Option<&str>) -> Option<i64> {
         let after = kept
             .iter()
             .position(|&b| b == sign)
-            .map_or(0, |at| kept.len() - at - 1);
+            .map_or(0, |at| kept.len().saturating_sub(at).saturating_sub(1));
         let groups = after == 3 && account_currencies::decimals(currency) < 3;
         if !groups {
             decimal = Some(sign);
@@ -658,12 +660,16 @@ pub fn csv_amount(field: &str, currency: Option<&str>) -> Option<i64> {
     let (whole, part) = match decimal.and_then(|d| digits.iter().position(|&b| b == d)) {
         Some(at) => (
             digits.get(..at).unwrap_or_default(),
-            digits.get(at + 1..).unwrap_or_default(),
+            digits.get(at.saturating_add(1)..).unwrap_or_default(),
         ),
         None => (digits.as_slice(), &[][..]),
     };
     let value = minor(whole, part, currency)?;
-    Some(if negative { -value } else { value })
+    Some(if negative {
+        value.saturating_neg()
+    } else {
+        value
+    })
 }
 
 /// The amount of a CAMT `Amt` `text` in the minor units of `currency`:
@@ -698,12 +704,13 @@ fn minor(whole: &[u8], part: &[u8], currency: Option<&str>) -> Option<i64> {
         None => part,
     };
     let mut value: i64 = 0;
-    for &b in whole
-        .iter()
-        .chain(part)
-        .chain(std::iter::repeat_n(&b'0', decimals - part.len()))
-    {
-        value = value * 10 + i64::from(b - b'0');
+    for &b in whole.iter().chain(part).chain(std::iter::repeat_n(
+        &b'0',
+        decimals.saturating_sub(part.len()),
+    )) {
+        value = value
+            .saturating_mul(10)
+            .saturating_add(i64::from(b.saturating_sub(b'0')));
         if value > MAX_AMOUNT {
             return None;
         }
@@ -785,7 +792,7 @@ impl Csv {
                 .unwrap_or_default(),
             rows: records
                 .iter()
-                .skip(header + 1)
+                .skip(header.saturating_add(1))
                 .filter(|r| r.iter().any(|f| !f.trim().is_empty()))
                 .cloned()
                 .collect(),
@@ -869,12 +876,12 @@ impl Csv {
         let dates: Vec<String> = self.rows.iter().map(|r| field(r, date)).collect();
         let month_first = month_first(dates.iter().map(String::as_str));
         let mut rows = Vec::new();
-        let mut refused = 0;
+        let mut refused: usize = 0;
         for (r, day) in self.rows.iter().zip(&dates) {
             let day = csv_date(day, month_first);
             let minor = csv_amount(&field(r, amount), self.currency.as_deref());
             let (Some(day), Some(minor)) = (day, minor) else {
-                refused += 1;
+                refused = refused.saturating_add(1);
                 continue;
             };
             rows.push(StatementRow {
@@ -1023,20 +1030,21 @@ impl<'a> AccountStatements<'a> {
         type Key = (Day, i64, Option<String>, Option<String>);
         let mut there: HashMap<Key, usize> = HashMap::new();
         for t in accounts.transactions(note_id)? {
-            *there
+            let count = there
                 .entry((t.date, t.amount, t.payee, t.reference))
-                .or_default() += 1;
+                .or_default();
+            *count = count.saturating_add(1);
         }
         let categories = AccountCategories::new(self.store);
         let mut adding = Vec::new();
-        let mut skipped = 0;
+        let mut skipped: usize = 0;
         for row in &read.rows {
             let payee = one_line(row.payee.as_deref())?;
             let reference = one_line(row.reference.as_deref())?;
             let key = (row.date, row.amount, payee.clone(), reference);
             if let Some(held) = there.get_mut(&key).filter(|held| **held > 0) {
-                *held -= 1;
-                skipped += 1;
+                *held = (*held).saturating_sub(1);
+                skipped = skipped.saturating_add(1);
                 continue;
             }
             let category = match &payee {

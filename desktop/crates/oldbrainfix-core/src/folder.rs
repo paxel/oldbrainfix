@@ -723,7 +723,7 @@ fn read_foreign(
     let blocked = store.blocked_devices()?;
     let mut fresh = Vec::new();
     let mut states = Vec::new();
-    let mut unreadable = 0;
+    let mut unreadable: usize = 0;
     for name in folder.list("")? {
         let Some(device) = name.strip_suffix(".manifest") else {
             continue;
@@ -758,7 +758,7 @@ fn read_foreign(
                 continue;
             }
             let Some(key) = store.area_key(&segment.key)? else {
-                unreadable += 1;
+                unreadable = unreadable.saturating_add(1);
                 continue;
             };
             match segment_entries(folder, segment, have, &key) {
@@ -934,12 +934,10 @@ fn publish_entries(store: &Store, folder: &mut dyn SyncFolder, nonce: Nonces<'_>
     }
     let generation = match &previous {
         Some(p) => p.generation,
-        None => {
-            Manifest::parse(folder.read("", &manifest_name(&own))?.as_deref())
-                .map(|p| p.generation)
-                .unwrap_or(0)
-                + 1
-        }
+        None => Manifest::parse(folder.read("", &manifest_name(&own))?.as_deref())
+            .map(|p| p.generation)
+            .unwrap_or(0)
+            .saturating_add(1),
     };
     let segments = previous.map(|p| p.segments).unwrap_or_default();
     write_segments(store, folder, nonce, &entries, segments, generation)
@@ -961,7 +959,7 @@ fn write_segments(
     let own = store.device_id()?;
     let mut key_of: HashMap<String, Option<AreaKey>> = HashMap::new();
     let mut lines: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    let mut out = 0;
+    let mut out: usize = 0;
     for e in entries {
         let key = match key_of.get(&e.entity) {
             Some(key) => key.clone(),
@@ -980,7 +978,7 @@ fn write_segments(
             .entry(key.id())
             .or_default()
             .push(BASE64.encode(sealed));
-        out += 1;
+        out = out.saturating_add(1);
     }
 
     for (id, fresh) in lines {
@@ -994,20 +992,20 @@ fn write_segments(
             buffer = split_lines(&bytes).unwrap_or_default();
             buffer.truncate(tail.lines);
             segments.retain(|s| s.name != tail.name);
-            n -= 1;
+            n = n.saturating_sub(1);
         }
-        let mut size: usize = buffer.iter().map(|l| l.len() + 1).sum();
+        let mut size: usize = buffer.iter().map(|l| l.len().saturating_add(1)).sum();
         for line in fresh {
-            size += line.len() + 1;
+            size = size.saturating_add(line.len().saturating_add(1));
             buffer.push(line);
             if size >= SEGMENT_CAP {
-                n += 1;
+                n = n.saturating_add(1);
                 flush(folder, &own, &id, n, &mut buffer, &mut segments)?;
                 size = 0;
             }
         }
         if !buffer.is_empty() {
-            n += 1;
+            n = n.saturating_add(1);
             flush(folder, &own, &id, n, &mut buffer, &mut segments)?;
         }
     }
@@ -1051,7 +1049,7 @@ fn fetch_blobs(store: &Store, folder: &dyn SyncFolder, names: &BTreeSet<String>)
         return Ok(0);
     }
     let keys = store.area_keys()?;
-    let mut fetched = 0;
+    let mut fetched: usize = 0;
     for reference in missing {
         let (kind, hash) = split_blob_ref(&reference);
         for key in &keys {
@@ -1065,7 +1063,7 @@ fn fetch_blobs(store: &Store, folder: &dyn SyncFolder, names: &BTreeSet<String>)
             if let Some(plain) = unseal(&key.key, &bytes, &sealed_as::blob(&reference))
                 && store.put_blob(kind, hash, &plain)?
             {
-                fetched += 1;
+                fetched = fetched.saturating_add(1);
                 break;
             }
         }
@@ -1083,7 +1081,7 @@ fn publish_blobs(
     let mut wanted: BTreeMap<(String, String), AreaKey> = BTreeMap::new();
     for (kind, prefix) in BLOB_KINDS {
         for (entity, field) in store.fields_with_prefix(prefix)? {
-            let reference = format!("{kind}/{}", &field[prefix.len()..]);
+            let reference = format!("{kind}/{}", field.get(prefix.len()..).unwrap_or_default());
             if only.is_some_and(|only| !only.contains(&reference)) {
                 continue;
             }
@@ -1096,7 +1094,7 @@ fn publish_blobs(
             wanted.insert((reference, key.id()), key);
         }
     }
-    let mut out = 0;
+    let mut out: usize = 0;
     for ((reference, _), key) in wanted {
         let name = blob_name(&key.key, &reference);
         if names.contains(&name) {
@@ -1109,7 +1107,7 @@ fn publish_blobs(
         let sealed = seal(&key.key, &bytes, &sealed_as::blob(&reference), &nonce()?)?;
         folder.write("blobs", &name, &sealed)?;
         names.insert(name);
-        out += 1;
+        out = out.saturating_add(1);
     }
     Ok(out)
 }

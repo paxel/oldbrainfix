@@ -91,7 +91,7 @@ pub fn draw_runs(ui: &mut Ui, t: &L10n, shown: &[RunShown], limit: Option<usize>
             });
         }
     }
-    let older = shown.len() - count;
+    let older = shown.len().saturating_sub(count);
     if older > 0 {
         let words = t.session_older_runs(older as i64);
         ui.label(RichText::new(words).small().color(weak));
@@ -207,17 +207,19 @@ fn weeks(
         histories.push(routines.history(&run.routine, wall, week_start)?);
     }
     let today = Day::today(store.now(), wall);
-    let back = (i64::from(today.weekday()) - i64::from(week_start)).rem_euclid(7);
-    let start = today.add_days(-back);
+    let back = i64::from(today.weekday())
+        .saturating_sub(i64::from(week_start))
+        .rem_euclid(7);
+    let start = today.add_days(back.saturating_neg());
     let mut lines = Vec::new();
     for i in 0..CARD_WEEKS {
-        let from = start.add_days(-7 * i);
+        let from = start.add_days(i.saturating_mul(-7));
         let to = if i == 0 { today } else { from.add_days(6) };
-        let (mut done, mut skipped) = (0, 0);
+        let (mut done, mut skipped) = (0_i64, 0_i64);
         for history in &histories {
             let week = history.adherence(from, to);
-            done += week.done as i64;
-            skipped += week.skipped as i64;
+            done = done.saturating_add(week.done as i64);
+            skipped = skipped.saturating_add(week.skipped as i64);
         }
         lines.push(t.session_history_week(&day_text(t, from), done, skipped));
     }

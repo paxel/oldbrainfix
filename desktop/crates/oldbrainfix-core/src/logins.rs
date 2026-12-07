@@ -396,9 +396,9 @@ fn fields_of(shown: &str) -> Option<Vec<(&'static str, String)>> {
     if label.is_some() {
         let mut out = Vec::new();
         while let Some((field, colon)) = label {
-            let next = next_label(shown, colon + 1);
+            let next = next_label(shown, colon.saturating_add(1));
             let end = next.map_or(shown.len(), |(comma, _)| comma);
-            let value = shown.get(colon + 1..end).unwrap_or("").trim();
+            let value = shown.get(colon.saturating_add(1)..end).unwrap_or("").trim();
             if value.is_empty() {
                 return None;
             }
@@ -431,9 +431,9 @@ fn next_label(shown: &str, from: usize) -> Option<(usize, (&'static str, usize))
         if bytes.get(i) != Some(&b',') {
             continue;
         }
-        let mut j = i + 1;
+        let mut j = i.saturating_add(1);
         while matches!(bytes.get(j), Some(b' ' | b'\t')) {
-            j += 1;
+            j = j.saturating_add(1);
         }
         if let Some(label) = label_at(shown, j) {
             return Some((i, label));
@@ -447,7 +447,7 @@ fn next_label(shown: &str, from: usize) -> Option<(usize, (&'static str, usize))
 /// ends, one of the labels in any case of their ASCII letters; `None`
 /// for none.
 fn label_at(shown: &str, at: usize) -> Option<(&'static str, usize)> {
-    let colon = at + shown.get(at..)?.find(':')?;
+    let colon = at.saturating_add(shown.get(at..)?.find(':')?);
     let label = shown.get(at..colon)?.trim_matches([' ', '\t']);
     field_of_label(&label.to_ascii_lowercase()).map(|field| (field, colon))
 }
@@ -472,7 +472,7 @@ pub(crate) fn host_of(addresses: &[String]) -> String {
         }
         let mut host = address.as_str();
         if let Some(at) = host.find("://") {
-            host = host.get(at + 3..).unwrap_or("");
+            host = host.get(at.saturating_add(3)..).unwrap_or("");
         }
         for end in ['/', '?', '#'] {
             if let Some(at) = host.find(end) {
@@ -480,7 +480,7 @@ pub(crate) fn host_of(addresses: &[String]) -> String {
             }
         }
         if let Some(at) = host.rfind('@') {
-            host = host.get(at + 1..).unwrap_or("");
+            host = host.get(at.saturating_add(1)..).unwrap_or("");
         }
         if let Some(at) = host.find(':') {
             host = host.get(..at).unwrap_or("");
@@ -793,11 +793,11 @@ impl<'a> Logins<'a> {
     /// go along while it is more than 0.
     pub fn holds_logins<S: AsRef<str>>(&self, note_ids: &[S]) -> Result<usize> {
         let mut seen = std::collections::HashSet::new();
-        let mut count = 0;
+        let mut count: usize = 0;
         for id in note_ids {
             let id = id.as_ref();
             if seen.insert(id) && self.is_login(id)? {
-                count += 1;
+                count = count.saturating_add(1);
             }
         }
         Ok(count)
@@ -810,7 +810,7 @@ impl<'a> Logins<'a> {
         if !self.is_login(note_id)? || self.store.is_hidden_from_ai(note_id)? {
             return Ok(false);
         }
-        let mut logins = 0;
+        let mut logins: usize = 0;
         for (id, fields) in self.store.current_fields_of_type(note_keys::TYPE_NOTE)? {
             if fields.get(note_keys::TRASHED).is_some() || fields.get(note_keys::MERGED).is_some() {
                 continue;
@@ -820,7 +820,7 @@ impl<'a> Logins<'a> {
             {
                 continue;
             }
-            logins += 1;
+            logins = logins.saturating_add(1);
             if id != note_id || logins > 1 {
                 return Ok(false);
             }
@@ -973,7 +973,7 @@ pub fn generate_password_with(
     let alphabet: Vec<u8> = kinds.concat().into_bytes();
     // The bytes below it are as many of each character, so each is drawn
     // alike.
-    let fair = 256 - 256 % alphabet.len();
+    let fair = 256_usize.saturating_sub(256_usize.checked_rem(alphabet.len()).unwrap_or_default());
     let mut random = [0u8; 64];
     loop {
         let mut password = String::with_capacity(rules.length);
@@ -983,7 +983,11 @@ pub fn generate_password_with(
                 if usize::from(byte) >= fair || password.len() == rules.length {
                     continue;
                 }
-                if let Some(&c) = alphabet.get(usize::from(byte) % alphabet.len()) {
+                if let Some(&c) = alphabet.get(
+                    usize::from(byte)
+                        .checked_rem(alphabet.len())
+                        .unwrap_or_default(),
+                ) {
                     password.push(char::from(c));
                 }
             }

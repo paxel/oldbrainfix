@@ -6,6 +6,10 @@
 //! the synced folder; "Link to…" in the format bar puts one in from a
 //! picker.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;

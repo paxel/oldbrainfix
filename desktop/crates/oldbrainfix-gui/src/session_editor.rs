@@ -107,7 +107,7 @@ impl SessionDraft {
             picked: BTreeSet::new(),
             rule: setup.map_or(SessionRule::Rolling, |s| s.rule),
             count: setup.map_or(1, |s| s.count),
-            counts: std::array::from_fn(|i| counts.get(&(i as u32 + 1)).copied()),
+            counts: std::array::from_fn(|i| counts.get(&(i as u32).saturating_add(1)).copied()),
             weekdays_open: store.local_setting(WEEKDAYS_OPEN)?.as_deref() == Some("true"),
             checked: false,
             new_tally: false,
@@ -153,7 +153,10 @@ impl SessionDraft {
         let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
         for id in &self.order {
             for tag in self.tags.get(id).into_iter().flatten() {
-                *counts.entry(tag).or_default() += 1;
+                {
+                    let slot = counts.entry(tag).or_default();
+                    *slot = slot.saturating_add(1);
+                }
             }
         }
         let mut tags: Vec<(&str, usize)> = counts.into_iter().collect();
@@ -217,7 +220,7 @@ impl SessionDraft {
             .counts
             .iter()
             .enumerate()
-            .filter_map(|(i, own)| Some((i as u32 + 1, (*own)?)))
+            .filter_map(|(i, own)| Some(((i as u32).saturating_add(1), (*own)?)))
             .collect();
         SessionChoice {
             pool: self.pool(),
@@ -249,7 +252,7 @@ impl SessionDraft {
             sessions.set_count(id, self.count)?;
         }
         for (i, own) in self.counts.iter().copied().enumerate() {
-            let day = i as u32 + 1;
+            let day = (i as u32).saturating_add(1);
             if own != setup.counts.get(&day).copied() {
                 sessions.set_count_on(id, day, own)?;
             }
@@ -484,17 +487,17 @@ impl SessionDraft {
                     return;
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if i + 1 < moving
+                    if i.saturating_add(1) < moving
                         && icon_button(ui, icons::ARROW_DOWN, &t.session_move_down(&name), text)
                             .clicked()
                     {
-                        moved = Some((i, i + 1));
+                        moved = Some((i, i.saturating_add(1)));
                     }
                     if i > 0
                         && icon_button(ui, icons::ARROW_UP, &t.session_move_up(&name), text)
                             .clicked()
                     {
-                        moved = Some((i, i - 1));
+                        moved = Some((i, i.saturating_sub(1)));
                     }
                 });
             });
@@ -510,7 +513,7 @@ impl SessionDraft {
     fn weekday_row(&mut self, ui: &mut Ui, t: &L10n, index: usize) {
         let text = ui.visuals().text_color();
         let weak = ui.visuals().weak_text_color();
-        let day = weekday_long(t, index as u32 + 1);
+        let day = weekday_long(t, (index as u32).saturating_add(1));
         let Some(mut own) = self.counts.get(index).map(Option::is_some) else {
             return;
         };

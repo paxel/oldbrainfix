@@ -77,7 +77,7 @@ class SonarGateTest(unittest.TestCase):
         self.assertEqual(waited, 0)
 
     def test_a_pending_analysis_is_waited_for(self):
-        # sonar.yml's run on summer finishes after the tag was pushed.
+        # CI's SonarQube Cloud run on summer finishes after the tag was pushed.
         passed, lines, waited = wait([[], [], [ANALYSIS]], OK, 600)
         self.assertTrue(passed)
         self.assertEqual(waited, 120)

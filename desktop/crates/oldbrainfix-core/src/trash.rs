@@ -133,7 +133,7 @@ impl<'a> Trash<'a> {
         // pass, not one per Note.
         let mut sections = notes.sections_of(&selected)?;
         progress(0, selected.len());
-        let mut at = 0;
+        let mut at: usize = 0;
         for ids in selected.chunks(PER_BATCH) {
             if !next() {
                 return Ok(());
@@ -167,7 +167,7 @@ impl<'a> Trash<'a> {
             })?;
             emptied.notes.extend(gone);
             refs.extend(held);
-            at += ids.len();
+            at = at.saturating_add(ids.len());
             progress(at, selected.len());
         }
         let selected = self.routines()?;

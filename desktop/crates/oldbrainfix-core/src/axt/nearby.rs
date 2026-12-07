@@ -347,7 +347,7 @@ impl NearbyTake {
         // What a connection brought is told before it is said to end.
         for (connection, count) in taken {
             let seen = self.seen.entry(connection).or_default();
-            seen.taken += count;
+            seen.taken = seen.taken.saturating_add(count);
             let count = seen.taken;
             let at = events
                 .iter()
@@ -377,14 +377,16 @@ impl NearbyTake {
                     continue;
                 }
                 match counts.iter_mut().find(|(c, _)| c == connection) {
-                    Some((_, count)) => *count += 1,
+                    Some((_, count)) => *count = (*count).saturating_add(1),
                     None => counts.push((*connection, 1)),
                 }
             }
             Ok(counts)
         })?;
         self.dirty = false;
-        self.taken += counts.iter().map(|(_, n)| n).sum::<usize>();
+        self.taken = self
+            .taken
+            .saturating_add(counts.iter().map(|(_, n)| n).sum::<usize>());
         Ok(counts)
     }
 

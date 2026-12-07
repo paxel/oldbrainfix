@@ -7,6 +7,10 @@
 //! dialog's puts the text into its Note's text and the picture onto it
 //! as its photo. The real clipboard is device-only.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::rc::Rc;

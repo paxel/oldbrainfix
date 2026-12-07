@@ -44,6 +44,7 @@ use crate::person_settings::PersonSettings;
 use crate::places::{Area, Places, keys as place_keys};
 use crate::profile::Profile;
 use crate::routines::{OWN_SOUND_KIND, RingCopy, Routines, keys as routine_keys, write_ring_copy};
+use crate::saturating::SaturatingAdd;
 use crate::schedule::{Day, Schedule, WallClock};
 use crate::sent::{baked, object, times};
 use crate::sessions::{SessionRule, Sessions, keys as session_keys};
@@ -412,7 +413,7 @@ pub mod item_keys {
 
 /// How many characters `bytes` take as base64.
 fn base64_length(bytes: usize) -> usize {
-    bytes.div_ceil(3) * 4
+    bytes.div_ceil(3).saturating_mul(4)
 }
 
 impl Pack {
@@ -539,8 +540,9 @@ impl Pack {
             };
             let own = r.ring.as_ref().filter(|ring| ring.own.is_some());
             // Without bytes to read, its JSON is always written.
-            let size = routine_json(r, None).map_or(0, |json| json.to_string().len())
-                + own.map_or(0, |ring| base64_length(ring.size));
+            let size = routine_json(r, None)
+                .map_or(0, |json| json.to_string().len())
+                .saturating_add(own.map_or(0, |ring| base64_length(ring.size)));
             children.push(PackItem::of(
                 item_keys::routine(i, j),
                 kind,
@@ -735,7 +737,7 @@ impl Pack {
                 _ => counts && ticks.contains(&item.key),
             };
             if ticked {
-                *total += item.size;
+                *total = (*total).saturating_add(item.size);
             }
             let under = if item.kind == PackItemKind::Note {
                 ticked
@@ -789,7 +791,7 @@ impl Pack {
                     name: area.name.clone(),
                     topics: Vec::new(),
                 });
-                areas.len() - 1
+                areas.len().saturating_sub(1)
             });
             if let Some(t) = note.topic
                 && let Some(topic) = area.topics.get(t)
@@ -797,7 +799,7 @@ impl Pack {
             {
                 topic_index.entry((a, t)).or_insert_with(|| {
                     kept_area.topics.push(topic.clone());
-                    kept_area.topics.len() - 1
+                    kept_area.topics.len().saturating_sub(1)
                 });
             }
         }
@@ -1244,8 +1246,8 @@ fn version_of(json: &Map<String, Value>) -> Option<i64> {
 fn dart_int(text: &str) -> Option<i64> {
     let text = dart_trim(text);
     let (negative, rest) = match text.as_bytes().first() {
-        Some(b'-') => (true, &text[1..]),
-        Some(b'+') => (false, &text[1..]),
+        Some(b'-') => (true, text.get(1..).unwrap_or_default()),
+        Some(b'+') => (false, text.get(1..).unwrap_or_default()),
         _ => (false, text),
     };
     let (radix, digits) = match rest.strip_prefix("0x").or_else(|| rest.strip_prefix("0X")) {
@@ -1256,7 +1258,11 @@ fn dart_int(text: &str) -> Option<i64> {
         return None;
     }
     let value = i64::from_str_radix(digits, radix).ok()?;
-    Some(if negative { -value } else { value })
+    Some(if negative {
+        value.saturating_neg()
+    } else {
+        value
+    })
 }
 
 /// The bytes of `text` as Dart's `base64.decode` reads it: the standard
@@ -1860,7 +1866,7 @@ impl Store {
                     order.push(t);
                 }
             }
-            k += 1;
+            k = k.saturating_add(1);
         }
         if hidden == Hidden::Refused {
             let mut found: BTreeSet<String> = BTreeSet::new();
@@ -1896,7 +1902,7 @@ impl Store {
                             name: found.name.clone(),
                             topics: Vec::new(),
                         });
-                        area_names.len() - 1
+                        area_names.len().saturating_sub(1)
                     });
                     area = Some(a);
                     if let Some(t) = in_topic
@@ -1904,7 +1910,7 @@ impl Store {
                     {
                         topic = Some(*topics.entry(t.id).or_insert_with(|| {
                             named.topics.push(t.name.clone());
-                            named.topics.len() - 1
+                            named.topics.len().saturating_sub(1)
                         }));
                     }
                 }
@@ -2278,7 +2284,7 @@ impl Store {
         let now = self.now();
         let today = Day::today(now, wall_clock);
         let wall = wall_clock(now);
-        let wall_minute = wall.hour() * 60 + wall.minute();
+        let wall_minute = wall.hour().saturating_mul(60).saturating_add(wall.minute());
         let badge = match (&opened.from, claim) {
             (Some(from), false) => {
                 Some(object(vec![("id", json!(from.id)), ("name", json!(from.name))]).to_string())
@@ -2431,7 +2437,8 @@ impl Store {
         for (j, s) in n.sections.iter().enumerate() {
             // Captured with the Note, in their order.
             let section = format!("section:{}", self.new_id()?);
-            let captured = now + chrono::Duration::microseconds(j as i64 + 1);
+            let captured =
+                now.saturating_add(chrono::Duration::microseconds((j as i64).saturating_add(1)));
             self.append(
                 &section,
                 note_keys::TYPE,
@@ -2738,7 +2745,7 @@ fn past(s: &Schedule, today: Day, minute: u32) -> bool {
     }
     s.times
         .first()
-        .is_some_and(|time| time.hour * 60 + time.minute < minute)
+        .is_some_and(|time| time.hour.saturating_mul(60).saturating_add(time.minute) < minute)
 }
 
 /// The Routine `s` starting on `today` (Q464), its times and rule kept.

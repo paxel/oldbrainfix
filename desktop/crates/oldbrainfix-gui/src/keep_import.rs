@@ -85,11 +85,11 @@ fn read_zip(path: &Path) -> Result<(Vec<ImportFile>, usize), Box<dyn std::error:
         })
         .collect();
     let mut files = Vec::new();
-    let mut refused = 0;
+    let mut refused: usize = 0;
     for (name, index, limit) in of_keep(names) {
         if !inside(&name) {
             if is_json(&name) {
-                refused += 1;
+                refused = refused.saturating_add(1);
             }
             continue;
         }
@@ -195,7 +195,7 @@ fn is_json(name: &str) -> bool {
 /// as too large: only its length counts. One holding more than it says
 /// is read no further than that.
 fn read_up_to(reader: &mut impl Read, size: u64, limit: usize) -> std::io::Result<Vec<u8>> {
-    let over = limit + 1;
+    let over = limit.saturating_add(1);
     if size >= over as u64 {
         return Ok(vec![0; over]);
     }

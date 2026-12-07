@@ -232,13 +232,13 @@ impl ImportSummary {
     /// How many files, notes and rows were skipped.
     pub fn skipped(&self) -> usize {
         self.not_text
-            + self.too_large
-            + self.trashed
-            + self.missing
-            + self.not_photo
-            + self.no_secret
-            + self.not_login
-            + self.not_passwords
+            .saturating_add(self.too_large)
+            .saturating_add(self.trashed)
+            .saturating_add(self.missing)
+            .saturating_add(self.not_photo)
+            .saturating_add(self.no_secret)
+            .saturating_add(self.not_login)
+            .saturating_add(self.not_passwords)
     }
 }
 
@@ -474,7 +474,7 @@ impl<'a> Imports<'a> {
         let name = area(area_name)?;
         let now = self.store.now();
         let mut made = Vec::new();
-        let (mut not_text, mut too_large) = (0, 0);
+        let (mut not_text, mut too_large) = (0_usize, 0_usize);
         for file in files {
             let base = base(&file.name);
             let document = document_of(base);
@@ -482,15 +482,15 @@ impl<'a> Imports<'a> {
                 .map(|(stem, _)| (stem, MARKDOWN))
                 .or_else(|| format_of(base))
             else {
-                not_text += 1;
+                not_text = not_text.saturating_add(1);
                 continue;
             };
             if file.bytes.len() > MAX_FILE_BYTES {
-                too_large += 1;
+                too_large = too_large.saturating_add(1);
                 continue;
             }
             let Some(read) = decode(&file.bytes) else {
-                not_text += 1;
+                not_text = not_text.saturating_add(1);
                 continue;
             };
             let text = match document {
@@ -503,7 +503,7 @@ impl<'a> Imports<'a> {
                 None => titled(stem, &read, format),
             };
             if text.is_empty() {
-                not_text += 1;
+                not_text = not_text.saturating_add(1);
                 continue;
             }
             let at = match file.modified.map(|at| at.trunc_subsecs(6)) {
@@ -558,19 +558,19 @@ impl<'a> Imports<'a> {
             let path = slashed(&file.name);
             let base = base(&path);
             let Some((stem, MARKDOWN)) = format_of(base) else {
-                skipped.not_text += 1;
+                skipped.not_text = skipped.not_text.saturating_add(1);
                 continue;
             };
             if file.bytes.len() > MAX_FILE_BYTES {
-                skipped.too_large += 1;
+                skipped.too_large = skipped.too_large.saturating_add(1);
                 continue;
             }
             let Some(text) = decode(&file.bytes) else {
-                skipped.not_text += 1;
+                skipped.not_text = skipped.not_text.saturating_add(1);
                 continue;
             };
             let (text, photos, large) = taken_pictures(&text, &path, pictures, &picture_paths);
-            skipped.too_large += large;
+            skipped.too_large = skipped.too_large.saturating_add(large);
             let at = match file.modified.map(|at| at.trunc_subsecs(6)) {
                 Some(at) if at > DateTime::UNIX_EPOCH && at <= now => at,
                 _ => now,
@@ -697,7 +697,7 @@ impl<'a> Imports<'a> {
         let summary = ImportSummary {
             area_id: None,
             notes: 0,
-            too_large: skipped.too_large + large,
+            too_large: skipped.too_large.saturating_add(large),
             checklists: 0,
             photos: 0,
             already,
@@ -775,7 +775,7 @@ impl<'a> Imports<'a> {
                     None => Ok(()),
                 }
             })?;
-            self.tell(i + 1, kept.len());
+            self.tell(i.saturating_add(1), kept.len());
         }
         let made = kept.get(..written).unwrap_or_default();
         Ok(ImportSummary {
@@ -929,15 +929,15 @@ impl<'a> Imports<'a> {
                 continue;
             }
             if entry.bytes.len() > MAX_FILE_BYTES {
-                skipped.too_large += 1;
+                skipped.too_large = skipped.too_large.saturating_add(1);
                 continue;
             }
             let Some(note) = keep_note(&entry.bytes) else {
-                skipped.not_text += 1;
+                skipped.not_text = skipped.not_text.saturating_add(1);
                 continue;
             };
             if note.get("isTrashed").and_then(Value::as_bool) == Some(true) {
-                skipped.trashed += 1;
+                skipped.trashed = skipped.trashed.saturating_add(1);
                 continue;
             }
             let created = usec(note.get("createdTimestampUsec"), now);
@@ -970,9 +970,9 @@ impl<'a> Imports<'a> {
                         .map_or("", base);
                     if !PHOTO_KINDS.contains(&extension(path).as_str()) {
                         if path.is_empty() {
-                            skipped.missing += 1;
+                            skipped.missing = skipped.missing.saturating_add(1);
                         } else {
-                            skipped.not_photo += 1;
+                            skipped.not_photo = skipped.not_photo.saturating_add(1);
                         }
                         continue;
                     }
@@ -980,14 +980,16 @@ impl<'a> Imports<'a> {
                         .get(path)
                         .or_else(|| other_jpeg(path).and_then(|other| by_name.get(other.as_str())));
                     match file {
-                        None => skipped.missing += 1,
-                        Some(f) if f.bytes.len() > MAX_PHOTO_BYTES => skipped.too_large += 1,
+                        None => skipped.missing = skipped.missing.saturating_add(1),
+                        Some(f) if f.bytes.len() > MAX_PHOTO_BYTES => {
+                            skipped.too_large = skipped.too_large.saturating_add(1)
+                        }
                         Some(f) => photos.push(f.bytes.clone()),
                     }
                 }
             }
             if body.is_empty() && lines.as_ref().is_none_or(Vec::is_empty) && photos.is_empty() {
-                skipped.not_text += 1;
+                skipped.not_text = skipped.not_text.saturating_add(1);
                 continue;
             }
             let tags = keep_tags(note.get("labels"), &body);
@@ -1168,7 +1170,7 @@ fn taken_pictures(
     let mut out = String::with_capacity(text.len());
     let mut photos: Vec<Vec<u8>> = Vec::new();
     let mut taken: Vec<usize> = Vec::new();
-    let mut large = 0;
+    let mut large: usize = 0;
     let mut at = 0;
     for (start, end, found) in cuts {
         let Some(picture) = pictures.get(found) else {
@@ -1178,7 +1180,7 @@ fn taken_pictures(
             continue;
         }
         if picture.bytes.len() > MAX_PHOTO_BYTES {
-            large += 1;
+            large = large.saturating_add(1);
             continue;
         }
         out.push_str(text.get(at..start).unwrap_or_default());
@@ -1239,34 +1241,34 @@ fn kept(
     notes: &[ImportedNote],
     held: &HashSet<String>,
 ) -> (Vec<(usize, DateTime<Utc>)>, usize, usize) {
-    let mut already = 0;
+    let mut already: usize = 0;
     let mut order: Vec<(usize, &ImportedNote, DateTime<Utc>)> = Vec::new();
     for (i, n) in notes.iter().enumerate() {
         if n.path.as_ref().is_some_and(|p| held.contains(p)) {
-            already += 1;
+            already = already.saturating_add(1);
         } else {
             order.push((i, n, n.captured.trunc_subsecs(6)));
         }
     }
     order.sort_by(|a, b| (a.2, &a.1.name, a.0).cmp(&(b.2, &b.1.name, b.0)));
     let mut kept = Vec::new();
-    let mut large = 0;
-    let mut total = 0;
+    let mut large: usize = 0;
+    let mut total: usize = 0;
     for (i, note, at) in order.iter().rev() {
         let mut size = StoredText::of(&note.format, &note.text, VERSION)
             .encode()
             .len();
         for line in note.lines.iter().flatten() {
-            size += StoredText::plain(&line.text).encode().len();
+            size = size.saturating_add(StoredText::plain(&line.text).encode().len());
         }
         for (_, value) in note.login.iter().flat_map(ImportedLogin::fields) {
-            size += value.map_or(0, |v| v.len());
+            size = size.saturating_add(value.map_or(0, |v| v.len()));
         }
-        if size > MAX_TEXT_BYTES || total + size > MAX_TOTAL_BYTES {
-            large += 1;
+        if size > MAX_TEXT_BYTES || total.saturating_add(size) > MAX_TOTAL_BYTES {
+            large = large.saturating_add(1);
             continue;
         }
-        total += size;
+        total = total.saturating_add(size);
         kept.push((*i, *at));
     }
     kept.reverse();
@@ -1332,7 +1334,7 @@ pub(crate) fn decode(bytes: &[u8]) -> Option<String> {
                 // The table holds all 32 of them; were one missing, the
                 // byte would read as Latin-1, as the rest do.
                 0x80..=0x9f => CP1252
-                    .get(usize::from(b - 0x80))
+                    .get(usize::from(b.saturating_sub(0x80)))
                     .copied()
                     .unwrap_or(char::from(b)),
                 _ => char::from(b),
@@ -1360,8 +1362,18 @@ const CP1252: [char; 32] = [
 /// Note's title, in any case).
 pub(crate) fn titled(stem: &str, text: &str, format: &str) -> String {
     let trimmed = text.trim_end_matches(is_space);
-    let lead = trimmed.len() - trimmed.trim_start_matches(is_space).len();
-    let body = &trimmed[trimmed[..lead].rfind('\n').map_or(0, |i| i + 1)..];
+    let lead = trimmed
+        .len()
+        .saturating_sub(trimmed.trim_start_matches(is_space).len());
+    let body = trimmed
+        .get(
+            trimmed
+                .get(..lead)
+                .unwrap_or_default()
+                .rfind('\n')
+                .map_or(0, |i| i.saturating_add(1))..,
+        )
+        .unwrap_or_default();
     let name = stem.replace(['\r', '\n'], " ");
     let name = dart_trim(&name);
     if name.is_empty() {

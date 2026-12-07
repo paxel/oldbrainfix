@@ -91,6 +91,7 @@ use crate::doodles::{self, DoodleSpot};
 use crate::l10n::L10n;
 use crate::text_images::{self, ImageSpot, TextPhotos};
 use crate::{cell_pick, covered, find_marks, icons, schedule_text, theme, whole_tables};
+use oldbrainfix_core::saturating::SaturatingSub;
 
 /// How far apart the lines of a formatted text lie (#327, obf-1020), as
 /// on the phone: a line's height in parts of its font's size.
@@ -160,7 +161,7 @@ pub fn spread(mut galley: Arc<Galley>, before: impl Fn(usize, bool) -> f32) -> A
         placed.pos.y += down;
         first = placed.ends_with_newline;
         if first {
-            line += 1;
+            line = line.saturating_add(1);
         }
     }
     laid.rect.max.y += down;
@@ -579,7 +580,7 @@ pub fn tick_text(
     let clock = at.format("%H:%M");
     let when = if full {
         format!("{} {clock}", schedule_text::day_text(t, day))
-    } else if now - tick.at < chrono::Duration::days(6) {
+    } else if now.saturating_sub(tick.at) < chrono::Duration::days(6) {
         let weekday = schedule_text::weekday_text(t, day.weekday());
         format!("{weekday} {clock}")
     } else {
@@ -826,7 +827,7 @@ pub fn picture_label(
                             .get(block.start..block.end)
                             .is_some_and(|l| l.trim().is_empty()) =>
                     {
-                        blank += 1;
+                        blank = blank.saturating_add(1);
                     }
                     _ => {
                         room(ui, block.kind, &mut blank);
@@ -949,14 +950,18 @@ fn code_label(
         let mut at = 0;
         for (block, line) in shown.iter().zip(&lines) {
             let source = (block.start, block.end);
-            if line.len() == block.end - block.start {
+            if line.len() == block.end.saturating_sub(block.start) {
                 let found_here = found.ranges(source);
-                ranges.extend(found_here.into_iter().map(|(a, b, c)| (a + at, b + at, c)));
+                ranges.extend(
+                    found_here
+                        .into_iter()
+                        .map(|(a, b, c)| (a.saturating_add(at), b.saturating_add(at), c)),
+                );
             }
             if found.reveals(source) {
                 reveals = Some(found.marks.clone());
             }
-            at += line.len() + 1;
+            at = at.saturating_add(line.len().saturating_add(1));
         }
     }
     // Only its closing fence shown: nothing to draw.
@@ -986,11 +991,11 @@ fn code_label(
             // Each line the bytes it shows, for a copy's formats
             // (obf-1175).
             let mut runs = Vec::new();
-            let mut at = 0;
+            let mut at: usize = 0;
             for (block, line) in shown.iter().zip(&lines) {
                 let chars = line.chars().count();
-                runs.push(((at, at + chars), (block.start, block.end)));
-                at += chars + 1;
+                runs.push(((at, at.saturating_add(chars)), (block.start, block.end)));
+                at = at.saturating_add(chars.saturating_add(1));
             }
             let from = crate::read_text::Source {
                 text,
@@ -1052,8 +1057,8 @@ impl TextFound {
             .across((from, to), self.current)
             .into_iter()
             .map(|(h, current)| {
-                let a = h.source.0.max(from) - from;
-                let b = h.source.1.min(to) - from;
+                let a = h.source.0.max(from).saturating_sub(from);
+                let b = h.source.1.min(to).saturating_sub(from);
                 (a, b, current)
             })
             .collect()
@@ -1066,7 +1071,9 @@ impl TextFound {
             && self
                 .current
                 .and_then(|i| self.hits.found.get(i))
-                .is_some_and(|h| h.source.0 < to && from < h.source.1.max(h.source.0 + 1))
+                .is_some_and(|h| {
+                    h.source.0 < to && from < h.source.1.max(h.source.0.saturating_add(1))
+                })
     }
 }
 
@@ -1150,7 +1157,7 @@ pub fn set_grammars(ctx: &egui::Context, grammars: Arc<Grammars>) {
                         .iter()
                         .zip(&grammars.added)
                         .all(|(a, b)| Arc::ptr_eq(a, b));
-                held.generation + u64::from(!same)
+                held.generation.saturating_add(u64::from(!same))
             }
             None => 0,
         };
@@ -1231,8 +1238,8 @@ fn clipped(spans: &[CodeSpan], (from, to): (usize, usize)) -> Vec<CodeSpan> {
         .iter()
         .filter(|s| s.end > from && s.start < to)
         .map(|s| CodeSpan {
-            start: s.start.max(from) - from,
-            end: s.end.min(to) - from,
+            start: s.start.max(from).saturating_sub(from),
+            end: s.end.min(to).saturating_sub(from),
             colour: s.colour,
         })
         .collect()
@@ -1250,7 +1257,7 @@ fn code_text_colours(
 ) -> Vec<CodeSpan> {
     let whole = text_boxes::strip(text);
     let at = text_boxes::strip(text.get(..from).unwrap_or_default()).len();
-    let end = at + shown.len();
+    let end = at.saturating_add(shown.len());
     if whole.get(at..end) == Some(shown) {
         clipped(&code_colours(ctx, grammar, &whole), (at, end))
     } else {
@@ -1314,7 +1321,7 @@ pub fn paint_code(job: &mut LayoutJob, from: usize, spans: &[CodeSpan], dark: bo
         return;
     }
     let sections = std::mem::take(&mut job.sections);
-    let mut out = Vec::with_capacity(sections.len() + spans.len() * 2);
+    let mut out = Vec::with_capacity(sections.len().saturating_add(spans.len().saturating_mul(2)));
     for section in sections {
         let (start, end) = (section.byte_range.start.0, section.byte_range.end.0);
         let mut at = start;
@@ -1333,7 +1340,10 @@ pub fn paint_code(job: &mut LayoutJob, from: usize, spans: &[CodeSpan], dark: bo
             }
         };
         for span in spans {
-            let (a, b) = ((span.start + from).max(at), (span.end + from).min(end));
+            let (a, b) = (
+                span.start.saturating_add(from).max(at),
+                span.end.saturating_add(from).min(end),
+            );
             if a >= b {
                 continue;
             }
@@ -1384,8 +1394,8 @@ pub fn fence_colours(ctx: &egui::Context, text: &str) -> Vec<CodeSpan> {
             code_colours(ctx, grammar, written)
                 .iter()
                 .map(|s| CodeSpan {
-                    start: s.start + start,
-                    end: s.end + start,
+                    start: s.start.saturating_add(start),
+                    end: s.end.saturating_add(start),
                     colour: s.colour,
                 }),
         );
@@ -1527,7 +1537,10 @@ fn parsed(ctx: &egui::Context, text: &str, markdown: bool) -> Arc<Parsed> {
         let parsed = cache.get((text, markdown)).clone();
         if CacheTrait::len(cache) > held {
             *m.data
-                .get_temp_mut_or_default::<usize>(egui::Id::unique(PARSES)) += 1;
+                .get_temp_mut_or_default::<usize>(egui::Id::unique(PARSES)) = (*m
+                .data
+                .get_temp_mut_or_default::<usize>(egui::Id::unique(PARSES)))
+            .saturating_add(1);
         }
         parsed
     })
@@ -1673,7 +1686,7 @@ impl Line {
         self.bold |= bold;
         self.job.append(shown, 0.0, format);
         self.ghost.append(shown, 0.0, ghost);
-        self.chars += shown.chars().count();
+        self.chars = self.chars.saturating_add(shown.chars().count());
         (from, self.chars)
     }
 }
@@ -1994,7 +2007,7 @@ fn block_label(
         Some(table) => {
             let shown = block
                 .row
-                .or((block.line + 2 == table.delimiter_line).then_some(0))
+                .or((block.line.saturating_add(2) == table.delimiter_line).then_some(0))
                 .and_then(|row| Some((row, table.rows.get(row)?)));
             if let Some((number, row)) = shown {
                 let cells = row.cells.iter().filter(|c| c.end > c.start);
@@ -2407,7 +2420,9 @@ fn table_label(
     // A sort goes with the view it was made in, which drew the table in
     // the frame before, and with the column it was by (obf-1052).
     let frame = ui.ctx().cumulative_frame_nr();
-    if state.drawn + 1 < frame || state.sort.is_some_and(|s| s.column >= table.columns()) {
+    if state.drawn.saturating_add(1) < frame
+        || state.sort.is_some_and(|s| s.column >= table.columns())
+    {
         state.sort = None;
     }
     state.drawn = frame;
@@ -2671,8 +2686,11 @@ fn table_label(
             } else {
                 rect.left() + xs.get(c).copied().unwrap_or(wide) - state.offset
             };
-            let Some((part, cells)) = parts.get_mut(usize::from(r == 0) * 2 + usize::from(first))
-            else {
+            let Some((part, cells)) = parts.get_mut(
+                usize::from(r == 0)
+                    .saturating_mul(2)
+                    .saturating_add(usize::from(first)),
+            ) else {
                 continue;
             };
             let part = *part;
@@ -2985,7 +3003,7 @@ fn line_spots(galley: &Galley, origin: Pos2, line: &Line) -> Spots {
                     .text
                     .chars()
                     .skip(chars.0)
-                    .take(chars.1 - chars.0)
+                    .take(chars.1.saturating_sub(chars.0))
                     .collect();
                 Some(LinkSpot {
                     start: *start,
@@ -3035,16 +3053,16 @@ pub(crate) fn row_rects(galley: &Galley, (start, end): (usize, usize)) -> Vec<Re
     let mut at = 0;
     for row in &galley.rows {
         let count = row.char_count_excluding_newline().0;
-        let (a, b) = (start.max(at), end.min(at + count));
+        let (a, b) = (start.max(at), end.min(at.saturating_add(count)));
         if a < b {
-            let left = row.pos.x + row.x_offset(CharIndex(a - at));
-            let right = row.pos.x + row.x_offset(CharIndex(b - at));
+            let left = row.pos.x + row.x_offset(CharIndex(a.saturating_sub(at)));
+            let right = row.pos.x + row.x_offset(CharIndex(b.saturating_sub(at)));
             out.push(Rect::from_min_max(
                 egui::pos2(left, row.min_y()),
                 egui::pos2(right.max(left + 4.0), row.max_y()),
             ));
         }
-        at += row.char_count_including_newline().0;
+        at = at.saturating_add(row.char_count_including_newline().0);
     }
     out
 }
@@ -3217,18 +3235,18 @@ pub fn source_job_at(
                 .and_then(|c| Colour::ALL.iter().position(|&x| x == c))
             {
                 keep &= !(0b111 << COLOUR_AT);
-                set |= ((i as u16) + 1) << COLOUR_AT;
+                set |= (i as u16).saturating_add(1) << COLOUR_AT;
             }
             if let Some(i) = s.size.and_then(|z| Size::ALL.iter().position(|&x| x == z)) {
                 keep &= !(0b11 << SIZE_AT);
-                set |= ((i as u16) + 1) << SIZE_AT;
+                set |= (i as u16).saturating_add(1) << SIZE_AT;
             }
             if let Some(i) = s
                 .highlight
                 .and_then(|h| Highlight::ALL.iter().position(|&x| x == h))
             {
                 keep &= !HIGHLIGHT_BITS;
-                set |= ((i as u16) + 1) << HIGHLIGHT_AT;
+                set |= (i as u16).saturating_add(1) << HIGHLIGHT_AT;
             }
             if set != 0 {
                 styles.push((s.content_start, s.content_end, keep, set));
@@ -3463,7 +3481,7 @@ pub fn source_spread(
 /// them.
 fn place(galley: &Galley, text: &str, from: usize, (start, end): (usize, usize)) -> Option<Rect> {
     let start_at = text.get(from..start)?.chars().count();
-    let end_at = start_at + text.get(start..end)?.chars().count();
+    let end_at = start_at.saturating_add(text.get(start..end)?.chars().count());
     place_chars(galley, (start_at, end_at))
 }
 
@@ -3512,8 +3530,8 @@ fn places_chars(galley: &Galley, ranges: &[(usize, usize)]) -> Vec<Option<Rect>>
             if end_at > shown || (galley.elided && end_at >= shown) {
                 return None;
             }
-            let a = at.get(2 * i).copied()?;
-            let b = at.get(2 * i + 1).copied()?;
+            let a = at.get(i.saturating_mul(2)).copied()?;
+            let b = at.get(i.saturating_mul(2).saturating_add(1)).copied()?;
             Some(span_rect(galley, a, b))
         })
         .collect()
@@ -3531,14 +3549,14 @@ pub(crate) fn cursor_places(galley: &Galley, at: &[usize]) -> Vec<Rect> {
         .map(|&index| {
             while let Some(&(nr, row)) = rows.peek() {
                 let count = row.char_count_excluding_newline().0;
-                let within = before <= index && index <= before + count;
+                let within = before <= index && index <= before.saturating_add(count);
                 // At the end of a row broken by wrapping, it goes on to
                 // the next row.
-                if within && (row.ends_with_newline || index - before < count) {
-                    let column = CharIndex(index - before);
+                if within && (row.ends_with_newline || index.saturating_sub(before) < count) {
+                    let column = CharIndex(index.saturating_sub(before));
                     return galley.pos_from_layout_cursor(&LayoutCursor { row: nr, column });
                 }
-                before += row.char_count_including_newline().0;
+                before = before.saturating_add(row.char_count_including_newline().0);
                 rows.next();
             }
             // Past every row: at the end of the last, as egui clamps it.
@@ -3630,21 +3648,27 @@ pub fn field_job(mut job: LayoutJob, look: &BoxLook, gap: &dyn Fn(&str) -> f32) 
         let width = glyph.len_utf8();
         let written = job.text.get(b.start..).and_then(|s| s.chars().next());
         if written.is_some_and(|c| c.len_utf8() == width) {
-            job.text
-                .replace_range(b.start..b.start + width, glyph.encode_utf8(&mut [0; 4]));
+            job.text.replace_range(
+                b.start..b.start.saturating_add(width),
+                glyph.encode_utf8(&mut [0; 4]),
+            );
         }
         let after = look.after.get(&b.id).map_or(0.0, |a| gap(a));
-        hidden.push((b.start + width, b.end, after));
+        hidden.push((b.start.saturating_add(width), b.end, after));
     }
     let sections = std::mem::take(&mut job.sections);
-    let mut out = Vec::with_capacity(sections.len() + hidden.len() * 2);
+    let mut out = Vec::with_capacity(
+        sections
+            .len()
+            .saturating_add(hidden.len().saturating_mul(2)),
+    );
     // Both in the order of the text: each section looks at the ids from
     // the first not behind it on, up to the first past it (obf-1179).
     let mut first = 0;
     for section in sections {
         let (from, to) = (section.byte_range.start.0, section.byte_range.end.0);
         while hidden.get(first).is_some_and(|&(_, h_to, _)| h_to <= from) {
-            first += 1;
+            first = first.saturating_add(1);
         }
         let mut at = from;
         let mut piece = |a: usize, b: usize, format: TextFormat, lead: f32| {
@@ -3851,13 +3875,13 @@ pub fn box_chars(text: &str) -> Vec<(usize, usize)> {
 /// each box (obf-1179).
 fn boxes_in_chars(text: &str) -> Vec<(FoundBox, (usize, usize, usize))> {
     let count = |from: usize, to: usize| text.get(from..to).map(|s| s.chars().count());
-    let (mut byte, mut chars) = (0, 0);
+    let (mut byte, mut chars) = (0_usize, 0_usize);
     text_boxes::find(text)
         .into_iter()
         .filter_map(|b| {
-            let start = chars + count(byte, b.start)?;
-            let id_start = start + count(b.start, b.id_start)?;
-            let end = id_start + count(b.id_start, b.end)?;
+            let start = chars.saturating_add(count(byte, b.start)?);
+            let id_start = start.saturating_add(count(b.start, b.id_start)?);
+            let end = id_start.saturating_add(count(b.id_start, b.end)?);
             (byte, chars) = (b.start, start);
             Some((b, (start, id_start, end)))
         })
@@ -3888,7 +3912,7 @@ pub fn kept_out(boxes: &[(usize, usize)], at: usize, from: usize) -> usize {
 pub fn followed(old: &str, new: &str, at: usize) -> usize {
     let (mut a, mut b) = (old.chars().peekable(), new.chars());
     let mut i = 0;
-    let mut j = 0;
+    let mut j: usize = 0;
     while i < at {
         let Some(&c) = a.peek() else {
             break;
@@ -3896,13 +3920,13 @@ pub fn followed(old: &str, new: &str, at: usize) -> usize {
         match b.next() {
             Some(d) if d == c => {
                 a.next();
-                i += 1;
-                j += 1;
+                i = i.saturating_add(1);
+                j = j.saturating_add(1);
             }
-            Some(_) => j += 1,
+            Some(_) => j = j.saturating_add(1),
             None => {
                 let (old_n, new_n) = (old.chars().count(), new.chars().count());
-                return (at + new_n).saturating_sub(old_n).min(new_n);
+                return at.saturating_add(new_n).saturating_sub(old_n).min(new_n);
             }
         }
     }
@@ -3929,7 +3953,7 @@ pub fn without_stray_ids(text: &str) -> Option<String> {
     for (i, c) in text.char_indices() {
         if tag(c) {
             while kept.get(next).is_some_and(|&(_, b)| b <= i) {
-                next += 1;
+                next = next.saturating_add(1);
             }
             let inside = kept.get(next).is_some_and(|&(a, b)| a <= i && i < b);
             if flag || inside {

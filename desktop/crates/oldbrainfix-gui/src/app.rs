@@ -246,6 +246,7 @@ use crate::unsorted_steps::{self, MovedOn, Sorting};
 use crate::vault_view::{self, VaultDone, VaultJob};
 use crate::window_sizes;
 use oldbrainfix_core::backlinks::Backlinks;
+use oldbrainfix_core::saturating::SaturatingSub;
 use oldbrainfix_core::tag_tree::TagTree;
 
 /// What a place was left with (#278), for back and forward to show it
@@ -1261,7 +1262,7 @@ impl View {
         if up {
             at.checked_sub(1)
         } else {
-            (at + 1 < self.areas.len()).then_some(at + 1)
+            (at.saturating_add(1) < self.areas.len()).then_some(at.saturating_add(1))
         }
     }
 }
@@ -1271,10 +1272,10 @@ impl View {
 /// number of Areas below the last (#280): its index once taken out,
 /// none in the gaps beside it, where it stays and nothing is written.
 fn area_dropped_at(from: usize, slot: usize) -> Option<usize> {
-    if slot == from || slot == from + 1 {
+    if slot == from || slot == from.saturating_add(1) {
         None
     } else if slot > from {
-        Some(slot - 1)
+        Some(slot.saturating_sub(1))
     } else {
         Some(slot)
     }
@@ -5866,7 +5867,7 @@ impl App {
     /// clock shows it.
     fn since_text(&self, at: std::time::Instant) -> String {
         let ago = chrono::Duration::from_std(at.elapsed()).unwrap_or_default();
-        let then = (self.wall)(self.store.now() - ago);
+        let then = (self.wall)(self.store.now().saturating_sub(ago));
         self.t.running_since(&then.format("%H:%M").to_string())
     }
 
@@ -6326,7 +6327,7 @@ impl App {
                 self.notice = Some(if made.is_empty() && !wrote {
                     t.axt_nothing_changed().to_string()
                 } else if changes {
-                    t.axt_records_taken((made.len() + changed) as i64)
+                    t.axt_records_taken(made.len().saturating_add(changed) as i64)
                 } else {
                     t.axt_taken(made.len() as i64)
                 });
@@ -9532,7 +9533,7 @@ impl App {
     /// gone falls back to All Notes.
     fn refresh(&mut self) {
         hang_watch::step("refresh");
-        self.refreshes += 1;
+        self.refreshes = self.refreshes.saturating_add(1);
         // The Lines of a Note left: stored, those left empty dropped
         // (#141).
         let left = match &self.lines.note {
@@ -9787,7 +9788,7 @@ impl App {
         if main {
             self.read_agenda_aside();
             // Read anew: the Note windows read too (#287).
-            self.seen_writes = self.writes.fetch_add(1, Ordering::SeqCst) + 1;
+            self.seen_writes = self.writes.fetch_add(1, Ordering::SeqCst).saturating_add(1);
         }
         self.kick();
     }
@@ -9882,7 +9883,7 @@ impl App {
     /// Device may do to it, their Sections, links, today's Occurrences,
     /// lists, Tallies and Sessions and their view.
     fn read_cards(&self, areas: &[(Area, Vec<Topic>)]) -> oldbrainfix_core::Result<CardsRead> {
-        self.card_reads.set(self.card_reads.get() + 1);
+        self.card_reads.set(self.card_reads.get().saturating_add(1));
         read_cards(
             &self.store,
             &self.cards_ask(self.searching.searched(), areas),
@@ -10808,7 +10809,7 @@ impl App {
         // What a Note window did, the main window and the others read
         // (#287).
         if self.alone.is_some() {
-            self.seen_writes = self.writes.fetch_add(1, Ordering::SeqCst) + 1;
+            self.seen_writes = self.writes.fetch_add(1, Ordering::SeqCst).saturating_add(1);
         }
     }
 
@@ -14368,7 +14369,7 @@ impl App {
                 editor.set_recording(Some(elapsed));
                 // The time on every half second, the limit not missed by
                 // more than a quarter.
-                let left = own_sound::RECORD_LIMIT - elapsed;
+                let left = own_sound::RECORD_LIMIT.saturating_sub(elapsed);
                 let wait = left.clamp(
                     std::time::Duration::from_millis(250),
                     std::time::Duration::from_millis(500),
@@ -14736,7 +14737,7 @@ impl App {
             self.blank = None;
             self.leave_note()?;
         }
-        self.windows_opened += 1;
+        self.windows_opened = self.windows_opened.saturating_add(1);
         let serial = self.windows_opened;
         let mut app = App::alone_app(self.store.clone(), self.t, id, (self.pin_works, serial));
         app.wall = self.wall.clone();
@@ -15010,7 +15011,11 @@ impl App {
             };
             // The current place, or the next that may change here.
             let picked = (0..count)
-                .map(|step| (from + step) % count)
+                .map(|step| {
+                    from.saturating_add(step)
+                        .checked_rem(count)
+                        .unwrap_or_default()
+                })
                 .find_map(|i| Some((i, found.get(i)?, text_of(found.get(i)?)?)));
             let Some((index, place, (section, text, format))) = picked else {
                 return Ok(());
@@ -15976,7 +15981,7 @@ impl App {
         // Their order, a move at a time, from the first Line out of place;
         // a move that changes nothing ends it.
         let mut last = None;
-        for _ in 0..=2 * to.lines.len() {
+        for _ in 0..=to.lines.len().saturating_mul(2) {
             let Some((now, movable)) = read()? else {
                 break;
             };
@@ -16173,8 +16178,10 @@ impl App {
                 && now.text != text
             {
                 let typed = field.text.clone();
-                let before = &typed[..typed.len() - typed.trim_start().len()];
-                let after = &typed[typed.trim_end().len()..];
+                let before = typed
+                    .get(..typed.len().saturating_sub(typed.trim_start().len()))
+                    .unwrap_or_default();
+                let after = typed.get(typed.trim_end().len()..).unwrap_or_default();
                 field.text = format!("{before}{}{after}", now.text);
             }
         }
@@ -16511,7 +16518,7 @@ impl App {
             .into_owned();
         // One byte over the most a grammar may have is enough to refuse
         // it: a huge file is never read whole.
-        let limit = oldbrainfix_core::person_settings::MAX_GRAMMAR_BYTES as u64 + 1;
+        let limit = (oldbrainfix_core::person_settings::MAX_GRAMMAR_BYTES as u64).saturating_add(1);
         let mut bytes = Vec::new();
         let read = std::fs::File::open(path).and_then(|f| f.take(limit).read_to_end(&mut bytes));
         let added = match read {
@@ -16584,8 +16591,10 @@ impl App {
             if let Some(now) = notes.by_id(&note.id)?
                 && now.text != text
             {
-                let before = &typed[..typed.len() - typed.trim_start().len()];
-                let after = &typed[typed.trim_end().len()..];
+                let before = typed
+                    .get(..typed.len().saturating_sub(typed.trim_start().len()))
+                    .unwrap_or_default();
+                let after = typed.get(typed.trim_end().len()..).unwrap_or_default();
                 let kept = format!("{before}{}{after}", now.text);
                 self.put_typed(kept);
             }
@@ -16866,7 +16875,7 @@ impl App {
             .is_some_and(|c| c != self.seen_changes);
         // Or a Note window did something (#287).
         let changed = changed || self.writes.load(Ordering::SeqCst) != self.seen_writes;
-        let due = changed || self.store.now() - self.read_at >= Duration::seconds(30);
+        let due = changed || self.store.now().saturating_sub(self.read_at) >= Duration::seconds(30);
         // Not while the Note open is typed into, here or in a window of its
         // own, which this window's frame draws too (obf-1179): read once
         // the typing rested.
@@ -17747,7 +17756,7 @@ impl App {
             viewer.forward = true;
             return;
         }
-        self.viewers_opened += 1;
+        self.viewers_opened = self.viewers_opened.saturating_add(1);
         let size = window_sizes::note_window_size(&self.store);
         let wake = self.redraw.clone();
         let viewer = md_view::Viewer::open(file, self.viewers_opened, size, wake);
@@ -18016,7 +18025,7 @@ impl App {
             ),
         }
         // The new Area shows here at once, in the Note windows too.
-        self.seen_writes = self.writes.fetch_add(1, Ordering::SeqCst) + 1;
+        self.seen_writes = self.writes.fetch_add(1, Ordering::SeqCst).saturating_add(1);
         self.refresh();
     }
 
@@ -18118,7 +18127,7 @@ impl App {
             .map(|c| c.load(Ordering::SeqCst))
             .is_some_and(|c| c != self.seen_changes)
             || self.writes.load(Ordering::SeqCst) != self.seen_writes;
-        let due = changed || self.store.now() - self.read_at >= Duration::seconds(30);
+        let due = changed || self.store.now().saturating_sub(self.read_at) >= Duration::seconds(30);
         // Not while its Note is typed into: read once the typing rested
         // (obf-1179).
         let typing = self.typing_note(ui.ctx());
@@ -19783,7 +19792,7 @@ impl App {
             DeviceSettings::new(&self.store).filed_into(place)?;
         }
         self.cards.end();
-        let stayed = ids.len() - moving.len();
+        let stayed = ids.len().saturating_sub(moving.len());
         let t = self.t;
         if stayed == 0 {
             return Ok(());
@@ -21495,7 +21504,7 @@ impl App {
             let along = (chosen.len() >= 2).then(|| Along {
                 changed: count(&self.view.card_may) as i64,
                 all: chosen.len() as i64,
-                merges: count(&self.view.tallies) + count(&self.view.sessions) == 0
+                merges: count(&self.view.tallies).saturating_add(count(&self.view.sessions)) == 0
                     && !chosen.iter().any(|id| {
                         self.view.card_persons.contains_key(id)
                             || self.view.card_accounts.contains_key(id)
@@ -21539,12 +21548,12 @@ impl App {
                     };
                     let (mut from, mut room) = (at, 0.0);
                     while from > 0 && room < reach {
-                        from -= 1;
+                        from = from.saturating_sub(1);
                         room += least(from);
                     }
                     let (mut to, mut room) = (at, 0.0);
-                    while to + 1 < self.view.notes.len() && room < reach {
-                        to += 1;
+                    while to.saturating_add(1) < self.view.notes.len() && room < reach {
+                        to = to.saturating_add(1);
                         room += least(to);
                     }
                     from..=to
@@ -21567,7 +21576,7 @@ impl App {
                     }
                     continue;
                 }
-                self.cards_laid_out += 1;
+                self.cards_laid_out = self.cards_laid_out.saturating_add(1);
                 // Its places found, once per card laid out and search, not
                 // in the search itself (obf-1047).
                 let found = if searched.is_empty() {
@@ -24550,7 +24559,8 @@ impl App {
                             &t.desk_trash_empty_question(&trash_counts(&t, *notes, *routines)),
                         );
                         let text = ui.visuals().text_color();
-                        let detail = t.desk_trash_empty_detail((*notes + *routines) as i64);
+                        let detail =
+                            t.desk_trash_empty_detail((*notes).saturating_add(*routines) as i64);
                         ui.label(RichText::new(detail).color(text));
                         ui.horizontal_wrapped(|ui| {
                             cancel(ui, &t, actions);
@@ -24795,7 +24805,7 @@ impl App {
             // the smallest window, it goes to the line under the bar, at
             // the right, and the bar stays in the window.
             let advanced = self.view.advanced;
-            let buttons = 2 + usize::from(advanced);
+            let buttons = usize::from(advanced).saturating_add(2);
             let icons_room = buttons as f32 * 32.0 - 4.0;
             let beside = ui.available_width() >= icons_room + quiet_width;
             let room = icons_room + if beside { quiet_width } else { 0.0 };
@@ -25886,7 +25896,7 @@ impl App {
         self.settings_section = self
             .settings_section
             .take()
-            .and_then(|(s, frames)| (frames > 1).then_some((s, frames - 1)));
+            .and_then(|(s, frames)| (frames > 1).then_some((s, frames.saturating_sub(1))));
         ui.heading(RichText::new(t.ai_settings_title()).color(text));
         ui.add_space(8.0);
         egui::ScrollArea::vertical()
@@ -26026,7 +26036,7 @@ impl App {
         self.settings_section = self
             .settings_section
             .take()
-            .and_then(|(s, frames)| (frames > 1).then_some((s, frames - 1)));
+            .and_then(|(s, frames)| (frames > 1).then_some((s, frames.saturating_sub(1))));
         let heading = |ui: &mut Ui, words: &str, slug: &str| {
             let shown = ui.label(RichText::new(words).strong());
             if section.as_deref() == Some(slug) {
@@ -27543,7 +27553,7 @@ pub(crate) fn merges_into(
 /// text a save made of it (obf-1236): trimmed, and its new boxes given
 /// ids (ADR 0035), followed as the field's cursor follows a save.
 fn stored_range(typed: &str, stored: &str, (start, end): (usize, usize)) -> (usize, usize) {
-    let lead = typed.len() - typed.trim_start().len();
+    let lead = typed.len().saturating_sub(typed.trim_start().len());
     let old = typed.trim();
     let chars = |at: usize| {
         let at = at.saturating_sub(lead).min(old.len());
@@ -30509,7 +30519,7 @@ fn missed_card(
                     });
                 }
                 if routine.count() > MISSED_SHOWN {
-                    let more = t.missed_more((routine.count() - MISSED_SHOWN) as i64);
+                    let more = t.missed_more(routine.count().saturating_sub(MISSED_SHOWN) as i64);
                     ui.label(RichText::new(more).small().color(weak));
                 }
             });
@@ -32055,7 +32065,7 @@ pub(crate) fn list_scroll<R>(
         && at + 0.5 < offset
         && frames > 0
     {
-        ui.data_mut(|d| d.insert_temp(restore_id, (offset, frames - 1)));
+        ui.data_mut(|d| d.insert_temp(restore_id, (offset, frames.saturating_sub(1))));
     }
     ui.data_mut(|d| d.insert_temp(Id::unique(LIST_OFFSET), at));
     output
@@ -33635,14 +33645,14 @@ fn kinded_text(
             spots.extend(label);
         }
         let description = note_kinds::description(whole);
-        let start = whole.len() - description.len();
+        let start = whole.len().saturating_sub(description.len());
         if let Some((from, to)) = first_line(description) {
             let id = Id::unique(("description open", &note.id));
             let open = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
             let range = if open {
                 (start, whole.len())
             } else {
-                (start + from, start + to)
+                (start.saturating_add(from), start.saturating_add(to))
             };
             let small = (Some(DESCRIPTION_SIZE), weak);
             let drawn = folded_row(ui, open, |ui| {
@@ -33965,7 +33975,7 @@ fn finding_text(
         let whole = note.text.as_str();
         let name = note_kinds::name(whole);
         let description = note_kinds::description(whole);
-        let from = whole.len() - description.len();
+        let from = whole.len().saturating_sub(description.len());
         // Where the description begins as the whole text shows.
         let shown = find_marks::shown_of(whole.get(..from).unwrap_or_default())
             .0
@@ -34165,7 +34175,9 @@ fn part_body(
         }
     };
     let rest = text.get(start..).unwrap_or_default();
-    let start = start + rest.len() - rest.trim_start_matches(['\n', '\r']).len();
+    let start = start
+        .saturating_add(rest.len())
+        .saturating_sub(rest.trim_start_matches(['\n', '\r']).len());
     if text
         .get(start..)
         .is_some_and(|rest| !rest.trim().is_empty())
@@ -34435,7 +34447,7 @@ fn card_findings(ui: &mut Ui, t: &L10n, found: &[Finding]) -> FoundRows {
                 drawn.rows.push((shown.rect, said));
             }
             if found.len() > CARD_FINDINGS {
-                let words = t.desk_find_more((found.len() - CARD_FINDINGS) as i64);
+                let words = t.desk_find_more(found.len().saturating_sub(CARD_FINDINGS) as i64);
                 let button = design::text_button_under(ui, icons::SEARCH, &words);
                 drawn.more = Some((button, words));
             }
@@ -34581,12 +34593,12 @@ fn card_kinded_text(
         marks.extend(label);
     }
     let description = note_kinds::description(text);
-    let start = text.len() - description.len();
+    let start = text.len().saturating_sub(description.len());
     let (from, to) = first_line(description)?;
     let range = if unfolded {
         (start, text.len())
     } else {
-        (start + from, start + to)
+        (start.saturating_add(from), start.saturating_add(to))
     };
     let small = (Some(13.0), weak);
     let drawn = folded_row(ui, unfolded, |ui| {
@@ -34712,11 +34724,12 @@ fn note_card(
             // the check mark of a card selected along, kept while it is
             // not, so selecting one moves nothing.
             let gap = ui.spacing().item_spacing.x;
-            let count = 2 + [!note.is_trashed(), look.switches, look.hidden, look.starred]
+            let count = [!note.is_trashed(), look.switches, look.hidden, look.starred]
                 .into_iter()
                 .filter(|b| *b)
-                .count();
-            let buttons = count as f32 * 24.0 + (count - 1) as f32 * gap;
+                .count()
+                .saturating_add(2);
+            let buttons = count as f32 * 24.0 + count.saturating_sub(1) as f32 * gap;
             ui.horizontal_top(|ui| {
                 let width = (ui.available_width() - buttons - gap - marker).max(0.0);
                 ui.vertical(|ui| {
@@ -35615,17 +35628,19 @@ fn same_table((from, at): (&str, usize), to: &str) -> Option<usize> {
 /// follow.
 fn next_lines(text: &str, from: usize) -> Option<(usize, usize)> {
     let rest = text.get(from..)?;
-    let start = from + rest.len() - rest.trim_start().len();
+    let start = from
+        .saturating_add(rest.len())
+        .saturating_sub(rest.trim_start().len());
     let after = text.get(start..)?;
     if after.is_empty() {
         return None;
     }
     let end = match after.match_indices('\n').nth(1) {
-        Some((at, _)) => start + at,
+        Some((at, _)) => start.saturating_add(at),
         None => text.len(),
     };
     let lines = text.get(start..end)?.trim_end();
-    Some((start, start + lines.len()))
+    Some((start, start.saturating_add(lines.len())))
 }
 
 /// Where the first line a compact card shows of `text` lies, in bytes:
@@ -35637,8 +35652,12 @@ fn card_first_line(text: &str, formatted: bool) -> Option<(usize, usize)> {
     let from = extracted_text::name_start(text);
     let (a, b) = text.get(from..).and_then(first_line)?;
     // The line itself without the blanks it ends with.
-    let b = a + text.get(from + a..from + b)?.trim_end().len();
-    let line = (from + a, from + b);
+    let b = a.saturating_add(
+        text.get(from.saturating_add(a)..from.saturating_add(b))?
+            .trim_end()
+            .len(),
+    );
+    let line = (from.saturating_add(a), from.saturating_add(b));
     if formatted
         && let Some(block) = markdown::parsed(text).get(markdown::line_at(text, line.0))
         && block
@@ -35647,7 +35666,7 @@ fn card_first_line(text: &str, formatted: bool) -> Option<(usize, usize)> {
             .is_some_and(|c| c.first_line == block.line)
         && let Some((a, b)) = text.get(block.end..).and_then(first_line)
     {
-        return Some((block.end + a, block.end + b));
+        return Some((block.end.saturating_add(a), block.end.saturating_add(b)));
     }
     Some(line)
 }
@@ -35664,10 +35683,10 @@ fn card_glance_lines(ui: &mut Ui, glance: &[String]) {
 /// in bytes: the text's first line with words, none for a text without
 /// any.
 fn first_line(text: &str) -> Option<(usize, usize)> {
-    let start = text.len() - text.trim_start().len();
+    let start = text.len().saturating_sub(text.trim_start().len());
     let rest = text.get(start..)?;
     let line = rest.trim_end().lines().next()?;
-    Some((start, start + line.len()))
+    Some((start, start.saturating_add(line.len())))
 }
 
 #[cfg(test)]

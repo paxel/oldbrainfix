@@ -136,7 +136,7 @@ impl<'f, 'b> Runner<'f, 'b> {
                 }
                 continue;
             };
-            self.operators += 1;
+            self.operators = self.operators.saturating_add(1);
             if self.operators > MAX_OPERATORS {
                 return;
             }
@@ -364,7 +364,7 @@ impl<'f, 'b> Runner<'f, 'b> {
                     let matrix = [n(0), n(1), n(2), n(3), n(4), n(5)];
                     self.state.ctm = times(&matrix, &self.state.ctm);
                 }
-                self.run(&data, inner.as_ref().or(resources), depth + 1);
+                self.run(&data, inner.as_ref().or(resources), depth.saturating_add(1));
                 self.state = saved.0;
                 self.stack.truncate(saved.1);
             }
@@ -381,15 +381,15 @@ fn skip_inline_image(lexer: &mut Lexer) {
             break;
         }
     }
-    let mut from = lexer.pos + 1;
+    let mut from = lexer.pos.saturating_add(1);
     while let Some(at) = find(lexer.bytes, b"EI", from) {
         let before = at.checked_sub(1).and_then(|i| lexer.bytes.get(i)).copied();
-        let after = lexer.bytes.get(at + 2).copied();
+        let after = lexer.bytes.get(at.saturating_add(2)).copied();
         if before.is_some_and(is_white) && after.is_none_or(is_white) {
-            lexer.pos = at + 2;
+            lexer.pos = at.saturating_add(2);
             return;
         }
-        from = at + 2;
+        from = at.saturating_add(2);
     }
     lexer.pos = lexer.bytes.len();
 }

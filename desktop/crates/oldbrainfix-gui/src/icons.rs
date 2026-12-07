@@ -376,7 +376,7 @@ pub fn fonts() -> egui::FontDefinitions {
         let at = chain
             .iter()
             .position(|f| f == "Ubuntu-Light")
-            .map_or(chain.len(), |i| i + 1);
+            .map_or(chain.len(), |i| i.saturating_add(1));
         chain.splice(at..at, SYMBOL_FONTS.iter().map(|f| f.to_string()));
     }
     // Hack, already bundled as the monospace font, last: box drawing,

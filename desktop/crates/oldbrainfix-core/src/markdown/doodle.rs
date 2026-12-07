@@ -106,11 +106,15 @@ fn arrow_end(name: &str) -> Option<(u32, bool)> {
 /// The names in the braces of the doodle's span `span` of `text`, as
 /// written, without their `.`.
 fn names<'t>(text: &'t str, span: &Span) -> Vec<&'t str> {
-    slice(text, span.content_end + 2, span.end.saturating_sub(1))
-        .split([' ', '\t'])
-        .filter(|name| !name.is_empty())
-        .map(|name| name.strip_prefix('.').unwrap_or(name))
-        .collect()
+    slice(
+        text,
+        span.content_end.saturating_add(2),
+        span.end.saturating_sub(1),
+    )
+    .split([' ', '\t'])
+    .filter(|name| !name.is_empty())
+    .map(|name| name.strip_prefix('.').unwrap_or(name))
+    .collect()
 }
 
 /// Whether `span` shows something other than spaces.
@@ -427,8 +431,8 @@ fn renamed(span: &Span, names: &[&str]) -> Vec<Edit> {
     }
     let marks: Vec<String> = names.iter().map(|n| format!(".{n}")).collect();
     vec![Edit {
-        at: span.content_end + 1,
-        remove: span.end.saturating_sub(span.content_end + 1),
+        at: span.content_end.saturating_add(1),
+        remove: span.end.saturating_sub(span.content_end.saturating_add(1)),
         insert: format!("{{{}}}", marks.join(" ")),
         after: true,
     }]

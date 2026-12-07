@@ -105,9 +105,9 @@ fn sid_text(sid: &[u8]) -> io::Result<String> {
     }
     // SAFETY: `text` is NUL-ended, read up to its NUL and then freed.
     unsafe {
-        let mut length = 0;
+        let mut length: usize = 0;
         while *text.add(length) != 0 {
-            length += 1;
+            length = length.saturating_add(1);
         }
         let said = String::from_utf16_lossy(std::slice::from_raw_parts(text, length));
         LocalFree(text.cast());

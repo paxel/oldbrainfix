@@ -1,6 +1,10 @@
 //! Areas and Topics of one name, found by Grooming and merged
 //! (obf-1221), as the Dart core's `place_merge_test.dart` checks it.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use super::*;
 use crate::checklists::tests::{exchange, invite};
 use crate::grooming::{Grooming, GroomingGroup};

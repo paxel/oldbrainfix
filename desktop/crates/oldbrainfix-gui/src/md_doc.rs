@@ -206,7 +206,7 @@ impl Inline {
             .soft
             .iter()
             .filter(|&&at| at >= from && at < to)
-            .map(|at| at - from)
+            .map(|at| at.saturating_sub(from))
             .collect();
         out
     }
@@ -223,13 +223,13 @@ impl Inline {
                 let mut found = Vec::new();
                 let mut at = 0;
                 while let Some(i) = text.get(at..).and_then(|t| t.find("==")) {
-                    found.push(r.start + at + i);
-                    at += i + 2;
+                    found.push(r.start.saturating_add(at).saturating_add(i));
+                    at = at.saturating_add(i.saturating_add(2));
                 }
                 found
             })
             .collect();
-        let pairs = marks.len() / 2 * 2;
+        let pairs = (marks.len() / 2).saturating_mul(2);
         if pairs == 0 {
             return self;
         }
@@ -249,7 +249,7 @@ impl Inline {
                     run.link.clone(),
                 );
                 on = !on;
-                at = mark + 2;
+                at = mark.saturating_add(2);
             }
             let style = Style {
                 highlight: on,
@@ -468,7 +468,7 @@ impl Reader<'_> {
             Event::FootnoteReference(label) => {
                 let label = label.to_string();
                 let number = match self.referred.iter().position(|l| *l == label) {
-                    Some(i) => i + 1,
+                    Some(i) => i.saturating_add(1),
                     None => {
                         self.referred.push(label.clone());
                         self.referred.len()
@@ -546,9 +546,9 @@ impl Reader<'_> {
                     *reading = true;
                 }
             }
-            Tag::Emphasis => self.italic += 1,
-            Tag::Strong => self.bold += 1,
-            Tag::Strikethrough => self.strike += 1,
+            Tag::Emphasis => self.italic = self.italic.saturating_add(1),
+            Tag::Strong => self.bold = self.bold.saturating_add(1),
+            Tag::Strikethrough => self.strike = self.strike.saturating_add(1),
             Tag::Superscript | Tag::Subscript => {}
             Tag::Link {
                 link_type,
@@ -664,14 +664,19 @@ impl Reader<'_> {
                 let (label, blocks) = defined.remove(at);
                 footnotes.push(Footnote {
                     label,
-                    number: i + 1,
+                    number: i.saturating_add(1),
                     blocks,
                 });
             }
         }
         // Those never referred to, after the others.
         for (label, blocks) in defined {
-            let number = footnotes.iter().map(|f| f.number).max().unwrap_or(0) + 1;
+            let number = footnotes
+                .iter()
+                .map(|f| f.number)
+                .max()
+                .unwrap_or(0)
+                .saturating_add(1);
             footnotes.push(Footnote {
                 label,
                 number,
@@ -750,13 +755,19 @@ fn quote(mut blocks: Vec<Block>) -> Block {
     let Some((kind, after)) = kind else {
         return Block::Quote(flat(blocks));
     };
-    let marked = 2 + kind.len() + 1;
+    let marked = kind.len().saturating_add(2).saturating_add(1);
     let fold = usize::from(after.starts_with(['+', '-']));
-    let title_start = marked + fold;
+    let title_start = marked.saturating_add(fold);
     let title = first.slice(title_start, line_end);
-    let lead = title.text.len() - title.text.trim_start().len();
+    let lead = title
+        .text
+        .len()
+        .saturating_sub(title.text.trim_start().len());
     let title = title.slice(lead, title.text.len()).flat();
-    let rest = first.slice((line_end + 1).min(first.text.len()), first.text.len());
+    let rest = first.slice(
+        line_end.saturating_add(1).min(first.text.len()),
+        first.text.len(),
+    );
     blocks.remove(0);
     if !rest.is_blank() {
         blocks.insert(0, Block::Paragraph(rest.flat()));
@@ -795,16 +806,16 @@ fn capitalized(word: &str) -> String {
 /// run of backticks in it.
 fn fenced(language: &str, text: &str) -> String {
     let mut longest = 0;
-    let mut run = 0;
+    let mut run: usize = 0;
     for c in text.chars() {
         if c == '`' {
-            run += 1;
+            run = run.saturating_add(1);
             longest = longest.max(run);
         } else {
             run = 0;
         }
     }
-    let fence = "`".repeat((longest + 1).max(3));
+    let fence = "`".repeat(longest.saturating_add(1).max(3));
     let body = if text.ends_with('\n') || text.is_empty() {
         text.to_string()
     } else {
@@ -884,7 +895,7 @@ pub fn properties(meta: &str) -> Vec<(String, String)> {
             && ((v.starts_with('"') && v.ends_with('"'))
                 || (v.starts_with('\'') && v.ends_with('\'')));
         if quoted {
-            v.get(1..v.len() - 1).unwrap_or(v).to_string()
+            v.get(1..v.len().saturating_sub(1)).unwrap_or(v).to_string()
         } else {
             v.to_string()
         }

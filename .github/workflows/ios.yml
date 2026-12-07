@@ -2,7 +2,7 @@
 # Runner's XCTest target run on a simulator. The release pipeline calls the
 # same job before the TestFlight upload, which is release.yml's.
 #
-# On a push to any branch but summer, as CI (#234): the run on a pull
+# On a push to any branch but summer (#234): the run on a pull
 # request's head commit is its required check "iOS build and XCTest", so a
 # bugfix/** pull request has its iPhone build before the merge too. summer
 # gets no run after a merge: its ruleset requires a branch up to date
@@ -35,16 +35,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
+      - name: Flutter version from .fvmrc
+        id: flutter
+        run: echo "version=$(python3 -c 'import json; print(json.load(open(".fvmrc"))["flutter"])')" >> "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
-          flutter-version: 3.50.1
+          flutter-version: ${{ steps.flutter.outputs.version }}
           cache: true
       # RustO for Photo Texts is Rust (android/ocr), built for the device
       # and the simulator (#239).
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable branch, 2026-10-16
-        with:
-          targets: aarch64-apple-ios, aarch64-apple-ios-sim
+      - name: Toolchain from android/ocr/rust-toolchain.toml, with the iPhone's targets
+        working-directory: android/ocr
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: android/ocr

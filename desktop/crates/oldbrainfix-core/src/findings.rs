@@ -327,17 +327,20 @@ fn matches(line: &Line, wanted: &str) -> Vec<(usize, usize)> {
     for (i, &c) in line.chars.iter().enumerate() {
         let before = folded.len();
         push_folded(&mut folded, c);
-        owner.extend(std::iter::repeat_n(i, folded.len() - before));
+        owner.extend(std::iter::repeat_n(i, folded.len().saturating_sub(before)));
         empty.push(folded.len() == before);
     }
     let mut found: Vec<(usize, usize)> = Vec::new();
     for (m, _) in folded.match_indices(wanted) {
-        let (Some(&first), Some(&end)) = (owner.get(m), owner.get(m + wanted.len() - 1)) else {
+        let (Some(&first), Some(&end)) = (
+            owner.get(m),
+            owner.get(m.saturating_add(wanted.len()).saturating_sub(1)),
+        ) else {
             continue;
         };
         let mut last = end;
-        while empty.get(last + 1).copied().unwrap_or(false) {
-            last += 1;
+        while empty.get(last.saturating_add(1)).copied().unwrap_or(false) {
+            last = last.saturating_add(1);
         }
         match found.last_mut() {
             Some(prev) if first <= prev.1 => prev.1 = prev.1.max(last),
@@ -355,7 +358,7 @@ fn finding(
     key: &str,
     section: Option<&str>,
 ) -> Finding {
-    let (on_screen, a, b) = shown(line, first, last + 1);
+    let (on_screen, a, b) = shown(line, first, last.saturating_add(1));
     let chars: &[char] = &on_screen;
     let n = chars.len();
     // Whether the character at `i` is a space or a tab.
@@ -363,25 +366,25 @@ fn finding(
     let mut lo = 0;
     let mut hi = n;
     while lo < a && blank_at(lo) {
-        lo += 1;
+        lo = lo.saturating_add(1);
     }
-    while hi > b && blank_at(hi - 1) {
-        hi -= 1;
+    while hi > b && blank_at(hi.saturating_sub(1)) {
+        hi = hi.saturating_sub(1);
     }
     let mut from = lo;
     let mut to = hi;
-    if hi - lo > CONTEXT_LENGTH {
+    if hi.saturating_sub(lo) > CONTEXT_LENGTH {
         from = lo.max(a.saturating_sub(CONTEXT_BEFORE));
-        to = hi.min(b.max(from + CONTEXT_LENGTH));
-        if to - from < CONTEXT_LENGTH {
+        to = hi.min(b.max(from.saturating_add(CONTEXT_LENGTH)));
+        if to.saturating_sub(from) < CONTEXT_LENGTH {
             from = lo.max(to.saturating_sub(CONTEXT_LENGTH));
         }
         // Whole words at a cut.
         if from > lo
-            && !blank_at(from - 1)
+            && !blank_at(from.saturating_sub(1))
             && let Some(i) = (from..a).find(|&i| blank_at(i))
         {
-            from = i + 1;
+            from = i.saturating_add(1);
         }
         if to < hi
             && !blank_at(to)
@@ -390,10 +393,10 @@ fn finding(
             to = i;
         }
         while from < a && blank_at(from) {
-            from += 1;
+            from = from.saturating_add(1);
         }
-        while to > b && blank_at(to - 1) {
-            to -= 1;
+        while to > b && blank_at(to.saturating_sub(1)) {
+            to = to.saturating_sub(1);
         }
     }
     let text = |range: std::ops::Range<usize>| -> String {
@@ -418,8 +421,11 @@ fn finding(
             row: line.row,
             column: line.columns.get(first).copied().unwrap_or_default(),
         }),
-        context_start: open.len() + before.len(),
-        context_end: open.len() + before.len() + hit.len(),
+        context_start: open.len().saturating_add(before.len()),
+        context_end: open
+            .len()
+            .saturating_add(before.len())
+            .saturating_add(hit.len()),
         context: format!("{open}{before}{hit}{after}{close}"),
     }
 }
@@ -438,7 +444,7 @@ fn shown(line: &Line, a: usize, b: usize) -> (Cow<'_, [char]>, usize, usize) {
     for (i, (&c, &cover)) in line.chars.iter().zip(&line.covers).enumerate() {
         match cover {
             None => shown.push(c),
-            Some(_) if i > 0 && line.covers.get(i - 1) == Some(&cover) => {}
+            Some(_) if i > 0 && line.covers.get(i.saturating_sub(1)) == Some(&cover) => {}
             Some(_) => {
                 masked = shown.len();
                 shown.extend_from_slice(&mask);
@@ -446,16 +452,16 @@ fn shown(line: &Line, a: usize, b: usize) -> (Cow<'_, [char]>, usize, usize) {
         }
         if i == a {
             from = if cover.is_none() {
-                shown.len() - 1
+                shown.len().saturating_sub(1)
             } else {
                 masked
             };
         }
-        if i + 1 == b {
+        if i.saturating_add(1) == b {
             to = if cover.is_none() {
                 shown.len()
             } else {
-                masked + mask.len()
+                masked.saturating_add(mask.len())
             };
         }
     }
@@ -480,7 +486,7 @@ fn plain_lines(text: &str) -> Vec<Line> {
             line = Line::new(lines.len());
             continue;
         }
-        line.add(c, (i, i + c.len_utf8()), 0, None);
+        line.add(c, (i, i.saturating_add(c.len_utf8())), 0, None);
     }
     lines.push(line);
     lines
@@ -550,8 +556,8 @@ fn span_chars(text: &str, span: &Span, line: &mut Line, column: usize, cover: Op
         SpanKind::Text if span.content_start == span.start => {
             let mut at = span.start;
             for c in span.text.chars() {
-                line.add(c, (at, at + c.len_utf8()), column, cover);
-                at += c.len_utf8();
+                line.add(c, (at, at.saturating_add(c.len_utf8())), column, cover);
+                at = at.saturating_add(c.len_utf8());
             }
         }
         SpanKind::Text => {
@@ -576,7 +582,7 @@ fn span_chars(text: &str, span: &Span, line: &mut Line, column: usize, cover: Op
                     }
                     if here == '\\'
                         && content
-                            .get(q + 1..)
+                            .get(q.saturating_add(1)..)
                             .and_then(|t| t.chars().next())
                             .is_some_and(|next| next == c)
                     {
@@ -584,13 +590,15 @@ fn span_chars(text: &str, span: &Span, line: &mut Line, column: usize, cover: Op
                         found = true;
                         break;
                     }
-                    q += here.len_utf8();
+                    q = q.saturating_add(here.len_utf8());
                 }
                 if !found {
                     line.add(c, (span.start, span.end), column, cover);
                     continue;
                 }
-                let end = q + c.len_utf8() + usize::from(escaped);
+                let end = q
+                    .saturating_add(c.len_utf8())
+                    .saturating_add(usize::from(escaped));
                 line.add(c, (q, end), column, cover);
                 at = end;
             }
@@ -632,7 +640,14 @@ fn lower(c: char) -> char {
     let code = u32::from(c);
     let at = LOWER_RUNS.partition_point(|&(start, ..)| start <= code);
     match at.checked_sub(1).and_then(|i| LOWER_RUNS.get(i)) {
-        Some(&(start, end, step, delta)) if code <= end && (code - start) % step == 0 => {
+        Some(&(start, end, step, delta))
+            if code <= end
+                && code
+                    .saturating_sub(start)
+                    .checked_rem(step)
+                    .unwrap_or_default()
+                    == 0 =>
+        {
             char::from_u32(code.wrapping_add_signed(delta)).unwrap_or(c)
         }
         _ => c,
@@ -647,7 +662,7 @@ fn bases() -> &'static HashMap<char, char> {
         for (start, letters) in FOLD_RUNS {
             for (i, letter) in (0u32..).zip(letters.chars()) {
                 if letter != '.'
-                    && let Some(c) = char::from_u32(start + i)
+                    && let Some(c) = char::from_u32(start.saturating_add(i))
                 {
                     bases.insert(c, letter);
                 }

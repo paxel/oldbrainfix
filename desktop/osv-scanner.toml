@@ -1,11 +1,11 @@
-# OSV-Scanner's exceptions for desktop/Cargo.lock. CI, the release gate
-# and the weekly Security run (.github/workflows/) all read them. Each one
-# says why the desktop app is not exposed and why no update removes the
-# crate. CI and the release list a notice that a crate is unmaintained
-# without failing (tool/osv_gate.py); the weekly run fails on it. When an
-# entry's date passes, the weekly run fails again: that is the review.
-# Check the advisory and the parent crates again, then remove the entry or
-# move the date with a reason.
+# OSV-Scanner's exceptions for desktop/Cargo.lock, read by the OSV gate
+# of paxel/gates (vulns.yml in CI, release-gate.yml before a release and
+# in the weekly Security run; obf-1252). Each one says why the desktop app
+# is not exposed and why no update removes the crate. CI and the release
+# list a notice that a crate is unmaintained without failing; the weekly
+# run fails on it. When an entry's date passes, the gate fails again:
+# that is the review. Check the advisory and the parent crates again,
+# then remove the entry or move the date with a reason.
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0192"
@@ -68,3 +68,16 @@ reason = """chrono-tz is unmaintained; no vulnerability is described and no fixe
 release exists. It is a dev-dependency of oldbrainfix-core and oldbrainfix-gui only: \
 the tests pin Europe/Berlin with it, and no build of the app contains it. Replace it \
 with jiff, or move the date."""
+
+# A licence outside the standard's allowlist.
+[[PackageOverrides]]
+name = "webpki-roots"
+ecosystem = "crates.io"
+license.ignore = true
+effectiveUntil = 2027-06-07
+reason = """webpki-roots is CDLA-Permissive-2.0, a permissive licence for data: \
+the crate is Mozilla's list of root certificates, which rustls checks the \
+HTTPS of the Ask provider and of the speech model's download against. It \
+asks only that the licence text travel with the data, which \
+licenses/ does. Replacing it means trusting the system's certificate \
+store instead, a change of its own."""

@@ -14,6 +14,10 @@
 //! is decoded or played. A new send picks nobody until the user does,
 //! and an update starts at the person it went to before (#288).
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use oldbrainfix_gui::app::open_note_groups;
 use std::cell::RefCell;
 use std::rc::Rc;

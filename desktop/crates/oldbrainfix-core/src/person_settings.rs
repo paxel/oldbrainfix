@@ -127,7 +127,9 @@ impl<'a> PersonSettings<'a> {
         }
         let mut days = QuietDays::default();
         for (field, e) in held {
-            let text = &field[keys::QUIET_DAY_PREFIX.len()..];
+            let text = field
+                .get(keys::QUIET_DAY_PREFIX.len()..)
+                .unwrap_or_default();
             let (Some(day), Some(value)) = (Day::parse(text), e.value) else {
                 continue;
             };
@@ -222,7 +224,8 @@ impl<'a> PersonSettings<'a> {
             .into_iter()
             .filter_map(|(field, e)| {
                 let grammar = read_grammar(e.value.as_deref()?)?;
-                (grammar.scope == field[keys::GRAMMAR_PREFIX.len()..]).then_some(grammar)
+                (grammar.scope == field.get(keys::GRAMMAR_PREFIX.len()..).unwrap_or_default())
+                    .then_some(grammar)
             })
             .collect();
         added.sort_by(|a, b| utf16_cmp(&a.scope, &b.scope));

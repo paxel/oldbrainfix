@@ -604,7 +604,7 @@ impl TransactionForm {
     fn parsed(&self) -> Option<i64> {
         let typed = account_notes::parse_amount(&self.amount, self.currency.as_deref())?;
         Some(if self.spent {
-            -typed.abs()
+            typed.abs().saturating_neg()
         } else {
             typed.abs()
         })

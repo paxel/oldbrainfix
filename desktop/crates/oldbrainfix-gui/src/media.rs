@@ -221,10 +221,10 @@ pub trait Clipboard {
 /// `samples` of one channel at [`SAMPLE_RATE`], from -1 to 1, as a WAV
 /// file of 16-bit samples.
 pub fn wav(samples: &[f32]) -> Vec<u8> {
-    let data = (samples.len() * 2) as u32;
-    let mut out = Vec::with_capacity(44 + samples.len() * 2);
+    let data = samples.len().saturating_mul(2) as u32;
+    let mut out = Vec::with_capacity(samples.len().saturating_mul(2).saturating_add(44));
     out.extend_from_slice(b"RIFF");
-    out.extend_from_slice(&(36 + data).to_le_bytes());
+    out.extend_from_slice(&data.saturating_add(36).to_le_bytes());
     out.extend_from_slice(b"WAVEfmt ");
     out.extend_from_slice(&16u32.to_le_bytes()); // fmt chunk size
     out.extend_from_slice(&1u16.to_le_bytes()); // PCM
@@ -302,7 +302,7 @@ impl Recorder for MicRecorder {
                 opened.send(true).ok();
                 // Handed over every 50 ms, so each ask of the level, every
                 // 200 ms, finds something new (obf-1053).
-                let every = (rate as usize * channels / 20).max(1);
+                let every = ((rate as usize).saturating_mul(channels) / 20).max(1);
                 let mut chunk = Vec::with_capacity(every);
                 let hand_over = |chunk: &mut Vec<f32>| {
                     let mut heard = heard.lock();
@@ -497,7 +497,7 @@ impl<S: rodio::Source> Stretch<S> {
         let per_second = rate.get() as f64;
         let half = ((STRETCH_PIECE.as_secs_f64() * per_second / 2.0).round() as usize).max(1);
         let search = (STRETCH_SEARCH.as_secs_f64() * per_second).round() as usize;
-        let piece = 2 * half;
+        let piece = half.saturating_mul(2);
         let fade = (0..piece)
             .map(|i| {
                 let phase = 2.0 * std::f64::consts::PI * i as f64 / piece as f64;
@@ -519,9 +519,9 @@ impl<S: rodio::Source> Stretch<S> {
             stride: (rate.get() / 16_000).max(1) as usize,
             // A piece before the recording, silent but for its second
             // half, so that the recording starts at full strength.
-            last: -(half as isize),
+            last: (half as isize).saturating_neg(),
             nominal: -(half as f64),
-            tail: vec![0.0; half * channels],
+            tail: vec![0.0; half.saturating_mul(channels)],
             out: Vec::new(),
             at: 0,
             done: false,
@@ -543,7 +543,12 @@ impl<S: rodio::Source> Stretch<S> {
 
     /// The frames heard so far.
     fn frames(&self) -> usize {
-        self.base + self.heard.len() / self.channels
+        self.base.saturating_add(
+            self.heard
+                .len()
+                .checked_div(self.channels)
+                .unwrap_or_default(),
+        )
     }
 
     /// Hears `source` up to frame `until`, or to its end.
@@ -556,8 +561,13 @@ impl<S: rodio::Source> Stretch<S> {
                         self.ended = true;
                         // A cut-off last frame is filled with silence.
                         if channel > 0 {
-                            self.heard
-                                .resize(self.heard.len() + self.channels - channel, 0.0);
+                            self.heard.resize(
+                                self.heard
+                                    .len()
+                                    .saturating_add(self.channels)
+                                    .saturating_sub(channel),
+                                0.0,
+                            );
                         }
                         break;
                     }
@@ -571,7 +581,10 @@ impl<S: rodio::Source> Stretch<S> {
         if frame < self.base as isize {
             return 0.0;
         }
-        let index = (frame as usize - self.base) * self.channels + channel;
+        let index = (frame as usize)
+            .saturating_sub(self.base)
+            .saturating_mul(self.channels)
+            .saturating_add(channel);
         self.heard.get(index).copied().unwrap_or(0.0)
     }
 
@@ -583,15 +596,15 @@ impl<S: rodio::Source> Stretch<S> {
     /// Where the piece that best continues the last one starts, near
     /// `nominal`.
     fn best_start(&self, nominal: isize) -> isize {
-        let follow = self.last + self.half as isize;
-        let lowest = (nominal - self.search as isize).max(0);
-        let highest = (nominal + self.search as isize).max(lowest);
+        let follow = self.last.saturating_add(self.half as isize);
+        let lowest = nominal.saturating_sub(self.search as isize).max(0);
+        let highest = nominal.saturating_add(self.search as isize).max(lowest);
         let mut best = (follow.clamp(lowest, highest), rodio::Sample::MIN);
         for start in lowest..=highest {
             let (mut similarity, mut energy) = (0.0, 0.0);
             for i in (0..self.half as isize).step_by(self.stride) {
-                let candidate = self.mono(start + i);
-                similarity += candidate * self.mono(follow + i);
+                let candidate = self.mono(start.saturating_add(i));
+                similarity += candidate * self.mono(follow.saturating_add(i));
                 energy += candidate * candidate;
             }
             let score = similarity / (energy + 1e-9).sqrt();
@@ -608,16 +621,21 @@ impl<S: rodio::Source> Stretch<S> {
         let half = self.half as isize;
         let start = if (speed - 1.0).abs() < 1e-3 {
             // At normal speed every piece follows the last unchanged.
-            let start = self.last + half;
+            let start = self.last.saturating_add(half);
             self.nominal = start as f64;
             start
         } else {
             self.nominal += f64::from(speed) * self.half as f64;
             let nominal = self.nominal.round() as isize;
-            self.hear(nominal.max(self.last + half) + self.search as isize + 2 * half);
+            self.hear(
+                nominal
+                    .max(self.last.saturating_add(half))
+                    .saturating_add(self.search as isize)
+                    .saturating_add(half.saturating_mul(2)),
+            );
             self.best_start(nominal)
         };
-        self.hear(start + 2 * half);
+        self.hear(start.saturating_add(half.saturating_mul(2)));
         self.out.clear();
         self.at = 0;
         if self.ended && start >= self.frames() as isize {
@@ -630,25 +648,34 @@ impl<S: rodio::Source> Stretch<S> {
         let mut tail = std::mem::take(&mut self.tail);
         for (i, (frame, fade)) in tail.chunks(self.channels).zip(&self.fade).enumerate() {
             for (c, held) in frame.iter().enumerate() {
-                let rising = fade * self.sample(start + i as isize, c);
+                let rising = fade * self.sample(start.saturating_add(i as isize), c);
                 self.out.push(held + rising);
             }
         }
         let fade_out = self.fade.iter().skip(self.half);
         for (i, (frame, fade)) in tail.chunks_mut(self.channels).zip(fade_out).enumerate() {
             for (c, slot) in frame.iter_mut().enumerate() {
-                *slot = fade * self.sample(start + half + i as isize, c);
+                *slot =
+                    fade * self.sample(start.saturating_add(half).saturating_add(i as isize), c);
             }
         }
         self.tail = tail;
         self.last = start;
         // Forgets what no later piece reaches back to.
-        let needed = (self.last + half).min(self.nominal.floor() as isize - self.search as isize);
+        let needed = self
+            .last
+            .saturating_add(half)
+            .min((self.nominal.floor() as isize).saturating_sub(self.search as isize));
         let forget = needed.max(0) as usize;
-        if forget > self.base + 4 * self.half {
-            let frames = (forget - self.base).min(self.heard.len() / self.channels);
-            self.heard.drain(..frames * self.channels);
-            self.base += frames;
+        if forget > self.base.saturating_add(self.half.saturating_mul(4)) {
+            let frames = forget.saturating_sub(self.base).min(
+                self.heard
+                    .len()
+                    .checked_div(self.channels)
+                    .unwrap_or_default(),
+            );
+            self.heard.drain(..frames.saturating_mul(self.channels));
+            self.base = self.base.saturating_add(frames);
         }
         true
     }
@@ -666,7 +693,7 @@ impl<S: rodio::Source> Iterator for Stretch<S> {
         }
         // The loop above leaves `at` inside `out`.
         let sample = self.out.get(self.at).copied()?;
-        self.at += 1;
+        self.at = self.at.saturating_add(1);
         Some(sample)
     }
 }
@@ -822,7 +849,7 @@ fn is_sound(name: &str, bytes: &[u8]) -> bool {
     if ending.is_some_and(|e| SOUND_EXTENSIONS.contains(&e.as_str())) {
         return true;
     }
-    let tag = |at: usize| bytes.get(at..at + 4).unwrap_or_default();
+    let tag = |at: usize| bytes.get(at..at.saturating_add(4)).unwrap_or_default();
     let byte = |at: usize| bytes.get(at).copied().unwrap_or(0);
     tag(0) == b"OggS"
         || (tag(0) == b"RIFF" && tag(8) == b"WAVE")
@@ -836,7 +863,7 @@ fn is_sound(name: &str, bytes: &[u8]) -> bool {
 /// The file extension of the photo `bytes`: PNG, GIF or WebP by their
 /// signatures, else JPEG, as the phone names a shared photo (#129).
 pub fn photo_extension(bytes: &[u8]) -> &'static str {
-    let tag = |at: usize| bytes.get(at..at + 4).unwrap_or_default();
+    let tag = |at: usize| bytes.get(at..at.saturating_add(4)).unwrap_or_default();
     match tag(0) {
         b"\x89PNG" => "png",
         b"GIF8" => "gif",
@@ -850,7 +877,7 @@ pub fn photo_extension(bytes: &[u8]) -> &'static str {
 /// messenger's voice message is, MP3, else the phone's own AAC in
 /// MPEG-4.
 pub fn recording_extension(bytes: &[u8]) -> &'static str {
-    let tag = |at: usize| bytes.get(at..at + 4).unwrap_or_default();
+    let tag = |at: usize| bytes.get(at..at.saturating_add(4)).unwrap_or_default();
     let byte = |at: usize| bytes.get(at).copied().unwrap_or(0);
     if tag(0) == b"RIFF" && tag(8) == b"WAVE" {
         "wav"
@@ -895,7 +922,12 @@ fn keep(image: DynamicImage) -> Vec<u8> {
     // A JPEG has no transparency: a see-through screenshot goes on white.
     let rgb = RgbImage::from_fn(rgba.width(), rgba.height(), |x, y| {
         let [r, g, b, a] = rgba.get_pixel(x, y).0;
-        let over = |c: u8| ((u16::from(c) * u16::from(a) + 255 * (255 - u16::from(a))) / 255) as u8;
+        let over = |c: u8| {
+            (u16::from(c)
+                .saturating_mul(u16::from(a))
+                .saturating_add(255_u16.saturating_sub(u16::from(a)).saturating_mul(255))
+                / 255) as u8
+        };
         image::Rgb([over(r), over(g), over(b)])
     });
     let mut out = Vec::new();

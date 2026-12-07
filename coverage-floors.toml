@@ -1,0 +1,51 @@
+# The coverage ratchet (paxel/gates coverage_ratchet.py): line coverage of each part may only
+# go up. CI fails a part below its floor: dart.yml measures the Dart core and the app, CI's
+# desktop coverage job the Rust core and GUI (cargo llvm-cov, through tool/coverage.sh). After
+# a rise, run tool/coverage.sh with GATES set to a paxel/gates checkout: the ratchet raises the
+# floor to the measured value minus 0.1 and rewrites .github/badges/coverage-<name>.json. Commit
+# both with the change that earned them.
+#
+# exclude: files left out of the measure, matched against each file's path from the repository
+# root (fnmatch; `*` crosses folders). A Rust part is its crate's own src/ only: the report of
+# its tests also names the other crates of the workspace, the dependencies (absolute paths
+# outside the repository) and generated code in target/.
+
+[[parts]]
+name = "rust-core"
+lcov = "coverage/rust-core.lcov"
+floor = 96.00
+exclude = [
+  "/*",
+  "desktop/target/*",
+  "desktop/crates/oldbrainfix-core/tests/*",
+  "desktop/crates/oldbrainfix-gui/*",
+  "desktop/crates/oldbrainfix-l10n/*",
+  "desktop/crates/oldbrainfix-pdf/*",
+  "desktop/crates/oldbrainfix-whisper/*",
+]
+
+[[parts]]
+name = "rust-gui"
+lcov = "coverage/rust-gui.lcov"
+floor = 88.00
+exclude = [
+  "/*",
+  "desktop/target/*",
+  "desktop/crates/oldbrainfix-gui/tests/*",
+  "desktop/crates/oldbrainfix-core/*",
+  "desktop/crates/oldbrainfix-l10n/*",
+  "desktop/crates/oldbrainfix-pdf/*",
+  "desktop/crates/oldbrainfix-whisper/*",
+]
+
+[[parts]]
+name = "dart-core"
+lcov = "coverage/dart-core.lcov"
+floor = 96.00
+
+# The generated localizations are code no one wrote.
+[[parts]]
+name = "flutter-app"
+lcov = "coverage/flutter-app.lcov"
+floor = 92.00
+exclude = ["lib/l10n/app_localizations*.dart"]

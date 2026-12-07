@@ -55,7 +55,7 @@ fn body_size(lines: &[Line]) -> Option<f64> {
         }
         let key = (l.size * 2.0).round() as i64;
         match counts.iter_mut().find(|(k, _)| *k == key) {
-            Some((_, n)) => *n += chars,
+            Some((_, n)) => *n = (*n).saturating_add(chars),
             None => counts.push((key, chars)),
         }
     }
@@ -85,12 +85,12 @@ fn line(l: &Line, body: Option<f64>) -> String {
     }
     let start = plain.trim_start();
     if let Some(first) = start.chars().next() {
-        let rest = &start[first.len_utf8()..];
+        let rest = start.get(first.len_utf8()..).unwrap_or_default();
         let item = (BULLETS.contains(&first)
             || (DASHES.contains(&first) && rest.starts_with(char::is_whitespace)))
             && !rest.trim().is_empty();
         if item {
-            let skip = plain.len() - rest.trim_start().len();
+            let skip = plain.len().saturating_sub(rest.trim_start().len());
             return format!("- {}", line_start(&emphasis(&cut(&l.runs, skip))));
         }
     }
@@ -102,7 +102,7 @@ fn cut(runs: &[(String, Style)], mut skip: usize) -> Vec<(String, Style)> {
     let mut out = Vec::new();
     for (text, style) in runs {
         if skip >= text.len() {
-            skip -= text.len();
+            skip = skip.saturating_sub(text.len());
             continue;
         }
         out.push((text.get(skip..).unwrap_or_default().to_string(), *style));
@@ -134,13 +134,15 @@ fn emphasis(runs: &[(String, Style)]) -> String {
             out.push_str(&escape(text));
             continue;
         }
-        let start = text.len() - text.trim_start_matches(white).len();
-        let end = start + core.len();
-        out.push_str(&text[..start]);
+        let start = text
+            .len()
+            .saturating_sub(text.trim_start_matches(white).len());
+        let end = start.saturating_add(core.len());
+        out.push_str(text.get(..start).unwrap_or_default());
         out.push_str(marks);
         out.push_str(&escape(core));
         out.push_str(marks);
-        out.push_str(&text[end..]);
+        out.push_str(text.get(end..).unwrap_or_default());
     }
     out
 }
@@ -168,7 +170,7 @@ fn escape(text: &str) -> String {
     let mut out = String::new();
     for (i, &c) in chars.iter().enumerate() {
         let before = i.checked_sub(1).and_then(|j| chars.get(j)).copied();
-        let after = chars.get(i + 1).copied();
+        let after = chars.get(i.saturating_add(1)).copied();
         let needs = match c {
             '\\' => after.is_some_and(punct),
             '*' | '`' | '[' | '|' => true,
@@ -191,18 +193,25 @@ fn escape(text: &str) -> String {
 /// a quote's, an item's (`-`, `+`; a `*` is escaped already) or the `.`
 /// after a number's digits.
 fn line_start(line: &str) -> String {
-    let at = line.len() - line.trim_start_matches([' ', '\t']).len();
-    let rest = &line[at..];
+    let at = line
+        .len()
+        .saturating_sub(line.trim_start_matches([' ', '\t']).len());
+    let rest = line.get(at..).unwrap_or_default();
     let mark = match rest.chars().next() {
         Some('#' | '>' | '-' | '+') => Some(at),
         Some(c) if c.is_ascii_digit() => {
             let digits = rest.chars().take_while(char::is_ascii_digit).count();
-            (rest[digits..].starts_with('.')).then_some(at + digits)
+            (rest.get(digits..).unwrap_or_default().starts_with('.'))
+                .then_some(at.saturating_add(digits))
         }
         _ => None,
     };
     match mark {
-        Some(i) => format!("{}\\{}", &line[..i], &line[i..]),
+        Some(i) => format!(
+            "{}\\{}",
+            line.get(..i).unwrap_or_default(),
+            line.get(i..).unwrap_or_default()
+        ),
         None => line.to_string(),
     }
 }

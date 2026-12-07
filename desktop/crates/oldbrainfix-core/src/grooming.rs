@@ -610,7 +610,10 @@ impl<'a> Grooming<'a> {
     /// Login is none (obf-1216). Each group is a set of Notes joined so,
     /// one Note in one group only. As
     /// the Dart core's `_merging`.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "its inputs are separate values its callers hold; a struct for them would be built only to be taken apart"
+    )]
     fn merging(
         &self,
         notes: &[Note],
@@ -673,25 +676,28 @@ impl<'a> Grooming<'a> {
                 continue;
             }
             // A line many Notes hold finds no candidates, but counts.
-            let mut common = 0;
+            let mut common: usize = 0;
             let mut counts: HashMap<usize, usize> = HashMap::new();
             for line in &text.lines {
                 let holders = by_line.get(line.as_str()).map_or(&[][..], Vec::as_slice);
                 if holders.len() > COMMON_LINE {
-                    common += 1;
+                    common = common.saturating_add(1);
                     continue;
                 }
                 for &j in holders {
                     if j != i {
-                        *counts.entry(j).or_default() += 1;
+                        {
+                            let slot = counts.entry(j).or_default();
+                            *slot = slot.saturating_add(1);
+                        }
                     }
                 }
             }
-            let least = (4 * size).div_ceil(5);
+            let least = size.saturating_mul(4).div_ceil(5);
             if least <= common {
                 continue;
             }
-            let need = least - common;
+            let need = least.saturating_sub(common);
             for (&j, &shared) in &counts {
                 let Some(other) = texts.get(j) else {
                     continue;
@@ -704,7 +710,7 @@ impl<'a> Grooming<'a> {
                     .iter()
                     .filter(|line| other.line_set.contains(line.as_str()))
                     .count();
-                if 5 * held >= 4 * size {
+                if held.saturating_mul(5) >= size.saturating_mul(4) {
                     edges.push((i, j, VersionWhy::Lines as usize));
                 }
             }
@@ -747,7 +753,10 @@ impl<'a> Grooming<'a> {
                 tags.entry(key.as_str()).or_default().push(i);
             }
             for word in &text.words {
-                *counted.entry(word.as_str()).or_default() += 1;
+                {
+                    let slot = counted.entry(word.as_str()).or_default();
+                    *slot = slot.saturating_add(1);
+                }
             }
         }
         let buckets = titles
@@ -762,7 +771,7 @@ impl<'a> Grooming<'a> {
                 continue;
             }
             for (a, &x) in bucket.iter().enumerate() {
-                for &y in bucket.iter().skip(a + 1) {
+                for &y in bucket.iter().skip(a.saturating_add(1)) {
                     let (Some(one), Some(other)) = (plain.get(x), plain.get(y)) else {
                         continue;
                     };
@@ -785,7 +794,10 @@ impl<'a> Grooming<'a> {
                 if !(2..=most).contains(&count) {
                     continue;
                 }
-                *rare.entry(i).or_default() += 1;
+                {
+                    let slot = rare.entry(i).or_default();
+                    *slot = slot.saturating_add(1);
+                }
                 holding.entry(word.as_str()).or_default().push(i);
             }
         }
@@ -795,8 +807,11 @@ impl<'a> Grooming<'a> {
                 return Ok(None);
             }
             for (a, &x) in held.iter().enumerate() {
-                for &y in held.iter().skip(a + 1) {
-                    *pairs.entry((x, y)).or_default() += 1;
+                for &y in held.iter().skip(a.saturating_add(1)) {
+                    {
+                        let slot = pairs.entry((x, y)).or_default();
+                        *slot = slot.saturating_add(1);
+                    }
                 }
             }
         }
@@ -806,7 +821,7 @@ impl<'a> Grooming<'a> {
                 .copied()
                 .unwrap_or(0)
                 .min(rare.get(&y).copied().unwrap_or(0));
-            if shared >= MANY_WORDS || (shared >= 3 && 2 * shared >= fewer) {
+            if shared >= MANY_WORDS || (shared >= 3 && shared.saturating_mul(2) >= fewer) {
                 edges.push((x, y, SubjectWhy::Words as usize));
             }
         }
@@ -1083,7 +1098,10 @@ impl<'a> Grooming<'a> {
         let mut counts: HashMap<&str, usize> = HashMap::new();
         for note in notes {
             if let Some(place) = &note.place {
-                *counts.entry(place.as_str()).or_default() += 1;
+                {
+                    let slot = counts.entry(place.as_str()).or_default();
+                    *slot = slot.saturating_add(1);
+                }
             }
         }
         let mut own = HashMap::new();
@@ -1162,11 +1180,11 @@ pub fn relinked(text: &str, from: &HashSet<String>, to: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut at = 0;
     while let Some(found) = lower.get(at..).and_then(|rest| rest.find(SCHEME)) {
-        let start = at + found;
+        let start = at.saturating_add(found);
         let end = text
             .get(start..)
             .and_then(|rest| rest.find(ends_link))
-            .map_or(text.len(), |n| start + n);
+            .map_or(text.len(), |n| start.saturating_add(n));
         out.push_str(text.get(at..start).unwrap_or_default());
         let run = text.get(start..end).unwrap_or_default();
         match app_link::parse(run) {
@@ -1395,7 +1413,10 @@ fn uncopied_once(s: &str) -> Option<String> {
         && let Some(open) = s.rfind('(')
         && open > 0
     {
-        let inner = trimmed(s.get(open + 1..s.len() - 1).unwrap_or(""));
+        let inner = trimmed(
+            s.get(open.saturating_add(1)..s.len().saturating_sub(1))
+                .unwrap_or(""),
+        );
         if copy_mark(inner) {
             return Some(cut_end(s.get(..open).unwrap_or("")).to_string());
         }
@@ -1403,7 +1424,7 @@ fn uncopied_once(s: &str) -> Option<String> {
     let mut u = s;
     if let Some(space) = s.rfind(' ')
         && space > 0
-        && number(s.get(space + 1..).unwrap_or(""))
+        && number(s.get(space.saturating_add(1)..).unwrap_or(""))
     {
         u = trimmed(s.get(..space).unwrap_or(""));
     }
@@ -1411,7 +1432,7 @@ fn uncopied_once(s: &str) -> Option<String> {
         if !u.ends_with(word) || u.len() == word.len() {
             continue;
         }
-        let before = u.get(..u.len() - word.len()).unwrap_or("");
+        let before = u.get(..u.len().saturating_sub(word.len())).unwrap_or("");
         if before.chars().next_back().is_some_and(separator) {
             return Some(cut_end(before).to_string());
         }

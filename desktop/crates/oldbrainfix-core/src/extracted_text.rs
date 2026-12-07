@@ -93,14 +93,14 @@ pub fn name_start(text: &str) -> usize {
     let mut after_cr = false;
     for (i, &c) in text.as_bytes().iter().enumerate() {
         if c == b'\n' && after_cr {
-            start = i + 1;
+            start = i.saturating_add(1);
             after_cr = false;
             continue;
         }
         after_cr = c == b'\r';
         if c == b'\n' || c == b'\r' {
             lines.push((start, i));
-            start = i + 1;
+            start = i.saturating_add(1);
         }
     }
     lines.push((start, text.len()));
@@ -115,10 +115,10 @@ pub fn name_start(text: &str) -> usize {
     loop {
         let mut i = at;
         while row(i).is_some_and(str::is_empty) {
-            i += 1;
+            i = i.saturating_add(1);
         }
-        if row(i) == Some(SCISSORS) && row(i + 1) == Some(TITLE) {
-            at = i + 2;
+        if row(i) == Some(SCISSORS) && row(i.saturating_add(1)) == Some(TITLE) {
+            at = i.saturating_add(2);
             headed = true;
             continue;
         }
@@ -148,8 +148,13 @@ pub fn split(text: &str) -> (String, Vec<String>) {
         .iter()
         .enumerate()
         .map(|(k, &start)| {
-            let end = starts.get(k + 1).copied().unwrap_or(rows.len());
-            rows.get(start + 2..end).unwrap_or_default().join("\n")
+            let end = starts
+                .get(k.saturating_add(1))
+                .copied()
+                .unwrap_or(rows.len());
+            rows.get(start.saturating_add(2)..end)
+                .unwrap_or_default()
+                .join("\n")
         })
         .collect();
     (rows.get(..first).unwrap_or_default().join("\n"), blocks)

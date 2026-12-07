@@ -626,7 +626,7 @@ impl Store {
             .and_then(|json| {
                 let id = json.get("id")?.as_str()?.to_string();
                 let version = json.get("version")?.as_i64()?;
-                (!id.is_empty()).then_some((id, version + 1))
+                (!id.is_empty()).then_some((id, version.saturating_add(1)))
             });
         let (id, version) = match held {
             Some(held) => held,
@@ -647,7 +647,7 @@ impl Store {
                 && let Some(held) = self.sound(&own.hash)
                 && held.len() <= room
             {
-                room -= held.len();
+                room = room.saturating_sub(held.len());
                 bytes = Some(held);
             }
             sent.push(SentRoutine {

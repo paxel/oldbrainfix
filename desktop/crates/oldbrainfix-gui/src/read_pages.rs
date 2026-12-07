@@ -207,9 +207,9 @@ pub fn row(
             {
                 turn(ui, shown.page.saturating_sub(1));
             }
-            let said = t.read_page_of((shown.page + 1) as i64, shown.pages as i64);
+            let said = t.read_page_of(shown.page.saturating_add(1) as i64, shown.pages as i64);
             ui.label(said);
-            let last = shown.page + 1 >= shown.pages;
+            let last = shown.page.saturating_add(1) >= shown.pages;
             if ui
                 .add_enabled_ui(!last, |ui| {
                     design::text_button(ui, icons::CHEVRON_RIGHT, t.read_page_next())
@@ -217,7 +217,7 @@ pub fn row(
                 .inner
                 .clicked()
             {
-                turn(ui, shown.page + 1);
+                turn(ui, shown.page.saturating_add(1));
             }
         });
         // Its tip in the Note dialog (obf-1240).

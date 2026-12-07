@@ -23,6 +23,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use chrono::{DateTime, Utc};
+use oldbrainfix_core::saturating::SaturatingSub;
 
 /// How long one frame may run before it counts as a hang.
 pub const LIMIT: Duration = Duration::from_secs(10);
@@ -144,7 +145,7 @@ impl Trail {
     pub fn frame_at(&self, what: &'static str, at: Instant) -> Frame<'_> {
         self.step_at(Cow::Borrowed(what), at);
         let mut held = self.held();
-        held.seq += 1;
+        held.seq = held.seq.saturating_add(1);
         let busy = Busy {
             seq: held.seq,
             since: at,
@@ -162,7 +163,10 @@ impl Trail {
     /// anew from then.
     pub fn asking_at(&self, what: &'static str, at: Instant) -> Asking<'_> {
         self.step_at(Cow::Borrowed(what), at);
-        self.held().asking += 1;
+        {
+            let mut held = self.held();
+            held.asking = held.asking.saturating_add(1);
+        }
         Asking { trail: Some(self) }
     }
 
@@ -299,7 +303,7 @@ impl Hang {
     pub fn text(&self, now: Instant, wall: DateTime<Utc>, threads: &str) -> String {
         let at = |instant: Instant| {
             let ago = now.saturating_duration_since(instant);
-            wall - chrono::Duration::from_std(ago).unwrap_or_default()
+            wall.saturating_sub(chrono::Duration::from_std(ago).unwrap_or_default())
         };
         let lasted = now.saturating_duration_since(self.busy.since).as_secs();
         let mut text = format!(
@@ -415,9 +419,10 @@ pub struct Thread {
 pub fn threads_line(threads: &[Thread]) -> String {
     let mut counted: BTreeMap<(bool, &str, &str), usize> = BTreeMap::new();
     for thread in threads {
-        *counted
+        let count = counted
             .entry((!thread.main, &thread.name, &thread.state))
-            .or_default() += 1;
+            .or_default();
+        *count = count.saturating_add(1);
     }
     if counted.is_empty() {
         return NO_THREADS.to_string();
@@ -450,7 +455,7 @@ pub fn threads_line(threads: &[Thread]) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     if kinds > GROUPS {
-        line.push_str(&format!(", {} more kinds", kinds - GROUPS));
+        line.push_str(&format!(", {} more kinds", kinds.saturating_sub(GROUPS)));
     }
     line
 }

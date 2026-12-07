@@ -1351,7 +1351,7 @@ fn excerpt(note: &Note, word: Option<&str>) -> String {
     } else {
         part
     };
-    if start + EXCERPT_CHARS < chars.len() {
+    if start.saturating_add(EXCERPT_CHARS) < chars.len() {
         out.push('…');
     }
     out

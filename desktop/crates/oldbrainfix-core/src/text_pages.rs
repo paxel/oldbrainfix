@@ -51,7 +51,7 @@ pub fn of(text: &str, formatted: bool) -> Vec<TextPage> {
         true => markdown::parse(text),
         false => Vec::new(),
     };
-    let breaks = |i: usize| match (blocks.get(i - 1), blocks.get(i)) {
+    let breaks = |i: usize| match (blocks.get(i.saturating_sub(1)), blocks.get(i)) {
         (Some(above), Some(below)) => apart(above, below),
         _ => true,
     };
@@ -70,17 +70,17 @@ pub fn of(text: &str, formatted: bool) -> Vec<TextPage> {
     let mut pages = Vec::new();
     let mut start = 0;
     while start < n {
-        let mut used = 0;
+        let mut used: usize = 0;
         let mut i = start;
         let mut best = None;
-        let mut best_used = 0;
+        let mut best_used: usize = 0;
         let mut any = None;
         while i < n {
-            if i > start && used + cost(i) > LINES {
+            if i > start && used.saturating_add(cost(i)) > LINES {
                 break;
             }
-            used += cost(i);
-            i += 1;
+            used = used.saturating_add(cost(i));
+            i = i.saturating_add(1);
             if i < n && breaks(i) {
                 any = Some(i);
                 if paragraph(i) {
@@ -91,22 +91,22 @@ pub fn of(text: &str, formatted: bool) -> Vec<TextPage> {
         }
         let mut end = i;
         if i < n {
-            let rest = used + costs.iter().skip(i).sum::<usize>();
+            let rest = used.saturating_add(costs.iter().skip(i).sum::<usize>());
             if rest <= LINES + SLACK {
                 end = n;
-            } else if let Some(best) = best.filter(|_| best_used * 2 >= LINES) {
+            } else if let Some(best) = best.filter(|_| best_used.saturating_mul(2) >= LINES) {
                 end = best;
             } else if let Some(any) = any {
                 end = any;
             } else {
                 while end < n && !breaks(end) {
-                    end += 1;
+                    end = end.saturating_add(1);
                 }
             }
         }
         pages.push(TextPage {
             first: start,
-            last: end - 1,
+            last: end.saturating_sub(1),
         });
         start = end;
     }
@@ -162,12 +162,12 @@ fn lines(text: &str) -> Vec<(usize, usize)> {
     let mut i = 0;
     while let Some(&c) = bytes.get(i) {
         if c != b'\n' && c != b'\r' {
-            i += 1;
+            i = i.saturating_add(1);
             continue;
         }
         lines.push((start, i));
-        let pair = c == b'\r' && bytes.get(i + 1) == Some(&b'\n');
-        i += if pair { 2 } else { 1 };
+        let pair = c == b'\r' && bytes.get(i.saturating_add(1)) == Some(&b'\n');
+        i = i.saturating_add(if pair { 2 } else { 1 });
         start = i;
     }
     lines.push((start, bytes.len()));

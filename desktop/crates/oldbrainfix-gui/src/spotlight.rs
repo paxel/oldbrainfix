@@ -896,7 +896,7 @@ impl Spotlights {
             visit.known.extend(drawn.keys().copied());
             return;
         }
-        visit.frames += 1;
+        visit.frames = visit.frames.saturating_add(1);
         if visit.frames < SETTLE {
             ctx.request_repaint();
             return;
@@ -1023,7 +1023,7 @@ impl Spotlights {
         let last = tour
             .due
             .iter()
-            .skip(tour.at + 1)
+            .skip(tour.at.saturating_add(1))
             .all(|tip| !drawn.contains_key(tip.anchor));
         let card_size = tour.card;
         let screen = ctx.content_rect();
@@ -1101,7 +1101,10 @@ impl Spotlights {
         }
         match answer {
             Some(Answer::Next) => {
-                let from = self.tour.as_ref().map_or(0, |tour| tour.at + 1);
+                let from = self
+                    .tour
+                    .as_ref()
+                    .map_or(0, |tour| tour.at.saturating_add(1));
                 self.arrive_at(ctx, store, drawn, from);
             }
             Some(Answer::End) => self.end(ctx, store, true),
@@ -1176,7 +1179,11 @@ fn dim_mesh(screen: Rect, lit: Rect, colour: Color32) -> Mesh {
             });
         }
         for step in 0..STEPS as u32 {
-            mesh.add_triangle(base, base + 1 + step, base + 2 + step);
+            mesh.add_triangle(
+                base,
+                base.saturating_add(1).saturating_add(step),
+                base.saturating_add(2).saturating_add(step),
+            );
         }
     }
     mesh

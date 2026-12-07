@@ -4,6 +4,10 @@
 //! has no Merge into…, and a selection holding one greys it. The cards'
 //! ⋮ opens the menu their right-click opens.
 
+// Tests may compute and slice freely; rust.yml of paxel/gates lints
+// them with these lints allowed (obf-1252).
+#![allow(clippy::arithmetic_side_effects, clippy::string_slice)]
+
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 

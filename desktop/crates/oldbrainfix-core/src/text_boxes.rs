@@ -163,24 +163,26 @@ fn scan(text: &str) -> Vec<Scanned> {
     let mut found = Vec::new();
     let mut seen = BTreeSet::new();
     let mut at = 0;
-    while let Some(c) = text[at..].chars().next() {
+    while let Some(c) = text.get(at..).unwrap_or_default().chars().next() {
         let start = at;
-        at += c.len_utf8();
+        at = at.saturating_add(c.len_utf8());
         let Some(state) = BoxState::of_glyph(c) else {
             continue;
         };
         let mut id_start = at;
-        if let Some(next @ (TEXT_STYLE | EMOJI_STYLE)) = text[id_start..].chars().next() {
-            id_start += next.len_utf8();
+        if let Some(next @ (TEXT_STYLE | EMOJI_STYLE)) =
+            text.get(id_start..).unwrap_or_default().chars().next()
+        {
+            id_start = id_start.saturating_add(next.len_utf8());
         }
-        if text[id_start..].starts_with(JOINER) {
+        if text.get(id_start..).unwrap_or_default().starts_with(JOINER) {
             // Part of another emoji; what follows is read on its own.
             at = id_start;
             continue;
         }
         let id = id_at(text, id_start);
         let end = if id.is_some() {
-            id_start + TAG_BYTES * (ID_LENGTH + 1)
+            id_start.saturating_add(TAG_BYTES * (ID_LENGTH + 1))
         } else {
             id_start
         };
@@ -217,7 +219,7 @@ fn id_at(text: &str, at: usize) -> Option<String> {
 /// the cancel tag.
 pub fn encode_id(id: &str) -> String {
     id.chars()
-        .filter_map(|c| char::from_u32(TAG_BASE + c as u32))
+        .filter_map(|c| char::from_u32(TAG_BASE.saturating_add(c as u32)))
         .chain(std::iter::once(CANCEL_TAG))
         .collect()
 }
@@ -251,7 +253,7 @@ pub fn shown(text: &str, ticks: &BTreeMap<String, BoxTick>) -> ShownText {
         let Some(id) = b.id else {
             continue;
         };
-        out.push_str(&text[from..b.start]);
+        out.push_str(text.get(from..b.start).unwrap_or_default());
         from = b.end;
         let last = if b.repeated {
             None
@@ -265,7 +267,7 @@ pub fn shown(text: &str, ticks: &BTreeMap<String, BoxTick>) -> ShownText {
                 state,
                 starting: b.state,
                 start: out.len(),
-                end: out.len() + state.glyph().len_utf8(),
+                end: out.len().saturating_add(state.glyph().len_utf8()),
                 source_start: b.start,
                 id_start: b.id_start,
                 source_end: b.end,
@@ -274,7 +276,7 @@ pub fn shown(text: &str, ticks: &BTreeMap<String, BoxTick>) -> ShownText {
         }
         out.push(state.glyph());
     }
-    out.push_str(&text[from..]);
+    out.push_str(text.get(from..).unwrap_or_default());
     ShownText { text: out, boxes }
 }
 
@@ -306,11 +308,11 @@ pub fn baked(text: &str, ticks: &BTreeMap<String, BoxTick>) -> String {
             continue;
         }
         let state = ticks.get(&id).map_or(b.state, |t| t.state);
-        out.push_str(&text[from..b.start]);
+        out.push_str(text.get(from..b.start).unwrap_or_default());
         out.push(state.glyph());
         from = b.id_start;
     }
-    out.push_str(&text[from..]);
+    out.push_str(text.get(from..).unwrap_or_default());
     out
 }
 
@@ -365,12 +367,12 @@ pub fn convert(
         while used.contains(&id) {
             id = drawn(&mut new_id)?;
         }
-        out.push_str(&text[from..b.id_start]);
+        out.push_str(text.get(from..b.id_start).unwrap_or_default());
         out.push_str(&encode_id(&id));
         used.insert(id);
         from = b.end;
     }
-    out.push_str(&text[from..]);
+    out.push_str(text.get(from..).unwrap_or_default());
     Ok(out)
 }
 
@@ -393,14 +395,14 @@ pub fn carried_on(text: &str, cursor: usize, format: &str) -> Option<(String, us
     if format == text_format::CODE || cursor < 1 {
         return None;
     }
-    let broke = cursor - 1;
+    let broke = cursor.saturating_sub(1);
     let before = text.get(..broke)?;
     if text.get(broke..cursor)? != "\n" {
         return None;
     }
     let blank = |c: char| c == ' ' || c == '\t';
-    let line_start = before.rfind('\n').map_or(0, |at| at + 1);
-    let line = &before[line_start..];
+    let line_start = before.rfind('\n').map_or(0, |at| at.saturating_add(1));
+    let line = before.get(line_start..).unwrap_or_default();
     let mut rest = line.trim_start_matches(blank);
     if let Some(after) = rest.strip_prefix('-') {
         let words = after.trim_start_matches(blank);
@@ -408,18 +410,20 @@ pub fn carried_on(text: &str, cursor: usize, format: &str) -> Option<(String, us
             rest = words;
         }
     }
-    let glyph_start = broke - rest.len();
+    let glyph_start = broke.saturating_sub(rest.len());
     let glyph = rest.chars().next()?;
     BoxState::of_glyph(glyph)?;
-    let mut box_end = glyph_start + glyph.len_utf8();
-    if let Some(next @ (TEXT_STYLE | EMOJI_STYLE)) = text[box_end..].chars().next() {
-        box_end += next.len_utf8();
+    let mut box_end = glyph_start.saturating_add(glyph.len_utf8());
+    if let Some(next @ (TEXT_STYLE | EMOJI_STYLE)) =
+        text.get(box_end..).unwrap_or_default().chars().next()
+    {
+        box_end = box_end.saturating_add(next.len_utf8());
     }
-    if text[box_end..].starts_with(JOINER) {
+    if text.get(box_end..).unwrap_or_default().starts_with(JOINER) {
         return None;
     }
     if id_at(text, box_end).is_some() {
-        box_end += TAG_BYTES * (ID_LENGTH + 1);
+        box_end = box_end.saturating_add(TAG_BYTES * (ID_LENGTH + 1));
     }
     if box_end > broke {
         return None;
@@ -431,22 +435,43 @@ pub fn carried_on(text: &str, cursor: usize, format: &str) -> Option<(String, us
     {
         return None;
     }
-    let line_end = text[cursor..]
+    let line_end = text
+        .get(cursor..)
+        .unwrap_or_default()
         .find('\n')
-        .map_or(text.len(), |at| cursor + at);
-    let after = &text[cursor..line_end];
-    if text[box_end..broke].chars().all(blank) && after.chars().all(blank) {
-        let out = format!("{}{}", &text[..line_start], &text[line_end..]);
+        .map_or(text.len(), |at| cursor.saturating_add(at));
+    let after = text.get(cursor..line_end).unwrap_or_default();
+    if text
+        .get(box_end..broke)
+        .unwrap_or_default()
+        .chars()
+        .all(blank)
+        && after.chars().all(blank)
+    {
+        let out = format!(
+            "{}{}",
+            text.get(..line_start).unwrap_or_default(),
+            text.get(line_end..).unwrap_or_default()
+        );
         return Some((out, line_start));
     }
-    let words = cursor + (after.len() - after.trim_start_matches(blank).len());
+    let words = cursor.saturating_add(
+        after
+            .len()
+            .saturating_sub(after.trim_start_matches(blank).len()),
+    );
     let carried = format!(
         "{}{} ",
-        &text[line_start..glyph_start],
+        text.get(line_start..glyph_start).unwrap_or_default(),
         BoxState::Open.glyph()
     );
-    let out = format!("{}{}{}", &text[..cursor], carried, &text[words..]);
-    Some((out, cursor + carried.len()))
+    let out = format!(
+        "{}{}{}",
+        text.get(..cursor).unwrap_or_default(),
+        carried,
+        text.get(words..).unwrap_or_default()
+    );
+    Some((out, cursor.saturating_add(carried.len())))
 }
 
 /// Where the box whose glyph is at the byte offset `at` of `text` ends,
@@ -456,16 +481,16 @@ pub fn carried_on(text: &str, cursor: usize, format: &str) -> Option<(String, us
 pub fn box_end(text: &str, at: usize) -> Option<usize> {
     let glyph = text.get(at..)?.chars().next()?;
     BoxState::of_glyph(glyph)?;
-    let mut end = at + glyph.len_utf8();
+    let mut end = at.saturating_add(glyph.len_utf8());
     let after = text.get(end..).unwrap_or_default();
     if let Some(next @ (TEXT_STYLE | EMOJI_STYLE)) = after.chars().next() {
-        end += next.len_utf8();
+        end = end.saturating_add(next.len_utf8());
     }
     if text.get(end..).unwrap_or_default().starts_with(JOINER) {
         return None;
     }
     if id_at(text, end).is_some() {
-        end += TAG_BYTES * (ID_LENGTH + 1);
+        end = end.saturating_add(TAG_BYTES * (ID_LENGTH + 1));
     }
     Some(end)
 }
@@ -480,7 +505,11 @@ fn drawn(new_id: &mut impl FnMut() -> Result<String>) -> Result<String> {
         .take(ID_LENGTH)
         .map(|b| {
             alphabet
-                .get(usize::from(*b) % alphabet.len())
+                .get(
+                    usize::from(*b)
+                        .checked_rem(alphabet.len())
+                        .unwrap_or_default(),
+                )
                 .map(|c| char::from(*c))
                 .ok_or_else(|| Error::Invalid("an empty id alphabet".into()))
         })

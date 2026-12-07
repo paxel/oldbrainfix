@@ -16,6 +16,7 @@ use crate::entry::{Entry, dart_iso, parse_time};
 use crate::note_kinds::NoteKind;
 use crate::notes::{Note, Notes, clean_name, keys as note_keys};
 use crate::person_settings::PersonSettings;
+use crate::saturating::SaturatingAdd;
 use crate::schedule::{ClockTime, Day, Occurrence, Recurrence, Schedule, WallClock};
 use crate::sessions::{SessionMarks, keys as session_keys};
 use crate::store::{Fields, Store, utf16_cmp};
@@ -557,7 +558,7 @@ pub mod heads_up_keys {
         if !units(all_day).contains(&unit) || !(1..=unit.most()).contains(&count) {
             return None;
         }
-        Some(count * unit.in_minutes())
+        Some(count.saturating_mul(unit.in_minutes()))
     }
 }
 
@@ -593,7 +594,10 @@ impl HeadsUpUnit {
     /// [`heads_up_keys::MAX_MINUTES`]: 43200 minutes, 720 hours, 30 days
     /// or 4 weeks.
     pub const fn most(self) -> i64 {
-        heads_up_keys::MAX_MINUTES / self.in_minutes()
+        match heads_up_keys::MAX_MINUTES.checked_div(self.in_minutes()) {
+            Some(most) => most,
+            None => 0,
+        }
     }
 
     /// Its name as the Dart core's `HeadsUpUnit.name` spells it.
@@ -864,7 +868,7 @@ pub struct Agenda {
 impl Agenda {
     /// The day of `later_rows[index]`.
     pub fn later(&self, index: usize) -> Day {
-        self.today.add_days(2 + index as i64)
+        self.today.add_days((index as i64).saturating_add(2))
     }
 }
 
@@ -1204,7 +1208,7 @@ impl<'a> Routines<'a> {
                 }
                 Ok(())
             })?;
-            progress(i + 1, notes.len());
+            progress(i.saturating_add(1), notes.len());
         }
         Ok(true)
     }
@@ -1228,7 +1232,9 @@ impl<'a> Routines<'a> {
     /// When the trashed `routine` is purged; `None` when it is not in the
     /// trash.
     pub fn purge_at(routine: &Routine) -> Option<DateTime<Utc>> {
-        routine.trashed.map(|t| t + Notes::trash_keep())
+        routine
+            .trashed
+            .map(|t| t.saturating_add(Notes::trash_keep()))
     }
 
     /// The Routines and Reminders trashed on their own that can still be
@@ -1754,7 +1760,7 @@ impl<'a> Routines<'a> {
     /// for the month.
     pub fn month_marks(&self, year: i64, month: i64) -> Result<BTreeMap<Day, Vec<AgendaRow>>> {
         let first = Day::new(year, month, 1);
-        let last = Day::new(year, month + 1, 1).add_days(-1);
+        let last = Day::new(year, month.saturating_add(1), 1).add_days(-1);
         let mut by_day: BTreeMap<Day, Vec<AgendaRow>> = BTreeMap::new();
         for routine in self.all()? {
             if routine.schedule.more_than_weekly() {
