@@ -3176,6 +3176,18 @@ abstract class AppLocalizations {
   /// **'Alarms'**
   String get settingsAlarms;
 
+  /// The switch at the top of Settings ▸ Alarms (obf-1261), on by default: off, this phone rings for nothing, as the desktop's "Notifications on this computer" (desktop alertsSwitch).
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications on this phone'**
+  String get notificationsHere;
+
+  /// Under the switch notificationsHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Routines, Reminders, Heads-ups and Nudges ring here. Off, this phone stays silent, and the Agenda still shows everything.'**
+  String get notificationsHereDetail;
+
   /// No description provided for @settingsAlarmSetupDetail.
   ///
   /// In en, this message translates to:

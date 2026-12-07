@@ -259,7 +259,7 @@ Eine Fälligkeit, die weder erledigt noch ausgelassen wurde: bei einer Routine, 
 _Avoid_: Überfällig, Übersprungen, Ausgelassen (das ist ein Auslassen, deine Entscheidung)
 
 **Verpasst-Übersicht** [Missed Summary]:
-Die Karte in der Agenda, die auflistet, was verpasst wurde und wie oft, seit du es zuletzt bestätigt hast.
+Die Karte in der Agenda, die auflistet, was verpasst wurde und wie oft, seit du es zuletzt bestätigt hast. Auf einem Handy lässt sie weg, was verpasst wurde, während „Benachrichtigungen auf diesem Handy“ aus war.
 
 **Nachhol-Benachrichtigung** [Catch-up Notification]:
 Die eine Benachrichtigung, nachdem das Gerät aus oder leer war, die sagt, wie viel in der Zeit verpasst wurde.

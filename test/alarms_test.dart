@@ -149,6 +149,27 @@ void main() {
       expect(alarms.done, ['${pills.id}@2026-10-24T20:00']);
     });
 
+    testWidgets('with Notifications on this phone off arms nothing, takes '
+        'away what rang already, still shows the widget, and arms anew once '
+        'on again (obf-1261)', (tester) async {
+      // Made before its 08:00 of today, which Re-nags by 09:00.
+      now = DateTime(2026, 10, 24, 6);
+      final pills = routines.create('pills', daily([at(8)]));
+      now = DateTime(2026, 10, 24, 9);
+      store.alertsOn = false;
+      await start(tester);
+      expect(alarms.armed, isEmpty);
+      expect(alarms.headsUps, isEmpty);
+      expect(alarms.nudge, isNull);
+      // Its notification goes.
+      expect(alarms.done, contains('${pills.id}@2026-10-24T08:00'));
+      expect(alarms.agendas, isNotEmpty);
+
+      store.alertsOn = true;
+      await resume(tester);
+      expect(alarms.ids.first, 'occurrence:${pills.id}@2026-10-24T08:00');
+    });
+
     testWidgets('arms again when the app comes back', (tester) async {
       await start(tester);
       final before = alarms.arms;

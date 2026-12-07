@@ -522,6 +522,8 @@
   "textSizeLarger": "Größer",
   "textSizeLargest": "Am größten",
   "settingsAlarms": "Alarme",
+  "notificationsHere": "Benachrichtigungen auf diesem Handy",
+  "notificationsHereDetail": "Routinen, Erinnerungen, Vorwarnungen und Stupser klingeln hier. Aus bleibt dieses Handy still, und die Agenda zeigt weiter alles.",
   "settingsAlarmSetupDetail": "Die Berechtigungen, die Alarme brauchen, um pünktlich zu klingeln.",
   "settingsRenagDetail": "Wie oft ein unbeachteter Alarm erneut klingelt, wenn seine Routine keinen eigenen Abstand hat.",
   "allDayFrom": "Ganztägiges erinnert ab",

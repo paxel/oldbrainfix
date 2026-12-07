@@ -2034,6 +2034,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsAlarms => 'Alarme';
 
   @override
+  String get notificationsHere => 'Benachrichtigungen auf diesem Handy';
+
+  @override
+  String get notificationsHereDetail =>
+      'Routinen, Erinnerungen, Vorwarnungen und Stupser klingeln hier. Aus bleibt dieses Handy still, und die Agenda zeigt weiter alles.';
+
+  @override
   String get settingsAlarmSetupDetail =>
       'Die Berechtigungen, die Alarme brauchen, um pünktlich zu klingeln.';
 

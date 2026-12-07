@@ -261,7 +261,7 @@ An Occurrence that was never Done nor skipped: a Routine's when its next Occurre
 _Avoid_: overdue, skipped (that is a Skip, the user's decision)
 
 **Missed Summary**:
-The card on the Agenda listing what was Missed and how often since the user last confirmed it.
+The card on the Agenda listing what was Missed and how often since the user last confirmed it. On a phone it leaves out what became Missed while "Notifications on this phone" was off (obf-1261).
 
 **Catch-up Notification**:
 The single notification after the device was off or dead, saying how much was Missed while it was down.

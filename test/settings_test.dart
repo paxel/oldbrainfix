@@ -5,6 +5,7 @@ import 'package:oldbrainfix/l10n/app_localizations.dart';
 import 'package:oldbrainfix/src/l10n.dart';
 import 'package:oldbrainfix/src/about_screen.dart';
 import 'package:oldbrainfix/src/agenda_screen.dart';
+import 'package:oldbrainfix/src/alarm_platform.dart';
 import 'package:oldbrainfix/src/app.dart';
 import 'package:oldbrainfix/src/areas_screen.dart';
 import 'package:oldbrainfix/src/look.dart';
@@ -323,6 +324,58 @@ void main() {
       await tap(tester, find.text('Done'));
       expect(find.byType(SettingsScreen), findsOneWidget);
     });
+
+    for (final iphone in [false, true]) {
+      testWidgets('ring on this ${iphone ? 'iPhone' : 'phone'} until '
+          'Notifications on this phone is off, which arms nothing and is '
+          'kept on this Device only; on again arms anew (obf-1261)', (
+        tester,
+      ) async {
+        if (iphone) {
+          debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+          alarms
+            ..choosesSound = false
+            ..steps = const [
+              AlarmPermission.notifications,
+              AlarmPermission.alarms,
+            ];
+        }
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final pills = Routines(store).create(
+          'pills',
+          Schedule(
+            start: Day(2026, 1, 1),
+            times: [ClockTime(20, 0)],
+            rule: Recurrence.parse('FREQ=DAILY'),
+          ),
+        );
+        Notes(store).capture('sort me');
+        await start(tester);
+        expect(alarms.armed, isNotEmpty);
+        expect(alarms.armed.first.alarm.routineId, pills.id);
+
+        await openDeviceSettings(tester);
+        final toggle = find.byKey(const ValueKey('notificationsHere'));
+        expect(find.text('Notifications on this phone'), findsOneWidget);
+        expect(tester.widget<Switch>(toggle).value, isTrue);
+
+        await tap(tester, toggle);
+        expect(store.alertsOn, isFalse);
+        expect(tester.widget<Switch>(toggle).value, isFalse);
+        expect(alarms.armed, isEmpty);
+        expect(alarms.headsUps, isEmpty);
+        expect(alarms.nudge, isNull);
+        expect(alarms.changes, isNull);
+        expect(
+          store.allEntries().where((e) => e.field == 'alertsOff'),
+          isEmpty,
+        );
+
+        await tap(tester, toggle);
+        expect(store.alertsOn, isTrue);
+        expect(alarms.armed.first.alarm.routineId, pills.id);
+      });
+    }
 
     testWidgets('ring all-day items from 15:00 until another time is picked, '
         'which is kept on this Device and armed at once (#201)', (

@@ -399,11 +399,26 @@ class AlarmSync extends ChangeNotifier {
     }
     force = force || _forceNext;
     _forceNext = false;
-    if (plan.escalating != _escalating) {
-      _escalating = plan.escalating;
+    // With "Notifications on this phone" off (obf-1261) nothing is armed
+    // here and nothing escalates; the notifications of what rang already
+    // go with those of what is Done. The Agenda's widget still shows.
+    final on = store.alertsOn;
+    final escalating = on && plan.escalating;
+    if (escalating != _escalating) {
+      _escalating = escalating;
       notifyListeners();
     }
-    final AlarmPlanRead(:armed, :headsUps, :done, :nudge, :changes) = plan;
+    final now = store.clock();
+    final armed = on ? plan.armed : const <ArmedAlarm>[];
+    final headsUps = on ? plan.headsUps : const <ArmedHeadsUp>[];
+    final nudge = on ? plan.nudge : null;
+    final changes = on ? plan.changes : null;
+    final done = [
+      ...plan.done,
+      if (!on)
+        for (final a in plan.armed)
+          if (!a.alarm.at.isAfter(now)) (a.alarm.routineId, a.alarm.occurrence),
+    ];
     final sound = store.alarmSound;
     final signature = [
       'sound $sound',

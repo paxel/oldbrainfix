@@ -2021,6 +2021,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAlarms => 'Alarms';
 
   @override
+  String get notificationsHere => 'Notifications on this phone';
+
+  @override
+  String get notificationsHereDetail =>
+      'Routines, Reminders, Heads-ups and Nudges ring here. Off, this phone stays silent, and the Agenda still shows everything.';
+
+  @override
   String get settingsAlarmSetupDetail =>
       'The permissions alarms need to ring on time.';
 

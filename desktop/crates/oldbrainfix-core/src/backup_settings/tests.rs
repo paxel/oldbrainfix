@@ -57,6 +57,8 @@ fn each_app_takes_only_those_it_has_and_the_speech_model_as_an_offer() {
     assert_eq!(
         taken_settings(&record, SettingsApp::Phone),
         pairs(&[
+            // The phone's switch as well since obf-1261.
+            ("alertsOff", "true"),
             ("speechModelOffer", "base:download"),
             ("twoRowEditorOff", "true")
         ])

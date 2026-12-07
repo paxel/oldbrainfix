@@ -117,12 +117,7 @@ const fn both(key: &'static str, offered: fn(&str) -> bool) -> Carried {
 /// only notes for itself.
 const CARRIED: [Carried; 18] = [
     both("agendaHideChecked", switch),
-    Carried {
-        key: "alertsOff",
-        offered: switch,
-        phone: false,
-        desktop: true,
-    },
+    both("alertsOff", switch),
     both("allDayFrom", clock),
     both("fatFingers", switch),
     both("nudgeRepeatMinutes", minutes),

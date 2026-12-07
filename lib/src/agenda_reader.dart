@@ -10,6 +10,7 @@ import 'alarm_platform.dart';
 import 'app_lock.dart';
 import 'heads_up_text.dart';
 import 'l10n.dart';
+import 'notifications_here.dart';
 import 'profile.dart';
 import 'schedule_text.dart';
 import 'sync_runner.dart';
@@ -227,7 +228,8 @@ AgendaLoad _read(
       system: system,
     ),
     frogs: frogs,
-    missed: Alarms(store).missed(wallClock),
+    // Without what became Missed while this phone was silent (obf-1261).
+    missed: withoutSilentTime(store, Alarms(store).missed(wallClock)),
     unsorted: Notes(store).unsortedCount(),
     seq: seq,
     wrote: before != null && before != seq,

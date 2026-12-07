@@ -10558,8 +10558,8 @@ Future<void> _backupFixture(Directory root) async {
       ..applyProfileDefaults(name: 'Desk')
       ..renameOwnProfile('Ada');
     _plantAxtKey(ada, 61);
-    // The Device settings a Backup carries (obf-1098), the phone's and the
-    // desktop's alone among them, one not offered and one bound to the
+    // The Device settings a Backup carries (obf-1098), the phone's alone
+    // among them, one not offered and one bound to the
     // Device, which stay behind.
     ada.playbackSpeed = 1.5;
     for (final (key, value) in _backupDeviceSettings) {
