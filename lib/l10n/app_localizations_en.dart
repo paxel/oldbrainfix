@@ -1303,7 +1303,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ringExplain =>
-      'Every Device rings this Routine with this sound in place of its own. A Device with notifications off or in its Quiet Hours stays silent, and Escalation rings the system\'s alarm sound.';
+      'Android phones and the desktop ring this Routine with this sound in place of their own; an iPhone keeps its own sound for now. A Device with notifications off or in its Quiet Hours stays silent, and Escalation rings the system\'s alarm sound.';
 
   @override
   String get ringSound => 'Sound';
@@ -7833,7 +7833,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spotRoutineRing =>
-      'The sound every Device rings this one with. Listen plays it.';
+      'The sound it rings with on Android and the desktop; iPhones keep theirs for now.';
 
   @override
   String get spotRoutineSave =>

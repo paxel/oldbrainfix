@@ -26,7 +26,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - Every record of an AXT file becomes a Note: a Person a Person, another type a Note of its fields, links Relations ([obf-1033](https://github.com/paxel/oldbrainfix/issues/340)).
 - An app you accept with Always take from this sender has its later AXT files taken on opening, without asking again ([obf-1033](https://github.com/paxel/oldbrainfix/issues/340)).
 - Take from an app nearby and Send to an app nearby… exchange records with another app on your local network through a QR code ([obf-1033](https://github.com/paxel/oldbrainfix/issues/340)).
-- A Routine or Reminder can ring with a sound of its own from six that ship with the app, on every Device ([obf-1256](https://github.com/paxel/oldbrainfix/issues/302)).
+- A Routine or Reminder can ring with a sound of its own from six that ship with the app, on Android phones and the desktop ([obf-1256](https://github.com/paxel/oldbrainfix/issues/302)).
 
 ### Changed
 

@@ -2015,7 +2015,7 @@ abstract class AppLocalizations {
   /// Under the Ring heading of the Routine editor (obf-1256).
   ///
   /// In en, this message translates to:
-  /// **'Every Device rings this Routine with this sound in place of its own. A Device with notifications off or in its Quiet Hours stays silent, and Escalation rings the system\'s alarm sound.'**
+  /// **'Android phones and the desktop ring this Routine with this sound in place of their own; an iPhone keeps its own sound for now. A Device with notifications off or in its Quiet Hours stays silent, and Escalation rings the system\'s alarm sound.'**
   String get ringExplain;
 
   /// Label of the Ring's sound choice in the Routine editor, and the field's name in the AI review (obf-1256).
@@ -12629,7 +12629,7 @@ abstract class AppLocalizations {
   /// A Spotlight (obf-1043) on the Routine editor's Ring (obf-1256): what it sets.
   ///
   /// In en, this message translates to:
-  /// **'The sound every Device rings this one with. Listen plays it.'**
+  /// **'The sound it rings with on Android and the desktop; iPhones keep theirs for now.'**
   String get spotRoutineRing;
 
   /// A Spotlight (obf-1043) on the Routine editor's Save: one sentence of what it does.

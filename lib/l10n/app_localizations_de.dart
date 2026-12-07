@@ -1313,7 +1313,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get ringExplain =>
-      'Jedes Gerät klingelt diese Routine mit diesem Ton statt mit seinem eigenen. Ein Gerät mit ausgeschalteten Benachrichtigungen oder in seiner Ruhezeit bleibt still, und die Eskalation klingelt mit dem Alarmton des Systems.';
+      'Android-Telefone und der Desktop klingeln diese Routine mit diesem Ton statt mit ihrem eigenen; ein iPhone behält vorerst seinen eigenen Ton. Ein Gerät mit ausgeschalteten Benachrichtigungen oder in seiner Ruhezeit bleibt still, und die Eskalation klingelt mit dem Alarmton des Systems.';
 
   @override
   String get ringSound => 'Ton';
@@ -7920,7 +7920,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get spotRoutineRing =>
-      'Der Ton, mit dem jedes Gerät diese Routine klingeln lässt. „Anhören“ spielt ihn vor.';
+      'Der Ton dieser Routine auf Android und dem Desktop; ein iPhone nutzt vorerst seinen.';
 
   @override
   String get spotRoutineSave =>

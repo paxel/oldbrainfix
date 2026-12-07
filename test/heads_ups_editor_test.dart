@@ -382,7 +382,7 @@ void main() {
         greaterThan(tester.getBottomLeft(ring).dy),
       );
       expect(
-        find.textContaining('Every Device rings this Routine'),
+        find.textContaining('an iPhone keeps its own sound for now'),
         findsOneWidget,
       );
       expect(find.text('Sound'), findsOneWidget);

@@ -25,7 +25,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Jeder Eintrag einer AXT-Datei wird zur Notiz: eine Person zur Person, jeder andere Typ zu einer Notiz seiner Felder, Verknüpfungen zu Beziehungen. ([obf-1033](https://github.com/paxel/oldbrainfix/issues/340))
 - Eine App, die du mit „Von diesem Absender immer übernehmen“ annimmst, bekommt ihre späteren AXT-Dateien beim Öffnen übernommen, ohne erneute Frage. ([obf-1033](https://github.com/paxel/oldbrainfix/issues/340))
 - „Von einer App in der Nähe übernehmen“ und „An eine App in der Nähe senden…“ tauschen Einträge per QR-Code im lokalen Netz aus. ([obf-1033](https://github.com/paxel/oldbrainfix/issues/340))
-- Eine Routine oder Erinnerung kann mit einem eigenen Ton aus sechs mitgelieferten klingeln, auf jedem Gerät. ([obf-1256](https://github.com/paxel/oldbrainfix/issues/302))
+- Eine Routine oder Erinnerung kann mit einem eigenen Ton aus sechs mitgelieferten klingeln, auf Android-Telefonen und dem Desktop. ([obf-1256](https://github.com/paxel/oldbrainfix/issues/302))
 
 ### Geändert
 
