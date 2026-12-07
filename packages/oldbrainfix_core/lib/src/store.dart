@@ -222,6 +222,10 @@ class Store {
         key   TEXT PRIMARY KEY,
         value TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS axt_state (
+        key   TEXT PRIMARY KEY,
+        value BLOB NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS moments (
         id    INTEGER PRIMARY KEY AUTOINCREMENT,
         seq   INTEGER NOT NULL,
@@ -1657,7 +1661,8 @@ class Store {
   Set<String> get shownEntities => {for (final e in _shown) e.entity};
 
   /// The database, for the search index's own tables beside the log
-  /// (ADR 0048); nothing else reads or writes through it.
+  /// (ADR 0048) and the AXT library's state (ADR 0084); nothing else
+  /// reads or writes through it.
   @internal
   Database get database => _db;
 

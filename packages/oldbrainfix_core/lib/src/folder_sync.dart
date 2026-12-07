@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:meta/meta.dart';
 
 import 'area_keys.dart';
+import 'axt_key.dart';
 import 'backup.dart';
 import 'conflicts.dart';
 import 'entry.dart';
@@ -514,8 +515,10 @@ Future<bool> _learnKeys(
         if (taken != ProfileTaken.unchanged && taken != ProfileTaken.refused) {
           profileChanged = true;
         }
-        // The Profile's backup key, once its Profile was taken in.
+        // The Profile's backup key and AXT key, once its Profile was
+        // taken in.
         store.takeBackupKey(json['backupKey']);
+        store.takeAxtKey(json['axtKey']);
       }
       if (store.learnAreaKeys(areaKeysOf(json['areaKeys'])) > 0) {
         learned = true;
@@ -791,7 +794,8 @@ Future<List<Entry>?> _segmentEntries(
 }
 
 /// Publishes the keys this Device holds, its own signing key and every
-/// one it pinned, the own Profile's backup key (ADR 0016) and Profile,
+/// one it pinned, the own Profile's backup key (ADR 0016), AXT key (ADR
+/// 0084) and Profile,
 /// signed, with its binding (ADR 0017), sealed once with each personal
 /// key it holds, so a Device holding any of them learns the rest. A
 /// file that already says the same stays untouched, and so does one a
@@ -809,6 +813,7 @@ Future<void> _publishKeys(
   final plain = utf8.encode(
     jsonEncode({
       'areaKeys': [for (final k in keys) k.toJson()],
+      'axtKey': ?store.axtKeyToSend,
       'backupKey': ?store.backupKeyToSend,
       'profile': ?store.ownProfileJson,
       'signing': [for (final k in store.keyRecords()) k.toJson()],

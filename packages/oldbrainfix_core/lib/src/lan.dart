@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 import 'area_keys.dart';
+import 'axt_key.dart';
 import 'backup.dart';
 import 'conflicts.dart';
 import 'entry.dart';
@@ -317,6 +318,7 @@ Map<String, Object?> syncRequest(
     'areaKeys': [for (final k in areaKeys) k.toJson()],
     if (store.heldHostIdentity case final identity?)
       'fingerprint': hex(identity.fingerprint),
+    if (own) 'axtKey': ?store.axtKeyToSend,
     if (own) 'backupKey': ?store.backupKeyToSend,
     if (own) 'profile': ?store.ownProfileJson,
     if (invited) 'profile': ?store.ownProfileForOthers,
@@ -506,6 +508,7 @@ List<String> _missingFor(Store store, String peer) {
         for (final k in shared ? store.areaKeysFor(peer) : store.areaKeys())
           k.toJson(),
       ],
+      if (!shared) 'axtKey': ?store.axtKeyToSend,
       if (!shared) 'backupKey': ?store.backupKeyToSend,
       if (!shared) 'profile': ?store.ownProfileJson,
       'profiles': shared
@@ -530,12 +533,14 @@ List<String> _missingFor(Store store, String peer) {
 
 /// Takes in the own Profile [peer] sent in [body], a Device of this
 /// one's own group whose key the session verified, then the backup key
-/// it sent for that Profile (ADR 0016); nothing without that key.
+/// (ADR 0016) and the AXT key (ADR 0084) it sent for that Profile;
+/// nothing without that key.
 ProfileTaken _takeProfile(Store store, String peer, Map<String, Object?> body) {
   final key = store.pinnedKey(peer)?.record.publicKey;
   if (key == null || peer.isEmpty) return ProfileTaken.unchanged;
   final taken = store.takeOwnProfile(body['profile'], from: key);
   store.takeBackupKey(body['backupKey']);
+  store.takeAxtKey(body['axtKey']);
   return taken;
 }
 

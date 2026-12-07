@@ -17,6 +17,8 @@ import 'package:axt_protocol/axt_protocol.dart';
 import 'package:axt_protocol/examples.dart' as ax;
 import 'package:crypto/crypto.dart';
 
+import 'axt_key.dart';
+import 'axt_state.dart';
 import 'axt_types.dart';
 import 'entry.dart';
 import 'logins.dart';
@@ -227,7 +229,8 @@ typedef _Taken = ({String noteId, AxtFrom from, Entry entry});
 /// What an AXT file holds, checked as a whole and read, nothing taken
 /// yet: its [sender], the key that signed it, as hexadecimal text, with
 /// its [shortFingerprint] to compare; the [appName] its manifest gives;
-/// whether the key is one of the user's own Devices' ([fromOwnDevice]);
+/// whether the key is the user's own ([fromOwnDevice]): their Profile's
+/// AXT key, or one of their own Devices' keys (ADR 0084);
 /// and each record once, where its last message lies in the file.
 class AxtFile {
   final String sender;
@@ -373,8 +376,8 @@ final _changing = {
   Outcome.withdrawn.code,
 };
 
-/// The key-value store the library keeps its state in for one file: in
-/// memory only, as nothing of it outlives the file (ADR 0056).
+/// The key-value store the library keeps its state in while it reads a
+/// file: in memory only, as nothing of it outlives the file (ADR 0056).
 final class _MemoryStore implements AxtStore {
   final _values = <String, Uint8List>{};
 
@@ -418,14 +421,17 @@ class AxtFiles {
   AxtFiles(this.store);
 
   /// The AXT file of the Notes [noteIds], in their order, signed with
-  /// this Device's key: each as an AXT `Note`, or as a `Task` when it
-  /// has a Reminder or Routine ([axtRecordOf]). An id that is no Note,
-  /// or one in the trash or merged into another, is left out. A second
-  /// file of the same Note is an update of the same record: its id is
-  /// [axtRecordId], its version a stamp of the store's now, above every
-  /// version a file of it had before. A Login goes with its username and
-  /// addresses as lines of its text, its password and one-time code only
-  /// with [secrets] (obf-1200).
+  /// the Profile's AXT key, made here when none counts (ADR 0084), or,
+  /// without an own Profile, with this Device's key: each as an AXT
+  /// `Note`, or as a `Task` when it has a Reminder or Routine
+  /// ([axtRecordOf]). An id that is no Note, or one in the trash or
+  /// merged into another, is left out. A second file of the same Note is
+  /// an update of the same record: its id is [axtRecordId], its version
+  /// the one it had while it is the same, otherwise a stamp of the
+  /// store's now above every version this Device gave before, kept in
+  /// the library's state ([AxtState]). A Login goes with its username
+  /// and addresses as lines of its text, its password and one-time code
+  /// only with [secrets] (obf-1200).
   Future<Uint8List> write(
     Iterable<String> noteIds, {
     bool secrets = false,
@@ -446,15 +452,19 @@ class AxtFiles {
       );
       records.add(OutgoingRecord(axtRecordId(id, type), _type(type), value));
     }
+    final seed = store.makeAxtKey() ?? store.signingKey.seed;
     final at = store.clock();
+    final state = AxtState.load(store);
     final node = await AxtNode.open(
-      store: _MemoryStore(),
-      signingSeed: store.signingKey.seed,
+      store: state,
+      signingSeed: seed,
       manifest: axtManifest,
       readers: _types,
       clock: () => at,
     );
-    return node.writeFile(records);
+    final file = await node.writeFile(records);
+    state.commit(store);
+    return file;
   }
 
   /// The AXT type and value the Note [noteId] goes as ([write]), a
@@ -604,9 +614,18 @@ class AxtFiles {
       sender: preview.sender,
       shortFingerprint: preview.shortFingerprint,
       appName: preview.appName,
-      fromOwnDevice: store.writtenByOwn(deviceIdFromKey(key)),
+      fromOwnDevice: _ownSender(key),
       records: _classified(preview.sender, read.values.toList()),
     );
+  }
+
+  /// Whether [key] signs the user's own files: the AXT key that counts
+  /// here, or, for a file written before it (ADR 0084), one of the own
+  /// Devices' keys.
+  bool _ownSender(Uint8List key) {
+    final axt = store.axtPublicKey;
+    if (axt != null && hex(axt) == hex(key)) return true;
+    return store.writtenByOwn(deviceIdFromKey(key));
   }
 
   /// [records] of a file of [sender], each with what it is to the Notes

@@ -274,7 +274,8 @@ fn a_file_of_one_device_comes_back_as_the_notes_it_was_written_from() -> TestRes
         .to_vec();
     let bytes = ann.axt_write(&ids)?;
     let file = read(&ben, &bytes)?;
-    assert_eq!(file.sender, hex::encode(ann.signing_key()?.public_key()));
+    let axt = ann.axt_public_key()?.ok_or("an AXT key")?;
+    assert_eq!(file.sender, hex::encode(axt));
     assert_eq!(file.app_name.as_deref(), Some("Old Brain Fix"));
     assert!(!file.from_own_device);
     assert!(file.not_taken().is_empty());
@@ -516,7 +517,8 @@ impl Receiver {
 }
 
 #[test]
-fn another_app_that_keeps_what_it_took_takes_every_later_file_as_an_update() -> TestResult {
+fn another_app_that_keeps_what_it_took_takes_every_later_file_of_a_changed_note_as_an_update()
+-> TestResult {
     let ann = device(1, "Ann")?;
     let n = notes(&ann)?;
     let mut receiver = Receiver::open()?;
@@ -561,10 +563,14 @@ fn another_app_that_keeps_what_it_took_takes_every_later_file_as_an_update() -> 
     );
     Routines::new(&ann).trash(&reminder.id)?;
     assert!(updated(send(&mut receiver, &n.plain, types::NOTE)?));
-    // Sent beside a Note changed later, then alone.
+    // Sent beside a Note changed later, then alone: the same record at
+    // the same version, as the library's state keeps it (ADR 0084).
     Notes::new(&ann).edit(&n.formatted, "# Garden\nWater the roses")?;
     receiver.take(&ann.axt_write(&[n.plain.clone(), n.formatted.clone()])?)?;
-    assert!(updated(send(&mut receiver, &n.plain, types::NOTE)?));
+    assert_eq!(
+        send(&mut receiver, &n.plain, types::NOTE)?.as_deref(),
+        Some("DUPLICATE")
+    );
     Ok(())
 }
 

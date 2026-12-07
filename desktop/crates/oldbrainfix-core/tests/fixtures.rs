@@ -174,11 +174,16 @@ fn profile_settings(store: &Store) -> Result<Value, Box<dyn std::error::Error>> 
     ))
 }
 
-/// The backup key `store` holds, with its sealed copy and version, as
-/// the Dart core's fixtures list them.
+/// The backup key `store` holds, with its sealed copy and version, and
+/// its AXT key (ADR 0084), as the Dart core's fixtures list them.
 fn backup_settings(store: &Store) -> Result<Value, Box<dyn std::error::Error>> {
     let mut out = Vec::new();
-    for key in ["backup:key", "backup:pass", "backup:version"] {
+    for key in [
+        oldbrainfix_core::axt::AXT_KEY_SETTING,
+        "backup:key",
+        "backup:pass",
+        "backup:version",
+    ] {
         if let Some(value) = store.local_setting(key)? {
             out.push(json!([key, value]));
         }
@@ -14028,9 +14033,48 @@ fn axt_files_go_as_the_dart_core_writes_reads_and_takes_them() -> TestResult {
 
     // Ada's Notes, each the same record, the types and the manifest too.
     let held = clock.clone();
-    let ada = Store::in_memory(Box::new(move || *held.lock()), || Ok(writer_key()))?;
+    let mut ada = Store::in_memory(Box::new(move || *held.lock()), || Ok(writer_key()))?;
     ada.set_local_setting("author", "Ada")?;
     insert_lines(&ada, &dir.join("sender.jsonl"))?;
+    // Her Profile, made after her Notes, and its AXT key (ADR 0084) of
+    // the generator's counted bytes, which signs every file of hers.
+    counted_ids(&mut ada, 0x1f00);
+    oldbrainfix_core::OwnProfile::new(&ada).apply_defaults("Ada", None)?;
+    ada.make_axt_key(&mut counted_after(8100))?;
+    let axt_key = &expected["axtKey"];
+    assert_eq!(
+        json!(ada.local_setting(axt::AXT_KEY_SETTING)?),
+        axt_key["setting"]
+    );
+    assert_eq!(json!(ada.axt_key_to_send()?), axt_key["toSend"]);
+    assert_eq!(
+        json!(ada.axt_public_key()?.map(hex::encode)),
+        axt_key["publicKey"]
+    );
+    // Another Device of hers takes AXT keys as they are sent.
+    let held = clock.clone();
+    let mut twin = Store::in_memory(Box::new(move || *held.lock()), || {
+        Ok(SigningKey::from_seed([98; 32]))
+    })?;
+    counted_ids(&mut twin, 0x1f10);
+    oldbrainfix_core::OwnProfile::new(&twin).apply_defaults("Ada", None)?;
+    for take in expected["takes"].as_array().ok_or("takes")? {
+        if let Some(plant) = take["plant"].as_str() {
+            twin.set_local_setting(axt::AXT_KEY_SETTING, plant)?;
+        }
+        let case = take["case"].as_str().ok_or("case")?;
+        assert_eq!(
+            json!(twin.take_axt_key(Some(&take["sent"]))?),
+            take["taken"],
+            "{case}"
+        );
+        assert_eq!(
+            json!(twin.local_setting(axt::AXT_KEY_SETTING)?),
+            take["held"],
+            "{case}"
+        );
+        assert_eq!(json!(twin.axt_key_to_send()?), take["toSend"], "{case}");
+    }
     let fingerprints: serde_json::Map<String, Value> = axt::type_descriptions()?
         .iter()
         .map(|d| (d.name().to_string(), json!(hex::encode(d.fingerprint().0))))
@@ -14074,6 +14118,13 @@ fn axt_files_go_as_the_dart_core_writes_reads_and_takes_them() -> TestResult {
         let file = ben.axt_read(&bytes, &utc)?.map_err(|_| "no AXT file")?;
         assert_eq!(&axt_file_json(&file), want, "{name}");
         opened.insert(name.clone(), file);
+    }
+    // Both cores' files are Ada's own, by her AXT key.
+    for (name, own) in expected["own"].as_object().ok_or("own")? {
+        let bytes = std::fs::read(files.join(format!("{name}.axt")))?;
+        let file = ada.axt_read(&bytes, &utc)?.map_err(|_| "no AXT file")?;
+        assert_eq!(&json!(file.from_own_device), own, "{name}");
+        assert_eq!(json!(file.sender), axt_key["publicKey"], "{name}");
     }
     // The desktop core's file reads to the Notes it was written from, as
     // the Dart core's does.

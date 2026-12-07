@@ -27,6 +27,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 
 - Die Knopfgruppen des Editors stehen eingeklappt auf einer Leiste unten, am Desktop rechts, und öffnen sich an ihrem Platz. ([obf-1239](https://github.com/paxel/oldbrainfix/issues/572))
 - „Treffen mit jemandem …“ verbindet die Strichliste mit einer gewählten oder neuen Person; die Person zeigt, wann und wie oft ihr euch trefft. ([obf-1244](https://github.com/paxel/oldbrainfix/issues/576))
+- AXT-Dateien all deiner Geräte tragen einen Schlüssel, sodass andere Apps dich als einen Absender sehen, gleich welches Gerät sie schrieb. ([obf-1254](https://github.com/paxel/oldbrainfix/issues/370))
 
 ### Behoben
 

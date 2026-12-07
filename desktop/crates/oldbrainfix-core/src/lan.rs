@@ -1508,6 +1508,9 @@ pub fn sync_request_as(
                 Value::String(hex::encode(&identity.fingerprint)),
             );
         }
+        if own && let Some(key) = store.axt_key_to_send()? {
+            map.insert("axtKey".to_string(), key);
+        }
         if own && let Some(key) = store.backup_key_to_send()? {
             map.insert("backupKey".to_string(), key);
         }
@@ -1708,6 +1711,12 @@ pub fn answer_sync_with(
         map.insert("invite".to_string(), json!({"area": invite.area}));
     }
     if !shared
+        && let Some(key) = store.axt_key_to_send()?
+        && let Some(map) = answer.as_object_mut()
+    {
+        map.insert("axtKey".to_string(), key);
+    }
+    if !shared
         && let Some(key) = store.backup_key_to_send()?
         && let Some(map) = answer.as_object_mut()
     {
@@ -1739,13 +1748,16 @@ pub fn answer_sync_with(
 }
 
 /// Takes in the own Profile `sent` by `peer`, a Device of this one's own
-/// group whose key the session verified; nothing without that key.
+/// group whose key the session verified, then the backup key (ADR 0016)
+/// and the AXT key (ADR 0084) it sent for that Profile; nothing without
+/// that key.
 fn take_profile(store: &Store, peer: &str, body: &Value) -> Result<ProfileTaken> {
     match store.pinned_key(peer)? {
         Some(pinned) if !peer.is_empty() => {
             let taken =
                 OwnProfile::new(store).take(body.get("profile"), &pinned.record.public_key)?;
             store.take_backup_key(body.get("backupKey"))?;
+            store.take_axt_key(body.get("axtKey"))?;
             Ok(taken)
         }
         _ => Ok(ProfileTaken::Unchanged),

@@ -596,8 +596,8 @@ pub fn held_blobs(store: &Store) -> Result<Vec<String>> {
 }
 
 /// Writes a Backup of `store` to `path`: this Device's identity, the own
-/// Profile with its binding and the backup key's version, the playback
-/// speed chosen here, the settings carried ([`carried_settings`]), the
+/// Profile with its binding, the backup key's version and its AXT key
+/// (ADR 0084), the playback speed chosen here, the settings carried ([`carried_settings`]), the
 /// folders and paired Devices ([`local_record`]), every entry, Moment,
 /// Area key, pinned key and blob; none of its other settings. Backups
 /// must be set up.
@@ -628,13 +628,15 @@ pub fn write_backup(store: &Store, path: &Path, random: Random) -> Result<Counts
         .to_string(),
     )?;
     if let Some(profile) = OwnProfile::new(store).to_send()? {
-        out.line(
-            &json!({
-                "backupVersion": store.backup_key_version()?,
-                "profile": profile,
-            })
-            .to_string(),
-        )?;
+        // Keys in sorted order, whether or not serde_json keeps the order
+        // they went in: the bytes are the Dart core's.
+        let mut record = serde_json::Map::new();
+        if let Some(key) = store.axt_key_to_send()? {
+            record.insert("axtKey".into(), key);
+        }
+        record.insert("backupVersion".into(), json!(store.backup_key_version()?));
+        record.insert("profile".into(), profile);
+        out.line(&Value::Object(record).to_string())?;
     }
     // As the setting is written, never as a number: the cores need not
     // write fractions alike.
@@ -872,6 +874,8 @@ struct Payload {
     keys: Vec<AreaKey>,
     pinned: Vec<PinnedKey>,
     profile: Option<(Value, i64)>,
+    /// The own Profile's AXT key as it was sent beside it (ADR 0084).
+    axt_key: Option<Value>,
     speed: Option<f64>,
     /// The settings this app takes of the Backup's ([`taken_settings`]).
     settings: Vec<(String, String)>,
@@ -932,6 +936,7 @@ fn read_payload(
     let mut keys: Vec<AreaKey> = Vec::new();
     let mut pinned: Vec<PinnedKey> = Vec::new();
     let mut profile: Option<(Value, i64)> = None;
+    let mut axt_key: Option<Value> = None;
     let mut speed: Option<f64> = None;
     let mut settings: Vec<(String, String)> = Vec::new();
     let mut local: Vec<(String, String)> = Vec::new();
@@ -987,6 +992,7 @@ fn read_payload(
         } else if let (Some(v), Some(p)) = (json.get("backupVersion"), json.get("profile")) {
             let v = v.as_i64().filter(|v| *v >= 0).ok_or_else(damaged)?;
             profile = Some((p.clone(), v));
+            axt_key = json.get("axtKey").cloned();
         } else if let Some(text) = json.get("playbackSpeed").and_then(Value::as_str) {
             // One not offered here is passed over, as normal speed.
             if let Some(kept) = offered_speed(text) {
@@ -1021,6 +1027,7 @@ fn read_payload(
         keys,
         pinned,
         profile,
+        axt_key,
         speed,
         settings,
         local,
@@ -1033,7 +1040,8 @@ fn read_payload(
 /// keeps its identity, takes in the entries, Moments, blobs, Area keys
 /// and pinned keys, pins the old Device's key as verified, takes the own
 /// Profile back with its own key bound to it by the old Device's, keeps
-/// the backup key, and signs as the old Device its roles in the Shared
+/// the backup key and the Profile's AXT key, and signs as the old Device
+/// its roles in the Shared
 /// Areas for itself. Of the old Device's settings the playback speed and
 /// those carried come along, each only with a value offered here and
 /// only those the desktop has ([`taken_settings`]); its speech model as
@@ -1057,8 +1065,8 @@ pub fn restore(store: &Store, path: &Path, backup_key: &[u8; KEY_BYTES]) -> Resu
 /// entries, Moments, blobs, Area keys and pinned keys, the own Profile
 /// with this Device's key bound to it by the old Device's, and signs the
 /// old Device's roles in the Shared Areas for this one; it keeps no
-/// backup key and takes none of the old Device's settings, folders, port
-/// or paired Devices. The same refusals: [`Problem::NotABackup`],
+/// backup key and no AXT key, and takes none of the old Device's
+/// settings, folders, port or paired Devices. The same refusals: [`Problem::NotABackup`],
 /// [`Problem::NeedsUpdate`], [`Problem::NotEmpty`], and
 /// [`Problem::Damaged`] for a file the key does not open to its end.
 pub fn restore_content(
@@ -1097,6 +1105,7 @@ fn restore_opened(
         keys,
         pinned,
         profile,
+        axt_key,
         speed,
         settings,
         local,
@@ -1148,6 +1157,10 @@ fn restore_opened(
                 &header.pass,
                 profile.as_ref().map_or(1, |(_, v)| *v),
             )?;
+            // As a key sent by another own Device, so this one stays the
+            // same AXT sender; a Legacy space, opened without the backup
+            // key, never takes it (ADR 0084).
+            store.take_axt_key(axt_key.as_ref())?;
             if let Some(speed) = speed {
                 DeviceSettings::new(store).set_playback_speed(speed)?;
             }

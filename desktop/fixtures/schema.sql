@@ -1,3 +1,7 @@
+CREATE TABLE axt_state (
+        key   TEXT PRIMARY KEY,
+        value BLOB NOT NULL
+      );
 CREATE TABLE entries (
         seq      INTEGER PRIMARY KEY AUTOINCREMENT,
         device   TEXT NOT NULL,

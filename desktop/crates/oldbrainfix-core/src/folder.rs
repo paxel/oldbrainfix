@@ -511,8 +511,10 @@ fn learn_keys(
                 let taken =
                     OwnProfile::new(store).take(json.get("profile"), &pinned.record.public_key)?;
                 profile_changed |= taken.changed();
-                // The Profile's backup key, once its Profile was taken in.
+                // The Profile's backup key and AXT key, once its Profile
+                // was taken in.
                 store.take_backup_key(json.get("backupKey"))?;
+                store.take_axt_key(json.get("axtKey"))?;
             }
             if store.learn_area_keys(&area_keys_of(json.get("areaKeys")))? > 0 {
                 learned = true;
@@ -809,6 +811,9 @@ fn publish_keys(
         "areaKeys".into(),
         json!(keys.iter().map(AreaKey::to_json).collect::<Vec<_>>()),
     );
+    if let Some(key) = store.axt_key_to_send()? {
+        map.insert("axtKey".into(), key);
+    }
     if let Some(key) = store.backup_key_to_send()? {
         map.insert("backupKey".into(), key);
     }

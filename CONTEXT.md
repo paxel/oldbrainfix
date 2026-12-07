@@ -387,6 +387,10 @@ _Avoid_: Sent Item (one Note, encrypted, owned by the sender), Share to an app, 
 A person as the app shows them: a name and a picture, under an id of their own. Each person has one Profile for all of their Devices. German: Profil.
 _Avoid_: account, user, avatar (the picture is only part of it)
 
+**AXT key**:
+The key that signs every AXT file the user's Devices write, one per Profile (obf-1254, ADR 0084), so other apps see the person as one sender whichever Device wrote the file. It is made with the first AXT file, goes only to the user's own Devices and into their Backups, and never to anyone else. German: AXT-Schlüssel.
+_Avoid_: Device key (each Device signs its entries with a key of its own), backup key
+
 **Override**:
 A name or picture the user gives another person's Profile for themselves alone, such as "Mum". It stays on the user's own Devices.
 _Avoid_: nickname, contact name

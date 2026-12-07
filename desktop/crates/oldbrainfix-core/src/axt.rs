@@ -44,6 +44,12 @@ pub mod types {
     pub const TAKEN: [&str; 3] = [NOTE, TASK, APPOINTMENT];
 }
 
+mod key;
+mod state;
+
+pub use key::{SEED_BYTES as AXT_SEED_BYTES, SETTING as AXT_KEY_SETTING};
+pub use state::AxtState;
+
 pub mod keys {
     /// On a Note taken from an AXT file: `{"id":…,"sender":…,"type":…,
     /// "version":…}` ([`super::AxtFrom`]). Only what the user's own
@@ -220,7 +226,8 @@ pub struct AxtFile {
     pub short_fingerprint: String,
     /// The app name its manifest gives.
     pub app_name: Option<String>,
-    /// Whether the key is one of the user's own Devices'.
+    /// Whether the key is the user's own: their Profile's AXT key, or one
+    /// of their own Devices' keys (ADR 0084).
     pub from_own_device: bool,
     /// Each record once, where its last message lies in the file.
     pub records: Vec<AxtRecord>,
@@ -398,8 +405,8 @@ pub fn record_id(note_id: &str, type_name: &str) -> String {
     )
 }
 
-/// The key-value store the library keeps its state in for one file: in
-/// memory only, as nothing of it outlives the file (ADR 0056).
+/// The key-value store the library keeps its state in while it reads a
+/// file: in memory only, as nothing of it outlives the file (ADR 0056).
 #[derive(Default)]
 struct MemoryStore {
     values: BTreeMap<String, Vec<u8>>,
@@ -453,11 +460,14 @@ fn system_time(at: DateTime<Utc>) -> SystemTime {
 
 impl Store {
     /// The AXT file of the Notes `note_ids`, in their order, signed with
-    /// this Device's key, as the Dart core's `AxtFiles.write`: each as an
-    /// AXT `Note`, or as a `Task` when it has a Reminder or Routine. An
-    /// id that is no Note, or one in the trash or merged into another, is
-    /// left out. Its record id is [`record_id`], its version a stamp of
-    /// the store's now, above every version a file of it had before. A
+    /// the Profile's AXT key, made here when none counts (ADR 0084), or,
+    /// without an own Profile, with this Device's key, as the Dart core's
+    /// `AxtFiles.write`: each as an AXT `Note`, or as a `Task` when it
+    /// has a Reminder or Routine. An id that is no Note, or one in the
+    /// trash or merged into another, is left out. Its record id is
+    /// [`record_id`], its version the one it had while it is the same,
+    /// otherwise a stamp of the store's now above every version this
+    /// Device gave before, kept in the library's state ([`AxtState`]). A
     /// Login goes with its username and addresses as lines of its text,
     /// as [`Store::axt_write_with`] without its secrets.
     pub fn axt_write(&self, note_ids: &[String]) -> Result<Vec<u8>> {
@@ -485,17 +495,6 @@ impl Store {
             let (type_name, value) = record_of(&note, routines, changed, login.as_deref());
             values.push((record_id(id, type_name), type_name, value));
         }
-        let at = self.now();
-        let seed = *self.signing_key()?.seed();
-        let mut config = NodeConfig::new(manifest(false));
-        config.readers = descriptions.clone();
-        config.clock = Box::new(move || system_time(at));
-        let mut node = AxtNode::open(
-            MemoryStore::default(),
-            SigningSeed::new(seed),
-            EncryptionSeed::new(box_secret_of(&seed)),
-            config,
-        );
         let mut records = Vec::new();
         for (id, type_name, value) in values {
             let description = descriptions
@@ -504,7 +503,27 @@ impl Store {
                 .ok_or_else(|| Error::Invalid(format!("axt: no type {type_name}")))?;
             records.push(OutgoingRecord::new(id, description, value));
         }
-        node.write_file(&records, None, false).map_err(axt_error)
+        let seed = match self.make_axt_key(&mut crate::backup::system_random)? {
+            Some(seed) => seed,
+            None => *self.signing_key()?.seed(),
+        };
+        let at = self.now();
+        let mut config = NodeConfig::new(manifest(false));
+        config.readers = descriptions.clone();
+        config.clock = Box::new(move || system_time(at));
+        // The state read, the file written and what changed written back
+        // in one transaction: nothing else of the store between.
+        self.batch(|| {
+            let mut node = AxtNode::open(
+                AxtState::load(self)?,
+                SigningSeed::new(seed),
+                EncryptionSeed::new(box_secret_of(&seed)),
+                config,
+            );
+            let file = node.write_file(&records, None, false).map_err(axt_error)?;
+            node.store_mut().commit(self)?;
+            Ok(file)
+        })
     }
 
     /// The AXT type and value the Note `note_id` goes as
@@ -639,12 +658,25 @@ impl Store {
         }
         let key = hex::decode(&preview.sender).unwrap_or_default();
         Ok(Ok(AxtFile {
-            from_own_device: self.written_by_own(&device_id_from_key(&key))?,
+            from_own_device: self.axt_own_sender(&key)?,
             records: self.axt_classified(&preview.sender, &records)?,
             sender: preview.sender,
             short_fingerprint: preview.short_fingerprint,
             app_name: preview.app_name,
         }))
+    }
+
+    /// Whether `key` signs the user's own files, as the Dart core's
+    /// `_ownSender`: the AXT key that counts here, or, for a file written
+    /// before it (ADR 0084), one of the own Devices' keys.
+    fn axt_own_sender(&self, key: &[u8]) -> Result<bool> {
+        if self
+            .axt_public_key()?
+            .is_some_and(|axt| axt.as_slice() == key)
+        {
+            return Ok(true);
+        }
+        self.written_by_own(&device_id_from_key(key))
     }
 
     /// `records` of a file of `sender`, each with what it is to the Notes
@@ -1475,3 +1507,6 @@ mod tests;
 
 #[cfg(test)]
 mod update_tests;
+
+#[cfg(test)]
+mod key_tests;

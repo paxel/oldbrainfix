@@ -22,13 +22,14 @@ final _types = {
 
 TypeDescription _type(String name) => _types.firstWhere((t) => t.name == name);
 
-/// A file signed with the key of [sender] holding [records], written as
-/// the library writes any file, at [sender]'s now: what Old Brain Fix
-/// does not write itself, such as a deletion.
+/// A file signed with the key [sender] signs AXT files with (ADR 0084)
+/// holding [records], written as the library writes any file, at
+/// [sender]'s now: what Old Brain Fix does not write itself, such as a
+/// deletion.
 Future<Uint8List> _file(Store sender, List<OutgoingRecord> records) async {
   final node = await AxtNode.open(
     store: _Memory(),
-    signingSeed: sender.signingKey.seed,
+    signingSeed: sender.makeAxtKey() ?? sender.signingKey.seed,
     manifest: axtManifest,
     readers: _types.toList(),
     clock: sender.clock,

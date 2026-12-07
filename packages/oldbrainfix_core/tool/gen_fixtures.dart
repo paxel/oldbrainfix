@@ -9658,11 +9658,26 @@ List<List<String>> _keysWithBackup(Store store) => [
   ..._backupSettings(store),
 ];
 
-/// The backup key [store] holds, with its sealed copy and version.
+/// The backup key [store] holds, with its sealed copy and version, and
+/// its AXT key (ADR 0084).
 List<List<String>> _backupSettings(Store store) => [
-  for (final key in ['backup:key', 'backup:pass', 'backup:version'])
+  for (final key in [
+    AxtKey.setting,
+    'backup:key',
+    'backup:pass',
+    'backup:version',
+  ])
     if (store.localSetting(key) case final value?) [key, value],
 ];
+
+/// The AXT key of bytes counted from [from] for the own Profile of
+/// [store], taken as one sent by another of its Devices.
+void _plantAxtKey(Store store, int from) {
+  final key = base64.encode(List<int>.generate(32, (i) => (from + i) & 0xff));
+  if (!store.takeAxtKey({'key': key, 'profile': store.ownProfile?.id})) {
+    throw StateError('no AXT key planted');
+  }
+}
 
 /// Gives [store] the backup key of bytes counted from [from], with a
 /// sealed copy that is only bytes as well: what travels, not what opens.
@@ -9714,6 +9729,10 @@ void _sync(Directory root) {
     joiner.applyProfileDefaults(name: 'Pixel 7');
     _plantBackupKey(host, 41);
     _plantBackupKey(joiner, 73);
+    // And the AXT keys of their Profiles (ADR 0084): the joiner's gives
+    // way to the kept Profile's.
+    _plantAxtKey(host, 51);
+    _plantAxtKey(joiner, 83);
     // The joiner hosts too: it names its certificate, which the host
     // keeps once the joiner's proof holds.
     joiner.hostIdentity(random: _counted(6000));
@@ -9845,8 +9864,10 @@ Future<void> _folder(Directory root) async {
     );
     NamedPlaces(host).add('Home', Coordinates(52.52, 13.405), radius: 150);
     host.ensureAreaKeys();
-    // Backups set up on the host: its keys file carries the backup key.
+    // Backups set up on the host: its keys file carries the backup key,
+    // and its AXT key (ADR 0084).
     _plantBackupKey(host, 97);
+    _plantAxtKey(host, 57);
 
     _writeDevice(host, out, 'host');
     _writeDevice(joiner, out, 'joiner');
@@ -10028,10 +10049,12 @@ Future<void> _backupFixture(Directory root) async {
     );
     ada.learnKeys([joiner.ownKeyRecord], verifiedDevice: joiner.deviceId);
     joiner.close();
-    // Her Profile, named by her, goes into the Backup and comes back.
+    // Her Profile, named by her, goes into the Backup and comes back,
+    // with its AXT key (ADR 0084).
     ada
       ..applyProfileDefaults(name: 'Desk')
       ..renameOwnProfile('Ada');
+    _plantAxtKey(ada, 61);
     // The Device settings a Backup carries (obf-1098), the phone's and the
     // desktop's alone among them, one not offered and one bound to the
     // Device, which stay behind.
@@ -10050,6 +10073,7 @@ Future<void> _backupFixture(Directory root) async {
         'device': [
           ..._keySettings(ada),
           for (final (key, value) in ada.localSettingsWithPrefix('backup:')) [key, value],
+          if (ada.localSetting(AxtKey.setting) case final key?) [AxtKey.setting, key],
           ['playbackSpeed', '${ada.playbackSpeed}'],
           for (final (key, value) in _backupDeviceSettings) [key, value],
         ],
@@ -18049,7 +18073,9 @@ Future<Map<String, Object?>> _axtLater(
   final update = Platform.environment['UPDATE_AXT'] == '1';
   final laterFile = File('${dir.path}/later.axt');
   if (update || !laterFile.existsSync()) {
-    _writeBytes(laterFile, await _adaLaterAxt(ada.signingKey.seed, ids));
+    // Signed with her AXT key, as her other files (ADR 0084).
+    final seed = ada.axtKey ?? (throw StateError('Ada has no AXT key'));
+    _writeBytes(laterFile, await _adaLaterAxt(seed, ids));
   }
   final catalogLaterFile = File('${dir.path}/catalog-later.axt');
   if (update || !catalogLaterFile.existsSync()) {
@@ -18166,6 +18192,75 @@ Future<void> _axtFixture(Directory root) async {
     notes.trash(old);
     final ids = [shopping, garden, dentist, pills, walk, bins, plants, old];
     _write(File('${out.path}/sender.jsonl'), _log(ada));
+    // Her Profile, made after her Notes so their ids stay, and its AXT key
+    // (ADR 0084) of counted bytes, which signs every file of hers.
+    var profileIds = 0x1f00;
+    Store.idMaker = () => (++profileIds).toRadixString(16).padLeft(32, '0');
+    ada.applyProfileDefaults(name: 'Ada');
+    final keep = secretBytes;
+    secretBytes = _counted(8100);
+    try {
+      ada.makeAxtKey();
+    } finally {
+      secretBytes = keep;
+    }
+    final axtKey = {
+      'setting': ada.localSetting(AxtKey.setting),
+      'toSend': ada.axtKeyToSend,
+      'publicKey': switch (ada.axtPublicKey) {
+        final key? => hex(key),
+        null => null,
+      },
+    };
+    // Another Device of hers takes AXT keys as they are sent.
+    profileIds = 0x1f10;
+    final twin = Store.inMemory(
+      clock: _clock,
+      newKey: () =>
+          SigningKey.fromSeed(Uint8List.fromList(List.filled(32, 98))),
+    );
+    final takes = <Map<String, Object?>>[];
+    try {
+      twin.applyProfileDefaults(name: 'Ada');
+      final id = twin.ownProfile?.id;
+      Map<String, Object?> key(int from, String? profile) => {
+        'key': base64.encode(List<int>.generate(32, (i) => (from + i) & 0xff)),
+        'profile': profile,
+      };
+      final unpadded = (key(30, id)['key'] as String).replaceAll('=', '');
+      for (final (name, sent, plant) in <(String, Object?, String?)>[
+        ('none', null, null),
+        ('no map', 'key', null),
+        ('no base64', {'key': 'no base64!', 'profile': id}, null),
+        ('short', {'key': 'AQID', 'profile': id}, null),
+        ('unpadded', {'key': unpadded, 'profile': id}, null),
+        ('key not text', {'key': 5, 'profile': id}, null),
+        ('no key', {'profile': id}, null),
+        ('another Profile', key(50, 'another'), null),
+        ("Ada's", ada.axtKeyToSend, null),
+        ('none held', key(50, id), null),
+        ('the same', key(50, id), null),
+        ('smaller', key(10, id), null),
+        ('larger', key(80, id), null),
+        (
+          'held for a Profile given up',
+          key(10, id),
+          jsonEncode(key(90, 'gone')),
+        ),
+      ]) {
+        if (plant != null) twin.setLocalSetting(AxtKey.setting, plant);
+        takes.add({
+          'case': name,
+          'plant': plant,
+          'sent': sent,
+          'taken': twin.takeAxtKey(sent),
+          'held': twin.localSetting(AxtKey.setting),
+          'toSend': twin.axtKeyToSend,
+        });
+      }
+    } finally {
+      twin.close();
+    }
     final files = AxtFiles(ada);
     final dir = Directory(_axtFiles);
     final update = Platform.environment['UPDATE_AXT'] == '1';
@@ -18185,6 +18280,16 @@ Future<void> _axtFixture(Directory root) async {
       opened[name] = axt;
       read[name] = _axtFileJson(axt);
     }
+    // Both cores' files are Ada's own, by her AXT key.
+    final own = <String, Object?>{
+      for (final name in ['from-dart', 'from-rust'])
+        if (File('${dir.path}/$name.axt') case final file
+            when file.existsSync())
+          name: (await AxtFiles(ada).read(
+            file.readAsBytesSync(),
+            wallClock: (utc) => utc,
+          )).fromOwnDevice,
+    };
     var counted = 0x2000;
     Store.idMaker = () => (++counted).toRadixString(16).padLeft(32, '0');
     final vet = Places(ben).addArea('Vet');
@@ -18239,6 +18344,9 @@ Future<void> _axtFixture(Directory root) async {
       '${_json.convert({
         'fingerprints': axtTypeFingerprints,
         'manifest': axtManifest,
+        'axtKey': axtKey,
+        'takes': takes,
+        'own': own,
         'notes': ids,
         'ids': {
           for (final id in ids) id: {for (final type in AxtTypes.taken) type: axtRecordId(id, type)},
