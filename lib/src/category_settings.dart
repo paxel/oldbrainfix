@@ -156,11 +156,13 @@ class _CategorySettingsState extends State<CategorySettings> {
                 onPressed: () => unawaited(_rename(value, name)),
                 icon: const Icon(Icons.edit_outlined),
               ),
-              TextButton.icon(
+              // Without words beside it, so the two buttons leave the name
+              // room on a narrow phone in German with Fat fingers on.
+              IconButton(
                 key: ValueKey('category-remove-$value'),
+                tooltip: t.remove,
                 onPressed: () => unawaited(_remove(value, name)),
                 icon: const Icon(Icons.remove_circle_outline),
-                label: Text(t.remove),
               ),
             ],
           ),
