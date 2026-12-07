@@ -495,8 +495,8 @@ const guideJson = r'''
       "Let an ignored alarm ring again, and turn louder after a while.",
       "Phone:",
       "1. Tap ⋮ on the Routine on the Agenda ▸ Edit schedule.",
-      "2. Tap Re-nag and pick how often.",
-      "3. Tap Escalation.",
+      "2. Tap Ring.",
+      "3. Under Re-nag, pick how often.",
       "4. Switch on Escalate to a full-screen alarm.",
       "5. Tap Save.",
       "Desktop:",
@@ -505,9 +505,10 @@ const guideJson = r'''
       "3. Tick Escalate to an urgent alarm with sound.",
       "4. Click Save.",
       "More details:",
-      "The folded section Re-nag says how often an ignored alarm rings again, such as \"Rings again every 10 min until Done\". It rings again at that interval until it is Done or snoozed, or until the next Occurrence is due; then it counts as Missed. A Reminder stops at midnight. Under \"This one\" the choices are Default, which names the default, such as \"Default (10 min)\", and 5, 10, 15, 30 or 60 minutes. The default is set in Settings under \"Alarms\", \"Default on this phone\", 10 min unless changed.",
-      "The folded section Escalation is off at first (\"Off: it only Re-nags\"). With the switch \"Escalate to a full-screen alarm\" on, an Occurrence ignored for a number of Re-nags (3 when first turned on; 1, 2, 3, 5 or 10) becomes a full-screen alarm with sound, also over the lock screen. It shows the Note's first line and the time, a big Done, and \"Remind me again in …\" with 10 min, 30 min and 1 h; Back does not close it. It rings for up to 5 minutes, then Re-nags again until it is Done or snoozed. Re-nag and Escalation are there in Simple and in Advanced.",
-      "On the desktop, Re-nag and Escalation are open in the editor, not folded. The Re-nag default is \"Default on this computer\", in Settings under \"Alarms\". The switch is \"Escalate to an urgent alarm with sound\": the escalated alarm turns the notification urgent, with the system's alarm sound; there is no full-screen alarm.",
+      "Re-nag and Escalation are part of the Routine's Ring and sit in the folded section Ring under its sound, in Advanced only. In Simple the Ring shows the sound alone, and the Re-nag and Escalation set before still ring. Like the sound, they belong to the Routine and sync with it, so every one of your Devices, and everyone in its Shared Area, rings it so.",
+      "Re-nag says how often an ignored alarm rings again, such as \"Rings again every 10 min until Done\". It rings again at that interval until it is Done or snoozed, or until the next Occurrence is due; then it counts as Missed. A Reminder stops at midnight. Under \"This one\" the choices are Default, which names the default, such as \"Default (10 min)\", and 5, 10, 15, 30 or 60 minutes. The default is set in Settings under \"Alarms\", \"Default on this phone\", 10 min unless changed.",
+      "Escalation is off at first (\"Off: it only Re-nags\"). With the switch \"Escalate to a full-screen alarm\" on, an Occurrence ignored for a number of Re-nags (3 when first turned on; 1, 2, 3, 5 or 10) becomes a full-screen alarm with sound, also over the lock screen. It shows the Note's first line and the time, a big Done, and \"Remind me again in …\" with 10 min, 30 min and 1 h; Back does not close it. It rings for up to 5 minutes, then Re-nags again until it is Done or snoozed.",
+      "On the desktop, the Ring is open in the editor, not folded, with Re-nag and Escalation under it. The Re-nag default is \"Default on this computer\", in Settings under \"Alarms\". The switch is \"Escalate to an urgent alarm with sound\": the escalated alarm turns the notification urgent, with the system's alarm sound; there is no full-screen alarm.",
       "On the iPhone there is no full-screen alarm: an escalated Occurrence rings as an iPhone alarm, through silent mode and Focus, on iOS's own alarm screen. The switch reads \"Escalate to an iPhone alarm\". Its Stop counts as Done, and its one Snooze waits 10 min, as the alarm has room for one only. Without the Alarms access it comes as a time-sensitive notification.",
       "Under Heads-ups in the editor a Routine or Reminder warns ahead of its Occurrence, such as \"Dentist in 20 min\" at 09:40 for 10:00. Add heads-up offers 5, 10, 15 and 30 min, 1 and 2 h, 1 and 2 days and 1 week before, an all-day one whole days only. Custom… at its end takes a number and a unit, minutes, hours, days or weeks, up to 30 days, an all-day one days and weeks only; the ✕ beside one removes it. A heads-up is one notification with no Re-nag and nothing to check off, without sound in the Quiet Hours; the Occurrence still rings at its time. An all-day one warns on its day at the time it would ring. Done, Skip or Snooze before it cancels the heads-up. Heads-ups are your own and stay on your own Devices: in a Shared Area each person sets their own, also a Member who may not change the Routine."
      ]
@@ -530,7 +531,7 @@ const guideJson = r'''
       "4. Click Save.",
       "More details:",
       "The sounds ship with Old Brain Fix, from gentle to urgent: Chime, Bell, Marimba, Pulse, Rising beeps and Urgent. This Device's sound, the choice at first, rings with the sound each Device has in Settings under \"Alarms\".",
-      "The sound belongs to the Routine and syncs with it, so every one of your Devices, and everyone in its Shared Area, rings it with that sound in place of the Device's own. A Device with notifications off stays silent, in its Quiet Hours it shows without sound, and an escalated Occurrence rings the system's alarm sound. The sound is there in Simple and in Advanced; on the desktop the section is open in the editor, not folded.",
+      "The sound belongs to the Routine and syncs with it, so every one of your Devices, and everyone in its Shared Area, rings it with that sound in place of the Device's own. A Device with notifications off stays silent, in its Quiet Hours it shows without sound, and an escalated Occurrence rings the system's alarm sound. The sound is there in Simple and in Advanced; in Advanced the section also holds the Routine's Re-nag and Escalation. On the desktop the section is open in the editor, not folded.",
       "On the iPhone there is no Listen yet, and its Occurrences still ring with the iPhone's notification sound."
      ]
     },
@@ -3201,8 +3202,8 @@ const guideJson = r'''
       "Lass einen unbeachteten Alarm wieder klingeln und nach einer Weile lauter werden.",
       "Handy:",
       "1. Tippe ⋮ an der Routine auf der Agenda ▸ Plan bearbeiten.",
-      "2. Tippe Erneut erinnern und wähle, wie oft.",
-      "3. Tippe Eskalation.",
+      "2. Tippe Klingeln.",
+      "3. Wähle unter Erneut erinnern, wie oft.",
       "4. Schalte Zum Vollbild-Alarm eskalieren ein.",
       "5. Tippe Speichern.",
       "Desktop:",
@@ -3211,9 +3212,10 @@ const guideJson = r'''
       "3. Hake Zum dringenden Alarm mit Ton eskalieren an.",
       "4. Klicke Speichern.",
       "Mehr Details:",
-      "Der eingeklappte Abschnitt Erneut erinnern sagt, wie oft ein unbeachteter Alarm wieder klingelt, etwa „Klingelt alle 10 Min. wieder, bis es erledigt ist“. Er klingelt in diesem Abstand wieder, bis er erledigt oder verschoben ist oder die nächste Fälligkeit ansteht; dann gilt er als verpasst. Eine Erinnerung hört um Mitternacht auf. Unter „Für diese“ stehen Standard zur Wahl, das den Standard nennt, etwa „Standard (10 Min.)“, und 5, 10, 15, 30 oder 60 Minuten. Der Standard steht in den Einstellungen unter „Alarme“, „Standard auf diesem Handy“, 10 Min., solange er nicht geändert ist.",
-      "Der eingeklappte Abschnitt Eskalation ist zuerst aus („Aus: klingelt nur wieder“). Mit dem Schalter „Zum Vollbild-Alarm eskalieren“ wird eine Fälligkeit, die eine Anzahl von Malen unbeachtet wieder geklingelt hat (3 beim ersten Einschalten; 1, 2, 3, 5 oder 10), zu einem Vollbild-Alarm mit Ton, auch über dem Sperrbildschirm. Er zeigt die erste Zeile der Notiz und die Uhrzeit, ein großes Erledigt und „Erinnere mich wieder in …“ mit 10 Min., 30 Min. und 1 Std.; Zurück schließt ihn nicht. Er klingelt bis zu 5 Minuten lang und klingelt danach erneut, bis er erledigt oder verschoben ist. Erneut erinnern und Eskalation gibt es in Einfach und in Erweitert.",
-      "Auf dem Desktop stehen Erneut erinnern und Eskalation offen im Editor, nicht eingeklappt. Der Standard für Erneut erinnern heißt „Standard auf diesem Computer“, in den Einstellungen unter „Alarme“. Der Schalter heißt „Zum dringenden Alarm mit Ton eskalieren“: Der eskalierte Alarm macht die Benachrichtigung dringend, mit dem Alarmton des Systems; einen Vollbild-Alarm gibt es nicht.",
+      "Erneut erinnern und Eskalation gehören zum Klingeln der Routine und stehen im eingeklappten Abschnitt Klingeln unter ihrem Ton, nur in Erweitert. In Einfach zeigt das Klingeln nur den Ton, und was vorher für Erneut erinnern und Eskalation eingestellt war, klingelt weiter. Wie der Ton gehören sie zur Routine und werden mit ihr synchronisiert, also klingelt jedes deiner Geräte und jedes in ihrem geteilten Bereich sie so.",
+      "Erneut erinnern sagt, wie oft ein unbeachteter Alarm wieder klingelt, etwa „Klingelt alle 10 Min. wieder, bis es erledigt ist“. Er klingelt in diesem Abstand wieder, bis er erledigt oder verschoben ist oder die nächste Fälligkeit ansteht; dann gilt er als verpasst. Eine Erinnerung hört um Mitternacht auf. Unter „Für diese“ stehen Standard zur Wahl, das den Standard nennt, etwa „Standard (10 Min.)“, und 5, 10, 15, 30 oder 60 Minuten. Der Standard steht in den Einstellungen unter „Alarme“, „Standard auf diesem Handy“, 10 Min., solange er nicht geändert ist.",
+      "Eskalation ist zuerst aus („Aus: klingelt nur wieder“). Mit dem Schalter „Zum Vollbild-Alarm eskalieren“ wird eine Fälligkeit, die eine Anzahl von Malen unbeachtet wieder geklingelt hat (3 beim ersten Einschalten; 1, 2, 3, 5 oder 10), zu einem Vollbild-Alarm mit Ton, auch über dem Sperrbildschirm. Er zeigt die erste Zeile der Notiz und die Uhrzeit, ein großes Erledigt und „Erinnere mich wieder in …“ mit 10 Min., 30 Min. und 1 Std.; Zurück schließt ihn nicht. Er klingelt bis zu 5 Minuten lang und klingelt danach erneut, bis er erledigt oder verschoben ist.",
+      "Auf dem Desktop steht das Klingeln offen im Editor, nicht eingeklappt, mit Erneut erinnern und Eskalation darunter. Der Standard für Erneut erinnern heißt „Standard auf diesem Computer“, in den Einstellungen unter „Alarme“. Der Schalter heißt „Zum dringenden Alarm mit Ton eskalieren“: Der eskalierte Alarm macht die Benachrichtigung dringend, mit dem Alarmton des Systems; einen Vollbild-Alarm gibt es nicht.",
       "Auf dem iPhone gibt es keinen Vollbild-Alarm: Eine eskalierte Fälligkeit klingelt als iPhone-Alarm, auch im Stummmodus und im Fokus, auf dem eigenen Alarmbildschirm von iOS. Der Schalter heißt „Zu einem iPhone-Alarm eskalieren“. Sein Stopp zählt als Erledigt, und sein eines Später wartet 10 Min., weil der Alarm nur Platz für eines hat. Ohne das Recht Alarme kommt sie als zeitkritische Benachrichtigung.",
       "Unter Vorwarnungen im Editor warnt eine Routine oder Erinnerung schon vor ihrer Fälligkeit, etwa „Zahnarzt in 20 Min.“ um 9:40 für 10:00. Vorwarnung hinzufügen bietet 5, 10, 15 und 30 Min., 1 und 2 Std., 1 und 2 Tage und 1 Woche vorher, eine ganztägige nur ganze Tage. Eigene… am Ende nimmt eine Zahl und eine Einheit, Minuten, Stunden, Tage oder Wochen, bis zu 30 Tage, eine ganztägige nur Tage und Wochen; das ✕ daneben entfernt eine. Eine Vorwarnung ist eine Benachrichtigung ohne erneutes Erinnern und ohne etwas abzuhaken, in der Ruhezeit ohne Ton; die Fälligkeit klingelt weiter zu ihrer Zeit. Eine ganztägige warnt an ihrem Tag zu der Zeit, zu der sie klingeln würde. Erledigt, Auslassen oder „Später“ davor hebt die Vorwarnung auf. Vorwarnungen gehören dir und bleiben auf deinen eigenen Geräten: In einem geteilten Bereich stellt jede Person ihre eigenen ein, auch ein Mitglied, das die Routine nicht ändern darf."
      ]
@@ -3236,7 +3238,7 @@ const guideJson = r'''
       "4. Klicke Speichern.",
       "Mehr Details:",
       "Die Töne kommen mit Old Brain Fix, von sanft bis dringend: Gong, Glocke, Marimba, Puls, Steigende Töne und Dringend. Ton dieses Geräts, die Wahl am Anfang, klingelt mit dem Ton, den jedes Gerät in den Einstellungen unter „Alarme“ hat.",
-      "Der Ton gehört zur Routine und wird mit ihr synchronisiert, also klingelt jedes deiner Geräte und jedes in ihrem geteilten Bereich sie mit diesem Ton statt mit seinem eigenen. Ein Gerät mit ausgeschalteten Benachrichtigungen bleibt still, in seiner Ruhezeit zeigt es sie ohne Ton, und eine eskalierte Fälligkeit klingelt mit dem Alarmton des Systems. Den Ton gibt es in Einfach und in Erweitert; auf dem Desktop ist der Abschnitt im Editor offen, nicht eingeklappt.",
+      "Der Ton gehört zur Routine und wird mit ihr synchronisiert, also klingelt jedes deiner Geräte und jedes in ihrem geteilten Bereich sie mit diesem Ton statt mit seinem eigenen. Ein Gerät mit ausgeschalteten Benachrichtigungen bleibt still, in seiner Ruhezeit zeigt es sie ohne Ton, und eine eskalierte Fälligkeit klingelt mit dem Alarmton des Systems. Den Ton gibt es in Einfach und in Erweitert; in Erweitert hält der Abschnitt auch Erneut erinnern und Eskalation der Routine. Auf dem Desktop ist der Abschnitt im Editor offen, nicht eingeklappt.",
       "Auf dem iPhone gibt es Anhören noch nicht, und seine Fälligkeiten klingeln noch mit dem Benachrichtigungston des iPhones."
      ]
     },

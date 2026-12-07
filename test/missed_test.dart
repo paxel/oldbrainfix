@@ -228,14 +228,15 @@ void main() {
       );
     });
 
-    testWidgets('a Routine sets its own interval in its Re-nag section, '
+    testWidgets('a Routine sets its own interval in its Ring\'s Re-nag, '
         'the Device\'s default only in Settings', (tester) async {
       final pills = routines.create('pills', daily([at(8)]));
       await start(tester);
       await editSchedule(tester, find.text('pills').first);
       expect(find.byType(RoutineEditorScreen), findsOneWidget);
 
-      final section = find.text('Re-nag');
+      // Re-nag lies in the Ring (obf-1257).
+      final section = find.byKey(const ValueKey('ring'));
       await tester.scrollUntilVisible(
         section,
         200,
@@ -277,7 +278,8 @@ void main() {
       routines.setRenag(pills.id, const Duration(minutes: 20));
       await start(tester);
       await editSchedule(tester, find.text('pills').first);
-      final section = find.text('Re-nag');
+      // Re-nag lies in the Ring (obf-1257).
+      final section = find.byKey(const ValueKey('ring'));
       await tester.scrollUntilVisible(
         section,
         200,

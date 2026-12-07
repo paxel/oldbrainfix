@@ -120,13 +120,13 @@ Future<bool> _push(BuildContext context, Widget screen) async =>
 /// its times of day. The next Occurrences show while
 /// it is edited. A folded Ring section (obf-1256) sets the sound every
 /// Device rings it with, this Device's own or one shipped with the app,
-/// and Listen plays it where the platform can; a Ring a newer version
-/// saved says so in place of the choice and is kept as it is. A folded
-/// Re-nag section below it sets how often it rings again
-/// when ignored: its own interval or this Device's default from
-/// Settings. A folded Escalation section below it turns on the
-/// full-screen alarm after a number of ignored Re-nags (3 when first
-/// turned on). Above them the Heads-ups (obf-1046) list this person's own
+/// and Listen plays it where the platform can. In Advanced (obf-1257) it
+/// also sets how often it rings again when ignored, its own Re-nag
+/// interval or this Device's default from Settings, and its Escalation,
+/// the full-screen alarm after a number of ignored Re-nags (3 when first
+/// turned on); in Simple both stay as they are and still ring. A Ring a
+/// newer version saved says so in place of its choices and is kept as it
+/// is. Above it the Heads-ups (obf-1046) list this person's own
 /// warnings ahead of each Occurrence, each removable, and add one from a
 /// menu at the finger; an all-day schedule offers and keeps whole days
 /// only. A Member who may not change the Routine sees the rest without
@@ -646,11 +646,12 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
           ? _routines.create(text, schedule).id
           : draft.spawn(widget.notes.capture(text).id, schedule);
     }
-    _routines.setRenag(id, _renag);
-    _routines.setEscalation(id, _escalation);
     // A Ring a newer version saved is kept as it is, also one that came
-    // by sync while the page was open.
+    // by sync while the page was open: its sound, Re-nag and Escalation
+    // (obf-1257).
     if (_routines.byId(id)?.ringNewer == false) {
+      _routines.setRenag(id, _renag);
+      _routines.setEscalation(id, _escalation);
       _routines.setSound(id, _sound);
     }
     _routines.setHeadsUps(id, _keptHeadsUps);
@@ -974,20 +975,17 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
           ),
         for (final part in schedule) shown(part),
         Spotlight(id: 'routine-heads-ups', child: _headsUpsPanel(t)),
-        // The panels' gap, as an EditorPanel keeps under it (obf-1130).
-        // Locked, the Ring opens and plays, its choice takes no touch.
-        Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Spotlight(
-            id: 'routine-ring',
-            child: _ringPanel(t, AlarmSyncScope.of(context)?.platform),
+        // Locked, the Ring opens and plays, its choices take no touch;
+        // its Re-nag and Escalation only in Advanced (obf-1257). Last, it
+        // keeps no gap under it.
+        Spotlight(
+          id: 'routine-ring',
+          child: _ringPanel(
+            t,
+            AlarmSyncScope.of(context)?.platform,
+            advanced: widget.notes.store.advanced,
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: shown(_renagPanel(t)),
-        ),
-        shown(_escalationPanel(t)),
       ],
     );
   }
@@ -1039,9 +1037,14 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
 
   /// The folded Ring section (obf-1256): the sound every Device rings
   /// this one with, this Device's own or one of the shipped ones, and
-  /// Listen where [alarms] plays a sound. A Ring a newer version saved
-  /// says so in place of the choice; locked, the choice takes no touch.
-  Widget _ringPanel(AppLocalizations t, AlarmPlatform? alarms) {
+  /// Listen where [alarms] plays a sound; when [advanced], its Re-nag and
+  /// Escalation below (obf-1257). A Ring a newer version saved says so in
+  /// place of the choices; locked, they take no touch.
+  Widget _ringPanel(
+    AppLocalizations t,
+    AlarmPlatform? alarms, {
+    required bool advanced,
+  }) {
     final sound = _sound;
     return Embossed(
       child: ExpansionTile(
@@ -1096,72 +1099,82 @@ class _RoutineEditorScreenState extends State<RoutineEditorScreen> {
               label: Text(t.ringListen),
             ),
           ],
+          if (advanced) ...[
+            const SizedBox(height: 16),
+            _renagPart(t),
+            const SizedBox(height: 16),
+            _escalationPart(t),
+          ],
         ],
       ),
     );
   }
 
-  /// The folded Re-nag section: this one's interval, or the Device's.
-  Widget _renagPanel(AppLocalizations t) {
+  /// A part of the Ring: its [heading], [summary] and [explain], and
+  /// [control] unless the Ring is of a newer version, which its sound
+  /// says; locked, it takes no touch.
+  Widget _ringPart({
+    required Key key,
+    required String heading,
+    required String summary,
+    required String explain,
+    required Widget control,
+  }) => Column(
+    key: key,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(heading, style: Theme.of(context).textTheme.titleMedium),
+      Text(summary),
+      const SizedBox(height: 4),
+      Text(explain),
+      if (!_ringNewer) _locked ? AbsorbPointer(child: control) : control,
+    ],
+  );
+
+  /// The Ring's Re-nag (obf-1257): this one's interval, or the Device's.
+  Widget _renagPart(AppLocalizations t) {
     final own = _renag?.inMinutes;
     final device = _deviceRenag.inMinutes;
     // A value set elsewhere stays pickable.
     final choices = {...RoutineEditorScreen.renagChoices, ?own}.toList()
       ..sort();
-    return Embossed(
-      child: ExpansionTile(
-        key: const ValueKey('renag'),
-        shape: const Border(),
-        collapsedShape: const Border(),
-        title: Text(t.renagHeading),
-        subtitle: Text(t.renagSummary(own ?? device)),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        expandedCrossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(t.renagExplain),
-          const SizedBox(height: 8),
-          ControlBelow(
-            padding: EdgeInsets.zero,
-            title: Text(t.renagThis),
-            // 0 stands for the Device default: no Re-nag lasts 0 min.
-            control: ChoiceChips<int>(
-              key: const ValueKey('renagThis'),
-              value: own ?? 0,
-              onChanged: (minutes) => setState(
-                () => _renag = minutes == 0 ? null : Duration(minutes: minutes),
-              ),
-              options: [
-                RadioOption(
-                  value: 0,
-                  title: Text(t.renagDeviceDefault(device)),
-                ),
-                for (final m in choices)
-                  RadioOption(value: m, title: Text(t.renagMinutes(m))),
-              ],
-            ),
+    return _ringPart(
+      key: const ValueKey('renag'),
+      heading: t.renagHeading,
+      summary: t.renagSummary(own ?? device),
+      explain: t.renagExplain,
+      control: ControlBelow(
+        padding: const EdgeInsets.only(top: 8),
+        title: Text(t.renagThis),
+        // 0 stands for the Device default: no Re-nag lasts 0 min.
+        control: ChoiceChips<int>(
+          key: const ValueKey('renagThis'),
+          value: own ?? 0,
+          onChanged: (minutes) => setState(
+            () => _renag = minutes == 0 ? null : Duration(minutes: minutes),
           ),
-        ],
+          options: [
+            RadioOption(value: 0, title: Text(t.renagDeviceDefault(device))),
+            for (final m in choices)
+              RadioOption(value: m, title: Text(t.renagMinutes(m))),
+          ],
+        ),
       ),
     );
   }
 
-  /// The folded Escalation section: off, or after how many ignored
+  /// The Ring's Escalation (obf-1257): off, or after how many ignored
   /// Re-nags it becomes a full-screen alarm.
-  Widget _escalationPanel(AppLocalizations t) {
+  Widget _escalationPart(AppLocalizations t) {
     final after = _escalation;
-    return Embossed(
-      child: ExpansionTile(
-        key: const ValueKey('escalation'),
-        shape: const Border(),
-        collapsedShape: const Border(),
-        title: Text(t.escalationHeading),
-        subtitle: Text(
-          after == null ? t.escalationOff : t.escalationSummaryHere(after),
-        ),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+    return _ringPart(
+      key: const ValueKey('escalation'),
+      heading: t.escalationHeading,
+      summary: after == null ? t.escalationOff : t.escalationSummaryHere(after),
+      explain: t.escalationExplainHere,
+      control: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(t.escalationExplainHere),
           SwitchBelow(
             switchKey: const ValueKey('escalationOn'),
             padding: const EdgeInsets.symmetric(vertical: 8),

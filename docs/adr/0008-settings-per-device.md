@@ -55,3 +55,5 @@ Amended by obf-1240: whether a long Note's text shows whole instead of in Readin
 ## A Routine's Ring (obf-1256)
 
 Amended by obf-1256: a Routine or Reminder may have a Ring of its own, a shipped sound by name that every Device rings its Occurrences with in place of its own sound (ADR 0086). The Ring is part of the Routine and syncs with it; the Device's settings still decide everything else. A Device with alerts off rings nothing, its Quiet Hours keep a firing silent unless the Routine escalates, and an escalated firing keeps the system's alarm sound. A Routine without a Ring, or with one of a later version, rings with the Device's own sound as before. The Device's own sound stays a setting of the Device and is never synced.
+
+Amended by obf-1257: the Routine's own Re-nag interval and its Escalation are part of its Ring too (ADR 0086). A Routine's interval replaces the Device's `renagMinutes` for its Occurrences on every Device, as it always did; the Device's interval stays the default for Routines without one, set in Settings and never synced.

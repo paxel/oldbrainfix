@@ -20990,6 +20990,10 @@ impl App {
                 ui.set_width(size.x);
                 ui.set_height(size.y);
                 if let Some(editor) = &mut self.editor {
+                    // The Ring's Re-nag and Escalation in Advanced only
+                    // (obf-1257); never chosen counts as Advanced.
+                    editor.person_advanced =
+                        PersonSettings::new(&self.store).advanced().unwrap_or(true);
                     asked = editor
                         .show(ui, &t, tones, shown_now, &now)
                         .map(Action::Editor);

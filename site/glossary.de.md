@@ -194,7 +194,7 @@ Ein tägliches Zeitfenster, in dem Stupser warten und Routinen und Erinnerungen 
 Die Bereiche und Themen, die beim ersten Start angeboten werden; du wählst, welche du behältst.
 
 **Einfach und Erweitert** [Simple and Advanced]:
-Ein Schalter der Person, auf allen ihren eigenen Geräten gleich, beim ersten Start mit der Startauswahl gefragt, Einfach ausgewählt, und in den Einstellungen geändert. Einfach bietet an, Notizen, Checklisten, Einkaufslisten, Erinnerungen und Routinen anzulegen; Erweitert fügt Strichlisten, Einheiten, Frösche, Themen, die Formatleiste und Rollen in geteilten Bereichen hinzu. Was es schon gibt, bleibt in Einfach sichtbar und nutzbar; nur Neues davon anzulegen ist verborgen. Nie gewählt zählt als Erweitert.
+Ein Schalter der Person, auf allen ihren eigenen Geräten gleich, beim ersten Start mit der Startauswahl gefragt, Einfach ausgewählt, und in den Einstellungen geändert. Einfach bietet an, Notizen, Checklisten, Einkaufslisten, Erinnerungen und Routinen anzulegen; Erweitert fügt Strichlisten, Einheiten, Frösche, Themen, die Formatleiste und Rollen in geteilten Bereichen hinzu. Was es schon gibt, bleibt in Einfach sichtbar und nutzbar; nur Neues davon anzulegen ist verborgen, und Erneut erinnern und Eskalation des Klingelns werden nur in Erweitert eingestellt, klingeln aber auch in Einfach. Nie gewählt zählt als Erweitert.
 _Avoid_: Modus, Stufe, Anfänger, Profi
 
 **Hilfe-Notiz** [Help Note]:
@@ -251,7 +251,7 @@ _Avoid_: Erinnerung (das ist eine Routine, die einmal stattfindet), Voralarm, St
 Ein Schritt, den du einschalten kannst: eine Fälligkeit, die mehrmals unbeachtet wieder geklingelt hat, wird zu einem Vollbild-Alarm mit Ton. Den Vollbild-Alarm gibt es nur auf dem Telefon; auf dem Desktop wird die Benachrichtigung dringend, mit dem Alarmton des Systems.
 
 **Klingeln** [Ring]:
-Wie eine Routine oder Erinnerung klingelt: der Ton, mit dem ihre Fälligkeiten auf jedem Gerät statt mit dessen eigenem Ton klingeln, einer von sechs, die Old Brain Fix mitbringt, von sanft bis dringend; ohne Ton klingelt jedes Gerät mit seinem eigenen. Ein Gerät mit ausgeschalteten Benachrichtigungen oder in seiner Ruhezeit bleibt trotzdem still, und eine eskalierte Fälligkeit klingelt mit dem Alarmton des Systems. Es gehört zur Routine, ist auf jedem Gerät gleich und wird im Abschnitt Klingeln ihres Editors eingestellt.
+Wie eine Routine oder Erinnerung klingelt: der Ton, mit dem ihre Fälligkeiten auf jedem Gerät statt mit dessen eigenem Ton klingeln, einer von sechs, die Old Brain Fix mitbringt, von sanft bis dringend, ohne Ton klingelt jedes Gerät mit seinem eigenen; ihr eigener Abstand für Erneut erinnern statt dem des Geräts; und ihre Eskalation. Ein Gerät mit ausgeschalteten Benachrichtigungen oder in seiner Ruhezeit bleibt trotzdem still, und eine eskalierte Fälligkeit klingelt mit dem Alarmton des Systems. Es gehört zur Routine, ist auf jedem Gerät gleich und wird im Abschnitt Klingeln ihres Editors eingestellt, Erneut erinnern und Eskalation nur in Erweitert.
 _Avoid_: Alarm, Klingelton
 
 **Verpasst** [Missed]:

@@ -503,6 +503,9 @@ fn a_routines_ring_is_a_property_and_comes_back() -> TestResult {
     let pills = notes.capture("Pills", None, None)?;
     let morning = routines.spawn(&pills.id, &daily(1, Some((8, 0)), Some("FREQ=DAILY"))?)?;
     routines.set_sound(&morning.id, Some("marimba"))?;
+    // Its Re-nag and Escalation too (obf-1257).
+    routines.set_renag(&morning.id, Some(chrono::Duration::minutes(5)))?;
+    routines.set_escalation(&morning.id, Some(2))?;
     // A Ring of a later version, kept as it came.
     let later = routines.spawn(&pills.id, &daily(2, Some((20, 0)), Some("FREQ=DAILY"))?)?;
     routines.set_sound(&later.id, Some("bell"))?;
@@ -516,15 +519,30 @@ fn a_routines_ring_is_a_property_and_comes_back() -> TestResult {
         .ok_or("the Note's file")?;
     let written = std::fs::read_to_string(file)?;
     assert!(written.contains("\"sound\": \"marimba\""), "{written}");
+    assert!(written.contains("\"renag\": \"5\""), "{written}");
+    assert!(written.contains("\"escalation\": \"2\""), "{written}");
     assert!(written.contains("\"ringVersion\": \"2\""), "{written}");
     let new = rebuilt(&exported.folder, 2)?;
     let mut back = Routines::new(&new).all()?;
     back.sort_by_key(|r| r.schedule.start);
-    let rings: Vec<(Option<String>, bool)> =
-        back.into_iter().map(|r| (r.sound, r.ring_newer)).collect();
+    let rings: Vec<_> = back
+        .into_iter()
+        .map(|r| {
+            (
+                r.sound,
+                r.renag.map(|d| d.num_minutes()),
+                r.escalation,
+                r.ring_newer,
+            )
+        })
+        .collect();
     assert_eq!(
         rings,
-        [(Some("marimba".into()), false), (None, true), (None, false)]
+        [
+            (Some("marimba".into()), Some(5), Some(2), false),
+            (None, None, None, true),
+            (None, None, None, false)
+        ]
     );
     let ids: Vec<String> = Routines::new(&new)
         .all()?

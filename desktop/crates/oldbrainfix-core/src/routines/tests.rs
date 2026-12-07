@@ -195,6 +195,8 @@ fn a_ring_of_a_later_version_stays_a_routine_and_nothing_here_changes_it() -> Re
     for (field, value) in [(keys::RING_VERSION, "2"), (keys::SOUND, "cowbell")] {
         let id = routines.create("pills", &daily_at_eight())?.id;
         routines.set_sound(&id, Some("bell"))?;
+        routines.set_renag(&id, Some(Duration::minutes(15)))?;
+        routines.set_escalation(&id, Some(3))?;
         store.append(&id, field, Some(value), None)?;
         let routine = routines
             .by_id(&id)?
@@ -209,9 +211,22 @@ fn a_ring_of_a_later_version_stays_a_routine_and_nothing_here_changes_it() -> Re
         // writes nothing either.
         routines.set_sound(&id, None)?;
         assert_eq!(store.history(&id)?.len(), before);
+        // Its Re-nag and Escalation ring as read, and change no more
+        // than its sound (obf-1257); the same again writes nothing.
+        assert_eq!(routine.renag, Some(Duration::minutes(15)));
+        assert_eq!(routine.escalation, Some(3));
+        assert!(routines.set_renag(&id, Some(Duration::minutes(5))).is_err());
+        assert!(routines.set_renag(&id, None).is_err());
+        assert!(routines.set_escalation(&id, Some(2)).is_err());
+        assert!(routines.set_escalation(&id, None).is_err());
+        routines.set_renag(&id, Some(Duration::minutes(15)))?;
+        routines.set_escalation(&id, Some(3))?;
+        assert_eq!(store.history(&id)?.len(), before);
         // The rest of the Routine changes as ever.
-        routines.set_escalation(&id, Some(2))?;
-        assert_eq!(routines.by_id(&id)?.and_then(|r| r.escalation), Some(2));
+        let later = Schedule::new(Day::new(2026, 2, 1), &daily_at_eight().times, None)
+            .ok_or_else(|| Error::Invalid("a schedule".into()))?;
+        routines.reschedule(&id, &later)?;
+        assert!(store.history(&id)?.len() > before);
     }
     Ok(())
 }

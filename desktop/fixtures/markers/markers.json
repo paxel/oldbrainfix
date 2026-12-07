@@ -44,31 +44,43 @@
   "rings": {
     "routine:00000000000000000000000000000002": {
       "sound": null,
+      "renagMinutes": null,
+      "escalation": null,
       "ringNewer": false,
       "isNewer": false
     },
     "routine:ring-empty": {
       "sound": null,
+      "renagMinutes": null,
+      "escalation": null,
       "ringNewer": true,
       "isNewer": true
     },
     "routine:ring-later": {
       "sound": null,
+      "renagMinutes": 15,
+      "escalation": 2,
       "ringNewer": true,
       "isNewer": true
     },
     "routine:ring-one": {
       "sound": "marimba",
+      "renagMinutes": null,
+      "escalation": null,
       "ringNewer": false,
       "isNewer": false
     },
     "routine:ring-unknown": {
       "sound": null,
+      "renagMinutes": null,
+      "escalation": null,
       "ringNewer": true,
       "isNewer": true
     },
     "routine:version-one": {
       "sound": null,
+      "renagMinutes": null,
+      "escalation": null,
       "ringNewer": false,
       "isNewer": false
     }

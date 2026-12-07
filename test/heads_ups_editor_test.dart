@@ -359,8 +359,9 @@ void main() {
       tap(tester, find.byKey(ValueKey('ringSound-$name')));
 
   group('the Ring (obf-1256)', () {
-    testWidgets('stands between the Heads-ups and Re-nag, folded, with '
-        "This Device's sound until one is picked", (tester) async {
+    testWidgets('stands after the Heads-ups, folded, with '
+        "This Device's sound until one is picked, and in Advanced its "
+        'Re-nag and Escalation (obf-1257)', (tester) async {
       final pills = routines.create('pills', daily([at(20)]));
       await edit(tester, pills);
       await openRing(tester);
@@ -370,17 +371,21 @@ void main() {
         tester.getTopLeft(ring).dy,
         greaterThanOrEqualTo(tester.getBottomLeft(panel).dy),
       );
-      final renag = find.byKey(const ValueKey('renag'));
-      await tester.dragUntilVisible(
-        renag,
-        find.byType(RoutineEditorScreen),
-        const Offset(0, -100),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        tester.getTopLeft(renag).dy,
-        greaterThan(tester.getBottomLeft(ring).dy),
-      );
+      // Re-nag and Escalation lie inside it, after Listen, and nowhere
+      // else.
+      for (final part in ['renag', 'escalation']) {
+        final inRing = find.descendant(
+          of: ring,
+          matching: find.byKey(ValueKey(part)),
+        );
+        expect(inRing, findsOneWidget, reason: part);
+        expect(find.byKey(ValueKey(part)), findsOneWidget, reason: part);
+        expect(
+          tester.getTopLeft(inRing).dy,
+          greaterThan(tester.getBottomLeft(listen).dy),
+          reason: part,
+        );
+      }
       expect(
         find.textContaining('an iPhone keeps its own sound for now'),
         findsOneWidget,
@@ -398,6 +403,53 @@ void main() {
       }
       // The subtitle and the first choice.
       expect(find.text("This Device's sound"), findsNWidgets(2));
+    });
+
+    testWidgets('in Simple shows the sound alone and keeps the Re-nag and '
+        'Escalation set, which still ring (obf-1257)', (tester) async {
+      store.advanced = false;
+      final pills = routines.create('pills', daily([at(20)]));
+      routines.setRenag(pills.id, const Duration(minutes: 5));
+      routines.setEscalation(pills.id, 2);
+      await edit(tester, routines.byId(pills.id)!);
+      await openRing(tester);
+      expect(find.byKey(const ValueKey('ringSound')), findsOneWidget);
+      expect(find.byKey(const ValueKey('renag')), findsNothing);
+      expect(find.byKey(const ValueKey('escalation')), findsNothing);
+      await pick(tester, 'bell');
+      await tap(tester, find.text('Save'));
+      final saved = routines.byId(pills.id);
+      expect(saved?.sound, 'bell');
+      expect(saved?.renag, const Duration(minutes: 5));
+      expect(saved?.escalation, 2);
+      final ofPills = [
+        for (final a in alarms.armed)
+          if (a.alarm.routineId == pills.id) a.alarm,
+      ];
+      expect(ofPills, isNotEmpty);
+      expect(
+        ofPills.map((a) => (a.renag, a.escalation)),
+        everyElement((const Duration(minutes: 5), 2)),
+      );
+    });
+
+    testWidgets('its Re-nag and Escalation are saved by Save in Advanced '
+        '(obf-1257)', (tester) async {
+      final pills = routines.create('pills', daily([at(20)]));
+      await edit(tester, pills);
+      await openRing(tester);
+      await tap(
+        tester,
+        find.descendant(
+          of: find.byKey(const ValueKey('renagThis')),
+          matching: find.text('15 min'),
+        ),
+      );
+      await tap(tester, find.byKey(const ValueKey('escalationOn')));
+      await tap(tester, find.text('Save'));
+      final saved = routines.byId(pills.id);
+      expect(saved?.renag, const Duration(minutes: 15));
+      expect(saved?.escalation, defaultEscalation);
     });
 
     testWidgets('Bell picked is saved by Save, and shows when it opens '
@@ -524,6 +576,10 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const ValueKey('ringSound')), findsNothing);
+      // Its Re-nag and Escalation show, and take no change (obf-1257).
+      expect(find.byKey(const ValueKey('renag')), findsOneWidget);
+      expect(find.byKey(const ValueKey('renagThis')), findsNothing);
+      expect(find.byKey(const ValueKey('escalationOn')), findsNothing);
       await tap(tester, listen);
       expect(alarms.previewed, [null], reason: "it rings the Device's own");
       await tap(tester, find.text('Save'));
@@ -666,11 +722,22 @@ void main() {
       expect(chips.onChanged, isNull);
       expect(chips.value, 'bell');
       await tap(tester, find.byKey(const ValueKey('ringSound-urgent')));
+      // Nor its Re-nag or Escalation (obf-1257).
+      await tap(
+        tester,
+        find.descendant(
+          of: find.byKey(const ValueKey('renagThis')),
+          matching: find.text('5 min'),
+        ),
+      );
+      await tap(tester, find.byKey(const ValueKey('escalationOn')));
       await tap(tester, listen);
       expect(alarms.previewed, ['bell']);
       await tap(tester, find.text('Save'));
       expect(find.byType(RoutineEditorScreen), findsNothing);
       expect(theirs.byId(shared.id)?.sound, 'bell');
+      expect(theirs.byId(shared.id)?.renag, isNull);
+      expect(theirs.byId(shared.id)?.escalation, isNull);
     });
   });
 }

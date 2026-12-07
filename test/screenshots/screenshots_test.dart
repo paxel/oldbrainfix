@@ -1869,9 +1869,10 @@ void main() {
             await tester.pumpAndSettle();
           });
 
+          // Re-nag and Escalation in the snack's Ring (obf-1257).
           boxFrame('routines-and-agenda', 're-nag', (tester) async {
             await snackEditor(tester);
-            for (final key in ['renag', 'escalation', 'escalationOn']) {
+            for (final key in ['ring', 'escalationOn']) {
               final control = find.byKey(ValueKey(key));
               await reveal(tester, control);
               await _tap(tester, control);
@@ -1888,7 +1889,13 @@ void main() {
             final bell = find.byKey(const ValueKey('ringSound-bell'));
             await reveal(tester, bell);
             await _tap(tester, bell);
-            await reveal(tester, find.byKey(const ValueKey('ringListen')));
+            // The Ring's heading at the top, its Re-nag and Escalation
+            // (obf-1257) below Listen.
+            final heading = find
+                .descendant(of: ring, matching: find.byType(ListTile))
+                .first;
+            await Scrollable.ensureVisible(tester.element(heading));
+            await tester.pumpAndSettle();
           });
 
           // The boiler's notification tapped: the Agenda with its row

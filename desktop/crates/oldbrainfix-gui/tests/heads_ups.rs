@@ -10,7 +10,7 @@
 //! Ring (obf-1256): the sound as a choice of this Device's and the six
 //! shipped ones, in Simple and Advanced, Listen playing the one chosen,
 //! a Ring a newer version saved said so and kept, a Member's shown as it
-//! is.
+//! is; its Re-nag and Escalation in Advanced only (obf-1257).
 
 // A test may unwrap, expect, panic and index, its helpers too (#229).
 #![allow(
@@ -668,15 +668,23 @@ fn a_ring_a_newer_version_saved_is_shown_so_and_kept() -> TestResult {
     // It rings this Device's own here, the app's chime.
     click(&mut harness, "Listen")?;
     assert_eq!(ringer.take(), [oldbrainfix_gui::ring::OWN_SOUND.to_vec()]);
-    // The rest saves; the Ring stays as it came.
-    harness
-        .get_by_role_and_label(Role::RadioButton, "10 min")
-        .click();
-    harness.run();
+    // Its Re-nag and Escalation show without their choices (obf-1257).
+    assert!(harness.query_by_label("Re-nag").is_some());
+    assert!(
+        harness
+            .query_by_role_and_label(Role::RadioButton, "10 min")
+            .is_none()
+    );
+    assert!(
+        harness
+            .query_by_label("Escalate to an urgent alarm with sound")
+            .is_none()
+    );
+    // Save keeps the Ring as it came.
     click(&mut harness, "Save")?;
     assert!(harness.state().routine_editor().is_none());
     let saved = Routines::new(&store).by_id(&id)?.ok_or("the Routine")?;
-    assert_eq!(saved.renag, Some(Duration::minutes(10)));
+    assert_eq!(saved.renag, None);
     assert!(saved.ring_newer);
     let sound = store.current(&id, oldbrainfix_core::routines::keys::SOUND)?;
     assert_eq!(sound.as_deref(), Some("harp"));
@@ -706,9 +714,56 @@ fn a_member_sees_the_ring_without_changing_it() -> TestResult {
     click(&mut harness, "Listen")?;
     let bell = oldbrainfix_gui::ring::shipped_sound("bell").ok_or("bell")?;
     assert_eq!(ringer.take(), [bell.to_vec()]);
+    // Nor its Re-nag (obf-1257).
+    harness
+        .get_by_role_and_label(Role::RadioButton, "5 min")
+        .click();
+    harness.run();
     click(&mut harness, "Save")?;
     let saved = Routines::new(&ben).by_id(&id)?.ok_or("the Routine")?;
     assert_eq!(saved.sound.as_deref(), Some("bell"));
+    assert_eq!(saved.renag, Some(Duration::minutes(15)));
+    Ok(())
+}
+
+#[test]
+fn the_rings_renag_and_escalation_show_in_advanced_only_and_simple_keeps_them() -> TestResult {
+    use oldbrainfix_core::PersonSettings;
+    let store = Arc::new(device(1, "Ann")?);
+    let id = routine(&store, "Pills", &daily(&[ten()?])?)?;
+    // Never chosen counts as Advanced: Re-nag and Escalation under the
+    // Ring's sound (obf-1257).
+    let mut harness = window(&store);
+    harness.state_mut().open_routine(&id);
+    harness.run();
+    let top = |harness: &Harness<'_, App>, label: &str| harness.get_by_label(label).rect().top();
+    assert!(top(&harness, "Listen") < top(&harness, "Re-nag"));
+    assert!(top(&harness, "Re-nag") < top(&harness, "Escalation"));
+    harness
+        .get_by_role_and_label(Role::RadioButton, "15 min")
+        .click();
+    harness.run();
+    harness
+        .get_by_label("Escalate to an urgent alarm with sound")
+        .click();
+    harness.run();
+    click(&mut harness, "Save")?;
+    let saved = Routines::new(&store).by_id(&id)?.ok_or("the Routine")?;
+    assert_eq!(saved.renag, Some(Duration::minutes(15)));
+    assert_eq!(saved.escalation, Some(3));
+    // In Simple the sound alone; Save keeps the rest, which still rings.
+    PersonSettings::new(&store).set_advanced(false)?;
+    harness.state_mut().open_routine(&id);
+    harness.run();
+    assert!(harness.query_by_label("Ring").is_some());
+    assert!(harness.query_by_label("Re-nag").is_none());
+    assert!(harness.query_by_label("Escalation").is_none());
+    pick_sound(&mut harness, "Bell");
+    click(&mut harness, "Save")?;
+    let saved = Routines::new(&store).by_id(&id)?.ok_or("the Routine")?;
+    assert_eq!(saved.sound.as_deref(), Some("bell"));
+    assert_eq!(saved.renag, Some(Duration::minutes(15)));
+    assert_eq!(saved.escalation, Some(3));
     Ok(())
 }
 

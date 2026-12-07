@@ -11,26 +11,36 @@
     {
       "id": "routine:00000000000000000000000000000002",
       "sound": "marimba",
+      "renagMinutes": null,
+      "escalation": null,
       "ringNewer": false
     },
     {
       "id": "routine:00000000000000000000000000000004",
       "sound": "urgent",
+      "renagMinutes": 5,
+      "escalation": 2,
       "ringNewer": false
     },
     {
       "id": "routine:00000000000000000000000000000006",
       "sound": null,
+      "renagMinutes": null,
+      "escalation": null,
       "ringNewer": false
     },
     {
       "id": "routine:00000000000000000000000000000008",
       "sound": null,
+      "renagMinutes": null,
+      "escalation": null,
       "ringNewer": false
     },
     {
       "id": "routine:0000000000000000000000000000000a",
       "sound": null,
+      "renagMinutes": 20,
+      "escalation": 1,
       "ringNewer": true
     }
   ],
@@ -98,7 +108,8 @@
       "local": {
         "alarmSound": "",
         "quietHours": "",
-        "quietHoursOff": "true"
+        "quietHoursOff": "true",
+        "renagMinutes": ""
       },
       "alarmCount": 189,
       "sounds": {
@@ -118,10 +129,28 @@
           null
         ]
       },
+      "renags": {
+        "routine:00000000000000000000000000000002": [
+          10
+        ],
+        "routine:00000000000000000000000000000004": [
+          5
+        ],
+        "routine:00000000000000000000000000000006": [
+          10
+        ],
+        "routine:00000000000000000000000000000008": [
+          10
+        ],
+        "routine:0000000000000000000000000000000a": [
+          20
+        ]
+      },
       "alarms": [
         {
           "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-04T09:00",
-          "escalation": null,
+          "escalation": 1,
+          "renagMinutes": 20,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -130,6 +159,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000006@2026-01-04T18:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -138,6 +168,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000004@2026-01-04T21:00",
           "escalation": 2,
+          "renagMinutes": 5,
           "quiet": null,
           "silent": false,
           "sound": "shipped:urgent",
@@ -146,6 +177,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-05T08:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": "shipped:marimba",
@@ -153,7 +185,8 @@
         },
         {
           "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-05T09:00",
-          "escalation": null,
+          "escalation": 1,
+          "renagMinutes": 20,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -162,6 +195,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000008@2026-01-05",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -170,6 +204,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000006@2026-01-05T18:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -178,6 +213,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-05T20:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": "shipped:marimba",
@@ -186,6 +222,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000004@2026-01-05T21:00",
           "escalation": 2,
+          "renagMinutes": 5,
           "quiet": null,
           "silent": false,
           "sound": "shipped:urgent",
@@ -194,6 +231,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-06T08:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": "shipped:marimba",
@@ -201,7 +239,8 @@
         },
         {
           "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-06T09:00",
-          "escalation": null,
+          "escalation": 1,
+          "renagMinutes": 20,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -210,6 +249,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000008@2026-01-06",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -218,6 +258,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000006@2026-01-06T18:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -226,6 +267,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-06T20:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": "shipped:marimba",
@@ -234,6 +276,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000004@2026-01-06T21:00",
           "escalation": 2,
+          "renagMinutes": 5,
           "quiet": null,
           "silent": false,
           "sound": "shipped:urgent",
@@ -242,6 +285,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-07T08:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": "shipped:marimba",
@@ -249,7 +293,8 @@
         },
         {
           "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-07T09:00",
-          "escalation": null,
+          "escalation": 1,
+          "renagMinutes": 20,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -258,6 +303,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000008@2026-01-07",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -266,6 +312,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000006@2026-01-07T18:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -274,6 +321,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-07T20:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": "shipped:marimba",
@@ -282,6 +330,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000004@2026-01-07T21:00",
           "escalation": 2,
+          "renagMinutes": 5,
           "quiet": null,
           "silent": false,
           "sound": "shipped:urgent",
@@ -290,6 +339,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-08T08:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": "shipped:marimba",
@@ -297,7 +347,8 @@
         },
         {
           "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-08T09:00",
-          "escalation": null,
+          "escalation": 1,
+          "renagMinutes": 20,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -306,6 +357,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000008@2026-01-08",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -314,6 +366,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000006@2026-01-08T18:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -322,6 +375,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-08T20:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": "shipped:marimba",
@@ -330,6 +384,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000004@2026-01-08T21:00",
           "escalation": 2,
+          "renagMinutes": 5,
           "quiet": null,
           "silent": false,
           "sound": "shipped:urgent",
@@ -338,6 +393,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-09T08:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": "shipped:marimba",
@@ -345,7 +401,8 @@
         },
         {
           "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-09T09:00",
-          "escalation": null,
+          "escalation": 1,
+          "renagMinutes": 20,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -354,6 +411,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000008@2026-01-09",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -362,6 +420,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000006@2026-01-09T18:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -370,6 +429,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-09T20:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": "shipped:marimba",
@@ -378,6 +438,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000004@2026-01-09T21:00",
           "escalation": 2,
+          "renagMinutes": 5,
           "quiet": null,
           "silent": false,
           "sound": "shipped:urgent",
@@ -386,6 +447,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-10T08:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": "shipped:marimba",
@@ -393,7 +455,8 @@
         },
         {
           "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-10T09:00",
-          "escalation": null,
+          "escalation": 1,
+          "renagMinutes": 20,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -402,6 +465,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000008@2026-01-10",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -410,6 +474,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000006@2026-01-10T18:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": null,
@@ -418,6 +483,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-10T20:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": "shipped:marimba",
@@ -426,6 +492,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000004@2026-01-10T21:00",
           "escalation": 2,
+          "renagMinutes": 5,
           "quiet": null,
           "silent": false,
           "sound": "shipped:urgent",
@@ -434,6 +501,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-11T08:00",
           "escalation": null,
+          "renagMinutes": 10,
           "quiet": null,
           "silent": false,
           "sound": "shipped:marimba",
@@ -446,7 +514,8 @@
       "local": {
         "alarmSound": "content://media/internal/audio/media/42",
         "quietHours": "07:30-08:30",
-        "quietHoursOff": ""
+        "quietHoursOff": "",
+        "renagMinutes": "30"
       },
       "alarmCount": 189,
       "sounds": {
@@ -466,11 +535,29 @@
           "content://media/internal/audio/media/42"
         ]
       },
+      "renags": {
+        "routine:00000000000000000000000000000002": [
+          30
+        ],
+        "routine:00000000000000000000000000000004": [
+          5
+        ],
+        "routine:00000000000000000000000000000006": [
+          30
+        ],
+        "routine:00000000000000000000000000000008": [
+          30
+        ],
+        "routine:0000000000000000000000000000000a": [
+          20
+        ]
+      },
       "alarms": [
         {
           "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-04T09:00",
-          "escalation": null,
-          "quiet": "07:30-08:30",
+          "escalation": 1,
+          "renagMinutes": 20,
+          "quiet": null,
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
           "shipped": null
@@ -478,6 +565,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000006@2026-01-04T18:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
@@ -486,6 +574,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000004@2026-01-04T21:00",
           "escalation": 2,
+          "renagMinutes": 5,
           "quiet": null,
           "silent": false,
           "sound": "shipped:urgent",
@@ -494,6 +583,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-05T08:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": true,
           "sound": "shipped:marimba",
@@ -501,8 +591,9 @@
         },
         {
           "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-05T09:00",
-          "escalation": null,
-          "quiet": "07:30-08:30",
+          "escalation": 1,
+          "renagMinutes": 20,
+          "quiet": null,
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
           "shipped": null
@@ -510,6 +601,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000008@2026-01-05",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
@@ -518,6 +610,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000006@2026-01-05T18:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
@@ -526,6 +619,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-05T20:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "shipped:marimba",
@@ -534,6 +628,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000004@2026-01-05T21:00",
           "escalation": 2,
+          "renagMinutes": 5,
           "quiet": null,
           "silent": false,
           "sound": "shipped:urgent",
@@ -542,6 +637,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-06T08:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": true,
           "sound": "shipped:marimba",
@@ -549,8 +645,9 @@
         },
         {
           "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-06T09:00",
-          "escalation": null,
-          "quiet": "07:30-08:30",
+          "escalation": 1,
+          "renagMinutes": 20,
+          "quiet": null,
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
           "shipped": null
@@ -558,6 +655,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000008@2026-01-06",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
@@ -566,6 +664,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000006@2026-01-06T18:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
@@ -574,6 +673,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-06T20:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "shipped:marimba",
@@ -582,6 +682,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000004@2026-01-06T21:00",
           "escalation": 2,
+          "renagMinutes": 5,
           "quiet": null,
           "silent": false,
           "sound": "shipped:urgent",
@@ -590,6 +691,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-07T08:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": true,
           "sound": "shipped:marimba",
@@ -597,8 +699,9 @@
         },
         {
           "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-07T09:00",
-          "escalation": null,
-          "quiet": "07:30-08:30",
+          "escalation": 1,
+          "renagMinutes": 20,
+          "quiet": null,
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
           "shipped": null
@@ -606,6 +709,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000008@2026-01-07",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
@@ -614,6 +718,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000006@2026-01-07T18:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
@@ -622,6 +727,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-07T20:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "shipped:marimba",
@@ -630,6 +736,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000004@2026-01-07T21:00",
           "escalation": 2,
+          "renagMinutes": 5,
           "quiet": null,
           "silent": false,
           "sound": "shipped:urgent",
@@ -638,6 +745,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-08T08:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": true,
           "sound": "shipped:marimba",
@@ -645,8 +753,9 @@
         },
         {
           "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-08T09:00",
-          "escalation": null,
-          "quiet": "07:30-08:30",
+          "escalation": 1,
+          "renagMinutes": 20,
+          "quiet": null,
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
           "shipped": null
@@ -654,6 +763,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000008@2026-01-08",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
@@ -662,6 +772,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000006@2026-01-08T18:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
@@ -670,6 +781,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-08T20:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "shipped:marimba",
@@ -678,6 +790,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000004@2026-01-08T21:00",
           "escalation": 2,
+          "renagMinutes": 5,
           "quiet": null,
           "silent": false,
           "sound": "shipped:urgent",
@@ -686,6 +799,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-09T08:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": true,
           "sound": "shipped:marimba",
@@ -693,8 +807,9 @@
         },
         {
           "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-09T09:00",
-          "escalation": null,
-          "quiet": "07:30-08:30",
+          "escalation": 1,
+          "renagMinutes": 20,
+          "quiet": null,
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
           "shipped": null
@@ -702,6 +817,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000008@2026-01-09",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
@@ -710,6 +826,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000006@2026-01-09T18:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
@@ -718,6 +835,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-09T20:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "shipped:marimba",
@@ -726,6 +844,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000004@2026-01-09T21:00",
           "escalation": 2,
+          "renagMinutes": 5,
           "quiet": null,
           "silent": false,
           "sound": "shipped:urgent",
@@ -734,6 +853,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-10T08:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": true,
           "sound": "shipped:marimba",
@@ -741,8 +861,9 @@
         },
         {
           "id": "occurrence:routine:0000000000000000000000000000000a@2026-01-10T09:00",
-          "escalation": null,
-          "quiet": "07:30-08:30",
+          "escalation": 1,
+          "renagMinutes": 20,
+          "quiet": null,
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
           "shipped": null
@@ -750,6 +871,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000008@2026-01-10",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
@@ -758,6 +880,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000006@2026-01-10T18:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "content://media/internal/audio/media/42",
@@ -766,6 +889,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-10T20:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": false,
           "sound": "shipped:marimba",
@@ -774,6 +898,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000004@2026-01-10T21:00",
           "escalation": 2,
+          "renagMinutes": 5,
           "quiet": null,
           "silent": false,
           "sound": "shipped:urgent",
@@ -782,6 +907,7 @@
         {
           "id": "occurrence:routine:00000000000000000000000000000002@2026-01-11T08:00",
           "escalation": null,
+          "renagMinutes": 30,
           "quiet": "07:30-08:30",
           "silent": true,
           "sound": "shipped:marimba",

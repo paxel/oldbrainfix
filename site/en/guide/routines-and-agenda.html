@@ -142,14 +142,14 @@
 <guide-box name="re-nag">
 <h2>Get reminded again until it is Done</h2>
 <p>Let an ignored alarm ring again, and turn louder after a while.</p>
-<box-tab device="phone" alt="The Routine editor scrolled to Escalation, switched on, after 3 ignored Re-nags">
+<box-tab device="phone" alt="The Routine editor's Ring open at Escalation, switched on, after 3 ignored Re-nags">
 <li>Tap ⋮ on the Routine on the Agenda ▸ <strong>Edit schedule</strong>.</li>
-<li>Tap <strong>Re-nag</strong> and pick how often.</li>
-<li>Tap <strong>Escalation</strong>.</li>
+<li>Tap <strong>Ring</strong>.</li>
+<li>Under <strong>Re-nag</strong>, pick how often.</li>
 <li>Switch on <strong>Escalate to a full-screen alarm</strong>.</li>
 <li>Tap <strong>Save</strong>.</li>
 </box-tab>
-<box-tab device="desktop" alt="The Routine editor scrolled to Re-nag and Escalation, the urgent alarm switched on">
+<box-tab device="desktop" alt="The Routine editor scrolled to Re-nag and Escalation under Ring, the urgent alarm switched on">
 <li>Click ⋮ on the Routine on the Agenda ▸ <strong>Edit schedule</strong>.</li>
 <li>Under <strong>Re-nag</strong>, pick how often.</li>
 <li>Tick <strong>Escalate to an urgent alarm with sound</strong>.</li>
@@ -157,7 +157,13 @@
 </box-tab>
 <box-more>
 <p>
-  The folded section <strong>Re-nag</strong> says how often an ignored alarm rings again, such as
+  Re-nag and Escalation are part of the Routine's Ring and sit in the folded section
+  <strong>Ring</strong> under its sound, in Advanced only. In Simple the Ring shows the sound alone,
+  and the Re-nag and Escalation set before still ring. Like the sound, they belong to the Routine
+  and sync with it, so every one of your Devices, and everyone in its Shared Area, rings it so.
+</p>
+<p>
+  <strong>Re-nag</strong> says how often an ignored alarm rings again, such as
   "Rings again every 10 min until Done". It rings again at that interval until it is Done or snoozed,
   or until the next Occurrence is due; then it counts as Missed. A Reminder stops at midnight. Under
   "This one" the choices are <strong>Default</strong>, which names the default, such as "Default (10
@@ -165,16 +171,15 @@
   this phone", 10 min unless changed.
 </p>
 <p>
-  The folded section <strong>Escalation</strong> is off at first ("Off: it only Re-nags"). With the
+  <strong>Escalation</strong> is off at first ("Off: it only Re-nags"). With the
   switch "Escalate to a full-screen alarm" on, an Occurrence ignored for a number of Re-nags (3 when
   first turned on; 1, 2, 3, 5 or 10) becomes a full-screen alarm with sound, also over the lock
   screen. It shows the Note's first line and the time, a big <strong>Done</strong>, and "Remind me
   again in …" with <strong>10 min</strong>, <strong>30 min</strong> and <strong>1 h</strong>; Back
   does not close it. It rings for up to 5 minutes, then Re-nags again until it is Done or snoozed.
-  Re-nag and Escalation are there in Simple and in Advanced.
 </p>
 <p>
-  On the desktop, Re-nag and Escalation are open in the editor, not folded. The Re-nag default is
+  On the desktop, the Ring is open in the editor, not folded, with Re-nag and Escalation under it. The Re-nag default is
   "Default on this computer", in Settings under "Alarms". The switch is "Escalate to an urgent alarm
   with sound": the escalated alarm turns the notification urgent, with the system's alarm sound;
   there is no full-screen alarm.
@@ -226,8 +231,9 @@
   The sound belongs to the Routine and syncs with it, so every one of your Devices, and everyone in
   its Shared Area, rings it with that sound in place of the Device's own. A Device with notifications
   off stays silent, in its Quiet Hours it shows without sound, and an escalated Occurrence rings
-  the system's alarm sound. The sound is there in Simple and in Advanced; on the desktop the
-  section is open in the editor, not folded.
+  the system's alarm sound. The sound is there in Simple and in Advanced; in Advanced the section
+  also holds the Routine's Re-nag and Escalation. On the desktop the section is open in the editor,
+  not folded.
 </p>
 <p>
   On the iPhone there is no <strong>Listen</strong> yet, and its Occurrences still ring with the

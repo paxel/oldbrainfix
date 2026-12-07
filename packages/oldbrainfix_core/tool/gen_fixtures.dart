@@ -3101,8 +3101,9 @@ final _scenarios = <Scenario>[
         'granted a role not known itself, granting a Device of its own and '
         'renaming the Area, neither of which counts; Overrides of version '
         '1 and of a later one; Rings of a later version, by their version, '
-        'by a sound not known and by an empty one, and one of version 1 '
-        'written out (obf-1256).',
+        'by a sound not known and by an empty one, the first with its own '
+        'Re-nag and Escalation (obf-1257), and one of version 1 written '
+        'out (obf-1256).',
     build: (store) {
       final notes = Notes(store);
       final pills = notes.capture('Take the pills');
@@ -3194,6 +3195,8 @@ final _scenarios = <Scenario>[
       later('routine:ring-later', pills.id, {
         ...ring,
         RoutineKeys.sound: 'bell',
+        RoutineKeys.renag: '15',
+        RoutineKeys.escalation: '2',
         RoutineKeys.ringVersion: '2',
       });
       later('routine:ring-unknown', pills.id, {
@@ -3459,9 +3462,10 @@ final _scenarios = <Scenario>[
     name: 'rings',
     about:
         'A Routine\'s Ring (obf-1256): Routines ringing with a shipped '
-        'sound, one set twice to the same, one escalating with a sound of '
-        'its own, one without, an all-day one given a sound and back the '
-        'Device\'s, and one whose Ring a later version wrote.',
+        'sound, one set twice to the same, one escalating with a sound and '
+        'a Re-nag interval of its own (obf-1257), one without, an all-day '
+        'one given a sound and back the Device\'s, and one with its own '
+        'Re-nag and Escalation whose Ring a later version wrote.',
     build: (store) {
       final routines = Routines(store);
       final daily = Recurrence.parse('FREQ=DAILY');
@@ -3477,6 +3481,7 @@ final _scenarios = <Scenario>[
       );
       routines.setEscalation(door.id, 2);
       routines.setSound(door.id, 'urgent');
+      routines.setRenag(door.id, const Duration(minutes: 5));
       routines.create(
         'Water the plants',
         Schedule(start: Day(2026, 1, 1), times: [_at(18)], rule: daily),
@@ -3492,6 +3497,8 @@ final _scenarios = <Scenario>[
         Schedule(start: Day(2026, 1, 2), times: [_at(9)], rule: daily),
       );
       routines.setSound(stretch.id, 'pulse');
+      routines.setRenag(stretch.id, const Duration(minutes: 20));
+      routines.setEscalation(stretch.id, 1);
       // As a later version writes it.
       store.append(stretch.id, RoutineKeys.ringVersion, '2');
     },
@@ -4204,10 +4211,16 @@ Map<String, Object?> _rings(Store store) {
   final ids = store.entitiesOfType(RoutineKeys.typeRoutine)..sort();
   final held = _held;
   final checks = <(DateTime, Map<String, String>)>[
-    // Monday 08:00 in winter time: the app's own sound, Quiet Hours off.
+    // Monday 08:00 in winter time: the app's own sound and Re-nag
+    // interval, Quiet Hours off.
     (
       DateTime.utc(2026, 1, 5, 7),
-      {'alarmSound': '', 'quietHours': '', 'quietHoursOff': 'true'},
+      {
+        'alarmSound': '',
+        'quietHours': '',
+        'quietHoursOff': 'true',
+        'renagMinutes': '',
+      },
     ),
     // The same moment with this Device's sound, in Quiet Hours around
     // the pills' morning.
@@ -4217,6 +4230,7 @@ Map<String, Object?> _rings(Store store) {
         'alarmSound': 'content://media/internal/audio/media/42',
         'quietHours': '07:30-08:30',
         'quietHoursOff': '',
+        'renagMinutes': '30',
       },
     ),
   ];
@@ -4225,7 +4239,13 @@ Map<String, Object?> _rings(Store store) {
     'routines': [
       for (final id in ids)
         if (routines.byId(id) case final r?)
-          {'id': r.id, 'sound': r.sound, 'ringNewer': r.ringNewer},
+          {
+            'id': r.id,
+            'sound': r.sound,
+            'renagMinutes': r.renag?.inMinutes,
+            'escalation': r.escalation,
+            'ringNewer': r.ringNewer,
+          },
     ],
     'shippedSoundOf': [
       for (final planned in _plannedSounds) [planned, shippedSoundOf(planned)],
@@ -4252,11 +4272,23 @@ Map<String, Object?> _rings(Store store) {
                   },
                 ],
             },
+            // Each Routine's Re-nag intervals over the whole plan, in
+            // minutes, as first named (obf-1257).
+            'renags': {
+              for (final id in ids)
+                id: [
+                  ...{
+                    for (final a in plan)
+                      if (a.routineId == id) a.renag.inMinutes,
+                  },
+                ],
+            },
             'alarms': [
               for (final a in plan.take(_alarmsShown))
                 {
                   'id': a.id,
                   'escalation': a.escalation,
+                  'renagMinutes': a.renag.inMinutes,
                   'quiet': a.quiet?.toString(),
                   'silent': a.silentAt(a.at, _europe),
                   'sound': a.sound,
@@ -4297,6 +4329,8 @@ Map<String, Object?> _markers(Store store) {
         if (routines.byId(id) case final r?)
           id: {
             'sound': r.sound,
+            'renagMinutes': r.renag?.inMinutes,
+            'escalation': r.escalation,
             'ringNewer': r.ringNewer,
             'isNewer': Routines.ringIsNewer(store.currentFields(id)),
           },

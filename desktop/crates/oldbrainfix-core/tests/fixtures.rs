@@ -1644,6 +1644,8 @@ fn write_markers(store: &Store) -> Built {
         &pills.id,
         &ring(&[
             (routine_keys::SOUND, "bell"),
+            (routine_keys::RENAG, "15"),
+            (routine_keys::ESCALATION, "2"),
             (routine_keys::RING_VERSION, "2"),
         ]),
     )?;
@@ -1783,6 +1785,8 @@ fn values_of_a_later_version_come_to_what_the_dart_core_says() -> TestResult {
                 id.clone(),
                 json!({
                     "sound": r.sound,
+                    "renagMinutes": r.renag.map(|d| d.num_minutes()),
+                    "escalation": r.escalation,
                     "ringNewer": r.ring_newer,
                     "isNewer": Routines::ring_is_newer(&store.current_fields(id)?),
                 }),
@@ -7433,6 +7437,7 @@ fn write_rings(store: &Store) -> Built {
         .id;
     routines.set_escalation(&door, Some(2))?;
     routines.set_sound(&door, Some("urgent"))?;
+    routines.set_renag(&door, Some(Duration::minutes(5)))?;
     routines.create(
         "Water the plants",
         &schedule(Day::new(2026, 1, 1), &[at(18, 0)?], daily)?,
@@ -7449,6 +7454,8 @@ fn write_rings(store: &Store) -> Built {
         )?
         .id;
     routines.set_sound(&stretch, Some("pulse"))?;
+    routines.set_renag(&stretch, Some(Duration::minutes(20)))?;
+    routines.set_escalation(&stretch, Some(1))?;
     // As a later version writes it.
     store.append(&stretch, routine_keys::RING_VERSION, Some("2"), None)?;
     Ok(())
@@ -7467,7 +7474,13 @@ fn rings_come_to_what_the_dart_core_says() -> TestResult {
     let mut read = Vec::new();
     for id in &ids {
         if let Some(r) = Routines::new(&store).by_id(id)? {
-            read.push(json!({"id": r.id, "sound": r.sound, "ringNewer": r.ring_newer}));
+            read.push(json!({
+                "id": r.id,
+                "sound": r.sound,
+                "renagMinutes": r.renag.map(|d| d.num_minutes()),
+                "escalation": r.escalation,
+                "ringNewer": r.ring_newer,
+            }));
         }
     }
     assert_eq!(json!(read), expected["routines"]);
@@ -7500,6 +7513,18 @@ fn rings_come_to_what_the_dart_core_says() -> TestResult {
             sounds.insert(id.clone(), json!(named));
         }
         assert_eq!(Value::Object(sounds), check["sounds"], "{now}");
+        // Each Routine's Re-nag intervals, as first named (obf-1257).
+        let mut renags = serde_json::Map::new();
+        for id in &ids {
+            let mut named: Vec<i64> = Vec::new();
+            for a in plan.iter().filter(|a| &a.routine_id == id) {
+                if !named.contains(&a.renag.num_minutes()) {
+                    named.push(a.renag.num_minutes());
+                }
+            }
+            renags.insert(id.clone(), json!(named));
+        }
+        assert_eq!(Value::Object(renags), check["renags"], "{now}");
         let alarms: Vec<Value> = plan
             .iter()
             .take(40)
@@ -7507,6 +7532,7 @@ fn rings_come_to_what_the_dart_core_says() -> TestResult {
                 json!({
                     "id": a.id(),
                     "escalation": a.escalation,
+                    "renagMinutes": a.renag.num_minutes(),
                     "quiet": a.quiet.map(|q| q.to_string()),
                     "silent": a.silent_at(a.at, &berlin),
                     "sound": a.sound,

@@ -49,16 +49,19 @@ pub mod keys {
     pub const SKIP_PREFIX: &str = "skip@";
     /// The word after the moment in a skip value written by Tomorrow.
     pub const TOMORROW_MARK: &str = "tomorrow";
-    /// The Routine's own Re-nag interval in minutes.
+    /// The Routine's own Re-nag interval in minutes, part of its Ring
+    /// (obf-1257).
     pub const RENAG: &str = "renag";
-    /// After how many ignored Re-nags the Routine escalates.
+    /// After how many ignored Re-nags the Routine escalates, part of its
+    /// Ring (obf-1257).
     pub const ESCALATION: &str = "escalation";
     /// The shipped sound the Routine rings with on every Device, by its
     /// name, one of [`super::SHIPPED_SOUNDS`] (obf-1256, ADR 0086);
     /// absent or null when each Device rings its own.
     pub const SOUND: &str = "sound";
     /// The version of the Ring's structure (ADR 0034): version 1 holds
-    /// [`SOUND`]; it is the default and never written, so it is absent.
+    /// [`SOUND`], [`RENAG`] and [`ESCALATION`] (obf-1257); it is the
+    /// default and never written, so it is absent.
     pub const RING_VERSION: &str = "ringVersion";
     /// When the Routine was moved to the trash.
     pub const TRASHED: &str = "trashed";
@@ -81,6 +84,18 @@ pub mod keys {
     pub fn skip(occurrence: &crate::schedule::Occurrence) -> String {
         format!("{SKIP_PREFIX}{}", occurrence.key())
     }
+}
+
+/// Refuses a change to the Ring of `routine` while it is of a later
+/// version ([`Routine::ring_newer`]): nothing here changes it.
+fn refuse_newer_ring(routine: &Routine) -> Result<()> {
+    if routine.ring_newer {
+        return Err(Error::Invalid(format!(
+            "the Ring of {} is of a structure not known here",
+            routine.id
+        )));
+    }
+    Ok(())
 }
 
 /// The sounds that ship with Old Brain Fix, gentle to urgent, by the
@@ -257,7 +272,8 @@ pub struct Routine {
     pub sound: Option<String>,
     /// Whether its Ring is of a structure this version does not know (ADR
     /// 0034, [`Routines::ring_is_newer`]): it rings with the Device's own
-    /// sound here, and nothing here changes it.
+    /// sound here, its own Re-nag and Escalation as read, and nothing here
+    /// changes any of the three (obf-1257).
     pub ring_newer: bool,
     /// When the schedule was last written or the Routine last left the
     /// trash: Occurrences due before then were never asked for.
@@ -562,13 +578,16 @@ impl<'a> Routines<'a> {
         self.store.batch(|| self.write_schedule(id, schedule))
     }
 
-    /// Gives the Routine `id` its own Re-nag interval, or back the
-    /// Device's default with `None`.
+    /// Gives the Routine `id` its own Re-nag interval, part of its Ring,
+    /// or back the Device's default with `None`. The same again writes
+    /// nothing; any other is refused while its Ring is of a later version
+    /// ([`Routine::ring_newer`], obf-1257).
     pub fn set_renag(&self, id: &str, renag: Option<Duration>) -> Result<()> {
         let routine = self.require(id)?;
         if routine.renag == renag {
             return Ok(());
         }
+        refuse_newer_ring(&routine)?;
         if let Some(renag) = renag
             && renag.num_minutes() < 1
         {
@@ -580,13 +599,16 @@ impl<'a> Routines<'a> {
             .map(drop)
     }
 
-    /// Turns Escalation on for the Routine `id`, after `after` ignored
-    /// Re-nags, or off with `None`.
+    /// Turns Escalation on for the Routine `id`, part of its Ring, after
+    /// `after` ignored Re-nags, or off with `None`. The same again writes
+    /// nothing; any other is refused while its Ring is of a later version
+    /// ([`Routine::ring_newer`], obf-1257).
     pub fn set_escalation(&self, id: &str, after: Option<i64>) -> Result<()> {
         let routine = self.require(id)?;
         if routine.escalation == after {
             return Ok(());
         }
+        refuse_newer_ring(&routine)?;
         if after.is_some_and(|a| a < 1) {
             return Err(Error::Invalid(
                 "Escalation needs at least one Re-nag".into(),
@@ -609,11 +631,7 @@ impl<'a> Routines<'a> {
         if routine.sound.as_deref() == sound {
             return Ok(());
         }
-        if routine.ring_newer {
-            return Err(Error::Invalid(format!(
-                "the Ring of {id} is of a structure not known here"
-            )));
-        }
+        refuse_newer_ring(&routine)?;
         if let Some(sound) = sound
             && !SHIPPED_SOUNDS.contains(&sound)
         {

@@ -6,8 +6,9 @@
 //! number of times) or as an RRULE in the advanced mode, its start day
 //! and times of day, the next Occurrences, its Ring (obf-1256): the sound
 //! every Device rings it with, one shipped with the app or this Device's
-//! own, with Listen to hear it ([`Intent::Listen`]); its own Re-nag
-//! interval or this Device's default, and Escalation. A new Session
+//! own, with Listen to hear it ([`Intent::Listen`]); in Advanced under it
+//! its own Re-nag interval or this Device's default, and Escalation
+//! (obf-1257), which Simple keeps as they are. A new Session
 //! (#104) has its pool, count, weekdays' counts and rule on top of the
 //! schedule ([`SessionDraft`]); Save says under each field what to fix.
 //! A Routine of a Session Note only says when it runs it: the setup lies
@@ -23,7 +24,8 @@
 //! own Heads-ups, each removable, and offers more (obf-1046); a Member
 //! who may not change the Routine sees the rest without editing it, and
 //! Save keeps only the Heads-ups ([`RoutineEditor::heads_ups_only`]). A
-//! Ring a newer version saved is shown so, and kept as it is.
+//! Ring a newer version saved is shown so, and kept as it is, its Re-nag
+//! and Escalation too.
 
 use std::collections::BTreeSet;
 
@@ -166,6 +168,10 @@ pub struct RoutineEditor {
     /// Whether its Ring was saved by a newer version: shown so, never
     /// written ([`Routine::ring_newer`]).
     ring_newer: bool,
+    /// Whether the person chose Advanced (ADR 0041), never chosen
+    /// counting as Advanced: only then does the Ring show its Re-nag and
+    /// Escalation (obf-1257). Set before each [`RoutineEditor::show`].
+    pub person_advanced: bool,
     /// The sound Listen was clicked for, for [`RoutineEditor::show`] to
     /// hand on.
     listen_asked: Option<Option<&'static str>>,
@@ -296,6 +302,7 @@ impl RoutineEditor {
             escalation: None,
             sound: None,
             ring_newer: false,
+            person_advanced: true,
             listen_asked: None,
             device_renag: device_renag.num_minutes(),
             today,
@@ -465,6 +472,7 @@ impl RoutineEditor {
             escalation: routine.escalation,
             sound: shipped_name(routine.sound.as_deref()),
             ring_newer: routine.ring_newer,
+            person_advanced: true,
             listen_asked: None,
             device_renag: device_renag.num_minutes(),
             today,
@@ -923,10 +931,12 @@ impl RoutineEditor {
             }
             (None, None, None) => routines.create(&self.text, schedule)?.id,
         };
-        routines.set_renag(&id, self.renag.map(Duration::minutes))?;
-        routines.set_escalation(&id, self.escalation)?;
-        // A Ring a newer version saved is kept as it is.
-        if !self.ring_newer {
+        // A Ring a newer version saved is kept as it is, also one that
+        // came by sync while the dialog was open: its sound, Re-nag and
+        // Escalation (obf-1257).
+        if routines.by_id(&id)?.is_some_and(|r| !r.ring_newer) {
+            routines.set_renag(&id, self.renag.map(Duration::minutes))?;
+            routines.set_escalation(&id, self.escalation)?;
             routines.set_sound(&id, self.sound)?;
         }
         routines.set_heads_ups(&id, &self.kept_heads_ups())?;
@@ -1158,13 +1168,18 @@ impl RoutineEditor {
         design::group_gap(ui);
         let ring = ui.vertical(|ui| self.ring_editor(ui, t, open));
         spotlight::anchor(ui, "routine-ring", ring.response.rect);
-        ui.add_enabled_ui(open, |ui| {
-            design::group_gap(ui);
-            let renag = ui.vertical(|ui| self.renag_editor(ui, t));
-            spotlight::anchor(ui, "routine-renag", renag.response.rect);
-            design::group_gap(ui);
-            ui.vertical(|ui| self.escalation_editor(ui, t));
-        });
+        // The Ring's Re-nag and Escalation, in Advanced only (obf-1257).
+        if self.person_advanced {
+            ui.indent("ring parts", |ui| {
+                ui.add_enabled_ui(open, |ui| {
+                    ui.add_space(8.0);
+                    let renag = ui.vertical(|ui| self.renag_editor(ui, t));
+                    spotlight::anchor(ui, "routine-renag", renag.response.rect);
+                    ui.add_space(8.0);
+                    ui.vertical(|ui| self.escalation_editor(ui, t));
+                });
+            });
+        }
         changed
     }
 
@@ -1697,6 +1712,10 @@ impl RoutineEditor {
         ui.label(RichText::new(t.renag_heading()).strong());
         ui.label(RichText::new(t.renag_summary(own.unwrap_or(device))).color(text));
         ui.label(RichText::new(t.renag_explain()).small().color(weak));
+        // A Ring a newer version saved takes no change; its sound says so.
+        if self.ring_newer {
+            return;
+        }
         // A value set elsewhere stays pickable.
         let mut choices: BTreeSet<i64> = RENAG_CHOICES.into_iter().collect();
         choices.extend(own);
@@ -1723,6 +1742,9 @@ impl RoutineEditor {
         };
         ui.label(RichText::new(summary).color(text));
         ui.label(RichText::new(t.escalation_explain()).small().color(weak));
+        if self.ring_newer {
+            return;
+        }
         let mut on = self.escalation.is_some();
         if theme::checkbox(
             ui,

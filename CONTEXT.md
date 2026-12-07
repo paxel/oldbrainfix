@@ -196,7 +196,7 @@ A daily window in which Nudges and the Changes Nudge wait, and in which Routines
 The Areas and Topics offered on first start; the user picks which ones to keep.
 
 **Simple and Advanced**:
-One switch of the person, the same on all of their own Devices, asked with the Starter Set on first start, Simple picked, and changed in Settings (#197). Simple offers making Notes, Checklists, Shopping Lists, Reminders and Routines; Advanced adds Tallies, Sessions, Frogs, Topics, the format bar and roles in Shared Areas. What exists stays visible and usable in Simple; only making new ones is hidden. Never chosen counts as Advanced. German: Einfach und Erweitert.
+One switch of the person, the same on all of their own Devices, asked with the Starter Set on first start, Simple picked, and changed in Settings (#197). Simple offers making Notes, Checklists, Shopping Lists, Reminders and Routines; Advanced adds Tallies, Sessions, Frogs, Topics, the format bar and roles in Shared Areas. What exists stays visible and usable in Simple; only making new ones is hidden, and a Ring's Re-nag and Escalation are set in Advanced only, though they ring in Simple too (obf-1257). Never chosen counts as Advanced. German: Einfach und Erweitert.
 _Avoid_: mode, level, beginner, expert
 
 **Help Note**:
@@ -253,7 +253,7 @@ _Avoid_: reminder (that is a Routine that happens once), pre-alarm, Nudge
 An opt-in step where an Occurrence ignored for several Re-nags turns into a full-screen alarm with sound. The full-screen alarm is phone-only; on the desktop Escalation makes the notification urgent, with the system's alarm sound.
 
 **Ring**:
-How a Routine or Reminder rings: the sound its Occurrences ring with on every Device in place of each Device's own, one of six that ship with Old Brain Fix, from gentle to urgent; none leaves each Device its own. A Device with alerts off or in its Quiet Hours still stays silent, and an escalated Occurrence rings with the system's alarm sound. It is part of the Routine, the same on every Device, and set in the Ring section of its editor (obf-1256, ADR 0086). German: Klingeln.
+How a Routine or Reminder rings: the sound its Occurrences ring with on every Device in place of each Device's own, one of six that ship with Old Brain Fix, from gentle to urgent, none leaving each Device its own; its own Re-nag interval in place of the Device's; and its Escalation (obf-1257). A Device with alerts off or in its Quiet Hours still stays silent, and an escalated Occurrence rings with the system's alarm sound. It is part of the Routine, the same on every Device, and set in the Ring section of its editor, Re-nag and Escalation in Advanced only (obf-1256, ADR 0086). German: Klingeln.
 _Avoid_: alarm, ringtone
 
 **Missed**:

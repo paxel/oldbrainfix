@@ -735,6 +735,8 @@ void main() {
       ]) {
         final id = routines.create('pills', daily([at(8)])).id;
         routines.setSound(id, 'bell');
+        routines.setRenag(id, const Duration(minutes: 15));
+        routines.setEscalation(id, 3);
         store.append(id, field, value);
         final routine = routines.byId(id);
         expect(routine, isNotNull);
@@ -748,9 +750,23 @@ void main() {
         // writes nothing either.
         routines.setSound(id, null);
         expect(store.history(id), hasLength(before));
+        // Its Re-nag and Escalation ring as read, and change no more
+        // than its sound (obf-1257); the same again writes nothing.
+        expect(routine?.renag, const Duration(minutes: 15));
+        expect(routine?.escalation, 3);
+        expect(
+          () => routines.setRenag(id, const Duration(minutes: 5)),
+          throwsStateError,
+        );
+        expect(() => routines.setRenag(id, null), throwsStateError);
+        expect(() => routines.setEscalation(id, 2), throwsStateError);
+        expect(() => routines.setEscalation(id, null), throwsStateError);
+        routines.setRenag(id, const Duration(minutes: 15));
+        routines.setEscalation(id, 3);
+        expect(store.history(id), hasLength(before));
         // The rest of the Routine changes as ever.
-        routines.setEscalation(id, 2);
-        expect(routines.byId(id)?.escalation, 2);
+        routines.reschedule(id, daily([at(9)]));
+        expect(store.history(id), hasLength(greaterThan(before)));
       }
     });
   });

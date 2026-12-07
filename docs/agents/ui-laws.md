@@ -241,7 +241,9 @@ There are three kinds, and an action takes the first that fits.
   (#272), Frog and Session in every spawn menu, New Session, Tally and
   Session in the kind badge, "Make it a Tally", the format bar, and
   roles when sharing and in People.
-  What exists shows and works as in Advanced. Never chosen is Advanced.
+  What exists shows and works as in Advanced, but for one setting: a
+  Ring's Re-nag and Escalation are set in Advanced only, and still ring
+  in Simple (obf-1257). Never chosen is Advanced.
 
 ### Clicks and taps
 
@@ -1026,10 +1028,15 @@ There are three kinds, and an action takes the first that fits.
   Simple and Advanced: "This Device's sound" first, then the sounds that
   ship with the app from gentle to urgent (Chime, Bell, Marimba, Pulse,
   Rising beeps, Urgent) as a choice, and "Listen" plays the one chosen
-  where the platform can. Folded on the phone, open on the desktop, as
-  Re-nag is. A Ring saved by a newer version says so in place of the
-  choice and cannot be changed; a Member who may not change the Routine
-  sees it, not edited. Saved with the editor's Save.
+  where the platform can. In Advanced (obf-1257) its Re-nag and
+  Escalation follow under Listen, each with its heading, summary and
+  choices as their sections had them; there are no Re-nag or Escalation
+  sections of their own any more. Folded on the phone, open on the
+  desktop, Re-nag and Escalation indented under the sound there. A Ring
+  saved by a newer version says so in place of the sound's choice, shows
+  Re-nag and Escalation without their choices and cannot be changed; a
+  Member who may not change the Routine sees it, not edited. Saved with
+  the editor's Save.
 - **A new Reminder offers its chips** (#271): on the phone and the
   desktop, a new Reminder, or a new Routine set to Once in Simple, shows
   a wrapping row of chips under the When line: In 1 h, Tonight (until

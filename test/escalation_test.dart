@@ -59,8 +59,9 @@ void main() {
   }
 
   group('Escalation in the Routine editor', () {
+    /// Opens the Ring, which holds Escalation (obf-1257).
     Future<void> openSection(WidgetTester tester) async {
-      final section = find.text('Escalation');
+      final section = find.byKey(const ValueKey('ring'));
       await tester.scrollUntilVisible(
         section,
         200,
@@ -130,35 +131,6 @@ void main() {
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
-    });
-
-    testWidgets('stands 16 under the Re-nag panel, as the editor\'s panels '
-        'stand apart (obf-1130)', (tester) async {
-      routines.create('pills', daily([at(20)]));
-      await start(tester);
-      await editSchedule(tester, find.text('pills').first);
-      await openSection(tester);
-      Rect panel(String key) => tester.getRect(
-        find
-            .ancestor(
-              of: find.byKey(ValueKey(key)),
-              matching: find.byType(Embossed),
-            )
-            .first,
-      );
-      expect(panel('escalation').top - panel('renag').bottom, 16);
-      // The gap the panel above it keeps.
-      final headsUps = tester.getRect(
-        find
-            .descendant(
-              of: find.byKey(const ValueKey('headsUps')),
-              matching: find.byType(Embossed),
-            )
-            .first,
-      );
-      // The Ring between them (obf-1256).
-      expect(panel('ring').top - headsUps.bottom, 16);
-      expect(panel('renag').top - panel('ring').bottom, 16);
     });
 
     testWidgets('a count outside the choices stays chosen', (tester) async {

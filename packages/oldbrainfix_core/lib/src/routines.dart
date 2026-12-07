@@ -55,12 +55,13 @@ abstract final class RoutineKeys {
   /// The word after the moment in a [skip] value written by Tomorrow.
   static const tomorrowMark = 'tomorrow';
 
-  /// The Routine's own Re-nag interval in minutes; absent for this
-  /// Device's default.
+  /// The Routine's own Re-nag interval in minutes, part of its Ring
+  /// (obf-1257); absent for this Device's default.
   static const renag = 'renag';
 
   /// After how many ignored Re-nags the Routine's Occurrences escalate
-  /// to a full-screen alarm; absent when Escalation is off.
+  /// to a full-screen alarm, part of its Ring (obf-1257); absent when
+  /// Escalation is off.
   static const escalation = 'escalation';
 
   /// The shipped sound the Routine rings with on every Device, by its
@@ -69,8 +70,9 @@ abstract final class RoutineKeys {
   static const sound = 'sound';
 
   /// The version of the Ring's structure: which Ring fields the Routine
-  /// holds and what they mean (ADR 0034). Version 1 holds [sound]; it is
-  /// the default and never written, so it is absent.
+  /// holds and what they mean (ADR 0034). Version 1 holds [sound],
+  /// [renag] and [escalation] (obf-1257); it is the default and never
+  /// written, so it is absent.
   static const ringVersion = 'ringVersion';
 
   /// When the Routine was moved to the trash; absent while it is not
@@ -218,7 +220,8 @@ class Routine {
   /// Whether its Ring is of a structure this version does not know (ADR
   /// 0034): a [RoutineKeys.ringVersion] other than absent or `1`, or a
   /// [RoutineKeys.sound] that is none of [shippedSounds]. It rings with
-  /// the Device's own sound here, and nothing here changes it.
+  /// the Device's own sound here, its own Re-nag and Escalation as read,
+  /// and nothing here changes any of the three (obf-1257).
   final bool ringNewer;
 
   /// When the schedule was last written or the Routine last left the
@@ -484,22 +487,28 @@ class Routines {
     store.batch(() => _writeSchedule(id, schedule));
   }
 
-  /// Gives the Routine [id] its own Re-nag interval, or back the
-  /// Device's default with null.
+  /// Gives the Routine [id] its own Re-nag interval, part of its Ring,
+  /// or back the Device's default with null. The same again writes
+  /// nothing; any other is refused while its Ring is of a later version
+  /// ([Routine.ringNewer], obf-1257).
   void setRenag(String id, Duration? renag) {
     final routine = _require(id);
     if (routine.renag == renag) return;
+    _refuseNewerRing(routine);
     if (renag != null && renag.inMinutes < 1) {
       throw ArgumentError.value(renag, 'renag', 'at least a minute');
     }
     store.append(id, RoutineKeys.renag, renag?.inMinutes.toString());
   }
 
-  /// Turns Escalation on for the Routine [id], after [after] ignored
-  /// Re-nags, or off with null.
+  /// Turns Escalation on for the Routine [id], part of its Ring, after
+  /// [after] ignored Re-nags, or off with null. The same again writes
+  /// nothing; any other is refused while its Ring is of a later version
+  /// ([Routine.ringNewer], obf-1257).
   void setEscalation(String id, int? after) {
     final routine = _require(id);
     if (routine.escalation == after) return;
+    _refuseNewerRing(routine);
     if (after != null && after < 1) {
       throw ArgumentError.value(after, 'after', 'at least one Re-nag');
     }
@@ -514,13 +523,21 @@ class Routines {
   void setSound(String id, String? sound) {
     final routine = _require(id);
     if (routine.sound == sound) return;
-    if (routine.ringNewer) {
-      throw StateError('the Ring of $id is of a structure not known here');
-    }
+    _refuseNewerRing(routine);
     if (sound != null && !shippedSounds.contains(sound)) {
       throw ArgumentError.value(sound, 'sound', 'not a shipped sound');
     }
     store.append(id, RoutineKeys.sound, sound);
+  }
+
+  /// Refuses a change to the Ring of [routine] while it is of a later
+  /// version ([Routine.ringNewer]): nothing here changes it.
+  static void _refuseNewerRing(Routine routine) {
+    if (routine.ringNewer) {
+      throw StateError(
+        'the Ring of ${routine.id} is of a structure not known here',
+      );
+    }
   }
 
   /// The Heads-ups of the Routine [routineId] for this person (obf-1046):
