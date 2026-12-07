@@ -565,6 +565,13 @@ fn a_change_waits_and_a_read_shows_it_as_the_user_sees_it() -> TestResult {
     assert_eq!(read.pointer("/aiKeepsOpen"), Some(&json!(false)));
     assert_eq!(read.pointer("/aiOn"), Some(&json!(false)));
     assert_eq!(read.pointer("/askThinks"), Some(&json!(false)));
+    // The model Ask asks and the models removed from its list
+    // (obf-1249), read only, never the key.
+    assert_eq!(
+        read.pointer("/askModel"),
+        Some(&json!(crate::ask::ANTHROPIC_MODEL))
+    );
+    assert_eq!(read.pointer("/askModelsRemoved"), Some(&json!([])));
     assert_eq!(read.pointer("/allDayFrom"), Some(&json!("15:00")));
     assert_eq!(read.pointer("/agendaHidesChecked"), Some(&json!(true)));
     assert_eq!(read.pointer("/fatFingers"), Some(&json!(true)));
@@ -593,6 +600,12 @@ fn a_change_waits_and_a_read_shows_it_as_the_user_sees_it() -> TestResult {
     PersonSettings::new(&store).set_advanced(false)?;
     store.set_ai_on(true)?;
     store.set_ask_thinks(true)?;
+    store.set_ask_key("sk-or-never-read")?;
+    store.set_ask_protocol(crate::ask::Protocol::OpenAi)?;
+    let settings = call(&store, &task, "read_settings", &json!({}))?;
+    assert_eq!(json_of(&settings)?.pointer("/askModel"), Some(&Value::Null));
+    store.set_ask_model("qwen3:4b")?;
+    store.remove_ask_model("llama3.2")?;
     DeviceSettings::new(&store).set_tips_on(false)?;
     DeviceSettings::new(&store).set_recording_pause_seconds(Some(5))?;
     let settings = call(&store, &task, "read_settings", &json!({}))?;
@@ -610,6 +623,15 @@ fn a_change_waits_and_a_read_shows_it_as_the_user_sees_it() -> TestResult {
         json_of(&settings)?.pointer("/askThinks"),
         Some(&json!(true))
     );
+    assert_eq!(
+        json_of(&settings)?.pointer("/askModel"),
+        Some(&json!("qwen3:4b"))
+    );
+    assert_eq!(
+        json_of(&settings)?.pointer("/askModelsRemoved"),
+        Some(&json!(["llama3.2"]))
+    );
+    assert!(!format!("{settings:?}").contains("never-read"));
     Ok(())
 }
 

@@ -313,6 +313,164 @@
     "https://": false,
     "": false
   },
+  "models": {
+    "requests": [
+      {
+        "protocol": "anthropic",
+        "url": "https://api.anthropic.com/v1/messages",
+        "key": " sk-ant-test ",
+        "request": {
+          "url": "https://api.anthropic.com/v1/models?limit=1000",
+          "headers": [
+            [
+              "x-api-key",
+              "sk-ant-test"
+            ],
+            [
+              "anthropic-version",
+              "2023-06-01"
+            ]
+          ],
+          "body": ""
+        }
+      },
+      {
+        "protocol": "openai",
+        "url": " https://openrouter.ai/api/v1/ ",
+        "key": "sk-or-test",
+        "request": {
+          "url": "https://openrouter.ai/api/v1/models",
+          "headers": [
+            [
+              "authorization",
+              "Bearer sk-or-test"
+            ]
+          ],
+          "body": ""
+        }
+      },
+      {
+        "protocol": "openai",
+        "url": "http://localhost:11434/v1//",
+        "key": " ",
+        "request": {
+          "url": "http://localhost:11434/v1/models",
+          "headers": [],
+          "body": ""
+        }
+      }
+    ],
+    "replies": [
+      {
+        "status": 200,
+        "body": "{\"data\":[{\"type\":\"model\",\"id\":\"claude-opus-5-5\",\"display_name\":\"Claude Opus 5.5\",\"created_at\":\"2026-11-01T00:00:00Z\"},{\"type\":\"model\",\"id\":\" claude-sonnet-5\\t\",\"display_name\":\"Claude Sonnet 5\",\"created_at\":\"2026-10-01T00:00:00Z\"},{\"type\":\"model\",\"id\":\"claude-opus-5-5\",\"display_name\":\"Claude Opus 5.5\"},{\"type\":\"model\",\"id\":\"\",\"display_name\":\"Nameless\"}],\"has_more\":false,\"first_id\":\"claude-opus-5-5\",\"last_id\":\"claude-sonnet-5\"}",
+        "models": [
+          "claude-opus-5-5",
+          "claude-sonnet-5"
+        ]
+      },
+      {
+        "status": 200,
+        "body": "{\"object\":\"list\",\"data\":[{\"id\":\"qwen3:4b\",\"object\":\"model\",\"created\":1765000000,\"owned_by\":\"library\"},{\"id\":\"\\u00a0llama3.2:latest\\u2003\",\"object\":\"model\"},{\"id\":\"qwen3:4b\",\"object\":\"model\"},{\"id\":\"   \",\"object\":\"model\"},{\"id\":7,\"object\":\"model\"},{\"object\":\"model\"},\"gemma3\"]}",
+        "models": [
+          "qwen3:4b",
+          "llama3.2:latest"
+        ]
+      },
+      {
+        "status": 200,
+        "body": "{\"data\":[]}",
+        "models": []
+      },
+      {
+        "status": 401,
+        "body": "{\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"invalid x-api-key\"}}",
+        "error": "key",
+        "message": "invalid x-api-key"
+      },
+      {
+        "status": 403,
+        "body": "{\"error\":\"forbidden\"}",
+        "error": "key",
+        "message": "forbidden"
+      },
+      {
+        "status": 500,
+        "body": "{\"error\":{\"message\":\"overloaded\",\"type\":\"server_error\"}}",
+        "error": "provider",
+        "message": "overloaded"
+      },
+      {
+        "status": 404,
+        "body": "<html>404 page not found</html>",
+        "error": "provider",
+        "message": "<html>404 page not found</html>"
+      },
+      {
+        "status": 200,
+        "body": "<html>models</html>",
+        "error": "unreadable"
+      },
+      {
+        "status": 200,
+        "body": "{\"models\":[\"qwen3:4b\"]}",
+        "error": "unreadable"
+      },
+      {
+        "status": 200,
+        "body": "[]",
+        "error": "unreadable"
+      }
+    ],
+    "offered": [
+      {
+        "listed": [
+          "claude-opus-5-5",
+          "claude-sonnet-5",
+          "claude-haiku-5"
+        ],
+        "removed": [],
+        "offered": [
+          "claude-opus-5-5",
+          "claude-sonnet-5",
+          "claude-haiku-5"
+        ]
+      },
+      {
+        "listed": [
+          "claude-opus-5-5",
+          "claude-sonnet-5",
+          "claude-haiku-5"
+        ],
+        "removed": [
+          "claude-sonnet-5",
+          "gone-model"
+        ],
+        "offered": [
+          "claude-opus-5-5",
+          "claude-haiku-5"
+        ]
+      },
+      {
+        "listed": [
+          "qwen3:4b",
+          "llama3.2:latest"
+        ],
+        "removed": [
+          "qwen3:4b",
+          "llama3.2:latest"
+        ],
+        "offered": []
+      },
+      {
+        "listed": [],
+        "removed": [
+          "qwen3:4b"
+        ],
+        "offered": []
+      }
+    ]
+  },
   "calls": [
     {
       "name": "read_note",

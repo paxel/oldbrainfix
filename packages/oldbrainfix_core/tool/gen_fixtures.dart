@@ -12326,6 +12326,45 @@ void _askToolsFixture(Directory root) {
         'urls': {
           for (final url in ['https://api.deepseek.com', 'http://localhost:11434/v1', 'http://127.0.0.1:1234/v1', 'http://[::1]:8080/v1', 'http://[fe80::1%25eth0]/v1', 'http://[fd00::5]/v1', 'http://[::ffff:192.168.1.2]/v1', 'http://192.168.1.20:11434/v1', 'http://172.31.0.1/v1', 'http://172.32.0.1/v1', 'http://169.254.1.1/v1', 'http://010.0.0.5/v1', 'http://10.0.0.5/v1', 'http://nas.local:11434/v1', 'HTTP://LOCALHOST/v1', 'http://user:pw@localhost/v1', 'http://api.example.com/v1', 'http://8.8.8.8/v1', 'ftp://localhost/v1', 'localhost:11434', 'https://', '']) url: askUrlAllowed(url),
         },
+        // Listing the provider's models (obf-1249): the requests, the
+        // replies read to the ids or the kind of failure, and what is
+        // offered once the user removed some.
+        'models': {
+          'requests': [
+            for (final provider in [const AskProvider(protocol: AskProtocol.anthropic, url: anthropicUrl, model: '', key: ' sk-ant-test '), const AskProvider(protocol: AskProtocol.openai, url: ' https://openrouter.ai/api/v1/ ', model: 'deepseek-chat', key: 'sk-or-test'), const AskProvider(protocol: AskProtocol.openai, url: 'http://localhost:11434/v1//', model: '', key: ' ')]) () {
+                final request = askModelsRequest(provider);
+                return {
+                  'protocol': provider.protocol.name,
+                  'url': provider.url,
+                  'key': provider.key,
+                  'request': {
+                    'url': request.url,
+                    'headers': [
+                      for (final (name, value) in request.headers) [name, value],
+                    ],
+                    'body': request.body,
+                  },
+                };
+              }(),
+          ],
+          'replies': [
+            for (final (status, body) in [(200, '{"data":[{"type":"model","id":"claude-opus-5-5","display_name":"Claude Opus 5.5","created_at":"2026-11-01T00:00:00Z"},{"type":"model","id":" claude-sonnet-5\\t","display_name":"Claude Sonnet 5","created_at":"2026-10-01T00:00:00Z"},{"type":"model","id":"claude-opus-5-5","display_name":"Claude Opus 5.5"},{"type":"model","id":"","display_name":"Nameless"}],"has_more":false,"first_id":"claude-opus-5-5","last_id":"claude-sonnet-5"}'), (200, '{"object":"list","data":[{"id":"qwen3:4b","object":"model","created":1765000000,"owned_by":"library"},{"id":"\\u00a0llama3.2:latest\\u2003","object":"model"},{"id":"qwen3:4b","object":"model"},{"id":"   ","object":"model"},{"id":7,"object":"model"},{"object":"model"},"gemma3"]}'), (200, '{"data":[]}'), (401, '{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}'), (403, '{"error":"forbidden"}'), (500, '{"error":{"message":"overloaded","type":"server_error"}}'), (404, '<html>404 page not found</html>'), (200, '<html>models</html>'), (200, '{"models":["qwen3:4b"]}'), (200, '[]')]) () {
+                try {
+                  return {'status': status, 'body': body, 'models': askModelsOf(ProviderReply(status, body))};
+                } on AskError catch (e) {
+                  return {'status': status, 'body': body, 'error': e.failure.name, if (e.failure != AskFailure.unreadable) 'message': e.message};
+                }
+              }(),
+          ],
+          'offered': [
+            for (final (listed, removed) in [
+              (['claude-opus-5-5', 'claude-sonnet-5', 'claude-haiku-5'], <String>[]),
+              (['claude-opus-5-5', 'claude-sonnet-5', 'claude-haiku-5'], ['claude-sonnet-5', 'gone-model']),
+              (['qwen3:4b', 'llama3.2:latest'], ['qwen3:4b', 'llama3.2:latest']),
+              (<String>[], ['qwen3:4b']),
+            ]) {'listed': listed, 'removed': removed, 'offered': offeredAskModels(listed, removed)},
+          ],
+        },
         'calls': [
           for (final (name, args) in calls) () {
               final output = store.askTool(name, args, _europe);
@@ -18410,7 +18449,12 @@ Future<void> main(List<String> args) async {
     'sample arguments, its output as text and whether it is an error, '
     'with the system prompt, the tools\' schemas, the words the model is '
     'told, the time as it is told it, answers\' links checked against the '
-    'Notes read, and addresses a provider may be asked at or not '
+    'Notes read, addresses a provider may be asked at or not, and the '
+    'listing of the provider\'s models (obf-1249): its requests to '
+    'Anthropic and to OpenAI-compatible providers with and without a key, '
+    'replies of both shapes with a model twice, without a name and in '
+    'spaces read to the models or to a refused key, an error or an '
+    'unreadable reply, and the models offered once some are removed '
     '(`ask_tools.json`).\n'
     '- `later_formats.json`: what files and values of a later version '
     '(ADR 0034) come to: Sent Items, Backup header lines, the opened keys '

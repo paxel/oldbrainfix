@@ -123,6 +123,11 @@ final Map<String, List<SpotlightItem>> spotlightManifest = {
     // tip for obf-1248: what connects the calendar to the Agenda.
     SpotlightItem('calendar-agenda', (t) => t.spotCalendarAgenda),
   ],
+  // The Ask page.
+  'ask': [
+    // tip for obf-1249: the model picked from the provider's list or typed, kept for later questions.
+    SpotlightItem('ask-model', (t) => t.spotAskModel),
+  ],
 };
 
 /// The tips of what the screens held up to 0.6.1, by screen: a Device

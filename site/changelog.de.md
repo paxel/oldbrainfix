@@ -19,6 +19,7 @@ Die deutschen Änderungsnotizen zu Old Brain Fix, Abschnitt für Abschnitt wie `
 - Eine Notiz kann ein Konto in einer Währung sein, das Buchungen hält und Kontostand und Summen je Kategorie und Monat zeigt. ([obf-1245](https://github.com/paxel/oldbrainfix/issues/562))
 - Deine eigene Liste von Kategorien, beginnend mit Lebensmittel, Miete und mehr, lässt sich umbenennen, und die Kategorie eines Zahlungspartners füllt seine nächsten Buchungen. ([obf-1246](https://github.com/paxel/oldbrainfix/issues/577))
 - Ein Konto importiert Kontoauszüge aus CAMT- oder CSV-Dateien, merkt sich die Spalten einer CSV-Datei und überspringt Buchungen, die schon da sind. ([obf-1247](https://github.com/paxel/oldbrainfix/issues/578))
+- Fragen wählt das Modell für jede Frage aus den Modellen deines Anbieters, und das gewählte Modell bleibt, bis du ein anderes wählst. ([obf-1249](https://github.com/paxel/oldbrainfix/issues/563))
 
 ### Geändert
 

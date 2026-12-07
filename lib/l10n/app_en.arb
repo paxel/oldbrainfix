@@ -4953,5 +4953,11 @@
   "statementUnreadable": "The file could not be read.",
   "@statementUnreadable": {"description": "Announced at the top when the picked statement file could not be read on this Device (obf-1247)."},
   "spotEditorImportStatement": "Import your bank's CAMT or CSV statement; transactions already there are skipped.",
-  "@spotEditorImportStatement": {"description": "A Spotlight (obf-1043) on Import statement on an Account's page (obf-1247). At most 15 words."}
+  "@spotEditorImportStatement": {"description": "A Spotlight (obf-1043) on Import statement on an Account's page (obf-1247). At most 15 words."},
+  "phoneAskModelsNone": "No list from the provider. Type the model's name.",
+  "@phoneAskModelsNone": {"description": "Weak line in the Ask page's model box while the provider listed no models (obf-1249): not allowed yet, no reply, or none listed."},
+  "phoneAskModelRemove": "Remove {model} from the list",
+  "@phoneAskModelRemove": {"description": "Tooltip and screen-reader label of the x beside a model in the Ask page's model box (obf-1249); it takes the model off the list on this phone only.", "placeholders": {"model": {"type": "String", "example": "qwen3:4b"}}},
+  "spotAskModel": "Pick the model from the provider's list or type its name; it stays picked.",
+  "@spotAskModel": {"description": "A Spotlight (obf-1043) on the model box above the Ask page's question field (obf-1249). At most 15 words."}
 }

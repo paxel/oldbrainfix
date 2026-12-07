@@ -47,12 +47,19 @@ pub const OPENAI_THINKS_KEY: &str = "ask:openai:think";
 /// `true` while on; absent, the default, is off, also where a provider
 /// was set up before the switch came.
 pub const ON_KEY: &str = "ask:on";
+/// The local settings of the models the user removed from the list the
+/// provider offers, per protocol (obf-1249): a JSON array of their
+/// names; absent for none.
+pub const ANTHROPIC_REMOVED_KEY: &str = "ask:anthropic:removed";
+pub const OPENAI_REMOVED_KEY: &str = "ask:openai:removed";
 
 /// Where Anthropic's Messages API is, its version, and the model asked
 /// while the user names none.
 pub const ANTHROPIC_URL: &str = "https://api.anthropic.com/v1/messages";
 pub const ANTHROPIC_VERSION: &str = "2023-06-01";
 pub const ANTHROPIC_MODEL: &str = "claude-opus-5-5";
+/// Where Anthropic lists its models (obf-1249), all on one page.
+pub const ANTHROPIC_MODELS_URL: &str = "https://api.anthropic.com/v1/models?limit=1000";
 /// The base URL of an OpenAI-compatible provider while the user names
 /// none: Ollama on this computer.
 pub const OPENAI_URL: &str = "http://localhost:11434/v1";
@@ -223,6 +230,13 @@ impl Provider {
         if self.model.trim().is_empty() {
             return Some(Unready::NoModel);
         }
+        self.unlisted()
+    }
+
+    /// What keeps the provider's models from being listed, if anything
+    /// (obf-1249): Anthropic without a key, or a base URL it may not ask.
+    /// A model need not be named: listing is how one is picked.
+    pub fn unlisted(&self) -> Option<Unready> {
         match self.protocol {
             Protocol::Anthropic if self.key.trim().is_empty() => Some(Unready::NoKey),
             Protocol::Anthropic => None,
@@ -351,13 +365,85 @@ impl Store {
         self.set_local_setting(PROTOCOL_KEY, protocol.name())
     }
 
-    /// Keeps the model of the protocol chosen; empty for its default.
+    /// Keeps the model of the protocol chosen; empty for its default. It
+    /// is asked for every later question until another is picked, and a
+    /// model removed from the list comes back once picked or typed
+    /// (obf-1249).
     pub fn set_ask_model(&self, model: &str) -> Result<()> {
         let key = match self.ask_provider()?.protocol {
             Protocol::Anthropic => ANTHROPIC_MODEL_KEY,
             Protocol::OpenAi => OPENAI_MODEL_KEY,
         };
-        self.keep_or_remove(key, model)
+        self.keep_or_remove(key, model)?;
+        let removed = self.ask_models_removed()?;
+        if removed.iter().any(|m| m == model.trim()) {
+            let kept: Vec<String> = removed.into_iter().filter(|m| m != model.trim()).collect();
+            self.keep_removed(&kept)?;
+        }
+        Ok(())
+    }
+
+    /// The models of the protocol chosen the user removed from the list
+    /// the provider offers (obf-1249), in the order removed; none for a
+    /// setting that cannot be read.
+    pub fn ask_models_removed(&self) -> Result<Vec<String>> {
+        let kept = self.local_setting(self.removed_key()?)?;
+        let names: Vec<Value> = kept
+            .and_then(|k| serde_json::from_str(&k).ok())
+            .unwrap_or_default();
+        let mut out: Vec<String> = Vec::new();
+        for name in names.iter().filter_map(Value::as_str).map(str::trim) {
+            if !name.is_empty() && !out.iter().any(|m| m == name) {
+                out.push(name.to_string());
+            }
+        }
+        Ok(out)
+    }
+
+    /// Removes `model` from the list the provider offers, the x beside
+    /// it (obf-1249); the model asked stays as it is.
+    pub fn remove_ask_model(&self, model: &str) -> Result<()> {
+        let model = model.trim();
+        let mut removed = self.ask_models_removed()?;
+        if model.is_empty() || removed.iter().any(|m| m == model) {
+            return Ok(());
+        }
+        removed.push(model.to_string());
+        self.keep_removed(&removed)
+    }
+
+    /// The models the provider offers (obf-1249), unfiltered, in its
+    /// order ([`list_models`]); nothing is sent while the AI is off, the
+    /// base URL may not be asked or Anthropic has no key. It sends the
+    /// key and no Note.
+    pub fn ask_models(
+        &self,
+        transport: &dyn Transport,
+    ) -> Result<std::result::Result<Vec<String>, ModelsError>> {
+        if !self.ai_on()? {
+            return Ok(Err(ModelsError::Unready(Unready::AiOff)));
+        }
+        let provider = self.ask_provider()?;
+        if let Some(unready) = provider.unlisted() {
+            return Ok(Err(ModelsError::Unready(unready)));
+        }
+        Ok(list_models(&provider, transport).map_err(ModelsError::Failed))
+    }
+
+    fn removed_key(&self) -> Result<&'static str> {
+        Ok(match self.ask_provider()?.protocol {
+            Protocol::Anthropic => ANTHROPIC_REMOVED_KEY,
+            Protocol::OpenAi => OPENAI_REMOVED_KEY,
+        })
+    }
+
+    fn keep_removed(&self, removed: &[String]) -> Result<()> {
+        let key = self.removed_key()?;
+        if removed.is_empty() {
+            self.remove_local_setting(key)
+        } else {
+            self.set_local_setting(key, &json!(removed).to_string())
+        }
     }
 
     /// Keeps the API key of the protocol chosen; empty for none.
@@ -410,7 +496,8 @@ impl Store {
     }
 }
 
-/// One HTTP request to the provider: a POST of a JSON body.
+/// One HTTP request to the provider: a POST of a JSON body, or a GET of
+/// its models with an empty body ([`models_request`], obf-1249).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Request {
     pub url: String,
@@ -425,10 +512,22 @@ pub struct Reply {
     pub body: String,
 }
 
-/// What posts a [`Request`]; an error when no reply came, saying why.
+/// What posts a [`Request`], or gets one; an error when no reply came,
+/// saying why.
 pub trait Transport: Send + Sync {
     fn post(&self, request: &Request) -> std::result::Result<Reply, String>;
+
+    /// Gets `request`, its body left out: the provider's models
+    /// (obf-1249). One that lists nothing says so.
+    fn get(&self, request: &Request) -> std::result::Result<Reply, String> {
+        let _ = request;
+        Err("this transport cannot list models".into())
+    }
 }
+
+/// How long listing the models may take at most (obf-1249): a short list,
+/// which the user waits for.
+const LISTING_TIMEOUT: Duration = Duration::from_secs(20);
 
 /// The network: HTTPS, or HTTP on this computer and the home network
 /// ([`url_allowed`]), following no redirect, so that the key goes to
@@ -474,6 +573,117 @@ impl Transport for Web {
             .map_err(|e| e.to_string())?;
         Ok(Reply { status, body })
     }
+
+    fn get(&self, request: &Request) -> std::result::Result<Reply, String> {
+        let mut get = self
+            .agent
+            .get(&request.url)
+            .config()
+            .timeout_global(Some(LISTING_TIMEOUT))
+            .build();
+        for (name, value) in &request.headers {
+            get = get.header(name.as_str(), value.as_str());
+        }
+        let response = get.call().map_err(|e| e.to_string())?;
+        let status = response.status().as_u16();
+        let body = response
+            .into_body()
+            .read_to_string()
+            .map_err(|e| e.to_string())?;
+        Ok(Reply { status, body })
+    }
+}
+
+/// The request listing the models `provider` offers (obf-1249): Anthropic's
+/// `/v1/models`, or `<base URL>/models` of an OpenAI-compatible one, the
+/// key as the questions send it, never a Note.
+pub fn models_request(provider: &Provider) -> Request {
+    let key = provider.key.trim();
+    match provider.protocol {
+        Protocol::Anthropic => Request {
+            url: ANTHROPIC_MODELS_URL.into(),
+            headers: vec![
+                ("x-api-key".into(), key.into()),
+                ("anthropic-version".into(), ANTHROPIC_VERSION.into()),
+            ],
+            body: String::new(),
+        },
+        Protocol::OpenAi => {
+            let mut headers = Vec::new();
+            if !key.is_empty() {
+                headers.push(("authorization".into(), format!("Bearer {key}")));
+            }
+            Request {
+                url: format!("{}/models", provider.url.trim().trim_end_matches('/')),
+                headers,
+                body: String::new(),
+            }
+        }
+    }
+}
+
+/// The models a reply to [`models_request`] lists (obf-1249): the `id` of
+/// each under `data`, as both protocols give them, trimmed, each once, in
+/// the provider's order. An error reply fails as a question's would.
+pub fn models_of(reply: &Reply) -> std::result::Result<Vec<String>, AskError> {
+    if !(200..300).contains(&reply.status) {
+        let message = error_message(&reply.body);
+        return Err(match reply.status {
+            401 | 403 => AskError::Key(message),
+            status => AskError::Provider(status, message),
+        });
+    }
+    let body: Value =
+        serde_json::from_str(&reply.body).map_err(|e| AskError::Unreadable(e.to_string()))?;
+    let data = body
+        .get("data")
+        .and_then(Value::as_array)
+        .ok_or_else(|| AskError::Unreadable("no data".into()))?;
+    let mut out: Vec<String> = Vec::new();
+    for id in data
+        .iter()
+        .filter_map(|m| m.get("id").and_then(Value::as_str))
+        .map(str::trim)
+    {
+        if !id.is_empty() && !out.iter().any(|m| m == id) {
+            out.push(id.to_string());
+        }
+    }
+    Ok(out)
+}
+
+/// The models offered to pick from (obf-1249): those `listed` that the
+/// user did not remove, in the provider's order.
+pub fn offered_models(listed: &[String], removed: &[String]) -> Vec<String> {
+    listed
+        .iter()
+        .filter(|m| !removed.contains(m))
+        .cloned()
+        .collect()
+}
+
+/// The models `provider` offers, asked through `transport` (obf-1249):
+/// [`models_request`] and [`models_of`], no reply a network failure. It
+/// asks whatever it is given; [`Store::ask_models`] asks only a provider
+/// that may be asked.
+pub fn list_models(
+    provider: &Provider,
+    transport: &dyn Transport,
+) -> std::result::Result<Vec<String>, AskError> {
+    let reply = transport
+        .get(&models_request(provider))
+        .map_err(AskError::Network)?;
+    models_of(&reply)
+}
+
+/// Why the provider's models were not listed (obf-1249).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ModelsError {
+    /// Nothing was sent: the AI is off, the base URL may not be asked or
+    /// Anthropic has no key.
+    Unready(Unready),
+    /// The provider was asked and gave no list.
+    Failed(AskError),
 }
 
 /// A tool the model calls: the provider's id of the call, the tool's

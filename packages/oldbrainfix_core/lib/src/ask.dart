@@ -34,6 +34,9 @@ const anthropicUrl = 'https://api.anthropic.com/v1/messages';
 const anthropicVersion = '2023-06-01';
 const anthropicModel = 'claude-opus-5-5';
 
+/// Where Anthropic lists its models (obf-1249), all on one page.
+const anthropicModelsUrl = 'https://api.anthropic.com/v1/models?limit=1000';
+
 /// The base URL of an OpenAI-compatible provider while the user names
 /// none: Ollama on this Device's own address.
 const openAiUrl = 'http://localhost:11434/v1';
@@ -215,13 +218,18 @@ class AskProvider {
   /// What keeps the provider from being asked, if anything.
   AskUnready? get unready {
     if (_trim(model).isEmpty) return AskUnready.noModel;
-    return switch (protocol) {
-      AskProtocol.anthropic when _trim(key).isEmpty => AskUnready.noKey,
-      AskProtocol.anthropic => null,
-      AskProtocol.openai when !askUrlAllowed(url) => AskUnready.badUrl,
-      AskProtocol.openai => null,
-    };
+    return unlisted;
   }
+
+  /// What keeps the provider's models from being listed, if anything
+  /// (obf-1249): Anthropic without a key, or a base URL it may not ask.
+  /// A model need not be named: listing is how one is picked.
+  AskUnready? get unlisted => switch (protocol) {
+    AskProtocol.anthropic when _trim(key).isEmpty => AskUnready.noKey,
+    AskProtocol.anthropic => null,
+    AskProtocol.openai when !askUrlAllowed(url) => AskUnready.badUrl,
+    AskProtocol.openai => null,
+  };
 
   /// Whom the questions go to, as Ask names it: Anthropic, or the host
   /// of the base URL with its port.
@@ -396,7 +404,8 @@ bool askUrlAllowed(String url) {
   return loopback || (first & 0xfe00) == 0xfc00 || (first & 0xffc0) == 0xfe80;
 }
 
-/// One HTTP request to the provider: a POST of a JSON body.
+/// One HTTP request to the provider: a POST of a JSON body, or a GET of
+/// its models with an empty body ([askModelsRequest], obf-1249).
 class ProviderRequest {
   final String url;
   final List<(String, String)> headers;
@@ -425,10 +434,14 @@ class ProviderReply {
   const ProviderReply(this.status, this.body);
 }
 
-/// What posts a [ProviderRequest]. Throws an [Exception] when no reply
-/// came, its text saying why.
+/// What posts a [ProviderRequest], or gets one. Throws an [Exception]
+/// when no reply came, its text saying why.
 abstract interface class AskTransport {
   Future<ProviderReply> post(ProviderRequest request);
+
+  /// Gets [request], its body left out: the provider's models
+  /// (obf-1249).
+  Future<ProviderReply> get(ProviderRequest request);
 }
 
 /// The network: HTTPS, or HTTP on this Device and the home network
@@ -440,16 +453,32 @@ class WebTransport implements AskTransport {
   final Duration connect;
   final Duration whole;
 
+  /// How long listing the models may take at most (obf-1249): a short
+  /// list, which the user waits for.
+  final Duration listing;
+
   const WebTransport({
     this.connect = const Duration(seconds: 30),
     this.whole = const Duration(seconds: 600),
+    this.listing = const Duration(seconds: 20),
   });
 
   @override
-  Future<ProviderReply> post(ProviderRequest request) async {
+  Future<ProviderReply> post(ProviderRequest request) =>
+      _send('POST', request, whole);
+
+  @override
+  Future<ProviderReply> get(ProviderRequest request) =>
+      _send('GET', request, listing);
+
+  Future<ProviderReply> _send(
+    String method,
+    ProviderRequest request,
+    Duration limit,
+  ) async {
     final client = HttpClient()..connectionTimeout = connect;
     try {
-      return await _exchange(client, request).timeout(whole);
+      return await _exchange(client, method, request).timeout(limit);
     } finally {
       client.close(force: true);
     }
@@ -457,22 +486,115 @@ class WebTransport implements AskTransport {
 
   static Future<ProviderReply> _exchange(
     HttpClient client,
+    String method,
     ProviderRequest request,
   ) async {
-    final sent = await client.postUrl(Uri.parse(request.url));
+    final sent = await client.openUrl(method, Uri.parse(request.url));
     sent.followRedirects = false;
     for (final (name, value) in request.headers) {
       sent.headers.set(name, value);
     }
-    final body = utf8.encode(request.body);
-    sent.contentLength = body.length;
-    sent.add(body);
+    if (method == 'POST') {
+      final body = utf8.encode(request.body);
+      sent.contentLength = body.length;
+      sent.add(body);
+    }
     final response = await sent.close();
     return ProviderReply(
       response.statusCode,
       await utf8.decodeStream(response),
     );
   }
+}
+
+/// The request listing the models [provider] offers (obf-1249):
+/// Anthropic's `/v1/models`, or `<base URL>/models` of an
+/// OpenAI-compatible one, the key as the questions send it, never a
+/// Note. The desktop core's `models_request`.
+ProviderRequest askModelsRequest(AskProvider provider) {
+  final key = _trim(provider.key);
+  switch (provider.protocol) {
+    case AskProtocol.anthropic:
+      return ProviderRequest(
+        url: anthropicModelsUrl,
+        headers: [('x-api-key', key), ('anthropic-version', anthropicVersion)],
+        body: '',
+      );
+    case AskProtocol.openai:
+      var base = _trim(provider.url);
+      while (base.endsWith('/')) {
+        base = base.substring(0, base.length - 1);
+      }
+      return ProviderRequest(
+        url: '$base/models',
+        headers: [if (key.isNotEmpty) ('authorization', 'Bearer $key')],
+        body: '',
+      );
+  }
+}
+
+/// The models a reply to [askModelsRequest] lists (obf-1249): the `id`
+/// of each under `data`, as both protocols give them, trimmed, each once,
+/// in the provider's order. Throws an [AskError] for an error reply, as a
+/// question's would fail. The desktop core's `models_of`.
+List<String> askModelsOf(ProviderReply reply) {
+  if (reply.status < 200 || reply.status >= 300) {
+    final message = askErrorMessage(reply.body);
+    throw switch (reply.status) {
+      401 || 403 => AskError(AskFailure.key, message: message),
+      final status => AskError(
+        AskFailure.provider,
+        message: message,
+        status: status,
+      ),
+    };
+  }
+  final Object? body;
+  try {
+    body = jsonDecode(reply.body);
+  } on FormatException catch (e) {
+    throw AskError(AskFailure.unreadable, message: e.message);
+  }
+  final data = body is Map ? body['data'] : null;
+  if (data is! List) {
+    throw const AskError(AskFailure.unreadable, message: 'no data');
+  }
+  final out = <String>[];
+  for (final model in data) {
+    if (model is! Map) continue;
+    final id = model['id'];
+    if (id is! String) continue;
+    final name = _trim(id);
+    if (name.isNotEmpty && !out.contains(name)) out.add(name);
+  }
+  return out;
+}
+
+/// The models offered to pick from (obf-1249): those [listed] that the
+/// user did not remove, in the provider's order. The desktop core's
+/// `offered_models`.
+List<String> offeredAskModels(List<String> listed, List<String> removed) => [
+  for (final model in listed)
+    if (!removed.contains(model)) model,
+];
+
+/// The models [provider] offers, asked through [transport] (obf-1249):
+/// [askModelsRequest] and [askModelsOf]. It asks whatever it is given:
+/// the caller asks only a provider the user allowed, with the AI on, an
+/// address it may ask and Anthropic's key ([AskProvider.unlisted]).
+/// Throws an [AskError], [AskFailure.network] when no reply came. The
+/// desktop core's `list_models`.
+Future<List<String>> listAskModels(
+  AskProvider provider,
+  AskTransport transport,
+) async {
+  final ProviderReply reply;
+  try {
+    reply = await transport.get(askModelsRequest(provider));
+  } on Exception catch (e) {
+    throw AskError(AskFailure.network, message: '$e');
+  }
+  return askModelsOf(reply);
 }
 
 /// A tool the model calls: the provider's id of the call, the tool's

@@ -58,6 +58,10 @@ impl Transport for Fake {
         self.sent.lock().push(request.clone());
         self.replies.lock().pop().ok_or_else(|| "no reply".into())
     }
+
+    fn get(&self, request: &Request) -> std::result::Result<Reply, String> {
+        self.post(request)
+    }
 }
 
 fn anthropic() -> Provider {
@@ -463,10 +467,13 @@ fn the_provider_is_a_local_setting_that_goes_nowhere() -> TestResult {
     // Each protocol keeps its own.
     store.set_ask_protocol(Protocol::Anthropic)?;
     assert_eq!(store.ask_provider()?.key, "sk-ant-secret-1");
+    // The models removed from the list (obf-1249) too.
+    store.remove_ask_model("removed-model")?;
     Notes::new(&store).capture("A Note", None, None)?;
     for entry in store.all_entries()? {
         let row = format!("{} {} {:?}", entry.entity, entry.field, entry.value);
         assert!(!row.contains("secret") && !row.contains("ask:"), "{row}");
+        assert!(!row.contains("removed-model"), "{row}");
     }
     let settings = store.ai_tool("t", "read_settings", &json!({}), &utc)?;
     assert!(!format!("{settings:?}").contains("secret"));
@@ -1297,5 +1304,218 @@ fn thinking_a_model_wrote_into_its_reply_is_left_out() -> TestResult {
     // The thinking does not go back to the model either.
     let second = fake.bodies()[1]["messages"].to_string();
     assert!(!second.contains("Okay, the user") && !second.contains("</think>"));
+    Ok(())
+}
+
+#[test]
+fn the_models_are_listed_only_from_a_provider_that_may_be_asked() -> TestResult {
+    let store = store();
+    let listed = json!({"object": "list", "data": [{"id": "qwen3:4b", "object": "model"}]});
+    let fake = Fake::new(vec![listed.clone(), listed]);
+    // The AI off: nothing is sent, the key not either.
+    store.set_ask_key("sk-ant-secret")?;
+    assert_eq!(
+        store.ask_models(&fake)?,
+        Err(ModelsError::Unready(Unready::AiOff))
+    );
+    store.set_ai_on(true)?;
+    // Anthropic without a key.
+    store.set_ask_key("")?;
+    assert_eq!(
+        store.ask_models(&fake)?,
+        Err(ModelsError::Unready(Unready::NoKey))
+    );
+    // An address it may not ask, though no model is named either.
+    store.set_ask_protocol(Protocol::OpenAi)?;
+    store.set_ask_url("http://api.example.com/v1")?;
+    store.set_ask_key("sk-or-secret")?;
+    assert_eq!(store.ask_provider()?.unready(), Some(Unready::NoModel));
+    assert_eq!(
+        store.ask_models(&fake)?,
+        Err(ModelsError::Unready(Unready::BadUrl))
+    );
+    assert!(fake.sent.lock().is_empty());
+    // No model named: listing is how one is picked.
+    store.set_ask_url("http://localhost:11434/v1/")?;
+    assert_eq!(store.ask_models(&fake)?, Ok(vec!["qwen3:4b".to_string()]));
+    let sent = fake.sent.lock().clone();
+    assert_eq!(
+        sent,
+        [Request {
+            url: "http://localhost:11434/v1/models".into(),
+            headers: vec![("authorization".into(), "Bearer sk-or-secret".into())],
+            body: String::new(),
+        }]
+    );
+    // Anthropic with its key.
+    store.set_ask_protocol(Protocol::Anthropic)?;
+    store.set_ask_key("sk-ant-secret")?;
+    store.ask_models(&fake)?.map_err(|e| format!("{e:?}"))?;
+    assert_eq!(
+        fake.sent.lock()[1],
+        Request {
+            url: ANTHROPIC_MODELS_URL.into(),
+            headers: vec![
+                ("x-api-key".into(), "sk-ant-secret".into()),
+                ("anthropic-version".into(), ANTHROPIC_VERSION.into()),
+            ],
+            body: String::new(),
+        }
+    );
+    // A transport that lists nothing says so.
+    struct Posts;
+    impl Transport for Posts {
+        fn post(&self, _: &Request) -> std::result::Result<Reply, String> {
+            Err("posts only".into())
+        }
+    }
+    assert!(matches!(
+        store.ask_models(&Posts)?,
+        Err(ModelsError::Failed(AskError::Network(_)))
+    ));
+    Ok(())
+}
+
+#[test]
+fn the_models_reply_names_each_id_once_and_fails_as_a_question_does() {
+    let reply = |status: u16, body: &str| Reply {
+        status,
+        body: body.into(),
+    };
+    let anthropic = r#"{"data":[{"type":"model","id":"claude-opus-5-5","display_name":"Claude Opus 5.5","created_at":"2026-11-01T00:00:00Z"},{"type":"model","id":" claude-sonnet-5 ","display_name":"Claude Sonnet 5"},{"type":"model","id":"claude-opus-5-5"},{"type":"model","id":""},{"type":"model"},{"id":7}],"has_more":false,"first_id":"claude-opus-5-5","last_id":"claude-sonnet-5"}"#;
+    assert_eq!(
+        models_of(&reply(200, anthropic)),
+        Ok(vec!["claude-opus-5-5".into(), "claude-sonnet-5".into()])
+    );
+    let openai = r#"{"object":"list","data":[{"id":"qwen3:4b","object":"model","owned_by":"library"},"llama3.2",{"id":" llama3.2 ","object":"model"}]}"#;
+    assert_eq!(
+        models_of(&reply(200, openai)),
+        Ok(vec!["qwen3:4b".into(), "llama3.2".into()])
+    );
+    assert_eq!(models_of(&reply(200, r#"{"data":[]}"#)), Ok(vec![]));
+    assert_eq!(
+        models_of(&reply(
+            401,
+            r#"{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}"#
+        )),
+        Err(AskError::Key("invalid x-api-key".into()))
+    );
+    assert_eq!(
+        models_of(&reply(500, r#"{"error":"boom"}"#)),
+        Err(AskError::Provider(500, "boom".into()))
+    );
+    assert!(matches!(
+        models_of(&reply(200, "<html>")),
+        Err(AskError::Unreadable(_))
+    ));
+    assert_eq!(
+        models_of(&reply(200, r#"{"models":[]}"#)),
+        Err(AskError::Unreadable("no data".into()))
+    );
+}
+
+#[test]
+fn a_removed_model_stays_out_of_the_offer_until_it_is_picked_again() -> TestResult {
+    let store = store();
+    let listed: Vec<String> = ["claude-opus-5-5", "claude-sonnet-5", "claude-haiku-5"]
+        .map(String::from)
+        .to_vec();
+    store.remove_ask_model(" claude-haiku-5 ")?;
+    store.remove_ask_model("claude-haiku-5")?;
+    store.remove_ask_model("")?;
+    store.remove_ask_model("claude-sonnet-5")?;
+    assert_eq!(
+        store.ask_models_removed()?,
+        ["claude-haiku-5", "claude-sonnet-5"]
+    );
+    assert_eq!(
+        offered_models(&listed, &store.ask_models_removed()?),
+        ["claude-opus-5-5"]
+    );
+    // Each protocol keeps its own.
+    store.set_ask_protocol(Protocol::OpenAi)?;
+    assert!(store.ask_models_removed()?.is_empty());
+    store.set_ask_protocol(Protocol::Anthropic)?;
+    // Picked or typed, it comes back and is asked from now on.
+    store.set_ask_model("claude-haiku-5")?;
+    assert_eq!(store.ask_models_removed()?, ["claude-sonnet-5"]);
+    assert_eq!(store.ask_provider()?.model, "claude-haiku-5");
+    // Removing the model asked leaves it asked.
+    store.remove_ask_model("claude-haiku-5")?;
+    assert_eq!(store.ask_provider()?.model, "claude-haiku-5");
+    store.set_ask_model("claude-sonnet-5")?;
+    store.set_ask_model("claude-haiku-5")?;
+    assert!(store.ask_models_removed()?.is_empty());
+    assert!(store.local_setting(ANTHROPIC_REMOVED_KEY)?.is_none());
+    // A setting that cannot be read is none removed.
+    store.set_local_setting(ANTHROPIC_REMOVED_KEY, "not json")?;
+    assert!(store.ask_models_removed()?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn the_web_gets_the_models_and_follows_no_redirect() -> TestResult {
+    use std::io::{BufRead, BufReader, Write};
+    let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
+    let port = listener.local_addr()?.port();
+    let server = std::thread::spawn(move || -> std::io::Result<Vec<String>> {
+        let mut heads = Vec::new();
+        for (status, more, reply) in [
+            (
+                "302 Found",
+                format!("location: http://127.0.0.1:{port}/elsewhere\r\n"),
+                r#"{"error":{"message":"moved"}}"#,
+            ),
+            (
+                "401 Unauthorized",
+                String::new(),
+                r#"{"error":{"message":"invalid key"}}"#,
+            ),
+        ] {
+            let (stream, _) = listener.accept()?;
+            let mut reader = BufReader::new(stream.try_clone()?);
+            let mut head = String::new();
+            loop {
+                let mut line = String::new();
+                reader.read_line(&mut line)?;
+                if line == "\r\n" || line.is_empty() {
+                    break;
+                }
+                head.push_str(&line);
+            }
+            let mut stream = stream;
+            write!(
+                stream,
+                "HTTP/1.1 {status}\r\n{more}content-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{reply}",
+                reply.len()
+            )?;
+            heads.push(head);
+        }
+        Ok(heads)
+    });
+    let provider = Provider {
+        url: format!("http://127.0.0.1:{port}/v1"),
+        ..openai("sk-test")
+    };
+    let web = Web::new();
+    let reply = web.get(&models_request(&provider))?;
+    // The key goes to the address entered only.
+    assert_eq!(reply.status, 302);
+    assert_eq!(
+        models_of(&reply),
+        Err(AskError::Provider(302, "moved".into()))
+    );
+    // A refused key is the provider's reply, not a reply missing.
+    let reply = web.get(&models_request(&provider))?;
+    assert_eq!(models_of(&reply), Err(AskError::Key("invalid key".into())));
+    let seen = server.join().map_err(|_| "server")??;
+    for head in &seen {
+        assert!(head.starts_with("GET /v1/models "), "{head}");
+        assert!(
+            head.to_ascii_lowercase()
+                .contains("authorization: bearer sk-test"),
+            "{head}"
+        );
+    }
     Ok(())
 }

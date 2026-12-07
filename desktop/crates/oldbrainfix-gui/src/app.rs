@@ -3210,6 +3210,9 @@ pub struct App {
     /// The question asked off the window's thread, its tools answered
     /// on it.
     ask_run: Option<AskRun>,
+    /// The provider's models listed off the window's thread (obf-1249),
+    /// for the provider they come for.
+    ask_listing: Option<AskListing>,
     /// What the Ask panel's requests go through: the network, or a fake
     /// provider in the tests.
     ask_transport: Arc<dyn ask::Transport>,
@@ -3311,6 +3314,11 @@ struct AskRun {
     /// (#317).
     read: Vec<String>,
 }
+
+/// The provider's models listed off the window's thread (obf-1249): the
+/// provider they are listed for, and where they arrive, none for a
+/// listing that failed.
+type AskListing = (ask_view::ListedFor, std::sync::mpsc::Receiver<Vec<String>>);
 
 /// What comes from the thread asking.
 enum AskArrived {
@@ -3906,6 +3914,7 @@ impl App {
             ai_port: None,
             ask: AskPanel::default(),
             ask_run: None,
+            ask_listing: None,
             ask_transport: Arc::new(ask::Web::new()),
             ask_fields: None,
             redraw: None,
@@ -4860,6 +4869,7 @@ impl App {
                 Selection::Agenda => spotlight::AGENDA,
                 Selection::Unsorted => spotlight::UNSORTED,
                 Selection::AllRoutines => spotlight::ALL_ROUTINES,
+                Selection::Ask => spotlight::ASK,
                 Selection::Place(id) => return Some((spotlight::LIST, id.clone())),
                 _ => return None,
             },
@@ -8264,6 +8274,7 @@ impl App {
     /// The Ask panel (#267): its provider, the question field and the
     /// answers.
     fn ask_pane(&mut self, ui: &mut Ui, tones: Tones, actions: &mut Vec<Action>) {
+        self.ask_list_models();
         let Some(provider) = &self.view.ask_provider else {
             return;
         };
@@ -8275,6 +8286,82 @@ impl App {
         let mut asked = Vec::new();
         ask_view::page(ui, &self.t, tones, &mut self.ask, shown, &mut asked);
         actions.extend(asked.into_iter().map(Action::Ask));
+    }
+
+    /// Asks the provider for the models it offers (obf-1249) once the
+    /// panel shows with nothing over it, with the AI on and a provider
+    /// that may be listed, and again once its protocol, base URL or key
+    /// changed; off the window's thread when it can be woken, else here
+    /// and at once, as in the tests. What arrives for another provider is
+    /// dropped, and a failure leaves the box without rows, to be typed
+    /// into. A Legacy space asks nothing (obf-1202).
+    fn ask_list_models(&mut self) {
+        if let Some((listed_for, arrives)) = &self.ask_listing {
+            match arrives.try_recv() {
+                Ok(listed) => {
+                    if self.ask.listed_for.as_ref() == Some(listed_for) {
+                        self.ask.listed = listed;
+                    }
+                    self.ask_listing = None;
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => {}
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => self.ask_listing = None,
+            }
+        }
+        let Some(provider) = &self.view.ask_provider else {
+            return;
+        };
+        // Not while the AI settings are typed into over it: a half-typed
+        // address or key is not asked.
+        if self.legacy_space.is_some()
+            || !self.view.ai_on
+            || self.top_dialog().is_some()
+            || provider.unlisted().is_some()
+        {
+            return;
+        }
+        let listed_for = ask_view::listed_for(provider);
+        if self.ask.listed_for.as_ref() == Some(&listed_for) {
+            return;
+        }
+        let provider = provider.clone();
+        self.ask.listed_for = Some(listed_for.clone());
+        self.ask.listed.clear();
+        match self.store.ask_models_removed() {
+            Ok(removed) => self.ask.removed = removed,
+            Err(e) => self.error = Some(e.to_string()),
+        }
+        let Some(redraw) = self.redraw.clone() else {
+            self.ask.listed = match self.store.ask_models(&*self.ask_transport) {
+                Ok(Ok(listed)) => listed,
+                _ => Vec::new(),
+            };
+            return;
+        };
+        let (to_window, arrives) = std::sync::mpsc::channel();
+        let transport = self.ask_transport.clone();
+        std::thread::spawn(move || {
+            let listed = ask::list_models(&provider, &*transport).unwrap_or_default();
+            drop(to_window.send(listed));
+            redraw();
+        });
+        self.ask_listing = Some((listed_for, arrives));
+    }
+
+    /// Makes `model` the model asked from now on (obf-1249), back on the
+    /// list if it was taken off; the AI settings read it anew.
+    fn ask_pick_model(&mut self, model: &str) -> oldbrainfix_core::Result<()> {
+        let model = model.trim();
+        if model.is_empty() {
+            return Ok(());
+        }
+        let removed = self.store.ask_models_removed()?;
+        if self.store.ask_provider()?.model != model || removed.iter().any(|m| m == model) {
+            self.store.set_ask_model(model)?;
+        }
+        self.ask.removed = self.store.ask_models_removed()?;
+        self.ask_fields = None;
+        Ok(())
     }
 
     /// Lets the Ask panel's requests go through `transport`, as the tests
@@ -8365,6 +8452,12 @@ impl App {
                 }
             }
             AskAsked::OpenNote(id) => self.act(Action::SelectNote(id))?,
+            AskAsked::Model(model) => self.ask_pick_model(&model)?,
+            // The model asked stays asked (obf-1249).
+            AskAsked::RemoveModel(model) => {
+                self.store.remove_ask_model(&model)?;
+                self.ask.removed = self.store.ask_models_removed()?;
+            }
             AskAsked::Review => self.act(Action::Ai(AiAction::Review))?,
             AskAsked::Settings => self.act(Action::OpenAiSettings(Some(ASK_SECTION)))?,
             AskAsked::Details => {
@@ -8385,6 +8478,11 @@ impl App {
     /// the window's thread when it can be woken, else here and at once,
     /// as in the tests.
     fn ask_question(&mut self) -> oldbrainfix_core::Result<()> {
+        // The model typed into the box is the one asked (obf-1249).
+        if std::mem::take(&mut self.ask.model_typed) {
+            let model = self.ask.model.clone();
+            self.ask_pick_model(&model)?;
+        }
         let question = self.ask.question.trim().to_string();
         let provider = self.store.ask_provider()?;
         // A Legacy space's Notes go to no provider (obf-1202).
@@ -8611,6 +8709,7 @@ impl App {
     fn ask_left(&mut self) {
         self.ask_finished();
         self.ask = AskPanel::default();
+        self.ask_listing = None;
     }
 
     /// The list shows the Ask panel: its thread comes back as this Device
@@ -10836,7 +10935,12 @@ impl App {
                     self.ask_fields = None;
                 }
                 AskSetting::Url(url) => self.store.set_ask_url(&url)?,
-                AskSetting::Model(model) => self.store.set_ask_model(&model)?,
+                AskSetting::Model(model) => {
+                    self.store.set_ask_model(&model)?;
+                    // Typed, a model taken off the list comes back
+                    // (obf-1249).
+                    self.ask.removed = self.store.ask_models_removed()?;
+                }
                 AskSetting::Key(key) => self.store.set_ask_key(&key)?,
                 AskSetting::Thinks(thinks) => self.store.set_ask_thinks(thinks)?,
             },

@@ -9236,7 +9236,8 @@ fn addresses_by_hand_are_read_as_the_dart_core_does() -> TestResult {
 fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
     use oldbrainfix_core::ai_tools::{ToolContent, read_tools};
     use oldbrainfix_core::ask::{
-        READ_SYSTEM, answer_again, answer_now, checked, linked_notes, read_first, search_first,
+        AskError, Protocol, Provider, READ_SYSTEM, Reply, answer_again, answer_now, checked,
+        linked_notes, models_of, models_request, offered_models, read_first, search_first,
         url_allowed,
     };
     let dir = fixtures().join("ask-tools");
@@ -9291,6 +9292,62 @@ fn the_tools_of_ask_answer_as_the_dart_core_does() -> TestResult {
     }
     for (url, allowed) in fixture["urls"].as_object().ok_or("urls")? {
         assert_eq!(json!(url_allowed(url)), *allowed, "{url}");
+    }
+    // Listing the provider's models (obf-1249).
+    let models = &fixture["models"];
+    let requests = models["requests"].as_array().ok_or("models requests")?;
+    assert_eq!(requests.len(), 3);
+    for item in requests {
+        let provider = Provider {
+            protocol: Protocol::from_name(item["protocol"].as_str()),
+            url: text(&item["url"])?,
+            model: String::new(),
+            key: text(&item["key"])?,
+            thinks: false,
+        };
+        let request = models_request(&provider);
+        let headers: Vec<Value> = request
+            .headers
+            .iter()
+            .map(|(name, value)| json!([name, value]))
+            .collect();
+        assert_eq!(
+            json!({"url": request.url, "headers": headers, "body": request.body}),
+            item["request"],
+            "{item}"
+        );
+    }
+    let replies = models["replies"].as_array().ok_or("models replies")?;
+    assert!(replies.len() >= 10);
+    for item in replies {
+        let reply = Reply {
+            status: item["status"]
+                .as_u64()
+                .and_then(|s| u16::try_from(s).ok())
+                .ok_or("status")?,
+            body: text(&item["body"])?,
+        };
+        match models_of(&reply) {
+            Ok(listed) => assert_eq!(json!(listed), item["models"], "{item}"),
+            Err(AskError::Key(message)) => {
+                assert_eq!(item["error"], "key", "{item}");
+                assert_eq!(message, text(&item["message"])?, "{item}");
+            }
+            Err(AskError::Provider(status, message)) => {
+                assert_eq!(item["error"], "provider", "{item}");
+                assert_eq!(status, reply.status, "{item}");
+                assert_eq!(message, text(&item["message"])?, "{item}");
+            }
+            Err(AskError::Unreadable(_)) => assert_eq!(item["error"], "unreadable", "{item}"),
+            Err(other) => return Err(format!("{other:?} for {item}").into()),
+        }
+    }
+    for item in models["offered"].as_array().ok_or("models offered")? {
+        assert_eq!(
+            offered_models(&ids(&item["listed"]), &ids(&item["removed"])),
+            ids(&item["offered"]),
+            "{item}"
+        );
     }
     let calls = fixture["calls"].as_array().ok_or("calls")?;
     assert!(calls.len() > 40);

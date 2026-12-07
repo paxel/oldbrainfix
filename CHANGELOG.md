@@ -20,6 +20,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - A Note can be an Account in one currency that keeps transactions and shows its balance and sums per category and month ([obf-1245](https://github.com/paxel/oldbrainfix/issues/562)).
 - Your own list of categories, starting with Food, Rent and more, can be renamed, and a payee's category fills in its next transactions ([obf-1246](https://github.com/paxel/oldbrainfix/issues/577)).
 - An Account imports bank statements from CAMT or CSV files, remembers a CSV file's columns and skips transactions already there ([obf-1247](https://github.com/paxel/oldbrainfix/issues/578)).
+- Ask picks the model for each question from the models your provider offers, and the model picked stays until you pick another ([obf-1249](https://github.com/paxel/oldbrainfix/issues/563)).
 
 ### Changed
 

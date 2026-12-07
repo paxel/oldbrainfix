@@ -48,6 +48,9 @@ class FakeProvider implements AskTransport {
   /// The requests sent, in order.
   final sent = <ProviderRequest>[];
 
+  /// The requests for the list of models sent, in order (obf-1249).
+  final listed = <ProviderRequest>[];
+
   /// The request with this index waits for its completer before its
   /// reply.
   final holds = <int, Completer<void>>{};
@@ -55,7 +58,11 @@ class FakeProvider implements AskTransport {
   /// What every request throws while set: no reply came.
   Exception? broken;
 
-  FakeProvider({String Function(String question)? answer})
+  /// The models the provider lists (obf-1249); null for one that lists
+  /// none, which answers 404.
+  List<String>? models;
+
+  FakeProvider({String Function(String question)? answer, this.models})
     : answer = answer ?? ((_) => 'An answer.');
 
   /// The model calls the tool [name] next.
@@ -101,6 +108,23 @@ class FakeProvider implements AskTransport {
         ? (200, endTurn(answer(_question(_firstTurn(request)))))
         : replies.removeAt(0);
     return ProviderReply(status, body is String ? body : jsonEncode(body));
+  }
+
+  @override
+  Future<ProviderReply> get(ProviderRequest request) async {
+    listed.add(request);
+    if (broken case final broken?) throw broken;
+    return switch (models) {
+      null => const ProviderReply(404, '{"error":{"message":"not found"}}'),
+      final models => ProviderReply(
+        200,
+        jsonEncode({
+          'data': [
+            for (final id in models) {'id': id},
+          ],
+        }),
+      ),
+    };
   }
 
   static String _firstTurn(ProviderRequest request) {

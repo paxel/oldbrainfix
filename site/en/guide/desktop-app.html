@@ -782,14 +782,14 @@
 <guide-box name="ask">
 <h2>Ask about your Notes</h2>
 <p>Ask an AI model of your choice about your Notes, answered with links to them.</p>
-<box-tab device="phone" alt="Ask on the phone: the line naming the provider and the model, the question Where is the spare key? at the right in a tinted bubble with Edit beside it, the answer under it with a link to the Note, From these Notes with the Note's title, Copy text, Keep as Note, Add to Note…, Share to an app and Report answer, and under them the question field with Earlier questions beside it and Ask">
+<box-tab device="phone" alt="Ask on the phone: the line naming the provider and the model, the question Where is the spare key? at the right in a tinted bubble with Edit beside it, the answer under it with a link to the Note, From these Notes with the Note's title, Copy text, Keep as Note, Add to Note…, Share to an app and Report answer, and under them the Model box and the question field with Earlier questions beside it and Ask">
 <li>Switch on <strong>Ask (experimental)</strong> in the Settings.</li>
 <li>Enter provider, model and API key under <strong>Provider</strong> below it.</li>
 <li>Tap <strong>Ask</strong> in the Agenda's bar.</li>
 <li>Read what is sent, then tap <strong>Allow</strong>.</li>
 <li>Type your question and tap <strong>Ask</strong>.</li>
 </box-tab>
-<box-tab device="desktop" alt="The Ask panel: the question Where are the winter tyres? at the right in a tinted bubble with Edit beside it, the answer under it with a link to the Note, From these Notes with the Note's title, Copy text, Keep as Note, Add to Note…, Save as Markdown… and Report answer, and under them the question field with Ask and Start over">
+<box-tab device="desktop" alt="The Ask panel: the question Where are the winter tyres? at the right in a tinted bubble with Edit beside it, the answer under it with a link to the Note, From these Notes with the Note's title, Copy text, Keep as Note, Add to Note…, Save as Markdown… and Report answer, and under them the question field, the Model box, Ask and Start over">
 <li>Tick <strong>AI (experimental)</strong> at the top of the <strong>AI</strong> menu.</li>
 <li>Enter provider, model and API key in <strong>AI ▸ AI settings…</strong>.</li>
 <li>Press Ctrl+J, or click <strong>AI ▸ Ask…</strong>.</li>
@@ -904,6 +904,39 @@
   asked, the line under it says "Asking Anthropic…" with the provider's name, then how many Notes were
   read, with <strong>Stop</strong>, which stops it before the model reads more; a question that gets
   no answer goes back into the field, and why and what to do stay under it until you ask again.
+</p>
+</box-more>
+</guide-box>
+
+<guide-box name="ask-model" data-tickets="obf-1249">
+<h2>Pick the model for a question</h2>
+<p>Ask the model you pick from your provider's list, until you pick another.</p>
+<box-tab device="phone" alt="The Ask page with the Model box above the question field open, listing qwen2.5:3b, qwen3:4b, llama3.2:3b and gemma3:4b, each with an x beside it">
+<li>Tap <strong>Ask</strong> in the Agenda's bar.</li>
+<li>Tap <strong>Model</strong> above the question field.</li>
+<li>Tap a model, or type its name.</li>
+<li>Tap the x beside a model to take it off the list.</li>
+</box-tab>
+<box-tab device="desktop" alt="The Ask panel with the Model box beside the question field open, listing qwen2.5:3b, qwen3:4b, llama3.2:3b and gemma3:4b, each with an x beside it">
+<li>Press Ctrl+J, or click <strong>AI ▸ Ask…</strong>.</li>
+<li>Click the arrow of the <strong>Model</strong> box beside the question field.</li>
+<li>Click a model, or type its name and press Enter.</li>
+<li>Click the x beside a model to take it off the list.</li>
+</box-tab>
+<box-more>
+<p>
+  The list holds the models your provider offers, as it names them: the models Ollama has on that
+  computer, or those of your Anthropic or other account. The model you pick, or type, is asked for
+  this question and every later one on this Device until you pick another, and the provider's settings
+  show it as their model. Asking the list sends your API key to the provider, never a Note; it is not
+  asked while AI is off or the address or key cannot be used, and on the phone only once you allowed
+  that provider. When the provider gives no list, type the model's name.
+</p>
+<p>
+  The x takes a model off the list on this Device only, for models you never use; picking or typing it
+  again brings it back. Like the key, the model and the models taken off stay on this Device: they are
+  not synced and are in no Backup. On the phone, a model not asked before is named again with what is
+  sent before its first question, and nothing is sent before you tap <strong>Allow</strong>.
 </p>
 </box-more>
 </guide-box>

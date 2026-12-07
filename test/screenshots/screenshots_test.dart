@@ -3312,6 +3312,48 @@ void main() {
             expect(find.byKey(ValueKey('ask-source-0-${key.id}')), findsOne);
           });
 
+          // The model asked (obf-1249): the box over the question field
+          // open, with the models a local Ollama lists, each with its x,
+          // the provider allowed before.
+          boxFrame(desktop178, 'ask-model', (tester) async {
+            final seeded = seed();
+            final ollama = AskProvider.entered(
+              AskProtocol.openai,
+              url: 'http://192.168.1.20:11434/v1',
+              model: 'qwen3:4b',
+            );
+            final store = seeded.store
+              ..askOn = true
+              ..allowAsking(ollama);
+            final provider = FakeProvider(
+              models: ['qwen2.5:3b', 'qwen3:4b', 'llama3.2:3b', 'gemma3:4b'],
+            );
+            await start(tester, seeded);
+            unawaited(
+              Navigator.of(tester.element(find.byType(AgendaScreen))).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AskScreen(
+                    store: store,
+                    bot: fakeBots(ollama),
+                    transport: provider,
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            await _tap(
+              tester,
+              find.descendant(
+                of: find.byKey(const ValueKey('ask-model')),
+                matching: find.byIcon(Icons.arrow_drop_down),
+              ),
+            );
+            expect(
+              find.byKey(const ValueKey('ask-model-row-llama3.2:3b')),
+              findsOne,
+            );
+          });
+
           // Syncing from away (#267): the computer's Tailscale name as its
           // address by hand on the Sync page.
           boxFrame(desktop178, 'ask-away', (tester) async {

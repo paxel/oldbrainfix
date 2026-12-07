@@ -14605,6 +14605,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import your bank\'s CAMT or CSV statement; transactions already there are skipped.'**
   String get spotEditorImportStatement;
+
+  /// Weak line in the Ask page's model box while the provider listed no models (obf-1249): not allowed yet, no reply, or none listed.
+  ///
+  /// In en, this message translates to:
+  /// **'No list from the provider. Type the model\'s name.'**
+  String get phoneAskModelsNone;
+
+  /// Tooltip and screen-reader label of the x beside a model in the Ask page's model box (obf-1249); it takes the model off the list on this phone only.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {model} from the list'**
+  String phoneAskModelRemove(String model);
+
+  /// A Spotlight (obf-1043) on the model box above the Ask page's question field (obf-1249). At most 15 words.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the model from the provider\'s list or type its name; it stays picked.'**
+  String get spotAskModel;
 }
 
 class _AppLocalizationsDelegate

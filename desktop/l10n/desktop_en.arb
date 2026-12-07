@@ -1692,5 +1692,11 @@
   "deskVcardsNotSavedCause": "The file could not be written there.",
   "@deskVcardsNotSavedCause": {"description": "Cause in the dialog behind 'deskVcardsNotSaved' (obf-1242)."},
   "spotDeskNotePersonVcards": "Persons come from vCard files and go out as one: Import… in the File menu.",
-  "@spotDeskNotePersonVcards": {"description": "A Spotlight (obf-1043) on a Person's fields in the Note dialog (obf-1242): vCard files in and out. At most 15 words."}
+  "@spotDeskNotePersonVcards": {"description": "A Spotlight (obf-1043) on a Person's fields in the Note dialog (obf-1242): vCard files in and out. At most 15 words."},
+  "deskAskModels": "The provider's models",
+  "@deskAskModels": {"description": "Tooltip and screen reader name of the drop-down button beside the model box of the Ask panel on the desktop (obf-1249), and the name of the list it opens: the models the provider lists."},
+  "deskAskModelsNone": "No list from the provider. Type the model's name.",
+  "@deskAskModelsNone": {"description": "Weak line in the list of the Ask panel's model box on the desktop while the provider listed no models (obf-1249); as the phone's phoneAskModelsNone."},
+  "deskAskModelRemove": "Remove {model} from the list",
+  "@deskAskModelRemove": {"description": "Tooltip and screen reader name of the x beside a model in the list of the Ask panel's model box on the desktop (obf-1249); it takes the model off the list on this computer only. As the phone's phoneAskModelRemove.", "placeholders": {"model": {"type": "String", "example": "qwen3:4b"}}}
 }

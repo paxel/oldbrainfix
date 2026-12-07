@@ -2425,5 +2425,8 @@
   "statementOtherCurrency": "Nichts importiert: Der Kontoauszug ist in {statement}, das Konto führt {account}.",
   "statementNone": "Diese Datei ist kein Kontoauszug (CAMT oder CSV).",
   "statementUnreadable": "Die Datei ließ sich nicht lesen.",
-  "spotEditorImportStatement": "Den CAMT- oder CSV-Kontoauszug deiner Bank importieren; schon vorhandene Buchungen werden übersprungen."
+  "spotEditorImportStatement": "Den CAMT- oder CSV-Kontoauszug deiner Bank importieren; schon vorhandene Buchungen werden übersprungen.",
+  "phoneAskModelsNone": "Keine Liste vom Anbieter. Gib den Namen des Modells ein.",
+  "phoneAskModelRemove": "{model} aus der Liste entfernen",
+  "spotAskModel": "Wähle das Modell aus der Liste des Anbieters oder tippe seinen Namen; es bleibt gewählt."
 }

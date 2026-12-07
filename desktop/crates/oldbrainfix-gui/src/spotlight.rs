@@ -73,6 +73,9 @@ pub const ROUTINE_EDITOR: &str = "routineEditor";
 pub const SETTINGS: &str = "settings";
 /// All Routines and Reminders, in the window with nothing over it.
 pub const ALL_ROUTINES: &str = "allRoutines";
+/// The Ask panel, in the window with nothing over it, as the phone's Ask
+/// page.
+pub const ASK: &str = "ask";
 
 /// Every screen's tips, in the order each tour shows them. A ticket that
 /// adds something to a screen adds its tip to that screen's list here
@@ -433,6 +436,17 @@ pub const MANIFEST: &[Screen] = &[
                 id: "all-routines-export",
                 anchor: "export-calendar",
                 text: L10n::spot_desk_all_routines_export,
+            },
+        ],
+    },
+    Screen {
+        id: ASK,
+        tips: &[
+            // tip for obf-1249: on the model box beside the question, picked from the provider's list or typed, kept for later questions.
+            Tip {
+                id: "ask-model",
+                anchor: "ask-model",
+                text: L10n::spot_ask_model,
             },
         ],
     },

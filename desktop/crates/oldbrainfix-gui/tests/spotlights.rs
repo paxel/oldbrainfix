@@ -227,6 +227,8 @@ fn an_updated_device_counts_what_it_had_as_shown_and_keeps_the_new_tips() -> Tes
         due(&store, spotlight::ALL_ROUTINES)?,
         ["all-routines-export"]
     );
+    // 1.1.0's tip of the Ask panel's model box (obf-1249).
+    assert_eq!(due(&store, spotlight::ASK)?, ["ask-model"]);
     // Once only.
     spotlight::show_again(&store)?;
     assert!(!spotlight::seed(&store, false)?);
@@ -390,6 +392,24 @@ fn esc_ends_the_tour_and_leaves_the_dialog_beneath_open() -> TestResult {
     harness.run();
     assert_eq!(harness.state().spotlight_showing(), None);
     assert!(harness.state().quick_note_open());
+    Ok(())
+}
+
+/// The Ask panel's tip lights its model box (obf-1249); Anthropic
+/// without a key lists nothing, so nothing goes out.
+#[test]
+fn the_ask_panels_tip_points_at_its_model_box() -> TestResult {
+    let store = store()?;
+    store.set_ai_on(true)?;
+    let harness = window(&store, Selection::Ask)?;
+    assert_eq!(harness.state().spotlight_showing(), Some("ask-model"));
+    let model = harness
+        .query_all_by(|n| n.role() == Role::TextInput && n.label().as_deref() == Some("Model"))
+        .next()
+        .ok_or("no model box")?
+        .rect();
+    let lit = harness.state().spotlight_lit().ok_or("nothing lit")?;
+    assert!(lit.contains_rect(model), "{lit:?} {model:?}");
     Ok(())
 }
 

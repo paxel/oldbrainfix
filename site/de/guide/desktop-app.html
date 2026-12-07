@@ -834,14 +834,14 @@
 <guide-box name="ask">
 <h2>Zu deinen Notizen fragen</h2>
 <p>Frag ein KI-Modell deiner Wahl zu deinen Notizen und bekomm Antworten mit Links zu ihnen.</p>
-<box-tab device="phone" alt="Fragen auf dem Handy: die Zeile mit Anbieter und Modell, die Frage Wo ist der Ersatzschlüssel? rechts in einer getönten Sprechblase mit Bearbeiten daneben, die Antwort darunter mit einem Link zur Notiz, Aus diesen Notizen mit dem Titel der Notiz, Text kopieren, Als Notiz behalten, Zu einer Notiz hinzufügen …, Mit einer App teilen und Antwort melden und darunter das Fragefeld mit Frühere Fragen daneben und Fragen">
+<box-tab device="phone" alt="Fragen auf dem Handy: die Zeile mit Anbieter und Modell, die Frage Wo ist der Ersatzschlüssel? rechts in einer getönten Sprechblase mit Bearbeiten daneben, die Antwort darunter mit einem Link zur Notiz, Aus diesen Notizen mit dem Titel der Notiz, Text kopieren, Als Notiz behalten, Zu einer Notiz hinzufügen …, Mit einer App teilen und Antwort melden und darunter das Feld Modell und das Fragefeld mit Frühere Fragen daneben und Fragen">
 <li>Schalte <strong>Fragen (experimentell)</strong> in den Einstellungen ein.</li>
 <li>Trag darunter bei <strong>Anbieter</strong> Anbieter, Modell und API-Schlüssel ein.</li>
 <li>Tippe in der Leiste der Agenda auf <strong>Fragen</strong>.</li>
 <li>Lies, was gesendet wird, und tippe auf <strong>Erlauben</strong>.</li>
 <li>Tipp deine Frage ein und tippe auf <strong>Fragen</strong>.</li>
 </box-tab>
-<box-tab device="desktop" alt="Die Fragen-Ansicht: die Frage Wo sind die Winterreifen? rechts in einer getönten Sprechblase mit Bearbeiten daneben, die Antwort darunter mit einem Link zur Notiz, Aus diesen Notizen mit dem Titel der Notiz, Text kopieren, Als Notiz behalten, Zu einer Notiz hinzufügen …, Als Markdown speichern … und Antwort melden und darunter das Fragefeld mit Fragen und Neu beginnen">
+<box-tab device="desktop" alt="Die Fragen-Ansicht: die Frage Wo sind die Winterreifen? rechts in einer getönten Sprechblase mit Bearbeiten daneben, die Antwort darunter mit einem Link zur Notiz, Aus diesen Notizen mit dem Titel der Notiz, Text kopieren, Als Notiz behalten, Zu einer Notiz hinzufügen …, Als Markdown speichern … und Antwort melden und darunter das Fragefeld, das Feld Modell, Fragen und Neu beginnen">
 <li>Hake <strong>KI (experimentell)</strong> ganz oben im Menü <strong>KI</strong> an.</li>
 <li>Trag in <strong>KI ▸ KI-Einstellungen …</strong> Anbieter, Modell und API-Schlüssel ein.</li>
 <li>Drück Strg+J oder klicke <strong>KI ▸ Fragen …</strong>.</li>
@@ -967,6 +967,41 @@
   Notizen gelesen wurden, mit <strong>Anhalten</strong>, das sie anhält, bevor das Modell mehr liest;
   eine Frage ohne Antwort kommt zurück ins Feld, und warum und was zu tun ist, bleibt unter ihr stehen,
   bis du wieder fragst.
+</p>
+</box-more>
+</guide-box>
+
+<guide-box name="ask-model" data-tickets="obf-1249">
+<h2>Das Modell für eine Frage wählen</h2>
+<p>Frag das Modell, das du aus der Liste deines Anbieters wählst, bis du ein anderes wählst.</p>
+<box-tab device="phone" alt="Die Seite Fragen mit dem geöffneten Feld Modell über dem Fragefeld, das qwen2.5:3b, qwen3:4b, llama3.2:3b und gemma3:4b listet, jedes mit einem x daneben">
+<li>Tippe in der Leiste der Agenda auf <strong>Fragen</strong>.</li>
+<li>Tippe über dem Fragefeld auf <strong>Modell</strong>.</li>
+<li>Tippe auf ein Modell oder tipp seinen Namen ein.</li>
+<li>Nimm ein Modell mit dem x daneben aus der Liste.</li>
+</box-tab>
+<box-tab device="desktop" alt="Die Fragen-Ansicht mit dem geöffneten Feld Modell neben dem Fragefeld, das qwen2.5:3b, qwen3:4b, llama3.2:3b und gemma3:4b listet, jedes mit einem x daneben">
+<li>Drück Strg+J oder klicke <strong>KI ▸ Fragen …</strong>.</li>
+<li>Klicke den Pfeil am Feld <strong>Modell</strong> neben dem Fragefeld.</li>
+<li>Klicke ein Modell oder tipp seinen Namen ein und drück die Eingabetaste.</li>
+<li>Nimm ein Modell mit dem x daneben aus der Liste.</li>
+</box-tab>
+<box-more>
+<p>
+  Die Liste hält die Modelle, die dein Anbieter anbietet, so wie er sie nennt: die Modelle, die Ollama
+  auf diesem Computer hat, oder die deines Kontos bei Anthropic oder einem anderen Anbieter. Das Modell,
+  das du wählst oder eintippst, wird für diese Frage und jede spätere auf diesem Gerät gefragt, bis du
+  ein anderes wählst, und die Einstellungen des Anbieters zeigen es als ihr Modell. Die Liste abzufragen
+  sendet deinen API-Schlüssel an den Anbieter, nie eine Notiz; sie wird nicht abgefragt, solange die KI
+  aus ist oder Adresse oder Schlüssel nicht gehen, und auf dem Handy erst, wenn du diesen Anbieter
+  erlaubt hast. Gibt der Anbieter keine Liste, tipp den Namen des Modells ein.
+</p>
+<p>
+  Das x nimmt ein Modell nur auf diesem Gerät aus der Liste, für Modelle, die du nie nimmst; wählst
+  oder tippst du es wieder, ist es zurück. Wie der Schlüssel bleiben das Modell und die herausgenommenen
+  Modelle auf diesem Gerät: Sie werden nicht abgeglichen und sind in keiner Sicherung. Auf dem Handy wird
+  ein Modell, das noch nicht gefragt wurde, vor seiner ersten Frage noch einmal mit dem genannt, was
+  gesendet wird, und nichts wird gesendet, bevor du auf <strong>Erlauben</strong> tippst.
 </p>
 </box-more>
 </guide-box>

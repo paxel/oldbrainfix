@@ -9225,4 +9225,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spotEditorImportStatement =>
       'Import your bank\'s CAMT or CSV statement; transactions already there are skipped.';
+
+  @override
+  String get phoneAskModelsNone =>
+      'No list from the provider. Type the model\'s name.';
+
+  @override
+  String phoneAskModelRemove(String model) {
+    return 'Remove $model from the list';
+  }
+
+  @override
+  String get spotAskModel =>
+      'Pick the model from the provider\'s list or type its name; it stays picked.';
 }

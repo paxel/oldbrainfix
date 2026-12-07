@@ -204,6 +204,10 @@ fn the_ask_panels_provider_and_key_stay_out_of_a_backup() -> Result<()> {
     old.set_ask_url("https://openrouter.ai/api/v1")?;
     old.set_ask_model("deepseek-chat")?;
     old.set_ask_key("sk-or-never-backed-up")?;
+    // And the models removed from the list the provider offers
+    // (obf-1249).
+    old.remove_ask_model("deepseek-reasoner")?;
+    assert_eq!(old.ask_models_removed()?, ["deepseek-reasoner"]);
     // The AI switch too: a restored computer starts with it off (#334).
     old.set_ai_on(true)?;
     // And "Let the model think" (#318).
@@ -219,6 +223,8 @@ fn the_ask_panels_provider_and_key_stay_out_of_a_backup() -> Result<()> {
     assert_eq!(store.ask_provider()?.key, "");
     assert!(!store.ai_on()?);
     assert!(!store.ask_thinks()?);
+    store.set_ask_protocol(crate::ask::Protocol::OpenAi)?;
+    assert!(store.ask_models_removed()?.is_empty());
     Ok(())
 }
 

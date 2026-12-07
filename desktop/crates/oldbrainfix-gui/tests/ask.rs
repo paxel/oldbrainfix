@@ -11,7 +11,10 @@
 //! restart (obf-1231), each question at the right in a
 //! tinted bubble above its answer at the left (obf-1230); the thread stays on this Device
 //! until Start over, through other places, links and a restart
-//! (obf-1228). All of it only
+//! (obf-1228). The model box beside the question field offers the
+//! models the provider lists, each with an x, and the model picked or
+//! typed is asked from then on and shown in the AI settings (obf-1249).
+//! All of it only
 //! while "AI (experimental)" is switched on (#334), off by default.
 //! Driven headless by egui_kittest, never over the network.
 
@@ -43,11 +46,14 @@ use serde_json::{Value, json};
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 /// A provider that answers with its replies in turn and keeps what it
-/// was sent.
+/// was sent; it lists `models` when it has them, else no reply comes
+/// (obf-1249), and keeps the addresses it was asked to list at.
 #[derive(Clone, Default)]
 struct Fake {
     replies: Arc<Mutex<Vec<Value>>>,
     sent: Arc<Mutex<Vec<String>>>,
+    models: Option<Vec<&'static str>>,
+    listed_at: Arc<Mutex<Vec<String>>>,
 }
 
 impl Fake {
@@ -55,7 +61,19 @@ impl Fake {
         Fake {
             replies: Arc::new(Mutex::new(replies.into_iter().rev().collect())),
             sent: Arc::default(),
+            models: None,
+            listed_at: Arc::default(),
         }
+    }
+
+    /// It, listing `models` as Ollama does.
+    fn listing(mut self, models: &[&'static str]) -> Fake {
+        self.models = Some(models.to_vec());
+        self
+    }
+
+    fn listed_at(&self) -> Vec<String> {
+        self.listed_at.lock().unwrap().clone()
     }
 
     fn sent(&self) -> String {
@@ -70,6 +88,19 @@ impl Transport for Fake {
         Ok(Reply {
             status: 200,
             body: body.to_string(),
+        })
+    }
+
+    fn get(&self, request: &Request) -> Result<Reply, String> {
+        self.listed_at.lock().unwrap().push(request.url.clone());
+        let models = self.models.as_ref().ok_or("no list")?;
+        let data: Vec<Value> = models
+            .iter()
+            .map(|id| json!({"id": id, "object": "model"}))
+            .collect();
+        Ok(Reply {
+            status: 200,
+            body: json!({"object": "list", "data": data}).to_string(),
         })
     }
 }
@@ -946,6 +977,10 @@ impl Transport for Held {
             .recv()
             .map_err(|e| e.to_string())?;
         self.fake.post(request)
+    }
+
+    fn get(&self, request: &Request) -> Result<Reply, String> {
+        self.fake.get(request)
     }
 }
 
@@ -1992,5 +2027,321 @@ fn a_questions_bubble_is_readable_in_both_looks_at_the_answers_size() -> TestRes
             "at {size:?}"
         );
     }
+    Ok(())
+}
+
+/// The models a local Ollama lists in the tests (obf-1249).
+const LISTED: [&str; 3] = ["qwen2.5:3b", "qwen3:4b", "llama3.2:3b"];
+
+/// A store asking a local Ollama for `model`, the AI on.
+fn ollama(model: &str) -> Result<Store, Box<dyn std::error::Error>> {
+    let (store, _) = store()?;
+    store.set_ask_protocol(Protocol::OpenAi)?;
+    store.set_ask_model(model)?;
+    Ok(store)
+}
+
+/// Opens the model box's list (obf-1249).
+fn open_models(harness: &mut Harness<'_, App>) {
+    let t = L10n::new("en");
+    harness
+        .get_by_role_and_label(Role::Button, t.desk_ask_models())
+        .click();
+    harness.run();
+}
+
+/// What the AI settings' model field holds, shown over the Agenda.
+fn settings_model(harness: &mut Harness<'_, App>) -> Option<String> {
+    let t = L10n::new("en");
+    harness.state_mut().select(Selection::Agenda);
+    harness.state_mut().open(Page::AiSettings);
+    harness.run();
+    let value = field(harness, t.ask_model()).accesskit_node().value();
+    harness.state_mut().close_page();
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    value
+}
+
+/// The model box beside the question offers the models the provider
+/// lists, without those taken off with their x; the one picked is asked
+/// from then on, shown in the AI settings, and the question field keeps
+/// Up and Down (obf-1249).
+#[test]
+fn the_model_box_offers_the_listed_models_and_the_one_picked_is_asked() -> TestResult {
+    let store = ollama("qwen2.5:3b")?;
+    let t = L10n::new("en");
+    let answer = openai_answer("In the blue folder.");
+    // An OpenAI-compatible model answering without a tool is asked once
+    // more to look first.
+    let fake = Fake::new(vec![answer.clone(), answer]).listing(&LISTED);
+    let mut harness = harness(store, &fake);
+    // Read by the AI settings before the pick.
+    assert_eq!(settings_model(&mut harness).as_deref(), Some("qwen2.5:3b"));
+    assert_eq!(harness.state().selection(), &Selection::Ask);
+    // Listed once, as the panel shows.
+    assert_eq!(fake.listed_at(), ["http://localhost:11434/v1/models"]);
+    assert_eq!(
+        field(&harness, t.ask_model())
+            .accesskit_node()
+            .value()
+            .as_deref(),
+        Some("qwen2.5:3b")
+    );
+    open_models(&mut harness);
+    for model in LISTED {
+        assert!(labelled(&harness, model), "{model}");
+    }
+    assert!(!shows(&harness, t.desk_ask_models_none()));
+    // The x takes a model off the list on this computer; the list stays.
+    harness
+        .get_by_role_and_label(Role::Button, &t.desk_ask_model_remove("llama3.2:3b"))
+        .click();
+    harness.run();
+    assert_eq!(
+        harness.state().store().ask_models_removed()?,
+        ["llama3.2:3b"]
+    );
+    assert!(!labelled(&harness, "llama3.2:3b"));
+    assert!(labelled(&harness, "qwen3:4b"));
+    // A row picked is the model asked, and the list closes.
+    harness.get_by_label("qwen3:4b").click();
+    harness.run();
+    assert_eq!(harness.state().store().ask_provider()?.model, "qwen3:4b");
+    assert!(!labelled(&harness, &t.desk_ask_model_remove("qwen3:4b")));
+    assert_eq!(
+        field(&harness, t.ask_model())
+            .accesskit_node()
+            .value()
+            .as_deref(),
+        Some("qwen3:4b")
+    );
+    // The next question goes to it.
+    field(&harness, t.ask_hint()).click();
+    harness.run();
+    field(&harness, t.ask_hint()).type_text("Where is my passport?");
+    harness.run();
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert!(
+        fake.sent().contains(r#""model":"qwen3:4b""#),
+        "{}",
+        fake.sent()
+    );
+    assert_eq!(harness.state().ask_panel().exchanges[0].model, "qwen3:4b");
+    // Up and Down stay the question field's (obf-1231).
+    assert!(field(&harness, t.ask_hint()).accesskit_node().is_focused());
+    assert_eq!(pressed(&mut harness, Key::ArrowUp), "Where is my passport?");
+    assert_eq!(pressed(&mut harness, Key::ArrowDown), "");
+    assert_eq!(harness.state().store().ask_provider()?.model, "qwen3:4b");
+    // The AI settings show the model picked.
+    assert_eq!(settings_model(&mut harness).as_deref(), Some("qwen3:4b"));
+    // Shown again, the panel lists again; the model removed stays off.
+    assert_eq!(fake.listed_at().len(), 2);
+    open_models(&mut harness);
+    assert!(labelled(&harness, "qwen2.5:3b"));
+    assert!(!labelled(&harness, "llama3.2:3b"));
+    Ok(())
+}
+
+/// A provider that lists nothing leaves the box to be typed into; the
+/// name typed is the model asked once Enter takes it, not as it is typed,
+/// and a model taken off the list comes back once typed (obf-1249).
+#[test]
+fn without_a_list_the_model_is_typed_and_enter_takes_it() -> TestResult {
+    let store = ollama("")?;
+    store.remove_ask_model("llama3.2:3b")?;
+    let t = L10n::new("en");
+    let fake = Fake::default();
+    let mut harness = harness(store, &fake);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert_eq!(fake.listed_at().len(), 1);
+    assert!(shows(&harness, t.ask_unready_model()));
+    open_models(&mut harness);
+    assert!(shows(&harness, t.desk_ask_models_none()));
+    // A click into the box closes the list.
+    field(&harness, t.ask_model()).click();
+    harness.run();
+    assert!(!shows(&harness, t.desk_ask_models_none()));
+    field(&harness, t.ask_model()).type_text("llama3.2:3b");
+    harness.run();
+    assert_eq!(harness.state().store().ask_provider()?.model, "");
+    harness.key_press(Key::Enter);
+    harness.run();
+    assert_eq!(harness.state().store().ask_provider()?.model, "llama3.2:3b");
+    assert!(harness.state().store().ask_models_removed()?.is_empty());
+    assert!(!shows(&harness, t.ask_unready_model()));
+    // Not listed again for the same provider.
+    assert_eq!(fake.listed_at().len(), 1);
+    Ok(())
+}
+
+/// Nothing is listed while the provider may not be asked: Anthropic
+/// without a key, or the AI off (obf-1249).
+#[test]
+fn nothing_is_listed_while_the_provider_may_not_be_asked() -> TestResult {
+    let (store, _) = store()?;
+    store.set_ask_key("")?;
+    let fake = Fake::default().listing(&LISTED);
+    let mut harness = harness(store, &fake);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert_eq!(harness.state().selection(), &Selection::Ask);
+    assert!(fake.listed_at().is_empty());
+    // The key entered, the panel lists once it shows again.
+    harness.state().store().set_ask_key("sk-ant-test-key")?;
+    harness.state_mut().select(Selection::Agenda);
+    harness.run();
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert_eq!(
+        fake.listed_at(),
+        ["https://api.anthropic.com/v1/models?limit=1000"]
+    );
+    Ok(())
+}
+
+/// An OpenAI-compatible model's answer `text`, without a tool.
+fn openai_answer(text: &str) -> Value {
+    json!({
+        "choices": [{
+            "finish_reason": "stop",
+            "message": {"content": text, "role": "assistant"},
+        }],
+    })
+}
+
+/// Off the window's thread, as the desktop lists, the models arrive
+/// once listed; a question asked closes the list and greys the box and
+/// its button until it is answered (obf-1249).
+#[test]
+fn off_the_windows_thread_the_models_arrive_and_the_box_waits_while_asking() -> TestResult {
+    let store = ollama("qwen2.5:3b")?;
+    let t = L10n::new("en");
+    let answer = openai_answer("In the blue folder.");
+    let fake = Fake::new(vec![answer.clone(), answer]).listing(&LISTED);
+    let (open, gate) = std::sync::mpsc::channel();
+    let mut app = App::new(store, "en");
+    app.set_ask_transport(Arc::new(Held {
+        fake: fake.clone(),
+        gate: Mutex::new(gate),
+        first: std::sync::atomic::AtomicBool::new(true),
+    }));
+    app.set_redraw(Arc::new(|| {}));
+    let mut harness = Harness::builder()
+        .with_accessibility_check(false)
+        .with_size(egui::vec2(1280.0, 900.0))
+        .build_ui_state(
+            |ui, app: &mut App| {
+                App::install(ui.ctx());
+                app.show(ui);
+            },
+            app,
+        );
+    harness.run();
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    until(&mut harness, |app| !app.ask_panel().listed.is_empty());
+    assert_eq!(fake.listed_at().len(), 1);
+    field(&harness, t.ask_hint()).type_text("Where is my passport?");
+    harness.run();
+    open_models(&mut harness);
+    assert!(labelled(&harness, "qwen3:4b"));
+    // Ctrl+Enter asks with the list open.
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::Enter);
+    harness.run_steps(3);
+    assert_eq!(
+        harness.state().ask_panel().asking.as_deref(),
+        Some("Where is my passport?")
+    );
+    assert!(!labelled(&harness, "qwen3:4b"));
+    assert!(
+        field(&harness, t.ask_model())
+            .accesskit_node()
+            .is_disabled()
+    );
+    assert!(
+        harness
+            .get_by_role_and_label(Role::Button, t.desk_ask_models())
+            .accesskit_node()
+            .is_disabled()
+    );
+    open.send(())?;
+    until(&mut harness, |app| !app.ask_panel().exchanges.is_empty());
+    assert!(
+        !field(&harness, t.ask_model())
+            .accesskit_node()
+            .is_disabled()
+    );
+    assert_eq!(harness.state().ask_panel().exchanges[0].model, "qwen2.5:3b");
+    Ok(())
+}
+
+/// The AI settings typed into over the panel list nothing while typed;
+/// closed, the panel lists once at the address typed (obf-1249).
+#[test]
+fn a_provider_changed_in_the_settings_is_listed_once_they_close() -> TestResult {
+    let store = ollama("qwen2.5:3b")?;
+    let t = L10n::new("en");
+    let fake = Fake::default().listing(&LISTED);
+    let mut harness = harness(store, &fake);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    assert_eq!(fake.listed_at(), ["http://localhost:11434/v1/models"]);
+    harness.state_mut().open(Page::AiSettings);
+    harness.run();
+    assert_eq!(harness.state().selection(), &Selection::Ask);
+    field(&harness, t.ask_url()).click();
+    harness.run();
+    for c in "http://192.168.1.20:11434/v1".chars() {
+        field(&harness, t.ask_url()).type_text(&c.to_string());
+        harness.run();
+    }
+    assert_eq!(
+        harness.state().store().ask_provider()?.url,
+        "http://192.168.1.20:11434/v1"
+    );
+    assert_eq!(fake.listed_at().len(), 1);
+    harness.state_mut().close_page();
+    harness.run();
+    assert_eq!(
+        fake.listed_at(),
+        [
+            "http://localhost:11434/v1/models",
+            "http://192.168.1.20:11434/v1/models"
+        ]
+    );
+    Ok(())
+}
+
+/// A provider listing hundreds of models keeps the list inside the
+/// window, scrolled (obf-1249).
+#[test]
+fn a_long_list_of_models_scrolls_inside_the_window() -> TestResult {
+    let store = ollama("model-0")?;
+    let many: Vec<&'static str> = (0..300)
+        .map(|i| &*Box::leak(format!("model-{i}").into_boxed_str()))
+        .collect();
+    let fake = Fake::default().listing(&many);
+    let mut harness = harness(store, &fake);
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::J);
+    harness.run();
+    open_models(&mut harness);
+    let window = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0));
+    let first = harness.get_by_label("model-0").rect();
+    assert!(window.contains_rect(first), "{first:?}");
+    // The list's popup: the area in front holding its first row.
+    let list = harness
+        .ctx
+        .memory(|m| {
+            m.layer_ids()
+                .filter(|l| l.order == egui::Order::Foreground && m.areas().is_visible(l))
+                .filter_map(|l| m.area_rect(l.id))
+                .find(|r| r.contains_rect(first))
+        })
+        .ok_or("no list")?;
+    assert!(window.contains_rect(list), "{list:?}");
+    assert!(list.height() < 400.0, "{list:?}");
     Ok(())
 }

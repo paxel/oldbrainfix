@@ -877,5 +877,8 @@
   "deskVcardsSaved": "Die vCard-Datei wurde gespeichert.",
   "deskVcardsNotSaved": "Die vCard-Datei wurde nicht gespeichert.",
   "deskVcardsNotSavedCause": "Die Datei konnte dort nicht geschrieben werden.",
-  "spotDeskNotePersonVcards": "Personen kommen aus vCard-Dateien und gehen als eine hinaus: Importieren … im Menü Datei."
+  "spotDeskNotePersonVcards": "Personen kommen aus vCard-Dateien und gehen als eine hinaus: Importieren … im Menü Datei.",
+  "deskAskModels": "Modelle des Anbieters",
+  "deskAskModelsNone": "Keine Liste vom Anbieter. Gib den Namen des Modells ein.",
+  "deskAskModelRemove": "{model} aus der Liste entfernen"
 }

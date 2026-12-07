@@ -9330,4 +9330,17 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get spotEditorImportStatement =>
       'Den CAMT- oder CSV-Kontoauszug deiner Bank importieren; schon vorhandene Buchungen werden übersprungen.';
+
+  @override
+  String get phoneAskModelsNone =>
+      'Keine Liste vom Anbieter. Gib den Namen des Modells ein.';
+
+  @override
+  String phoneAskModelRemove(String model) {
+    return '$model aus der Liste entfernen';
+  }
+
+  @override
+  String get spotAskModel =>
+      'Wähle das Modell aus der Liste des Anbieters oder tippe seinen Namen; es bleibt gewählt.';
 }

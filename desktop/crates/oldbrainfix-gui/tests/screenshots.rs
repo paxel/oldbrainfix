@@ -2572,12 +2572,22 @@ fn desktop_frames(
     problems.extend(match_frame(&mut harness, &box_frame("ai-port"))?);
     drop(harness);
     problems.extend(ask_frame(texts, language, theme, &box_frame("ask"))?);
+    problems.extend(ask_model_frame(
+        texts,
+        language,
+        theme,
+        &box_frame("ask-model"),
+    )?);
     Ok(problems)
 }
 
 /// A provider for the frames: it searches, reads the Note `note` and
-/// answers `answer` (#267).
+/// answers `answer` (#267), and lists the local models tried with Ask
+/// and two more (obf-1249).
 struct FrameProvider(Mutex<Vec<serde_json::Value>>);
+
+/// The models [`FrameProvider`] lists, as Ollama names them.
+const FRAME_MODELS: [&str; 4] = ["qwen2.5:3b", "qwen3:4b", "llama3.2:3b", "gemma3:4b"];
 
 impl oldbrainfix_core::ask::Transport for FrameProvider {
     fn post(
@@ -2590,6 +2600,46 @@ impl oldbrainfix_core::ask::Transport for FrameProvider {
             body: body.to_string(),
         })
     }
+
+    fn get(
+        &self,
+        _: &oldbrainfix_core::ask::Request,
+    ) -> Result<oldbrainfix_core::ask::Reply, String> {
+        let data: Vec<_> = FRAME_MODELS
+            .iter()
+            .map(|id| serde_json::json!({"id": id, "object": "model"}))
+            .collect();
+        Ok(oldbrainfix_core::ask::Reply {
+            status: 200,
+            body: serde_json::json!({"object": "list", "data": data}).to_string(),
+        })
+    }
+}
+
+/// The Ask panel's model box (obf-1249) with its list open: the models
+/// a local Ollama lists, the one asked marked, each with its x, as the
+/// frame `path`.
+fn ask_model_frame(
+    texts: &Texts,
+    language: &str,
+    theme: egui::Theme,
+    path: &str,
+) -> Result<Option<String>, Box<dyn std::error::Error>> {
+    let mut harness = Box::new(window_with(texts, language, theme, |store, _| {
+        store.set_ai_on(true)?;
+        store.set_ask_protocol(oldbrainfix_core::ask::Protocol::OpenAi)?;
+        store.set_ask_model(FRAME_MODELS[0])
+    })?);
+    harness
+        .state_mut()
+        .set_ask_transport(Arc::new(FrameProvider(Mutex::new(Vec::new()))));
+    harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::J);
+    harness.run();
+    harness
+        .get_by_role_and_label(Role::Button, L10n::new(language).desk_ask_models())
+        .click();
+    harness.run();
+    match_frame(&mut harness, path)
 }
 
 /// The Ask panel (#267): a question answered from the tyres' Note, with
