@@ -14,7 +14,10 @@ import 'system_bars.dart';
 /// Picks the Area or Topic to file a Note into; pops with its id (#272):
 /// a filter over the names, the places this Device filed into last at
 /// the top, and "New Area…" and "New Topic…", which make the place and
-/// pick it at once. The pick is kept as filed into last.
+/// pick it at once. The pick is kept as filed into last. The Areas are a
+/// tree (obf-1262): folded, but for the one the Note sits in; a tap on an
+/// Area's name files into it, its arrow shows or hides its Topics, and
+/// while the filter has text every Area it shows is open.
 class FileIntoScreen extends StatefulWidget {
   final Places places;
 
@@ -35,6 +38,14 @@ class _FileIntoScreenState extends State<FileIntoScreen> {
   final _query = TextEditingController();
   List<_Branch> _tree = const [];
   List<_Branch> _shown = const [];
+
+  /// The Areas open while nothing is typed: at first the one the Note
+  /// sits in, by itself or by one of its Topics.
+  final _open = <String>{};
+
+  /// The Areas open while the filter has text: every Area it shows,
+  /// anew with each change of the text.
+  final _openFiltered = <String>{};
 
   /// The places filed into last that may still be filed into, each as
   /// its Area and, for a Topic, the Topic.
@@ -75,6 +86,9 @@ class _FileIntoScreenState extends State<FileIntoScreen> {
             ),
     ];
     _recent = [for (final id in store.recentlyFiledInto) ?_listed(id)];
+    if (widget.current case final current?) {
+      if (_listed(current) case (final area, _)) _open.add(area.id);
+    }
     _shown = _tree;
     _loaded = true;
   }
@@ -109,7 +123,18 @@ class _FileIntoScreenState extends State<FileIntoScreen> {
     ];
   }
 
-  void _filter(String _) => setState(() => _shown = _filtered());
+  void _filter(String _) => setState(() {
+    _shown = _filtered();
+    _openFiltered
+      ..clear()
+      ..addAll([for (final branch in _shown) branch.area.id]);
+  });
+
+  /// Shows or hides the Topics of the Area [areaId].
+  void _toggle(String areaId, {required bool filtering}) => setState(() {
+    final open = filtering ? _openFiltered : _open;
+    if (!open.remove(areaId)) open.add(areaId);
+  });
 
   /// Picks [placeId] and keeps it as filed into last.
   void _pick(String placeId) {
@@ -228,43 +253,67 @@ class _FileIntoScreenState extends State<FileIntoScreen> {
                 if (filtering && _shown.isEmpty)
                   BrowserEmpty(text: t.fileIntoNoMatch),
                 for (final (:area, :topics, :addsTopic) in _shown)
-                  card([
-                    ListTile(
-                      leading: areaMark(area),
-                      title: Text(
-                        areaName(t, area),
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      trailing: marked(area.id),
-                      onTap: () => _pick(area.id),
-                    ),
-                    for (final topic in topics)
+                  if ((filtering ? _openFiltered : _open).contains(area.id)
+                      case final open)
+                    card([
                       ListTile(
-                        contentPadding: const EdgeInsets.only(
-                          left: 72,
-                          right: 16,
-                        ),
-                        title: _TopicTitle(
-                          mark: topicMark(context, area, topic, size: 20),
-                          name: topicName(t, topic),
-                        ),
-                        trailing: marked(topic.id),
-                        onTap: () => _pick(topic.id),
-                      ),
-                    if (addsTopic)
-                      ListTile(
-                        key: ValueKey('file-into-new-topic-${area.id}'),
-                        contentPadding: const EdgeInsets.only(
-                          left: 72,
-                          right: 16,
-                        ),
+                        key: ValueKey('file-into-area-${area.id}'),
+                        leading: areaMark(area),
                         title: Text(
-                          t.fileIntoNewTopic,
-                          style: TextStyle(color: scheme.primary),
+                          areaName(t, area),
+                          style: Theme.of(context).textTheme.titleMedium,
                         ),
-                        onTap: () => _newTopic(area),
+                        trailing: _AreaEnd(
+                          mark: marked(area.id),
+                          // No arrow where nothing would show under it.
+                          fold: topics.isEmpty && !addsTopic
+                              ? null
+                              : IconButton(
+                                  key: ValueKey('file-into-fold-${area.id}'),
+                                  tooltip: open
+                                      ? t.fileIntoFold
+                                      : t.fileIntoUnfold,
+                                  onPressed: () =>
+                                      _toggle(area.id, filtering: filtering),
+                                  icon: Icon(
+                                    open
+                                        ? Icons.expand_less
+                                        : Icons.expand_more,
+                                  ),
+                                ),
+                        ),
+                        onTap: () => _pick(area.id),
                       ),
-                  ]),
+                      if (open) ...[
+                        for (final topic in topics)
+                          ListTile(
+                            key: ValueKey('file-into-topic-${topic.id}'),
+                            contentPadding: const EdgeInsets.only(
+                              left: 72,
+                              right: 16,
+                            ),
+                            title: _TopicTitle(
+                              mark: topicMark(context, area, topic, size: 20),
+                              name: topicName(t, topic),
+                            ),
+                            trailing: marked(topic.id),
+                            onTap: () => _pick(topic.id),
+                          ),
+                        if (addsTopic)
+                          ListTile(
+                            key: ValueKey('file-into-new-topic-${area.id}'),
+                            contentPadding: const EdgeInsets.only(
+                              left: 72,
+                              right: 16,
+                            ),
+                            title: Text(
+                              t.fileIntoNewTopic,
+                              style: TextStyle(color: scheme.primary),
+                            ),
+                            onTap: () => _newTopic(area),
+                          ),
+                      ],
+                    ]),
                 card([
                   ListTile(
                     key: const ValueKey('file-into-new-area'),
@@ -300,4 +349,17 @@ class _TopicTitle extends StatelessWidget {
       Flexible(child: Text(name)),
     ],
   );
+}
+
+/// The end of an Area's row in File into: the mark of the place the Note
+/// sits in, then the arrow that shows or hides its Topics (obf-1262).
+class _AreaEnd extends StatelessWidget {
+  final Widget? mark;
+  final Widget? fold;
+
+  const _AreaEnd({required this.mark, required this.fold});
+
+  @override
+  Widget build(BuildContext context) =>
+      Row(mainAxisSize: MainAxisSize.min, children: [?mark, ?fold]);
 }

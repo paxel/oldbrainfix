@@ -215,6 +215,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fileIntoNewTopic => 'New Topic…';
 
   @override
+  String get fileIntoUnfold => 'Show its Topics';
+
+  @override
+  String get fileIntoFold => 'Hide its Topics';
+
+  @override
   String get fileIntoNoMatch => 'No Area or Topic matches.';
 
   @override

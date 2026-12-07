@@ -452,6 +452,18 @@ abstract class AppLocalizations {
   /// **'New Topic…'**
   String get fileIntoNewTopic;
 
+  /// Arrow beside a folded Area in File into… on the phone (obf-1262): shows the Area's Topics under it
+  ///
+  /// In en, this message translates to:
+  /// **'Show its Topics'**
+  String get fileIntoUnfold;
+
+  /// Arrow beside an open Area in File into… on the phone (obf-1262): hides the Area's Topics again
+  ///
+  /// In en, this message translates to:
+  /// **'Hide its Topics'**
+  String get fileIntoFold;
+
   /// File into… when nothing matches the filter
   ///
   /// In en, this message translates to:

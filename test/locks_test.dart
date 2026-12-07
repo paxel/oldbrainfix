@@ -793,6 +793,11 @@ void main() {
       // hidden on top too, and no new Topic is made there.
       store.filedInto(dentist.id);
       await show(tester, FileIntoScreen(places: places));
+      // The closed Area has no arrow: nothing would show under it
+      // (obf-1262); the open one shows its Topics by its arrow.
+      expect(find.byKey(ValueKey('file-into-fold-${doctor.id}')), findsNothing);
+      await tester.tap(find.byKey(ValueKey('file-into-fold-${home.id}')));
+      await tester.pumpAndSettle();
 
       expect(find.text('Doctor'), findsOneWidget);
       expect(find.text('Dentist'), findsNothing);

@@ -955,7 +955,11 @@ There are three kinds, and an action takes the first that fits.
   stays when the Note is not saved; Cancel makes nothing and stays. A
   place File into… does not list (deleted, a Topic of a closed locked
   Area, a Shared Area the Device left) is not offered among the recent
-  ones either.
+  ones either. On the phone the Areas are a tree (obf-1262): folded,
+  but for the Area the Note sits in, open with its place marked; a tap
+  on an Area's name files into it, the arrow beside it shows or hides
+  its Topics with "New Topic…" at their end, and while the filter has
+  text every Area it shows is open.
 - **Add to Note…** (#308), from capture or an answer of Ask (#316), and
   the page of an Unsorted Note's Merge into… (obf-1014), is
   a filter over the Notes, the core's search (focused on the desktop,

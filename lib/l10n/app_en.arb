@@ -122,6 +122,14 @@
   "@fileIntoNewTopic": {
     "description": "The row under an Area in File into… that makes a Topic there and files into it"
   },
+  "fileIntoUnfold": "Show its Topics",
+  "@fileIntoUnfold": {
+    "description": "Arrow beside a folded Area in File into… on the phone (obf-1262): shows the Area's Topics under it"
+  },
+  "fileIntoFold": "Hide its Topics",
+  "@fileIntoFold": {
+    "description": "Arrow beside an open Area in File into… on the phone (obf-1262): hides the Area's Topics again"
+  },
   "fileIntoNoMatch": "No Area or Topic matches.",
   "@fileIntoNoMatch": {
     "description": "File into… when nothing matches the filter"

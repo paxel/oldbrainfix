@@ -36,6 +36,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 - AXT files from all your Devices carry one key, so other apps see you as one sender, whichever Device wrote them ([obf-1254](https://github.com/paxel/oldbrainfix/issues/370)).
 - In Advanced, a Routine's Ring also holds its Re-nag and Escalation; Simple shows only its sound and keeps both ringing as set ([obf-1257](https://github.com/paxel/oldbrainfix/issues/303)).
 - Packs and sent Notes carry each Routine's Ring, a sound of your own with its file; an update keeps the Ring parts you changed ([obf-1259](https://github.com/paxel/oldbrainfix/issues/305)).
+- On the phone, File into… shows the Areas folded, the Note's own Area open; an Area's arrow shows its Topics ([obf-1262](https://github.com/paxel/oldbrainfix/issues/582)).
 - Transcripts use whisper.cpp v1.9.6 ([obf-1253](https://github.com/paxel/oldbrainfix/issues/568)).
 
 ### Fixed

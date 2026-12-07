@@ -314,7 +314,7 @@ void main() {
         'from the list once it shows again', (tester) async {
       final places = Places(store);
       final household = places.addArea('Household');
-      places.addTopic(household.id, 'Bills');
+      final bills = places.addTopic(household.id, 'Bills');
       captureMany(3);
       await start(tester);
       await tap(tester, find.byKey(const ValueKey('unsortedBanner')));
@@ -327,8 +327,12 @@ void main() {
       expect(find.byType(NudgeScreen), findsOneWidget);
       for (final text in ['note 1', 'note 2']) {
         await tap(tester, find.byTooltip('File into…').first);
-        // From the second time on, Bills is also filed into recently.
-        await tap(tester, find.text('Bills').first);
+        // Bills under its Area, opened by the arrow (obf-1262).
+        await tap(
+          tester,
+          find.byKey(ValueKey('file-into-fold-${household.id}')),
+        );
+        await tap(tester, find.byKey(ValueKey('file-into-topic-${bills.id}')));
         expect(cards(tester), isNot(contains(text)));
       }
       await tester.pageBack();

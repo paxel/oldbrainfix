@@ -217,6 +217,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get fileIntoNewTopic => 'Neues Thema …';
 
   @override
+  String get fileIntoUnfold => 'Themen darin zeigen';
+
+  @override
+  String get fileIntoFold => 'Themen darin ausblenden';
+
+  @override
   String get fileIntoNoMatch => 'Kein Bereich und kein Thema passt.';
 
   @override

@@ -59,6 +59,8 @@
   "fileIntoRecent": "Zuletzt abgelegt in",
   "fileIntoNewArea": "Neuer Bereich …",
   "fileIntoNewTopic": "Neues Thema …",
+  "fileIntoUnfold": "Themen darin zeigen",
+  "fileIntoFold": "Themen darin ausblenden",
   "fileIntoNoMatch": "Kein Bereich und kein Thema passt.",
   "firstStartTitle": "Willkommen bei Old Brain Fix",
   "firstStartIntro": "Wie beginnt Old Brain Fix auf diesem Gerät?",

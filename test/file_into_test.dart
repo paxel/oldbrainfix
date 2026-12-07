@@ -74,11 +74,167 @@ void main() {
   Finder inScreen(Finder finder) =>
       find.descendant(of: find.byType(FileIntoScreen), matching: finder);
 
+  /// Taps the arrow beside [area], which shows or hides its Topics.
+  Future<void> fold(WidgetTester tester, Area area) =>
+      tap(tester, key('file-into-fold-${area.id}'));
+
+  String? tooltipOf(WidgetTester tester, Area area) =>
+      tester.widget<IconButton>(key('file-into-fold-${area.id}')).tooltip;
+
+  Finder checkIn(String rowKey) =>
+      find.descendant(of: key(rowKey), matching: find.byIcon(Icons.check));
+
+  group('the tree of folded Areas (obf-1262)', () {
+    testWidgets('every Area starts folded, its arrow beside it', (
+      tester,
+    ) async {
+      await open(tester);
+      expect(inScreen(find.text('Household')), findsOneWidget);
+      expect(inScreen(find.text('Work')), findsOneWidget);
+      expect(find.text('Kitchen'), findsNothing);
+      expect(find.text('Garden'), findsNothing);
+      expect(find.text('Meetings'), findsNothing);
+      expect(key('file-into-new-topic-${home.id}'), findsNothing);
+      expect(tooltipOf(tester, home), en.fileIntoUnfold);
+      expect(tooltipOf(tester, work), en.fileIntoUnfold);
+      expect(find.byIcon(Icons.check), findsNothing);
+    });
+
+    testWidgets('the Area the Note sits in starts open, its place marked', (
+      tester,
+    ) async {
+      await open(tester, current: kitchen.id);
+      expect(find.text('Kitchen'), findsOneWidget);
+      expect(find.text('Garden'), findsOneWidget);
+      expect(find.text('Meetings'), findsNothing, reason: 'Work is folded');
+      expect(tooltipOf(tester, home), en.fileIntoFold);
+      expect(checkIn('file-into-topic-${kitchen.id}'), findsOneWidget);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+    });
+
+    testWidgets('a Note in an Area opens that Area, the Area marked', (
+      tester,
+    ) async {
+      await open(tester, current: work.id);
+      expect(find.text('Meetings'), findsOneWidget);
+      expect(find.text('Kitchen'), findsNothing);
+      expect(checkIn('file-into-area-${work.id}'), findsOneWidget);
+      expect(find.byIcon(Icons.check), findsOneWidget);
+    });
+
+    testWidgets('a tap on a folded Area\'s name files into the Area', (
+      tester,
+    ) async {
+      final picked = await open(tester);
+      await tap(tester, inScreen(find.text('Household')));
+      expect(picked, [home.id]);
+      expect(store.recentlyFiledInto, [home.id]);
+    });
+
+    testWidgets('the arrow opens and folds the Topics, filing nothing', (
+      tester,
+    ) async {
+      final picked = await open(tester);
+      await fold(tester, home);
+      expect(find.byType(FileIntoScreen), findsOneWidget);
+      expect(find.text('Kitchen'), findsOneWidget);
+      expect(find.text('Garden'), findsOneWidget);
+      expect(find.text('Meetings'), findsNothing);
+      expect(tooltipOf(tester, home), en.fileIntoFold);
+
+      await fold(tester, home);
+      expect(find.text('Kitchen'), findsNothing);
+      expect(tooltipOf(tester, home), en.fileIntoUnfold);
+      expect(picked, isEmpty);
+      expect(store.recentlyFiledInto, isEmpty);
+
+      await fold(tester, work);
+      await tap(tester, find.text('Meetings'));
+      expect(picked, [meetings.id]);
+    });
+
+    testWidgets('a Topic is the last level: it has no arrow of its own', (
+      tester,
+    ) async {
+      // Topics do not nest (CONTEXT.md), so nothing folds under one.
+      await open(tester);
+      await fold(tester, home);
+      for (final topic in places.topics(home.id)) {
+        expect(
+          find.descendant(
+            of: key('file-into-topic-${topic.id}'),
+            matching: find.byType(IconButton),
+          ),
+          findsNothing,
+        );
+      }
+    });
+
+    testWidgets('New Topic… ends an open Area\'s Topics', (tester) async {
+      await open(tester);
+      await fold(tester, home);
+      final newTopic = tester.getTopLeft(key('file-into-new-topic-${home.id}'));
+      for (final name in ['Kitchen', 'Garden']) {
+        expect(tester.getTopLeft(find.text(name)).dy, lessThan(newTopic.dy));
+      }
+      expect(key('file-into-new-topic-${work.id}'), findsNothing);
+    });
+
+    testWidgets('an Area with nothing to show has no arrow', (tester) async {
+      final empty = places.addArea('Car');
+      store.advanced = false;
+      await open(tester);
+      expect(key('file-into-area-${empty.id}'), findsOneWidget);
+      expect(key('file-into-fold-${empty.id}'), findsNothing);
+      expect(key('file-into-fold-${home.id}'), findsOneWidget);
+    });
+
+    testWidgets('the filter opens every Area with a hit, and folds back', (
+      tester,
+    ) async {
+      final archive = places.addTopic(work.id, 'Archive');
+      await open(tester);
+      // "ar" is in Garden and in Archive: both Areas open at once.
+      await tester.enterText(find.byType(TextField), 'ar');
+      await tester.pumpAndSettle();
+      expect(find.text('Garden'), findsOneWidget);
+      expect(key('file-into-topic-${archive.id}'), findsOneWidget);
+      expect(find.text('Kitchen'), findsNothing);
+      expect(find.text('Meetings'), findsNothing);
+      expect(tooltipOf(tester, home), en.fileIntoFold);
+
+      // Its arrow folds an Area with a hit too.
+      await fold(tester, home);
+      expect(find.text('Garden'), findsNothing);
+
+      await tap(tester, find.byTooltip(en.clearSearch));
+      expect(find.text('Garden'), findsNothing);
+      expect(find.text('Archive'), findsNothing);
+      expect(tooltipOf(tester, work), en.fileIntoUnfold);
+    });
+
+    testWidgets('the places filed into last stay on top, unfolded', (
+      tester,
+    ) async {
+      store.filedInto(kitchen.id);
+      await open(tester);
+      final recent = key('file-into-recent-${kitchen.id}');
+      expect(recent, findsOneWidget);
+      expect(
+        tester.getTopLeft(recent).dy,
+        lessThan(tester.getTopLeft(key('file-into-area-${home.id}')).dy),
+      );
+      // Its Area in the tree stays folded.
+      expect(key('file-into-topic-${kitchen.id}'), findsNothing);
+    });
+  });
+
   testWidgets('a pick is kept as filed into last, the latest of three on top', (
     tester,
   ) async {
     var picked = await open(tester);
     expect(find.text(en.fileIntoRecent), findsNothing);
+    await fold(tester, home);
     await tap(tester, find.text('Kitchen'));
     expect(picked, [kitchen.id]);
     expect(store.recentlyFiledInto, [kitchen.id]);
@@ -142,7 +298,8 @@ void main() {
     expect(key('file-into-new-area'), findsOneWidget);
 
     await tap(tester, find.byTooltip(en.clearSearch));
-    expect(find.text('Kitchen'), findsOneWidget);
+    expect(find.text('Kitchen'), findsNothing, reason: 'folded again');
+    expect(inScreen(find.text('Household')), findsOneWidget);
     expect(find.text(en.fileIntoRecent), findsOneWidget);
   });
 
@@ -222,6 +379,7 @@ void main() {
       of: find.byType(AlertDialog),
       matching: find.byType(TextField),
     );
+    await fold(tester, work);
     await tap(tester, key('file-into-new-topic-${work.id}'));
     await tester.enterText(field, 'meetings');
     await tester.pump();
@@ -256,6 +414,7 @@ void main() {
       'Car',
     );
     await tap(tester, find.text(en.cancel));
+    await fold(tester, home);
     await tap(tester, key('file-into-new-topic-${home.id}'));
     await tap(tester, find.text(en.cancel));
 
@@ -288,6 +447,8 @@ void main() {
   ) async {
     store.advanced = false;
     await open(tester);
+    await fold(tester, home);
+    expect(find.text('Kitchen'), findsOneWidget);
     expect(find.text(en.fileIntoNewTopic), findsNothing);
     expect(key('file-into-new-area'), findsOneWidget);
   });
@@ -328,6 +489,8 @@ void main() {
 
     await open(tester);
     expect(inScreen(find.text('Household')), findsOneWidget);
+    await fold(tester, home);
+    await fold(tester, own);
     expect(key('file-into-new-topic-${home.id}'), findsNothing);
     expect(key('file-into-new-topic-${own.id}'), findsOneWidget);
   });

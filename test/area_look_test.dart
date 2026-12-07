@@ -171,6 +171,9 @@ void main() {
       places.setTopicIcon(post.id, 'mail');
       places.addTopic(home.id, 'Bills');
       await show(tester, FileIntoScreen(places: places));
+      // The Topics show once their Area is open (obf-1262).
+      await tester.tap(find.byKey(ValueKey('file-into-fold-${home.id}')));
+      await tester.pumpAndSettle();
       final mail = find.byIcon(Icons.mail);
       expect(mail, findsOneWidget);
       expect(
